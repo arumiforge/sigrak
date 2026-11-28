@@ -36,6 +36,7 @@ Read every R3-0N Result first; at least these are open:
 6. R3-02's Indonesian deploy paragraph (in its Result) into `docs/server/compose-and-processes.md` "Deploy".
 7. R3-05 ↔ R3-03/R3-06: `deploy/server/backup-pre-deploy.sh <env>`, the pgBackRest `archive.conf` drop-in, and the `status/backup.last-success` / `status/restore-drill.last-success` files `check-app` reads.
 8. `.claude/cloud/setup.sh` and `docs/agent/cloud-environment.md`: install gitleaks; note the Docker daemon with the mirror.gcr.io registry mirror.
+9. D-487: staging uses its own domain (`APP_DOMAIN` in staging `stack.env`, guides and `deploy/cloudflare/` list it as "<domain staging>"); GlitchTip stays in "SIGRAK ops"; check `renovate.json` commits as the owner's no-reply address; the CrowdSec list + WAF rule is the chosen design (update D-427 wording in the guides).
 
 ## Done when
 
