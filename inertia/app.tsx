@@ -5,6 +5,20 @@ import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
 import { layoutFor } from '~/layouts/resolve_layout'
 import { matches, REDUCED_MOTION_QUERY } from '~/lib/media'
 
+/**
+ * Browser error reporting (D-403) is loaded only when the server turned
+ * it on (meta tag in inertia_layout.edge), so the SDK stays out of the
+ * bundle otherwise.
+ */
+const errorReporting = document.querySelector<HTMLMetaElement>(
+  'meta[name="sigrak-error-reporting"]'
+)
+if (errorReporting) {
+  void import('~/lib/error_reporting').then(({ startErrorReporting }) =>
+    startErrorReporting(errorReporting.content)
+  )
+}
+
 createInertiaApp({
   title: (title) => (title ? `${title} · SIGRAK` : 'SIGRAK'),
   resolve: async (name) => {
