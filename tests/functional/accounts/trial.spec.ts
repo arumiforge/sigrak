@@ -113,7 +113,7 @@ test.group('Accounts | trial rules (D-459)', () => {
 })
 
 test.group('Accounts | trial changes from the console', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   async function started(user: User, daysAgo = 1) {
@@ -260,7 +260,11 @@ test.group('Accounts | trial changes from the console', (group) => {
     assert.equal(await defaultTrialDays(), 14)
     const after = await trialOf(teacher)
     assert.equal(after.days, 14)
-    const log = await db.from('staff_activity_logs').where('subject_type', 'setting').firstOrFail()
+    const log = await db
+      .connection('owner')
+      .from('staff_activity_logs')
+      .where('subject_type', 'setting')
+      .firstOrFail()
     assert.deepEqual(log.changes, { from: 7, to: 14 })
   })
 

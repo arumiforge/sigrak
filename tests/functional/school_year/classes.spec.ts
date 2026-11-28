@@ -319,7 +319,7 @@ test.group('School year | classes and teaching assignments', (group) => {
         { classId: schoolClass.id, subjectId: english.id, teacherId: leaver.user.id },
       ])
     )
-    await SchoolMembership.query()
+    await SchoolMembership.query({ connection: 'owner' })
       .where('id', leaver.membership.id)
       .update({ status: 'ended', ended_on: '2026-10-01' })
 
@@ -384,7 +384,12 @@ test.group('School year | classes and teaching assignments', (group) => {
       [['2A', 'dance']]
     )
     await assert.rejects(
-      () => db.from('classes').where('id', classes[0].id).update({ art_branch: 'drawing' }),
+      () =>
+        db
+          .connection('owner')
+          .from('classes')
+          .where('id', classes[0].id)
+          .update({ art_branch: 'drawing' }),
       /classes_art_branch_check/
     )
   })
@@ -428,8 +433,8 @@ test.group('School year | classes and teaching assignments', (group) => {
       `/kelas/${schoolClass.publicId}`
     )
     assert.equal(response.header('location'), `/kelas?tahun=${year.publicId}`)
-    assert.lengthOf(await db.from('classes'), 0)
-    assert.lengthOf(await db.from('teaching_assignments'), 0)
+    assert.lengthOf(await db.connection('owner').from('classes'), 0)
+    assert.lengthOf(await db.connection('owner').from('teaching_assignments'), 0)
   })
 
   test('the Kelas page opens the current year, or asks for a year first', async ({
@@ -480,7 +485,7 @@ test.group('School year | classes and teaching assignments', (group) => {
         assert.equal(response.status(), 403, `${role} ${path}`)
       }
     }
-    assert.lengthOf(await db.from('classes'), 1)
+    assert.lengthOf(await db.connection('owner').from('classes'), 1)
   })
 
   test('another school’s classes and assignments: 404 over HTTP, hidden by the app and RLS', async ({
@@ -534,8 +539,8 @@ test.group('School year | classes and teaching assignments', (group) => {
     )
     assert.equal(response.status(), 404)
 
-    assert.lengthOf(await db.from('classes').where('school_id', schoolB.id), 1)
-    assert.lengthOf(await db.from('classes').where('school_id', schoolA.id), 0)
+    assert.lengthOf(await db.connection('owner').from('classes').where('school_id', schoolB.id), 1)
+    assert.lengthOf(await db.connection('owner').from('classes').where('school_id', schoolA.id), 0)
     const rowsB = await assignmentsOf(classB)
     assert.equal(rowsB.get(pjok.id), teacherB.user.id)
 
@@ -550,7 +555,7 @@ test.group('School year | classes and teaching assignments', (group) => {
     // A class can never point at another school's year (composite foreign key).
     await assert.rejects(
       () =>
-        db.table('classes').insert({
+        db.connection('owner').table('classes').insert({
           public_id: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c',
           school_id: schoolA.id,
           academic_year_id: yearB.id,

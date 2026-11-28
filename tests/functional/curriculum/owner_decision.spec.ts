@@ -35,7 +35,7 @@ async function seedImportedVersions() {
 }
 
 test.group('Curriculum | owner decision D-482', (group) => {
-  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => PolicyProfileResolver.clearCache())
 
   test('publishes the seven imported versions once; a rollback stays draft', async ({

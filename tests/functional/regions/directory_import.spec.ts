@@ -2,7 +2,8 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
 import app from '@adonisjs/core/services/app'
-import { DirectoryImportError, importSchoolDirectory } from '#regions/school_directory_importer'
+import { DirectoryImportError } from '#regions/school_directory_importer'
+import { importSchoolDirectory } from '#tests/regions'
 import {
   createSchoolIn,
   readDirectoryFile,
@@ -22,10 +23,14 @@ const queued = async (file: Parameters<typeof writeDirectoryFile>[0]) => {
 }
 
 const reviews = () =>
-  db.from('region_change_reviews').orderBy('id').select('school_id', 'status', 'to_district_id')
+  db
+    .connection('owner')
+    .from('region_change_reviews')
+    .orderBy('id')
+    .select('school_id', 'status', 'to_district_id')
 
 test.group('Regions | directory import', (group) => {
-  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => seedJawaTengah())
 
   test('the repository files load fully and match every kecamatan', async ({ assert }) => {
@@ -39,6 +44,7 @@ test.group('Regions | directory import', (group) => {
     assert.deepEqual(totals, { kudus: 570, jepara: 772, pati: 825 })
 
     const unmatched = await db
+      .connection('owner')
       .from('school_directory_entries')
       .whereNull('district_id')
       .orWhereNull('region_id')
@@ -48,6 +54,7 @@ test.group('Regions | directory import', (group) => {
     // "Gunung Wungkal" on the reference site is Kecamatan Gunungwungkal.
     const gunungwungkal = await region('33.18.17')
     const entry = await db
+      .connection('owner')
       .from('school_directory_entries')
       .where('district_name', 'Gunung Wungkal')
       .first()
@@ -57,11 +64,19 @@ test.group('Regions | directory import', (group) => {
   test('running the same file again changes nothing', async ({ assert }) => {
     const path = app.makePath('docs/data/schools/kudus.json')
     await importSchoolDirectory(path)
-    const before = await db.from('school_directory_entries').max('updated_at as at').first()
+    const before = await db
+      .connection('owner')
+      .from('school_directory_entries')
+      .max('updated_at as at')
+      .first()
 
     const again = await importSchoolDirectory(path)
     assert.include(again, { inserted: 0, updated: 0, unchanged: 570, removed: 0, reviewsQueued: 0 })
-    const after = await db.from('school_directory_entries').max('updated_at as at').first()
+    const after = await db
+      .connection('owner')
+      .from('school_directory_entries')
+      .max('updated_at as at')
+      .first()
     assert.deepEqual(after.at, before.at)
   })
 
@@ -75,17 +90,29 @@ test.group('Regions | directory import', (group) => {
     const result = await importSchoolDirectory(await writeDirectoryFile(file))
     assert.include(result, { inserted: 0, updated: 2, unchanged: 0, removed: 1 })
 
-    const renamed = await db.from('school_directory_entries').where('npsn', '90000001').first()
+    const renamed = await db
+      .connection('owner')
+      .from('school_directory_entries')
+      .where('npsn', '90000001')
+      .first()
     assert.equal(renamed.name, 'SD Uji Satu Baru')
     assert.equal(renamed.fetched_on, '2026-12-01')
-    const gone = await db.from('school_directory_entries').where('npsn', dropped.npsn).first()
+    const gone = await db
+      .connection('owner')
+      .from('school_directory_entries')
+      .where('npsn', dropped.npsn)
+      .first()
     assert.isNotNull(gone.removed_at)
 
     // Listed again: back in the directory.
     file.schools.push(dropped)
     const back = await importSchoolDirectory(await writeDirectoryFile(file))
     assert.include(back, { updated: 1, removed: 0 })
-    const restored = await db.from('school_directory_entries').where('npsn', dropped.npsn).first()
+    const restored = await db
+      .connection('owner')
+      .from('school_directory_entries')
+      .where('npsn', dropped.npsn)
+      .first()
     assert.isNull(restored.removed_at)
   })
 
@@ -94,7 +121,11 @@ test.group('Regions | directory import', (group) => {
     file.schools[2].district = 'Kecamatan Antah'
     const result = await importSchoolDirectory(await writeDirectoryFile(file))
     assert.deepEqual(result.unmatchedDistricts, ['Kecamatan Antah'])
-    const entry = await db.from('school_directory_entries').where('npsn', '90000003').first()
+    const entry = await db
+      .connection('owner')
+      .from('school_directory_entries')
+      .where('npsn', '90000003')
+      .first()
     assert.isNull(entry.district_id)
     assert.equal(entry.district_name, 'Kecamatan Antah')
     assert.equal(entry.region_id, await regionId('33.19'))
@@ -124,7 +155,7 @@ test.group('Regions | directory import', (group) => {
     assert.instanceOf(error, DirectoryImportError)
     assert.match((error as Error).message, /schools\.0\.npsn/)
 
-    const count = await db.from('school_directory_entries').count('* as total')
+    const count = await db.connection('owner').from('school_directory_entries').count('* as total')
     assert.equal(Number(count[0].total), 0)
   })
 
@@ -134,7 +165,7 @@ test.group('Regions | directory import', (group) => {
     file.schools = file.schools.slice(0, 5)
     const result = await importSchoolDirectory(await writeDirectoryFile(file))
     assert.equal(result.inserted, 5)
-    const entry = await db.from('school_directory_entries').first()
+    const entry = await db.connection('owner').from('school_directory_entries').first()
     assert.equal(entry.region_id, await regionId('33.20'))
   })
 

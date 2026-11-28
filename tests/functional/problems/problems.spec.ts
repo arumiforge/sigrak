@@ -65,7 +65,7 @@ async function latestId() {
 }
 
 async function meetingId() {
-  const row = await db.from('forum_meetings').firstOrFail()
+  const row = await db.connection('owner').from('forum_meetings').firstOrFail()
   return Number(row.id)
 }
 
@@ -82,20 +82,24 @@ async function helpRequest(client: ApiClient, schoolName = 'SD Uji A') {
     category: 'school_data',
     message: 'Jadwal kelas 4A tidak muncul sesudah disimpan.',
   })
-  const row = await db.from('help_requests').orderBy('id', 'desc').firstOrFail()
+  const row = await db.connection('owner').from('help_requests').orderBy('id', 'desc').firstOrFail()
   return { school, user, session, row }
 }
 
 async function problem(id: number) {
-  return db.from('problems').where('id', id).firstOrFail()
+  return db.connection('owner').from('problems').where('id', id).firstOrFail()
 }
 
 async function latestProblem() {
-  return db.from('problems').orderBy('id', 'desc').firstOrFail()
+  return db.connection('owner').from('problems').orderBy('id', 'desc').firstOrFail()
 }
 
 async function actions(subjectType: string, subjectId?: number) {
-  const query = db.from('staff_activity_logs').where('subject_type', subjectType).orderBy('id')
+  const query = db
+    .connection('owner')
+    .from('staff_activity_logs')
+    .where('subject_type', subjectType)
+    .orderBy('id')
   if (subjectId) query.where('subject_id', String(subjectId))
   const rows = await query.select('action')
   return rows.map((row) => row.action as string)
@@ -103,6 +107,7 @@ async function actions(subjectType: string, subjectId?: number) {
 
 async function replies(helpRequestId: number) {
   return db
+    .connection('owner')
     .from('help_request_notes')
     .where('help_request_id', helpRequestId)
     .where('kind', 'reply')
@@ -112,7 +117,7 @@ async function replies(helpRequestId: number) {
 
 /** Kabupaten Jauh (34.99) in another province, for area tests. */
 async function farRegency() {
-  await seedRegionList(db.connection(), {
+  await seedRegionList(db.connection('owner'), {
     kemendagriCode: '34',
     name: 'DI Yogyakarta',
     children: [
@@ -131,6 +136,7 @@ async function farRegency() {
 async function seedProblem(status = 'new', regionId: number | null = null) {
   const now = new Date()
   const [row] = await db
+    .connection('owner')
     .table('problems')
     .insert({
       title: 'Jadwal tidak tersimpan',
@@ -147,7 +153,7 @@ async function seedProblem(status = 'new', regionId: number | null = null) {
 }
 
 test.group('Problems | Bank Masalah', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('"Jadikan masalah" records the request; the sender is told once', async ({
@@ -175,11 +181,15 @@ test.group('Problems | Bank Masalah', (group) => {
     assert.equal(Number(created.region_id), school.regionId)
     assert.equal(created.level, 'sd')
     assert.equal(Number(created.recorded_by_staff_id), support.id)
-    const report = await db.from('problem_reports').firstOrFail()
+    const report = await db.connection('owner').from('problem_reports').firstOrFail()
     assert.equal(Number(report.problem_id), created.id)
     assert.equal(Number(report.help_request_id), row.id)
 
-    const request = await db.from('help_requests').where('id', row.id).firstOrFail()
+    const request = await db
+      .connection('owner')
+      .from('help_requests')
+      .where('id', row.id)
+      .firstOrFail()
     assert.equal(request.status, 'in_progress')
     assert.isNotNull(request.sender_unread_at)
     const notes = await replies(row.id)
@@ -205,8 +215,8 @@ test.group('Problems | Bank Masalah', (group) => {
       title: 'Lagi',
       description: 'Permintaan yang sama dicatat lagi.',
     })
-    assert.lengthOf(await db.from('problems'), 1)
-    assert.lengthOf(await db.from('problem_reports'), 1)
+    assert.lengthOf(await db.connection('owner').from('problems'), 1)
+    assert.lengthOf(await db.connection('owner').from('problem_reports'), 1)
   })
 
   test('a second request links to an open problem; closed ones are refused', async ({
@@ -228,7 +238,11 @@ test.group('Problems | Bank Masalah', (group) => {
       category: 'school_data',
       message: 'Jadwal saya juga hilang setelah disimpan.',
     })
-    const second = await db.from('help_requests').orderBy('id', 'desc').firstOrFail()
+    const second = await db
+      .connection('owner')
+      .from('help_requests')
+      .orderBy('id', 'desc')
+      .firstOrFail()
     const page = await props(client, staff, `/bantuan/${second.id}`)
     assert.deepInclude(
       page.openProblems.map((item: { id: number }) => item.id),
@@ -238,8 +252,11 @@ test.group('Problems | Bank Masalah', (group) => {
       mode: 'link',
       problem_id: created.id,
     })
-    assert.lengthOf(await db.from('problems'), 1)
-    assert.lengthOf(await db.from('problem_reports').where('problem_id', created.id), 2)
+    assert.lengthOf(await db.connection('owner').from('problems'), 1)
+    assert.lengthOf(
+      await db.connection('owner').from('problem_reports').where('problem_id', created.id),
+      2
+    )
 
     const closed = await seedProblem('closed')
     const third = await helpRequest(client, 'SD Uji B')
@@ -247,8 +264,15 @@ test.group('Problems | Bank Masalah', (group) => {
       mode: 'link',
       problem_id: closed,
     })
-    assert.lengthOf(await db.from('problem_reports').where('problem_id', closed), 0)
-    const request = await db.from('help_requests').where('id', third.row.id).firstOrFail()
+    assert.lengthOf(
+      await db.connection('owner').from('problem_reports').where('problem_id', closed),
+      0
+    )
+    const request = await db
+      .connection('owner')
+      .from('help_requests')
+      .where('id', third.row.id)
+      .firstOrFail()
     assert.equal(request.status, 'new')
 
     // Roles without problems.record (engineer) cannot turn a request into a problem.
@@ -323,7 +347,7 @@ test.group('Problems | Bank Masalah', (group) => {
 
     const adminSession = await staffSession(client, admin)
     await post(client, adminSession, '/forum', { held_on: '2026-12-10' })
-    const meeting = await db.from('forum_meetings').firstOrFail()
+    const meeting = await db.connection('owner').from('forum_meetings').firstOrFail()
     await post(client, adminSession, `/forum/${meeting.id}/agenda`, { problem_id: id })
     assert.equal(
       await postCode(client, adminSession, `/forum/${meeting.id}/keputusan`, {
@@ -341,7 +365,7 @@ test.group('Problems | Bank Masalah', (group) => {
       note: 'Kerjakan di siklus berikutnya.',
     })
     assert.equal(await statusOf(id), 'decided')
-    const decision = await db.from('forum_decisions').firstOrFail()
+    const decision = await db.connection('owner').from('forum_decisions').firstOrFail()
     assert.equal(decision.outcome, 'go')
     assert.equal(Number(decision.decided_by_staff_id), owner.id)
 
@@ -358,6 +382,7 @@ test.group('Problems | Bank Masalah', (group) => {
     assert.equal(await statusOf(id), 'released')
 
     const statusLogs = await db
+      .connection('owner')
       .from('staff_activity_logs')
       .where('action', 'problem.status')
       .orderBy('id')
@@ -387,7 +412,7 @@ test.group('Problems | Bank Masalah', (group) => {
       mode: 'link',
       problem_id: id,
     })
-    await db.from('problems').where('id', id).update({ status: 'in_progress' })
+    await db.connection('owner').from('problems').where('id', id).update({ status: 'in_progress' })
 
     // Reading the notices clears the unread mark first.
     await props(client, first.session, `/bantuan-saya/${first.row.public_id}`)
@@ -398,7 +423,11 @@ test.group('Problems | Bank Masalah', (group) => {
     })
 
     for (const sender of [first, second]) {
-      const request = await db.from('help_requests').where('id', sender.row.id).firstOrFail()
+      const request = await db
+        .connection('owner')
+        .from('help_requests')
+        .where('id', sender.row.id)
+        .firstOrFail()
       assert.equal(request.status, 'done')
       assert.isNotNull(request.sender_unread_at)
       const notes = await replies(sender.row.id)
@@ -406,7 +435,7 @@ test.group('Problems | Bank Masalah', (group) => {
       assert.include(notes[1].body, 'sudah bisa dipakai')
       assert.include(notes[1].body, 'Tombol Simpan di halaman Jadwal')
     }
-    const reports = await db.from('problem_reports').where('problem_id', id)
+    const reports = await db.connection('owner').from('problem_reports').where('problem_id', id)
     assert.isTrue(reports.every((report) => report.notified_at !== null))
     const shipped = await problem(id)
     assert.isTrue(shipped.release_note.startsWith('Tombol Simpan'))
@@ -420,6 +449,7 @@ test.group('Problems | Bank Masalah', (group) => {
     assert.lengthOf(await replies(first.row.id), 2)
     assert.lengthOf(await replies(second.row.id), 2)
     const notified = await db
+      .connection('owner')
       .from('staff_activity_logs')
       .where('action', 'problem.reporters_notified')
       .select('changes')
@@ -445,13 +475,17 @@ test.group('Problems | Bank Masalah', (group) => {
         description: 'Jadwal yang disimpan operator tidak muncul lagi.',
       })
     }
-    const problems = await db.from('problems').orderBy('id')
+    const problems = await db.connection('owner').from('problems').orderBy('id')
     const [target, duplicate] = problems.map((row) => Number(row.id))
-    await db.from('problems').where('id', target).update({ status: 'released' })
-    await db.from('problems').where('id', duplicate).update({ status: 'analysed' })
+    await db.connection('owner').from('problems').where('id', target).update({ status: 'released' })
+    await db
+      .connection('owner')
+      .from('problems')
+      .where('id', duplicate)
+      .update({ status: 'analysed' })
     const admin = await staffSession(client, await createStaff(['admin']))
     await post(client, admin, '/forum', { held_on: '2026-12-10' })
-    const meeting = await db.from('forum_meetings').firstOrFail()
+    const meeting = await db.connection('owner').from('forum_meetings').firstOrFail()
     await post(client, admin, `/forum/${meeting.id}/agenda`, { problem_id: duplicate })
 
     const detail = await props(client, staff, `/bank-masalah/${duplicate}`)
@@ -467,8 +501,11 @@ test.group('Problems | Bank Masalah', (group) => {
     const closed = await problem(duplicate)
     assert.equal(closed.status, 'closed')
     assert.equal(Number(closed.merged_into_id), target)
-    assert.lengthOf(await db.from('problem_reports').where('problem_id', target), 2)
-    assert.lengthOf(await db.from('forum_decisions'), 0)
+    assert.lengthOf(
+      await db.connection('owner').from('problem_reports').where('problem_id', target),
+      2
+    )
+    assert.lengthOf(await db.connection('owner').from('forum_decisions'), 0)
     assert.deepEqual(await actions('problem', duplicate), [
       'problem.create',
       'problem.report_linked',
@@ -495,8 +532,16 @@ test.group('Problems | Bank Masalah', (group) => {
     const id = await seedProblem('triaged')
     const author = await createStaff(['researcher'])
     const colleague = await createStaff(['validator'])
-    await db.from('staff_users').where('id', colleague.id).update({ name: 'Dewi Validator' })
-    await db.from('staff_users').where('id', author.id).update({ name: 'Rina Peneliti' })
+    await db
+      .connection('owner')
+      .from('staff_users')
+      .where('id', colleague.id)
+      .update({ name: 'Dewi Validator' })
+    await db
+      .connection('owner')
+      .from('staff_users')
+      .where('id', author.id)
+      .update({ name: 'Rina Peneliti' })
     const session = await staffSession(client, author)
 
     await post(client, session, `/bank-masalah/${id}/analisis`, {
@@ -514,7 +559,7 @@ test.group('Problems | Bank Masalah', (group) => {
       evidence_links: 'bukan-tautan',
     })
 
-    const rows = await db.from('problem_analyses').orderBy('id')
+    const rows = await db.connection('owner').from('problem_analyses').orderBy('id')
     assert.lengthOf(rows, 2)
     assert.deepEqual(rows[0].credited_staff_ids.map(Number), [author.id])
     assert.deepEqual(rows[1].credited_staff_ids.map(Number), [colleague.id])
@@ -540,7 +585,7 @@ test.group('Problems | Bank Masalah', (group) => {
       }),
       403
     )
-    await db.from('problems').where('id', id).update({ level: 'sd' })
+    await db.connection('owner').from('problems').where('id', id).update({ level: 'sd' })
     const miOnly = await staffSession(client, await createStaff(['researcher'], { levels: ['mi'] }))
     assert.equal(
       await postCode(client, miOnly, `/bank-masalah/${id}/analisis`, {
@@ -655,10 +700,14 @@ test.group('Problems | Bank Masalah', (group) => {
     // Only analysed problems; never twice.
     await post(client, admin, `${base}/agenda`, { problem_id: c })
     await post(client, admin, `${base}/agenda`, { problem_id: a })
-    assert.lengthOf(await db.from('forum_decisions'), 2)
+    assert.lengthOf(await db.connection('owner').from('forum_decisions'), 2)
 
     await post(client, admin, `${base}/agenda/pindah`, { problem_id: b, direction: 'up' })
-    const order = await db.from('forum_decisions').orderBy('position').select('problem_id')
+    const order = await db
+      .connection('owner')
+      .from('forum_decisions')
+      .orderBy('position')
+      .select('problem_id')
     assert.deepEqual(
       order.map((row) => Number(row.problem_id)),
       [b, a]
@@ -666,7 +715,7 @@ test.group('Problems | Bank Masalah', (group) => {
 
     // Closing needs every decision.
     await post(client, admin, `${base}/selesai`)
-    const planned = await db.from('forum_meetings').firstOrFail()
+    const planned = await db.connection('owner').from('forum_meetings').firstOrFail()
     assert.equal(planned.status, 'planned')
     // "Tidak dilanjutkan" needs a reason (D-482).
     await post(client, owner, `${base}/keputusan`, { problem_id: b, outcome: 'decline' })
@@ -688,12 +737,12 @@ test.group('Problems | Bank Masalah', (group) => {
       notes: 'Dua masalah dibahas.',
     })
     await post(client, admin, `${base}/selesai`)
-    const held = await db.from('forum_meetings').firstOrFail()
+    const held = await db.connection('owner').from('forum_meetings').firstOrFail()
     assert.equal(held.status, 'held')
     assert.equal(held.notes, 'Dua masalah dibahas.')
     // A held meeting's agenda is locked; the deferred problem goes on the next one.
     await post(client, admin, `${base}/agenda/hapus`, { problem_id: a })
-    assert.lengthOf(await db.from('forum_decisions'), 2)
+    assert.lengthOf(await db.connection('owner').from('forum_decisions'), 2)
     assert.deepEqual(await actions('forum_meeting', meeting), [
       'forum_meeting.create',
       'forum_meeting.agenda_add',
@@ -729,7 +778,7 @@ test.group('Problems | Bank Masalah', (group) => {
       mode: 'link',
       problem_id: id,
     })
-    await db.from('problems').where('id', id).update({ status: 'analysed' })
+    await db.connection('owner').from('problems').where('id', id).update({ status: 'analysed' })
 
     const admin = await staffSession(client, await createStaff(['admin']))
     const owner = await staffSession(client, await createStaff(['owner']))
@@ -748,7 +797,11 @@ test.group('Problems | Bank Masalah', (group) => {
       assert.lengthOf(notes, 2)
       assert.include(notes[1].body, 'belum akan kami tindak lanjuti')
       assert.include(notes[1].body, 'Sudah tercakup oleh fitur impor jadwal.')
-      const row = await db.from('help_requests').where('id', request.id).firstOrFail()
+      const row = await db
+        .connection('owner')
+        .from('help_requests')
+        .where('id', request.id)
+        .firstOrFail()
       assert.equal(row.status, 'done')
       assert.include(await actions('help_request', request.id), 'help_request.problem_declined')
     }
@@ -773,7 +826,7 @@ test.group('Problems | Bank Masalah', (group) => {
       year: 2025,
       problem_id: id,
     })
-    const row = await db.from('good_practices').firstOrFail()
+    const row = await db.connection('owner').from('good_practices').firstOrFail()
     assert.deepEqual(row.authors, ['Siti Aminah', 'Budi Santoso'])
     assert.equal(Number(row.problem_id), id)
     // Authors are required; a link must be a full URL.
@@ -790,7 +843,7 @@ test.group('Problems | Bank Masalah', (group) => {
       authors: 'Siti Aminah',
       link: 'javascript:alert(1)',
     })
-    assert.lengthOf(await db.from('good_practices'), 1)
+    assert.lengthOf(await db.connection('owner').from('good_practices'), 1)
 
     const support = await staffSession(client, await createStaff(['support']))
     const list = await props(client, support, '/bank-praktik-baik?jenis=classroom_research')
@@ -801,7 +854,7 @@ test.group('Problems | Bank Masalah', (group) => {
     assert.deepEqual(detail.practices[0].authors, ['Siti Aminah', 'Budi Santoso'])
 
     await post(client, researcher, `/bank-praktik-baik/${row.id}/hapus`)
-    assert.lengthOf(await db.from('good_practices'), 0)
+    assert.lengthOf(await db.connection('owner').from('good_practices'), 0)
     assert.deepEqual(await actions('good_practice'), [
       'good_practice.create',
       'good_practice.delete',

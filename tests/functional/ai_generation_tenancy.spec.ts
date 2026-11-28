@@ -17,7 +17,7 @@ import { SchoolContext } from '#tenancy/school_context'
 import { PASSWORD, createAiKeys, createSchool, createTeacher, overrideConfig } from '#tests/helpers'
 
 /** Test reads as the table owner, past row-level security. */
-const OWNER = { connection: 'pg' }
+const OWNER = { connection: 'owner' }
 
 type Scope = { schoolId: number | null; userId: number }
 
@@ -59,7 +59,7 @@ async function teacherWithoutSchool() {
  * policy through `app.user_id`.
  */
 test.group('AI generation | tenancy', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(async () => {
     await redis.connection('ai').flushdb()
     await queue('ai').obliterate({ force: true })

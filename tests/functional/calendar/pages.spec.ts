@@ -24,6 +24,7 @@ import {
 
 async function ownItems(schoolId: number) {
   return db
+    .connection('owner')
     .from('calendar_items as i')
     .join('layer_packages as p', 'p.id', 'i.package_id')
     .where('p.school_id', schoolId)
@@ -32,7 +33,7 @@ async function ownItems(schoolId: number) {
 }
 
 test.group('Calendar | Kalender for every role', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.timeout(60_000)
 
@@ -237,7 +238,10 @@ test.group('Calendar | Kalender for every role', (group) => {
     })
     assert.match((await flashError(client, teacher.session)) ?? '', /^STS atau SAS/)
 
-    const proposals = await db.from('layer_proposals').where('domain', 'calendar')
+    const proposals = await db
+      .connection('owner')
+      .from('layer_proposals')
+      .where('domain', 'calendar')
     assert.lengthOf(proposals, 1)
     assert.equal(proposals[0].status, 'submitted')
     assert.equal(proposals[0].payload.item.class_id, fourA.id)
@@ -276,6 +280,7 @@ test.group('Calendar | Kalender for every role', (group) => {
     })
     revise.assertStatus(302)
     const open = await db
+      .connection('owner')
       .from('layer_proposals')
       .where('domain', 'calendar')
       .where('status', 'submitted')
@@ -288,6 +293,7 @@ test.group('Calendar | Kalender for every role', (group) => {
     // Approving the change makes a new revision of the same item.
     await post(client, operator.session, `/usulan/${open[1].public_id}/setujui`)
     const rows = await db
+      .connection('owner')
       .from('calendar_items')
       .where('item_key', trip.key)
       .orderBy('revision')
@@ -346,7 +352,7 @@ test.group('Calendar | Kalender for every role', (group) => {
       title: 'Diubah Dawe',
       starts_on: '2026-10-14',
     })
-    const after = await db.from('calendar_items').where('id', row.id).first()
+    const after = await db.connection('owner').from('calendar_items').where('id', row.id).first()
     assert.equal(after.status, 'active')
     assert.equal(after.title, 'Acara Jati')
 
@@ -356,7 +362,11 @@ test.group('Calendar | Kalender for every role', (group) => {
     // Snapshots are school-owned too.
     const jatiTeacher = await member(client, sdJati, 'teacher')
     await deferredCalendar(client, jatiTeacher.session)
-    const snapshots = await db.from('calendar_snapshots').where('school_id', sdJati.id).select('id')
+    const snapshots = await db
+      .connection('owner')
+      .from('calendar_snapshots')
+      .where('school_id', sdJati.id)
+      .select('id')
     assert.lengthOf(snapshots, 1)
     await assertRlsHides(
       assert,
@@ -378,9 +388,13 @@ test.group('Calendar | Kalender for every role', (group) => {
     assert.isNull(await changesFor(client, teacher.session))
 
     // The province adds a holiday (published by staff; it applies directly, D-466).
-    const pkg = await db.from('layer_packages').where('code', JATENG_CODE).first()
+    const pkg = await db
+      .connection('owner')
+      .from('layer_packages')
+      .where('code', JATENG_CODE)
+      .first()
     const now = new Date()
-    await db.table('calendar_items').insert({
+    await db.connection('owner').table('calendar_items').insert({
       package_id: pkg.id,
       item_key: 'EV-2026-10-20-uji',
       shape: 'list',
@@ -416,10 +430,14 @@ test.group('Calendar | Kalender for every role', (group) => {
   test('a user without an active school sees an empty calendar', async ({ client, assert }) => {
     const { sdJati } = await calendarFixtures()
     const fixture = await createMember(sdJati, 'teacher')
-    await db.from('school_memberships').where('id', fixture.membership.id).update({
-      status: 'ended',
-      ended_on: '2026-08-01',
-    })
+    await db
+      .connection('owner')
+      .from('school_memberships')
+      .where('id', fixture.membership.id)
+      .update({
+        status: 'ended',
+        ended_on: '2026-08-01',
+      })
     const session = await sessionFor(client, 'app', fixture.user.email)
     const page = await get(client, session, '/kalender').withInertia()
     page.assertStatus(200)
@@ -428,7 +446,7 @@ test.group('Calendar | Kalender for every role', (group) => {
 })
 
 test.group('Calendar | staff console', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.timeout(60_000)
 
@@ -437,7 +455,7 @@ test.group('Calendar | staff console', (group) => {
     assert,
   }) => {
     const { sdJati } = await calendarFixtures({ activate: false })
-    await db.from('layer_packages').where('domain', 'calendar').delete()
+    await db.connection('owner').from('layer_packages').where('domain', 'calendar').delete()
     const support = await staff(client, 'support')
 
     const page = await get(client, support.session, '/kalender').withInertia()
@@ -460,7 +478,7 @@ test.group('Calendar | staff console', (group) => {
     // Only file names of the data folder; no paths.
     const sneaky = await post(client, support.session, '/kalender/impor', { file: '../../.env' })
     sneaky.assertStatus(302)
-    const packages = await db.from('layer_packages').where('domain', 'calendar')
+    const packages = await db.connection('owner').from('layer_packages').where('domain', 'calendar')
     assert.lengthOf(packages, 1)
     assert.equal(packages[0].status, 'draft')
 
@@ -478,7 +496,11 @@ test.group('Calendar | staff console', (group) => {
       `/kalender/paket/${packages[0].public_id}/aktifkan`
     )
     activated.assertStatus(302)
-    const active = await db.from('layer_packages').where('id', packages[0].id).first()
+    const active = await db
+      .connection('owner')
+      .from('layer_packages')
+      .where('id', packages[0].id)
+      .first()
     assert.equal(active.status, 'active')
     assert.equal(Number(active.approved_by_staff_id), admin.account.id)
 

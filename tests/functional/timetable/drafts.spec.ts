@@ -81,7 +81,11 @@ async function requestDraft(client: Client, operator: Session, year: AcademicYea
   )
   const location = response.header('location') as string
   const publicId = location.split('/').pop()!
-  const draft = await db.from('timetable_drafts').where('public_id', publicId).first()
+  const draft = await db
+    .connection('owner')
+    .from('timetable_drafts')
+    .where('public_id', publicId)
+    .first()
   return { response, location, draft }
 }
 
@@ -249,7 +253,11 @@ test.group('Timetable | Susun Jadwal and drafts', (group) => {
     assert.isTrue(rowsA.some((row) => row.is_locked && row.code === 'MTK' && row.weekday === 2))
     assert.isFalse(rowsA.some((row) => row.weekday === 6 && row.starts_at === '12:00:00'))
     assert.equal(rowsA.filter((row) => row.is_locked).length, 1)
-    const lockedRow = await db.from('timetable_slots').where('id', locked.id).first()
+    const lockedRow = await db
+      .connection('owner')
+      .from('timetable_slots')
+      .where('id', locked.id)
+      .first()
     assert.equal(lockedRow.starts_at, '07:00:00')
     assert.deepEqual(await violationsOf(school, year), [])
 
@@ -300,7 +308,11 @@ test.group('Timetable | Susun Jadwal and drafts', (group) => {
     const { response } = await postForm(client, operator, `${location}/acak-ulang`, {}, location)
     const next = (response.header('location') as string).split('/').pop()!
     assert.notEqual(next, draft.public_id)
-    const fresh = await db.from('timetable_drafts').where('public_id', next).first()
+    const fresh = await db
+      .connection('owner')
+      .from('timetable_drafts')
+      .where('public_id', next)
+      .first()
     assert.equal(fresh.status, 'queued')
     assert.deepEqual(fresh.class_ids.map(Number), [classB.id])
   })
@@ -356,7 +368,10 @@ test.group('Timetable | Susun Jadwal and drafts', (group) => {
     // School A's compose page shows its own defaults, not B's settings.
     assert.isFalse(page.inertiaProps.settingsSaved)
     assert.lengthOf(page.inertiaProps.drafts, 0)
-    assert.lengthOf(await db.from('timetable_drafts').where('school_id', schoolA.id), 0)
+    assert.lengthOf(
+      await db.connection('owner').from('timetable_drafts').where('school_id', schoolA.id),
+      0
+    )
 
     await assertSchoolCannotRead(assert, schoolA, () => TimetableDraft.find(draft.id))
     await assertSchoolCannotRead(assert, schoolA, () => TimetableSetting.find(settingB.id))
@@ -365,7 +380,11 @@ test.group('Timetable | Susun Jadwal and drafts', (group) => {
 
     // The job for B's draft never runs in A's context: it uses the school on the job.
     await runDraft(draft.id, schoolA.id)
-    const still = await db.from('timetable_drafts').where('id', draft.id).first()
+    const still = await db
+      .connection('owner')
+      .from('timetable_drafts')
+      .where('id', draft.id)
+      .first()
     assert.equal(still.status, 'queued')
   })
 })

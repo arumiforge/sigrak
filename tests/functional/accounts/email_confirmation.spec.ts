@@ -46,7 +46,7 @@ async function confirm(client: ApiClient, session: Session, token: string) {
 }
 
 test.group('Accounts | sign-up confirmation (D-469)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 
@@ -159,6 +159,7 @@ test.group('Accounts | sign-up confirmation (D-469)', (group) => {
     assert.equal(malformed.status(), 404)
 
     await db
+      .connection('owner')
       .from('email_confirmation_tokens')
       .update({ expires_at: DateTime.now().minus({ minutes: 1 }).toSQL() })
     await confirm(client, visitor, newer)

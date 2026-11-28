@@ -470,14 +470,16 @@ export default class ProblemsController {
   }
 
   async #mergeTargets(problemId: number) {
-    const rows = (await db
-      .from('problems')
-      .whereNot('id', problemId)
-      .whereNot('status', 'closed')
-      .whereNull('merged_into_id')
-      .orderBy('updated_at', 'desc')
-      .limit(100)
-      .select('id', 'title')) as { id: number; title: string }[]
+    const rows = (await staffReadTransaction((trx) =>
+      trx
+        .from('problems')
+        .whereNot('id', problemId)
+        .whereNot('status', 'closed')
+        .whereNull('merged_into_id')
+        .orderBy('updated_at', 'desc')
+        .limit(100)
+        .select('id', 'title')
+    )) as { id: number; title: string }[]
     return rows.map((row) => ({
       id: Number(row.id),
       number: problemNumber(Number(row.id)),

@@ -39,7 +39,15 @@ export default class CurriculumImport extends BaseCommand {
   })
   declare by?: string
 
+  /**
+   * Runs as the database owner (R3-12): shared reference data, loaded at deploy by the curriculum role.
+   */
   async run() {
+    const { withOwnerConnection } = await import('#tenancy/owner_connection')
+    await withOwnerConnection(() => this.#import())
+  }
+
+  async #import() {
     const { importCurriculum } = await import('../app/curriculum/import/curriculum_importer.js')
     const { default: StaffUser } = await import('#models/staff_user')
     const { recordImport } = await import('../app/curriculum/console/review.js')

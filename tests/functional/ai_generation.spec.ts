@@ -29,7 +29,7 @@ import {
 } from '#tests/helpers'
 
 /** Test reads as the table owner, past row-level security. */
-const OWNER = { connection: 'pg' }
+const OWNER = { connection: 'owner' }
 
 /** Short locks, so a crashed worker's job comes back within a second. */
 const fastWorker = { lockDuration: 1_000, stalledInterval: 300, maxStalledCount: 2 }
@@ -151,7 +151,7 @@ test.group('AI generation job', (group) => {
     return () => stop()
   })
 
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(async () => {
     await redis.connection('ai').flushdb()
@@ -464,7 +464,11 @@ test.group('AI generation job', (group) => {
     assert.equal(page.inertiaProps.generation.id, generation.publicId)
     assert.equal(page.inertiaProps.generation.status, 'succeeded')
     assert.equal(page.inertiaProps.messages['ai_demo.title'], 'Coba AI')
-    const total = await db.from('ai_credentials').where('user_id', session.userId).count('* as n')
+    const total = await db
+      .connection('owner')
+      .from('ai_credentials')
+      .where('user_id', session.userId)
+      .count('* as n')
     assert.equal(Number(total[0].n), 3)
   })
 })

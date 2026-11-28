@@ -58,12 +58,12 @@ async function send(
 }
 
 async function latestRequest() {
-  return db.from('help_requests').orderBy('id', 'desc').firstOrFail()
+  return db.connection('owner').from('help_requests').orderBy('id', 'desc').firstOrFail()
 }
 
 /** A school in another kabupaten (Kabupaten Jauh, 34.99), for scope tests. */
 async function farSchool() {
-  await seedRegionList(db.connection(), {
+  await seedRegionList(db.connection('owner'), {
     kemendagriCode: '34',
     name: 'DI Yogyakarta',
     children: [
@@ -89,7 +89,7 @@ async function farSchool() {
 }
 
 test.group('Help | Minta bantuan and console', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 
@@ -132,7 +132,10 @@ test.group('Help | Minta bantuan and console', (group) => {
     })
     assert.equal(wrong.status(), 302)
     assert.equal(
-      Number(((await db.from('help_requests').count('* as count').first()) as any).count),
+      Number(
+        ((await db.connection('owner').from('help_requests').count('* as count').first()) as any)
+          .count
+      ),
       0
     )
 
@@ -215,10 +218,15 @@ test.group('Help | Minta bantuan and console', (group) => {
       `/bantuan/${row.id}`
     ))
 
-    const updated = await db.from('help_requests').where('id', row.id).firstOrFail()
+    const updated = await db
+      .connection('owner')
+      .from('help_requests')
+      .where('id', row.id)
+      .firstOrFail()
     assert.equal(updated.status, 'in_progress')
     assert.isNotNull(updated.sender_unread_at)
     const notes = await db
+      .connection('owner')
       .from('help_request_notes')
       .where('help_request_id', row.id)
       .orderBy('id')
@@ -233,6 +241,7 @@ test.group('Help | Minta bantuan and console', (group) => {
     assert.include((mails[0] as HelpReplyMail).content.action.url, `/bantuan-saya/${row.public_id}`)
 
     const actions = await db
+      .connection('owner')
       .from('staff_activity_logs')
       .where('subject_type', 'help_request')
       .where('subject_id', String(row.id))
@@ -286,7 +295,11 @@ test.group('Help | Minta bantuan and console', (group) => {
       { status: 'done' },
       `/bantuan/${row.id}`
     ))
-    const updated = await db.from('help_requests').where('id', row.id).firstOrFail()
+    const updated = await db
+      .connection('owner')
+      .from('help_requests')
+      .where('id', row.id)
+      .firstOrFail()
     assert.equal(Number(updated.assignee_staff_id), admin.id)
     assert.equal(updated.status, 'done')
 
@@ -298,6 +311,7 @@ test.group('Help | Minta bantuan and console', (group) => {
     assert.lengthOf(await propAt(client, staff, '/bantuan?jenis=exam', 'requests'), 0)
 
     const logs = await db
+      .connection('owner')
       .from('staff_activity_logs')
       .where('subject_type', 'help_request')
       .orderBy('id')
@@ -322,7 +336,11 @@ test.group('Help | Minta bantuan and console', (group) => {
       const { user } = await createMember(school, 'teacher')
       await send(client, await signIn(client, 'app', user.email))
     }
-    const nearRow = await db.from('help_requests').where('school_id', near.id).firstOrFail()
+    const nearRow = await db
+      .connection('owner')
+      .from('help_requests')
+      .where('school_id', near.id)
+      .firstOrFail()
 
     const scoped = await createStaff(['support'], { regionIds: [farRegency.id] })
     const staff = await signIn(client, 'admin', scoped.email)
@@ -354,7 +372,11 @@ test.group('Help | Minta bantuan and console', (group) => {
     const filtered = await props(client, adminSession, `/bantuan?wilayah=${farRegency.id}`)
     assert.lengthOf(filtered.requests, 1)
     assert.equal(filtered.filters.region, farRegency.id)
-    const untouched = await db.from('help_requests').where('id', nearRow.id).firstOrFail()
+    const untouched = await db
+      .connection('owner')
+      .from('help_requests')
+      .where('id', nearRow.id)
+      .firstOrFail()
     assert.equal(untouched.status, 'new')
   })
 
@@ -383,6 +405,9 @@ test.group('Help | Minta bantuan and console', (group) => {
     const marketingSession = await signIn(client, 'admin', marketing.email)
     assert.equal(await statusAt(client, marketingSession, '/bantuan'), 403)
     assert.equal(await statusAt(client, marketingSession, `/bantuan/${row.id}`), 403)
-    assert.equal((await db.from('help_request_notes').count('* as count').first())!.count, '0')
+    assert.equal(
+      (await db.connection('owner').from('help_request_notes').count('* as count').first())!.count,
+      '0'
+    )
   })
 })

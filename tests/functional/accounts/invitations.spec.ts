@@ -38,7 +38,7 @@ async function invite(client: Parameters<typeof signIn>[0], operator: Session, e
 }
 
 test.group('Accounts | operator invites teachers', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 
@@ -183,7 +183,7 @@ test.group('Accounts | operator invites teachers', (group) => {
 })
 
 test.group('Accounts | accepting an invitation', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 
@@ -213,7 +213,7 @@ test.group('Accounts | accepting an invitation', (group) => {
     const user = await User.findByOrFail('email', 'baru@uji.test')
     assert.isNotNull(user.emailVerifiedAt)
     assert.isNotNull(user.trialStartedAt)
-    const membership = await SchoolMembership.query()
+    const membership = await SchoolMembership.query({ connection: 'owner' })
       .where('user_id', user.id)
       .where('school_id', school.id)
       .firstOrFail()
@@ -234,6 +234,7 @@ test.group('Accounts | accepting an invitation', (group) => {
   }) => {
     const { token } = await invited(client, 'lama@uji.test')
     await db
+      .connection('owner')
       .from('invitations')
       .update({ expires_at: DateTime.now().minus({ minutes: 1 }).toSQL() })
     const visitor = await guest(client)
@@ -269,6 +270,7 @@ test.group('Accounts | accepting an invitation', (group) => {
     const teacher = await User.findByOrFail('email', 'mandiri@uji.test')
     const [key] = await createAiKeys(teacher, 1)
     const [{ id: generationId }] = (await db
+      .connection('owner')
       .table('generations')
       .insert({
         public_id: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a51',
@@ -294,7 +296,10 @@ test.group('Accounts | accepting an invitation', (group) => {
       password: 'salah-sekali1',
     })
     assert.equal(wrong.response.header('location'), `/undangan/${token}`)
-    assert.lengthOf(await SchoolMembership.query().where('user_id', teacher.id), 0)
+    assert.lengthOf(
+      await SchoolMembership.query({ connection: 'owner' }).where('user_id', teacher.id),
+      0
+    )
 
     const { response } = await postForm(client, await guest(client), `/undangan/${token}`, {
       password: 'rahasia123',
@@ -303,21 +308,29 @@ test.group('Accounts | accepting an invitation', (group) => {
 
     // Same account, now a member.
     assert.lengthOf(await User.query().where('email', 'mandiri@uji.test'), 1)
-    const membership = await SchoolMembership.query()
+    const membership = await SchoolMembership.query({ connection: 'owner' })
       .where('user_id', teacher.id)
       .where('school_id', school.id)
       .firstOrFail()
     assert.equal(membership.status, 'active')
 
     // Nothing moved: the work and the key are still the teacher's own.
-    const row = await db.from('generations').where('id', generationId).firstOrFail()
+    const row = await db
+      .connection('owner')
+      .from('generations')
+      .where('id', generationId)
+      .firstOrFail()
     assert.equal(row.user_id, teacher.id)
     assert.isNull(row.school_id)
-    const keyRow = await db.from('ai_credentials').where('id', key.id).firstOrFail()
+    const keyRow = await db
+      .connection('owner')
+      .from('ai_credentials')
+      .where('id', key.id)
+      .firstOrFail()
     assert.equal(keyRow.user_id, teacher.id)
 
     // The teacher still sees the work inside the school's context…
-    const asTeacher = await db.connection('tenant').transaction(async (trx) => {
+    const asTeacher = await db.connection('pg').transaction(async (trx) => {
       await trx.rawQuery(
         `SELECT set_config('app.school_id', ?, true), set_config('app.user_id', ?, true)`,
         [String(school.id), String(teacher.id)]
@@ -327,7 +340,7 @@ test.group('Accounts | accepting an invitation', (group) => {
     assert.lengthOf(asTeacher, 1)
 
     // …and the principal of that school does not.
-    const asPrincipal = await db.connection('tenant').transaction(async (trx) => {
+    const asPrincipal = await db.connection('pg').transaction(async (trx) => {
       await trx.rawQuery(
         `SELECT set_config('app.school_id', ?, true), set_config('app.user_id', ?, true)`,
         [String(school.id), String(principal.user.id)]
@@ -355,7 +368,7 @@ test.group('Accounts | accepting an invitation', (group) => {
 
     const { response, session: after } = await postForm(client, session, `/undangan/${token}`, {})
     assert.equal(response.header('location'), '/')
-    const membership = await SchoolMembership.query()
+    const membership = await SchoolMembership.query({ connection: 'owner' })
       .where('user_id', teacher.id)
       .where('school_id', school.id)
       .firstOrFail()
@@ -382,7 +395,10 @@ test.group('Accounts | accepting an invitation', (group) => {
     assert.equal(page.inertiaProps.invitation.mode, 'other_account')
 
     await postForm(client, session, `/undangan/${token}`, {})
-    assert.lengthOf(await SchoolMembership.query().where('user_id', other.id), 0)
+    assert.lengthOf(
+      await SchoolMembership.query({ connection: 'owner' }).where('user_id', other.id),
+      0
+    )
     assert.isNull(await User.findBy('email', 'tujuan@uji.test'))
   })
 
@@ -401,7 +417,7 @@ test.group('Accounts | accepting an invitation', (group) => {
 })
 
 test.group('Accounts | console invitations', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 

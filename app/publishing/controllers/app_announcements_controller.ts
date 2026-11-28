@@ -1,7 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { schoolUser } from '#accounts/http'
-import { markRead, visibleInApp } from '../announcement_feed.js'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import { asReader, markRead, visibleInApp } from '../announcement_feed.js'
 import { markdownToText, renderMarkdown } from '../markdown.js'
 
 const PER_PAGE = 50
@@ -25,10 +26,9 @@ type Row = {
 export default class AppAnnouncementsController {
   async index(ctx: HttpContext) {
     const user = schoolUser(ctx)
-    const rows = (await this.#query(user.id)
-      .orderBy('shown_at', 'desc')
-      .orderBy('a.id', 'desc')
-      .limit(PER_PAGE)) as Row[]
+    const rows = (await asReader(user.id, (trx) =>
+      this.#query(trx, user.id).orderBy('shown_at', 'desc').orderBy('a.id', 'desc').limit(PER_PAGE)
+    )) as Row[]
     return ctx.inertia.render('announcements/index', {
       announcements: rows.map((row) => ({
         slug: row.slug,
@@ -43,8 +43,9 @@ export default class AppAnnouncementsController {
 
   async show(ctx: HttpContext) {
     const user = schoolUser(ctx)
-    const row = (await this.#query(user.id).where('a.slug', String(ctx.params.slug)).first()) as
-      Row | undefined
+    const row = (await asReader(user.id, (trx) =>
+      this.#query(trx, user.id).where('a.slug', String(ctx.params.slug)).first()
+    )) as Row | undefined
     if (!row) return ctx.response.notFound()
     await markRead(user.id, [Number(row.id)])
     return ctx.inertia.render('announcements/show', {
@@ -61,7 +62,9 @@ export default class AppAnnouncementsController {
   /** "Tandai semua sudah dibaca". */
   async markAllRead(ctx: HttpContext) {
     const user = schoolUser(ctx)
-    const ids = (await visibleInApp(user.id).select('a.id')) as { id: number }[]
+    const ids = (await asReader(user.id, (trx) => visibleInApp(trx, user.id).select('a.id'))) as {
+      id: number
+    }[]
     await markRead(
       user.id,
       ids.map((row) => Number(row.id))
@@ -70,8 +73,8 @@ export default class AppAnnouncementsController {
     return ctx.response.redirect().toPath('/kabar')
   }
 
-  #query(userId: number) {
-    return visibleInApp(userId)
+  #query(client: QueryClientContract, userId: number) {
+    return visibleInApp(client, userId)
       .leftJoin('announcement_reads as ar', (join) =>
         join.on('ar.announcement_id', 'a.id').andOnVal('ar.user_id', userId)
       )

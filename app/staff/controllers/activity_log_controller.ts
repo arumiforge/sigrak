@@ -1,8 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import aiConfig from '#config/ai'
 import { problemNumber } from '#problems/catalog'
+import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { authorizeStaff } from '../access.js'
 import { activityFilterValidator } from '../validators.js'
 
@@ -122,15 +124,17 @@ export default class ActivityLogController {
         ),
       ].filter((id) => Number.isSafeInteger(id))
 
-    for (const [type, query] of Object.entries(SUBJECT_QUERIES)) {
-      const ids = idsOf(type)
-      if (ids.length === 0) continue
-      const found = (await query(ids)) as SubjectRow[]
-      for (const row of found) {
-        const name = nameOf(type, row, t)
-        if (name) names.set(`${type}:${row.id}`, name)
+    await staffReadTransaction(async (trx) => {
+      for (const [type, query] of Object.entries(SUBJECT_QUERIES)) {
+        const ids = idsOf(type)
+        if (ids.length === 0) continue
+        const found = (await query(trx, ids)) as SubjectRow[]
+        for (const row of found) {
+          const name = nameOf(type, row, t)
+          if (name) names.set(`${type}:${row.id}`, name)
+        }
       }
-    }
+    })
 
     for (const row of rows) {
       const label = keyedLabel(row.subject_type, row.subject_id)
@@ -151,34 +155,44 @@ type SubjectRow = {
   held_on?: Date | string | null
 }
 
-/** One query per numeric subject type; each row carries `id`. */
-const SUBJECT_QUERIES: Record<string, (ids: number[]) => Promise<unknown[]>> = {
-  staff: (ids) => db.from('staff_users').whereIn('id', ids).select('id', 'name'),
-  school: (ids) => db.from('schools').whereIn('id', ids).select('id', 'name'),
-  user: (ids) => db.from('users').whereIn('id', ids).select('id', 'name'),
-  announcement: (ids) => db.from('announcements').whereIn('id', ids).select('id', 'title'),
-  event: (ids) => db.from('events').whereIn('id', ids).select('id', 'title'),
-  story: (ids) => db.from('stories').whereIn('id', ids).select('id', 'title'),
-  good_practice: (ids) => db.from('good_practices').whereIn('id', ids).select('id', 'title'),
-  problem: (ids) => db.from('problems').whereIn('id', ids).select('id', 'title'),
-  legal_document: (ids) =>
-    db.from('legal_documents').whereIn('id', ids).select('id', 'title', 'version'),
-  curriculum_version: (ids) =>
-    db.from('curriculum_versions').whereIn('id', ids).select('id', 'name', 'code'),
-  forum_meeting: (ids) => db.from('forum_meetings').whereIn('id', ids).select('id', 'held_on'),
-  ip_allowlist: (ids) =>
-    db
+/**
+ * One query per numeric subject type; each row carries `id`. They run
+ * in one read-only staff transaction, because problems, good practices,
+ * forum meetings and support sessions have row-level security (R3-12).
+ */
+const SUBJECT_QUERIES: Record<
+  string,
+  (client: QueryClientContract, ids: number[]) => Promise<unknown[]>
+> = {
+  staff: (client, ids) => client.from('staff_users').whereIn('id', ids).select('id', 'name'),
+  school: (client, ids) => client.from('schools').whereIn('id', ids).select('id', 'name'),
+  user: (client, ids) => client.from('users').whereIn('id', ids).select('id', 'name'),
+  announcement: (client, ids) =>
+    client.from('announcements').whereIn('id', ids).select('id', 'title'),
+  event: (client, ids) => client.from('events').whereIn('id', ids).select('id', 'title'),
+  story: (client, ids) => client.from('stories').whereIn('id', ids).select('id', 'title'),
+  good_practice: (client, ids) =>
+    client.from('good_practices').whereIn('id', ids).select('id', 'title'),
+  problem: (client, ids) => client.from('problems').whereIn('id', ids).select('id', 'title'),
+  legal_document: (client, ids) =>
+    client.from('legal_documents').whereIn('id', ids).select('id', 'title', 'version'),
+  curriculum_version: (client, ids) =>
+    client.from('curriculum_versions').whereIn('id', ids).select('id', 'name', 'code'),
+  forum_meeting: (client, ids) =>
+    client.from('forum_meetings').whereIn('id', ids).select('id', 'held_on'),
+  ip_allowlist: (client, ids) =>
+    client
       .from('ip_allowlist_entries')
       .whereIn('id', ids)
       .select('id', db.raw(`school_name || ' (' || host(cidr) || ')' AS name`)),
-  support_session: (ids) =>
-    db
+  support_session: (client, ids) =>
+    client
       .from('support_sessions as ss')
       .join('schools as sc', 'sc.id', 'ss.school_id')
       .whereIn('ss.id', ids)
       .select('ss.id', 'sc.name'),
   // Help requests carry a user's message, so only their number shows.
-  help_request: async (ids) => ids.map((id) => ({ id })),
+  help_request: async (_client, ids) => ids.map((id) => ({ id })),
 }
 
 function nameOf(type: string, row: SubjectRow, t: Translate) {

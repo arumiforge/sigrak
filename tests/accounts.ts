@@ -133,5 +133,5 @@ export async function signInMember(
 
 /** Every invitation of every school, read past both walls (owner connection). */
 export async function allInvitations() {
-  return Invitation.withoutSchoolScope({ client: db.connection() })
+  return Invitation.withoutSchoolScope({ client: db.connection('owner') })
 }

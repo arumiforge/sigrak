@@ -47,7 +47,7 @@ async function errorOf(client: ApiClient, session: Session, field: string) {
 }
 
 test.group('Staff | IP allowlist', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('Support adds a school IP and a range; both are logged and exported', async ({
@@ -58,7 +58,11 @@ test.group('Staff | IP allowlist', (group) => {
     await post(client, session, PAGE, entry('203.0.113.10'))
     await post(client, session, PAGE, entry('198.51.100.0/28', inDays(7)))
 
-    const rows = await db.from('ip_allowlist_entries').orderBy('id').select(db.raw('cidr::text'))
+    const rows = await db
+      .connection('owner')
+      .from('ip_allowlist_entries')
+      .orderBy('id')
+      .select(db.raw('cidr::text'))
     assert.deepEqual(
       rows.map((row) => row.cidr),
       ['203.0.113.10/32', '198.51.100.0/28']
@@ -105,12 +109,12 @@ test.group('Staff | IP allowlist', (group) => {
       await post(client, session, PAGE, data)
       assert.include((await errorOf(client, session, field)) ?? '', message, data.address)
     }
-    assert.lengthOf(await db.from('ip_allowlist_entries'), 0)
+    assert.lengthOf(await db.connection('owner').from('ip_allowlist_entries'), 0)
 
     await post(client, session, PAGE, entry('203.0.113.20'))
     await post(client, session, PAGE, entry('203.0.113.20/32'))
     assert.include((await errorOf(client, session, 'address')) ?? '', 'sudah ada')
-    assert.lengthOf(await db.from('ip_allowlist_entries'), 1)
+    assert.lengthOf(await db.connection('owner').from('ip_allowlist_entries'), 1)
     // IPv6 within /48 is accepted.
     await post(client, session, PAGE, entry('2001:db8:10::/48'))
     assert.sameMembers(await activeRanges(), ['203.0.113.20/32', '2001:db8:10::/48'])
@@ -124,15 +128,18 @@ test.group('Staff | IP allowlist', (group) => {
     await post(client, session, PAGE, entry('203.0.113.30'))
     await post(client, session, PAGE, entry('203.0.113.31'))
     const now = new Date()
-    await db.table('ip_allowlist_entries').insert({
-      cidr: '203.0.113.32/32',
-      school_name: 'SD Lama',
-      reason: 'Masa berlaku sudah lewat.',
-      ends_on: inDays(-1),
-      created_at: now,
-      updated_at: now,
-    })
-    const [first] = await db.from('ip_allowlist_entries').orderBy('id').limit(1)
+    await db
+      .connection('owner')
+      .table('ip_allowlist_entries')
+      .insert({
+        cidr: '203.0.113.32/32',
+        school_name: 'SD Lama',
+        reason: 'Masa berlaku sudah lewat.',
+        ends_on: inDays(-1),
+        created_at: now,
+        updated_at: now,
+      })
+    const [first] = await db.connection('owner').from('ip_allowlist_entries').orderBy('id').limit(1)
     await post(client, session, `${PAGE}/${first.id}/hapus`)
 
     assert.deepEqual(await activeRanges(), ['203.0.113.31/32'])
@@ -170,7 +177,7 @@ test.group('Staff | IP allowlist', (group) => {
       const { response } = await post(client, session, PAGE, entry('203.0.113.40'))
       assert.equal(response.status(), 403, role)
     }
-    assert.lengthOf(await db.from('ip_allowlist_entries'), 0)
+    assert.lengthOf(await db.connection('owner').from('ip_allowlist_entries'), 0)
   })
 
   test('parseAddress reads single IPs and ranges', ({ assert }) => {

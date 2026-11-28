@@ -1,7 +1,7 @@
 import limiter from '@adonisjs/limiter/services/main'
 import { errors } from '@adonisjs/limiter'
 import type { HttpContext } from '@adonisjs/core/http'
-import db from '@adonisjs/lucid/services/db'
+import ExamParticipant from '#models/exam_participant'
 import { signInLimit } from '#accounts/settings'
 
 /**
@@ -29,14 +29,10 @@ export const UNKNOWN_CARD_PER_IP_PER_MINUTE = 300
  * same name is used in several), or null.
  */
 async function openSessionOf(username: string): Promise<number | null> {
-  const row = (await db
-    .from('exam_participants as p')
-    .join('exam_sessions as s', 's.id', 'p.exam_session_id')
-    .where('p.username', username)
-    .where('s.status', 'open')
-    .min('s.id as id')
-    .first()) as { id: number | string | null } | undefined
-  return row?.id === null || row?.id === undefined ? null : Number(row.id)
+  // No school is known yet: the SECURITY DEFINER lookup lists the open
+  // sessions with this card, oldest first (R3-12).
+  const [first] = await ExamParticipant.openSessionsOf(username)
+  return first?.examSessionId ?? null
 }
 
 /**

@@ -36,9 +36,14 @@ const authConfig = defineConfig({
      */
     exam: sessionGuard({
       useRememberMeTokens: false,
-      provider: sessionUserProvider({
-        model: () => import('#models/exam_participant'),
-      }),
+      // Reads the card in a tenant transaction of its school (R3-12).
+      provider: {
+        type: 'provider',
+        async resolver() {
+          const { ExamUserProvider } = await import('#services/exam_user_provider')
+          return new ExamUserProvider()
+        },
+      },
     }),
   },
 })

@@ -49,6 +49,7 @@ async function schoolWithData(name = 'SD Uji A') {
   const { user } = await createMember(school, 'operator')
   const now = new Date()
   const [year] = (await db
+    .connection('owner')
     .table('academic_years')
     .insert({
       public_id: randomUUID(),
@@ -61,7 +62,7 @@ async function schoolWithData(name = 'SD Uji A') {
       updated_at: now,
     })
     .returning('id')) as { id: number }[]
-  await db.table('classes').insert({
+  await db.connection('owner').table('classes').insert({
     public_id: randomUUID(),
     school_id: school.id,
     academic_year_id: year.id,
@@ -76,13 +77,13 @@ async function schoolWithData(name = 'SD Uji A') {
 }
 
 async function sessionRows(school?: School) {
-  const query = db.from('support_sessions').orderBy('id')
+  const query = db.connection('owner').from('support_sessions').orderBy('id')
   if (school) query.where('school_id', school.id)
   return query
 }
 
 test.group('Help | support sessions', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('"Lihat sekolah ini" opens one row and the read-only school view', async ({
@@ -138,6 +139,7 @@ test.group('Help | support sessions', (group) => {
     assert.equal(back.header('location'), '/sekolah')
 
     const logs = await db
+      .connection('owner')
       .from('staff_activity_logs')
       .where('subject_type', 'support_session')
       .orderBy('id')
@@ -198,6 +200,7 @@ test.group('Help | support sessions', (group) => {
       '/sekolah'
     ))
     await db
+      .connection('owner')
       .from('support_sessions')
       .update({ started_at: db.raw(`now() - interval '2 hours 5 minutes'`) })
 
@@ -224,15 +227,19 @@ test.group('Help | support sessions', (group) => {
         /read-only transaction/
       )
     }
-    const unchanged = await db.from('schools').where('id', school.id).firstOrFail()
+    const unchanged = await db
+      .connection('owner')
+      .from('schools')
+      .where('id', school.id)
+      .firstOrFail()
     assert.equal(unchanged.name, 'SD Uji A')
-    assert.lengthOf(await db.from('classes').where('school_id', school.id), 1)
-    assert.lengthOf(await db.from('help_requests'), 0)
+    assert.lengthOf(await db.connection('owner').from('classes').where('school_id', school.id), 1)
+    assert.lengthOf(await db.connection('owner').from('help_requests'), 0)
 
     // The role itself cannot write either, even outside READ ONLY mode.
     await assert.rejects(
       () =>
-        db.connection('tenant').transaction(async (trx) => {
+        db.connection('pg').transaction(async (trx) => {
           await trx.rawQuery('SET LOCAL ROLE sigrak_staff_readonly')
           await trx.rawQuery('UPDATE schools SET name = ? WHERE id = ?', ['Diubah', school.id])
         }),
@@ -291,7 +298,7 @@ test.group('Help | support sessions', (group) => {
     const ownerList = await props(client, ownerViewing, '/sesi-bantuan')
     assert.lengthOf(ownerList.sessions, 1)
     assert.isNull(ownerList.sessions[0].endedAt)
-    await db.from('support_sessions').delete()
+    await db.connection('owner').from('support_sessions').delete()
 
     // Support opens schools but does not see the internal list.
     const support = await createStaff(['support'])
@@ -310,7 +317,7 @@ test.group('Help | support sessions', (group) => {
     assert.isNull(list.sessions[0].endedAt)
 
     // A support member limited to another area cannot open this school.
-    await seedRegionList(db.connection(), {
+    await seedRegionList(db.connection('owner'), {
       kemendagriCode: '34',
       name: 'DI Yogyakarta',
       children: [

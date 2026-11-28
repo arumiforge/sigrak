@@ -76,9 +76,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_PASSWORD: Env.schema.secret.optional(),
   DB_DATABASE: Env.schema.string(),
   /**
-   * The app's login user for the "tenant" connection: a member of the
-   * non-owner role sigrak_app, so row-level security applies (R1-01).
-   * DB_USER stays the owner that runs migrations.
+   * DB_USER is the database owner: only the `owner` connection uses it
+   * (migrations, seeders, reference-data commands). DB_APP_USER is the
+   * app's login for the default `pg` connection: a member of the
+   * non-owner role sigrak_app, so row-level security applies (R1-01,
+   * R3-12).
    */
   DB_APP_USER: Env.schema.string.optional(),
   DB_APP_PASSWORD: Env.schema.secret.optional(),

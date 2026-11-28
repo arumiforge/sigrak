@@ -27,7 +27,7 @@ import { sessionCookieNames } from '#config/session'
  */
 async function fixture() {
   const inside = await createSchool('SD Dalam')
-  await seedRegionList(db.connection(), {
+  await seedRegionList(db.connection('owner'), {
     kemendagriCode: '33',
     name: 'Jawa Tengah',
     children: [
@@ -39,7 +39,7 @@ async function fixture() {
       },
     ],
   })
-  await seedRegionList(db.connection(), {
+  await seedRegionList(db.connection('owner'), {
     kemendagriCode: '34',
     name: 'DI Yogyakarta',
     children: [
@@ -95,7 +95,7 @@ async function propsOf(client: Parameters<typeof visit>[0], session: Session, pa
 }
 
 test.group('Staff | area scopes (D-338)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('a region matches by kabupaten, kecamatan or province; a school list by id', async ({
@@ -198,7 +198,7 @@ test.group('Staff | area scopes (D-338)', (group) => {
     assert.equal(trial.response.status(), 403)
     await far.refresh()
     assert.isNull(far.trialDays)
-    const invitations = await db.from('invitations').where('school_id', far.id)
+    const invitations = await db.connection('owner').from('invitations').where('school_id', far.id)
     assert.lengthOf(invitations, 0)
   })
 
@@ -265,7 +265,10 @@ test.group('Staff | area scopes (D-338)', (group) => {
     )
     assert.equal(outsideUser.response.status(), 403)
 
-    const logs = await db.from('staff_activity_logs').where('staff_user_id', sales.id)
+    const logs = await db
+      .connection('owner')
+      .from('staff_activity_logs')
+      .where('staff_user_id', sales.id)
     assert.deepEqual(
       logs.map((row: { action: string }) => row.action),
       ['trial.extend']
@@ -304,6 +307,7 @@ test.group('Staff | area scopes (D-338)', (group) => {
     const settingsProps = await propsOf(client, adminSession, '/pengaturan')
     assert.equal(settingsProps.trialExtendMaxDays, 30)
     const log = await db
+      .connection('owner')
       .from('staff_activity_logs')
       .where({ subject_type: 'setting', subject_id: 'trial.extend_max_days' })
       .firstOrFail()

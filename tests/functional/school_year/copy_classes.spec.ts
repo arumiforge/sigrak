@@ -114,10 +114,13 @@ test.group('School year | copy classes', (group) => {
       ]
     )
     assert.lengthOf(
-      await db.from('teaching_assignments').whereIn(
-        'class_id',
-        copied.map((item) => item.id)
-      ),
+      await db
+        .connection('owner')
+        .from('teaching_assignments')
+        .whereIn(
+          'class_id',
+          copied.map((item) => item.id)
+        ),
       0
     )
   })

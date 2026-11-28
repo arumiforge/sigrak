@@ -20,7 +20,15 @@ export default class CalendarImport extends BaseCommand {
   @flags.boolean({ description: 'Publish the packages (after Tim Validasi sign-off)' })
   declare activate: boolean
 
+  /**
+   * Runs as the database owner (R3-12): national packages have no school, so only the owner may write them.
+   */
   async run() {
+    const { withOwnerConnection } = await import('#tenancy/owner_connection')
+    await withOwnerConnection(() => this.#import())
+  }
+
+  async #import() {
     const { default: db } = await import('@adonisjs/lucid/services/db')
     const calendar = await import('#calendar/data_files')
     try {

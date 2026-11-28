@@ -29,7 +29,7 @@ const PRAMUKA = 'SIGRAK-KAT-EKS-01'
 const FUTSAL = 'SIGRAK-KAT-EKS-04'
 
 test.group('Layers | school proposals (D-380)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('a teacher proposes, the operator approves, the change runs through the rules', async ({
     assert,
@@ -61,10 +61,14 @@ test.group('Layers | school proposals (D-380)', (group) => {
       'Lapangan dipakai pembangunan'
     )
 
-    const row = await db.from('layer_proposals').where('public_id', id).first()
+    const row = await db.connection('owner').from('layer_proposals').where('public_id', id).first()
     assert.equal(row.status, 'approved')
     assert.equal(Number(row.decided_by_user_id), operator.user.id)
-    const notice = await db.from('layer_notices').where('kind', 'proposal_decided').first()
+    const notice = await db
+      .connection('owner')
+      .from('layer_notices')
+      .where('kind', 'proposal_decided')
+      .first()
     assert.equal(notice.payload.status, 'approved')
 
     // Decided proposals stay decided.
@@ -152,13 +156,13 @@ test.group('Layers | school proposals (D-380)', (group) => {
     await asSchool(sdJati, () =>
       SchoolProposals.withdraw({ schoolId: sdJati.id, userId: teacher.user.id }, id)
     )
-    const row = await db.from('layer_proposals').where('public_id', id).first()
+    const row = await db.connection('owner').from('layer_proposals').where('public_id', id).first()
     assert.equal(row.status, 'withdrawn')
   })
 })
 
 test.group('Layers | local agreements (D-466)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('the operator follows and leaves; the principal is told each time', async ({ assert }) => {
     const { sdJati } = await layerFixtures()
@@ -179,6 +183,7 @@ test.group('Layers | local agreements (D-466)', (group) => {
 
     await asSchool(sdJati, () => PackageChoices.leave(actor, agreement.publicId, YEAR))
     const notices = await db
+      .connection('owner')
       .from('layer_notices')
       .where('school_id', sdJati.id)
       .whereIn('kind', ['package_chosen', 'package_left'])
@@ -212,15 +217,23 @@ test.group('Layers | local agreements (D-466)', (group) => {
     await asSchool(sdJati, () =>
       PackageChoices.choose(actor, agreement.publicId, YEAR, '2026-07-01')
     )
-    await db.from('layer_packages').where('id', agreement.id).update({ status: 'retired' })
-    const choice = await db.from('school_package_choices').where('package_id', agreement.id).first()
+    await db
+      .connection('owner')
+      .from('layer_packages')
+      .where('id', agreement.id)
+      .update({ status: 'retired' })
+    const choice = await db
+      .connection('owner')
+      .from('school_package_choices')
+      .where('package_id', agreement.id)
+      .first()
     assert.equal(choice.status, 'ended')
     assert.equal(choice.end_reason, 'package_retired')
   })
 })
 
 test.group('Layers | area proposals (§6)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('a kecamatan agreement: evidence required, checked by another approver, then followable', async ({
     assert,
@@ -277,7 +290,7 @@ test.group('Layers | area proposals (§6)', (group) => {
       evidenceChecked: true,
     })
     assert.equal(impact.schools, 2)
-    const pkg = await db.from('layer_packages').where('id', packageId).first()
+    const pkg = await db.connection('owner').from('layer_packages').where('id', packageId).first()
     assert.equal(pkg.status, 'active')
     assert.equal(pkg.layer, 'district')
     assert.equal(pkg.kind, 'local_agreement')
@@ -336,7 +349,7 @@ test.group('Layers | area proposals (§6)', (group) => {
       /own_proposal/
     )
     await AreaProposals.return(adminB, id, 'Lampirkan halaman yang tepat')
-    let row = await db.from('layer_proposals').where('public_id', id).first()
+    let row = await db.connection('owner').from('layer_proposals').where('public_id', id).first()
     assert.equal(row.status, 'returned')
     await AreaProposals.resubmit(adminA, id, {
       evidence: {
@@ -345,11 +358,11 @@ test.group('Layers | area proposals (§6)', (group) => {
         pages: [3],
       },
     })
-    row = await db.from('layer_proposals').where('public_id', id).first()
+    row = await db.connection('owner').from('layer_proposals').where('public_id', id).first()
     assert.equal(row.status, 'submitted')
     assert.isNull(row.decided_at)
     await AreaProposals.approve(adminB, id, { evidenceChecked: true })
-    row = await db.from('layer_proposals').where('public_id', id).first()
+    row = await db.connection('owner').from('layer_proposals').where('public_id', id).first()
     assert.equal(row.status, 'approved')
   })
 
@@ -357,7 +370,7 @@ test.group('Layers | area proposals (§6)', (group) => {
     assert,
   }) => {
     const { sdJati, sdJepara } = await layerFixtures()
-    await importExtracurricularCatalog(db.connection(), { activate: true })
+    await importExtracurricularCatalog(db.connection('owner'), { activate: true })
     const proposer = await staffWithRole('content')
     const approver = await staffWithRole('admin')
     const kudus = await region('33.19')
@@ -375,7 +388,7 @@ test.group('Layers | area proposals (§6)', (group) => {
       evidence: { regulation_code: 'SE-DISDIK-KUDUS-UJI' },
     })
     const { packageId } = await AreaProposals.approve(approver, createId, { evidenceChecked: true })
-    const pkg = await db.from('layer_packages').where('id', packageId).first()
+    const pkg = await db.connection('owner').from('layer_packages').where('id', packageId).first()
 
     await assert.rejects(
       () =>
@@ -400,13 +413,17 @@ test.group('Layers | area proposals (§6)', (group) => {
 
     assert.notInclude(await itemKeysFor(sdJati, 'extracurricular'), FUTSAL)
     assert.include(await itemKeysFor(sdJepara, 'extracurricular'), FUTSAL)
-    const version = await db.from('layer_packages').where('id', packageId).first()
+    const version = await db
+      .connection('owner')
+      .from('layer_packages')
+      .where('id', packageId)
+      .first()
     assert.equal(version.version, 2)
   })
 })
 
 test.group('Layers | approvals follow the area scope (D-482)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('Koordinator wilayah and Validator approve only in their area; admin and owner any', async ({
     assert,
@@ -447,7 +464,7 @@ test.group('Layers | approvals follow the area scope (D-482)', (group) => {
       await assert.rejects(() => AreaProposals.return(outside, first, null))
       await assert.rejects(() => AreaProposals.reject(outside, first, null))
     }
-    const waiting = await db.from('layer_proposals').first()
+    const waiting = await db.connection('owner').from('layer_proposals').first()
     assert.equal(waiting.status, 'submitted')
 
     // The kabupaten above the kecamatan, the province above it, no area, admin: allowed.
@@ -456,7 +473,7 @@ test.group('Layers | approvals follow the area scope (D-482)', (group) => {
       const id = await propose(`Kesepakatan Jati ${approver.id}`)
       await AreaProposals.approve(approver, id, { evidenceChecked: true })
     }
-    const statuses = await db.from('layer_proposals').select('status')
+    const statuses = await db.connection('owner').from('layer_proposals').select('status')
     assert.isTrue(statuses.every((row) => row.status === 'approved'))
 
     // National changes need an approver without an area.

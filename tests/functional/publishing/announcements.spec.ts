@@ -6,7 +6,13 @@ import { DateTime } from 'luxon'
 import Announcement from '#models/announcement'
 import StaffActivityLog from '#models/staff_activity_log'
 import User from '#models/user'
-import { markRead, unreadCount, visibleInApp, visiblePublicly } from '#publishing/announcement_feed'
+import {
+  asReader,
+  markRead,
+  unreadCount,
+  visibleInApp,
+  visiblePublicly,
+} from '#publishing/announcement_feed'
 import { loadPlaces, refusalFor, type AnnouncementDraft } from '#publishing/announcement_rules'
 import { inertiaPage, memberUser, signIn } from '#tests/accounts'
 import { PASSWORD, createStaff, visit } from '#tests/helpers'
@@ -20,9 +26,9 @@ import type StaffUser from '#models/staff_user'
  */
 
 async function titlesFor(userId: number) {
-  const rows = (await visibleInApp(userId).select('a.title').orderBy('a.title')) as {
-    title: string
-  }[]
+  const rows = (await asReader(userId, (trx) =>
+    visibleInApp(trx, userId).select('a.title').orderBy('a.title')
+  )) as { title: string }[]
   return rows.map((row) => row.title)
 }
 
@@ -56,7 +62,7 @@ async function world() {
 }
 
 test.group('Kabar | who sees it in the app', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('a Kabar without targets reaches every school user, also without a school', async ({
     assert,
@@ -113,7 +119,7 @@ test.group('Kabar | who sees it in the app', (group) => {
     const w = await world()
     const supervisor = await loneTeacher()
     // Owner connection: the assignment belongs to school B (RLS, D-309).
-    await db.table('supervisor_assignments').insert({
+    await db.connection('owner').table('supervisor_assignments').insert({
       user_id: supervisor.id,
       school_id: w.sdB.id,
       status: 'approved',
@@ -132,6 +138,7 @@ test.group('Kabar | who sees it in the app', (group) => {
 
     // An ended assignment no longer counts (and the user is not a lone teacher either).
     await db
+      .connection('owner')
       .from('supervisor_assignments')
       .where('user_id', supervisor.id)
       .update({ ended_on: '2026-08-01' })
@@ -160,9 +167,9 @@ test.group('Kabar | who sees it in the app', (group) => {
     assert.deepEqual(await publicTitles(), ['Hanya situs', 'Keduanya'])
     assert.deepEqual(
       (
-        (await visibleInApp(w.teacherA.id, now.plus({ days: 2 }).toJSDate()).select('a.title')) as {
-          title: string
-        }[]
+        (await asReader(w.teacherA.id, (trx) =>
+          visibleInApp(trx, w.teacherA.id, now.plus({ days: 2 }).toJSDate()).select('a.title')
+        )) as { title: string }[]
       ).map((row) => row.title),
       ['Nanti']
     )
@@ -183,7 +190,7 @@ test.group('Kabar | who sees it in the app', (group) => {
 })
 
 test.group('Kabar | app pages', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('a teacher sees the badge, the list, opens a Kabar and marks all read', async ({
@@ -245,7 +252,7 @@ async function refusal(staff: StaffUser, value: AnnouncementDraft) {
 }
 
 test.group('Kabar | who may write what', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('Kurator kurikulum writes only curriculum notices, Teknis only maintenance', async ({
@@ -360,7 +367,7 @@ test.group('Kabar | who may write what', (group) => {
 })
 
 test.group('Kabar | console editor', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('an admin writes, publishes, takes back and removes a Kabar; each step is logged', async ({

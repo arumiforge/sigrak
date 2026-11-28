@@ -41,11 +41,12 @@ async function requestWithNotes(member: { user: User; membership: { schoolId: nu
       statusChangedAt: DateTime.now(),
       senderUnreadAt: DateTime.now(),
     },
-    { connection: 'pg' }
+    { connection: 'owner' }
   )
   const staff = await createStaff(['support'])
   const now = new Date()
   const notes = (await db
+    .connection('owner')
     .table('help_request_notes')
     .insert([
       {
@@ -75,7 +76,7 @@ async function requestWithNotes(member: { user: User; membership: { schoolId: nu
 }
 
 test.group('Help | RLS and IDOR', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('school A never reads school B requests or notes', async ({ assert }) => {
@@ -205,6 +206,7 @@ test.group('Help | RLS and IDOR', (group) => {
     const { a } = await createTwoSchools()
     const staff = await createStaff(['support'])
     const [row] = (await db
+      .connection('owner')
       .table('support_sessions')
       .insert({ staff_user_id: staff.id, school_id: a.school.id, started_at: new Date() })
       .returning('id')) as { id: number }[]

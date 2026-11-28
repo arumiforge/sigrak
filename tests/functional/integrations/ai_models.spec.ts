@@ -32,7 +32,7 @@ async function ownerSession(client: ApiClient) {
 }
 
 async function rowCount() {
-  const [row] = await db.from('ai_purpose_models').count('* as c')
+  const [row] = await db.connection('owner').from('ai_purpose_models').count('* as c')
   return Number(row.c)
 }
 
@@ -40,7 +40,7 @@ const modelsForm = (models: string[]) =>
   Object.fromEntries(models.map((model, index) => [`models[${index}]`, model]))
 
 test.group('Integrations | AI models per purpose', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => () => aiProviders.restore())
 

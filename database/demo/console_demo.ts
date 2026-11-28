@@ -21,6 +21,7 @@ import { addAnalysis, helpRequestToProblem, moveProblem, recordProblem } from '#
 import { loadStaffAccess } from '#staff/access'
 import { addAllowlistEntry } from '#staff/ip_allowlist'
 import type { ActiveMembership } from '#tenancy/active_membership'
+import { OWNER_CONNECTION } from '#tenancy/database_roles'
 import type { ScopeInput } from '#staff/staff_accounts'
 import { createStaff } from '#staff/staff_accounts'
 
@@ -336,7 +337,7 @@ export async function seedConsoleDemo(input: {
 
 /** The demo user's active membership at a school, as a request would carry it. */
 async function membershipOf(user: User, school: School): Promise<ActiveMembership> {
-  const row = await SchoolMembership.query()
+  const row = await SchoolMembership.query({ connection: OWNER_CONNECTION })
     .where({ user_id: user.id, school_id: school.id, status: 'active' })
     .firstOrFail()
   return {

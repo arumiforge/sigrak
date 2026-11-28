@@ -22,7 +22,7 @@ import { testRegions, visit } from '#tests/helpers'
  */
 export async function twoRegencies() {
   const first = await testRegions()
-  await seedRegionList(db.connection(), {
+  await seedRegionList(db.connection('owner'), {
     kemendagriCode: '33',
     dapodikCode: '030000',
     name: 'Jawa Tengah',

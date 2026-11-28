@@ -21,7 +21,15 @@ export default class LayersImportCatalog extends BaseCommand {
   @flags.string({ description: 'Catalog file (default docs/data/catalogs/extracurriculars.json)' })
   declare file: string | undefined
 
+  /**
+   * Runs as the database owner (R3-12): national packages and layer domains are not the app role's to write.
+   */
   async run() {
+    const { withOwnerConnection } = await import('#tenancy/owner_connection')
+    await withOwnerConnection(() => this.#import())
+  }
+
+  async #import() {
     const { default: db } = await import('@adonisjs/lucid/services/db')
     const { importExtracurricularCatalog } = await import('#layers/domains/extracurricular_import')
     const report = await db.transaction((trx) =>

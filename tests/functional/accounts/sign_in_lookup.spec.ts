@@ -15,7 +15,7 @@ import { signIn } from '#tests/accounts'
  * the whole users table on every sign-in.
  */
 async function planOf(sql: string, bindings: readonly unknown[]) {
-  return db.transaction(async (trx) => {
+  return db.connection('owner').transaction(async (trx) => {
     // On a near-empty test table the planner would pick a scan anyway.
     await trx.rawQuery('SET LOCAL enable_seqscan = off')
     const result = await trx.rawQuery(`EXPLAIN ${sql}`, bindings as RawQueryBindings)
@@ -24,7 +24,7 @@ async function planOf(sql: string, bindings: readonly unknown[]) {
 }
 
 test.group('Accounts | sign-in lookup', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('a school user and a staff member are found whatever the capitals', async ({ assert }) => {

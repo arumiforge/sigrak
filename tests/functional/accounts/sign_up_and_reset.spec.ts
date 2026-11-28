@@ -18,7 +18,7 @@ const SIGN_UP = {
 }
 
 test.group('Accounts | self sign-up (D-459)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 
@@ -90,7 +90,7 @@ test.group('Accounts | self sign-up (D-459)', (group) => {
 })
 
 test.group('Accounts | password reset (D-183)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 
@@ -166,6 +166,7 @@ test.group('Accounts | password reset (D-183)', (group) => {
     assert.isFalse(old.inertiaProps.valid)
 
     await db
+      .connection('owner')
       .from('password_reset_tokens')
       .update({ expires_at: DateTime.now().minus({ minutes: 1 }).toSQL() })
     const expired = await postForm(client, visitor, `/kata-sandi-baru/${newer}`, {
