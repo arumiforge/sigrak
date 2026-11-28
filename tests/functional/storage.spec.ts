@@ -177,7 +177,7 @@ test.group('Storage | disks by purpose', (group) => {
     await assert.rejects(() => diskFor('evidence'), /needs the bucket and both keys/)
 
     // The public disk itself keeps working.
-    assert.equal((await diskFor('announcement_image')).kind, 's3')
+    assert.equal(await kindOf('announcement_image'), 's3')
   })
 
   test('a personal file is written to the private folder even with a bucket set', async ({
