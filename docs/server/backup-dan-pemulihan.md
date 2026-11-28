@@ -1,6 +1,6 @@
 # Backup dan pemulihan
 
-Panduan backup SIGRAK: apa yang dibackup, ke mana, kapan, cara memeriksanya, latihan pemulihan bulanan, dan cara memulihkan data. Dasarnya keputusan D-404, D-405, D-430, D-484, dan D-485. Panduan pemulihan darurat ke VPS cadangan ada di `pemulihan-darurat.md` (R3-09); panduan ini menjelaskan alatnya.
+Panduan backup SIGRAK: apa yang dibackup, ke mana, kapan, cara memeriksanya, latihan pemulihan bulanan, dan cara memulihkan data. Dasarnya keputusan D-404, D-405, D-430, D-484, dan D-485. Panduan pemulihan darurat ke VPS cadangan ada di [pemulihan-darurat.md](pemulihan-darurat.md); panduan ini menjelaskan alatnya.
 
 Tidak ada alamat IP, kunci, atau password di sini. Semua rahasia ada di `stack.env` di server dan di pengelola kata sandi.
 
@@ -28,10 +28,10 @@ Semua backup terenkripsi sebelum keluar dari server: pgBackRest memakai `aes-256
 | Berkas                                                    | Isi                                                                              |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `deploy/backup/postgres/Dockerfile`                       | image PostgreSQL 19 + pgvector yang sama dengan `compose.yaml`, ditambah pgBackRest |
-| `deploy/backup/postgres/archive.conf`                     | `archive_mode`, `archive_command`, `archive_timeout`; disalin ke `deploy/postgres/conf.d/` |
+| `deploy/postgres/conf.d/archive.conf`                     | `archive_mode`, `archive_command`, `archive_timeout`                             |
 | `deploy/backup/pgbackrest/pgbackrest.conf`                | repositori, masa simpan, enkripsi, kompresi (tanpa rahasia dan tanpa penyedia)  |
-| `deploy/backup/compose.backup.yaml`                       | tambahan untuk layanan `postgres` (image, variabel, volume) dan `web` (penanda backup) |
-| `deploy/backup/stack.env.backup.example`                  | blok `BACKUP_*` untuk `stack.env`                                                |
+| `deploy/compose.yaml`                                     | layanan `postgres` memakai image di atas, variabel `PGBACKREST_*`, repositori lokal, dan jaringan `egress` (satu-satunya jalan keluarnya); `web` membaca penanda backup |
+| `deploy/stack.env.example`                                | blok `BACKUP_*` untuk `stack.env`                                                |
 | `deploy/backup/restic/include.txt`, `exclude.txt`         | path konfigurasi server yang dibackup dan pola yang dikecualikan                |
 | `deploy/backup/systemd/`                                  | timer systemd per lingkungan (`@production`, `@staging`)                         |
 | `deploy/backup/backrest/compose.backrest.yaml`            | volume repositori lokal untuk Backrest di proyek ops                             |
@@ -43,6 +43,7 @@ Semua backup terenkripsi sebelum keluar dari server: pgBackRest memakai `aes-256
 | `deploy/server/backup-pre-deploy.sh`                      | backup sebelum deploy (dipanggil `deploy.sh`)                                    |
 | `deploy/server/backup-backrest-config.sh`                 | menulis konfigurasi Backrest                                                     |
 | `deploy/server/restore-drill.sh`                          | latihan pemulihan bulanan                                                        |
+| `deploy/server/restore-from-backup.sh`                    | membangun lingkungan dari backup luar server saja (VPS cadangan, [pemulihan-darurat.md](pemulihan-darurat.md)) |
 | `deploy/backup/test/local-test.sh`                        | uji lokal dengan MinIO (untuk pengembang)                                        |
 
 Di server, berkas ini ada di `/opt/apps/sigrak/<env>/deploy/` (rilis yang sedang berjalan, dibuat `deploy.sh`). Data backup ada di `BACKUP_DIR` (bawaan `/opt/apps/sigrak/<env>/backups/`):
@@ -168,7 +169,7 @@ Di dasbor Cloudflare: **R2 → bucket salinan → Settings → Bucket lock rules
 
 ## Isi stack.env
 
-Tambahkan blok dari `deploy/backup/stack.env.backup.example` ke `/opt/apps/sigrak/production/stack.env` (dan staging dengan nilai B2). Yang penting:
+Blok `BACKUP_*` ada di `deploy/stack.env.example`, jadi sudah ada di `stack.env` buatan `sigrak-setup.sh`; `BACKUP_PG_CIPHER_PASS` dan `BACKUP_RESTIC_PASSWORD` sudah diisi acak, `BACKUP_DIR` dan `BACKUP_S3_PREFIX` sesuai lingkungannya. Isi sisanya di `/opt/apps/sigrak/production/stack.env` (dan staging dengan nilai B2). Tanpa blok ini `deploy/compose.yaml` menolak jalan. Yang penting:
 
 | Variabel                                   | Isi                                                                           |
 | ------------------------------------------ | ----------------------------------------------------------------------------- |
@@ -196,7 +197,7 @@ Di Better Stack buat lima heartbeat dengan periode dan masa tenggang berikut:
 
 Urutan untuk satu lingkungan (produksi dulu, lalu staging). Perintah `dc` dari [compose-and-processes.md](compose-and-processes.md).
 
-1. Pengembang sudah menggabungkan `compose.backup.yaml` ke `deploy/compose.yaml` dan `archive.conf` ke `deploy/postgres/conf.d/` (R3-09). Deploy versi itu dengan `deploy.sh`.
+1. Deploy pertama dengan `deploy.sh` ([compose-and-processes.md](compose-and-processes.md)). `deploy/compose.yaml` sudah memuat lapisan backup dan `deploy/postgres/conf.d/archive.conf` sudah menyalakan pengarsipan WAL (R3-09); sampai langkah 3 selesai, WAL menunggu di `pg_wal` dan `check-app` menandainya, jadi kerjakan langkah berikut segera.
 2. Isi `stack.env` seperti di atas.
 3. Jalankan pemasangan:
 
@@ -317,16 +318,15 @@ Contoh: data terhapus pukul 10.42 WIB; pulihkan ke 10.40 WIB (03.40 UTC).
 
 ### Server hilang (ke VPS cadangan)
 
-Langkah lengkapnya di `pemulihan-darurat.md` (R3-09). Intinya: siapkan VPS dengan alur [server-setup-flow.md](server-setup-flow.md), pasang `stack.env` dari pengelola kata sandi, lalu pulihkan dari `repo2` (luar server) ke volume PostgreSQL yang masih kosong:
+Langkah lengkapnya di [pemulihan-darurat.md](pemulihan-darurat.md). Intinya: siapkan VPS dengan alur [server-setup-flow.md](server-setup-flow.md), pasang `stack.env` dari pengelola kata sandi, lalu satu skrip memulihkan dari `repo2` (luar server) ke volume PostgreSQL yang masih kosong, menunggu WAL selesai diputar, dan menjalankan `deploy.sh`:
 
 ```bash
-dc run --rm --no-deps --entrypoint pgbackrest postgres --stanza=sigrak --repo=2 restore
-dc up -d --wait postgres
-sudo deploy/server/backup-setup.sh production
-sudo deploy/server/backup-db.sh production full
+sudo /opt/apps/sigrak/src/deploy/server/restore-from-backup.sh production <tag>
+sudo /opt/apps/sigrak/production/deploy/server/backup-setup.sh production
+sudo /opt/apps/sigrak/production/deploy/server/backup-db.sh production full
 ```
 
-Tanpa target, pgBackRest memutar semua WAL yang ada sampai ujung arsip. Bila IDCloudHost tidak bisa dipakai, pulihkan dari salinan bulanan R2 (bagian berikut), dengan konsekuensi data paling lama satu bulan.
+Tanpa `--target`, pgBackRest memutar semua WAL yang ada sampai ujung arsip. Bila IDCloudHost tidak bisa dipakai, pulihkan dari salinan bulanan R2 (bagian berikut), dengan konsekuensi data paling lama satu bulan.
 
 ### File dari restic
 

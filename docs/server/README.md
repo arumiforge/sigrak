@@ -10,9 +10,12 @@ Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Per
 | [first-ssh-access.md](first-ssh-access.md) | VPS baru hanya diberi username dan password, tanpa konsol dari penyedia |
 | [akun-admin.md](akun-admin.md) | VPS hanya memberi akun root: membuat akun admin pribadi dengan sudo |
 | [bitvise.md](bitvise.md) | Terhubung dari Windows dengan Bitvise SSH Client dan public key |
-| [cloudflare-access.md](cloudflare-access.md) | Menyiapkan rute tunnel dan Cloudflare Access untuk SSH, Cockpit, `admin.`, dan staging |
+| [cloudflare-access.md](cloudflare-access.md) | Menyiapkan rute tunnel, Cloudflare Access (SSH, Cockpit, `admin.`, staging di domainnya sendiri, panel ops), aturan WAF termasuk daftar IP CrowdSec, cache, dan DNS email |
 | [server-setup-flow.md](server-setup-flow.md) | Dari server Ubuntu 26.04 yang baru diinstal sampai semua aplikasi menjawab (`check.sh` → `setup.sh` → lapisan SIGRAK → S9) |
-| [compose-and-processes.md](compose-and-processes.md) | Susunan Docker Compose, peran proses, pemakaian banyak core, pembagian memori, dan dua Redis (state dan cache) |
+| [compose-and-processes.md](compose-and-processes.md) | Susunan Docker Compose, jaringan, peran proses, deploy manual dan rollback, pemakaian banyak core, pembagian memori, dan dua Redis (state dan cache) |
+| [backup-dan-pemulihan.md](backup-dan-pemulihan.md) | Backup database (pgBackRest) dan konfigurasi server (restic) ke IDCloudHost, salinan bulanan ke R2, latihan pemulihan bulanan, memulihkan ke waktu tertentu |
+| [pemulihan-darurat.md](pemulihan-darurat.md) | VPS produksi hilang: membangun SIGRAK di VPS cadangan dari backup saja, memindahkan hostname, dan latihannya |
+| [pemantauan.md](pemantauan.md) | Proyek `sigrak-ops`: GlitchTip, Uptime Kuma, Netdata, Portainer, PgHero, Backrest, dan pelaporan error aplikasi |
 | [sekolah-satu-ip.md](sekolah-satu-ip.md) | Banyak murid masuk dari satu IP sekolah: IP asli lewat nginx, batas `limit_req`/`limit_conn`, aturan rate limit Cloudflare, dan penyetelan CrowdSec supaya sekolah tidak terblokir |
 | [terminal-safety.md](terminal-safety.md) | Bekerja di terminal server: tmux, riwayat perintah, logout otomatis |
 | [terminal-zsh-neovim.md](terminal-zsh-neovim.md) | Terminal nyaman untuk kerja harian: zsh dan Neovim di akun admin, root tetap bash |
@@ -23,4 +26,6 @@ Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Per
 
 Urutan untuk server baru: ssh-key → first-ssh-access → (bitvise) → server-setup-flow (dengan `ADMIN_USER`, lihat akun-admin), yang mengarahkan ke cloudflare-access di langkah tunnel → terminal-zsh-neovim.
 
-Status: ditulis 2026-11-27 dari pilihan pemilik dalam wawancara perombakan (nginx, Ubuntu 26.04, Node 26, PostgreSQL 19, aturan tmux). Skrip yang disebut di sini (`deploy/server/sigrak-setup.sh`, `deploy/server/check-app`, `deploy/compose.yaml`) dibuat di fase R3; sampai saat itu panduan ini menggambarkan targetnya. `setup.sh`/`check.sh` Fondasi masih ditulis untuk Ubuntu 24.04; di 26.04 keduanya memberi peringatan tetapi tetap jalan (lihat server-setup-flow).
+Urutan setelah server siap: compose-and-processes (deploy pertama) → backup-dan-pemulihan (pemasangan pertama, langsung setelah deploy pertama) → pemantauan → cloudflare-access (hostname dan WAF). Saat ada gangguan: runbook-insiden; bila VPS hilang: pemulihan-darurat.
+
+Status (2026-11-29, R3-09): skrip dan konfigurasi yang disebut di panduan ini sudah dibuat di fase R3 (`deploy/compose.yaml`, `deploy/nginx/`, `deploy/backup/`, `deploy/ops/`, `deploy/crowdsec/`, `deploy/cloudflare/`, `deploy/server/`) dan sudah diuji bersama di Docker lokal: deploy dengan image asli, uji beban k6 lewat nginx (termasuk 600 orang masuk dari satu IP sekolah tanpa terblokir), backup ke penyimpanan S3, dan latihan pindah server dari backup saja ([pemulihan-darurat.md](pemulihan-darurat.md) bagian "Hasil latihan"). Yang belum diuji: systemd sungguhan (timer), Cloudflare sungguhan (tunnel, Access, daftar IP), IDCloudHost sungguhan (Object Lock), dan kecepatan unduh backup di VPS. Semua itu diuji pada percobaan pertama di VPS produksi (D-485, R3-10). `setup.sh`/`check.sh` Fondasi masih ditulis untuk Ubuntu 24.04; di 26.04 keduanya memberi peringatan tetapi tetap jalan (lihat server-setup-flow).
