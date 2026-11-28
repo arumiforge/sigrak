@@ -1,0 +1,9 @@
+# Backrest additions for deploy/ops/compose.yaml (R3-05; service from R3-07). Snippet for the
+# integrator: merge into the backrest service, or add with -f to the ops project.
+# Config: /opt/apps/sigrak/ops/backrest/config.json from deploy/server/backup-backrest-config.sh.
+services:
+  backrest:
+    volumes:
+      # Local restic repositories (read-write: restic writes lock files while reading).
+      - /opt/apps/sigrak/production/backups/restic:/repos/production
+      - /opt/apps/sigrak/staging/backups/restic:/repos/staging

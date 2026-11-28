@@ -45,7 +45,7 @@ export RCLONE_CONFIG_DST_TYPE=s3 RCLONE_CONFIG_DST_PROVIDER=Other
 export RCLONE_CONFIG_DST_ENDPOINT=$S3_URL RCLONE_CONFIG_DST_REGION=${S3_REGION:-auto}
 export RCLONE_CONFIG_DST_ACCESS_KEY_ID=$S3_KEY RCLONE_CONFIG_DST_SECRET_ACCESS_KEY=$S3_KEY_SECRET
 export RCLONE_CONFIG_DST_FORCE_PATH_STYLE=true
-# R2 and B2 reject some checksum headers on multipart uploads; plain uploads are fine.
+# The bucket exists already; a token limited to one bucket may not check or create buckets.
 export RCLONE_CONFIG_DST_NO_CHECK_BUCKET=true
 S3_CA=${S3_CA:-$src_ca}
 docker_ca_args

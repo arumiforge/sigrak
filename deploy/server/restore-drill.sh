@@ -111,10 +111,12 @@ restored=$(date +%s)
 ok "backup $label restored in $((restored - started))s"
 
 docker run -d --name "$name" "${common[@]}" "$image" \
-  postgres -c archive_mode=off -c listen_addresses='' -c max_connections=20 \
+  postgres -c archive_mode=off -c listen_addresses='' -c hot_standby=off \
   -c shared_buffers=512MB -c max_wal_size=4GB >/dev/null
 
-# Wait until WAL replay reached the end of the archive and the server is promoted.
+# hot_standby=off: no connections during recovery, so the drill needs none of the
+# primary's max_connections-style settings. Wait until WAL replay reached the end of the
+# archive and the server is promoted.
 until [[ $(docker exec -u postgres "$name" psql -X -At -c 'SELECT NOT pg_is_in_recovery()' 2>/dev/null) == t ]]; do
   if [[ $(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null) != true ]]; then
     docker logs --tail 20 "$name" >&2 || true

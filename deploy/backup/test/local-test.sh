@@ -161,7 +161,14 @@ docker run -d --name r3-05-pg --network "$net" \
   --tmpfs /var/spool/pgbackrest:uid=999,gid=999 \
   "$pg_image" postgres -c config_file=/etc/postgresql/test.conf >/dev/null
 psql() { docker exec -u postgres r3-05-pg psql -X -q -At -v ON_ERROR_STOP=1 -d sigrak_test_r305 "$@"; }
-until psql -c 'SELECT 1' >/dev/null 2>&1; do sleep 1; done
+# The entrypoint starts a temporary server for initdb first; wait for the real one.
+until [[ $(docker logs r3-05-pg 2>&1 | grep -c 'ready to accept connections') -ge 2 ]]; do
+  [[ $(docker inspect -f '{{.State.Running}}' r3-05-pg) == true ]] || {
+    docker logs --tail 30 r3-05-pg
+    exit 1
+  }
+  sleep 1
+done
 psql -c "CREATE TABLE adonis_schema (id serial PRIMARY KEY, name text NOT NULL, batch int NOT NULL DEFAULT 1, migration_time timestamptz DEFAULT now());
 INSERT INTO adonis_schema (name) VALUES ('database/migrations/1764200000001_create_regions_table'), ('database/migrations/1764200000002_create_schools_table');
 CREATE TABLE schools (id bigserial PRIMARY KEY, name text, created_at timestamptz NOT NULL DEFAULT clock_timestamp());
@@ -175,7 +182,7 @@ result "Database size: $(psql -c "SELECT pg_size_pretty(pg_database_size('sigrak
 docker volume create r3-05-files-test >/dev/null
 docker run --rm -v r3-05-files-test:/v --entrypoint sh "$pg_image" -c \
   'mkdir -p /v/a/b && for i in $(seq 1 50); do head -c 20000 /dev/urandom > /v/a/b/file$i.bin; done; echo halo > /v/a/catatan.txt'
-files_sum=$(docker run --rm -v r3-05-files-test:/v --entrypoint sh "$pg_image" -c 'cd /v && find . -type f -exec md5sum {} + | sort -k2 | md5sum')
+files_sum=$(docker run --rm -v r3-05-files-test:/v --entrypoint sh "$pg_image" -c 'cd /v && find . -type f -exec md5sum {} + | LC_ALL=C sort -k2 | md5sum')
 
 # --- Setup and first backups (the real scripts) ----------------------------------------------
 log "backup-setup.sh"
@@ -232,7 +239,7 @@ for repo in /repo "s3:https://minio:9000/sigrak-backup/sigrak-production/restic"
     -e AWS_ACCESS_KEY_ID="$minio_user" -e AWS_SECRET_ACCESS_KEY="$minio_pass" \
     -v "$envdir/backups/restic:/repo" -v "$work/ca.crt:/ca.crt:ro" -v "$restored:/restore" \
     restic/restic:0.20.0 --cacert /ca.crt --no-cache -r "$repo" restore latest --target /restore --include "/host$vol_path" >/dev/null
-  sum=$(cd "$restored/host$vol_path" && find . -type f -exec md5sum {} + | sort -k2 | md5sum)
+  sum=$(cd "$restored/host$vol_path" && find . -type f -exec md5sum {} + | LC_ALL=C sort -k2 | md5sum)
   [[ $sum == "$files_sum" ]] || {
     echo "restic restore from $repo differs" >&2
     exit 1
@@ -287,7 +294,7 @@ restore_to() { # volume name, extra pgbackrest options...
   docker run --rm --network "$net" -u postgres -v "$vol:/var/lib/postgresql" -v "$work/ca.crt:/etc/sigrak-backup/ca.crt:ro" \
     --tmpfs /tmp "${restore_env[@]}" --entrypoint pgbackrest "$pg_image" --archive-mode=off "$@" restore >/dev/null
   docker run -d --name "$vol" --network "$net" -u postgres -v "$vol:/var/lib/postgresql" -v "$work/ca.crt:/etc/sigrak-backup/ca.crt:ro" \
-    --tmpfs /tmp --tmpfs /var/run/postgresql:uid=999,gid=999 "${restore_env[@]}" "$pg_image" postgres -c listen_addresses='' >/dev/null
+    --tmpfs /tmp --tmpfs /var/run/postgresql:uid=999,gid=999 "${restore_env[@]}" "$pg_image" postgres -c listen_addresses='' -c hot_standby=off >/dev/null
   until [[ $(docker exec -u postgres "$vol" psql -X -At -c 'SELECT NOT pg_is_in_recovery()' 2>/dev/null) == t ]]; do
     [[ $(docker inspect -f '{{.State.Running}}' "$vol") == true ]] || {
       docker logs --tail 30 "$vol"
