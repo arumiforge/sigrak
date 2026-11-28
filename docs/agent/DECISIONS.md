@@ -2476,3 +2476,13 @@ Accepted · 2026-11-29 · R3 · owner's choice (interview 2026-11-29) · refines
 - **GlitchTip (D-425):** stays in the owner-only "SIGRAK ops" Access application; the owner forwards errors to developers when needed.
 - **Renovate (D-428, D-148):** Renovate commits under the owner's GitHub no-reply address, which `commit-policy` accepts; the owner-only author rule stays.
 Reason: owner's answers to the questions in the R3-02, R3-06 and R3-07 Results.
+
+### D-488 — PostgreSQL 19 stays; real users only from 19.1
+Accepted · 2026-11-29 · R3 · owner's choice (interview 2026-11-29) · applies D-412 to D-398
+SIGRAK stays on PostgreSQL 19 (no move to 18: nothing in the app needs 19, but 18 would bring one more major upgrade in the first years). Production serves real users only on 19.1 or later; the R3-10 trial on the production VPS may run on 19.0 because it is still a trial. Real use starts with the school semester in January 2027, so the image digest moves to 19.1+ (Renovate PR) before then.
+Reason: D-412 keeps x.0 releases out of production; the trial carries no users.
+
+### D-489 — The app login is the default database connection
+Accepted · 2026-11-29 · R3-12 · team decision after the owner's RLS and PgBouncer questions · applies D-429, D-476
+Web, exam, workers and the scheduler connect as `sigrak_app_user` (no BYPASSRLS) by default; the owner login is a named `owner` connection used only by migrations, seeders and the reference-data imports. The app-side `school_id` filter stays; RLS is the second wall. Three tests keep it so: the suite runs as the app login, a route sweep calls every parameterised `app.` GET route with another school's record (403/404 required, new routes must be classified), and a static guard refuses raw queries on RLS tables outside a transaction and any owner-connection use in `app/`.
+Reason: a query that skips the app filter must still be stopped by the database.
