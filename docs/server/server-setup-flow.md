@@ -25,27 +25,92 @@ Beri label `sigrak-2` untuk VPS cadangan. Jangan pernah memasang fail2ban di VPS
 ## B. Lapisan SIGRAK (R3)
 
 1. **Repo di server**: deploy key read-only dengan alias `github-sigrak`, checkout di `/opt/apps/sigrak/src` (hanya skrip dan file compose; aplikasinya berjalan dari image).
-2. **`sudo bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh`** (idempoten):
-   - membuat `/opt/apps/sigrak/{staging,production}` beserta folder `backups/` (`0700`);
-   - menambah baris `PORTS`: `8199 sigrak-production app.sigrak.com`, `8198 sigrak-staging <hostname staging>` (port kosong diambil dari atas, sesuai kontrak aplikasi);
-   - memasang tmux, `/etc/tmux.conf` dengan label server di status bar, `TMOUT`, dan `HISTCONTROL` ([terminal-safety.md](terminal-safety.md));
-   - menyiapkan konfigurasi pgBackRest dan restic yang masih kosong, serta folder proyek `sigrak-ops` (GlitchTip, pemantauan);
-   - membuat `stack.env` untuk tiap lingkungan **hanya bila belum ada**, mode `600`, berisi rahasia acak (`openssl rand -hex 32`); rahasia tidak pernah dicetak, dan skrip mengingatkan untuk menyalin kunci enkripsi ke password manager.
+2. **`sudo bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh`** (idempoten; jalankan di dalam tmux bila tmux sudah ada). Ingin melihat dulu apa yang akan berubah? Jalankan dengan `DRY_RUN=1`: skrip hanya mencetak, tidak mengubah apa pun. Tambahkan `ADMIN_USER=<nama>` supaya akun admin pribadi langsung mendapat zsh dan Neovim ([terminal-zsh-neovim.md](terminal-zsh-neovim.md)). Skrip ini:
+   - membuat `/opt/apps/sigrak/{production,staging}` beserta `backups/` (`0700`), folder konfigurasi pgBackRest dan restic yang masih kosong (`pgbackrest/`, `restic/`, `0700`), `status/` (stempel waktu backup dan latihan pemulihan yang dibaca `check-app`), dan `logs/nginx/` (log JSON nginx untuk CrowdSec, milik uid 101);
+   - membuat folder proyek `sigrak-ops` di `/opt/apps/sigrak/ops`, folder `crowdsec/`, dan tautan `/opt/apps/sigrak/check-app`;
+   - menambah baris `PORTS`: `8199 sigrak-production app.sigrak.com` dan `8198 sigrak-staging app-staging.sigrak.com`. Bila port itu sudah dipakai, port kosong berikutnya diambil dari atas (sesuai kontrak aplikasi) dan dicatat sebagai `APP_PORT` di `stack.env`;
+   - membuat `stack.env` untuk tiap lingkungan **hanya bila belum ada**, mode `600`. Isinya diambil dari `deploy/stack.env.example`; kunci rahasia yang masih kosong (`APP_KEY`, kata sandi basis data dan Redis, serta setiap kunci yang diberi komentar `# @generated` di atasnya) diisi `openssl rand -hex 32`. Rahasia tidak pernah dicetak; skrip hanya menyebut nama kuncinya dan mengingatkan untuk menyalinnya ke password manager. `stack.env` yang sudah ada tidak pernah ditimpa;
+   - memasang tmux dengan `/etc/tmux.conf` (label server dan nama sesi di status bar: merah untuk `sigrak-1 main`, kuning untuk `sigrak-2 standby`), serta `TMOUT=900` di luar tmux dan `HISTCONTROL=ignoreboth` untuk setiap shell login ([terminal-safety.md](terminal-safety.md));
+   - memasang btop, ncdu, jq, chrony, zram (swap terkompresi di RAM, paling besar 4 GB, dipakai sebelum `/swapfile`), needrestart, Lynis, dan auditd (D-427);
+   - menyetel `vm.overcommit_memory = 1` untuk Redis, needrestart **hanya mencatat** layanan yang perlu di-restart (tidak pernah me-restart Docker sendiri), dan logrotate untuk log nginx (7 hari);
+   - memasang aturan auditd yang terfokus: setiap perintah root dari orang yang login (sudo, su), perubahan di `/etc`, kunci SSH (`/root/.ssh` dan `~/.ssh` setiap akun), serta pemakaian Docker socket. Cari dengan `sudo ausearch -k sigrak-root-cmd -i` (kunci lain: `sigrak-etc`, `sigrak-ssh-keys`, `sigrak-docker`, `sigrak-sudo`). Jalankan skrip lagi setelah menambah akun, supaya `~/.ssh` akun baru ikut diawasi;
+   - memasang timer Lynis tiga bulanan (1 Januari, April, Juli, Oktober). Hasilnya di `/var/log/sigrak/lynis/<tanggal>/summary.txt`, lengkap dengan perbandingan dengan audit sebelumnya;
+   - menjalankan CrowdSec (proyek Compose `sigrak-crowdsec`) dan memasang dua timer: daftar IP sekolah dari konsol setiap 5 menit, dan kiriman blokir ke Cloudflare setiap menit (lihat [CrowdSec](#crowdsec) di bawah);
+   - mencetak langkah Ubuntu Pro bila server belum terpasang ke Ubuntu Pro. Langkah ini sengaja manual (D-424): `sudo pro attach`, lalu tempel token dari password manager.
+
+   Di akhir, skrip mencetak `changes: N`. Jalankan sekali lagi: hasil kedua harus `Nothing changed: this server already matches (changes: 0)`.
 3. **Isi bagian yang harus diisi manusia** di `stack.env`: kunci R2, SMTP, kunci penyedia AI untuk chatbot. Tidak pernah di git, tidak pernah di chat.
 4. **Login ke registry image** (GitHub Container Registry, token read-only) lalu deploy: staging dulu, kemudian produksi dengan image yang sama ([compose-and-processes.md](compose-and-processes.md)).
-5. **`/opt/apps/sigrak/check-app`** (tautan ke `deploy/server/check-app`): hanya membaca, mencetak baris `[ok]`/`[--]`/`[!!]` dan `NEXT:`, selesai dalam 120 detik. Yang diperiksa:
-   - semua kontainer produksi dan staging sehat;
-   - backup terakhir kurang dari 26 jam, kiriman WAL ke R2 tertinggal kurang dari 5 menit (RPO, D-405);
-   - tidak ada migrasi yang tertunda;
-   - disk tersisa minimal 25 %;
-   - GlitchTip menjawab;
-   - tanggal latihan pemulihan terakhir.
+5. **`sudo /opt/apps/sigrak/check-app`** (tautan ke `deploy/server/check-app`): hanya membaca, mencetak baris `[ok]`/`[--]`/`[!!]` dan `NEXT:`, selesai dalam 120 detik, keluar dengan kode 1 bila ada baris `[!!]`. `check.sh` Fondasi menjalankannya sendiri di bagian "App: sigrak". Yang diperiksa:
+   - semua kontainer produksi dan staging berjalan dan sehat (kecuali `migrate`, yang memang selesai lalu berhenti);
+   - backup terakhir kurang dari 26 jam, per lingkungan;
+   - WAL yang menunggu dikirim ke R2 tidak lebih tua dari 5 menit (RPO, D-405), dibaca langsung dari PostgreSQL; di produksi `archive_mode` wajib menyala;
+   - tidak ada migrasi yang tertunda (`node ace migration:status`, hanya membaca);
+   - disk tersisa minimal 25 % di `/opt/apps` dan `/var/lib/docker`;
+   - GlitchTip menjawab di port lokalnya (baris `PORTS` yang namanya memuat `glitchtip`);
+   - latihan pemulihan terakhir paling lama 35 hari lalu (bulanan, D-430);
+   - CrowdSec berjalan, timer sinkronisasi dan Lynis berhasil pada jalan terakhir, blokir sampai ke Cloudflare, audit Lynis terakhir, dan Ubuntu Pro.
+
+   Stempel waktu ditulis oleh job lain ke `status/` (satu waktu ISO 8601 atau epoch di dalam file; bila kosong, waktu ubah file yang dipakai): `production/status/backup.last-success`, `staging/status/backup.last-success`, dan `production/status/restore-drill.last-success`. Bila stempel backup belum ada, `check-app` memakai file terbaru di `backups/`.
 6. `sudo bash /opt/apps/_fondasi/server/check.sh` sampai melaporkan **S9**.
+
+### Bawaan Ubuntu 26.04
+
+Diperiksa 2026-11-28 pada paket Ubuntu 26.04.1:
+
+- **chrony** sudah bawaan server (`ubuntu-server-minimal` bergantung pada `chrony`, menggantikan systemd-timesyncd, dengan NTS). Skrip hanya memastikan layanannya menyala.
+- **needrestart** dipasang bawaan (direkomendasikan `ubuntu-server`). Skrip menambah setelan "hanya catat" (`/etc/needrestart/conf.d/60-sigrak.conf`), supaya update otomatis tidak pernah me-restart Docker dan menghentikan semua kontainer. Restart layanan dilakukan dengan tangan pada jam sepi ([jadwal-perawatan.md](jadwal-perawatan.md)).
+- **tmux** ikut `ubuntu-server`, jadi biasanya sudah ada.
+- **sudo** di Ubuntu 26.04 adalah **sudo-rs**. Aturan auditd mengawasi file program sebenarnya (hasil `readlink -f`), jadi tetap tercatat.
+- **btop, ncdu, Lynis, auditd, dan systemd-zram-generator** belum ada; skrip memasangnya dari arsip Ubuntu.
+- **zram** butuh modul kernel `zram`. Bila kernel VPS tidak memilikinya, skrip memberi peringatan dan swap file tetap bekerja.
+
+### CrowdSec
+
+CrowdSec berjalan sebagai kontainer (proyek Compose `sigrak-crowdsec`, file `deploy/crowdsec/compose.yaml`), bukan paket host: image-nya dipatok versinya dan diperbarui lewat PR Renovate seperti image lain, dan tidak bergantung pada repo apt pihak ketiga untuk Ubuntu 26.04. Tidak ada port yang dibuka; skrip host memakainya lewat `docker exec`.
+
+- **Yang dibaca**: log akses JSON nginx produksi (`/opt/apps/sigrak/production/logs/nginx/*.json.log`). IP di log itu sudah IP asli dari `CF-Connecting-IP` ([sekolah-satu-ip.md](sekolah-satu-ip.md)). Bila pemulihan IP asli rusak, semua baris berisi alamat gateway Docker (jaringan privat) yang tidak pernah diblokir CrowdSec. Log staging tidak dibaca.
+- **Skenario**: hanya pola serangan (koleksi `crowdsecurity/nginx`, `crowdsecurity/base-http-scenarios`, `crowdsecurity/http-cve`). Dimatikan: `http-crawl-non_statics`, `http-generic-bf`, dan `nginx-req-limit-exceeded`, karena satu lab yang wajar bisa memicunya (D-479).
+- **Lama blokir**: hanya IP tunggal, tidak pernah rentang. Blokir pertama 1 jam, setiap pengulangan satu jam lebih lama, paling lama 24 jam (`deploy/crowdsec/profiles.yaml`).
+- **Tanpa API online CrowdSec**: daftar blokir komunitas tidak dipakai dan tidak ada IP yang dikirim keluar VPS. Blokir hanya berasal dari log server ini.
+- **Daftar IP sekolah**: timer `sigrak-ip-allowlist-sync` (setiap 5 menit) mengambil daftar dari konsol dan menulisnya ke `/opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml`, lalu CrowdSec memuat ulang. Cara kerja dan cara membuka blokir yang salah ada di [sekolah-satu-ip.md](sekolah-satu-ip.md) bagian 4.
+
+**Blokir sampai ke Cloudflare.** CrowdSec di server memutuskan siapa yang diblokir, tetapi pengunjung datang lewat Cloudflare, jadi blokirnya harus diterapkan di sana. Bouncer Cloudflare resmi tidak dipakai: versi lamanya memakai Firewall Rules API yang sudah dihentikan Cloudflare, dan versi Workers menjalankan Worker pada setiap permintaan, padahal paket gratis Workers hanya 100.000 permintaan per hari. Penggantinya sederhana: timer `sigrak-crowdsec-cloudflare-sync` (setiap menit) menyalin blokir CrowdSec ke satu **daftar IP Cloudflare**, dan satu **aturan WAF** menantang IP di daftar itu dengan Managed Challenge. Orang yang salah terblokir masih bisa lewat setelah lolos tantangan, sama seperti aturan batas `/masuk` (D-482).
+
+Langkah sekali di dasbor Cloudflare (akun SIGRAK):
+
+1. **Manage Account → Configurations → Lists → Create new list**: nama `sigrak_crowdsec`, tipe **IP**. Salin ID daftar dari URL halamannya. Paket gratis memberi satu daftar dengan 10.000 isi; skrip mengisi paling banyak 9.000.
+2. **Zona sigrak.com → Security → WAF → Custom rules → Create rule**: nama `CrowdSec`, ekspresi `(ip.src in $sigrak_crowdsec)`, aksi **Managed Challenge**, taruh paling atas.
+3. **My Profile → API Tokens → Create Token → Custom token**: izin **Account → Account Filter Lists → Edit**, hanya untuk akun SIGRAK. Simpan token di password manager.
+4. Isi `/opt/apps/sigrak/crowdsec/stack.env` (mode `600`):
+
+   ```bash
+   sudo nano /opt/apps/sigrak/crowdsec/stack.env
+   # CF_API_TOKEN=<token>   CF_ACCOUNT_ID=<account ID>   CF_LIST_ID=<list ID>
+   sudo systemctl start sigrak-crowdsec-cloudflare-sync.service
+   journalctl -t sigrak-crowdsec-cloudflare --since today
+   ```
+
+   Baris `cloudflare list updated: N address(es) or range(s)` muncul setiap kali daftar berubah. Bila tidak ada blokir yang berubah, skrip diam. Selama `stack.env` itu kosong, CrowdSec tetap memutuskan tetapi tidak ada yang dikirim, dan `check-app` menandainya dengan `[--]`.
+
+Yang dikirim ke Cloudflare hanya blokir buatan server ini (asal `crowdsec` dan `cscli`), hanya alamat publik, dan IPv6 dikirim sebagai /64 (Cloudflare tidak menerima satu alamat IPv6).
+
+**Memeriksa CrowdSec**:
+
+```bash
+cd /opt/apps/sigrak/src
+sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml ps
+sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli decisions list
+sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli alerts list
+sudo docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml exec crowdsec cscli metrics
+```
+
+Setelah file di `deploy/crowdsec/` berubah (lewat `git pull`), jalankan `sigrak-setup.sh` lagi: skrip melihat konfigurasinya berubah dan membuat ulang kontainernya.
 
 ## VPS cadangan
 
-Lapisan A dan B1–B2 yang sama dengan label `sigrak-2`, tanpa aplikasi berjalan. Dijaga siap oleh runbook pemulihan darurat (R3): pulihkan backup, `docker compose up -d --wait`, pindahkan hostname aplikasi dari tunnel utama ke tunnel cadangan. Target: kembali dalam satu jam (D-405). Latih secara terjadwal.
+Lapisan A dan B1–B2 yang sama dengan label `sigrak-2` (`sigrak-setup.sh` memberinya peran `standby` dan status bar tmux kuning), tanpa aplikasi berjalan. CrowdSec tetap dijalankan supaya siap saat VPS ini mengambil alih. Dijaga siap oleh runbook pemulihan darurat (R3): pulihkan backup, `docker compose up -d --wait`, pindahkan hostname aplikasi dari tunnel utama ke tunnel cadangan. Target: kembali dalam satu jam (D-405). Latih secara terjadwal.
 
 ## Urutan singkat
 
-`check.sh` → `setup.sh` → tunnel + Access → SSH hanya kunci → clone Fondasi → `sigrak-setup.sh` → isi `stack.env` → deploy staging, lalu produksi → `check.sh` = S9.
+`check.sh` → `setup.sh` → tunnel + Access → SSH hanya kunci → clone Fondasi → `sigrak-setup.sh` (dua kali: yang kedua `changes: 0`) → `sudo pro attach` → isi `stack.env` → daftar IP dan aturan WAF CrowdSec di Cloudflare → deploy staging, lalu produksi → `check-app` → `check.sh` = S9.
