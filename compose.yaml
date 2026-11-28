@@ -26,7 +26,7 @@ services:
             retries: 10
 
     redis:
-        image: redis:8.8-alpine
+        image: redis:8.12-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
         # State: BullMQ needs noeviction; AOF keeps queues across restarts.
         command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
         ports:
@@ -40,7 +40,7 @@ services:
             retries: 10
 
     redis-cache:
-        image: redis:8.8-alpine
+        image: redis:8.12-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
         # Caches only: least recently used keys go first, no AOF or RDB.
         command:
             [
