@@ -3,7 +3,6 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import { createStaff } from '#tests/helpers'
-import { importCurriculum } from '../../../app/curriculum/import/curriculum_importer.js'
 import CurriculumVersion from '../../../app/curriculum/models/curriculum_version.js'
 import { PolicyProfileResolver } from '../../../app/curriculum/policy/policy_profile_resolver.js'
 import { rollback } from '../../../app/curriculum/console/review.js'
@@ -17,8 +16,24 @@ import {
  * D-482: the seven imported curriculum versions are signed off and
  * published on the owner's decision by `curriculum:publish-imported`;
  * it runs again without changes, and a rolled-back version stays in
- * draft until a new sign-off.
+ * draft until a new sign-off. The seven versions are seeded as rows
+ * with a source file each (the full import is tested elsewhere).
  */
+async function seedImportedVersions() {
+  const now = new Date()
+  await db.table('curriculum_versions').insert(
+    OWNER_DECISION_VERSIONS.map((code) => ({
+      code,
+      kind: code.startsWith('CP-') ? 'cp' : code.startsWith('SIGRAK-') ? 'topics' : 'structure',
+      name: code,
+      status: 'draft',
+      meta: JSON.stringify({ files: { [`${code}.json`]: { sha256: `sha-${code}` } } }),
+      created_at: now,
+      updated_at: now,
+    }))
+  )
+}
+
 test.group('Curriculum | owner decision D-482', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
   group.each.setup(() => PolicyProfileResolver.clearCache())
@@ -31,7 +46,7 @@ test.group('Curriculum | owner decision D-482', (group) => {
     const empty = await publishImportedVersions()
     assert.deepEqual(new Set(empty.map((row) => row.outcome)), new Set(['missing']))
 
-    await importCurriculum()
+    await seedImportedVersions()
     const before = await CurriculumVersion.query().orderBy('id')
     assert.deepEqual(
       before.map((version) => version.code),
