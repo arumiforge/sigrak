@@ -59,7 +59,7 @@ async function readActivity(
 export async function collectDailyActivity(
   options: { days?: number; now?: DateTime } = {}
 ): Promise<DailyActivity> {
-  const count = Math.max(1, options.days ?? 14)
+  const count = Math.max(1, options.days ?? 30)
   const today = (options.now ?? DateTime.now()).setZone(APP_TIMEZONE).startOf('day')
   const first = today.minus({ days: count - 1 })
 

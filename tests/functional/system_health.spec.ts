@@ -178,7 +178,7 @@ test.group('System health | page and abilities', (group) => {
       assert.notInclude(JSON.stringify(props.failedJobs), 'isi pekerjaan')
       assert.isAbove(props.disk.totalBytes, 0)
       assert.deepEqual(props.backup, { lastBackupAt: null })
-      assert.lengthOf(props.activity.days, 14)
+      assert.lengthOf(props.activity.days, 30)
     } finally {
       restore()
     }
