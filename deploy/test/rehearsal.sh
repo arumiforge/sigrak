@@ -184,8 +184,11 @@ write_stack_env() {
   local apps=$1
   local env=$apps/sigrak/production/stack.env
   [[ -f $env ]] && return 0
-  local monitor
+  local monitor nofile
   monitor=$(secret)
+  # nginx's open-file limit may not exceed this machine's hard limit.
+  nofile=$(ulimit -Hn)
+  [[ $nofile == unlimited || $nofile -gt 65536 ]] && nofile=65536
   echo "$monitor" >"$WORK/monitor.pass"
   umask 077
   cat >"$env" <<EOF
@@ -198,6 +201,7 @@ EDGE_GATEWAY=172.31.250.1
 NGINX_ADDRESS=172.31.250.10
 NGINX_FLAGS_DIR=$apps/sigrak/production/flags
 NGINX_LOG_DIR=$apps/sigrak/production/logs/nginx
+NGINX_NOFILE=$nofile
 APP_DOMAIN=$DOMAIN
 APP_KEY=$(secret)
 LOG_LEVEL=info
