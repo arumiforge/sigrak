@@ -582,7 +582,7 @@ step_down() {
     docker network ls -q --filter "label=com.docker.compose.project=$p" | xargs -r docker network rm >/dev/null
   done
   docker rm -f r3-09-minio sigrak-drill-production >/dev/null 2>&1 || true
-  docker volume rm -f r3-09-minio-data sigrak-drill-production >/dev/null 2>&1 || true
+  docker volume rm -f r3-09-minio-data sigrak-drill-production sigrak-restic-cache >/dev/null 2>&1 || true
   for n in "$S3_NET" "$OPS_INGEST_NETWORK" "$OPS_PROBE_NETWORK"; do docker network rm "$n" >/dev/null 2>&1 || true; done
   docker image rm "$APP_IMAGE:$tag" >/dev/null 2>&1 || true
   rm -rf "$WORK/server-a" "$WORK/server-b"
