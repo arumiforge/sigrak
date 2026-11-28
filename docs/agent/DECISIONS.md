@@ -2428,3 +2428,20 @@ Accepted · 2026-11-28 · R2-01 · owner's choice · refines D-338, D-314
 - The read-only role matrix page is called "Peran" (path `/peran`), not "Hak akses"; D-314's rule (fixed roles, read-only matrix) is unchanged.
 Reason: owner's answers.
 
+### D-482 — R2 owner answers
+Accepted · 2026-11-28 · R2 review · owner's choice (interview 2026-11-28) · refines D-341, D-343, D-315, D-326, D-317, D-319, D-435, D-439, D-479, D-466
+- **R2 screenshots** reviewed; R2 is done once these answers are applied (task R2-11).
+- **Problems (D-439):** Penjualan, Pemasaran and Koordinator wilayah see every problem, not only their area's. When the forum decides "Tidak dilanjutkan", every reporter is told, with the reason. The forum decides only problems that are already analysed.
+- **Staff 2FA (D-343):** wrong codes are counted per account. Resetting someone's 2FA also signs them out of every open session. The enrolment page may name example apps (Google Authenticator, Microsoft Authenticator, 2FAS).
+- **Integrations and AI (D-431, D-315, D-326):** admin may change integration settings and AI models, as well as the owner. The purpose names stay (Coba AI, Dokumen panjang, Dokumen pendek, Isi permainan, Perbaikan hasil). Tim SIGRAK keeps several test keys per provider (Gemini, OpenAI-compatible, Anthropic); only providers with an adapter can be tested.
+- **Curriculum (D-317):** the seven imported curriculum versions are signed off and published now, on the owner's decision. A rolled-back version goes back to draft and needs a new sign-off.
+- **Role label:** the console calls the role "Support", not "Dukungan".
+- **Schools behind one IP (D-479):** the sign-in limits (600 per minute per IP on the app, 900 per exam session) stay as starting values but become admin settings in the console, logged. The Cloudflare rate-limit rule uses a Managed Challenge, not a block. Support, Teknis and Admin add a school's IP to the CrowdSec allowlist from the console (logged, with an end date); the server applies the list automatically.
+- **Kabar (D-319, D-435):** Support, Pemasaran, Penjualan and Koordinator wilayah write general and event Kabar only. A Kabar's end date applies in the app; on sigrak.com it stays in the public archive.
+- **Legal pages (D-435):** the app shows the version and "berlaku sejak" only and records no acceptance; agreements are handled offline by the developer with the parties concerned.
+- **Help requests (D-320, D-341):** the categories stay; a reply email is chosen by staff per reply; the owner may open a school's read-only view directly, without the Support role.
+- **Kesehatan sistem:** daily charts cover 30 days; free disk is amber below 20 % and red below 10 %.
+- **Layer approvals (D-466):** Koordinator wilayah and Validator with an area scope approve only proposals in their area; admin and owner approve any.
+- **Console account menu:** non-modal, as built.
+Reason: owner's answers on the open questions of R2-01…R2-10.
+
