@@ -1,0 +1,10 @@
+# monthly backup copy (R3-05). Enable per environment: systemctl enable --now sigrak-backup-copy@production.timer
+[Unit]
+Description=SIGRAK monthly backup copy (%i) schedule
+
+[Timer]
+OnCalendar=*-*-01 03:47:00 Asia/Jakarta
+Persistent=true
+
+[Install]
+WantedBy=timers.target

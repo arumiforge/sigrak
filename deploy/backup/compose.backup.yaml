@@ -1,0 +1,45 @@
+# Backup layer for deploy/compose.yaml (R3-05). Snippet for the integrator (R3-03/R3-09):
+# merge these keys into deploy/compose.yaml, or add the file with
+#   docker compose -f compose.yaml -f backup/compose.backup.yaml ...
+# Paths are relative to deploy/ (the release folder), like compose.yaml.
+#
+# Also needed:
+#   - deploy/backup/postgres/archive.conf copied to deploy/postgres/conf.d/archive.conf;
+#   - the BACKUP_* values from deploy/backup/stack.env.backup.example in stack.env.
+services:
+  postgres:
+    # The pinned PostgreSQL 19 + pgvector image with pgBackRest added. Built on the
+    # server by deploy/server/backup-setup.sh (or pushed by CI later; R3-02).
+    image: ${POSTGRES_IMAGE:-sigrak-postgres:19-pgbackrest}
+    build:
+      context: ./backup/postgres
+    environment:
+      # Read by pgbackrest (archive_command and the backup commands). Same secret for
+      # both repositories; provider only here (D-484).
+      PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_PG_CIPHER_PASS:?BACKUP_PG_CIPHER_PASS is not set}
+      PGBACKREST_REPO2_CIPHER_PASS: ${BACKUP_PG_CIPHER_PASS:?BACKUP_PG_CIPHER_PASS is not set}
+      PGBACKREST_REPO2_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?BACKUP_S3_ENDPOINT is not set}
+      PGBACKREST_REPO2_STORAGE_PORT: ${BACKUP_S3_PORT:-443}
+      PGBACKREST_REPO2_S3_REGION: ${BACKUP_S3_REGION:?BACKUP_S3_REGION is not set}
+      PGBACKREST_REPO2_S3_BUCKET: ${BACKUP_S3_BUCKET:?BACKUP_S3_BUCKET is not set}
+      PGBACKREST_REPO2_S3_KEY: ${BACKUP_S3_KEY:?BACKUP_S3_KEY is not set}
+      PGBACKREST_REPO2_S3_KEY_SECRET: ${BACKUP_S3_KEY_SECRET:?BACKUP_S3_KEY_SECRET is not set}
+      PGBACKREST_REPO2_S3_URI_STYLE: ${BACKUP_S3_URI_STYLE:-path}
+      PGBACKREST_REPO2_PATH: /${BACKUP_S3_PREFIX:?BACKUP_S3_PREFIX is not set}/pgbackrest
+      PGBACKREST_ARCHIVE_PUSH_QUEUE_MAX: ${BACKUP_PG_QUEUE_MAX:-16GiB}
+    volumes:
+      - ./backup/pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+      # Local repository (repo1): <env>/backups/pgbackrest on the host, owned by 999:999.
+      - ${BACKUP_DIR:?BACKUP_DIR is not set}/pgbackrest:/var/lib/pgbackrest
+      # WAL queue of the asynchronous archiver and pgBackRest logs.
+      - pgbackrest-spool:/var/spool/pgbackrest
+
+  web:
+    # Kesehatan sistem shows the time of the last backup (R2-04, config/system_health.ts).
+    environment:
+      BACKUP_MARKER_PATH: /srv/backup-state/last-backup.json
+    volumes:
+      - ${BACKUP_DIR:?BACKUP_DIR is not set}/state:/srv/backup-state:ro
+
+volumes:
+  pgbackrest-spool:

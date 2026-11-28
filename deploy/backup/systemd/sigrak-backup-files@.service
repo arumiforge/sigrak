@@ -1,0 +1,14 @@
+# file backup (restic) (R3-05). Installed by deploy/server/backup-setup.sh; %i = production or staging.
+[Unit]
+Description=SIGRAK file backup (restic) (%i)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/apps/sigrak/%i/deploy/server/backup-files.sh %i
+TimeoutStartSec=3h
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

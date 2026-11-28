@@ -1,0 +1,10 @@
+# monthly restore drill (R3-05). Enable per environment: systemctl enable --now sigrak-restore-drill@production.timer
+[Unit]
+Description=SIGRAK monthly restore drill (%i) schedule
+
+[Timer]
+OnCalendar=*-*-08 04:17:00 Asia/Jakarta
+Persistent=true
+
+[Install]
+WantedBy=timers.target

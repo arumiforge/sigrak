@@ -1,0 +1,20 @@
+# Host paths restic backs up when BACKUP_RESTIC_HOST_PATHS=1 (production; R3-05).
+# One absolute host path per line; missing paths are skipped. exclude.txt removes
+# secrets. The environment folder (/opt/apps/sigrak/<env>) is always included.
+/opt/apps/PORTS
+/opt/apps/sigrak/check-app
+/opt/apps/sigrak/ops
+/etc/docker/daemon.json
+/etc/ssh/sshd_config
+/etc/ssh/sshd_config.d
+/etc/systemd/system
+/etc/crowdsec
+/etc/cloudflared
+/etc/fail2ban
+/etc/sysctl.d
+/etc/ufw
+/etc/cron.d
+/etc/logrotate.d
+/etc/apt/sources.list.d
+/etc/needrestart
+/etc/audit
