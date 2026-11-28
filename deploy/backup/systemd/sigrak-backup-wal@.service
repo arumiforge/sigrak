@@ -1,0 +1,14 @@
+# WAL archiving check (R3-05). Installed by deploy/server/backup-setup.sh; %i = production or staging.
+[Unit]
+Description=SIGRAK WAL archiving check (%i)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/apps/sigrak/%i/deploy/server/backup-wal-check.sh %i
+TimeoutStartSec=2min
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

@@ -1,0 +1,14 @@
+# monthly restore drill (R3-05). Installed by deploy/server/backup-setup.sh; %i = production or staging.
+[Unit]
+Description=SIGRAK monthly restore drill (%i)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/apps/sigrak/%i/deploy/server/restore-drill.sh %i
+TimeoutStartSec=90min
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

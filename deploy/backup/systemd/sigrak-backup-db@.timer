@@ -1,0 +1,11 @@
+# database backup (pgBackRest) (R3-05). Enable per environment: systemctl enable --now sigrak-backup-db@production.timer
+[Unit]
+Description=SIGRAK database backup (pgBackRest) (%i) schedule
+
+[Timer]
+OnCalendar=*-*-* 01:17:00 Asia/Jakarta
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

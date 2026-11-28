@@ -1,0 +1,11 @@
+# file backup (restic) (R3-05). Enable per environment: systemctl enable --now sigrak-backup-files@production.timer
+[Unit]
+Description=SIGRAK file backup (restic) (%i) schedule
+
+[Timer]
+OnCalendar=*-*-* 02:37:00 Asia/Jakarta
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
