@@ -97,6 +97,7 @@ Catatan:
 2. Staging dulu; produksi menjalankan **image yang sama** yang sudah jalan di staging.
 3. Setiap deploy: backup → `migrate` → `docker compose up -d --wait`. Salinan web diganti satu per satu supaya aplikasi tetap menyala.
 4. Image sebelumnya disimpan untuk rollback satu perintah. Migrasi tidak di-rollback; pulihkan backup sebagai gantinya.
+5. Data kurikulum: setelah `migrate`, jalankan `dc run --rm web node ace curriculum:import`, lalu `dc run --rm web node ace curriculum:publish-imported`. Perintah kedua mengesahkan dan menerbitkan tujuh versi kurikulum hasil impor atas keputusan pemilik (D-482); catatan pengesahannya menyebut keputusan itu, tanpa nama staf. Keduanya aman diulang di setiap deploy: versi yang sudah terbit dilewati, dan versi yang pernah dikembalikan (rollback) di konsol tetap draf sampai disahkan lagi di konsol.
 
 ## Memakai semua core dengan Node.js
 
