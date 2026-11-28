@@ -160,4 +160,31 @@ export default await Env.create(new URL('../', import.meta.url), {
   SENTRY_DSN: Env.schema.string.optional({ format: 'url', tld: false }),
   SENTRY_BROWSER_DSN: Env.schema.string.optional({ format: 'url', tld: false }),
   SENTRY_ENVIRONMENT: Env.schema.string.optional(),
+
+  // File storage (D-484, config/drive.ts, app/services/storage). Two
+  // disks, each `local` (a folder, development and CI) or `s3` (any
+  // S3-compatible bucket). `private` holds files with pupils' personal
+  // data: IDCloudHost Object Storage (Indonesia) in production, never
+  // R2. `public` holds files without personal data: R2 in production;
+  // with STORAGE_PUBLIC_DRIVER empty, the bucket set in the console
+  // (D-431) or else the local folder. Staging: B2 for both.
+  STORAGE_PRIVATE_DRIVER: Env.schema.enum.optional(['local', 's3'] as const),
+  STORAGE_PRIVATE_PATH: Env.schema.string.optional(),
+  STORAGE_PRIVATE_S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
+  STORAGE_PRIVATE_S3_REGION: Env.schema.string.optional(),
+  STORAGE_PRIVATE_S3_BUCKET: Env.schema.string.optional(),
+  STORAGE_PRIVATE_S3_ACCESS_KEY_ID: Env.schema.string.optional(),
+  STORAGE_PRIVATE_S3_SECRET_ACCESS_KEY: Env.schema.secret.optional(),
+  STORAGE_PRIVATE_S3_PATH_STYLE: Env.schema.boolean.optional(),
+  /** Key prefix inside the bucket, e.g. `sigrak/production/` (Fondasi F-006). */
+  STORAGE_PRIVATE_S3_PREFIX: Env.schema.string.optional(),
+  STORAGE_PUBLIC_DRIVER: Env.schema.enum.optional(['local', 's3'] as const),
+  STORAGE_PUBLIC_PATH: Env.schema.string.optional(),
+  STORAGE_PUBLIC_S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
+  STORAGE_PUBLIC_S3_REGION: Env.schema.string.optional(),
+  STORAGE_PUBLIC_S3_BUCKET: Env.schema.string.optional(),
+  STORAGE_PUBLIC_S3_ACCESS_KEY_ID: Env.schema.string.optional(),
+  STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY: Env.schema.secret.optional(),
+  STORAGE_PUBLIC_S3_PATH_STYLE: Env.schema.boolean.optional(),
+  STORAGE_PUBLIC_S3_PREFIX: Env.schema.string.optional(),
 })

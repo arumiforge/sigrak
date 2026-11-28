@@ -6,6 +6,7 @@
 /// <reference path="../../adonisrc.ts" />
 /// <reference path="../../config/ai.ts" />
 /// <reference path="../../config/auth.ts" />
+/// <reference path="../../config/drive.ts" />
 /// <reference path="../../config/error_reporting.ts" />
 /// <reference path="../../config/hash.ts" />
 /// <reference path="../../config/hosts.ts" />

@@ -74,8 +74,13 @@
   },
   "storage": {
     "title": "Penyimpanan",
-    "intro": "Penyimpanan S3-compatible (Cloudflare R2) untuk berkas tanpa data pribadi dan cadangan. Isian ini baru disimpan; aplikasi belum berpindah ke penyimpanan ini.",
-    "not_live": "Belum dipakai",
+    "intro": "Penyimpanan S3-compatible (Cloudflare R2) untuk berkas tanpa data pribadi, misalnya gambar Kabar. Berkas berisi data pribadi murid tidak pernah disimpan di sini, tetapi di penyimpanan di Indonesia yang diatur di env server. Jika STORAGE_PUBLIC_DRIVER diisi di env server, nilai env yang dipakai.",
+    "sources": {
+      "env": "Dari env server",
+      "console": "Dari konsol",
+      "none": "Folder server"
+    },
+    "env_note": "STORAGE_PUBLIC_DRIVER diisi di env server ({driver}), jadi isian di bawah disimpan, tetapi belum dipakai.",
     "endpoint": "Alamat endpoint",
     "endpoint_hint": "Untuk R2: https://ID-AKUN.r2.cloudflarestorage.com.",
     "region": "Region",

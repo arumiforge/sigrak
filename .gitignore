@@ -32,3 +32,6 @@ dump.rdb
 
 # Agent worktrees (parallel sub-agents, D-442)
 .claude/worktrees/
+
+# App files on the local disks (R3-08; servers use a named volume)
+/storage/

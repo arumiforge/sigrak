@@ -38,7 +38,10 @@ type Props = {
   }
   chatbotMaxKeys: number
   storage: {
+    source: MailSource
+    envDriver: string | null
     saved: boolean
+    complete: boolean
     values: { endpoint: string; region: string; bucket: string }
     accessKeyId: SecretHint
     secretAccessKey: SecretHint
@@ -58,6 +61,8 @@ type TeamKeyGroup = {
 const BASE = '/pengaturan/integrasi'
 
 const sourceTone: Record<MailSource, StatusTone> = { env: 'info', console: 'ok', none: 'warn' }
+/** Storage without a bucket still works on the VPS disk: not a warning. */
+const storageTone: Record<MailSource, StatusTone> = { env: 'info', console: 'ok', none: 'neutral' }
 
 /**
  * Konsol /pengaturan/integrasi (R2-03, D-431, F-005): mail SMTP, the
@@ -343,8 +348,15 @@ export default function ConsoleIntegrations({
         <Section
           title={t('integrations.storage.title')}
           description={t('integrations.storage.intro')}
-          actions={<StatusChip tone="neutral">{t('integrations.storage.not_live')}</StatusChip>}
+          actions={
+            <StatusChip tone={storageTone[storage.source]} icon>
+              {t(`integrations.storage.sources.${storage.source}`)}
+            </StatusChip>
+          }
         >
+          {storage.source === 'env' && (
+            <Note>{t('integrations.storage.env_note', { driver: storage.envDriver ?? '' })}</Note>
+          )}
           <Form
             action={`${BASE}/penyimpanan`}
             method="post"

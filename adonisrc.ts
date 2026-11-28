@@ -66,6 +66,7 @@ export default defineConfig({
     () => import('#providers/transmit_provider'),
     () => import('@adonisjs/mail/mail_provider'),
     () => import('#providers/error_reporting_provider'),
+    () => import('@adonisjs/drive/drive_provider'),
   ],
 
   /*
