@@ -166,6 +166,11 @@ const SUBJECT_QUERIES: Record<string, (ids: number[]) => Promise<unknown[]>> = {
   curriculum_version: (ids) =>
     db.from('curriculum_versions').whereIn('id', ids).select('id', 'name', 'code'),
   forum_meeting: (ids) => db.from('forum_meetings').whereIn('id', ids).select('id', 'held_on'),
+  ip_allowlist: (ids) =>
+    db
+      .from('ip_allowlist_entries')
+      .whereIn('id', ids)
+      .select('id', db.raw(`school_name || ' (' || host(cidr) || ')' AS name`)),
   support_session: (ids) =>
     db
       .from('support_sessions as ss')

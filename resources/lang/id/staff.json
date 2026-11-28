@@ -186,6 +186,9 @@
       "view": "Lihat Kesehatan Sistem",
       "manage": "Ulangi atau hapus pekerjaan yang belum berhasil"
     },
+    "ip_allowlist": {
+      "manage": "Kelola daftar IP sekolah yang tidak diblokir"
+    },
     "reports": {
       "view": "Lihat laporan pemakaian"
     }
@@ -320,7 +323,8 @@
       "problem": "Masalah",
       "good_practice": "Praktik baik",
       "forum_meeting": "Forum",
-      "curriculum_version": "Versi kurikulum"
+      "curriculum_version": "Versi kurikulum",
+      "ip_allowlist": "Daftar IP sekolah"
     },
     "subject_names": {
       "legal_document": "{title}, versi {version}",
@@ -413,6 +417,10 @@
       "support_session": {
         "start": "Sesi bantuan dimulai",
         "end": "Sesi bantuan diakhiri"
+      },
+      "ip_allowlist": {
+        "add": "IP sekolah ditambahkan ke daftar",
+        "remove": "IP sekolah dihapus dari daftar"
       }
     }
   },

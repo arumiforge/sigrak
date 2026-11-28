@@ -37,11 +37,7 @@ export const OWNER_DECISION_NOTE =
   'Disahkan dan diterbitkan atas keputusan pemilik (D-482), tanpa pengesahan staf.'
 
 export type OwnerDecisionOutcome =
-  | 'published'
-  | 'already_published'
-  | 'rolled_back'
-  | 'missing'
-  | 'no_data'
+  'published' | 'already_published' | 'rolled_back' | 'missing' | 'no_data'
 
 export type OwnerDecisionReport = { code: string; outcome: OwnerDecisionOutcome }[]
 

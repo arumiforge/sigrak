@@ -320,9 +320,10 @@ export async function notifyReportersDeclined(
     .forUpdate()
     .select('id', 'help_request_id')) as { id: number; help_request_id: number }[]
   if (reports.length === 0) return 0
-  const body = [t('problems.notice.declined'), t('problems.notice.decline_reason', { reason })].join(
-    '\n\n'
-  )
+  const body = [
+    t('problems.notice.declined'),
+    t('problems.notice.decline_reason', { reason }),
+  ].join('\n\n')
   for (const report of reports) {
     await noticeToSender(trx, staff, Number(report.help_request_id), {
       body,

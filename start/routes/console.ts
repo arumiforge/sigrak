@@ -18,6 +18,7 @@ import { hosts } from '#config/hosts'
 const SchoolsController = () => import('#controllers/staff/schools_controller')
 const UsersController = () => import('#controllers/staff/users_controller')
 const SettingsController = () => import('#controllers/staff/settings_controller')
+const IpAllowlistController = () => import('#staff/controllers/ip_allowlist_controller')
 
 const id = router.matchers.number()
 const uuid = router.matchers.uuid()
@@ -53,6 +54,13 @@ router
       .post('/pengguna/:user/uji-coba', [UsersController, 'updateTrial'])
       .as('users.trial')
       .where('user', id)
+
+    router.get('/daftar-ip-sekolah', [IpAllowlistController, 'index']).as('ip_allowlist.index')
+    router.post('/daftar-ip-sekolah', [IpAllowlistController, 'store']).as('ip_allowlist.store')
+    router
+      .post('/daftar-ip-sekolah/:entry/hapus', [IpAllowlistController, 'remove'])
+      .as('ip_allowlist.remove')
+      .where('entry', id)
 
     router.get('/pengaturan', [SettingsController, 'show']).as('settings.show')
     router.post('/pengaturan', [SettingsController, 'update']).as('settings.update')

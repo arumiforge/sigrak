@@ -310,6 +310,14 @@ const consoleItems: NavItem[] = [
     ability: 'system_health.view',
   },
   {
+    key: 'ip_allowlist',
+    href: '/daftar-ip-sekolah',
+    label: 'nav.console.ip_allowlist',
+    icon: 'region',
+    section: 'nav.sections.console_system',
+    ability: 'ip_allowlist.manage',
+  },
+  {
     key: 'staff',
     href: '/staf',
     label: 'nav.console.staff',

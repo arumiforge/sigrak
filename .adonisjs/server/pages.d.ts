@@ -47,6 +47,7 @@ declare module '@adonisjs/inertia/types' {
     'console/help_request': ExtractProps<(typeof import('../../inertia/pages/console/help_request.tsx'))['default']>
     'console/help_requests': ExtractProps<(typeof import('../../inertia/pages/console/help_requests.tsx'))['default']>
     'console/integrations': ExtractProps<(typeof import('../../inertia/pages/console/integrations.tsx'))['default']>
+    'console/ip_allowlist': ExtractProps<(typeof import('../../inertia/pages/console/ip_allowlist.tsx'))['default']>
     'console/legal_document_form': ExtractProps<(typeof import('../../inertia/pages/console/legal_document_form.tsx'))['default']>
     'console/legal_pages': ExtractProps<(typeof import('../../inertia/pages/console/legal_pages.tsx'))['default']>
     'console/problem': ExtractProps<(typeof import('../../inertia/pages/console/problem.tsx'))['default']>

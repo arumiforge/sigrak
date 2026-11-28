@@ -79,6 +79,7 @@ const admin: StaffAbility[] = [
   'ai_models.view',
   'ai_models.manage',
   'system_health.view',
+  'ip_allowlist.manage',
   'reports.view',
 ]
 
@@ -145,6 +146,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'help_requests.manage',
     'support_sessions.start',
     'supervisor_requests.manage',
+    'ip_allowlist.manage',
     'reports.view',
   ],
   marketing: [
@@ -185,6 +187,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'help_requests.view',
     'system_health.view',
     'system_health.manage',
+    'ip_allowlist.manage',
     'reports.view',
   ],
   researcher: [...EVERYONE, ...RESEARCH_TEAM, 'curriculum.view'],

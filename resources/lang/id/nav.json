@@ -83,7 +83,8 @@
     "support_sessions": "Sesi bantuan",
     "problems": "Bank Masalah",
     "good_practices": "Bank Praktik Baik",
-    "forum": "Forum Masalah→Solusi"
+    "forum": "Forum Masalah→Solusi",
+    "ip_allowlist": "Daftar IP sekolah"
   },
   "news_unread": "Kabar, {count} belum dibaca"
 }
