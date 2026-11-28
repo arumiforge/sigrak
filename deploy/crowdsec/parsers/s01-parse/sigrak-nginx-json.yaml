@@ -2,7 +2,7 @@
 # into the same fields as crowdsecurity/nginx-logs, so the hub's HTTP
 # scenarios and the crowdsecurity/http-logs enricher work unchanged.
 name: sigrak/nginx-json
-description: "SIGRAK nginx JSON access log (real client IP from CF-Connecting-IP)"
+description: 'SIGRAK nginx JSON access log (real client IP from CF-Connecting-IP)'
 filter: |
   evt.Parsed.program == 'sigrak-nginx' &&
   UnmarshalJSON(evt.Parsed.message, evt.Unmarshaled, 'nginx') in ['', nil] &&

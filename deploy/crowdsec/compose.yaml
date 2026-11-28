@@ -27,8 +27,8 @@ services:
             DISABLE_SCENARIOS: crowdsecurity/http-crawl-non_statics crowdsecurity/http-generic-bf crowdsecurity/nginx-req-limit-exceeded
             # No community blocklist and no signals sent out: bans come only
             # from this server's own logs, and no IP leaves the VPS.
-            DISABLE_ONLINE_API: "true"
-            USE_WAL: "true"
+            DISABLE_ONLINE_API: 'true'
+            USE_WAL: 'true'
             SIGRAK_CONFIG_HASH: ${CROWDSEC_CONFIG_HASH:-}
         volumes:
             - crowdsec-config:/etc/crowdsec
@@ -41,7 +41,7 @@ services:
             - ${SIGRAK_APPS_DIR:-/opt/apps}/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml:/etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml:ro
             - ${SIGRAK_APPS_DIR:-/opt/apps}/sigrak/production/logs/nginx:/var/log/sigrak/production/nginx:ro
         healthcheck:
-            test: ["CMD", "cscli", "lapi", "status"]
+            test: ['CMD', 'cscli', 'lapi', 'status']
             interval: 30s
             timeout: 10s
             retries: 3
@@ -49,13 +49,13 @@ services:
         deploy:
             resources:
                 limits:
-                    cpus: "1"
+                    cpus: '1'
                     memory: 512M
         logging:
             driver: json-file
             options:
                 max-size: 10m
-                max-file: "5"
+                max-file: '5'
 
 volumes:
     crowdsec-config:
