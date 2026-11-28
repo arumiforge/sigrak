@@ -28,6 +28,9 @@ import {
   overrideConfig,
 } from '#tests/helpers'
 
+/** Test reads as the table owner, past row-level security. */
+const OWNER = { connection: 'pg' }
+
 /** Short locks, so a crashed worker's job comes back within a second. */
 const fastWorker = { lockDuration: 1_000, stalledInterval: 300, maxStalledCount: 2 }
 
@@ -65,13 +68,13 @@ async function startDemo(client: ApiClient, session: Session, scenario = 'smooth
   const clientToken = uuidv4()
   const response = await post(client, session, '/coba-ai', { clientToken, scenario })
   response.assertStatus(302)
-  return Generation.findByOrFail({ userId: session.userId, clientToken })
+  return Generation.findByOrFail({ userId: session.userId, clientToken }, OWNER)
 }
 
 function statusOf(generation: Generation, wanted: Generation['status'][], timeoutMs = 10_000) {
   return eventually(
     async () => {
-      const fresh = await Generation.findOrFail(generation.id)
+      const fresh = await Generation.findOrFail(generation.id, OWNER)
       return wanted.includes(fresh.status) ? fresh : undefined
     },
     timeoutMs,
@@ -94,11 +97,15 @@ async function stepStatuses(generation: Generation) {
 }
 
 async function stepRows(generation: Generation) {
-  return GenerationStep.query().where('generation_id', generation.id).orderBy('position', 'asc')
+  return GenerationStep.query(OWNER)
+    .where('generation_id', generation.id)
+    .orderBy('position', 'asc')
 }
 
 async function logOutcomes(generation: Generation) {
-  const logs = await AiUsageLog.query().where('generation_id', generation.id).orderBy('id', 'asc')
+  const logs = await AiUsageLog.query(OWNER)
+    .where('generation_id', generation.id)
+    .orderBy('id', 'asc')
   return logs.map((log) => `${log.stepKey}:${log.outcome}`)
 }
 
@@ -207,7 +214,7 @@ test.group('AI generation job', (group) => {
     assert.isTrue(ours.every(({ payload }) => payload.generation.id === generation.publicId))
 
     // Every step used the key pinned by the first one (sticky selection).
-    const keys = await AiUsageLog.query().where('generation_id', generation.id)
+    const keys = await AiUsageLog.query(OWNER).where('generation_id', generation.id)
     assert.lengthOf(new Set(keys.map((log) => log.aiCredentialId)), 1)
   })
 
@@ -218,7 +225,7 @@ test.group('AI generation job', (group) => {
     await post(client, session, '/coba-ai', { clientToken })
     await post(client, session, '/coba-ai', { clientToken })
 
-    const rows = await Generation.query().where('user_id', session.userId)
+    const rows = await Generation.query(OWNER).where('user_id', session.userId)
     assert.lengthOf(rows, 1)
   })
 
@@ -234,7 +241,7 @@ test.group('AI generation job', (group) => {
       'content:success',
       'review:success',
     ])
-    const logs = await AiUsageLog.query().where('generation_id', generation.id).orderBy('id')
+    const logs = await AiUsageLog.query(OWNER).where('generation_id', generation.id).orderBy('id')
     assert.notEqual(logs[1].aiCredentialId, logs[2].aiCredentialId)
     assert.equal(logs[3].aiCredentialId, logs[2].aiCredentialId)
     assert.equal(done.pinnedCredentialId, logs[2].aiCredentialId)
@@ -296,7 +303,7 @@ test.group('AI generation job', (group) => {
     const started = Date.now()
     const response = await post(client, session, `/coba-ai/${generation.publicId}/batal`)
     response.assertStatus(302)
-    const cancelled = await Generation.findOrFail(generation.id)
+    const cancelled = await Generation.findOrFail(generation.id, OWNER)
     assert.equal(cancelled.status, 'cancelled')
 
     // The worker aborts the call well before its 4 s answer.
@@ -355,7 +362,7 @@ test.group('AI generation job', (group) => {
 
     const third = await post(client, session, '/coba-ai', { clientToken: uuidv4() })
     third.assertStatus(302)
-    const rows = await Generation.query().where('user_id', session.userId)
+    const rows = await Generation.query(OWNER).where('user_id', session.userId)
     assert.lengthOf(rows, 2)
   })
 
@@ -398,10 +405,10 @@ test.group('AI generation job', (group) => {
         'content:success',
         'review:success',
       ])
-      const content = await GenerationStep.findByOrFail({
-        generationId: generation.id,
-        stepKey: 'content',
-      })
+      const content = await GenerationStep.findByOrFail(
+        { generationId: generation.id, stepKey: 'content' },
+        OWNER
+      )
       assert.equal(content.attempts, 2)
     } finally {
       zombie.abort()
@@ -419,10 +426,10 @@ test.group('AI generation job', (group) => {
     await callStarted(provider, 'content')
 
     await worker!.close(0)
-    const content = await GenerationStep.findByOrFail({
-      generationId: generation.id,
-      stepKey: 'content',
-    })
+    const content = await GenerationStep.findByOrFail(
+      { generationId: generation.id, stepKey: 'content' },
+      OWNER
+    )
     assert.equal(content.status, 'pending')
     const waiting = await queue('ai').getWaitingCount()
     assert.equal(waiting, 1)

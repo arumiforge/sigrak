@@ -62,7 +62,7 @@ export function classRows(state: YearState, classId: number): RowProps[] {
     .filter((slot) => slot.classId === classId)
     .sort((a, b) => a.weekday - b.weekday || a.periodNo - b.periodNo)
     .map((slot) =>
-      presentRow(state, classId, slot.toPlain(), {
+      presentRow(state, classId, slot, {
         publicId: slot.publicId,
         periodNo: slot.periodNo,
         locked: slot.isLocked,

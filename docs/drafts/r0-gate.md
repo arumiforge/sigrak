@@ -289,3 +289,44 @@ No other index is missing at this data size. The sequential scans in `pg_stat_us
 | — | Saturation runs (D0, D1) | Capacity measures, not pass lines; D1 p95 is 518–749 ms because one process is at 100 % CPU | 249 req/s (`/kalender` mix) and 123 req/s (R1 mix) per web process |
 
 **Scale estimate, revised (§5).** In the saturated R1 mix one web process served about 90 page views per second on one core (≈ 12 ms of CPU per view, about twice the skeleton's 5.7 ms). At 50 % CPU and one view per teacher every 30 s, that is about 1,350 simultaneously active teachers per web replica and about 5,400 on the four replicas of D-415. That is above the R0-08 estimate of 2,000–3,000 (which assumed pages three to five times `/kalender`) and well above an early SD/MI launch. The second re-measure of D-467 (VPS, nginx, tunnel, PgBouncer) stays in R3.
+
+## R2-13 timetable re-measure (2026-11-28)
+
+Task: `docs/agent/tasks/R2-13-timetable-read-path.md`. The timetable read path after R2-13 (plain rows instead of Lucid models, the overview's warnings from one rule run per year, `SubjectsForGrade` cached per process), against the same code before it.
+
+### Setup
+
+- Same container type and data as R1-11 (4 vCPU; app, PostgreSQL, Redis and k6 on the same cores; `seed_r1_load.ts`: 20 load schools, 12 classes each, ≈ 360 timetable rows per school). Production builds (`node ace build`) of the commit before R2-13 and of the R2-13 branch, one `web` process each, `UV_THREADPOOL_SIZE=4`, loop-lag probe preloaded. PostgreSQL 19 on the shared cluster, own database.
+- **Another agent ran its test suite on the same machine during every run**, so load averages were 2.6–12.7 on 4 cores. The runs went in ABBA order (A after, D after, D before, A before, then D before and D after again) to spread that noise over both builds. `/kalender` and `/ekstrakurikuler`, which R2-13 does not change, serve as the control: their light-load numbers match within 1 ms between the builds.
+- **A:** R1-11 run A (`R1=1`, 50 teachers and 10 operators, 2–5 s think time, 2 sign-ins/s, 4 min 20 s). **D:** R1-11 run D1 shape (R1 mix, no think time, 1 sign-in/s, 1 min ramp + 2 min hold), twice per build.
+- **Same props:** before the runs, 105 timetable pages (7 operators' `/jadwal` and all their classes' `/kelas/:class/jadwal`, 14 teachers' `/kelas-saya/jadwal`) were fetched from both builds; the Inertia props are byte-identical.
+
+### Results
+
+Server time as k6 measured it, ms, p50 / p95 / p99.
+
+| Request | A before | A after | Change p50 |
+|---|---|---|---|
+| `GET /jadwal` (operator) | 36.4 / 66.7 / 84.2 | 11.7 / 30.4 / 62.3 | −68 % |
+| `GET /kelas/:class/jadwal` (operator) | 33.0 / 58.1 / 71.4 | 11.3 / 30.3 / 41.5 | −66 % |
+| `GET /kelas-saya/jadwal` (teacher) | 30.9 / 61.7 / 85.7 | 11.1 / 27.8 / 44.2 | −64 % |
+| `GET /kalender` (control) | 9.0 / 24.2 / 39.4 | 9.2 / 23.4 / 36.6 | — |
+| `GET /ekstrakurikuler` (control) | 8.9 / 25.5 / 42.1 | 8.8 / 23.0 / 42.4 | — |
+| Requests per second, errors, tenant checks | 26.1, 0 %, 2,785 of 2,785 | 26.2, 0 %, 2,798 of 2,798 | |
+| Web CPU avg (% of one core) | 27.3 | 20.4 | −25 % |
+
+| Capacity (D, R1 mix, no think time) | Before (run 1 · run 2) | After (run 1 · run 2) |
+|---|---|---|
+| Requests per second | 95 · 98 | 169 · 136 |
+| Load average (median) | 12.7 · 7.2 | 8.7 · 12.3 |
+| Web CPU avg (% of one core) | 85.5 · 86.1 | 74.0 · 64.1 |
+| **Web CPU per request** | **9.0 · 8.8 ms** | **4.4 · 4.7 ms** |
+| Timetable pages p50 | 583–615 ms | 303–382 ms |
+| Event-loop delay p99, median window | 28.6 · 28.9 ms | 23.6 · 30.5 ms |
+| Web heap max | 298 · 254 MB | 255 · 273 MB |
+| Errors, tenant checks | 0 %, all own school | 0 %, all own school |
+
+- **Web CPU per request on the R1 mix halves** (9 → 4.5 ms), the figure least affected by the other agent's load. The web process never reached 100 % of a core in D (the other processes took the rest of the four cores), so the req/s figures are lower bounds for both builds (R1-11 measured 123 req/s for the old code in its D1 run on a quieter machine).
+- At light load the three timetable pages now cost about what `/kalender` costs (11–12 ms vs 9 ms median).
+- Event-loop delay and memory did not improve measurably under this much contention; the light-load p99 per window was 12–16 ms in both builds (R1-11 on a quiet machine: 5.7 ms). Measure again in the R3 soak test on the VPS.
+- Scale estimate (§5, R1-11): with ≈ 4.5 ms instead of ≈ 9 ms of web CPU per request on the R1 mix, one web replica should carry up to about twice the R1-11 estimate of 1,350 simultaneously active teachers on the R1 mix. This is a proposal to confirm on the VPS in R3, not a measured capacity.

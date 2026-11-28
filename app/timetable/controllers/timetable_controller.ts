@@ -11,7 +11,7 @@ import TimetableDraft from '../models/timetable_draft.js'
 import { classRows, presentRow } from '../presenters.js'
 import { newSeed } from '../random.js'
 import { frameFromInput, loadSettings, saveSettings } from '../settings.js'
-import { classSummary, classWarnings, yearRuleRows } from '../slots.js'
+import { classSummary, yearWarningCounts } from '../slots.js'
 import { toClock } from '../time.js'
 import { preferenceKeys, type DayFrame, type Preferences } from '../types.js'
 import { draftValidator, settingsValidator } from '../validators.js'
@@ -77,7 +77,11 @@ export default class TimetableController {
       const { year, years } = await pickYear(ctx)
       if (!year) return { years, year: null, classes: [] }
       const state = await loadYearState(deps, year)
-      const rows = yearRuleRows(state)
+      const warnings = yearWarningCounts(state)
+      const rowCounts = new Map<number, number>()
+      for (const slot of state.slots) {
+        rowCounts.set(slot.classId, (rowCounts.get(slot.classId) ?? 0) + 1)
+      }
       return {
         years,
         year: { publicId: year.publicId, name: year.name, closed: year.isClosed },
@@ -87,11 +91,11 @@ export default class TimetableController {
             publicId: classState.model.publicId,
             name: classState.model.name,
             grade: classState.model.grade,
-            rowCount: state.slots.filter((slot) => slot.classId === classState.model.id).length,
+            rowCount: rowCounts.get(classState.model.id) ?? 0,
             complete: summary.complete,
             countedTotal: summary.countedTotal,
             countedComplete: summary.countedComplete,
-            warningCount: classWarnings(state, classState.model.id, rows).length,
+            warningCount: warnings.get(classState.model.id) ?? 0,
           }
         }),
       }
