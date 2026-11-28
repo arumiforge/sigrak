@@ -23,7 +23,8 @@ import { HIGH_ROLES } from './roles.js'
  *   kept and older or equal steps are refused.
  * - Wrong codes are throttled per account, whatever the IP.
  * - No recovery codes: an admin resets the 2FA (logged) and the staff
- *   member enrols again.
+ *   member enrols again. A reset also signs them out of every open
+ *   session (D-482, app/staff/staff_sessions.ts).
  */
 
 export const TOTP_ISSUER = 'SIGRAK'
@@ -240,7 +241,8 @@ function clearSecret(staff: StaffUser) {
  * authenticator so they enrol again at their next sign-in. Needs
  * `staff.reset_2fa`; never on oneself; an account that holds Pemilik
  * or Admin only by someone with `staff.manage_high` (the same rule as
- * its roles, so an admin cannot weaken an owner's sign-in). Logged.
+ * its roles, so an admin cannot weaken an owner's sign-in). Every open
+ * session of the target ends (D-482). Logged.
  */
 export async function resetTwoFactor(actor: StaffUser, targetId: number) {
   await loadStaffAccess(actor)
@@ -258,13 +260,14 @@ export async function resetTwoFactor(actor: StaffUser, targetId: number) {
     if (!target.twoFactorSecret) throw new TwoFactorRefusedException('not_enrolled')
     const wasEnabled = twoFactorEnabled(target)
     clearSecret(target)
+    target.sessionsValidAfter = DateTime.now()
     await target.save()
     await logStaffActivity(
       actor,
       'staff.two_factor_reset',
       'staff',
       target.id,
-      { was_enabled: wasEnabled },
+      { was_enabled: wasEnabled, sessions_ended: true },
       trx
     )
   })
@@ -280,13 +283,14 @@ export async function resetTwoFactorFromServer(target: StaffUser) {
     target.useTransaction(trx)
     const wasEnabled = twoFactorEnabled(target)
     clearSecret(target)
+    target.sessionsValidAfter = DateTime.now()
     await target.save()
     await trx.table('staff_activity_logs').insert({
       staff_user_id: null,
       action: 'staff.two_factor_reset',
       subject_type: 'staff',
       subject_id: String(target.id),
-      changes: JSON.stringify({ was_enabled: wasEnabled, from: 'server' }),
+      changes: JSON.stringify({ was_enabled: wasEnabled, from: 'server', sessions_ended: true }),
       created_at: new Date(),
     })
   })

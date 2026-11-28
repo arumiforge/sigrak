@@ -314,6 +314,11 @@ test.group('Staff | 2FA', (group) => {
     const admin = await createStaff(['admin'])
     const member = await enrolTwoFactor(await createStaff(['support']))
     const session = await signIn(client, 'admin', admin.email)
+    // The member has an open session before the reset.
+    const waiting = await waitingSession(client, member)
+    const memberLogin = await submitTwoFactorCode(client, waiting.sessionId, currentCode(member))
+    const memberSession: Session = { area: 'admin', sessionId: memberLogin.sessionId }
+    assert.equal(await statusOf(client, memberSession, '/akun'), 200)
 
     const page = await inertiaPage(client, session, `/staf/${member.id}`)
     assert.deepEqual(page.inertiaProps.twoFactor, {
@@ -331,11 +336,20 @@ test.group('Staff | 2FA', (group) => {
     assert.equal(log?.staffUserId, admin.id)
     assert.equal(log?.subjectType, 'staff')
     assert.equal(log?.subjectId, String(member.id))
-    assert.deepEqual(log?.changes, { was_enabled: true })
+    assert.deepEqual(log?.changes, { was_enabled: true, sessions_ended: true })
+
+    // The reset signs the member out of every open session (D-482).
+    const ended = await get(client, memberSession, '/akun')
+    assert.equal(ended.header('location'), '/masuk')
+    assert.equal(await statusOf(client, memberSession, '/akun'), 302)
+    // The admin who reset stays signed in.
+    assert.equal(await statusOf(client, session, '/staf'), 200)
 
     // Without 2FA the member signs in with the password and may enrol again.
     const login = await passwordStep(client, 'admin', { email: member.email, password: PASSWORD })
     assert.equal(login.response.header('location'), '/')
+    const again: Session = { area: 'admin', sessionId: login.sessionId }
+    assert.equal(await statusOf(client, again, '/akun'), 200)
 
     // A reset admin must enrol again at the next sign-in.
     const owner = await createStaff(['owner'])
@@ -404,6 +418,7 @@ test.group('Staff | 2FA', (group) => {
     assert.isNull(owner.twoFactorSecret)
     const log = await lastLog('staff.two_factor_reset')
     assert.isNull(log?.staffUserId)
-    assert.deepEqual(log?.changes, { was_enabled: true, from: 'server' })
+    assert.deepEqual(log?.changes, { was_enabled: true, from: 'server', sessions_ended: true })
+    assert.isNotNull(owner.sessionsValidAfter)
   })
 })

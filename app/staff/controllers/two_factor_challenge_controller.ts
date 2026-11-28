@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import StaffUser from '#models/staff_user'
 import { backWithFieldError } from '#accounts/http'
 import { checkCode, clearWrongCodes, twoFactorEnabled } from '../two_factor.js'
+import { markSignedIn } from '../staff_sessions.js'
 import {
   codeValidator,
   forgetPending,
@@ -40,6 +41,7 @@ export default class TwoFactorChallengeController {
     forgetPending(ctx)
     await clearWrongCodes(staff)
     await ctx.auth.use('staff').login(staff)
+    markSignedIn(ctx)
     return ctx.response.redirect().toPath('/')
   }
 

@@ -1,0 +1,23 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import type StaffUser from '#models/staff_user'
+
+/**
+ * Ending every open session of a staff member (D-482). A session
+ * remembers when it signed in; resetting the staff member's 2FA sets
+ * `staff_users.sessions_valid_after`, and the auth middleware signs out
+ * every session that signed in before it. A session from before this
+ * change has no sign-in time and counts as older.
+ */
+const SIGNED_IN_KEY = 'staff_signed_in_at'
+
+/** Call right after `auth.use('staff').login(...)`. */
+export function markSignedIn(ctx: HttpContext) {
+  ctx.session.put(SIGNED_IN_KEY, Date.now())
+}
+
+/** Whether this request's session is still valid for the staff member. */
+export function sessionStillValid(ctx: HttpContext, staff: StaffUser) {
+  if (!staff.sessionsValidAfter) return true
+  const signedInAt = ctx.session.get(SIGNED_IN_KEY) as number | undefined
+  return typeof signedInAt === 'number' && signedInAt >= staff.sessionsValidAfter.toMillis()
+}

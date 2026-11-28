@@ -58,7 +58,7 @@
     "optional_off": "Tidak wajib untuk peran ini.",
     "reset": "Atur ulang 2FA",
     "reset_title": "Atur ulang 2FA {name}?",
-    "reset_body": "Aplikasi autentikator yang terhubung tidak bisa dipakai lagi. Staf ini memasang ulang 2FA saat masuk berikutnya. Perubahan ini dicatat di log aktivitas.",
+    "reset_body": "Aplikasi autentikator yang terhubung tidak bisa dipakai lagi. Staf ini juga keluar dari semua sesi yang sedang terbuka dan memasang ulang 2FA saat masuk berikutnya. Perubahan ini dicatat di log aktivitas.",
     "reset_confirm": "Atur ulang 2FA",
     "self_note": "2FA Anda sendiri diatur di halaman Akun."
   },
