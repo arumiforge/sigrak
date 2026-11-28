@@ -1,73 +1,141 @@
-# Cloudflare Tunnel dan Cloudflare Access
+# Cloudflare Tunnel, Access, WAF, dan cache
 
 VPS tidak punya IP publik (D-088). Semua lalu lintas masuk lewat satu Cloudflare Tunnel per VPS (Fondasi F-004, F-008). Semua yang bukan untuk publik ditaruh di belakang Cloudflare Access: halaman login yang dijalankan Cloudflare dan hanya meloloskan orang yang terdaftar. Nama menu di dasbor Cloudflare kadang berubah; langkah di bawah memakai nama menu tahun 2026.
+
+Nilai yang diklik di dasbor (hostname, aturan, ekspresi) tertulis di folder `deploy/cloudflare/` di repo. Ubah file di sana dulu lewat PR, baru dasbornya, supaya repo tetap menjadi catatan apa yang terpasang. Tidak ada token API Cloudflare di repo; semua diatur dengan tangan di dasbor.
 
 ## Apa ke mana
 
 | Hostname | Menuju | Di belakang Access? | Siapa boleh masuk |
 |---|---|---|---|
-| `app.sigrak.com` | nginx produksi (`127.0.0.1:<port produksi>`) | tidak, publik | semua orang (aplikasi punya login sendiri) |
+| `sigrak.com` | nginx produksi (`127.0.0.1:8199`) | tidak, publik | semua orang (situs publik, D-435) |
+| `app.sigrak.com` | nginx produksi | tidak, publik | semua orang (aplikasi punya login sendiri) |
 | `ujian.sigrak.com` | nginx produksi | tidak, publik | peserta ujian (login sendiri) |
-| `admin.sigrak.com` | nginx produksi | **ya** | staf internal (Tim SIGRAK) |
-| hostname staging (mis. `app-staging.<domain>`, `admin-staging.…`, `ujian-staging.…`) | nginx staging | **ya**, plus `noindex` | pengembang dan penguji |
-| `ssh-<label>.<domain>` | `ssh://127.0.0.1:<port ssh>` | **ya** | pengembang yang punya kunci server |
-| `konsol-<label>.<domain>` | Cockpit `http://127.0.0.1:9090` | **ya** | pengembang yang punya kunci server |
+| `admin.sigrak.com` | nginx produksi | **ya**, `SIGRAK admin` | staf internal (Tim SIGRAK) |
+| `staging.sigrak.com`, `app-staging.sigrak.com`, `admin-staging.sigrak.com`, `ujian-staging.sigrak.com` | nginx staging (`127.0.0.1:8198`) | **ya**, `SIGRAK staging`, plus `noindex` | pengembang dan penguji |
+| `glitchtip.`, `uptime.`, `netdata.`, `portainer.`, `pghero.`, `backrest.sigrak.com` | panel di proyek `sigrak-ops` (`127.0.0.1:8192`–`8197`) | **ya**, `SIGRAK ops` | grup pemilik saja (D-425) |
+| `ssh-<label>.sigrak.com` | `ssh://127.0.0.1:<port ssh>` | **ya**, `Server sigrak` | pengembang yang punya kunci server |
+| `konsol-<label>.sigrak.com` | Cockpit `http://127.0.0.1:9090` | **ya**, `Server sigrak` | pengembang yang punya kunci server |
 
-`<label>` adalah nama pendek server dari `setup.sh` (`SERVER_NAME`), misalnya `sigrak-1` untuk produksi dan `sigrak-2` untuk cadangan. Port diambil dari `/opt/apps/PORTS`; tidak ditulis di repo.
+`<label>` adalah nama pendek server dari `setup.sh` (`SERVER_NAME`), misalnya `sigrak-1` untuk produksi dan `sigrak-2` untuk cadangan. Port mengikuti `/opt/apps/PORTS` (lihat `deploy/ops/PORTS.example` untuk panel ops). Semua hostname ops hanya satu tingkat di bawah `sigrak.com` (`portainer.sigrak.com`, bukan `portainer.ops.sigrak.com`), karena sertifikat gratis Cloudflare hanya mencakup `*.sigrak.com` (D-425). Panduan panel ops: [pemantauan.md](pemantauan.md).
 
 ## 1. Tim Zero Trust (sekali per akun Cloudflare)
 
 1. Dasbor Cloudflare → **Zero Trust**. Pertama kali, pilih nama tim (mis. `arumi`) dan paket Free (sampai 50 pengguna).
 2. **Settings → Authentication → Login methods**: pakai **One-time PIN** (kode dikirim lewat email). Boleh tambah **Google** supaya orang login dengan akun Google. Setiap orang memakai alamatnya sendiri; tidak ada akun bersama.
 3. **Settings → Authentication**: durasi sesi global 24 jam.
+4. **Access → Access groups**: buat grup `pemilik`, `pengembang-server`, `tim-sigrak`, `pengembang`, dan `penguji` (daftar di `deploy/cloudflare/access-applications.yaml`). Anggotanya diisi email satu per satu di sini, bukan di policy aplikasi.
 
 ## 2. Tunnel per VPS
 
 1. **Networks → Tunnels → Create a tunnel → Cloudflared**, beri nama sesuai label server (`sigrak-1`).
 2. Pilih Debian/Ubuntu, salin perintah `cloudflared service install <token>` dan jalankan di server (`setup.sh` sudah memasang `cloudflared`). Token tetap di server; jangan pernah ditempel di chat atau git.
-3. **Public hostnames** di tunnel: tambahkan satu baris per hostname dari tabel di atas, selalu menuju `127.0.0.1` (bukan `localhost`):
+3. **Public hostnames** di tunnel: tambahkan satu baris per hostname dari `deploy/cloudflare/tunnel-ingress.yaml`, selalu menuju `127.0.0.1` (bukan `localhost`):
    - `ssh-<label>` → tipe **SSH** → `127.0.0.1:<port ssh>`
    - `konsol-<label>` → tipe **HTTP** → `127.0.0.1:9090`
-   - hostname aplikasi → tipe **HTTP** → `127.0.0.1:<port dari PORTS>`
-4. Setelah menambah hostname aplikasi, tambahkan barisnya di `/opt/apps/PORTS` (`<port> sigrak-<env> <hostname>`) supaya `check.sh` mengujinya.
+   - hostname aplikasi dan staging → tipe **HTTP** → `127.0.0.1:<port dari PORTS>`
+   - hostname panel ops → tipe **HTTP** → `127.0.0.1:<port panel>` (8192–8197)
+4. Setelah menambah hostname aplikasi atau panel ops, tambahkan barisnya di `/opt/apps/PORTS` (`<port> sigrak-<env> <hostname>`; baris ops ada di `deploy/ops/PORTS.example`) supaya `check.sh` mengujinya.
+5. **Jangan menambahkan hostname apa pun sebelum aplikasi Access-nya ada** (langkah 3) bila hostname itu harus tertutup. Urutannya: buat aplikasi Access dulu, baru hostname di tunnel.
 
 ## 3. Aplikasi Access
 
-**Access → Applications → Add an application → Self-hosted.** Buat yang berikut:
+**Access → Applications → Add an application → Self-hosted.** Buat empat aplikasi berikut (rincian di `deploy/cloudflare/access-applications.yaml`):
 
 | Aplikasi | Hostname | Policy | Sesi |
 |---|---|---|---|
-| `Server sigrak` | `ssh-sigrak-1`, `konsol-sigrak-1`, `ssh-sigrak-2`, `konsol-sigrak-2` | Allow: email pengembang yang punya kunci server | 12 jam |
-| `SIGRAK admin` | `admin.sigrak.com` | Allow: email staf internal (konsol staf tetap meminta login dan 2FA sendiri, D-343) | 24 jam |
-| `SIGRAK staging` | semua hostname staging | Allow: pengembang dan penguji | 24 jam |
+| `Server sigrak` | `ssh-sigrak-1`, `konsol-sigrak-1`, `ssh-sigrak-2`, `konsol-sigrak-2` | Allow: grup `pengembang-server`; Service Auth: token `sigrak-deploy` (untuk deploy CI) | 12 jam |
+| `SIGRAK admin` | `admin.sigrak.com` | Allow: grup `tim-sigrak` (konsol staf tetap meminta login dan 2FA sendiri, D-343) | 24 jam |
+| `SIGRAK staging` | `staging.`, `app-staging.`, `admin-staging.`, `ujian-staging.sigrak.com` | Allow: grup `pengembang` dan `penguji` | 24 jam |
+| `SIGRAK ops` | `glitchtip.`, `uptime.`, `netdata.`, `portainer.`, `pghero.`, `backrest.sigrak.com` (nanti juga `plane.`) | Allow: grup `pemilik` saja | 12 jam |
 
-Untuk setiap policy: **Action: Allow**, **Include → Emails** (daftar alamat satu per satu) atau **Access group** seperti `pengembang`, `tim-sigrak` (Access → Access groups). Pakai grup, supaya menambah atau menghapus orang cukup di satu tempat. Aturan tambahan bila perlu: **Require → Country: Indonesia** untuk `admin.` bila staf tidak pernah bekerja dari luar negeri.
+Untuk setiap policy: **Action: Allow**, **Include → Access group**. Pakai grup, supaya menambah atau menghapus orang cukup di satu tempat. Aturan tambahan bila perlu: **Require → Country: Indonesia** untuk `admin.` bila staf tidak pernah bekerja dari luar negeri.
 
-Hostname publik (`app.`, `ujian.`) tidak dimasukkan ke Access.
+`SIGRAK ops` hanya untuk grup pemilik karena Portainer memegang Docker socket, yang setara akses root ke server (D-425). Satu aplikasi berlaku untuk semua panel ops, jadi grup lain tidak bisa membuka panel mana pun di sana.
+
+Hostname publik (`sigrak.com`, `app.`, `ujian.`) tidak dimasukkan ke Access.
 
 ## 4. Terhubung lewat Access
 
-- **Browser** (Cockpit, `admin.`, staging): buka hostname-nya, isi email, ketik PIN.
+- **Browser** (Cockpit, `admin.`, staging, panel ops): buka hostname-nya, isi email, ketik PIN.
 - **SSH dari terminal (Linux, macOS, WSL)**: sekali saja, tambahkan ke `~/.ssh/config`:
 
   ```
-  Host ssh-sigrak-1.<domain>
+  Host ssh-sigrak-1.sigrak.com
     ProxyCommand cloudflared access ssh --hostname %h
     User <your user>
   ```
 
-  Lalu `ssh ssh-sigrak-1.<domain>` membuka login Access di browser pada pemakaian pertama.
-- **Bitvise (Windows)**: `cloudflared access tcp --hostname ssh-sigrak-1.<domain> --url localhost:2222`, lalu hubungkan Bitvise ke `localhost:2222` ([bitvise.md](bitvise.md)).
-- **Otomasi** (deploy dari GitHub Actions lewat SSH): buat **Service token** (Access → Service auth), tambahkan policy **Action: Service Auth** dengan token itu di `Server sigrak`, dan simpan token ID dan secret sebagai GitHub secrets. Jangan pernah memakai login milik orang untuk otomasi.
+  Lalu `ssh ssh-sigrak-1.sigrak.com` membuka login Access di browser pada pemakaian pertama.
+- **Bitvise (Windows)**: `cloudflared access tcp --hostname ssh-sigrak-1.sigrak.com --url localhost:2222`, lalu hubungkan Bitvise ke `localhost:2222` ([bitvise.md](bitvise.md)).
+- **Otomasi** (deploy dari GitHub Actions lewat SSH): buat **Service token** (Access → Service auth) bernama `sigrak-deploy`, tambahkan policy **Action: Service Auth** dengan token itu di `Server sigrak`, dan simpan token ID dan secret sebagai GitHub secrets. Jangan pernah memakai login milik orang untuk otomasi.
 
-## 5. Pengaturan situs yang terkait
+## 5. WAF dan batas permintaan
+
+Paket Free memberi 5 aturan WAF dan 1 aturan batas permintaan. Ekspresinya ada di `deploy/cloudflare/security-rules.yaml`; salin ke **Security → WAF → Custom rules / Rate limiting rules → Create rule → Edit expression**.
+
+Ingat: satu laboratorium sekolah berisi 40–300 murid keluar lewat satu IP publik (D-479). Aturan di sini tidak boleh memblokir satu kelas yang masuk bersamaan.
+
+1. **Custom rules** (urutan dari atas):
+   - `Blokir pemindaian`: jalur perangkat lunak yang tidak dipakai SIGRAK (`/wp-`, `.php`, `/.env`, `/.git`, …) → **Block**.
+   - `Blokir metode asing`: metode HTTP selain yang dipakai aplikasi → **Block**.
+   - `Blokir jalur internal`: `/healthz/queues` dan `/nginx_status` → **Block**.
+   - Dua slot sisanya dibiarkan kosong untuk keadaan darurat (misalnya serangan dari satu negara atau satu jaringan).
+2. **Rate limiting rule** `Batas masuk per IP`: `POST /masuk` di `app.` dan `admin.`, dihitung per IP, **120 permintaan per 10 detik**, tindakan **Managed Challenge** (bukan Block, D-482), lama tindakan 10 detik. Batas aplikasi sendiri 600 per menit per IP (= 100 per 10 detik, bisa diubah admin di konsol), jadi aplikasi menjawab lebih dulu dengan pesan yang ramah; Cloudflare hanya menahan banjir. Situs ujian tidak dimasukkan: batasnya dihitung per sesi ujian, dan murid tidak boleh mendapat tantangan di tengah ujian.
+3. **Security → Bots**: **Bot Fight Mode mati**. Di paket Free, mode ini tidak bisa dikecualikan untuk IP sekolah dan bisa menantang satu laboratorium sekaligus. CrowdSec dan aturan di atas sudah cukup (D-427).
+4. **Security → Settings**: Security Level *Medium*, Browser Integrity Check menyala, Challenge Passage 30 menit.
+
+Setelah memasang, buka **Security → Events** keesokan harinya: aturan yang memblokir pengguna sungguhan harus segera diperbaiki di file dan di dasbor.
+
+## 6. Cache untuk aset
+
+Semua file CSS, JS, font, dan gambar hasil build punya nama ber-hash di `/assets/` dan dikirim nginx dengan cache satu tahun (`immutable`). Setiap deploy mengganti namanya, jadi cache tidak perlu dibersihkan setelah deploy. Nilainya di `deploy/cloudflare/cache-rules.yaml`.
+
+1. **Caching → Cache Rules → Create rule** `Aset ber-hash`: ekspresi dari file, **Eligible for cache**, Edge TTL **Use cache-control header if present**, Browser TTL **Respect origin**, Cache key: abaikan query string.
+2. **Create rule** `Lewati cache untuk staging`: semua hostname staging → **Bypass cache**.
+3. **Caching → Tiered Cache**: nyalakan **Smart Tiered Caching**.
+4. **Speed → Optimization**: Brotli menyala; **Rocket Loader mati** (ia mengubah skrip dan merusak CSP nonce).
+5. **Caching → Configuration**: Browser Cache TTL *Respect existing headers*; Always Online mati.
+
+Halaman, `/healthz`, `/galat`, dan semua jawaban yang memakai sesi tidak pernah di-cache.
+
+## 7. DNS untuk email (SPF dan DMARC)
+
+`sigrak.com` belum mengirim email; email aplikasi lewat Gmail SMTP dari alamat `@gmail.com` (D-431). Supaya tidak ada yang bisa mengirim email palsu atas nama `sigrak.com`, tambahkan di **DNS → Records** (nilai di `deploy/cloudflare/dns-mail.yaml`):
+
+| Tipe | Nama | Isi |
+|---|---|---|
+| TXT | `@` | `v=spf1 -all` |
+| TXT | `_dmarc` | `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` |
+| MX | `@` | `.` dengan prioritas 0 (domain tidak menerima email) |
+| TXT | `*._domainkey` | `v=DKIM1; p=` |
+
+Bila nanti **Email Routing** Cloudflare dinyalakan, ia menambah MX dan SPF sendiri: ganti SPF di atas dengan yang ditunjukkan Email Routing, hapus MX `.`, dan biarkan DMARC. Bila ingin laporan DMARC, pakai **Email → DMARC Management**; Cloudflare menambahkan alamat laporannya sendiri.
+
+## 8. Pengaturan situs yang terkait
 
 - **SSL/TLS → Overview**: Full. **Edge certificates**: Always Use HTTPS menyala.
 - Staging: nginx mengirim `X-Robots-Tag: noindex` dan Access tetap menyala (web baseline Fondasi).
-- **Pindah ke VPS cadangan**: di tunnel VPS cadangan, tambahkan hostname aplikasi yang sama; hapus dari tunnel utama. DNS mengikuti tunnel, jadi DNS tidak perlu diubah (runbook pemulihan darurat, R3).
+- **Pindah ke VPS cadangan**: di tunnel VPS cadangan, tambahkan hostname aplikasi dan panel ops yang sama; hapus dari tunnel utama. DNS mengikuti tunnel, jadi DNS tidak perlu diubah (runbook pemulihan darurat, R3).
 
-## 6. Orang masuk dan keluar
+## 9. Orang masuk dan keluar
 
 - Masuk: tambahkan emailnya ke Access group yang sesuai; untuk akses server tambahkan juga public key-nya ([bitvise.md](bitvise.md) bagian E).
 - Keluar: hapus dari Access group, hapus kuncinya dari `authorized_keys` di setiap server, dan cabut sesi aktifnya (Access → Users).
 - Periksa grup tiap bulan, bersamaan dengan daftar kunci (D-432, `jadwal-perawatan.md`).
+
+## 10. Daftar periksa
+
+Centang satu per satu saat memasang server baru atau memeriksa ulang:
+
+- [ ] Login methods: One-time PIN (dan Google bila dipakai); sesi global 24 jam
+- [ ] Lima Access group dibuat dan berisi orang yang benar
+- [ ] Empat aplikasi Access: `Server sigrak`, `SIGRAK admin`, `SIGRAK staging`, `SIGRAK ops`
+- [ ] Service token `sigrak-deploy` di `Server sigrak`; ID dan secret di GitHub secrets
+- [ ] Tunnel per VPS dengan semua hostname dari `tunnel-ingress.yaml`; baris yang sama di `/opt/apps/PORTS`
+- [ ] Buka setiap hostname tertutup di jendela penyamaran: yang muncul halaman login Access, bukan aplikasinya
+- [ ] Tiga custom rule WAF dan satu rate limiting rule `Batas masuk per IP` (Managed Challenge)
+- [ ] Bot Fight Mode mati; Security Level *Medium*
+- [ ] Cache Rule `Aset ber-hash`, bypass staging, Smart Tiered Caching, Brotli menyala, Rocket Loader mati
+- [ ] DNS: SPF `v=spf1 -all`, DMARC `p=reject`, MX `.`, DKIM kosong
+- [ ] SSL/TLS Full dan Always Use HTTPS

@@ -1,0 +1,187 @@
+# Pemantauan: proyek `sigrak-ops`
+
+Panduan ini menjelaskan alat pemantauan yang berjalan di setiap VPS: apa gunanya, cara menyalakannya pertama kali, ke mana peringatannya dikirim, dan cara merawatnya. Semua alat berjalan dalam satu proyek Docker Compose bernama `sigrak-ops`, terpisah dari aplikasi (D-403, D-415, D-425, D-426). Staging dan produksi sama-sama melapor ke sana.
+
+File-nya ada di repo: `deploy/ops/compose.yaml`, contoh pengaturan `deploy/ops/stack.env.example`, dan baris port `deploy/ops/PORTS.example`. Semua panel hanya terbuka di `127.0.0.1` dan dibuka dari luar lewat Cloudflare Access "SIGRAK ops" ([cloudflare-access.md](cloudflare-access.md)).
+
+## Apa saja yang berjalan
+
+| Alat | Untuk apa | Alamat | Peringatan ke |
+|---|---|---|---|
+| GlitchTip | Error aplikasi (server dan browser), sudah dibersihkan dari data pribadi | `glitchtip.sigrak.com` (port 8197) | Slack |
+| Uptime Kuma | Pemeriksaan internal: kontainer hidup, nginx menjawab, layanan ops hidup | `uptime.sigrak.com` (8196) | Telegram |
+| Netdata | Grafik CPU, RAM, disk, kontainer, nginx, PostgreSQL, Redis secara langsung | `netdata.sigrak.com` (8195) | Telegram |
+| Portainer CE | Melihat kontainer, restart, membaca log (bukan untuk deploy) | `portainer.sigrak.com` (8194) | — |
+| PgHero | Query paling lambat dan saran indeks | `pghero.sigrak.com` (8193) | — |
+| Backrest | Melihat dan memulihkan backup restic | `backrest.sigrak.com` (8192) | — |
+
+Better Stack (di luar VPS) memeriksa situs dari luar, menjalankan halaman status, dan menerima heartbeat backup; peringatannya ke Slack ([halaman-status.md](halaman-status.md)). Bila Better Stack berbunyi tetapi Uptime Kuma dan Netdata diam, kemungkinan besar VPS atau tunnelnya yang mati ([runbook-insiden.md](runbook-insiden.md)).
+
+Pemakaian sumber daya: semua alat ini memakai sekitar 1–1,5 GB RAM dalam keadaan biasa (GlitchTip sendiri sekitar 500 MB), dengan batas atas sekitar 3,5 GB. Netdata menyimpan data paling banyak sekitar 1,4 GB di disk.
+
+## 1. Menyalakan pertama kali
+
+Jalankan di server sebagai pengguna yang boleh memakai Docker, di dalam tmux ([terminal-safety.md](terminal-safety.md)):
+
+```bash
+tmux new -s ops-setup
+sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh
+sudo install -d -m 700 /opt/apps/sigrak/ops
+sudo install -m 600 /opt/apps/sigrak/src/deploy/ops/stack.env.example /opt/apps/sigrak/ops/stack.env
+sudoedit /opt/apps/sigrak/ops/stack.env
+```
+
+`networks.sh` membuat dua jaringan bersama: `sigrak-ops-ingest` (aplikasi mengirim error ke GlitchTip) dan `sigrak-ops-probe` (Netdata, PgHero, dan Uptime Kuma memeriksa nginx, PostgreSQL, dan Redis). Aman dijalankan berulang kali.
+
+Isi `stack.env`. Nilai acak dibuat dengan `openssl rand -hex 24`; jangan tampilkan di layar orang lain dan simpan salinannya di password manager:
+
+- `GLITCHTIP_SECRET_KEY`, `GLITCHTIP_DB_PASSWORD`, `MONITOR_DB_PASSWORD`: nilai acak baru.
+- `PRODUCTION_REDIS_PASSWORD`, `PRODUCTION_REDIS_CACHE_PASSWORD`: salin dari `stack.env` produksi.
+- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SLACK_WEBHOOK_URL`: dari bagian 3.
+- `OPS_SERVER_LABEL`: label server (`sigrak-1` untuk produksi, `sigrak-2` untuk cadangan).
+
+Tambahkan baris dari `deploy/ops/PORTS.example` ke `/opt/apps/PORTS`, lalu nyalakan:
+
+```bash
+docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+  --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
+docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+  --env-file /opt/apps/sigrak/ops/stack.env ps
+```
+
+Semua layanan harus `healthy`, kecuali `glitchtip-migrate` yang selesai dengan `Exited (0)`. Backrest baru dinyalakan setelah konfigurasi backup ada ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)), dengan tambahan `--profile backup`.
+
+Supaya perintah tidak panjang, buat alias sekali di `~/.bashrc`:
+
+```bash
+alias ops='docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml --env-file /opt/apps/sigrak/ops/stack.env'
+```
+
+Lalu cukup `ops ps`, `ops logs --tail=100 glitchtip-web`, `ops restart netdata`.
+
+Terakhir, tambahkan hostname panel di tunnel dan pastikan aplikasi Access "SIGRAK ops" sudah ada **sebelumnya** ([cloudflare-access.md](cloudflare-access.md) bagian 2 dan 3).
+
+### Yang dibutuhkan dari proyek aplikasi
+
+Proyek produksi dan staging bergabung ke dua jaringan tadi dan mengisi beberapa nilai di `stack.env` masing-masing (rincian untuk pengembang: `deploy/ops/app-compose.snippet.yaml`):
+
+- `SENTRY_DSN` dan `SENTRY_BROWSER_DSN`: DSN dari GlitchTip (bagian 2), dengan nama host diganti `glitchtip:8000`.
+- `MONITOR_DB_PASSWORD`: sama dengan nilai di `stack.env` ops. Peran baca-saja `sigrak_monitor` dibuat dengan `deploy/ops/postgres/monitor-role.sql`.
+- PostgreSQL memuat `pg_stat_statements`, dan nginx punya halaman status internal untuk Netdata.
+
+## 2. GlitchTip
+
+GlitchTip menampung error dari aplikasi (D-403). Sebelum dikirim, aplikasi membuang data pribadi: nama, NISN, NIK, email, nomor HP, alamat IP, cookie, token, dan isi formulir. Yang tersisa hanya data teknis (jenis error, baris kode, halaman, versi aplikasi) dan nomor akun, bukan nama orangnya. Error dari browser dikirim lewat aplikasi sendiri (`/galat`) dan dibersihkan lagi di server, karena GlitchTip ada di belakang Access dan tidak bisa dijangkau langsung oleh browser guru.
+
+Langkah pertama kali:
+
+1. Buat akun pemilik dari terminal (pendaftaran lewat web dimatikan):
+
+   ```bash
+   ops exec glitchtip-web ./manage.py createsuperuser
+   ```
+
+2. Buka `https://glitchtip.sigrak.com`, masuk, buat organisasi `SIGRAK`.
+3. Buat dua proyek: `sigrak-server` (platform Node) dan `sigrak-browser` (platform JavaScript).
+4. Di setiap proyek, **Settings → Client Keys (DSN)**: salin DSN-nya. Ganti bagian host dengan `glitchtip:8000` dan skema dengan `http`. Contoh bentuknya: `http://<kunci>@glitchtip:8000/1`. Tempel ke `stack.env` produksi dan staging sebagai `SENTRY_DSN` (proyek server) dan `SENTRY_BROWSER_DSN` (proyek browser), lalu jalankan ulang aplikasinya.
+5. **Settings → Alerts** di setiap proyek: buat aturan peringatan dengan penerima **Webhook** berisi `SLACK_WEBHOOK_URL`. GlitchTip tidak punya integrasi Telegram, jadi peringatannya ke Slack (D-426).
+6. Undang anggota lain bila perlu lewat **Organization → Members**. Mereka tetap harus lolos Access "SIGRAK ops" lebih dulu.
+
+Aplikasi memberi tahu lingkungan (`production` atau `staging`) dan versi CalVer (`2027.1.0`) di setiap error, jadi error staging dan produksi bisa dipisah dengan filter *environment*. Error disimpan 30 hari (`GLITCHTIP_RETENTION_DAYS`).
+
+## 3. Peringatan ke Telegram dan Slack
+
+Satu bot Telegram untuk Uptime Kuma dan Netdata (D-426). Bot hanya butuh koneksi keluar saat ada peringatan.
+
+1. Di Telegram, buka **@BotFather** → `/newbot` → beri nama, misalnya `SIGRAK Peringatan`. Simpan token-nya di password manager dan di `TELEGRAM_BOT_TOKEN`.
+2. Buat grup Telegram untuk peringatan, masukkan bot itu, kirim satu pesan di grup.
+3. Cari ID grup: buka `https://api.telegram.org/bot<token>/getUpdates` di browser dan salin angka `chat.id` (biasanya diawali tanda minus). Isi `TELEGRAM_CHAT_ID`.
+4. Slack: buat **Incoming Webhook** untuk kanal peringatan, simpan sebagai `SLACK_WEBHOOK_URL`. Better Stack punya integrasi Slack sendiri di dasbornya.
+5. Setelah `stack.env` berubah: `ops up -d netdata` supaya Netdata membaca nilainya.
+
+Bila token bocor: `/revoke` di BotFather atau buat ulang webhook Slack, pasang yang baru di setiap alat, lalu kirim notifikasi uji ([runbook-insiden.md](runbook-insiden.md), bagian kunci bocor).
+
+## 4. Uptime Kuma
+
+Hanya untuk pemeriksaan internal; halaman status untuk sekolah ada di Better Stack (D-426).
+
+1. Buka `https://uptime.sigrak.com`, buat akun admin (hanya sekali, langsung setelah dinyalakan).
+2. **Settings → Notifications → Setup Notification**: tipe **Telegram**, isi token bot dan chat ID dari `stack.env`, centang *Default enabled* dan *Apply on all existing monitors*, lalu **Test**.
+3. **Settings → Docker Hosts → Add**: nama `server`, tipe **TCP/HTTP**, alamat `tcp://docker-proxy:2375`. Ini jalur baca-saja ke Docker: Uptime Kuma hanya bisa melihat status kontainer.
+4. Tambahkan monitor:
+
+| Monitor | Tipe | Alamat atau isian | Interval |
+|---|---|---|---|
+| Produksi: nginx | HTTP(s) | `http://sigrak-production-nginx-1:8080/healthz` | 60 detik |
+| Staging: nginx | HTTP(s) | `http://sigrak-staging-nginx-1:8080/healthz` | 300 detik |
+| Produksi: PostgreSQL | TCP Port | `sigrak-production-postgres-1`, port `5432` | 60 detik |
+| Produksi: PgBouncer | TCP Port | `sigrak-production-pgbouncer-1`, port `6432` | 60 detik |
+| Produksi: Redis | TCP Port | `sigrak-production-redis-1`, port `6379` | 60 detik |
+| Produksi: setiap kontainer aplikasi (`web-1`, `web-2`, …, `exam-1`, `worker-ai-1`, `worker-exports-1`, `worker-default-1`, `scheduler-1`) | Docker Container | nama kontainer `sigrak-production-<layanan>-<n>`, Docker host `server` | 60 detik |
+| GlitchTip | HTTP(s) | `http://glitchtip-web:8000/_health/` | 300 detik |
+| Netdata | HTTP(s) | `http://netdata:19999/api/v1/info` | 300 detik |
+
+Port nginx di dalam jaringan (`8080`) dan PgBouncer (`6432`) mengikuti `deploy/compose.yaml`; sesuaikan bila berbeda. Satu monitor yang merah sebentar lalu hijau lagi tidak perlu ditindaklanjuti; yang merah terus ditangani lewat [runbook-insiden.md](runbook-insiden.md).
+
+## 5. Netdata
+
+Netdata berjalan lokal saja: tidak pernah dihubungkan ke Netdata Cloud (tidak ada token klaim), statistik anonim dimatikan (`DO_NOT_TRACK=1`), dan data disimpan bertingkat dengan batas ukuran: per detik 7 hari, per menit 90 hari, per jam satu tahun, total sekitar 1,4 GB (`deploy/ops/netdata/netdata.conf`).
+
+Yang dibaca Netdata:
+
+- CPU, RAM, disk, jaringan, dan setiap kontainer (dengan nama kontainernya, lewat `docker-proxy`).
+- nginx produksi dan staging (`stub_status`), PostgreSQL produksi dan staging (peran `sigrak_monitor`), serta Redis dan `redis-cache` produksi. Pengaturannya di `deploy/ops/netdata/go.d/`. Bila aplikasi belum jalan saat Netdata menyala, Netdata mencoba lagi tiap menit.
+
+Peringatan bawaan Netdata (disk hampir penuh, RAM habis, CPU tinggi terus, PostgreSQL atau Redis tidak menjawab) dikirim ke Telegram. Uji sekali setelah memasang:
+
+```bash
+ops exec netdata bash -c '/usr/libexec/netdata/plugins.d/alarm-notify.sh test'
+```
+
+Tiga pesan uji (WARNING, CRITICAL, CLEAR) harus muncul di grup Telegram.
+
+## 6. Portainer CE
+
+Portainer hanya untuk melihat kontainer, restart, dan membaca log (D-425). Deploy tetap lewat Compose dan CI. Portainer memegang Docker socket yang setara akses root, jadi hanya grup pemilik yang boleh masuk lewat Access, dan Portainer selalu diperbarui ke versi stabil terbaru.
+
+1. Setelah dinyalakan pertama kali, Portainer meminta *setup token*. Ambil dari log:
+
+   ```bash
+   ops logs portainer | grep -i token
+   ```
+
+2. Buka `https://portainer.sigrak.com`, tempel token, buat akun admin dengan kata sandi panjang dari password manager.
+3. Pilih **Get Started** (lingkungan lokal). Matikan **Settings → General → Allow the collection of anonymous statistics**.
+4. Jangan membuat stack atau mengubah kontainer dari Portainer: perubahan itu hilang pada deploy berikutnya.
+
+## 7. PgHero
+
+PgHero membaca `pg_stat_statements` untuk menunjukkan query paling lambat dan saran indeks bagi produksi dan staging (D-429). Ia masuk sebagai `sigrak_monitor`, peran yang hanya boleh membaca statistik: tidak bisa membaca isi tabel, tidak bisa menulis, dan tidak bisa menghentikan query orang lain.
+
+Pakai bagian **Queries** (urutkan berdasarkan *Total Time*) dan **Suggested indexes** setiap bulan ([jadwal-perawatan.md](jadwal-perawatan.md)). Saran indeks dicatat untuk pengembang; indeks dibuat lewat migrasi, bukan langsung di database.
+
+## 8. Backrest
+
+Backrest adalah tampilan web untuk backup restic (D-430). Konfigurasi repositori dan jadwalnya dibuat oleh tugas backup ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) di `/opt/apps/sigrak/ops/backrest`. Pemulihan lewat Backrest selalu ke `/opt/apps/sigrak/ops/restore`, tidak pernah menimpa data yang sedang dipakai.
+
+```bash
+ops --profile backup up -d --wait backrest
+```
+
+## 9. Perawatan
+
+- **Setiap hari**: baca peringatan di Slack dan Telegram, lihat error baru di GlitchTip ([jadwal-perawatan.md](jadwal-perawatan.md)).
+- **Pembaruan**: image di `deploy/ops/compose.yaml` dipatok ke versi dan digest tertentu; Renovate membuka PR saat ada versi baru. Setelah PR digabung: `git -C /opt/apps/sigrak/src pull`, lalu `ops pull && ops up -d --wait`. Portainer selalu ikut versi stabil terbaru (D-425).
+- **Tiga bulan sekali**: kirim notifikasi uji dari setiap alat (Uptime Kuma **Test**, perintah uji Netdata di atas, aturan uji di GlitchTip) dan pastikan sampai.
+- **Data GlitchTip** ada di volume `sigrak-ops_glitchtip-postgres`. Data ini bisa dibuat ulang dari nol (error baru akan masuk lagi), jadi tidak ikut backup harian; DSN berubah bila GlitchTip dipasang ulang.
+
+## 10. Bila ada masalah
+
+| Gejala | Periksa | Tindakan |
+|---|---|---|
+| Panel menjawab 502 lewat Cloudflare | `ops ps`, lalu `curl -sI http://127.0.0.1:<port>/` | Restart layanannya (`ops restart <layanan>`); pastikan port di tunnel sama dengan `/opt/apps/PORTS` |
+| GlitchTip tidak menerima error baru | `ops logs --tail=100 glitchtip-web glitchtip-worker`; `SENTRY_DSN` di `stack.env` aplikasi memakai host `glitchtip:8000` | Kontainer aplikasi harus ada di jaringan `sigrak-ops-ingest` (`docker network inspect sigrak-ops-ingest`) |
+| Netdata tidak menampilkan PostgreSQL atau Redis | `ops logs netdata \| grep -i -E "postgres\|redis"` | Peran `sigrak_monitor` dan kata sandinya; kontainer database ada di `sigrak-ops-probe` |
+| Peringatan Telegram tidak datang | Perintah uji Netdata; tombol **Test** di Uptime Kuma | Token dan chat ID di `stack.env`, bot masih anggota grup |
+| `docker compose up` gagal: `network sigrak-ops-ingest not found` | — | Jalankan `networks.sh` lagi |
+| RAM server menipis | `docker stats --no-stream` | Ops dibatasi per layanan; bila GlitchTip memakai terlalu banyak, kurangi `GRANIAN_WORKERS` di `compose.yaml` lewat PR |
