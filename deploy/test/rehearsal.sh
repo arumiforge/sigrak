@@ -176,7 +176,7 @@ make_layout() {
   ln -sfn "$apps/sigrak/src/deploy/server/check-app" "$apps/sigrak/check-app"
   printf '%s %s %s\n' "$APP_PORT" sigrak-production "app.$DOMAIN" >"$apps/PORTS"
   [[ -f $apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml ]] ||
-    printf 'name: sigrak/sekolah-whitelist\ndescription: "none"\nwhitelist:\n  reason: "test"\n  ip: []\n  cidr: []\n' \
+    printf 'name: sigrak/sekolah-whitelist\ndescription: "none"\nwhitelist:\n  reason: "test"\n  ip:\n    - "127.0.0.1"\n  cidr: []\n' \
       >"$apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml"
 }
 

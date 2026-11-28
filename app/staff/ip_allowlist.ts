@@ -210,11 +210,13 @@ export async function activeRanges(): Promise<string[]> {
  * The CrowdSec postoverflow whitelist for the active entries
  * (/etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml).
  * Single addresses go under `ip`, ranges under `cidr`. Only addresses
- * and ranges: school names and reasons stay in the console.
+ * and ranges: school names and reasons stay in the console. Loopback is
+ * always listed: CrowdSec refuses to start with a whitelist that has no
+ * entry at all, and 127.0.0.1 is never a client address behind nginx.
  */
 export async function crowdsecWhitelist(): Promise<string> {
   const ranges = await activeRanges()
-  const ips = ranges.filter((cidr) => /\/(32|128)$/.test(cidr)).map(displayCidr)
+  const ips = [...ranges.filter((cidr) => /\/(32|128)$/.test(cidr)).map(displayCidr), '127.0.0.1']
   const cidrs = ranges.filter((cidr) => !/\/(32|128)$/.test(cidr))
   const yamlList = (values: string[]) =>
     values.length === 0 ? ' []' : '\n' + values.map((value) => `    - "${value}"`).join('\n')

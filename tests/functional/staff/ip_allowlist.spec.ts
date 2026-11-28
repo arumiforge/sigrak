@@ -82,6 +82,8 @@ test.group('Staff | IP allowlist', (group) => {
     assert.include(yaml, 'name: sigrak/sekolah-whitelist')
     assert.include(yaml, '  ip:\n    - "203.0.113.10"')
     assert.include(yaml, '  cidr:\n    - "198.51.100.0/28"')
+    // Never an empty whitelist: CrowdSec would refuse to start.
+    assert.include(yaml, '    - "127.0.0.1"')
     assert.notInclude(yaml, 'SD Negeri Contoh 1')
   })
 

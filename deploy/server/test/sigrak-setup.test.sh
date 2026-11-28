@@ -132,7 +132,7 @@ check "auditd: arumi's ~/.ssh watched" grep -qx -- '-w /home/arumi/.ssh/ -p wa -
 check "lynis timer installed" test -f /etc/systemd/system/sigrak-lynis.timer
 check "allowlist sync installed" test -x /usr/local/sbin/sigrak-ip-allowlist-sync
 check "cloudflare sync installed" test -x /usr/local/sbin/sigrak-crowdsec-cloudflare-sync
-check "empty whitelist in place" grep -qx '  ip: \[\]' /opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml
+check "whitelist without schools in place (loopback only)" grep -qx '    - "127.0.0.1"' /opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml
 check "arumi: zsh login shell" test "$(getent passwd arumi | cut -d: -f7)" = /usr/bin/zsh
 check "arumi: .zshrc with the label" grep -q '\[sigrak-1\]' /home/arumi/.zshrc
 check "Ubuntu Pro left as a manual step" grep -q 'sudo pro attach' /tmp/run1.log
