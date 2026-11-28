@@ -39,6 +39,33 @@ export default await Env.create(new URL('../', import.meta.url), {
    */
   TRUSTED_PROXIES: Env.schema.string.optional(),
 
+  /**
+   * The process role this container runs (D-388, set by bin/role in the
+   * image): `web` serves every host but ujian., `exam` serves only
+   * ujian.; empty (development, tests) serves every host.
+   */
+  APP_ROLE: Env.schema.enum.optional([
+    'web',
+    'exam',
+    'worker-ai',
+    'worker-exports',
+    'worker-default',
+    'scheduler',
+    'migrate',
+    'curriculum',
+  ] as const),
+  /**
+   * Release shown by /healthz (D-420): CalVer YYYY.M.PATCH and the
+   * commit. The image sets both from its build arguments.
+   */
+  APP_VERSION: Env.schema.string.optional(),
+  APP_REVISION: Env.schema.string.optional(),
+  /**
+   * File a worker or the scheduler touches while it can reach Redis;
+   * bin/healthcheck reads its age. Default /tmp/sigrak-heartbeat.
+   */
+  HEARTBEAT_FILE: Env.schema.string.optional(),
+
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'redis', 'memory'] as const),
 

@@ -50,6 +50,7 @@
     "#publishing/*": "./app/publishing/*.js",
     "#help/*": "./app/help/*.js",
     "#problems/*": "./app/problems/*.js",
+    "#healthz/*": "./app/healthz/*.js",
     "#database/*": "./database/*.js",
     "#tests/*": "./tests/*.js",
     "#start/*": "./start/*.js",
