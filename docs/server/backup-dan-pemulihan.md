@@ -381,7 +381,20 @@ Fondasi `storage.md` meminta salinan harian file produksi ke lokasi kedua. Sampa
 
 Diuji 28 November 2026 dengan `deploy/backup/test/local-test.sh`: PostgreSQL 19.0 + pgvector 0.8.7 + pgBackRest 2.60.1, MinIO sebagai pengganti S3 (TLS, Object Lock, versioning), restic 0.20.0, rclone 1.75.2, database uji sekitar 150 MB dengan penulisan terus-menerus.
 
-HASIL_UJI
+| Yang diukur                                                   | Hasil                                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Jeda WAL: transaksi tersimpan → berkas WAL ada di S3 (5 sampel) | 10,8 · 50,4 · 38,7 · 31,8 · 25,2 detik (paling lama sekitar 60 detik, sesuai `archive_timeout`) |
+| Data hilang saat server mati mendadak (hanya S3 tersisa), 3 kali uji | 35,2 · 36,2 · 56,7 detik (target ≤ 5 menit)                        |
+| Pulihkan dari S3 + putar WAL sampai ujung (database 154 MB)    | 3,0 detik                                                                |
+| Pulihkan ke waktu tertentu dari S3                             | 2,9 detik; jumlah baris tepat sama dengan saat target, tidak ada baris setelah target |
+| Backup penuh ke dua repositori                                | 2,8 detik                                                                |
+| Latihan pemulihan (`restore-drill.sh`, dari S3)               | 4 detik, pemeriksaan lulus                                               |
+| restic: backup volume uji, pulihkan dari lokal dan dari S3    | 51 berkas identik (checksum), sekitar 1 detik masing-masing             |
+| Bucket dengan Object Lock: `pgbackrest expire` dan `restic forget --prune` | berhasil; S3 hanya menambah *delete marker*, versi terkunci tetap ada |
+| Salinan bulanan + baca ulang + hapus salinan lama             | 3 detik; tiga folder bulanan tersisa                                     |
+| Heartbeat dan berkas status untuk `check-app`                 | semua terkirim dan tertulis                                              |
+
+Perkiraan untuk produksi: pemulihan pgBackRest dibatasi kecepatan unduh dari IDCloudHost dan disk VPS. Pada 100 MB/detik, database 20 GB perlu sekitar 4–5 menit untuk diunduh dan diurai, ditambah pemutaran WAL sejak backup penuh terakhir (paling lama satu minggu). Angka sebenarnya diambil dari latihan pemulihan bulanan dan dicatat di `restore-drill.log`.
 
 Angka ini dari Docker lokal; di VPS jaringan ke IDCloudHost akan menambah waktu, jadi latihan pemulihan bulanan adalah ukuran yang sebenarnya.
 

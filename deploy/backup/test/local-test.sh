@@ -61,13 +61,13 @@ mc() {
     --entrypoint sh "$mc_image" -c 'mkdir -p /root/.mc/certs/CAs && cp /ca.crt /root/.mc/certs/CAs/ && mc "$@"' mc "$@"
 }
 until mc ready m >/dev/null 2>&1; do sleep 1; done
-# Off-site and copy buckets with Object Lock (implies versioning), default retention 1 day.
-for b in sigrak-backup sigrak-copy; do
-  mc mb --with-lock "m/$b" >/dev/null
-  mc retention set --default GOVERNANCE 1d "m/$b" >/dev/null
-done
+# Off-site bucket with Object Lock (implies versioning), default retention 1 day.
+# The copy bucket stands in for R2 (bucket lock rules, no versioning): a plain bucket.
+mc mb --with-lock m/sigrak-backup >/dev/null
+mc retention set --default GOVERNANCE 1d m/sigrak-backup >/dev/null
+mc mb m/sigrak-copy >/dev/null
 mc version info m/sigrak-backup
-result "MinIO: buckets with Object Lock (GOVERNANCE 1d, versioning on)"
+result "MinIO: off-site bucket with Object Lock (GOVERNANCE 1d, versioning on); copy bucket plain"
 
 # --- Heartbeat catcher ---------------------------------------------------------------------
 cat >"$work/hb.py" <<'EOF'
@@ -211,12 +211,6 @@ result "WAL lag commit -> in S3 repo (5 samples, archive_timeout 60 s): ${lags[*
 log "backup-wal-check.sh"
 bash "$repo_root/deploy/server/backup-wal-check.sh" production
 
-# --- Point-in-time target ------------------------------------------------------------------
-target=$(psql -c "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00'")
-target_count=$(psql -c "SELECT count(*) FROM generations")
-result "PITR target: $target ($target_count rows in generations)"
-sleep 20
-psql -c "INSERT INTO schools (name) VALUES ('after-target')"
 log "differential backup"
 bash "$repo_root/deploy/server/backup-db.sh" production diff
 
@@ -259,12 +253,22 @@ docker run --rm --network "$net" -e RESTIC_PASSWORD="$restic_pass" \
   forget --keep-last 1 --prune >/dev/null
 result "restic forget --prune on the Object Lock bucket: succeeded"
 
+# --- Point-in-time target (after the forced expiry, which keeps one full backup) ------------------------------------------------------------------
+target=$(psql -c "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00'")
+target_count=$(psql -c "SELECT count(*) FROM generations")
+result "PITR target: $target ($target_count rows in generations)"
+sleep 20
+psql -c "INSERT INTO schools (name) VALUES ('after-target')"
+# The WAL with the target must be in S3 before the restore (on a live server the backup
+# in step 2 of the guide does this).
+switched=$(psql -c "SELECT pg_walfile_name(pg_switch_wal())")
+until [[ $(psql -c "SELECT coalesce(last_archived_wal,'') >= '$switched' FROM pg_stat_archiver") == t ]]; do sleep 0.5; done
+
 # --- Monthly copy ------------------------------------------------------------------------------
 log "backup-copy.sh"
 for m in 2026-08 2026-09 2026-10; do
-  mc cp "$work/ca.crt" "m/sigrak-copy/sigrak-production/$m/placeholder" >/dev/null
+  mc cp /ca.crt "m/sigrak-copy/sigrak-production/$m/placeholder" >/dev/null
 done
-mc retention clear --recursive m/sigrak-copy/sigrak-production/ >/dev/null 2>&1 || true
 bash "$repo_root/deploy/server/backup-copy.sh" production
 result "Monthly copy: $(cat "$envdir/backups/state/last-copy.json"); folders now: $(mc ls m/sigrak-copy/sigrak-production/ | awk '{print $NF}' | tr '\n' ' ')"
 
