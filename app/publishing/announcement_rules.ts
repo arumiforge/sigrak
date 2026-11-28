@@ -10,7 +10,7 @@ import { ROLE_SCOPES, type StaffRole } from '#staff/roles'
  *
  * - `announcements.manage` (owner, admin): every Kabar, every kind and
  *   target, in the app and on sigrak.com.
- * - `announcements.write` (Kurator kurikulum, Dukungan, Pemasaran,
+ * - `announcements.write` (Kurator kurikulum, Support, Pemasaran,
  *   Penjualan, Koordinator wilayah, Teknis): Kabar in the app whose
  *   targets lie inside the role's scope, and only the kinds the role
  *   may write: Kurator kurikulum only curriculum notices, Teknis only

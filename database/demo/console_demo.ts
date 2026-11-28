@@ -294,7 +294,7 @@ export async function seedConsoleDemo(input: {
   })
   await publishDraft(owner, terms)
 
-  // A support session open on the SD (Fajar, Dukungan).
+  // A support session open on the SD (Fajar, Support).
   await startSupportSession(staff.support, sd.id)
 }
 

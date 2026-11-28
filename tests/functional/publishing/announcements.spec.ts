@@ -299,7 +299,7 @@ test.group('Kabar | who may write what', (group) => {
     assert.equal(await refusal(noArea, draft({ targetRegionIds: [w.regency.id] })), 'targets')
   })
 
-  test('Penjualan writes to its own schools; Dukungan without an area everywhere', async ({
+  test('Penjualan writes to its own schools; Support without an area everywhere', async ({
     assert,
   }) => {
     const w = await world()
