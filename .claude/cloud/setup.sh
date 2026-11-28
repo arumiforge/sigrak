@@ -91,6 +91,32 @@ if ! command -v k6 >/dev/null; then
         && echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" > /etc/apt/sources.list.d/k6.list \
         && apt_updated=0 && apt_install k6 && log "k6 installed" || log "could not install k6 (optional)"
 fi
+# gitleaks for .githooks/pre-commit (D-428): the release CI uses, checked against its sha256.
+GITLEAKS_VERSION=8.30.1
+GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+if ! gitleaks version 2>/dev/null | grep -qx "$GITLEAKS_VERSION"; then
+    gl=/tmp/gitleaks.tar.gz
+    if curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o "$gl" \
+        && echo "${GITLEAKS_SHA256}  $gl" | sha256sum -c --quiet - \
+        && tar -xzf "$gl" -C /tmp gitleaks && install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks; then
+        log "gitleaks $GITLEAKS_VERSION installed"
+    else
+        log "could not install gitleaks (optional; the pre-commit hook then only warns)"
+    fi
+    rm -f "$gl" /tmp/gitleaks
+fi
+
+# Docker (R3): the image ships dockerd without a running daemon. Docker Hub answers 429
+# through the session proxy, so pulls go through the mirror.gcr.io registry mirror.
+if command -v dockerd >/dev/null && ! docker info >/dev/null 2>&1; then
+    install -d /etc/docker
+    [ -f /etc/docker/daemon.json ] || echo '{"registry-mirrors":["https://mirror.gcr.io"]}' > /etc/docker/daemon.json
+    (dockerd >/var/log/dockerd.log 2>&1 &)
+    for _ in $(seq 1 20); do docker info >/dev/null 2>&1 && break; sleep 1; done
+    docker info >/dev/null 2>&1 && log "docker daemon started (registry mirror: mirror.gcr.io)" \
+        || log "could not start dockerd (optional; see /var/log/dockerd.log)"
+fi
+
 need=()
 command -v pandoc >/dev/null || need+=(pandoc)
 for pkg in fonts-liberation fonts-noto-core jq; do dpkg -s "$pkg" >/dev/null 2>&1 || need+=("$pkg"); done
