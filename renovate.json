@@ -1,0 +1,80 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Version PRs for SIGRAK (D-412, D-422, D-428): npm, Docker images (Dockerfile, compose.yaml, deploy/**), GitHub Actions digests. Monthly, one-day wait, low-risk updates grouped, majors only after approval on the dependency dashboard.",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests",
+    "docker:pinDigests"
+  ],
+  "timezone": "Asia/Jakarta",
+  "schedule": ["* 1-6 1 * *"],
+  "minimumReleaseAge": "1 day",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 10,
+  "labels": ["dependencies"],
+  "gitAuthor": "Arumi Studios <arumiforge@users.noreply.github.com>",
+  "platformCommit": "disabled",
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "spikes/**"
+  ],
+  "docker-compose": {
+    "managerFilePatterns": ["/(^|/)(?:docker-)?compose[^/]*\\.ya?ml$/", "/^deploy/.+\\.ya?ml$/"]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* 1-6 1 * *"]
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "labels": ["dependencies", "security"]
+  },
+  "packageRules": [
+    {
+      "description": "Majors are reviewed once a year (D-412): opened only after approval on the dependency dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Low risk: development dependencies, minor and patch, in one PR",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "development dependencies (non-major)"
+    },
+    {
+      "description": "Low risk: production dependencies, patch only, in one PR",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "production dependencies (patch)"
+    },
+    {
+      "description": "GitHub Actions: SHA pins and non-major updates in one PR",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Docker images: digest refreshes of the same tag in one PR",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["digest", "pin", "pinDigest"],
+      "groupName": "Docker image digests"
+    },
+    {
+      "description": "pgvector tags carry the PostgreSQL major (0.8.7-pg19-bookworm); a PostgreSQL major is a planned upgrade, never a version PR",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["pgvector/pgvector"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>pg\\d+-[a-z]+)$"
+    }
+  ]
+}

@@ -9,10 +9,11 @@ on:
 permissions:
   contents: read
 
-# The repository (owner/repo) is named in one place only. The R3 image job pushes to
-# ghcr.io/${{ env.REPOSITORY }}, which is ghcr.io/arumiforge/sigrak.
+# The repository (owner/repo) is named in one place only: the repository variable
+# REPOSITORY (Settings → Secrets and variables → Actions → Variables), falling back to
+# this repository. image.yml pushes to ghcr.io/<REPOSITORY>, which is ghcr.io/arumiforge/sigrak.
 env:
-  REPOSITORY: ${{ github.repository }}
+  REPOSITORY: ${{ vars.REPOSITORY || github.repository }}
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -52,12 +53,14 @@ jobs:
       TZ: UTC
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # pnpm version comes from "packageManager" in package.json (D-422)
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -87,3 +90,35 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  secrets:
+    name: Secret scan (gitleaks, whole history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Same rules as .githooks/pre-commit (D-428). Findings are redacted in the log.
+      - name: gitleaks
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        with:
+          args: git --redact --verbose --no-banner --config .github/gitleaks.toml /github/workspace
+
+  dependencies:
+    name: Dependency scan (Trivy, lock files)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Production dependencies in every lock file; fails on HIGH or CRITICAL with a fix
+      # available (D-428). image.yml scans the built image the same way.
+      - name: Trivy
+        uses: docker://ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        with:
+          args: fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress --table-mode detailed /github/workspace
