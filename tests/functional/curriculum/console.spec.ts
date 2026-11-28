@@ -9,6 +9,7 @@ import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import { importCurriculum } from '../../../app/curriculum/import/curriculum_importer.js'
 import CurriculumVersion from '../../../app/curriculum/models/curriculum_version.js'
 import { PolicyProfileResolver } from '../../../app/curriculum/policy/policy_profile_resolver.js'
+import { SubjectsForGrade } from '../../../app/curriculum/subjects_for_grade.js'
 import { compareVersions } from '../../../app/curriculum/console/compare.js'
 import { impactOf } from '../../../app/curriculum/console/impact.js'
 import {
@@ -259,6 +260,49 @@ test.group('Curriculum console | sign-off, publish, rollback', (group) => {
     const log = await StaffActivityLog.query().where('action', 'curriculum.rollback').firstOrFail()
     assert.equal(log.staffUserId, curator.id)
     assert.deepInclude(log.changes, { code: NEW, restored: OLD, published_by: curator.id })
+  }).timeout(60_000)
+
+  test('the subjects of a grade are cached until a publish or rollback (R2-13)', async ({
+    assert,
+  }) => {
+    const { old, next, profiles } = await twoVersions()
+    const subjectsForGrade = new SubjectsForGrade(
+      new PolicyProfileResolver({ profilesDirectory: profiles })
+    )
+    const input = { level: 'sd', grade: 1, schoolYear: '2027/2028' }
+    const nameOfPp = async () => {
+      const { subjects } = await subjectsForGrade.forLevel(input)
+      return subjects.find((subject) => subject.code === 'PP')?.name
+    }
+    const rename = (name: string) => db.from('subjects').where('code', 'PP').update({ name })
+    const validator = await createStaff(['validator'])
+    const curator = await createStaff(['curriculum'])
+
+    const first = await subjectsForGrade.forLevel(input)
+    assert.equal(await nameOfPp(), 'Pendidikan Pancasila')
+    // The same list from the process cache, frozen because callers share it.
+    assert.strictEqual((await subjectsForGrade.forLevel(input)).subjects, first.subjects)
+    assert.isTrue(Object.isFrozen(first.subjects[0]))
+
+    // A data change outside the console waits for the cache (at most 10 minutes) ...
+    await rename('Pancasila A')
+    assert.equal(await nameOfPp(), 'Pendidikan Pancasila')
+
+    // ... a publish in this process clears it at once.
+    await signOff(validator, old.id, null)
+    await publish(curator, old.id)
+    assert.equal(await nameOfPp(), 'Pancasila A')
+
+    await rename('Pancasila B')
+    await signOff(validator, next.id, null)
+    await publish(curator, next.id)
+    assert.equal(await nameOfPp(), 'Pancasila B')
+
+    // So does a rollback.
+    await rename('Pancasila C')
+    assert.equal(await nameOfPp(), 'Pancasila B')
+    await rollback(curator, next.id)
+    assert.equal(await nameOfPp(), 'Pancasila C')
   }).timeout(60_000)
 
   test('compares two fixture versions per subject and grade', async ({ assert }) => {

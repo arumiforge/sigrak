@@ -161,7 +161,10 @@ export function classSummary(state: YearState, classId: number) {
   const scheduledBySubject = new Map<number, number>()
   for (const slot of state.slots) {
     if (slot.classId !== classId || slot.kind !== 'lesson') continue
-    scheduledBySubject.set(slot.subjectId!, (scheduledBySubject.get(slot.subjectId!) ?? 0) + slot.jp)
+    scheduledBySubject.set(
+      slot.subjectId!,
+      (scheduledBySubject.get(slot.subjectId!) ?? 0) + slot.jp
+    )
   }
   const scheduledOf = (subjectId: number) => scheduledBySubject.get(subjectId) ?? 0
 

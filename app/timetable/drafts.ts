@@ -86,9 +86,7 @@ export function generatorInput(
         teacherId: classState.rules.teacherOf.get(subject.subjectId) ?? null,
         allocation: subject.jpPerWeek,
       })),
-      locked: state.slots
-        .filter((slot) => slot.classId === classId && slot.isLocked)
-        .map(plainOf),
+      locked: state.slots.filter((slot) => slot.classId === classId && slot.isLocked).map(plainOf),
     }
   })
   const busy: BusyInterval[] = []
