@@ -66,7 +66,7 @@ function appGetRoutes() {
 }
 
 /** A school with an operator and one record behind every parameter. */
-async function world(name: string): Promise<World> {
+async function createWorld(name: string): Promise<World> {
   const school = await createSchool(name)
   const { user, membership } = await createMember(school, 'operator')
   const year = await createYear(school)
@@ -134,8 +134,8 @@ test.group('Tenancy | route sweep over app.', (group) => {
     client,
     assert,
   }) => {
-    const a = await world('SD Sapu A')
-    const b = await world('SD Sapu B')
+    const a = await createWorld('SD Sapu A')
+    const b = await createWorld('SD Sapu B')
     const session = await signIn(client, 'app', a.user.email)
     const routes = appGetRoutes().filter((route) => !(route.name in NOT_SCHOOL_OWNED))
     assert.isAbove(routes.length, 0)

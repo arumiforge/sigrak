@@ -139,9 +139,8 @@ export function violationsIn(path: string, source: string) {
 test.group('Tenancy | static guard', () => {
   test('app code reads RLS tables only inside tenant or staff transactions', async ({ assert }) => {
     const root = app.makePath('app')
-    const files = (await sourceFiles(root)).filter(
-      (path) => !relative(root, path).startsWith('tenancy/')
-    )
+    const all = await sourceFiles(root)
+    const files = all.filter((path) => !relative(root, path).startsWith('tenancy/'))
     assert.isAbove(files.length, 50)
 
     const violations: string[] = []

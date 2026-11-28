@@ -67,7 +67,8 @@ export default class ExamParticipant extends compose(ExamParticipantSchema, with
    * candidate school is read in its own tenant transaction.
    */
   static async verifyCard(username: string, password: string) {
-    const schoolIds = [...new Set((await this.openSessionsOf(username)).map((s) => s.schoolId))]
+    const sessions = await this.openSessionsOf(username)
+    const schoolIds = [...new Set(sessions.map((session) => session.schoolId))]
     for (const schoolId of schoolIds) {
       const candidates = await tenantTransaction(
         (trx) =>

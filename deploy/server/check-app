@@ -187,7 +187,8 @@ SQL
     if [[ -z "$web" ]]; then
         todo "${env}: web not running; migrations not checked"
     else
-        status_out="$(timeout 45 docker exec "$web" node ace migration:status 2>&1)"
+        # The bookkeeping table is the owner's; the app login may not read it (R3-12).
+        status_out="$(timeout 45 docker exec "$web" node ace migration:status --connection=owner 2>&1)"
         if [[ -z "$status_out" ]]; then
             bad "${env}: node ace migration:status gave no answer"
         else

@@ -25,13 +25,13 @@ Needs Node 26, PostgreSQL 19, Redis and k6 (`.claude/cloud/setup.sh` installs th
 R1-11 (R1 pages behind RLS): steps 2–4 below, but seed with
 
 ```bash
-node ace migration:run && node ace db:seed && node ace curriculum:import && node ace layers:import-catalog --activate
+node ace migration:run --connection=owner && node ace db:seed --connection=owner && node ace curriculum:import && node ace layers:import-catalog --activate
 node --import=@poppinss/ts-exec spikes/k6/seed_r1_load.ts /abs/path/load-users.json
 # PostgreSQL with pg_stat_statements (shared_preload_libraries), reset before each run
 R1=1 USERS_FILE=/abs/path/load-users.json k6 run spikes/k6/pages.js
 ```
 
-The pages run on the `tenant` connection (`DB_APP_USER`, a member of `sigrak_app`, no BYPASSRLS) inside `tenantTransaction()`, which sets `app.school_id` and `app.user_id` with `SET LOCAL` per transaction. Sign-in (`users`), the school's level for the policy profile and the AI demo still use the owner connection (R1-01, D-470).
+The pages run on the app login (`DB_APP_USER`, a member of `sigrak_app`, no BYPASSRLS) inside `tenantTransaction()`, which sets `app.school_id` and `app.user_id` with `SET LOCAL` per transaction. Since R3-12 the app login is the default connection for everything; the owner only seeds (R1-01, D-470).
 
 R2-10 (shared school IP): the R0-08 database steps with the load users, then
 
@@ -46,7 +46,7 @@ R0-08 (skeleton):
 
 ```bash
 # 1. Database: schema, demo seed, load users
-node ace migration:run && node ace db:seed
+node ace migration:run --connection=owner && node ace db:seed --connection=owner
 psql "postgres://sigrak:sigrak@127.0.0.1:5432/sigrak" -v count=300 -f spikes/k6/seed-load-users.sql
 
 # 2. Production build; the .env in build/ is a copy of the local one with NODE_ENV=production

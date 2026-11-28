@@ -53,6 +53,11 @@ await app.boot()
 await app.start(async () => {})
 
 const { default: db } = await import('@adonisjs/lucid/services/db')
+const { OWNER_CONNECTION } = await import('#tenancy/database_roles')
+// A seeding script: schools, users and the app login are written as the owner
+// (the default connection is the app login since R3-12); school rows still go
+// through tenant transactions below.
+db.primaryConnectionName = OWNER_CONNECTION
 const { default: hash } = await import('@adonisjs/core/services/hash')
 const { DateTime } = await import('luxon')
 const { SchoolContext } = await import('#tenancy/school_context')
