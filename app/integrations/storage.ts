@@ -1,4 +1,5 @@
 import type StaffUser from '#models/staff_user'
+import { envDriver, isCompleteStorage, publicLocation } from '#services/storage/settings'
 import {
   diffFields,
   hintOf,
@@ -8,9 +9,11 @@ import {
 } from './store.js'
 
 /**
- * S3-compatible storage for non-personal files and backups (R2,
- * D-400). The values are saved for later; nothing switches storage
- * yet (R2-03), and pupils' files stay on the VPS disk either way.
+ * S3-compatible storage for files without personal data (R2, D-400).
+ * While STORAGE_DRIVER is empty in env, complete values here put the
+ * `public` disk on this bucket (app/services/storage, R3-08). Pupils'
+ * files stay on the VPS disk either way: personal-data purposes never
+ * read these settings. Backups have their own bucket and keys.
  */
 
 const STORAGE_SECRET_FIELDS = ['accessKeyId', 'secretAccessKey'] as const
@@ -19,7 +22,10 @@ export async function presentStorage() {
   const saved = await readIntegration('storage')
   const value = saved?.value ?? null
   return {
+    source: (await publicLocation()).source,
+    envDriver: envDriver() ?? null,
     saved: value !== null,
+    complete: isCompleteStorage(value),
     values: {
       endpoint: value?.endpoint ?? '',
       region: value?.region ?? 'auto',

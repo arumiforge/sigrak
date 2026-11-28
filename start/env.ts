@@ -126,4 +126,22 @@ export default await Env.create(new URL('../', import.meta.url), {
   // shows, and the marker file the backup job writes after each success.
   SYSTEM_DATA_PATH: Env.schema.string.optional(),
   BACKUP_MARKER_PATH: Env.schema.string.optional(),
+
+  // File storage (D-400, Fondasi F-006 settings.md names; config/drive.ts).
+  // Personal-data files always go to STORAGE_PRIVATE_PATH on the VPS
+  // volume. Non-personal files go to STORAGE_PUBLIC_PATH, or to the
+  // S3-compatible bucket (R2) with STORAGE_DRIVER=s3; with
+  // STORAGE_DRIVER empty, the bucket set in the console is used when
+  // one is set (D-431).
+  STORAGE_PRIVATE_PATH: Env.schema.string.optional(),
+  STORAGE_PUBLIC_PATH: Env.schema.string.optional(),
+  STORAGE_DRIVER: Env.schema.enum.optional(['local', 's3'] as const),
+  STORAGE_S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
+  STORAGE_S3_REGION: Env.schema.string.optional(),
+  STORAGE_S3_BUCKET: Env.schema.string.optional(),
+  STORAGE_S3_ACCESS_KEY_ID: Env.schema.string.optional(),
+  STORAGE_S3_SECRET_ACCESS_KEY: Env.schema.secret.optional(),
+  STORAGE_S3_PATH_STYLE: Env.schema.boolean.optional(),
+  /** Key prefix inside the bucket, e.g. `sigrak/production/` (Fondasi F-006). */
+  STORAGE_S3_PREFIX: Env.schema.string.optional(),
 })
