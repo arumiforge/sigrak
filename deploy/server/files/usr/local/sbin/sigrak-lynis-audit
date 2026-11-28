@@ -45,8 +45,8 @@ ids_of() { sed -n "s/^$2\[\]=\([^|]*\)|.*/\1/p" "$1" | sort -u; }
         prev="${out_root}/${previous}/report.dat"
         echo "Previous run ${previous}: hardening index $(index_of "$prev")"
         for kind in warning suggestion; do
-            new="$(comm -13 <(ids_of "$prev" "$kind") <(ids_of "${run_dir}/report.dat" "$kind") | tr '\n' ' ')"
-            gone="$(comm -23 <(ids_of "$prev" "$kind") <(ids_of "${run_dir}/report.dat" "$kind") | tr '\n' ' ')"
+            new="$(comm -13 <(ids_of "$prev" "$kind") <(ids_of "${run_dir}/report.dat" "$kind") | paste -sd ' ' -)"
+            gone="$(comm -23 <(ids_of "$prev" "$kind") <(ids_of "${run_dir}/report.dat" "$kind") | paste -sd ' ' -)"
             echo "New ${kind}s: ${new:-none}"
             echo "Fixed ${kind}s: ${gone:-none}"
         done
