@@ -24,6 +24,19 @@ Tests: `DB_DATABASE=sigrak_test_r309`, a private Redis `redis-server --port 1659
 
 `docs/server/pemulihan-darurat.md`, `docs/server/README.md`, the placeholders in `runbook-insiden.md` and `jadwal-perawatan.md`, fixes found during integration (each in the owning task's files, noted in Result)
 
+## Integration fixes found by the wave 1 Results
+
+Read every R3-0N Result first; at least these are open:
+
+1. R3-07: the shared probe network is not `internal`, so `postgres`, `redis` and `redis-cache` get a route out through it; make it internal (check Netdata/Uptime Kuma still reach their targets).
+2. R3-04 guide `docs/server/sekolah-satu-ip.md` §4 still describes host-installed CrowdSec paths and commands; CrowdSec is a container now (R3-06, `deploy/crowdsec/`). The nginx JSON log already follows the CrowdSec contract (commit `34ff546`).
+3. R3-07 `docs/server/pemantauan.md` Uptime Kuma monitors assume nginx on 8080 and PgBouncer on 6432 inside the network; match the real ports in `deploy/compose.yaml` and `deploy/nginx/`.
+4. R3-07 `deploy/cloudflare/` checklist: add the CrowdSec Cloudflare IP list `sigrak_crowdsec`, its WAF rule (Managed Challenge) and the API token scope from R3-06; a `PORTS` line for GlitchTip.
+5. `docs/server/runbook-insiden.md` PgBouncer placeholders (service `pgbouncer`, no separate auth file) and every script path: `/opt/apps/sigrak/<env>/deploy/compose.yaml`, `APP_TAG` in `stack.env` (R3-03).
+6. R3-02's Indonesian deploy paragraph (in its Result) into `docs/server/compose-and-processes.md` "Deploy".
+7. R3-05 ↔ R3-03/R3-06: `deploy/server/backup-pre-deploy.sh <env>`, the pgBackRest `archive.conf` drop-in, and the `status/backup.last-success` / `status/restore-drill.last-success` files `check-app` reads.
+8. `.claude/cloud/setup.sh` and `docs/agent/cloud-environment.md`: install gitleaks; note the Docker daemon with the mirror.gcr.io registry mirror.
+
 ## Done when
 
 - [ ] Whole stack healthy locally; k6 smoke 0 errors, no shared-IP false blocks
