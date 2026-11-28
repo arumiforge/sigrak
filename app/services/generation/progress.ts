@@ -36,9 +36,13 @@ export type ProgressMessage = {
 /**
  * Sends the generation's current state to its owner's channel. A full
  * snapshot (not a delta), so a client that missed a message is right
- * again with the next one.
+ * again with the next one. Reads in the current SchoolContext (see
+ * snapshotOf).
  */
-export async function broadcastProgress(generation: Generation, changedAt = Date.now()) {
+export async function broadcastProgress(
+  generation: Pick<Generation, 'id' | 'userId'>,
+  changedAt = Date.now()
+) {
   const message: ProgressMessage = {
     type: 'generation',
     changedAt,

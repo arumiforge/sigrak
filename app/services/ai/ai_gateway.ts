@@ -15,6 +15,7 @@ import {
   type AIResponse,
 } from '#services/ai/contracts'
 import { KeySelector, NoUsableKeyError, keyHealth } from '#services/ai/key_selector'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 export type GatewayCall = {
   request: AIRequest
@@ -232,20 +233,30 @@ export class AIGateway {
     started: number,
     extra: { httpStatus?: number; inputTokens?: number; outputTokens?: number } = {}
   ) {
-    await AiUsageLog.create({
-      userId: call.userId,
-      schoolId: call.schoolId,
-      aiCredentialId: credentialId,
-      generationId: call.generationId ?? null,
-      stepKey: call.stepKey ?? null,
-      attempt,
-      purpose: call.request.purpose,
-      model,
-      outcome,
-      httpStatus: extra.httpStatus ?? null,
-      inputTokens: extra.inputTokens ?? 0,
-      outputTokens: extra.outputTokens ?? 0,
-      latencyMs: Date.now() - started,
-    })
+    const latencyMs = Date.now() - started
+    // One short tenant transaction per log row, for the caller's school
+    // and user, so row-level security applies (R2-12).
+    await tenantTransaction(
+      (trx) =>
+        AiUsageLog.create(
+          {
+            userId: call.userId,
+            schoolId: call.schoolId,
+            aiCredentialId: credentialId,
+            generationId: call.generationId ?? null,
+            stepKey: call.stepKey ?? null,
+            attempt,
+            purpose: call.request.purpose,
+            model,
+            outcome,
+            httpStatus: extra.httpStatus ?? null,
+            inputTokens: extra.inputTokens ?? 0,
+            outputTokens: extra.outputTokens ?? 0,
+            latencyMs,
+          },
+          { client: trx }
+        ),
+      { schoolId: call.schoolId, userId: call.userId }
+    )
   }
 }

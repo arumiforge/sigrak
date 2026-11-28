@@ -21,11 +21,19 @@ export interface GenerationPlan {
   ): AIRequest
 }
 
-/** Data of one step job. `run` and `position` make stale jobs harmless. */
+/**
+ * Data of one step job. `run` and `position` make stale jobs harmless.
+ * `schoolId` and `userId` are the generation's own, copied from its row
+ * when the job is queued: the worker sets them as the tenant of each of
+ * its transactions, so row-level security lets it see this generation
+ * (R2-12). Ids only, never names.
+ */
 export type StepJobData = {
   generationId: number
   run: number
   position: number
+  schoolId: number | null
+  userId: number
 }
 
 /**

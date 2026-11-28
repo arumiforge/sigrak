@@ -1,6 +1,6 @@
-import db from '@adonisjs/lucid/services/db'
 import Generation, { type GenerationStatus } from '#models/generation'
 import type { GenerationStepStatus } from '#models/generation_step'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 export type GenerationSnapshot = {
   id: string
@@ -40,27 +40,29 @@ export type GenerationSnapshot = {
 
 /**
  * The state of a generation as the page shows it, in one shape for the
- * first render and for every progress message.
+ * first render and for every progress message. Read in one tenant
+ * transaction of the current SchoolContext (the request's, or the one
+ * the worker sets from the job data), so row-level security applies.
  */
-export async function snapshotOf(generation: Generation): Promise<GenerationSnapshot> {
-  const clock = await db.rawQuery(
-    `SELECT floor(extract(epoch FROM clock_timestamp()) * 1000000)::bigint AS version`
-  )
-  const fresh = await Generation.findOrFail(generation.id)
-  const [steps, attempts] = await Promise.all([
-    db
+export async function snapshotOf(generation: Pick<Generation, 'id'>): Promise<GenerationSnapshot> {
+  const { clock, fresh, steps, attempts } = await tenantTransaction(async (trx) => {
+    const time = await trx.rawQuery(
+      `SELECT floor(extract(epoch FROM clock_timestamp()) * 1000000)::bigint AS version`
+    )
+    const row = await Generation.findOrFail(generation.id, { client: trx })
+    const stepRows = await trx
       .from('generation_steps')
-      .where('generation_id', fresh.id)
+      .where('generation_id', row.id)
       .orderBy('position', 'asc')
-      .select('step_key', 'position', 'status', 'attempts', 'output'),
-    db
+      .select('step_key', 'position', 'status', 'attempts', 'output')
+    const attemptRows = await trx
       .from('ai_usage_logs as logs')
       .leftJoin('ai_credentials as keys', 'keys.id', 'logs.ai_credential_id')
-      .where('logs.generation_id', fresh.id)
+      .where('logs.generation_id', row.id)
       .orderBy('logs.id', 'asc')
-      .select('logs.step_key', 'logs.attempt', 'keys.label', 'logs.outcome', 'logs.latency_ms'),
-  ])
-
+      .select('logs.step_key', 'logs.attempt', 'keys.label', 'logs.outcome', 'logs.latency_ms')
+    return { clock: time, fresh: row, steps: stepRows, attempts: attemptRows }
+  })
   const current =
     steps.find((step) => step.status === 'running') ??
     steps.find((step) => step.status !== 'succeeded')

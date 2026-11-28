@@ -1,9 +1,9 @@
+import { Exception } from '@adonisjs/core/exceptions'
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import type { AiConfig } from '#config/ai'
 import { generateDemo } from '#jobs/generate_demo'
 import AiCredential from '#models/ai_credential'
-import Generation from '#models/generation'
 import User from '#models/user'
 import { ensureDemoKeys } from '#services/ai/demo_keys'
 import { demoScenarios } from '#services/ai/fake_provider'
@@ -15,6 +15,12 @@ import { userChannel } from '#services/generation/progress'
 import { snapshotOf } from '#services/generation/snapshot'
 import { startDemoValidator } from '#validators/ai_demo'
 
+export class GenerationNotFoundException extends Exception {
+  static status = 404
+  static code = 'E_GENERATION_NOT_FOUND'
+  static message = 'Generation not found.'
+}
+
 function schoolUser(ctx: HttpContext) {
   const user = ctx.auth.use('web').getUserOrFail()
   if (!(user instanceof User)) {
@@ -23,14 +29,15 @@ function schoolUser(ctx: HttpContext) {
   return user
 }
 
-/** The signed-in user's own demo generation, or 404. */
+/**
+ * The signed-in user's own demo generation in the current school
+ * context, or 404 (row-level security hides another school's).
+ */
 async function ownGeneration(ctx: HttpContext) {
   const user = schoolUser(ctx)
-  return Generation.query()
-    .where('public_id', ctx.params.generation)
-    .where('user_id', user.id)
-    .where('template_key', generateDemo.templateKey)
-    .firstOrFail()
+  const generation = await generationService.findOwn(generateDemo, ctx.params.generation, user.id)
+  if (!generation) throw new GenerationNotFoundException()
+  return generation
 }
 
 /**
@@ -46,11 +53,7 @@ export default class AiDemoController {
       await ensureDemoKeys(user.id)
     }
 
-    const latest = await Generation.query()
-      .where('user_id', user.id)
-      .where('template_key', generateDemo.templateKey)
-      .orderBy('id', 'desc')
-      .first()
+    const latest = await generationService.latest(generateDemo, user.id)
     const keys = await AiCredential.query().where('user_id', user.id).orderBy('id', 'asc')
 
     return ctx.inertia.render('school/ai_demo', {
