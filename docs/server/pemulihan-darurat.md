@@ -12,10 +12,10 @@ Diuji pada tumpukan lengkap di Docker lokal (R3-09, `deploy/test/rehearsal.sh`):
 
 | Ukuran | Hasil | Target |
 | --- | --- | --- |
-| Data hilang (RPO) | {{RPO}} | ≤ 5 menit |
-| `restore-from-backup.sh` dari mulai sampai aplikasi menjawab di nginx | {{RESTORE}} | — |
-| Server A hilang sampai `/healthz` server B menjawab (tanpa menyiapkan VPS dan tunnel) | {{RTO}} | ≤ 1 jam |
-| Latihan pemulihan bulanan (`restore-drill.sh`) | {{DRILL}} | — |
+| Data hilang (RPO) | 35 detik (151 baris terakhir dari 646); percobaan sebelumnya 41 detik | ≤ 5 menit |
+| `restore-from-backup.sh` dari mulai sampai aplikasi menjawab di nginx | 40 detik: mengambil konfigurasi dan menyiapkan 1 detik, mengunduh backup 3 detik, memutar WAL 3 detik, `deploy.sh` 33 detik | — |
+| Server A hilang sampai `/healthz` server B menjawab (tanpa menyiapkan VPS dan tunnel) | 46 detik | ≤ 1 jam |
+| Latihan pemulihan bulanan (`restore-drill.sh`) | 4 detik (pemulihan 2 detik) | — |
 
 Angka lokal ini kecil karena databasenya kecil (puluhan MB) dan MinIO ada di mesin yang sama. Di server sungguhan waktu terbesar adalah **menyiapkan VPS** (bila `sigrak-2` belum disiapkan sebelumnya) dan **mengunduh backup** dari IDCloudHost: kira-kira ukuran backup dibagi kecepatan unduh VPS, ditambah memutar WAL sejak backup terakhir. Catat angka sebenarnya dari latihan bulanan (`backups/state/restore-drill.json`) dan latihan tiga bulanan di bawah.
 
