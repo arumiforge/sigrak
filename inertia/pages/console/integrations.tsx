@@ -355,9 +355,7 @@ export default function ConsoleIntegrations({
           }
         >
           {storage.source === 'env' && (
-            <Note>
-              {t('integrations.storage.env_note', { driver: storage.envDriver ?? '' })}
-            </Note>
+            <Note>{t('integrations.storage.env_note', { driver: storage.envDriver ?? '' })}</Note>
           )}
           <Form
             action={`${BASE}/penyimpanan`}

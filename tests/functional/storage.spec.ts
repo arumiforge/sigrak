@@ -7,7 +7,12 @@ import limiter from '@adonisjs/limiter/services/main'
 import type { ApiClient } from '@japa/api-client'
 import { storagePaths } from '#config/drive'
 import { writeIntegration } from '#integrations/store'
-import { STORAGE_PURPOSES, diskOf, storagePurposes } from '#services/storage/purposes'
+import {
+  STORAGE_PURPOSES,
+  diskOf,
+  storagePurposes,
+  type StoragePurpose,
+} from '#services/storage/purposes'
 import { storageSettingsSeams } from '#services/storage/settings'
 import {
   deleteFile,
@@ -59,6 +64,16 @@ function open(client: ApiClient, area: Area, url: string, session?: Session) {
   return visit(client, area, pathOf(url), session ? cookieOf(session) : undefined)
 }
 
+async function kindOf(purpose: StoragePurpose) {
+  const target = await diskFor(purpose)
+  return target.kind
+}
+
+async function statusOf(request: PromiseLike<{ status(): number }>) {
+  const response = await request
+  return response.status()
+}
+
 async function teacherSession(client: ApiClient) {
   const school = await createSchool('SD Negeri Uji Berkas')
   const user = await createTeacher(school)
@@ -87,7 +102,7 @@ test.group('Storage | disks by purpose', (group) => {
 
     storageSettingsSeams.envDriver(undefined)
     await check('nothing set')
-    for (const purpose of nonPersonal) assert.equal((await diskFor(purpose)).kind, 'local')
+    for (const purpose of nonPersonal) assert.equal(await kindOf(purpose), 'local')
 
     await consoleBucket()
     await check('bucket in the console')
@@ -107,7 +122,7 @@ test.group('Storage | disks by purpose', (group) => {
 
     storageSettingsSeams.envDriver('local')
     await check('STORAGE_DRIVER=local')
-    for (const purpose of nonPersonal) assert.equal((await diskFor(purpose)).kind, 'local')
+    for (const purpose of nonPersonal) assert.equal(await kindOf(purpose), 'local')
   })
 
   test('a personal file is written to the VPS folder even with a bucket set', async ({
@@ -207,14 +222,14 @@ test.group('Storage | private downloads', (group) => {
 
     const swapped = url.replace(encodeURIComponent(file.key), encodeURIComponent(other.key))
     assert.notEqual(swapped, url)
-    assert.equal((await open(client, 'app', swapped, session)).status(), 403)
+    assert.equal(await statusOf(open(client, 'app', swapped, session)), 403)
 
     const unsigned = url.replace(/&?signature=[^&]+/, '')
-    assert.equal((await open(client, 'app', unsigned, session)).status(), 403)
+    assert.equal(await statusOf(open(client, 'app', unsigned, session)), 403)
 
     const short = downloadUrl(file, { area: 'app', userId: user.id }, { expiresInSeconds: 1 })
     await sleep(1_100)
-    assert.equal((await open(client, 'app', short, session)).status(), 403)
+    assert.equal(await statusOf(open(client, 'app', short, session)), 403)
 
     // Asking for longer than five minutes still gives five at most.
     const long = new URL(
@@ -231,7 +246,7 @@ test.group('Storage | private downloads', (group) => {
     const staff = await createStaff(['owner'])
     const session = await signIn(client, 'admin', staff.email)
     const appUrl = downloadUrl(file, { area: 'app', userId: staff.id })
-    assert.equal((await open(client, 'admin', appUrl, session)).status(), 403)
+    assert.equal(await statusOf(open(client, 'admin', appUrl, session)), 403)
 
     const adminUrl = downloadUrl(file, { area: 'admin', userId: staff.id })
     const ok = await open(client, 'admin', adminUrl, session)
@@ -239,10 +254,7 @@ test.group('Storage | private downloads', (group) => {
     assert.equal(ok.text(), 'bukti penilaian')
   })
 
-  test('only publicly readable purposes are served without a link', async ({
-    client,
-    assert,
-  }) => {
+  test('only publicly readable purposes are served without a link', async ({ client, assert }) => {
     const image = await putFile('announcement_image', 'gambar', {
       extension: 'png',
       contentType: 'image/png',
@@ -262,7 +274,7 @@ test.group('Storage | private downloads', (group) => {
     const evidence = await visit(client, 'app', `/berkas/umum/${file.key}`)
     assert.equal(evidence.status(), 404)
     const asset = await putFile('generated_asset', 'aset', { extension: 'txt' })
-    assert.equal((await visit(client, 'app', `/berkas/umum/${asset.key}`)).status(), 404)
+    assert.equal(await statusOf(visit(client, 'app', `/berkas/umum/${asset.key}`)), 404)
     await deleteFile(image)
     await deleteFile(asset)
   })

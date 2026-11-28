@@ -21,8 +21,9 @@ const STORAGE_SECRET_FIELDS = ['accessKeyId', 'secretAccessKey'] as const
 export async function presentStorage() {
   const saved = await readIntegration('storage')
   const value = saved?.value ?? null
+  const location = await publicLocation()
   return {
-    source: (await publicLocation()).source,
+    source: location.source,
     envDriver: envDriver() ?? null,
     saved: value !== null,
     complete: isCompleteStorage(value),

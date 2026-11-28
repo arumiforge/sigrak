@@ -22,8 +22,7 @@ export default class StorageCheck extends BaseCommand {
     let failed = false
     for (const purpose of ['export', 'generated_asset'] as const) {
       const target = await diskFor(purpose)
-      const where =
-        target.kind === 'local' ? 'local disk' : `S3 bucket (source: ${target.source})`
+      const where = target.kind === 'local' ? 'local disk' : `S3 bucket (source: ${target.source})`
       try {
         const body = `storage:check ${new Date().toISOString()}`
         const file = await putFile(purpose, body, { extension: 'txt', contentType: 'text/plain' })

@@ -22,10 +22,7 @@ export const storagePurposes = {
   announcement_image: { personalData: false, folder: 'kabar', publicRead: true },
   /** Generated assets without personal data (covers, templates, previews). */
   generated_asset: { personalData: false, folder: 'assets', publicRead: false },
-} as const satisfies Record<
-  string,
-  { personalData: boolean; folder: string; publicRead: boolean }
->
+} as const satisfies Record<string, { personalData: boolean; folder: string; publicRead: boolean }>
 
 export type StoragePurpose = keyof typeof storagePurposes
 
