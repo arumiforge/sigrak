@@ -97,11 +97,15 @@ async function stepStatuses(generation: Generation) {
 }
 
 async function stepRows(generation: Generation) {
-  return GenerationStep.query(OWNER).where('generation_id', generation.id).orderBy('position', 'asc')
+  return GenerationStep.query(OWNER)
+    .where('generation_id', generation.id)
+    .orderBy('position', 'asc')
 }
 
 async function logOutcomes(generation: Generation) {
-  const logs = await AiUsageLog.query(OWNER).where('generation_id', generation.id).orderBy('id', 'asc')
+  const logs = await AiUsageLog.query(OWNER)
+    .where('generation_id', generation.id)
+    .orderBy('id', 'asc')
   return logs.map((log) => `${log.stepKey}:${log.outcome}`)
 }
 

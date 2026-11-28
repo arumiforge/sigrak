@@ -14,13 +14,7 @@ import { stepJobId, type StepJobData } from '#services/generation/plan'
 import { snapshotOf } from '#services/generation/snapshot'
 import { queue } from '#services/queue/queues'
 import { SchoolContext } from '#tenancy/school_context'
-import {
-  PASSWORD,
-  createAiKeys,
-  createSchool,
-  createTeacher,
-  overrideConfig,
-} from '#tests/helpers'
+import { PASSWORD, createAiKeys, createSchool, createTeacher, overrideConfig } from '#tests/helpers'
 
 /** Test reads as the table owner, past row-level security. */
 const OWNER = { connection: 'pg' }
@@ -145,9 +139,7 @@ test.group('AI generation | tenancy', (group) => {
     )
   })
 
-  test('a generation without a school runs every step through app.user_id', async ({
-    assert,
-  }) => {
+  test('a generation without a school runs every step through app.user_id', async ({ assert }) => {
     const teacher = await teacherWithoutSchool()
     await createAiKeys(teacher, 2)
     const scope = { schoolId: null, userId: teacher.id }

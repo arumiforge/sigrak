@@ -38,7 +38,9 @@ async function outcomeNames(userId: number) {
 }
 
 async function outcomes(userId: number) {
-  const logs = await AiUsageLog.query({ connection: 'pg' }).where('user_id', userId).orderBy('id', 'asc')
+  const logs = await AiUsageLog.query({ connection: 'pg' })
+    .where('user_id', userId)
+    .orderBy('id', 'asc')
   return logs.map((log) => [log.aiCredentialId, log.outcome] as const)
 }
 
