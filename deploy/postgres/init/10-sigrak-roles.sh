@@ -17,6 +17,8 @@
 #   needs SET LOCAL ROLE inside one transaction (same as ensureAppLoginRole).
 # - pg_stat_statements for PgHero (D-429); btree_gist is trusted and created by
 #   its migration.
+# - sigrak_monitor (only when MONITOR_DB_PASSWORD is set): read-only pg_monitor
+#   login for the ops project (R3-07).
 set -euo pipefail
 
 : "${DB_USER:?DB_USER is not set}"
@@ -63,4 +65,21 @@ psql_super --dbname "$DB_DATABASE" <<'SQL'
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 SQL
 
-echo "[ok] database ${DB_DATABASE}, owner ${DB_USER}, app login ${DB_APP_USER}"
+# Read-only monitoring login for Netdata and PgHero (R3-07,
+# deploy/ops/postgres/monitor-role.sql): statistics only, no table data.
+# Made here because only the superuser may grant pg_monitor.
+monitor=""
+if [[ -n ${MONITOR_DB_PASSWORD:-} ]]; then
+  psql_super --dbname postgres -v monitor_password="$MONITOR_DB_PASSWORD" <<'SQL'
+SELECT 'CREATE ROLE sigrak_monitor LOGIN CONNECTION LIMIT 5'
+ WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sigrak_monitor') \gexec
+SELECT format('ALTER ROLE sigrak_monitor LOGIN PASSWORD %L CONNECTION LIMIT 5 NOSUPERUSER NOCREATEDB NOCREATEROLE',
+              :'monitor_password') \gexec
+GRANT pg_monitor TO sigrak_monitor;
+ALTER ROLE sigrak_monitor SET default_transaction_read_only = on;
+ALTER ROLE sigrak_monitor SET statement_timeout = '15s';
+SQL
+  monitor=", monitor login sigrak_monitor"
+fi
+
+echo "[ok] database ${DB_DATABASE}, owner ${DB_USER}, app login ${DB_APP_USER}${monitor}"

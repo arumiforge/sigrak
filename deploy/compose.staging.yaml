@@ -14,7 +14,7 @@ services:
 
   web:
     environment:
-      NODE_OPTIONS: --max-old-space-size=${WEB_HEAP_MB:-384}
+      NODE_MAX_OLD_SPACE_SIZE: ${WEB_HEAP_MB:-384}
       UV_THREADPOOL_SIZE: '2'
     deploy:
       # Two, so a rolling deploy on staging works like production.
@@ -26,7 +26,7 @@ services:
 
   exam:
     environment:
-      NODE_OPTIONS: --max-old-space-size=${EXAM_HEAP_MB:-256}
+      NODE_MAX_OLD_SPACE_SIZE: ${EXAM_HEAP_MB:-256}
       UV_THREADPOOL_SIZE: '1'
     deploy:
       replicas: ${EXAM_REPLICAS:-1}
@@ -37,7 +37,7 @@ services:
 
   worker-ai:
     environment:
-      NODE_OPTIONS: --max-old-space-size=${WORKER_AI_HEAP_MB:-256}
+      NODE_MAX_OLD_SPACE_SIZE: ${WORKER_AI_HEAP_MB:-256}
       UV_THREADPOOL_SIZE: '1'
     deploy:
       replicas: ${WORKER_AI_REPLICAS:-1}
@@ -48,7 +48,7 @@ services:
 
   worker-exports:
     environment:
-      NODE_OPTIONS: --max-old-space-size=${WORKER_EXPORTS_HEAP_MB:-256}
+      NODE_MAX_OLD_SPACE_SIZE: ${WORKER_EXPORTS_HEAP_MB:-256}
       UV_THREADPOOL_SIZE: '1'
     deploy:
       replicas: ${WORKER_EXPORTS_REPLICAS:-1}
@@ -59,7 +59,7 @@ services:
 
   worker-default:
     environment:
-      NODE_OPTIONS: --max-old-space-size=${WORKER_DEFAULT_HEAP_MB:-256}
+      NODE_MAX_OLD_SPACE_SIZE: ${WORKER_DEFAULT_HEAP_MB:-256}
       UV_THREADPOOL_SIZE: '1'
     deploy:
       replicas: ${WORKER_DEFAULT_REPLICAS:-1}
@@ -70,7 +70,7 @@ services:
 
   scheduler:
     environment:
-      NODE_OPTIONS: --max-old-space-size=${SCHEDULER_HEAP_MB:-192}
+      NODE_MAX_OLD_SPACE_SIZE: ${SCHEDULER_HEAP_MB:-192}
       UV_THREADPOOL_SIZE: '1'
     deploy:
       resources:

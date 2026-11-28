@@ -10,17 +10,18 @@
 # (ghcr.io/arumiforge/sigrak:<tag>). Steps:
 #   1. Takes deploy/ from that commit of the checkout in /opt/apps/sigrak/src into
 #      /opt/apps/sigrak/<env>/releases/<tag>/, so the compose file, nginx and
-#      database config always match the image, and points the link
-#      /opt/apps/sigrak/<env>/deploy at it (put back if the deploy fails).
+#      database config always match the image, and copies it to the fixed folder
+#      /opt/apps/sigrak/<env>/deploy that Compose reads (put back if the deploy fails).
 #   2. Pulls the image (if not here yet).
 #   3. Backup hook: deploy/server/backup-pre-deploy.sh <env> from that release
 #      (backup task R3-05) or $DEPLOY_BACKUP_COMMAND. Production refuses to go on
 #      without one unless --no-backup is given.
-#   4. Starts PostgreSQL, PgBouncer and both Redis (PostgreSQL and PgBouncer are
+#   4. Makes the networks shared with sigrak-ops (deploy/ops/networks.sh, when
+#      present), starts PostgreSQL, PgBouncer and both Redis (PostgreSQL and PgBouncer are
 #      restarted only when their config files changed), then makes sure the
 #      database roles exist with the passwords from stack.env.
-#   5. `migrate` (as the owner, straight to PostgreSQL), then the curriculum
-#      import and publish (safe to repeat, D-482). Migrations must work with the
+#   5. `migrate` (as the owner, straight to PostgreSQL), then the `curriculum`
+#      role: import and publish (safe to repeat, D-482). Migrations must work with the
 #      previous release too (add first, remove one release later): old web
 #      replicas keep serving while they run. Migrations are never rolled back;
 #      restore the backup instead.
@@ -126,9 +127,9 @@ on_exit() {
   local status=$?
   [[ $status == 0 ]] && return
   echo "[!!] deploy of $tag stopped (exit $status); stack.env still names ${current_tag:-no tag}." >&2
-  # deploy/ points at the config that matches stack.env again.
-  if [[ -n ${old_release:-} && -d $old_release ]]; then
-    point_deploy_at "$old_release"
+  # deploy/ holds the config that matches stack.env again.
+  if [[ ${deploy_dir_changed:-0} == 1 && -n ${old_release:-} && -d $old_release ]]; then
+    sync_deploy_dir "$old_release"
   fi
   if [[ -n $current_tag ]]; then
     echo "NEXT: check \`dc ps\` and \`dc logs --tail=200 <service>\`; to return fully: $0 $env_name $current_tag" >&2
@@ -153,13 +154,26 @@ if [[ ! -f $release/compose.yaml ]]; then
 fi
 ok "config of $tag in $release"
 
-# Compose always reads the config through the fixed path <env>/deploy (a link to
-# the release), so the bind mounts of postgres, pgbouncer and nginx keep the same
-# source path and those containers are only recreated when their files changed.
-old_release=$(readlink -f "$env_dir/deploy" 2>/dev/null || true)
-point_deploy_at() {
-  ln -sfn "$1" "$env_dir/.deploy.next"
-  mv -T "$env_dir/.deploy.next" "$env_dir/deploy"
+# Compose always reads the config from the fixed folder <env>/deploy, a copy of
+# the release made in place: the bind mounts of postgres, pgbouncer and nginx
+# keep the same source path, so those containers are only recreated when their
+# files changed, and a running container never sees its config folder vanish
+# (a link to a release folder would, once old releases are removed).
+old_release=
+if [[ -n $current_tag && -f $env_dir/releases/$current_tag/compose.yaml ]]; then
+  old_release=$env_dir/releases/$current_tag
+fi
+sync_deploy_dir() {
+  local from=$1 to=$env_dir/deploy file
+  # A link from an earlier layout is replaced by a real folder.
+  [[ -L $to ]] && rm -f "$to"
+  mkdir -p "$to"
+  chmod 755 "$to"
+  # cp writes into existing files (same inode), so single-file mounts see it too.
+  cp -R "$from/." "$to/"
+  (cd "$to" && find . -type f) | while read -r file; do
+    [[ -e $from/$file ]] || rm -f "$to/$file"
+  done
 }
 
 # True when a mounted config folder differs between the running and the new release.
@@ -186,13 +200,21 @@ release_files=(-f "$release/compose.yaml")
 [[ $env_name == staging ]] && release_files+=(-f "$release/compose.staging.yaml")
 docker compose -p "$project" "${release_files[@]}" --env-file "$stack_env" config --quiet ||
   fail "compose config of $tag is not valid with $stack_env"
-point_deploy_at "$release"
+deploy_dir_changed=1
+sync_deploy_dir "$release"
 # Folder of nginx's flag files (maintenance switch, R3-04): nginx runs as its own
 # user and must be able to read it.
 flags_dir=$(stack_value NGINX_FLAGS_DIR)
 if [[ -n $flags_dir ]]; then
   mkdir -p "$flags_dir"
   chmod 755 "$flags_dir"
+fi
+# nginx's JSON access log for CrowdSec (R3-06): written by the nginx user (uid 101).
+log_dir=$(stack_value NGINX_LOG_DIR)
+if [[ -n $log_dir && ! -d $log_dir ]]; then
+  mkdir -p "$log_dir"
+  chmod 750 "$log_dir"
+  chown 101:101 "$log_dir"
 fi
 
 # --- 2. Image ---------------------------------------------------------------------
@@ -225,6 +247,14 @@ else
 fi
 
 # --- 4. Data services and roles --------------------------------------------------------
+# The networks shared with sigrak-ops (R3-07) must exist before any service starts.
+if [[ -x $release/ops/networks.sh ]]; then
+  for key in OPS_INGEST_NETWORK OPS_PROBE_NETWORK OPS_INGEST_SUBNET OPS_PROBE_SUBNET; do
+    value=$(stack_value "$key")
+    if [[ -n $value ]]; then export "$key=$value"; fi
+  done
+  "$release/ops/networks.sh" >/dev/null
+fi
 dc up -d --wait --wait-timeout "$wait_timeout" postgres pgbouncer redis redis-cache
 # A changed PostgreSQL or PgBouncer config needs a restart: a short database
 # outage (/healthz answers 503 for a few seconds), so only when it changed.
@@ -243,8 +273,7 @@ ok "postgres, pgbouncer, redis, redis-cache healthy; roles in place"
 if [[ $rollback == 0 ]]; then
   dc run --rm migrate
   ok "migrations"
-  dc run --rm migrate node ace curriculum:import
-  dc run --rm migrate node ace curriculum:publish-imported
+  dc run --rm migrate curriculum
   ok "curriculum import and publish"
 fi
 
