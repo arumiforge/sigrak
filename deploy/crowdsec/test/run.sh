@@ -116,7 +116,11 @@ probe() { # ip: sensitive files and path traversal, the kind of noise scanners s
         line "$1" GET "$p" 404 >>"$log"
     done
 }
-banned() { cs cscli decisions list --ip "$1" -o json 2>/dev/null | grep -q '"type": *"ban"'; }
+banned() { # capture first: grep -q on a pipe can end it early (SIGPIPE under pipefail)
+    local d
+    d="$(cs cscli decisions list --ip "$1" -o json 2>/dev/null || true)"
+    grep -q '"type": *"ban"' <<<"$d"
+}
 
 echo "== Start CrowdSec (${project})"
 CROWDSEC_CONFIG_HASH=r3-06-test compose up -d --wait --wait-timeout 240 >/dev/null
@@ -128,14 +132,15 @@ if cs crowdsec -c /etc/crowdsec/config.yaml -t >/dev/null 2>"${tmp}/t.err"; then
 else
     bad "crowdsec -t: $(tail -n 5 "${tmp}/t.err")"
 fi
+scenarios="$(cs cscli scenarios list -o raw)"
 for scenario in crowdsecurity/http-crawl-non_statics crowdsecurity/http-generic-bf crowdsecurity/nginx-req-limit-exceeded; do
-    if cs cscli scenarios list -o raw | grep -q "^${scenario},"; then
+    if grep -q "^${scenario}," <<<"$scenarios"; then
         bad "scenario ${scenario} is still installed"
     else
         ok "scenario ${scenario} is off"
     fi
 done
-cs cscli scenarios list -o raw | grep -q '^crowdsecurity/http-sensitive-files,' \
+grep -q '^crowdsecurity/http-sensitive-files,' <<<"$scenarios" \
     && ok "attack scenarios installed" || bad "crowdsecurity/http-sensitive-files missing"
 
 echo "== 2. Parser"
