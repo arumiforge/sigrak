@@ -65,8 +65,28 @@ x-app-environment: &app-environment
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USERNAME: ${SMTP_USERNAME:-}
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-  # Personal-data files live on the files volume on the VPS disk (D-400).
-  SYSTEM_DATA_PATH: /data
+  # Files live in object storage, not on the VPS disk (D-484): the private disk
+  # (pupils' personal data) on IDCloudHost in production, the public disk
+  # (non-personal) on R2; staging uses Backblaze B2 for both. App side: R3-08.
+  STORAGE_DRIVER: s3
+  STORAGE_PRIVATE_S3_ENDPOINT: ${STORAGE_PRIVATE_S3_ENDPOINT:?STORAGE_PRIVATE_S3_ENDPOINT is not set}
+  STORAGE_PRIVATE_S3_REGION: ${STORAGE_PRIVATE_S3_REGION:-auto}
+  STORAGE_PRIVATE_S3_BUCKET: ${STORAGE_PRIVATE_S3_BUCKET:?STORAGE_PRIVATE_S3_BUCKET is not set}
+  STORAGE_PRIVATE_S3_ACCESS_KEY_ID: ${STORAGE_PRIVATE_S3_ACCESS_KEY_ID:?STORAGE_PRIVATE_S3_ACCESS_KEY_ID is not set}
+  STORAGE_PRIVATE_S3_SECRET_ACCESS_KEY: ${STORAGE_PRIVATE_S3_SECRET_ACCESS_KEY:?STORAGE_PRIVATE_S3_SECRET_ACCESS_KEY is not set}
+  STORAGE_PRIVATE_S3_PATH_STYLE: ${STORAGE_PRIVATE_S3_PATH_STYLE:-true}
+  STORAGE_PRIVATE_S3_PREFIX: ${STORAGE_PRIVATE_S3_PREFIX:-}
+  STORAGE_PUBLIC_S3_ENDPOINT: ${STORAGE_PUBLIC_S3_ENDPOINT:?STORAGE_PUBLIC_S3_ENDPOINT is not set}
+  STORAGE_PUBLIC_S3_REGION: ${STORAGE_PUBLIC_S3_REGION:-auto}
+  STORAGE_PUBLIC_S3_BUCKET: ${STORAGE_PUBLIC_S3_BUCKET:?STORAGE_PUBLIC_S3_BUCKET is not set}
+  STORAGE_PUBLIC_S3_ACCESS_KEY_ID: ${STORAGE_PUBLIC_S3_ACCESS_KEY_ID:?STORAGE_PUBLIC_S3_ACCESS_KEY_ID is not set}
+  STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY: ${STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY:?STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY is not set}
+  STORAGE_PUBLIC_S3_PATH_STYLE: ${STORAGE_PUBLIC_S3_PATH_STYLE:-true}
+  STORAGE_PUBLIC_S3_PREFIX: ${STORAGE_PUBLIC_S3_PREFIX:-}
+  STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-}
+  # No data volume on the app containers: free space is checked by check-app on
+  # the host. The health page reads the container's scratch space.
+  SYSTEM_DATA_PATH: /tmp
   BACKUP_MARKER_PATH: ${BACKUP_MARKER_PATH:-}
 
 # What every app process (one Node process per container, D-388) shares.
@@ -75,18 +95,20 @@ x-app: &app
   restart: unless-stopped
   init: true
   read_only: true
+  # The only writable place: uploads in progress, export scratch files (counts
+  # against the container's memory limit). Files to keep go to object storage.
   tmpfs:
     - /tmp
   security_opt:
     - no-new-privileges:true
   cap_drop:
     - ALL
-  volumes:
-    - files:/data
   networks:
-    # edge: outbound internet (Gemini, SMTP) and nginx; backend: databases.
-    - edge
-    - backend
+    # edge: outbound internet (Gemini, SMTP, object storage) and nginx;
+    # backend: databases (internal, no route out).
+    edge:
+      gw_priority: 100
+    backend: {}
   depends_on:
     pgbouncer:
       condition: service_healthy
@@ -111,6 +133,10 @@ services:
     restart: unless-stopped
     init: true
     read_only: true
+    ulimits:
+      nofile:
+        soft: ${NGINX_NOFILE:-65536}
+        hard: ${NGINX_NOFILE:-65536}
     tmpfs:
       - /run
       - /tmp
@@ -144,6 +170,10 @@ services:
     networks:
       edge:
         ipv4_address: ${NGINX_ADDRESS:?NGINX_ADDRESS is not set}
+        # The published port must lead into the edge network, so cloudflared's
+        # connections arrive from EDGE_GATEWAY (set_real_ip_from), never from
+        # the backend network's gateway (Docker 29, R3-04).
+        gw_priority: 100
       backend: {}
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8081/nginx_status']
@@ -374,6 +404,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
       DB_APP_USER: ${DB_APP_USER:?DB_APP_USER is not set}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is not set}
+      DB_DATABASE: ${DB_DATABASE:?DB_DATABASE is not set}
     volumes:
       - ./pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
       - ./pgbouncer/start.sh:/etc/pgbouncer/start.sh:ro
@@ -383,7 +414,13 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ['CMD', 'pg_isready', '-q', '-h', '127.0.0.1', '-p', '6432']
+      # A real query as the app login, through the pool to PostgreSQL
+      # (pg_isready would log "no such user" every time).
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$DB_APP_PASSWORD" psql -X -q -At -h 127.0.0.1 -p 6432
+          -U "$$DB_APP_USER" -d "$$DB_DATABASE" -c 'select 1' >/dev/null
       interval: 10s
       timeout: 5s
       retries: 5
@@ -495,6 +532,4 @@ networks:
 volumes:
   postgres:
   redis:
-  # Files with pupils' personal data, on the VPS disk in Indonesia (D-400).
-  files:
   nginx-cache:

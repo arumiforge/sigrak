@@ -10,13 +10,15 @@
 # (ghcr.io/arumiforge/sigrak:<tag>). Steps:
 #   1. Takes deploy/ from that commit of the checkout in /opt/apps/sigrak/src into
 #      /opt/apps/sigrak/<env>/releases/<tag>/, so the compose file, nginx and
-#      database config always match the image.
+#      database config always match the image, and points the link
+#      /opt/apps/sigrak/<env>/deploy at it (put back if the deploy fails).
 #   2. Pulls the image (if not here yet).
 #   3. Backup hook: deploy/server/backup-pre-deploy.sh <env> from that release
 #      (backup task R3-05) or $DEPLOY_BACKUP_COMMAND. Production refuses to go on
 #      without one unless --no-backup is given.
-#   4. Starts PostgreSQL, PgBouncer and both Redis, then makes sure the database
-#      roles exist with the passwords from stack.env.
+#   4. Starts PostgreSQL, PgBouncer and both Redis (PostgreSQL and PgBouncer are
+#      restarted only when their config files changed), then makes sure the
+#      database roles exist with the passwords from stack.env.
 #   5. `migrate` (as the owner, straight to PostgreSQL), then the curriculum
 #      import and publish (safe to repeat, D-482). Migrations must work with the
 #      previous release too (add first, remove one release later): old web
@@ -25,10 +27,11 @@
 #   6. Rolls web and exam one replica at a time: start one new replica, wait for
 #      its healthcheck, let nginx find it (DNS, 5 s), stop one old replica
 #      (SIGTERM, requests in flight finish). /healthz keeps answering.
-#   7. `up -d --wait` for everything else (workers, scheduler, nginx).
+#   7. `up -d --wait` for everything else (workers, scheduler, nginx; nginx is
+#      restarted only when its files changed), then waits for /healthz through
+#      nginx on 127.0.0.1:APP_PORT.
 #   8. Writes APP_TAG to stack.env, keeps the old tag in previous-tag (one-command
-#      rollback), points /opt/apps/sigrak/<env>/deploy at the release, removes
-#      images and releases older than the previous one.
+#      rollback), removes images and releases older than the previous one.
 #
 # A rollback skips the backup, migrations and curriculum steps.
 #
@@ -38,6 +41,7 @@
 #   DEPLOY_BACKUP_COMMAND  backup command when the release has no backup hook
 #                          (also read from stack.env)
 #   DEPLOY_WAIT_TIMEOUT    seconds to wait for a healthy service (default 300)
+#   DEPLOY_PROJECT         Compose project name (default sigrak-<env>; local tests only)
 #
 # Day-to-day commands for the same environment (after a deploy):
 #   cd /opt/apps/sigrak/production
@@ -79,7 +83,7 @@ root=${SIGRAK_ROOT:-/opt/apps/sigrak}
 src=${SIGRAK_SRC:-$root/src}
 env_dir=$root/$env_name
 stack_env=$env_dir/stack.env
-project=sigrak-$env_name
+project=${DEPLOY_PROJECT:-sigrak-$env_name}
 wait_timeout=${DEPLOY_WAIT_TIMEOUT:-300}
 
 for tool in docker git jq curl flock tar; do
@@ -118,13 +122,19 @@ flock -n 9 || fail "another deploy of $env_name is running"
 started=$(date +%s)
 echo "Deploy $project: ${current_tag:-none} -> $tag$([[ $rollback == 1 ]] && echo ' (rollback)')"
 
-on_error() {
-  echo "[!!] deploy of $tag stopped at line $1; stack.env still names ${current_tag:-no tag}." >&2
+on_exit() {
+  local status=$?
+  [[ $status == 0 ]] && return
+  echo "[!!] deploy of $tag stopped (exit $status); stack.env still names ${current_tag:-no tag}." >&2
+  # deploy/ points at the config that matches stack.env again.
+  if [[ -n ${old_release:-} && -d $old_release ]]; then
+    point_deploy_at "$old_release"
+  fi
   if [[ -n $current_tag ]]; then
     echo "NEXT: check \`dc ps\` and \`dc logs --tail=200 <service>\`; to return fully: $0 $env_name $current_tag" >&2
   fi
 }
-trap 'on_error $LINENO' ERR
+trap on_exit EXIT
 
 # --- 1. Config from the same commit as the image ------------------------------
 release=$env_dir/releases/$tag
@@ -136,15 +146,35 @@ if [[ ! -f $release/compose.yaml ]]; then
   git -C "$src" cat-file -e "$tag^{commit}" 2>/dev/null || fail "commit $tag not found in $src"
   tmp_release=$(mktemp -d "$env_dir/releases.tmp.XXXXXX")
   git -C "$src" archive "$tag" deploy | tar -x -C "$tmp_release" --strip-components=1
+  chmod 755 "$tmp_release"
   mkdir -p "$env_dir/releases"
   rm -rf "$release"
   mv "$tmp_release" "$release"
 fi
 ok "config of $tag in $release"
 
-compose_files=(-f "$release/compose.yaml")
+# Compose always reads the config through the fixed path <env>/deploy (a link to
+# the release), so the bind mounts of postgres, pgbouncer and nginx keep the same
+# source path and those containers are only recreated when their files changed.
+old_release=$(readlink -f "$env_dir/deploy" 2>/dev/null || true)
+point_deploy_at() {
+  ln -sfn "$1" "$env_dir/.deploy.next"
+  mv -T "$env_dir/.deploy.next" "$env_dir/deploy"
+}
+
+# True when a mounted config folder differs between the running and the new release.
+config_changed() {
+  [[ -n $old_release && -d $old_release ]] || return 1
+  local dir
+  for dir in "$@"; do
+    diff -rq "$old_release/$dir" "$release/$dir" >/dev/null 2>&1 || return 0
+  done
+  return 1
+}
+
+compose_files=(-f "$env_dir/deploy/compose.yaml")
 if [[ $env_name == staging ]]; then
-  compose_files+=(-f "$release/compose.staging.yaml")
+  compose_files+=(-f "$env_dir/deploy/compose.staging.yaml")
 fi
 
 # The new tag wins over stack.env's APP_TAG until the deploy succeeds.
@@ -152,7 +182,18 @@ export APP_TAG=$tag
 dc() {
   docker compose -p "$project" "${compose_files[@]}" --env-file "$stack_env" "$@"
 }
-dc config --quiet || fail "compose config is not valid"
+release_files=(-f "$release/compose.yaml")
+[[ $env_name == staging ]] && release_files+=(-f "$release/compose.staging.yaml")
+docker compose -p "$project" "${release_files[@]}" --env-file "$stack_env" config --quiet ||
+  fail "compose config of $tag is not valid with $stack_env"
+point_deploy_at "$release"
+# Folder of nginx's flag files (maintenance switch, R3-04): nginx runs as its own
+# user and must be able to read it.
+flags_dir=$(stack_value NGINX_FLAGS_DIR)
+if [[ -n $flags_dir ]]; then
+  mkdir -p "$flags_dir"
+  chmod 755 "$flags_dir"
+fi
 
 # --- 2. Image ---------------------------------------------------------------------
 if ! docker image inspect "$image:$tag" >/dev/null 2>&1; then
@@ -185,6 +226,16 @@ fi
 
 # --- 4. Data services and roles --------------------------------------------------------
 dc up -d --wait --wait-timeout "$wait_timeout" postgres pgbouncer redis redis-cache
+# A changed PostgreSQL or PgBouncer config needs a restart: a short database
+# outage (/healthz answers 503 for a few seconds), so only when it changed.
+if config_changed postgres/conf postgres/conf.d; then
+  info "postgres config changed: restarting postgres"
+  dc up -d --wait --wait-timeout "$wait_timeout" --no-deps --force-recreate postgres
+fi
+if config_changed pgbouncer; then
+  info "pgbouncer config changed: restarting pgbouncer"
+  dc up -d --wait --wait-timeout "$wait_timeout" --no-deps --force-recreate pgbouncer
+fi
 dc exec -T postgres /docker-entrypoint-initdb.d/10-sigrak-roles.sh >/dev/null
 ok "postgres, pgbouncer, redis, redis-cache healthy; roles in place"
 
@@ -251,7 +302,27 @@ roll exam
 
 # --- 7. Everything else -------------------------------------------------------------------
 dc up -d --wait --wait-timeout "$wait_timeout" --remove-orphans
+# nginx renders its templates at start, so changed nginx files need a new
+# container (open connections are cut; cloudflared reconnects at once).
+if config_changed nginx; then
+  info "nginx config changed: restarting nginx"
+  dc up -d --wait --wait-timeout "$wait_timeout" --no-deps --force-recreate nginx
+fi
 ok "all services healthy"
+
+# Check through nginx, the way cloudflared reaches the app (up to 60 s).
+port=$(stack_value APP_PORT)
+domain=$(stack_value APP_DOMAIN)
+healthy=0
+for _ in $(seq 1 30); do
+  if curl -fsS --max-time 5 -H "Host: app.$domain" "http://127.0.0.1:$port/healthz" >/dev/null 2>&1; then
+    healthy=1
+    break
+  fi
+  sleep 2
+done
+[[ $healthy == 1 ]] || fail "/healthz through nginx (127.0.0.1:$port) did not answer within 60 s. NEXT: dc logs --tail=100 nginx web"
+ok "app.$domain/healthz answers through nginx (127.0.0.1:$port)"
 
 # --- 8. Record the release ------------------------------------------------------------------
 tmp_env=$(mktemp "$env_dir/.stack.env.XXXXXX")
@@ -262,9 +333,8 @@ mv "$tmp_env" "$stack_env"
 if [[ -n $current_tag && $current_tag != "$tag" ]]; then
   echo "$current_tag" >"$env_dir/previous-tag"
 fi
-ln -sfn "releases/$tag" "$env_dir/deploy"
 echo "$(date -Is) $tag$([[ $rollback == 1 ]] && echo ' rollback')" >>"$env_dir/deploys.log"
-trap - ERR
+trap - EXIT
 
 # Keep only the current and the previous release and image.
 previous=$(cat "$env_dir/previous-tag" 2>/dev/null || true)
@@ -279,16 +349,5 @@ docker image ls "$image" --format '{{.Tag}}' | while read -r old_tag; do
     docker image rm "$image:$old_tag" >/dev/null 2>&1 || true
   fi
 done
-
-# Check through nginx, the way cloudflared reaches the app.
-port=$(stack_value APP_PORT)
-domain=$(stack_value APP_DOMAIN)
-if curl -fsS --max-time 10 -H "Host: app.$domain" "http://127.0.0.1:$port/healthz" >/dev/null; then
-  ok "https://app.$domain/healthz answers through nginx (127.0.0.1:$port)"
-else
-  echo "[!!] /healthz through nginx did not answer" >&2
-  echo "NEXT: dc logs --tail=100 nginx web" >&2
-  exit 1
-fi
 
 echo "Deployed $tag to $project in $(($(date +%s) - started)) s. Rollback: $0 $env_name --rollback"
