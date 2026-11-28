@@ -1,0 +1,18 @@
+## Installed by sigrak-setup.sh (D-427): a short, focused trail, not a full
+## audit. Search with: ausearch -k <key> -i   (keys start with "sigrak-").
+## 61-sigrak-local.rules (generated next to this file) watches the sudo binary
+## and each account's ~/.ssh folder.
+
+## Every command run as root by a person who logged in (sudo, sudo -i, su).
+-a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k sigrak-root-cmd
+-a always,exit -F arch=b32 -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k sigrak-root-cmd
+
+## Changes under /etc (users, sudoers, SSH, systemd units, CrowdSec, cron).
+-w /etc/ -p wa -k sigrak-etc
+
+## Keys of root.
+-w /root/.ssh/ -p wa -k sigrak-ssh-keys
+
+## Docker: the socket is root-equivalent (D-425), so its use is recorded.
+-w /run/docker.sock -p rwa -k sigrak-docker
+-w /usr/bin/docker -p x -k sigrak-docker

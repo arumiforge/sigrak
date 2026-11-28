@@ -1,0 +1,12 @@
+# Installed by sigrak-setup.sh. The first day of January, April, July and
+# October at 03:17 server time (WIB); a missed run starts after the next boot.
+[Unit]
+Description=SIGRAK: quarterly Lynis audit
+
+[Timer]
+OnCalendar=*-01,04,07,10-01 03:17:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

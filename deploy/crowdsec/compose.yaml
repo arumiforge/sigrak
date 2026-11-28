@@ -1,0 +1,62 @@
+# CrowdSec for SIGRAK (D-427, D-479, D-482): one per VPS, Compose project
+# `sigrak-crowdsec`. It reads the production nginx JSON access log and decides
+# bans; sigrak-crowdsec-cloudflare-sync pushes the bans to a Cloudflare IP list
+# (a WAF custom rule challenges them), and sigrak-ip-allowlist-sync keeps the
+# console's school IP list as a whitelist. No port is published: the host
+# scripts talk to it with `docker compose exec`.
+#
+#   docker compose -p sigrak-crowdsec -f deploy/crowdsec/compose.yaml \
+#       --env-file /opt/apps/sigrak/crowdsec/stack.env up -d --wait
+#
+# sigrak-setup.sh starts it and passes CROWDSEC_CONFIG_HASH, so a change to a
+# mounted file below recreates the container on the next run.
+name: sigrak-crowdsec
+
+services:
+    crowdsec:
+        image: crowdsecurity/crowdsec:v1.8.2@sha256:65b74942f7e7ed5c60fde4ac15fc4ba715904c398c8b16dd451f4907d90347d4
+        restart: unless-stopped
+        init: false # the image's entrypoint execs crowdsec, which handles signals
+        security_opt:
+            - no-new-privileges:true
+        environment:
+            TZ: Asia/Jakarta
+            # Attack patterns only (docs/server/sekolah-satu-ip.md §4).
+            COLLECTIONS: crowdsecurity/nginx crowdsecurity/base-http-scenarios crowdsecurity/http-cve
+            # A whole lab behind one IP can trip these in normal use (D-479).
+            DISABLE_SCENARIOS: crowdsecurity/http-crawl-non_statics crowdsecurity/http-generic-bf crowdsecurity/nginx-req-limit-exceeded
+            # No community blocklist and no signals sent out: bans come only
+            # from this server's own logs, and no IP leaves the VPS.
+            DISABLE_ONLINE_API: "true"
+            USE_WAL: "true"
+            SIGRAK_CONFIG_HASH: ${CROWDSEC_CONFIG_HASH:-}
+        volumes:
+            - crowdsec-config:/etc/crowdsec
+            - crowdsec-data:/var/lib/crowdsec/data
+            - ./acquis.d:/etc/crowdsec/acquis.d:ro
+            - ./parsers/s01-parse/sigrak-nginx-json.yaml:/etc/crowdsec/parsers/s01-parse/sigrak-nginx-json.yaml:ro
+            - ./profiles.yaml:/etc/crowdsec/profiles.yaml:ro
+            # Written in place by sigrak-ip-allowlist-sync (same inode, so the
+            # single-file mount sees every change).
+            - ${SIGRAK_APPS_DIR:-/opt/apps}/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml:/etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml:ro
+            - ${SIGRAK_APPS_DIR:-/opt/apps}/sigrak/production/logs/nginx:/var/log/sigrak/production/nginx:ro
+        healthcheck:
+            test: ["CMD", "cscli", "lapi", "status"]
+            interval: 30s
+            timeout: 10s
+            retries: 3
+            start_period: 60s
+        deploy:
+            resources:
+                limits:
+                    cpus: "1"
+                    memory: 512M
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: "5"
+
+volumes:
+    crowdsec-config:
+    crowdsec-data:

@@ -1,0 +1,14 @@
+# Installed by sigrak-setup.sh. nginx JSON access logs that CrowdSec reads
+# (deploy/crowdsec/). They hold IP addresses: kept 7 days on this disk only.
+/opt/apps/sigrak/production/logs/nginx/*.log
+/opt/apps/sigrak/staging/logs/nginx/*.log {
+    daily
+    rotate 7
+    maxsize 200M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    su root root
+}

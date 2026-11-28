@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# Quarterly Lynis audit (D-427). Installed by sigrak-setup.sh as
+# /usr/local/sbin/sigrak-lynis-audit and started by sigrak-lynis.timer; safe
+# to run by hand at any time.
+#
+# Keeps each run under /var/log/sigrak/lynis/<date>/ (report and log, 0600)
+# and compares it with the previous run: hardening index, warnings and
+# suggestions that are new or gone. The summary goes to the journal
+# (journalctl -t sigrak-lynis) and to <date>/summary.txt.
+set -euo pipefail
+
+out_root="${SIGRAK_LYNIS_DIR:-/var/log/sigrak/lynis}"
+today="$(date +%F)"
+run_dir="${out_root}/${today}"
+
+log() { logger -t sigrak-lynis -- "$*" 2>/dev/null || true; echo "$*"; }
+
+if ! command -v lynis >/dev/null 2>&1; then
+    log "error: lynis is not installed (run sigrak-setup.sh)"
+    exit 1
+fi
+
+install -d -m 0700 "$out_root" "$run_dir"
+previous="$(find "$out_root" -mindepth 1 -maxdepth 1 -type d ! -name "$today" -printf '%f\n' | sort | tail -n 1)"
+
+lynis audit system --cronjob --quiet \
+    --report-file "${run_dir}/report.dat" --logfile "${run_dir}/lynis.log" >/dev/null 2>&1 || true
+chmod 0600 "${run_dir}"/report.dat "${run_dir}"/lynis.log 2>/dev/null || true
+
+if [[ ! -s "${run_dir}/report.dat" ]]; then
+    log "error: lynis wrote no report; see ${run_dir}/lynis.log"
+    exit 1
+fi
+
+index_of() { sed -n 's/^hardening_index=//p' "$1" | tail -n 1; }
+# Test IDs of warnings or suggestions, one per line, sorted.
+ids_of() { sed -n "s/^$2\[\]=\([^|]*\)|.*/\1/p" "$1" | sort -u; }
+
+{
+    echo "Lynis audit ${today} on $(hostname -s)"
+    echo "Hardening index: $(index_of "${run_dir}/report.dat")"
+    echo "Warnings: $(ids_of "${run_dir}/report.dat" warning | wc -l), suggestions: $(ids_of "${run_dir}/report.dat" suggestion | wc -l)"
+    if [[ -n "$previous" && -s "${out_root}/${previous}/report.dat" ]]; then
+        prev="${out_root}/${previous}/report.dat"
+        echo "Previous run ${previous}: hardening index $(index_of "$prev")"
+        for kind in warning suggestion; do
+            new="$(comm -13 <(ids_of "$prev" "$kind") <(ids_of "${run_dir}/report.dat" "$kind") | tr '\n' ' ')"
+            gone="$(comm -23 <(ids_of "$prev" "$kind") <(ids_of "${run_dir}/report.dat" "$kind") | tr '\n' ' ')"
+            echo "New ${kind}s: ${new:-none}"
+            echo "Fixed ${kind}s: ${gone:-none}"
+        done
+    else
+        echo "First run: nothing to compare with yet."
+    fi
+    echo "Details: ${run_dir}/report.dat (grep -E '^(warning|suggestion)')"
+} >"${run_dir}/summary.txt"
+chmod 0600 "${run_dir}/summary.txt"
+
+while IFS= read -r line; do log "$line"; done <"${run_dir}/summary.txt"

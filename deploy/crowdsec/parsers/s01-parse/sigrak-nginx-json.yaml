@@ -1,0 +1,47 @@
+# Parses SIGRAK's nginx JSON access log (deploy/crowdsec/nginx-log-format.conf)
+# into the same fields as crowdsecurity/nginx-logs, so the hub's HTTP
+# scenarios and the crowdsecurity/http-logs enricher work unchanged.
+name: sigrak/nginx-json
+description: "SIGRAK nginx JSON access log (real client IP from CF-Connecting-IP)"
+filter: |
+  evt.Parsed.program == 'sigrak-nginx' &&
+  UnmarshalJSON(evt.Parsed.message, evt.Unmarshaled, 'nginx') in ['', nil] &&
+  evt.Unmarshaled.nginx.remote_addr != nil
+onsuccess: next_stage
+statics:
+  - meta: log_type
+    value: http_access-log
+  - meta: service
+    value: http
+  - target: evt.StrTime
+    expression: evt.Unmarshaled.nginx.time
+  - parsed: remote_addr
+    expression: evt.Unmarshaled.nginx.remote_addr
+  - meta: source_ip
+    expression: evt.Unmarshaled.nginx.remote_addr
+  - parsed: target_fqdn
+    expression: evt.Unmarshaled.nginx.host
+  - meta: target_fqdn
+    expression: evt.Unmarshaled.nginx.host
+  - parsed: verb
+    expression: evt.Unmarshaled.nginx.method
+  - meta: http_verb
+    expression: evt.Unmarshaled.nginx.method
+  # The full request URI with its query: crowdsecurity/http-logs splits it
+  # into http_path and http_args.
+  - parsed: request
+    expression: evt.Unmarshaled.nginx.uri
+  - meta: http_path
+    expression: evt.Unmarshaled.nginx.uri
+  - parsed: status
+    expression: evt.Unmarshaled.nginx.status
+  - meta: http_status
+    expression: evt.Unmarshaled.nginx.status
+  - parsed: body_bytes_sent
+    expression: evt.Unmarshaled.nginx.bytes
+  - parsed: http_referer
+    expression: evt.Unmarshaled.nginx.referer
+  - parsed: http_user_agent
+    expression: evt.Unmarshaled.nginx.user_agent
+  - meta: http_user_agent
+    expression: evt.Unmarshaled.nginx.user_agent
