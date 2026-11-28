@@ -281,7 +281,8 @@ test.group('Curriculum console | sign-off, publish, rollback', (group) => {
     const first = await subjectsForGrade.forLevel(input)
     assert.equal(await nameOfPp(), 'Pendidikan Pancasila')
     // The same list from the process cache, frozen because callers share it.
-    assert.strictEqual((await subjectsForGrade.forLevel(input)).subjects, first.subjects)
+    const again = await subjectsForGrade.forLevel(input)
+    assert.strictEqual(again.subjects, first.subjects)
     assert.isTrue(Object.isFrozen(first.subjects[0]))
 
     // A data change outside the console waits for the cache (at most 10 minutes) ...
