@@ -17,8 +17,12 @@ export type ScannedRoutes = {
     'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
     'admin.settings.show': { paramsTuple?: []; params?: {} }
     'admin.settings.update': { paramsTuple?: []; params?: {} }
+    'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
     'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.index': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.store': { paramsTuple?: []; params?: {} }
@@ -80,6 +84,8 @@ export type ScannedRoutes = {
     'admin.integrations.chatbot_key_remove': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'admin.integrations.storage': { paramsTuple?: []; params?: {} }
     'admin.integrations.team_key': { paramsTuple?: []; params?: {} }
+    'admin.integrations.team_key_remove': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
+    'admin.integrations.team_key_test': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'admin.integrations.clear': { paramsTuple: [ParamValue]; params: {'integration': ParamValue} }
     'admin.ai_models.index': { paramsTuple?: []; params?: {} }
     'admin.ai_models.update': { paramsTuple: [ParamValue]; params: {'purpose': ParamValue} }
@@ -244,6 +250,7 @@ export type ScannedRoutes = {
     'admin.schools.index': { paramsTuple?: []; params?: {} }
     'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
     'admin.settings.show': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.index': { paramsTuple?: []; params?: {} }
     'admin.calendar_console.index': { paramsTuple?: []; params?: {} }
@@ -335,6 +342,7 @@ export type ScannedRoutes = {
     'admin.schools.index': { paramsTuple?: []; params?: {} }
     'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
     'admin.settings.show': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.index': { paramsTuple?: []; params?: {} }
     'admin.calendar_console.index': { paramsTuple?: []; params?: {} }
@@ -427,7 +435,10 @@ export type ScannedRoutes = {
     'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
     'admin.settings.update': { paramsTuple?: []; params?: {} }
+    'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
     'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.store': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.approve': { paramsTuple: [ParamValue]; params: {'proposal': ParamValue} }
@@ -472,6 +483,8 @@ export type ScannedRoutes = {
     'admin.integrations.chatbot_key_remove': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'admin.integrations.storage': { paramsTuple?: []; params?: {} }
     'admin.integrations.team_key': { paramsTuple?: []; params?: {} }
+    'admin.integrations.team_key_remove': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
+    'admin.integrations.team_key_test': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'admin.integrations.clear': { paramsTuple: [ParamValue]; params: {'integration': ParamValue} }
     'admin.ai_models.update': { paramsTuple: [ParamValue]; params: {'purpose': ParamValue} }
     'admin.ai_models.reset': { paramsTuple: [ParamValue]; params: {'purpose': ParamValue} }

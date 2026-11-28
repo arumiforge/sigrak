@@ -11,7 +11,7 @@ import type { StaffRole } from '#models/staff_user'
 import { setDefaultTrialDays } from '#accounts/settings'
 import { replyToHelpRequest, sendHelpRequest } from '#help/help_requests'
 import { startSupportSession } from '#help/support_sessions'
-import { setPurposeModels } from '#integrations/ai_models'
+import { addTeamKey, setPurposeModels } from '#integrations/ai_models'
 import { createAnnouncement } from '#publishing/announcements'
 import { publishDraft, startDraft } from '#publishing/legal'
 import { savePost } from '#publishing/posts'
@@ -19,6 +19,7 @@ import { addToAgenda, planMeeting } from '#problems/forum'
 import { createGoodPractice } from '#problems/good_practices'
 import { addAnalysis, helpRequestToProblem, moveProblem, recordProblem } from '#problems/problems'
 import { loadStaffAccess } from '#staff/access'
+import { addAllowlistEntry } from '#staff/ip_allowlist'
 import type { ActiveMembership } from '#tenancy/active_membership'
 import type { ScopeInput } from '#staff/staff_accounts'
 import { createStaff } from '#staff/staff_accounts'
@@ -296,6 +297,41 @@ export async function seedConsoleDemo(input: {
 
   // A support session open on the SD (Fajar, Support).
   await startSupportSession(staff.support, sd.id)
+
+  // Tim SIGRAK's AI test keys (invented values) and the school IP allowlist (D-482);
+  // documentation addresses only (RFC 5737).
+  await addTeamKey(owner, {
+    provider: 'gemini',
+    label: 'Gemini uji 1',
+    secret: 'demo-gemini-key-0001',
+    baseUrl: null,
+  })
+  await addTeamKey(owner, {
+    provider: 'gemini',
+    label: 'Gemini uji 2',
+    secret: 'demo-gemini-key-0002',
+    baseUrl: null,
+  })
+  await addTeamKey(owner, {
+    provider: 'anthropic',
+    label: 'Anthropic uji',
+    secret: 'demo-anthropic-key-0003',
+    baseUrl: null,
+  })
+  const inDays = (days: number) =>
+    DateTime.now().setZone('Asia/Jakarta').plus({ days }).toISODate()!
+  await addAllowlistEntry(staff.support, {
+    address: '203.0.113.10',
+    schoolName: sd.name,
+    reason: 'Terblokir saat simulasi TKA, dilaporkan lewat Minta bantuan.',
+    endsOn: inDays(90),
+  })
+  await addAllowlistEntry(staff.engineer, {
+    address: '198.51.100.0/28',
+    schoolName: mi.name,
+    reason: 'Lab komputer memakai beberapa IP dari penyedia yang sama.',
+    endsOn: inDays(30),
+  })
 }
 
 /** The demo user's active membership at a school, as a request would carry it. */

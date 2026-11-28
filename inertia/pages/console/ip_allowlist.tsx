@@ -39,7 +39,7 @@ export default function ConsoleIpAllowlist({ active, ended, today, maxDays }: Pr
       id: 'address',
       header: t('console.ip_allowlist.column_address'),
       primary: true,
-      cell: (row) => <span className="font-mono break-all">{row.address}</span>,
+      cell: (row) => <span className="font-mono whitespace-nowrap">{row.address}</span>,
     },
     {
       id: 'school',
