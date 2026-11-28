@@ -21,15 +21,16 @@ ingress:
     service: http://127.0.0.1:8199
 
   # --- Staging (nginx of sigrak-staging) - all behind Access "SIGRAK staging" ---------------
-  # Open question in R3-07's Result: the app builds its hosts as app./admin./ujian.<APP_DOMAIN>,
-  # which does not produce these one-level names yet.
-  - hostname: staging.sigrak.com
+  # Staging has its own domain (D-487), a second zone in the same Cloudflare account, so the
+  # app's host scheme (app./admin./ujian.<APP_DOMAIN>) stays the same; APP_DOMAIN in staging's
+  # stack.env is that domain. Same tunnel, port 8198.
+  - hostname: <domain staging> # staging's public site
     service: http://127.0.0.1:8198
-  - hostname: app-staging.sigrak.com
+  - hostname: app.<domain staging>
     service: http://127.0.0.1:8198
-  - hostname: admin-staging.sigrak.com
+  - hostname: admin.<domain staging>
     service: http://127.0.0.1:8198
-  - hostname: ujian-staging.sigrak.com
+  - hostname: ujian.<domain staging>
     service: http://127.0.0.1:8198
 
   # --- Ops panels of sigrak-ops - all behind Access "SIGRAK ops" ----------------------------

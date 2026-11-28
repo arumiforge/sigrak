@@ -22,10 +22,8 @@ applications:
       - name: Pengembang server
         action: allow
         include: { access_group: pengembang-server }
-      # CI deploys over SSH (R3-02): a service token, never a person's login.
-      - name: Deploy CI
-        action: service_auth
-        include: { service_token: sigrak-deploy }
+      # No service token: CI only builds and scans the image; the owner deploys by hand on
+      # the server (D-483).
 
   - name: SIGRAK admin
     hostnames:
@@ -38,12 +36,13 @@ applications:
         # Optional, when no staff works from abroad.
         require_optional: { country: ID }
 
+  # Staging's own domain (D-487): every hostname of it, the bare domain included.
   - name: SIGRAK staging
     hostnames:
-      - staging.sigrak.com
-      - app-staging.sigrak.com
-      - admin-staging.sigrak.com
-      - ujian-staging.sigrak.com
+      - <domain staging>
+      - app.<domain staging>
+      - admin.<domain staging>
+      - ujian.<domain staging>
     session_duration: 24h
     policies:
       - name: Pengembang dan penguji
