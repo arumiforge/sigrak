@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import type { AiConfig, PurposeSettings } from '#config/ai'
@@ -6,7 +7,15 @@ import type StaffUser from '#models/staff_user'
 import { logStaffActivity } from '#accounts/activity_log'
 import { AIError, type AIErrorClass } from '#services/ai/contracts'
 import { aiProviders } from '#services/ai/providers'
-import { hintOf, readIntegration, writeIntegration } from './store.js'
+import {
+  AI_TEST_PROVIDERS,
+  hintOf,
+  readIntegration,
+  writeIntegration,
+  type AiTeamKeySettings,
+  type AiTestKey,
+  type AiTestProvider,
+} from './store.js'
 
 /**
  * The AI model per purpose (D-315): the purposes and their starting
@@ -154,18 +163,116 @@ export async function presentPurposes() {
 }
 
 /* ----------------------------------------------------------------------
- * Tim SIGRAK's test key
+ * Tim SIGRAK's test keys (D-482: several per provider)
  * -------------------------------------------------------------------- */
 
-export async function presentTeamKey() {
-  const saved = await readIntegration('ai_team_key')
-  return hintOf(saved?.value.geminiKey)
+/** Keys per provider. */
+export const TEAM_KEYS_PER_PROVIDER = 10
+
+/**
+ * Providers SIGRAK has an adapter for (app/services/ai/providers.ts):
+ * only their keys and models can be tested. OpenAI-compatible and
+ * Anthropic keys are kept for when their adapters come.
+ */
+export const TESTABLE_PROVIDERS: readonly AiTestProvider[] = ['gemini']
+
+export function isTestable(provider: AiTestProvider) {
+  return TESTABLE_PROVIDERS.includes(provider)
 }
 
-export async function saveTeamKey(staff: StaffUser, geminiKey: string) {
+/** The saved keys, with the single Gemini key of R2-03 read as the first one. */
+export function teamKeysOf(value: AiTeamKeySettings | null | undefined): AiTestKey[] {
+  if (!value) return []
+  if (Array.isArray(value.keys)) return value.keys
+  if (value.geminiKey) {
+    return [
+      {
+        id: '00000000-0000-4000-8000-000000000000',
+        provider: 'gemini',
+        label: 'Gemini',
+        secret: value.geminiKey,
+        baseUrl: null,
+        addedAt: new Date(0).toISOString(),
+      },
+    ]
+  }
+  return []
+}
+
+async function savedTeamKeys() {
+  const saved = await readIntegration('ai_team_key')
+  return teamKeysOf(saved?.value)
+}
+
+/** The integrations page: keys grouped by provider, secrets as their last four characters. */
+export async function presentTeamKeys() {
+  const keys = await savedTeamKeys()
+  return AI_TEST_PROVIDERS.map((provider) => ({
+    provider,
+    testable: isTestable(provider),
+    keys: keys
+      .filter((key) => key.provider === provider)
+      .map((key) => ({
+        id: key.id,
+        label: key.label,
+        baseUrl: key.baseUrl,
+        addedAt: key.addedAt,
+        ...hintOf(key.secret),
+      })),
+  }))
+}
+
+/** How many keys the model test button can use (the testable providers' keys). */
+export async function testableKeyCount() {
+  const keys = await savedTeamKeys()
+  return keys.filter((key) => isTestable(key.provider)).length
+}
+
+export type AddTeamKeyOutcome = 'added' | 'duplicate' | 'full'
+
+/** Adds a test key at the end of its provider's list; the same key twice is refused. */
+export async function addTeamKey(
+  staff: StaffUser,
+  input: { provider: AiTestProvider; label: string; secret: string; baseUrl: string | null }
+): Promise<AddTeamKeyOutcome> {
+  let outcome: AddTeamKeyOutcome = 'added'
+  await writeIntegration(staff, 'ai_team_key', (before) => {
+    const keys = teamKeysOf(before)
+    if (keys.some((key) => key.secret === input.secret)) {
+      outcome = 'duplicate'
+      return null
+    }
+    if (keys.filter((key) => key.provider === input.provider).length >= TEAM_KEYS_PER_PROVIDER) {
+      outcome = 'full'
+      return null
+    }
+    const key: AiTestKey = {
+      id: randomUUID(),
+      provider: input.provider,
+      label: input.label,
+      secret: input.secret,
+      baseUrl: input.provider === 'openai_compatible' ? input.baseUrl : null,
+      addedAt: new Date().toISOString(),
+    }
+    return {
+      value: { keys: [...keys, key] },
+      changes: { key_added: { id: key.id, provider: key.provider, label: key.label } },
+      action: 'integration.key_added',
+    }
+  })
+  return outcome
+}
+
+export async function removeTeamKey(staff: StaffUser, id: string) {
   return writeIntegration(staff, 'ai_team_key', (before) => {
-    if (before?.geminiKey === geminiKey) return null
-    return { value: { geminiKey }, changes: { geminiKey: 'changed' } }
+    const keys = teamKeysOf(before)
+    const key = keys.find((candidate) => candidate.id === id)
+    if (!key) return null
+    return {
+      value: { keys: keys.filter((candidate) => candidate.id !== id) },
+      changes: { key_removed: { id: key.id, provider: key.provider, label: key.label } },
+      action: 'integration.key_removed',
+    }
   })
 }
 
@@ -180,45 +287,86 @@ export type ModelTestResult =
   | { ok: true; model: string; latencyMs: number }
   | { ok: false; model: string; reason: AIErrorClass | 'no_team_key' | 'unknown' }
 
+/** Errors that belong to one key: the next key is tried. */
+const KEY_ERRORS: readonly AIErrorClass[] = [
+  'rate_limited',
+  'rate_limited_daily',
+  'key_invalid',
+  'project_unavailable',
+]
+
+/** One short request with one key; never throws. */
+async function callOnce(purpose: string, model: string, secret: string): Promise<ModelTestResult> {
+  const started = Date.now()
+  try {
+    await aiProviders.resolve().generate({
+      purpose,
+      system: 'Jawab dengan satu kata.',
+      parts: ['Balas dengan kata "siap".'],
+      maxOutputTokens: 16,
+      model,
+      credential: { id: 0, secret },
+      timeoutMs: TEST_TIMEOUT_MS,
+      trace: { stepKey: 'console_test', attempt: 1 },
+    })
+    return { ok: true, model, latencyMs: Date.now() - started }
+  } catch (error) {
+    return { ok: false, model, reason: error instanceof AIError ? error.errorClass : 'unknown' }
+  }
+}
+
 /**
- * Sends one short request to `model` with Tim SIGRAK's key and reports
- * whether it answered. With AI_PROVIDER=fake the fake provider answers
- * (tests swap it), so no paid call ever runs outside production. Each
- * test is logged, since it spends Tim SIGRAK's quota.
+ * Sends one short request to `model` with Tim SIGRAK's Gemini test keys
+ * and reports whether it answered; a key out of quota or not valid
+ * hands over to the next key. With AI_PROVIDER=fake the fake provider
+ * answers (tests swap it), so no paid call ever runs outside
+ * production. Each test is logged, since it spends Tim SIGRAK's quota.
  */
 export async function testModel(
   staff: StaffUser,
   purpose: string,
   model: string
 ): Promise<ModelTestResult> {
-  const saved = await readIntegration('ai_team_key')
-  let result: ModelTestResult
-  if (!saved?.value.geminiKey) {
-    result = { ok: false, model, reason: 'no_team_key' }
-  } else {
-    const started = Date.now()
-    try {
-      await aiProviders.resolve().generate({
-        purpose,
-        system: 'Jawab dengan satu kata.',
-        parts: ['Balas dengan kata "siap".'],
-        maxOutputTokens: 16,
-        model,
-        credential: { id: 0, secret: saved.value.geminiKey },
-        timeoutMs: TEST_TIMEOUT_MS,
-        trace: { stepKey: 'console_test', attempt: 1 },
-      })
-      result = { ok: true, model, latencyMs: Date.now() - started }
-    } catch (error) {
-      result = {
-        ok: false,
-        model,
-        reason: error instanceof AIError ? error.errorClass : 'unknown',
-      }
-    }
+  const saved = await savedTeamKeys()
+  const keys = saved.filter((key) => isTestable(key.provider))
+  let result: ModelTestResult = { ok: false, model, reason: 'no_team_key' }
+  for (const key of keys) {
+    result = await callOnce(purpose, model, key.secret)
+    if (result.ok || !KEY_ERRORS.includes(result.reason as AIErrorClass)) break
   }
   await logStaffActivity(staff, 'ai_model.tested', 'ai_model', purpose, {
     model,
+    ok: result.ok,
+    ...(result.ok ? {} : { reason: result.reason }),
+  })
+  return result
+}
+
+export type KeyTestResult = ModelTestResult | { ok: false; model: null; reason: 'not_testable' }
+
+/**
+ * The test button of one key on the integrations page: one short
+ * request with the active model of the first purpose. Only providers
+ * with an adapter (TESTABLE_PROVIDERS); logged on the integration.
+ * Returns null when the key is gone.
+ */
+export async function testTeamKey(staff: StaffUser, id: string): Promise<KeyTestResult | null> {
+  const saved = await savedTeamKeys()
+  const key = saved.find((candidate) => candidate.id === id)
+  if (!key) return null
+  let result: KeyTestResult
+  if (!isTestable(key.provider)) {
+    result = { ok: false, model: null, reason: 'not_testable' }
+  } else {
+    const purpose = aiPurposes()[0]
+    const [model] = await purposeModels(purpose)
+    result = await callOnce(purpose, model, key.secret)
+  }
+  await logStaffActivity(staff, 'integration.key_tested', 'integration', 'ai_team_key', {
+    id: key.id,
+    provider: key.provider,
+    label: key.label,
+    model: result.model,
     ok: result.ok,
     ...(result.ok ? {} : { reason: result.reason }),
   })

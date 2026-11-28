@@ -10,7 +10,9 @@ import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
 import { SEND_MAIL_JOB, sendMail, type SendMailJobData } from '#jobs/send_mail'
 import { mailerFor, mailSeams, mailSource } from '#integrations/mail'
-import { decryptPayload, readIntegration } from '#integrations/store'
+import { decryptPayload, readIntegration, writeIntegration } from '#integrations/store'
+import { FakeProvider } from '#services/ai/fake_provider'
+import { aiProviders } from '#services/ai/providers'
 import { createStaff } from '#tests/helpers'
 import { fakeMail, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import type { ApiClient } from '@japa/api-client'
@@ -130,11 +132,22 @@ test.group('Integrations | settings', (group) => {
     for (const log of logs) assert.notInclude(JSON.stringify(log.changes), PASSWORD_VALUE)
   })
 
-  test('only the owner changes integrations; admin and engineer only read', async ({
+  test('the owner and admin change integrations; engineer only reads (D-482)', async ({
     client,
     assert,
   }) => {
-    for (const role of ['admin', 'engineer'] as const) {
+    const admin = await createStaff(['admin'])
+    const adminSession = await signIn(client, 'admin', admin.email)
+    const adminPage = await inertiaPage(client, adminSession, PAGE)
+    assert.isTrue(adminPage.inertiaProps.can.manage)
+    await post(client, adminSession, `${PAGE}/chatbot`, {
+      base_url: 'https://api.uji.test/v1',
+      model: 'gpt-uji',
+    })
+    assert.equal((await readIntegration('chatbot'))!.value.model, 'gpt-uji')
+    await post(client, adminSession, `${PAGE}/chatbot/kosongkan`)
+
+    for (const role of ['engineer'] as const) {
       const staff = await createStaff([role])
       const session = await signIn(client, 'admin', staff.email)
       const page = await inertiaPage(client, session, PAGE)
@@ -146,7 +159,7 @@ test.group('Integrations | settings', (group) => {
         [`${PAGE}/email/uji`, {}],
         [`${PAGE}/chatbot`, { base_url: 'https://api.uji.test/v1', model: 'gpt-uji' }],
         [`${PAGE}/chatbot/kunci`, { label: 'Utama', secret: 'sk-uji-123456' }],
-        [`${PAGE}/kunci-ai`, { gemini_key: 'gemini-uji-123456' }],
+        [`${PAGE}/kunci-ai`, { provider: 'gemini', label: 'Uji', secret: 'gemini-uji-123456' }],
         [`${PAGE}/mail/kosongkan`, {}],
       ] as const) {
         const { response } = await post(client, session, path, data)
@@ -327,10 +340,8 @@ test.group('Integrations | settings', (group) => {
     assert.equal(saved!.value.bucket, 'sigrak-uji-2')
     assert.equal(saved!.value.secretAccessKey, 'rahasia-uji-0002')
 
-    await post(client, session, `${PAGE}/kunci-ai`, { gemini_key: 'gemini-uji-key-7777' })
     let page = await inertiaPage(client, session, PAGE)
     assert.deepEqual(page.inertiaProps.storage.secretAccessKey, { set: true, last4: '0002' })
-    assert.deepEqual(page.inertiaProps.teamKey, { set: true, last4: '7777' })
 
     await post(client, session, `${PAGE}/storage/kosongkan`)
     assert.isNull(await readIntegration('storage'))
@@ -340,6 +351,109 @@ test.group('Integrations | settings', (group) => {
 
     const { response } = await post(client, session, `${PAGE}/nothing/kosongkan`)
     assert.equal(response.status(), 404)
+  })
+
+  test('several AI test keys per provider; only providers with an adapter are tested (D-482)', async ({
+    client,
+    assert,
+  }) => {
+    const { session } = await ownerSession(client)
+    const keys = [
+      { provider: 'gemini', label: 'Gemini 1', secret: 'gemini-uji-key-1111' },
+      { provider: 'gemini', label: 'Gemini 2', secret: 'gemini-uji-key-2222' },
+      {
+        provider: 'openai_compatible',
+        label: 'OpenRouter',
+        secret: 'sk-or-uji-3333',
+        base_url: 'https://api.uji.test/v1',
+      },
+      { provider: 'anthropic', label: 'Claude', secret: 'sk-ant-uji-4444' },
+    ]
+    for (const key of keys) await post(client, session, `${PAGE}/kunci-ai`, key)
+    // The same key twice, and OpenAI-compatible without its address, are refused.
+    await post(client, session, `${PAGE}/kunci-ai`, { ...keys[0], label: 'Lagi' })
+    await post(client, session, `${PAGE}/kunci-ai`, {
+      provider: 'openai_compatible',
+      label: 'Tanpa alamat',
+      secret: 'sk-uji-tanpa-5555',
+    })
+
+    let page = await inertiaPage(client, session, PAGE)
+    const groups = page.inertiaProps.teamKeys as {
+      provider: string
+      testable: boolean
+      keys: { id: string; label: string; last4: string; baseUrl: string | null }[]
+    }[]
+    assert.deepEqual(
+      groups.map((entry) => [entry.provider, entry.testable, entry.keys.length]),
+      [
+        ['gemini', true, 2],
+        ['openai_compatible', false, 1],
+        ['anthropic', false, 1],
+      ]
+    )
+    assert.equal(groups[1].keys[0].baseUrl, 'https://api.uji.test/v1')
+    assert.equal(groups[0].keys[1].last4, '2222')
+    assert.notInclude(JSON.stringify(page.inertiaProps), 'gemini-uji-key-1111')
+
+    const secrets: string[] = []
+    aiProviders.swap(
+      () =>
+        new FakeProvider((call) => {
+          secrets.push(call.credential.secret)
+          return { kind: 'ok' }
+        })
+    )
+    try {
+      const gemini = groups[0].keys[1]
+      const tested = await post(client, session, `${PAGE}/kunci-ai/${gemini.id}/uji`)
+      page = await inertiaPage(client, tested.session, PAGE)
+      assert.include(page.body().flash?.success ?? '', 'Kunci menjawab')
+      const claude = groups[2].keys[0]
+      const refused = await post(client, session, `${PAGE}/kunci-ai/${claude.id}/uji`)
+      page = await inertiaPage(client, refused.session, PAGE)
+      assert.include(page.body().flash?.error ?? '', 'belum bisa diuji')
+      assert.deepEqual(secrets, ['gemini-uji-key-2222'])
+    } finally {
+      aiProviders.restore()
+    }
+
+    await post(client, session, `${PAGE}/kunci-ai/${groups[0].keys[0].id}/hapus`)
+    const saved = await readIntegration('ai_team_key')
+    assert.deepEqual(
+      saved!.value.keys!.map((key) => key.label),
+      ['Gemini 2', 'OpenRouter', 'Claude']
+    )
+    assert.lengthOf(await logsOf('integration.key_added'), 4)
+    assert.lengthOf(await logsOf('integration.key_tested'), 2)
+    assert.lengthOf(await logsOf('integration.key_removed'), 1)
+    for (const log of await logsOf('integration.key_added')) {
+      assert.notInclude(JSON.stringify(log.changes), 'uji-key')
+    }
+  })
+
+  test('the single Gemini key of R2-03 reads as the first test key', async ({ client, assert }) => {
+    const { owner, session } = await ownerSession(client)
+    await writeIntegration(owner, 'ai_team_key', () => ({
+      value: { geminiKey: 'gemini-lama-9999' },
+      changes: { geminiKey: 'changed' },
+    }))
+    const page = await inertiaPage(client, session, PAGE)
+    const [gemini] = page.inertiaProps.teamKeys as { keys: { last4: string }[] }[]
+    assert.deepEqual(
+      gemini.keys.map((key) => key.last4),
+      ['9999']
+    )
+    await post(client, session, `${PAGE}/kunci-ai`, {
+      provider: 'gemini',
+      label: 'Gemini baru',
+      secret: 'gemini-baru-8888',
+    })
+    const saved = await readIntegration('ai_team_key')
+    assert.deepEqual(
+      saved!.value.keys!.map((key) => key.secret),
+      ['gemini-lama-9999', 'gemini-baru-8888']
+    )
   })
 
   test('invalid values are refused with field errors', async ({ client, assert }) => {

@@ -276,18 +276,22 @@ test.group('Help | support sessions', (group) => {
   test('who may open a school and see the session list', async ({ client, assert }) => {
     const { school } = await schoolWithData()
 
-    // The owner sees the list but does not open schools (support's job, R2-01).
+    // The owner sees the list and may open a school without the Support role (D-482).
     const owner = await createStaff(['owner'])
     const ownerSession = await signIn(client, 'admin', owner.email)
-    const { response: ownerStart } = await postForm(
+    const { response: ownerStart, session: ownerViewing } = await postForm(
       client,
       ownerSession,
       `/sekolah/${school.id}/lihat`,
       {},
       '/sekolah'
     )
-    assert.equal(ownerStart.status(), 403)
+    assert.equal(ownerStart.status(), 302)
     assert.equal(await statusAt(client, ownerSession, '/sesi-bantuan'), 200)
+    const ownerList = await props(client, ownerViewing, '/sesi-bantuan')
+    assert.lengthOf(ownerList.sessions, 1)
+    assert.isNull(ownerList.sessions[0].endedAt)
+    await db.from('support_sessions').delete()
 
     // Support opens schools but does not see the internal list.
     const support = await createStaff(['support'])

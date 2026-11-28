@@ -4,7 +4,9 @@ Every R2 console page at 360 px (phone) and 1280 px (desktop), light and dark, t
 
 Demo data is invented (`node ace db:seed` in development: `database/demo/console_demo.ts`); no real people. Console pages are seen as the demo Pemilik (owner), except Ringkasan (Support), Permintaan bantuan: detail and Lihat sekolah, which are seen as the demo Support colleague with a read-only support session open (banner at the top). School names in the directory come from the public NPSN directory in `docs/data/schools/`.
 
-192 files, 18.2 MB. Retake when the shell changes visibly.
+196 files. Retake when the shell changes visibly.
+
+R2-11 (D-482) retook Pengaturan (sign-in limits), Integrasi (AI test keys per provider), Model AI, Kesehatan sistem (30 days), Ringkasan (Pemilik) and added Daftar IP sekolah, from a fresh demo seed, not losslessly optimised. The other pages still show the R2-09 menu, without the "Daftar IP sekolah" item under Sistem.
 
 ## Sign-in and 2FA
 
@@ -74,10 +76,11 @@ Demo data is invented (`node ace db:seed` in development: `database/demo/console
 
 | Page | 360 light | 360 dark | 1280 light | 1280 dark |
 |---|---|---|---|---|
-| Pengaturan (trial length and Tambah hari limit) | [view](settings-360-light.png) | [view](settings-360-dark.png) | [view](settings-1280-light.png) | [view](settings-1280-dark.png) |
+| Pengaturan (trial length, Tambah hari limit, sign-in limits) | [view](settings-360-light.png) | [view](settings-360-dark.png) | [view](settings-1280-light.png) | [view](settings-1280-dark.png) |
 | Integrasi | [view](integrations-360-light.png) | [view](integrations-360-dark.png) | [view](integrations-1280-light.png) | [view](integrations-1280-dark.png) |
 | Model AI | [view](ai-models-360-light.png) | [view](ai-models-360-dark.png) | [view](ai-models-1280-light.png) | [view](ai-models-1280-dark.png) |
 | Kesehatan sistem | [view](system-health-360-light.png) | [view](system-health-360-dark.png) | [view](system-health-1280-light.png) | [view](system-health-1280-dark.png) |
+| Daftar IP sekolah | [view](ip-allowlist-360-light.png) | [view](ip-allowlist-360-dark.png) | [view](ip-allowlist-1280-light.png) | [view](ip-allowlist-1280-dark.png) |
 
 ## Tim
 

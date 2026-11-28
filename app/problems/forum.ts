@@ -6,7 +6,7 @@ import { staffCan, StaffForbiddenException } from '#staff/access'
 import type { StaffAbility } from '#staff/abilities'
 import { staffTransaction } from '#tenancy/tenant_transaction'
 import { AGENDA_STATUSES, type ForumOutcome } from './catalog.js'
-import { applyProblemStatus, lockProblem } from './problems.js'
+import { applyProblemStatus, lockProblem, notifyReportersDeclined } from './problems.js'
 
 /**
  * Forum Masalah→Solusi (R2-07, D-439): the three teams meet every two
@@ -31,6 +31,7 @@ export type ForumRefusal =
   | 'already_on_agenda'
   | 'already_decided'
   | 'open_items'
+  | 'reason_required'
 
 export class ForumChangeRefusedException extends Exception {
   static status = 422
@@ -216,7 +217,8 @@ const OUTCOME_STATUS = { go: 'decided', decline: 'closed', defer: null } as cons
  * The owner's decision on an agenda item (D-439: the owner decides in
  * the forum). Go ahead → Diputuskan, not pursued → Ditutup, later →
  * stays Dianalisis. A decision is final for that meeting; a deferred
- * problem goes on a later agenda.
+ * problem goes on a later agenda. "Tidak dilanjutkan" needs a reason,
+ * and every reporter is told with it (D-482).
  */
 export async function recordDecision(
   staff: StaffUser,
@@ -225,6 +227,10 @@ export async function recordDecision(
   input: { outcome: ForumOutcome; note: string | null }
 ) {
   requireAbility(staff, 'problems.decide')
+  const reason = input.note?.trim() || null
+  if (input.outcome === 'decline' && !reason) {
+    throw new ForumChangeRefusedException('reason_required')
+  }
   return staffTransaction(async (trx) => {
     const meeting = await lockMeeting(trx, meetingId)
     const item = await agendaItem(trx, meeting.id, problemId)
@@ -235,7 +241,7 @@ export async function recordDecision(
     }
     await trx.from('forum_decisions').where('id', item.id).update({
       outcome: input.outcome,
-      note: input.note,
+      note: reason,
       decided_by_staff_id: staff.id,
       decided_at: new Date(),
     })
@@ -250,6 +256,9 @@ export async function recordDecision(
     const status = OUTCOME_STATUS[input.outcome]
     if (status) {
       await applyProblemStatus(trx, staff, problem, status, { via: 'forum', meetingId: meeting.id })
+    }
+    if (input.outcome === 'decline' && reason) {
+      await notifyReportersDeclined(trx, staff, problem.id, reason)
     }
   })
 }

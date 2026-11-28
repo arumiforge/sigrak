@@ -589,6 +589,16 @@ test.group('Problems | Bank Masalah', (group) => {
 
     // A problem in another region: readable, but no triage.
     const other = await seedProblem('new', near)
+    // Field roles with an area read every problem (D-482): the list is not scoped.
+    for (const role of ['marketing', 'sales', 'regional_lead'] as const) {
+      const scoped = await staffSession(client, await createStaff([role], { regionIds: [far.id] }))
+      const listed = await props(client, scoped, '/bank-masalah')
+      assert.includeMembers(
+        listed.problems.map((row: { id: number }) => row.id),
+        [own.id, other],
+        role
+      )
+    }
     const page = await props(client, session, `/bank-masalah/${other}`)
     assert.isFalse(page.can.triage)
     assert.deepEqual(page.moves, [])
@@ -658,7 +668,14 @@ test.group('Problems | Bank Masalah', (group) => {
     await post(client, admin, `${base}/selesai`)
     const planned = await db.from('forum_meetings').firstOrFail()
     assert.equal(planned.status, 'planned')
+    // "Tidak dilanjutkan" needs a reason (D-482).
     await post(client, owner, `${base}/keputusan`, { problem_id: b, outcome: 'decline' })
+    assert.equal(await statusOf(b), 'analysed')
+    await post(client, owner, `${base}/keputusan`, {
+      problem_id: b,
+      outcome: 'decline',
+      note: 'Sudah tercakup oleh fitur lain.',
+    })
     await post(client, owner, `${base}/keputusan`, { problem_id: a, outcome: 'defer' })
     assert.equal(await statusOf(b), 'closed')
     assert.equal(await statusOf(a), 'analysed')
@@ -693,6 +710,51 @@ test.group('Problems | Bank Masalah', (group) => {
     assert.isFalse(view.can.manage)
     assert.isFalse(view.can.decide)
     assert.equal(await postCode(client, support, '/forum', { held_on: '2026-12-24' }), 403)
+  })
+
+  test('"Tidak dilanjutkan" tells every reporter with the reason (D-482)', async ({
+    client,
+    assert,
+  }) => {
+    const first = await helpRequest(client)
+    const second = await helpRequest(client, 'SD Uji B')
+    const support = await staffSession(client, await createStaff(['support']))
+    await post(client, support, `/bantuan/${first.row.id}/jadikan-masalah`, {
+      mode: 'new',
+      title: 'Jadwal kelas tidak tersimpan',
+      description: 'Jadwal yang disimpan operator tidak muncul lagi.',
+    })
+    const id = await latestId()
+    await post(client, support, `/bantuan/${second.row.id}/jadikan-masalah`, {
+      mode: 'link',
+      problem_id: id,
+    })
+    await db.from('problems').where('id', id).update({ status: 'analysed' })
+
+    const admin = await staffSession(client, await createStaff(['admin']))
+    const owner = await staffSession(client, await createStaff(['owner']))
+    await post(client, admin, '/forum', { held_on: '2026-12-10' })
+    const base = `/forum/${await meetingId()}`
+    await post(client, admin, `${base}/agenda`, { problem_id: id })
+    await post(client, owner, `${base}/keputusan`, {
+      problem_id: id,
+      outcome: 'decline',
+      note: 'Sudah tercakup oleh fitur impor jadwal.',
+    })
+
+    assert.equal(await statusOf(id), 'closed')
+    for (const request of [first.row, second.row]) {
+      const notes = await replies(request.id)
+      assert.lengthOf(notes, 2)
+      assert.include(notes[1].body, 'belum akan kami tindak lanjuti')
+      assert.include(notes[1].body, 'Sudah tercakup oleh fitur impor jadwal.')
+      const row = await db.from('help_requests').where('id', request.id).firstOrFail()
+      assert.equal(row.status, 'done')
+      assert.include(await actions('help_request', request.id), 'help_request.problem_declined')
+    }
+    assert.include(await actions('problem', id), 'problem.reporters_notified')
+    const mine = await props(client, first.session, '/bantuan-saya')
+    assert.equal(mine.helpUnread, 1)
   })
 
   test('Bank Praktik Baik credits authors; only the research team manages it', async ({

@@ -1,0 +1,13 @@
+# Every 5 minutes, and once shortly after boot (D-482).
+# Installed as /etc/systemd/system/sigrak-ip-allowlist-sync.timer.
+[Unit]
+Description=SIGRAK: sync the school IP allowlist into CrowdSec every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -20,9 +20,9 @@ export type DiskSummary = {
   status: 'ok' | 'low' | 'critical'
 }
 
-/** Below these shares of free space the number turns amber, then red. */
-export const DISK_LOW_PERCENT = 15
-export const DISK_CRITICAL_PERCENT = 5
+/** Below these shares of free space the number turns amber, then red (D-482). */
+export const DISK_LOW_PERCENT = 20
+export const DISK_CRITICAL_PERCENT = 10
 
 function isMissing(error: unknown) {
   return (error as NodeJS.ErrnoException)?.code === 'ENOENT'

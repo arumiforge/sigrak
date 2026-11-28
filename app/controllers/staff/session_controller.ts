@@ -4,6 +4,7 @@ import { emailLoginValidator } from '#validators/auth'
 import { attemptLogin, backWithError } from '#services/login_attempts'
 import { twoFactorEnabled } from '#staff/two_factor'
 import { rememberPending, TWO_FACTOR_CHALLENGE_PATH } from '#staff/two_factor_session'
+import { markSignedIn } from '#staff/staff_sessions'
 
 /**
  * Sign-in for Tim SIGRAK staff on admin. With 2FA on, a right password
@@ -36,6 +37,7 @@ export default class SessionController {
     }
 
     await ctx.auth.use('staff').login(result.account)
+    markSignedIn(ctx)
     return ctx.response.redirect().toPath('/')
   }
 

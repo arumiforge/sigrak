@@ -5,6 +5,7 @@ import StaffUser from '#models/staff_user'
 import { loadStaffAccess } from '#staff/access'
 import { twoFactorEnabled, twoFactorRequired } from '#staff/two_factor'
 import { TWO_FACTOR_ENROL_PATH } from '#staff/two_factor_session'
+import { sessionStillValid } from '#staff/staff_sessions'
 
 /**
  * Denies unauthenticated requests and sends them to the login page of
@@ -12,8 +13,9 @@ import { TWO_FACTOR_ENROL_PATH } from '#staff/two_factor_session'
  *
  * On admin. it also loads the staff member's roles and scopes once for
  * the request (app/staff/access.ts), signs out an account that was
- * disabled while its session was open, and sends an owner or admin
- * without 2FA to the enrolment page before any other page (R2-02).
+ * disabled while its session was open or whose sessions were ended by a
+ * 2FA reset (D-482), and sends an owner or admin without 2FA to the
+ * enrolment page before any other page (R2-02).
  */
 export default class AuthMiddleware {
   redirectTo = '/masuk'
@@ -25,6 +27,11 @@ export default class AuthMiddleware {
       if (user.disabledAt) {
         await ctx.auth.use('staff').logout()
         ctx.session.flash('error', ctx.i18n.t('auth.staff_disabled'))
+        return ctx.response.redirect().toPath(this.redirectTo)
+      }
+      if (!sessionStillValid(ctx, user)) {
+        await ctx.auth.use('staff').logout()
+        ctx.session.flash('error', ctx.i18n.t('auth.staff_signed_out'))
         return ctx.response.redirect().toPath(this.redirectTo)
       }
       await loadStaffAccess(user)

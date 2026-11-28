@@ -9,15 +9,22 @@ Panduan ini menjelaskan cara server membaca IP asli pengguna dan cara menyetel s
 | Lapisan | Kuncinya | Batas awal | Tujuan |
 |---|---|---|---|
 | Aplikasi: gagal masuk | akun + IP | 5 gagal per menit, lalu tunggu 5 menit | menghentikan tebak kata sandi satu akun |
-| Aplikasi: `POST /masuk` di `app.` dan `admin.` | IP | 600 per menit | rem banjir, cukup untuk 300 orang yang masing-masing mencoba dua kali |
-| Aplikasi: `POST /masuk` di `ujian.` | sesi ujian | 900 per menit per sesi; kartu yang tidak dikenal 300 per menit per IP | rem banjir per sesi, bukan per IP |
+| Aplikasi: `POST /masuk` di `app.` dan `admin.` | IP | 600 per menit (diatur admin di konsol) | rem banjir, cukup untuk 300 orang yang masing-masing mencoba dua kali |
+| Aplikasi: `POST /masuk` di `ujian.` | sesi ujian | 900 per menit per sesi (diatur admin di konsol); kartu yang tidak dikenal 300 per menit per IP | rem banjir per sesi, bukan per IP |
 | Aplikasi: lupa kata sandi | IP, lalu akun | 30 per menit per IP; 3 email per 15 menit per akun | kotak surat tidak dibanjiri |
 | nginx `limit_req` | IP asli | `/masuk`: 10/detik, `burst=300` | rem banjir sebelum aplikasi |
 | nginx `limit_conn` | IP asli | 1.000 koneksi | satu IP tidak menghabiskan semua koneksi |
-| Cloudflare rate limit | IP | `POST /masuk` di atas batas aplikasi | serangan besar berhenti di tepi Cloudflare |
+| Cloudflare rate limit | IP | `POST /masuk` di atas batas aplikasi, dengan Managed Challenge | serangan besar berhenti di tepi Cloudflare; manusia masih bisa lewat |
 | CrowdSec | IP | hanya pola serangan (pemindaian, file sensitif, eksploit) | lalu lintas wajar tidak pernah memicu blokir |
+| Daftar IP sekolah di konsol | IP atau rentang | diisi Support, Teknis, atau Admin, dengan alasan dan tanggal berakhir | IP sekolah yang terdaftar tidak pernah diblokir CrowdSec |
 
 Prinsipnya: **batas per orang selalu memakai akun** (atau sesi ujian); batas yang hanya memakai IP adalah rem banjir yang longgar. Sesi login tidak pernah diikat ke IP, jadi murid yang pindah dari Wi-Fi sekolah ke data seluler tetap masuk.
+
+### Batas masuk di konsol
+
+Dua batas aplikasi di atas (600 per menit per IP dan 900 per menit per sesi ujian) adalah nilai awal (D-479). Admin dan pemilik mengubahnya di konsol: **Pengaturan → Batas masuk dari satu IP** (`admin.sigrak.com/pengaturan`), dengan angka 60 sampai 20.000 (D-482). Setiap perubahan dicatat di Log aktivitas dengan nilai lama dan barunya. Setiap proses `web` dan `exam` membaca nilai ini ulang paling lama setiap 30 detik, jadi tidak perlu restart.
+
+Bila batas aplikasi dinaikkan, periksa juga batas nginx (bagian 2) dan Cloudflare (bagian 3): keduanya harus tetap di atas batas aplikasi, supaya pengguna melihat pesan ramah dari aplikasi lebih dulu.
 
 ## 1. IP asli: Cloudflare → nginx → aplikasi
 
@@ -125,9 +132,11 @@ Paket Free hanya punya sedikit aturan, jadi aturan dipakai di tempat serangan da
 | Ekspresi | `(http.request.uri.path eq "/masuk" and http.request.method eq "POST")` |
 | Dihitung per | IP |
 | Batas | 150 permintaan per 10 detik (≈ 900 per menit, di atas batas aplikasi 600 per menit) |
-| Tindakan | Block, selama waktu terpendek yang tersedia di paket |
+| Tindakan | **Managed Challenge** (bukan Block), selama waktu terpendek yang tersedia di paket |
 
 Batas Cloudflare sengaja di atas batas aplikasi: dalam pemakaian wajar aplikasi yang lebih dulu menahan, dengan pesan yang jelas. Cloudflare hanya bekerja saat ada banjir yang jauh melebihi satu lab.
+
+Tindakannya **Managed Challenge**, bukan Block (D-482). Bot berhenti di tantangan, sedangkan guru atau murid di sekolah yang kebetulan melewati batas cukup menunggu sebentar atau mencentang kotak lalu bisa masuk, tidak terkunci. Bila batas aplikasi di konsol dinaikkan di atas 900 per menit, naikkan juga batas aturan ini.
 
 **Pengaturan yang bisa memblokir satu sekolah**, periksa sebelum musim ujian:
 
@@ -156,19 +165,51 @@ sudo systemctl reload crowdsec
 
 Banjir permintaan sudah ditahan oleh aplikasi, nginx, dan Cloudflare; tebakan kata sandi ditahan per akun di aplikasi.
 
-**Daftar putih IP sekolah** untuk sekolah yang pernah terblokir atau yang dilaporkan lewat Minta Bantuan (`/etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml`):
+**Daftar putih IP sekolah** untuk sekolah yang pernah terblokir atau yang dilaporkan lewat Minta Bantuan. Daftarnya **diisi di konsol, bukan di server** (D-482): Support, Teknis, atau Admin membuka **Sistem → Daftar IP sekolah** (`admin.sigrak.com/daftar-ip-sekolah`), lalu mengisi satu IP atau rentang (paling lebar /24 untuk IPv4, /48 untuk IPv6), nama sekolah, alasan, dan tanggal berakhir (paling lama 366 hari). Entri bisa dihapus lebih awal. Setiap penambahan dan penghapusan dicatat di Log aktivitas. Alamat jaringan lokal (misalnya `10.x`, `192.168.x`) ditolak, karena tidak pernah sampai ke server.
+
+Server menerapkan daftar itu sendiri lewat timer systemd setiap 5 menit:
+
+1. `sigrak-ip-allowlist-sync` menjalankan `node ace ip-allowlist:export` di kontainer `web` produksi. Perintah ini hanya mengeluarkan IP dan rentang yang masih berlaku; nama sekolah dan alasan tetap di konsol.
+2. Hasilnya diperiksa. Bila aplikasi mati atau hasilnya bukan daftar putih yang benar, file lama dibiarkan.
+3. Bila isinya berubah, file `/etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml` diganti dan CrowdSec di-reload. Bila sama, tidak ada yang dilakukan.
+
+Contoh isi file yang dibuat skrip (jangan diubah dengan tangan, karena akan ditimpa):
 
 ```yaml
+# Generated by `node ace ip-allowlist:export` from the console (D-482). Do not edit by hand.
 name: sigrak/sekolah-whitelist
-description: "Public IPs of partner schools: never banned (D-479)"
+description: "Public IPs of partner schools: never banned (D-479, D-482)"
 whitelist:
   reason: "school NAT, many pupils behind one IP"
   ip:
-    - "203.0.113.10"      # example: SD Negeri Contoh 1, reported 2026-12-01
-  cidr: []
+    - "203.0.113.10"
+  cidr:
+    - "198.51.100.0/28"
 ```
 
-Setiap baris diberi komentar nama sekolah dan tanggalnya. Daftar ini ditinjau tiga bulan sekali bersama aturan WAF ([jadwal-perawatan.md](jadwal-perawatan.md)), karena IP sekolah bisa berganti saat sekolah pindah penyedia internet.
+**Memasang timer** (sekali, setelah CrowdSec terpasang; file ada di `deploy/server/` di repo):
+
+```bash
+cd /opt/apps/sigrak/src
+sudo install -m 0755 deploy/server/sigrak-ip-allowlist-sync.sh /usr/local/sbin/sigrak-ip-allowlist-sync
+sudo install -m 0644 deploy/server/sigrak-ip-allowlist-sync.service /etc/systemd/system/
+sudo install -m 0644 deploy/server/sigrak-ip-allowlist-sync.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now sigrak-ip-allowlist-sync.timer
+sudo systemctl start sigrak-ip-allowlist-sync.service
+```
+
+**Memeriksa**:
+
+```bash
+systemctl list-timers sigrak-ip-allowlist-sync.timer
+journalctl -t sigrak-ip-allowlist --since today
+sudo cat /etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml
+```
+
+Baris log `whitelist updated: N address(es) or range(s)` muncul setiap kali daftar berubah. Baris `error: ...` berarti file lama tetap dipakai; periksa apakah kontainer `web` berjalan (`dc ps web`).
+
+Daftar ini ditinjau tiga bulan sekali bersama aturan WAF ([jadwal-perawatan.md](jadwal-perawatan.md)), karena IP sekolah bisa berganti saat sekolah pindah penyedia internet. Entri yang sudah lewat tanggal berakhirnya keluar sendiri dari daftar.
 
 **Lama blokir**: profil default memblokir 4 jam. Untuk host aplikasi, blokir pertama cukup 1 jam (`duration: 1h` di `/etc/crowdsec/profiles.yaml`), supaya sekolah yang salah terblokir tidak kehilangan satu hari pelajaran.
 
@@ -179,7 +220,7 @@ sudo cscli decisions list --ip 203.0.113.10
 sudo cscli decisions delete --ip 203.0.113.10
 ```
 
-Lalu tambahkan IP itu ke daftar putih di atas, `sudo systemctl reload crowdsec`, dan catat di catatan insiden ([runbook-insiden.md](runbook-insiden.md)).
+Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tanggal berakhir, dan catat di catatan insiden ([runbook-insiden.md](runbook-insiden.md)). Timer menerapkannya dalam 5 menit; untuk langsung, jalankan `sudo systemctl start sigrak-ip-allowlist-sync.service`.
 
 ## 5. Uji beban: 300 murid dari satu IP
 

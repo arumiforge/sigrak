@@ -33,6 +33,8 @@ type Proposal = {
   packageName: string | null
   proposedBy: string | null
   own: boolean
+  /** Inside the approver's area scope (D-482). */
+  canDecide: boolean
   decidedBy: string | null
   decisionNote: string | null
   schoolsAffected: number | null
@@ -255,8 +257,11 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
           />
         </div>
       )}
-      {canApprove && !proposal.own && proposal.status === 'submitted' && (
+      {canApprove && !proposal.own && proposal.canDecide && proposal.status === 'submitted' && (
         <Decision proposal={proposal} />
+      )}
+      {canApprove && !proposal.own && !proposal.canDecide && proposal.status === 'submitted' && (
+        <p className="mt-3 text-sm text-muted">{t('layers.console.outside_scope')}</p>
       )}
     </>
   )

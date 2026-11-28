@@ -345,14 +345,20 @@ function AgendaItem({
                 </div>
               </fieldset>
               <FormField
-                label={t('problems.forum.decision_note')}
-                optionalLabel={t('problems.fields.optional')}
+                label={t(
+                  outcome === 'decline'
+                    ? 'problems.forum.decline_reason'
+                    : 'problems.forum.decision_note'
+                )}
+                optionalLabel={outcome === 'decline' ? undefined : t('problems.fields.optional')}
+                hint={outcome === 'decline' ? t('problems.forum.decline_reason_hint') : undefined}
                 error={errors.note}
               >
                 {(field) => (
                   <textarea
                     {...field}
                     name="note"
+                    required={outcome === 'decline'}
                     maxLength={1000}
                     rows={2}
                     className={cn(controlClass, 'py-2.5')}

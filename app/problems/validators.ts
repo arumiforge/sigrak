@@ -157,5 +157,10 @@ export const agendaMoveValidator = vine.create({
 export const decisionValidator = vine.create({
   problem_id: id(),
   outcome: vine.enum(FORUM_OUTCOMES),
-  note: vine.string().trim().maxLength(DECISION_NOTE_MAX).optional(),
+  note: vine
+    .string()
+    .trim()
+    .maxLength(DECISION_NOTE_MAX)
+    .optional()
+    .requiredWhen('outcome', '=', 'decline'),
 })

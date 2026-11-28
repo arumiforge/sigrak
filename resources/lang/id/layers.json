@@ -236,7 +236,8 @@
     "resubmit": "Kirim lagi",
     "withdraw": "Tarik",
     "note": "Catatan (boleh dikosongkan)",
-    "own": "Usulan Anda. Orang lain yang memutuskan."
+    "own": "Usulan Anda. Orang lain yang memutuskan.",
+    "outside_scope": "Usulan ini di luar cakupan wilayah Anda. Penyetuju untuk wilayah itu yang memutuskan."
   },
   "toasts": {
     "hidden": "Disimpan sebagai tidak dipakai.",

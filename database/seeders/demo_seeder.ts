@@ -21,6 +21,8 @@ import {
 } from '#calendar/data_files'
 import { calendarMatchKey } from '#calendar/keys'
 import { seedConsoleDemo } from '#database/demo/console_demo'
+import { importCurriculum } from '../../app/curriculum/import/curriculum_importer.js'
+import { publishImportedVersions } from '../../app/curriculum/console/owner_decision.js'
 import type { EventKind, ExamType } from '#calendar/types'
 
 /**
@@ -114,6 +116,10 @@ export default class DemoSeeder extends BaseSeeder {
     await this.membership(sd, teacher, 'teacher')
     await this.membership(sd, operator, 'operator')
     await this.membership(mi, miTeacher, 'teacher')
+
+    // The curriculum data, signed off and published on the owner's decision (D-482).
+    await importCurriculum()
+    await publishImportedVersions()
 
     // The demo console account holds the owner role, so every page shows (R2-01).
     const staff = await StaffUser.firstOrCreate(

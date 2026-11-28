@@ -6,8 +6,10 @@ import type { StaffRole } from './roles.js'
  * matrix of docs/drafts/internal-roles.md §3, with D-340 (payments
  * confirmed by Keuangan or the owner, recorded by Penjualan), D-341
  * (support views a school read-only under the MoU), D-439 (the three
- * teams and Peneliti) and D-477 (payments, pipeline and pengawas
- * requests come in R5; their keys are already here).
+ * teams and Peneliti), D-477 (payments, pipeline and pengawas requests
+ * come in R5; their keys are already here) and D-482 (admin changes
+ * integrations and AI models; the owner opens a school's view; Support,
+ * Teknis and Admin keep the school IP allowlist).
  *
  * The matrix's "within scope" cells are the assignment's scope (see
  * app/staff/roles.ts and access.ts); "read only" cells are the `.view`
@@ -29,10 +31,10 @@ const RESEARCH_TEAM: StaffAbility[] = [...TEAMS, 'problems.analyse', 'good_pract
 
 /**
  * The owner holds every ability except recording a payment (the person
- * who confirms a payment does not record it, D-340) and opening a
- * school's view, which is support's (matrix: teachers' documents).
+ * who confirms a payment does not record it, D-340). The owner may open
+ * a school's read-only view without the Support role (D-482).
  */
-const OWNER_EXCLUDED: StaffAbility[] = ['payments.record', 'support_sessions.start']
+const OWNER_EXCLUDED: StaffAbility[] = ['payments.record']
 
 const admin: StaffAbility[] = [
   ...EVERYONE,
@@ -75,8 +77,11 @@ const admin: StaffAbility[] = [
   'settings.view',
   'settings.manage',
   'integrations.view',
+  'integrations.manage',
   'ai_models.view',
+  'ai_models.manage',
   'system_health.view',
+  'ip_allowlist.manage',
   'reports.view',
 ]
 
@@ -143,6 +148,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'help_requests.manage',
     'support_sessions.start',
     'supervisor_requests.manage',
+    'ip_allowlist.manage',
     'reports.view',
   ],
   marketing: [
@@ -183,6 +189,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'help_requests.view',
     'system_health.view',
     'system_health.manage',
+    'ip_allowlist.manage',
     'reports.view',
   ],
   researcher: [...EVERYONE, ...RESEARCH_TEAM, 'curriculum.view'],

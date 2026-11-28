@@ -144,7 +144,9 @@
   "notice": {
     "recorded": "Terima kasih. Laporan Anda sudah kami catat di daftar masalah yang akan kami tindak lanjuti. Kami akan memberi kabar saat solusinya sudah bisa dipakai.",
     "released": "Kabar baik: solusi untuk laporan Anda sudah bisa dipakai. Silakan coba lagi. Kalau masih ada kendala, kirim lewat Minta bantuan.",
-    "release_note": "Catatan dari Tim SIGRAK: {note}"
+    "release_note": "Catatan dari Tim SIGRAK: {note}",
+    "declined": "Terima kasih atas laporan Anda. Setelah kami bahas di forum, laporan ini belum akan kami tindak lanjuti untuk saat ini.",
+    "decline_reason": "Alasannya: {reason}"
   },
   "flash": {
     "recorded": "Masalah {number} sudah dicatat.",
@@ -249,6 +251,8 @@
     "remove_hint": "Masalah ini tetap Dianalisis dan bisa masuk agenda forum lain.",
     "decision": "Keputusan",
     "decision_note": "Catatan keputusan",
+    "decline_reason": "Alasan tidak dilanjutkan",
+    "decline_reason_hint": "Alasan ini dikirim ke semua pelapor lewat permintaan bantuan mereka.",
     "save_decision": "Simpan keputusan",
     "decided_by": "Diputuskan oleh {name}",
     "notes": "Catatan forum",
@@ -272,7 +276,8 @@
       "agenda_status": "Hanya masalah yang sudah dianalisis yang bisa masuk agenda dan diputuskan.",
       "already_on_agenda": "Masalah itu sudah ada di agenda.",
       "already_decided": "Masalah itu sudah diputuskan di forum ini.",
-      "open_items": "Masih ada masalah yang belum diputuskan."
+      "open_items": "Masih ada masalah yang belum diputuskan.",
+      "reason_required": "Tulis alasan kalau masalah tidak dilanjutkan. Alasan ini dikirim ke semua pelapor."
     }
   }
 }

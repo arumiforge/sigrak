@@ -7,9 +7,9 @@ import {
   isPurpose,
   MAX_MODELS_PER_PURPOSE,
   presentPurposes,
-  presentTeamKey,
   resetPurposeModels,
   setPurposeModels,
+  testableKeyCount,
   testModel,
 } from '../ai_models.js'
 import { modelTestValidator, purposeModelsValidator } from '../validators.js'
@@ -20,8 +20,8 @@ const RECENT = 10
 /**
  * Konsol: Pengaturan → Model AI (R2-03, D-315). The active model and
  * ordered fallbacks per purpose, the test button and the latest
- * changes. `ai_models.view` reads; `ai_models.manage` (the owner)
- * changes and tests. Every change is logged.
+ * changes. `ai_models.view` reads; `ai_models.manage` (the owner and
+ * admin, D-482) changes and tests. Every change is logged.
  */
 export default class AiModelsController {
   async index(ctx: HttpContext) {
@@ -36,7 +36,7 @@ export default class AiModelsController {
     return ctx.inertia.render('console/ai_models', {
       purposes: await presentPurposes(),
       maxModels: MAX_MODELS_PER_PURPOSE,
-      teamKey: await presentTeamKey(),
+      testKeys: await testableKeyCount(),
       fakeDriver: app.config.get<AiConfig>('ai').driver !== 'gemini',
       recent: recent.map((log) => ({
         id: log.id,

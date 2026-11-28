@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+#
+# Syncs the console's school IP allowlist (Daftar IP sekolah, D-479,
+# D-482) into the CrowdSec whitelist on the host. Run every 5 minutes
+# by sigrak-ip-allowlist-sync.timer; safe to run by hand at any time.
+#
+# 1. Asks the running `web` container for the active entries
+#    (`node ace ip-allowlist:export`, CrowdSec postoverflow YAML).
+# 2. Checks the output looks like the whitelist (never installs an
+#    empty or broken file when the app is down).
+# 3. Installs it only when it changed, then reloads CrowdSec.
+#
+# Settings (environment, all optional):
+#   SIGRAK_ENV             production (default) or staging
+#   SIGRAK_APPS_DIR        /opt/apps (default)
+#   SIGRAK_ALLOWLIST_FILE  /etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml
+#
+# Only production feeds CrowdSec: staging has no partner schools.
+set -euo pipefail
+
+env_name="${SIGRAK_ENV:-production}"
+apps_dir="${SIGRAK_APPS_DIR:-/opt/apps}"
+target="${SIGRAK_ALLOWLIST_FILE:-/etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml}"
+stack_dir="${apps_dir}/sigrak/${env_name}"
+compose_file="${apps_dir}/sigrak/src/deploy/compose.yaml"
+
+log() { logger -t sigrak-ip-allowlist -- "$*"; echo "$*"; }
+
+if [[ ! -f "${stack_dir}/stack.env" ]]; then
+  log "error: ${stack_dir}/stack.env not found"
+  exit 1
+fi
+
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+
+if ! docker compose -p "sigrak-${env_name}" -f "$compose_file" \
+  --env-file "${stack_dir}/stack.env" \
+  exec -T web node ace ip-allowlist:export >"$tmp"; then
+  log "error: export failed; the installed whitelist is kept"
+  exit 1
+fi
+
+# The export always starts with its header and names the whitelist.
+if ! grep -qx 'name: sigrak/sekolah-whitelist' "$tmp" || ! grep -qx 'whitelist:' "$tmp"; then
+  log "error: export output is not a CrowdSec whitelist; the installed whitelist is kept"
+  exit 1
+fi
+
+if [[ -f "$target" ]] && cmp -s "$tmp" "$target"; then
+  exit 0
+fi
+
+install -D -m 0644 -o root -g root "$tmp" "$target"
+systemctl reload crowdsec
+entries="$(grep -c '^    - ' "$target" || true)"
+log "whitelist updated: ${entries} address(es) or range(s)"

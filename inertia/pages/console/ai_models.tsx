@@ -34,7 +34,7 @@ type RecentEntry = {
 type Props = {
   purposes: Purpose[]
   maxModels: number
-  teamKey: { set: boolean; last4: string | null }
+  testKeys: number
   fakeDriver: boolean
   recent: RecentEntry[]
   can: { manage: boolean; manageKey: boolean }
@@ -52,7 +52,7 @@ const BASE = '/pengaturan/model-ai'
 export default function ConsoleAiModels({
   purposes,
   maxModels,
-  teamKey,
+  testKeys,
   fakeDriver,
   recent,
   can,
@@ -115,7 +115,7 @@ export default function ConsoleAiModels({
                               variant="ghost"
                               size="sm"
                               aria-label={t('integrations.models.test_label', { model })}
-                              disabled={processing || !teamKey.set}
+                              disabled={processing || testKeys === 0}
                             >
                               {processing && <Icon name="loading" size={16} />}
                               {t('integrations.models.test')}
@@ -169,10 +169,8 @@ export default function ConsoleAiModels({
         <div className="space-y-4">
           <Section title={t('integrations.models.test_title')}>
             <p className="text-sm">
-              {teamKey.set
-                ? teamKey.last4
-                  ? t('integrations.models.team_key_set', { last4: teamKey.last4 })
-                  : t('integrations.models.team_key_set_short')
+              {testKeys > 0
+                ? t('integrations.models.team_key_set', { count: testKeys })
                 : t('integrations.models.team_key_missing')}
             </p>
             {fakeDriver && (

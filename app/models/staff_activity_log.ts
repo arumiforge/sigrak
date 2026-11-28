@@ -6,7 +6,7 @@ import StaffUser from '#models/staff_user'
 /**
  * What a log row is about (the subject_type check of the R2-01
  * migration). R2 tasks use the types named for them; a new type needs
- * a migration that widens the check.
+ * a migration that widens the check (`ip_allowlist`: 1764590000002).
  */
 export const ACTIVITY_SUBJECTS = [
   'school',
@@ -27,6 +27,7 @@ export const ACTIVITY_SUBJECTS = [
   'good_practice',
   'forum_meeting',
   'curriculum_version',
+  'ip_allowlist',
 ] as const
 
 export type ActivitySubject = (typeof ACTIVITY_SUBJECTS)[number]

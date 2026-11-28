@@ -50,11 +50,27 @@ export type StorageSettings = {
   secretAccessKey: string
 }
 
+/** Providers Tim SIGRAK keeps test keys for (D-482). */
+export const AI_TEST_PROVIDERS = ['gemini', 'openai_compatible', 'anthropic'] as const
+export type AiTestProvider = (typeof AI_TEST_PROVIDERS)[number]
+
+/** One of Tim SIGRAK's test keys; `baseUrl` only for OpenAI-compatible providers. */
+export type AiTestKey = {
+  id: string
+  provider: AiTestProvider
+  label: string
+  secret: string
+  baseUrl: string | null
+  addedAt: string
+}
+
 /**
- * Tim SIGRAK's own Gemini key for the console test button of the AI
- * models page (D-315); never used for a teacher's generation.
+ * Tim SIGRAK's own test keys, several per provider (D-482), for the
+ * console test buttons (D-315); never used for a teacher's generation.
+ * `geminiKey` is the single key of R2-03, read as the first Gemini key
+ * until the list is saved again.
  */
-export type AiTeamKeySettings = { geminiKey: string }
+export type AiTeamKeySettings = { keys?: AiTestKey[]; geminiKey?: string }
 
 export type IntegrationPayloads = {
   mail: MailSettings

@@ -186,6 +186,9 @@
       "view": "Lihat Kesehatan Sistem",
       "manage": "Ulangi atau hapus pekerjaan yang belum berhasil"
     },
+    "ip_allowlist": {
+      "manage": "Kelola daftar IP sekolah yang tidak diblokir"
+    },
     "reports": {
       "view": "Lihat laporan pemakaian"
     }
@@ -320,7 +323,8 @@
       "problem": "Masalah",
       "good_practice": "Praktik baik",
       "forum_meeting": "Forum",
-      "curriculum_version": "Versi kurikulum"
+      "curriculum_version": "Versi kurikulum",
+      "ip_allowlist": "Daftar IP sekolah"
     },
     "subject_names": {
       "legal_document": "{title}, versi {version}",
@@ -356,8 +360,9 @@
       "integration": {
         "updated": "Integrasi diubah",
         "cleared": "Isian integrasi dikosongkan",
-        "key_added": "Kunci chatbot ditambahkan",
-        "key_removed": "Kunci chatbot dihapus",
+        "key_added": "Kunci ditambahkan",
+        "key_removed": "Kunci dihapus",
+        "key_tested": "Kunci uji AI diuji",
         "mail_tested": "Email uji dikirim"
       },
       "ai_model": {
@@ -382,7 +387,8 @@
         "status": "Status permintaan bantuan diubah",
         "assign": "Permintaan bantuan diambil",
         "to_problem": "Permintaan bantuan dicatat di Bank Masalah",
-        "problem_released": "Pelapor diberi kabar solusi sudah rilis"
+        "problem_released": "Pelapor diberi kabar solusi sudah rilis",
+        "problem_declined": "Pelapor diberi kabar masalah tidak dilanjutkan"
       },
       "problem": {
         "create": "Masalah dicatat",
@@ -411,6 +417,10 @@
       "support_session": {
         "start": "Sesi bantuan dimulai",
         "end": "Sesi bantuan diakhiri"
+      },
+      "ip_allowlist": {
+        "add": "IP sekolah ditambahkan ke daftar",
+        "remove": "IP sekolah dihapus dari daftar"
       }
     }
   },

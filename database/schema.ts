@@ -764,6 +764,31 @@ export class InvitationSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class IpAllowlistEntrySchema extends BaseModel {
+  static $columns = ['cidr', 'createdAt', 'createdByStaffId', 'endsOn', 'id', 'reason', 'removedAt', 'removedByStaffId', 'schoolName', 'updatedAt'] as const
+  $columns = IpAllowlistEntrySchema.$columns
+  @column()
+  declare cidr: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByStaffId: number | null
+  @column.date()
+  declare endsOn: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare reason: string
+  @column.dateTime()
+  declare removedAt: DateTime | null
+  @column()
+  declare removedByStaffId: number | null
+  @column()
+  declare schoolName: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class LayerDomainSchema extends BaseModel {
   static $columns = ['createdAt', 'domain', 'itemTable'] as const
   $columns = LayerDomainSchema.$columns
@@ -1429,7 +1454,7 @@ export class StaffRoleAssignmentSchema extends BaseModel {
 }
 
 export class StaffUserSchema extends BaseModel {
-  static $columns = ['createdAt', 'disabledAt', 'email', 'id', 'name', 'password', 'twoFactorConfirmedAt', 'twoFactorLastStep', 'twoFactorSecret', 'updatedAt'] as const
+  static $columns = ['createdAt', 'disabledAt', 'email', 'id', 'name', 'password', 'sessionsValidAfter', 'twoFactorConfirmedAt', 'twoFactorLastStep', 'twoFactorSecret', 'updatedAt'] as const
   $columns = StaffUserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1443,6 +1468,8 @@ export class StaffUserSchema extends BaseModel {
   declare name: string
   @column({ serializeAs: null })
   declare password: string
+  @column.dateTime()
+  declare sessionsValidAfter: DateTime | null
   @column.dateTime()
   declare twoFactorConfirmedAt: DateTime | null
   @column()

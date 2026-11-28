@@ -135,6 +135,8 @@ export const ABILITY_GROUPS = {
     'system_health.view',
     /** Retry or remove failed jobs. */
     'system_health.manage',
+    /** School IPs CrowdSec never blocks (D-479, D-482): Support, Teknis, Admin. */
+    'ip_allowlist.manage',
     /** Usage reports; scoped roles see their area only, counts only. */
     'reports.view',
   ],

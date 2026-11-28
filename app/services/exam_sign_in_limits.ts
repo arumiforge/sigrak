@@ -2,6 +2,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import { errors } from '@adonisjs/limiter'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
+import { signInLimit } from '#accounts/settings'
 
 /**
  * Flood brakes on ujian. sign-in, keyed on the exam session and not on
@@ -11,8 +12,11 @@ import db from '@adonisjs/lucid/services/db'
  * password is still stopped after five tries.
  */
 
-/** Sign-in attempts per open exam session per minute: 300 pupils, each may try three times. */
-export const EXAM_SIGN_IN_PER_SESSION_PER_MINUTE = 900
+/*
+ * Sign-in attempts per open exam session per minute: an admin setting on
+ * /pengaturan (D-482), starting at 900 (300 pupils, each may try three
+ * times, D-479).
+ */
 
 /**
  * Attempts with a card that belongs to no open session have no session
@@ -44,7 +48,7 @@ export async function brakeExamSignIn(ctx: HttpContext, username: string) {
   const [key, requests] =
     sessionId === null
       ? [`exam_unknown_card_${ctx.request.ip()}`, UNKNOWN_CARD_PER_IP_PER_MINUTE]
-      : [`exam_session_${sessionId}`, EXAM_SIGN_IN_PER_SESSION_PER_MINUTE]
+      : [`exam_session_${sessionId}`, await signInLimit('exam_sign_in_per_session')]
   try {
     await limiter.use({ requests, duration: '1 minute' }).consume(key)
     return null

@@ -162,9 +162,11 @@ test.group('System health | disk', () => {
       const summary = await collectDisk('/data', async () => stats(free))
       return summary.status
     }
-    assert.equal(await statusAt(149), 'low')
-    assert.equal(await statusAt(49), 'critical')
-    assert.equal(await statusAt(150), 'ok')
+    // D-482: amber below 20 %, red below 10 %.
+    assert.equal(await statusAt(199), 'low')
+    assert.equal(await statusAt(100), 'low')
+    assert.equal(await statusAt(99), 'critical')
+    assert.equal(await statusAt(200), 'ok')
   })
 
   test('a folder that does not exist yet is measured at its nearest parent', async ({ assert }) => {

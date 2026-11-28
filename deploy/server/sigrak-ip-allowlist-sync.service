@@ -1,0 +1,13 @@
+# Applies the console's school IP allowlist to CrowdSec (D-482).
+# Installed as /etc/systemd/system/sigrak-ip-allowlist-sync.service;
+# started by sigrak-ip-allowlist-sync.timer.
+[Unit]
+Description=SIGRAK: sync the school IP allowlist into CrowdSec
+After=docker.service crowdsec.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sigrak-ip-allowlist-sync
+Environment=SIGRAK_ENV=production
+Nice=10

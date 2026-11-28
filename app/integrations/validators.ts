@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { MAX_MODELS_PER_PURPOSE, MODEL_NAME_PATTERN } from './ai_models.js'
+import { AI_TEST_PROVIDERS } from './store.js'
 
 /**
  * Console forms of the integration settings (R2-03). A secret field
@@ -60,7 +61,10 @@ export const storageSettingsValidator = vine.create({
 })
 
 export const teamKeyValidator = vine.create({
-  gemini_key: vine.string().trim().minLength(8).maxLength(500),
+  provider: vine.enum(AI_TEST_PROVIDERS),
+  label: vine.string().trim().minLength(1).maxLength(60),
+  secret: vine.string().trim().minLength(8).maxLength(500),
+  base_url: httpsUrl().optional().requiredWhen('provider', '=', 'openai_compatible'),
 })
 
 export const purposeModelsValidator = vine.create({

@@ -30,9 +30,7 @@ const SALES = [
 ]
 
 const EXPECTED: Record<StaffRole, string[]> = {
-  owner: STAFF_ABILITIES.filter(
-    (ability) => ability !== 'payments.record' && ability !== 'support_sessions.start'
-  ),
+  owner: STAFF_ABILITIES.filter((ability) => ability !== 'payments.record'),
   admin: [
     ...EVERYONE,
     'staff.view',
@@ -74,8 +72,11 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'settings.view',
     'settings.manage',
     'integrations.view',
+    'integrations.manage',
     'ai_models.view',
+    'ai_models.manage',
     'system_health.view',
+    'ip_allowlist.manage',
     'reports.view',
   ],
   validator: [
@@ -126,6 +127,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'help_requests.manage',
     'support_sessions.start',
     'supervisor_requests.manage',
+    'ip_allowlist.manage',
     'reports.view',
   ],
   marketing: [
@@ -166,6 +168,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'help_requests.view',
     'system_health.view',
     'system_health.manage',
+    'ip_allowlist.manage',
     'reports.view',
   ],
   researcher: [...EVERYONE, ...RESEARCH, 'curriculum.view'],
@@ -279,9 +282,14 @@ test.group('Staff | powers per role (D-314, D-338, D-339)', () => {
     const holders = (ability: StaffAbility) =>
       STAFF_ROLES.filter((role) => POWERS[role].includes(ability))
     assert.deepEqual(holders('payments.confirm'), ['owner', 'finance'])
-    assert.deepEqual(holders('support_sessions.start'), ['support'])
+    // D-482: the owner opens a school's view without the Support role;
+    // admin changes integrations and AI models; Support, Teknis and Admin
+    // keep the school IP allowlist.
+    assert.deepEqual(holders('support_sessions.start'), ['owner', 'support'])
     assert.deepEqual(holders('staff.manage_high'), ['owner'])
-    assert.deepEqual(holders('ai_models.manage'), ['owner'])
+    assert.deepEqual(holders('ai_models.manage'), ['owner', 'admin'])
+    assert.deepEqual(holders('integrations.manage'), ['owner', 'admin'])
+    assert.deepEqual(holders('ip_allowlist.manage'), ['owner', 'admin', 'support', 'engineer'])
     assert.deepEqual(holders('prices.manage'), ['owner'])
     assert.deepEqual(holders('problems.decide'), ['owner'])
   })
