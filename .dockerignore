@@ -1,0 +1,39 @@
+# Build context of the production image (Dockerfile). Only what the build
+# needs; never secrets, dependencies or local build output.
+.git
+.github
+.githooks
+.claude
+.codex
+.cursor
+.idea
+.vscode
+.zed
+.fleet
+**/node_modules
+build
+coverage
+tmp
+public/assets
+*.log
+dump.rdb
+
+# Secrets (F-005)
+.env
+.env.*
+stack.env
+**/*.pem
+**/*.key
+
+# Not used at run time or in the build
+ai
+deploy
+docker
+spikes
+compose.yaml
+docs/*
+!docs/data
+docs/data/**/*.md
+scripts
+Dockerfile
+.dockerignore

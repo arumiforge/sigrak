@@ -1,0 +1,64 @@
+#!/bin/sh
+# Starts one SIGRAK process role in the production image (D-388, D-415):
+# one Node process per container, run under tini (the image entrypoint).
+#
+#   web             app. + admin. + the public site     node bin/server.js
+#   exam            ujian. only                         node bin/server.js
+#   worker-ai       queue "ai"                          node ace queue:work ai
+#   worker-exports  queue "exports" (Typst CLI)         node ace queue:work exports
+#   worker-default  queue "default"                     node ace queue:work default
+#   scheduler       scheduled tasks, exactly one        node ace scheduler:run
+#   migrate         database migrations, one-off        node ace migration:run --force
+#   curriculum      curriculum import + publish         node ace curriculum:import, then
+#                   (after migrate, safe to repeat)     node ace curriculum:publish-imported
+#
+# Anything else runs as given, e.g. `node ace cache:clear` or `sh`.
+#
+# Per-container settings (environment):
+#   NODE_MAX_OLD_SPACE_SIZE  V8 heap limit in MB (default per role below);
+#                            keep the container memory limit about 1.5x this
+#   UV_THREADPOOL_SIZE       libuv threads (default per role below); never more
+#                            than the cores the container may use
+set -eu
+
+role="${1:-web}"
+if [ "$#" -gt 0 ]; then shift; fi
+
+# Defaults from docs/drafts/r0-gate.md section 6.
+case "$role" in
+  web) heap=512 threads=4 ;;
+  exam) heap=384 threads=2 ;;
+  worker-ai | worker-exports | worker-default) heap=384 threads=4 ;;
+  scheduler) heap=256 threads=2 ;;
+  migrate | curriculum) heap=512 threads=2 ;;
+  *) exec "$role" "$@" ;;
+esac
+
+heap="${NODE_MAX_OLD_SPACE_SIZE:-$heap}"
+case "$heap" in
+  '' | *[!0-9]*)
+    echo "[!!] NODE_MAX_OLD_SPACE_SIZE must be a number of MB, got '$heap'" >&2
+    exit 64
+    ;;
+esac
+
+export APP_ROLE="$role"
+export UV_THREADPOOL_SIZE="${UV_THREADPOOL_SIZE:-$threads}"
+# Through NODE_OPTIONS, not argv: worker threads (the CPU pool) inherit
+# process.execArgv and refuse V8 heap flags there.
+export NODE_OPTIONS="--max-old-space-size=$heap${NODE_OPTIONS:+ $NODE_OPTIONS}"
+# bin/healthcheck runs outside this process and reads the role from here.
+printf '%s\n' "$role" > "${TMPDIR:-/tmp}/sigrak-role" 2>/dev/null || true
+
+cd "$(dirname "$0")/.."
+
+case "$role" in
+  web | exam) exec node bin/server.js "$@" ;;
+  worker-*) exec node ace.js queue:work "${role#worker-}" "$@" ;;
+  scheduler) exec node ace.js scheduler:run "$@" ;;
+  migrate) exec node ace.js migration:run --force "$@" ;;
+  curriculum)
+    node ace.js curriculum:import
+    exec node ace.js curriculum:publish-imported
+    ;;
+esac
