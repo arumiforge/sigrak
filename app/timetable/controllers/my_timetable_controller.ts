@@ -4,7 +4,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { currentYear, yearsOfSchool } from '../../school_year/academic_years.js'
 import { ClassSubjects, levelTermsOf, schoolPolicyInput } from '../../school_year/class_subjects.js'
 import { classRows } from '../presenters.js'
-import { ruleRowOf, loadYearState } from '../year_state.js'
+import { loadYearState } from '../year_state.js'
 import { teacherOfRow } from '../rules.js'
 import { toClock } from '../time.js'
 
@@ -27,21 +27,17 @@ export default class MyTimetableController {
       const lessons = state.slots
         .filter(
           (slot) =>
-            slot.kind === 'lesson' &&
-            teacherOfRow(ruleRowOf(slot), state.context) === membership.userId
+            slot.kind === 'lesson' && teacherOfRow(slot, state.context) === membership.userId
         )
-        .sort((a, b) => a.weekday - b.weekday || a.startsAt.localeCompare(b.startsAt))
-        .map((slot) => {
-          const plain = slot.toPlain()
-          return {
-            weekday: plain.weekday,
-            startsAt: toClock(plain.start),
-            endsAt: toClock(plain.end),
-            className: state.classes.get(slot.classId)?.model.name ?? '',
-            subjectName: state.subjects.get(slot.subjectId!)?.name ?? '',
-            jp: slot.jp,
-          }
-        })
+        .sort((a, b) => a.weekday - b.weekday || a.start - b.start)
+        .map((slot) => ({
+          weekday: slot.weekday,
+          startsAt: toClock(slot.start),
+          endsAt: toClock(slot.end),
+          className: state.classes.get(slot.classId)?.model.name ?? '',
+          subjectName: state.subjects.get(slot.subjectId!)?.name ?? '',
+          jp: slot.jp,
+        }))
       const homerooms = [...state.classes.values()]
         .filter((row) => row.model.homeroomTeacherId === membership.userId)
         .map((row) => ({
