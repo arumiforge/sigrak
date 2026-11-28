@@ -447,7 +447,8 @@ test.group('Layers | approvals follow the area scope (D-482)', (group) => {
       await assert.rejects(() => AreaProposals.return(outside, first, null))
       await assert.rejects(() => AreaProposals.reject(outside, first, null))
     }
-    assert.equal((await db.from('layer_proposals').first()).status, 'submitted')
+    const waiting = await db.from('layer_proposals').first()
+    assert.equal(waiting.status, 'submitted')
 
     // The kabupaten above the kecamatan, the province above it, no area, admin: allowed.
     await AreaProposals.approve(leadKudus, first, { evidenceChecked: true })

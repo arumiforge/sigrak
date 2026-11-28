@@ -327,7 +327,8 @@ export async function testModel(
   purpose: string,
   model: string
 ): Promise<ModelTestResult> {
-  const keys = (await savedTeamKeys()).filter((key) => isTestable(key.provider))
+  const saved = await savedTeamKeys()
+  const keys = saved.filter((key) => isTestable(key.provider))
   let result: ModelTestResult = { ok: false, model, reason: 'no_team_key' }
   for (const key of keys) {
     result = await callOnce(purpose, model, key.secret)
@@ -350,7 +351,8 @@ export type KeyTestResult = ModelTestResult | { ok: false; model: null; reason: 
  * Returns null when the key is gone.
  */
 export async function testTeamKey(staff: StaffUser, id: string): Promise<KeyTestResult | null> {
-  const key = (await savedTeamKeys()).find((candidate) => candidate.id === id)
+  const saved = await savedTeamKeys()
+  const key = saved.find((candidate) => candidate.id === id)
   if (!key) return null
   let result: KeyTestResult
   if (!isTestable(key.provider)) {

@@ -137,9 +137,10 @@ export async function addAllowlistEntry(
   if (input.endsOn > latest) throw new AllowlistRefusedException('ends_on_far')
 
   return db.transaction(async (trx) => {
-    const [{ cidr }] = (
-      await trx.rawQuery('SELECT network(?::inet)::text AS cidr', [`${address}/${prefix}`])
-    ).rows as { cidr: string }[]
+    const normalised = await trx.rawQuery('SELECT network(?::inet)::text AS cidr', [
+      `${address}/${prefix}`,
+    ])
+    const [{ cidr }] = normalised.rows as { cidr: string }[]
     // One active entry per range; serialised so two staff cannot add it twice.
     await trx.rawQuery('SELECT pg_advisory_xact_lock(hashtext(?))', [`ip_allowlist:${cidr}`])
     const existing = await activeQuery(trx).whereRaw('cidr = ?::cidr', [cidr]).first()

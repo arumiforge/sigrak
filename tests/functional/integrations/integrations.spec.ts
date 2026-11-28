@@ -385,7 +385,7 @@ test.group('Integrations | settings', (group) => {
       keys: { id: string; label: string; last4: string; baseUrl: string | null }[]
     }[]
     assert.deepEqual(
-      groups.map((group) => [group.provider, group.testable, group.keys.length]),
+      groups.map((entry) => [entry.provider, entry.testable, entry.keys.length]),
       [
         ['gemini', true, 2],
         ['openai_compatible', false, 1],
@@ -424,8 +424,7 @@ test.group('Integrations | settings', (group) => {
       saved!.value.keys!.map((key) => key.label),
       ['Gemini 2', 'OpenRouter', 'Claude']
     )
-    const actions = (await logsOf('integration.key_added')).length
-    assert.equal(actions, 4)
+    assert.lengthOf(await logsOf('integration.key_added'), 4)
     assert.lengthOf(await logsOf('integration.key_tested'), 2)
     assert.lengthOf(await logsOf('integration.key_removed'), 1)
     for (const log of await logsOf('integration.key_added')) {
