@@ -22,9 +22,11 @@
 #             and disk removed); server B is rebuilt from the off-site backups with
 #             deploy/server/restore-from-backup.sh; RTO and RPO measured (D-405),
 #             k6 smoke and check-app on server B
+#   drill     server C restores the off-site backups with --drill while server B runs:
+#             the copy answers, writes nothing to the repositories, and is removed
 #   down      removes every container, volume and network of this test
 #
-#   bash deploy/test/rehearsal.sh up seed k6 ops check failover down
+#   bash deploy/test/rehearsal.sh up seed k6 ops check failover drill down
 #
 # Settings: WORK (state folder, default ${TMPDIR:-/tmp}/r3-09-rehearsal), IMAGE (a
 # local build of the root Dockerfile, default r3-09-sigrak:base; tagged with the
@@ -163,6 +165,8 @@ networks:
     name: $S3_NET
     external: true
 YAML
+  # Server C (drill copy) runs beside server B: no published PostgreSQL port.
+  sed '/^    ports:$/,/PG_PORT\|:5432$/d' "$extra" >"$WORK/compose.drill.yaml"
 }
 
 # --- One server's /opt/apps layout (what sigrak-setup.sh makes) -------------------------
@@ -573,10 +577,42 @@ print(round((f(sys.argv[1])-f(sys.argv[2])).total_seconds(),1))" "${last_committ
   step_check "$B" "$PREFIX_B"
 }
 
+step_drill() {
+  log "drill: server C restores while server B keeps running"
+  local C=$WORK/server-c/apps env t0 before after code
+  make_layout "$C"
+  env=$C/sigrak/production/stack.env
+  install -m 0600 "$B/sigrak/production/stack.env" "$env"
+  # Same secrets; this machine's other folders, port and subnet (two servers in one Docker).
+  sed -i -e "s|$B|$C|g" -e 's/^APP_PORT=.*/APP_PORT=18902/' -e 's/172\.31\.250\./172.31.251./g' \
+    -e 's/^MAIL_MAILER=.*/MAIL_MAILER=json/' "$env"
+  write_extra
+  before=$(dc_b exec -T -u postgres postgres pgbackrest --stanza=sigrak --repo=2 info --output=json | jq -r '.[0].archive[-1].max')
+  server_env "$C" r3-09-dr
+  export DEPLOY_COMPOSE_EXTRA=$WORK/compose.drill.yaml
+  t0=$(now)
+  bash "$C/sigrak/src/deploy/server/restore-from-backup.sh" production "$(value "$env" APP_TAG)" --drill | tail -n 4
+  result "drill on server C (restore-from-backup.sh --drill): $(since "$t0") s"
+  code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: app.$DOMAIN" http://127.0.0.1:18902/healthz)
+  [[ $code == 200 ]] && ok "drill copy answers /healthz on its own port" || bad "drill copy /healthz $code"
+  local mode
+  mode=$(docker exec -u postgres r3-09-dr-production-postgres-1 psql -XAtc 'SHOW archive_mode')
+  [[ $mode == off ]] && ok "drill copy: archive_mode=off" || bad "drill copy: archive_mode=$mode"
+  # Server B keeps archiving on its timeline; the drill must add no timeline of its own.
+  sleep 70 # longer than archive_timeout: a copy that archived would have pushed by now
+  after=$(dc_b exec -T -u postgres postgres pgbackrest --stanza=sigrak --repo=2 info --output=json | jq -r '.[0].archive[-1].max')
+  [[ ${after:0:8} == "${before:0:8}" ]] && ok "repo2: no new timeline from the drill (newest WAL $before -> $after)" ||
+    bad "repo2 got another timeline during the drill ($before -> $after)"
+  APP_TAG=$(value "$env" APP_TAG) docker compose -p r3-09-dr-production -f "$C/sigrak/production/deploy/compose.yaml" \
+    -f "$WORK/compose.drill.yaml" --env-file "$env" down -v >/dev/null 2>&1
+  rm -rf "$WORK/server-c"
+  ok "drill copy removed"
+}
+
 step_down() {
   log "down: remove everything of this test"
   local p
-  for p in "$PREFIX_A-production" "$PREFIX_B-production" "$PREFIX_A-crowdsec" r3-09-ops; do
+  for p in "$PREFIX_A-production" "$PREFIX_B-production" r3-09-dr-production "$PREFIX_A-crowdsec" r3-09-ops; do
     docker ps -aq --filter "label=com.docker.compose.project=$p" | xargs -r docker rm -f >/dev/null
     docker volume ls -q --filter "label=com.docker.compose.project=$p" | xargs -r docker volume rm >/dev/null
     docker network ls -q --filter "label=com.docker.compose.project=$p" | xargs -r docker network rm >/dev/null
@@ -585,7 +621,7 @@ step_down() {
   docker volume rm -f r3-09-minio-data sigrak-drill-production sigrak-restic-cache >/dev/null 2>&1 || true
   for n in "$S3_NET" "$OPS_INGEST_NETWORK" "$OPS_PROBE_NETWORK"; do docker network rm "$n" >/dev/null 2>&1 || true; done
   docker image rm "$APP_IMAGE:$tag" >/dev/null 2>&1 || true
-  rm -rf "$WORK/server-a" "$WORK/server-b"
+  rm -rf "$WORK/server-a" "$WORK/server-b" "$WORK/server-c"
   ok "containers, volumes and networks of r3-09-* removed (results stay in $WORK)"
 }
 
@@ -595,7 +631,7 @@ step_down() {
 }
 for step in "$@"; do
   case $step in
-    up | seed | k6 | ops | check | failover | down) "step_$step" ;;
+    up | seed | k6 | ops | check | failover | drill | down) "step_$step" ;;
     *)
       echo "unknown step: $step" >&2
       exit 2

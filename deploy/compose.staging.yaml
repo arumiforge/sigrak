@@ -2,7 +2,7 @@
 # never slows production on the same VPS. About 2 cores in use and 4 GB of
 # memory in total. Each value can still be changed in staging's stack.env.
 #   docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml \
-#     --env-file stack.env --env-file release.env up -d --wait
+#     --env-file stack.env up -d --wait
 
 services:
   nginx:
