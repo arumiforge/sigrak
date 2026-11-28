@@ -38,7 +38,7 @@ async function outcomeNames(userId: number) {
 }
 
 async function outcomes(userId: number) {
-  const logs = await AiUsageLog.query().where('user_id', userId).orderBy('id', 'asc')
+  const logs = await AiUsageLog.query({ connection: 'pg' }).where('user_id', userId).orderBy('id', 'asc')
   return logs.map((log) => [log.aiCredentialId, log.outcome] as const)
 }
 
@@ -47,7 +47,8 @@ async function outcomes(userId: number) {
  * error table of ai-provider-engine.md (R0-06).
  */
 test.group('AI gateway', (group) => {
-  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  // Committed rows: the gateway logs on the tenant connection (R2-12).
+  group.each.setup(() => testUtils.db().truncate())
   group.each.setup(async () => {
     await redis.connection('ai').flushdb()
   })
