@@ -29,3 +29,6 @@ dump.rdb
 
 # Docs build output
 /docs/.build/
+
+# Agent worktrees (parallel sub-agents, D-442)
+.claude/worktrees/
