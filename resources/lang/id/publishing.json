@@ -106,7 +106,7 @@
       "show_from": "Mulai tampil",
       "show_from_hint": "Kosongkan agar tampil sejak diterbitkan.",
       "show_until": "Tampil sampai",
-      "show_until_hint": "Kosongkan agar tampil terus.",
+      "show_until_hint": "Berlaku di aplikasi. Di sigrak.com, Kabar tetap ada di arsip. Kosongkan agar tampil terus.",
       "scope_hint": "Anda hanya bisa menulis Kabar dengan jenis dan sasaran di dalam cakupan peran Anda.",
       "searching": "Mencari…",
       "no_matches": "Tidak ada yang cocok.",

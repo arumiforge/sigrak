@@ -12,18 +12,25 @@ import type { DatabaseQueryBuilderContract } from '@adonisjs/lucid/types/querybu
  * a school (signed up alone, D-459) only gets Kabar without region,
  * school or level targets that do not leave out teachers.
  *
- * On sigrak.com, a published Kabar with `show_public` inside its date
- * window shows to everyone; targets never apply there.
+ * On sigrak.com, a published Kabar with `show_public` shows to everyone
+ * from its start; targets never apply there, and its end date does not
+ * either: an ended Kabar stays in the public archive (D-482).
  */
 
-/** The date window: from starts_at (or publication) until ends_at. */
-function inWindow(query: DatabaseQueryBuilderContract, alias: string, now: Date) {
+/** From starts_at (or publication) on. */
+function started(query: DatabaseQueryBuilderContract, alias: string, now: Date) {
   return query
     .where(`${alias}.status`, 'published')
     .where((start) =>
       start.whereNull(`${alias}.starts_at`).orWhere(`${alias}.starts_at`, '<=', now)
     )
-    .where((end) => end.whereNull(`${alias}.ends_at`).orWhere(`${alias}.ends_at`, '>', now))
+}
+
+/** The app's date window: from starts_at (or publication) until ends_at. */
+function inWindow(query: DatabaseQueryBuilderContract, alias: string, now: Date) {
+  return started(query, alias, now).where((end) =>
+    end.whereNull(`${alias}.ends_at`).orWhere(`${alias}.ends_at`, '>', now)
+  )
 }
 
 /**
@@ -81,10 +88,10 @@ export function visibleInApp(userId: number, now = new Date()) {
   ])
 }
 
-/** Kabar on sigrak.com/kabar now. */
+/** Kabar on sigrak.com/kabar now: every started one, ended ones included (the archive, D-482). */
 export function visiblePublicly(now = new Date()) {
   const query = db.from('announcements as a').where('a.show_public', true)
-  return inWindow(query, 'a', now)
+  return started(query, 'a', now)
 }
 
 /** How many Kabar the user may read and has not opened yet (the header badge). */

@@ -39,10 +39,17 @@ test.group('Publishing | sigrak.com pages', (group) => {
       showPublic: true,
       startsAt: DateTime.now().plus({ days: 1 }),
     })
+    // Its end date applies in the app only; sigrak.com keeps it in the archive (D-482).
+    const ended = await createAnnouncement('Arsip lama', {
+      showPublic: true,
+      endsAt: DateTime.now().minus({ days: 1 }),
+    })
 
     const list = await visitPublic(client, '/kabar')
     assert.equal(list.status(), 200)
     assert.include(list.text(), 'Kabar umum')
+    assert.include(list.text(), 'Arsip lama')
+    assert.equal(await publicStatus(client, `/kabar/${ended.slug}`), 200)
     assert.notInclude(list.text(), 'Hanya aplikasi')
     assert.notInclude(list.text(), 'Draf publik')
     assert.notInclude(list.text(), 'Nanti')

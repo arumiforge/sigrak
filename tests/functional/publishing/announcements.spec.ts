@@ -156,7 +156,7 @@ test.group('Kabar | who sees it in the app', (group) => {
 
     assert.deepEqual(await titlesFor(w.teacherA.id), ['Sekarang'])
     assert.deepEqual(await titlesFor(w.teacherB.id), ['Keduanya', 'Sekarang'])
-    // Targets never apply on sigrak.com; the window does.
+    // Targets never apply on sigrak.com; the start does (the end date is app-only, D-482).
     assert.deepEqual(await publicTitles(), ['Hanya situs', 'Keduanya'])
     assert.deepEqual(
       (
