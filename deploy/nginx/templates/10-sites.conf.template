@@ -1,0 +1,76 @@
+# Hosts (D-414, D-435). ${SIGRAK_DOMAIN} is APP_DOMAIN from stack.env.
+# TLS ends at Cloudflare; cloudflared speaks plain HTTP to port 80.
+
+# Unknown hosts: close the connection without an answer. /healthz still
+# answers so a monitor without the right Host header can check the app.
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location = /healthz {
+        access_log off;
+        proxy_pass http://web;
+    }
+
+    location / {
+        return 444;
+    }
+}
+
+# Checks on the server itself (Fondasi check.sh: curl http://127.0.0.1:<port>/).
+# Cloudflare only forwards the public hostnames, so these names never come
+# from outside.
+server {
+    listen 80;
+    server_name 127.0.0.1 localhost;
+
+    location = /healthz {
+        access_log off;
+        proxy_pass http://web;
+    }
+
+    location / {
+        default_type text/plain;
+        return 404 "SIGRAK nginx: use an app hostname\n";
+    }
+}
+
+# app. (school users), admin. (Tim SIGRAK) and the public site on the bare
+# domain (D-435): the web role.
+server {
+    listen 80;
+    server_name app.${SIGRAK_DOMAIN} admin.${SIGRAK_DOMAIN} ${SIGRAK_DOMAIN};
+
+    set $sigrak_upstream web;
+    include /etc/nginx/sigrak/site.conf;
+}
+
+# ujian. (exam cards): the exam role.
+server {
+    listen 80;
+    server_name ujian.${SIGRAK_DOMAIN};
+
+    set $sigrak_upstream exam;
+    include /etc/nginx/sigrak/site.conf;
+}
+
+# stub_status for Netdata (R3-07). Port 8081 is never published, so only
+# containers on nginx's networks and the host (through the network gateway)
+# reach it; SIGRAK_STATUS_ALLOW narrows that to Docker's private ranges.
+server {
+    listen 8081;
+    server_name _;
+    access_log off;
+
+    allow 127.0.0.1;
+    allow ${SIGRAK_STATUS_ALLOW};
+    deny  all;
+
+    location = /nginx_status {
+        stub_status;
+    }
+
+    location / {
+        return 404;
+    }
+}

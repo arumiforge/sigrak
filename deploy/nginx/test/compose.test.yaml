@@ -1,0 +1,30 @@
+# Test overlay for deploy/nginx/compose.snippet.yaml (run.sh merges both).
+# Fake web/exam upstreams and a prober on the edge network. Not for servers.
+
+services:
+  web:
+    image: node:26-alpine
+    command: ['node', '/srv/fake-upstream.mjs']
+    environment:
+      ROLE: web
+    volumes:
+      - ./nginx/test/fake-upstream.mjs:/srv/fake-upstream.mjs:ro
+    networks: [backend]
+    deploy:
+      replicas: 2
+
+  exam:
+    image: node:26-alpine
+    command: ['node', '/srv/fake-upstream.mjs']
+    environment:
+      ROLE: exam
+    volumes:
+      - ./nginx/test/fake-upstream.mjs:/srv/fake-upstream.mjs:ro
+    networks: [backend]
+
+  # A neighbour on the edge network: its CF-Connecting-IP must be ignored.
+  prober:
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    command: ['sleep', 'infinity']
+    init: true
+    networks: [edge]
