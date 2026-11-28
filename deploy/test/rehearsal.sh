@@ -379,7 +379,9 @@ step_seed() {
     export NODE_ENV=development TZ=UTC APP_KEY DB_HOST=127.0.0.1 DB_PORT=$PG_PORT REDIS_HOST=127.0.0.1 REDIS_PORT
     export REDIS_PASSWORD='' REDIS_CACHE_HOST='' DB_USER DB_PASSWORD DB_DATABASE DB_APP_USER DB_APP_PASSWORD
     APP_KEY=$(value "$env" APP_KEY)
-    DB_USER=$(value "$env" DB_USER) DB_PASSWORD=$(value "$env" DB_PASSWORD) DB_DATABASE=$(value "$env" DB_DATABASE)
+    # As the superuser: seed_r1_load.ts sets the app login's attributes, which the
+    # database owner (not a superuser on the server, R3-03) may not.
+    DB_USER=postgres DB_PASSWORD=$(value "$env" POSTGRES_PASSWORD) DB_DATABASE=$(value "$env" DB_DATABASE)
     DB_APP_USER=$(value "$env" DB_APP_USER) DB_APP_PASSWORD=$(value "$env" DB_APP_PASSWORD)
     node ace db:seed
     node ace layers:import-catalog --activate
