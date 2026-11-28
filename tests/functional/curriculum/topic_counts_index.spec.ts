@@ -1,30 +1,28 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
-import type { RawQueryBindings } from '@adonisjs/lucid/types/querybuilder'
 
 /**
  * R1-11: the topic count of SubjectsForGrade (one version set, one
  * grade) has an index that starts with both columns, so it no longer
  * reads the whole topics table on every Jadwal page.
+ *
+ * The test reads the index definition instead of an EXPLAIN plan: on the
+ * nearly empty test table several indexes cost the same, so the planner's
+ * choice between them is not stable.
  */
 test.group('Curriculum | topic counts index', () => {
-  test('the per-grade topic count can use the version and grade index', async ({ assert }) => {
-    const { sql, bindings } = db
-      .from('topics')
-      .whereIn('curriculum_version_id', [1, 2])
-      .where('grade', 4)
-      .groupBy('subject_id', 'art_branch')
-      .select('subject_id', 'art_branch')
-      .count('* as total')
-      .toSQL()
-
-    const plan = await db.transaction(async (trx) => {
-      // The test table is nearly empty; a scan would win without this.
-      await trx.rawQuery('SET LOCAL enable_seqscan = off')
-      const result = await trx.rawQuery(`EXPLAIN ${sql}`, bindings as RawQueryBindings)
-      return (result.rows as { 'QUERY PLAN': string }[]).map((row) => row['QUERY PLAN']).join('\n')
-    })
-    assert.include(plan, 'topics_curriculum_version_id_grade_index')
-    assert.match(plan, /Index Cond: \(\(curriculum_version_id = ANY .*\) AND \(grade = /)
+  test('topics has an index that starts with the version and the grade', async ({ assert }) => {
+    const result = await db.rawQuery(
+      `SELECT array_agg(a.attname::text ORDER BY k.ord) AS columns
+         FROM pg_index i
+         JOIN pg_class c ON c.oid = i.indexrelid
+         CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord)
+         JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+        WHERE c.relname = ?
+        GROUP BY c.relname`,
+      ['topics_curriculum_version_id_grade_index']
+    )
+    const columns = (result.rows[0]?.columns ?? []) as string[]
+    assert.deepEqual(columns.slice(0, 2), ['curriculum_version_id', 'grade'])
   })
 })
