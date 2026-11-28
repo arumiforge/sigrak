@@ -1,0 +1,90 @@
+# nginx service for deploy/compose.yaml (R3-04, D-414). R3-03 or the
+# integrator copies the service block into deploy/compose.yaml; the
+# networks and volumes keys show what it expects there.
+#
+# Paths are relative to deploy/ (the project directory of deploy/compose.yaml).
+# Variables from stack.env:
+#   APP_DOMAIN       sigrak.com (production); the staging domain on staging
+#   APP_PORT         8199 production, 8198 staging (127.0.0.1 only)
+#   EDGE_SUBNET      172.31.250.0/24 production, 172.31.251.0/24 staging
+#   EDGE_GATEWAY     172.31.250.1 / 172.31.251.1
+#   NGINX_ADDRESS    172.31.250.10 / 172.31.251.10 (= TRUSTED_PROXIES for the app)
+#   NGINX_FLAGS_DIR  /opt/apps/sigrak/<env>/flags (maintenance flag lives here)
+# Test with the fake upstreams: deploy/nginx/test/run.sh.
+
+services:
+  nginx:
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    restart: unless-stopped
+    read_only: true
+    ulimits:
+      nofile:
+        soft: ${NGINX_NOFILE:-65536}
+        hard: ${NGINX_NOFILE:-65536}
+    tmpfs:
+      - /run
+      - /tmp
+      # Rendered templates (the entrypoint writes them at every start).
+      - /etc/nginx/conf.d
+    environment:
+      TZ: Asia/Jakarta
+      NGINX_ENTRYPOINT_QUIET_LOGS: '1'
+      # Fills ${NGINX_LOCAL_RESOLVERS} with Docker's DNS from resolv.conf.
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: '1'
+      # Only these names are replaced in templates; nginx's $vars stay.
+      NGINX_ENVSUBST_FILTER: '^(SIGRAK_|NGINX_LOCAL_RESOLVERS$)'
+      SIGRAK_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is not set}
+      SIGRAK_EDGE_GATEWAY: ${EDGE_GATEWAY:?EDGE_GATEWAY is not set}
+      SIGRAK_WEB_UPSTREAM: web:3333
+      SIGRAK_EXAM_UPSTREAM: exam:3333
+      # Who may read stub_status on port 8081 (Docker's private address pool).
+      SIGRAK_STATUS_ALLOW: 172.16.0.0/12
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/sigrak:/etc/nginx/sigrak:ro
+      - ./nginx/html:/usr/share/nginx/sigrak:ro
+      - ${NGINX_FLAGS_DIR:?NGINX_FLAGS_DIR is not set}:/etc/nginx/flags:ro
+      - nginx-cache:/var/cache/nginx
+    ports:
+      # The only published port of the stack (Fondasi app contract).
+      - '127.0.0.1:${APP_PORT:?APP_PORT is not set}:80'
+    networks:
+      edge:
+        ipv4_address: ${NGINX_ADDRESS:?NGINX_ADDRESS is not set}
+        # The published port must lead into the edge network, so cloudflared's
+        # connections arrive from EDGE_GATEWAY (set_real_ip_from), never from
+        # the backend network's gateway.
+        gw_priority: 100
+      backend: {}
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8081/nginx_status']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # nginx stops gracefully on SIGQUIT (the image's STOPSIGNAL); open SSE
+    # streams are cut after worker_shutdown_timeout (15 s, nginx.conf).
+    stop_grace_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:?EDGE_SUBNET is not set}
+          gateway: ${EDGE_GATEWAY:?EDGE_GATEWAY is not set}
+  # R3-03 decides whether backend is internal (web needs outbound HTTPS).
+  backend: {}
+
+volumes:
+  nginx-cache:
