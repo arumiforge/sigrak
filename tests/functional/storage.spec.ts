@@ -32,8 +32,9 @@ import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
 import { publicHost, type Area } from '#config/hosts'
 
 /**
- * App files (R3-08, D-400, Fondasi F-006): the purpose picks the disk,
- * personal data never reaches the bucket whatever the settings say, and
+ * App files (R3-08, D-484, Fondasi F-006): the purpose picks the disk,
+ * personal data never reaches R2 or the public bucket whatever the
+ * settings say, and
  * a private file opens only through a short signed link for the same
  * signed-in user.
  */
@@ -45,6 +46,26 @@ const DEAD_BUCKET = {
   bucket: 'sigrak-uji',
   accessKeyId: 'AKIAUJI0001',
   secretAccessKey: 'rahasia-uji-0002',
+}
+
+/** Production-like env buckets (never contacted by these tests). */
+const INDONESIA_BUCKET = {
+  endpoint: 'https://is3.cloudhost.id',
+  bucket: 'sigrak-pribadi',
+  accessKeyId: 'IDCH-UJI',
+  secretAccessKey: 'rahasia-idch',
+}
+const R2_BUCKET = {
+  endpoint: 'https://akun-uji.r2.cloudflarestorage.com',
+  bucket: 'sigrak-umum',
+  accessKeyId: 'R2-UJI',
+  secretAccessKey: 'rahasia-r2',
+}
+const B2_BUCKET = {
+  endpoint: 'https://s3.eu-central-003.backblazeb2.com',
+  bucket: 'sigrak-staging',
+  accessKeyId: 'B2-UJI',
+  secretAccessKey: 'rahasia-b2',
 }
 
 async function consoleBucket() {
@@ -87,51 +108,86 @@ test.group('Storage | disks by purpose', (group) => {
     resetStorageDisks()
   })
 
-  test('personal-data purposes always use the private local disk', async ({ assert }) => {
+  test('personal-data purposes always use the private disk, never the public bucket', async ({
+    assert,
+  }) => {
     assert.isNotEmpty(personal)
     for (const purpose of personal) assert.equal(diskOf(purpose), 'private', purpose)
 
-    const check = async (label: string) => {
+    const check = async (label: string, kind: 'local' | 's3', bucket: string | null) => {
       for (const purpose of personal) {
         const target = await diskFor(purpose)
         assert.equal(target.name, 'private', `${label}: ${purpose}`)
-        assert.equal(target.kind, 'local', `${label}: ${purpose}`)
-        assert.equal(target.source, 'fixed', `${label}: ${purpose}`)
+        assert.equal(target.kind, kind, `${label}: ${purpose}`)
+        assert.equal(target.bucket, bucket, `${label}: ${purpose}`)
       }
     }
 
-    storageSettingsSeams.envDriver(undefined)
-    await check('nothing set')
+    // Development and CI: two local folders.
+    storageSettingsSeams.env('private', undefined)
+    storageSettingsSeams.env('public', undefined)
+    await check('nothing set', 'local', null)
     for (const purpose of nonPersonal) assert.equal(await kindOf(purpose), 'local')
 
+    // A bucket in the console moves only the public disk.
     await consoleBucket()
-    await check('bucket in the console')
+    await check('bucket in the console', 'local', null)
     for (const purpose of nonPersonal) {
       const target = await diskFor(purpose)
       assert.equal(target.kind, 's3')
       assert.equal(target.source, 'console')
+      assert.equal(target.bucket, DEAD_BUCKET.bucket)
     }
 
-    storageSettingsSeams.envDriver('s3')
-    await check('STORAGE_DRIVER=s3')
+    // Production (D-484): personal data in Indonesia, the rest on R2.
+    storageSettingsSeams.env('private', 's3', INDONESIA_BUCKET)
+    storageSettingsSeams.env('public', 's3', R2_BUCKET)
+    await check('production', 's3', INDONESIA_BUCKET.bucket)
     for (const purpose of nonPersonal) {
       const target = await diskFor(purpose)
-      assert.equal(target.kind, 's3')
       assert.equal(target.source, 'env')
+      assert.equal(target.bucket, R2_BUCKET.bucket)
     }
 
-    storageSettingsSeams.envDriver('local')
-    await check('STORAGE_DRIVER=local')
-    for (const purpose of nonPersonal) assert.equal(await kindOf(purpose), 'local')
+    // Staging: one B2 bucket, separate prefixes.
+    storageSettingsSeams.env('private', 's3', { ...B2_BUCKET, prefix: 'staging/pribadi' })
+    storageSettingsSeams.env('public', 's3', { ...B2_BUCKET, prefix: 'staging/umum' })
+    const privateDisk = await diskFor('evidence')
+    const publicDisk = await diskFor('announcement_image')
+    assert.equal(privateDisk.prefix, 'staging/pribadi/')
+    assert.equal(publicDisk.prefix, 'staging/umum/')
   })
 
-  test('a personal file is written to the VPS folder even with a bucket set', async ({
+  test('the private disk refuses R2, the public bucket and missing keys', async ({ assert }) => {
+    storageSettingsSeams.env('public', 's3', R2_BUCKET)
+
+    storageSettingsSeams.env('private', 's3', { ...R2_BUCKET, bucket: 'sigrak-pribadi' })
+    for (const purpose of personal) {
+      await assert.rejects(() => diskFor(purpose), /Cloudflare R2/)
+      await assert.rejects(() => putFile(purpose, 'Nama: Ani', { extension: 'txt' }), /R2/)
+    }
+
+    storageSettingsSeams.env('public', 's3', B2_BUCKET)
+    storageSettingsSeams.env('private', 's3', B2_BUCKET)
+    await assert.rejects(() => diskFor('evidence'), /share a bucket/)
+    storageSettingsSeams.env('private', 's3', { ...B2_BUCKET, prefix: 'pribadi/' })
+    await assert.rejects(() => diskFor('evidence'), /share a bucket/)
+
+    storageSettingsSeams.env('private', 's3', { ...INDONESIA_BUCKET, secretAccessKey: '' })
+    await assert.rejects(() => diskFor('evidence'), /needs the bucket and both keys/)
+
+    // The public disk itself keeps working.
+    assert.equal((await diskFor('announcement_image')).kind, 's3')
+  })
+
+  test('a personal file is written to the private folder even with a bucket set', async ({
     assert,
   }) => {
     await consoleBucket()
-    storageSettingsSeams.envDriver(undefined)
+    storageSettingsSeams.env('private', 'local')
+    storageSettingsSeams.env('public', undefined)
     for (const purpose of personal) {
-      // The bucket's endpoint is dead: reaching it would throw.
+      // The public bucket's endpoint is dead: reaching it would throw.
       const file = await putFile(purpose, 'Nama: Ani, NISN 0012345678', { extension: 'txt' })
       assert.isTrue(existsSync(join(storagePaths.private, file.key)), purpose)
       assert.equal(Buffer.from(await readFileBytes(file)).toString(), 'Nama: Ani, NISN 0012345678')
@@ -156,7 +212,7 @@ test.group('Storage | disks by purpose', (group) => {
   })
 
   test('the console shows where non-personal files go', async ({ client, assert }) => {
-    storageSettingsSeams.envDriver(undefined)
+    storageSettingsSeams.env('public', undefined)
     const owner = await createStaff(['owner'])
     const session = await signIn(client, 'admin', owner.email)
     let page = await inertiaPage(client, session, '/pengaturan/integrasi')
@@ -167,7 +223,7 @@ test.group('Storage | disks by purpose', (group) => {
     assert.equal(page.inertiaProps.storage.source, 'console')
     assert.isTrue(page.inertiaProps.storage.complete)
 
-    storageSettingsSeams.envDriver('local')
+    storageSettingsSeams.env('public', 'local')
     page = await inertiaPage(client, session, '/pengaturan/integrasi')
     assert.equal(page.inertiaProps.storage.source, 'env')
     assert.equal(page.inertiaProps.storage.envDriver, 'local')
@@ -206,7 +262,7 @@ test.group('Storage | private downloads', (group) => {
     // Signed out: the sign-in page, never the file.
     const guest = await open(client, 'app', url)
     assert.equal(guest.status(), 302)
-    assert.match(guest.header('location'), /^\/masuk(\?|$)/)
+    assert.match(guest.header('location') ?? '', /^\/masuk(\?|$)/)
 
     // Another signed-in user with the same link.
     const other = await teacherSession(client)
@@ -255,26 +311,32 @@ test.group('Storage | private downloads', (group) => {
   })
 
   test('only publicly readable purposes are served without a link', async ({ client, assert }) => {
+    const { session } = await teacherSession(client)
     const image = await putFile('announcement_image', 'gambar', {
       extension: 'png',
       contentType: 'image/png',
     })
+    // The public site for everyone; app. like every app. page, signed in.
     for (const area of ['public', 'app'] as const) {
       const request =
         area === 'public'
           ? client.get(publicPath(image)).header('host', publicHost).redirects(0)
-          : visit(client, 'app', publicPath(image))
+          : open(client, 'app', `http://x${publicPath(image)}`, session)
       const response = await request
       response.assertStatus(200)
       assert.equal(response.header('content-type'), 'image/png')
       assert.equal(response.header('cache-control'), 'public, max-age=86400')
       assert.equal(Buffer.from(response.body()).toString(), 'gambar')
     }
+    assert.equal(await statusOf(visit(client, 'app', publicPath(image))), 302)
 
-    const evidence = await visit(client, 'app', `/berkas/umum/${file.key}`)
-    assert.equal(evidence.status(), 404)
+    const evidencePath = `/berkas/umum/${file.key}`
+    const evidence = client.get(evidencePath).header('host', publicHost).redirects(0)
+    assert.equal(await statusOf(evidence), 404)
+    assert.equal(await statusOf(open(client, 'app', `http://x${evidencePath}`, session)), 404)
     const asset = await putFile('generated_asset', 'aset', { extension: 'txt' })
-    assert.equal(await statusOf(visit(client, 'app', `/berkas/umum/${asset.key}`)), 404)
+    const assetPath = `/berkas/umum/${asset.key}`
+    assert.equal(await statusOf(client.get(assetPath).header('host', publicHost).redirects(0)), 404)
     await deleteFile(image)
     await deleteFile(asset)
   })

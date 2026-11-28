@@ -6,14 +6,21 @@ import { S3Driver } from '@adonisjs/drive/drivers/s3'
 import { signedUrlFor } from '@adonisjs/core/services/url_builder'
 import { areaUrl } from '#config/hosts'
 import { diskOf, storagePurposes, type DiskName, type StoragePurpose } from './purposes.js'
-import { publicLocation, type S3Location, type StorageSource } from './settings.js'
+import {
+  guardPrivate,
+  privateLocation,
+  publicLocation,
+  type S3Location,
+  type StorageSource,
+} from './settings.js'
 
 /**
- * One storage service for app files (D-400, Fondasi F-006). Callers name
+ * One storage service for app files (D-484, Fondasi F-006). Callers name
  * a purpose (purposes.ts), never a disk or bucket:
  *
- * - personal-data purposes always land on the `private` disk, the local
- *   volume on the VPS in Indonesia;
+ * - personal-data purposes always land on the `private` disk: the
+ *   bucket in Indonesia (IDCloudHost) in production, never R2 and never
+ *   the public bucket (guardPrivate), the local folder in development;
  * - other purposes land on the `public` disk: R2 when it is set (env or
  *   console), else the local folder.
  *
@@ -27,8 +34,10 @@ export type StoredFile = { purpose: StoragePurpose; key: string }
 export type ResolvedDisk = {
   name: DiskName
   kind: 'local' | 's3'
-  source: StorageSource | 'fixed'
+  source: StorageSource
   disk: Disk
+  /** The bucket, or null for a local folder. */
+  bucket: string | null
   /** Prefix added to keys on this disk ('' locally). */
   prefix: string
 }
@@ -53,10 +62,11 @@ export const DOWNLOAD_PATH = '/berkas/unduh'
  * Disks
  * -------------------------------------------------------------------- */
 
-let s3Disk: { stamp: string; disk: Disk } | null = null
+const s3Disks = new Map<DiskName, { stamp: string; disk: Disk }>()
 
-function s3DiskFor(s3: S3Location, stamp: string) {
-  if (s3Disk?.stamp === stamp) return s3Disk.disk
+function s3DiskFor(name: DiskName, s3: S3Location, stamp: string) {
+  const cached = s3Disks.get(name)
+  if (cached?.stamp === stamp) return cached.disk
   const disk = new Disk(
     new S3Driver({
       endpoint: s3.endpoint || undefined,
@@ -64,36 +74,43 @@ function s3DiskFor(s3: S3Location, stamp: string) {
       bucket: s3.bucket,
       forcePathStyle: s3.pathStyle,
       credentials: { accessKeyId: s3.accessKeyId, secretAccessKey: s3.secretAccessKey },
-      // R2 has no object ACLs; buckets stay private (Fondasi F-006).
+      // R2 and B2 have no object ACLs; buckets stay private (Fondasi F-006).
       supportsACL: false,
       visibility: 'private',
     })
   )
-  s3Disk = { stamp, disk }
+  s3Disks.set(name, { stamp, disk })
   return disk
 }
 
-/** Forgets the cached bucket client (tests, and after the console changes it). */
+/** Forgets the cached bucket clients (tests; a changed setting makes a new one anyway). */
 export function resetStorageDisks() {
-  s3Disk = null
+  s3Disks.clear()
 }
 
 /** The disk a purpose writes to, and where that disk lives. */
 export async function diskFor(purpose: StoragePurpose): Promise<ResolvedDisk> {
   const name = diskOf(purpose)
-  if (name === 'private') {
-    // Never reads storage settings: personal data has no other place.
-    return { name, kind: 'local', source: 'fixed', disk: drive.use('private'), prefix: '' }
-  }
-  const location = await publicLocation()
+  const publicAt = await publicLocation()
+  const location = name === 'private' ? privateLocation() : publicAt
+  if (name === 'private') guardPrivate(location, publicAt)
+
   if (location.kind === 'local') {
-    return { name, kind: 'local', source: location.source, disk: drive.use('public'), prefix: '' }
+    return {
+      name,
+      kind: 'local',
+      source: location.source,
+      disk: drive.use(name),
+      bucket: null,
+      prefix: '',
+    }
   }
   return {
     name,
     kind: 's3',
     source: location.source,
-    disk: s3DiskFor(location.s3, location.stamp),
+    disk: s3DiskFor(name, location.s3, location.stamp),
+    bucket: location.s3.bucket,
     prefix: location.s3.prefix,
   }
 }

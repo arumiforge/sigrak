@@ -12,13 +12,14 @@ import {
 } from './storage.js'
 
 /**
- * Serves stored files (R3-08, D-400):
+ * Serves stored files (R3-08, D-484), always through the app, never a
+ * bucket URL:
  *
  * - `download` (app. and admin., behind the area's auth middleware): a
  *   link from `downloadUrl`. The signature must be valid and unexpired,
  *   and the signed-in user must be the one the link was made for, so a
  *   copied link is useless to anyone else and dies within five minutes.
- * - `publicFile` (sigrak.com and app.): files of publicly readable
+ * - `publicFile` (sigrak.com, and app. when signed in): files of publicly readable
  *   purposes only (Kabar images), never a personal-data purpose.
  */
 

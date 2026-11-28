@@ -9,11 +9,11 @@ import {
 } from './store.js'
 
 /**
- * S3-compatible storage for files without personal data (R2, D-400).
- * While STORAGE_DRIVER is empty in env, complete values here put the
- * `public` disk on this bucket (app/services/storage, R3-08). Pupils'
- * files stay on the VPS disk either way: personal-data purposes never
- * read these settings. Backups have their own bucket and keys.
+ * S3-compatible storage for files without personal data (R2, D-484).
+ * While STORAGE_PUBLIC_DRIVER is empty in env, complete values here put
+ * the `public` disk on this bucket (app/services/storage, R3-08).
+ * Personal-data files never read these settings: their bucket in
+ * Indonesia is set in env only. Backups have their own bucket and keys.
  */
 
 const STORAGE_SECRET_FIELDS = ['accessKeyId', 'secretAccessKey'] as const
@@ -24,7 +24,7 @@ export async function presentStorage() {
   const location = await publicLocation()
   return {
     source: location.source,
-    envDriver: envDriver() ?? null,
+    envDriver: envDriver('public') ?? null,
     saved: value !== null,
     complete: isCompleteStorage(value),
     values: {

@@ -6,23 +6,23 @@ import type { InferDriveDisks } from '@adonisjs/drive/types'
 
 /**
  * Two disks, chosen by purpose in app/services/storage, never by the
- * caller (D-400, Fondasi F-006 `docs/storage.md`):
+ * caller (D-484, refines D-400; Fondasi F-006 `docs/storage.md`):
  *
- * - `private`: always the local disk, in the app's named volume on the
- *   VPS in Indonesia (STORAGE_PRIVATE_PATH). Files with pupils' personal
- *   data (evidence, imports, exports with names). Never served by path:
- *   only through a signed, short-lived download route that also needs
- *   the signed-in user (app/services/storage/download_controller.ts).
- * - `public`: files without personal data, on the local folder below
- *   (STORAGE_PUBLIC_PATH). With STORAGE_DRIVER=s3, or with STORAGE_DRIVER
- *   empty and a bucket set in the console (D-431), the storage service
- *   puts them on that S3-compatible bucket (Cloudflare R2) instead; it
- *   builds that disk itself, because console values change at run time.
+ * - `private`: files with pupils' personal data (evidence, imports,
+ *   exports with names). Production: IDCloudHost Object Storage in
+ *   Indonesia (STORAGE_PRIVATE_DRIVER=s3); never R2. Never served by
+ *   path or bucket URL: the app streams it after a signed, short-lived
+ *   link and a check of the signed-in user
+ *   (app/services/storage/files_controller.ts).
+ * - `public`: files without personal data. Production: Cloudflare R2
+ *   (STORAGE_PUBLIC_DRIVER=s3). With STORAGE_PUBLIC_DRIVER empty, the
+ *   bucket set in the console (D-431), else the local folder.
  *
- * Code never calls drive.use() directly: it goes through
- * app/services/storage, which picks the disk from the purpose. Local
- * development and CI leave STORAGE_DRIVER empty: both disks are local
- * folders under storage/.
+ * Staging puts both on Backblaze B2 through stack.env; the code names no
+ * provider. Local development and CI leave both drivers empty: two
+ * folders under storage/ (the fs services below). The storage service
+ * builds the S3 disks itself, because console values change at run
+ * time; code never calls drive.use() directly.
  */
 
 function localPath(value: string | undefined, fallback: string) {
@@ -35,15 +35,45 @@ export const storagePaths = {
   public: localPath(env.get('STORAGE_PUBLIC_PATH'), 'storage/public'),
 }
 
-/** S3 values from env, for STORAGE_DRIVER=s3 (Fondasi settings.md names). */
-export const envS3 = {
-  endpoint: env.get('STORAGE_S3_ENDPOINT', ''),
-  region: env.get('STORAGE_S3_REGION', 'auto'),
-  bucket: env.get('STORAGE_S3_BUCKET', ''),
-  accessKeyId: env.get('STORAGE_S3_ACCESS_KEY_ID', ''),
-  secretAccessKey: env.get('STORAGE_S3_SECRET_ACCESS_KEY')?.release() ?? '',
-  pathStyle: env.get('STORAGE_S3_PATH_STYLE', true),
-  prefix: env.get('STORAGE_S3_PREFIX', ''),
+/** The env values of one disk (STORAGE_<DISK>_*). */
+export type EnvDiskSettings = {
+  driver: 'local' | 's3' | undefined
+  s3: {
+    endpoint: string
+    region: string
+    bucket: string
+    accessKeyId: string
+    secretAccessKey: string
+    pathStyle: boolean
+    prefix: string
+  }
+}
+
+export const envDisks: Record<'private' | 'public', EnvDiskSettings> = {
+  private: {
+    driver: env.get('STORAGE_PRIVATE_DRIVER') || undefined,
+    s3: {
+      endpoint: env.get('STORAGE_PRIVATE_S3_ENDPOINT', ''),
+      region: env.get('STORAGE_PRIVATE_S3_REGION', 'auto'),
+      bucket: env.get('STORAGE_PRIVATE_S3_BUCKET', ''),
+      accessKeyId: env.get('STORAGE_PRIVATE_S3_ACCESS_KEY_ID', ''),
+      secretAccessKey: env.get('STORAGE_PRIVATE_S3_SECRET_ACCESS_KEY')?.release() ?? '',
+      pathStyle: env.get('STORAGE_PRIVATE_S3_PATH_STYLE', true),
+      prefix: env.get('STORAGE_PRIVATE_S3_PREFIX', ''),
+    },
+  },
+  public: {
+    driver: env.get('STORAGE_PUBLIC_DRIVER') || undefined,
+    s3: {
+      endpoint: env.get('STORAGE_PUBLIC_S3_ENDPOINT', ''),
+      region: env.get('STORAGE_PUBLIC_S3_REGION', 'auto'),
+      bucket: env.get('STORAGE_PUBLIC_S3_BUCKET', ''),
+      accessKeyId: env.get('STORAGE_PUBLIC_S3_ACCESS_KEY_ID', ''),
+      secretAccessKey: env.get('STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY')?.release() ?? '',
+      pathStyle: env.get('STORAGE_PUBLIC_S3_PATH_STYLE', true),
+      prefix: env.get('STORAGE_PUBLIC_S3_PREFIX', ''),
+    },
+  },
 }
 
 const driveConfig = defineConfig({

@@ -1,11 +1,12 @@
 /*
 |--------------------------------------------------------------------------
-| Routes: stored files (R3-08, D-400)
+| Routes: stored files (R3-08, D-484)
 |--------------------------------------------------------------------------
 |
 | Private downloads go through a signed link from downloadUrl() that
 | needs the same signed-in user on app. or admin.; public Kabar images
-| are served on the public site and app. (img-src 'self').
+| are served on the public site, and on app. to signed-in users (every
+| app. route needs a session), so img-src 'self' allows them.
 |
 */
 
@@ -36,3 +37,4 @@ router
   .get('/berkas/umum/*', [FilesController, 'publicFile'])
   .as('app.files.public')
   .domain(hosts.app)
+  .use(middleware.auth({ guard: 'web' }))

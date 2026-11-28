@@ -1,9 +1,9 @@
 /**
  * What a stored file is for. The purpose alone picks the disk, so a
- * caller can never send a file with pupils' personal data to R2 (D-400,
+ * caller can never send a file with pupils' personal data to R2 (D-484,
  * Fondasi F-006): every purpose with `personalData: true` lives on the
- * `private` disk, the local volume on the VPS in Indonesia, whatever the
- * storage settings say.
+ * `private` disk (the bucket in Indonesia in production), whatever the
+ * public disk's settings say.
  *
  * Add a purpose here before storing a new kind of file. When in doubt
  * whether a file can hold a pupil's name, NISN, photo or answers, mark

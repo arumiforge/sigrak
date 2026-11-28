@@ -3,8 +3,8 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
 
 /**
  * Writes, reads and removes a small probe file on both storage disks
- * (R3-08, D-400) and says where each one lives. Run it after setting
- * STORAGE_* in env or the bucket in the console; check-app can run it
+ * (R3-08, D-484) and says where each one lives. Run it after setting
+ * STORAGE_PRIVATE_* / STORAGE_PUBLIC_* in env or the bucket in the console; check-app can run it
  * too. The probe holds no personal data.
  */
 export default class StorageCheck extends BaseCommand {
@@ -37,7 +37,9 @@ export default class StorageCheck extends BaseCommand {
       }
     }
     if (failed) {
-      this.logger.log('NEXT: check STORAGE_* in env or Pengaturan → Integrasi → Penyimpanan')
+      this.logger.log(
+        'NEXT: check STORAGE_PRIVATE_* / STORAGE_PUBLIC_* in env or Pengaturan → Integrasi → Penyimpanan'
+      )
       this.exitCode = 1
     }
   }
