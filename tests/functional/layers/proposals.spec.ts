@@ -5,6 +5,7 @@ import type { StaffRole } from '#staff/roles'
 import { importExtracurricularCatalog } from '#layers/domains/extracurricular_import'
 import { PackageChoices } from '#layers/package_choices'
 import { AreaProposals, SchoolProposals } from '#layers/proposals'
+import { canApproveInRegion } from '#layers/access'
 import { SchoolLayer } from '#layers/school_layer'
 import { createStaff } from '#tests/helpers'
 import { region } from '#tests/regions'
@@ -401,5 +402,67 @@ test.group('Layers | area proposals (§6)', (group) => {
     assert.include(await itemKeysFor(sdJepara, 'extracurricular'), FUTSAL)
     const version = await db.from('layer_packages').where('id', packageId).first()
     assert.equal(version.version, 2)
+  })
+})
+
+test.group('Layers | approvals follow the area scope (D-482)', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('Koordinator wilayah and Validator approve only in their area; admin and owner any', async ({
+    assert,
+  }) => {
+    await layerFixtures()
+    await publishedCatalog()
+    const proposer = await staffWithRole('support')
+    const jati = await region('33.19.03')
+    const kudus = await region('33.19')
+    const jepara = await region('33.20')
+    const jateng = await region('33')
+    const propose = (name: string) =>
+      AreaProposals.propose(proposer, {
+        domain: 'extracurricular',
+        regionId: jati.id,
+        action: 'create_package',
+        payload: {
+          kind: 'local_agreement',
+          name,
+          line: 'all',
+          level_scope: 'both',
+          applies_from_school_year: YEAR,
+        },
+        evidence: { document_title: 'Notulen rapat KKKS Jati' },
+      })
+
+    const leadJepara = await createStaff(['regional_lead'], { regionIds: [jepara.id] })
+    const validatorJepara = await createStaff(['validator'], { regionIds: [jepara.id] })
+    const leadKudus = await createStaff(['regional_lead'], { regionIds: [kudus.id] })
+    const validatorJateng = await createStaff(['validator'], { regionIds: [jateng.id] })
+    const validatorAll = await createStaff(['validator'])
+    const adminJepara = await createStaff(['admin'], { regionIds: [jepara.id] })
+
+    // Outside the area: approve, return and reject are refused.
+    const first = await propose('Kesepakatan Jati A')
+    for (const outside of [leadJepara, validatorJepara]) {
+      await assert.rejects(() => AreaProposals.approve(outside, first, { evidenceChecked: true }))
+      await assert.rejects(() => AreaProposals.return(outside, first, null))
+      await assert.rejects(() => AreaProposals.reject(outside, first, null))
+    }
+    assert.equal((await db.from('layer_proposals').first()).status, 'submitted')
+
+    // The kabupaten above the kecamatan, the province above it, no area, admin: allowed.
+    await AreaProposals.approve(leadKudus, first, { evidenceChecked: true })
+    for (const approver of [validatorJateng, validatorAll, adminJepara]) {
+      const id = await propose(`Kesepakatan Jati ${approver.id}`)
+      await AreaProposals.approve(approver, id, { evidenceChecked: true })
+    }
+    const statuses = await db.from('layer_proposals').select('status')
+    assert.isTrue(statuses.every((row) => row.status === 'approved'))
+
+    // National changes need an approver without an area.
+    assert.isFalse(await canApproveInRegion(leadKudus, null))
+    assert.isTrue(await canApproveInRegion(validatorAll, null))
+    assert.isTrue(await canApproveInRegion(adminJepara, null))
+    // A kabupaten-scoped approver does not reach the province above.
+    assert.isFalse(await canApproveInRegion(leadKudus, jateng.id))
   })
 })

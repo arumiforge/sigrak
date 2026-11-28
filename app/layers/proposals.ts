@@ -5,7 +5,7 @@ import type StaffUser from '#models/staff_user'
 import { SchoolContext } from '../tenancy/school_context.js'
 import { staffTransaction } from '../tenancy/tenant_transaction.js'
 import { domainAdapter } from './domains/registry.js'
-import { canApproveAreaChange, LayerAccessDeniedException } from './access.js'
+import { canApproveAreaChange, canApproveInRegion, LayerAccessDeniedException } from './access.js'
 import { LayerRuleException, LayerRules } from './layer_rules.js'
 import { LayerResolver, LayerTransactionRequiredException } from './resolver/layer_resolver.js'
 import { affectedRows } from './package_choices.js'
@@ -513,6 +513,17 @@ async function checkAreaProposal(
   }
 }
 
+/** An approver outside the proposal's area is refused (D-482). */
+async function requireApprovalScope(
+  client: QueryClientContract,
+  staff: StaffUser,
+  proposal: ProposalRow
+) {
+  if (!(await canApproveInRegion(staff, proposal.region_id, client))) {
+    throw new LayerAccessDeniedException()
+  }
+}
+
 const regionTag: Record<RegionLayer, string> = { province: 'PROV', regency: 'KAB', district: 'KEC' }
 
 async function applyAreaChange(
@@ -716,6 +727,7 @@ export const AreaProposals = {
     return staffTransaction(async (client) => {
       const proposal = await lockOpen(client, publicId)
       if (proposal.target_layer === 'school') throw new ProposalNotOpenException()
+      await requireApprovalScope(client, staff, proposal)
       if (proposal.proposed_by_staff_id === staff.id) {
         throw new LayerRuleException('layers.errors.own_proposal')
       }
@@ -751,6 +763,7 @@ export const AreaProposals = {
     return staffTransaction(async (client) => {
       const proposal = await lockOpen(client, publicId)
       if (proposal.target_layer === 'school') throw new ProposalNotOpenException()
+      await requireApprovalScope(client, staff, proposal)
       if (proposal.proposed_by_staff_id === staff.id) {
         throw new LayerRuleException('layers.errors.own_proposal')
       }
@@ -763,6 +776,7 @@ export const AreaProposals = {
     return staffTransaction(async (client) => {
       const proposal = await lockOpen(client, publicId)
       if (proposal.target_layer === 'school') throw new ProposalNotOpenException()
+      await requireApprovalScope(client, staff, proposal)
       if (proposal.proposed_by_staff_id === staff.id) {
         throw new LayerRuleException('layers.errors.own_proposal')
       }

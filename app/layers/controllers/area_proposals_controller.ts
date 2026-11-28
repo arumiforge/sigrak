@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { staffTransaction } from '#tenancy/tenant_transaction'
-import { canApproveAreaChange, layerStaff } from '../access.js'
+import { canApproveAreaChange, canApproveInRegion, layerStaff } from '../access.js'
 import { layerDomains } from '../domains/registry.js'
 import LayerPackage from '../models/layer_package.js'
 import LayerProposal from '../models/layer_proposal.js'
@@ -15,7 +15,8 @@ const PATH = '/usulan-wilayah'
 /**
  * Usulan wilayah on admin. (§6, §9.3): staff send area proposals with
  * evidence; an approver who is not the proposer approves, returns or
- * rejects them.
+ * rejects them, inside their area scope (D-482: Koordinator wilayah and
+ * Validator with an area; admin and owner any).
  */
 export default class AreaProposalsController {
   async index(ctx: HttpContext) {
@@ -56,8 +57,17 @@ export default class AreaProposalsController {
         .orderBy('name'),
     }))
 
+    // Which open proposals this approver may decide (their area scope, D-482).
+    const decidable = new Set<string>()
+    if (canApproveAreaChange(staff)) {
+      for (const proposal of proposals.filter((p) => p.status === 'submitted')) {
+        if (await canApproveInRegion(staff, proposal.regionId)) decidable.add(proposal.publicId)
+      }
+    }
+
     const present = (proposal: LayerProposal) => ({
       id: proposal.publicId,
+      canDecide: decidable.has(proposal.publicId),
       domain: proposal.domain,
       action: proposal.action,
       status: proposal.status,

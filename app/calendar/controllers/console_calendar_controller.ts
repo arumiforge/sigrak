@@ -3,6 +3,7 @@ import { basename } from 'node:path'
 import { staffTransaction } from '#tenancy/tenant_transaction'
 import {
   canApproveAreaChange,
+  canApproveInRegion,
   LayerAccessDeniedException,
   layerStaff,
 } from '../../layers/access.js'
@@ -217,9 +218,14 @@ export default class ConsoleCalendarController {
         .from('layer_packages')
         .where('public_id', ctx.params.package)
         .where('domain', 'calendar')
-        .select('code')
-        .first()) as { code: string } | undefined
-      return row ? activateCalendarPackage(trx, row.code, staff.id) : 0
+        .select('code', 'region_id')
+        .first()) as { code: string; region_id: number | null } | undefined
+      if (!row) return 0
+      // A scoped approver activates only calendars of their own area (D-482).
+      if (!(await canApproveInRegion(staff, row.region_id, trx))) {
+        throw new LayerAccessDeniedException()
+      }
+      return activateCalendarPackage(trx, row.code, staff.id)
     })
     ctx.session.flash(
       changed > 0 ? 'success' : 'error',
