@@ -65,12 +65,12 @@ Semua contoh perintah di bawah memakai produksi. Jalankan blok ini sekali setiap
 
 ```bash
 cd /opt/apps/sigrak/production
-dc() { docker compose -p sigrak-production -f /opt/apps/sigrak/src/deploy/compose.yaml --env-file stack.env "$@"; }
+dc() { docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env "$@"; }
 PORT=$(awk '$2=="sigrak-production"{print $1}' /opt/apps/PORTS)
 echo "$PORT"
 ```
 
-Untuk staging, ganti `production` dengan `staging` di ketiga tempat. Susunan perintah `dc` ini mengikuti [compose-and-processes.md](compose-and-processes.md); bila skrip R3 menyediakan pembungkus sendiri, pakai itu.
+`deploy/` di folder lingkungan adalah konfigurasi rilis yang sedang berjalan (ditulis `deploy.sh`), dan `stack.env` memuat `APP_TAG`, jadi `dc` selalu cocok dengan image yang jalan. Untuk staging, ganti `production` dengan `staging` di ketiga tempat dan tambahkan `-f deploy/compose.staging.yaml` setelah `-f deploy/compose.yaml`. Penjelasannya ada di [compose-and-processes.md](compose-and-processes.md).
 
 Perintah yang sering dipakai:
 
@@ -138,21 +138,26 @@ dc logs --tail=200 exam
 Lihat juga GlitchTip untuk error yang baru muncul. Lalu, sesuai yang ditemukan:
 
 - **Kontainer `unhealthy` atau berhenti**: `dc up -d --wait web` (atau `exam`). Salinan diganti satu per satu.
-- **Masalah muncul tepat setelah deploy**: kembalikan ke image sebelumnya dengan `<perintah rollback>`. Migrasi tidak di-rollback. Bila migrasi merusak data, pulihkan backup bersama pengembang ([compose-and-processes.md](compose-and-processes.md) bagian Deploy).
-- **Error koneksi database atau Redis** di log: periksa `dc ps postgres <layanan pgbouncer> redis`, lalu lanjut ke [Database lambat](#database-lambat) atau [Disk penuh](#disk-penuh).
+- **Masalah muncul tepat setelah deploy**: kembalikan ke image sebelumnya dengan `sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production --rollback` (tanpa backup dan migrasi, salinan diganti satu per satu). Migrasi tidak di-rollback. Bila migrasi merusak data, pulihkan backup bersama pengembang ([compose-and-processes.md](compose-and-processes.md) bagian Deploy).
+- **Error koneksi database atau Redis** di log: periksa `dc ps postgres pgbouncer redis`, lalu lanjut ke [Database lambat](#database-lambat) atau [Disk penuh](#disk-penuh).
 - **Hanya `redis-cache` yang mati atau penuh** (log berisi `Redis connection failure` untuk port cache): aplikasi tetap jalan, hanya lebih lambat. `dc up -d --wait redis-cache`. Tidak ada data yang hilang (D-480).
 - **Satu sekolah tidak bisa masuk atau mendapat halaman 429/blokir**: hampir selalu IP sekolah yang tertahan di Cloudflare, nginx, atau CrowdSec. Ikuti [sekolah-satu-ip.md](sekolah-satu-ip.md) bagian CrowdSec ("Membuka blokir yang salah") dan Cloudflare Security → Events.
 - **RAM habis** (`docker stats` menunjukkan kontainer di batasnya, log berisi `heap out of memory` atau `OOMKilled`): restart layanan itu, lalu catat untuk penyetelan `--max-old-space-size`.
 - **Hanya fitur AI atau ekspor yang macet**: periksa `dc logs --tail=200 worker-ai` atau `worker-exports`. Bila penyedia AI sedang gangguan, cukup umumkan di halaman status; aplikasi lain tetap jalan.
 
-Perbaikan butuh waktu lama dan pengguna perlu diberi tahu? Nyalakan halaman "sedang perbaikan" di nginx dengan `<cara menyalakan halaman perbaikan>`.
+Perbaikan butuh waktu lama dan pengguna perlu diberi tahu? Nyalakan halaman "sedang perbaikan" di nginx; `/healthz` tetap menjawab dan tidak perlu restart:
+
+```bash
+sudo touch /opt/apps/sigrak/production/flags/maintenance   # on: every page answers 503 with the maintenance page
+sudo rm /opt/apps/sigrak/production/flags/maintenance      # off
+```
 
 ### 5. VPS mati
 
 1. Cek panel penyedia VPS: apakah mesin menyala? Ada pengumuman gangguan dari penyedia?
 2. Bila mesin mati atau macet, nyalakan ulang dari panel. Kontainer hidup sendiri (`restart: unless-stopped`). Setelah menyala, jalankan `check.sh` dan `check-app`.
 3. Hubungi support penyedia secara tertulis, minta perkiraan waktu.
-4. Bila VPS belum kembali dalam `<batas menit sebelum pindah>` menit, mulai pindah ke VPS cadangan `sigrak-2` mengikuti `<runbook pemulihan darurat>`. Target: layanan kembali dalam 1 jam, data hilang paling banyak 5 menit (D-405). Pindah hostname di tunnel dijelaskan di [cloudflare-access.md](cloudflare-access.md) bagian 5.
+4. Bila VPS belum kembali dalam `<batas menit sebelum pindah>` menit, mulai pindah ke VPS cadangan `sigrak-2` mengikuti [pemulihan-darurat.md](pemulihan-darurat.md). Target: layanan kembali dalam 1 jam, data hilang paling banyak 5 menit (D-405). Pindah hostname di tunnel dijelaskan di [cloudflare-access.md](cloudflare-access.md) bagian 5.
 
 ### 6. Gangguan Cloudflare
 
@@ -180,7 +185,7 @@ journalctl --disk-usage
 | ----------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Image dan build cache lama                | `docker system df`                                            | `docker image prune` (hanya image tanpa tag) dan `docker builder prune`. Jangan `docker image prune -a` tanpa memeriksa: image sebelumnya disimpan untuk rollback.                                            |
 | Backup lokal menumpuk                     | `du -sh /opt/apps/sigrak/*/backups`                           | Backup lokal disimpan 7 hari (D-404). Bila lebih tua dari itu masih ada, pembersihannya gagal: catat untuk perbaikan. Hapus hanya yang lebih tua dari 7 hari, dan hanya setelah memastikan salinan di R2 ada. |
-| WAL menumpuk karena kiriman ke R2 gagal   | lihat [Backup atau WAL terlambat](#backup-atau-wal-terlambat) | Perbaiki pengirimannya. PostgreSQL menghapus WAL lama sendiri setelah terkirim. **Jangan pernah menghapus file di `pg_wal` dengan tangan.**                                                                   |
+| WAL menumpuk karena kiriman gagal         | lihat [Backup atau WAL terlambat](#backup-atau-wal-terlambat) | Perbaiki pengirimannya. PostgreSQL menghapus WAL lama sendiri setelah terkirim. **Jangan pernah menghapus file di `pg_wal` dengan tangan.**                                                                   |
 | Log journald                              | `journalctl --disk-usage`                                     | `sudo journalctl --vacuum-size=500M`                                                                                                                                                                          |
 | Staging memakan tempat                    | `docker system df -v`                                         | Matikan staging sementara: `docker compose -p sigrak-staging stop`. Datanya tetap ada.                                                                                                                        |
 | File unggahan atau database memang tumbuh | `ncdu`, Netdata (tren disk)                                   | Bukan sesuatu untuk dihapus. Rencanakan tambah disk dengan pemilik.                                                                                                                                           |
@@ -252,10 +257,16 @@ Jangan menghentikan proses milik migrasi, backup (`pgbackrest`), atau `autovacuu
 Aplikasi terhubung ke PostgreSQL lewat PgBouncer (D-429). Bila banyak permintaan menunggu koneksi:
 
 ```bash
-dc logs --tail=100 <layanan pgbouncer>
+dc logs --tail=100 pgbouncer
 ```
 
-Konsol admin PgBouncer (`SHOW POOLS;`, `SHOW CLIENTS;`) dibuka dengan `<perintah konsol admin PgBouncer>`. Kolom `cl_waiting` yang terus naik berarti koneksi kurang atau ada transaksi yang terlalu lama memegang koneksi (kembali ke langkah 2).
+Konsol admin PgBouncer hanya untuk membaca (`SHOW POOLS;`, `SHOW CLIENTS;`, `SHOW STATS;`), sebagai pemilik database:
+
+```bash
+dc exec pgbouncer sh -c 'PGPASSWORD="$DB_PASSWORD" psql -X -h 127.0.0.1 -p 6432 -U "$DB_USER" pgbouncer -c "SHOW POOLS;"'
+```
+
+Kolom `cl_waiting` yang terus naik berarti koneksi kurang atau ada transaksi yang terlalu lama memegang koneksi (kembali ke langkah 2).
 
 ### 5. Sesudahnya
 
@@ -281,14 +292,13 @@ Simpan setiap kunci baru di password manager lebih dulu, baru di server. Setelah
 | Kunci                                               | Tempatnya                                      | Cara mengganti                                                                                                                                                                                                                                                                                                        |
 | --------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Private key SSH seseorang                           | laptop orang itu                               | Hapus public key-nya dari `authorized_keys` root dan akun admin di **setiap** server, cabut sesi Access-nya (Access → Users), lalu orang itu membuat kunci baru ([ssh-key.md](ssh-key.md)). Perbarui daftar kunci di password manager.                                                                                |
-| Password database                                   | `stack.env`                                    | `ALTER ROLE <user aplikasi> PASSWORD '<baru>';` di `psql` (awali baris dengan spasi supaya tidak tersimpan), ubah di `stack.env`, perbarui `<file auth PgBouncer>`, lalu `dc up -d --wait`.                                                                                                                           |
+| Password database (`DB_PASSWORD`, `DB_APP_PASSWORD`, `MONITOR_DB_PASSWORD`) | `stack.env`                    | Buat nilai baru (`openssl rand -hex 32`), simpan di password manager, ubah di `stack.env`, lalu deploy ulang tag yang sedang jalan: `sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production "$(sed -n 's/^APP_TAG=//p' stack.env)"`. Skrip peran database menyetel password baru, PgBouncer menulis ulang file auth-nya dari `stack.env` saat dibuat ulang (tidak ada file auth terpisah), dan aplikasi diganti satu per satu. PostgreSQL ikut dibuat ulang (beberapa detik 503). `POSTGRES_PASSWORD` (superuser) diganti dengan `ALTER ROLE postgres PASSWORD '…';` di `psql` (awali baris dengan spasi) lalu di `stack.env`. Ubah juga `MONITOR_DB_PASSWORD` di `stack.env` proyek ops. |
 | `APP_KEY` aplikasi                                  | `stack.env`                                    | **Jangan diganti sendiri.** Nilai di panel admin (SMTP, kunci integrasi) dienkripsi dengan kunci ini (D-431). Hubungi pengembang dan ikuti `<prosedur rotasi APP_KEY>`. Mengganti kunci ini juga mengeluarkan semua pengguna.                                                                                         |
-| Kunci API R2 (backup atau file)                     | `stack.env`, konfigurasi pgBackRest dan restic | Dasbor Cloudflare → **R2 → Manage API tokens**: buat token baru dengan izin yang sama, pasang di server, jalankan backup uji, lalu hapus token lama. Bucket backup dikunci (D-430), jadi backup lama tidak bisa dihapus dengan kunci bocor.                                                                           |
+| Kunci S3 (backup, file data pribadi, file umum, salinan bulanan) | `stack.env` (`BACKUP_S3_*`, `STORAGE_PRIVATE_S3_*`, `STORAGE_PUBLIC_S3_*`, `BACKUP_COPY_S3_*`) | Di panel penyedianya (IDCloudHost untuk backup dan file data pribadi; Cloudflare **R2 → Manage API tokens** untuk file umum dan salinan bulanan; B2 untuk staging): buat kunci baru dengan izin yang sama, ubah di `stack.env`, deploy ulang tag yang sedang jalan (seperti baris password database), jalankan `sudo deploy/server/backup-db.sh production incr` dan `dc exec web node ace storage:check`, lalu hapus kunci lama. Bucket backup dikunci (D-430), jadi backup lama tidak bisa dihapus dengan kunci bocor. |
 | Kunci enkripsi backup (restic, pgBackRest)          | `stack.env`, password manager                  | Kunci saja yang bocor (bucket aman): ganti kata sandi restic dengan `restic key add` lalu `restic key remove <id lama>`. Kunci dan akses bucket sama-sama bocor: buat repositori backup baru dengan kunci baru, jalankan backup penuh, dan biarkan yang lama sampai masa kuncinya habis. Kerjakan bersama pengembang. |
 | Kunci penyedia AI untuk chatbot                     | panel admin atau `stack.env`                   | Cabut di dasbor penyedia, buat yang baru, simpan di panel admin (atau `stack.env`). Kunci Gemini milik guru diganti oleh guru itu sendiri; beri tahu dia.                                                                                                                                                             |
 | App password Gmail (SMTP)                           | panel admin                                    | Akun Google → **Keamanan → App passwords**: hapus yang lama, buat yang baru, simpan di panel admin, kirim email uji.                                                                                                                                                                                                  |
 | Token Cloudflare Tunnel                             | systemd service `cloudflared`                  | Dasbor Cloudflare → **Networks → Tunnels** → `sigrak-1`: putar (refresh) token bila tersedia, lalu `sudo cloudflared service uninstall` dan `sudo cloudflared service install <token baru>`. Bila tidak tersedia, buat tunnel baru dan pindahkan hostname.                                                            |
-| Service token Access untuk CI                       | GitHub Actions secrets                         | Access → **Service auth**: buat token baru, ganti di policy `Server sigrak` dan di GitHub secrets, lalu hapus token lama.                                                                                                                                                                                             |
 | Token GitHub (GHCR di server, token pribadi)        | `~/.docker/config.json` di server, laptop      | Cabut di GitHub → **Settings → Developer settings**, buat token read-only baru, lalu `docker login ghcr.io` lagi di server.                                                                                                                                                                                           |
 | Deploy key repo (`github-sigrak`, `github-fondasi`) | `/root/.ssh/` di server                        | Hapus di GitHub → repo → **Settings → Deploy keys**, buat kunci baru di server, daftarkan sebagai read-only.                                                                                                                                                                                                          |
 | Token API Cloudflare (situs catatan)                | GitHub Actions secrets                         | Cloudflare → **My Profile → API Tokens** → **Roll**, lalu perbarui `CLOUDFLARE_API_TOKEN` di GitHub secrets.                                                                                                                                                                                                          |
@@ -310,19 +320,25 @@ Gejala: heartbeat backup, WAL, atau latihan pemulihan di Better Stack berbunyi, 
 
 ```bash
 sudo /opt/apps/sigrak/check-app
-dc exec -u postgres postgres pgbackrest --stanza=<stanza pgBackRest> info
-dc exec -u postgres postgres pgbackrest --stanza=<stanza pgBackRest> check
+dc exec -u postgres postgres pgbackrest --stanza=sigrak info
+dc exec -u postgres postgres pgbackrest --stanza=sigrak check
 dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT last_archived_time, failed_count, last_failed_wal, last_failed_time FROM pg_stat_archiver;"'
 ```
 
 Penyebab yang sering:
 
-- **Kunci R2 salah, kedaluwarsa, atau baru diganti**: pesan `403` atau `AccessDenied` di log. Pasang kunci yang benar di konfigurasi pgBackRest dan restic.
-- **Bucket R2 terkunci atau penuh aturan**: masa kunci bucket tidak cocok dengan jadwal prune (D-430). Hubungi pengembang.
-- **Internet VPS ke luar putus**: `curl -sI https://www.cloudflare.com` dari server.
+- **Kunci S3 salah, kedaluwarsa, atau baru diganti**: pesan `403` atau `AccessDenied` di log (`dc logs --tail=50 postgres`, `journalctl -u 'sigrak-backup*'`). Pasang kunci yang benar di `stack.env` (`BACKUP_S3_*`), lalu deploy ulang tag yang sedang jalan supaya PostgreSQL membacanya.
+- **Bucket terkunci atau penuh aturan**: masa kunci bucket tidak cocok dengan jadwal prune (D-430). Hubungi pengembang.
+- **Internet VPS ke luar putus**: `curl -sI https://www.cloudflare.com` dari server. PostgreSQL keluar lewat jaringan `egress`-nya sendiri; `dc exec postgres pgbackrest --stanza=sigrak check` menunjukkan apakah penyimpanan luar server terjangkau.
 - **Disk penuh**: ke [Disk penuh](#disk-penuh).
 
-File backup (restic) bisa dilihat di Backrest lewat "SIGRAK ops": snapshot terakhir dan pesan error-nya. Setelah diperbaiki, jalankan backup secara manual dengan `<perintah backup manual>` dan pastikan heartbeat kembali hijau.
+File backup (restic) bisa dilihat di Backrest lewat "SIGRAK ops": snapshot terakhir dan pesan error-nya. Setelah diperbaiki, jalankan backup secara manual dan pastikan heartbeat kembali hijau:
+
+```bash
+sudo /opt/apps/sigrak/production/deploy/server/backup-db.sh production diff
+sudo /opt/apps/sigrak/production/deploy/server/backup-files.sh production
+sudo /opt/apps/sigrak/production/deploy/server/backup-wal-check.sh production
+```
 
 ## Catatan insiden
 
@@ -347,17 +363,10 @@ Dalam 2 hari kerja, pemegang insiden dan pemilik membaca catatan ini bersama. Tu
 
 ## Nilai yang belum ditentukan
 
-Ditandai `<…>` di atas. Diisi saat R3 membangun skrip dan konfigurasinya.
+Ditandai `<…>` di atas. Nilai dari skrip dan konfigurasi R3 sudah diisi (R3-09); yang tersisa:
 
-| Tanda                                                                               | Diisi oleh                                                                 |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `<domain>`                                                                          | hostname SSH dan Cockpit dari [cloudflare-access.md](cloudflare-access.md) |
-| susunan perintah `dc` (file compose, `--env-file`)                                  | pengembang (R3)                                                            |
-| `<perintah rollback>`                                                               | pengembang (R3, skrip deploy)                                              |
-| `<cara menyalakan halaman perbaikan>`                                               | pengembang (R3, konfigurasi nginx)                                         |
-| `<layanan pgbouncer>`, `<perintah konsol admin PgBouncer>`, `<file auth PgBouncer>` | pengembang (R3)                                                            |
-| `<user aplikasi>` (role database)                                                   | pengembang (R1/R3)                                                         |
-| `<stanza pgBackRest>`, `<perintah backup manual>`                                   | pengembang (R3)                                                            |
-| `<prosedur rotasi APP_KEY>`                                                         | pengembang                                                                 |
-| `<runbook pemulihan darurat>`                                                       | pengembang (R3)                                                            |
-| `<batas menit sebelum pindah>` ke VPS cadangan                                      | pemilik (usulan: 15 menit, supaya target 1 jam tercapai)                   |
+| Tanda                                          | Diisi oleh                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<domain>`                                     | hostname SSH dan Cockpit dari [cloudflare-access.md](cloudflare-access.md)                                                                  |
+| `<prosedur rotasi APP_KEY>`                    | pengembang (belum ada; sampai ada, `APP_KEY` tidak diganti)                                                                                 |
+| `<batas menit sebelum pindah>` ke VPS cadangan | pemilik (usulan: 15 menit; latihan lokal R3-09 memulihkan dalam hitungan menit, jadi sisa waktu dipakai untuk menyiapkan VPS, lihat [pemulihan-darurat.md](pemulihan-darurat.md)) |

@@ -4,7 +4,28 @@
 # Schools share one public IP (D-479): nothing here may block a lab signing in together, so the
 # sign-in rule is a flood brake with a Managed Challenge, never a block (D-482).
 
+# Account level (Manage Account -> Configurations -> Lists), made once: the IP list that
+# sigrak-crowdsec-cloudflare-sync fills with this server's CrowdSec bans (D-427 as refined by
+# D-487; deploy/crowdsec/). Free plan: 1 list, 10,000 items; the sync puts in at most 9,000.
+lists:
+  - name: sigrak_crowdsec
+    kind: ip
+    # Its ID (from the list page URL) goes into /opt/apps/sigrak/crowdsec/stack.env as CF_LIST_ID.
+
+# API token for the sync (My Profile -> API Tokens -> Create Token -> Custom token), kept in the
+# password manager and in /opt/apps/sigrak/crowdsec/stack.env (CF_API_TOKEN, CF_ACCOUNT_ID):
+#   Permissions: Account -> Account Filter Lists -> Edit. Account resources: the SIGRAK account
+#   only. No zone permissions, no other account.
+
 custom_rules:
+  # 0. CrowdSec bans (D-427, D-487): first, so a banned IP meets a challenge before anything
+  #    else. Managed Challenge, never block: a wrongly banned school passes the challenge
+  #    (D-479, D-482). No official CrowdSec bouncer is used (docs/server/server-setup-flow.md, "CrowdSec").
+  - name: CrowdSec
+    action: managed_challenge
+    expression: >-
+      (ip.src in $sigrak_crowdsec)
+
   # 1. Probes for software SIGRAK does not run. Real users never ask for these.
   - name: Blokir pemindaian
     action: block
@@ -33,7 +54,8 @@ custom_rules:
       (http.request.uri.path eq "/healthz/queues" or
        http.request.uri.path eq "/nginx_status")
 
-  # Rules 4 and 5 stay free for an incident (for example a country or ASN under attack).
+  # Rule 5 stays free for an incident (for example a country or ASN under attack).
+  # The staging zone (D-487) needs none of these: all of it is behind Access.
 
 rate_limiting_rules:
   # The one Free-plan rule: POST /masuk on app. and admin. (D-427). App limit: 600 sign-ins per

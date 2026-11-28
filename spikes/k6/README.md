@@ -4,7 +4,7 @@ Light load on the app: sign-in, the R1 pages behind row-level security (`/kalend
 
 | File | What it does |
 |---|---|
-| `lib.js` | Shared client: Host header per area, cookies kept by hand (production cookies are `Secure`, k6's jar does not send them over http), XSRF header, Inertia headers, one client IP per VU via `X-Forwarded-For` |
+| `lib.js` | Shared client: Host header per area, cookies kept by hand (production cookies are `Secure`, k6's jar does not send them over http), XSRF header, Inertia headers, one client IP per VU via `X-Forwarded-For` (the web process alone) and `CF-Connecting-IP` (through nginx, R3-09) |
 | `pages.js` | `browse`: signed-in teachers open `/kalender` (HTML shell, then one partial reload with every deferred prop) with 2–5 s think time, ramp to 50 VUs. With `R1=1` the teachers take `/kalender`, `/ekstrakurikuler` and `/kelas-saya/jadwal` in turn, and `operators` (10 VUs) take `/jadwal`, `/kelas/:class/jadwal` and `/kalender?kelas=…` in turn. `logins`: fresh sign-ins at 2 per second, each followed by `/kalender`. With `USERS_FILE` every page is checked for the user's own school (`tenant_own_school`) |
 | `ai-jobs.js` | 10 teachers each start a three-step "smooth" generation on `/coba-ai`, poll until it ends, wait 3–6 s, repeat |
 | `sse.js` | 200 teachers each open `GET /__transmit/events`, subscribe to their generations channel and keep the stream open to the end of the run |

@@ -44,7 +44,7 @@ Semua layanan aplikasi memakai image yang sama. Perintahnya hanya nama peran (`w
 | `worker-ai`, `worker-exports`, `worker-default` | Antrean BullMQ | menyelesaikan atau mengembalikan tugas ke antrean dalam 8 detik setelah SIGTERM; `stop_grace_period` 30 detik |
 | `scheduler` | Tugas terjadwal | selalu tepat satu salinan |
 | `migrate` | Migrasi database | hanya lewat `dc run --rm migrate` (profil `migrate`); `deploy.sh` menjalankannya setelah backup. Langsung ke PostgreSQL sebagai pemilik database, tidak lewat PgBouncer |
-| `postgres` | PostgreSQL 19 + pgvector (`pgvector/pgvector:0.8.7-pg19-bookworm`) | disetel dengan pgtune untuk bagiannya dari VPS; WAL dikirim pgBackRest (R3-05) |
+| `postgres` | PostgreSQL 19 + pgvector + pgBackRest (image lokal `sigrak-postgres:19-pgbackrest` dari `deploy/backup/postgres`, berbasis `pgvector/pgvector:0.8.7-pg19-bookworm` yang dikunci) | disetel dengan pgtune untuk bagiannya dari VPS; WAL dan backup dikirim pgBackRest ke repositori lokal dan luar server ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) |
 | `pgbouncer` | Kumpulan koneksi antara aplikasi dan PostgreSQL (D-429) | mode *transaction*; semua proses aplikasi terhubung ke `pgbouncer:6432` |
 | `redis` | Redis 8 untuk **state**: antrean BullMQ, sesi, batas percobaan login, Transmit | `noeviction` + AOF, supaya antrean tetap ada setelah restart (D-480) |
 | `redis-cache` | Redis 8 untuk **cache** yang bisa dibangun ulang (hasil resolver lapisan, cache halaman) | `allkeys-lru` + batas memori, tanpa AOF/RDB dan tanpa volume (D-480) |
@@ -67,11 +67,11 @@ GlitchTip dan pemantauan berjalan sebagai proyek terpisah, `sigrak-ops`, satu pe
 |---|---|---|
 | `edge` | nginx, `web`, `exam`, worker, `scheduler` | Subnet tetap: `172.31.250.0/24` produksi, `172.31.251.0/24` staging; gateway `.1`, nginx `.10`. Jalan keluar ke internet (Gemini, SMTP, object storage). `gw_priority: 100` supaya port terbuka masuk lewat `edge` dan IP asli tetap terbaca (Docker 29) |
 | `backend` | semua layanan aplikasi, `postgres`, `pgbouncer`, `redis`, `redis-cache`, nginx | `internal: true`: database dan Redis tidak punya jalan ke internet |
+| `egress` | hanya `postgres` | jalan keluar pgBackRest ke penyimpanan backup luar server (IDCloudHost, staging B2); tidak ada layanan lain di jaringan ini |
+| `sigrak-ops-ingest` | layanan aplikasi | milik bersama dengan `sigrak-ops`, `internal`: error dikirim ke GlitchTip (`SENTRY_DSN`) |
+| `sigrak-ops-probe` | nginx, `postgres`, `pgbouncer`, `redis`, `redis-cache` | milik bersama dengan `sigrak-ops`, `internal`: Netdata, PgHero, dan Uptime Kuma membaca status (login PostgreSQL `sigrak_monitor`, hanya baca) |
 
-| `sigrak-ops-ingest` | layanan aplikasi | milik bersama dengan `sigrak-ops`: error dikirim ke GlitchTip (`SENTRY_DSN`) |
-| `sigrak-ops-probe` | nginx, `postgres`, `pgbouncer`, `redis`, `redis-cache` | milik bersama dengan `sigrak-ops`: Netdata, PgHero, dan Uptime Kuma membaca status (login PostgreSQL `sigrak_monitor`, hanya baca) |
-
-Kedua jaringan bersama dibuat oleh `deploy/ops/networks.sh`, yang dijalankan `deploy.sh` sebelum layanan mana pun menyala; `docker compose down` di satu proyek tidak memutus proyek lain.
+Kedua jaringan bersama dibuat oleh `deploy/ops/networks.sh` sebagai jaringan `internal` (tanpa jalan ke internet), yang dijalankan `deploy.sh` sebelum layanan mana pun menyala; `docker compose down` di satu proyek tidak memutus proyek lain. Jadi `redis`, `redis-cache`, dan `pgbouncer` sama sekali tidak bisa keluar ke internet, dan `postgres` hanya lewat `egress`. Jaringan lama yang dibuat tanpa `internal` dilaporkan `networks.sh` dengan langkah membuatnya ulang, dan deploy berhenti sampai itu dibereskan.
 
 Aplikasi hanya percaya `X-Forwarded-For` dari alamat nginx (`TRUSTED_PROXIES` = `NGINX_ADDRESS`, D-479). Log akses JSON nginx untuk CrowdSec ditulis ke `NGINX_LOG_DIR` (`/opt/apps/sigrak/<env>/logs/nginx`, R3-06).
 
@@ -80,8 +80,11 @@ Aplikasi hanya percaya `X-Forwarded-For` dari alamat nginx (`TRUSTED_PROXIES` = 
 | Volume | Isi | Backup |
 |---|---|---|
 | `postgres` | data PostgreSQL | pgBackRest (R3-05) |
-| `redis` | AOF Redis state | ikut backup file (R3-05) |
+| `pgbackrest-spool` | antrean WAL pgBackRest (pengiriman asinkron) dan log-nya | tidak perlu |
+| `redis` | AOF Redis state | tidak (antrean dan sesi dibuat ulang; setelah pemulihan pengguna masuk lagi) |
 | `nginx-cache` | cache nginx | tidak perlu |
+
+Repositori pgBackRest lokal tidak di volume, tetapi di folder host `BACKUP_DIR/pgbackrest` (bawaan `/opt/apps/sigrak/<env>/backups/pgbackrest`), dan penanda backup `BACKUP_DIR/state` dibaca `web` untuk halaman Kesehatan sistem.
 
 `redis-cache` sengaja tanpa volume.
 
@@ -95,8 +98,8 @@ Aplikasi hanya percaya `X-Forwarded-For` dari alamat nginx (`TRUSTED_PROXIES` = 
   - `sigrak_monitor`: login hanya baca (`pg_monitor`) untuk Netdata dan PgHero, bila `MONITOR_DB_PASSWORD` diisi.
   - Ekstensi `pg_stat_statements` (`track = all`) untuk PgHero.
 - Password yang dibuat acak oleh `sigrak-setup.sh` ditandai `# @generated` di `deploy/stack.env.example`.
-- **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk 10 GB RAM, 4 core, SSD, 100 koneksi (`shared_buffers` 2,5 GB, `effective_cache_size` 7,5 GB, `work_mem` 13 MB). Staging memakai `staging.conf` untuk 1,5 GB dan 1 core. Pengaturan tambahan (misalnya pengarsipan WAL dari R3-05) ditaruh di `deploy/postgres/conf.d/*.conf`.
-- **PgBouncer** (`deploy/pgbouncer/pgbouncer.ini`): mode *transaction*, `max_client_conn` 1000, `default_pool_size` 20 per pengguna, `max_db_connections` 60 (di bawah `max_connections`). Sekolah aktif diatur dengan `SET LOCAL` di dalam setiap transaksi, jadi koneksi yang dipakai bergantian tidak membawa data sekolah lain. Daftar pengguna PgBouncer ditulis dari `stack.env` setiap kali kontainer mulai; setelah mengganti password, jalankan `dc up -d --wait --force-recreate pgbouncer`.
+- **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk 10 GB RAM, 4 core, SSD, 100 koneksi (`shared_buffers` 2,5 GB, `effective_cache_size` 7,5 GB, `work_mem` 13 MB). Staging memakai `staging.conf` untuk 1,5 GB dan 1 core. Pengaturan tambahan ditaruh di `deploy/postgres/conf.d/*.conf`; `archive.conf` di sana menyalakan pengarsipan WAL dengan pgBackRest (R3-05).
+- **PgBouncer** (`deploy/pgbouncer/pgbouncer.ini`): mode *transaction*, `max_client_conn` 1000, `default_pool_size` 20 per pengguna, `max_db_connections` 60 (di bawah `max_connections`). Sekolah aktif diatur dengan `SET LOCAL` di dalam setiap transaksi, jadi koneksi yang dipakai bergantian tidak membawa data sekolah lain. Daftar pengguna PgBouncer ditulis dari `stack.env` setiap kali kontainer mulai (tidak ada file auth terpisah); setelah mengganti password, jalankan `dc up -d --wait --force-recreate pgbouncer`. Pemilik database (`DB_USER`) boleh membaca konsol admin PgBouncer (`SHOW POOLS;`), tidak mengubahnya ([runbook-insiden.md](runbook-insiden.md)).
 - Migrasi dan perintah perawatan berjalan lewat layanan `migrate`, langsung ke PostgreSQL: `dc run --rm migrate node ace <perintah>`.
 
 ## Dua Redis: state dan cache
@@ -131,14 +134,16 @@ sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>  # image yang
 sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production --rollback
 ```
 
-Sebelum deploy pertama: `git -C /opt/apps/sigrak/src fetch` harus berhasil (deploy key baca-saja), `docker login ghcr.io` sudah dilakukan, dan `stack.env` sudah lengkap.
+Setiap merge ke `main` membangun image, memindainya dengan Trivy, lalu menaruhnya di GHCR; ringkasan run *Image* di tab Actions menampilkan tag 12 karakter dan dua perintah deploy. Rilis CalVer: Actions → *Release* → *Run workflow* (centang *dry run* untuk melihat versi dan catatannya dulu); image rilis juga diberi tag versi, tetapi `deploy.sh` tetap memakai tag 12 karakter.
+
+Sebelum deploy pertama: `git -C /opt/apps/sigrak/src fetch` harus berhasil (deploy key baca-saja), `docker login ghcr.io` sudah dilakukan, dan `stack.env` sudah lengkap, termasuk blok `BACKUP_*` (compose menolak jalan tanpa itu). Segera setelah deploy pertama, jalankan `backup-setup.sh` ([backup-dan-pemulihan.md](backup-dan-pemulihan.md) bagian "Pemasangan pertama"): sampai *stanza* pgBackRest dibuat, WAL menunggu di `pg_wal` dan `check-app` menandainya.
 
 Langkah `deploy.sh <env> <tag>`:
 
 1. Mengambil folder `deploy/` dari commit `<tag>` ke `releases/<tag>/`, memeriksa konfigurasi compose, lalu menyalinnya ke `deploy/` (dikembalikan bila deploy gagal).
 2. Menarik image bila belum ada.
 3. **Backup**: menjalankan `deploy/server/backup-pre-deploy.sh <env>` dari rilis itu (R3-05), atau `DEPLOY_BACKUP_COMMAND`. Produksi menolak lanjut tanpa backup, kecuali dengan `--no-backup` setelah backup manual.
-4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasinya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
+4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), membangun image `sigrak-postgres:19-pgbackrest` bila belum ada atau bila `deploy/backup/postgres` berubah, lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasi atau image-nya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
 5. `migrate`, lalu peran `curriculum` (`curriculum:import` dan `curriculum:publish-imported`). Keduanya aman diulang: versi yang sudah terbit dilewati, dan versi yang pernah dikembalikan di konsol tetap draf sampai disahkan lagi (D-482).
 6. **Bergilir**: untuk `web` lalu `exam`, satu salinan baru dinyalakan dan ditunggu sampai sehat, nginx diberi 6 detik untuk menemukannya, baru satu salinan lama dihentikan (permintaan yang sedang berjalan diselesaikan). `/healthz` tetap menjawab.
 7. `up -d --wait` untuk sisanya (worker, scheduler, nginx; nginx hanya dimulai ulang bila filenya berubah), lalu menunggu `/healthz` lewat nginx di `127.0.0.1:<APP_PORT>`.

@@ -12,10 +12,12 @@ Nilai yang diklik di dasbor (hostname, aturan, ekspresi) tertulis di folder `dep
 | `app.sigrak.com` | nginx produksi | tidak, publik | semua orang (aplikasi punya login sendiri) |
 | `ujian.sigrak.com` | nginx produksi | tidak, publik | peserta ujian (login sendiri) |
 | `admin.sigrak.com` | nginx produksi | **ya**, `SIGRAK admin` | staf internal (Tim SIGRAK) |
-| `staging.sigrak.com`, `app-staging.sigrak.com`, `admin-staging.sigrak.com`, `ujian-staging.sigrak.com` | nginx staging (`127.0.0.1:8198`) | **ya**, `SIGRAK staging`, plus `noindex` | pengembang dan penguji |
-| `glitchtip.`, `uptime.`, `netdata.`, `portainer.`, `pghero.`, `backrest.sigrak.com` | panel di proyek `sigrak-ops` (`127.0.0.1:8192`–`8197`) | **ya**, `SIGRAK ops` | grup pemilik saja (D-425) |
+| `<domain staging>`, `app.<domain staging>`, `admin.<domain staging>`, `ujian.<domain staging>` | nginx staging (`127.0.0.1:8198`) | **ya**, `SIGRAK staging`, plus `noindex` | pengembang dan penguji |
+| `glitchtip.`, `uptime.`, `netdata.`, `portainer.`, `pghero.`, `backrest.sigrak.com` | panel di proyek `sigrak-ops` (`127.0.0.1:8192`–`8197`) | **ya**, `SIGRAK ops` | grup pemilik saja (D-425), GlitchTip juga (D-487) |
 | `ssh-<label>.sigrak.com` | `ssh://127.0.0.1:<port ssh>` | **ya**, `Server sigrak` | pengembang yang punya kunci server |
 | `konsol-<label>.sigrak.com` | Cockpit `http://127.0.0.1:9090` | **ya**, `Server sigrak` | pengembang yang punya kunci server |
+
+Staging memakai domain sendiri (D-487), ditulis `<domain staging>` di panduan ini: domain kedua yang didaftarkan pemilik sebagai zona kedua di akun Cloudflare yang sama, lewat tunnel yang sama. Dengan begitu susunan hostname aplikasi (`app.`, `admin.`, `ujian.` di bawah `APP_DOMAIN`) sama di produksi dan staging; `APP_DOMAIN` di `stack.env` staging diisi domain itu.
 
 `<label>` adalah nama pendek server dari `setup.sh` (`SERVER_NAME`), misalnya `sigrak-1` untuk produksi dan `sigrak-2` untuk cadangan. Port mengikuti `/opt/apps/PORTS` (lihat `deploy/ops/PORTS.example` untuk panel ops). Semua hostname ops hanya satu tingkat di bawah `sigrak.com` (`portainer.sigrak.com`, bukan `portainer.ops.sigrak.com`), karena sertifikat gratis Cloudflare hanya mencakup `*.sigrak.com` (D-425). Panduan panel ops: [pemantauan.md](pemantauan.md).
 
@@ -44,14 +46,14 @@ Nilai yang diklik di dasbor (hostname, aturan, ekspresi) tertulis di folder `dep
 
 | Aplikasi | Hostname | Policy | Sesi |
 |---|---|---|---|
-| `Server sigrak` | `ssh-sigrak-1`, `konsol-sigrak-1`, `ssh-sigrak-2`, `konsol-sigrak-2` | Allow: grup `pengembang-server`; Service Auth: token `sigrak-deploy` (untuk deploy CI) | 12 jam |
+| `Server sigrak` | `ssh-sigrak-1`, `konsol-sigrak-1`, `ssh-sigrak-2`, `konsol-sigrak-2` | Allow: grup `pengembang-server` (tanpa service token: deploy dikerjakan pemilik di server, D-483) | 12 jam |
 | `SIGRAK admin` | `admin.sigrak.com` | Allow: grup `tim-sigrak` (konsol staf tetap meminta login dan 2FA sendiri, D-343) | 24 jam |
-| `SIGRAK staging` | `staging.`, `app-staging.`, `admin-staging.`, `ujian-staging.sigrak.com` | Allow: grup `pengembang` dan `penguji` | 24 jam |
+| `SIGRAK staging` | `<domain staging>`, `app.`, `admin.`, `ujian.<domain staging>` | Allow: grup `pengembang` dan `penguji` | 24 jam |
 | `SIGRAK ops` | `glitchtip.`, `uptime.`, `netdata.`, `portainer.`, `pghero.`, `backrest.sigrak.com` (nanti juga `plane.`) | Allow: grup `pemilik` saja | 12 jam |
 
 Untuk setiap policy: **Action: Allow**, **Include → Access group**. Pakai grup, supaya menambah atau menghapus orang cukup di satu tempat. Aturan tambahan bila perlu: **Require → Country: Indonesia** untuk `admin.` bila staf tidak pernah bekerja dari luar negeri.
 
-`SIGRAK ops` hanya untuk grup pemilik karena Portainer memegang Docker socket, yang setara akses root ke server (D-425). Satu aplikasi berlaku untuk semua panel ops, jadi grup lain tidak bisa membuka panel mana pun di sana.
+`SIGRAK ops` hanya untuk grup pemilik karena Portainer memegang Docker socket, yang setara akses root ke server (D-425). Satu aplikasi berlaku untuk semua panel ops, jadi grup lain tidak bisa membuka panel mana pun di sana. GlitchTip tetap di dalamnya (D-487): pemilik meneruskan error ke pengembang bila perlu.
 
 Hostname publik (`sigrak.com`, `app.`, `ujian.`) tidak dimasukkan ke Access.
 
@@ -68,7 +70,7 @@ Hostname publik (`sigrak.com`, `app.`, `ujian.`) tidak dimasukkan ke Access.
 
   Lalu `ssh ssh-sigrak-1.sigrak.com` membuka login Access di browser pada pemakaian pertama.
 - **Bitvise (Windows)**: `cloudflared access tcp --hostname ssh-sigrak-1.sigrak.com --url localhost:2222`, lalu hubungkan Bitvise ke `localhost:2222` ([bitvise.md](bitvise.md)).
-- **Otomasi** (deploy dari GitHub Actions lewat SSH): buat **Service token** (Access → Service auth) bernama `sigrak-deploy`, tambahkan policy **Action: Service Auth** dengan token itu di `Server sigrak`, dan simpan token ID dan secret sebagai GitHub secrets. Jangan pernah memakai login milik orang untuk otomasi.
+- **Otomasi**: tidak ada. CI hanya membangun dan memindai image; pemilik men-deploy dengan tangan di server (D-483), jadi tidak ada service token Access untuk CI. Bila kelak ada otomasi, pakai service token sendiri, jangan login milik orang.
 
 ## 5. WAF dan batas permintaan
 
@@ -77,10 +79,12 @@ Paket Free memberi 5 aturan WAF dan 1 aturan batas permintaan. Ekspresinya ada d
 Ingat: satu laboratorium sekolah berisi 40–300 murid keluar lewat satu IP publik (D-479). Aturan di sini tidak boleh memblokir satu kelas yang masuk bersamaan.
 
 1. **Custom rules** (urutan dari atas):
+   - `CrowdSec`: `(ip.src in $sigrak_crowdsec)` → **Managed Challenge**, paling atas. Daftar IP `sigrak_crowdsec` dan token API-nya dibuat sekali seperti di [server-setup-flow.md](server-setup-flow.md) bagian "CrowdSec"; timer `sigrak-crowdsec-cloudflare-sync` mengisinya dengan blokir CrowdSec di server (D-427, D-487). Tidak memakai bouncer CrowdSec resmi.
    - `Blokir pemindaian`: jalur perangkat lunak yang tidak dipakai SIGRAK (`/wp-`, `.php`, `/.env`, `/.git`, …) → **Block**.
    - `Blokir metode asing`: metode HTTP selain yang dipakai aplikasi → **Block**.
    - `Blokir jalur internal`: `/healthz/queues` dan `/nginx_status` → **Block**.
-   - Dua slot sisanya dibiarkan kosong untuk keadaan darurat (misalnya serangan dari satu negara atau satu jaringan).
+   - Satu slot sisanya dibiarkan kosong untuk keadaan darurat (misalnya serangan dari satu negara atau satu jaringan).
+   - Zona domain staging tidak butuh aturan ini: seluruhnya di belakang Access.
 2. **Rate limiting rule** `Batas masuk per IP`: `POST /masuk` di `app.` dan `admin.`, dihitung per IP, **120 permintaan per 10 detik**, tindakan **Managed Challenge** (bukan Block, D-482), lama tindakan 10 detik. Batas aplikasi sendiri 600 per menit per IP (= 100 per 10 detik, bisa diubah admin di konsol), jadi aplikasi menjawab lebih dulu dengan pesan yang ramah; Cloudflare hanya menahan banjir. Situs ujian tidak dimasukkan: batasnya dihitung per sesi ujian, dan murid tidak boleh mendapat tantangan di tengah ujian.
 3. **Security → Bots**: **Bot Fight Mode mati**. Di paket Free, mode ini tidak bisa dikecualikan untuk IP sekolah dan bisa menantang satu laboratorium sekaligus. CrowdSec dan aturan di atas sudah cukup (D-427).
 4. **Security → Settings**: Security Level *Medium*, Browser Integrity Check menyala, Challenge Passage 30 menit.
@@ -92,7 +96,7 @@ Setelah memasang, buka **Security → Events** keesokan harinya: aturan yang mem
 Semua file CSS, JS, font, dan gambar hasil build punya nama ber-hash di `/assets/` dan dikirim nginx dengan cache satu tahun (`immutable`). Setiap deploy mengganti namanya, jadi cache tidak perlu dibersihkan setelah deploy. Nilainya di `deploy/cloudflare/cache-rules.yaml`.
 
 1. **Caching → Cache Rules → Create rule** `Aset ber-hash`: ekspresi dari file, **Eligible for cache**, Edge TTL **Use cache-control header if present**, Browser TTL **Respect origin**, Cache key: abaikan query string.
-2. **Create rule** `Lewati cache untuk staging`: semua hostname staging → **Bypass cache**.
+2. Di **zona domain staging**: **Create rule** `Lewati cache untuk staging`: semua hostname → **Bypass cache**.
 3. **Caching → Tiered Cache**: nyalakan **Smart Tiered Caching**.
 4. **Speed → Optimization**: Brotli menyala; **Rocket Loader mati** (ia mengubah skrip dan merusak CSP nonce).
 5. **Caching → Configuration**: Browser Cache TTL *Respect existing headers*; Always Online mati.
@@ -116,7 +120,7 @@ Bila nanti **Email Routing** Cloudflare dinyalakan, ia menambah MX dan SPF sendi
 
 - **SSL/TLS → Overview**: Full. **Edge certificates**: Always Use HTTPS menyala.
 - Staging: nginx mengirim `X-Robots-Tag: noindex` dan Access tetap menyala (web baseline Fondasi).
-- **Pindah ke VPS cadangan**: di tunnel VPS cadangan, tambahkan hostname aplikasi dan panel ops yang sama; hapus dari tunnel utama. DNS mengikuti tunnel, jadi DNS tidak perlu diubah (runbook pemulihan darurat, R3).
+- **Pindah ke VPS cadangan**: di tunnel VPS cadangan, tambahkan hostname aplikasi dan panel ops yang sama; hapus dari tunnel utama. DNS mengikuti tunnel, jadi DNS tidak perlu diubah ([pemulihan-darurat.md](pemulihan-darurat.md)).
 
 ## 9. Orang masuk dan keluar
 
@@ -131,10 +135,12 @@ Centang satu per satu saat memasang server baru atau memeriksa ulang:
 - [ ] Login methods: One-time PIN (dan Google bila dipakai); sesi global 24 jam
 - [ ] Lima Access group dibuat dan berisi orang yang benar
 - [ ] Empat aplikasi Access: `Server sigrak`, `SIGRAK admin`, `SIGRAK staging`, `SIGRAK ops`
-- [ ] Service token `sigrak-deploy` di `Server sigrak`; ID dan secret di GitHub secrets
-- [ ] Tunnel per VPS dengan semua hostname dari `tunnel-ingress.yaml`; baris yang sama di `/opt/apps/PORTS`
+- [ ] Tidak ada service token di `Server sigrak` (deploy manual, D-483)
+- [ ] Zona domain staging terdaftar di akun yang sama (D-487)
+- [ ] Tunnel per VPS dengan semua hostname dari `tunnel-ingress.yaml`; baris yang sama di `/opt/apps/PORTS`, termasuk `8197 sigrak-ops-glitchtip glitchtip.sigrak.com` (dibaca `check-app`)
 - [ ] Buka setiap hostname tertutup di jendela penyamaran: yang muncul halaman login Access, bukan aplikasinya
-- [ ] Tiga custom rule WAF dan satu rate limiting rule `Batas masuk per IP` (Managed Challenge)
+- [ ] Daftar IP akun `sigrak_crowdsec`; token API khusus (izin **Account Filter Lists: Edit**, akun SIGRAK saja) di password manager dan `/opt/apps/sigrak/crowdsec/stack.env`
+- [ ] Empat custom rule WAF (`CrowdSec` paling atas, Managed Challenge) dan satu rate limiting rule `Batas masuk per IP` (Managed Challenge)
 - [ ] Bot Fight Mode mati; Security Level *Medium*
 - [ ] Cache Rule `Aset ber-hash`, bypass staging, Smart Tiered Caching, Brotli menyala, Rocket Loader mati
 - [ ] DNS: SPF `v=spf1 -all`, DMARC `p=reject`, MX `.`, DKIM kosong

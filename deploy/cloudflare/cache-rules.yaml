@@ -17,10 +17,11 @@ cache_rules:
     cache_key:
       ignore_query_string: true # hashed names never need a query string
 
+  # In the zone of staging's own domain (D-487), not in sigrak.com: every hostname there.
   - name: Lewati cache untuk staging
+    zone: <domain staging>
     expression: >-
-      (http.host in {"staging.sigrak.com" "app-staging.sigrak.com" "admin-staging.sigrak.com"
-       "ujian-staging.sigrak.com"})
+      (true)
     cache: bypass
 
 tiered_cache:

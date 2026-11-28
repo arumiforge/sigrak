@@ -64,7 +64,7 @@ touch -d '-30 hours' "${r}/staging/backups/sigrak-staging.dump"
 date +%s -d '-40 days' >"${r}/production/status/restore-drill.last-success"
 install -d "${r}/crowdsec"
 printf 'CF_API_TOKEN=\nCF_ACCOUNT_ID=\nCF_LIST_ID=\n' >"${r}/crowdsec/stack.env"
-printf '# ports\n8199 sigrak-production app.sigrak.com\n8198 sigrak-staging app-staging.sigrak.com\n%s sigrak-glitchtip glitchtip.sigrak.com\n' "$mock_port" >"${apps}/PORTS"
+printf '# ports\n8199 sigrak-production app.sigrak.com\n8198 sigrak-staging app.staging.example\n%s sigrak-glitchtip glitchtip.sigrak.com\n' "$mock_port" >"${apps}/PORTS"
 cat >"${tmp}/mock.py" <<'PY'
 import http.server, sys
 class H(http.server.BaseHTTPRequestHandler):

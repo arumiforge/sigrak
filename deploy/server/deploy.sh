@@ -43,6 +43,8 @@
 #                          (also read from stack.env)
 #   DEPLOY_WAIT_TIMEOUT    seconds to wait for a healthy service (default 300)
 #   DEPLOY_PROJECT         Compose project name (default sigrak-<env>; local tests only)
+#   DEPLOY_COMPOSE_EXTRA   more compose files, space separated, added after the
+#                          release's (local tests only, e.g. a test S3 CA)
 #
 # Day-to-day commands for the same environment (after a deploy):
 #   cd /opt/apps/sigrak/production
@@ -190,6 +192,11 @@ compose_files=(-f "$env_dir/deploy/compose.yaml")
 if [[ $env_name == staging ]]; then
   compose_files+=(-f "$env_dir/deploy/compose.staging.yaml")
 fi
+extra_files=()
+for file in ${DEPLOY_COMPOSE_EXTRA:-}; do
+  extra_files+=(-f "$file")
+done
+compose_files+=("${extra_files[@]}")
 
 # The new tag wins over stack.env's APP_TAG until the deploy succeeds.
 export APP_TAG=$tag
@@ -198,6 +205,7 @@ dc() {
 }
 release_files=(-f "$release/compose.yaml")
 [[ $env_name == staging ]] && release_files+=(-f "$release/compose.staging.yaml")
+release_files+=("${extra_files[@]}")
 docker compose -p "$project" "${release_files[@]}" --env-file "$stack_env" config --quiet ||
   fail "compose config of $tag is not valid with $stack_env"
 deploy_dir_changed=1
@@ -253,7 +261,19 @@ if [[ -x $release/ops/networks.sh ]]; then
     value=$(stack_value "$key")
     if [[ -n $value ]]; then export "$key=$value"; fi
   done
-  "$release/ops/networks.sh" >/dev/null
+  networks_out=$("$release/ops/networks.sh" 2>&1) || {
+    echo "$networks_out" >&2
+    fail "the networks shared with sigrak-ops are not right (lines above)"
+  }
+fi
+# PostgreSQL runs a local image: the pinned pgvector image plus pgBackRest
+# (deploy/backup/postgres, R3-05), built here when missing or when its files changed.
+pg_image=$(stack_value POSTGRES_IMAGE)
+pg_image=${pg_image:-sigrak-postgres:19-pgbackrest}
+# A new image recreates postgres in the next step (a short database outage).
+if ! docker image inspect "$pg_image" >/dev/null 2>&1 || config_changed backup/postgres; then
+  dc build --quiet postgres
+  ok "image $pg_image built"
 fi
 dc up -d --wait --wait-timeout "$wait_timeout" postgres pgbouncer redis redis-cache
 # A changed PostgreSQL or PgBouncer config needs a restart: a short database

@@ -123,7 +123,9 @@ for env in production staging; do
                 ok "${env}: ${total} container(s) running and healthy"
             else
                 bad "${env}: not running or not healthy: ${broken}"
-                next "cd ${ROOT}/src && docker compose -p ${project} -f deploy/compose.yaml --env-file ${dir}/stack.env ps   # then: logs <service>"
+                files="-f deploy/compose.yaml"
+                [[ "$env" == staging ]] && files+=" -f deploy/compose.staging.yaml"
+                next "cd ${dir} && docker compose -p ${project} ${files} --env-file stack.env ps   # then: logs <service>"
             fi
         fi
     fi
@@ -145,7 +147,8 @@ for env in production staging; do
 
     [[ "$DOCKER_UP" == 1 ]] || continue
 
-    # WAL archiving to R2: the oldest WAL segment still waiting (RPO, D-405).
+    # WAL archiving to the off-site store (pgBackRest): the oldest WAL segment
+    # still waiting (RPO, D-405).
     pg="$(service_cid "$project" postgres)"
     if [[ -z "$pg" ]]; then
         todo "${env}: postgres not running; WAL archiving not checked"
@@ -173,7 +176,7 @@ SQL
             fi
         elif ((oldest > WAL_MAX_SECONDS)); then
             bad "${env}: ${waiting} WAL segment(s) waiting, oldest $(human "$oldest") (limit 5 min); archive failures so far: ${failed}"
-            next "docker logs --tail 50 ${pg}   # look for archive-push errors (R2 keys, network)"
+            next "docker logs --tail 50 ${pg}   # look for archive-push errors (S3 keys, network); docs/server/runbook-insiden.md"
         else
             ok "${env}: WAL archiving keeps up (${waiting} waiting, oldest ${oldest} s)"
         fi

@@ -18,6 +18,8 @@ Settings the owner applies once per Claude account (claude.ai → Claude Code �
 - PostgreSQL 19 with pgvector (D-398, D-412), started on port 5432; other clusters in the image (such as 16) are stopped and set to manual start. Local role `sigrak` (password `sigrak`, local only), databases `sigrak` and `sigrak_test`.
 - Redis, started: one instance. The app's `cache` connection falls back to it on database 3 when `REDIS_CACHE_HOST` is empty (D-480). To test the split, start a private cache instance (`redis-server --port 6390 --save '' --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru --daemonize yes`), run with `REDIS_CACHE_HOST=127.0.0.1 REDIS_CACHE_PORT=6390`, and stop it afterwards (`redis-cli -p 6390 shutdown nosave`).
 - Typst CLI (D-399 spike) and k6 (R0-08).
+- gitleaks 8.30.1 (the version CI runs, checked against its release sha256), so `.githooks/pre-commit` scans staged changes in sessions too (D-428).
+- The Docker daemon, when the image has `dockerd` and none is running, with `/etc/docker/daemon.json` set to the `mirror.gcr.io` registry mirror: Docker Hub answers 429 through the session proxy. Containers cannot reach the session proxy themselves: build with `--network host`, the proxy variables as build args, and the CA `/root/.ccr/ca-bundle.crt` as a BuildKit secret only (R3-00).
 - pandoc, Liberation and Noto fonts, for the docs PDF build.
 - Git identity `Arumi Studios <arumiforge@gmail.com>`, `core.hooksPath .githooks`, and, when `pnpm-lock.yaml` exists, pnpm at the version pinned in `package.json` (installed under Node 26) plus `pnpm install --frozen-lockfile` (D-422).
 - A local `.env` when none exists, the same step CI runs: `cp .env.example .env && node ace generate:key`. An existing `.env` is never touched. `pnpm test` works right after setup.
@@ -42,12 +44,14 @@ The script finds the repository root from its own path, so it works whatever the
 | `nodejs.org` | Node.js 26 download |
 | `apt.postgresql.org`, `www.postgresql.org` | PostgreSQL 19 packages and key |
 | `dl.k6.io` | k6 packages |
+| `release-assets.githubusercontent.com` | gitleaks and Typst release downloads |
+| `mirror.gcr.io` | Docker images (registry mirror) |
 
 ## Resources (D-442)
 
 Measured 2026-11-27: 4 vCPU, about 15 GB RAM, about 59 GB free disk (a fixed allowance per session, so `df` can mislead). Most of it sits idle, so agents run independent commands side by side and split independent work across parallel sub-agents; `nproc` gives the core count for `xargs -P` and similar options. Only one test run at a time uses `sigrak_test`.
 
-Docker has no daemon in cloud sessions, so `compose.yaml` is for laptops and servers; cloud sessions use the PostgreSQL and Redis the script starts.
+The app's tests use the PostgreSQL and Redis the script starts. Docker (started by the script) runs the server stack for the deploy tasks: each task uses its own Compose project names and host ports (`r3-0N-*`, `18N00`–`18N99`), and `deploy/test/rehearsal.sh` brings up the whole stack with MinIO in place of the S3 stores.
 
 ## Ready to paste (Claude account → environment settings)
 
@@ -78,6 +82,7 @@ nodejs.org
 apt.postgresql.org
 www.postgresql.org
 dl.k6.io
+mirror.gcr.io
 ```
 
 **Environment variables** (`.env` format, no secrets)

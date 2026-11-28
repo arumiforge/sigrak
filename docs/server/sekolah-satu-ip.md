@@ -150,15 +150,17 @@ Paket Free hanya punya sedikit aturan, jadi aturan dipakai di tempat serangan da
 
 | Isian | Nilai |
 |---|---|
-| Nama | `Masuk: rem banjir per IP` |
-| Ekspresi | `(http.request.uri.path eq "/masuk" and http.request.method eq "POST")` |
+| Nama | `Batas masuk per IP` |
+| Ekspresi | `(http.request.method eq "POST" and http.request.uri.path eq "/masuk" and http.host in {"app.sigrak.com" "admin.sigrak.com"})` |
 | Dihitung per | IP |
-| Batas | 150 permintaan per 10 detik (≈ 900 per menit, di atas batas aplikasi 600 per menit) |
-| Tindakan | **Managed Challenge** (bukan Block), selama waktu terpendek yang tersedia di paket |
+| Batas | 120 permintaan per 10 detik (≈ 720 per menit, di atas batas aplikasi 600 per menit) |
+| Tindakan | **Managed Challenge** (bukan Block), 10 detik |
+
+Nilai yang terpasang dicatat di `deploy/cloudflare/security-rules.yaml`. `ujian.` sengaja tidak dimasukkan: batasnya dihitung per sesi ujian, dan murid tidak boleh mendapat tantangan di tengah ujian.
 
 Batas Cloudflare sengaja di atas batas aplikasi: dalam pemakaian wajar aplikasi yang lebih dulu menahan, dengan pesan yang jelas. Cloudflare hanya bekerja saat ada banjir yang jauh melebihi satu lab.
 
-Tindakannya **Managed Challenge**, bukan Block (D-482). Bot berhenti di tantangan, sedangkan guru atau murid di sekolah yang kebetulan melewati batas cukup menunggu sebentar atau mencentang kotak lalu bisa masuk, tidak terkunci. Bila batas aplikasi di konsol dinaikkan di atas 900 per menit, naikkan juga batas aturan ini.
+Tindakannya **Managed Challenge**, bukan Block (D-482). Bot berhenti di tantangan, sedangkan guru atau murid di sekolah yang kebetulan melewati batas cukup menunggu sebentar atau mencentang kotak lalu bisa masuk, tidak terkunci. Bila batas aplikasi di konsol dinaikkan di atas 720 per menit, naikkan juga batas aturan ini (di file dan di dasbor).
 
 **Pengaturan yang bisa memblokir satu sekolah**, periksa sebelum musim ujian:
 
@@ -171,31 +173,31 @@ Cara memeriksa: Security → Events, saring host `app.sigrak.com` atau `ujian.si
 
 ## 4. CrowdSec
 
-CrowdSec membaca log nginx dan memblokir IP lewat bouncer Cloudflare (D-427). Karena blokirnya per IP, **satu keputusan salah memblokir satu sekolah penuh**. Jadi CrowdSec hanya dipakai untuk pola serangan, bukan untuk "terlalu banyak permintaan".
+CrowdSec membaca log nginx dan memutuskan IP mana yang diblokir; blokirnya diterapkan di Cloudflare lewat daftar IP `sigrak_crowdsec` dan satu aturan WAF dengan **Managed Challenge** (D-427, D-487). Karena blokirnya per IP, **satu keputusan salah menantang satu sekolah penuh**. Jadi CrowdSec hanya dipakai untuk pola serangan, bukan untuk "terlalu banyak permintaan".
 
-**Skenario yang dipakai** (pola serangan jelas, tidak dipicu oleh murid):
-
-- `crowdsecurity/http-probing` (banyak 404 berbeda), `crowdsecurity/http-sensitive-files`, `crowdsecurity/http-path-traversal-probing`, `crowdsecurity/http-sqli-probing`, `crowdsecurity/http-xss-probing`, `crowdsecurity/http-bad-user-agent`, `crowdsecurity/http-admin-interface-probing`, dan koleksi CVE.
-
-**Skenario yang dimatikan**, karena satu lab yang wajar bisa memicunya:
+CrowdSec berjalan sebagai **kontainer** (proyek Compose `sigrak-crowdsec`, file di `deploy/crowdsec/`), bukan paket di host. `sigrak-setup.sh` menyalakannya dan memasang kedua timer-nya; tidak ada yang perlu dipasang dengan tangan. Cara kerjanya, termasuk daftar IP Cloudflare dan token API-nya, ada di [server-setup-flow.md](server-setup-flow.md) bagian "CrowdSec". Semua perintah `cscli` dijalankan di dalam kontainer:
 
 ```bash
-sudo cscli scenarios remove crowdsecurity/http-crawl-non_statics
-sudo cscli scenarios remove crowdsecurity/http-generic-bf
-sudo systemctl reload crowdsec
+cs() { docker compose -p sigrak-crowdsec exec crowdsec cscli "$@"; }
+cs decisions list
+cs alerts list
 ```
 
-Banjir permintaan sudah ditahan oleh aplikasi, nginx, dan Cloudflare; tebakan kata sandi ditahan per akun di aplikasi.
+**Yang dibaca**: log akses JSON nginx produksi (`/opt/apps/sigrak/production/logs/nginx/access.json.log`, format di `deploy/crowdsec/nginx-log-format.conf`). Alamat di log itu sudah IP asli dari `CF-Connecting-IP` (bagian 1). Log staging tidak dibaca.
+
+**Skenario yang dipakai** (pola serangan jelas, tidak dipicu oleh murid): koleksi `crowdsecurity/nginx`, `crowdsecurity/base-http-scenarios`, dan `crowdsecurity/http-cve`, misalnya `http-probing` (banyak 404 berbeda), `http-sensitive-files`, `http-path-traversal-probing`, `http-sqli-probing`, `http-xss-probing`, `http-bad-user-agent`, dan `http-admin-interface-probing`.
+
+**Skenario yang dimatikan**, karena satu lab yang wajar bisa memicunya: `crowdsecurity/http-crawl-non_statics`, `crowdsecurity/http-generic-bf`, dan `crowdsecurity/nginx-req-limit-exceeded`. Ketiganya dimatikan lewat `DISABLE_SCENARIOS` di `deploy/crowdsec/compose.yaml`, jadi tetap mati setiap kali kontainer dibuat ulang. Banjir permintaan sudah ditahan oleh aplikasi, nginx, dan Cloudflare; tebakan kata sandi ditahan per akun di aplikasi.
 
 **Daftar putih IP sekolah** untuk sekolah yang pernah terblokir atau yang dilaporkan lewat Minta Bantuan. Daftarnya **diisi di konsol, bukan di server** (D-482): Support, Teknis, atau Admin membuka **Sistem → Daftar IP sekolah** (`admin.sigrak.com/daftar-ip-sekolah`), lalu mengisi satu IP atau rentang (paling lebar /24 untuk IPv4, /48 untuk IPv6), nama sekolah, alasan, dan tanggal berakhir (paling lama 366 hari). Entri bisa dihapus lebih awal. Setiap penambahan dan penghapusan dicatat di Log aktivitas. Alamat jaringan lokal (misalnya `10.x`, `192.168.x`) ditolak, karena tidak pernah sampai ke server.
 
-Server menerapkan daftar itu sendiri lewat timer systemd setiap 5 menit:
+Server menerapkan daftar itu sendiri lewat timer `sigrak-ip-allowlist-sync` setiap 5 menit:
 
-1. `sigrak-ip-allowlist-sync` menjalankan `node ace ip-allowlist:export` di kontainer `web` produksi. Perintah ini hanya mengeluarkan IP dan rentang yang masih berlaku; nama sekolah dan alasan tetap di konsol.
+1. Skrip menjalankan `node ace ip-allowlist:export` di kontainer `web` produksi. Perintah ini hanya mengeluarkan IP dan rentang yang masih berlaku; nama sekolah dan alasan tetap di konsol.
 2. Hasilnya diperiksa. Bila aplikasi mati atau hasilnya bukan daftar putih yang benar, file lama dibiarkan.
-3. Bila isinya berubah, file `/etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml` diganti dan CrowdSec di-reload. Bila sama, tidak ada yang dilakukan.
+3. Bila isinya berubah, file `/opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml` ditulis ulang di tempat (kontainer membacanya lewat mount) dan CrowdSec memuat ulang. Bila sama, tidak ada yang dilakukan.
 
-Contoh isi file yang dibuat skrip (jangan diubah dengan tangan, karena akan ditimpa):
+Contoh isi file (jangan diubah dengan tangan, karena akan ditimpa). `127.0.0.1` selalu ada: CrowdSec menolak menyala dengan daftar putih yang kosong sama sekali, dan alamat itu tidak pernah menjadi IP pengunjung di belakang nginx.
 
 ```yaml
 # Generated by `node ace ip-allowlist:export` from the console (D-482). Do not edit by hand.
@@ -205,41 +207,31 @@ whitelist:
   reason: "school NAT, many pupils behind one IP"
   ip:
     - "203.0.113.10"
+    - "127.0.0.1"
   cidr:
     - "198.51.100.0/28"
-```
-
-**Memasang timer** (sekali, setelah CrowdSec terpasang; file ada di `deploy/server/` di repo):
-
-```bash
-cd /opt/apps/sigrak/src
-sudo install -m 0755 deploy/server/sigrak-ip-allowlist-sync.sh /usr/local/sbin/sigrak-ip-allowlist-sync
-sudo install -m 0644 deploy/server/sigrak-ip-allowlist-sync.service /etc/systemd/system/
-sudo install -m 0644 deploy/server/sigrak-ip-allowlist-sync.timer /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now sigrak-ip-allowlist-sync.timer
-sudo systemctl start sigrak-ip-allowlist-sync.service
 ```
 
 **Memeriksa**:
 
 ```bash
-systemctl list-timers sigrak-ip-allowlist-sync.timer
+systemctl list-timers 'sigrak-*sync*'
 journalctl -t sigrak-ip-allowlist --since today
-sudo cat /etc/crowdsec/postoverflows/s01-whitelist/sigrak-sekolah.yaml
+sudo cat /opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml
 ```
 
 Baris log `whitelist updated: N address(es) or range(s)` muncul setiap kali daftar berubah. Baris `error: ...` berarti file lama tetap dipakai; periksa apakah kontainer `web` berjalan (`dc ps web`).
 
 Daftar ini ditinjau tiga bulan sekali bersama aturan WAF ([jadwal-perawatan.md](jadwal-perawatan.md)), karena IP sekolah bisa berganti saat sekolah pindah penyedia internet. Entri yang sudah lewat tanggal berakhirnya keluar sendiri dari daftar.
 
-**Lama blokir**: profil default memblokir 4 jam. Untuk host aplikasi, blokir pertama cukup 1 jam (`duration: 1h` di `/etc/crowdsec/profiles.yaml`), supaya sekolah yang salah terblokir tidak kehilangan satu hari pelajaran.
+**Lama blokir** (`deploy/crowdsec/profiles.yaml`): hanya IP tunggal, tidak pernah rentang. Blokir pertama 1 jam, setiap pengulangan satu jam lebih lama, paling lama 24 jam, supaya sekolah yang salah terblokir tidak kehilangan satu hari pelajaran. Di Cloudflare pun blokir itu hanya tantangan, bukan penolakan.
 
 **Membuka blokir yang salah**:
 
 ```bash
-sudo cscli decisions list --ip 203.0.113.10
-sudo cscli decisions delete --ip 203.0.113.10
+cs decisions list --ip 203.0.113.10
+cs decisions delete --ip 203.0.113.10
+sudo systemctl start sigrak-crowdsec-cloudflare-sync.service   # remove it from the Cloudflare list now, not in a minute
 ```
 
 Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tanggal berakhir, dan catat di catatan insiden ([runbook-insiden.md](runbook-insiden.md)). Timer menerapkannya dalam 5 menit; untuk langsung, jalankan `sudo systemctl start sigrak-ip-allowlist-sync.service`.
@@ -248,7 +240,7 @@ Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tangga
 
 Skrip `spikes/k6/shared_ip.js` memasukkan 300 kartu ujian di `ujian.` dan 300 guru di `app.` dalam satu menit, semuanya dengan IP yang sama. Semua harus berhasil: tidak ada pesan "terlalu banyak percobaan", tidak ada 429, tidak ada error. Cara menjalankannya ada di `spikes/k6/README.md`.
 
-Di staging, uji yang sama dijalankan lewat Cloudflare dan nginx (bukan langsung ke aplikasi) setelah konfigurasi R3 selesai, supaya batas nginx dan Cloudflare ikut teruji. Jalankan dari satu mesin saja, supaya semua permintaan benar-benar dari satu IP, dan beri tahu pemilik sebelumnya karena Cloudflare akan mencatatnya di Security → Events.
+Uji yang sama sudah dijalankan lewat nginx pada tumpukan lengkap di Docker lokal (R3-09, `deploy/test/rehearsal.sh`, dengan `CF-Connecting-IP` seperti dari cloudflared): 600 masuk dari satu IP dalam 60 detik berhasil semua, tanpa 429 dari nginx dan tanpa blokir CrowdSec. Di staging, uji yang sama dijalankan lewat Cloudflare dan nginx (bukan langsung ke aplikasi), supaya batas Cloudflare ikut teruji. Jalankan dari satu mesin saja, supaya semua permintaan benar-benar dari satu IP, dan beri tahu pemilik sebelumnya karena Cloudflare akan mencatatnya di Security → Events.
 
 ## 6. Konfigurasi nginx lainnya
 

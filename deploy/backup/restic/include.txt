@@ -8,7 +8,7 @@
 /etc/ssh/sshd_config
 /etc/ssh/sshd_config.d
 /etc/systemd/system
-/etc/crowdsec
+/opt/apps/sigrak/crowdsec
 /etc/cloudflared
 /etc/fail2ban
 /etc/sysctl.d

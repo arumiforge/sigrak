@@ -31,11 +31,12 @@ sudo install -m 600 /opt/apps/sigrak/src/deploy/ops/stack.env.example /opt/apps/
 sudoedit /opt/apps/sigrak/ops/stack.env
 ```
 
-`networks.sh` membuat dua jaringan bersama: `sigrak-ops-ingest` (aplikasi mengirim error ke GlitchTip) dan `sigrak-ops-probe` (Netdata, PgHero, dan Uptime Kuma memeriksa nginx, PostgreSQL, dan Redis). Aman dijalankan berulang kali.
+`networks.sh` membuat dua jaringan bersama: `sigrak-ops-ingest` (aplikasi mengirim error ke GlitchTip) dan `sigrak-ops-probe` (Netdata, PgHero, dan Uptime Kuma memeriksa nginx, PostgreSQL, dan Redis). Keduanya `internal`: tidak ada yang bisa keluar ke internet lewat jaringan ini. Layanan ops keluar lewat jaringannya sendiri (`ops`), jadi notifikasi Telegram dan Slack tetap terkirim. Aman dijalankan berulang kali.
 
 Isi `stack.env`. Nilai acak dibuat dengan `openssl rand -hex 24`; jangan tampilkan di layar orang lain dan simpan salinannya di password manager:
 
-- `GLITCHTIP_SECRET_KEY`, `GLITCHTIP_DB_PASSWORD`, `MONITOR_DB_PASSWORD`: nilai acak baru.
+- `GLITCHTIP_SECRET_KEY`, `GLITCHTIP_DB_PASSWORD`: nilai acak baru.
+- `MONITOR_DB_PASSWORD`: salin dari `stack.env` produksi (dibuat `sigrak-setup.sh`; PostgreSQL membuat login `sigrak_monitor` dengan nilai itu di setiap deploy). Netdata memakai satu nilai untuk produksi dan staging, jadi samakan juga `MONITOR_DB_PASSWORD` di `stack.env` staging dengan nilai produksi, lalu deploy staging.
 - `PRODUCTION_REDIS_PASSWORD`, `PRODUCTION_REDIS_CACHE_PASSWORD`: salin dari `stack.env` produksi.
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SLACK_WEBHOOK_URL`: dari bagian 3.
 - `OPS_SERVER_LABEL`: label server (`sigrak-1` untuk produksi, `sigrak-2` untuk cadangan).
@@ -112,8 +113,8 @@ Hanya untuk pemeriksaan internal; halaman status untuk sekolah ada di Better Sta
 
 | Monitor | Tipe | Alamat atau isian | Interval |
 |---|---|---|---|
-| Produksi: nginx | HTTP(s) | `http://sigrak-production-nginx-1:8080/healthz` | 60 detik |
-| Staging: nginx | HTTP(s) | `http://sigrak-staging-nginx-1:8080/healthz` | 300 detik |
+| Produksi: nginx | HTTP(s) | `http://sigrak-production-nginx-1/healthz` | 60 detik |
+| Staging: nginx | HTTP(s) | `http://sigrak-staging-nginx-1/healthz` | 300 detik |
 | Produksi: PostgreSQL | TCP Port | `sigrak-production-postgres-1`, port `5432` | 60 detik |
 | Produksi: PgBouncer | TCP Port | `sigrak-production-pgbouncer-1`, port `6432` | 60 detik |
 | Produksi: Redis | TCP Port | `sigrak-production-redis-1`, port `6379` | 60 detik |
@@ -121,7 +122,7 @@ Hanya untuk pemeriksaan internal; halaman status untuk sekolah ada di Better Sta
 | GlitchTip | HTTP(s) | `http://glitchtip-web:8000/_health/` | 300 detik |
 | Netdata | HTTP(s) | `http://netdata:19999/api/v1/info` | 300 detik |
 
-Port nginx di dalam jaringan (`8080`) dan PgBouncer (`6432`) mengikuti `deploy/compose.yaml`; sesuaikan bila berbeda. Satu monitor yang merah sebentar lalu hijau lagi tidak perlu ditindaklanjuti; yang merah terus ditangani lewat [runbook-insiden.md](runbook-insiden.md).
+Di dalam jaringan nginx menjawab di port `80` (`/healthz` untuk host apa pun) dan halaman status Netdata di `8081` (`/nginx_status`, hanya dari jaringan privat Docker); PgBouncer di `6432`, PostgreSQL `5432`, Redis `6379`, sesuai `deploy/compose.yaml` dan `deploy/nginx/`. Semuanya diuji tersambung dari Uptime Kuma dan Netdata lewat `sigrak-ops-probe` pada latihan lokal R3-09. Satu monitor yang merah sebentar lalu hijau lagi tidak perlu ditindaklanjuti; yang merah terus ditangani lewat [runbook-insiden.md](runbook-insiden.md).
 
 ## 5. Netdata
 

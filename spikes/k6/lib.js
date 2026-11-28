@@ -75,6 +75,10 @@ export class Client {
       'Host': APP_HOST,
       'Cookie': this.cookieHeader(),
       'X-Forwarded-For': this.ip,
+      // Through nginx (TARGET = its published port) the client IP comes from
+      // Cloudflare's header, as cloudflared hands it over; nginx replaces
+      // X-Forwarded-For with it (R3-04). The app alone ignores it.
+      'CF-Connecting-IP': this.ip,
       'Accept-Encoding': 'gzip',
       ...extra,
     }

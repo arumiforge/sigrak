@@ -91,7 +91,7 @@ check "backups/ is 0700" test "$(stat -c %a /opt/apps/sigrak/production/backups)
 check "staging backups/ is 0700" test "$(stat -c %a /opt/apps/sigrak/staging/backups)" = 700
 check "nginx log folder owned by uid 101" test "$(stat -c %u /opt/apps/sigrak/production/logs/nginx)" = 101
 check "PORTS: 8199 sigrak-production app.sigrak.com" grep -qx '8199 sigrak-production app.sigrak.com' /opt/apps/PORTS
-check "PORTS: 8198 sigrak-staging app-staging.sigrak.com" grep -qx '8198 sigrak-staging app-staging.sigrak.com' /opt/apps/PORTS
+check "PORTS: 8198 sigrak-staging (no hostname until STAGING_DOMAIN)" grep -qx '8198 sigrak-staging' /opt/apps/PORTS
 check "PORTS: one line each" test "$(grep -c '^81\(99\|98\) sigrak-' /opt/apps/PORTS)" = 2
 check "check-app link" test "$(readlink /opt/apps/sigrak/check-app)" = /src/deploy/server/check-app
 
@@ -107,6 +107,14 @@ for env in production staging; do
 done
 check "production APP_PORT=8199" grep -qx 'APP_PORT=8199' /opt/apps/sigrak/production/stack.env
 check "staging APP_PORT=8198" grep -qx 'APP_PORT=8198' /opt/apps/sigrak/staging/stack.env
+check "staging APP_ENV=staging" grep -qx 'APP_ENV=staging' /opt/apps/sigrak/staging/stack.env
+check "staging edge subnet 172.31.251.0/24" grep -qx 'EDGE_SUBNET=172.31.251.0/24' /opt/apps/sigrak/staging/stack.env
+check "staging nginx address .251.10" grep -qx 'NGINX_ADDRESS=172.31.251.10' /opt/apps/sigrak/staging/stack.env
+check "staging folders under staging/" grep -qx 'BACKUP_DIR=/opt/apps/sigrak/staging/backups' /opt/apps/sigrak/staging/stack.env
+check "staging backup prefix" grep -qx 'BACKUP_S3_PREFIX=sigrak-staging' /opt/apps/sigrak/staging/stack.env
+check "staging APP_DOMAIN empty (own domain, D-487)" grep -qx 'APP_DOMAIN=' /opt/apps/sigrak/staging/stack.env
+check "production APP_ENV and domain kept" grep -qx 'APP_DOMAIN=sigrak.com' /opt/apps/sigrak/production/stack.env
+check "backup cipher pass generated" grep -qE '^BACKUP_PG_CIPHER_PASS=[0-9a-f]{64}$' /opt/apps/sigrak/production/stack.env
 check "production and staging secrets differ" bash -c '! cmp -s <(grep ^APP_KEY= /opt/apps/sigrak/production/stack.env | cut -d= -f2) <(grep ^APP_KEY= /opt/apps/sigrak/staging/stack.env | cut -d= -f2)'
 check "crowdsec stack.env mode 600" test "$(stat -c %a /opt/apps/sigrak/crowdsec/stack.env)" = 600
 check "first run reminds about the password manager" grep -q 'password manager' /tmp/run1.log
@@ -124,7 +132,7 @@ check "auditd: arumi's ~/.ssh watched" grep -qx -- '-w /home/arumi/.ssh/ -p wa -
 check "lynis timer installed" test -f /etc/systemd/system/sigrak-lynis.timer
 check "allowlist sync installed" test -x /usr/local/sbin/sigrak-ip-allowlist-sync
 check "cloudflare sync installed" test -x /usr/local/sbin/sigrak-crowdsec-cloudflare-sync
-check "empty whitelist in place" grep -qx '  ip: \[\]' /opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml
+check "whitelist without schools in place (loopback only)" grep -qx '    - "127.0.0.1"' /opt/apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml
 check "arumi: zsh login shell" test "$(getent passwd arumi | cut -d: -f7)" = /usr/bin/zsh
 check "arumi: .zshrc with the label" grep -q '\[sigrak-1\]' /home/arumi/.zshrc
 check "Ubuntu Pro left as a manual step" grep -q 'sudo pro attach' /tmp/run1.log
@@ -143,7 +151,7 @@ SMTP_PASSWORD=
 EOF
 install -d /tmp/apps2
 printf '# ports\n8199 other-app other.example\n' >/tmp/apps2/PORTS
-APPS_DIR=/tmp/apps2 SIGRAK_SRC=/tmp/src2 NO_SYSTEMD=1 SERVER_LABEL=sigrak-2 \
+APPS_DIR=/tmp/apps2 SIGRAK_SRC=/tmp/src2 NO_SYSTEMD=1 SERVER_LABEL=sigrak-2 STAGING_DOMAIN=staging.example \
     bash /tmp/src2/deploy/server/sigrak-setup.sh >/tmp/run4.log 2>&1 || { cat /tmp/run4.log; exit 1; }
 f=/tmp/apps2/sigrak/production/stack.env
 check "template: APP_KEY generated" grep -qE '^APP_KEY=[0-9a-f]{64}$' "$f"
@@ -152,7 +160,7 @@ check "template: a set value is kept" grep -qx 'REDIS_PASSWORD=already-set' "$f"
 check "template: human keys stay empty" grep -qx 'SMTP_PASSWORD=' "$f"
 check "template: keys not in it are not added" bash -c "! grep -q '^DB_APP_PASSWORD=' $f"
 check "taken port 8199: production gets 8198" grep -qx '8198 sigrak-production app.sigrak.com' /tmp/apps2/PORTS
-check "taken port 8199: staging gets 8197" grep -qx '8197 sigrak-staging app-staging.sigrak.com' /tmp/apps2/PORTS
+check "taken port 8199: staging gets 8197" grep -qx '8197 sigrak-staging app.staging.example' /tmp/apps2/PORTS
 check "taken port: APP_PORT follows" grep -qx 'APP_PORT=8198' "$f"
 check "standby label in tmux" grep -q 'sigrak-2 standby' /etc/tmux.conf
 
