@@ -1,0 +1,32 @@
+# DNS records for sigrak.com while no mail is sent from the domain (D-431): nobody can send mail
+# that looks like it comes from sigrak.com. App mail goes through Gmail SMTP from an @gmail.com
+# address, so these records do not touch it. DNS -> Records -> Add record.
+# If Cloudflare Email Routing is turned on later, it adds its own MX and SPF records: replace the
+# SPF below with the one Email Routing shows (it includes _spf.mx.cloudflare.net), delete the null
+# MX, and keep DMARC.
+
+records:
+  - type: TXT
+    name: '@'
+    content: 'v=spf1 -all'
+    ttl: auto
+
+  - type: TXT
+    name: _dmarc
+    # No rua address in the repository (F-005). Cloudflare's DMARC Management (Email -> DMARC
+    # Management) can add its own report address; the dashboard then edits this record.
+    content: 'v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s'
+    ttl: auto
+
+  # Null MX (RFC 7505): the domain receives no mail.
+  - type: MX
+    name: '@'
+    content: '.'
+    priority: 0
+    ttl: auto
+
+  # No DKIM key may sign for the domain.
+  - type: TXT
+    name: '*._domainkey'
+    content: 'v=DKIM1; p='
+    ttl: auto

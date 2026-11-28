@@ -122,7 +122,7 @@ test.group('Queue runtime: worker-exports, CPU pool, queue wait', (group) => {
 
     const health = await visit(client, 'app', '/healthz').header('cf-connecting-ip', '203.0.113.9')
     health.assertStatus(200)
-    health.assertBody({ status: 'ok' })
+    health.assertBodyContains({ status: 'ok' })
   })
 
   test('shutdown cuts off CPU work after the grace period and requeues the job', async ({

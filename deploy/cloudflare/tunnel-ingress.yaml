@@ -1,0 +1,58 @@
+# Public hostnames of the Cloudflare Tunnel, one tunnel per VPS (Fondasi F-004, D-417, D-425).
+# The tunnel is managed in the dashboard (Zero Trust -> Networks -> Tunnels -> <server label> ->
+# Public hostnames), so this file is the list to click through, written in cloudflared's
+# ingress format so it can also serve a locally managed tunnel later. No tokens here.
+#
+# Rules: always 127.0.0.1, never localhost; ports come from /opt/apps/PORTS (the values below are
+# the ones in deploy/compose.yaml and deploy/ops/PORTS.example); ops hostnames are one level deep
+# because Universal SSL covers *.sigrak.com only (D-425).
+# Steps (Indonesian): docs/server/cloudflare-access.md.
+
+ingress:
+  # --- Production (nginx of sigrak-production, D-414) - public ------------------------------
+  - hostname: sigrak.com # public site served by the app (D-435)
+    service: http://127.0.0.1:8199
+  - hostname: app.sigrak.com
+    service: http://127.0.0.1:8199
+  - hostname: ujian.sigrak.com
+    service: http://127.0.0.1:8199
+  # Behind Access "SIGRAK admin":
+  - hostname: admin.sigrak.com
+    service: http://127.0.0.1:8199
+
+  # --- Staging (nginx of sigrak-staging) - all behind Access "SIGRAK staging" ---------------
+  # Staging has its own domain (D-487), a second zone in the same Cloudflare account, so the
+  # app's host scheme (app./admin./ujian.<APP_DOMAIN>) stays the same; APP_DOMAIN in staging's
+  # stack.env is that domain. Same tunnel, port 8198.
+  - hostname: <domain staging> # staging's public site
+    service: http://127.0.0.1:8198
+  - hostname: app.<domain staging>
+    service: http://127.0.0.1:8198
+  - hostname: admin.<domain staging>
+    service: http://127.0.0.1:8198
+  - hostname: ujian.<domain staging>
+    service: http://127.0.0.1:8198
+
+  # --- Ops panels of sigrak-ops - all behind Access "SIGRAK ops" ----------------------------
+  - hostname: glitchtip.sigrak.com
+    service: http://127.0.0.1:8197
+  - hostname: uptime.sigrak.com
+    service: http://127.0.0.1:8196
+  - hostname: netdata.sigrak.com
+    service: http://127.0.0.1:8195
+  - hostname: portainer.sigrak.com
+    service: http://127.0.0.1:8194
+  - hostname: pghero.sigrak.com
+    service: http://127.0.0.1:8193
+  - hostname: backrest.sigrak.com
+    service: http://127.0.0.1:8192
+
+  # --- Server access - behind Access "Server sigrak" (label from Fondasi setup.sh) ----------
+  # sigrak-1 is production, sigrak-2 the standby; each VPS's tunnel lists only its own.
+  - hostname: ssh-sigrak-1.sigrak.com
+    service: ssh://127.0.0.1:<ssh port of this server>
+  - hostname: konsol-sigrak-1.sigrak.com
+    service: http://127.0.0.1:9090
+
+  # Anything else gets a plain 404 from the tunnel.
+  - service: http_status:404

@@ -1,0 +1,134 @@
+# Staging override for deploy/compose.yaml (D-415): small and capped, so staging
+# never slows production on the same VPS. About 2 cores in use and 4 GB of
+# memory in total. Each value can still be changed in staging's stack.env.
+#   docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml \
+#     --env-file stack.env up -d --wait
+
+services:
+  nginx:
+    deploy:
+      resources:
+        limits:
+          cpus: '${NGINX_CPUS:-0.5}'
+          memory: ${NGINX_MEMORY:-128M}
+
+  web:
+    environment:
+      NODE_MAX_OLD_SPACE_SIZE: ${WEB_HEAP_MB:-384}
+      UV_THREADPOOL_SIZE: '2'
+    deploy:
+      # Two, so a rolling deploy on staging works like production.
+      replicas: ${WEB_REPLICAS:-2}
+      resources:
+        limits:
+          cpus: '${WEB_CPUS:-0.5}'
+          memory: ${WEB_MEMORY:-576M}
+
+  exam:
+    environment:
+      NODE_MAX_OLD_SPACE_SIZE: ${EXAM_HEAP_MB:-256}
+      UV_THREADPOOL_SIZE: '1'
+    deploy:
+      replicas: ${EXAM_REPLICAS:-1}
+      resources:
+        limits:
+          cpus: '${EXAM_CPUS:-0.25}'
+          memory: ${EXAM_MEMORY:-384M}
+
+  worker-ai:
+    environment:
+      NODE_MAX_OLD_SPACE_SIZE: ${WORKER_AI_HEAP_MB:-256}
+      UV_THREADPOOL_SIZE: '1'
+    deploy:
+      replicas: ${WORKER_AI_REPLICAS:-1}
+      resources:
+        limits:
+          cpus: '${WORKER_AI_CPUS:-0.25}'
+          memory: ${WORKER_AI_MEMORY:-384M}
+
+  worker-exports:
+    environment:
+      NODE_MAX_OLD_SPACE_SIZE: ${WORKER_EXPORTS_HEAP_MB:-256}
+      UV_THREADPOOL_SIZE: '1'
+    deploy:
+      replicas: ${WORKER_EXPORTS_REPLICAS:-1}
+      resources:
+        limits:
+          cpus: '${WORKER_EXPORTS_CPUS:-0.5}'
+          memory: ${WORKER_EXPORTS_MEMORY:-512M}
+
+  worker-default:
+    environment:
+      NODE_MAX_OLD_SPACE_SIZE: ${WORKER_DEFAULT_HEAP_MB:-256}
+      UV_THREADPOOL_SIZE: '1'
+    deploy:
+      replicas: ${WORKER_DEFAULT_REPLICAS:-1}
+      resources:
+        limits:
+          cpus: '${WORKER_DEFAULT_CPUS:-0.25}'
+          memory: ${WORKER_DEFAULT_MEMORY:-384M}
+
+  scheduler:
+    environment:
+      NODE_MAX_OLD_SPACE_SIZE: ${SCHEDULER_HEAP_MB:-192}
+      UV_THREADPOOL_SIZE: '1'
+    deploy:
+      resources:
+        limits:
+          cpus: '${SCHEDULER_CPUS:-0.25}'
+          memory: ${SCHEDULER_MEMORY:-256M}
+
+  postgres:
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/sigrak/${POSTGRES_CONFIG:-staging}.conf
+    shm_size: ${POSTGRES_SHM_SIZE:-256m}
+    deploy:
+      resources:
+        limits:
+          cpus: '${POSTGRES_CPUS:-1}'
+          memory: ${POSTGRES_MEMORY:-1536M}
+
+  pgbouncer:
+    deploy:
+      resources:
+        limits:
+          cpus: '${PGBOUNCER_CPUS:-0.25}'
+          memory: ${PGBOUNCER_MEMORY:-64M}
+
+  redis:
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - <<EOF
+        requirepass "$${REDISCLI_AUTH}"
+        appendonly yes
+        appendfsync everysec
+        maxmemory ${REDIS_MAXMEMORY:-256mb}
+        maxmemory-policy noeviction
+        EOF
+    deploy:
+      resources:
+        limits:
+          cpus: '${REDIS_CPUS:-0.25}'
+          memory: ${REDIS_MEMORY:-384M}
+
+  redis-cache:
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - <<EOF
+        requirepass "$${REDISCLI_AUTH}"
+        save ""
+        appendonly no
+        maxmemory ${REDIS_CACHE_MAXMEMORY:-128mb}
+        maxmemory-policy allkeys-lru
+        EOF
+    deploy:
+      resources:
+        limits:
+          cpus: '${REDIS_CACHE_CPUS:-0.25}'
+          memory: ${REDIS_CACHE_MEMORY:-192M}

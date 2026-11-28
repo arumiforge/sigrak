@@ -1,0 +1,148 @@
+# http {} settings shared by every server. Rendered at start by the image
+# entrypoint; only ${SIGRAK_*} and ${NGINX_LOCAL_RESOLVERS} are replaced
+# (NGINX_ENVSUBST_FILTER in deploy/nginx/compose.snippet.yaml).
+
+# --- Real client IP (D-414, D-479) -----------------------------------------
+# cloudflared on the host reaches nginx through 127.0.0.1:<APP_PORT>, so its
+# connections arrive from the edge network's gateway. Only that address may
+# set the client IP through CF-Connecting-IP; from anywhere else the header
+# is ignored and $remote_addr stays the socket address.
+set_real_ip_from  ${SIGRAK_EDGE_GATEWAY};
+real_ip_header    CF-Connecting-IP;
+real_ip_recursive off;
+
+# --- Access log for CrowdSec (R3-06) -----------------------------------------
+# One JSON object per line, every value a string (the contract in
+# deploy/crowdsec/nginx-log-format.conf and its parser). remote_addr is the
+# real client IP after the realip step above. No cookies, no Authorization,
+# no request bodies. The file is CrowdSec's input (bind mount of
+# /opt/apps/sigrak/<env>/logs/nginx); stdout keeps `docker logs` useful.
+log_format sigrak_json escape=json
+    '{"time":"$time_iso8601",'
+    '"remote_addr":"$remote_addr",'
+    '"host":"$host",'
+    '"method":"$request_method",'
+    '"uri":"$request_uri",'
+    '"protocol":"$server_protocol",'
+    '"status":"$status",'
+    '"bytes":"$body_bytes_sent",'
+    '"request_time":"$request_time",'
+    '"upstream_addr":"$upstream_addr",'
+    '"upstream_status":"$upstream_status",'
+    '"upstream_response_time":"$upstream_response_time",'
+    '"cache":"$upstream_cache_status",'
+    '"referer":"$http_referer",'
+    '"user_agent":"$http_user_agent",'
+    '"request_id":"$request_id",'
+    '"cf_ray":"$http_cf_ray"}';
+access_log /var/log/nginx/sigrak/access.json.log sigrak_json;
+access_log /var/log/nginx/access.log sigrak_json;
+
+# --- Limits for schools behind one IP (D-479, sekolah-satu-ip.md section 2) ---
+# Loose flood brakes above the app's own limits, so people see the app's
+# friendly message first. Only POST /masuk counts in the sign-in zone.
+map $request_method $sigrak_sign_in_key {
+    POST     $binary_remote_addr;
+    default  "";
+}
+limit_req_zone  $sigrak_sign_in_key  zone=sign_in:10m rate=10r/s;
+limit_req_zone  $binary_remote_addr  zone=pages:20m   rate=100r/s;
+limit_conn_zone $binary_remote_addr  zone=per_ip:10m;
+limit_req_status  429;
+limit_conn_status 429;
+limit_req_log_level  warn;
+limit_conn_log_level warn;
+
+# --- Upstreams ----------------------------------------------------------------
+# Docker's DNS lists every replica of a service. "resolve" re-reads it while
+# running (replicas added or replaced in a rolling deploy are picked up) and
+# lets nginx start while a service has no replica yet (exam may be 0).
+resolver ${NGINX_LOCAL_RESOLVERS} valid=5s ipv6=off;
+resolver_timeout 3s;
+
+upstream web {
+    zone upstream_web 256k;
+    server ${SIGRAK_WEB_UPSTREAM} resolve;
+    keepalive 64;
+    keepalive_timeout 60s;
+}
+
+upstream exam {
+    zone upstream_exam 256k;
+    server ${SIGRAK_EXAM_UPSTREAM} resolve;
+    keepalive 32;
+    keepalive_timeout 60s;
+}
+
+# --- Proxy defaults -------------------------------------------------------------
+proxy_http_version 1.1;
+proxy_set_header   Connection         "";
+proxy_set_header   Host               $host;
+# Replaced, never appended: the app (TRUSTED_PROXIES = nginx) reads one value.
+proxy_set_header   X-Forwarded-For    $remote_addr;
+proxy_set_header   X-Forwarded-Proto  https;
+# The app routes on Host only.
+proxy_set_header   X-Forwarded-Host   "";
+proxy_set_header   X-Forwarded-Port   "";
+proxy_set_header   Forwarded          "";
+proxy_set_header   X-Real-IP          "";
+proxy_set_header   X-Request-Id       $request_id;
+proxy_connect_timeout 5s;
+proxy_send_timeout    60s;
+proxy_read_timeout    60s;
+proxy_buffers         16 16k;
+proxy_buffer_size     16k;
+# A replica that is restarting refuses the connection: try the next one.
+# Never retry POST and other non-idempotent requests (default).
+proxy_next_upstream          error timeout;
+proxy_next_upstream_tries    3;
+proxy_next_upstream_timeout  10s;
+proxy_hide_header  X-Powered-By;
+
+# Uploads: the app accepts multipart up to 20 MB (config/bodyparser.ts); the
+# nginx limit sits a little above so the app answers with its own message.
+client_max_body_size     25m;
+client_body_buffer_size  128k;
+client_body_timeout      60s;
+client_header_timeout    15s;
+send_timeout             60s;
+
+# --- Compression (F-018) -----------------------------------------------------
+# gzip between nginx and cloudflared; Cloudflare re-compresses for browsers.
+# text/event-stream is deliberately absent (SSE must never be held back).
+gzip              on;
+gzip_vary         on;
+gzip_proxied      any;
+gzip_comp_level   5;
+gzip_min_length   1024;
+gzip_types
+    text/css
+    text/plain
+    text/xml
+    text/javascript
+    application/javascript
+    application/json
+    application/manifest+json
+    application/xml
+    application/rss+xml
+    application/atom+xml
+    image/svg+xml
+    font/ttf
+    font/otf;
+
+# --- Hashed static assets cache ----------------------------------------------
+# Files under /assets/ come from the web/exam image (Vite build). nginx keeps
+# a copy after the first request and serves it from disk afterwards.
+proxy_cache_path /var/cache/nginx/assets levels=1:2 keys_zone=assets:10m
+                 max_size=512m inactive=30d use_temp_path=off;
+
+# Content hash in the file name (Vite: name-<8+ chars>.ext): cached for a year.
+map $uri $sigrak_asset_hashed {
+    "~^/assets/.+-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$"  1;
+    default                                          0;
+}
+map "$sigrak_asset_hashed:$status" $sigrak_asset_cache_control {
+    "1:200"  "public, max-age=31536000, immutable";
+    "0:200"  "public, max-age=300";
+    default  "no-store";
+}

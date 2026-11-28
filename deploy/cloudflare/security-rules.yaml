@@ -1,0 +1,82 @@
+# WAF custom rules and the rate limiting rule for sigrak.com (D-427, D-479, D-482), Free plan:
+# 5 custom rules, 1 rate limiting rule (counting per IP over 10 seconds). Paste each expression
+# into Security -> WAF -> <tab> -> Create rule -> Edit expression. Order matters: top first.
+# Schools share one public IP (D-479): nothing here may block a lab signing in together, so the
+# sign-in rule is a flood brake with a Managed Challenge, never a block (D-482).
+
+# Account level (Manage Account -> Configurations -> Lists), made once: the IP list that
+# sigrak-crowdsec-cloudflare-sync fills with this server's CrowdSec bans (D-427 as refined by
+# D-487; deploy/crowdsec/). Free plan: 1 list, 10,000 items; the sync puts in at most 9,000.
+lists:
+  - name: sigrak_crowdsec
+    kind: ip
+    # Its ID (from the list page URL) goes into /opt/apps/sigrak/crowdsec/stack.env as CF_LIST_ID.
+
+# API token for the sync (My Profile -> API Tokens -> Create Token -> Custom token), kept in the
+# password manager and in /opt/apps/sigrak/crowdsec/stack.env (CF_API_TOKEN, CF_ACCOUNT_ID):
+#   Permissions: Account -> Account Filter Lists -> Edit. Account resources: the SIGRAK account
+#   only. No zone permissions, no other account.
+
+custom_rules:
+  # 0. CrowdSec bans (D-427, D-487): first, so a banned IP meets a challenge before anything
+  #    else. Managed Challenge, never block: a wrongly banned school passes the challenge
+  #    (D-479, D-482). No official CrowdSec bouncer is used (docs/server/server-setup-flow.md, "CrowdSec").
+  - name: CrowdSec
+    action: managed_challenge
+    expression: >-
+      (ip.src in $sigrak_crowdsec)
+
+  # 1. Probes for software SIGRAK does not run. Real users never ask for these.
+  - name: Blokir pemindaian
+    action: block
+    expression: >-
+      (http.request.uri.path contains "/wp-" or
+       http.request.uri.path contains "/xmlrpc" or
+       http.request.uri.path contains "/phpmyadmin" or
+       http.request.uri.path contains "/.env" or
+       http.request.uri.path contains "/.git" or
+       http.request.uri.path contains "/cgi-bin" or
+       ends_with(http.request.uri.path, ".php") or
+       ends_with(http.request.uri.path, ".asp") or
+       ends_with(http.request.uri.path, ".aspx"))
+
+  # 2. Methods the app never accepts.
+  - name: Blokir metode asing
+    action: block
+    expression: >-
+      (not http.request.method in {"GET" "HEAD" "POST" "PUT" "PATCH" "DELETE" "OPTIONS"})
+
+  # 3. Internal paths answered inside the server only (healthz/queues is refused through
+  #    Cloudflare by the app too; nginx stub_status is never routed).
+  - name: Blokir jalur internal
+    action: block
+    expression: >-
+      (http.request.uri.path eq "/healthz/queues" or
+       http.request.uri.path eq "/nginx_status")
+
+  # Rule 5 stays free for an incident (for example a country or ASN under attack).
+  # The staging zone (D-487) needs none of these: all of it is behind Access.
+
+rate_limiting_rules:
+  # The one Free-plan rule: POST /masuk on app. and admin. (D-427). App limit: 600 sign-ins per
+  # minute per IP (D-479, an admin setting since D-482) = 100 per 10 s; Cloudflare starts a little
+  # above it so the app's own message answers first. The exam site is left out: its limits are per
+  # exam session (900), and a lab of 300 pupils must never see a challenge mid-exam.
+  - name: Batas masuk per IP
+    expression: >-
+      (http.request.method eq "POST" and http.request.uri.path eq "/masuk" and
+       http.host in {"app.sigrak.com" "admin.sigrak.com"})
+    characteristics: [ip.src]
+    period: 10s
+    requests_per_period: 120
+    action: managed_challenge
+    mitigation_timeout: 10s
+
+settings:
+  # Security -> Bots: off. Bot Fight Mode cannot be skipped for school IPs on the Free plan and
+  # would challenge whole labs; CrowdSec and the rules above do the work (D-427, D-479).
+  bot_fight_mode: off
+  # Security -> Settings
+  security_level: medium
+  browser_integrity_check: on
+  challenge_passage: 30m

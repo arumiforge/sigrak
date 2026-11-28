@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# ok() and bad() always succeed, so "check && ok || bad" is a safe if-then-else.
+# shellcheck disable=SC2015
+#
+# Runs deploy/server/check-app against fake /opt/apps layouts (APPS_ROOT=<dir>
+# OFFLINE=1 DOCKER_UP=0, the way Fondasi tests check.sh) and checks its lines,
+# NEXT steps, exit code and run time. With Fondasi's check.sh at hand
+# (FONDASI_DIR, default /home/user/arumiforge/fondasi or /opt/apps/_fondasi)
+# it also runs check.sh read-only against the same layout and checks that the
+# adapter shows up under "App: sigrak".
+#
+#   bash deploy/server/test/check-app.test.sh
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+adapter="${repo}/deploy/server/check-app"
+mock_port=18691
+
+pass=0
+fail=0
+ok() { printf '  [ok] %s\n' "$*"; pass=$((pass + 1)); }
+bad() { printf '  [!!] %s\n' "$*"; fail=$((fail + 1)); }
+has() { grep -qF -- "$2" <<<"$1" && ok "$3" || {
+    bad "$3"
+    printf '%s\n' "$1" | sed 's/^/        /'
+}; }
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/r3-06-check-app.XXXXXX")"
+mock_pid=""
+cleanup() {
+    [[ -z "$mock_pid" ]] || kill "$mock_pid" 2>/dev/null || true
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+run() { # run <apps_root>: sets out, code, secs
+    local start
+    start="$(date +%s)"
+    set +e
+    out="$(APPS_ROOT="$1" OFFLINE=1 DOCKER_UP=0 timeout 130 bash "$adapter" 2>&1)"
+    code=$?
+    set -e
+    secs=$(($(date +%s) - start))
+}
+
+echo "== Empty server (no /opt/apps/sigrak)"
+install -d "${tmp}/empty"
+run "${tmp}/empty"
+has "$out" "[--] ${tmp}/empty/sigrak does not exist yet." "says the folder is missing"
+has "$out" "NEXT: sudo bash ${tmp}/empty/sigrak/src/deploy/server/sigrak-setup.sh" "NEXT: run sigrak-setup.sh"
+[[ "$code" == 1 ]] && ok "exit 1" || bad "exit ${code}"
+
+echo "== Set up, not deployed, one stale backup, old drill"
+apps="${tmp}/apps"
+r="${apps}/sigrak"
+for env in production staging; do
+    install -d -m 0700 "${r}/${env}/backups"
+    install -d "${r}/${env}/status"
+    install -m 0600 /dev/null "${r}/${env}/stack.env"
+done
+printf 'version=1\nserver=sigrak-1\nrole=main\n' >"${r}/.sigrak-setup"
+date -Iseconds -d '-3 hours' >"${r}/production/status/backup.last-success"
+touch -d '-30 hours' "${r}/staging/backups/sigrak-staging.dump"
+date +%s -d '-40 days' >"${r}/production/status/restore-drill.last-success"
+install -d "${r}/crowdsec"
+printf 'CF_API_TOKEN=\nCF_ACCOUNT_ID=\nCF_LIST_ID=\n' >"${r}/crowdsec/stack.env"
+printf '# ports\n8199 sigrak-production app.sigrak.com\n8198 sigrak-staging app.staging.example\n%s sigrak-glitchtip glitchtip.sigrak.com\n' "$mock_port" >"${apps}/PORTS"
+cat >"${tmp}/mock.py" <<'PY'
+import http.server, sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200 if self.path == "/_health/" else 404)
+        self.end_headers()
+    def log_message(self, *a):
+        pass
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+PY
+python3 -I "${tmp}/mock.py" "$mock_port" &
+mock_pid=$!
+sleep 1
+
+run "$apps"
+has "$out" "[ok] sigrak-setup.sh has run (server sigrak-1, main)" "setup marker read"
+has "$out" "[--] production: Docker does not answer; containers not checked" "no Docker: containers skipped, not failed"
+has "$out" "[ok] production: last backup 3 h 0 min ago" "production backup from the status file"
+has "$out" "[!!] staging: last backup 30 h 0 min ago (more than 26 h)" "staging backup too old (file time)"
+has "$out" "NEXT: Check the staging backup job" "NEXT for the stale backup"
+has "$out" "[!!] Restore drill: last one 40 days ago" "old restore drill flagged"
+has "$out" "[ok] GlitchTip answers on 127.0.0.1:${mock_port}" "GlitchTip health from the PORTS line"
+has "$out" "[--] CrowdSec bans stay local" "Cloudflare push off"
+has "$out" "] Disk: " "disk line"
+[[ "$code" == 1 ]] && ok "exit 1 while a line says [!!]" || bad "exit ${code}"
+((secs < 120)) && ok "finished in ${secs} s (limit 120 s)" || bad "took ${secs} s"
+dupes="$(grep '^NEXT: ' <<<"$out" | sort | uniq -d)"
+[[ -z "$dupes" ]] && ok "each NEXT once" || bad "repeated NEXT: ${dupes}"
+
+echo "== Healthy layout"
+touch -d '-1 hours' "${r}/staging/backups/sigrak-staging.dump"
+date -Iseconds -d '-5 days' >"${r}/production/status/restore-drill.last-success"
+chmod 0644 "${r}/production/stack.env"
+printf 'CF_API_TOKEN=t\nCF_ACCOUNT_ID=a\nCF_LIST_ID=l\n' >"${r}/crowdsec/stack.env"
+run "$apps"
+has "$out" "[ok] staging: last backup 1 h 0 min ago" "fresh staging backup"
+has "$out" "[ok] Restore drill: last one 5 days ago" "recent drill"
+has "$out" "[ok] CrowdSec bans reach Cloudflare" "Cloudflare push on"
+has "$out" "[!!] production: stack.env has mode 644, not 600" "stack.env mode checked"
+chmod 0600 "${r}/production/stack.env"
+run "$apps"
+if grep -q '\[!!\] Disk' <<<"$out"; then
+    ok "disk of this machine is below 25 %: exit ${code} not asserted"
+else
+    [[ "$code" == 0 ]] && ok "exit 0 when nothing says [!!]" || bad "exit ${code}: ${out}"
+fi
+kill "$mock_pid" 2>/dev/null || true
+mock_pid=""
+run "$apps"
+has "$out" "[!!] GlitchTip does not answer on 127.0.0.1:${mock_port}" "GlitchTip down flagged"
+
+if docker info >/dev/null 2>&1; then
+    echo "== With containers (project prefix r3-06-chk)"
+    labels=(--label com.docker.compose.project=r3-06-chk-production)
+    docker rm -f r3-06-chk-pg r3-06-chk-web >/dev/null 2>&1 || true
+    cleanup_docker() { docker rm -f r3-06-chk-pg r3-06-chk-web >/dev/null 2>&1 || true; }
+    trap 'cleanup_docker; cleanup' EXIT
+    # archive_command fails on purpose: segments wait as .ready files.
+    docker run -d --name r3-06-chk-pg "${labels[@]}" --label com.docker.compose.service=postgres \
+        -e POSTGRES_PASSWORD=r3-06-test --health-cmd 'pg_isready -U postgres' --health-interval 2s \
+        "${POSTGRES_IMAGE:-pgvector/pgvector:pg19}" -c archive_mode=on -c archive_command=/bin/false >/dev/null
+    printf '%s\n' "console.log('  database/migrations/1764710000001_x  completed')" \
+        "console.log('  database/migrations/1764710000002_y  pending')" >"${tmp}/ace"
+    docker run -d --name r3-06-chk-web "${labels[@]}" --label com.docker.compose.service=web \
+        -v "${tmp}/ace:/w/ace:ro" -w /w "${NODE_IMAGE:-node:26-alpine}" sleep 600 >/dev/null
+    for _ in $(seq 1 60); do
+        [[ "$(docker inspect -f '{{.State.Health.Status}}' r3-06-chk-pg)" == healthy ]] && break
+        sleep 1
+    done
+    docker exec r3-06-chk-pg psql -U postgres -qc 'CREATE TABLE t AS SELECT generate_series(1, 1000) AS n' >/dev/null
+    docker exec r3-06-chk-pg psql -U postgres -qAtc 'SELECT pg_switch_wal()' >/dev/null
+    sleep 2
+    set +e
+    out="$(APPS_ROOT="$apps" DOCKER_UP=1 SIGRAK_PROJECT_PREFIX=r3-06-chk timeout 130 bash "$adapter" 2>&1)"
+    set -e
+    has "$out" "[ok] production: 2 container(s) running and healthy" "containers counted by Compose labels"
+    has "$out" "[ok] production: WAL archiving keeps up (" "WAL waiting segments read from pg_ls_archive_statusdir"
+    has "$out" "[!!] production: 1 migration(s) pending" "pending migration from migration:status"
+    has "$out" "[--] staging: no containers yet (not deployed)" "staging not deployed"
+    has "$out" "[!!] CrowdSec (r3-06-chk-crowdsec) is not running" "CrowdSec missing flagged"
+    docker rm -f r3-06-chk-pg >/dev/null
+    docker run -d --name r3-06-chk-pg "${labels[@]}" --label com.docker.compose.service=postgres \
+        -e POSTGRES_PASSWORD=r3-06-test --health-cmd 'pg_isready -U postgres' --health-interval 2s \
+        "${POSTGRES_IMAGE:-pgvector/pgvector:pg19}" >/dev/null
+    sleep 2
+    for _ in $(seq 1 60); do
+        [[ "$(docker inspect -f '{{.State.Health.Status}}' r3-06-chk-pg)" == healthy ]] && break
+        sleep 1
+    done
+    set +e
+    out="$(APPS_ROOT="$apps" DOCKER_UP=1 SIGRAK_PROJECT_PREFIX=r3-06-chk timeout 130 bash "$adapter" 2>&1)"
+    set -e
+    has "$out" "[!!] production: WAL archiving is off (archive_mode=off)" "archive_mode off flagged on production"
+    cleanup_docker
+else
+    echo "== Docker not available: container checks skipped"
+fi
+
+fondasi="${FONDASI_DIR:-}"
+[[ -n "$fondasi" ]] || for d in /home/user/arumiforge/fondasi /opt/apps/_fondasi; do [[ -f "${d}/server/check.sh" ]] && fondasi="$d" && break; done
+if [[ -n "$fondasi" && -f "${fondasi}/server/check.sh" ]]; then
+    echo "== Fondasi check.sh with the adapter (read-only)"
+    ln -s "$adapter" "${r}/check-app"
+    set +e
+    fout="$(APPS_ROOT="$apps" OFFLINE=1 timeout 300 bash "${fondasi}/server/check.sh" 2>&1)"
+    set -e
+    has "$fout" "== App: sigrak" "check.sh shows the adapter under 'App: sigrak'"
+    has "$fout" "- sigrak: GlitchTip does not answer" "check.sh lists the adapter's [!!] under 'Needs attention'"
+else
+    echo "== Fondasi check.sh not found: skipped"
+fi
+
+echo
+echo "passed: ${pass}, failed: ${fail}"
+[[ "$fail" == 0 ]]

@@ -1,0 +1,219 @@
+name: Image
+
+# Builds the production image from the Dockerfile (R3-01), scans it with Trivy and
+# pushes it to ghcr.io/<REPOSITORY> (D-415, D-428, docs/server/compose-and-processes.md
+# "Deploy"). Tags: the 12-character commit, plus the CalVer version on a release
+# (D-420). Deploys stay manual (D-483): no deploy job and no server credentials here;
+# the run summary prints the deploy commands for the owner.
+#
+# - push to main, or a v* tag pushed by hand: build, scan, push
+# - release.yml (workflow_call with a version): build the release commit, scan, push
+# - pull request touching the image: build and scan, never push
+# - weekly: build main again and scan it with the newest vulnerability data, never push
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+  pull_request:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - bin/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/image.yml
+  schedule:
+    # Mondays 03:41 WIB
+    - cron: '41 20 * * 0'
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit or tag to build
+        type: string
+        required: true
+      version:
+        description: CalVer version without the leading v, for example 2027.1.0
+        type: string
+        required: true
+    outputs:
+      image:
+        description: Image reference with the commit tag
+        value: ${{ jobs.image.outputs.image }}
+
+permissions:
+  contents: read
+
+# owner/repo lives only in the repository variable REPOSITORY (see ci.yml).
+env:
+  REPOSITORY: ${{ vars.REPOSITORY || github.repository }}
+
+concurrency:
+  group: image-${{ github.event_name }}-${{ inputs.version || github.ref }}
+  # Every commit on main gets its own image, so only pull request runs are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: Build, scan, push
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          # Tags are needed to name the last release in APP_VERSION.
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Work out image name, tags and version
+        id: meta
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          calver='^[0-9]{4}\.([1-9]|1[0-2])\.[0-9]+$'
+          image="ghcr.io/${REPOSITORY,,}"
+          revision="$(git rev-parse HEAD)"
+          short="${revision:0:12}"
+
+          # The release version: from release.yml, or from a v* tag pushed by hand.
+          version="${RELEASE_VERSION:-}"
+          if [ -z "$version" ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          if [ -n "$version" ] && ! [[ "$version" =~ $calver ]]; then
+            echo "::error::'$version' is not a CalVer version YYYY.M.PATCH (D-420)."
+            exit 1
+          fi
+
+          # APP_VERSION (/healthz, footer): the release itself, otherwise the last
+          # release this commit contains (the revision tells the commits apart), or dev.
+          app_version="$version"
+          if [ -z "$app_version" ]; then
+            last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
+            app_version="${last#v}"
+            [[ "$app_version" =~ $calver ]] || app_version=dev
+          fi
+
+          push=false
+          if [ "$GITHUB_EVENT_NAME" = push ] || [ -n "${RELEASE_VERSION:-}" ]; then
+            push=true
+          fi
+
+          tags="$image:$short"
+          if [ -n "$version" ]; then tags="$tags"$'\n'"$image:$version"; fi
+
+          {
+            echo "image=$image"
+            echo "short=$short"
+            echo "revision=$revision"
+            echo "version=$version"
+            echo "app_version=$app_version"
+            echo "push=$push"
+            echo "created=$(git show -s --format=%cI HEAD)"
+            echo "tags<<EOF"
+            echo "$tags"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Image $image:$short (version ${version:-none}, APP_VERSION $app_version, push $push)"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          # Loaded into the runner's Docker for the scan; pushed only after it passes.
+          load: true
+          push: false
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.app_version }}
+            APP_REVISION=${{ steps.meta.outputs.revision }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ env.REPOSITORY }}
+            org.opencontainers.image.revision=${{ steps.meta.outputs.revision }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.app_version }}
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
+          # The build cache stays in GitHub's Actions cache.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Save the image for the scan
+        env:
+          REF: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short }}
+        run: |
+          mkdir -p .scan
+          docker save -o .scan/image.tar "$REF"
+
+      # Fails on HIGH or CRITICAL findings that have a fix (D-428). The report stays in
+      # this log; nothing is uploaded anywhere.
+      - name: Trivy
+        uses: docker://ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        with:
+          args: image --input /github/workspace/.scan/image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress --table-mode detailed
+
+      - name: Log in to GHCR
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        id: push
+        if: steps.meta.outputs.push == 'true'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          REF: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.short }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            if [ -n "$tag" ]; then docker push --quiet "$tag"; fi
+          done <<< "$TAGS"
+          echo "digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$REF")" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        if: always() && steps.meta.outputs.short != ''
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          SHORT: ${{ steps.meta.outputs.short }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          PUSHED: ${{ steps.push.outcome == 'success' }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## Image"
+            echo
+            echo "- Image: \`$IMAGE:$SHORT\`"
+            [ -n "$VERSION" ] && echo "- Release: \`$IMAGE:$VERSION\` (v$VERSION)"
+            [ -n "$DIGEST" ] && echo "- Digest: \`$DIGEST\`"
+            echo "- Job: $JOB_STATUS; pushed: $PUSHED"
+            if [ "$PUSHED" = true ]; then
+              echo
+              echo "### Deploy by hand (D-483)"
+              echo
+              echo "On the server, staging first; production runs the same image after staging is checked"
+              echo "(docs/server/compose-and-processes.md, \"Deploy\"):"
+              echo
+              echo '```bash'
+              echo "sudo /opt/apps/sigrak/src/deploy/server/deploy.sh staging $SHORT"
+              echo "sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production $SHORT"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

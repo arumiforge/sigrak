@@ -76,7 +76,7 @@ sudo pro status
 
 - **PR Renovate**: baca daftar PR baru. Patch keamanan yang mendesak (Trivy menandai celah berat) dikerjakan minggu ini; patch biasa dikumpulkan untuk update bulanan (D-412).
 - **PgHero** (lewat "SIGRAK ops"): query paling lambat dan saran indeks. Catat yang baru muncul untuk pengembang.
-- **CrowdSec**: `sudo cscli decisions list` dan `sudo cscli alerts list`. Lonjakan besar atau blokir yang salah sasaran (sekolah sendiri ikut terblokir) dilaporkan ke pengembang; IP sekolah yang salah terblokir dibuka lalu ditambahkan di konsol, Daftar IP sekolah ([sekolah-satu-ip.md](sekolah-satu-ip.md)).
+- **CrowdSec** (kontainer `sigrak-crowdsec`): `docker compose -p sigrak-crowdsec exec crowdsec cscli decisions list` dan `... exec crowdsec cscli alerts list`. Lonjakan besar atau blokir yang salah sasaran (sekolah sendiri ikut terblokir) dilaporkan ke pengembang; IP sekolah yang salah terblokir dibuka lalu ditambahkan di konsol, Daftar IP sekolah ([sekolah-satu-ip.md](sekolah-satu-ip.md)).
 - **Backrest**: snapshot terakhir berhasil untuk produksi dan staging.
 
 ## Setiap bulan
@@ -86,10 +86,10 @@ sudo pro status
 1. **Latihan pemulihan otomatis** (D-430) berjalan sekali sebulan: backup terbaru dipulihkan ke kontainer PostgreSQL sementara (atau ke `sigrak-2` setelah VPS cadangan siap), datanya diperiksa, lalu kontainer dihapus. Periksa:
     - heartbeat latihan pemulihan di Better Stack hijau;
     - `check-app` menampilkan tanggal latihan terakhir bulan ini;
-    - laporan latihan di `<tempat laporan latihan pemulihan>`: lama pemulihan dan hasil pemeriksaan data.
-2. **Pulihkan satu file unggahan** dari restic lewat Backrest ke folder sementara, buka file-nya, lalu hapus salinan sementara itu. Ini membuktikan backup file, bukan hanya database.
-3. **Salinan bulanan di luar Cloudflare** (D-404): salinan terenkripsi ke disk milik pemilik dan ke penyedia kedua dengan `<cara membuat salinan bulanan>`. Pastikan keduanya bisa dibaca dan tanggalnya bulan ini.
-4. **Kunci bucket** (D-430): di dasbor R2 dan penyedia kedua, aturan kunci dan masa simpan masih sesuai (7 hari lokal, 30 hari di R2). Prune restic dan expire pgBackRest bulan ini tidak gagal.
+    - laporan latihan: baris terakhir `tail /opt/apps/sigrak/production/backups/state/restore-drill.log` dan `backups/state/restore-drill.json` (lama pemulihan, label backup, jumlah migrasi dan baris dibanding database yang berjalan). Salin ringkasannya ke kartu "Ops" bulan ini.
+2. **Pulihkan satu file konfigurasi** dari restic lewat Backrest ke folder sementara (misalnya `/opt/apps/sigrak/production/deploys.log`), buka, lalu hapus salinan sementara itu. Ini membuktikan backup restic, bukan hanya database. File unggahan aplikasi ada di bucket (D-484) dan dilindungi versioning penyedia, bukan restic ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)).
+3. **Salinan bulanan** (D-404, D-484): `sigrak-backup-copy@production.timer` menyalin backup terenkripsi ke R2 setiap tanggal 1 dan membacanya ulang (`backups/state/last-copy.json`). Setelah itu pemilik mengunduh salinan bulan ini ke disknya sendiri seperti di [backup-dan-pemulihan.md](backup-dan-pemulihan.md) bagian "Salinan bulanan". Pastikan keduanya bertanggal bulan ini.
+4. **Kunci bucket** (D-430): di panel IDCloudHost dan dasbor R2, aturan kunci dan masa simpan masih sesuai (7 hari lokal, 30 hari luar server, salinan bulanan sesuai `BACKUP_COPY_KEEP`). Prune restic dan expire pgBackRest bulan ini tidak gagal (`journalctl -u 'sigrak-backup*' --since -31d | grep -i error`).
 
 ### Kunci SSH dan grup Access
 
@@ -102,8 +102,7 @@ getent group sudo
 
 1. Cocokkan sidik jari kunci di **setiap** server (`sigrak-1`, `sigrak-2`) dengan daftar kunci di password manager. Kunci yang tidak ada di daftar, atau milik orang yang sudah tidak bekerja, dihapus.
 2. Cloudflare Zero Trust → **Access → Access groups**: anggota grup untuk `Server sigrak`, `SIGRAK admin`, `SIGRAK staging`, dan `SIGRAK ops` masih benar. Orang yang keluar dihapus dan sesinya dicabut (Access → Users).
-3. **Service auth**: tanggal kedaluwarsa service token CI masih jauh. Perpanjang sebelum habis supaya deploy tidak tiba-tiba gagal.
-4. Panel admin SIGRAK: daftar akun staf internal masih benar.
+3. Panel admin SIGRAK: daftar akun staf internal masih benar.
 
 Langkah orang masuk dan keluar: [cloudflare-access.md](cloudflare-access.md) bagian 6.
 
@@ -142,7 +141,7 @@ TLS berakhir di Cloudflare (D-414); server tidak menyimpan sertifikat sendiri.
 
 ```bash
 sudo aureport --summary --start this-month
-sudo ausearch -k <kunci aturan auditd> --start this-month | tail -50
+sudo ausearch -k sigrak-root-cmd --start this-month -i | tail -50   # also: sigrak-etc, sigrak-ssh-keys, sigrak-docker
 ```
 
 - auditd: pemakaian sudo, perubahan `/etc`, kunci SSH, dan Docker socket bulan ini cocok dengan pekerjaan yang memang dilakukan tim.
@@ -152,15 +151,16 @@ sudo ausearch -k <kunci aturan auditd> --start this-month | tail -50
 
 1. **Lynis** (D-427): jalankan, simpan hasilnya dengan tanggal, bandingkan skor dan peringatan dengan hasil sebelumnya.
 
+    `sigrak-lynis.timer` menjalankannya sendiri setiap tiga bulan dan menyimpan hasilnya di `/var/log/sigrak/lynis/<tanggal>/` beserta perbandingannya dengan audit sebelumnya. Menjalankan sekarang dan membaca ringkasannya:
+
     ```bash
-    sudo lynis audit system --quiet
-    sudo grep hardening_index /var/log/lynis-report.dat
-    sudo cp /var/log/lynis-report.dat <folder hasil Lynis>/lynis-$(hostname)-$(date +%F).dat
+    sudo systemctl start sigrak-lynis.service
+    sudo cat "$(ls -d /var/log/sigrak/lynis/*/ | tail -n 1)summary.txt"
     ```
 
     Jalankan di `sigrak-1` dan `sigrak-2`. Peringatan baru dibuatkan tugas.
 
-2. **Latihan pindah ke VPS cadangan** (D-405): pulihkan produksi ke `sigrak-2` mengikuti `<runbook pemulihan darurat>`, ukur waktunya (target di bawah 1 jam), periksa aplikasi lewat hostname staging, lalu kembalikan. Hostname produksi tidak dipindah saat latihan kecuali pemilik memutuskannya dan sekolah diberi tahu.
+2. **Latihan pindah ke VPS cadangan** (D-405): pulihkan produksi ke `sigrak-2` mengikuti [pemulihan-darurat.md](pemulihan-darurat.md) bagian "Latihan", ukur waktunya (target di bawah 1 jam), periksa aplikasi lewat `127.0.0.1` di `sigrak-2` tanpa memindahkan hostname, lalu bersihkan. Hostname produksi tidak dipindah saat latihan kecuali pemilik memutuskannya dan sekolah diberi tahu.
 3. **Akun dan token di layanan luar**:
     - GitHub: kolaborator repo, deploy key (`github-sigrak`, `github-fondasi`), Actions secrets, token GHCR dan tanggal kedaluwarsanya;
     - Cloudflare: anggota akun dan token API (termasuk token situs catatan, D-436);
@@ -173,17 +173,10 @@ sudo ausearch -k <kunci aturan auditd> --start this-month | tail -50
 
 1. **Versi besar** (D-412): Node LTS baru (pindah dalam 6 bulan setelah rilis LTS), PostgreSQL versi besar baru (produksi menunggu minimal x.1), Redis, nginx stable, Ubuntu LTS berikutnya. Setiap upgrade besar punya rencana sendiri, dicoba di staging atau `sigrak-2` dulu, dan dikerjakan di tmux.
 2. **Domain dan langganan**: perpanjangan `sigrak.com`, paket Better Stack, Ubuntu Pro masih terpasang di kedua VPS (`sudo pro status`).
-3. **Target pemulihan** (D-404, D-405): apakah 7 hari lokal, 30 hari di R2, RPO 5 menit, dan RTO 1 jam masih cocok dengan ukuran data dan kebutuhan sekolah.
-4. **Kunci yang berumur panjang**: pertimbangkan mengganti service token CI, token GHCR, dan deploy key mengikuti tabel di [runbook-insiden.md](runbook-insiden.md) bagian "Kunci bocor", di luar musim sibuk sekolah.
+3. **Target pemulihan** (D-404, D-405): apakah 7 hari lokal, 30 hari luar server (IDCloudHost), RPO 5 menit, dan RTO 1 jam masih cocok dengan ukuran data dan kebutuhan sekolah.
+4. **Kunci yang berumur panjang**: pertimbangkan mengganti token GHCR dan deploy key mengikuti tabel di [runbook-insiden.md](runbook-insiden.md) bagian "Kunci bocor", di luar musim sibuk sekolah.
 5. **Jadwal ini**: apa yang tidak pernah menemukan masalah, apa yang kurang. Perubahan dicatat di `docs/agent/DECISIONS.md` bila mengubah keputusan.
 
 ## Nilai yang belum ditentukan
 
-| Tanda                                                                                           | Diisi oleh                                           |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `<tempat laporan latihan pemulihan>`                                                            | pengembang (R3, skrip latihan)                       |
-| `<cara membuat salinan bulanan>` ke disk pemilik dan penyedia kedua                             | pengembang (R3) dan pemilik (memilih penyedia kedua) |
-| `<kunci aturan auditd>`                                                                         | pengembang (R3, aturan auditd)                       |
-| `<folder hasil Lynis>`                                                                          | pengembang (R3)                                      |
-| `<runbook pemulihan darurat>`                                                                   | pengembang (R3)                                      |
-| letak CrowdSec (host atau kontainer); bila di kontainer, `cscli` dijalankan lewat `docker exec` | pengembang (R3)                                      |
+Semua tanda dari R3 sudah diisi (R3-09). Penyedia kedua untuk salinan bulanan kini R2 (D-484); disk milik pemilik tetap salinan ketiga.

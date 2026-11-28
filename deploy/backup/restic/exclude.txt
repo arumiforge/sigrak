@@ -1,0 +1,22 @@
+# restic exclude patterns (R3-05). Host paths appear under /host. No secrets in backups
+# of host configuration: those live in stack.env and the password manager (F-005).
+/host/opt/apps/*/*/backups
+/host/opt/apps/*/*/releases
+/host/opt/apps/*/src
+/host/opt/apps/*/ops/restore
+*.env
+*.env.*
+!*.env.example
+stack.env*
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*credentials*
+*secret*
+*token*
+*.lock
+/host/etc/cloudflared/*.json
+/host/etc/systemd/system/*.wants

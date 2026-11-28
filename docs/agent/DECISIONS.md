@@ -2468,3 +2468,11 @@ Reason: the production VPS is still empty, so a trial there carries no risk to u
 Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · confirms R2-11 (D-482 area-scoped approvals)
 Penjualan and Koordinator wilayah whose scope is only a named list of schools (no region) cannot approve, return, reject or activate area proposals. A school-list scope is for viewing and helping those schools.
 Reason: area changes need a staff member responsible for the area.
+
+### D-487 — R3 wave 1 answers: CrowdSec to Cloudflare, staging domain, GlitchTip access, Renovate commits
+Accepted · 2026-11-29 · R3 · owner's choice (interview 2026-11-29) · refines D-427, D-425, D-428, D-148
+- **CrowdSec to Cloudflare (D-427):** no official bouncer. CrowdSec runs as a pinned container; a small timer script copies its bans into one Cloudflare IP list (`sigrak_crowdsec`), and one WAF custom rule answers that list with a Managed Challenge. The classic bouncer calls a retired Cloudflare API and the Workers bouncer runs on every request, beyond the free plan.
+- **Staging hostnames:** staging gets its own domain (`app.`, `admin.`, `ujian.` under a separate staging domain the owner registers in Cloudflare), so the app's host scheme stays unchanged.
+- **GlitchTip (D-425):** stays in the owner-only "SIGRAK ops" Access application; the owner forwards errors to developers when needed.
+- **Renovate (D-428, D-148):** Renovate commits under the owner's GitHub no-reply address, which `commit-policy` accepts; the owner-only author rule stays.
+Reason: owner's answers to the questions in the R3-02, R3-06 and R3-07 Results.

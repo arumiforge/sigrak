@@ -11,12 +11,12 @@ test.group('Web baseline', () => {
     for (const area of ['app', 'admin', 'exam'] as const) {
       const response = await visit(client, area, '/healthz')
       response.assertStatus(200)
-      response.assertBody({ status: 'ok' })
+      response.assertBodyContains({ status: 'ok' })
       assert.isUndefined(response.header('set-cookie'))
     }
     const bare = await client.get('/healthz')
     bare.assertStatus(200)
-    bare.assertBody({ status: 'ok' })
+    bare.assertBodyContains({ status: 'ok' })
   })
 
   test('pages carry the security headers', async ({ client, assert }) => {

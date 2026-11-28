@@ -30,10 +30,27 @@ export default class QueueWork extends BaseCommand {
     }
 
     const { startWorker } = await import('#services/queue/worker')
-    const handle = await startWorker(this.queue as QueueName)
+    let handle: Awaited<ReturnType<typeof startWorker>>
+    try {
+      handle = await startWorker(this.queue as QueueName)
+    } catch (error) {
+      // Exit, so Docker restarts the container instead of keeping a process without a worker.
+      this.logger.error(`worker-${this.queue}: could not start (${(error as Error).message})`)
+      this.exitCode = 1
+      return this.terminate()
+    }
+
+    // bin/healthcheck reads the heartbeat file; it is touched only while
+    // the worker's own Redis connection answers.
+    const { startHeartbeat } = await import('#healthz/heartbeat')
+    const heartbeat = startHeartbeat({
+      role: `worker-${this.queue}`,
+      redis: () => handle.worker.backend.client,
+    })
 
     this.app.terminating(async () => {
       this.logger.info(`worker-${this.queue}: stopping`)
+      heartbeat.stop()
       await handle.close()
     })
     // SIGTERM is wired in bin/console.ts; Ctrl+C in development stops the same way.

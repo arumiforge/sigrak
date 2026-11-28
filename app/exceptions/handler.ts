@@ -2,6 +2,8 @@ import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
+import errorReporting from '#error_reporting/main'
+import { areaForHost } from '#config/hosts'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   protected debug = !app.inProduction
@@ -36,7 +38,27 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     return super.handle(error, ctx)
   }
 
+  /**
+   * Logs as usual, and sends server errors (5xx and anything without a
+   * status) to GlitchTip (D-403). Only technical labels go along; the
+   * scrubber removes personal data before sending.
+   */
   async report(error: unknown, ctx: HttpContext) {
-    return super.report(error, ctx)
+    await super.report(error, ctx)
+    const httpError = this.toHttpError(error)
+    if (!errorReporting.enabled || !this.shouldReport(httpError) || httpError.status < 500) {
+      return
+    }
+    const user = ctx.auth?.user as { id?: string | number } | undefined
+    errorReporting.report(error, {
+      userId: user?.id,
+      tags: {
+        area: areaForHost(ctx.request.hostname()) ?? 'none',
+        route: ctx.route?.name ?? ctx.route?.pattern ?? 'none',
+        method: ctx.request.method(),
+        status: httpError.status,
+      },
+      extra: { requestId: ctx.request.id(), path: ctx.request.url() },
+    })
   }
 }

@@ -1,0 +1,12 @@
+# SIGRAK decision profile (D-427, D-479, docs/server/sekolah-satu-ip.md §4).
+# A wrong ban blocks a whole school behind one IP, so:
+# - only single IPs are banned, never ranges (no profile for Range alerts);
+# - the first ban lasts 1 hour, each repeat one hour longer, 24 hours at most.
+name: sigrak_ip_remediation
+filters:
+  - Alert.Remediation == true && Alert.GetScope() == "Ip"
+decisions:
+  - type: ban
+    duration: 1h
+duration_expr: "GetDecisionsCount(Alert.GetValue()) >= 23 ? '24h' : Sprintf('%dh', GetDecisionsCount(Alert.GetValue()) + 1)"
+on_success: break

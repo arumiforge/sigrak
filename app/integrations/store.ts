@@ -41,7 +41,7 @@ export type ChatbotSettings = {
   keys: ChatbotKey[]
 }
 
-/** S3-compatible storage (R2, D-400). Saved only: no live switch yet. */
+/** S3-compatible storage (R2, D-400) for files without personal data (app/services/storage). */
 export type StorageSettings = {
   endpoint: string
   region: string

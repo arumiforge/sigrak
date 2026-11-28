@@ -1,0 +1,7 @@
+# Production nginx only: staging sits behind Cloudflare Access and has no
+# partner schools (the same rule as sigrak-ip-allowlist-sync).
+source: file
+filenames:
+  - /var/log/sigrak/production/nginx/*.json.log
+labels:
+  type: sigrak-nginx

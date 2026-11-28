@@ -1,7 +1,7 @@
 # R3-00 — Infrastructure plan and split
 
 - **Phase:** R3
-- **Status:** in-progress
+- **Status:** done (R3-10 waits for the owner)
 - **Owner:** r3/r3-00-plan
 - **Depends on:** R2 (done, D-482)
 
@@ -42,9 +42,9 @@ Asked 2026-11-28; answers recorded as decisions in `DECISIONS.md` and applied to
 
 ## Done when
 
-- [ ] R3-01…R3-09 done and merged; CI green
+- [x] R3-01…R3-09 done and merged; CI green
 - [ ] R3-10 trial on the standby VPS recorded (owner)
 
 ## Result
 
-Filled in as waves finish.
+Wave 1 (R3-01…R3-08) and R3-09 merged on `r3/r3-integration` (2026-11-29). Owner answers: D-483…D-487. Local rehearsal: whole stack healthy with `deploy.sh`, k6 smoke through nginx 0 errors and no shared-IP blocks, failover RPO 34.9 s and technical RTO 45.7 s (D-405 targets 5 min and 1 h). R3-10 (first trial on the production VPS, D-485) is the owner's step with the guides in `docs/server/`.

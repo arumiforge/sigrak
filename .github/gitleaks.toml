@@ -1,0 +1,34 @@
+# gitleaks rules for SIGRAK (D-428): the default rule set plus narrow
+# allowlists for values that only look like keys. Used by CI
+# (.github/workflows/ci.yml) and the local hook (.githooks/pre-commit).
+# An allowlist here never covers a whole file type or folder on its own.
+
+title = "SIGRAK"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Data keys and prose that the generic rule mistakes for keys"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = [
+  # snake_case data keys: sd_tabel10_lingkunganku_sehat, ipas_from_grade_3
+  '''^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$''',
+  # calendar item keys: HOL-2026-08-17-national_holiday, EV-2026-08-18-disusup
+  '''^(?:HOL|EV)-\d{4}-\d{2}-\d{2}-[a-z_]+$''',
+  # two words joined by a slash in prose: Kemendikdasmen/Dapodik
+  '''^[A-Z][a-z]+/[A-Z][a-z]+$''',
+]
+
+[[allowlists]]
+description = "Fake keys and fixed UUIDs in tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^tests/''']
+regexTarget = "secret"
+regexes = [
+  # fake provider keys in tests start with sk-uji- ("uji" = test)
+  '''^sk-uji-[0-9a-z-]+$''',
+  '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+]

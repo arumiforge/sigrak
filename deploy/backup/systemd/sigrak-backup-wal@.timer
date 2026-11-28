@@ -1,0 +1,10 @@
+# WAL archiving check (R3-05). Enable per environment: systemctl enable --now sigrak-backup-wal@production.timer
+[Unit]
+Description=SIGRAK WAL archiving check (%i) schedule
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

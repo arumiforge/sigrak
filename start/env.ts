@@ -39,6 +39,33 @@ export default await Env.create(new URL('../', import.meta.url), {
    */
   TRUSTED_PROXIES: Env.schema.string.optional(),
 
+  /**
+   * The process role this container runs (D-388, set by bin/role in the
+   * image): `web` serves every host but ujian., `exam` serves only
+   * ujian.; empty (development, tests) serves every host.
+   */
+  APP_ROLE: Env.schema.enum.optional([
+    'web',
+    'exam',
+    'worker-ai',
+    'worker-exports',
+    'worker-default',
+    'scheduler',
+    'migrate',
+    'curriculum',
+  ] as const),
+  /**
+   * Release shown by /healthz (D-420): CalVer YYYY.M.PATCH and the
+   * commit. The image sets both from its build arguments.
+   */
+  APP_VERSION: Env.schema.string.optional(),
+  APP_REVISION: Env.schema.string.optional(),
+  /**
+   * File a worker or the scheduler touches while it can reach Redis;
+   * bin/healthcheck reads its age. Default /tmp/sigrak-heartbeat.
+   */
+  HEARTBEAT_FILE: Env.schema.string.optional(),
+
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'redis', 'memory'] as const),
 
@@ -126,4 +153,38 @@ export default await Env.create(new URL('../', import.meta.url), {
   // shows, and the marker file the backup job writes after each success.
   SYSTEM_DATA_PATH: Env.schema.string.optional(),
   BACKUP_MARKER_PATH: Env.schema.string.optional(),
+
+  // Error reporting to GlitchTip in sigrak-ops (D-403, config/error_reporting.ts).
+  // Empty DSNs turn it off. SENTRY_ENVIRONMENT is production or staging;
+  // The release is APP_VERSION above (D-420).
+  SENTRY_DSN: Env.schema.string.optional({ format: 'url', tld: false }),
+  SENTRY_BROWSER_DSN: Env.schema.string.optional({ format: 'url', tld: false }),
+  SENTRY_ENVIRONMENT: Env.schema.string.optional(),
+
+  // File storage (D-484, config/drive.ts, app/services/storage). Two
+  // disks, each `local` (a folder, development and CI) or `s3` (any
+  // S3-compatible bucket). `private` holds files with pupils' personal
+  // data: IDCloudHost Object Storage (Indonesia) in production, never
+  // R2. `public` holds files without personal data: R2 in production;
+  // with STORAGE_PUBLIC_DRIVER empty, the bucket set in the console
+  // (D-431) or else the local folder. Staging: B2 for both.
+  STORAGE_PRIVATE_DRIVER: Env.schema.enum.optional(['local', 's3'] as const),
+  STORAGE_PRIVATE_PATH: Env.schema.string.optional(),
+  STORAGE_PRIVATE_S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
+  STORAGE_PRIVATE_S3_REGION: Env.schema.string.optional(),
+  STORAGE_PRIVATE_S3_BUCKET: Env.schema.string.optional(),
+  STORAGE_PRIVATE_S3_ACCESS_KEY_ID: Env.schema.string.optional(),
+  STORAGE_PRIVATE_S3_SECRET_ACCESS_KEY: Env.schema.secret.optional(),
+  STORAGE_PRIVATE_S3_PATH_STYLE: Env.schema.boolean.optional(),
+  /** Key prefix inside the bucket, e.g. `sigrak/production/` (Fondasi F-006). */
+  STORAGE_PRIVATE_S3_PREFIX: Env.schema.string.optional(),
+  STORAGE_PUBLIC_DRIVER: Env.schema.enum.optional(['local', 's3'] as const),
+  STORAGE_PUBLIC_PATH: Env.schema.string.optional(),
+  STORAGE_PUBLIC_S3_ENDPOINT: Env.schema.string.optional({ format: 'url', tld: false }),
+  STORAGE_PUBLIC_S3_REGION: Env.schema.string.optional(),
+  STORAGE_PUBLIC_S3_BUCKET: Env.schema.string.optional(),
+  STORAGE_PUBLIC_S3_ACCESS_KEY_ID: Env.schema.string.optional(),
+  STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY: Env.schema.secret.optional(),
+  STORAGE_PUBLIC_S3_PATH_STYLE: Env.schema.boolean.optional(),
+  STORAGE_PUBLIC_S3_PREFIX: Env.schema.string.optional(),
 })
