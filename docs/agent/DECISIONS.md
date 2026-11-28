@@ -2445,3 +2445,26 @@ Accepted · 2026-11-28 · R2 review · owner's choice (interview 2026-11-28) · 
 - **Console account menu:** non-modal, as built.
 Reason: owner's answers on the open questions of R2-01…R2-10.
 
+
+### D-483 — Deploys are manual
+Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · refines D-417, D-415
+CI builds the image on every merge to `main`, scans it (Trivy) and pushes it to GHCR, and nothing more. The owner deploys staging and production by hand on the server with `deploy/server/deploy.sh <env> <tag>` (backup → migrate → rolling update); production runs an image that already ran on staging. No CI service token reaches the servers.
+Reason: owner's choice; the fewest credentials outside the servers.
+
+### D-484 — Object storage: IDCloudHost for production, R2 for non-personal files, B2 for staging
+Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · supersedes the storage part of D-400 and the off-site part of D-404; refines D-430
+- **IDCloudHost Object Storage (Indonesia) is the main production store:** encrypted backups (pgBackRest base and WAL, restic) and files that carry pupils' personal data (evidence, imports, exports with names), which no longer live on the VPS disk. Data stays in Indonesia.
+- **Cloudflare R2:** non-personal files only (public Kabar images and other public or generated assets without personal data), and the monthly encrypted second copy of the production backups (alongside the owner's own disk).
+- **Staging:** Backblaze B2 for its files and backups; R2 stays a possible alternative. The code is S3-neutral; the provider is only `stack.env`.
+- Bucket locks follow D-430 where the provider supports them; the R3-05 guide records what IDCloudHost offers.
+Reason: personal data stays in Indonesia on a local provider; a second provider protects against losing one account.
+
+### D-485 — First server trial on the production VPS
+Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · amends D-413 and D-416 (trial on the standby first)
+The first run of the setup flow and the stack is on the production VPS, which has no users yet; the owner runs the guide and pastes the `check.sh`/`check-app` output into a session. The standby VPS follows later with the same flow; until it exists the monthly restore drill uses a temporary PostgreSQL container on the production VPS (D-430).
+Reason: the production VPS is still empty, so a trial there carries no risk to users.
+
+### D-486 — Staff limited to a school list approve no area proposals
+Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · confirms R2-11 (D-482 area-scoped approvals)
+Penjualan and Koordinator wilayah whose scope is only a named list of schools (no region) cannot approve, return, reject or activate area proposals. A school-list scope is for viewing and helping those schools.
+Reason: area changes need a staff member responsible for the area.
