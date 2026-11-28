@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Blocks a commit whose staged changes contain a secret (gitleaks, D-428).
+# Rules: .github/gitleaks.toml (the default set plus narrow allowlists).
+# Enabled by `git config --local core.hooksPath .githooks` (.claude/hooks/session-start.sh does this).
+# CI runs the same scan over the whole history, so a missing gitleaks here only warns.
+set -uo pipefail
+
+root="$(git rev-parse --show-toplevel)" || exit 1
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, so staged changes were not scanned for secrets." >&2
+  echo "Install it from https://github.com/gitleaks/gitleaks/releases (CI scans every push)." >&2
+  exit 0
+fi
+
+if ! gitleaks git --pre-commit --staged --redact --verbose --no-banner --log-level warn \
+  --config "$root/.github/gitleaks.toml" "$root"; then
+  echo "pre-commit: gitleaks found a possible secret in the staged changes (shown redacted above)." >&2
+  echo "Remove it, keep real secrets in stack.env or the password manager (F-005), and commit again." >&2
+  echo "A false positive gets a narrow allowlist entry in .github/gitleaks.toml." >&2
+  exit 1
+fi
+exit 0
