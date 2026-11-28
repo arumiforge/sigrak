@@ -109,16 +109,46 @@ export function transitionStatus(
  * (`school_subjects`, after R1-01) are applied on top of this list.
  */
 export class SubjectsForGrade {
+  /**
+   * Lists per resolved policy profile and grade (R2-13). The profile
+   * object is the resolver's cached one, so an entry lives exactly as
+   * long as the resolver's entry: at most 10 minutes (an import or
+   * publish in another process shows up), and gone at once when this
+   * process imports, publishes, withdraws or rolls back a curriculum
+   * version (`PolicyProfileResolver.clearCache()`). The lists are
+   * frozen because every caller shares them.
+   */
+  static #cache = new WeakMap<PolicyProfile, Map<number, Promise<GradeSubject[]>>>()
+
   constructor(private readonly resolver = new PolicyProfileResolver()) {}
 
   async forLevel(
     input: ResolveInput & { grade: number }
   ): Promise<{ policy: PolicyProfile; subjects: GradeSubject[] }> {
     const policy = await this.resolver.resolve(input)
+    let byGrade = SubjectsForGrade.#cache.get(policy)
+    if (!byGrade) {
+      byGrade = new Map()
+      SubjectsForGrade.#cache.set(policy, byGrade)
+    }
+    let subjects = byGrade.get(input.grade)
+    if (!subjects) {
+      subjects = this.#load(policy, input).then(deepFreeze)
+      byGrade.set(input.grade, subjects)
+      const entries = byGrade
+      subjects.catch(() => entries.delete(input.grade))
+    }
+    return { policy, subjects: await subjects }
+  }
+
+  async #load(
+    policy: PolicyProfile,
+    input: ResolveInput & { grade: number }
+  ): Promise<GradeSubject[]> {
     const structureIds = (policy.ruleSets.structure_jp ?? []).flatMap((r) => r.versionId ?? [])
     const topicIds = (policy.ruleSets.tp_atp_defaults ?? []).flatMap((r) => r.versionId ?? [])
     const versionIds = [...structureIds, ...topicIds]
-    if (versionIds.length === 0) return { policy, subjects: [] }
+    if (versionIds.length === 0) return []
 
     const rows = (await db
       .from('subject_allocations as a')
@@ -236,11 +266,16 @@ export class SubjectsForGrade {
       })
     }
 
-    return {
-      policy,
-      subjects: subjects
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map(({ sortOrder: _sortOrder, ...subject }) => subject),
-    }
+    return subjects
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(({ sortOrder: _sortOrder, ...subject }): GradeSubject => subject)
   }
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    for (const child of Object.values(value)) deepFreeze(child)
+  }
+  return value
 }

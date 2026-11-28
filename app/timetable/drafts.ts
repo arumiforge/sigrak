@@ -18,7 +18,13 @@ import { checkRows, teacherOfRow, type RuleRow } from './rules.js'
 import { renumberDays } from './slots.js'
 import { toClock } from './time.js'
 import type { DayFrame, Preferences } from './types.js'
-import { loadYearState, ruleRowOf, type TimetableDeps, type YearState } from './year_state.js'
+import {
+  loadYearState,
+  plainOf,
+  ruleRowOf,
+  type TimetableDeps,
+  type YearState,
+} from './year_state.js'
 
 /**
  * Draft timetables (D-262, D-381): what the generator gets from the
@@ -82,7 +88,7 @@ export function generatorInput(
       })),
       locked: state.slots
         .filter((slot) => slot.classId === classId && slot.isLocked)
-        .map((slot) => slot.toPlain()),
+        .map(plainOf),
     }
   })
   const busy: BusyInterval[] = []
@@ -90,8 +96,7 @@ export function generatorInput(
     if (inDraft.has(slot.classId) && !slot.isLocked) continue
     const teacherId = teacherOfRow(ruleRowOf(slot), state.context)
     if (teacherId === null) continue
-    const plain = slot.toPlain()
-    busy.push({ teacherId, weekday: plain.weekday, start: plain.start, end: plain.end })
+    busy.push({ teacherId, weekday: slot.weekday, start: slot.start, end: slot.end })
   }
   return {
     seed,
