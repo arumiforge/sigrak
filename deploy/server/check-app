@@ -1,0 +1,296 @@
+#!/usr/bin/env bash
+#
+# SIGRAK check adapter (Fondasi docs/app-contract.md, "App check adapter";
+# docs/server/server-setup-flow.md B5). Linked as /opt/apps/sigrak/check-app by
+# sigrak-setup.sh; Fondasi's check.sh runs it under "App: sigrak", and it runs
+# on its own too:
+#
+#   sudo /opt/apps/sigrak/check-app
+#
+# Contract: read-only (never starts, stops, writes or migrates anything);
+# prints "  [ok] …", "  [--] …" (not done yet) and "  [!!] …" (needs
+# attention) lines and "NEXT: …" steps, most important first; exits 1 when a
+# line says [!!], else 0; finishes within 120 seconds (each probe has its own
+# short timeout). Environment: APPS_ROOT (default /opt/apps), DOCKER_UP (from
+# check.sh; probed when missing). OFFLINE is accepted; every probe here is
+# local (check.sh itself tests the public hostnames).
+#
+# Status files written by other jobs (one ISO 8601 time or Unix epoch inside,
+# or else the file's own modification time counts):
+#   <env>/status/backup.last-success         the backup job (R3-05)
+#   production/status/restore-drill.last-success   restore-drill.sh (R3-05)
+set -uo pipefail
+
+APP=sigrak
+# Compose project prefix: sigrak-production, sigrak-staging, sigrak-crowdsec (tests only change it).
+PROJECTS="${SIGRAK_PROJECT_PREFIX:-sigrak}"
+APPS_ROOT="${APPS_ROOT:-/opt/apps}"
+ROOT="${APPS_ROOT}/${APP}"
+NOW="$(date +%s)"
+BACKUP_MAX_HOURS=26
+WAL_MAX_SECONDS=300
+DISK_MIN_FREE_PCT=25
+DRILL_MAX_DAYS=35
+
+rc=0
+NEXT=()
+ok() { printf '  [ok] %s\n' "$*"; }
+todo() { printf '  [--] %s\n' "$*"; }
+bad() {
+    printf '  [!!] %s\n' "$*"
+    rc=1
+}
+next() { NEXT+=("$*"); }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+if [[ -z "${DOCKER_UP:-}" ]]; then
+    DOCKER_UP=0
+    have docker && timeout 10 docker info >/dev/null 2>&1 && DOCKER_UP=1
+fi
+
+# Container ID of a running service of a Compose project.
+service_cid() {
+    timeout 10 docker ps -q --filter "label=com.docker.compose.project=$1" \
+        --filter "label=com.docker.compose.service=$2" --filter status=running 2>/dev/null | head -n 1
+}
+
+# Seconds since the time in a status file (content, else mtime); empty if none.
+age_of() {
+    local f="$1" content epoch
+    [[ -f "$f" ]] || return 0
+    content="$(head -n 1 "$f" 2>/dev/null | tr -d '[:space:]')"
+    if [[ "$content" =~ ^[0-9]{9,11}$ ]]; then
+        epoch="$content"
+    elif [[ -n "$content" ]] && epoch="$(date -d "$content" +%s 2>/dev/null)"; then
+        :
+    else
+        epoch="$(stat -c %Y "$f")"
+    fi
+    echo $((NOW - epoch))
+}
+
+human() { # seconds -> "3 h 20 min" / "12 min" / "2 days"
+    local s="$1"
+    if ((s >= 172800)); then
+        echo "$((s / 86400)) days"
+    elif ((s >= 3600)); then
+        echo "$((s / 3600)) h $((s % 3600 / 60)) min"
+    else
+        echo "$((s / 60)) min"
+    fi
+}
+
+if [[ ! -d "$ROOT" ]]; then
+    todo "${ROOT} does not exist yet."
+    echo "NEXT: sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh"
+    exit 1
+fi
+if [[ -f "${ROOT}/.sigrak-setup" ]]; then
+    ok "sigrak-setup.sh has run (server $(sed -n 's/^server=//p' "${ROOT}/.sigrak-setup"), $(sed -n 's/^role=//p' "${ROOT}/.sigrak-setup"))"
+else
+    todo "sigrak-setup.sh has not run on this server."
+    next "sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh"
+fi
+
+# ------------------------------------------------------------- per environment
+for env in production staging; do
+    dir="${ROOT}/${env}"
+    project="${PROJECTS}-${env}"
+    [[ -d "$dir" ]] || continue
+
+    if [[ ! -f "${dir}/stack.env" ]]; then
+        todo "${env}: no stack.env yet"
+        next "sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh   # creates ${dir}/stack.env"
+        continue
+    fi
+    mode="$(stat -c %a "${dir}/stack.env")"
+    [[ "$mode" == 600 ]] || bad "${env}: stack.env has mode ${mode}, not 600 (sudo chmod 600 ${dir}/stack.env)"
+
+    # Containers: running and healthy.
+    if [[ "$DOCKER_UP" != 1 ]]; then
+        todo "${env}: Docker does not answer; containers not checked"
+    else
+        states="$(timeout 15 docker ps -a --filter "label=com.docker.compose.project=${project}" \
+            --format '{{.Label "com.docker.compose.service"}} {{.State}} {{.Status}}' 2>/dev/null)"
+        if [[ -z "$states" ]]; then
+            todo "${env}: no containers yet (not deployed)"
+            next "Deploy ${env}: sudo ${ROOT}/src/deploy/server/deploy.sh ${env} <tag>   (docs/server/compose-and-processes.md)"
+        else
+            total="$(wc -l <<<"$states")"
+            # One-off services (migrate) exit on purpose.
+            broken="$(awk '$1 != "migrate" && ($2 != "running" || /unhealthy|health: starting/) {print $1}' <<<"$states" | sort | uniq -c | awk '{print $2 ($1 > 1 ? " x" $1 : "")}' | tr '\n' ' ')"
+            if [[ -z "$broken" ]]; then
+                ok "${env}: ${total} container(s) running and healthy"
+            else
+                bad "${env}: not running or not healthy: ${broken}"
+                next "cd ${ROOT}/src && docker compose -p ${project} -f deploy/compose.yaml --env-file ${dir}/stack.env ps   # then: logs <service>"
+            fi
+        fi
+    fi
+
+    # Backups younger than 26 hours (D-416).
+    age="$(age_of "${dir}/status/backup.last-success")"
+    if [[ -z "$age" ]]; then
+        newest="$(find "${dir}/backups" -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -n 1)"
+        [[ -z "$newest" ]] || age=$((NOW - ${newest%.*}))
+    fi
+    if [[ -z "$age" ]]; then
+        todo "${env}: no backup yet"
+    elif ((age <= BACKUP_MAX_HOURS * 3600)); then
+        ok "${env}: last backup $(human "$age") ago"
+    else
+        bad "${env}: last backup $(human "$age") ago (more than ${BACKUP_MAX_HOURS} h)"
+        next "Check the ${env} backup job: journalctl -u 'sigrak-backup*' --since -2d   (docs/server/backup-dan-pemulihan.md)"
+    fi
+
+    [[ "$DOCKER_UP" == 1 ]] || continue
+
+    # WAL archiving to R2: the oldest WAL segment still waiting (RPO, D-405).
+    pg="$(service_cid "$project" postgres)"
+    if [[ -z "$pg" ]]; then
+        todo "${env}: postgres not running; WAL archiving not checked"
+    else
+        # The variables expand inside the postgres container, on purpose.
+        # shellcheck disable=SC2016
+        wal="$(timeout 15 docker exec -i "$pg" sh -c 'psql -X -At -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-postgres}"' \
+            2>/dev/null <<'SQL'
+SELECT current_setting('archive_mode'),
+       count(*),
+       coalesce(extract(epoch FROM now() - min(modification))::int, 0),
+       (SELECT failed_count FROM pg_stat_archiver)
+FROM pg_ls_archive_statusdir() WHERE name LIKE '%.ready';
+SQL
+)"
+        IFS='|' read -r archive_mode waiting oldest failed <<<"$wal"
+        if [[ -z "$wal" ]]; then
+            bad "${env}: could not read the WAL archive state from postgres"
+        elif [[ "$archive_mode" != on && "$archive_mode" != always ]]; then
+            if [[ "$env" == production ]]; then
+                bad "production: WAL archiving is off (archive_mode=${archive_mode}); RPO 5 min is not met"
+                next "Turn on pgBackRest WAL archiving (docs/server/backup-dan-pemulihan.md)"
+            else
+                todo "staging: WAL archiving off (fine for staging)"
+            fi
+        elif ((oldest > WAL_MAX_SECONDS)); then
+            bad "${env}: ${waiting} WAL segment(s) waiting, oldest $(human "$oldest") (limit 5 min); archive failures so far: ${failed}"
+            next "docker logs --tail 50 ${pg}   # look for archive-push errors (R2 keys, network)"
+        else
+            ok "${env}: WAL archiving keeps up (${waiting} waiting, oldest ${oldest} s)"
+        fi
+    fi
+
+    # Pending migrations (read-only: migration:status lists, never runs).
+    web="$(service_cid "$project" web)"
+    if [[ -z "$web" ]]; then
+        todo "${env}: web not running; migrations not checked"
+    else
+        status_out="$(timeout 45 docker exec "$web" node ace migration:status 2>&1)"
+        if [[ -z "$status_out" ]]; then
+            bad "${env}: node ace migration:status gave no answer"
+        else
+            pending="$(grep -ci 'pending' <<<"$status_out" || true)"
+            if [[ "$pending" -gt 0 ]]; then
+                bad "${env}: ${pending} migration(s) pending"
+                next "Deploy runs migrations: sudo ${ROOT}/src/deploy/server/deploy.sh ${env} <tag>"
+            else
+                ok "${env}: no pending migrations"
+            fi
+        fi
+    fi
+done
+
+# ------------------------------------------------------------- server-wide
+# Disk: at least 25 % free where the apps and Docker live.
+for path in "$APPS_ROOT" /var/lib/docker; do
+    [[ -d "$path" ]] || continue
+    free_pct="$(df -P "$path" 2>/dev/null | awk 'NR == 2 {gsub("%", "", $5); print 100 - $5}')"
+    [[ -n "$free_pct" ]] || continue
+    if ((free_pct >= DISK_MIN_FREE_PCT)); then
+        ok "Disk: ${free_pct} % free on ${path}"
+    else
+        bad "Disk: only ${free_pct} % free on ${path} (keep at least ${DISK_MIN_FREE_PCT} %)"
+        next "sudo du -sh ${ROOT}/*/backups; docker system df   (docs/server/runbook-insiden.md, disk)"
+    fi
+done
+
+# GlitchTip (sigrak-ops) answers on its local port from PORTS.
+gt_port="$(awk '$2 ~ /glitchtip/ {print $1; exit}' "${APPS_ROOT}/PORTS" 2>/dev/null)"
+if [[ -z "$gt_port" ]]; then
+    todo "GlitchTip: not in ${APPS_ROOT}/PORTS yet (sigrak-ops project)"
+elif ! have curl; then
+    todo "GlitchTip: curl missing, not checked"
+else
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:${gt_port}/_health/" 2>/dev/null || true)"
+    if [[ "$code" == 200 ]]; then
+        ok "GlitchTip answers on 127.0.0.1:${gt_port}"
+    else
+        bad "GlitchTip does not answer on 127.0.0.1:${gt_port} (HTTP ${code:-none})"
+        next "docker compose -p sigrak-ops ps   (docs/server/pemantauan.md)"
+    fi
+fi
+
+# Last restore drill (D-430: monthly).
+age="$(age_of "${ROOT}/production/status/restore-drill.last-success")"
+if [[ -z "$age" ]]; then
+    todo "Restore drill: never run on this server"
+    next "sudo ${ROOT}/src/deploy/server/restore-drill.sh   (monthly, docs/server/backup-dan-pemulihan.md)"
+elif ((age <= DRILL_MAX_DAYS * 86400)); then
+    ok "Restore drill: last one $(human "$age") ago"
+else
+    bad "Restore drill: last one $(human "$age") ago (monthly, at most ${DRILL_MAX_DAYS} days)"
+    next "sudo ${ROOT}/src/deploy/server/restore-drill.sh"
+fi
+
+# CrowdSec and its two syncs (D-427, D-482).
+if [[ "$DOCKER_UP" == 1 ]]; then
+    cs="$(service_cid "${PROJECTS}-crowdsec" crowdsec)"
+    if [[ -z "$cs" ]]; then
+        bad "CrowdSec (${PROJECTS}-crowdsec) is not running"
+        next "sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh   # starts sigrak-crowdsec"
+    else
+        bans="$(timeout 15 docker exec "$cs" cscli decisions list -o raw --limit 0 2>/dev/null | grep -c ',ban,' || true)"
+        ok "CrowdSec running (${bans:-0} active ban(s) from this server)"
+    fi
+fi
+if have systemctl && [[ -d /run/systemd/system ]]; then
+    for unit in sigrak-ip-allowlist-sync sigrak-crowdsec-cloudflare-sync sigrak-lynis; do
+        if ! systemctl is-enabled --quiet "${unit}.timer" 2>/dev/null; then
+            todo "Timer ${unit}.timer not enabled"
+            next "sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh"
+        elif [[ "$(systemctl show -p Result --value "${unit}.service" 2>/dev/null)" == success ]]; then
+            ok "Timer ${unit}: last run fine"
+        else
+            bad "Timer ${unit}: last run failed"
+            next "journalctl -u ${unit}.service -n 30"
+        fi
+    done
+fi
+cf_env="${ROOT}/crowdsec/stack.env"
+if [[ -f "$cf_env" ]] && grep -qE '^CF_API_TOKEN=.+' "$cf_env" && grep -qE '^CF_LIST_ID=.+' "$cf_env"; then
+    ok "CrowdSec bans reach Cloudflare (token and list set)"
+else
+    todo "CrowdSec bans stay local: Cloudflare token and list not set in ${cf_env}"
+    next "Cloudflare IP list + WAF rule + token (docs/server/server-setup-flow.md, 'CrowdSec')"
+fi
+
+# Lynis: quarterly (D-427).
+last_lynis="$(find /var/log/sigrak/lynis -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort | tail -n 1)"
+if [[ -z "$last_lynis" ]]; then
+    todo "Lynis: no audit yet (the timer runs each quarter; now: sudo systemctl start sigrak-lynis.service)"
+else
+    ok "Lynis: last audit ${last_lynis} (/var/log/sigrak/lynis/${last_lynis}/summary.txt)"
+fi
+
+# Ubuntu Pro (D-424).
+if have pro; then
+    if timeout 20 pro status --format json 2>/dev/null | python3 -I -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("attached") else 1)' 2>/dev/null; then
+        ok "Ubuntu Pro attached"
+    else
+        todo "Ubuntu Pro not attached"
+        next "sudo pro attach   # token from the password manager (D-424)"
+    fi
+fi
+
+# Each step once, in the order found.
+for n in "${NEXT[@]+"${NEXT[@]}"}"; do echo "NEXT: $n"; done | awk '!seen[$0]++'
+exit "$rc"

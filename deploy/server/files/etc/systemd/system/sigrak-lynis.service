@@ -1,0 +1,9 @@
+# Installed by sigrak-setup.sh; started by sigrak-lynis.timer (D-427).
+[Unit]
+Description=SIGRAK: quarterly Lynis audit, compared with the last run
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sigrak-lynis-audit
+Nice=15
+IOSchedulingClass=idle

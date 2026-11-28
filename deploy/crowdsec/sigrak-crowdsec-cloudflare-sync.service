@@ -1,0 +1,13 @@
+# Pushes CrowdSec's own bans to the Cloudflare IP list (D-427).
+# Installed by sigrak-setup.sh as /etc/systemd/system/sigrak-crowdsec-cloudflare-sync.service;
+# started by sigrak-crowdsec-cloudflare-sync.timer.
+[Unit]
+Description=SIGRAK: push CrowdSec bans to the Cloudflare IP list
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sigrak-crowdsec-cloudflare-sync
+Nice=10
