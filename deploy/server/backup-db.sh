@@ -8,7 +8,8 @@
 # differential into a full when there is none yet). Each repository gets its own backup:
 # repo1 local (7 days), repo2 off-site S3 (30 days); expiry runs after each backup.
 # Afterwards: `pgbackrest check` (WAL reaches both repositories), the marker
-# <BACKUP_DIR>/state/last-backup.json for the health page and check-app, and the Better
+# <BACKUP_DIR>/state/last-backup.json for the health page, <env>/status/backup.last-success
+# for check-app, and the Better
 # Stack heartbeat BACKUP_DB (/fail when any step failed).
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=../backup/lib/backup-common.sh
@@ -56,5 +57,6 @@ fi
 label=$(pg_exec pgbackrest --stanza="$PG_STANZA" --repo=2 info --output=json |
   grep -o '"label":"[^"]*"' | tail -n 1 | cut -d'"' -f4 || true)
 write_state last-backup.json "{\"finishedAt\":\"$(now_iso)\",\"type\":\"$btype\",\"label\":\"$label\",\"seconds\":$seconds,\"repos\":[\"local\",\"offsite\"]}"
-ok "marker $STATE_DIR/last-backup.json ($label, ${seconds}s)"
+mark_success backup
+ok "marker $STATE_DIR/last-backup.json and status/backup.last-success ($label, ${seconds}s)"
 heartbeat BACKUP_DB

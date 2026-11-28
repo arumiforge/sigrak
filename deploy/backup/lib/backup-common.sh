@@ -139,6 +139,17 @@ take_lock() {
 
 now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
+# mark_success NAME: <env>/status/NAME.last-success with the time, read by check-app
+# (R3-06: backup, restore-drill).
+mark_success() {
+  local dir=$ENV_DIR/status tmp
+  install -d -m 0755 "$dir"
+  tmp=$(mktemp "$dir/.tmp.XXXXXX")
+  now_iso >"$tmp"
+  chmod 0644 "$tmp"
+  mv -f "$tmp" "$dir/$1.last-success"
+}
+
 # s3_env PREFIX: exports the S3 settings of one store for restic and rclone.
 #   PREFIX=BACKUP_S3 (off-site store) or BACKUP_COPY_S3 (monthly copy store).
 # Sets S3_URL (https://endpoint[:port]), S3_BUCKET, S3_PATH (bucket/prefix), S3_CA.

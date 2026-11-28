@@ -5,7 +5,7 @@
 # the archive, checks the data, times it, and removes the container again.
 # Until the standby VPS exists this runs on the production VPS itself.
 #
-#   sudo restore-drill.sh <production|staging> [--keep]
+#   sudo restore-drill.sh [production|staging] [--keep]     (default production)
 #
 #   --keep   leave the drill container running for a look (remove it afterwards with
 #            docker rm -f sigrak-drill-<env>; docker volume rm sigrak-drill-<env>)
@@ -16,15 +16,18 @@
 #
 # Checks: migrations table (adonis_schema) not empty; row counts and newest created_at
 # of RESTORE_DRILL_TABLES (stack.env; default below), next to the live counts.
-# Writes <BACKUP_DIR>/state/restore-drill.json (check-app reads finishedAt and ok) and
-# appends one line to restore-drill.log. Heartbeat RESTORE_DRILL (/fail on failure).
+# Writes <env>/status/restore-drill.last-success (read by check-app),
+# <BACKUP_DIR>/state/restore-drill.json (details) and one line in restore-drill.log. Heartbeat RESTORE_DRILL (/fail on failure).
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=../backup/lib/backup-common.sh
 source "$(dirname "$(readlink -f "$0")")/../backup/lib/backup-common.sh"
 
-backup_init "${1:-}"
+args=("$@")
+# check-app's NEXT line runs it without arguments: production is the default.
+[[ ${args[0]:-} == production || ${args[0]:-} == staging ]] || args=(production "${args[@]}")
+backup_init "${args[0]}"
 keep=0
-[[ ${2:-} == --keep ]] && keep=1
+[[ ${args[1]:-} == --keep ]] && keep=1
 require_values BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET BACKUP_S3_KEY BACKUP_S3_KEY_SECRET BACKUP_PG_CIPHER_PASS DB_DATABASE
 take_lock restore-drill
 
@@ -155,6 +158,7 @@ done
 
 write_state restore-drill.json "{\"finishedAt\":\"$(now_iso)\",\"ok\":true,\"seconds\":$seconds,\"restoreSeconds\":$((restored - started)),\"repo\":\"offsite\",\"label\":\"$label\",\"migrations\":$migrations,\"newestCreatedAt\":\"$newest\",\"rows\":{$counts}}"
 printf '%s ok %ss label=%s migrations=%s newest=%s\n' "$(now_iso)" "$seconds" "$label" "$migrations" "${newest:--}" >>"$STATE_DIR/restore-drill.log"
+mark_success restore-drill
 trap - ERR
 ok "drill passed in ${seconds}s (target: under 1 hour, D-405)"
 heartbeat RESTORE_DRILL
