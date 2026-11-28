@@ -3,12 +3,12 @@
 - **Phase:** R3
 - **Status:** todo
 - **Owner:** —
-- **Depends on:** owner answer on the deploy mode (D-483 or later)
+- **Depends on:** D-483 (deploys are manual)
 - **Can run in parallel with:** the other wave tasks in `R3-00-infrastructure-plan.md`
 
 ## Goal
 
-Per D-412, D-420, D-428 and `docs/server/compose-and-processes.md` "Deploy": a workflow that builds the image from R3-01's `Dockerfile` on every push to `main` (and on tags), tags it with the 12-char sha (and the CalVer version on release tags), pushes to `ghcr.io/arumiforge/sigrak` (the `owner/repo` only in one variable `REPOSITORY`), scans it with Trivy (fail on HIGH/CRITICAL with a fix available) and uploads nothing outside GitHub. gitleaks in CI and as `.githooks/pre-commit` (keep the existing `commit-msg` hook untouched). Every Action pinned to a full commit SHA with a version comment; `renovate.json` for npm, Docker images in `deploy/**` and `compose.yaml`, GitHub Actions digests, with the one-day wait of D-422 and grouped low-risk updates. A CalVer release workflow (manual dispatch: computes the next `vYYYY.M.PATCH`, writes `CHANGELOG.md` from Conventional Commits, tags, builds). The deploy flow per the owner's answer recorded in `DECISIONS.md` (staging first, production runs the same image).
+Per D-412, D-420, D-428 and `docs/server/compose-and-processes.md` "Deploy": a workflow that builds the image from R3-01's `Dockerfile` on every push to `main` (and on tags), tags it with the 12-char sha (and the CalVer version on release tags), pushes to `ghcr.io/arumiforge/sigrak` (the `owner/repo` only in one variable `REPOSITORY`), scans it with Trivy (fail on HIGH/CRITICAL with a fix available) and uploads nothing outside GitHub. gitleaks in CI and as `.githooks/pre-commit` (keep the existing `commit-msg` hook untouched). Every Action pinned to a full commit SHA with a version comment; `renovate.json` for npm, Docker images in `deploy/**` and `compose.yaml`, GitHub Actions digests, with the one-day wait of D-422 and grouped low-risk updates. A CalVer release workflow (manual dispatch: computes the next `vYYYY.M.PATCH`, writes `CHANGELOG.md` from Conventional Commits, tags, builds). Deploys are manual (D-483): no deploy job and no server credentials in CI; the workflow summary prints the image tag and the `deploy/server/deploy.sh <env> <tag>` command for the owner (staging first, production runs the same image).
 
 ## Read first
 
