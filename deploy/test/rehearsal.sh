@@ -174,7 +174,7 @@ make_layout() {
   git -C "$apps/sigrak/src" fetch --quiet origin
   git -C "$apps/sigrak/src" checkout --quiet --detach "$tag"
   ln -sfn "$apps/sigrak/src/deploy/server/check-app" "$apps/sigrak/check-app"
-  printf '%s %s %s\n' "$APP_PORT" sigrak-production "app.$DOMAIN" >"$apps/PORTS"
+  printf '%s %s %s\n18997 sigrak-ops-glitchtip glitchtip.%s\n' "$APP_PORT" sigrak-production "app.$DOMAIN" "$DOMAIN" >"$apps/PORTS"
   [[ -f $apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml ]] ||
     printf 'name: sigrak/sekolah-whitelist\ndescription: "none"\nwhitelist:\n  reason: "test"\n  ip:\n    - "127.0.0.1"\n  cidr: []\n' \
       >"$apps/sigrak/crowdsec/whitelists/sigrak-sekolah.yaml"
@@ -428,6 +428,7 @@ step_k6() {
     [[ $decisions == 0 ]] && ok "CrowdSec: no bans after the smoke (shared IP not blocked)" || bad "CrowdSec banned $decisions IP(s)"
     result "CrowdSec decisions after the smoke: $decisions; nginx 429 answers: $(grep -c '"status":"429"' "$log_file" || true)"
     # Host config and the environment folder (deploys.log names the running tag).
+    server_env "$A" "$PREFIX_A"
     bash "$A/sigrak/src/deploy/server/backup-files.sh" production >/dev/null && ok "backup-files.sh (restic)" || bad "backup-files.sh"
   fi
 }
@@ -448,8 +449,13 @@ step_ops() {
     docker exec "$kuma" bash -c "exec 3<>/dev/tcp/$PREFIX_A-production-$svc-1/$port" 2>/dev/null &&
       ok "Uptime Kuma -> $svc:$port (TCP)" || bad "Uptime Kuma -> $svc:$port"
   done
-  docker exec "$netdata" sh -c "wget -q -O /dev/null -T 5 http://$PREFIX_A-production-nginx-1:8081/nginx_status" &&
+  docker exec "$netdata" curl -fsS -o /dev/null --max-time 5 "http://$PREFIX_A-production-nginx-1:8081/nginx_status" &&
     ok "Netdata -> nginx stub_status" || bad "Netdata -> nginx stub_status"
+  dc_a exec -T web wget -q -O /dev/null -T 5 http://glitchtip:8000/_health/ &&
+    ok "web -> GlitchTip (glitchtip:8000 over the internal ingest network)" || bad "web -> GlitchTip"
+  docker exec "$netdata" curl -fsS -o /dev/null --max-time 10 https://api.telegram.org/ >/dev/null 2>&1 ||
+    docker exec "$netdata" sh -c 'awk "\$2 == \"00000000\"" /proc/net/route | grep -q .' &&
+    ok "Netdata keeps a route out (ops network) for alerts" || bad "Netdata has no route out"
   local route
   for svc in postgres redis redis-cache pgbouncer; do
     route=$(dc_a exec -T "$svc" cat /proc/net/route | awk '$2 == "00000000" {print $1}' | tr '\n' ' ')
@@ -466,14 +472,20 @@ step_ops() {
 
 step_check() {
   local apps=${1:-$A} prefix=${2:-$PREFIX_A}
-  log "check-app on $(basename "$(dirname "$apps")")"
-  local out
+  log "restore drill and check-app on $(basename "$(dirname "$apps")")"
+  server_env "$apps" "$prefix"
+  local t0 out
+  t0=$(now)
+  bash "$apps/sigrak/src/deploy/server/restore-drill.sh" production && ok "restore-drill.sh" || bad "restore-drill.sh"
+  result "restore drill ($(basename "$(dirname "$apps")")): $(since "$t0") s; $(cat "$apps/sigrak/production/backups/state/restore-drill.json" 2>/dev/null)"
   out=$(APPS_ROOT=$apps SIGRAK_PROJECT_PREFIX=$prefix bash "$apps/sigrak/check-app" 2>&1) || true
   echo "$out"
   printf '%s\n' "$out" >"$WORK/check-app-$(basename "$(dirname "$apps")").txt"
   grep -q 'production: .* container(s) running and healthy' <<<"$out" && ok "check-app: containers healthy" || bad "check-app: containers"
   grep -q 'production: WAL archiving keeps up' <<<"$out" && ok "check-app: WAL archiving keeps up" || bad "check-app: WAL"
   grep -q 'production: no pending migrations' <<<"$out" && ok "check-app: no pending migrations" || bad "check-app: migrations"
+  grep -q 'GlitchTip answers' <<<"$out" && ok "check-app: GlitchTip answers" || bad "check-app: GlitchTip"
+  grep -q 'Restore drill: last one' <<<"$out" && ok "check-app: restore drill recorded" || bad "check-app: restore drill"
 }
 
 step_failover() {
