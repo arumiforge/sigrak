@@ -25,5 +25,8 @@ umask 077
 mkdir -p /tmp/pgbouncer
 printf '"%s" "%s"\n"%s" "%s"\n' \
   "$DB_USER" "$DB_PASSWORD" "$DB_APP_USER" "$DB_APP_PASSWORD" >/tmp/pgbouncer/userlist.txt
+# The database owner may read the admin console's SHOW commands (pools, clients;
+# docs/server/runbook-insiden.md), never change anything.
+printf 'stats_users = %s\n' "$DB_USER" >/tmp/pgbouncer/stats.ini
 
 exec pgbouncer /etc/pgbouncer/pgbouncer.ini
