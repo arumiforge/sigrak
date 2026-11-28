@@ -130,7 +130,9 @@ step "networks, image $image, backup folders; postgres volume is empty"
 # --- 3. Restore from the off-site repository -------------------------------------------------
 pgbr=(--stanza="$PG_STANZA" --repo=2)
 [[ -n $target ]] && pgbr+=(--type=time "--target=$target" --target-action=promote)
-dc run --rm --no-deps -T -u 0 --entrypoint install postgres -d -o postgres -g postgres -m 0700 "$pgdata"
+# The new volume's root comes from the image (postgres, 1777): the data folder is
+# made as postgres, so no capability beyond the service's own is needed.
+dc run --rm --no-deps -T --entrypoint install postgres -d -m 0700 "$pgdata"
 dc run --rm --no-deps -T --entrypoint pgbackrest postgres "${pgbr[@]}" info |
   sed -n 's/^ *\(full\|diff\|incr\) backup: /  backup: /p; s/^ *wal archive min\/max/  wal archive min\/max/p' || true
 dc run --rm --no-deps -T --entrypoint pgbackrest postgres "${pgbr[@]}" restore
