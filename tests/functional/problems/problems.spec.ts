@@ -589,6 +589,19 @@ test.group('Problems | Bank Masalah', (group) => {
 
     // A problem in another region: readable, but no triage.
     const other = await seedProblem('new', near)
+    // Field roles with an area read every problem (D-482): the list is not scoped.
+    for (const role of ['marketing', 'sales', 'regional_lead'] as const) {
+      const scoped = await staffSession(
+        client,
+        await createStaff([role], { regionIds: [far.id] })
+      )
+      const listed = await props(client, scoped, '/bank-masalah')
+      assert.includeMembers(
+        listed.problems.map((row: { id: number }) => row.id),
+        [own.id, other],
+        role
+      )
+    }
     const page = await props(client, session, `/bank-masalah/${other}`)
     assert.isFalse(page.can.triage)
     assert.deepEqual(page.moves, [])

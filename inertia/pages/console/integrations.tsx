@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Form } from '@inertiajs/react'
 import { ConfirmAction } from '~/components/patterns/confirm_dialog'
 import { PageHeader } from '~/components/patterns/page_header'
@@ -43,9 +43,16 @@ type Props = {
     accessKeyId: SecretHint
     secretAccessKey: SecretHint
   }
-  teamKey: SecretHint
+  teamKeys: TeamKeyGroup[]
+  teamKeysMax: number
   staffEmail: string
   can: { manage: boolean }
+}
+
+type TeamKeyGroup = {
+  provider: 'gemini' | 'openai_compatible' | 'anthropic'
+  testable: boolean
+  keys: (SecretHint & { id: string; label: string; baseUrl: string | null; addedAt: string })[]
 }
 
 const BASE = '/pengaturan/integrasi'
@@ -54,17 +61,19 @@ const sourceTone: Record<MailSource, StatusTone> = { env: 'info', console: 'ok',
 
 /**
  * Konsol /pengaturan/integrasi (R2-03, D-431, F-005): mail SMTP, the
- * chatbot provider, storage and Tim SIGRAK's AI test key. Secrets are
- * never sent back to the page, only their last four characters; an
- * empty secret field keeps the saved one. Abilities:
- * `integrations.view` reads, `integrations.manage` (the owner) changes.
+ * chatbot provider, storage and Tim SIGRAK's AI test keys (several per
+ * provider, D-482). Secrets are never sent back to the page, only their
+ * last four characters; an empty secret field keeps the saved one.
+ * Abilities: `integrations.view` reads, `integrations.manage` (the
+ * owner and admin) changes.
  */
 export default function ConsoleIntegrations({
   mail,
   chatbot,
   chatbotMaxKeys,
   storage,
-  teamKey,
+  teamKeys,
+  teamKeysMax,
   staffEmail,
   can,
 }: Props) {
@@ -412,47 +421,168 @@ export default function ConsoleIntegrations({
           </Form>
         </Section>
 
-        <Section
-          title={t('integrations.team_key.title')}
-          description={t('integrations.team_key.intro')}
-        >
-          <Form
-            action={`${BASE}/kunci-ai`}
-            method="post"
-            options={{ preserveScroll: true }}
-            resetOnSuccess
-            className="space-y-4"
-          >
-            {({ errors, processing }) => (
-              <>
-                <PasswordField
-                  label={t('integrations.team_key.label')}
-                  name="gemini_key"
-                  autoComplete="off"
-                  disabled={readOnly}
-                  required
-                  hint={<SecretHintText hint={teamKey} keepHint={false} />}
-                  error={errors.gemini_key}
-                />
-                {can.manage && (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Button type="submit" disabled={processing}>
-                      {t('integrations.save')}
-                    </Button>
-                    {teamKey.set && (
-                      <ClearButton
-                        integration="ai_team_key"
-                        name={t('integrations.team_key.title')}
-                      />
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </Form>
-        </Section>
+        <TeamKeysSection groups={teamKeys} max={teamKeysMax} canManage={can.manage} />
       </div>
     </>
+  )
+}
+
+/** Tim SIGRAK's AI test keys per provider; only providers with an adapter have a test button. */
+function TeamKeysSection({
+  groups,
+  max,
+  canManage,
+}: {
+  groups: TeamKeyGroup[]
+  max: number
+  canManage: boolean
+}) {
+  const t = useT()
+  const [provider, setProvider] = useState<TeamKeyGroup['provider']>('gemini')
+  const providerName = (value: string) => t(`integrations.team_key.providers.${value}`)
+
+  return (
+    <Section
+      title={t('integrations.team_key.title')}
+      description={t('integrations.team_key.intro', { max })}
+    >
+      <div className="space-y-5">
+        {groups.map((group) => (
+          <div key={group.provider} data-testid={`team-keys-${group.provider}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-bold">{providerName(group.provider)}</h3>
+              <StatusChip tone={group.testable ? 'ok' : 'neutral'}>
+                {group.testable
+                  ? t('integrations.team_key.testable')
+                  : t('integrations.team_key.not_testable_chip')}
+              </StatusChip>
+            </div>
+            {!group.testable && (
+              <p className="mt-1 text-sm text-muted">
+                {t('integrations.team_key.not_testable_note')}
+              </p>
+            )}
+            {group.keys.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">{t('integrations.team_key.no_keys')}</p>
+            ) : (
+              <ol className="mt-2 divide-y rounded-md border">
+                {group.keys.map((key, index) => (
+                  <li
+                    key={key.id}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2"
+                    data-testid="team-key"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold break-words">
+                        {index + 1}. {key.label}
+                      </p>
+                      <p className="text-sm break-words text-muted">
+                        <SecretHintText hint={key} keepHint={false} />
+                        {key.baseUrl ? ` · ${key.baseUrl}` : ''} ·{' '}
+                        {t('integrations.team_key.added_on', {
+                          date: formatShortDate(key.addedAt),
+                        })}
+                      </p>
+                    </div>
+                    {canManage && group.testable && (
+                      <Form
+                        action={`${BASE}/kunci-ai/${key.id}/uji`}
+                        method="post"
+                        options={{ preserveScroll: true }}
+                      >
+                        {({ processing }) => (
+                          <Button
+                            type="submit"
+                            variant="outline"
+                            size="sm"
+                            disabled={processing}
+                            aria-label={t('integrations.team_key.test_label', { label: key.label })}
+                          >
+                            {t('integrations.team_key.test')}
+                          </Button>
+                        )}
+                      </Form>
+                    )}
+                    {canManage && (
+                      <ConfirmAction
+                        action={`${BASE}/kunci-ai/${key.id}/hapus`}
+                        label={t('integrations.team_key.remove_key')}
+                        ariaLabel={t('integrations.team_key.remove_key_label', {
+                          label: key.label,
+                        })}
+                        variant="ghost"
+                        size="sm"
+                        title={t('integrations.team_key.remove_title', { label: key.label })}
+                        description={t('integrations.team_key.remove_body')}
+                        confirmLabel={t('integrations.team_key.remove_confirm', {
+                          label: key.label,
+                        })}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {canManage && (
+        <Form
+          action={`${BASE}/kunci-ai`}
+          method="post"
+          options={{ preserveScroll: true }}
+          resetOnSuccess={['label', 'secret', 'base_url']}
+          className="mt-6 space-y-4 border-t pt-4"
+        >
+          {({ errors, processing }) => (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <SelectField
+                  label={t('integrations.team_key.provider')}
+                  name="provider"
+                  defaultValue={provider}
+                  onChange={(value) => setProvider(value as TeamKeyGroup['provider'])}
+                  options={groups.map((group) => ({
+                    value: group.provider,
+                    label: providerName(group.provider),
+                  }))}
+                  error={errors.provider}
+                />
+                <TextField
+                  label={t('integrations.team_key.label')}
+                  name="label"
+                  maxLength={60}
+                  required
+                  error={errors.label}
+                />
+              </div>
+              <PasswordField
+                label={t('integrations.team_key.secret')}
+                name="secret"
+                autoComplete="off"
+                required
+                error={errors.secret}
+              />
+              {provider === 'openai_compatible' && (
+                <TextField
+                  label={t('integrations.team_key.base_url')}
+                  name="base_url"
+                  type="url"
+                  hint={t('integrations.team_key.base_url_hint')}
+                  spellCheck={false}
+                  required
+                  error={errors.base_url}
+                />
+              )}
+              <Button type="submit" variant="outline" disabled={processing}>
+                {t('integrations.team_key.add_key')}
+              </Button>
+            </>
+          )}
+        </Form>
+      )}
+    </Section>
   )
 }
 

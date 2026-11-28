@@ -9,7 +9,13 @@ import {
   saveChatbotProvider,
 } from '../chatbot.js'
 import { presentStorage, saveStorage } from '../storage.js'
-import { presentTeamKey, saveTeamKey } from '../ai_models.js'
+import {
+  addTeamKey,
+  presentTeamKeys,
+  removeTeamKey,
+  TEAM_KEYS_PER_PROVIDER,
+  testTeamKey,
+} from '../ai_models.js'
 import { clearIntegration, INTEGRATION_KEYS, type IntegrationKey } from '../store.js'
 import {
   chatbotKeyValidator,
@@ -23,10 +29,11 @@ const PAGE = '/pengaturan/integrasi'
 
 /**
  * Konsol: Pengaturan → Integrasi (R2-03, D-431, F-005). Mail SMTP, the
- * chatbot provider, storage and Tim SIGRAK's AI test key. Anyone with
- * `integrations.view` sees the values (secrets only by their last four
- * characters); only `integrations.manage` (the owner) changes them.
- * Every change is logged.
+ * chatbot provider, storage and Tim SIGRAK's AI test keys (several per
+ * provider, D-482). Anyone with `integrations.view` sees the values
+ * (secrets only by their last four characters); only
+ * `integrations.manage` (the owner and admin, D-482) changes them and
+ * tests a key. Every change is logged.
  */
 export default class IntegrationsController {
   async show(ctx: HttpContext) {
@@ -36,7 +43,8 @@ export default class IntegrationsController {
       chatbot: await presentChatbot(),
       chatbotMaxKeys: CHATBOT_MAX_KEYS,
       storage: await presentStorage(),
-      teamKey: await presentTeamKey(),
+      teamKeys: await presentTeamKeys(),
+      teamKeysMax: TEAM_KEYS_PER_PROVIDER,
       staffEmail: staff.email,
       can: { manage: staffCan(staff, 'integrations.manage') },
     })
@@ -122,11 +130,54 @@ export default class IntegrationsController {
     return this.#back(ctx, changed ? 'integrations.saved' : 'integrations.unchanged')
   }
 
-  async updateTeamKey(ctx: HttpContext) {
+  async addTeamKey(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
-    const { gemini_key: geminiKey } = await ctx.request.validateUsing(teamKeyValidator)
-    const changed = await saveTeamKey(staff, geminiKey)
-    return this.#back(ctx, changed ? 'integrations.saved' : 'integrations.unchanged')
+    const input = await ctx.request.validateUsing(teamKeyValidator)
+    const outcome = await addTeamKey(staff, {
+      provider: input.provider,
+      label: input.label,
+      secret: input.secret,
+      baseUrl: input.base_url ?? null,
+    })
+    if (outcome !== 'added') {
+      ctx.session.flash(
+        'error',
+        ctx.i18n.t(`integrations.team_key.key_${outcome}`, { max: TEAM_KEYS_PER_PROVIDER })
+      )
+      return ctx.response.redirect().toPath(PAGE)
+    }
+    return this.#back(ctx, 'integrations.team_key.key_added')
+  }
+
+  async removeTeamKey(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'integrations.manage')
+    await removeTeamKey(staff, ctx.params.key)
+    return this.#back(ctx, 'integrations.team_key.key_removed')
+  }
+
+  async testTeamKey(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'integrations.manage')
+    const result = await testTeamKey(staff, ctx.params.key)
+    if (!result) ctx.response.abort('Unknown key', 404)
+    else if (result.ok) {
+      ctx.session.flash(
+        'success',
+        ctx.i18n.t('integrations.team_key.test_ok', {
+          model: result.model,
+          seconds: (result.latencyMs / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }),
+        })
+      )
+    } else {
+      ctx.session.flash(
+        'error',
+        result.reason === 'not_testable'
+          ? ctx.i18n.t('integrations.team_key.not_testable')
+          : ctx.i18n.t('integrations.team_key.test_failed', {
+              reason: ctx.i18n.t(`integrations.models.test_reasons.${result.reason}`),
+            })
+      )
+    }
+    return ctx.response.redirect().toPath(PAGE)
   }
 
   async clear(ctx: HttpContext) {

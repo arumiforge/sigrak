@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 |
 | Pengaturan → Integrasi (mail, chatbot provider, storage, Tim SIGRAK's
-| AI test key; D-431) and Pengaturan → Model AI (model and fallbacks per
+| AI test keys; D-431, D-482) and Pengaturan → Model AI (model and fallbacks per
 | purpose; D-315). Each action checks its ability in the controller.
 |
 */
@@ -46,8 +46,16 @@ router
       .post('/pengaturan/integrasi/penyimpanan', [IntegrationsController, 'updateStorage'])
       .as('integrations.storage')
     router
-      .post('/pengaturan/integrasi/kunci-ai', [IntegrationsController, 'updateTeamKey'])
+      .post('/pengaturan/integrasi/kunci-ai', [IntegrationsController, 'addTeamKey'])
       .as('integrations.team_key')
+    router
+      .post('/pengaturan/integrasi/kunci-ai/:key/hapus', [IntegrationsController, 'removeTeamKey'])
+      .as('integrations.team_key_remove')
+      .where('key', router.matchers.uuid())
+    router
+      .post('/pengaturan/integrasi/kunci-ai/:key/uji', [IntegrationsController, 'testTeamKey'])
+      .as('integrations.team_key_test')
+      .where('key', router.matchers.uuid())
     router
       .post('/pengaturan/integrasi/:integration/kosongkan', [IntegrationsController, 'clear'])
       .as('integrations.clear')

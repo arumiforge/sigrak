@@ -356,8 +356,9 @@
       "integration": {
         "updated": "Integrasi diubah",
         "cleared": "Isian integrasi dikosongkan",
-        "key_added": "Kunci chatbot ditambahkan",
-        "key_removed": "Kunci chatbot dihapus",
+        "key_added": "Kunci ditambahkan",
+        "key_removed": "Kunci dihapus",
+        "key_tested": "Kunci uji AI diuji",
         "mail_tested": "Email uji dikirim"
       },
       "ai_model": {
@@ -382,7 +383,8 @@
         "status": "Status permintaan bantuan diubah",
         "assign": "Permintaan bantuan diambil",
         "to_problem": "Permintaan bantuan dicatat di Bank Masalah",
-        "problem_released": "Pelapor diberi kabar solusi sudah rilis"
+        "problem_released": "Pelapor diberi kabar solusi sudah rilis",
+        "problem_declined": "Pelapor diberi kabar masalah tidak dilanjutkan"
       },
       "problem": {
         "create": "Masalah dicatat",

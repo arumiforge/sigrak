@@ -58,7 +58,7 @@ test.group('Integrations | AI models per purpose', (group) => {
     )
     assert.deepEqual(purposes[0].models, startingModels('demo'))
     assert.isTrue(page.inertiaProps.can.manage)
-    assert.deepEqual(page.inertiaProps.teamKey, { set: false, last4: null })
+    assert.equal(page.inertiaProps.testKeys, 0)
   })
 
   test('the owner sets the model list; the gateway reads it; back to the start removes the row', async ({
@@ -119,11 +119,19 @@ test.group('Integrations | AI models per purpose', (group) => {
     assert.equal(unknown.response.status(), 404)
   })
 
-  test('admin, finance and engineer read; only the owner changes and tests', async ({
+  test('finance and engineer read; the owner and admin change and test (D-482)', async ({
     client,
     assert,
   }) => {
-    for (const role of ['admin', 'finance', 'engineer'] as const) {
+    const admin = await createStaff(['admin'])
+    const adminSession = await signIn(client, 'admin', admin.email)
+    const adminPage = await inertiaPage(client, adminSession, PAGE)
+    assert.isTrue(adminPage.inertiaProps.can.manage)
+    assert.isTrue(adminPage.inertiaProps.can.manageKey)
+    await post(client, adminSession, `${PAGE}/demo`, modelsForm(['gemini-admin']))
+    assert.deepEqual(await purposeModels('demo'), ['gemini-admin'])
+
+    for (const role of ['finance', 'engineer'] as const) {
       const staff = await createStaff([role])
       const session = await signIn(client, 'admin', staff.email)
       const page = await inertiaPage(client, session, PAGE)
@@ -196,17 +204,32 @@ test.group('Integrations | AI models per purpose', (group) => {
 
     const missing = await post(client, session, `${PAGE}/demo/uji`, { model: 'gemini-uji' })
     let page = await inertiaPage(client, missing.session, PAGE)
-    assert.include(page.body().flash?.error ?? '', 'kunci AI Tim SIGRAK belum diisi')
+    assert.include(page.body().flash?.error ?? '', 'kunci uji Gemini Tim SIGRAK belum diisi')
     assert.lengthOf(secrets, 0)
 
-    await post(client, session, '/pengaturan/integrasi/kunci-ai', { gemini_key: TEAM_KEY })
+    // Keys without an adapter are never used by the model test.
+    await post(client, session, '/pengaturan/integrasi/kunci-ai', {
+      provider: 'anthropic',
+      label: 'Claude uji',
+      secret: 'sk-ant-uji-0000',
+    })
+    const noGemini = await post(client, session, `${PAGE}/demo/uji`, { model: 'gemini-uji' })
+    page = await inertiaPage(client, noGemini.session, PAGE)
+    assert.include(page.body().flash?.error ?? '', 'kunci uji Gemini Tim SIGRAK belum diisi')
+    assert.lengthOf(secrets, 0)
+
+    await post(client, session, '/pengaturan/integrasi/kunci-ai', {
+      provider: 'gemini',
+      label: 'Gemini utama',
+      secret: TEAM_KEY,
+    })
     const ok = await post(client, session, `${PAGE}/demo/uji`, { model: 'gemini-uji' })
     page = await inertiaPage(client, ok.session, PAGE)
     assert.match(
       page.body().flash?.success ?? '',
       /^Model gemini-uji menjawab dalam [\d,]+ detik\.$/
     )
-    assert.deepEqual(page.inertiaProps.teamKey, { set: true, last4: '5555' })
+    assert.equal(page.inertiaProps.testKeys, 1)
 
     const failed = await post(client, session, `${PAGE}/demo/uji`, { model: 'gemini-hilang' })
     page = await inertiaPage(client, failed.session, PAGE)
@@ -224,11 +247,44 @@ test.group('Integrations | AI models per purpose', (group) => {
       tests.map((log) => log.changes),
       [
         { model: 'gemini-uji', ok: false, reason: 'no_team_key' },
+        { model: 'gemini-uji', ok: false, reason: 'no_team_key' },
         { model: 'gemini-uji', ok: true },
         { model: 'gemini-hilang', ok: false, reason: 'model_unavailable' },
       ]
     )
     // Recent changes on the page include the tests.
-    assert.lengthOf(page.inertiaProps.recent, 3)
+    assert.lengthOf(page.inertiaProps.recent, 4)
+  })
+
+  test('a test key out of quota hands over to the next Gemini key (D-482)', async ({
+    client,
+    assert,
+  }) => {
+    const { session } = await ownerSession(client)
+    for (const [label, secret] of [
+      ['Gemini 1', 'gemini-habis-0001'],
+      ['Gemini 2', 'gemini-cadangan-0002'],
+    ]) {
+      await post(client, session, '/pengaturan/integrasi/kunci-ai', {
+        provider: 'gemini',
+        label,
+        secret,
+      })
+    }
+    const secrets: string[] = []
+    aiProviders.swap(
+      () =>
+        new FakeProvider((call) => {
+          secrets.push(call.credential.secret)
+          return call.credential.secret === 'gemini-habis-0001'
+            ? { kind: 'error', errorClass: 'rate_limited_daily', httpStatus: 429 }
+            : { kind: 'ok' }
+        })
+    )
+    const ok = await post(client, session, `${PAGE}/demo/uji`, { model: 'gemini-uji' })
+    const page = await inertiaPage(client, ok.session, PAGE)
+    assert.include(page.body().flash?.success ?? '', 'menjawab')
+    assert.equal(page.inertiaProps.testKeys, 2)
+    assert.deepEqual(secrets, ['gemini-habis-0001', 'gemini-cadangan-0002'])
   })
 })

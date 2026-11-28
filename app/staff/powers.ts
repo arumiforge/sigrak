@@ -75,7 +75,9 @@ const admin: StaffAbility[] = [
   'settings.view',
   'settings.manage',
   'integrations.view',
+  'integrations.manage',
   'ai_models.view',
+  'ai_models.manage',
   'system_health.view',
   'reports.view',
 ]
