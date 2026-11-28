@@ -209,6 +209,8 @@ const KEYED_LABELS: Record<string, Record<string, string>> = {
   setting: {
     'trial.default_days': 'console.settings.trial_title',
     'trial.extend_max_days': 'console.settings.extend_title',
+    'limits.sign_in_per_ip': 'console.settings.sign_in_per_ip',
+    'limits.exam_sign_in_per_session': 'console.settings.exam_sign_in_per_session',
   },
   integration: {
     mail: 'integrations.mail.title',

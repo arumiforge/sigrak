@@ -53,6 +53,66 @@ export async function trialExtendMaxDays(): Promise<number> {
   return asExtendMax(row?.value)
 }
 
+/* ----------------------------------------------------------------------
+ * Sign-in limits for schools behind one IP (D-479, D-482)
+ * -------------------------------------------------------------------- */
+
+export type SignInLimitKey = 'sign_in_per_ip' | 'exam_sign_in_per_session'
+
+/**
+ * The two flood brakes the admin sets on /pengaturan (D-482), with
+ * their starting values from D-479: sign-ins per IP per minute on app.
+ * and admin. (300 people, each may try twice) and sign-in attempts per
+ * open exam session per minute on ujian. (300 pupils, three tries).
+ */
+export const SIGN_IN_LIMITS: Record<
+  SignInLimitKey,
+  { key: string; fallback: number; min: number; max: number }
+> = {
+  sign_in_per_ip: { key: 'limits.sign_in_per_ip', fallback: 600, min: 60, max: 20000 },
+  exam_sign_in_per_session: {
+    key: 'limits.exam_sign_in_per_session',
+    fallback: 900,
+    min: 60,
+    max: 20000,
+  },
+}
+
+/** How long a process keeps a limit before reading it again. */
+export const SIGN_IN_LIMIT_CACHE_MS = 30_000
+
+const limitCache = new Map<SignInLimitKey, { value: number; until: number }>()
+
+function asLimit(name: SignInLimitKey) {
+  const rule = SIGN_IN_LIMITS[name]
+  return (value: unknown) => daysOr(value, rule, rule.fallback)
+}
+
+/**
+ * The current value of a sign-in limit, read by the limiters on every
+ * sign-in. Kept in the process for 30 seconds, so a change reaches
+ * every web and exam process within half a minute; a database error
+ * falls back to the last value or the starting value.
+ */
+export async function signInLimit(name: SignInLimitKey): Promise<number> {
+  const cached = limitCache.get(name)
+  if (cached && cached.until > Date.now()) return cached.value
+  let value: number
+  try {
+    const row = await AppSetting.findBy('key', SIGN_IN_LIMITS[name].key)
+    value = asLimit(name)(row?.value)
+  } catch {
+    value = cached?.value ?? SIGN_IN_LIMITS[name].fallback
+  }
+  limitCache.set(name, { value, until: Date.now() + SIGN_IN_LIMIT_CACHE_MS })
+  return value
+}
+
+/** Forgets the cached limits of this process (after a change, and in tests). */
+export function clearSignInLimitCache() {
+  limitCache.clear()
+}
+
 /**
  * Writes one setting and its log row (from, to) in one transaction.
  */
@@ -94,4 +154,10 @@ export async function setDefaultTrialDays(staff: StaffUser, days: number) {
  */
 export async function setTrialExtendMaxDays(staff: StaffUser, days: number) {
   await writeSetting(staff, TRIAL_EXTEND_MAX_KEY, days, asExtendMax)
+}
+
+/** Changes a sign-in limit and logs who changed it (D-482). */
+export async function setSignInLimit(staff: StaffUser, name: SignInLimitKey, value: number) {
+  await writeSetting(staff, SIGN_IN_LIMITS[name].key, value, asLimit(name))
+  clearSignInLimitCache()
 }

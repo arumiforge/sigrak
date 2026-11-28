@@ -10,21 +10,21 @@
 |
 | Schools reach the internet through one public IP (D-479), so a limit
 | keyed on the IP alone is only a flood brake, sized for a whole lab or
-| a teachers' training of 300 people signing in at once.
+| a teachers' training of 300 people signing in at once. The admin sets
+| its value on /pengaturan (D-482, app/accounts/settings.ts); it starts
+| at 600 per minute.
 |
 */
 
 import limiter from '@adonisjs/limiter/services/main'
-
-/** Sign-ins per IP per minute: 300 people, each may try twice (D-479). */
-export const SIGN_IN_PER_IP_PER_MINUTE = 600
+import { signInLimit } from '#accounts/settings'
 
 /**
  * Every POST /masuk on app. and admin. from one IP, whatever the account.
  */
-export const loginIpThrottle = limiter.define('login_ip', (ctx) => {
+export const loginIpThrottle = limiter.define('login_ip', async (ctx) => {
   return limiter
-    .allowRequests(SIGN_IN_PER_IP_PER_MINUTE)
+    .allowRequests(await signInLimit('sign_in_per_ip'))
     .every('1 minute')
     .usingKey(`login_ip_${ctx.request.ip()}`)
     .limitExceeded((error) => {

@@ -89,6 +89,13 @@
     "saved": "Pengaturan sudah disimpan.",
     "read_only": "Hanya admin yang bisa mengubah pengaturan ini.",
     "extend_title": "Batas tambah hari uji coba",
-    "extend_intro": "Paling banyak hari yang boleh ditambahkan Penjualan dan Koordinator wilayah dalam sekali tambah. Peran yang boleh mengatur masa uji coba sepenuhnya tidak terkena batas ini."
+    "extend_intro": "Paling banyak hari yang boleh ditambahkan Penjualan dan Koordinator wilayah dalam sekali tambah. Peran yang boleh mengatur masa uji coba sepenuhnya tidak terkena batas ini.",
+    "limits_title": "Batas masuk dari satu IP",
+    "limits_intro": "Sekolah biasanya memakai satu IP publik untuk semua perangkat. Batas ini hanya rem banjir permintaan, cukup longgar untuk satu lab atau pelatihan guru. Perubahan berlaku paling lambat 30 detik kemudian dan dicatat di log aktivitas.",
+    "sign_in_per_ip": "Percobaan masuk per IP per menit di aplikasi dan konsol",
+    "sign_in_per_ip_hint": "Nilai awal {starting}: 300 orang, masing-masing boleh mencoba 2 kali.",
+    "exam_sign_in_per_session": "Percobaan masuk per sesi ujian per menit di situs ujian",
+    "exam_sign_in_per_session_hint": "Nilai awal {starting}: 300 murid, masing-masing boleh mencoba 3 kali.",
+    "limit_range": "Isi angka dari {min} sampai {max}."
   }
 }

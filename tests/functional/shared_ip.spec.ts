@@ -8,7 +8,17 @@ import { sessionCookieNames } from '#config/session'
 import User from '#models/user'
 import ExamSession from '#models/exam_session'
 import ExamParticipant from '#models/exam_participant'
-import { PASSWORD, createSchool, createTeacher, overrideConfig, visit } from '#tests/helpers'
+import StaffActivityLog from '#models/staff_activity_log'
+import { clearSignInLimitCache, signInLimit } from '#accounts/settings'
+import {
+  PASSWORD,
+  createSchool,
+  createStaff,
+  createTeacher,
+  overrideConfig,
+  visit,
+} from '#tests/helpers'
+import { inertiaPage, postForm, signIn as staffSignIn } from '#tests/accounts'
 
 /**
  * Schools behind one public IP (D-479): the app reads the client IP
@@ -197,6 +207,108 @@ test.group('Shared IP | a lab of 300 signs in from one IP', (group) => {
       locations.filter((location) => location === '/'),
       LAB
     )
+  })
+})
+
+test.group('Shared IP | the limits are logged admin settings (D-482)', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => limiter.clear(['memory']))
+  group.each.setup(() => clearSignInLimitCache())
+  group.each.teardown(() => clearSignInLimitCache())
+  group.each.timeout(60_000)
+
+  test('the admin sets both limits on /pengaturan; the limiters read them', async ({
+    client,
+    assert,
+  }) => {
+    assert.equal(await signInLimit('sign_in_per_ip'), 600)
+    assert.equal(await signInLimit('exam_sign_in_per_session'), 900)
+
+    const admin = await createStaff(['admin'])
+    const session = await staffSignIn(client, 'admin', admin.email)
+    const page = await inertiaPage(client, session, '/pengaturan')
+    assert.deepEqual(page.inertiaProps.signInLimits, {
+      signInPerIp: { value: 600, min: 60, max: 20000, starting: 600 },
+      examSignInPerSession: { value: 900, min: 60, max: 20000, starting: 900 },
+    })
+    await postForm(
+      client,
+      session,
+      '/pengaturan/batas-masuk',
+      { limit: 'exam_sign_in_per_session', value: 60 },
+      '/pengaturan'
+    )
+    await postForm(
+      client,
+      session,
+      '/pengaturan/batas-masuk',
+      { limit: 'sign_in_per_ip', value: 1200 },
+      '/pengaturan'
+    )
+    // Out of range: refused.
+    await postForm(
+      client,
+      session,
+      '/pengaturan/batas-masuk',
+      { limit: 'sign_in_per_ip', value: 10 },
+      '/pengaturan'
+    )
+    assert.equal(await signInLimit('exam_sign_in_per_session'), 60)
+    assert.equal(await signInLimit('sign_in_per_ip'), 1200)
+    const logs = await StaffActivityLog.query().where('action', 'setting.updated').orderBy('id')
+    assert.deepEqual(
+      logs.map((log) => [log.subjectId, log.changes]),
+      [
+        ['limits.exam_sign_in_per_session', { from: 900, to: 60 }],
+        ['limits.sign_in_per_ip', { from: 600, to: 1200 }],
+      ]
+    )
+
+    // Roles without settings.manage cannot change them.
+    const engineer = await createStaff(['engineer'])
+    const engineerSession = await staffSignIn(client, 'admin', engineer.email)
+    const { response } = await postForm(
+      client,
+      engineerSession,
+      '/pengaturan/batas-masuk',
+      { limit: 'sign_in_per_ip', value: 60 },
+      '/'
+    )
+    assert.equal(response.status(), 403)
+
+    // The exam limiter now stops the 61st sign-in of one session within the minute.
+    const school = await createSchool('SD Uji')
+    const exam = await ExamSession.create({
+      schoolId: school.id,
+      title: 'Simulasi Batas',
+      opensAt: DateTime.now().minus({ hours: 1 }),
+      closesAt: DateTime.now().plus({ hours: 2 }),
+      status: 'open',
+    })
+    const password = ExamParticipant.encryptPassword(PASSWORD)
+    await ExamParticipant.createMany(
+      Array.from({ length: 61 }, (_, i) => ({
+        examSessionId: exam.id,
+        username: `batas-${String(i + 1).padStart(2, '0')}`,
+        password,
+        status: 'not_started' as const,
+      }))
+    )
+    const locations: (string | undefined)[] = []
+    await inBatches(60, 20, async (index) => {
+      const { response: signedIn } = await signIn(client, 'exam', {
+        username: `batas-${String(index + 1).padStart(2, '0')}`,
+        password: PASSWORD,
+      })
+      locations[index] = signedIn.header('location')
+    })
+    assert.lengthOf(
+      locations.filter((location) => location === '/'),
+      60
+    )
+    const last = await signIn(client, 'exam', { username: 'batas-61', password: PASSWORD })
+    assert.equal(last.response.header('location'), '/masuk')
+    assert.isTrue(await throttled(client, 'exam', last.sessionId, 'username'))
   })
 })
 

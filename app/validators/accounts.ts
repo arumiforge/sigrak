@@ -94,3 +94,9 @@ export const defaultTrialValidator = vine.create({
 export const trialExtendMaxValidator = vine.create({
   days: trialDays(),
 })
+
+/** A sign-in limit on /pengaturan (D-482); the range is checked per limit. */
+export const signInLimitValidator = vine.create({
+  limit: vine.enum(['sign_in_per_ip', 'exam_sign_in_per_session'] as const),
+  value: vine.number().withoutDecimals().range([60, 20000]),
+})
