@@ -5,10 +5,10 @@ import type AcademicYear from '../school_year/models/academic_year.js'
 import type SchoolClass from '../school_year/models/school_class.js'
 import { refuseViolations } from './messages.js'
 import TimetableSlot from './models/timetable_slot.js'
-import { checkRows, type RuleRow } from './rules.js'
+import { checkRows, type RuleRow, type Violation } from './rules.js'
 import { parseClock, toClock } from './time.js'
 import type { SlotKind } from './types.js'
-import { loadYearState, ruleRowOf, type TimetableDeps, type YearState } from './year_state.js'
+import { loadYearState, type TimetableDeps, type YearState } from './year_state.js'
 
 /**
  * The manual Jadwal form (D-247…D-251): add, change, delete and lock
@@ -104,7 +104,7 @@ export async function saveSlot(
   const state = await prepare(deps, schoolClass.academicYear)
   const key = existing ? String(existing.id) : 'new'
   const candidate = candidateRow(state, schoolClass, input, key)
-  const rows = [...state.slots.filter((slot) => slot.id !== existing?.id).map(ruleRowOf), candidate]
+  const rows: RuleRow[] = [...state.slots.filter((slot) => slot.id !== existing?.id), candidate]
   refuseViolations(
     checkRows(rows, state.context, (row) => row.key === key),
     state
@@ -158,9 +158,15 @@ export type SubjectStatus = 'complete' | 'under' | 'over' | 'no_allocation' | 'n
  */
 export function classSummary(state: YearState, classId: number) {
   const classState = state.classes.get(classId)!
-  const lessons = state.slots.filter((slot) => slot.classId === classId && slot.kind === 'lesson')
-  const scheduledOf = (subjectId: number) =>
-    lessons.filter((slot) => slot.subjectId === subjectId).reduce((sum, slot) => sum + slot.jp, 0)
+  const scheduledBySubject = new Map<number, number>()
+  for (const slot of state.slots) {
+    if (slot.classId !== classId || slot.kind !== 'lesson') continue
+    scheduledBySubject.set(
+      slot.subjectId!,
+      (scheduledBySubject.get(slot.subjectId!) ?? 0) + slot.jp
+    )
+  }
+  const scheduledOf = (subjectId: number) => scheduledBySubject.get(subjectId) ?? 0
 
   const subjects = classState.subjects.map((subject) => {
     const teacherId = classState.rules.teacherOf.get(subject.subjectId) ?? null
@@ -182,7 +188,7 @@ export function classSummary(state: YearState, classId: number) {
     }
   })
   const takenIds = new Set(classState.subjects.map((subject) => subject.subjectId))
-  const stale = [...new Set(lessons.map((slot) => slot.subjectId!))]
+  const stale = [...scheduledBySubject.keys()]
     .filter((id) => !takenIds.has(id))
     .map((id) => ({
       code: state.subjects.get(id)?.code ?? '',
@@ -202,24 +208,43 @@ export function classSummary(state: YearState, classId: number) {
   }
 }
 
+function isWarning(violation: Violation) {
+  return violation.rule === 'teacher_clash' || violation.rule === 'over_allocation'
+}
+
 /**
  * Broken limits that already sit in a class's rows, for example a clash
  * left by a homeroom change (D-248): shown as warnings on the Jadwal
- * page until the operator fixes them. A page that asks for several
- * classes passes the year's rows once (`yearRuleRows`) instead of
- * converting every row of the year again for each class (R1-11).
+ * page until the operator fixes them.
  */
 export function classWarnings(
   state: YearState,
   classId: number,
   rows: RuleRow[] = yearRuleRows(state)
 ) {
-  return checkRows(rows, state.context, (row) => row.classId === classId).filter(
-    (violation) => violation.rule === 'teacher_clash' || violation.rule === 'over_allocation'
-  )
+  return checkRows(rows, state.context, (row) => row.classId === classId).filter(isWarning)
+}
+
+/**
+ * The number of warnings of every class of the year, from one run of
+ * the rules over the whole year instead of one run per class (R2-13).
+ * The counts equal `classWarnings(state, id).length`: a clash between
+ * two classes counts in both, a clash or an allocation inside one class
+ * once.
+ */
+export function yearWarningCounts(state: YearState) {
+  const counts = new Map<number, number>()
+  const add = (classId: number) => counts.set(classId, (counts.get(classId) ?? 0) + 1)
+  for (const violation of checkRows(yearRuleRows(state), state.context).filter(isWarning)) {
+    add(violation.row.classId)
+    if (violation.rule === 'teacher_clash' && violation.other.classId !== violation.row.classId) {
+      add(violation.other.classId)
+    }
+  }
+  return counts
 }
 
 /** Every row of the year in the shape the rules read. */
 export function yearRuleRows(state: YearState): RuleRow[] {
-  return state.slots.map(ruleRowOf)
+  return state.slots
 }
