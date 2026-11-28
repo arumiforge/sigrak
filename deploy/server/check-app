@@ -22,6 +22,8 @@
 set -uo pipefail
 
 APP=sigrak
+# Compose project prefix: sigrak-production, sigrak-staging, sigrak-crowdsec (tests only change it).
+PROJECTS="${SIGRAK_PROJECT_PREFIX:-sigrak}"
 APPS_ROOT="${APPS_ROOT:-/opt/apps}"
 ROOT="${APPS_ROOT}/${APP}"
 NOW="$(date +%s)"
@@ -93,7 +95,7 @@ fi
 # ------------------------------------------------------------- per environment
 for env in production staging; do
     dir="${ROOT}/${env}"
-    project="${APP}-${env}"
+    project="${PROJECTS}-${env}"
     [[ -d "$dir" ]] || continue
 
     if [[ ! -f "${dir}/stack.env" ]]; then
@@ -241,9 +243,9 @@ fi
 
 # CrowdSec and its two syncs (D-427, D-482).
 if [[ "$DOCKER_UP" == 1 ]]; then
-    cs="$(service_cid sigrak-crowdsec crowdsec)"
+    cs="$(service_cid "${PROJECTS}-crowdsec" crowdsec)"
     if [[ -z "$cs" ]]; then
-        bad "CrowdSec (sigrak-crowdsec) is not running"
+        bad "CrowdSec (${PROJECTS}-crowdsec) is not running"
         next "sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh   # starts sigrak-crowdsec"
     else
         bans="$(timeout 15 docker exec "$cs" cscli decisions list -o raw --limit 0 2>/dev/null | grep -c ',ban,' || true)"
