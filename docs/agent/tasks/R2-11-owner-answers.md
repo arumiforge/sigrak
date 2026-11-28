@@ -1,7 +1,7 @@
 # R2-11 — Apply the R2 owner answers (D-482)
 
 - **Phase:** R2
-- **Status:** review
+- **Status:** done
 - **Owner:** r2/r2-11-owner-answers
 - **Depends on:** R2-01…R2-10 (merged); D-482
 - **Can run in parallel with:** —

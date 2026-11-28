@@ -1,7 +1,7 @@
 # R2-10 — Schools behind one IP, and two Redis containers
 
 - **Phase:** R2
-- **Status:** review
+- **Status:** done
 - **Owner:** r2/r2-10-shared-ip-redis
 - **Depends on:** R2-01; D-479, D-480
 - **Can run in parallel with:** R2-02…R2-08 (R2-02 also touches staff sign-in: keep edits there line-level)

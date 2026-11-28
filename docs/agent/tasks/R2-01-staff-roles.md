@@ -1,7 +1,7 @@
 # R2-01 — Staff roles, scopes, staff accounts, audit log, Hak akses
 
 - **Phase:** R2
-- **Status:** review
+- **Status:** done
 - **Owner:** r2/r2-01-staff-roles
 - **Depends on:** R1 (D-476)
 - **Can run in parallel with:** —

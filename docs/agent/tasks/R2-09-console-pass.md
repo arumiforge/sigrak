@@ -1,7 +1,7 @@
 # R2-09 — Console pass: navigation, screenshot set, R2 checks
 
 - **Phase:** R2
-- **Status:** review
+- **Status:** done
 - **Owner:** r2/r2-09-console-pass
 - **Depends on:** R2-01…R2-08
 - **Can run in parallel with:** —
