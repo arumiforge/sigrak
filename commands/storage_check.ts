@@ -20,20 +20,27 @@ export default class StorageCheck extends BaseCommand {
       await import('#services/storage/storage')
 
     let failed = false
-    for (const purpose of ['export', 'generated_asset'] as const) {
-      const target = await diskFor(purpose)
-      const where = target.kind === 'local' ? 'local disk' : `S3 bucket (source: ${target.source})`
+    for (const [name, purpose] of [
+      ['private', 'export'],
+      ['public', 'generated_asset'],
+    ] as const) {
+      let where = 'not resolved'
       try {
+        const target = await diskFor(purpose)
+        where =
+          target.kind === 'local'
+            ? 'local folder'
+            : `S3 bucket ${target.bucket} (source: ${target.source})`
         const body = `storage:check ${new Date().toISOString()}`
         const file = await putFile(purpose, body, { extension: 'txt', contentType: 'text/plain' })
         const read = Buffer.from(await readFileBytes(file)).toString('utf8')
         await deleteFile(file)
         if (read !== body) throw new Error('read back different contents')
         if (await fileExists(file)) throw new Error('probe still there after delete')
-        this.logger.log(`[ok] ${target.name} disk: ${where}, write/read/delete work`)
+        this.logger.log(`[ok] ${name} disk: ${where}, write/read/delete work`)
       } catch (error) {
         failed = true
-        this.logger.log(`[!!] ${target.name} disk: ${where}: ${(error as Error).message}`)
+        this.logger.log(`[!!] ${name} disk: ${where}: ${(error as Error).message}`)
       }
     }
     if (failed) {
