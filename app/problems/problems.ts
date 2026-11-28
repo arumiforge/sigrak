@@ -300,6 +300,48 @@ async function notifyReporters(
   return reports.length
 }
 
+/**
+ * The forum decided "Tidak dilanjutkan" (D-482): every reporter of the
+ * problem is told, with the forum's reason, by a reply on their help
+ * request; the request goes to Selesai. Logged per request and once on
+ * the problem. `notified_at` stays for the release notice: a problem
+ * opened again and released later still tells its reporters.
+ */
+export async function notifyReportersDeclined(
+  trx: TransactionClientContract,
+  staff: StaffUser,
+  problemId: number,
+  reason: string
+) {
+  const reports = (await trx
+    .from('problem_reports')
+    .where('problem_id', problemId)
+    .orderBy('id')
+    .forUpdate()
+    .select('id', 'help_request_id')) as { id: number; help_request_id: number }[]
+  if (reports.length === 0) return 0
+  const body = [t('problems.notice.declined'), t('problems.notice.decline_reason', { reason })].join(
+    '\n\n'
+  )
+  for (const report of reports) {
+    await noticeToSender(trx, staff, Number(report.help_request_id), {
+      body,
+      status: 'done',
+      action: 'help_request.problem_declined',
+      changes: { problem_id: problemId },
+    })
+  }
+  await logStaffActivity(
+    staff,
+    'problem.reporters_notified',
+    'problem',
+    problemId,
+    { count: reports.length, outcome: 'decline' },
+    trx
+  )
+  return reports.length
+}
+
 /** Adds the reporter of a help request to a problem inside an open transaction. */
 async function linkReport(
   trx: TransactionClientContract,
