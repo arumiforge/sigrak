@@ -153,4 +153,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   // shows, and the marker file the backup job writes after each success.
   SYSTEM_DATA_PATH: Env.schema.string.optional(),
   BACKUP_MARKER_PATH: Env.schema.string.optional(),
+
+  // Error reporting to GlitchTip in sigrak-ops (D-403, config/error_reporting.ts).
+  // Empty DSNs turn it off. SENTRY_ENVIRONMENT is production or staging;
+  // The release is APP_VERSION above (D-420).
+  SENTRY_DSN: Env.schema.string.optional({ format: 'url', tld: false }),
+  SENTRY_BROWSER_DSN: Env.schema.string.optional({ format: 'url', tld: false }),
+  SENTRY_ENVIRONMENT: Env.schema.string.optional(),
 })

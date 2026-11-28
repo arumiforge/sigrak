@@ -1,5 +1,6 @@
 import { Worker, WaitingError, type Job } from 'bullmq'
 import logger from '@adonisjs/core/services/logger'
+import errorReporting from '#error_reporting/main'
 import type { QueueName, WorkerSettings } from '#config/queue'
 import { defaultJobFor } from '#jobs/default_registry'
 import { exportJobFor } from '#jobs/export_registry'
@@ -138,9 +139,14 @@ export async function startWorker(
   })
   worker.on('failed', (job, error) => {
     logger.error({ queue: name, job: job?.id, err: error }, 'Queue job failed')
+    // GlitchTip gets the last failed attempt only (D-403); retries are not errors yet.
+    if (!job || job.attemptsMade >= (job.opts.attempts ?? 1)) {
+      errorReporting.report(error, { tags: { queue: name, job: job?.name } })
+    }
   })
   worker.on('error', (error) => {
     logger.error({ queue: name, err: error }, 'Queue worker error')
+    errorReporting.report(error, { tags: { queue: name } })
   })
 
   if (name === 'ai') {

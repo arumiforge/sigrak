@@ -1,0 +1,385 @@
+# sigrak-ops: error tracking and monitoring, one project per VPS (D-403, D-415, D-425, D-426,
+# D-429, D-430). Production and staging both report here.
+#
+#   sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh      # shared networks (idempotent)
+#   docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
+#     --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
+#
+# Rules kept here (Fondasi app contract): every published port on 127.0.0.1 only, taken from
+# /opt/apps/PORTS (PORTS.example); pinned images (tag + digest, Renovate updates both); a
+# healthcheck, memory and CPU limits and capped json-file logs on every service; values and
+# secrets only in stack.env (mode 600, never in git; stack.env.example lists them).
+# Guide: docs/server/pemantauan.md.
+
+name: sigrak-ops
+
+x-logging: &logging
+    driver: json-file
+    options:
+        max-size: '10m'
+        max-file: '5'
+
+x-service: &service
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+        - no-new-privileges:true
+
+x-glitchtip-env: &glitchtip-env
+    DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD:?GLITCHTIP_DB_PASSWORD is not set}@glitchtip-postgres:5432/glitchtip
+    VALKEY_URL: redis://glitchtip-redis:6379/0
+    SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?GLITCHTIP_SECRET_KEY is not set}
+    GLITCHTIP_DOMAIN: https://${GLITCHTIP_HOSTNAME:?GLITCHTIP_HOSTNAME is not set}
+    # The public hostname (through the tunnel), the in-network name the app's SDK uses
+    # (sigrak-ops-ingest), and loopback for the healthcheck.
+    ALLOWED_HOSTS: ${GLITCHTIP_HOSTNAME},glitchtip,glitchtip-web,localhost,127.0.0.1
+    CSRF_TRUSTED_ORIGINS: https://${GLITCHTIP_HOSTNAME}
+    DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-}
+    EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+    # Accounts are made by the owner (createsuperuser, then invitations); nobody signs up.
+    ENABLE_USER_REGISTRATION: 'false'
+    ENABLE_ORGANIZATION_CREATION: 'false'
+    # Errors only: uptime is Uptime Kuma and Better Stack (D-426), no logs or traces.
+    GLITCHTIP_ENABLE_UPTIME: 'false'
+    GLITCHTIP_ENABLE_LOGS: 'false'
+    GLITCHTIP_RETENTION_DAYS: ${GLITCHTIP_RETENTION_DAYS:-30}
+    GLITCHTIP_TRANSACTION_RETENTION_DAYS: '7'
+    # Payload cap per event (bytes) and the Django upload cap.
+    GLITCHTIP_MAX_UNZIPPED_PAYLOAD_SIZE: '1048576'
+    ENABLE_OPENAPI: 'false'
+    ENABLE_ADMIN: 'false'
+    TZ: Asia/Jakarta
+
+services:
+    # --- GlitchTip (D-403): web, worker, its own PostgreSQL and Valkey-compatible Redis -------
+    glitchtip-postgres:
+        <<: *service
+        image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        environment:
+            POSTGRES_DB: glitchtip
+            POSTGRES_USER: glitchtip
+            POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD}
+            TZ: Asia/Jakarta
+        command: ['postgres', '-c', 'shared_buffers=128MB', '-c', 'max_connections=60']
+        volumes:
+            - glitchtip-postgres:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U glitchtip -d glitchtip']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 30s
+        deploy:
+            resources:
+                limits: { cpus: '1.0', memory: 512M }
+        networks: [ops]
+
+    glitchtip-redis:
+        <<: *service
+        image: redis:8.8.4-alpine@sha256:1273af45b299d2b8b60d0e400d90aa6c2c5b1794f01d6a7ca60ff3ba6e65efb5
+        # Cache and task broker only; a lost task is retried by the next event, so no persistence.
+        command:
+            [
+                'redis-server',
+                '--save',
+                '',
+                '--appendonly',
+                'no',
+                '--maxmemory',
+                '96mb',
+                '--maxmemory-policy',
+                'noeviction',
+            ]
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 3s
+            retries: 10
+        deploy:
+            resources:
+                limits: { cpus: '0.25', memory: 128M }
+        networks: [ops]
+
+    glitchtip-migrate:
+        <<: *service
+        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+        restart: 'no'
+        command: ['./bin/run-migrate.sh']
+        environment: *glitchtip-env
+        depends_on:
+            glitchtip-postgres: { condition: service_healthy }
+            glitchtip-redis: { condition: service_healthy }
+        healthcheck:
+            disable: true
+        deploy:
+            resources:
+                limits: { cpus: '1.0', memory: 512M }
+        networks: [ops]
+
+    glitchtip-web:
+        <<: *service
+        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+        environment:
+            <<: *glitchtip-env
+            SERVER_ROLE: web
+            GRANIAN_WORKERS: '2'
+        depends_on:
+            glitchtip-migrate: { condition: service_completed_successfully }
+        ports:
+            - '127.0.0.1:${GLITCHTIP_PORT:?GLITCHTIP_PORT is not set}:8000'
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'python3',
+                    '-c',
+                    "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/_health/', timeout=4)",
+                ]
+            interval: 15s
+            timeout: 5s
+            retries: 5
+            start_period: 60s
+        deploy:
+            resources:
+                limits: { cpus: '1.0', memory: 768M }
+        networks:
+            ops: {}
+            # The app's containers send errors to http://glitchtip:8000 (deploy/ops/app-compose.snippet.yaml).
+            ingest:
+                aliases: [glitchtip]
+
+    glitchtip-worker:
+        <<: *service
+        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+        environment:
+            <<: *glitchtip-env
+            SERVER_ROLE: worker
+        depends_on:
+            glitchtip-migrate: { condition: service_completed_successfully }
+        healthcheck:
+            # The worker has no port; it is healthy while its database answers.
+            test:
+                [
+                    'CMD',
+                    'python3',
+                    '-c',
+                    "import socket; socket.create_connection(('glitchtip-postgres', 5432), 3)",
+                ]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 60s
+        deploy:
+            resources:
+                limits: { cpus: '1.0', memory: 512M }
+        networks: [ops]
+
+    # --- Read-only Docker API for container names and states (Netdata, Uptime Kuma) -----------
+    # Only GET on /containers, /info, /version, /events, /_ping; never POST, exec or images.
+    docker-proxy:
+        <<: *service
+        image: tecnativa/docker-socket-proxy:3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab
+        environment:
+            CONTAINERS: '1'
+            INFO: '1'
+            POST: '0'
+            # Listen on IPv4 only (Docker networks here have no IPv6).
+            DISABLE_IPV6: '1'
+            LOG_LEVEL: warning
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+        read_only: true
+        tmpfs: [/run, /tmp]
+        healthcheck:
+            test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:2375/_ping || exit 1']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+        deploy:
+            resources:
+                limits: { cpus: '0.25', memory: 64M }
+        networks: [docker-api]
+
+    # --- Uptime Kuma: internal checks only, no public status page (D-426) ---------------------
+    uptime-kuma:
+        <<: *service
+        image: louislam/uptime-kuma:2.5.12@sha256:8e4b6bef96417ec98a35dc103c99cc64fc229a01e584e56d95d9004d2003c02a
+        environment:
+            TZ: Asia/Jakarta
+            UPTIME_KUMA_DISABLE_FRAME_SAMEORIGIN: 'false'
+        volumes:
+            - uptime-kuma:/app/data
+        ports:
+            - '127.0.0.1:${UPTIME_KUMA_PORT:?UPTIME_KUMA_PORT is not set}:3001'
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'curl -fsS -o /dev/null http://127.0.0.1:3001/api/entry-page || exit 1',
+                ]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 60s
+        deploy:
+            resources:
+                limits: { cpus: '0.5', memory: 384M }
+        networks: [ops, probe, docker-api]
+
+    # --- Netdata: local only, telemetry off, capped retention (D-426) ------------------------
+    # Never claimed to Netdata Cloud (no NETDATA_CLAIM_* values), so the Cloud link stays idle.
+    netdata:
+        <<: *service
+        image: netdata/netdata:v2.13.0@sha256:2da5100232978bcae211f78e7fe33a7032d75333b5235412bfab743ed1e0c002
+        hostname: ${OPS_SERVER_LABEL:-sigrak}
+        pid: host
+        cap_add: [SYS_PTRACE, SYS_ADMIN]
+        security_opt:
+            - no-new-privileges:true
+            - apparmor:unconfined
+        environment:
+            DO_NOT_TRACK: '1'
+            DOCKER_HOST: tcp://docker-proxy:2375
+            TZ: Asia/Jakarta
+            # Read by health_alarm_notify.conf and the go.d collector configs (${env:...}).
+            TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+            TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+            MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD:?MONITOR_DB_PASSWORD is not set}
+            PRODUCTION_REDIS_PASSWORD: ${PRODUCTION_REDIS_PASSWORD:-}
+            PRODUCTION_REDIS_CACHE_PASSWORD: ${PRODUCTION_REDIS_CACHE_PASSWORD:-}
+        volumes:
+            - ./netdata/netdata.conf:/etc/netdata/netdata.conf:ro
+            - ./netdata/health_alarm_notify.conf:/etc/netdata/health_alarm_notify.conf:ro
+            - ./netdata/go.d/nginx.conf:/etc/netdata/go.d/nginx.conf:ro
+            - ./netdata/go.d/postgres.conf:/etc/netdata/go.d/postgres.conf:ro
+            - ./netdata/go.d/redis.conf:/etc/netdata/go.d/redis.conf:ro
+            - netdata-lib:/var/lib/netdata
+            - netdata-cache:/var/cache/netdata
+            - /:/host/root:ro,rslave
+            - /etc/passwd:/host/etc/passwd:ro
+            - /etc/group:/host/etc/group:ro
+            - /etc/localtime:/etc/localtime:ro
+            - /etc/os-release:/host/etc/os-release:ro
+            - /proc:/host/proc:ro
+            - /sys:/host/sys:ro
+            - /var/log:/host/var/log:ro
+        ports:
+            - '127.0.0.1:${NETDATA_PORT:?NETDATA_PORT is not set}:19999'
+        healthcheck:
+            test: ['CMD', '/usr/sbin/health.sh']
+            interval: 30s
+            timeout: 10s
+            retries: 3
+            start_period: 60s
+        deploy:
+            resources:
+                limits: { cpus: '1.0', memory: 512M }
+        networks: [ops, probe, docker-api]
+
+    # --- Portainer CE: view, restart, logs; owner group only through Access (D-425) -----------
+    # Risk accepted in D-425: the Docker socket is root-equivalent. Controls: Access (owner group),
+    # loopback only, kept on the latest stable version.
+    portainer:
+        <<: *service
+        image: portainer/portainer-ce:2.45.4-alpine@sha256:15f6680e9c3260154684343566df3c168956e352a8cca8a50bcd81ce31df0143
+        command: ['--http-enabled', '--bind=:9000']
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+            - portainer:/data
+        ports:
+            - '127.0.0.1:${PORTAINER_PORT:?PORTAINER_PORT is not set}:9000'
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'wget -q -O /dev/null http://127.0.0.1:9000/api/system/status || exit 1',
+                ]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
+        deploy:
+            resources:
+                limits: { cpus: '0.5', memory: 256M }
+        networks: [ops]
+
+    # --- PgHero: slow queries from pg_stat_statements, index advice (D-429) ------------------
+    pghero:
+        <<: *service
+        image: ankane/pghero:v4.1.0@sha256:c4860f72eeb7a5fd44e6f1e664414be14910587f077d3daa7851b4df8aa46306
+        environment:
+            PGHERO_CONFIG_PATH: /app/config/pghero.yml
+            MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD}
+            PRODUCTION_DB_HOST: ${PRODUCTION_DB_HOST:-sigrak-production-postgres-1}
+            STAGING_DB_HOST: ${STAGING_DB_HOST:-sigrak-staging-postgres-1}
+            DB_NAME: ${APP_DB_NAME:-sigrak}
+            RAILS_LOG_TO_STDOUT: '1'
+            TZ: Asia/Jakarta
+        volumes:
+            - ./pghero/pghero.yml:/app/config/pghero.yml:ro
+        ports:
+            - '127.0.0.1:${PGHERO_PORT:?PGHERO_PORT is not set}:8080'
+        healthcheck:
+            test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
+        deploy:
+            resources:
+                limits: { cpus: '0.5', memory: 384M }
+        networks: [ops, probe]
+
+    # --- Backrest: restic UI over the repositories and plans that R3-05 configures (D-430) ----
+    # Started on its own profile until deploy/backup provides the config directory.
+    backrest:
+        <<: *service
+        profiles: [backup]
+        image: garethgeorge/backrest:v1.14.1@sha256:b852979754281026230cc69fb11428e6d57c9a97784ab4a444ffc7934c53a215
+        environment:
+            BACKREST_DATA: /data
+            BACKREST_CONFIG: /config/config.json
+            BACKREST_PORT: 0.0.0.0:9898
+            XDG_CACHE_HOME: /cache
+            TZ: Asia/Jakarta
+        volumes:
+            - ${BACKREST_CONFIG_DIR:-/opt/apps/sigrak/ops/backrest}:/config
+            - backrest-data:/data
+            - backrest-cache:/cache
+            # Restores land here, never over live data.
+            - ${BACKREST_RESTORE_DIR:-/opt/apps/sigrak/ops/restore}:/restore
+        ports:
+            - '127.0.0.1:${BACKREST_PORT:-8192}:9898'
+        healthcheck:
+            test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:9898/ || exit 1']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
+        deploy:
+            resources:
+                limits: { cpus: '0.5', memory: 384M }
+        networks: [ops]
+
+networks:
+    ops: {}
+    docker-api:
+        internal: true
+    # Shared with the app projects (made by networks.sh, so neither project owns them):
+    # ingest: app containers -> GlitchTip web only.
+    ingest:
+        name: ${OPS_INGEST_NETWORK:-sigrak-ops-ingest}
+        external: true
+    # probe: Netdata, Uptime Kuma, PgHero -> nginx, postgres, redis of production and staging.
+    probe:
+        name: ${OPS_PROBE_NETWORK:-sigrak-ops-probe}
+        external: true
+
+volumes:
+    glitchtip-postgres:
+    uptime-kuma:
+    netdata-lib:
+    netdata-cache:
+    portainer:
+    backrest-data:
+    backrest-cache:

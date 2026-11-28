@@ -19,6 +19,7 @@ server.use([
   () => import('#middleware/container_bindings_middleware'),
   () => import('#middleware/healthz_middleware'),
   () => import('#middleware/role_hosts_middleware'),
+  () => import('#middleware/error_relay_middleware'),
   () => import('@adonisjs/static/static_middleware'),
   () => import('@adonisjs/cors/cors_middleware'),
   () => import('@adonisjs/vite/vite_middleware'),

@@ -1,0 +1,66 @@
+# Snippet for deploy/compose.yaml (R3-03) and deploy/nginx (R3-04): how the app projects meet
+# sigrak-ops. Not a Compose file on its own; R3-03 or the integrator (R3-09) merges it.
+# Both networks are made by deploy/ops/networks.sh before either project starts.
+
+# 1) Networks, at the end of deploy/compose.yaml:
+networks:
+  ops-ingest:
+    name: sigrak-ops-ingest
+    external: true
+  ops-probe:
+    name: sigrak-ops-probe
+    external: true
+
+# 2) Services. Each keeps its own networks and adds one of these. Container names stay
+#    <project>-<service>-1 (no container_name), which Netdata, PgHero and Uptime Kuma use.
+services:
+  # Every app role reports errors to GlitchTip at http://glitchtip:8000 (D-403).
+  web: &reports-errors
+    networks: [default, ops-ingest]
+    environment:
+      # Server DSN of the GlitchTip project "sigrak-server", host replaced by "glitchtip:8000":
+      #   http://<key>@glitchtip:8000/<project id>
+      # Empty turns error reporting off (development, CI, tests).
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      # DSN of the GlitchTip project "sigrak-browser" (same host rule). Browser events go
+      # to the app at POST /galat, are scrubbed again there and forwarded with this DSN.
+      # Empty turns browser reporting off.
+      SENTRY_BROWSER_DSN: ${SENTRY_BROWSER_DSN:-}
+      # "production" or "staging", so both projects can share the GlitchTip projects.
+      SENTRY_ENVIRONMENT: ${APP_ENV:?APP_ENV is not set}
+      # CalVer release (D-420), the same value /healthz shows; set by the deploy script.
+      APP_VERSION: ${APP_VERSION:-}
+  exam: *reports-errors
+  worker-ai: *reports-errors
+  worker-exports: *reports-errors
+  worker-default: *reports-errors
+  scheduler: *reports-errors
+
+  # Probed by Netdata, PgHero and Uptime Kuma (read-only role sigrak_monitor for PostgreSQL).
+  postgres:
+    networks: [default, ops-probe]
+  pgbouncer:
+    networks: [default, ops-probe]
+  redis:
+    networks: [default, ops-probe]
+  redis-cache:
+    networks: [default, ops-probe]
+  nginx:
+    networks: [default, edge, ops-probe]
+
+# 3) nginx (R3-04): a status server on an internal port, never published, for Netdata
+#    (deploy/ops/netdata/go.d/nginx.conf) and Uptime Kuma:
+#
+#    server {
+#      listen 8081;
+#      access_log off;
+#      location = /nginx_status {
+#        stub_status;
+#        allow 172.31.253.0/24;   # sigrak-ops-probe (deploy/ops/networks.sh)
+#        deny all;
+#      }
+#    }
+#
+# 4) PostgreSQL (R3-03): shared_preload_libraries = 'pg_stat_statements',
+#    pg_stat_statements.track = all, track_io_timing = on; then
+#    deploy/ops/postgres/monitor-role.sql with MONITOR_DB_PASSWORD from stack.env.
