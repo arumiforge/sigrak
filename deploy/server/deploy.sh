@@ -1,0 +1,294 @@
+#!/usr/bin/env bash
+#
+# Deploys one image tag of SIGRAK to one environment on this server (D-415,
+# docs/server/compose-and-processes.md "Deploy").
+#
+#   sudo deploy.sh <production|staging> <tag>       deploy that image
+#   sudo deploy.sh <production|staging> --rollback  go back to the previous tag
+#
+# <tag> is the 12-character commit the image was built from
+# (ghcr.io/arumiforge/sigrak:<tag>). Steps:
+#   1. Takes deploy/ from that commit of the checkout in /opt/apps/sigrak/src into
+#      /opt/apps/sigrak/<env>/releases/<tag>/, so the compose file, nginx and
+#      database config always match the image.
+#   2. Pulls the image (if not here yet).
+#   3. Backup hook: deploy/server/backup-pre-deploy.sh <env> from that release
+#      (backup task R3-05) or $DEPLOY_BACKUP_COMMAND. Production refuses to go on
+#      without one unless --no-backup is given.
+#   4. Starts PostgreSQL, PgBouncer and both Redis, then makes sure the database
+#      roles exist with the passwords from stack.env.
+#   5. `migrate` (as the owner, straight to PostgreSQL), then the curriculum
+#      import and publish (safe to repeat, D-482). Migrations must work with the
+#      previous release too (add first, remove one release later): old web
+#      replicas keep serving while they run. Migrations are never rolled back;
+#      restore the backup instead.
+#   6. Rolls web and exam one replica at a time: start one new replica, wait for
+#      its healthcheck, let nginx find it (DNS, 5 s), stop one old replica
+#      (SIGTERM, requests in flight finish). /healthz keeps answering.
+#   7. `up -d --wait` for everything else (workers, scheduler, nginx).
+#   8. Writes APP_TAG to stack.env, keeps the old tag in previous-tag (one-command
+#      rollback), points /opt/apps/sigrak/<env>/deploy at the release, removes
+#      images and releases older than the previous one.
+#
+# A rollback skips the backup, migrations and curriculum steps.
+#
+# Settings (environment, all optional):
+#   SIGRAK_ROOT            /opt/apps/sigrak (default)
+#   SIGRAK_SRC             <SIGRAK_ROOT>/src (git checkout of the repository)
+#   DEPLOY_BACKUP_COMMAND  backup command when the release has no backup hook
+#                          (also read from stack.env)
+#   DEPLOY_WAIT_TIMEOUT    seconds to wait for a healthy service (default 300)
+#
+# Day-to-day commands for the same environment (after a deploy):
+#   cd /opt/apps/sigrak/production
+#   dc() { docker compose -p sigrak-production -f deploy/compose.yaml --env-file stack.env "$@"; }
+#   (staging: -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml)
+set -euo pipefail
+
+usage() {
+  echo "usage: $0 <production|staging> <tag>|--rollback [--no-backup]" >&2
+  exit 2
+}
+
+ok() { echo "[ok] $*"; }
+info() { echo "[--] $*"; }
+fail() {
+  echo "[!!] $*" >&2
+  exit 1
+}
+
+# --- Arguments --------------------------------------------------------------
+[[ $# -ge 2 ]] || usage
+env_name=$1
+target=$2
+shift 2
+skip_backup=0
+for arg in "$@"; do
+  case "$arg" in
+    --no-backup) skip_backup=1 ;;
+    *) usage ;;
+  esac
+done
+
+case "$env_name" in
+  production | staging) ;;
+  *) usage ;;
+esac
+
+root=${SIGRAK_ROOT:-/opt/apps/sigrak}
+src=${SIGRAK_SRC:-$root/src}
+env_dir=$root/$env_name
+stack_env=$env_dir/stack.env
+project=sigrak-$env_name
+wait_timeout=${DEPLOY_WAIT_TIMEOUT:-300}
+
+for tool in docker git jq curl flock tar; do
+  command -v "$tool" >/dev/null || fail "$tool is not installed"
+done
+[[ -f $stack_env ]] || fail "$stack_env not found. NEXT: run sigrak-setup.sh, or copy deploy/stack.env.example and fill it"
+if [[ $(stat -c %a "$stack_env") != 600 ]]; then
+  info "$stack_env should be mode 600. NEXT: chmod 600 $stack_env"
+fi
+
+# Reads one KEY=value from stack.env (the last one wins, as in Compose).
+stack_value() {
+  sed -n "s/^$1=//p" "$stack_env" | tail -n 1
+}
+
+[[ $(stack_value APP_ENV) == "$env_name" ]] || fail "APP_ENV in $stack_env is not $env_name"
+image=$(stack_value APP_IMAGE)
+image=${image:-ghcr.io/arumiforge/sigrak}
+current_tag=$(stack_value APP_TAG)
+backup_command=${DEPLOY_BACKUP_COMMAND:-$(stack_value DEPLOY_BACKUP_COMMAND)}
+
+rollback=0
+if [[ $target == --rollback ]]; then
+  rollback=1
+  [[ -s $env_dir/previous-tag ]] || fail "no previous tag in $env_dir/previous-tag"
+  tag=$(<"$env_dir/previous-tag")
+else
+  tag=$target
+fi
+[[ $tag =~ ^[0-9a-f]{12}$ ]] || fail "tag must be the 12-character commit, got '$tag'"
+
+# One deploy per environment at a time.
+exec 9>"$env_dir/.deploy.lock"
+flock -n 9 || fail "another deploy of $env_name is running"
+
+started=$(date +%s)
+echo "Deploy $project: ${current_tag:-none} -> $tag$([[ $rollback == 1 ]] && echo ' (rollback)')"
+
+on_error() {
+  echo "[!!] deploy of $tag stopped at line $1; stack.env still names ${current_tag:-no tag}." >&2
+  if [[ -n $current_tag ]]; then
+    echo "NEXT: check \`dc ps\` and \`dc logs --tail=200 <service>\`; to return fully: $0 $env_name $current_tag" >&2
+  fi
+}
+trap 'on_error $LINENO' ERR
+
+# --- 1. Config from the same commit as the image ------------------------------
+release=$env_dir/releases/$tag
+if [[ ! -f $release/compose.yaml ]]; then
+  [[ -d $src/.git ]] || fail "$src is not a git checkout"
+  if ! git -C "$src" cat-file -e "$tag^{commit}" 2>/dev/null; then
+    git -C "$src" fetch --quiet origin
+  fi
+  git -C "$src" cat-file -e "$tag^{commit}" 2>/dev/null || fail "commit $tag not found in $src"
+  tmp_release=$(mktemp -d "$env_dir/releases.tmp.XXXXXX")
+  git -C "$src" archive "$tag" deploy | tar -x -C "$tmp_release" --strip-components=1
+  mkdir -p "$env_dir/releases"
+  rm -rf "$release"
+  mv "$tmp_release" "$release"
+fi
+ok "config of $tag in $release"
+
+compose_files=(-f "$release/compose.yaml")
+if [[ $env_name == staging ]]; then
+  compose_files+=(-f "$release/compose.staging.yaml")
+fi
+
+# The new tag wins over stack.env's APP_TAG until the deploy succeeds.
+export APP_TAG=$tag
+dc() {
+  docker compose -p "$project" "${compose_files[@]}" --env-file "$stack_env" "$@"
+}
+dc config --quiet || fail "compose config is not valid"
+
+# --- 2. Image ---------------------------------------------------------------------
+if ! docker image inspect "$image:$tag" >/dev/null 2>&1; then
+  docker pull --quiet "$image:$tag" >/dev/null || fail "cannot pull $image:$tag. NEXT: docker login ghcr.io on this server"
+fi
+ok "image $image:$tag"
+
+postgres_running() {
+  [[ -n $(dc ps --status running --quiet postgres 2>/dev/null) ]]
+}
+
+# --- 3. Backup ----------------------------------------------------------------------
+if [[ $rollback == 1 ]]; then
+  info "rollback: no backup, migrations or curriculum steps"
+elif ! postgres_running; then
+  info "no running database yet (first deploy): nothing to back up"
+elif [[ $skip_backup == 1 ]]; then
+  info "backup skipped (--no-backup)"
+elif [[ -x $release/server/backup-pre-deploy.sh ]]; then
+  "$release/server/backup-pre-deploy.sh" "$env_name"
+  ok "backup before deploy"
+elif [[ -n $backup_command ]]; then
+  bash -c "$backup_command"
+  ok "backup before deploy ($backup_command)"
+elif [[ $env_name == production ]]; then
+  fail "no backup hook (deploy/server/backup-pre-deploy.sh or DEPLOY_BACKUP_COMMAND). NEXT: set one up, or rerun with --no-backup after a manual backup"
+else
+  info "no backup hook on staging; going on"
+fi
+
+# --- 4. Data services and roles --------------------------------------------------------
+dc up -d --wait --wait-timeout "$wait_timeout" postgres pgbouncer redis redis-cache
+dc exec -T postgres /docker-entrypoint-initdb.d/10-sigrak-roles.sh >/dev/null
+ok "postgres, pgbouncer, redis, redis-cache healthy; roles in place"
+
+# --- 5. Migrations and curriculum --------------------------------------------------------
+if [[ $rollback == 0 ]]; then
+  dc run --rm migrate
+  ok "migrations"
+  dc run --rm migrate node ace curriculum:import
+  dc run --rm migrate node ace curriculum:publish-imported
+  ok "curriculum import and publish"
+fi
+
+# --- 6. Rolling update of the HTTP roles ---------------------------------------------------
+replicas_of() {
+  dc config --format json | jq -r --arg s "$1" '.services[$s].deploy.replicas // 1'
+}
+
+containers_of() {
+  docker ps --quiet \
+    --filter "label=com.docker.compose.project=$project" \
+    --filter "label=com.docker.compose.service=$1" \
+    --filter "label=com.docker.compose.oneoff=False"
+}
+
+grace_of() {
+  local seconds
+  seconds=$(dc config --format json | jq -r --arg s "$1" '.services[$s].stop_grace_period // "30s"')
+  seconds=${seconds%s}
+  [[ $seconds =~ ^[0-9]+$ ]] || seconds=30
+  echo "$seconds"
+}
+
+roll() {
+  local service=$1 wanted old count added=0 container grace
+  wanted=$(replicas_of "$service")
+  grace=$(grace_of "$service")
+  mapfile -t old < <(containers_of "$service")
+
+  if [[ ${#old[@]} -eq 0 || $wanted -eq 0 ]]; then
+    dc up -d --wait --wait-timeout "$wait_timeout" --no-deps "$service"
+    ok "$service: $wanted replica(s)"
+    return
+  fi
+
+  for container in "${old[@]}"; do
+    if ((added < wanted)); then
+      count=$(containers_of "$service" | wc -l)
+      dc up -d --wait --wait-timeout "$wait_timeout" --no-deps --no-recreate \
+        --scale "$service=$((count + 1))" "$service"
+      added=$((added + 1))
+      # nginx re-reads Docker's DNS every 5 s (resolver valid=5s, R3-04).
+      sleep 6
+    fi
+    docker stop --time "$grace" "$container" >/dev/null
+    docker rm "$container" >/dev/null
+  done
+  # Scale to the wanted count (adds replicas when it grew).
+  dc up -d --wait --wait-timeout "$wait_timeout" --no-deps "$service"
+  ok "$service: ${#old[@]} old replica(s) replaced, $wanted running"
+}
+
+roll web
+roll exam
+
+# --- 7. Everything else -------------------------------------------------------------------
+dc up -d --wait --wait-timeout "$wait_timeout" --remove-orphans
+ok "all services healthy"
+
+# --- 8. Record the release ------------------------------------------------------------------
+tmp_env=$(mktemp "$env_dir/.stack.env.XXXXXX")
+chmod 600 "$tmp_env"
+grep -v '^APP_TAG=' "$stack_env" >"$tmp_env" || true
+echo "APP_TAG=$tag" >>"$tmp_env"
+mv "$tmp_env" "$stack_env"
+if [[ -n $current_tag && $current_tag != "$tag" ]]; then
+  echo "$current_tag" >"$env_dir/previous-tag"
+fi
+ln -sfn "releases/$tag" "$env_dir/deploy"
+echo "$(date -Is) $tag$([[ $rollback == 1 ]] && echo ' rollback')" >>"$env_dir/deploys.log"
+trap - ERR
+
+# Keep only the current and the previous release and image.
+previous=$(cat "$env_dir/previous-tag" 2>/dev/null || true)
+for dir in "$env_dir"/releases/*/; do
+  name=$(basename "$dir")
+  [[ $name == "$tag" || $name == "$previous" ]] || rm -rf "$dir"
+done
+docker image ls "$image" --format '{{.Tag}}' | while read -r old_tag; do
+  [[ $old_tag == "$tag" || $old_tag == "$previous" || $old_tag == "<none>" ]] && continue
+  # Staging and production share images on this server: keep any tag still in use.
+  if [[ -z $(docker ps -a --quiet --filter "ancestor=$image:$old_tag") ]]; then
+    docker image rm "$image:$old_tag" >/dev/null 2>&1 || true
+  fi
+done
+
+# Check through nginx, the way cloudflared reaches the app.
+port=$(stack_value APP_PORT)
+domain=$(stack_value APP_DOMAIN)
+if curl -fsS --max-time 10 -H "Host: app.$domain" "http://127.0.0.1:$port/healthz" >/dev/null; then
+  ok "https://app.$domain/healthz answers through nginx (127.0.0.1:$port)"
+else
+  echo "[!!] /healthz through nginx did not answer" >&2
+  echo "NEXT: dc logs --tail=100 nginx web" >&2
+  exit 1
+fi
+
+echo "Deployed $tag to $project in $(($(date +%s) - started)) s. Rollback: $0 $env_name --rollback"

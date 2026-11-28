@@ -1,0 +1,500 @@
+# SIGRAK on the server: one file for production and staging (D-415, D-480, D-429).
+# Guide: docs/server/compose-and-processes.md. Fondasi app contract: one published
+# port on 127.0.0.1, own networks and volumes, healthchecks, restart policy, log caps.
+#
+# Deploy with deploy/server/deploy.sh. It puts this folder, taken from the image's
+# commit, at /opt/apps/sigrak/<env>/deploy; by hand, from /opt/apps/sigrak/<env>/:
+#   docker compose -p sigrak-<env> -f deploy/compose.yaml [-f deploy/compose.staging.yaml] \
+#     --env-file stack.env up -d --wait
+# stack.env (mode 600, made on the server, never in git) holds settings, secrets and
+# APP_TAG, which deploy.sh writes (template: deploy/stack.env.example). Production
+# values are the defaults below; compose.staging.yaml replaces them for staging.
+
+name: sigrak-${APP_ENV:?APP_ENV is not set}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+# Settings every app process reads (start/env.ts). Secrets come from stack.env;
+# the addresses of the other services are fixed here.
+x-app-environment: &app-environment
+  NODE_ENV: production
+  TZ: UTC
+  HOST: 0.0.0.0
+  PORT: '3333'
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  APP_KEY: ${APP_KEY:?APP_KEY is not set}
+  APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is not set}
+  APP_SCHEME: https
+  # Only nginx may set the client IP (D-479).
+  TRUSTED_PROXIES: ${NGINX_ADDRESS:?NGINX_ADDRESS is not set}
+  SESSION_DRIVER: redis
+  # Both Lucid connections go through PgBouncer (transaction pooling, D-429).
+  DB_HOST: pgbouncer
+  DB_PORT: '6432'
+  DB_USER: ${DB_USER:?DB_USER is not set}
+  DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+  DB_DATABASE: ${DB_DATABASE:?DB_DATABASE is not set}
+  DB_APP_USER: ${DB_APP_USER:?DB_APP_USER is not set}
+  DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is not set}
+  REDIS_HOST: redis
+  REDIS_PORT: '6379'
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is not set}
+  REDIS_QUEUE_DB: '1'
+  REDIS_AI_DB: '2'
+  REDIS_CACHE_HOST: redis-cache
+  REDIS_CACHE_PORT: '6379'
+  REDIS_CACHE_PASSWORD: ${REDIS_CACHE_PASSWORD:?REDIS_CACHE_PASSWORD is not set}
+  REDIS_CACHE_DB: '0'
+  TRANSMIT_TRANSPORT: redis
+  LIMITER_STORE: redis
+  QUEUE_AI_CONCURRENCY: ${QUEUE_AI_CONCURRENCY:-50}
+  QUEUE_EXPORTS_CONCURRENCY: ${QUEUE_EXPORTS_CONCURRENCY:-2}
+  QUEUE_DEFAULT_CONCURRENCY: ${QUEUE_DEFAULT_CONCURRENCY:-4}
+  QUEUE_WAIT_ALERT_MS: ${QUEUE_WAIT_ALERT_MS:-10000}
+  QUEUE_EXPORTS_WAIT_ALERT_MS: ${QUEUE_EXPORTS_WAIT_ALERT_MS:-60000}
+  AI_PROVIDER: ${AI_PROVIDER:-gemini}
+  AI_GEMINI_BASE_URL: ${AI_GEMINI_BASE_URL:-}
+  MAIL_MAILER: ${MAIL_MAILER:-smtp}
+  MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+  MAIL_FROM_NAME: ${MAIL_FROM_NAME:-SIGRAK}
+  SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  # Personal-data files live on the files volume on the VPS disk (D-400).
+  SYSTEM_DATA_PATH: /data
+  BACKUP_MARKER_PATH: ${BACKUP_MARKER_PATH:-}
+
+# What every app process (one Node process per container, D-388) shares.
+x-app: &app
+  image: ${APP_IMAGE:-ghcr.io/arumiforge/sigrak}:${APP_TAG:?APP_TAG is not set (deploy.sh writes it)}
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  volumes:
+    - files:/data
+  networks:
+    # edge: outbound internet (Gemini, SMTP) and nginx; backend: databases.
+    - edge
+    - backend
+  depends_on:
+    pgbouncer:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    redis-cache:
+      condition: service_healthy
+  logging: *logging
+
+# The HTTP roles answer /healthz (app, PostgreSQL through PgBouncer, Redis).
+x-http-healthcheck: &http-healthcheck
+  test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3333/healthz']
+  interval: 10s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+
+services:
+  # --- Entry: the only published port (D-414, R3-04: deploy/nginx/) ----------
+  nginx:
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+      # Rendered templates (the image entrypoint writes them at every start).
+      - /etc/nginx/conf.d
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Asia/Jakarta
+      NGINX_ENTRYPOINT_QUIET_LOGS: '1'
+      # Fills ${NGINX_LOCAL_RESOLVERS} with Docker's DNS from resolv.conf.
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: '1'
+      # Only these names are replaced in templates; nginx's $vars stay.
+      NGINX_ENVSUBST_FILTER: '^(SIGRAK_|NGINX_LOCAL_RESOLVERS$)'
+      SIGRAK_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is not set}
+      SIGRAK_EDGE_GATEWAY: ${EDGE_GATEWAY:?EDGE_GATEWAY is not set}
+      SIGRAK_WEB_UPSTREAM: web:3333
+      SIGRAK_EXAM_UPSTREAM: exam:3333
+      # Who may read stub_status on port 8081 (Docker's private address pool).
+      SIGRAK_STATUS_ALLOW: 172.16.0.0/12
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/sigrak:/etc/nginx/sigrak:ro
+      - ./nginx/html:/usr/share/nginx/sigrak:ro
+      - ${NGINX_FLAGS_DIR:?NGINX_FLAGS_DIR is not set}:/etc/nginx/flags:ro
+      - nginx-cache:/var/cache/nginx
+    ports:
+      # Loopback only (Docker bypasses ufw); cloudflared forwards the hostnames here.
+      - '127.0.0.1:${APP_PORT:?APP_PORT is not set}:80'
+    networks:
+      edge:
+        ipv4_address: ${NGINX_ADDRESS:?NGINX_ADDRESS is not set}
+      backend: {}
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8081/nginx_status']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # nginx stops gracefully on SIGQUIT (the image's STOPSIGNAL); open SSE
+    # streams are cut after worker_shutdown_timeout (15 s, nginx.conf).
+    stop_grace_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: '${NGINX_CPUS:-2}'
+          memory: ${NGINX_MEMORY:-512M}
+    logging:
+      driver: json-file
+      options:
+        # The JSON access log is CrowdSec's input (R3-04, R3-06).
+        max-size: '50m'
+        max-file: '5'
+
+  # --- App process roles: one image, one Node process per container ----------
+  # Heap (--max-old-space-size) and libuv pool per role: docs/drafts/r0-gate.md §6.
+  web:
+    <<: *app
+    command: ['node', 'bin/server.js']
+    environment:
+      <<: *app-environment
+      PROCESS_ROLE: web
+      NODE_OPTIONS: --max-old-space-size=${WEB_HEAP_MB:-512}
+      UV_THREADPOOL_SIZE: '4'
+    healthcheck: *http-healthcheck
+    # Requests in flight finish; open SSE streams reconnect to another replica.
+    stop_grace_period: 30s
+    deploy:
+      replicas: ${WEB_REPLICAS:-4}
+      resources:
+        limits:
+          cpus: '${WEB_CPUS:-1.5}'
+          memory: ${WEB_MEMORY:-768M}
+
+  exam:
+    <<: *app
+    command: ['node', 'bin/server.js']
+    environment:
+      <<: *app-environment
+      PROCESS_ROLE: exam
+      NODE_OPTIONS: --max-old-space-size=${EXAM_HEAP_MB:-384}
+      UV_THREADPOOL_SIZE: '2'
+    healthcheck: *http-healthcheck
+    stop_grace_period: 30s
+    deploy:
+      # 0 outside the TKA season is fine (D-392); nginx answers 502 for ujian. then.
+      replicas: ${EXAM_REPLICAS:-1}
+      resources:
+        limits:
+          cpus: '${EXAM_CPUS:-1}'
+          memory: ${EXAM_MEMORY:-576M}
+
+  # Queue workers and the scheduler use the image's HEALTHCHECK (R3-01), which
+  # reads PROCESS_ROLE. stop_grace_period lets running jobs finish or go back
+  # to the queue (SIGTERM is handled in bin/console.ts).
+  worker-ai:
+    <<: *app
+    command: ['node', 'ace', 'queue:work', 'ai']
+    environment:
+      <<: *app-environment
+      PROCESS_ROLE: worker-ai
+      NODE_OPTIONS: --max-old-space-size=${WORKER_AI_HEAP_MB:-384}
+      UV_THREADPOOL_SIZE: '4'
+    stop_grace_period: 120s
+    deploy:
+      # Two processes, so a restart never stops all AI work (D-467).
+      replicas: ${WORKER_AI_REPLICAS:-2}
+      resources:
+        limits:
+          cpus: '${WORKER_AI_CPUS:-1}'
+          memory: ${WORKER_AI_MEMORY:-576M}
+
+  worker-exports:
+    <<: *app
+    command: ['node', 'ace', 'queue:work', 'exports']
+    environment:
+      <<: *app-environment
+      PROCESS_ROLE: worker-exports
+      NODE_OPTIONS: --max-old-space-size=${WORKER_EXPORTS_HEAP_MB:-384}
+      UV_THREADPOOL_SIZE: '4'
+      # Empty: the CPU pool takes the container's CPU limit minus one (D-463).
+      CPU_POOL_SIZE: ${CPU_POOL_SIZE:-}
+    stop_grace_period: 120s
+    deploy:
+      replicas: ${WORKER_EXPORTS_REPLICAS:-2}
+      resources:
+        limits:
+          # Typst runs as a child process inside this limit (D-450).
+          cpus: '${WORKER_EXPORTS_CPUS:-2}'
+          memory: ${WORKER_EXPORTS_MEMORY:-1536M}
+
+  worker-default:
+    <<: *app
+    command: ['node', 'ace', 'queue:work', 'default']
+    environment:
+      <<: *app-environment
+      PROCESS_ROLE: worker-default
+      NODE_OPTIONS: --max-old-space-size=${WORKER_DEFAULT_HEAP_MB:-384}
+      UV_THREADPOOL_SIZE: '4'
+    stop_grace_period: 60s
+    deploy:
+      replicas: ${WORKER_DEFAULT_REPLICAS:-1}
+      resources:
+        limits:
+          cpus: '${WORKER_DEFAULT_CPUS:-1}'
+          memory: ${WORKER_DEFAULT_MEMORY:-576M}
+
+  scheduler:
+    <<: *app
+    command: ['node', 'ace', 'scheduler:run']
+    environment:
+      <<: *app-environment
+      PROCESS_ROLE: scheduler
+      NODE_OPTIONS: --max-old-space-size=${SCHEDULER_HEAP_MB:-256}
+      UV_THREADPOOL_SIZE: '2'
+    stop_grace_period: 30s
+    deploy:
+      # Exactly one, or scheduled work runs twice (D-415). Not configurable.
+      replicas: 1
+      resources:
+        limits:
+          cpus: '${SCHEDULER_CPUS:-0.5}'
+          memory: ${SCHEDULER_MEMORY:-384M}
+
+  # One-off: `dc run --rm migrate` (deploy.sh does it after the backup).
+  # Connects to PostgreSQL directly as the owner, not through PgBouncer:
+  # migrations take session-level locks and run long DDL transactions.
+  migrate:
+    <<: *app
+    profiles: ['migrate']
+    restart: 'no'
+    command: ['node', 'ace', 'migration:run', '--force']
+    environment:
+      <<: *app-environment
+      PROCESS_ROLE: migrate
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      NODE_OPTIONS: --max-old-space-size=512
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+  # --- Data -------------------------------------------------------------------
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg19-bookworm@sha256:89879f41d564f67b0c1462a491d16fcbc6de39ac10db17e7a4bba2138a5e0ba5
+    restart: unless-stopped
+    init: true
+    user: postgres
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/sigrak/${POSTGRES_CONFIG:-production}.conf
+    environment:
+      # The superuser is only for the init script, backups and emergencies;
+      # the app and the migrations use DB_USER and DB_APP_USER.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?POSTGRES_SUPERUSER_PASSWORD is not set}
+      POSTGRES_DB: postgres
+      POSTGRES_INITDB_ARGS: --data-checksums --encoding=UTF8 --locale=C.UTF-8
+      DB_USER: ${DB_USER:?DB_USER is not set}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+      DB_DATABASE: ${DB_DATABASE:?DB_DATABASE is not set}
+      DB_APP_USER: ${DB_APP_USER:?DB_APP_USER is not set}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is not set}
+      TZ: UTC
+    volumes:
+      # PostgreSQL 18+ images keep their data under /var/lib/postgresql/<major>/docker.
+      - postgres:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./postgres/conf:/etc/postgresql/sigrak:ro
+      - ./postgres/conf.d:/etc/postgresql/conf.d:ro
+    networks:
+      - backend
+    # Parallel query and shared memory need more than Docker's 64 MB default.
+    shm_size: ${POSTGRES_SHM_SIZE:-1g}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -q -h 127.0.0.1 -U postgres -d "$${DB_DATABASE}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    # Fast shutdown (the image's STOPSIGNAL SIGINT) needs time for the checkpoint.
+    stop_grace_period: 120s
+    deploy:
+      resources:
+        limits:
+          cpus: '${POSTGRES_CPUS:-4}'
+          memory: ${POSTGRES_MEMORY:-10G}
+    logging: *logging
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.26.1-p0@sha256:488422e38cff912895d0d65d8963fcd306e6ac589a724398b6eb8e294e94d624
+    restart: unless-stopped
+    init: true
+    user: postgres
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    entrypoint: ['/bin/sh', '/etc/pgbouncer/start.sh']
+    environment:
+      DB_USER: ${DB_USER:?DB_USER is not set}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+      DB_APP_USER: ${DB_APP_USER:?DB_APP_USER is not set}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is not set}
+    volumes:
+      - ./pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./pgbouncer/start.sh:/etc/pgbouncer/start.sh:ro
+    networks:
+      - backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-q', '-h', '127.0.0.1', '-p', '6432']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '${PGBOUNCER_CPUS:-1}'
+          memory: ${PGBOUNCER_MEMORY:-256M}
+    logging: *logging
+
+  # State: BullMQ queues, sessions, rate limits, Transmit, AI key state (D-480).
+  # noeviction (BullMQ needs it) + AOF. The password is read from the
+  # environment into a config on stdin, so it never shows in the process list.
+  redis:
+    image: redis:8.8.4-alpine@sha256:1273af45b299d2b8b60d0e400d90aa6c2c5b1794f01d6a7ca60ff3ba6e65efb5
+    restart: unless-stopped
+    init: true
+    user: redis
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is not set}
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - <<EOF
+        requirepass "$${REDISCLI_AUTH}"
+        appendonly yes
+        appendfsync everysec
+        maxmemory ${REDIS_MAXMEMORY:-2gb}
+        maxmemory-policy noeviction
+        EOF
+    volumes:
+      - redis:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '${REDIS_CPUS:-1}'
+          # maxmemory plus room for the AOF rewrite fork.
+          memory: ${REDIS_MEMORY:-3G}
+    logging: *logging
+
+  # Caches that can be rebuilt (D-480): allkeys-lru, memory cap, no AOF, no RDB,
+  # no volume. Losing it slows pages and loses no data.
+  redis-cache:
+    image: redis:8.8.4-alpine@sha256:1273af45b299d2b8b60d0e400d90aa6c2c5b1794f01d6a7ca60ff3ba6e65efb5
+    restart: unless-stopped
+    init: true
+    user: redis
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      REDISCLI_AUTH: ${REDIS_CACHE_PASSWORD:?REDIS_CACHE_PASSWORD is not set}
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - <<EOF
+        requirepass "$${REDISCLI_AUTH}"
+        save ""
+        appendonly no
+        maxmemory ${REDIS_CACHE_MAXMEMORY:-1gb}
+        maxmemory-policy allkeys-lru
+        EOF
+    networks:
+      - backend
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '${REDIS_CACHE_CPUS:-0.5}'
+          memory: ${REDIS_CACHE_MEMORY:-1280M}
+    logging: *logging
+
+networks:
+  # Fixed subnet so nginx has a fixed address (TRUSTED_PROXIES) and the gateway,
+  # where cloudflared's connections arrive, is known (contract in R3-00).
+  edge:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:?EDGE_SUBNET is not set}
+          gateway: ${EDGE_GATEWAY:?EDGE_GATEWAY is not set}
+  # No route out: PostgreSQL, PgBouncer and Redis are reachable only from the stack.
+  backend:
+    internal: true
+
+volumes:
+  postgres:
+  redis:
+  # Files with pupils' personal data, on the VPS disk in Indonesia (D-400).
+  files:
+  nginx-cache:
