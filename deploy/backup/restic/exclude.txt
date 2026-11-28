@@ -19,5 +19,4 @@ id_ed25519*
 *token*
 *.lock
 /host/etc/cloudflared/*.json
-/host/etc/crowdsec/hub
 /host/etc/systemd/system/*.wants
