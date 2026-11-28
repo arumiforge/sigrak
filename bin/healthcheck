@@ -1,0 +1,36 @@
+#!/bin/sh
+# Docker HEALTHCHECK of the production image, one script for every role.
+# The role comes from APP_ROLE in the container environment, else from
+# the file bin/role writes, else "web".
+#
+#   web, exam            GET /healthz on the local port (PostgreSQL + Redis)
+#   worker-*, scheduler  heartbeat file younger than HEARTBEAT_MAX_AGE seconds
+#                        (default 60); the process touches it only while its
+#                        Redis connection answers
+#   migrate, curriculum  always healthy (one-off commands)
+set -eu
+
+role="${APP_ROLE:-}"
+if [ -z "$role" ] && [ -r "${TMPDIR:-/tmp}/sigrak-role" ]; then
+  role="$(cat "${TMPDIR:-/tmp}/sigrak-role")"
+fi
+
+case "${role:-web}" in
+  web | exam)
+    # -Y off: never through a proxy from the environment.
+    exec wget -q -Y off -T 4 -O /dev/null "http://127.0.0.1:${PORT:-3333}/healthz"
+    ;;
+  worker-* | scheduler)
+    file="${HEARTBEAT_FILE:-/tmp/sigrak-heartbeat}"
+    if [ ! -f "$file" ]; then
+      echo "no heartbeat yet ($file)"
+      exit 1
+    fi
+    age=$(($(date +%s) - $(stat -c %Y "$file")))
+    if [ "$age" -gt "${HEARTBEAT_MAX_AGE:-60}" ]; then
+      echo "heartbeat ${age}s old"
+      exit 1
+    fi
+    ;;
+  *) ;;
+esac

@@ -9,6 +9,8 @@
 |
 */
 
+import { createServer, type Server } from 'node:http'
+
 await import('reflect-metadata')
 const { Ignitor, prettyPrintError } = await import('@adonisjs/core/ignitor')
 
@@ -29,16 +31,37 @@ const IMPORTER = (filePath: string) => {
   return import(filePath)
 }
 
+/**
+ * Graceful stop on SIGTERM (docker stop, rolling deploys): the server
+ * stops taking connections and lets running requests finish. Server-sent
+ * event streams never end on their own, so they are closed first (the
+ * browser reconnects to another replica), and whatever still hangs after
+ * SHUTDOWN_GRACE_MS is cut off, well inside the container's stop grace
+ * period.
+ */
+const SHUTDOWN_GRACE_MS = 8_000
+let nodeServer: Server | undefined
+
 new Ignitor(APP_ROOT, { importer: IMPORTER })
   .tap((app) => {
     app.booting(async () => {
       await import('#start/env')
     })
-    app.listen('SIGTERM', () => app.terminate())
+    app.listen('SIGTERM', async () => {
+      setTimeout(() => nodeServer?.closeAllConnections(), SHUTDOWN_GRACE_MS).unref()
+      if (app.container.hasBinding('transmit')) {
+        const transmit = await app.container.make('transmit')
+        transmit.closeAllStreams()
+      }
+      await app.terminate()
+    })
     app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
   })
   .httpServer()
-  .start()
+  .start((handler) => {
+    nodeServer = createServer(handler)
+    return nodeServer
+  })
   .catch((error) => {
     process.exitCode = 1
     prettyPrintError(error)
