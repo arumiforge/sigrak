@@ -2,7 +2,7 @@
 
 Satu laboratorium komputer berisi 40–300 murid biasanya keluar ke internet lewat **satu IP publik** (NAT sekolah). Hal yang sama terjadi pada pengguna HP di jaringan operator seluler (CGNAT) dan pada pelatihan guru di satu aula. Di awal pelajaran atau ujian, ratusan orang masuk dari IP yang sama dalam satu menit. Itu pemakaian normal, bukan serangan (D-479).
 
-Panduan ini menjelaskan cara server membaca IP asli pengguna dan cara menyetel setiap lapisan supaya IP sekolah tidak pernah terblokir saat dipakai wajar. Konfigurasinya dibuat di fase R3 (`deploy/compose.yaml`, konfigurasi nginx, CrowdSec); angka di sini adalah angka awal yang disetel ulang setelah uji k6.
+Panduan ini menjelaskan cara server membaca IP asli pengguna dan cara menyetel setiap lapisan supaya IP sekolah tidak pernah terblokir saat dipakai wajar. Konfigurasinya dibuat di fase R3: nginx di `deploy/nginx/`, lalu `deploy/compose.yaml` dan CrowdSec. Angka di sini adalah angka awal yang disetel ulang setelah uji k6.
 
 ## Ringkasan aturan
 
@@ -34,7 +34,7 @@ Jalur permintaan: browser → Cloudflare → tunnel `cloudflared` di host → ng
 2. **nginx** hanya percaya header itu dari koneksi `cloudflared`. Karena port nginx hanya terbuka di `127.0.0.1`, koneksi `cloudflared` sampai ke kontainer dari gateway jaringan Docker. nginx lalu meneruskan IP itu sebagai satu-satunya nilai `X-Forwarded-For` (ditimpa, bukan ditambah).
 3. **Aplikasi** hanya percaya `X-Forwarded-For` dari alamat nginx, yang ditulis di `TRUSTED_PROXIES`. Dari alamat lain, header itu diabaikan dan aplikasi memakai alamat koneksi.
 
-Supaya alamatnya tetap, jaringan di `deploy/compose.yaml` memakai subnet tetap, berbeda untuk produksi dan staging, dan nginx mendapat alamat tetap:
+Supaya alamatnya tetap, jaringan di `deploy/compose.yaml` memakai subnet tetap, berbeda untuk produksi dan staging, dan nginx mendapat alamat tetap. Blok layanan nginx ada di `deploy/nginx/compose.snippet.yaml`:
 
 ```yaml
 networks:
@@ -42,83 +42,105 @@ networks:
         ipam:
             config:
                 - subnet: ${EDGE_SUBNET}        # production 172.31.250.0/24, staging 172.31.251.0/24
+                  gateway: ${EDGE_GATEWAY}
 
 services:
     nginx:
+        ports:
+            - "127.0.0.1:${APP_PORT}:80"        # 8199 production, 8198 staging
         networks:
             edge:
                 ipv4_address: ${NGINX_ADDRESS}  # production 172.31.250.10
+                gw_priority: 100                # the published port leads into edge
+            backend: {}
 ```
+
+`gw_priority` penting: nginx ada di dua jaringan (`edge` dan `backend`). Tanpa baris ini Docker bisa mengarahkan port terbuka ke jaringan `backend`, sehingga koneksi `cloudflared` datang dari gateway `backend` (alamat acak), bukan dari `EDGE_GATEWAY`, dan IP asli tidak terbaca. Uji lokal membuktikan hal ini.
 
 Di `stack.env` (tanpa rahasia, boleh ditulis di sini sebagai contoh):
 
 ```bash
+APP_DOMAIN=sigrak.com
+APP_PORT=8199
 EDGE_SUBNET=172.31.250.0/24
 EDGE_GATEWAY=172.31.250.1
 NGINX_ADDRESS=172.31.250.10
 TRUSTED_PROXIES=172.31.250.10
+NGINX_FLAGS_DIR=/opt/apps/sigrak/production/flags
 ```
 
-Bagian nginx untuk IP asli dan header ke aplikasi:
+Konfigurasi nginx memakai fitur templat dari image resmi: file `deploy/nginx/templates/*.template` diisi dari variabel `SIGRAK_*` setiap kali kontainer mulai, lalu ditulis ke `/etc/nginx/conf.d/`. Variabel lain (misalnya `$host` milik nginx) tidak disentuh. Bagian untuk IP asli dan header ke aplikasi (`templates/00-http.conf.template`):
 
 ```nginx
-# Real client IP from Cloudflare, accepted only from the Docker gateway
+# Real client IP from Cloudflare, accepted only from the edge gateway
 # (cloudflared on the host reaches nginx through 127.0.0.1:8199).
-set_real_ip_from 172.31.250.1;
-real_ip_header   CF-Connecting-IP;
+set_real_ip_from  ${SIGRAK_EDGE_GATEWAY};   # EDGE_GATEWAY from stack.env
+real_ip_header    CF-Connecting-IP;
 
-# Every proxied location
+# Every proxied request
 proxy_set_header Host              $host;
 proxy_set_header X-Forwarded-For   $remote_addr;   # replaced, never appended
 proxy_set_header X-Forwarded-Proto https;
 proxy_set_header X-Forwarded-Host  "";             # the app routes on Host only
+proxy_set_header Forwarded         "";
+proxy_set_header X-Real-IP         "";
 ```
 
-Log nginx mencatat `$remote_addr`, yang setelah langkah di atas sudah berisi IP asli. CrowdSec membaca log ini.
+Log akses nginx berupa JSON, satu baris per permintaan, dengan kolom `remote_addr` yang sudah berisi IP asli. CrowdSec membaca log ini. Log tidak memuat cookie, header `Authorization`, atau isi permintaan.
 
-Cara memeriksa setelah deploy: buka `app.` dari HP dengan data seluler, lalu cari baris permintaannya di log nginx (`dc logs --tail=50 nginx`). Alamat yang tercatat harus IP HP itu, bukan `172.31.250.1`. Bila yang tercatat alamat gateway, `set_real_ip_from` belum cocok dengan `EDGE_GATEWAY`.
+Cara memeriksa setelah deploy: buka `app.` dari HP dengan data seluler, lalu cari baris permintaannya di log nginx (`dc logs --tail=50 nginx | grep remote_addr`). Alamat yang tercatat harus IP HP itu, bukan `172.31.250.1`. Bila yang tercatat alamat gateway, `set_real_ip_from` belum cocok dengan `EDGE_GATEWAY`. Bila yang tercatat alamat lain dari `172.16.0.0/12`, port nginx mengarah ke jaringan yang salah; periksa `gw_priority`.
 
 ## 2. nginx: `limit_req` dan `limit_conn`
 
-Batas nginx lebih longgar dari batas aplikasi, supaya pengguna biasa melihat pesan yang ramah dari aplikasi ("Terlalu banyak percobaan masuk…"), bukan halaman 429 polos dari nginx.
+Batas nginx lebih longgar dari batas aplikasi, supaya pengguna biasa melihat pesan yang ramah dari aplikasi ("Terlalu banyak percobaan masuk…"), bukan halaman 429 dari nginx. Bila batas nginx tetap tercapai, nginx menampilkan halaman "Terlalu banyak permintaan" dalam bahasa Indonesia.
 
 ```nginx
-# http {}
-limit_req_zone  $binary_remote_addr zone=sign_in:10m rate=10r/s;    # 600 per minute per IP
-limit_req_zone  $binary_remote_addr zone=pages:20m   rate=100r/s;
-limit_conn_zone $binary_remote_addr zone=per_ip:10m;
+# http {} (templates/00-http.conf.template)
+map $request_method $sigrak_sign_in_key {   # only POST counts for sign-in
+    POST     $binary_remote_addr;
+    default  "";
+}
+limit_req_zone  $sigrak_sign_in_key  zone=sign_in:10m rate=10r/s;   # 600 per minute per IP
+limit_req_zone  $binary_remote_addr  zone=pages:20m   rate=100r/s;
+limit_conn_zone $binary_remote_addr  zone=per_ip:10m;
 limit_req_status  429;
 limit_conn_status 429;
 
-# server {} of app., admin. and ujian.
+# server {} of app., admin., the bare domain and ujian. (sigrak/site.conf)
 limit_conn per_ip 1000;     # a lab of 300 with open SSE streams and parallel requests
 
 location = /masuk {
     limit_req zone=sign_in burst=300 nodelay;   # a whole lab at once
-    proxy_pass http://web;                      # http://exam on ujian.
+    limit_req zone=pages burst=2000 nodelay;
+    proxy_pass http://$sigrak_upstream;         # web, or exam on ujian.
 }
 
 location / {
     limit_req zone=pages burst=2000 nodelay;
-    proxy_pass http://web;
+    proxy_pass http://$sigrak_upstream;
 }
 
-location /__transmit/ {                         # SSE: no buffering, no limit_req
+location ^~ /__transmit/ {                      # SSE: no buffering, no gzip, no limit_req
     proxy_buffering off;
+    gzip off;
     proxy_read_timeout 1h;
-    proxy_pass http://web;
+    proxy_pass http://$sigrak_upstream;
 }
 
-location /assets/ {                             # static files: no limit_req
-    # served from disk with immutable cache headers
+location ^~ /assets/ {                          # hashed files: no limit_req
+    proxy_cache assets;                         # kept on nginx's disk after the first request
+    add_header Cache-Control $sigrak_asset_cache_control always;   # immutable for a year
+    proxy_pass http://$sigrak_upstream;
 }
 ```
 
 Catatan:
 
-- `burst=300 nodelay` berarti 300 permintaan sekaligus langsung dilayani, lalu 10 per detik berikutnya. Satu lab yang masuk bersamaan tidak pernah menunggu.
+- `burst=300 nodelay` berarti 300 permintaan sekaligus langsung dilayani, lalu 10 per detik berikutnya. Satu lab yang masuk bersamaan tidak pernah menunggu. Uji lokal: dari 400 `POST /masuk` sekaligus dari satu IP, 301 lolos dan sisanya mendapat 429; IP lain tetap lolos.
+- Hanya `POST /masuk` yang dihitung di zona `sign_in`. Membuka halaman masuk (`GET`) tidak mengurangi jatah.
 - `limit_conn` menghitung permintaan yang sedang berjalan per IP, termasuk aliran SSE yang terbuka lama. 1.000 cukup untuk 300 guru yang membuka aplikasi bersamaan.
 - Jangan memakai `limit_req` dengan angka per orang (misalnya 5 per menit) di nginx: nginx hanya melihat IP, dan satu IP bisa berarti satu sekolah.
+- Bila angka diubah, ubah di `deploy/nginx/templates/00-http.conf.template` atau `deploy/nginx/sigrak/site.conf`, lalu jalankan uji lokal (bagian 6) sebelum deploy.
 
 ## 3. Cloudflare: rate limit dan WAF
 
@@ -227,3 +249,47 @@ Lalu tambahkan IP itu di konsol (**Daftar IP sekolah**) dengan alasan dan tangga
 Skrip `spikes/k6/shared_ip.js` memasukkan 300 kartu ujian di `ujian.` dan 300 guru di `app.` dalam satu menit, semuanya dengan IP yang sama. Semua harus berhasil: tidak ada pesan "terlalu banyak percobaan", tidak ada 429, tidak ada error. Cara menjalankannya ada di `spikes/k6/README.md`.
 
 Di staging, uji yang sama dijalankan lewat Cloudflare dan nginx (bukan langsung ke aplikasi) setelah konfigurasi R3 selesai, supaya batas nginx dan Cloudflare ikut teruji. Jalankan dari satu mesin saja, supaya semua permintaan benar-benar dari satu IP, dan beri tahu pemilik sebelumnya karena Cloudflare akan mencatatnya di Security → Events.
+
+## 6. Konfigurasi nginx lainnya
+
+Semua file ada di `deploy/nginx/`:
+
+| File | Isi |
+|---|---|
+| `nginx.conf` | Pengaturan utama: `worker_processes auto`, 16.384 koneksi per worker, `server_tokens off` |
+| `templates/00-http.conf.template` | IP asli, log JSON, zona batas, upstream `web` dan `exam`, header ke aplikasi, batas ukuran unggahan, gzip, cache file statis |
+| `templates/10-sites.conf.template` | Host: `app.`, `admin.`, dan domain utama ke `web`; `ujian.` ke `exam`; host lain ditolak; `stub_status` di port 8081 |
+| `sigrak/site.conf` | Isi bersama untuk setiap host aplikasi: halaman perbaikan, batas, SSE, file statis |
+| `html/` | Halaman bahasa Indonesia: sedang diperbaiki (503), belum bisa dihubungi (502/504), terlalu banyak permintaan (429) |
+| `compose.snippet.yaml` | Blok layanan `nginx` untuk `deploy/compose.yaml` |
+| `test/run.sh` | Uji lokal dengan aplikasi tiruan |
+
+**Host.** `app.`, `admin.`, dan `sigrak.com` (situs publik, D-435) diteruskan ke `web`; `ujian.` ke `exam`. Host yang tidak dikenal diputus tanpa jawaban (kode 444), kecuali `/healthz`. Permintaan dari server sendiri ke `http://127.0.0.1:8199/` (pemeriksaan Fondasi `check.sh`) dijawab 404, dan `/healthz` dijawab aplikasi.
+
+**Replika.** nginx membaca daftar replika `web` dan `exam` dari DNS Docker setiap beberapa detik. Replika baru saat deploy bergilir langsung dipakai tanpa reload, dan nginx tetap bisa mulai walaupun `exam` sedang 0 replika. Bila sebuah replika sedang restart, permintaan `GET` dicoba ke replika lain.
+
+**Unggahan.** Aplikasi menerima unggahan sampai 20 MB; nginx menerima sampai 25 MB, supaya pesan "terlalu besar" datang dari aplikasi. Di atas 25 MB nginx menjawab 413.
+
+**File statis.** File di `/assets/` dibuat Vite dengan kode unik dari isi file di namanya. nginx mengambilnya sekali dari aplikasi, menyimpannya di volume `nginx-cache`, lalu melayaninya sendiri dengan `Cache-Control: public, max-age=31536000, immutable`. File yang tidak ada tidak pernah di-cache. Sesudah deploy tidak perlu purge cache, karena nama file berubah.
+
+**Header keamanan.** CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`, dan `Permissions-Policy` untuk halaman aplikasi dibuat oleh aplikasi (`config/shield.ts`). nginx tidak menambah header itu ke jawaban aplikasi, supaya tidak ada nilai ganda; nginx hanya memasang header sendiri di halaman yang ia buat (halaman perbaikan, 502, 429).
+
+**Halaman perbaikan.** Dinyalakan dengan satu file penanda, tanpa reload:
+
+```bash
+sudo install -d -m 0755 /opt/apps/sigrak/production/flags   # once; nginx must be able to read it
+sudo touch /opt/apps/sigrak/production/flags/maintenance      # on: every page shows the maintenance page (503)
+sudo rm /opt/apps/sigrak/production/flags/maintenance         # off
+```
+
+Selama penanda ada, semua permintaan mendapat halaman "SIGRAK sedang diperbaiki" dengan kode 503 dan `Retry-After: 300`, kecuali `/healthz`, supaya pemantauan tetap melihat keadaan aplikasi. Folder harus bisa dibaca nginx (mode `0755`); bila folder `0700`, penanda tidak terbaca dan halaman perbaikan tidak muncul.
+
+**Untuk Netdata.** `stub_status` ada di `http://172.31.250.10:8081/nginx_status`. Port 8081 tidak dibuka ke host; hanya kontainer di jaringan nginx dan host (lewat gateway) yang bisa membacanya.
+
+**Uji lokal.** Sebelum mengubah konfigurasi nginx, jalankan:
+
+```bash
+bash deploy/nginx/test/run.sh
+```
+
+Skrip menyalakan nginx dengan image yang sama, dua replika `web` tiruan, satu `exam` tiruan, lalu memeriksa `nginx -t`, IP asli dari `CF-Connecting-IP`, pemalsuan header dari alamat lain, `X-Forwarded-For` yang ditimpa, pembagian host, SSE tanpa buffer, halaman perbaikan, batas 429, cache file statis, gzip, batas unggahan, `stub_status`, dan nginx tanpa replika `exam`. Semua baris harus `[ok]`. Proyek Docker `r3-04-nginx-test` dan port `18480` dihapus lagi setelah uji.
