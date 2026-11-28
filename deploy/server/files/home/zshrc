@@ -1,0 +1,27 @@
+# ~/.zshrc — written once by sigrak-setup.sh (ADMIN_USER) from
+# deploy/server/files/home/zshrc (docs/server/terminal-zsh-neovim.md).
+# Yours to change: sigrak-setup.sh never overwrites it.
+
+# history
+HISTFILE=~/.zsh_history
+HISTSIZE=5000
+SAVEHIST=5000
+setopt HIST_IGNORE_SPACE HIST_IGNORE_DUPS SHARE_HISTORY
+
+# plugins from Ubuntu packages
+source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# prompt with the server label, so nobody types on the wrong server
+PROMPT='%F{cyan}[@LABEL@]%f %F{yellow}%n%f %~ %# '
+
+export EDITOR=nvim
+
+# idle logout outside tmux (terminal-safety.md)
+[ -z "$TMUX" ] && TMOUT=900
+
+# short commands
+alias dps='sudo docker compose ps'
+alias dlogs='sudo docker compose logs -f --tail=100'
+alias check='sudo bash /opt/apps/_fondasi/server/check.sh'
+alias check-app='sudo /opt/apps/sigrak/check-app'
