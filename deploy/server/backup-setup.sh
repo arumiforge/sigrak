@@ -60,14 +60,14 @@ if [[ -z $PG_CID ]]; then
   rc=1
 elif ! pg_exec sh -c 'command -v pgbackrest' >/dev/null 2>&1; then
   bad "the running postgres has no pgBackRest (image $(docker inspect -f '{{.Config.Image}}' "$PG_CID"))"
-  echo "NEXT: add deploy/backup/compose.backup.yaml to the compose files, then dc up -d --wait postgres"
+  echo "NEXT: deploy a release whose deploy/compose.yaml builds postgres from deploy/backup/postgres (R3-09), or dc build postgres && dc up -d --wait postgres"
   rc=1
 else
   pg_exec pgbackrest --stanza="$PG_STANZA" stanza-create >/dev/null
   ok "stanza $PG_STANZA in both repositories"
   if [[ $(pg_sql "SHOW archive_mode") != on ]]; then
     bad "archive_mode is off"
-    echo "NEXT: copy deploy/backup/postgres/archive.conf to deploy/postgres/conf.d/, then dc up -d --wait --force-recreate postgres"
+    echo "NEXT: deploy/postgres/conf.d/archive.conf must be in the release; then dc up -d --wait --force-recreate postgres"
     rc=1
   elif pg_exec pgbackrest --stanza="$PG_STANZA" check >/dev/null; then
     ok "WAL archiving reaches both repositories"

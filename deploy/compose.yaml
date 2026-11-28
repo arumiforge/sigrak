@@ -87,7 +87,6 @@ x-app-environment: &app-environment
     # No data volume on the app containers: free space is checked by check-app on
     # the host. The health page reads the container's scratch space.
     SYSTEM_DATA_PATH: /tmp
-    BACKUP_MARKER_PATH: ${BACKUP_MARKER_PATH:-}
     # Error reporting to GlitchTip in sigrak-ops (D-403, R3-07): http://<key>@glitchtip:8000/<id>.
     # Empty turns it off. The release is APP_VERSION, set in the image (R3-01).
     SENTRY_DSN: ${SENTRY_DSN:-}
@@ -208,6 +207,11 @@ services:
             <<: *app-environment
             NODE_MAX_OLD_SPACE_SIZE: ${WEB_HEAP_MB:-512}
             UV_THREADPOOL_SIZE: '4'
+            # Kesehatan sistem shows the time of the last backup (R2-04, R3-05).
+            BACKUP_MARKER_PATH: /srv/backup-state/last-backup.json
+        volumes:
+            # Markers without secrets, written by deploy/server/backup-*.sh.
+            - ${BACKUP_DIR:?BACKUP_DIR is not set}/state:/srv/backup-state:ro
         # Requests in flight finish; SSE streams close and reconnect to another
         # replica; bin/server.ts cuts what is still open after 8 s.
         stop_grace_period: 20s
@@ -331,7 +335,12 @@ services:
 
     # --- Data -------------------------------------------------------------------
     postgres:
-        image: pgvector/pgvector:0.8.7-pg19-bookworm@sha256:89879f41d564f67b0c1462a491d16fcbc6de39ac10db17e7a4bba2138a5e0ba5
+        # The pinned PostgreSQL 19 + pgvector image with pgBackRest added (R3-05,
+        # deploy/backup/postgres/Dockerfile). Built on the server: by deploy.sh when
+        # that folder changed, by backup-setup.sh or `dc build postgres` otherwise.
+        image: ${POSTGRES_IMAGE:-sigrak-postgres:19-pgbackrest}
+        build:
+            context: ./backup/postgres
         restart: unless-stopped
         init: true
         user: postgres
@@ -362,15 +371,39 @@ services:
             # Read-only sigrak_monitor login for Netdata and PgHero (R3-07); empty: none.
             MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD:-}
             TZ: UTC
+            # pgBackRest (archive_command in postgres/conf.d/archive.conf and the backup
+            # scripts; R3-05, D-404, D-405, D-484). One cipher pass for both repositories;
+            # the provider is only in stack.env. Guide: docs/server/backup-dan-pemulihan.md.
+            PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_PG_CIPHER_PASS:?BACKUP_PG_CIPHER_PASS is not set}
+            PGBACKREST_REPO2_CIPHER_PASS: ${BACKUP_PG_CIPHER_PASS:?BACKUP_PG_CIPHER_PASS is not set}
+            PGBACKREST_REPO2_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?BACKUP_S3_ENDPOINT is not set}
+            PGBACKREST_REPO2_STORAGE_PORT: ${BACKUP_S3_PORT:-443}
+            PGBACKREST_REPO2_S3_REGION: ${BACKUP_S3_REGION:?BACKUP_S3_REGION is not set}
+            PGBACKREST_REPO2_S3_BUCKET: ${BACKUP_S3_BUCKET:?BACKUP_S3_BUCKET is not set}
+            PGBACKREST_REPO2_S3_KEY: ${BACKUP_S3_KEY:?BACKUP_S3_KEY is not set}
+            PGBACKREST_REPO2_S3_KEY_SECRET: ${BACKUP_S3_KEY_SECRET:?BACKUP_S3_KEY_SECRET is not set}
+            PGBACKREST_REPO2_S3_URI_STYLE: ${BACKUP_S3_URI_STYLE:-path}
+            PGBACKREST_REPO2_PATH: /${BACKUP_S3_PREFIX:?BACKUP_S3_PREFIX is not set}/pgbackrest
+            PGBACKREST_ARCHIVE_PUSH_QUEUE_MAX: ${BACKUP_PG_QUEUE_MAX:-16GiB}
         volumes:
             # PostgreSQL 18+ images keep their data under /var/lib/postgresql/<major>/docker.
             - postgres:/var/lib/postgresql
             - ./postgres/init:/docker-entrypoint-initdb.d:ro
             - ./postgres/conf:/etc/postgresql/sigrak:ro
             - ./postgres/conf.d:/etc/postgresql/conf.d:ro
+            - ./backup/pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+            # Local repository (repo1): <BACKUP_DIR>/pgbackrest, owned by 999:999
+            # (backup-setup.sh makes it).
+            - ${BACKUP_DIR:?BACKUP_DIR is not set}/pgbackrest:/var/lib/pgbackrest
+            # WAL queue of the asynchronous archiver and pgBackRest's logs.
+            - pgbackrest-spool:/var/spool/pgbackrest
         networks:
-            - backend
-            - ops-probe
+            # pgBackRest sends WAL and backups to the off-site S3 store: egress is
+            # the only network with a route out, and nothing else is on it.
+            egress:
+                gw_priority: 100
+            backend: {}
+            ops-probe: {}
         # Parallel query and shared memory need more than Docker's 64 MB default.
         shm_size: ${POSTGRES_SHM_SIZE:-1g}
         healthcheck:
@@ -533,8 +566,12 @@ networks:
     # No route out: PostgreSQL, PgBouncer and Redis are reachable only from the stack.
     backend:
         internal: true
+    # PostgreSQL's way out to the off-site backup store (pgBackRest). Only postgres
+    # is on it, so it is not reachable from the other services through it.
+    egress: {}
     # Shared with the sigrak-ops project (R3-07); made by deploy/ops/networks.sh,
-    # which deploy.sh runs first. Neither project owns them.
+    # which deploy.sh runs first. Neither project owns them. Both are internal
+    # (no route out through them).
     ops-ingest:
         name: ${OPS_INGEST_NETWORK:-sigrak-ops-ingest}
         external: true
@@ -546,3 +583,4 @@ volumes:
     postgres:
     redis:
     nginx-cache:
+    pgbackrest-spool:

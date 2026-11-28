@@ -129,11 +129,11 @@ export SIGRAK_ROOT=$root BACKUP_PROJECT=$project BACKUP_DOCKER_NETWORK=$net
 mkdir -p "$envdir/backups/pgbackrest"
 chown 999:999 "$envdir/backups/pgbackrest"
 
-# --- PostgreSQL 19 + pgBackRest, configured like compose.backup.yaml -------------------
+# --- PostgreSQL 19 + pgBackRest, configured like the postgres service in compose.yaml --
 log "PostgreSQL"
 docker image inspect "$pg_image" >/dev/null 2>&1 || docker build -q -t "$pg_image" "$repo_root/deploy/backup/postgres"
 mkdir -p "$work/conf.d"
-cp "$repo_root/deploy/backup/postgres/archive.conf" "$work/conf.d/"
+cp "$repo_root/deploy/postgres/conf.d/archive.conf" "$work/conf.d/"
 cat >"$work/test.conf" <<'EOF'
 listen_addresses = ''
 wal_level = replica
