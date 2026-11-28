@@ -111,7 +111,7 @@ jobs:
           fi
 
           tags="$image:$short"
-          [ -n "$version" ] && tags="$tags"$'\n'"$image:$version"
+          if [ -n "$version" ]; then tags="$tags"$'\n'"$image:$version"; fi
 
           {
             echo "image=$image"
@@ -183,7 +183,7 @@ jobs:
         run: |
           set -euo pipefail
           while IFS= read -r tag; do
-            [ -n "$tag" ] && docker push --quiet "$tag"
+            if [ -n "$tag" ]; then docker push --quiet "$tag"; fi
           done <<< "$TAGS"
           echo "digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$REF")" >> "$GITHUB_OUTPUT"
 
@@ -208,11 +208,12 @@ jobs:
               echo
               echo "### Deploy by hand (D-483)"
               echo
-              echo "On the server, staging first; production runs the same image after staging is checked:"
+              echo "On the server, staging first; production runs the same image after staging is checked"
+              echo "(docs/server/compose-and-processes.md, \"Deploy\"):"
               echo
               echo '```bash'
-              echo "deploy/server/deploy.sh staging $SHORT"
-              echo "deploy/server/deploy.sh production $SHORT"
+              echo "sudo /opt/apps/sigrak/src/deploy/server/deploy.sh staging $SHORT"
+              echo "sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production $SHORT"
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
