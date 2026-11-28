@@ -30,6 +30,9 @@ NGINX_FLAGS_DIR="$(mktemp -d)"
 # nginx workers (user nginx) must be able to look inside, as on the server.
 chmod 0755 "$NGINX_FLAGS_DIR"
 export NGINX_FLAGS_DIR
+NGINX_LOG_DIR="$(mktemp -d)"
+chmod 0777 "$NGINX_LOG_DIR"
+export NGINX_LOG_DIR
 
 # Documentation addresses (RFC 5737), never real clients.
 client_ip=203.0.113.7
@@ -47,7 +50,7 @@ dc() {
 cleanup() {
     if [ "${KEEP:-0}" != 1 ]; then
         dc down -v --remove-orphans >/dev/null 2>&1 || true
-        rm -rf "$NGINX_FLAGS_DIR"
+        rm -rf "$NGINX_FLAGS_DIR" "$NGINX_LOG_DIR"
     else
         echo "NEXT: stack kept; stop it with: docker compose -p $project down -v"
     fi
@@ -131,6 +134,9 @@ get app.sigrak.test /log-check -H "CF-Connecting-IP: $client_ip" >/dev/null
 sleep 1
 line="$(dc logs --no-log-prefix nginx 2>/dev/null | grep '"uri":"/log-check"' | tail -n 1)"
 check "JSON access log remote_addr is the real IP" "$client_ip" "$(field "$line" remote_addr)"
+fline="$(grep '"uri":"/log-check"' "$NGINX_LOG_DIR/access.json.log" | tail -n 1)"
+check "CrowdSec log file has the real IP" "$client_ip" "$(field "$fline" remote_addr)"
+check "CrowdSec log status is a string" '"200"' "$(printf '%s' "$fline" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.stringify(JSON.parse(d).status)))')"
 
 # 5. Host routing.
 check "app. -> web" "web" "$(field "$(get app.sigrak.test /)" role)"

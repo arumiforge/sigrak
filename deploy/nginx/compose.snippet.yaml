@@ -45,6 +45,8 @@ services:
       - ./nginx/sigrak:/etc/nginx/sigrak:ro
       - ./nginx/html:/usr/share/nginx/sigrak:ro
       - ${NGINX_FLAGS_DIR:?NGINX_FLAGS_DIR is not set}:/etc/nginx/flags:ro
+      # JSON access log for CrowdSec (R3-06; folder owned by uid 101).
+      - ${NGINX_LOG_DIR:?NGINX_LOG_DIR is not set}:/var/log/nginx/sigrak
       - nginx-cache:/var/cache/nginx
     ports:
       # The only published port of the stack (Fondasi app contract).

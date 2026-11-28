@@ -12,8 +12,11 @@ real_ip_header    CF-Connecting-IP;
 real_ip_recursive off;
 
 # --- Access log for CrowdSec (R3-06) -----------------------------------------
-# One JSON object per line; remote_addr is the real client IP after the
-# realip step above. No cookies, no Authorization, no request bodies.
+# One JSON object per line, every value a string (the contract in
+# deploy/crowdsec/nginx-log-format.conf and its parser). remote_addr is the
+# real client IP after the realip step above. No cookies, no Authorization,
+# no request bodies. The file is CrowdSec's input (bind mount of
+# /opt/apps/sigrak/<env>/logs/nginx); stdout keeps `docker logs` useful.
 log_format sigrak_json escape=json
     '{"time":"$time_iso8601",'
     '"remote_addr":"$remote_addr",'
@@ -21,9 +24,9 @@ log_format sigrak_json escape=json
     '"method":"$request_method",'
     '"uri":"$request_uri",'
     '"protocol":"$server_protocol",'
-    '"status":$status,'
-    '"body_bytes_sent":$body_bytes_sent,'
-    '"request_time":$request_time,'
+    '"status":"$status",'
+    '"bytes":"$body_bytes_sent",'
+    '"request_time":"$request_time",'
     '"upstream_addr":"$upstream_addr",'
     '"upstream_status":"$upstream_status",'
     '"upstream_response_time":"$upstream_response_time",'
@@ -32,6 +35,7 @@ log_format sigrak_json escape=json
     '"user_agent":"$http_user_agent",'
     '"request_id":"$request_id",'
     '"cf_ray":"$http_cf_ray"}';
+access_log /var/log/nginx/sigrak/access.json.log sigrak_json;
 access_log /var/log/nginx/access.log sigrak_json;
 
 # --- Limits for schools behind one IP (D-479, sekolah-satu-ip.md section 2) ---
