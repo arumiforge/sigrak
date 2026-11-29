@@ -60,9 +60,9 @@ export default function ConsoleUsers({ q, users, can, trialExtendMaxDays }: Prop
       ) : (
         <ul className="mt-6 space-y-3">
           {users.map((user) => (
-            <li key={user.id} className="rounded-lg border bg-surface p-4">
+            <li key={user.id} className="rounded-xl border bg-card shadow-xs p-4">
               <p className="font-semibold">{user.name}</p>
-              <p className="text-sm break-all text-muted">{user.email}</p>
+              <p className="text-sm break-all text-muted-foreground">{user.email}</p>
               <p className="mt-2 text-sm" data-testid="user-trial">
                 <span className="font-semibold">{t('console.trial.title')}: </span>
                 {!user.trial.started || !user.trial.endsAt
@@ -80,7 +80,9 @@ export default function ConsoleUsers({ q, users, can, trialExtendMaxDays }: Prop
               </p>
               {(can.manageTrials || can.extendTrials) && (
                 <div className="mt-3 border-t pt-3">
-                  <p className="mb-3 text-sm text-muted">{t('console.trial.user_intro')}</p>
+                  <p className="mb-3 text-sm text-muted-foreground">
+                    {t('console.trial.user_intro')}
+                  </p>
                   <TrialForm
                     action={`/pengguna/${user.id}/uji-coba`}
                     extendMaxDays={can.manageTrials ? undefined : trialExtendMaxDays}

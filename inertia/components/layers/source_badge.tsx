@@ -30,14 +30,14 @@ export function SourceBadge({ source, className }: { source: LayerSource; classN
       aria-label={t('layers.badge.open_origin', { label })}
       className={cn(
         chip,
-        'min-h-11 max-w-full cursor-pointer text-left whitespace-normal hover:border-brand focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none sm:min-h-7',
+        'min-h-11 max-w-full cursor-pointer text-left whitespace-normal hover:border-primary focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none sm:min-h-7',
         source.layer === 'school'
-          ? 'border-line-strong/50 bg-surface text-text'
+          ? 'border-input/50 bg-card text-foreground'
           : source.packageKind === 'local_agreement'
-            ? 'border-warn/35 bg-warn-tint text-text'
+            ? 'border-warning/35 bg-warning-soft text-foreground'
             : source.layer === 'national'
-              ? 'border-line bg-page text-muted'
-              : statusToneClass.brand
+              ? 'border-border bg-background text-muted-foreground'
+              : statusToneClass.primary
       )}
     >
       <Icon name="info" size={14} />
@@ -55,13 +55,13 @@ export function SourceBadge({ source, className }: { source: LayerSource; classN
               align="start"
               sideOffset={6}
               collisionPadding={16}
-              className="z-50 w-80 rounded-lg border bg-surface p-4 text-sm shadow-float"
+              className="z-50 w-80 rounded-xl border bg-card shadow-xs p-4 text-sm shadow-lg"
             >
               <OriginDetails source={source} label={label} titleAs="p" />
               <Popover.Close asChild>
                 <button
                   type="button"
-                  className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-strong"
+                  className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary"
                 >
                   {t('layers.origin_sheet.close')}
                 </button>
@@ -74,8 +74,8 @@ export function SourceBadge({ source, className }: { source: LayerSource; classN
           <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
-            <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t bg-surface p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm shadow-float">
-              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" aria-hidden />
+            <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t bg-card p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm shadow-lg">
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" aria-hidden />
               <Dialog.Description className="sr-only">{label}</Dialog.Description>
               <OriginDetails source={source} label={label} titleAs="dialog" />
               <Dialog.Close asChild>
@@ -91,7 +91,7 @@ export function SourceBadge({ source, className }: { source: LayerSource; classN
         </Dialog.Root>
       )}
       {source.force === 'mandatory' && (
-        <span className={cn(chip, statusToneClass.danger)}>{t('layers.badge.mandatory')}</span>
+        <span className={cn(chip, statusToneClass.destructive)}>{t('layers.badge.mandatory')}</span>
       )}
       {source.line !== 'all' && (
         <span className={cn(chip, statusToneClass.neutral)}>
@@ -159,7 +159,7 @@ export function OriginDetails({
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
         {rows.map(([term, value]) => (
           <div key={term} className="contents">
-            <dt className="text-muted">{term}</dt>
+            <dt className="text-muted-foreground">{term}</dt>
             <dd className="font-medium break-words">{value}</dd>
           </div>
         ))}
@@ -169,7 +169,7 @@ export function OriginDetails({
           href={source.basis.url}
           target="_blank"
           rel="noreferrer noopener"
-          className="mt-3 inline-flex min-h-11 items-center font-semibold text-brand-strong underline-offset-4 hover:underline"
+          className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
         >
           {t('layers.origin_sheet.open_source')}
         </a>

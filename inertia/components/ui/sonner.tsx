@@ -30,50 +30,50 @@ const Toaster = (props: ToasterProps) => {
       closeButton
       duration={6000}
       icons={{
-        success: <Icon name="success" size={18} className="text-ok" />,
+        success: <Icon name="success" size={18} className="text-success" />,
         info: <Icon name="info" size={18} className="text-info" />,
-        warning: <Icon name="warning" size={18} className="text-warn" />,
-        error: <Icon name="error" size={18} className="text-danger" />,
-        loading: <Icon name="loading" size={18} className="text-muted" />,
+        warning: <Icon name="warning" size={18} className="text-warning" />,
+        error: <Icon name="error" size={18} className="text-destructive" />,
+        loading: <Icon name="loading" size={18} className="text-muted-foreground" />,
         close: <Icon name="close" size={16} />,
       }}
       toastOptions={{
         classNames: {
-          toast: 'font-sans text-sm shadow-float !pr-12',
+          toast: 'font-sans text-sm shadow-lg !pr-12',
           title: '!font-semibold',
-          description: '!text-muted',
+          description: '!text-muted-foreground',
           actionButton:
-            '!min-h-9 !rounded-md !bg-brand-tint !px-3 !text-sm !font-semibold !text-brand-strong hover:!bg-brand hover:!text-on-brand',
+            '!min-h-9 !rounded-md !bg-accent !px-3 !text-sm !font-semibold !text-primary hover:!bg-primary hover:!text-primary-foreground',
           cancelButton:
-            '!min-h-9 !rounded-md !bg-transparent !px-3 !text-sm !font-semibold !text-text hover:!bg-surface-hover',
+            '!min-h-9 !rounded-md !bg-transparent !px-3 !text-sm !font-semibold !text-foreground hover:!bg-muted',
           closeButton:
-            '!top-1/2 !size-9 !rounded-md !border-0 !bg-transparent !text-muted hover:!bg-surface-hover hover:!text-text',
+            '!top-1/2 !size-9 !rounded-md !border-0 !bg-transparent !text-muted-foreground hover:!bg-muted hover:!text-foreground',
         },
       }}
       style={
         {
-          '--normal-bg': 'var(--surface)',
-          '--normal-text': 'var(--text)',
-          '--normal-border': 'var(--border-line)',
-          '--border-radius': 'var(--radius-card)',
+          '--normal-bg': 'var(--card)',
+          '--normal-text': 'var(--foreground)',
+          '--normal-border': 'var(--border)',
+          '--border-radius': 'var(--radius)',
           '--width': '380px',
           // Close button inside the toast, on the right, centred.
           '--toast-close-button-start': 'unset',
           '--toast-close-button-end': '0.375rem',
           '--toast-close-button-transform': 'translateY(-50%)',
           // Studio soft status toasts (richColors) on the status tints.
-          '--success-bg': 'var(--ok-tint)',
-          '--success-text': 'var(--ok)',
-          '--success-border': 'color-mix(in oklab, var(--ok) 35%, var(--surface))',
-          '--info-bg': 'var(--info-tint)',
+          '--success-bg': 'var(--success-soft)',
+          '--success-text': 'var(--success)',
+          '--success-border': 'color-mix(in oklab, var(--success) 35%, var(--card))',
+          '--info-bg': 'var(--info-soft)',
           '--info-text': 'var(--info)',
-          '--info-border': 'color-mix(in oklab, var(--info) 35%, var(--surface))',
-          '--warning-bg': 'var(--warn-tint)',
-          '--warning-text': 'var(--warn)',
-          '--warning-border': 'color-mix(in oklab, var(--warn) 35%, var(--surface))',
-          '--error-bg': 'var(--danger-tint)',
-          '--error-text': 'var(--danger)',
-          '--error-border': 'color-mix(in oklab, var(--danger) 35%, var(--surface))',
+          '--info-border': 'color-mix(in oklab, var(--info) 35%, var(--card))',
+          '--warning-bg': 'var(--warning-soft)',
+          '--warning-text': 'var(--warning)',
+          '--warning-border': 'color-mix(in oklab, var(--warning) 35%, var(--card))',
+          '--error-bg': 'var(--destructive-soft)',
+          '--error-text': 'var(--destructive)',
+          '--error-border': 'color-mix(in oklab, var(--destructive) 35%, var(--card))',
         } as CSSProperties
       }
       {...props}

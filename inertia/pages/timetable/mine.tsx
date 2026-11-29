@@ -62,7 +62,7 @@ export default function MyTimetable({ year, lessons, totalJp, homerooms }: Props
                                 subject: row.subjectName,
                                 class: row.className,
                               })}
-                              <span className="text-xs text-muted">
+                              <span className="text-xs text-muted-foreground">
                                 {' · '}
                                 {t('timetable.jp_count', { count: row.jp })}
                               </span>

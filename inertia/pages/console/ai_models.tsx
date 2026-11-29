@@ -68,7 +68,7 @@ export default function ConsoleAiModels({
         description={t('integrations.models.intro')}
       >
         {!can.manage && (
-          <p className="mt-2 text-sm text-muted">{t('integrations.models.read_only')}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t('integrations.models.read_only')}</p>
         )}
       </PageHeader>
       <SettingsTabs />
@@ -94,7 +94,7 @@ export default function ConsoleAiModels({
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                       <code className="font-mono text-sm break-all">{model}</code>
                       {index === 0 ? (
-                        <StatusChip tone="brand">{t('integrations.models.active')}</StatusChip>
+                        <StatusChip tone="primary">{t('integrations.models.active')}</StatusChip>
                       ) : (
                         <StatusChip tone="neutral">
                           {t('integrations.models.fallback', { n: index })}
@@ -127,7 +127,7 @@ export default function ConsoleAiModels({
                   </li>
                 ))}
               </ol>
-              <p className="mt-2 text-sm text-muted">
+              <p className="mt-2 text-sm text-muted-foreground">
                 {t('integrations.models.timeout', { seconds: purpose.timeoutSeconds })}
                 {purpose.custom &&
                   ` · ${t('integrations.models.starting_value', { models: purpose.starting.join(', ') })}`}
@@ -174,13 +174,15 @@ export default function ConsoleAiModels({
                 : t('integrations.models.team_key_missing')}
             </p>
             {fakeDriver && (
-              <p className="mt-2 text-sm text-muted">{t('integrations.models.fake_note')}</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t('integrations.models.fake_note')}
+              </p>
             )}
             {can.manageKey && (
               <Link
                 href="/pengaturan/integrasi"
                 prefetch
-                className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-strong hover:underline"
+                className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
               >
                 {t('integrations.models.team_key_link')}
               </Link>
@@ -189,7 +191,7 @@ export default function ConsoleAiModels({
 
           <Section title={t('integrations.models.recent_title')}>
             {recent.length === 0 ? (
-              <p className="text-muted">{t('integrations.models.no_recent')}</p>
+              <p className="text-muted-foreground">{t('integrations.models.no_recent')}</p>
             ) : (
               <ul className="space-y-3">
                 {recent.map((entry) => (
@@ -198,7 +200,7 @@ export default function ConsoleAiModels({
                       {actionText(t, entry.action)}: {purposeName(entry.purpose)}
                     </p>
                     <p className="break-words">{recentDetail(t, entry)}</p>
-                    <p className="text-muted">
+                    <p className="text-muted-foreground">
                       {formatDateTime(entry.at)} · {entry.by ?? t('staff.audit.system')}
                     </p>
                   </li>
@@ -352,7 +354,7 @@ function ModelListDialog({
             </div>
           )
         })}
-        {listError && <p className="text-sm font-medium text-danger">{listError}</p>}
+        {listError && <p className="text-sm font-medium text-destructive">{listError}</p>}
         {models.length < maxModels && (
           <Button
             type="button"

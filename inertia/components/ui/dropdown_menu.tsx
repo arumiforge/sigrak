@@ -43,7 +43,7 @@ function DropdownMenuContent({
         sideOffset={sideOffset}
         collisionPadding={12}
         className={cn(
-          'z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-56 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-surface p-1.5 text-text shadow-float',
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-56 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-lg',
           menuMotion,
           className
         )}
@@ -59,7 +59,7 @@ function DropdownMenuGroup(props: React.ComponentProps<typeof DropdownMenuPrimit
 
 const itemBase = [
   'relative flex min-h-11 cursor-default items-center gap-2.5 rounded-md px-3 text-sm font-semibold outline-none select-none',
-  'focus:bg-surface-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+  'focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
 ].join(' ')
 
@@ -81,7 +81,7 @@ function DropdownMenuItem({
       className={cn(
         itemBase,
         'data-[inset]:pl-10',
-        'data-[variant=destructive]:text-danger data-[variant=destructive]:focus:bg-danger-tint',
+        'data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive-soft',
         className
       )}
       {...props}
@@ -112,7 +112,7 @@ function DropdownMenuCheckboxItem({
       {...props}
     >
       <ItemIndicator>
-        <Icon name="check" className="text-brand-strong" />
+        <Icon name="check" className="text-primary" />
       </ItemIndicator>
       {children}
     </DropdownMenuPrimitive.CheckboxItem>
@@ -137,7 +137,7 @@ function DropdownMenuRadioItem({
       {...props}
     >
       <ItemIndicator>
-        <span className="block size-2 rounded-full bg-brand-strong" />
+        <span className="block size-2 rounded-full bg-primary" />
       </ItemIndicator>
       {children}
     </DropdownMenuPrimitive.RadioItem>
@@ -168,7 +168,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn('-mx-1.5 my-1.5 h-px bg-line', className)}
+      className={cn('-mx-1.5 my-1.5 h-px bg-border', className)}
       {...props}
     />
   )
@@ -180,7 +180,7 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<'spa
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        'ml-auto hidden text-xs font-normal text-muted tabular-nums md:inline',
+        'ml-auto hidden text-xs font-normal text-muted-foreground tabular-nums md:inline',
         className
       )}
       {...props}
@@ -204,11 +204,15 @@ function DropdownMenuSubTrigger({
     <DropdownMenuPrimitive.SubTrigger
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset || undefined}
-      className={cn(itemBase, 'data-[inset]:pl-10 data-[state=open]:bg-surface-hover', className)}
+      className={cn(
+        itemBase,
+        'data-[inset]:pl-10 data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
+        className
+      )}
       {...props}
     >
       {children}
-      <Icon name="chevron-right" size={18} className="ml-auto text-muted" />
+      <Icon name="chevron-right" size={18} className="ml-auto text-muted-foreground" />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }
@@ -223,7 +227,7 @@ function DropdownMenuSubContent({
         data-slot="dropdown-menu-sub-content"
         collisionPadding={12}
         className={cn(
-          'z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-surface p-1.5 text-text shadow-float',
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-lg',
           menuMotion,
           className
         )}

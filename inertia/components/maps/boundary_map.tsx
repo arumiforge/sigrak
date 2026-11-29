@@ -119,10 +119,10 @@ function colors() {
   const css = getComputedStyle(document.documentElement)
   const read = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback
   return {
-    background: read('--surface', '#ffffff'),
-    line: read('--text', '#1f2937'),
-    muted: read('--text-muted', '#6b7280'),
-    brand: read('--brand', '#0f766e'),
+    background: read('--card', '#ffffff'),
+    line: read('--foreground', '#1c1c1e'),
+    muted: read('--muted-foreground', '#636366'),
+    primary: read('--primary', '#0168db'),
   }
 }
 
@@ -290,7 +290,7 @@ function buildStyle(props: Props): StyleSpecification {
       'source': SOURCE,
       'source-layer': layer,
       'paint': {
-        'line-color': c.brand,
+        'line-color': c.primary,
         'line-width': ['case', highlighted, 3, 0] as ExpressionSpecification,
       },
     }))

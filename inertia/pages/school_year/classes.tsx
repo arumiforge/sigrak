@@ -71,8 +71,8 @@ export default function Classes(props: Props) {
                     className={cn(
                       'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap',
                       row.publicId === year.publicId
-                        ? 'border-brand bg-brand-tint text-brand-strong'
-                        : 'bg-surface text-muted hover:text-text'
+                        ? 'border-primary bg-accent text-primary'
+                        : 'bg-card text-muted-foreground hover:text-foreground'
                     )}
                   >
                     {row.isCurrent
@@ -106,7 +106,7 @@ function ClassesOfYear({
     <div className="mt-4 grid gap-4 lg:grid-cols-[2fr_3fr]">
       {year.closed ? (
         <Section title={t('classes.years.closed')} className="self-start">
-          <p className="text-sm text-muted">{t('classes.years.closed_note')}</p>
+          <p className="text-sm text-muted-foreground">{t('classes.years.closed_note')}</p>
         </Section>
       ) : (
         <Section title={t('classes.classes.add_title')} className="self-start">
@@ -170,7 +170,7 @@ function ClassesOfYear({
           <div className="space-y-5">
             {grades.map((gradeNo) => (
               <div key={gradeNo}>
-                <h3 className="text-sm font-bold text-muted">
+                <h3 className="text-sm font-bold text-muted-foreground">
                   {t('classes.grade_label', { grade: gradeNo })}
                 </h3>
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -181,14 +181,14 @@ function ClassesOfYear({
                         <Link
                           href={`/kelas/${row.publicId}`}
                           prefetch
-                          className="block min-h-11 rounded-lg border bg-surface p-3 transition-colors hover:border-brand hover:bg-brand-tint/40"
+                          className="block min-h-11 rounded-xl border bg-card shadow-xs p-3 transition-colors hover:border-primary hover:bg-accent/40"
                           data-testid="class-card"
                         >
                           <p className="font-bold">{row.name}</p>
-                          <p className="text-sm text-muted">
+                          <p className="text-sm text-muted-foreground">
                             {row.homeroomName ?? t('classes.homeroom_missing', terms)}
                           </p>
-                          <p className="text-xs text-muted">
+                          <p className="text-xs text-muted-foreground">
                             {t('classes.classes.assigned_count', {
                               assigned: row.assignedCount,
                               total: row.subjectCount,

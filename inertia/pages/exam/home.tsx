@@ -15,9 +15,9 @@ export default function ExamHome({ username, sessionTitle }: Props) {
         title={t('areas.exam.title')}
         description={t('areas.exam.greeting', { username })}
       />
-      <section className="rounded-lg border bg-surface p-4 sm:p-6">
+      <section className="rounded-xl border bg-card shadow-xs p-4 sm:p-6">
         <p className="font-semibold">{t('areas.exam.session', { title: sessionTitle })}</p>
-        <p className="mt-2 text-muted">{t('areas.exam.waiting')}</p>
+        <p className="mt-2 text-muted-foreground">{t('areas.exam.waiting')}</p>
       </section>
     </>
   )

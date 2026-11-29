@@ -76,14 +76,17 @@ export default function ConsoleActivityLog({
     {
       id: 'who',
       header: t('staff.audit.who'),
-      cell: (entry) => entry.staff ?? <span className="text-muted">{t('staff.audit.system')}</span>,
+      cell: (entry) =>
+        entry.staff ?? <span className="text-muted-foreground">{t('staff.audit.system')}</span>,
     },
     {
       id: 'subject',
       header: t('staff.audit.subject'),
       cell: (entry) => (
         <span>
-          <span className="text-muted">{t(`staff.audit.subjects.${entry.subjectType}`)}: </span>
+          <span className="text-muted-foreground">
+            {t(`staff.audit.subjects.${entry.subjectType}`)}:{' '}
+          </span>
           <span className="break-words">{entry.subjectName ?? entry.subjectId}</span>
         </span>
       ),
@@ -93,13 +96,13 @@ export default function ConsoleActivityLog({
       header: t('staff.audit.details'),
       cell: (entry) =>
         entry.details === null ? (
-          <span className="text-muted">–</span>
+          <span className="text-muted-foreground">–</span>
         ) : (
           <details>
-            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand-strong sm:min-h-0 sm:py-0">
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary sm:min-h-0 sm:py-0">
               {t('staff.audit.details')}
             </summary>
-            <pre className="mt-2 max-w-md overflow-x-auto rounded-md bg-page p-2 text-xs whitespace-pre-wrap">
+            <pre className="mt-2 max-w-md overflow-x-auto rounded-md bg-background p-2 text-xs whitespace-pre-wrap">
               {entry.details}
             </pre>
           </details>
@@ -114,7 +117,7 @@ export default function ConsoleActivityLog({
       <Form
         action="/log-aktivitas"
         method="get"
-        className="mb-6 grid gap-3 rounded-lg border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
+        className="mb-6 grid gap-3 rounded-xl border bg-card shadow-xs p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
       >
         <FormField label={t('staff.audit.filter_staff')}>
           {(field) => (
@@ -178,7 +181,7 @@ export default function ConsoleActivityLog({
         </div>
       </Form>
 
-      <p className="mb-3 text-sm text-muted" aria-live="polite">
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
         {t('staff.audit.count', { count: total })}
       </p>
 
@@ -195,7 +198,9 @@ export default function ConsoleActivityLog({
           aria-label={t('staff.audit.page', { page, last: lastPage })}
           className="mt-4 flex flex-wrap items-center justify-between gap-2"
         >
-          <p className="text-sm text-muted">{t('staff.audit.page', { page, last: lastPage })}</p>
+          <p className="text-sm text-muted-foreground">
+            {t('staff.audit.page', { page, last: lastPage })}
+          </p>
           <div className="flex gap-2">
             {page > 1 && (
               <Button asChild variant="outline">

@@ -33,9 +33,9 @@ const fieldClass = cn(controlClass, 'h-11')
 /** Usulan statuses as chips (text plus colour, D-263). */
 const statusTone: Record<string, StatusTone> = {
   submitted: 'info',
-  returned: 'warn',
-  approved: 'ok',
-  rejected: 'danger',
+  returned: 'warning',
+  approved: 'success',
+  rejected: 'destructive',
 }
 
 /**
@@ -67,7 +67,7 @@ export default function Proposals({ canDecide, waiting, decided }: Props) {
         ) : (
           <ul className="mt-3 space-y-3">
             {waiting.map((proposal) => (
-              <li key={proposal.id} className="rounded-lg border bg-surface p-4">
+              <li key={proposal.id} className="rounded-xl border bg-card shadow-xs p-4">
                 <Summary proposal={proposal} />
                 {canDecide && !proposal.own && <Decide proposal={proposal} />}
                 {proposal.own && (
@@ -102,7 +102,7 @@ export default function Proposals({ canDecide, waiting, decided }: Props) {
           </h2>
           <ul className="mt-3 space-y-3">
             {decided.map((proposal) => (
-              <li key={proposal.id} className="rounded-lg border bg-surface p-4">
+              <li key={proposal.id} className="rounded-xl border bg-card shadow-xs p-4">
                 <Summary proposal={proposal} />
                 {proposal.decisionNote && <p className="mt-2 text-sm">{proposal.decisionNote}</p>}
               </li>
@@ -126,7 +126,7 @@ function Summary({ proposal }: { proposal: Proposal }) {
           {t(`layers.proposals.status.${proposal.status}`)}
         </StatusChip>
       </div>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         {formatDate(proposal.createdOn)}
         {proposal.proposedBy ? ` · ${t('layers.proposals.by', { name: proposal.proposedBy })}` : ''}
       </p>

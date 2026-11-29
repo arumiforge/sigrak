@@ -42,7 +42,7 @@ function Attention({ items }: { items: AttentionItem[] }) {
         {t('console.home.attention_title')}
       </h2>
       {waiting.length === 0 && (
-        <p className="mt-1 text-sm text-muted">{t('console.home.attention_empty')}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t('console.home.attention_empty')}</p>
       )}
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
@@ -52,18 +52,15 @@ function Attention({ items }: { items: AttentionItem[] }) {
               prefetch
               data-testid={`attention-${item.key}`}
               className={cn(
-                'flex min-h-20 items-center gap-4 rounded-lg border bg-surface p-4 hover:border-brand hover:bg-brand-tint',
-                item.count > 0 && 'border-warn/45'
+                'flex min-h-20 items-center gap-4 rounded-xl border bg-card shadow-xs p-4 hover:border-primary hover:bg-accent',
+                item.count > 0 && 'border-warning/45'
               )}
             >
-              <span
-                className={cn(
-                  'inline-flex size-11 shrink-0 items-center justify-center rounded-full',
-                  item.count > 0 ? 'bg-warn-tint text-warn' : 'bg-ok-tint text-ok'
-                )}
-              >
-                <Icon name={attentionIcons[item.key]} />
-              </span>
+              <Icon
+                name={attentionIcons[item.key]}
+                size={24}
+                className={cn('shrink-0', item.count > 0 ? 'text-warning' : 'text-success')}
+              />
               <span className="min-w-0">
                 <span className="block text-2xl font-bold tabular-nums">
                   {formatNumber(item.count)}
@@ -96,7 +93,7 @@ export default function AdminHome({ attention }: Props) {
         title={t('areas.admin.title')}
         description={t('areas.admin.greeting', { name: viewer?.name ?? '' })}
       >
-        <p className="mt-1 max-w-3xl text-muted">{t('console.home.intro')}</p>
+        <p className="mt-1 max-w-3xl text-muted-foreground">{t('console.home.intro')}</p>
       </PageHeader>
 
       <DeferredSection
@@ -113,7 +110,9 @@ export default function AdminHome({ attention }: Props) {
             aria-label={group.section ? t(group.section) : undefined}
           >
             {group.section && (
-              <h2 className="mb-2 text-sm font-semibold text-muted">{t(group.section)}</h2>
+              <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
+                {t(group.section)}
+              </h2>
             )}
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.items.map((item) => (
@@ -121,7 +120,7 @@ export default function AdminHome({ attention }: Props) {
                   <Link
                     href={item.href}
                     prefetch
-                    className="flex min-h-14 items-center gap-3 rounded-lg border bg-surface p-4 font-semibold hover:border-brand hover:bg-brand-tint hover:text-brand-strong"
+                    className="flex min-h-14 items-center gap-3 rounded-xl border bg-card shadow-xs p-4 font-semibold hover:border-primary hover:bg-accent hover:text-primary"
                   >
                     <Icon name={item.icon} />
                     {t(item.label)}

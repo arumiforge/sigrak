@@ -101,7 +101,7 @@ export default function CurriculumVersion({
             <dl className="mt-4 space-y-3 text-sm">
               <div>
                 <dt className="font-semibold">{t('curriculum.version.imported_by')}</dt>
-                <dd className="text-muted">
+                <dd className="text-muted-foreground">
                   {version.importedBy.length > 0
                     ? version.importedBy.join(', ')
                     : t('curriculum.version.imported_by_none')}
@@ -109,7 +109,7 @@ export default function CurriculumVersion({
               </div>
               <div>
                 <dt className="font-semibold">{t('curriculum.version.signed_off')}</dt>
-                <dd className="text-muted">
+                <dd className="text-muted-foreground">
                   {version.signOff
                     ? t('curriculum.version.by_at', {
                         name: version.signOff.by ?? t('staff.audit.system'),
@@ -118,14 +118,14 @@ export default function CurriculumVersion({
                     : t('curriculum.version.not_yet')}
                 </dd>
                 {version.signOff?.note && (
-                  <dd className="mt-1 rounded-md border bg-page px-3 py-2 break-words whitespace-pre-line">
+                  <dd className="mt-1 rounded-md border bg-background px-3 py-2 break-words whitespace-pre-line">
                     {version.signOff.note}
                   </dd>
                 )}
               </div>
               <div>
                 <dt className="font-semibold">{t('curriculum.version.published')}</dt>
-                <dd className="text-muted">
+                <dd className="text-muted-foreground">
                   {version.published
                     ? t('curriculum.version.by_at', {
                         name: version.published.by ?? t('staff.audit.system'),
@@ -141,7 +141,7 @@ export default function CurriculumVersion({
                 {can.blocked.map((reason) => (
                   <li
                     key={reason}
-                    className="flex gap-2 rounded-md border border-warn/35 bg-warn-tint px-3 py-2 text-sm text-warn"
+                    className="flex gap-2 rounded-md border border-warning/35 bg-warning-soft px-3 py-2 text-sm text-warning"
                   >
                     <Icon name="warning" size={18} className="mt-0.5" />
                     <span>{t(`curriculum.blocked.${reason}`)}</span>
@@ -193,7 +193,9 @@ export default function CurriculumVersion({
               </div>
             ) : (
               can.blocked.length === 0 && (
-                <p className="mt-4 text-sm text-muted">{t('curriculum.version.view_only')}</p>
+                <p className="mt-4 text-sm text-muted-foreground">
+                  {t('curriculum.version.view_only')}
+                </p>
               )
             )}
           </Section>
@@ -201,8 +203,8 @@ export default function CurriculumVersion({
           <Section title={t('curriculum.version.contents_title')}>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {(Object.keys(counts) as (keyof Props['counts'])[]).map((key) => (
-                <div key={key} className="rounded-md border bg-page px-3 py-2">
-                  <dt className="text-xs text-muted">{t(`curriculum.counts.${key}`)}</dt>
+                <div key={key} className="rounded-md border bg-background px-3 py-2">
+                  <dt className="text-xs text-muted-foreground">{t(`curriculum.counts.${key}`)}</dt>
                   <dd className="text-lg font-bold tabular-nums">{formatNumber(counts[key])}</dd>
                 </div>
               ))}
@@ -218,7 +220,7 @@ export default function CurriculumVersion({
             <div className="mt-4 text-sm">
               <p className="font-semibold">{t('curriculum.version.files')}</p>
               {version.files.length > 0 ? (
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
                   {version.files.map((file) => (
                     <li key={file} className="break-all">
                       {file}
@@ -226,10 +228,10 @@ export default function CurriculumVersion({
                   ))}
                 </ul>
               ) : (
-                <p className="text-muted">{t('curriculum.version.files_none')}</p>
+                <p className="text-muted-foreground">{t('curriculum.version.files_none')}</p>
               )}
             </div>
-            <p className="mt-4 text-sm text-muted">
+            <p className="mt-4 text-sm text-muted-foreground">
               {t('curriculum.version.applies', {
                 year: version.appliesFrom ?? t('curriculum.list.no_year'),
               })}
@@ -245,7 +247,7 @@ export default function CurriculumVersion({
                 {predecessor ? (
                   <VersionLink version={predecessor} />
                 ) : (
-                  <p className="text-muted">{t('curriculum.list.first_version')}</p>
+                  <p className="text-muted-foreground">{t('curriculum.list.first_version')}</p>
                 )}
               </div>
               <div>
@@ -259,7 +261,7 @@ export default function CurriculumVersion({
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-muted">{t('curriculum.version.successors_none')}</p>
+                  <p className="text-muted-foreground">{t('curriculum.version.successors_none')}</p>
                 )}
               </div>
             </div>
@@ -267,7 +269,7 @@ export default function CurriculumVersion({
 
           <Section title={t('curriculum.version.history_title')}>
             {history.length === 0 ? (
-              <p className="text-muted">{t('curriculum.version.history_empty')}</p>
+              <p className="text-muted-foreground">{t('curriculum.version.history_empty')}</p>
             ) : (
               <ul className="space-y-3">
                 {history.map((entry) => (
@@ -275,10 +277,10 @@ export default function CurriculumVersion({
                     <p className="font-medium">
                       <ActionLabel action={entry.action} />
                     </p>
-                    <p className="text-muted">
+                    <p className="text-muted-foreground">
                       {formatDateTime(entry.at)} · {entry.by ?? t('staff.audit.system')}
                     </p>
-                    {entry.file && <p className="break-all text-muted">{entry.file}</p>}
+                    {entry.file && <p className="break-all text-muted-foreground">{entry.file}</p>}
                     {entry.note && (
                       <p className="mt-0.5 break-words whitespace-pre-line">{entry.note}</p>
                     )}
@@ -312,18 +314,24 @@ function Steps({ status }: { status: VersionSummary['status'] }) {
         return (
           <li key={step} className="flex items-center gap-2">
             {index > 0 && (
-              <Icon name="chevron-right" size={16} className="hidden text-muted sm:block" />
+              <Icon
+                name="chevron-right"
+                size={16}
+                className="hidden text-muted-foreground sm:block"
+              />
             )}
             <span
               className={cn(
                 'inline-flex size-7 items-center justify-center rounded-full border text-xs font-bold',
-                done ? 'border-brand bg-brand text-on-brand' : 'bg-surface text-muted'
+                done
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'bg-card text-muted-foreground'
               )}
               aria-hidden
             >
               {done ? <Icon name="check" size={16} /> : index + 1}
             </span>
-            <span className={cn('text-sm', done ? 'font-semibold' : 'text-muted')}>
+            <span className={cn('text-sm', done ? 'font-semibold' : 'text-muted-foreground')}>
               {t(`curriculum.steps.${step}`)}
               <span className="sr-only">
                 {' '}
@@ -348,7 +356,7 @@ function VersionLink({ version }: { version: VersionSummary }) {
       <Link
         href={`/kurikulum/${version.id}`}
         prefetch
-        className="font-semibold break-all text-brand-strong hover:underline"
+        className="font-semibold break-all text-primary hover:underline"
       >
         {version.code}
       </Link>

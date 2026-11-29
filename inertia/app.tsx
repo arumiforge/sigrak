@@ -47,9 +47,9 @@ createInertiaApp({
         : options
     },
   },
-  // Thin brand-coloured bar for visits slower than 250 ms.
+  // Thin primary-coloured bar for visits slower than 250 ms.
   progress: {
-    color: 'var(--brand)',
+    color: 'var(--primary)',
     delay: 250,
     showSpinner: false,
   },

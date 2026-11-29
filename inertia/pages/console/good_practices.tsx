@@ -70,7 +70,7 @@ export default function ConsoleGoodPractices({
       <Form
         action="/bank-praktik-baik"
         method="get"
-        className="mb-6 grid gap-3 rounded-lg border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-end"
+        className="mb-6 grid gap-3 rounded-xl border bg-card shadow-xs p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-end"
       >
         <TextField
           label={t('problems.practices.search')}
@@ -108,20 +108,22 @@ export default function ConsoleGoodPractices({
           {practices.map((practice) => (
             <li
               key={practice.id}
-              className="flex min-w-0 flex-col rounded-lg border bg-surface p-4"
+              className="flex min-w-0 flex-col rounded-xl border bg-card shadow-xs p-4"
               data-testid="practice"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <StatusChip tone="brand">
+                <StatusChip tone="primary">
                   {t(`problems.practices.types.${practice.type}`)}
                 </StatusChip>
                 {practice.level && (
                   <StatusChip>{t(`problems.levels.${practice.level}`)}</StatusChip>
                 )}
-                {practice.year && <span className="text-sm text-muted">{practice.year}</span>}
+                {practice.year && (
+                  <span className="text-sm text-muted-foreground">{practice.year}</span>
+                )}
               </div>
               <h2 className="mt-2 text-lg font-bold break-words">{practice.title}</h2>
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted-foreground">
                 {t('problems.practices.by', { names: practice.authors.join(', ') })}
               </p>
               <p className="mt-2 break-words whitespace-pre-line">{practice.summary}</p>
@@ -131,7 +133,7 @@ export default function ConsoleGoodPractices({
                   {can.viewProblems ? (
                     <Link
                       href={`/bank-masalah/${practice.problem.id}`}
-                      className="font-semibold text-brand-strong hover:underline"
+                      className="font-semibold text-primary hover:underline"
                     >
                       {practice.problem.number}
                     </Link>

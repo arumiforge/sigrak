@@ -118,9 +118,9 @@ export default function ConsoleHelpRequest({
           <HelpStatusChip status={request.status} />
           <StatusChip>{t(`help.categories.${request.category}`)}</StatusChip>
           {request.assignedToMe ? (
-            <StatusChip tone="brand">{t('help.console.assigned_to_me')}</StatusChip>
+            <StatusChip tone="primary">{t('help.console.assigned_to_me')}</StatusChip>
           ) : (
-            <span className="text-sm text-muted">
+            <span className="text-sm text-muted-foreground">
               {t('help.console.assignee')}: {request.assigneeName ?? t('help.console.no_assignee')}
             </span>
           )}
@@ -130,11 +130,11 @@ export default function ConsoleHelpRequest({
             className="mt-3 flex flex-wrap items-center gap-2 text-sm"
             data-testid="linked-problem"
           >
-            <span className="text-muted">{t('problems.to_problem.linked')}</span>
+            <span className="text-muted-foreground">{t('problems.to_problem.linked')}</span>
             {can.viewProblem ? (
               <Link
                 href={`/bank-masalah/${problem.id}`}
-                className="font-semibold break-words text-brand-strong hover:underline"
+                className="font-semibold break-words text-primary hover:underline"
               >
                 {problem.number} · {problem.title}
               </Link>
@@ -153,23 +153,25 @@ export default function ConsoleHelpRequest({
           <Section title={t('help.console.message')}>
             <p className="break-words whitespace-pre-line">{request.message}</p>
             <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
-              <dt className="text-muted">{t('help.console.sender')}</dt>
+              <dt className="text-muted-foreground">{t('help.console.sender')}</dt>
               <dd className="min-w-0 break-words">
                 {request.senderName ?? '–'}
                 {request.senderRole &&
                   ` · ${t('help.console.sender_role', { role: t(`nav.roles.${request.senderRole}`).toLowerCase() })}`}
                 {request.senderEmail && (
-                  <span className="block break-all text-muted">{request.senderEmail}</span>
+                  <span className="block break-all text-muted-foreground">
+                    {request.senderEmail}
+                  </span>
                 )}
               </dd>
-              <dt className="text-muted">{t('help.console.school')}</dt>
+              <dt className="text-muted-foreground">{t('help.console.school')}</dt>
               <dd className="min-w-0 break-words">
                 {request.school ? (
                   <>
                     {can.viewSchool ? (
                       <Link
                         href={`/sekolah/${request.school.id}`}
-                        className="font-semibold text-brand-strong hover:underline"
+                        className="font-semibold text-primary hover:underline"
                       >
                         {request.school.name}
                       </Link>
@@ -177,7 +179,7 @@ export default function ConsoleHelpRequest({
                       request.school.name
                     )}
                     {request.school.regionName && (
-                      <span className="block text-muted">
+                      <span className="block text-muted-foreground">
                         {t(`regions.kinds.${request.school.regionKind}`, {
                           name: request.school.regionName,
                         })}
@@ -188,10 +190,10 @@ export default function ConsoleHelpRequest({
                   t('help.console.no_school')
                 )}
               </dd>
-              <dt className="text-muted">{t('help.console.page_url')}</dt>
+              <dt className="text-muted-foreground">{t('help.console.page_url')}</dt>
               <dd className="min-w-0 break-all">
                 {request.pageUrl ?? (
-                  <span className="text-muted">{t('help.console.no_page_url')}</span>
+                  <span className="text-muted-foreground">{t('help.console.no_page_url')}</span>
                 )}
               </dd>
             </dl>
@@ -199,12 +201,15 @@ export default function ConsoleHelpRequest({
 
           <Section title={t('help.console.timeline')}>
             {notes.length === 0 ? (
-              <p className="text-muted">{t('help.console.timeline_empty')}</p>
+              <p className="text-muted-foreground">{t('help.console.timeline_empty')}</p>
             ) : (
               <ol className="space-y-3">
                 {notes.map((note) =>
                   note.kind === 'status' ? (
-                    <li key={note.id} className="flex flex-wrap gap-x-2 text-sm text-muted">
+                    <li
+                      key={note.id}
+                      className="flex flex-wrap gap-x-2 text-sm text-muted-foreground"
+                    >
                       <Icon name="info" size={16} className="mt-0.5" />
                       <span>
                         {t('help.console.kind_status', {
@@ -220,7 +225,7 @@ export default function ConsoleHelpRequest({
                       key={note.id}
                       className={cn(
                         'rounded-md border p-3',
-                        note.kind === 'note' ? 'border-warn/35 bg-warn-tint' : 'bg-brand-tint/40'
+                        note.kind === 'note' ? 'border-warning/35 bg-warning-soft' : 'bg-accent/40'
                       )}
                       data-testid={`note-${note.kind}`}
                     >
@@ -230,11 +235,13 @@ export default function ConsoleHelpRequest({
                             ? t('help.console.kind_note')
                             : t('help.console.kind_reply')}
                         </span>
-                        <span className="text-muted">
+                        <span className="text-muted-foreground">
                           {note.staffName ?? '–'} · {formatDateTime(note.at)}
                         </span>
                         {note.emailed && (
-                          <span className="text-muted">· {t('help.console.emailed')}</span>
+                          <span className="text-muted-foreground">
+                            · {t('help.console.emailed')}
+                          </span>
                         )}
                       </p>
                       <p className="mt-1 break-words whitespace-pre-line">{note.body}</p>
@@ -248,7 +255,7 @@ export default function ConsoleHelpRequest({
 
         <div className="min-w-0 space-y-4">
           {!can.manage && (
-            <p className="rounded-md border bg-surface p-4 text-sm text-muted">
+            <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
               {t('help.console.read_only')}
             </p>
           )}

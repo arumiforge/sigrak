@@ -17,11 +17,11 @@ export default function ExamLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
-      <header className="border-b bg-surface">
+      <header className="border-b bg-card">
         <div className="mx-auto flex h-[var(--header-height)] max-w-4xl items-center gap-3 px-4">
           <Wordmark label={t('common.areas.exam')} className="flex-1" />
           {viewer && (
-            <span className="hidden max-w-48 truncate text-sm font-semibold text-muted sm:inline">
+            <span className="hidden max-w-48 truncate text-sm font-semibold text-muted-foreground sm:inline">
               {viewer.name}
             </span>
           )}

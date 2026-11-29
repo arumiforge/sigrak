@@ -2,9 +2,9 @@ import * as React from 'react'
 import { cn } from '~/lib/utils'
 
 /**
- * shadcn/studio Pro card (`radix`, D-494) on the SIGRAK tokens: surface,
- * neutral 1 px line all round, 10 px radius, no shadow (design system:
- * shadow only on floating layers; no coloured top or side border).
+ * shadcn/studio Pro card (`radix`, D-494) on the SIGRAK tokens (D-495):
+ * card surface, neutral 1 px line all round, 14 px radius, the studio's
+ * subtle `shadow-xs` (no coloured top or side border).
  * Studio ships no card file of its own; its variants
  * (`components/card/card-NN.tsx`) restyle the shadcn radix card. Kept
  * from them: the compact size, media that runs to the edges (card-05,
@@ -25,7 +25,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        'group/card flex flex-col gap-4 rounded-lg border bg-surface py-4 text-text sm:gap-5 sm:py-5',
+        'group/card flex flex-col gap-4 rounded-xl border bg-card py-4 text-card-foreground shadow-xs sm:gap-5 sm:py-5',
         'data-[size=sm]:gap-3 data-[size=sm]:py-3 sm:data-[size=sm]:gap-3 sm:data-[size=sm]:py-3',
         // Edge-to-edge media first or last (studio card-05, -15).
         'has-[>[data-slot=card-media]]:overflow-hidden has-[>img]:overflow-hidden',
@@ -66,7 +66,11 @@ function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
 
 function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <div data-slot="card-description" className={cn('text-sm text-muted', className)} {...props} />
+    <div
+      data-slot="card-description"
+      className={cn('text-sm text-muted-foreground', className)}
+      {...props}
+    />
   )
 }
 

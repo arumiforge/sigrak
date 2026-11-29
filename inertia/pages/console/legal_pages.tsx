@@ -37,7 +37,7 @@ export default function ConsoleLegalPages({ pages, today }: { pages: Page[]; tod
     }
     if (version.id === page.currentId) {
       return (
-        <StatusChip tone="ok" icon>
+        <StatusChip tone="success" icon>
           {t('publishing.legal.list.current')}
         </StatusChip>
       )
@@ -58,7 +58,7 @@ export default function ConsoleLegalPages({ pages, today }: { pages: Page[]; tod
         title={t('publishing.legal.list.title')}
         description={t('publishing.legal.list.intro')}
       >
-        <p className="mt-3 flex max-w-3xl gap-2 rounded-md border border-warn/35 bg-warn-tint p-3 text-sm text-warn">
+        <p className="mt-3 flex max-w-3xl gap-2 rounded-md border border-warning/35 bg-warning-soft p-3 text-sm text-warning">
           <Icon name="warning" size={18} className="mt-0.5" />
           <span>{t('publishing.legal.list.review_note')}</span>
         </p>
@@ -77,7 +77,7 @@ export default function ConsoleLegalPages({ pages, today }: { pages: Page[]; tod
                   href={page.publicUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1 font-semibold break-all text-brand-strong hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1 font-semibold break-all text-primary hover:underline"
                 >
                   {page.publicUrl.replace(/^https?:\/\//, '')}
                   <Icon name="external" size={16} />
@@ -102,7 +102,7 @@ export default function ConsoleLegalPages({ pages, today }: { pages: Page[]; tod
               }
             >
               {page.versions.length === 0 ? (
-                <p className="text-sm text-muted">{t('publishing.legal.list.none')}</p>
+                <p className="text-sm text-muted-foreground">{t('publishing.legal.list.none')}</p>
               ) : (
                 <ul className="divide-y rounded-md border">
                   {page.versions.map((version) => (
@@ -114,7 +114,7 @@ export default function ConsoleLegalPages({ pages, today }: { pages: Page[]; tod
                         <p className="font-semibold">
                           {t('publishing.legal.list.version', { version: version.version })}
                         </p>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {t('publishing.legal.list.effective', {
                             date: formatDate(version.effectiveOn),
                           })}

@@ -15,7 +15,7 @@ export default function ErrorLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
-      <header className="border-b bg-surface">
+      <header className="border-b bg-card">
         <div className="mx-auto flex h-[var(--header-height)] max-w-4xl items-center px-4">
           <Wordmark label={t(`common.areas.${area ?? 'app'}`)} />
         </div>

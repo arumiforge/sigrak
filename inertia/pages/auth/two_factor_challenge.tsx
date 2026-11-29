@@ -15,7 +15,7 @@ export default function TwoFactorChallenge() {
     <>
       <Head title={t('two_factor.challenge.title')} />
       <h1 className="text-2xl font-bold">{t('two_factor.challenge.title')}</h1>
-      <p className="mt-2 text-muted">{t('two_factor.challenge.intro')}</p>
+      <p className="mt-2 text-muted-foreground">{t('two_factor.challenge.intro')}</p>
 
       <Form
         action="/masuk/kode"
@@ -47,9 +47,9 @@ export default function TwoFactorChallenge() {
       </Form>
 
       <div className="mt-6 space-y-3 text-sm">
-        <p className="text-muted">{t('two_factor.challenge.lost')}</p>
+        <p className="text-muted-foreground">{t('two_factor.challenge.lost')}</p>
         <p>
-          <Link href="/masuk" className="font-semibold text-brand-strong underline">
+          <Link href="/masuk" className="font-semibold text-primary underline">
             {t('two_factor.challenge.other_account')}
           </Link>
         </p>

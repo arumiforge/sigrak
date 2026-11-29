@@ -91,8 +91,8 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
         </h2>
         <ul className="mt-3 grid gap-3 lg:grid-cols-2">
           {files.map((file) => (
-            <li key={file.file} className="flex flex-col rounded-lg border bg-surface p-4">
-              <p className="text-sm text-muted">
+            <li key={file.file} className="flex flex-col rounded-xl border bg-card shadow-xs p-4">
+              <p className="text-sm text-muted-foreground">
                 {t(
                   file.kind === 'holidays'
                     ? 'calendar.console.file_holidays'
@@ -104,9 +104,9 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
                   ? (file.summary.name ?? file.file)
                   : (file.summary.code ?? file.file)}
               </h3>
-              <p className="text-xs break-all text-muted">{file.file}</p>
+              <p className="text-xs break-all text-muted-foreground">{file.file}</p>
               <div className="mt-2">
-                <StatusChip tone={file.ok ? 'ok' : 'danger'} icon>
+                <StatusChip tone={file.ok ? 'success' : 'destructive'} icon>
                   {t(file.ok ? 'calendar.console.check_ok' : 'calendar.console.check_problems')}
                 </StatusChip>
               </div>
@@ -146,7 +146,7 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
                 </ul>
               )}
               {file.problems.length > 0 && (
-                <ul className="mt-2 list-disc pl-5 text-sm text-danger">
+                <ul className="mt-2 list-disc pl-5 text-sm text-destructive">
                   {file.problems.slice(0, 6).map((problem, index) => (
                     <li key={index}>
                       {t(`calendar.console.problems.${problem.key}`, problem.values ?? {})}
@@ -184,9 +184,11 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
         <h2 id="packages-title" className="text-lg font-bold">
           {t('calendar.console.packages_title')}
         </h2>
-        <p className="mt-1 text-sm text-muted">{t('calendar.console.changes_hint')}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t('calendar.console.changes_hint')}</p>
         {!canActivate && (
-          <p className="mt-1 text-sm text-muted">{t('calendar.console.approver_only')}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t('calendar.console.approver_only')}
+          </p>
         )}
         {packages.length === 0 ? (
           <EmptyState
@@ -197,11 +199,11 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
         ) : (
           <ul className="mt-3 space-y-3">
             {packages.map((pkg) => (
-              <li key={pkg.id} className="rounded-lg border bg-surface p-4">
+              <li key={pkg.id} className="rounded-xl border bg-card shadow-xs p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="font-bold break-words">{pkg.name}</h3>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-foreground">
                       {sourceLabel({
                         layer: pkg.layer,
                         regionName: pkg.area?.name ?? null,
@@ -219,7 +221,11 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
                   </div>
                   <StatusChip
                     tone={
-                      pkg.status === 'active' ? 'ok' : pkg.status === 'draft' ? 'warn' : 'neutral'
+                      pkg.status === 'active'
+                        ? 'success'
+                        : pkg.status === 'draft'
+                          ? 'warning'
+                          : 'neutral'
                     }
                   >
                     {t(`calendar.console.status.${pkg.status}`)}
@@ -243,7 +249,7 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
                         <Button type="submit" disabled={processing} className="w-full sm:w-auto">
                           {t('calendar.console.activate')}
                         </Button>
-                        <span className="text-sm text-muted">
+                        <span className="text-sm text-muted-foreground">
                           {t('calendar.console.activate_hint')}
                         </span>
                       </>
@@ -251,7 +257,7 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
                   </Form>
                 )}
                 <details className="mt-2 text-sm">
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-strong">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary">
                     {t('calendar.console.show_items')}
                   </summary>
                   <ul className="mt-2 divide-y rounded-md border">
@@ -260,7 +266,7 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
                         key={item.key}
                         className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-3"
                       >
-                        <span className="text-muted tabular-nums sm:w-56 sm:shrink-0">
+                        <span className="text-muted-foreground tabular-nums sm:w-56 sm:shrink-0">
                           {item.startsOn
                             ? formatRange(item.startsOn, item.endsOn ?? item.startsOn)
                             : t('calendar.console.setting')}
@@ -269,13 +275,16 @@ export default function ConsoleCalendar({ canImport, canActivate, files, package
                           {item.title}
                           {item.value && <>: {item.value}</>}
                           {item.kind !== 'setting' && (
-                            <span className="text-muted">
+                            <span className="text-muted-foreground">
                               {' '}
                               · {t(`calendar.kinds.${item.kind}`)}
                             </span>
                           )}
                           {item.mandatory && (
-                            <span className="text-muted"> · {t('calendar.console.mandatory')}</span>
+                            <span className="text-muted-foreground">
+                              {' '}
+                              · {t('calendar.console.mandatory')}
+                            </span>
                           )}
                         </span>
                       </li>

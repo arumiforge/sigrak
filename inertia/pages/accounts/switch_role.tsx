@@ -35,14 +35,14 @@ export default function SwitchRole({ memberships }: Props) {
           {memberships.map((membership) => (
             <li
               key={membership.publicId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-surface p-4"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card shadow-xs p-4"
             >
               <div>
                 <p className="font-semibold">{t(`accounts.roles.${membership.role}`)}</p>
-                <p className="text-sm text-muted">{membership.schoolName}</p>
+                <p className="text-sm text-muted-foreground">{membership.schoolName}</p>
               </div>
               {membership.active ? (
-                <StatusChip tone="brand" icon="check">
+                <StatusChip tone="primary" icon="check">
                   {t('accounts.switch_role.current')}
                 </StatusChip>
               ) : (

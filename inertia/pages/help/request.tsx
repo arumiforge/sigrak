@@ -52,7 +52,7 @@ export default function HelpRequestPage({ request, entries }: Props) {
         <Section title={t('help.request.your_message')}>
           <p className="break-words whitespace-pre-line">{request.message}</p>
           {request.pageUrl && (
-            <p className="mt-3 text-sm text-muted">
+            <p className="mt-3 text-sm text-muted-foreground">
               {t('help.request.page')}: <span className="break-all">{request.pageUrl}</span>
             </p>
           )}
@@ -60,14 +60,14 @@ export default function HelpRequestPage({ request, entries }: Props) {
 
         <Section title={t('help.request.timeline')}>
           {entries.length === 0 ? (
-            <p className="text-muted">{t('help.request.empty')}</p>
+            <p className="text-muted-foreground">{t('help.request.empty')}</p>
           ) : (
             <ol className="space-y-3">
               {entries.map((entry, index) =>
                 entry.kind === 'status' ? (
                   <li
                     key={index}
-                    className="flex flex-wrap items-center gap-2 text-sm text-muted"
+                    className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
                     data-testid="timeline-status"
                   >
                     <Icon name="info" size={16} />
@@ -81,12 +81,14 @@ export default function HelpRequestPage({ request, entries }: Props) {
                 ) : (
                   <li
                     key={index}
-                    className="rounded-md border bg-brand-tint/40 p-3"
+                    className="rounded-md border bg-accent/40 p-3"
                     data-testid="timeline-reply"
                   >
                     <p className="text-sm font-semibold">
                       {t('help.request.from_team')}{' '}
-                      <span className="font-normal text-muted">· {formatDateTime(entry.at)}</span>
+                      <span className="font-normal text-muted-foreground">
+                        · {formatDateTime(entry.at)}
+                      </span>
                     </p>
                     <p className="mt-1 break-words whitespace-pre-line">{entry.body}</p>
                   </li>

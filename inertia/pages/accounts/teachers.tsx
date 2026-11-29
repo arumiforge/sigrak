@@ -27,8 +27,8 @@ type Props = {
 
 const stateTone: Record<Invitation['state'], StatusTone> = {
   open: 'neutral',
-  expired: 'warn',
-  accepted: 'ok',
+  expired: 'warning',
+  accepted: 'success',
 }
 
 /**
@@ -109,7 +109,7 @@ export default function Teachers({ teachers, invitations }: Props) {
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <p className="font-semibold break-all">{invitation.email}</p>
-                      <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                      <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         <StatusChip tone={stateTone[invitation.state]}>
                           {t(`accounts.invitation_states.${invitation.state}`)}
                         </StatusChip>

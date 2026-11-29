@@ -57,7 +57,7 @@ export default function ConsoleStoryForm({ story }: { story: StoryData | null })
         back={{ href: '/cerita-sekolah', label: t('publishing.stories.form.back') }}
         meta={
           story && (
-            <StatusChip tone={story.status === 'published' ? 'ok' : 'neutral'}>
+            <StatusChip tone={story.status === 'published' ? 'success' : 'neutral'}>
               {t(`publishing.statuses.${story.status}`)}
             </StatusChip>
           )
@@ -72,7 +72,7 @@ export default function ConsoleStoryForm({ story }: { story: StoryData | null })
       >
         <Section title={t('publishing.stories.list.col_school')}>
           <div className="space-y-4">
-            <p className="flex gap-2 rounded-md border border-info/30 bg-info-tint p-3 text-sm text-info">
+            <p className="flex gap-2 rounded-md border border-info/30 bg-info-soft p-3 text-sm text-info">
               <Icon name="info" size={18} className="mt-0.5" />
               <span>{t('publishing.stories.form.consent_notice')}</span>
             </p>

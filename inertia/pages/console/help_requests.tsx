@@ -68,13 +68,15 @@ export default function ConsoleHelpRequests({
       cell: (row) => (
         <Link
           href={`/bantuan/${row.id}`}
-          className="block min-h-11 py-1 font-semibold text-brand-strong hover:underline sm:min-h-0 sm:py-0"
+          className="block min-h-11 py-1 font-semibold text-primary hover:underline sm:min-h-0 sm:py-0"
         >
           <span className="block">
             {t('help.console.request_number', { number: row.id })} ·{' '}
             {t(`help.categories.${row.category}`)}
           </span>
-          <span className="block max-w-md font-normal break-words text-text">{row.excerpt}</span>
+          <span className="block max-w-md font-normal break-words text-foreground">
+            {row.excerpt}
+          </span>
         </Link>
       ),
     },
@@ -89,7 +91,7 @@ export default function ConsoleHelpRequests({
       cell: (row) => (
         <span>
           <span className="block">{row.senderName ?? '–'}</span>
-          <span className="block text-xs text-muted">
+          <span className="block text-xs text-muted-foreground">
             {row.schoolName ?? t('help.console.no_school')}
             {row.senderRole ? ` · ${t(`nav.roles.${row.senderRole}`)}` : ''}
           </span>
@@ -100,7 +102,9 @@ export default function ConsoleHelpRequests({
       id: 'assignee',
       header: t('help.console.assignee'),
       cell: (row) =>
-        row.assigneeName ?? <span className="text-muted">{t('help.console.no_assignee')}</span>,
+        row.assigneeName ?? (
+          <span className="text-muted-foreground">{t('help.console.no_assignee')}</span>
+        ),
     },
     {
       id: 'sent',
@@ -116,7 +120,7 @@ export default function ConsoleHelpRequests({
       <Form
         action="/bantuan"
         method="get"
-        className="mb-6 grid gap-3 rounded-lg border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
+        className="mb-6 grid gap-3 rounded-xl border bg-card shadow-xs p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
       >
         <FormField label={t('help.console.filter_status')}>
           {(field) => (
@@ -188,7 +192,7 @@ export default function ConsoleHelpRequests({
         </div>
       </Form>
 
-      <p className="mb-3 text-sm text-muted" aria-live="polite">
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
         {t('help.console.count', { count: total })}
       </p>
 
@@ -205,7 +209,9 @@ export default function ConsoleHelpRequests({
           aria-label={t('help.console.page', { page, last: lastPage })}
           className="mt-4 flex flex-wrap items-center justify-between gap-2"
         >
-          <p className="text-sm text-muted">{t('help.console.page', { page, last: lastPage })}</p>
+          <p className="text-sm text-muted-foreground">
+            {t('help.console.page', { page, last: lastPage })}
+          </p>
           <div className="flex gap-2">
             {page > 1 && (
               <Button asChild variant="outline">

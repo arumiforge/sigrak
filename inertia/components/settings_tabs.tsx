@@ -39,8 +39,8 @@ export function SettingsTabs() {
                 className={cn(
                   '-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold',
                   current
-                    ? 'border-brand text-brand-strong'
-                    : 'border-transparent text-muted hover:text-text'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 )}
               >
                 {t(tab.label)}

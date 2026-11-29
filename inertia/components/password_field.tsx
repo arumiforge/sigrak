@@ -19,7 +19,7 @@ export function PasswordField(props: PasswordFieldProps) {
       trailing={
         <button
           type="button"
-          className="flex size-11 items-center justify-center text-muted hover:text-text"
+          className="flex size-11 items-center justify-center text-muted-foreground hover:text-foreground"
           aria-label={visible ? t('auth.actions.hide_password') : t('auth.actions.show_password')}
           aria-pressed={visible}
           onClick={() => setVisible((value) => !value)}

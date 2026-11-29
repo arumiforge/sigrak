@@ -28,7 +28,7 @@ type Props = {
 const stateTone: Record<Row['state'], StatusTone> = {
   draft: 'neutral',
   scheduled: 'info',
-  live: 'ok',
+  live: 'success',
   ended: 'neutral',
 }
 
@@ -62,7 +62,7 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
         <Link
           href={`/kabar/${row.id}`}
           prefetch
-          className="font-semibold break-words text-brand-strong hover:underline"
+          className="font-semibold break-words text-primary hover:underline"
         >
           {row.title}
         </Link>
@@ -79,7 +79,7 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
       cell: (row) => (
         <span className="flex flex-wrap gap-1">
           {row.showInApp && (
-            <StatusChip tone="brand">{t('publishing.announcements.list.where_app')}</StatusChip>
+            <StatusChip tone="primary">{t('publishing.announcements.list.where_app')}</StatusChip>
           )}
           {row.showPublic && (
             <StatusChip tone="info">{t('publishing.announcements.list.where_public')}</StatusChip>

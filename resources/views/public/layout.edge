@@ -16,17 +16,17 @@
     @vite(['inertia/css/app.css'], { nonce: cspNonce })
   </head>
 
-  <body class="min-h-dvh bg-page text-text">
+  <body class="min-h-dvh bg-background text-foreground">
     <a
       href="#isi"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:font-semibold"
     >
       {{ t('publishing.public.skip') }}
     </a>
 
-    <header class="border-b bg-surface">
+    <header class="border-b bg-card">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 lg:px-6">
-        <a href="/kabar" class="text-xl font-extrabold tracking-tight text-brand-strong">
+        <a href="/kabar" class="text-xl font-extrabold tracking-tight text-primary">
           {{ t('publishing.public.site_name') }}
         </a>
         <nav
@@ -40,8 +40,8 @@
                   href="{{ item.href }}"
                   class="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold whitespace-nowrap {{
                     item.current
-                      ? 'bg-brand-tint text-brand-strong'
-                      : 'text-text hover:bg-surface-hover'
+                      ? 'bg-accent text-primary'
+                      : 'text-foreground hover:bg-muted'
                   }}"
                   {{{ item.current ? 'aria-current="page"' : '' }}}
                 >
@@ -53,7 +53,7 @@
         </nav>
         <a
           href="{{ loginUrl }}"
-          class="ml-auto inline-flex min-h-11 items-center rounded-md bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-strong sm:ml-0"
+          class="ml-auto inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:ml-0"
         >
           {{ t('publishing.public.login') }}
         </a>
@@ -64,12 +64,12 @@
       {{{ await $slots.main() }}}
     </main>
 
-    <footer class="border-t bg-surface">
+    <footer class="border-t bg-card">
       <div
-        class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-start sm:justify-between lg:px-6"
+        class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-start sm:justify-between lg:px-6"
       >
         <div class="space-y-1">
-          <p class="font-bold text-text">{{ t('publishing.public.site_name') }}</p>
+          <p class="font-bold text-foreground">{{ t('publishing.public.site_name') }}</p>
           <p>{{ t('publishing.public.site_description') }}</p>
           <p>{{ t('publishing.public.copyright', { year }) }}</p>
         </div>
@@ -79,7 +79,7 @@
               <li>
                 <a
                   href="{{ link.href }}"
-                  class="inline-flex min-h-11 items-center font-semibold text-brand-strong hover:underline sm:min-h-0"
+                  class="inline-flex min-h-11 items-center font-semibold text-primary hover:underline sm:min-h-0"
                 >
                   {{ link.label }}
                 </a>

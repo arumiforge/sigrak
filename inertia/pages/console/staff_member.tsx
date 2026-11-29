@@ -79,13 +79,15 @@ export default function ConsoleStaffMember({
           member.disabled ? (
             <StatusChip tone="neutral">{t('staff.list.disabled')}</StatusChip>
           ) : (
-            <StatusChip tone="ok">{t('staff.list.active')}</StatusChip>
+            <StatusChip tone="success">{t('staff.list.active')}</StatusChip>
           )
         }
       >
-        {can.self && <p className="mt-2 text-sm text-muted">{t('staff.member.self_note')}</p>}
+        {can.self && (
+          <p className="mt-2 text-sm text-muted-foreground">{t('staff.member.self_note')}</p>
+        )}
         {!can.self && !can.edit && (
-          <p className="mt-2 text-sm text-muted">{t('staff.member.locked_note')}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t('staff.member.locked_note')}</p>
         )}
       </PageHeader>
 
@@ -96,7 +98,7 @@ export default function ConsoleStaffMember({
             description={t('staff.member.roles_intro')}
           >
             {assignments.length === 0 ? (
-              <p className="text-muted">{t('staff.member.no_roles')}</p>
+              <p className="text-muted-foreground">{t('staff.member.no_roles')}</p>
             ) : (
               <ul className="divide-y">
                 {assignments.map((assignment) => {
@@ -110,11 +112,11 @@ export default function ConsoleStaffMember({
                     >
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">{roleName}</p>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-muted-foreground">
                           {t(`staff.role_notes.${assignment.role}`)}
                         </p>
                         <p className="mt-1 text-sm">
-                          <span className="text-muted">{t('staff.scope.title')}: </span>
+                          <span className="text-muted-foreground">{t('staff.scope.title')}: </span>
                           <ScopeSummary rule={rule} value={valueOf(assignment)} />
                         </p>
                       </div>
@@ -170,7 +172,7 @@ export default function ConsoleStaffMember({
                 ? t('staff.member.status_disabled')
                 : t('staff.member.status_active')}
             </p>
-            <p className="mb-4 text-sm text-muted">
+            <p className="mb-4 text-sm text-muted-foreground">
               {t('staff.member.since', { date: formatShortDate(member.createdAt) })}
             </p>
             {can.edit && (
@@ -201,7 +203,9 @@ export default function ConsoleStaffMember({
                           </Button>
                         )}
                       </Form>
-                      <p className="mt-1.5 text-xs text-muted">{t('staff.member.resend_hint')}</p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        {t('staff.member.resend_hint')}
+                      </p>
                     </div>
                     <ConfirmAction
                       action={`${base}/nonaktifkan`}
@@ -220,7 +224,7 @@ export default function ConsoleStaffMember({
 
           <Section title={t('staff.member.recent_title')}>
             {recent.length === 0 ? (
-              <p className="text-muted">{t('staff.member.recent_empty')}</p>
+              <p className="text-muted-foreground">{t('staff.member.recent_empty')}</p>
             ) : (
               <ul className="space-y-3">
                 {recent.map((entry) => (
@@ -228,7 +232,7 @@ export default function ConsoleStaffMember({
                     <p className="font-medium">
                       <ActionLabel action={entry.action} role={entry.role} />
                     </p>
-                    <p className="text-muted">
+                    <p className="text-muted-foreground">
                       {formatDateTime(entry.at)} · {entry.by ?? t('staff.audit.system')}
                     </p>
                   </li>
@@ -274,22 +278,22 @@ function TwoFactorSection({
       title={t('two_factor.staff.title')}
       actions={
         twoFactor.enabled ? (
-          <StatusChip tone="ok">{t('two_factor.staff.on')}</StatusChip>
+          <StatusChip tone="success">{t('two_factor.staff.on')}</StatusChip>
         ) : (
-          <StatusChip tone={twoFactor.required ? 'warn' : 'neutral'}>
+          <StatusChip tone={twoFactor.required ? 'warning' : 'neutral'}>
             {t('two_factor.staff.off')}
           </StatusChip>
         )
       }
     >
       {!twoFactor.enabled && (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-foreground">
           {twoFactor.required
             ? t('two_factor.staff.required_off')
             : t('two_factor.staff.optional_off')}
         </p>
       )}
-      {self && <p className="text-sm text-muted">{t('two_factor.staff.self_note')}</p>}
+      {self && <p className="text-sm text-muted-foreground">{t('two_factor.staff.self_note')}</p>}
       {twoFactor.canReset && (
         <div className={twoFactor.enabled && !self ? '' : 'mt-4'}>
           <ConfirmAction
@@ -379,7 +383,7 @@ function GrantRole({
   return (
     <Section title={t('staff.member.grant_title')}>
       {grantable.length === 0 ? (
-        <p className="text-muted">{t('staff.member.grant_none')}</p>
+        <p className="text-muted-foreground">{t('staff.member.grant_none')}</p>
       ) : (
         <form
           className="space-y-4"
@@ -407,7 +411,7 @@ function GrantRole({
             }}
             options={grantable.map((value) => ({ value, label: t(`staff.roles.${value}`) }))}
           />
-          {role && <p className="text-sm text-muted">{t(`staff.role_notes.${role}`)}</p>}
+          {role && <p className="text-sm text-muted-foreground">{t(`staff.role_notes.${role}`)}</p>}
           {rule && <ScopeEditor rule={rule} fields={fields} value={scope} onChange={setScope} />}
           <Button type="submit" disabled={processing || !role}>
             {t('staff.member.grant_submit')}

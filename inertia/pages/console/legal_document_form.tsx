@@ -74,12 +74,12 @@ export default function ConsoleLegalDocumentForm({ document }: { document: Legal
         title={t('publishing.legal.form.edit_title', { page, version: document.version })}
         back={{ href: '/halaman-legal', label: t('publishing.legal.form.back') }}
         meta={
-          <StatusChip tone={draft ? 'neutral' : 'ok'}>
+          <StatusChip tone={draft ? 'neutral' : 'success'}>
             {t(`publishing.statuses.${document.status}`)}
           </StatusChip>
         }
       >
-        <p className="mt-3 flex max-w-3xl gap-2 rounded-md border border-warn/35 bg-warn-tint p-3 text-sm text-warn">
+        <p className="mt-3 flex max-w-3xl gap-2 rounded-md border border-warning/35 bg-warning-soft p-3 text-sm text-warning">
           <Icon name="warning" size={18} className="mt-0.5" />
           <span>
             {t(draft ? 'publishing.legal.form.review_note' : 'publishing.legal.form.locked')}
@@ -174,7 +174,9 @@ export default function ConsoleLegalDocumentForm({ document }: { document: Legal
             )
           }
         >
-          {document.changeNote && <p className="mb-4 text-sm text-muted">{document.changeNote}</p>}
+          {document.changeNote && (
+            <p className="mb-4 text-sm text-muted-foreground">{document.changeNote}</p>
+          )}
           <RichText html={renderMarkdown(document.body)} />
         </Section>
       )}

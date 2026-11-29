@@ -35,7 +35,7 @@ export default function TwoFactorSetup({ manualKey, qr, required }: Props) {
       >
         {required && (
           <p
-            className="mt-3 flex max-w-3xl gap-2 rounded-md border border-info/30 bg-info-tint p-3 text-sm text-info"
+            className="mt-3 flex max-w-3xl gap-2 rounded-md border border-info/30 bg-info-soft p-3 text-sm text-info"
             data-testid="two-factor-required"
           >
             <Icon name="info" size={18} className="mt-0.5 shrink-0" />
@@ -49,11 +49,15 @@ export default function TwoFactorSetup({ manualKey, qr, required }: Props) {
           <ol className="space-y-5">
             <li>
               <p className="font-semibold">1. {t('two_factor.setup.step_app_title')}</p>
-              <p className="mt-1 text-sm text-muted">{t('two_factor.setup.step_app_body')}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t('two_factor.setup.step_app_body')}
+              </p>
             </li>
             <li>
               <p className="font-semibold">2. {t('two_factor.setup.step_scan_title')}</p>
-              <p className="mt-1 text-sm text-muted">{t('two_factor.setup.step_scan_body')}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t('two_factor.setup.step_scan_body')}
+              </p>
               {/* Always dark on white, also in dark mode, so every camera reads it. */}
               <svg
                 role="img"
@@ -72,7 +76,7 @@ export default function TwoFactorSetup({ manualKey, qr, required }: Props) {
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <code
                   aria-label={t('two_factor.setup.manual_label')}
-                  className="rounded-md border bg-surface-hover px-3 py-2 font-mono text-sm break-all select-all"
+                  className="rounded-md border bg-muted px-3 py-2 font-mono text-sm break-all select-all"
                   data-testid="two-factor-key"
                 >
                   {manualKey}
@@ -100,7 +104,7 @@ export default function TwoFactorSetup({ manualKey, qr, required }: Props) {
         </Section>
 
         <Section title={`3. ${t('two_factor.setup.step_confirm_title')}`}>
-          <p className="text-sm text-muted">{t('two_factor.setup.step_confirm_body')}</p>
+          <p className="text-sm text-muted-foreground">{t('two_factor.setup.step_confirm_body')}</p>
           <Form
             action="/akun/verifikasi-dua-langkah"
             method="post"
@@ -126,7 +130,7 @@ export default function TwoFactorSetup({ manualKey, qr, required }: Props) {
               </>
             )}
           </Form>
-          <p className="mt-4 text-sm text-muted">{t('two_factor.setup.no_recovery')}</p>
+          <p className="mt-4 text-sm text-muted-foreground">{t('two_factor.setup.no_recovery')}</p>
         </Section>
       </div>
     </>

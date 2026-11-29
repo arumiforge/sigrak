@@ -22,7 +22,7 @@ function Skeleton({
       data-variant={variant}
       aria-hidden
       className={cn(
-        'rounded-md bg-line/70',
+        'rounded-md bg-border/70',
         variant === 'shimmer' ? 'skeleton-shimmer' : 'animate-pulse',
         className
       )}

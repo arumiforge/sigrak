@@ -87,14 +87,14 @@ export default function ConsoleSchool({
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t('console.school.members_title')}>
           {members.length === 0 ? (
-            <p className="text-muted">{t('console.school.members_empty')}</p>
+            <p className="text-muted-foreground">{t('console.school.members_empty')}</p>
           ) : (
             <ul className="divide-y">
               {members.map((member) => (
                 <li key={member.publicId} className="py-3">
                   <p className="font-semibold">{member.name}</p>
-                  <p className="text-sm break-all text-muted">{member.email}</p>
-                  <p className="text-xs text-muted">
+                  <p className="text-sm break-all text-muted-foreground">{member.email}</p>
+                  <p className="text-xs text-muted-foreground">
                     {t(`accounts.roles.${member.role}`)} · {t(`accounts.statuses.${member.status}`)}{' '}
                     · {t('console.school.since', { date: formatShortDate(member.startedOn) })}
                   </p>
@@ -149,7 +149,7 @@ export default function ConsoleSchool({
 
           <Section title={t('console.school.invitations_title')}>
             {invitations.length === 0 ? (
-              <p className="text-muted">{t('console.school.invitations_empty')}</p>
+              <p className="text-muted-foreground">{t('console.school.invitations_empty')}</p>
             ) : (
               <ul className="divide-y">
                 {invitations.map((invitation) => (
@@ -159,7 +159,7 @@ export default function ConsoleSchool({
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold break-all">{invitation.email}</p>
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-muted-foreground">
                         {t(`accounts.roles.${invitation.role}`)} ·{' '}
                         {t(`accounts.invitation_states.${invitation.state}`)} ·{' '}
                         {t('accounts.teachers.expires_on', {
@@ -215,7 +215,9 @@ export default function ConsoleSchool({
               </p>
             )}
             {(can.manageTrials || can.extendTrials) && (
-              <p className="mb-3 text-sm text-muted">{t('accounts.trial.school_extend_hint')}</p>
+              <p className="mb-3 text-sm text-muted-foreground">
+                {t('accounts.trial.school_extend_hint')}
+              </p>
             )}
             {can.manageTrials ? (
               <TrialForm action={`${base}/uji-coba`} />

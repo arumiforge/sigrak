@@ -45,7 +45,9 @@ export function FormField({
     <div className={cn('space-y-1.5', className)}>
       <label htmlFor={id} className={cn('block text-sm font-semibold', srOnlyLabel && 'sr-only')}>
         {label}
-        {optionalLabel && <span className="font-normal text-muted"> ({optionalLabel})</span>}
+        {optionalLabel && (
+          <span className="font-normal text-muted-foreground"> ({optionalLabel})</span>
+        )}
       </label>
       {children({
         'id': id,
@@ -53,12 +55,12 @@ export function FormField({
         'aria-describedby': describedBy || undefined,
       })}
       {hint && (
-        <p id={hintId} className="text-xs text-muted">
+        <p id={hintId} className="text-xs text-muted-foreground">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm font-medium text-danger">
+        <p id={errorId} className="text-sm font-medium text-destructive">
           {error}
         </p>
       )}
@@ -66,11 +68,11 @@ export function FormField({
   )
 }
 
-/** The look of every text input, select and textarea (44 px, 6 px radius). */
+/** The look of every text input, select and textarea (44 px, 8 px radius, studio shadow-xs). */
 export const controlClass = cn(
-  'block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-text outline-none',
-  'transition-colors placeholder:text-muted hover:border-text/70',
-  'focus-visible:border-brand focus-visible:ring-[3px] focus-visible:ring-brand/25',
-  'disabled:cursor-not-allowed disabled:bg-page disabled:opacity-70',
-  'aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/20'
+  'block min-h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground shadow-xs outline-none',
+  'transition-colors placeholder:text-muted-foreground hover:border-foreground/70',
+  'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25',
+  'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70',
+  'aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20'
 )

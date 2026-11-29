@@ -53,13 +53,13 @@ export default function Announcements({ announcements }: { announcements: Item[]
                 href={`/kabar/${item.slug}`}
                 prefetch
                 className={cn(
-                  'block rounded-lg border bg-surface p-4 transition-colors hover:border-brand sm:p-5',
-                  item.unread && 'border-brand/40'
+                  'block rounded-xl border bg-card shadow-xs p-4 transition-colors hover:border-primary sm:p-5',
+                  item.unread && 'border-primary/40'
                 )}
               >
-                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   {item.unread && (
-                    <StatusChip tone="brand">{t('publishing.app.unread')}</StatusChip>
+                    <StatusChip tone="primary">{t('publishing.app.unread')}</StatusChip>
                   )}
                   <span>{t(`publishing.kinds.${item.kind}`)}</span>
                   <span aria-hidden>·</span>
@@ -73,7 +73,7 @@ export default function Announcements({ announcements }: { announcements: Item[]
                 >
                   {item.title}
                 </h2>
-                <p className="mt-1 break-words text-muted">{item.summary}</p>
+                <p className="mt-1 break-words text-muted-foreground">{item.summary}</p>
               </Link>
             </li>
           ))}

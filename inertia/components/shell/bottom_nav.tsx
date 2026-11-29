@@ -13,7 +13,7 @@ const slot =
 /**
  * The bottom navigation on phones and tablets (below 1024 px): at most
  * five slots, 24 px icons, the label under each icon, the active item
- * in the brand colour with its solid icon. When a role has more items
+ * in the primary colour with its solid icon. When a role has more items
  * the fifth slot is "Lainnya", a bottom sheet with the rest.
  */
 export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
@@ -27,7 +27,7 @@ export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
   return (
     <nav
       aria-label={t('nav.label')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto flex h-[var(--bottom-nav-height)] max-w-xl items-stretch gap-1 px-2 py-1">
         {primary.map((item) => {
@@ -38,12 +38,15 @@ export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
                 href={item.href}
                 prefetch={['hover', 'click']}
                 aria-current={active ? 'page' : undefined}
-                className={cn(slot, active ? 'text-brand-strong' : 'text-muted hover:text-text')}
+                className={cn(
+                  slot,
+                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                )}
               >
                 <span
                   className={cn(
                     'inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                    active && 'bg-brand-tint'
+                    active && 'bg-accent'
                   )}
                 >
                   <Icon name={item.icon} size={24} active={active} />
@@ -62,12 +65,15 @@ export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
               aria-haspopup="dialog"
               aria-expanded={open}
               onClick={() => setOpen(true)}
-              className={cn(slot, moreActive ? 'text-brand-strong' : 'text-muted hover:text-text')}
+              className={cn(
+                slot,
+                moreActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+              )}
             >
               <span
                 className={cn(
                   'inline-flex h-7 w-12 items-center justify-center rounded-full',
-                  moreActive && 'bg-brand-tint'
+                  moreActive && 'bg-accent'
                 )}
               >
                 <Icon name="more" size={24} />

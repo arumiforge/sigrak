@@ -94,7 +94,7 @@ export default function ConsoleMapTrial({
       <PageHeader
         title={t('maps.trial.title')}
         description={t('maps.trial.lead')}
-        meta={<StatusChip tone="warn">{t('maps.trial.sample_badge')}</StatusChip>}
+        meta={<StatusChip tone="warning">{t('maps.trial.sample_badge')}</StatusChip>}
       />
 
       <MissingMapNotice provinces={missingProvinces} />
@@ -110,7 +110,7 @@ export default function ConsoleMapTrial({
           {/* On phones the info card sits under the map, so it never covers the area tapped. */}
           <div className="relative min-w-0">
             <div
-              className="relative h-[52vh] min-h-80 sm:h-[62vh] overflow-hidden rounded-lg border bg-surface lg:h-[640px]"
+              className="relative h-[52vh] min-h-80 sm:h-[62vh] overflow-hidden rounded-xl border bg-card shadow-xs lg:h-[640px]"
               data-testid="map-frame"
             >
               {failed ? (
@@ -120,7 +120,7 @@ export default function ConsoleMapTrial({
               ) : (
                 <Suspense
                   fallback={
-                    <div className="flex h-full items-center justify-center text-sm text-muted">
+                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                       {t('maps.trial.map_loading')}
                     </div>
                   }
@@ -142,14 +142,14 @@ export default function ConsoleMapTrial({
               )}
             </div>
             <InfoCard region={hover} counts={counts} />
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-xs text-muted-foreground">
               {t('maps.trial.credit')}
               {basemap && tiles.basemap ? ` · ${OSM_CREDIT}` : ''}
             </p>
           </div>
 
           <aside className="flex min-w-0 flex-col gap-4">
-            <div className="rounded-lg border bg-surface p-4">
+            <div className="rounded-xl border bg-card shadow-xs p-4">
               <Toggle
                 label={t('maps.trial.view_label')}
                 hint={own ? t('maps.trial.view_hint_own') : t('maps.trial.view_hint_shared')}
@@ -177,9 +177,9 @@ export default function ConsoleMapTrial({
               />
             )}
             <Legend view={view} />
-            <div className="rounded-lg border bg-surface p-4 text-sm">
+            <div className="rounded-xl border bg-card shadow-xs p-4 text-sm">
               <h2 className="font-bold">{t('maps.trial.sizes_title')}</h2>
-              <ul className="mt-2 space-y-1 text-muted">
+              <ul className="mt-2 space-y-1 text-muted-foreground">
                 <li>{t('maps.trial.sizes_boundaries', { size: megabytes(tiles.bytes) })}</li>
                 {tiles.basemapBytes !== null && (
                   <li>{t('maps.trial.sizes_basemap', { size: megabytes(tiles.basemapBytes) })}</li>
@@ -219,13 +219,13 @@ function Toggle({
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         aria-describedby={`${id}-hint`}
-        className="mt-0.5 size-5 shrink-0 accent-brand"
+        className="mt-0.5 size-5 shrink-0 accent-primary"
       />
       <div>
         <label htmlFor={id} className="text-sm font-semibold">
           {label}
         </label>
-        <p id={`${id}-hint`} className="text-sm text-muted">
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}
         </p>
       </div>
@@ -262,19 +262,19 @@ function InfoCard({ region, counts }: { region: MapRegion | null; counts?: Count
       ][region.code]
   return (
     <div
-      className="mt-2 rounded-md border bg-surface px-3 py-2 text-sm sm:pointer-events-none sm:absolute sm:top-2 sm:left-2 sm:mt-0 sm:max-w-xs sm:bg-surface/95 sm:shadow-float"
+      className="mt-2 rounded-md border bg-card px-3 py-2 text-sm sm:pointer-events-none sm:absolute sm:top-2 sm:left-2 sm:mt-0 sm:max-w-xs sm:bg-card/95 sm:shadow-lg"
       aria-live="polite"
       data-testid="map-info"
     >
       {!region ? (
-        <p className="text-muted">{t('maps.trial.info_hint')}</p>
+        <p className="text-muted-foreground">{t('maps.trial.info_hint')}</p>
       ) : (
         <>
           <p className="font-bold">
             {t(level[region.level])} {region.name}
           </p>
           {(region.parents.district || region.parents.regency) && (
-            <p className="text-muted">
+            <p className="text-muted-foreground">
               {[region.parents.district, region.parents.regency].filter(Boolean).join(', ')}
             </p>
           )}
@@ -303,17 +303,17 @@ const LEGEND_LEVEL: Record<CountLevel, string> = {
 function Legend({ view }: { view: 'own' | 'shared' }) {
   const t = useT()
   return (
-    <div className="rounded-lg border bg-surface p-4 text-sm">
+    <div className="rounded-xl border bg-card shadow-xs p-4 text-sm">
       <h2 className="font-bold">{t('maps.trial.legend_title')}</h2>
       <ul className="mt-2 space-y-2">
         <li className="flex items-center gap-3">
-          <svg width="36" height="8" aria-hidden className="shrink-0 text-text">
+          <svg width="36" height="8" aria-hidden className="shrink-0 text-foreground">
             <line x1="0" y1="4" x2="36" y2="4" stroke="currentColor" strokeWidth="2" />
           </svg>
           {t('maps.trial.legend_solid')}
         </li>
         <li className="flex items-center gap-3">
-          <svg width="36" height="8" aria-hidden className="shrink-0 text-text">
+          <svg width="36" height="8" aria-hidden className="shrink-0 text-foreground">
             <line
               x1="0"
               y1="4"
@@ -327,12 +327,12 @@ function Legend({ view }: { view: 'own' | 'shared' }) {
           {t('maps.trial.legend_dashed')}
         </li>
       </ul>
-      <p className="mt-2 text-muted">{t('maps.trial.legend_note')}</p>
+      <p className="mt-2 text-muted-foreground">{t('maps.trial.legend_note')}</p>
 
       <h3 className="mt-4 font-semibold">{t('maps.trial.legend_counts')}</h3>
       {(['village', 'district', 'regency'] as CountLevel[]).map((level) => (
         <div key={level} className="mt-2">
-          <p className="text-xs text-muted">{t(LEGEND_LEVEL[level])}</p>
+          <p className="text-xs text-muted-foreground">{t(LEGEND_LEVEL[level])}</p>
           <ul className="mt-1 grid grid-cols-5 gap-1">
             {stepLabels(level, view === 'own').map((step) => (
               <li key={step.color} className="text-center text-xs tabular-nums">
@@ -347,7 +347,7 @@ function Legend({ view }: { view: 'own' | 'shared' }) {
           </ul>
         </div>
       ))}
-      <p className="mt-2 text-muted">{t('maps.trial.legend_none')}</p>
+      <p className="mt-2 text-muted-foreground">{t('maps.trial.legend_none')}</p>
     </div>
   )
 }
@@ -413,7 +413,7 @@ function RegionSearch({
   }
 
   return (
-    <div className="rounded-lg border bg-surface p-4">
+    <div className="rounded-xl border bg-card shadow-xs p-4">
       <h2 className="text-sm font-bold">{t('maps.trial.search_title')}</h2>
       <div className="mt-2 flex flex-col gap-3">
         <PlaceSelect
@@ -450,7 +450,7 @@ function RegionSearch({
           }}
         />
         {error && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-destructive">
             {t('maps.trial.search_failed')}
           </p>
         )}
@@ -483,7 +483,7 @@ function PlaceSelect({
         disabled={places.length === 0}
         onChange={(event) => onChange(event.target.value)}
         className={cn(
-          'min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base',
+          'min-h-11 w-full rounded-md border border-input bg-card px-3 text-base',
           'disabled:cursor-not-allowed disabled:opacity-60'
         )}
       >
@@ -573,7 +573,7 @@ function Tables({
         }
       >
         {!districtName ? (
-          <p className="text-sm text-muted">{t('maps.trial.villages_pick')}</p>
+          <p className="text-sm text-muted-foreground">{t('maps.trial.villages_pick')}</p>
         ) : (
           <DataTable
             rows={villageRows}

@@ -100,21 +100,21 @@ function YearRow({ year, levelTerms }: { year: Year; levelTerms: Props['levelTer
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2">
             <span className="text-lg font-bold">{year.name}</span>
-            {year.isCurrent && <StatusChip tone="brand">{t('classes.years.current')}</StatusChip>}
+            {year.isCurrent && <StatusChip tone="primary">{t('classes.years.current')}</StatusChip>}
             {year.closed && <StatusChip>{t('classes.years.closed')}</StatusChip>}
           </p>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             {t('classes.years.dates', {
               start: formatShortDate(year.startsOn),
               end: formatShortDate(year.endsOn),
             })}
           </p>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             {t('classes.years.even_from', { date: formatShortDate(year.evenSemesterStartsOn) })}
           </p>
           <Link
             href={`/kelas?tahun=${year.publicId}`}
-            className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-strong underline-offset-4 hover:underline"
+            className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
             {year.classCount === 0
               ? t('classes.years.no_classes')
@@ -142,8 +142,8 @@ function YearRow({ year, levelTerms }: { year: Year; levelTerms: Props['levelTer
       </div>
 
       {year.copy && (
-        <details className="rounded-md border bg-page/50 p-3">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-strong">
+        <details className="rounded-md border bg-background/50 p-3">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
             {t('classes.copy.from_year', { year: year.copy.sourceName })}
           </summary>
           <Form

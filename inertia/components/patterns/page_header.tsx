@@ -37,7 +37,7 @@ export function PageHeader({
         <Link
           href={back.href}
           prefetch
-          className="-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 rounded-md pr-2 pl-1 text-sm font-semibold text-brand-strong hover:underline"
+          className="-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 rounded-md pr-2 pl-1 text-sm font-semibold text-primary hover:underline"
         >
           <Icon name="chevron-left" size={18} />
           {back.label}
@@ -47,9 +47,9 @@ export function PageHeader({
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="text-2xl font-bold break-words sm:text-3xl">{title}</h1>
-            {meta && <p className="text-sm text-muted">{meta}</p>}
+            {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
           </div>
-          {description && <p className="mt-1.5 max-w-3xl text-muted">{description}</p>}
+          {description && <p className="mt-1.5 max-w-3xl text-muted-foreground">{description}</p>}
           {children}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}

@@ -29,7 +29,7 @@ export function RoleSwitch({ role }: { role: SchoolRole }) {
     <Link
       href="/ganti-peran"
       aria-label={t('nav.switch_role_label', { role: roleLabel })}
-      className="hidden min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold text-text hover:border-brand hover:bg-brand-tint hover:text-brand-strong md:inline-flex"
+      className="hidden min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold text-foreground hover:border-primary hover:bg-accent hover:text-primary md:inline-flex"
       data-testid="role-switch"
     >
       <Icon name="switch" />
@@ -68,18 +68,18 @@ export function AccountMenu({
       <DropdownMenuTrigger
         aria-label={t('nav.account_menu')}
         className={cn(
-          'inline-flex min-h-11 min-w-11 items-center gap-2 rounded-md px-1.5 text-sm font-semibold text-text hover:bg-surface-hover sm:pr-2.5',
-          'data-[state=open]:bg-surface-hover'
+          'inline-flex min-h-11 min-w-11 items-center gap-2 rounded-md px-1.5 text-sm font-semibold text-foreground hover:bg-muted sm:pr-2.5',
+          'data-[state=open]:bg-muted'
         )}
       >
         <span
           aria-hidden
-          className="relative inline-flex size-8 items-center justify-center rounded-full bg-brand-tint text-xs font-bold text-brand-strong"
+          className="relative inline-flex size-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary"
         >
           {initials(name) || <Icon name="user" size={18} />}
           {help && help.unread > 0 && (
             <span
-              className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-danger ring-2 ring-surface"
+              className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-card"
               data-testid="help-unread-dot"
             />
           )}
@@ -87,13 +87,13 @@ export function AccountMenu({
         <span className="hidden max-w-40 truncate sm:inline" data-testid="viewer-name">
           {name}
         </span>
-        <Icon name="chevron-down" size={16} className="hidden text-muted sm:block" />
+        <Icon name="chevron-down" size={16} className="hidden text-muted-foreground sm:block" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel>
           <span className="block truncate font-bold">{name}</span>
           {role && (
-            <span className="block truncate text-xs text-muted">
+            <span className="block truncate text-xs text-muted-foreground">
               {t('nav.acting_as', { role: t(`nav.roles.${role}`).toLowerCase() })}
             </span>
           )}
@@ -128,7 +128,7 @@ export function AccountMenu({
                 <Icon name="inbox" />
                 <span className="flex-1">{t('nav.my_help')}</span>
                 {help.unread > 0 && (
-                  <span className="rounded-full bg-danger-tint px-2 py-0.5 text-xs font-semibold text-danger">
+                  <span className="rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-semibold text-destructive">
                     {t('nav.help_unread', { count: help.unread })}
                   </span>
                 )}

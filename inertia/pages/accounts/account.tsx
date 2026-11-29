@@ -111,7 +111,7 @@ export default function Account({ profile, memberships, trial }: Props) {
 
           <Section title={t('accounts.account.roles_title')}>
             {memberships.length === 0 ? (
-              <p className="text-muted">{t('accounts.account.no_roles')}</p>
+              <p className="text-muted-foreground">{t('accounts.account.no_roles')}</p>
             ) : (
               <>
                 <ul className="divide-y">
@@ -124,10 +124,10 @@ export default function Account({ profile, memberships, trial }: Props) {
                         <span className="font-semibold">
                           {t(`accounts.roles.${membership.role}`)}
                         </span>
-                        <span className="text-muted"> · {membership.schoolName}</span>
+                        <span className="text-muted-foreground"> · {membership.schoolName}</span>
                       </span>
                       {membership.active && (
-                        <StatusChip tone="brand">{t('accounts.account.active_role')}</StatusChip>
+                        <StatusChip tone="primary">{t('accounts.account.active_role')}</StatusChip>
                       )}
                     </li>
                   ))}

@@ -17,14 +17,13 @@ export default function ErrorPage({ kind }: Props) {
   return (
     <>
       <Head title={t(`errors.${kind}.title`)} />
-      <span
-        aria-hidden
-        className="inline-flex size-12 items-center justify-center rounded-full bg-brand-tint text-brand-strong"
-      >
-        <Icon name={kind === 'server_error' ? 'warning' : 'info'} size={24} />
-      </span>
+      <Icon
+        name={kind === 'server_error' ? 'warning' : 'info'}
+        size={32}
+        className="text-muted-foreground"
+      />
       <h1 className="mt-4 text-2xl font-bold sm:text-3xl">{t(`errors.${kind}.title`)}</h1>
-      <p className="mt-2 text-muted">{t(`errors.${kind}.body`)}</p>
+      <p className="mt-2 text-muted-foreground">{t(`errors.${kind}.body`)}</p>
       <Button asChild className="mt-6">
         <a href="/">{t('errors.home')}</a>
       </Button>

@@ -13,7 +13,7 @@ import { consoleNav } from '~/lib/navigation'
  * Persistent shell of the staff console on admin. (laptop first, still
  * usable on a phone): the sidebar from 1024 px; below it a menu button
  * opens the same list as a bottom sheet. The console may have its own
- * look but keeps the brand colour (design system, Stack mapping).
+ * look but keeps the primary colour (design system, Stack mapping).
  */
 export default function ConsoleLayout({ children }: { children: ReactNode }) {
   const t = useT()
@@ -27,7 +27,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
       <SkipLink />
-      <aside className="hidden border-r bg-surface lg:block">
+      <aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:block">
         <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-3 py-3">
           <Wordmark href="/" label={t('common.areas.admin')} className="px-3" />
           <SidebarNav items={items} url={url} label={t('nav.console.label')} />
@@ -35,7 +35,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-surface">
+        <header className="sticky top-0 z-30 border-b bg-card">
           <div className="mx-auto flex h-[var(--header-height)] max-w-6xl items-center gap-1 px-2 sm:px-4 lg:px-6">
             <button
               type="button"
@@ -43,7 +43,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
               aria-haspopup="dialog"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(true)}
-              className="inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-surface-hover lg:hidden"
+              className="inline-flex size-11 items-center justify-center rounded-md text-foreground hover:bg-muted lg:hidden"
             >
               <Icon name="menu" />
             </button>

@@ -83,11 +83,11 @@ export default function Packages({ canEdit, region, official, agreements, notice
   return (
     <>
       <PageHeader title={t('layers.packages.title')} description={t('layers.packages.intro')} />
-      <div className="rounded-lg border bg-surface p-4 text-sm">
+      <div className="rounded-xl border bg-card shadow-xs p-4 text-sm">
         <p className="font-semibold break-words">{t('layers.packages.region', { area })}</p>
-        <p className="text-muted">{t('layers.packages.region_hint')}</p>
+        <p className="text-muted-foreground">{t('layers.packages.region_hint')}</p>
         {!region.district && (
-          <p className="mt-2 rounded-md border border-warn/35 bg-warn-tint p-2.5 text-text">
+          <p className="mt-2 rounded-md border border-warning/35 bg-warning-soft p-2.5 text-foreground">
             {t('layers.packages.no_district')}
           </p>
         )}
@@ -108,9 +108,9 @@ export default function Packages({ canEdit, region, official, agreements, notice
         ) : (
           <ul className="mt-3 grid gap-3 lg:grid-cols-2">
             {official.map((pkg) => (
-              <li key={pkg.id} className="rounded-lg border bg-surface p-4">
+              <li key={pkg.id} className="rounded-xl border bg-card shadow-xs p-4">
                 <PackageSummary pkg={pkg} />
-                <p className="mt-3 text-sm font-semibold text-brand-strong">
+                <p className="mt-3 text-sm font-semibold text-primary">
                   {t('layers.packages.always_on')}
                 </p>
               </li>
@@ -124,7 +124,7 @@ export default function Packages({ canEdit, region, official, agreements, notice
           {t('layers.packages.agreement_title')}
         </h2>
         {!canEdit && (
-          <p className="mt-1 text-sm text-muted">{t('layers.packages.operator_only')}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('layers.packages.operator_only')}</p>
         )}
         {agreements.length === 0 ? (
           <EmptyState
@@ -135,10 +135,10 @@ export default function Packages({ canEdit, region, official, agreements, notice
         ) : (
           <ul className="mt-3 grid gap-3 lg:grid-cols-2">
             {agreements.map((pkg) => (
-              <li key={pkg.id} className="flex flex-col rounded-lg border bg-surface p-4">
+              <li key={pkg.id} className="flex flex-col rounded-xl border bg-card shadow-xs p-4">
                 <PackageSummary pkg={pkg} />
                 {pkg.chosen && (
-                  <p className="mt-3 text-sm font-semibold text-ok">
+                  <p className="mt-3 text-sm font-semibold text-success">
                     {t('layers.packages.followed_since', { date: formatDate(pkg.chosen.since) })}
                     {pkg.chosen.by
                       ? `, ${t('layers.packages.followed_by', { name: pkg.chosen.by })}`
@@ -185,7 +185,7 @@ function PackageSummary({ pkg }: { pkg: AreaPackage }) {
   return (
     <>
       <h3 className="font-bold break-words">{pkg.name}</h3>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         {t('layers.packages.domain', { domain: t(`layers.packages.domains.${pkg.domain}`) })}
       </p>
       <div className="mt-2">
@@ -239,10 +239,10 @@ function NoticeList({ notices }: { notices: Notice[] }) {
         {notices.map((notice) => (
           <li
             key={notice.id}
-            className="flex flex-col gap-2 rounded-md border border-info/30 bg-info-tint p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-2 rounded-md border border-info/30 bg-info-soft p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
           >
             <p>
-              <span className="text-muted">{formatDate(notice.createdOn)} · </span>
+              <span className="text-muted-foreground">{formatDate(notice.createdOn)} · </span>
               {text(notice)}
             </p>
             <Form

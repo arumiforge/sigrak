@@ -21,15 +21,15 @@ export function KabarBell({ count, active }: { count: number; active: boolean })
       aria-current={active ? 'page' : undefined}
       data-testid="kabar-bell"
       className={cn(
-        'relative inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-surface-hover',
-        active && 'bg-brand-tint text-brand-strong'
+        'relative inline-flex size-11 items-center justify-center rounded-md text-foreground hover:bg-muted',
+        active && 'bg-accent text-primary'
       )}
     >
       <Icon name="notification" size={22} />
       {count > 0 && (
         <span
           aria-hidden
-          className="absolute top-1 right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-5 font-bold text-on-danger"
+          className="absolute top-1 right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] leading-5 font-bold text-destructive-foreground"
         >
           {count > 99 ? '99+' : formatNumber(count)}
         </span>

@@ -47,7 +47,7 @@ export function MarkdownEditor({
       onClick={() => setTab(key)}
       className={cn(
         'min-h-11 rounded-md px-4 text-sm font-semibold',
-        tab === key ? 'bg-brand-tint text-brand-strong' : 'text-muted hover:bg-surface-hover'
+        tab === key ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-muted'
       )}
     >
       {text}
@@ -93,14 +93,14 @@ export function MarkdownEditor({
           aria-label={t('publishing.editor.preview')}
           className={cn(
             tab === 'preview' ? 'block' : 'hidden',
-            'min-w-0 rounded-md border bg-page p-4 lg:block'
+            'min-w-0 rounded-md border bg-background p-4 lg:block'
           )}
         >
-          <p className="mb-3 hidden text-sm font-semibold text-muted lg:block">
+          <p className="mb-3 hidden text-sm font-semibold text-muted-foreground lg:block">
             {t('publishing.editor.preview')}
           </p>
           {value.trim() === '' ? (
-            <p className="text-sm text-muted">{t('publishing.editor.preview_empty')}</p>
+            <p className="text-sm text-muted-foreground">{t('publishing.editor.preview_empty')}</p>
           ) : (
             <RichText html={html} />
           )}

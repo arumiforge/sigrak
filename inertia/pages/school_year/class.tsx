@@ -79,7 +79,7 @@ export default function ClassPage({
         }
       >
         {readOnly && (
-          <p className="mt-3 rounded-md border border-warn/35 bg-warn-tint p-3 text-sm">
+          <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft p-3 text-sm">
             {t('classes.years.closed_note')}
           </p>
         )}
@@ -156,7 +156,7 @@ export default function ClassPage({
 
           {!readOnly && (
             <Section title={t('classes.class.delete_title')}>
-              <p className="text-sm text-muted">{t('classes.class.delete_body')}</p>
+              <p className="text-sm text-muted-foreground">{t('classes.class.delete_body')}</p>
               <ConfirmAction
                 action={`/kelas/${schoolClass.publicId}/hapus`}
                 preserveScroll={false}
@@ -201,7 +201,7 @@ export default function ClassPage({
                       >
                         <div className="min-w-0">
                           <p className="font-semibold">{subject.name}</p>
-                          <p className="text-xs text-muted">
+                          <p className="text-xs text-muted-foreground">
                             {!subject.taught
                               ? t('classes.assignments.not_taught')
                               : subject.defaultTeacher === 'class_teacher'

@@ -34,7 +34,7 @@ export default function ConsoleForumMeetings({ meetings, waiting, today, can }: 
       cell: (row) => (
         <Link
           href={`/forum/${row.id}`}
-          className="block min-h-11 py-1 font-semibold text-brand-strong hover:underline sm:min-h-0 sm:py-0"
+          className="block min-h-11 py-1 font-semibold text-primary hover:underline sm:min-h-0 sm:py-0"
         >
           {t('problems.forum.meeting_title', { date: formatDate(row.heldOn) })}
         </Link>
@@ -44,7 +44,7 @@ export default function ConsoleForumMeetings({ meetings, waiting, today, can }: 
       id: 'status',
       header: t('problems.list.status'),
       cell: (row) => (
-        <StatusChip tone={row.status === 'held' ? 'ok' : 'info'} icon={row.status === 'held'}>
+        <StatusChip tone={row.status === 'held' ? 'success' : 'info'} icon={row.status === 'held'}>
           {t(`problems.forum.statuses.${row.status}`)}
         </StatusChip>
       ),
@@ -64,9 +64,9 @@ export default function ConsoleForumMeetings({ meetings, waiting, today, can }: 
       <PageHeader title={t('problems.forum.title')} description={t('problems.forum.intro')} />
 
       <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <p className="rounded-lg border bg-surface p-4" aria-live="polite">
+        <p className="rounded-xl border bg-card shadow-xs p-4" aria-live="polite">
           <span className="block text-2xl font-bold">{waiting}</span>
-          <span className="text-sm text-muted">{t('problems.forum.waiting')}</span>
+          <span className="text-sm text-muted-foreground">{t('problems.forum.waiting')}</span>
         </p>
         {can.manage && (
           <Section title={t('problems.forum.plan_title')}>

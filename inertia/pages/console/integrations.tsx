@@ -60,9 +60,17 @@ type TeamKeyGroup = {
 
 const BASE = '/pengaturan/integrasi'
 
-const sourceTone: Record<MailSource, StatusTone> = { env: 'info', console: 'ok', none: 'warn' }
+const sourceTone: Record<MailSource, StatusTone> = {
+  env: 'info',
+  console: 'success',
+  none: 'warning',
+}
 /** Storage without a bucket still works on the VPS disk: not a warning. */
-const storageTone: Record<MailSource, StatusTone> = { env: 'info', console: 'ok', none: 'neutral' }
+const storageTone: Record<MailSource, StatusTone> = {
+  env: 'info',
+  console: 'success',
+  none: 'neutral',
+}
 
 /**
  * Konsol /pengaturan/integrasi (R2-03, D-431, F-005): mail SMTP, the
@@ -92,7 +100,9 @@ export default function ConsoleIntegrations({
         description={t('integrations.intro')}
         headTitle={t('integrations.head_title')}
       >
-        {readOnly && <p className="mt-2 text-sm text-muted">{t('integrations.read_only')}</p>}
+        {readOnly && (
+          <p className="mt-2 text-sm text-muted-foreground">{t('integrations.read_only')}</p>
+        )}
       </PageHeader>
       <SettingsTabs />
 
@@ -213,7 +223,7 @@ export default function ConsoleIntegrations({
                     <Button type="submit" variant="outline" disabled={processing}>
                       {t('integrations.mail.test')}
                     </Button>
-                    <p className="mt-1.5 text-xs break-words text-muted">
+                    <p className="mt-1.5 text-xs break-words text-muted-foreground">
                       {t('integrations.mail.test_hint', { email: staffEmail })}
                     </p>
                   </div>
@@ -268,11 +278,11 @@ export default function ConsoleIntegrations({
           </Form>
 
           <h3 className="mt-6 border-t pt-4 font-bold">{t('integrations.chatbot.keys_title')}</h3>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t('integrations.chatbot.keys_intro', { max: chatbotMaxKeys })}
           </p>
           {chatbot.keys.length === 0 ? (
-            <p className="mt-3 text-muted">{t('integrations.chatbot.no_keys')}</p>
+            <p className="mt-3 text-muted-foreground">{t('integrations.chatbot.no_keys')}</p>
           ) : (
             <ol className="mt-3 divide-y rounded-md border">
               {chatbot.keys.map((key, index) => (
@@ -285,7 +295,7 @@ export default function ConsoleIntegrations({
                     <p className="font-semibold break-words">
                       {index + 1}. {key.label}
                     </p>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-foreground">
                       <SecretHintText hint={key} keepHint={false} /> ·{' '}
                       {t('integrations.chatbot.added_on', { date: formatShortDate(key.addedAt) })}
                     </p>
@@ -463,19 +473,21 @@ function TeamKeysSection({
           <div key={group.provider} data-testid={`team-keys-${group.provider}`}>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-bold">{providerName(group.provider)}</h3>
-              <StatusChip tone={group.testable ? 'ok' : 'neutral'}>
+              <StatusChip tone={group.testable ? 'success' : 'neutral'}>
                 {group.testable
                   ? t('integrations.team_key.testable')
                   : t('integrations.team_key.not_testable_chip')}
               </StatusChip>
             </div>
             {!group.testable && (
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {t('integrations.team_key.not_testable_note')}
               </p>
             )}
             {group.keys.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">{t('integrations.team_key.no_keys')}</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t('integrations.team_key.no_keys')}
+              </p>
             ) : (
               <ol className="mt-2 divide-y rounded-md border">
                 {group.keys.map((key, index) => (
@@ -488,7 +500,7 @@ function TeamKeysSection({
                       <p className="font-semibold break-words">
                         {index + 1}. {key.label}
                       </p>
-                      <p className="text-sm break-words text-muted">
+                      <p className="text-sm break-words text-muted-foreground">
                         <SecretHintText hint={key} keepHint={false} />
                         {key.baseUrl ? ` · ${key.baseUrl}` : ''} ·{' '}
                         {t('integrations.team_key.added_on', {
@@ -599,7 +611,7 @@ function TeamKeysSection({
 }
 
 function Note({ children }: { children: ReactNode }) {
-  return <p className="mb-4 rounded-md bg-page px-3 py-2 text-sm">{children}</p>
+  return <p className="mb-4 rounded-md bg-background px-3 py-2 text-sm">{children}</p>
 }
 
 /** "Tersimpan, berakhiran 1a2b. Kosongkan jika tidak ingin mengganti." or "Belum diisi." */

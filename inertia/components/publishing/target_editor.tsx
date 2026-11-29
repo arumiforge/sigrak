@@ -101,10 +101,14 @@ function Picker<T extends { id: number }>({
       </FormField>
       <div id={listId} aria-live="polite">
         {loading && (
-          <p className="text-sm text-muted">{t('publishing.announcements.form.searching')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t('publishing.announcements.form.searching')}
+          </p>
         )}
         {!loading && results !== null && fresh.length === 0 && (
-          <p className="text-sm text-muted">{t('publishing.announcements.form.no_matches')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t('publishing.announcements.form.no_matches')}
+          </p>
         )}
         {fresh.length > 0 && (
           <ul className="max-h-56 divide-y overflow-y-auto rounded-md border">
@@ -116,7 +120,7 @@ function Picker<T extends { id: number }>({
                   aria-label={t('publishing.announcements.form.add_item', {
                     name: optionLabel(item),
                   })}
-                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-brand-tint"
+                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent"
                 >
                   <Icon name="add" size={16} />
                   <span className="min-w-0 break-words">{optionLabel(item)}</span>
@@ -131,7 +135,7 @@ function Picker<T extends { id: number }>({
           {chosen.map((item) => (
             <li
               key={item.id}
-              className="inline-flex max-w-full items-center gap-1 rounded-full border bg-brand-tint py-0.5 pr-0.5 pl-3 text-sm font-medium text-brand-strong"
+              className="inline-flex max-w-full items-center gap-1 rounded-full border bg-accent py-0.5 pr-0.5 pl-3 text-sm font-medium text-primary"
             >
               <span className="break-words">{optionLabel(item)}</span>
               <button
@@ -140,7 +144,7 @@ function Picker<T extends { id: number }>({
                 aria-label={t('publishing.announcements.form.remove_item', {
                   name: optionLabel(item),
                 })}
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-card"
               >
                 <Icon name="close" size={16} />
               </button>
@@ -173,16 +177,16 @@ export function CheckboxGroup({
   return (
     <fieldset className="space-y-2">
       <legend className={hideLegend ? 'sr-only' : 'text-sm font-semibold'}>{legend}</legend>
-      {hint && <p className="text-xs text-muted">{hint}</p>}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       <div className="grid gap-1 sm:grid-cols-2">
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-surface-hover"
+            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-muted"
           >
             <input
               type="checkbox"
-              className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
               checked={value.includes(option.value)}
               onChange={(event) =>
                 onChange(
@@ -194,12 +198,14 @@ export function CheckboxGroup({
             />
             <span>
               <span className="block">{option.label}</span>
-              {option.hint && <span className="block text-xs text-muted">{option.hint}</span>}
+              {option.hint && (
+                <span className="block text-xs text-muted-foreground">{option.hint}</span>
+              )}
             </span>
           </label>
         ))}
       </div>
-      {error && <p className="text-sm font-medium text-danger">{error}</p>}
+      {error && <p className="text-sm font-medium text-destructive">{error}</p>}
     </fieldset>
   )
 }
@@ -244,7 +250,7 @@ export function TargetEditor({
           onChange({ ...value, schools: value.schools.filter((s) => s.id !== school.id) })
         }
       />
-      {error && <p className="text-sm font-medium text-danger">{error}</p>}
+      {error && <p className="text-sm font-medium text-destructive">{error}</p>}
       <CheckboxGroup
         legend={t('publishing.announcements.form.levels')}
         hint={t('publishing.announcements.form.levels_hint')}

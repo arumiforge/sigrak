@@ -5,27 +5,28 @@ import { cn } from '~/lib/utils'
 /**
  * Status chip: a text label plus a colour, never colour alone (design
  * system, Status labels; D-263, D-445). Tones follow the status tokens;
- * `neutral` is the grey of "Belum dimulai", "Terkirim", "Baru"; `brand`
- * marks the current or selected thing ("Sedang dipakai").
+ * `neutral` is the grey of "Belum dimulai", "Terkirim", "Baru"; `primary`
+ * marks the current or selected thing ("Sedang dipakai"). Tone names are
+ * the token names (D-495): the soft tint behind, the status colour as text.
  *
- *   Lengkap → ok · Belum lengkap: n → warn when late · Perlu RPM → danger
- *   Dibaca, Diproses → info · Disahkan → ok · Berubah setelah disahkan → warn
+ *   Lengkap → success · Belum lengkap: n → warning when late · Perlu RPM → destructive
+ *   Dibaca, Diproses → info · Disahkan → success · Berubah setelah disahkan → warning
  */
-export type StatusTone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral' | 'brand'
+export type StatusTone = 'success' | 'warning' | 'destructive' | 'info' | 'neutral' | 'primary'
 
 export const statusToneClass: Record<StatusTone, string> = {
-  ok: 'border-ok/30 bg-ok-tint text-ok',
-  warn: 'border-warn/35 bg-warn-tint text-warn',
-  danger: 'border-danger/30 bg-danger-tint text-danger',
-  info: 'border-info/30 bg-info-tint text-info',
-  neutral: 'border-line bg-surface text-muted',
-  brand: 'border-brand/30 bg-brand-tint text-brand-strong',
+  success: 'border-success/30 bg-success-soft text-success',
+  warning: 'border-warning/35 bg-warning-soft text-warning',
+  destructive: 'border-destructive/30 bg-destructive-soft text-destructive',
+  info: 'border-info/30 bg-info-soft text-info',
+  neutral: 'border-border bg-card text-muted-foreground',
+  primary: 'border-primary/30 bg-accent text-primary',
 }
 
 const toneIcon: Partial<Record<StatusTone, IconName>> = {
-  ok: 'success',
-  warn: 'warning',
-  danger: 'error',
+  success: 'success',
+  warning: 'warning',
+  destructive: 'error',
   info: 'info',
 }
 

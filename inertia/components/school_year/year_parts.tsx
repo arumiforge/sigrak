@@ -100,9 +100,9 @@ export function CopyOptions({
         onChange={setGradeOne}
         hint={t('classes.copy.grade_one_hint')}
       />
-      <div className="rounded-md bg-page p-3 text-sm">
+      <div className="rounded-md bg-background p-3 text-sm">
         <p className="font-semibold">{t('classes.copy.preview', { count: rows.length })}</p>
-        <ul className="mt-1 space-y-0.5 text-muted">
+        <ul className="mt-1 space-y-0.5 text-muted-foreground">
           {grades.map((grade) => (
             <li key={grade}>
               {t('classes.copy.preview_grade', {
@@ -115,7 +115,7 @@ export function CopyOptions({
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-muted">{t('classes.copy.no_teachers', terms)}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t('classes.copy.no_teachers', terms)}</p>
       </div>
     </div>
   )

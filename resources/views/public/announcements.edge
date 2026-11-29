@@ -1,8 +1,10 @@
 @component('public/layout', layout)
   <h1 class="text-3xl font-bold">{{ title }}</h1>
-  <p class="mt-2 max-w-2xl text-muted">{{ t('publishing.public.announcements.intro') }}</p>
+  <p class="mt-2 max-w-2xl text-muted-foreground">
+    {{ t('publishing.public.announcements.intro') }}
+  </p>
   @if(items.length === 0)
-    <p class="mt-8 rounded-lg border border-dashed bg-surface p-6 text-muted">
+    <p class="mt-8 rounded-xl border border-dashed bg-card p-6 text-muted-foreground">
       {{ t('publishing.public.announcements.empty') }}
     </p>
   @else
@@ -11,11 +13,11 @@
         <li>
           <a
             href="{{ item.href }}"
-            class="block rounded-lg border bg-surface p-5 transition-colors hover:border-brand"
+            class="block rounded-xl border bg-card shadow-xs p-5 transition-colors hover:border-primary"
           >
-            <p class="text-sm text-muted">{{ item.date }}</p>
+            <p class="text-sm text-muted-foreground">{{ item.date }}</p>
             <h2 class="mt-1 text-xl font-bold break-words">{{ item.title }}</h2>
-            <p class="mt-1 break-words text-muted">{{ item.summary }}</p>
+            <p class="mt-1 break-words text-muted-foreground">{{ item.summary }}</p>
           </a>
         </li>
       @end
@@ -29,7 +31,7 @@
       @if(previous)
         <a
           href="{{ previous }}"
-          class="inline-flex min-h-11 items-center rounded-md border px-4 font-semibold hover:border-brand"
+          class="inline-flex min-h-11 items-center rounded-md border px-4 font-semibold hover:border-primary"
         >
           {{ t('publishing.public.announcements.previous') }}
         </a>
@@ -39,7 +41,7 @@
       @if(next)
         <a
           href="{{ next }}"
-          class="inline-flex min-h-11 items-center rounded-md border px-4 font-semibold hover:border-brand"
+          class="inline-flex min-h-11 items-center rounded-md border px-4 font-semibold hover:border-primary"
         >
           {{ t('publishing.public.announcements.next') }}
         </a>

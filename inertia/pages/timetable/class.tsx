@@ -46,10 +46,10 @@ type Props = {
 }
 
 const STATUS_TONE: Record<SubjectStatus, StatusTone> = {
-  complete: 'ok',
-  under: 'warn',
-  over: 'danger',
-  no_allocation: 'brand',
+  complete: 'success',
+  under: 'warning',
+  over: 'destructive',
+  no_allocation: 'primary',
   not_counted: 'neutral',
 }
 
@@ -127,7 +127,7 @@ export default function ClassTimetable({
         }
       >
         {readOnly && (
-          <p className="mt-3 rounded-md border border-warn/35 bg-warn-tint p-3 text-sm">
+          <p className="mt-3 rounded-md border border-warning/35 bg-warning-soft p-3 text-sm">
             {t('timetable.closed_note')}
           </p>
         )}
@@ -136,12 +136,12 @@ export default function ClassTimetable({
       {warnings.length > 0 && (
         <Section
           title={t('timetable.class.warnings_title')}
-          className="mb-6 border-warn/35 bg-warn-tint"
+          className="mb-6 border-warning/35 bg-warning-soft"
         >
           <ul className="space-y-2">
             {warnings.map((warning) => (
               <li key={warning}>
-                <StatusLine tone="warn">{warning}</StatusLine>
+                <StatusLine tone="warning">{warning}</StatusLine>
               </li>
             ))}
           </ul>
@@ -227,7 +227,7 @@ export default function ClassTimetable({
                 <li key={subject.code} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
                     <p className="font-semibold">{subject.name}</p>
-                    <p className="text-xs text-muted">
+                    <p className="text-xs text-muted-foreground">
                       {subject.allocated === null
                         ? t('timetable.class.scheduled_only', { scheduled: subject.scheduled })
                         : t('timetable.class.scheduled_of', {
@@ -245,12 +245,14 @@ export default function ClassTimetable({
               ))}
             </ul>
             {summary.subjects.some((subject) => subject.status === 'not_counted') && (
-              <p className="mt-2 text-xs text-muted">{t('timetable.class.not_counted_hint')}</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {t('timetable.class.not_counted_hint')}
+              </p>
             )}
             {summary.stale.length > 0 && (
               <div className="mt-4">
                 <h3 className="text-sm font-bold">{t('timetable.class.stale_title')}</h3>
-                <ul className="mt-1 text-sm text-muted">
+                <ul className="mt-1 text-sm text-muted-foreground">
                   {summary.stale.map((subject) => (
                     <li key={subject.code}>
                       {subject.name} · {t('timetable.jp_count', { count: subject.scheduled })}

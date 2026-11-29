@@ -25,10 +25,10 @@ export function MissingMapNotice({
   return (
     <div
       role="status"
-      className="mb-6 flex items-start gap-3 rounded-lg border border-warn/35 bg-warn-tint p-4 text-sm"
+      className="mb-6 flex items-start gap-3 rounded-lg border border-warning/35 bg-warning-soft p-4 text-sm"
       data-testid="missing-map-notice"
     >
-      <Icon name="warning" size={18} className="mt-0.5 shrink-0 text-warn" />
+      <Icon name="warning" size={18} className="mt-0.5 shrink-0 text-warning" />
       <div className="min-w-0">
         <p className="font-semibold">{t('maps.coverage.title')}</p>
         <p className="mt-1">{t('maps.coverage.body')}</p>
@@ -37,7 +37,7 @@ export function MissingMapNotice({
             <li key={province.code}>{province.name}</li>
           ))}
         </ul>
-        <p className="mt-2 text-muted">
+        <p className="mt-2 text-muted-foreground">
           {t('maps.coverage.how', {
             script: 'scripts/data/boundaries/tiles.sh',
             command: 'node ace maps:publish',
@@ -46,7 +46,7 @@ export function MissingMapNotice({
         {showLink && (
           <Link
             href="/peta-uji-coba"
-            className="mt-1 inline-flex min-h-11 items-center font-semibold text-brand-strong underline underline-offset-4"
+            className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
           >
             {t('maps.coverage.open_trial')}
           </Link>

@@ -24,14 +24,14 @@ export function Section({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn('min-w-0 rounded-lg border bg-surface p-4 sm:p-6', className)}
+      className={cn('min-w-0 rounded-xl border bg-card shadow-xs p-4 sm:p-6', className)}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 id={`${id}-title`} className="text-lg font-bold">
             {title}
           </h2>
-          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         </div>
         {actions}
       </div>

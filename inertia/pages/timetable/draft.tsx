@@ -38,9 +38,9 @@ const POLL_MS = 1500
 const STATUS_TONE: Record<Props['draft']['status'], StatusTone> = {
   queued: 'neutral',
   running: 'info',
-  ready: 'brand',
-  failed: 'danger',
-  saved: 'ok',
+  ready: 'primary',
+  failed: 'destructive',
+  saved: 'success',
 }
 
 /**
@@ -86,7 +86,7 @@ export default function DraftTimetable({ draft, year, classes }: Props) {
 
       {waiting && (
         <Section title={t(`timetable.draft.statuses.${draft.status}`)}>
-          <p role="status" className="text-muted">
+          <p role="status" className="text-muted-foreground">
             {t('timetable.draft.waiting_body')}
           </p>
           <SkeletonText lines={4} className="mt-4" />
@@ -95,7 +95,7 @@ export default function DraftTimetable({ draft, year, classes }: Props) {
 
       {draft.status === 'failed' && (
         <Section title={t('timetable.draft.statuses.failed')}>
-          <StatusLine tone="danger">{t('timetable.draft.failed_body')}</StatusLine>
+          <StatusLine tone="destructive">{t('timetable.draft.failed_body')}</StatusLine>
           {canChange && (
             <div className="mt-4">
               <ReshuffleButton draftId={draft.publicId} />
@@ -108,11 +108,11 @@ export default function DraftTimetable({ draft, year, classes }: Props) {
         <>
           <div className="flex flex-wrap items-end gap-3">
             {draft.status === 'saved' ? (
-              <StatusLine tone="ok">{t('timetable.draft.saved_body')}</StatusLine>
+              <StatusLine tone="success">{t('timetable.draft.saved_body')}</StatusLine>
             ) : unplacedTotal === 0 ? (
-              <StatusLine tone="ok">{t('timetable.draft.all_placed')}</StatusLine>
+              <StatusLine tone="success">{t('timetable.draft.all_placed')}</StatusLine>
             ) : (
-              <StatusLine tone="warn">
+              <StatusLine tone="warning">
                 {t('timetable.draft.unplaced_total', { count: unplacedTotal })}
               </StatusLine>
             )}
@@ -163,7 +163,7 @@ export default function DraftTimetable({ draft, year, classes }: Props) {
                         count: item.jp,
                       })}
                     </p>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-muted-foreground">
                       {t(`timetable.draft.reasons.${item.reason}`)}
                     </p>
                   </li>
@@ -184,7 +184,7 @@ export default function DraftTimetable({ draft, year, classes }: Props) {
             </Section>
             <Section title={`${t('timetable.draft.current_title')} · ${shown.name}`}>
               {shown.current.length === 0 ? (
-                <p className="text-muted">{t('timetable.draft.current_empty')}</p>
+                <p className="text-muted-foreground">{t('timetable.draft.current_empty')}</p>
               ) : (
                 <DayGroups rows={shown.current} dense hideEmpty />
               )}

@@ -69,7 +69,7 @@ export function RowLine({ row, actions }: { row: Row; actions?: ReactNode }) {
     <li
       className={cn(
         'grid gap-1 py-2 sm:grid-cols-[9.5rem_1fr_auto] sm:items-center sm:gap-3',
-        !lesson && 'text-muted'
+        !lesson && 'text-muted-foreground'
       )}
       data-testid="timetable-row"
     >
@@ -80,13 +80,13 @@ export function RowLine({ row, actions }: { row: Row; actions?: ReactNode }) {
         <p className={cn('font-semibold', !lesson && 'font-normal italic')}>
           {rowTitle(t, row)}
           {row.locked && (
-            <StatusChip tone="brand" className="ml-2 align-middle not-italic">
+            <StatusChip tone="primary" className="ml-2 align-middle not-italic">
               {t('timetable.locked_badge')}
             </StatusChip>
           )}
         </p>
         {lesson && (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-foreground">
             {[
               row.teacherName ?? t('timetable.no_teacher'),
               t('timetable.jp_count', { count: row.jp }),
@@ -124,7 +124,7 @@ export function DayGroups({
           <div key={weekday} className="min-w-0">
             <h3 className="font-bold">{dayName(t, weekday)}</h3>
             {dayRows.length === 0 ? (
-              <p className="py-2 text-sm text-muted">{t('timetable.class.day_empty')}</p>
+              <p className="py-2 text-sm text-muted-foreground">{t('timetable.class.day_empty')}</p>
             ) : (
               <ul className="divide-y">
                 {dayRows.map((row, index) => (
@@ -170,8 +170,8 @@ export function YearChips({
               className={cn(
                 'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap',
                 row.publicId === current
-                  ? 'border-brand bg-brand-tint text-brand-strong'
-                  : 'bg-surface text-muted hover:text-text'
+                  ? 'border-primary bg-accent text-primary'
+                  : 'bg-card text-muted-foreground hover:text-foreground'
               )}
             >
               {row.name}
@@ -188,19 +188,25 @@ export function StatusLine({
   tone,
   children,
 }: {
-  tone: 'ok' | 'warn' | 'info' | 'danger'
+  tone: 'success' | 'warning' | 'info' | 'destructive'
   children: ReactNode
 }) {
   const icon =
-    tone === 'ok' ? 'success' : tone === 'warn' ? 'warning' : tone === 'danger' ? 'error' : 'info'
+    tone === 'success'
+      ? 'success'
+      : tone === 'warning'
+        ? 'warning'
+        : tone === 'destructive'
+          ? 'error'
+          : 'info'
   return (
     <p
       className={cn(
         'flex items-start gap-2 text-sm',
-        tone === 'ok' && 'text-ok',
-        tone === 'warn' && 'text-warn',
-        tone === 'danger' && 'text-danger',
-        tone === 'info' && 'text-muted'
+        tone === 'success' && 'text-success',
+        tone === 'warning' && 'text-warning',
+        tone === 'destructive' && 'text-destructive',
+        tone === 'info' && 'text-muted-foreground'
       )}
     >
       <Icon name={icon} className="mt-0.5 shrink-0" />

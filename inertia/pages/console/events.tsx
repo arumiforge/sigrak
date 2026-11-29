@@ -34,7 +34,7 @@ export default function ConsoleEvents({ events }: { events: Row[] }) {
         <Link
           href={`/acara/${row.id}`}
           prefetch
-          className="font-semibold break-words text-brand-strong hover:underline"
+          className="font-semibold break-words text-primary hover:underline"
         >
           {row.title}
         </Link>
@@ -58,7 +58,7 @@ export default function ConsoleEvents({ events }: { events: Row[] }) {
       header: t('publishing.events.list.col_status'),
       cell: (row) => (
         <span className="flex flex-wrap gap-1">
-          <StatusChip tone={row.status === 'published' ? 'ok' : 'neutral'}>
+          <StatusChip tone={row.status === 'published' ? 'success' : 'neutral'}>
             {t(`publishing.statuses.${row.status}`)}
           </StatusChip>
           {row.past && <StatusChip tone="neutral">{t('publishing.events.list.past')}</StatusChip>}

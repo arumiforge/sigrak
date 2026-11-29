@@ -142,7 +142,7 @@ export function ToProblemDialog({
               )}
             </FormField>
           )}
-          <p className="text-sm text-muted">{t('problems.to_problem.sender_told')}</p>
+          <p className="text-sm text-muted-foreground">{t('problems.to_problem.sender_told')}</p>
         </form>
       </ResponsiveDialog>
     </>

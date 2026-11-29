@@ -35,15 +35,15 @@ export default function ConsoleAccount({ account, twoFactor }: Props) {
         <Section title={t('two_factor.account.profile_title')}>
           <dl className="space-y-3">
             <div>
-              <dt className="text-sm text-muted">{t('two_factor.account.name')}</dt>
+              <dt className="text-sm text-muted-foreground">{t('two_factor.account.name')}</dt>
               <dd className="font-semibold">{account.name}</dd>
             </div>
             <div>
-              <dt className="text-sm text-muted">{t('two_factor.account.email')}</dt>
+              <dt className="text-sm text-muted-foreground">{t('two_factor.account.email')}</dt>
               <dd className="break-all">{account.email}</dd>
             </div>
             <div>
-              <dt className="text-sm text-muted">{t('two_factor.account.roles')}</dt>
+              <dt className="text-sm text-muted-foreground">{t('two_factor.account.roles')}</dt>
               <dd>
                 {account.roles.length === 0
                   ? t('two_factor.account.no_roles')
@@ -57,7 +57,7 @@ export default function ConsoleAccount({ account, twoFactor }: Props) {
           title={t('two_factor.account.section_title')}
           actions={
             twoFactor.enabled ? (
-              <StatusChip tone="ok">{t('two_factor.account.on')}</StatusChip>
+              <StatusChip tone="success">{t('two_factor.account.on')}</StatusChip>
             ) : (
               <StatusChip tone="neutral">{t('two_factor.account.off')}</StatusChip>
             )
@@ -69,7 +69,7 @@ export default function ConsoleAccount({ account, twoFactor }: Props) {
               : t('two_factor.account.off_body')}
           </p>
           {twoFactor.required && (
-            <p className="mt-2 flex gap-2 text-sm text-muted">
+            <p className="mt-2 flex gap-2 text-sm text-muted-foreground">
               <Icon name="info" size={18} className="mt-0.5 shrink-0" />
               <span>{t('two_factor.account.required_note')}</span>
             </p>

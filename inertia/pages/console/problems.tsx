@@ -98,9 +98,9 @@ export default function ConsoleProblems({
       cell: (row) => (
         <Link
           href={`/bank-masalah/${row.id}`}
-          className="block min-h-11 py-1 font-semibold text-brand-strong hover:underline sm:min-h-0 sm:py-0"
+          className="block min-h-11 py-1 font-semibold text-primary hover:underline sm:min-h-0 sm:py-0"
         >
-          <span className="block text-xs font-normal text-muted">{row.number}</span>
+          <span className="block text-xs font-normal text-muted-foreground">{row.number}</span>
           <span className="block max-w-md break-words">{row.title}</span>
         </Link>
       ),
@@ -122,7 +122,9 @@ export default function ConsoleProblems({
         <span>
           <span className="block">{regionLabel(t, row.region)}</span>
           {row.level && (
-            <span className="block text-xs text-muted">{t(`problems.levels.${row.level}`)}</span>
+            <span className="block text-xs text-muted-foreground">
+              {t(`problems.levels.${row.level}`)}
+            </span>
           )}
         </span>
       ),
@@ -172,12 +174,12 @@ export default function ConsoleProblems({
                   className={cn(
                     'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold whitespace-nowrap',
                     active
-                      ? 'border-brand bg-brand-tint text-brand-strong'
-                      : 'bg-surface text-text hover:border-brand'
+                      ? 'border-primary bg-accent text-primary'
+                      : 'bg-card text-foreground hover:border-primary'
                   )}
                 >
                   {chip.label}
-                  <span className="text-muted">{chip.count}</span>
+                  <span className="text-muted-foreground">{chip.count}</span>
                 </Link>
               </li>
             )
@@ -188,7 +190,7 @@ export default function ConsoleProblems({
       <Form
         action="/bank-masalah"
         method="get"
-        className="mb-6 grid gap-3 rounded-lg border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-end"
+        className="mb-6 grid gap-3 rounded-xl border bg-card shadow-xs p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-end"
       >
         {filters.status && <input type="hidden" name="status" value={filters.status} />}
         <TextField
@@ -222,7 +224,7 @@ export default function ConsoleProblems({
         </div>
       </Form>
 
-      <p className="mb-3 text-sm text-muted" aria-live="polite">
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
         {t('problems.list.count', { count: total })}
       </p>
 
@@ -239,7 +241,9 @@ export default function ConsoleProblems({
           aria-label={t('problems.list.page', { page, last: lastPage })}
           className="mt-4 flex flex-wrap items-center justify-between gap-2"
         >
-          <p className="text-sm text-muted">{t('problems.list.page', { page, last: lastPage })}</p>
+          <p className="text-sm text-muted-foreground">
+            {t('problems.list.page', { page, last: lastPage })}
+          </p>
           <div className="flex gap-2">
             {page > 1 && (
               <Button asChild variant="outline">

@@ -14,7 +14,7 @@ export default function SignUp() {
     <>
       <Head title={t('auth.titles.sign_up')} />
       <h1 className="text-2xl font-bold">{t('auth.titles.sign_up')}</h1>
-      <p className="mt-2 text-muted">{t('auth.sign_up.intro')}</p>
+      <p className="mt-2 text-muted-foreground">{t('auth.sign_up.intro')}</p>
 
       <Form
         action="/daftar"
@@ -63,9 +63,9 @@ export default function SignUp() {
         )}
       </Form>
 
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-6 text-sm text-muted-foreground">
         {t('auth.links.has_account')}{' '}
-        <Link href="/masuk" className="font-semibold text-brand-strong underline">
+        <Link href="/masuk" className="font-semibold text-primary underline">
           {t('auth.links.login')}
         </Link>
       </p>
