@@ -32,3 +32,13 @@ regexes = [
   '''^sk-uji-[0-9a-z-]+$''',
   '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
 ]
+
+[[allowlists]]
+description = "Made-up demo keys in the licensed shadcn/studio Pro files (D-494)"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^vendor/shadcnstudio/ss-blocks/src/registry/(?:base|radix)/components/blocks/(?:account-settings-06/content/api-key|form-layout-11/form-layout-11)\.tsx$''']
+regexTarget = "secret"
+regexes = [
+  '''^(?:sk_a8f3d9c2b1e4f7g6h5j8k9m0n3p2q5r8t|sk_x9y8z7w6v5u4t3s2r1q0p9o8n7m6l5k4j|sk_b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s|ui7xM9QeRtY6uI0pQd2a|wh4Q9xM2pL7tF3vR8nZcY1mB|wK7pL2xQ9mF4tR8vB1nZcY6e)$''',
+]

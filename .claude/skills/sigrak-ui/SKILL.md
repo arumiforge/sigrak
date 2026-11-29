@@ -9,7 +9,7 @@ description: Build or review any page or component in SIGRAK so it looks designe
 > SIGRAK changes: SIGRAK paths, skills and decisions. SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
 
 Read `docs/fondasi/ui.md` and apply it, then SIGRAK's design system (`docs/final/design-system.md`; stack: Tailwind 4,
-shadcn/ui, shadcn/studio Pro `radix` blocks restyled, Hugeicons Pro Rounded Stroke and Rounded Solid only, D-402,
+shadcn/ui, shadcn/studio Pro `radix` blocks restyled (files in `vendor/shadcnstudio/`, copied into `inertia/`, D-494), Hugeicons Pro Rounded Stroke and Rounded Solid only, D-402,
 D-434). Text: `bahasa-indonesia-plain` with EYD V (D-471), via `resources/lang/id`. Messages, confirmations and
 errors: `docs/fondasi/feedback.md` (`sigrak-feedback`). URLs: Indonesian slugs (D-149). Visual assets: Codex briefs
 (`sigrak-visual`), never stock-looking filler. Decoration has no limit (F-022): ask Codex for it freely, but the page

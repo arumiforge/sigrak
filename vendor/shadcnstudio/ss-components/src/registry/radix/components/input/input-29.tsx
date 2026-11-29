@@ -1,0 +1,37 @@
+import { useId } from 'react'
+
+import { ButtonGroup } from '@/registry/radix/ui/button-group'
+import { Input } from '@/registry/radix/ui/input'
+import { Label } from '@/registry/radix/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/registry/radix/ui/select'
+
+const InputEndSelectDemo = () => {
+  const id = useId()
+
+  return (
+    <div className='w-full max-w-xs space-y-2'>
+      <Label htmlFor={id}>Input with end select</Label>
+      <ButtonGroup className='w-full'>
+        <Input id={id} type='text' placeholder='shadcnstudio' />
+        <Select defaultValue='.com'>
+          <SelectTrigger id={id}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value='.com' className='pr-2 [&_svg]:hidden'>
+              .com
+            </SelectItem>
+            <SelectItem value='.org' className='pr-2 [&_svg]:hidden'>
+              .org
+            </SelectItem>
+            <SelectItem value='.net' className='pr-2 [&_svg]:hidden'>
+              .net
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </ButtonGroup>
+    </div>
+  )
+}
+
+export default InputEndSelectDemo

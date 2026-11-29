@@ -1,0 +1,22 @@
+import { IconPlaceholder } from '@/registry/icons/icon-placeholder'
+import { Button } from '@/registry/base/ui/button'
+
+const ButtonDuplicateDemo = () => {
+  return (
+    <Button
+      variant='outline'
+      className='border-sky-600 text-sky-600! hover:bg-sky-600/10 focus-visible:border-sky-600 focus-visible:ring-sky-600/20 dark:border-sky-400 dark:text-sky-400! dark:hover:bg-sky-400/10 dark:focus-visible:border-sky-400 dark:focus-visible:ring-sky-400/40'
+    >
+      <IconPlaceholder
+        lucide='CopyIcon'
+        tabler='IconCopy'
+        hugeicons='CopyIcon'
+        phosphor='CopyIcon'
+        remixicon='RiFileCopyLine'
+      />
+      Duplicate
+    </Button>
+  )
+}
+
+export default ButtonDuplicateDemo

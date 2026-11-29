@@ -10,5 +10,11 @@
     {
       "path": "./tsconfig.inertia.json"
     }
+  ],
+  "exclude": [
+    "${configDir}/inertia/**",
+    "${configDir}/node_modules/**",
+    "${configDir}/build/**",
+    "${configDir}/vendor/**"
   ]
 }

@@ -1,32 +1,51 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Slot } from 'radix-ui'
+import { Icon } from '~/components/icon'
 import { cn } from '~/lib/utils'
 
 /**
- * shadcn/ui button restyled to the SIGRAK tokens (design system,
- * Components → Actions): primary, secondary (outline), text (ghost and
- * link) and destructive. Every size keeps a 44 px touch target on
- * phones; `sm` shrinks to 36 px only from the md breakpoint up.
+ * shadcn/studio Pro button (`radix`, D-494) on the SIGRAK tokens (design
+ * system, Components → Actions). Studio ships no button file of its own:
+ * its variants (`components/button/button-NN.tsx`) restyle the shadcn
+ * radix button, so this file is that button with the studio additions
+ * worth keeping — the outline and soft status tones (button-15, -22,
+ * -24, -37), the loading state (button-17), the icon nudge on hover
+ * (button-04, -16) and the invalid state. The gradient, shine, glow and
+ * bounce variants stay out (sigrak-ui "never" list).
+ *
+ * Every size keeps a 44 px touch target on phones; `sm`, `xs` and the
+ * small icon sizes shrink only from the md breakpoint up. Focus is the
+ * global 2 px brand outline with a 2 px gap (app.css).
  */
 const buttonVariants = cva(
   [
-    'inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap',
-    // Focus: the global 2 px brand outline with a 2 px gap (app.css).
+    'group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap',
     'transition-colors duration-150 select-none',
-    'disabled:pointer-events-none disabled:opacity-55',
+    'disabled:pointer-events-none disabled:opacity-55 aria-disabled:pointer-events-none aria-disabled:opacity-55',
+    'aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger',
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+    // Studio icon nudge: a trailing or leading arrow moves 2 px on hover.
+    'motion-safe:[&_[data-nudge=end]]:transition-transform motion-safe:hover:[&_[data-nudge=end]]:translate-x-0.5',
+    'motion-safe:[&_[data-nudge=start]]:transition-transform motion-safe:hover:[&_[data-nudge=start]]:-translate-x-0.5',
   ].join(' '),
   {
     variants: {
       variant: {
-        default: 'bg-brand text-on-brand hover:bg-brand-strong active:bg-brand-strong',
-        destructive: 'bg-danger text-on-danger hover:bg-danger/90',
-        outline:
+        'default': 'bg-brand text-on-brand hover:bg-brand-strong active:bg-brand-strong',
+        'destructive': 'bg-danger text-on-danger hover:bg-danger/90',
+        'outline':
           'border border-line-strong/60 bg-surface text-text hover:border-brand hover:bg-brand-tint hover:text-brand-strong',
-        secondary: 'bg-brand-tint text-brand-strong hover:bg-brand-tint/70',
-        ghost: 'text-text hover:bg-surface-hover',
-        link: 'h-auto px-0 text-brand-strong underline-offset-4 hover:underline',
+        'secondary': 'bg-brand-tint text-brand-strong hover:bg-brand-tint/70',
+        'ghost': 'text-text hover:bg-surface-hover',
+        'link': 'h-auto px-0 text-brand-strong underline-offset-4 hover:underline',
+        // Studio button-15 ("Discard"): a quieter destructive action.
+        'destructive-outline':
+          'border border-danger/70 bg-surface text-danger hover:border-danger hover:bg-danger-tint',
+        // Studio button-22/-24/-37 soft tones: tint background, status text.
+        'destructive-soft': 'bg-danger-tint text-danger hover:bg-danger/15',
+        'success-soft': 'bg-ok-tint text-ok hover:bg-ok/15',
+        'warning-soft': 'bg-warn-tint text-warn hover:bg-warn/15',
       },
       size: {
         'default': 'h-11 px-4 has-[>svg]:px-3.5',
@@ -35,28 +54,46 @@ const buttonVariants = cva(
         'icon': 'size-11',
         'icon-sm': 'size-11 md:size-9',
         // shadcn names kept for blocks that use them; still 44 px on phones.
-        'xs': 'h-11 px-2.5 text-xs md:h-8',
-        'icon-xs': 'size-11 md:size-8',
+        'xs': "h-11 px-2.5 text-xs md:h-8 md:[&_svg:not([class*='size-'])]:size-4",
+        'icon-xs': "size-11 md:size-8 md:[&_svg:not([class*='size-'])]:size-4",
         'icon-lg': 'size-12',
+      },
+      shape: {
+        default: '',
+        // Studio button-03: a pill, for chips and filter toggles.
+        pill: 'rounded-full',
       },
     },
     defaultVariants: {
       variant: 'default',
       size: 'default',
+      shape: 'default',
     },
   }
 )
+
+type ButtonProps = React.ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+    /**
+     * Studio button-17: a spinner before the label, the button disabled
+     * and `aria-busy`. Keep the label (say what is happening, e.g.
+     * "Menyimpan…"); the spinner alone is not enough.
+     */
+    loading?: boolean
+  }
 
 function Button({
   className,
   variant = 'default',
   size = 'default',
+  shape = 'default',
   asChild = false,
+  loading = false,
+  disabled,
+  children,
   ...props
-}: React.ComponentProps<'button'> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-  }) {
+}: ButtonProps) {
   const Comp = asChild ? Slot.Root : 'button'
 
   return (
@@ -64,10 +101,23 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-loading={loading || undefined}
+      className={cn(buttonVariants({ variant, size, shape, className }))}
+      disabled={asChild ? undefined : disabled || loading}
+      aria-disabled={asChild && (disabled || loading) ? true : undefined}
+      aria-busy={loading || undefined}
       {...props}
-    />
+    >
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {loading && <Icon name="loading" />}
+          {children}
+        </>
+      )}
+    </Comp>
   )
 }
 
-export { Button, buttonVariants }
+export { Button, buttonVariants, type ButtonProps }

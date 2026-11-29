@@ -22,6 +22,8 @@
   --border-line: #e3e6e4;
   --border-strong: #8a938e;
   --overlay: rgb(12 18 16 / 0.45);
+  /* Light sweeping over a shimmer skeleton */
+  --shimmer: rgb(255 255 255 / 0.7);
 
   /* Text */
   --text: #1c2420;
@@ -64,6 +66,7 @@
     --border-line: #2c3532;
     --border-strong: #66736e;
     --overlay: rgb(0 0 0 / 0.6);
+    --shimmer: rgb(255 255 255 / 0.06);
     --text: #e6ece9;
     --text-muted: #9aa7a1;
     --ok: #4ade80;
@@ -91,6 +94,7 @@
   --border-line: #2c3532;
   --border-strong: #66736e;
   --overlay: rgb(0 0 0 / 0.6);
+  --shimmer: rgb(255 255 255 / 0.06);
   --text: #e6ece9;
   --text-muted: #9aa7a1;
   --ok: #4ade80;

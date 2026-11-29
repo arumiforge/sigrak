@@ -1,0 +1,372 @@
+import { Card } from '@/components/ui/card'
+
+import ProductDatatable, {
+  type Item
+} from '@/components/shadcn-studio/blocks/datatable-filtering-03/datatable-filtering-03'
+
+const productData: Item[] = [
+  {
+    id: '1',
+    sku: 'SAM-SPH-001',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-3.png',
+    product: 'Samsung galaxy s35',
+    brand: 'Samsung',
+    category: 'smartphone',
+    stock: 'available',
+    amount: 312,
+    quantity: 45,
+    rating: 4.5,
+    reviewCount: 128,
+    status: 'publish'
+  },
+  {
+    id: '2',
+    sku: 'APP-LAP-002',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-4.png',
+    product: 'Apple MacBook Pro',
+    brand: 'Apple',
+    category: 'laptop',
+    stock: 'unavailable',
+    amount: 890,
+    quantity: 634,
+    rating: 4.0,
+    reviewCount: 342,
+    status: 'publish'
+  },
+  {
+    id: '3',
+    sku: 'SON-HPH-003',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-5.png',
+    product: 'Sony WH-1000XM4',
+    brand: 'Sony',
+    category: 'headphone',
+    stock: 'available',
+    amount: 120,
+    quantity: 456,
+    rating: 3.5,
+    reviewCount: 87,
+    status: 'inactive'
+  },
+  {
+    id: '4',
+    sku: 'DEL-LAP-004',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-6.png',
+    product: 'Dell XPS 13',
+    brand: 'Dell',
+    category: 'laptop',
+    stock: 'unavailable',
+    amount: 112,
+    quantity: 4,
+    rating: 4.8,
+    reviewCount: 512,
+    status: 'publish'
+  },
+  {
+    id: '5',
+    sku: 'XIA-SWT-005',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-7.png',
+    product: 'Smart band 4',
+    brand: 'Xiaomi',
+    category: 'smartwatch',
+    stock: 'unavailable',
+    amount: 150,
+    quantity: 45,
+    rating: 4.2,
+    reviewCount: 234,
+    status: 'inactive'
+  },
+  {
+    id: '6',
+    sku: 'SON-CTR-006',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-8.png',
+    product: 'Sony PlayStation 5',
+    brand: 'Sony',
+    category: 'controller',
+    stock: 'available',
+    amount: 520,
+    quantity: 56,
+    rating: 3.8,
+    reviewCount: 65,
+    status: 'publish'
+  },
+  {
+    id: '7',
+    sku: 'ONE-SPH-007',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-9.png',
+    product: 'OnePlus 15 Pro',
+    brand: 'OnePlus',
+    category: 'smartphone',
+    stock: 'available',
+    amount: 1200,
+    quantity: 89,
+    rating: 4.6,
+    reviewCount: 421,
+    status: 'publish'
+  },
+  {
+    id: '8',
+    sku: 'APP-LAP-008',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-10.png',
+    product: 'Apple magic mouse',
+    brand: 'Apple',
+    category: 'laptop',
+    stock: 'available',
+    amount: 980,
+    quantity: 23,
+    rating: 4.1,
+    reviewCount: 156,
+    status: 'scheduled'
+  },
+  {
+    id: '9',
+    sku: 'IKE-FUR-009',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-11.png',
+    product: 'Wooden Chair',
+    brand: 'Ikea',
+    category: 'furniture',
+    stock: 'unavailable',
+    amount: 280,
+    quantity: 67,
+    rating: 3.9,
+    reviewCount: 98,
+    status: 'publish'
+  },
+  {
+    id: '10',
+    sku: 'NIK-FSH-010',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-12.png',
+    product: 'Nike Jordan 1',
+    brand: 'Nike',
+    category: 'fashion',
+    stock: 'available',
+    amount: 450,
+    quantity: 134,
+    rating: 4.7,
+    reviewCount: 389,
+    status: 'publish'
+  },
+  {
+    id: '11',
+    sku: 'NIN-CTR-011',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-13.png',
+    product: 'Nintendo Switch Pro',
+    brand: 'Nintendo',
+    category: 'controller',
+    stock: 'available',
+    amount: 499,
+    quantity: 78,
+    rating: 4.3,
+    reviewCount: 267,
+    status: 'publish'
+  },
+  {
+    id: '12',
+    sku: 'APP-SWT-012',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-14.png',
+    product: 'Apple Watch 2',
+    brand: 'Apple',
+    category: 'smartwatch',
+    stock: 'unavailable',
+    amount: 699,
+    quantity: 45,
+    rating: 3.6,
+    reviewCount: 45,
+    status: 'inactive'
+  },
+  {
+    id: '13',
+    sku: 'SAM-SPH-013',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-15.png',
+    product: 'Samsung Note 10 Pro',
+    brand: 'Samsung',
+    category: 'smartphone',
+    stock: 'available',
+    amount: 1150,
+    quantity: 12,
+    rating: 4.9,
+    reviewCount: 601,
+    status: 'scheduled'
+  },
+  {
+    id: '14',
+    sku: 'RAY-FSH-014',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-16.png',
+    product: 'Ray Ban Aviator',
+    brand: 'Ray Ban',
+    category: 'fashion',
+    stock: 'available',
+    amount: 249,
+    quantity: 203,
+    rating: 4.4,
+    reviewCount: 178,
+    status: 'publish'
+  },
+  {
+    id: '15',
+    sku: 'APP-LAP-015',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-4.png',
+    product: 'Macbook Air M2',
+    brand: 'Apple',
+    category: 'laptop',
+    stock: 'unavailable',
+    amount: 349,
+    quantity: 156,
+    rating: 4.0,
+    reviewCount: 92,
+    status: 'inactive'
+  },
+  {
+    id: '16',
+    sku: 'SAM-LAP-016',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-6.png',
+    product: 'Samsung Book 6',
+    brand: 'Samsung',
+    category: 'laptop',
+    stock: 'available',
+    amount: 329,
+    quantity: 87,
+    rating: 3.7,
+    reviewCount: 73,
+    status: 'publish'
+  },
+  {
+    id: '17',
+    sku: 'APP-LAP-017',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-10.png',
+    product: 'Apple Magic Mouse 2',
+    brand: 'Apple',
+    category: 'laptop',
+    stock: 'available',
+    amount: 799,
+    quantity: 67,
+    rating: 4.5,
+    reviewCount: 445,
+    status: 'publish'
+  },
+  {
+    id: '18',
+    sku: 'RAY-FSH-018',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-16.png',
+    product: 'Ray Ban EyeCat',
+    brand: 'Ray Ban',
+    category: 'fashion',
+    stock: 'available',
+    amount: 1399,
+    quantity: 34,
+    rating: 4.2,
+    reviewCount: 203,
+    status: 'scheduled'
+  },
+  {
+    id: '19',
+    sku: 'MIC-CTR-019',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-8.png',
+    product: 'Xbox Series X',
+    brand: 'Microsoft',
+    category: 'controller',
+    stock: 'unavailable',
+    amount: 499,
+    quantity: 28,
+    rating: 3.5,
+    reviewCount: 58,
+    status: 'inactive'
+  },
+  {
+    id: '20',
+    sku: 'APP-LAP-020',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-4.png',
+    product: 'Macbook Pro M4',
+    brand: 'Apple',
+    category: 'laptop',
+    stock: 'available',
+    amount: 699,
+    quantity: 19,
+    rating: 4.8,
+    reviewCount: 512,
+    status: 'publish'
+  },
+  {
+    id: '21',
+    sku: 'SON-CTR-021',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-8.png',
+    product: 'Play Station 4',
+    brand: 'Sony',
+    category: 'controller',
+    stock: 'available',
+    amount: 649,
+    quantity: 89,
+    rating: 4.1,
+    reviewCount: 134,
+    status: 'scheduled'
+  },
+  {
+    id: '22',
+    sku: 'XIA-SPH-022',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-15.png',
+    product: 'Xiaomi 14 Ultra',
+    brand: 'Xiaomi',
+    category: 'smartphone',
+    stock: 'unavailable',
+    amount: 899,
+    quantity: 43,
+    rating: 4.6,
+    reviewCount: 356,
+    status: 'inactive'
+  },
+  {
+    id: '23',
+    sku: 'IKE-FUR-023',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-11.png',
+    product: 'Rocking Chair',
+    brand: 'Ikea',
+    category: 'furniture',
+    stock: 'available',
+    amount: 1299,
+    quantity: 76,
+    rating: 3.8,
+    reviewCount: 81,
+    status: 'publish'
+  },
+  {
+    id: '24',
+    sku: 'NIK-FSH-024',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-12.png',
+    product: 'Nike Air Max',
+    brand: 'Nike',
+    category: 'fashion',
+    stock: 'available',
+    amount: 149,
+    quantity: 234,
+    rating: 4.3,
+    reviewCount: 219,
+    status: 'publish'
+  },
+  {
+    id: '25',
+    sku: 'FIT-SWT-025',
+    productImage: 'https://cdn.shadcnstudio.com/ss-assets/blocks/data-table/image-7.png',
+    product: 'Fitbit Versa 4',
+    brand: 'Fitbit',
+    category: 'smartwatch',
+    stock: 'available',
+    amount: 199,
+    quantity: 167,
+    rating: 4.0,
+    reviewCount: 97,
+    status: 'scheduled'
+  }
+]
+
+const DataTablePreview = () => {
+  return (
+    <div className='py-6 2xl:py-24'>
+      <div className='mx-auto max-w-7xl max-xl:mx-6'>
+        <Card className='mx-auto w-full py-0'>
+          <ProductDatatable data={productData} />
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+export default DataTablePreview
