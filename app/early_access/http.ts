@@ -1,35 +1,17 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import { hosts, publicHost } from '#config/hosts'
-import { Turnstile } from '#services/turnstile'
+import { publicHost } from '#config/hosts'
+import { TURNSTILE_FIELD } from '#services/turnstile'
 import { LEGAL_PATHS } from '#publishing/legal'
 import env from '#start/env'
 
 /**
  * Request helpers shared by the public early-access forms (RS-32).
+ * The Turnstile check lives in app/services/turnstile.ts (also used by
+ * the sign-in pages, D-502).
  */
 
 /** The privacy policy on sigrak.com (D-435), linked next to the consent tick. */
 export const privacyUrl = () => `${env.get('APP_SCHEME')}://${publicHost}${LEGAL_PATHS.privacy}`
-
-/** The field the Turnstile widget posts its token in. */
-export const TURNSTILE_FIELD = 'cf-turnstile-response'
-
-/**
- * Checks the Turnstile token of a public form. Returns null when it
- * passed, else the message for the form (ticked wrong, or Cloudflare
- * unreachable: the form is refused either way, docs/fondasi/settings.md).
- */
-export async function turnstileProblem(ctx: HttpContext): Promise<string | null> {
-  const outcome = await Turnstile.verify(ctx.request.input(TURNSTILE_FIELD), ctx.request.ip(), [
-    hosts.app,
-  ])
-  if (outcome === 'passed') return null
-  return ctx.i18n.t(
-    outcome === 'unavailable'
-      ? 'early_access.turnstile.unavailable'
-      : 'early_access.turnstile.failed'
-  )
-}
 
 /**
  * Back to a form with errors on several fields, keeping what was typed
@@ -42,4 +24,16 @@ export function backWithErrors(ctx: HttpContext, path: string, errors: Record<st
     Object.fromEntries(Object.entries(errors).map(([field, message]) => [field, [message]]))
   )
   return ctx.response.redirect().toPath(path)
+}
+
+/** The school fields an NPSN unknown to the directory needs (school and invitation forms). */
+export function missingSchoolFields(
+  ctx: HttpContext,
+  data: { school_name?: string; level?: string; regency?: number }
+) {
+  const missing: Record<string, string> = {}
+  if (!data.school_name) missing.school_name = ctx.i18n.t('early_access.apply.school_name_required')
+  if (!data.level) missing.level = ctx.i18n.t('early_access.apply.level_required')
+  if (!data.regency) missing.regency = ctx.i18n.t('early_access.apply.regency_required')
+  return missing
 }

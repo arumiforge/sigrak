@@ -4,9 +4,9 @@ import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
 
 /**
- * The parts of the console's Pengaturan area (R2-03): Umum, Integrasi
- * and Model AI, each shown only to staff with its ability. Hidden when
- * a staff member can open only one part.
+ * The parts of the console's Pengaturan area (R2-03): Umum, Integrasi,
+ * Model AI and Tautan komunitas (D-502), each shown only to staff with
+ * its ability. Hidden when a staff member can open only one part.
  */
 const TABS = [
   { href: '/pengaturan', label: 'nav.settings_tabs.general', ability: 'settings.view' },
@@ -16,6 +16,11 @@ const TABS = [
     ability: 'integrations.view',
   },
   { href: '/pengaturan/model-ai', label: 'nav.settings_tabs.ai_models', ability: 'ai_models.view' },
+  {
+    href: '/pengaturan/tautan-komunitas',
+    label: 'nav.settings_tabs.community',
+    ability: 'settings.view',
+  },
 ] as const
 
 export function SettingsTabs() {

@@ -86,12 +86,24 @@ export function RegencyPicker({
 }
 
 /**
- * The school part of the application and of a school invitation:
- * NPSN first, looked up in the school directory as it is typed. A known
- * school shows its name and needs nothing more; an unknown NPSN asks for
- * the name, the level and the kabupaten/kota. The server checks again.
+ * The school part of the application and of an invitation: NPSN first,
+ * looked up in the school directory as it is typed. A known school
+ * shows its name and needs nothing more; an unknown NPSN asks for the
+ * name, the level and the kabupaten/kota. The server checks again.
+ *
+ * `teacher` (D-502): the school a teacher teaches at. A school that
+ * already uses SIGRAK is fine there (the teacher may still apply
+ * alone), so the notice is informative, not a refusal.
  */
-export function SchoolFields({ regions, errors }: { regions: RegencyOptions; errors: Errors }) {
+export function SchoolFields({
+  regions,
+  errors,
+  mode = 'school',
+}: {
+  regions: RegencyOptions
+  errors: Errors
+  mode?: 'school' | 'teacher'
+}) {
   const t = useT()
   const [npsn, setNpsn] = useState('')
   // The answer for the NPSN it was asked for; anything else counts as idle or checking.
@@ -153,7 +165,11 @@ export function SchoolFields({ regions, errors }: { regions: RegencyOptions; err
         required
         value={npsn}
         onChange={(event) => setNpsn(event.target.value.replace(/\D/g, '').slice(0, 8))}
-        hint={t('early_access.apply.npsn_hint')}
+        hint={
+          mode === 'teacher'
+            ? t('early_access.apply.teacher_npsn_hint')
+            : t('early_access.apply.npsn_hint')
+        }
         error={errors.npsn}
       />
       <div aria-live="polite" className="min-h-0 empty:hidden">
@@ -165,10 +181,23 @@ export function SchoolFields({ regions, errors }: { regions: RegencyOptions; err
             {t('early_access.apply.npsn_found', { name: lookup.name, region: lookup.regionName })}
           </StatusChip>
         )}
-        {lookup.state === 'found' && lookup.taken && (
+        {lookup.state === 'found' && lookup.taken && mode === 'school' && (
           <StatusChip tone="warning" icon>
             {t('early_access.apply.npsn_taken')}
           </StatusChip>
+        )}
+        {lookup.state === 'found' && lookup.taken && mode === 'teacher' && (
+          <div className="space-y-1">
+            <StatusChip tone="success" icon>
+              {t('early_access.apply.npsn_found', {
+                name: lookup.name,
+                region: lookup.regionName,
+              })}
+            </StatusChip>
+            <p className="text-sm text-muted-foreground">
+              {t('early_access.apply.teacher_npsn_taken')}
+            </p>
+          </div>
         )}
         {lookup.state === 'not_found' && (
           <p className="text-sm text-muted-foreground">{t('early_access.apply.npsn_not_found')}</p>

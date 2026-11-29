@@ -18,7 +18,8 @@ import { EmailTakenError } from '#accounts/errors'
 import { normalizeEmail } from '#accounts/invitations'
 import { logStaffActivity, logSystemActivity } from '#accounts/activity_log'
 import { SchoolDirectory } from '#regions/school_directory'
-import { ApplicationDecidedError, NpsnTakenError, UnknownRegionError } from '#early_access/errors'
+import { ApplicationDecidedError, NpsnTakenError } from '#early_access/errors'
+import { resolveSchool, type SchoolChoice } from '#early_access/home_school'
 import {
   provisionSchool,
   provisionTeacher,
@@ -42,8 +43,12 @@ export type ApplicationInput = {
   kind: EarlyAccessKind
   name: string
   email: string
+  /** Stored form `+628…` (app/accounts/phone.ts). */
+  whatsapp: string
+  /** The school's NPSN: the school applying, or where the teacher teaches (D-502). */
+  npsn: string
+  /** Only for an NPSN the directory does not know. */
   schoolName: string | null
-  npsn: string | null
   level: SchoolLevel | null
   regionId: number | null
   message: string | null
@@ -73,17 +78,13 @@ export async function lookupNpsn(npsn: string) {
   }
 }
 
-async function regency(regionId: number | null) {
-  if (regionId === null) return null
-  const region = await Region.find(regionId)
-  return region && region.level === 'regency' ? region : null
-}
-
 /**
  * Saves an application and mails the "received" notice. Throws
- * EmailTakenError (teacher with an account), NpsnTakenError or
- * UnknownRegionError for the form; returns whether the places of this
- * kind are full right now (the result page says so).
+ * EmailTakenError (teacher with an account), NpsnTakenError (a school
+ * SIGRAK already serves applying as a school) or UnknownRegionError for
+ * the form; returns whether the places of this kind are full right now
+ * (the result page says so). Both kinds name their school by NPSN, and
+ * the region always comes from the school (D-502).
  */
 export async function apply(input: ApplicationInput): Promise<{ quotaFull: boolean }> {
   const email = normalizeEmail(input.email)
@@ -93,53 +94,24 @@ export async function apply(input: ApplicationInput): Promise<{ quotaFull: boole
   if (input.kind === 'teacher') {
     const taken = await User.query().whereRaw('lower(email) = ?', [email]).first()
     if (taken) throw new EmailTakenError()
+  } else if (await npsnTaken(input.npsn)) {
+    // A teacher of a SIGRAK school may still apply alone; a school may not apply twice.
+    throw new NpsnTakenError()
   }
 
-  let place: {
-    schoolName: string | null
-    npsn: string | null
-    level: SchoolLevel | null
-    regionId: number
-    districtId: number | null
-    fromDirectory: boolean
-  }
-  if (input.kind === 'school') {
-    const entry = input.npsn ? await SchoolDirectory.find(input.npsn) : null
-    if (input.npsn && (await db.from('schools').where('npsn', input.npsn).first())) {
-      throw new NpsnTakenError()
-    }
-    if (entry && entry.regionId !== null) {
-      place = {
-        schoolName: entry.name,
-        npsn: entry.npsn,
-        level: entry.level,
-        regionId: entry.regionId,
-        districtId: entry.districtId,
-        fromDirectory: true,
-      }
-    } else {
-      const region = await regency(input.regionId)
-      if (!region) throw new UnknownRegionError()
-      place = {
-        schoolName: input.schoolName,
-        npsn: input.npsn,
-        level: input.level,
-        regionId: region.id,
-        districtId: null,
-        fromDirectory: false,
-      }
-    }
-  } else {
-    const region = await regency(input.regionId)
-    if (!region) throw new UnknownRegionError()
-    place = {
-      schoolName: input.schoolName,
-      npsn: null,
-      level: null,
-      regionId: region.id,
-      districtId: null,
-      fromDirectory: false,
-    }
+  const school = await resolveSchool({
+    npsn: input.npsn,
+    schoolName: input.schoolName,
+    level: input.level,
+    regionId: input.regionId,
+  })
+  const place = {
+    schoolName: school.schoolName,
+    npsn: school.npsn,
+    level: school.level,
+    regionId: school.regionId,
+    districtId: school.districtId,
+    fromDirectory: school.fromDirectory,
   }
 
   await applicationsPerEmail().attempt(`early_access_apply_${email}`, async () => {
@@ -159,6 +131,7 @@ export async function apply(input: ApplicationInput): Promise<{ quotaFull: boole
             status: 'pending',
             applicantName: input.name.trim(),
             email,
+            whatsapp: input.whatsapp,
             message: input.message,
             ...place,
           },
@@ -272,7 +245,10 @@ export async function approveApplication(staff: StaffUser, application: EarlyAcc
       hooks
     )
   } else {
-    result = await provisionTeacher({ person }, hooks)
+    result = await provisionTeacher(
+      { person, homeSchool: homeSchoolOfApplication(application) },
+      hooks
+    )
   }
 
   await mail.sendLater(
@@ -292,6 +268,22 @@ export async function approveApplication(staff: StaffUser, application: EarlyAcc
     })
   )
   return result
+}
+
+/** The teacher's school as the application named it (D-502); null on rows from before. */
+function homeSchoolOfApplication(application: EarlyAccessApplication) {
+  if (!application.npsn || !application.regionId || !application.schoolName) return null
+  return {
+    school: {
+      npsn: application.npsn,
+      schoolName: application.schoolName,
+      level: application.level,
+      regionId: application.regionId,
+      districtId: application.districtId,
+      fromDirectory: application.fromDirectory,
+    } satisfies SchoolChoice,
+    source: 'early_access_application' as const,
+  }
 }
 
 /** Declines a pending application with an optional reason and mails it. */

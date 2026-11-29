@@ -15,8 +15,12 @@ import env from '#start/env'
  * - `early_access.school_quota` / `early_access.teacher_quota`: how
  *   many schools and individual teachers may hold a beta place
  *   (defaults 20 and 100).
+ * - `early_access.invitations_bypass_quota` (D-502): whether an
+ *   invitation may go over the quota. Off by default: a link of a full
+ *   kind cannot be made and is refused when used.
  */
 const ENABLED_KEY = 'early_access.enabled'
+const BYPASS_KEY = 'early_access.invitations_bypass_quota'
 
 export const QUOTA_KEYS: Record<EarlyAccessKind, string> = {
   school: 'early_access.school_quota',
@@ -60,6 +64,17 @@ export async function earlyAccessEnabled(): Promise<boolean> {
   return asEnabled(row?.value)
 }
 
+const asBypass = (value: unknown) => value === true
+
+export async function invitationsBypassQuota(): Promise<boolean> {
+  const row = await AppSetting.findBy('key', BYPASS_KEY)
+  return asBypass(row?.value)
+}
+
+export async function setInvitationsBypassQuota(staff: StaffUser, bypass: boolean) {
+  await writeSetting(staff, BYPASS_KEY, bypass, asBypass)
+}
+
 export async function earlyAccessQuota(kind: EarlyAccessKind): Promise<number> {
   const row = await AppSetting.findBy('key', QUOTA_KEYS[kind])
   return asQuota(kind)(row?.value)
@@ -75,5 +90,6 @@ export async function setEarlyAccessQuota(staff: StaffUser, kind: EarlyAccessKin
 
 export const EARLY_ACCESS_SETTING_KEYS = {
   enabled: ENABLED_KEY,
+  invitationsBypassQuota: BYPASS_KEY,
   ...QUOTA_KEYS,
 }

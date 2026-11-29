@@ -331,7 +331,8 @@
       "curriculum_version": "Versi kurikulum",
       "ip_allowlist": "Daftar IP sekolah",
       "beta_application": "Lamaran akses awal",
-      "beta_invitation": "Undangan akses awal"
+      "beta_invitation": "Undangan akses awal",
+      "community_link": "Tautan komunitas"
     },
     "subject_names": {
       "legal_document": "{title}, versi {version}",
@@ -437,6 +438,11 @@
         "revoke": "Undangan akses awal dicabut",
         "accept": "Undangan akses awal dipakai",
         "extend": "Akses awal diperpanjang"
+      },
+      "community_link": {
+        "create": "Tautan komunitas ditambahkan",
+        "update": "Tautan komunitas diubah",
+        "delete": "Tautan komunitas dihapus"
       }
     }
   },

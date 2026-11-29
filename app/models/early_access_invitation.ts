@@ -4,6 +4,7 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { EarlyAccessInvitationSchema } from '#database/schema'
 import { withPublicId } from '#models/mixins/with_public_id'
+import Region from '#models/region'
 import StaffUser from '#models/staff_user'
 import type { EarlyAccessKind } from '#models/early_access_application'
 
@@ -19,6 +20,10 @@ export default class EarlyAccessInvitation extends compose(
   withPublicId
 ) {
   declare kind: EarlyAccessKind
+
+  /** The region the link is limited to (D-502); null: every region. */
+  @belongsTo(() => Region)
+  declare region: BelongsTo<typeof Region>
 
   @belongsTo(() => StaffUser, { foreignKey: 'createdByStaffId' })
   declare createdBy: BelongsTo<typeof StaffUser>

@@ -12,6 +12,8 @@ import { EmailTakenError } from '#accounts/errors'
 import { newSchoolTransaction } from '#tenancy/tenant_transaction'
 import { BETA_MONTHS, earlyAccessQuota, SETUP_LINK_VALID_DAYS } from '#early_access/settings'
 import { NpsnTakenError, QuotaFullError } from '#early_access/errors'
+import { saveHomeSchool, type SchoolChoice } from '#early_access/home_school'
+import type { HomeSchoolSource } from '#models/teacher_home_school'
 
 /**
  * Making the beta account (RS-32, D-498), shared by "Setujui" in the
@@ -62,7 +64,10 @@ type Hooks = {
   before?: (trx: TransactionClientContract) => Promise<void>
   /** Runs last in the transaction (mark the application or invitation, log). */
   after?: (trx: TransactionClientContract, result: Provisioned) => Promise<void>
-  /** Refuse when the quota is full (approval) or let it pass (invitation, D-498 choice). */
+  /**
+   * Refuse when the quota is full (approval; an invitation unless the
+   * console lets invitations bypass the quota, D-502) or let it pass.
+   */
   enforceQuota: boolean
   /** May an account that already uses the email be linked (approval) or not (invitation form). */
   allowExistingAccount: boolean
@@ -221,7 +226,14 @@ export async function provisionSchool(
   )
 }
 
-export async function provisionTeacher(input: { person: PersonInput }, hooks: Hooks) {
+export async function provisionTeacher(
+  input: {
+    person: PersonInput
+    /** The school the teacher teaches at (D-502); null on applications from before. */
+    homeSchool: { school: SchoolChoice; source: HomeSchoolSource } | null
+  },
+  hooks: Hooks
+) {
   const now = DateTime.now()
   const betaEndsAt = now.plus({ months: BETA_MONTHS })
 
@@ -237,6 +249,9 @@ export async function provisionTeacher(input: { person: PersonInput }, hooks: Ho
       account.user.betaEndsAt = betaEndsAt
     }
     await account.user.save()
+    if (input.homeSchool) {
+      await saveHomeSchool(trx, account.user.id, input.homeSchool.school, input.homeSchool.source)
+    }
 
     const result: Provisioned = {
       user: account.user,

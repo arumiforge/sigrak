@@ -7,7 +7,7 @@
     "kind_school": "Operator sekolah",
     "kind_school_hint": "Mendaftarkan sekolah. Guru diundang oleh operator setelah disetujui.",
     "kind_teacher": "Guru",
-    "kind_teacher_hint": "Mendaftar sendiri dulu. Nanti tetap bisa bergabung dengan sekolah.",
+    "kind_teacher_hint": "Mendaftar sendiri dulu. Nanti tetap bisa bergabung dengan akun sekolah.",
     "school_heading": "Data sekolah",
     "npsn": "NPSN sekolah",
     "npsn_hint": "8 angka. Kami cocokkan dengan data sekolah dari Kemendikdasmen.",
@@ -27,8 +27,7 @@
     "regency": "Kabupaten/kota",
     "regency_placeholder": "Pilih kabupaten/kota",
     "regency_first": "Pilih provinsi dulu.",
-    "teacher_heading": "Tempat mengajar",
-    "teacher_school_name": "Nama sekolah tempat mengajar",
+    "teacher_heading": "Sekolah tempat mengajar",
     "optional": "Boleh dikosongkan.",
     "person_heading_school": "Data operator",
     "person_heading_teacher": "Data Anda",
@@ -44,7 +43,12 @@
     "invited_email_taken": "Email ini sudah punya akun SIGRAK. Pakai email lain, atau hubungi Tim SIGRAK agar akses awal ditambahkan ke akun Anda.",
     "school_name_required": "Isi nama sekolah karena NPSN ini belum ada di data kami.",
     "level_required": "Pilih jenjang sekolah.",
-    "regency_required": "Pilih kabupaten/kota."
+    "regency_required": "Pilih kabupaten/kota.",
+    "teacher_npsn_hint": "NPSN sekolah tempat Anda mengajar, 8 angka. Kabupaten/kota diambil dari data sekolah.",
+    "teacher_npsn_taken": "Sekolah ini sudah memakai SIGRAK. Anda tetap bisa mendaftar sendiri, atau minta operator sekolah mengundang Anda.",
+    "whatsapp": "Nomor WhatsApp",
+    "whatsapp_hint": "Contoh: 0812-3456-7890. Tim SIGRAK memakainya untuk menghubungi Anda soal lamaran ini.",
+    "consent_before_application": "Saya setuju nama, email, nomor WhatsApp, dan data sekolah ini dipakai untuk memproses lamaran akses awal dan menghubungi saya, sesuai"
   },
   "sent": {
     "title": "Lamaran sudah kami terima",
@@ -69,12 +73,13 @@
     "unavailable_title": "Undangan tidak bisa dipakai",
     "unavailable_body": "Tautan ini sudah dipakai, dicabut, atau sudah lewat masa berlakunya. Minta tautan baru kepada Tim SIGRAK yang mengundang Anda.",
     "apply_instead": "Daftar akses awal",
-    "welcome": "Akun Anda sudah jadi. Akses awal gratis sudah berjalan."
-  },
-  "turnstile": {
-    "label": "Verifikasi",
-    "failed": "Centang kotak verifikasi lagi, lalu kirim ulang.",
-    "unavailable": "Verifikasi sedang tidak bisa dihubungi. Tunggu sebentar, lalu kirim ulang."
+    "welcome": "Akun Anda sudah jadi. Akses awal gratis sudah berjalan.",
+    "region_note": "Undangan ini untuk sekolah di {region}.",
+    "school_heading_school": "Data sekolah",
+    "school_heading_teacher": "Sekolah tempat mengajar",
+    "outside_region": "Sekolah ini berada di luar wilayah undangan. Periksa lagi NPSN-nya, atau minta tautan untuk wilayah sekolah Anda kepada Tim SIGRAK.",
+    "quota_full_school": "Tempat akses awal untuk sekolah sedang penuh, jadi undangan ini belum bisa dipakai. Tautan tetap berlaku sampai tanggal di atas. Hubungi Tim SIGRAK yang mengundang Anda.",
+    "quota_full_teacher": "Tempat akses awal untuk guru sedang penuh, jadi undangan ini belum bisa dipakai. Tautan tetap berlaku sampai tanggal di atas. Hubungi Tim SIGRAK yang mengundang Anda."
   },
   "console": {
     "title": "Akses awal",
@@ -121,7 +126,8 @@
       "applied": "Mendaftar",
       "status": "Status",
       "decided_by": "Diputuskan oleh",
-      "reason": "Alasan penolakan"
+      "reason": "Alasan penolakan",
+      "whatsapp": "WhatsApp"
     },
     "source_directory": "Cocok dengan data NPSN",
     "source_typed": "Diisi sendiri oleh pendaftar",
@@ -144,11 +150,13 @@
     "already_decided": "Lamaran ini sudah diputuskan. Muat ulang halaman untuk melihat hasilnya.",
     "approved": "Lamaran disetujui. Email untuk masuk sudah dikirim.",
     "declined": "Lamaran ditolak. Email kabar sudah dikirim.",
-    "decided_note": "Lamaran ini sudah diputuskan."
+    "decided_note": "Lamaran ini sudah diputuskan.",
+    "whatsapp_contact": "Hubungi lewat WhatsApp",
+    "teacher_school": "Guru di {school}"
   },
   "invitations": {
     "title": "Undangan akses awal",
-    "intro": "Tautan khusus untuk sekolah atau guru yang langsung boleh masuk tanpa daftar tunggu. Satu tautan untuk satu pendaftar, berlaku {days} hari.",
+    "intro": "Tautan khusus untuk sekolah atau guru yang langsung boleh masuk tanpa daftar tunggu. Satu tautan untuk satu pendaftar, berlaku {days} hari, dan hanya untuk sekolah di wilayah yang dipilih.",
     "form_title": "Buat undangan",
     "kind": "Untuk",
     "note": "Catatan",
@@ -180,7 +188,18 @@
     "created": "Undangan dibuat. Salin tautannya sekarang.",
     "revoked": "Undangan dicabut.",
     "not_open": "Undangan ini sudah dipakai, dicabut, atau kedaluwarsa.",
-    "back": "Daftar tunggu"
+    "back": "Daftar tunggu",
+    "quota_blocked_school": "Kuota sekolah sudah penuh ({used} dari {quota}). Undangan sekolah tidak bisa dibuat atau dipakai sampai ada tempat. Naikkan kuota, atau izinkan undangan melewati kuota di Pengaturan.",
+    "quota_blocked_teacher": "Kuota guru sudah penuh ({used} dari {quota}). Undangan guru tidak bisa dibuat atau dipakai sampai ada tempat. Naikkan kuota, atau izinkan undangan melewati kuota di Pengaturan.",
+    "quota_full_school": "Kuota sekolah sudah penuh ({used} dari {quota}), jadi undangan sekolah belum bisa dibuat. Naikkan kuota, atau izinkan undangan melewati kuota di Pengaturan.",
+    "quota_full_teacher": "Kuota guru sudah penuh ({used} dari {quota}), jadi undangan guru belum bisa dibuat. Naikkan kuota, atau izinkan undangan melewati kuota di Pengaturan.",
+    "region": "Wilayah",
+    "region_hint_all": "Kosongkan agar tautan berlaku di semua wilayah. Ketik nama provinsi, kabupaten/kota, atau kecamatan untuk membatasinya.",
+    "region_hint_scoped": "Wajib. Ketik nama wilayah di dalam cakupan Anda. Sekolah pendaftar harus berada di wilayah ini.",
+    "region_required": "Pilih wilayah tautan ini. Wilayahnya harus di dalam cakupan Anda.",
+    "region_outside": "Wilayah ini di luar cakupan Anda. Pilih wilayah lain.",
+    "valid_in": "Berlaku di {region}",
+    "valid_everywhere": "Berlaku di semua wilayah"
   },
   "settings": {
     "title": "Akses awal",
@@ -191,7 +210,11 @@
     "quota_school": "Kuota sekolah",
     "quota_school_hint": "Terpakai {used}. Bawaan 20.",
     "quota_teacher": "Kuota guru",
-    "quota_teacher_hint": "Terpakai {used}. Bawaan 100."
+    "quota_teacher_hint": "Terpakai {used}. Bawaan 100.",
+    "bypass_label": "Undangan saat kuota penuh",
+    "bypass_off": "Tidak boleh melewati kuota (bawaan)",
+    "bypass_on": "Boleh melewati kuota",
+    "bypass_hint": "Jika tidak boleh, tautan undangan tidak bisa dibuat atau dipakai selama kuotanya penuh."
   },
   "beta": {
     "title": "Akses awal",
@@ -236,5 +259,56 @@
       "again": "Anda boleh mendaftar lagi nanti lewat halaman Daftar.",
       "thanks": "Terima kasih atas minat Anda pada SIGRAK."
     }
+  },
+  "region_picker": {
+    "searching": "Mencari wilayah…",
+    "no_matches": "Tidak ada wilayah yang cocok.",
+    "pick": "Pilih {name}",
+    "remove": "Hapus pilihan {name}",
+    "all": "Semua wilayah"
+  },
+  "community": {
+    "title": "Tautan komunitas",
+    "intro": "Saluran dan grup komunitas SIGRAK. Tautan hanya tampil di aplikasi untuk pengguna yang sudah punya akun, sesuai peran dan wilayah sekolahnya.",
+    "form_title": "Tambah tautan",
+    "edit_title": "Ubah tautan",
+    "label": "Nama tautan",
+    "label_hint": "Contoh: Saluran WhatsApp SIGRAK, atau Grup Guru Kabupaten Kudus.",
+    "url": "Alamat tautan",
+    "url_hint": "Harus diawali https://, misalnya tautan saluran atau grup WhatsApp.",
+    "roles": "Untuk peran",
+    "roles_hint": "Kosongkan agar tampil untuk semua peran.",
+    "role_names": {
+      "principal": "Kepala sekolah",
+      "operator": "Operator",
+      "teacher": "Guru",
+      "supervisor": "Pengawas"
+    },
+    "region": "Wilayah",
+    "region_hint": "Kosongkan agar tampil di semua wilayah. Ketik nama provinsi, kabupaten/kota, atau kecamatan untuk membatasinya.",
+    "sort_order": "Urutan",
+    "sort_order_hint": "Angka kecil tampil lebih dulu.",
+    "active": "Tampilkan di aplikasi",
+    "submit_new": "Tambah tautan",
+    "submit_edit": "Simpan perubahan",
+    "edit": "Ubah",
+    "delete": "Hapus",
+    "delete_title": "Hapus tautan ini?",
+    "delete_body": "Tautan “{label}” tidak tampil lagi di aplikasi. Catatan di log aktivitas tetap disimpan.",
+    "delete_confirm": "Hapus tautan",
+    "cancel": "Batal",
+    "list_title": "Daftar tautan",
+    "empty": "Belum ada tautan komunitas. Tambahkan saluran utama SIGRAK lebih dulu.",
+    "all_roles": "Semua peran",
+    "all_regions": "Semua wilayah",
+    "shown": "Tampil",
+    "hidden": "Disembunyikan",
+    "order": "Urutan {order}",
+    "created": "Tautan ditambahkan.",
+    "saved": "Perubahan tersimpan.",
+    "unchanged": "Tidak ada yang berubah.",
+    "deleted": "Tautan dihapus.",
+    "region_unknown": "Pilih wilayah dari daftar.",
+    "read_only": "Hanya Pemilik dan Admin yang bisa mengubah tautan."
   }
 }

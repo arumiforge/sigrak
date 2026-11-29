@@ -16,6 +16,10 @@ import { ROLE_SCOPES, type StaffRole } from '#staff/roles'
  *   application: applicants are not schools yet, and area work stays
  *   with staff responsible for an area (D-486). Such staff also make
  *   no invitations.
+ * - Since D-502 a teacher's application carries the region of the
+ *   teacher's school, so the same rule covers teachers.
+ * - Invitations (D-502) are limited to a region: region-bound staff
+ *   make, see and revoke only links inside their scope.
  *
  * Abilities: `early_access.view` (list, detail), `early_access.decide`
  * (approve, decline), `early_access.invite` (make and revoke links).
@@ -44,6 +48,30 @@ export function canUseEarlyAccess(staff: StaffUser, ability: EarlyAccessAbility)
   if (!staffCan(staff, ability)) return false
   const regions = earlyAccessRegions(staff, ability)
   return regions === null || regions.length > 0
+}
+
+/**
+ * Limits a query on `early_access_invitations` (under `alias`) to the
+ * links the staff member may see and revoke (D-502): every link for
+ * unlimited staff; for region-bound staff the links whose region lies
+ * inside their scope (never the links valid everywhere).
+ */
+export function applyInvitationScope<Query extends ChainableContract>(
+  query: Query,
+  staff: StaffUser,
+  alias = 'early_access_invitations'
+): Query {
+  if (!staffCan(staff, 'early_access.invite')) return query.whereRaw('false')
+  const regions = earlyAccessRegions(staff, 'early_access.invite')
+  if (regions === null) return query
+  if (regions.length === 0) return query.whereRaw('false')
+  return query.whereRaw(
+    `EXISTS (SELECT 1 FROM regions r LEFT JOIN regions p ON p.id = r.parent_id
+              WHERE r.id = ${alias}.region_id
+                AND (r.id = ANY(?::bigint[]) OR r.parent_id = ANY(?::bigint[])
+                     OR p.parent_id = ANY(?::bigint[])))`,
+    [regions, regions, regions]
+  )
 }
 
 /**

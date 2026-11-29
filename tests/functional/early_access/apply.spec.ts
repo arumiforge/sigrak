@@ -5,7 +5,7 @@ import StaffActivityLog from '#models/staff_activity_log'
 import User from '#models/user'
 import { EarlyAccessReceivedMail } from '#mails/early_access_mails'
 import { Turnstile } from '#services/turnstile'
-import { createSchool, createTeacher, overrideConfig, testRegions, visit } from '#tests/helpers'
+import { createSchool, createTeacher, testRegions, visit } from '#tests/helpers'
 import { fakeMail, guest, inertiaPage, postForm } from '#tests/accounts'
 import {
   directorySchool,
@@ -13,6 +13,7 @@ import {
   pendingApplication,
   setQuota,
   turnEarlyAccess,
+  turnstileOn,
 } from './fixtures.js'
 
 /**
@@ -25,7 +26,14 @@ const TEACHER = {
   applicant_kind: 'teacher',
   name: 'Bu Guru Mandiri',
   email: 'Guru.Mandiri@Uji.test',
+  whatsapp: '0812 0000 0001',
   consent: 'on',
+}
+
+/** A teacher application naming a directory school (D-502). */
+async function teacherWithSchool() {
+  const school = await directorySchool('20399010', 'SD Negeri Uji 10')
+  return { school, data: { ...TEACHER, npsn: school.npsn } }
 }
 
 async function applyAs(client: Parameters<typeof guest>[0], data: Record<string, string | number>) {
@@ -99,6 +107,7 @@ test.group('Early access | apply', (group) => {
       school_name: 'Nama Diketik',
       name: 'Bu Operator',
       email: 'Operator@Uji.test',
+      whatsapp: '+62 812-0000-0002',
       message: 'Ingin mencoba jadwal.',
       consent: 'on',
     })
@@ -113,6 +122,7 @@ test.group('Early access | apply', (group) => {
     assert.equal(row.districtId, school.district.id)
     assert.isTrue(row.fromDirectory)
     assert.equal(row.message, 'Ingin mencoba jadwal.')
+    assert.equal(row.whatsapp, '+6281200000002')
     assert.lengthOf(await User.all(), 0)
 
     const mails = fake.mails.queued((mail) => mail instanceof EarlyAccessReceivedMail)
@@ -144,6 +154,7 @@ test.group('Early access | apply', (group) => {
       npsn: '20399777',
       name: 'Pak Operator',
       email: 'baru@uji.test',
+      whatsapp: '081200000003',
       consent: 'on',
     }
     const { session } = await applyAs(client, base)
@@ -175,6 +186,7 @@ test.group('Early access | apply', (group) => {
       level: 'sd',
       name: 'Bu Operator',
       email: 'operator@uji.test',
+      whatsapp: '081200000004',
       consent: 'on',
     })
     const page = await inertiaPage(client, session, '/daftar')
@@ -182,40 +194,85 @@ test.group('Early access | apply', (group) => {
     assert.lengthOf(await EarlyAccessApplication.all(), 0)
   })
 
-  test('a teacher applies; an email that has an account is told to sign in', async ({
+  test('a teacher names the school by NPSN; the region comes from the school', async ({
     client,
     assert,
   }) => {
-    const { regency } = await testRegions()
-    const { response } = await applyAs(client, { ...TEACHER, regency: regency.id })
+    const { school, data } = await teacherWithSchool()
+    const { response } = await applyAs(client, data)
     assert.equal(response.header('location'), '/daftar/terkirim')
     const [row] = await EarlyAccessApplication.all()
     assert.equal(row.kind, 'teacher')
     assert.equal(row.email, 'guru.mandiri@uji.test')
-    assert.isNull(row.npsn)
+    assert.equal(row.whatsapp, '+6281200000001')
+    assert.equal(row.npsn, school.npsn)
+    assert.equal(row.schoolName, school.name)
+    assert.equal(row.regionId, school.regency.id)
+    assert.equal(row.districtId, school.district.id)
+    assert.isTrue(row.fromDirectory)
 
     const existing = await createTeacher(await createSchool('SD Lain'))
-    const { session } = await applyAs(client, {
-      ...TEACHER,
-      email: existing.email,
-      regency: regency.id,
-    })
+    const { session } = await applyAs(client, { ...data, email: existing.email })
     const page = await inertiaPage(client, session, '/daftar')
     assert.include(page.inertiaProps.errors.email, 'sudah punya akun')
   })
 
-  test('a teacher must name the kabupaten/kota and tick the consent', async ({
+  test('a teacher of a school SIGRAK already serves may still apply alone', async ({
     client,
     assert,
   }) => {
+    const { school, data } = await teacherWithSchool()
+    const served = await createSchool('SD Negeri Uji 10')
+    served.npsn = school.npsn
+    await served.save()
+    const { response } = await applyAs(client, data)
+    assert.equal(response.header('location'), '/daftar/terkirim')
+    assert.lengthOf(await EarlyAccessApplication.all(), 1)
+  })
+
+  test('a teacher must name the school, a WhatsApp number and tick the consent', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
     const { session } = await applyAs(client, { ...TEACHER, consent: '' })
     const page = await inertiaPage(client, session, '/daftar')
-    assert.property(page.inertiaProps.errors, 'consent')
+    assert.properties(page.inertiaProps.errors, ['consent', 'npsn'])
 
-    const second = await applyAs(client, TEACHER)
-    const again = await inertiaPage(client, second.session, '/daftar')
-    assert.property(again.inertiaProps.errors, 'regency')
+    // An NPSN the directory does not know needs the school's name, level and kabupaten/kota.
+    const unknown = await applyAs(client, { ...TEACHER, npsn: '20399888' })
+    const again = await inertiaPage(client, unknown.session, '/daftar')
+    assert.properties(again.inertiaProps.errors, ['school_name', 'level', 'regency'])
+
+    // The free kabupaten field is gone: the region only comes from the school.
+    const typed = await applyAs(client, {
+      ...TEACHER,
+      npsn: '20399888',
+      school_name: 'MI Swasta Uji',
+      level: 'mi',
+      regency: regency.id,
+    })
+    assert.equal(typed.response.header('location'), '/daftar/terkirim')
+    const [row] = await EarlyAccessApplication.all()
+    assert.equal(row.regionId, regency.id)
+    assert.isFalse(row.fromDirectory)
+  })
+
+  test('the WhatsApp number is checked and stored as +628…', async ({ client, assert }) => {
+    const { data } = await teacherWithSchool()
+    for (const bad of ['12345', '0212345678', '+1 555 0100', 'nomor saya']) {
+      const { session } = await applyAs(client, { ...data, whatsapp: bad })
+      const page = await inertiaPage(client, session, '/daftar')
+      assert.include(page.inertiaProps.errors.whatsapp, 'nomor WhatsApp', `"${bad}"`)
+    }
+    const missing = await applyAs(client, { ...data, whatsapp: '' })
+    const page = await inertiaPage(client, missing.session, '/daftar')
+    assert.property(page.inertiaProps.errors, 'whatsapp')
     assert.lengthOf(await EarlyAccessApplication.all(), 0)
+
+    await applyAs(client, { ...data, whatsapp: '6281200000009' })
+    const [row] = await EarlyAccessApplication.all()
+    assert.equal(row.whatsapp, '+6281200000009')
   })
 
   test('applying again while pending changes nothing and sends nothing', async ({
@@ -223,9 +280,9 @@ test.group('Early access | apply', (group) => {
     assert,
   }) => {
     const { fake } = fakeMail()
-    const { regency } = await testRegions()
-    await applyAs(client, { ...TEACHER, regency: regency.id })
-    const { response } = await applyAs(client, { ...TEACHER, regency: regency.id })
+    const { data } = await teacherWithSchool()
+    await applyAs(client, data)
+    const { response } = await applyAs(client, data)
     assert.equal(response.header('location'), '/daftar/terkirim')
     assert.lengthOf(await EarlyAccessApplication.all(), 1)
     assert.lengthOf(
@@ -240,8 +297,8 @@ test.group('Early access | apply', (group) => {
   }) => {
     const { fake } = fakeMail()
     await setQuota('teacher', 0)
-    const { regency } = await testRegions()
-    const { session } = await applyAs(client, { ...TEACHER, regency: regency.id })
+    const { data } = await teacherWithSchool()
+    const { session } = await applyAs(client, data)
     const sent = await inertiaPage(client, session, '/daftar/terkirim')
     assert.isTrue(sent.inertiaProps.quotaFull)
     assert.lengthOf(await EarlyAccessApplication.query().where('status', 'pending'), 1)
@@ -272,20 +329,14 @@ test.group('Early access | apply', (group) => {
 test.group('Early access | Turnstile and limits', (group) => {
   earlyAccessGroup(group)
   group.each.setup(() => turnEarlyAccess(true))
-  group.each.setup(() =>
-    overrideConfig({
-      'turnstile.enabled': true,
-      'turnstile.siteKey': 'test-site-key',
-      'turnstile.secretKey': 'test-secret-key',
-    })
-  )
+  group.each.setup(() => turnstileOn())
 
   test('a form without a passing token is refused; a passing one goes through', async ({
     client,
     assert,
     cleanup,
   }) => {
-    const { regency } = await testRegions()
+    const { data } = await teacherWithSchool()
     const answers: { success: boolean; hostname?: string }[] = []
     const restore = Turnstile.fake(async ({ token }) => {
       if (token === 'down') throw new Error('unreachable')
@@ -299,7 +350,6 @@ test.group('Early access | Turnstile and limits', (group) => {
     const page = await inertiaPage(client, visitor, '/daftar')
     assert.deepEqual(page.inertiaProps.turnstile, { siteKey: 'test-site-key' })
 
-    const data = { ...TEACHER, regency: regency.id }
     for (const token of ['', 'bad', 'down']) {
       const { session } = await postForm(client, visitor, '/daftar', {
         ...data,
@@ -325,15 +375,16 @@ test.group('Early access | Turnstile and limits', (group) => {
     const restore = Turnstile.fake(async () => ({ success: true }))
     cleanup(restore)
     const { apply } = await import('#early_access/applications')
-    const { regency } = await testRegions()
+    const school = await directorySchool()
     const input = {
       kind: 'teacher' as const,
       name: 'Bu Guru',
       email: 'sering@uji.test',
+      whatsapp: '+6281200000001',
       schoolName: null,
-      npsn: null,
+      npsn: school.npsn,
       level: null,
-      regionId: regency.id,
+      regionId: null,
       message: null,
     }
     for (let attempt = 0; attempt < 5; attempt++) {

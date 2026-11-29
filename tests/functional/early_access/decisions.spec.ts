@@ -7,10 +7,11 @@ import SchoolMembership from '#models/school_membership'
 import StaffActivityLog from '#models/staff_activity_log'
 import User from '#models/user'
 import Region from '#models/region'
+import TeacherHomeSchool from '#models/teacher_home_school'
 import { seedRegionList } from '#regions/region_list'
 import { EarlyAccessApprovedMail, EarlyAccessDeclinedMail } from '#mails/early_access_mails'
 import { trialOf } from '#accounts/trial'
-import { anonymiseDecidedApplications } from '#early_access/retention'
+import { pruneApplications } from '#early_access/retention'
 import { createSchool, createTeacher, testRegions } from '#tests/helpers'
 import {
   cookieOf,
@@ -142,6 +143,25 @@ test.group('Early access | approve and decline', (group) => {
       fake.mails.queued((mail) => mail instanceof EarlyAccessApprovedMail),
       1
     )
+    // The school the teacher named is kept as their home school (D-502, ready for B-01).
+    const home = await TeacherHomeSchool.findByOrFail('userId', user.id)
+    assert.equal(home.npsn, '20399003')
+    assert.equal(home.schoolName, 'SD Negeri Uji 3')
+    assert.equal(home.regionId, application.regionId)
+    assert.equal(home.source, 'early_access_application')
+  })
+
+  test('the WhatsApp number is masked in the list and full on the detail page for deciders', async ({
+    client,
+    assert,
+  }) => {
+    const application = await pendingApplication('teacher')
+    const { session } = await adminSession(client)
+    const list = await inertiaPage(client, session, '/akses-awal')
+    assert.equal(list.inertiaProps.applications[0].whatsapp, '0812-****-0001')
+    const detail = await inertiaPage(client, session, `/akses-awal/${application.publicId}`)
+    assert.equal(detail.inertiaProps.application.whatsapp, '0812-0000-0001')
+    assert.equal(detail.inertiaProps.application.whatsappUrl, 'https://wa.me/6281200000001')
   })
 
   test('an applicant who has an account by now keeps it and is told to sign in', async ({
@@ -242,6 +262,10 @@ test.group('Early access | approve and decline', (group) => {
       applicant_kind: 'teacher',
       name: 'Pak Guru',
       email: 'guru.mandiri@uji.test',
+      whatsapp: '0812-0000-0001',
+      npsn: '20399003',
+      school_name: 'SD Negeri Uji 3',
+      level: 'sd',
       regency: regency.id,
       consent: 'on',
     })
@@ -253,7 +277,7 @@ test.group('Early access | approve and decline', (group) => {
     )
   })
 
-  test('decided applications lose their personal data after the retention period', async ({
+  test('retention: declined deleted after 90 days, approved kept until 5 years after the account stops being active', async ({
     assert,
   }) => {
     const declined = await pendingApplication('teacher', { status: 'declined' })
@@ -261,21 +285,60 @@ test.group('Early access | approve and decline', (group) => {
       status: 'declined',
       email: 'baru@uji.test',
     })
-    const approved = await pendingApplication('school', { status: 'approved' })
     const waiting = await pendingApplication('teacher', { email: 'tunggu@uji.test' })
     await decidedDaysAgo(declined, 91)
     await decidedDaysAgo(recent, 10)
-    await decidedDaysAgo(approved, 100)
 
-    assert.equal(await anonymiseDecidedApplications(), 1)
-    await declined.refresh()
-    assert.isNull(declined.email)
-    assert.isNull(declined.applicantName)
-    assert.isNotNull(declined.anonymisedAt)
-    assert.isNotNull(declined.regionId)
-    for (const kept of [recent, approved, waiting]) {
+    // Approved: an account last active 6 years ago, and one active last month.
+    const owner = db.connection('owner')
+    const longAgo = DateTime.now().minus({ years: 6 })
+    const [idle] = await owner
+      .table('users')
+      .insert({
+        name: 'Guru Lama',
+        email: 'lama@uji.test',
+        password: 'x',
+        created_at: longAgo.toJSDate(),
+        updated_at: longAgo.toJSDate(),
+        last_active_at: longAgo.toJSDate(),
+      })
+      .returning('id')
+    const [active] = await owner
+      .table('users')
+      .insert({
+        name: 'Guru Aktif',
+        email: 'aktif@uji.test',
+        password: 'x',
+        created_at: longAgo.toJSDate(),
+        updated_at: longAgo.toJSDate(),
+        last_active_at: DateTime.now().minus({ months: 1 }).toJSDate(),
+      })
+      .returning('id')
+    const idleApproval = await pendingApplication('teacher', {
+      status: 'approved',
+      email: 'lama@uji.test',
+      userId: idle.id,
+    })
+    const activeApproval = await pendingApplication('teacher', {
+      status: 'approved',
+      email: 'aktif@uji.test',
+      userId: active.id,
+    })
+    await decidedDaysAgo(idleApproval, 6 * 366)
+    await decidedDaysAgo(activeApproval, 6 * 366)
+
+    assert.deepEqual(await pruneApplications(), { deleted: 1, anonymised: 1 })
+    assert.isNull(await EarlyAccessApplication.find(declined.id))
+    await idleApproval.refresh()
+    assert.isNull(idleApproval.email)
+    assert.isNull(idleApproval.whatsapp)
+    assert.isNull(idleApproval.applicantName)
+    assert.isNotNull(idleApproval.anonymisedAt)
+    assert.isNotNull(idleApproval.regionId)
+    for (const kept of [recent, waiting, activeApproval]) {
       await kept.refresh()
       assert.isNotNull(kept.email)
+      assert.isNotNull(kept.whatsapp)
     }
   })
 })
@@ -296,6 +359,7 @@ test.group('Early access | who may decide', (group) => {
     const application = await pendingApplication('school')
     const elsewhere = await pendingApplication('teacher', {
       regionId: other.id,
+      districtId: null,
     })
 
     // Province scope covers the regency below it.

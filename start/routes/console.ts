@@ -85,6 +85,9 @@ router
     router
       .post('/pengaturan/kuota-akses-awal', [SettingsController, 'updateEarlyAccessQuota'])
       .as('settings.early_access_quota')
+    router
+      .post('/pengaturan/undangan-melewati-kuota', [SettingsController, 'updateInvitationsBypass'])
+      .as('settings.invitations_bypass')
   })
   .domain(hosts.admin)
   .as('admin')

@@ -9,6 +9,7 @@ import {
   saveChatbotProvider,
 } from '../chatbot.js'
 import { presentStorage, saveStorage } from '../storage.js'
+import { presentTurnstile, saveTurnstile } from '../turnstile.js'
 import {
   addTeamKey,
   presentTeamKeys,
@@ -23,14 +24,15 @@ import {
   mailSettingsValidator,
   storageSettingsValidator,
   teamKeyValidator,
+  turnstileSettingsValidator,
 } from '../validators.js'
 
 const PAGE = '/pengaturan/integrasi'
 
 /**
  * Konsol: Pengaturan → Integrasi (R2-03, D-431, F-005). Mail SMTP, the
- * chatbot provider, storage and Tim SIGRAK's AI test keys (several per
- * provider, D-482). Anyone with `integrations.view` sees the values
+ * chatbot provider, storage, Tim SIGRAK's AI test keys (several per
+ * provider, D-482) and Cloudflare Turnstile (D-502). Anyone with `integrations.view` sees the values
  * (secrets only by their last four characters); only
  * `integrations.manage` (the owner and admin, D-482) changes them and
  * tests a key. Every change is logged.
@@ -45,6 +47,7 @@ export default class IntegrationsController {
       storage: await presentStorage(),
       teamKeys: await presentTeamKeys(),
       teamKeysMax: TEAM_KEYS_PER_PROVIDER,
+      turnstile: await presentTurnstile(),
       staffEmail: staff.email,
       can: { manage: staffCan(staff, 'integrations.manage') },
     })
@@ -126,6 +129,18 @@ export default class IntegrationsController {
       bucket: input.bucket,
       accessKeyId: input.access_key_id,
       secretAccessKey: input.secret_access_key,
+    })
+    return this.#back(ctx, changed ? 'integrations.saved' : 'integrations.unchanged')
+  }
+
+  /** Turnstile on public forms and sign-in (D-502); env wins when set. */
+  async updateTurnstile(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'integrations.manage')
+    const input = await ctx.request.validateUsing(turnstileSettingsValidator)
+    const changed = await saveTurnstile(staff, {
+      enabled: input.enabled === 'on',
+      siteKey: input.site_key,
+      secretKey: input.secret_key ?? null,
     })
     return this.#back(ctx, changed ? 'integrations.saved' : 'integrations.unchanged')
   }

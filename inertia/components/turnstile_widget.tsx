@@ -33,7 +33,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 /**
- * Cloudflare Turnstile inside a public form (RS-32; docs/fondasi/
+ * Cloudflare Turnstile inside a public form or a sign-in form (RS-32, D-502; docs/fondasi/
  * settings.md). The widget adds its own hidden `cf-turnstile-response`
  * field to the form; the server checks it. Renders nothing while
  * Turnstile is off (development, tests).
@@ -71,7 +71,7 @@ export function TurnstileWidget({
   }
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-semibold">{t('early_access.turnstile.label')}</p>
+      <p className="text-sm font-semibold">{t('common.turnstile.label')}</p>
       <div ref={ref} className="min-h-16" />
       {error && <p className="text-sm font-medium text-destructive">{error}</p>}
     </div>

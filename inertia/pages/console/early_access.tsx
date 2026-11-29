@@ -20,6 +20,8 @@ type Application = {
   status: Status
   name: string | null
   email: string | null
+  /** Masked in the list (`0812-****-7890`, D-502). */
+  whatsapp: string | null
   schoolName: string | null
   npsn: string | null
   region: string | null
@@ -70,10 +72,19 @@ export default function ConsoleEarlyAccess({ filters, counts, quota, application
               : (row.name ?? t('early_access.console.detail_title_teacher'))}
           </span>
           <span className="block font-normal break-all text-muted-foreground">
-            {row.kind === 'school' ? row.name : row.email}
+            {row.kind === 'school'
+              ? row.name
+              : row.schoolName
+                ? t('early_access.console.teacher_school', { school: row.schoolName })
+                : row.email}
           </span>
         </Link>
       ),
+    },
+    {
+      id: 'whatsapp',
+      header: t('early_access.console.fields.whatsapp'),
+      cell: (row) => <span className="whitespace-nowrap">{row.whatsapp ?? '–'}</span>,
     },
     {
       id: 'kind',

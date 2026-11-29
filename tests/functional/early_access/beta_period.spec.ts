@@ -5,9 +5,9 @@ import School from '#models/school'
 import StaffActivityLog from '#models/staff_activity_log'
 import User from '#models/user'
 import { trialOf, trialStatus } from '#accounts/trial'
-import { createSchool, createTeacher } from '#tests/helpers'
+import { createSchool, createTeacher, testRegions } from '#tests/helpers'
 import { createStaffWithRole, inertiaPage, postForm, signIn } from '#tests/accounts'
-import { earlyAccessGroup, settingValue } from './fixtures.js'
+import { earlyAccessGroup, otherRegency, settingValue } from './fixtures.js'
 
 /**
  * The free beta month (RS-32, D-498): the trial starts when it ends; it
@@ -136,6 +136,91 @@ test.group('Early access | beta month and trial', (group) => {
     await user.refresh()
     // An ended month opens again from today.
     assert.closeTo(user.betaEndsAt!.diff(DateTime.now().plus({ days: 7 }), 'minutes').minutes, 0, 1)
+  })
+
+  test("Penjualan of the teacher's school region finds the teacher, extends the month and the trial (D-502)", async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const lain = await otherRegency()
+    const user = await User.create({
+      name: 'Guru Mandiri',
+      email: 'guru.mandiri@uji.test',
+      password: 'rahasia123',
+      nip: null,
+      trialStartedAt: DateTime.now(),
+      betaStartedAt: DateTime.now(),
+      betaEndsAt: DateTime.now().plus({ days: 10 }),
+    })
+    await db.connection('owner').table('teacher_home_schools').insert({
+      user_id: user.id,
+      npsn: '20399003',
+      school_name: 'SD Negeri Uji 3',
+      level: 'sd',
+      region_id: regency.id,
+      district_id: null,
+      from_directory: true,
+      source: 'early_access_application',
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+
+    const sales = await createStaffWithRole('sales', { regionIds: [regency.id] })
+    const session = await signIn(client, 'admin', sales.email)
+    const found = await inertiaPage(client, session, '/pengguna?q=guru.mandiri')
+    assert.lengthOf(found.inertiaProps.users, 1)
+
+    const before = user.betaEndsAt!
+    const { response } = await postForm(
+      client,
+      session,
+      `/pengguna/${user.id}/akses-awal`,
+      { days: 7 },
+      '/pengguna'
+    )
+    assert.equal(response.status(), 302)
+    await user.refresh()
+    assert.closeTo(user.betaEndsAt!.diff(before.plus({ days: 7 }), 'minutes').minutes, 0, 1)
+
+    // The trial too, within the D-481 limit (14 days per action); more is refused.
+    const { response: trialExtended } = await postForm(
+      client,
+      session,
+      `/pengguna/${user.id}/uji-coba`,
+      { mode: 'extend', days: 5 },
+      '/pengguna'
+    )
+    assert.equal(trialExtended.status(), 302)
+    assert.lengthOf(
+      await StaffActivityLog.query()
+        .where('staff_user_id', sales.id)
+        .where('subject_type', 'user')
+        .whereNot('action', 'early_access.extend'),
+      1
+    )
+    const { response: tooMany } = await postForm(
+      client,
+      session,
+      `/pengguna/${user.id}/akses-awal`,
+      { days: 30 },
+      '/pengguna'
+    )
+    assert.equal(tooMany.status(), 403)
+
+    // Penjualan of another kabupaten neither finds nor extends the teacher.
+    const elsewhere = await createStaffWithRole('sales', { regionIds: [lain.regency.id] })
+    const otherSession = await signIn(client, 'admin', elsewhere.email)
+    const hidden = await inertiaPage(client, otherSession, '/pengguna?q=guru.mandiri')
+    assert.lengthOf(hidden.inertiaProps.users, 0)
+    const { response: refused } = await postForm(
+      client,
+      otherSession,
+      `/pengguna/${user.id}/akses-awal`,
+      { days: 3 },
+      '/pengguna'
+    )
+    assert.equal(refused.status(), 403)
   })
 })
 

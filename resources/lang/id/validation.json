@@ -98,7 +98,15 @@
     "consent": "persetujuan data",
     "reason": "Alasan",
     "quota": "Kuota",
-    "enabled": "Akses awal"
+    "enabled": "Akses awal",
+    "whatsapp": "Nomor WhatsApp",
+    "url": "Alamat tautan",
+    "audience_roles": "Peran",
+    "sort_order": "Urutan",
+    "active": "Tampilkan",
+    "bypass": "Undangan saat kuota penuh",
+    "site_key": "Site key",
+    "secret_key": "Secret key"
   },
   "messages": {
     "required": "{field} wajib diisi.",
@@ -158,6 +166,7 @@
     },
     "npsn": {
       "regex": "NPSN harus 8 angka, tanpa spasi."
-    }
+    },
+    "whatsapp": "Tulis nomor WhatsApp yang benar, misalnya 0812-3456-7890."
   }
 }

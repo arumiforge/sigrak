@@ -6,45 +6,77 @@ import EarlyAccessInvitation from '#models/early_access_invitation'
 import type { EarlyAccessKind } from '#models/early_access_application'
 import Region from '#models/region'
 import type StaffUser from '#models/staff_user'
+import type { SchoolLevel } from '#models/school'
 import { logStaffActivity, logSystemActivity } from '#accounts/activity_log'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import { sendEmailConfirmation } from '#accounts/email_confirmation'
 import { SchoolDirectory } from '#regions/school_directory'
-import { INVITATION_VALID_DAYS } from '#early_access/settings'
+import { INVITATION_VALID_DAYS, invitationsBypassQuota } from '#early_access/settings'
 import {
   EarlyAccessInvitationUnavailableError,
   NpsnTakenError,
+  OutsideInvitationRegionError,
+  QuotaFullError,
+  RegionNotAllowedError,
   UnknownRegionError,
 } from '#early_access/errors'
+import { resolveSchool, type SchoolChoice } from '#early_access/home_school'
+import { insideRegion, mayUseRegion, placeOf, scopeRegion } from '#early_access/places'
 import {
   provisionSchool,
   provisionTeacher,
+  quotaUsage,
   type Provisioned,
   type SchoolInput,
 } from '#early_access/provisioning'
 
 /**
- * Special early-access invitations (RS-32, D-498): Admin or Penjualan
- * make a link for a school or a teacher, with an optional note. The
- * invitee registers directly, skipping the waiting list.
+ * Special early-access invitations (RS-32, D-498, D-502): Admin or
+ * Penjualan make a link for a school or a teacher, with an optional
+ * note. The invitee registers directly, skipping the waiting list.
  *
  * - The link is shown once to the staff member (only its hash is
  *   kept), works once and for 14 days, and can be revoked.
- * - Invitations bypass the quota (the team's choice, documented in
- *   docs/drafts/early-access.md): staff are warned when it is full.
+ * - Region (D-502): a link is limited to one region (province,
+ *   kabupaten/kota or kecamatan) or valid everywhere (null). Owner and
+ *   Admin choose freely; Penjualan and Koordinator wilayah only a
+ *   region inside their scope. On use, the invitee's school (the
+ *   school itself, or the school a teacher teaches at) must lie inside
+ *   that region.
+ * - Quota (D-502): by default an invitation cannot go over the quota.
+ *   A link of a full kind is not made, and using one is refused while
+ *   the kind is full. The console setting
+ *   `early_access.invitations_bypass_quota` lets invitations pass the
+ *   quota (staff are then only warned).
  * - The invitee sets a password on the form; the account gets the free
  *   month at once and the usual confirmation mail (D-469).
  */
 export async function createInvitation(
   staff: StaffUser,
-  input: { kind: EarlyAccessKind; note: string | null }
+  input: { kind: EarlyAccessKind; note: string | null; regionId: number | null }
 ) {
+  let regionId: number | null = null
+  if (input.regionId !== null) {
+    regionId = await scopeRegion(input.regionId)
+    if (regionId === null) throw new UnknownRegionError()
+  }
+  if (!(await mayUseRegion(staff, 'early_access.invite', regionId))) {
+    throw new RegionNotAllowedError()
+  }
+  if (!(await invitationsBypassQuota())) {
+    const usage = await quotaUsage()
+    if (usage[input.kind].full) {
+      throw new QuotaFullError(usage[input.kind].used, usage[input.kind].quota)
+    }
+  }
+
   const { token, hash } = newToken()
   const invitation = await db.transaction(async (trx) => {
     const row = await EarlyAccessInvitation.create(
       {
         kind: input.kind,
         note: input.note,
+        regionId,
         tokenHash: hash,
         expiresAt: DateTime.now().plus({ days: INVITATION_VALID_DAYS }),
         createdByStaffId: staff.id,
@@ -56,7 +88,7 @@ export async function createInvitation(
       'early_access.invite',
       'beta_invitation',
       row.id,
-      { kind: row.kind, expires_at: row.expiresAt.toISO() },
+      { kind: row.kind, region_id: regionId, expires_at: row.expiresAt.toISO() },
       trx
     )
     return row
@@ -112,51 +144,35 @@ export type InvitationAcceptance = {
   name: string
   email: string
   password: string
-  /** School invitations only. */
-  school?: {
-    npsn: string | null
+  /** The school: the school being registered, or the one the teacher teaches at (D-502). */
+  school: {
+    npsn: string
     name: string | null
-    level: 'sd' | 'mi' | null
+    level: SchoolLevel | null
     regionId: number | null
   }
 }
 
-async function schoolInput(school: NonNullable<InvitationAcceptance['school']>) {
-  const entry = school.npsn ? await SchoolDirectory.find(school.npsn) : null
-  if (school.npsn && (await db.from('schools').where('npsn', school.npsn).first())) {
-    throw new NpsnTakenError()
-  }
-  if (entry && entry.regionId !== null) {
-    const district = entry.districtId ? await Region.find(entry.districtId) : null
-    return {
-      name: entry.name,
-      npsn: entry.npsn,
-      level: entry.level,
-      regionId: entry.regionId,
-      districtId: entry.districtId,
-      districtName: district?.name ?? entry.districtName,
-      address: entry.address,
-      fromDirectory: true,
-    } satisfies SchoolInput
-  }
-  const region = school.regionId ? await Region.find(school.regionId) : null
-  if (!region || region.level !== 'regency') throw new UnknownRegionError()
+function schoolInputOf(choice: SchoolChoice, district: Region | null, address: string) {
   return {
-    name: school.name ?? '',
-    npsn: school.npsn,
-    level: school.level ?? 'sd',
-    regionId: region.id,
-    districtId: null,
-    districtName: null,
-    address: '',
-    fromDirectory: false,
+    name: choice.schoolName,
+    npsn: choice.npsn,
+    level: choice.level ?? 'sd',
+    regionId: choice.regionId,
+    districtId: choice.districtId,
+    districtName: district?.name ?? null,
+    address,
+    fromDirectory: choice.fromDirectory,
   } satisfies SchoolInput
 }
 
 /**
  * Uses an invitation: makes the account (and the school), starts the
  * free month and spends the link, in one transaction; then mails the
- * confirmation link. EmailTakenError when the email has an account.
+ * confirmation link. EmailTakenError when the email has an account,
+ * OutsideInvitationRegionError when the school lies outside the link's
+ * region, QuotaFullError when the kind is full and invitations may not
+ * bypass the quota.
  */
 export async function acceptInvitation(
   token: string,
@@ -165,8 +181,23 @@ export async function acceptInvitation(
   const invitation = await readOpen(token)
   if (!invitation) throw new EarlyAccessInvitationUnavailableError()
 
+  if (invitation.kind === 'school') {
+    const taken = await db.from('schools').where('npsn', input.school.npsn).first()
+    if (taken) throw new NpsnTakenError()
+  }
+  const choice = await resolveSchool({
+    npsn: input.school.npsn,
+    schoolName: input.school.name,
+    level: input.school.level,
+    regionId: input.school.regionId,
+  })
+  if (!insideRegion(invitation.regionId, await placeOf(choice))) {
+    throw new OutsideInvitationRegionError()
+  }
+  const bypass = await invitationsBypassQuota()
+
   const hooks = {
-    enforceQuota: false,
+    enforceQuota: !bypass,
     allowExistingAccount: false,
     before: async (trx: TransactionClientContract) => {
       if (!(await readOpen(token, trx))) throw new EarlyAccessInvitationUnavailableError()
@@ -188,6 +219,8 @@ export async function acceptInvitation(
           kind: invitation.kind,
           school_id: result.school?.id ?? null,
           user_id: result.user.id,
+          region_id: invitation.regionId,
+          bypass_quota: bypass,
           beta_ends_at: result.betaEndsAt.toISO(),
         },
         trx
@@ -196,17 +229,22 @@ export async function acceptInvitation(
   }
   const person = { name: input.name, email: input.email, password: input.password }
 
-  const result =
-    invitation.kind === 'school'
-      ? await provisionSchool(
-          { school: await schoolInput(input.school ?? emptySchool), person },
-          hooks
-        )
-      : await provisionTeacher({ person }, hooks)
+  let result: Provisioned
+  if (invitation.kind === 'school') {
+    const district = choice.districtId ? await Region.find(choice.districtId) : null
+    const entry = choice.fromDirectory ? await SchoolDirectory.find(choice.npsn) : null
+    result = await provisionSchool(
+      { school: schoolInputOf(choice, district, entry?.address ?? ''), person },
+      hooks
+    )
+  } else {
+    result = await provisionTeacher(
+      { person, homeSchool: { school: choice, source: 'early_access_invitation' } },
+      hooks
+    )
+  }
 
   // The account works before the link is used (D-469).
   await sendEmailConfirmation(result.user)
   return result
 }
-
-const emptySchool = { npsn: null, name: null, level: null, regionId: null }

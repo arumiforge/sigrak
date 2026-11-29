@@ -5,7 +5,16 @@ import { useT } from '~/lib/i18n'
  * The required consent tick of the early-access forms (UU PDP,
  * docs/fondasi/web-baseline.md §3), linking the privacy policy.
  */
-export function ConsentField({ privacyUrl, error }: { privacyUrl: string; error?: string }) {
+export function ConsentField({
+  privacyUrl,
+  error,
+  application = false,
+}: {
+  privacyUrl: string
+  error?: string
+  /** The application form names what it collects, the WhatsApp number included (D-502). */
+  application?: boolean
+}) {
   const t = useT()
   const id = useId()
   return (
@@ -22,7 +31,9 @@ export function ConsentField({ privacyUrl, error }: { privacyUrl: string; error?
           className="mt-0.5 size-5 shrink-0"
         />
         <span>
-          {t('early_access.apply.consent_before')}{' '}
+          {application
+            ? t('early_access.apply.consent_before_application')
+            : t('early_access.apply.consent_before')}{' '}
           <a
             href={privacyUrl}
             target="_blank"

@@ -46,6 +46,9 @@ router
       .post('/pengaturan/integrasi/penyimpanan', [IntegrationsController, 'updateStorage'])
       .as('integrations.storage')
     router
+      .post('/pengaturan/integrasi/turnstile', [IntegrationsController, 'updateTurnstile'])
+      .as('integrations.turnstile')
+    router
       .post('/pengaturan/integrasi/kunci-ai', [IntegrationsController, 'addTeamKey'])
       .as('integrations.team_key')
     router

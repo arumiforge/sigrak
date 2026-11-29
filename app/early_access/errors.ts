@@ -46,3 +46,14 @@ export class EarlyAccessInvitationUnavailableError extends EarlyAccessError {
 export class NoBetaPeriodError extends EarlyAccessError {
   static code = 'E_EARLY_ACCESS_NO_BETA'
 }
+
+/** The school of an invitation lies outside the link's region (D-502). */
+export class OutsideInvitationRegionError extends EarlyAccessError {
+  static code = 'E_EARLY_ACCESS_OUTSIDE_REGION'
+}
+
+/** A region outside the staff member's scope, or "every region" while region-bound (D-502). */
+export class RegionNotAllowedError extends EarlyAccessError {
+  static status = 403
+  static code = 'E_EARLY_ACCESS_REGION_NOT_ALLOWED'
+}

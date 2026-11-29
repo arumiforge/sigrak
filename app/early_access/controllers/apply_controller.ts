@@ -1,23 +1,28 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { EmailTakenError } from '#accounts/errors'
-import { Turnstile } from '#services/turnstile'
+import { Turnstile, turnstileProblem } from '#services/turnstile'
 import { applicationValidator } from '#validators/early_access'
 import { apply, lookupNpsn, npsnTaken } from '#early_access/applications'
 import { NpsnTakenError, UnknownRegionError } from '#early_access/errors'
-import { backWithErrors, privacyUrl, turnstileProblem } from '#early_access/http'
+import { backWithErrors, missingSchoolFields, privacyUrl } from '#early_access/http'
 import { regencyOptions } from '#early_access/regions'
 
 /**
- * The public beta application (RS-32, D-498). While early access is
- * on, /daftar shows this instead of the instant sign-up (the sign-up
+ * The public beta application (RS-32, D-498, D-502). While early access
+ * is on, /daftar shows this instead of the instant sign-up (the sign-up
  * controller hands over), so the "Coba gratis" links stay valid; the
  * result page is /daftar/terkirim.
+ *
+ * Schools and individual teachers both name a school by NPSN (D-502):
+ * the region comes from the school, so Penjualan of that region decide.
+ * A school SIGRAK already serves may not apply as a school; one of its
+ * teachers may still apply alone.
  */
 export default class ApplyController {
   async create({ inertia }: HttpContext) {
     return inertia.render('auth/early_access_apply', {
       regions: await regencyOptions(),
-      turnstile: Turnstile.widget(),
+      turnstile: await Turnstile.widget(),
       privacyUrl: privacyUrl(),
     })
   }
@@ -29,23 +34,14 @@ export default class ApplyController {
     const data = await ctx.request.validateUsing(applicationValidator)
     const kind = data.applicant_kind
 
+    const found = await lookupNpsn(data.npsn)
+    if (kind === 'school' && (found?.taken || (await npsnTaken(data.npsn)))) {
+      return backWithErrors(ctx, '/daftar', { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
+    }
     // A school the directory does not know needs its name, level and kabupaten/kota typed in.
-    if (kind === 'school') {
-      const found = await lookupNpsn(data.npsn!)
-      if (found?.taken || (await npsnTaken(data.npsn!)))
-        return backWithErrors(ctx, '/daftar', { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
-      if (!found || found.regionId === null) {
-        const missing: Record<string, string> = {}
-        if (!data.school_name)
-          missing.school_name = ctx.i18n.t('early_access.apply.school_name_required')
-        if (!data.level) missing.level = ctx.i18n.t('early_access.apply.level_required')
-        if (!data.regency) missing.regency = ctx.i18n.t('early_access.apply.regency_required')
-        if (Object.keys(missing).length > 0) return backWithErrors(ctx, '/daftar', missing)
-      }
-    } else if (!data.regency) {
-      return backWithErrors(ctx, '/daftar', {
-        regency: ctx.i18n.t('early_access.apply.regency_required'),
-      })
+    if (!found || found.regionId === null) {
+      const missing = missingSchoolFields(ctx, data)
+      if (Object.keys(missing).length > 0) return backWithErrors(ctx, '/daftar', missing)
     }
 
     let quotaFull: boolean
@@ -54,8 +50,9 @@ export default class ApplyController {
         kind,
         name: data.name,
         email: data.email,
+        whatsapp: data.whatsapp,
+        npsn: data.npsn,
         schoolName: data.school_name ?? null,
-        npsn: kind === 'school' ? (data.npsn ?? null) : null,
         level: data.level ?? null,
         regionId: data.regency ?? null,
         message: data.message ?? null,

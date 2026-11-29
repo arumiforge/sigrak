@@ -7,8 +7,11 @@ import AppSetting from '#models/app_setting'
 import EarlyAccessApplication, { type EarlyAccessKind } from '#models/early_access_application'
 import { clearRegencyOptions } from '#early_access/regions'
 import { QUOTA_KEYS } from '#early_access/settings'
+import Region from '#models/region'
+import { seedRegionList } from '#regions/region_list'
 import { testRegions } from '#tests/helpers'
 import { fakeMail } from '#tests/accounts'
+import { turnstileSeams } from '#integrations/turnstile'
 
 /**
  * Shared set-up for the early-access tests (RS-32): a clean database,
@@ -20,6 +23,35 @@ export function earlyAccessGroup(group: Group) {
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
   group.each.setup(() => clearRegencyOptions())
+  group.each.setup(() => turnstileSeams.restore)
+}
+
+/** Turns Turnstile on as if env held test keys (restored after each test by the group). */
+export function turnstileOn() {
+  turnstileSeams.env({ enabled: true, siteKey: 'test-site-key', secretKey: 'test-secret-key' })
+}
+
+/** A second kabupaten in Jawa Tengah (Kabupaten Lain, Kecamatan Lain), for region limits. */
+export async function otherRegency() {
+  await testRegions()
+  await seedRegionList(db.connection('owner'), {
+    kemendagriCode: '33',
+    dapodikCode: '030000',
+    name: 'Jawa Tengah',
+    children: [
+      {
+        kemendagriCode: '33.98',
+        name: 'Lain',
+        regencyKind: 'kabupaten',
+        children: [{ kemendagriCode: '33.98.01', name: 'Lain' }],
+      },
+    ],
+  })
+  clearRegencyOptions()
+  return {
+    regency: await Region.findByOrFail('kemendagriCode', '33.98'),
+    district: await Region.findByOrFail('kemendagriCode', '33.98.01'),
+  }
 }
 
 async function setSetting(key: string, value: unknown) {
@@ -43,9 +75,16 @@ export async function settingValue(key: string) {
   return row?.value
 }
 
-/** A school of the NPSN directory in Kabupaten Uji (Kecamatan Uji). */
-export async function directorySchool(npsn = '20399001', name = 'SD Negeri Uji 1') {
-  const { regency, district, province } = await testRegions()
+/** A school of the NPSN directory in Kabupaten Uji (Kecamatan Uji), or in the given place. */
+export async function directorySchool(
+  npsn = '20399001',
+  name = 'SD Negeri Uji 1',
+  where?: { regency: Region; district: Region }
+) {
+  const uji = await testRegions()
+  const province = uji.province
+  const regency = where?.regency ?? uji.regency
+  const district = where?.district ?? uji.district
   await db.connection('owner').table('school_directory_entries').insert({
     npsn,
     name,
@@ -75,11 +114,13 @@ export async function pendingApplication(
     status: 'pending',
     applicantName: kind === 'school' ? 'Bu Operator' : 'Pak Guru',
     email: kind === 'school' ? 'operator@uji.test' : 'guru.mandiri@uji.test',
-    schoolName: kind === 'school' ? 'SD Negeri Uji 2' : null,
-    npsn: kind === 'school' ? '20399002' : null,
-    level: kind === 'school' ? 'sd' : null,
+    whatsapp: '+6281200000001',
+    // Since D-502 a teacher names the school they teach at, too.
+    schoolName: kind === 'school' ? 'SD Negeri Uji 2' : 'SD Negeri Uji 3',
+    npsn: kind === 'school' ? '20399002' : '20399003',
+    level: 'sd',
     regionId: regency.id,
-    districtId: kind === 'school' ? district.id : null,
+    districtId: district.id,
     fromDirectory: false,
     message: null,
     ...overrides,

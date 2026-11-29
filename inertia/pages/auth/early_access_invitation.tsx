@@ -4,13 +4,19 @@ import { PasswordField } from '~/components/password_field'
 import { Button } from '~/components/ui/button'
 import { ConsentField } from '~/components/early_access/consent_field'
 import { SchoolFields, type RegencyOptions } from '~/components/early_access/school_fields'
-import { TurnstileWidget } from '~/components/early_access/turnstile'
+import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
+import { useRegionLabel, type RegionOption } from '~/components/publishing/target_editor'
 
 type Props = {
   /** Null for an unknown, used, revoked or expired link (one neutral page). */
-  invitation: { kind: 'school' | 'teacher'; expiresAt: string } | null
+  invitation: {
+    kind: 'school' | 'teacher'
+    expiresAt: string
+    /** The region the link is limited to (D-502); null: every region. */
+    region: RegionOption | null
+  } | null
   regions?: RegencyOptions | null
   turnstile?: { siteKey: string } | null
   privacyUrl?: string
@@ -18,8 +24,10 @@ type Props = {
 
 /**
  * /daftar/undangan/{token} (RS-32, D-498): a special early-access link.
- * School links ask for the school first, then the operator's account;
- * teacher links only for the account. The invitee is signed in at once.
+ * Both kinds ask for the school first (D-502: the school being
+ * registered, or the school a teacher teaches at; it must lie inside
+ * the link's region), then the account. The invitee is signed in at
+ * once.
  */
 export default function EarlyAccessInvitation({
   invitation,
@@ -28,6 +36,7 @@ export default function EarlyAccessInvitation({
   privacyUrl,
 }: Props) {
   const t = useT()
+  const regionLabel = useRegionLabel()
   const { url } = usePage()
 
   if (!invitation) {
@@ -60,6 +69,11 @@ export default function EarlyAccessInvitation({
       <p className="mt-2 text-sm">
         {t('early_access.invitation.expires', { date: formatShortDate(invitation.expiresAt) })}
       </p>
+      {invitation.region && (
+        <p className="mt-1 text-sm" data-testid="invitation-region">
+          {t('early_access.invitation.region_note', { region: regionLabel(invitation.region) })}
+        </p>
+      )}
 
       <Form
         action={url}
@@ -69,10 +83,12 @@ export default function EarlyAccessInvitation({
       >
         {({ errors, processing }) => (
           <>
-            {invitation.kind === 'school' && regions && (
+            {regions && (
               <section className="space-y-4">
-                <h2 className="text-lg font-bold">{t('early_access.apply.school_heading')}</h2>
-                <SchoolFields regions={regions} errors={errors} />
+                <h2 className="text-lg font-bold">
+                  {t(`early_access.invitation.school_heading_${invitation.kind}`)}
+                </h2>
+                <SchoolFields regions={regions} errors={errors} mode={invitation.kind} />
               </section>
             )}
 
@@ -118,6 +134,14 @@ export default function EarlyAccessInvitation({
 
             <ConsentField privacyUrl={privacyUrl ?? '#'} error={errors.consent} />
             <TurnstileWidget widget={turnstile ?? null} error={errors.turnstile} />
+            {errors.quota && (
+              <p
+                role="alert"
+                className="rounded-md border border-warning/35 bg-warning-soft p-3 text-sm"
+              >
+                {errors.quota}
+              </p>
+            )}
 
             <Button type="submit" className="w-full" disabled={processing}>
               {processing

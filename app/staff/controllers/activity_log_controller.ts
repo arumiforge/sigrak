@@ -198,6 +198,8 @@ const SUBJECT_QUERIES: Record<
       .whereIn('id', ids)
       .whereNotNull('school_name')
       .select('id', 'school_name as name'),
+  community_link: (client, ids) =>
+    client.from('community_links').whereIn('id', ids).select('id', 'label as name'),
   // Help requests carry a user's message, so only their number shows.
   help_request: async (_client, ids) => ids.map((id) => ({ id })),
 }

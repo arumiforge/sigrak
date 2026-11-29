@@ -1,22 +1,28 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { EmailTakenError } from '#accounts/errors'
-import { Turnstile } from '#services/turnstile'
-import { invitedSchoolValidator, invitedTeacherValidator } from '#validators/early_access'
+import { Turnstile, turnstileProblem } from '#services/turnstile'
+import { invitedValidator } from '#validators/early_access'
 import { lookupNpsn, npsnTaken } from '#early_access/applications'
 import { acceptInvitation, findOpenInvitation } from '#early_access/invitations'
 import {
   EarlyAccessInvitationUnavailableError,
   NpsnTakenError,
+  OutsideInvitationRegionError,
+  QuotaFullError,
   UnknownRegionError,
 } from '#early_access/errors'
-import { backWithErrors, privacyUrl, turnstileProblem } from '#early_access/http'
+import { backWithErrors, missingSchoolFields, privacyUrl } from '#early_access/http'
 import { regencyOptions } from '#early_access/regions'
+import { regionView } from '#early_access/places'
 
 /**
- * /daftar/undangan/:token (RS-32, D-498): a special early-access link.
- * The invitee fills in the school (school links) and their account,
- * and is signed in at once with the free month running. An unknown,
- * used, revoked or expired link shows one neutral page.
+ * /daftar/undangan/:token (RS-32, D-498, D-502): a special early-access
+ * link. The invitee names the school (the school being registered, or
+ * the school a teacher teaches at) and their account, and is signed in
+ * at once with the free month running. The school must lie inside the
+ * link's region; the kind's quota must have room unless the console
+ * lets invitations bypass it. An unknown, used, revoked or expired
+ * link shows one neutral page.
  */
 export default class InvitationController {
   async show(ctx: HttpContext) {
@@ -24,10 +30,15 @@ export default class InvitationController {
     if (!invitation) {
       return ctx.inertia.render('auth/early_access_invitation', { invitation: null })
     }
+    const region = await regionView(invitation.regionId)
     return ctx.inertia.render('auth/early_access_invitation', {
-      invitation: { kind: invitation.kind, expiresAt: invitation.expiresAt.toISO()! },
-      regions: invitation.kind === 'school' ? await regencyOptions() : null,
-      turnstile: Turnstile.widget(),
+      invitation: {
+        kind: invitation.kind,
+        expiresAt: invitation.expiresAt.toISO()!,
+        region,
+      },
+      regions: await regencyOptions(),
+      turnstile: await Turnstile.widget(),
       privacyUrl: privacyUrl(),
     })
   }
@@ -40,21 +51,19 @@ export default class InvitationController {
 
     const problem = await turnstileProblem(ctx)
     if (problem) return backWithErrors(ctx, path, { turnstile: problem })
-    let input: Parameters<typeof acceptInvitation>[1]
-    if (invitation.kind === 'school') {
-      const data = await ctx.request.validateUsing(invitedSchoolValidator)
-      const found = await lookupNpsn(data.npsn)
-      if (found?.taken || (await npsnTaken(data.npsn)))
-        return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
-      if (!found || found.regionId === null) {
-        const missing: Record<string, string> = {}
-        if (!data.school_name)
-          missing.school_name = ctx.i18n.t('early_access.apply.school_name_required')
-        if (!data.level) missing.level = ctx.i18n.t('early_access.apply.level_required')
-        if (!data.regency) missing.regency = ctx.i18n.t('early_access.apply.regency_required')
-        if (Object.keys(missing).length > 0) return backWithErrors(ctx, path, missing)
-      }
-      input = {
+
+    const data = await ctx.request.validateUsing(invitedValidator)
+    const found = await lookupNpsn(data.npsn)
+    if (invitation.kind === 'school' && (found?.taken || (await npsnTaken(data.npsn)))) {
+      return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
+    }
+    if (!found || found.regionId === null) {
+      const missing = missingSchoolFields(ctx, data)
+      if (Object.keys(missing).length > 0) return backWithErrors(ctx, path, missing)
+    }
+
+    try {
+      const result = await acceptInvitation(token, {
         name: data.name,
         email: data.email,
         password: data.password,
@@ -64,14 +73,7 @@ export default class InvitationController {
           level: data.level ?? null,
           regionId: data.regency ?? null,
         },
-      }
-    } else {
-      const data = await ctx.request.validateUsing(invitedTeacherValidator)
-      input = { name: data.name, email: data.email, password: data.password }
-    }
-
-    try {
-      const result = await acceptInvitation(token, input)
+      })
       await ctx.auth.use('web').login(result.user)
     } catch (error) {
       if (error instanceof EarlyAccessInvitationUnavailableError) {
@@ -82,11 +84,23 @@ export default class InvitationController {
           email: ctx.i18n.t('early_access.apply.invited_email_taken'),
         })
       }
-      if (error instanceof NpsnTakenError)
+      if (error instanceof NpsnTakenError) {
         return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
+      }
       if (error instanceof UnknownRegionError) {
         return backWithErrors(ctx, path, {
           regency: ctx.i18n.t('early_access.apply.regency_required'),
+        })
+      }
+      if (error instanceof OutsideInvitationRegionError) {
+        return backWithErrors(ctx, path, {
+          npsn: ctx.i18n.t('early_access.invitation.outside_region'),
+        })
+      }
+      if (error instanceof QuotaFullError) {
+        // The link stays open: it works again once there is room.
+        return backWithErrors(ctx, path, {
+          quota: ctx.i18n.t(`early_access.invitation.quota_full_${invitation.kind}`),
         })
       }
       throw error

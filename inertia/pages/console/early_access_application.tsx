@@ -22,6 +22,9 @@ type Props = {
     status: Status
     name: string | null
     email: string | null
+    /** Full for staff who may decide here, masked otherwise (D-502). */
+    whatsapp: string | null
+    whatsappUrl: string | null
     schoolName: string | null
     npsn: string | null
     level: 'sd' | 'mi' | null
@@ -47,8 +50,9 @@ const STATUS_TONE: Record<Status, StatusTone> = {
 }
 
 /**
- * Konsol /akses-awal/{application} (RS-32, D-498): what the applicant
- * sent, and "Setujui" or "Tolak". Approval is blocked with the reason
+ * Konsol /akses-awal/{application} (RS-32, D-498, D-502): what the
+ * applicant sent (the WhatsApp number in full only for staff who may
+ * decide), and "Setujui" or "Tolak". Approval is blocked with the reason
  * while the quota of the kind is full; declining asks for an optional
  * reason that is mailed as written.
  */
@@ -66,8 +70,29 @@ export default function ConsoleEarlyAccessApplication({ application, quota, can 
     [t('early_access.console.fields.kind'), t(`early_access.console.kinds.${app.kind}`)],
     [t('early_access.console.fields.name'), app.name ?? '–'],
     [t('early_access.console.fields.email'), app.email ?? '–'],
+    [
+      t('early_access.console.fields.whatsapp'),
+      app.whatsapp ? (
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span data-testid="whatsapp">{app.whatsapp}</span>
+          {app.whatsappUrl && (
+            <a
+              href={app.whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-sm font-semibold text-primary underline"
+            >
+              {t('early_access.console.whatsapp_contact')}
+            </a>
+          )}
+        </span>
+      ) : (
+        '–'
+      ),
+    ],
     [t('early_access.console.fields.school'), app.schoolName ?? '–'],
-    ...(app.kind === 'school'
+    // Since D-502 a teacher's application names the school too.
+    ...(app.npsn
       ? ([
           [t('early_access.console.fields.npsn'), app.npsn ?? '–'],
           [

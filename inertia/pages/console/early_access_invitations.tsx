@@ -11,6 +11,8 @@ import { TextField } from '~/components/text_field'
 import { Icon } from '~/components/icon'
 import { Button } from '~/components/ui/button'
 import { QuotaLine, type QuotaUsage } from '~/components/early_access/quota_line'
+import { RegionScopePicker } from '~/components/early_access/region_scope_picker'
+import { useRegionLabel, type RegionOption } from '~/components/publishing/target_editor'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
 
@@ -20,12 +22,17 @@ type State = 'open' | 'accepted' | 'revoked' | 'expired'
 type Props = {
   validDays: number
   quota: QuotaUsage
+  /** Whether invitations may go over the quota (console setting, D-502). */
+  bypassQuota: boolean
+  /** Region-bound staff must limit a link to a region inside their scope. */
+  regionRequired: boolean
   newLink: string | null
   invitations: {
     publicId: string
     kind: Kind
     note: string | null
     state: State
+    region: RegionOption | null
     createdBy: string | null
     createdAt: string
     expiresAt: string
@@ -43,18 +50,22 @@ const STATE_TONE: Record<State, StatusTone> = {
 }
 
 /**
- * Konsol /akses-awal/undangan (RS-32, D-498): make a special link that
- * skips the waiting list (shown once, to copy), and the list of links
- * with their state. Invitations pass the quota; the form warns when the
- * kind is already full.
+ * Konsol /akses-awal/undangan (RS-32, D-498, D-502): make a special link
+ * that skips the waiting list (shown once, to copy), limited to a
+ * region or valid everywhere, and the list of links with their region
+ * and state. While invitations may not bypass the quota, the form says
+ * a full kind cannot be invited; otherwise it only warns.
  */
 export default function ConsoleEarlyAccessInvitations({
   validDays,
   quota,
+  bypassQuota,
+  regionRequired,
   newLink,
   invitations,
 }: Props) {
   const t = useT()
+  const regionLabel = useRegionLabel()
   const [kind, setKind] = useState<Kind>('school')
 
   return (
@@ -86,6 +97,17 @@ export default function ConsoleEarlyAccessInvitations({
                     </select>
                   )}
                 </FormField>
+                <RegionScopePicker
+                  searchUrl="/akses-awal/undangan/wilayah"
+                  label={t('early_access.invitations.region')}
+                  hint={
+                    regionRequired
+                      ? t('early_access.invitations.region_hint_scoped')
+                      : t('early_access.invitations.region_hint_all')
+                  }
+                  allowAll={!regionRequired}
+                  error={errors.region_id}
+                />
                 <TextField
                   label={t('early_access.invitations.note')}
                   name="note"
@@ -99,10 +121,13 @@ export default function ConsoleEarlyAccessInvitations({
                     className="rounded-lg border border-warning/35 bg-warning-soft p-3 text-sm"
                     data-testid="quota-warning"
                   >
-                    {t(`early_access.invitations.quota_warning_${kind}`, {
-                      used: quota[kind].used,
-                      quota: quota[kind].quota,
-                    })}
+                    {t(
+                      `early_access.invitations.quota_${bypassQuota ? 'warning' : 'blocked'}_${kind}`,
+                      {
+                        used: quota[kind].used,
+                        quota: quota[kind].quota,
+                      }
+                    )}
                   </p>
                 )}
                 <Button type="submit" disabled={processing}>
@@ -132,6 +157,13 @@ export default function ConsoleEarlyAccessInvitations({
                       <StatusChip tone={STATE_TONE[invitation.state]}>
                         {t(`early_access.invitations.states.${invitation.state}`)}
                       </StatusChip>
+                    </p>
+                    <p className="text-sm" data-testid="invitation-region">
+                      {invitation.region
+                        ? t('early_access.invitations.valid_in', {
+                            region: regionLabel(invitation.region),
+                          })
+                        : t('early_access.invitations.valid_everywhere')}
                     </p>
                     {invitation.note && <p className="break-words">{invitation.note}</p>}
                     <p className="text-sm text-muted-foreground">

@@ -12,6 +12,7 @@ import {
 } from '#early_access/access'
 import { ApplicationDecidedError, QuotaFullError } from '#early_access/errors'
 import { quotaUsage } from '#early_access/provisioning'
+import { formatPhone, maskPhone, whatsAppUrl } from '#accounts/phone'
 
 const STATUSES: ApplicationStatus[] = ['pending', 'approved', 'declined']
 
@@ -19,7 +20,10 @@ const STATUSES: ApplicationStatus[] = ['pending', 'approved', 'declined']
  * Konsol › Akses awal (RS-32, D-498): the waiting list, one
  * application, approve and decline. `early_access.view` lists and
  * shows, `early_access.decide` approves and declines; both limited to
- * the staff member's region scope (app/early_access/access.ts).
+ * the staff member's region scope (app/early_access/access.ts). Since
+ * D-502 a teacher's application carries the region of their school.
+ * The WhatsApp number is masked in the list and shown in full on the
+ * detail page only to staff who may decide the application.
  */
 export default class ApplicationsController {
   async index(ctx: HttpContext) {
@@ -71,6 +75,8 @@ export default class ApplicationsController {
         status: row.status,
         name: row.applicantName,
         email: row.email,
+        // Lists mask the number (web-baseline §3); the detail page shows it to deciders.
+        whatsapp: maskPhone(row.whatsapp),
         schoolName: row.schoolName,
         npsn: row.npsn,
         region: regionLabel(ctx, row.region),
@@ -99,6 +105,9 @@ export default class ApplicationsController {
         status: row.status,
         name: row.applicantName,
         email: row.email,
+        // In full only for staff who may decide here (they contact the applicant).
+        whatsapp: canDecide ? formatPhone(row.whatsapp) : maskPhone(row.whatsapp),
+        whatsappUrl: canDecide ? whatsAppUrl(row.whatsapp) : null,
         schoolName: row.schoolName,
         npsn: row.npsn,
         level: row.level,

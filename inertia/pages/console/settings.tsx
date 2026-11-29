@@ -16,6 +16,7 @@ type Props = {
     quotas: { school: number; teacher: number }
     usage: { school: Quota; teacher: Quota }
     range: { min: number; max: number }
+    invitationsBypassQuota: boolean
   }
   defaultTrialDays: number
   trialExtendMaxDays: number
@@ -179,7 +180,10 @@ function DaysSetting({
   )
 }
 
-/** Early access on or off, and the two quotas, each its own logged form (RS-32). */
+/**
+ * Early access on or off, whether invitations may pass the quota
+ * (D-502) and the two quotas, each its own logged form (RS-32).
+ */
 function EarlyAccessSettings({
   settings,
   editable,
@@ -219,6 +223,43 @@ function EarlyAccessSettings({
               </fieldset>
               {editable && (
                 <Button type="submit" disabled={processing} data-testid="save-early-access">
+                  {t('console.settings.save')}
+                </Button>
+              )}
+            </>
+          )}
+        </Form>
+        <Form
+          action="/pengaturan/undangan-melewati-kuota"
+          method="post"
+          className="space-y-3 border-t pt-5"
+        >
+          {({ processing }) => (
+            <>
+              <fieldset disabled={!editable} aria-describedby="bypass-hint">
+                <legend className="text-sm font-semibold">
+                  {t('early_access.settings.bypass_label')}
+                </legend>
+                <p id="bypass-hint" className="mt-1 text-xs text-muted-foreground">
+                  {t('early_access.settings.bypass_hint')}
+                </p>
+                <div className="mt-1 space-y-1">
+                  {(['off', 'on'] as const).map((value) => (
+                    <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="bypass"
+                        value={value}
+                        defaultChecked={settings.invitationsBypassQuota === (value === 'on')}
+                        className="size-5"
+                      />
+                      {t(`early_access.settings.bypass_${value}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {editable && (
+                <Button type="submit" disabled={processing} data-testid="save-invitations-bypass">
                   {t('console.settings.save')}
                 </Button>
               )}

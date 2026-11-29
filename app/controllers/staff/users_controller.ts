@@ -4,7 +4,7 @@ import User from '#models/user'
 import { authorizeTrialChange, changeUserTrial } from '#accounts/console'
 import { trialExtendMaxDays } from '#accounts/settings'
 import { trialOf } from '#accounts/trial'
-import { applySchoolScope, authorizeStaff, schoolScopeOf, staffCan } from '#staff/access'
+import { applyUserScope, authorizeStaff, schoolScopeOf, staffCan } from '#staff/access'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { trialChangeValidator } from '#validators/accounts'
 import { betaExtendValidator } from '#validators/early_access'
@@ -17,7 +17,8 @@ const searchValidator = vine.create({ q: vine.string().trim().maxLength(254).opt
  * Konsol: find a school user by name or email and change their own
  * trial (D-459). Ability `users.view`; a staff member with an area sees
  * only users with an active membership in a school of that area
- * (D-338). The list is read as read-only staff (`staffReadTransaction`,
+ * (D-338), or (D-502) individual teachers whose home school from the
+ * beta application lies in it. The list is read as read-only staff (`staffReadTransaction`,
  * D-469), memberships and schools included.
  */
 export default class UsersController {
@@ -32,16 +33,7 @@ export default class UsersController {
             .where((where) => {
               where.whereILike('name', `%${q}%`).orWhereILike('email', `%${q}%`)
             })
-            .if(!scope.all, (query) =>
-              query.whereExists((members) => {
-                members
-                  .from('school_memberships as m')
-                  .join('schools', 'schools.id', 'm.school_id')
-                  .whereColumn('m.user_id', 'users.id')
-                  .where('m.status', 'active')
-                applySchoolScope(members, scope)
-              })
-            )
+            .if(!scope.all, (query) => applyUserScope(query, scope))
             .orderBy('name', 'asc')
             .limit(50)
           const found = []

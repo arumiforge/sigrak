@@ -14,13 +14,19 @@ import {
   signInLimitValidator,
   trialExtendMaxValidator,
 } from '#validators/accounts'
-import { earlyAccessSwitchValidator, quotaValidator } from '#validators/early_access'
+import {
+  earlyAccessSwitchValidator,
+  invitationsBypassValidator,
+  quotaValidator,
+} from '#validators/early_access'
 import {
   earlyAccessEnabled,
   earlyAccessQuota,
+  invitationsBypassQuota,
   QUOTA_RANGE,
   setEarlyAccessEnabled,
   setEarlyAccessQuota,
+  setInvitationsBypassQuota,
 } from '#early_access/settings'
 import { quotaUsage } from '#early_access/provisioning'
 
@@ -28,8 +34,9 @@ import { quotaUsage } from '#early_access/provisioning'
  * Konsol: settings. The default trial length (D-459), the most days
  * one "Tambah hari" by `trials.extend` may add (D-481) and the two
  * sign-in limits for schools behind one IP (D-479, D-482), and early
- * access with its two quotas (RS-32, D-498); every change is logged. Abilities: `settings.view`, `settings.manage` (owner,
- * admin).
+ * access with its two quotas and whether invitations may bypass them
+ * (RS-32, D-498, D-502); every change is logged. Abilities:
+ * `settings.view`, `settings.manage` (owner, admin).
  */
 export default class SettingsController {
   async show(ctx: HttpContext) {
@@ -55,6 +62,7 @@ export default class SettingsController {
         },
         usage: await quotaUsage(),
         range: QUOTA_RANGE,
+        invitationsBypassQuota: await invitationsBypassQuota(),
       },
       can: { manageTrials: staffCan(staff, 'settings.manage') },
     })
@@ -64,6 +72,15 @@ export default class SettingsController {
     const staff = await authorizeStaff(ctx, 'settings.manage')
     const { enabled } = await ctx.request.validateUsing(earlyAccessSwitchValidator)
     await setEarlyAccessEnabled(staff, enabled === 'on')
+    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
+    return ctx.response.redirect().toPath('/pengaturan')
+  }
+
+  /** May invitations go over the quota (D-502); off by default. */
+  async updateInvitationsBypass(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'settings.manage')
+    const { bypass } = await ctx.request.validateUsing(invitationsBypassValidator)
+    await setInvitationsBypassQuota(staff, bypass === 'on')
     ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
     return ctx.response.redirect().toPath('/pengaturan')
   }

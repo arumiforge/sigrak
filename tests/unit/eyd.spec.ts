@@ -436,6 +436,7 @@ const LABEL_PROPER_NAMES = [
   'Excel',
   'Google',
   'Gemini',
+  'WhatsApp',
 ]
 
 /**

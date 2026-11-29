@@ -10,6 +10,7 @@ import { abilitiesOf } from '#staff/access'
 import { unreadCount } from '#publishing/announcement_feed'
 import { helpUnreadProp, supportSessionProp } from '#help/shared_props'
 import { betaUntilFor } from '#early_access/beta'
+import { touchLastActive } from '#accounts/last_active'
 
 /**
  * Who is signed in, in the shape every layout needs. Only the guard of
@@ -37,6 +38,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       auth?.user instanceof User && areaForHost(request?.hostname()) === 'app' ? auth.user : null
     const kabarUnread = appUser ? await unreadCount(appUser.id) : 0
     const betaUntil = appUser ? await betaUntilFor(appUser, ctx.membership?.schoolId ?? null) : null
+    // The account is in use (retention of approved applications, D-502).
+    if (appUser) await touchLastActive(appUser)
 
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),

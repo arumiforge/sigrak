@@ -4,12 +4,8 @@ import { FormField, controlClass } from '~/components/patterns/form_field'
 import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { ConsentField } from '~/components/early_access/consent_field'
-import {
-  RegencyPicker,
-  SchoolFields,
-  type RegencyOptions,
-} from '~/components/early_access/school_fields'
-import { TurnstileWidget } from '~/components/early_access/turnstile'
+import { SchoolFields, type RegencyOptions } from '~/components/early_access/school_fields'
+import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
 
@@ -24,7 +20,8 @@ type Props = {
 /**
  * /daftar while early access is on (RS-32, D-498): a school's operator
  * or a teacher applies for a beta place. The form asks only what the
- * decision needs; the result page says what happens next.
+ * decision needs: the school by NPSN for both kinds (D-502), the
+ * person and a WhatsApp number; the result page says what happens next.
  */
 export default function EarlyAccessApply({ regions, turnstile, privacyUrl }: Props) {
   const t = useT()
@@ -74,25 +71,15 @@ export default function EarlyAccessApply({ regions, turnstile, privacyUrl }: Pro
               </div>
             </fieldset>
 
-            {kind === 'school' ? (
-              <section className="space-y-4">
-                <h2 className="text-lg font-bold">{t('early_access.apply.school_heading')}</h2>
-                <SchoolFields regions={regions} errors={errors} />
-              </section>
-            ) : (
-              <section className="space-y-4">
-                <h2 className="text-lg font-bold">{t('early_access.apply.teacher_heading')}</h2>
-                <RegencyPicker regions={regions} error={errors.regency} />
-                <TextField
-                  label={t('early_access.apply.teacher_school_name')}
-                  name="school_name"
-                  autoComplete="organization"
-                  maxLength={150}
-                  hint={t('early_access.apply.optional')}
-                  error={errors.school_name}
-                />
-              </section>
-            )}
+            {/* Both kinds name a school by NPSN (D-502); key resets the lookup on a switch. */}
+            <section className="space-y-4" key={kind}>
+              <h2 className="text-lg font-bold">
+                {kind === 'school'
+                  ? t('early_access.apply.school_heading')
+                  : t('early_access.apply.teacher_heading')}
+              </h2>
+              <SchoolFields regions={regions} errors={errors} mode={kind} />
+            </section>
 
             <section className="space-y-4">
               <h2 className="text-lg font-bold">
@@ -116,6 +103,17 @@ export default function EarlyAccessApply({ regions, turnstile, privacyUrl }: Pro
                 hint={t('early_access.apply.email_hint')}
                 error={errors.email}
               />
+              <TextField
+                label={t('early_access.apply.whatsapp')}
+                name="whatsapp"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                required
+                maxLength={30}
+                hint={t('early_access.apply.whatsapp_hint')}
+                error={errors.whatsapp}
+              />
               <FormField
                 label={t('early_access.apply.message')}
                 hint={t('early_access.apply.optional')}
@@ -133,7 +131,7 @@ export default function EarlyAccessApply({ regions, turnstile, privacyUrl }: Pro
               </FormField>
             </section>
 
-            <ConsentField privacyUrl={privacyUrl} error={errors.consent} />
+            <ConsentField privacyUrl={privacyUrl} error={errors.consent} application />
             <TurnstileWidget widget={turnstile} error={errors.turnstile} />
 
             <Button type="submit" className="w-full" disabled={processing}>

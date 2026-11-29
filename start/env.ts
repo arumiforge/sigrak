@@ -201,9 +201,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   // production, off elsewhere. The console setting wins once saved.
   EARLY_ACCESS: Env.schema.enum.optional(['on', 'off'] as const),
 
-  // Cloudflare Turnstile on public forms (docs/fondasi/settings.md,
-  // config/turnstile.ts). Off unless TURNSTILE_ENABLED=true and both
-  // keys are set; development uses Cloudflare's test keys.
+  // Cloudflare Turnstile on sign-in and public forms (docs/fondasi/
+  // settings.md, config/turnstile.ts, D-502). Usually set in the console
+  // (Pengaturan > Integrasi); when any is set here, env wins. Off unless
+  // enabled with both keys; development uses Cloudflare's test keys.
   TURNSTILE_ENABLED: Env.schema.boolean.optional(),
   TURNSTILE_SITE_KEY: Env.schema.string.optional(),
   TURNSTILE_SECRET_KEY: Env.schema.secret.optional(),

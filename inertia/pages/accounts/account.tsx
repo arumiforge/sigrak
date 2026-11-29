@@ -23,13 +23,16 @@ type Props = {
     inBeta: boolean
     betaEndsAt: string | null
   }
+  /** SIGRAK community links for the person's role and region (D-502). */
+  communityLinks: { id: number; label: string; url: string }[]
 }
 
 /**
- * /akun: name and NIP, password, roles (with the switch) and the trial
- * (D-183, D-459). The email is shown read-only.
+ * /akun: name and NIP, password, roles (with the switch), the trial
+ * (D-183, D-459) and "Komunitas SIGRAK" when links match the person's
+ * role and region (D-502). The email is shown read-only.
  */
-export default function Account({ profile, memberships, trial }: Props) {
+export default function Account({ profile, memberships, trial, communityLinks = [] }: Props) {
   const t = useT()
 
   return (
@@ -117,6 +120,30 @@ export default function Account({ profile, memberships, trial }: Props) {
                     : t('accounts.account.trial_ended', { date: formatShortDate(trial.endsAt) })}
             </p>
           </Section>
+
+          {communityLinks.length > 0 && (
+            <Section
+              title={t('accounts.account.community_title')}
+              description={t('accounts.account.community_intro')}
+            >
+              <ul className="space-y-2" data-testid="community-links">
+                {communityLinks.map((link) => (
+                  <li key={link.id}>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex min-h-11 items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2 font-semibold text-primary hover:bg-accent"
+                    >
+                      <span className="min-w-0 break-words">{link.label}</span>
+                      <Icon name="chevron-right" size={16} />
+                      <span className="sr-only">{t('accounts.account.community_new_tab')}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
 
           <Section title={t('accounts.account.roles_title')}>
             {memberships.length === 0 ? (
