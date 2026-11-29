@@ -2486,3 +2486,11 @@ Reason: D-412 keeps x.0 releases out of production; the trial carries no users.
 Accepted · 2026-11-29 · R3-12 · team decision after the owner's RLS and PgBouncer questions · applies D-429, D-476
 Web, exam, workers and the scheduler connect as `sigrak_app_user` (no BYPASSRLS) by default; the owner login is a named `owner` connection used only by migrations, seeders and the reference-data imports. The app-side `school_id` filter stays; RLS is the second wall. Three tests keep it so: the suite runs as the app login, a route sweep calls every parameterised `app.` GET route with another school's record (403/404 required, new routes must be classified), and a static guard refuses raw queries on RLS tables outside a transaction and any owner-connection use in `app/`.
 Reason: a query that skips the app filter must still be stopped by the database.
+
+### D-492 — Regions down to villages for all of Indonesia; postal codes; maps Jawa Tengah first
+Accepted · 2026-11-29 · RS-21 · owner's choice (interview 2026-11-29) · refines D-169, D-170, D-437; applies D-490
+- The `regions` table gets a village (desa/kelurahan) level and the importer goes down to villages.
+- The import covers all of Indonesia from SIGRAK's copy of Fondasi's `wilayah` set in `docs/data/wilayah/` (38 provinces, 514 regencies, 7,285 districts, 83,762 villages; about 650 KB gzipped), so schools from any province find their address without a new import. SIGRAK's own `docs/data/regions/` keeps the SIGRAK-specific fields on top.
+- Postal codes per village come from SIGRAK's copy of Fondasi's `kodepos` set in `docs/data/kodepos/`.
+- Maps (RS-14) show Jawa Tengah only for now, matching the boundary data copied in RS-20.
+Reason: village addresses and the D-437 maps need the village level; the national list is small enough to keep whole.
