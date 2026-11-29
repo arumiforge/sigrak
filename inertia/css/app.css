@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 @source not '../../vendor';
+/* Docs mention old and forbidden class names (text-muted); never scan them. */
+@source not '../../docs';
+@source not '../../.claude';
 @import 'tw-animate-css';
 @import '@fontsource-variable/plus-jakarta-sans';
 @import './tokens.css';

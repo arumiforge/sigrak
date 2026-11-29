@@ -29,12 +29,12 @@
   --card-foreground: oklch(0.227 0.004 286.1); /* #1C1C1E */
   --popover: oklch(1 0 0); /* #FFFFFF */
   --popover-foreground: oklch(0.227 0.004 286.1); /* #1C1C1E */
-  --primary: oklch(0.538 0.194 257.4); /* #0168DB systemBlue, darker for AA */
+  --primary: oklch(0.538 0.194 257.4); /* #0068DB systemBlue, darker for AA */
   --primary-foreground: oklch(1 0 0); /* #FFFFFF */
   --secondary: oklch(0.923 0.007 286.3); /* #E5E5EA systemGray5 */
   --secondary-foreground: oklch(0.227 0.004 286.1); /* #1C1C1E */
   --muted: oklch(0.963 0.007 286.3); /* #F2F2F7 systemGray6 */
-  --muted-foreground: oklch(0.501 0.005 286.2); /* #636366 systemGray2 (dark) */
+  --muted-foreground: oklch(0.501 0.005 286.2); /* #636366 systemGray2 (dark), for secondaryLabel */
   --accent: oklch(0.956 0.022 250.2); /* #E6F2FF systemBlue 10% on white */
   --accent-foreground: oklch(0.464 0.242 263.3); /* #0040DD systemBlue, increased contrast */
   --destructive: oklch(0.553 0.225 27.3); /* #D70015 systemRed, increased contrast */
@@ -65,7 +65,7 @@
   /* Sidebar: the card surface with the app's blue */
   --sidebar: oklch(1 0 0); /* #FFFFFF */
   --sidebar-foreground: oklch(0.227 0.004 286.1); /* #1C1C1E */
-  --sidebar-primary: oklch(0.538 0.194 257.4); /* #0168DB */
+  --sidebar-primary: oklch(0.538 0.194 257.4); /* #0068DB */
   --sidebar-primary-foreground: oklch(1 0 0); /* #FFFFFF */
   --sidebar-accent: oklch(0.956 0.022 250.2); /* #E6F2FF */
   --sidebar-accent-foreground: oklch(0.464 0.242 263.3); /* #0040DD */
@@ -111,7 +111,7 @@
     --secondary: oklch(0.349 0.003 286.2); /* #3A3A3C systemGray4 */
     --secondary-foreground: oklch(0.963 0.007 286.3); /* #F2F2F7 */
     --muted: oklch(0.294 0.004 286.2); /* #2C2C2E systemGray5 */
-    --muted-foreground: oklch(0.752 0.006 286.3); /* #AEAEB2 systemGray2 (light) */
+    --muted-foreground: oklch(0.682 0.01 286.1); /* #98989F secondaryLabel on card */
     --accent: oklch(0.307 0.057 251); /* #18314B systemBlue 20% on card */
     --accent-foreground: oklch(0.829 0.088 252.5); /* #9ECBFF systemBlue, lighter */
     --destructive: oklch(0.707 0.185 25.9); /* #FF6961 systemRed, increased contrast */
@@ -168,7 +168,7 @@
   --secondary: oklch(0.349 0.003 286.2); /* #3A3A3C systemGray4 */
   --secondary-foreground: oklch(0.963 0.007 286.3); /* #F2F2F7 */
   --muted: oklch(0.294 0.004 286.2); /* #2C2C2E systemGray5 */
-  --muted-foreground: oklch(0.752 0.006 286.3); /* #AEAEB2 systemGray2 (light) */
+  --muted-foreground: oklch(0.682 0.01 286.1); /* #98989F secondaryLabel on card */
   --accent: oklch(0.307 0.057 251); /* #18314B systemBlue 20% on card */
   --accent-foreground: oklch(0.829 0.088 252.5); /* #9ECBFF systemBlue, lighter */
   --destructive: oklch(0.707 0.185 25.9); /* #FF6961 systemRed, increased contrast */

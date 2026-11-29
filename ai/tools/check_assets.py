@@ -189,8 +189,8 @@ def check_css(brief: str, path: Path) -> None:
         fail(brief, f"{rel} uses mask without the -webkit-mask fallback")
     if re.search(r"https?://|@import", body):
         fail(brief, f"{rel} loads an external resource")
-    for colour in re.findall(r"#(?:0f766e|115e59|2dd4bf|5eead4)\b", body, re.I):
-        fail(brief, f"{rel} hard-codes a brand colour {colour}; use var(--brand) or var(--brand-strong)")
+    for colour in re.findall(r"#(?:0068db|409cff|007aff|0a84ff|0f766e|2dd4bf)\b", body, re.I):
+        fail(brief, f"{rel} hard-codes a brand colour {colour}; use var(--primary)")
     ok()
 
 

@@ -122,7 +122,7 @@ function colors() {
     background: read('--card', '#ffffff'),
     line: read('--foreground', '#1c1c1e'),
     muted: read('--muted-foreground', '#636366'),
-    primary: read('--primary', '#0168db'),
+    primary: read('--primary', '#0068db'),
   }
 }
 
