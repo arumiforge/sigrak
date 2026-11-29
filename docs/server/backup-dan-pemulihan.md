@@ -27,7 +27,7 @@ Semua backup terenkripsi sebelum keluar dari server: pgBackRest memakai `aes-256
 
 | Berkas                                                    | Isi                                                                              |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `deploy/backup/postgres/Dockerfile`                       | image PostgreSQL 19 + pgvector yang sama dengan `compose.yaml`, ditambah pgBackRest |
+| `deploy/backup/postgres/Dockerfile`                       | image PostgreSQL 18 + pgvector yang sama dengan `compose.yaml`, ditambah pgBackRest |
 | `deploy/postgres/conf.d/archive.conf`                     | `archive_mode`, `archive_command`, `archive_timeout`                             |
 | `deploy/backup/pgbackrest/pgbackrest.conf`                | repositori, masa simpan, enkripsi, kompresi (tanpa rahasia dan tanpa penyedia)  |
 | `deploy/compose.yaml`                                     | layanan `postgres` memakai image di atas, variabel `PGBACKREST_*`, repositori lokal, dan jaringan `egress` (satu-satunya jalan keluarnya); `web` membaca penanda backup |
@@ -205,7 +205,7 @@ Urutan untuk satu lingkungan (produksi dulu, lalu staging). Perintah `dc` dari [
     sudo /opt/apps/sigrak/production/deploy/server/backup-setup.sh production
     ```
 
-    Skrip membuat folder, membangun image `sigrak-postgres:19-pgbackrest` bila belum ada, membuat *stanza* pgBackRest di kedua repositori, memeriksa pengiriman WAL, membuat repositori restic, dan menyalakan timer. Hasil yang diharapkan: semua baris `[ok]` dan baris terakhir `backup setup of production complete`.
+    Skrip membuat folder, membangun image `sigrak-postgres:18-pgbackrest` bila belum ada, membuat *stanza* pgBackRest di kedua repositori, memeriksa pengiriman WAL, membuat repositori restic, dan menyalakan timer. Hasil yang diharapkan: semua baris `[ok]` dan baris terakhir `backup setup of production complete`.
 
 4. Backup penuh pertama:
 

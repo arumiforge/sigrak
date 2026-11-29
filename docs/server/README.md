@@ -1,18 +1,20 @@
 # Panduan server
 
-Panduan praktis untuk menyiapkan dan menjalankan server SIGRAK: VPS produksi (staging ada di mesin yang sama) dan VPS cadangan dingin (D-391). Panduan ini mengikuti playbook server dan kontrak aplikasi yang disalin dari Fondasi ([`docs/fondasi/`](../fondasi/README.md), salinan milik SIGRAK sendiri, D-490), lalu menambahkan kebutuhan SIGRAK. Server tidak memerlukan repo Fondasi. Tidak ada alamat IP, port, password, atau kunci di sini; semuanya disimpan di password manager.
+Panduan praktis untuk menyiapkan dan menjalankan server SIGRAK: VPS produksi `sigrak-1` (8 core AMD EPYC, RAM 24 GB, SSD 300 GB, satu IPv4 publik, D-496), VPS cadangan dingin `sigrak-2` (D-391), dan VPS staging sendiri `sigrak-staging` dengan domain `sigrak.web.id` (D-497). Panduan ini mengikuti playbook server dan kontrak aplikasi yang disalin dari Fondasi ([`docs/fondasi/`](../fondasi/README.md), salinan milik SIGRAK sendiri, D-490), lalu menambahkan kebutuhan SIGRAK. Server tidak memerlukan repo Fondasi. Tidak ada alamat IP, port, password, atau kunci di sini; semuanya disimpan di password manager.
 
 Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Perintah bash, pesan skrip, dan output tetap bahasa Inggris.
 
 | Panduan | Dipakai saat |
 |---|---|
 | [ssh-key.md](ssh-key.md) | Membuat SSH key (public key) dari nol: Windows PowerShell, Bitvise, macOS/Linux/WSL |
-| [first-ssh-access.md](first-ssh-access.md) | VPS baru hanya diberi username dan password, tanpa konsol dari penyedia |
+| [first-ssh-access.md](first-ssh-access.md) | VPS baru hanya diberi username dan password: pasang kunci, matikan password, lalu tutup port SSH dari luar setelah SSH lewat tunnel terbukti (konsol VNC penyedia sebagai jalan darurat) |
+| [uji-kekuatan-server.md](uji-kekuatan-server.md) | Sebelum VPS dipakai: uji kekuatan dengan `bench.sh` (CPU, RAM, disk, jaringan, dibanding spesifikasi), apa yang bisa diambil host (steal CPU, balloon), blokir balloon, dan pemeriksaan host setiap 5 menit |
 | [akun-admin.md](akun-admin.md) | VPS hanya memberi akun root: membuat akun admin pribadi dengan sudo |
 | [bitvise.md](bitvise.md) | Terhubung dari Windows dengan Bitvise SSH Client dan public key |
 | [cloudflare-access.md](cloudflare-access.md) | Menyiapkan rute tunnel, Cloudflare Access (SSH, Cockpit, `admin.`, staging di domainnya sendiri, panel ops), aturan WAF termasuk daftar IP CrowdSec, cache, DNS email, dan berkas peta dari R2 lewat `peta.sigrak.com` (`node ace maps:publish`) |
 | [server-setup-flow.md](server-setup-flow.md) | Dari server Ubuntu 26.04 yang baru diinstal sampai semua aplikasi menjawab (`check.sh` → `setup.sh` → lapisan SIGRAK → S9) |
 | [compose-and-processes.md](compose-and-processes.md) | Susunan Docker Compose, jaringan, peran proses, deploy manual dan rollback, pemakaian banyak core, pembagian memori, dan dua Redis (state dan cache) |
+| [data-contoh-staging.md](data-contoh-staging.md) | Mengisi staging dengan data contoh buatan (`node ace staging:seed`), akun contoh per peran, serta mengosongkan dan mengisi ulang; tidak pernah di produksi |
 | [backup-dan-pemulihan.md](backup-dan-pemulihan.md) | Backup database (pgBackRest) dan konfigurasi server (restic) ke IDCloudHost, salinan bulanan ke R2, latihan pemulihan bulanan, memulihkan ke waktu tertentu |
 | [pemulihan-darurat.md](pemulihan-darurat.md) | VPS produksi hilang: membangun SIGRAK di VPS cadangan dari backup saja, memindahkan hostname, dan latihannya |
 | [pemantauan.md](pemantauan.md) | Proyek `sigrak-ops`: GlitchTip, Uptime Kuma, Netdata, Portainer, PgHero, Backrest, dan pelaporan error aplikasi |
@@ -24,7 +26,7 @@ Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Per
 | [jadwal-perawatan.md](jadwal-perawatan.md) | Perawatan rutin harian, mingguan, bulanan, tiga bulanan, dan tahunan: update, backup dan latihan pemulihan, sertifikat, disk, log, pemantauan, tinjauan akses |
 | [halaman-status.md](halaman-status.md) | Memberi tahu sekolah lewat halaman status `status.sigrak.com`: kapan menulis laporan, caranya, dan contoh teks |
 
-Urutan untuk server baru: ssh-key → first-ssh-access → (bitvise) → server-setup-flow (dengan `ADMIN_USER`, lihat akun-admin), yang mengarahkan ke cloudflare-access di langkah tunnel → terminal-zsh-neovim.
+Urutan untuk server baru: ssh-key → first-ssh-access → (bitvise) → uji-kekuatan-server → server-setup-flow (dengan `ADMIN_USER`, lihat akun-admin), yang mengarahkan ke cloudflare-access di langkah tunnel → terminal-zsh-neovim.
 
 Urutan setelah server siap: compose-and-processes (deploy pertama) → backup-dan-pemulihan (pemasangan pertama, langsung setelah deploy pertama) → pemantauan → cloudflare-access (hostname dan WAF). Saat ada gangguan: runbook-insiden; bila VPS hilang: pemulihan-darurat.
 

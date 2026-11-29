@@ -17,6 +17,8 @@ applications:
       - konsol-sigrak-1.sigrak.com
       - ssh-sigrak-2.sigrak.com
       - konsol-sigrak-2.sigrak.com
+      - ssh-sigrak-staging.sigrak.com # the staging VPS (D-497)
+      - konsol-sigrak-staging.sigrak.com
     session_duration: 12h
     policies:
       - name: Pengembang server
@@ -36,13 +38,14 @@ applications:
         # Optional, when no staff works from abroad.
         require_optional: { country: ID }
 
-  # Staging's own domain (D-487): every hostname of it, the bare domain included.
+  # Staging's own domain sigrak.web.id on its own VPS (D-487, D-497): every hostname of it,
+  # the bare domain included.
   - name: SIGRAK staging
     hostnames:
-      - <domain staging>
-      - app.<domain staging>
-      - admin.<domain staging>
-      - ujian.<domain staging>
+      - sigrak.web.id
+      - app.sigrak.web.id
+      - admin.sigrak.web.id
+      - ujian.sigrak.web.id
     session_duration: 24h
     policies:
       - name: Pengembang dan penguji

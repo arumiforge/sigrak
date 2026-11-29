@@ -31,7 +31,7 @@
 # Settings: WORK (state folder, default ${TMPDIR:-/tmp}/r3-09-rehearsal), IMAGE (a
 # local build of the root Dockerfile, default r3-09-sigrak:base; tagged with the
 # checkout's 12-character commit), PG_IMAGE (postgres + pgBackRest image to tag as
-# r3-09-postgres:19-pgbackrest when it is missing, else deploy.sh builds it).
+# r3-09-postgres:18-pgbackrest when it is missing, else deploy.sh builds it).
 # Needs: docker, git, k6, psql, openssl, curl, jq, node + pnpm (seed), a Redis on
 # REDIS_PORT (default 16590) for the seed scripts. Docker names r3-09-*; host ports
 # 18901 (nginx), 18910 (MinIO), 18932 (PostgreSQL, test only), 18992-18997 (ops),
@@ -55,7 +55,7 @@ PG_PORT=18932
 DOMAIN=sigrak.test
 S3_NET=r3-09-s3
 APP_IMAGE=r3-09-sigrak
-POSTGRES_IMAGE=r3-09-postgres:19-pgbackrest
+POSTGRES_IMAGE=r3-09-postgres:18-pgbackrest
 minio_image=pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
 mc_image=pgsty/mc:RELEASE.2026-11-12T00-00-00Z@sha256:b532278b7a3747dbab6fe45eebb40a653efa704e6758e24e9d9ec54fc96c1800
 export OPS_INGEST_NETWORK=r3-09-ops-ingest OPS_PROBE_NETWORK=r3-09-ops-probe

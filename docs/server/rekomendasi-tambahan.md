@@ -16,7 +16,7 @@ Beban: **S** kecil (jam), **M** sedang (hari), **L** besar (minggu). Biaya ditul
 | Usulan | Fungsinya | Kenapa berguna untuk SIGRAK | Biaya / beban | Prioritas | Keputusan |
 |---|---|---|---|---|---|
 | **Ubuntu Pro (gratis untuk 5 mesin)** | Livepatch (patch kernel tanpa reboot) dan ESM (patch keamanan paket universe) | Server jarang perlu reboot untuk patch kernel; lebih banyak paket yang ditambal | gratis / S | Sangat disarankan | ✅ Ya, gratis untuk pribadi, di produksi dan cadangan; token hanya di pengelola kata sandi (D-424) |
-| **CrowdSec + daftar IP Cloudflare** | Membaca log nginx, mengenali penyerang (scan, brute force), lalu menantang mereka **di Cloudflare** lewat daftar IP `sigrak_crowdsec` dan satu aturan WAF (D-487) | Pengganti fail2ban yang aman di VPS NAT: blokir berdasar IP asli dari Cloudflare, bukan IP gateway NAT | gratis / M | Disarankan | ✅ Ya (D-427) |
+| **CrowdSec + daftar IP Cloudflare** | Membaca log nginx, mengenali penyerang (scan, brute force), lalu menantang mereka **di Cloudflare** lewat daftar IP `sigrak_crowdsec` dan satu aturan WAF (D-487) | Pengganti fail2ban: blokir berdasar IP asli dari Cloudflare, tetap aman walaupun VPS kini punya IPv4 publik (D-496) | gratis / M | Disarankan | ✅ Ya (D-427) |
 | **Aturan WAF dan rate limit Cloudflare** | Membatasi permintaan ke `/masuk`, API, unggahan langsung di tepi Cloudflare | Serangan berhenti sebelum sampai VPS | gratis (paket Free punya batas aturan) / S | Sangat disarankan | ✅ Ya, `/masuk` dulu (D-427) |
 | **Lynis** | Audit keamanan server, memberi skor dan saran | Pemeriksaan rutin tiap 3 bulan, hasil dibandingkan | gratis / S | Disarankan | ✅ Ya, tiap 3 bulan (D-427) |
 | **auditd** | Mencatat siapa menjalankan perintah penting (sudo, ubah file sistem) | Jejak bila terjadi insiden; selaras dengan "satu orang satu akun" | gratis / S | Disarankan | ✅ Ya, aturan terfokus: sudo, `/etc`, kunci SSH, socket Docker (D-427) |
@@ -43,7 +43,7 @@ Beban: **S** kecil (jam), **M** sedang (hari), **L** besar (minggu). Biaya ditul
 |---|---|---|---|---|---|
 | **PgBouncer** | Menggabungkan koneksi database dari banyak proses | Dengan 4+ salinan web dan beberapa worker, koneksi ke PostgreSQL bisa membengkak; PgBouncer menjaganya tetap kecil | gratis / M | Sangat disarankan | ✅ Ya; batasan desain R1: konteks RLS dengan `SET LOCAL` per transaksi (D-429) |
 | **pg_stat_statements + PgHero** | Melihat query paling lambat dan saran indeks | Menemukan halaman lambat sebelum guru mengeluh | gratis / S | Disarankan | ✅ Ya, PgHero di belakang Access (D-429) |
-| **Penyetelan PostgreSQL (pgtune)** | `shared_buffers`, `work_mem`, dll sesuai RAM 32 GB | Database memakai RAM dengan benar | gratis / S | Sangat disarankan | ✅ Ya, sesuai bagian VPS untuk PostgreSQL (D-429) |
+| **Penyetelan PostgreSQL (pgtune)** | `shared_buffers`, `work_mem`, dll sesuai RAM VPS (24 GB sejak D-496; disetel ulang setelah `bench.sh`) | Database memakai RAM dengan benar | gratis / S | Sangat disarankan | ✅ Ya, sesuai bagian VPS untuk PostgreSQL (D-429) |
 | **Modul brotli di nginx** | Kompresi lebih kecil dari gzip | File JS/CSS lebih cepat dimuat di HP | gratis / S | Opsional (Cloudflare juga bisa) | ☐ Belum dibahas |
 | **Cache Rules dan Tiered Cache Cloudflare** | File statis disimpan di server Cloudflare dekat pengguna | Halaman lebih cepat, beban VPS turun | gratis / S | Sangat disarankan | ✅ Ya (D-429) |
 | **Replika baca PostgreSQL** | Salinan database untuk laporan berat | Baru perlu bila sekolah sangat banyak | biaya VPS / L | Opsional (nanti) | ☐ Nanti |

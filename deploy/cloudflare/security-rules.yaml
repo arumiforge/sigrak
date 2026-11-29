@@ -58,7 +58,7 @@ custom_rules:
        (http.host eq "peta.sigrak.com" and not starts_with(http.request.uri.path, "/maps/")))
 
   # Rule 5 stays free for an incident (for example a country or ASN under attack).
-  # The staging zone (D-487) needs none of these: all of it is behind Access.
+  # The staging zone sigrak.web.id (D-487, D-497) needs none of these: all of it is behind Access.
 
 rate_limiting_rules:
   # The one Free-plan rule: POST /masuk on app. and admin. (D-427). App limit: 600 sign-ins per

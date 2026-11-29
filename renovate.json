@@ -71,7 +71,7 @@
       "groupName": "Docker image digests"
     },
     {
-      "description": "pgvector tags carry the PostgreSQL major (0.8.7-pg19-bookworm); a PostgreSQL major is a planned upgrade, never a version PR",
+      "description": "pgvector tags carry the PostgreSQL major (0.8.7-pg18-bookworm) in the compatibility part, so Renovate keeps the major: it proposes pgvector releases and digest refreshes (new PostgreSQL 18.x minors) but never PostgreSQL 19; a major is a planned upgrade (docs/drafts/postgres-major-upgrade.md), never a version PR",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["pgvector/pgvector"],
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>pg\\d+-[a-z]+)$"
