@@ -2486,3 +2486,16 @@ Reason: D-412 keeps x.0 releases out of production; the trial carries no users.
 Accepted · 2026-11-29 · R3-12 · team decision after the owner's RLS and PgBouncer questions · applies D-429, D-476
 Web, exam, workers and the scheduler connect as `sigrak_app_user` (no BYPASSRLS) by default; the owner login is a named `owner` connection used only by migrations, seeders and the reference-data imports. The app-side `school_id` filter stays; RLS is the second wall. Three tests keep it so: the suite runs as the app login, a route sweep calls every parameterised `app.` GET route with another school's record (403/404 required, new routes must be classified), and a static guard refuses raw queries on RLS tables outside a transaction and any owner-connection use in `app/`.
 Reason: a query that skips the app filter must still be stopped by the database.
+
+### D-490 — SIGRAK keeps its own copies of what it takes from Fondasi
+Accepted · 2026-11-29 · owner's rule (interview 2026-11-29) · refines D-401, D-408, D-416, D-421
+Fondasi was the starting point, but SIGRAK copies what it needs into this repository and keeps its own copies: the server layer A scripts (`setup.sh`, `check.sh`, templates) in `deploy/server/base/`, the skills SIGRAK follows in `.claude/skills/`, and the Fondasi reference docs it relies on in `docs/fondasi/`. No server, script, test, agent workflow or document needs the Fondasi repository to work; the server no longer clones Fondasi (`/opt/apps/_fondasi` and the `github-fondasi` deploy key go). Fondasi is opened only when a developer asks to check it for updates (`docs/agent/fondasi-check.md`), and anything taken then comes in as a copy through a normal PR. `F-…` rules still apply unless a `D-…` decision records an exception.
+- **SIGRAK may change its copies** (owner, 2026-11-29): the copied rules, skills, docs and scripts are adjusted to SIGRAK's conditions in this repository, never in Fondasi. Each copy names its source and lists its SIGRAK changes; a change that alters a rule's meaning gets a `D-…` decision. `docs/fondasi/decisions.md` stays the record of what Fondasi decided, and SIGRAK's `D-…` decisions win where they differ. An update check compares Fondasi with the copies and never overwrites SIGRAK's changes.
+Reason: the app must stand on its own; a change in the shared repository never reaches SIGRAK unreviewed.
+
+### D-491 — Recorded exceptions to the copied Fondasi rules
+Accepted · 2026-11-29 · R3-13 · team decision under D-490
+- **Storage settings:** two disks with their own variables, `STORAGE_PRIVATE_*` (personal data, IDCloudHost) and `STORAGE_PUBLIC_*` (non-personal, R2), instead of Fondasi's single `STORAGE_DRIVER`/`STORAGE_S3_*` set (D-484, R3-08).
+- **Layout and hosts:** SIGRAK keeps `docs/agent/` (CONTEXT, PROGRESS, DECISIONS, WORKFLOW, tasks) instead of `docs/progress.md`/`docs/decisions.md`, and the staff console on `admin.` next to `app.` and `ujian.` (D-388, D-425).
+- The full list of SIGRAK changes to the copies lives in `docs/fondasi/README.md`.
+Reason: D-490 asks that every adaptation of a copied rule be named.

@@ -115,7 +115,7 @@ test.group('Gemini provider', () => {
   })
 
   test('a reply without text is an empty reply, so the gateway fails over', async ({ assert }) => {
-    // A thinking model that spent its output budget (Fondasi ai-assistant.md).
+    // A thinking model that spent its output budget (docs/fondasi/ai-assistant.md).
     const error = await failureOf(200, {
       candidates: [{ content: { parts: [] }, finishReason: 'MAX_TOKENS' }],
     })

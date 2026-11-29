@@ -1,6 +1,6 @@
-# Lines for /opt/apps/PORTS (Fondasi app contract: "<port> <app>-<env> <public hostname>").
+# Lines for /opt/apps/PORTS (docs/fondasi/app-contract.md: "<port> <app>-<env> <public hostname>").
 # Ports match deploy/ops/stack.env.example; change both together if a port is taken.
-# Fondasi check.sh then tests each port locally and each hostname through the tunnel
+# deploy/server/base/check.sh then tests each port locally and each hostname through the tunnel
 # (Access answers with its login page, which still proves the route works).
 8197 sigrak-ops-glitchtip glitchtip.sigrak.com
 8196 sigrak-ops-uptime-kuma uptime.sigrak.com

@@ -46,7 +46,7 @@ Memakai Bitvise di Windows? Ikuti juga [bitvise.md](bitvise.md); langkahnya sama
    ssh -p <port> -o PreferredAuthentications=publickey <user>@<address>
    ```
 
-3. Unggah `check.sh` dan `setup.sh` Fondasi (lewat SFTP), lalu ikuti [server-setup-flow.md](server-setup-flow.md). `setup.sh` punya pengaman: port SSH selalu tetap terbuka, login password baru dimatikan setelah kunci terbukti, sshd hanya di-*reload* dan tidak pernah di-restart, pengaturan jaringan tidak disentuh. Dengan `ADMIN_USER=<nama>` skrip ini juga membuat akun admin pribadi dengan sudo dan menyalin kunci root ke akun itu; uji login dengan akun itu ([akun-admin.md](akun-admin.md)).
+3. Unggah `check.sh` dan `setup.sh` dari `deploy/server/base/` di repo SIGRAK (lewat SFTP), lalu ikuti [server-setup-flow.md](server-setup-flow.md). `setup.sh` punya pengaman: port SSH selalu tetap terbuka, login password baru dimatikan setelah kunci terbukti, sshd hanya di-*reload* dan tidak pernah di-restart, pengaturan jaringan tidak disentuh. Dengan `ADMIN_USER=<nama>` skrip ini juga membuat akun admin pribadi dengan sudo dan menyalin kunci root ke akun itu; uji login dengan akun itu ([akun-admin.md](akun-admin.md)).
 4. Jalankan `setup.sh` sekali lagi **dari sesi yang login memakai kunci**: login password mati.
 5. Uji login baru dengan kunci sekali lagi. **Baru setelah itu tutup sesi lama.**
 
@@ -55,7 +55,7 @@ Memakai Bitvise di Windows? Ikuti juga [bitvise.md](bitvise.md); langkahnya sama
 Tanpa konsol penyedia, kita buat sendiri:
 
 - Siapkan Cloudflare Tunnel ([cloudflare-access.md](cloudflare-access.md)) dengan `ssh-<label>.` (SSH lewat Cloudflare Access) dan `konsol-<label>.` (Cockpit, terminal di browser). Cockpit inilah pengganti konsol penyedia.
-- Sekarang ada dua jalan masuk yang terpisah: port SSH langsung dan tunnel. Port SSH langsung **sengaja tetap terbuka** sebagai jalan terakhir bila tunnel mati (aturan Fondasi).
+- Sekarang ada dua jalan masuk yang terpisah: port SSH langsung dan tunnel. Port SSH langsung **sengaja tetap terbuka** sebagai jalan terakhir bila tunnel mati (aturan dari Fondasi, [`docs/fondasi/server-playbook.md`](../fondasi/server-playbook.md)).
 
 ## 4. Pengaman untuk perubahan berisiko
 
@@ -72,7 +72,7 @@ Lakukan perubahan, lalu login dari sesi baru. Kalau berhasil, batalkan pembataln
 - Menutup sesi terakhir yang berhasil sebelum login baru terbukti.
 - Mengganti port SSH, menyalakan `ufw` secara manual, atau mengubah netplan/jaringan tanpa pengaman di atas.
 - `systemctl restart ssh` saat menguji; pakai `reload`.
-- Memasang fail2ban di VPS NAT: ia bisa memblokir alamat gateway NAT penyedia dan mengunci semua orang (aturan Fondasi).
+- Memasang fail2ban di VPS NAT: ia bisa memblokir alamat gateway NAT penyedia dan mengunci semua orang (aturan dari Fondasi, [`docs/fondasi/server-playbook.md`](../fondasi/server-playbook.md)).
 - Mengirim password atau kunci lewat chat, email, atau commit.
 - Reboot di tengah perubahan SSH atau firewall.
 

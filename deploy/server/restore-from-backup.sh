@@ -77,7 +77,7 @@ release=$ENV_DIR/releases/$tag
 timeout=${RESTORE_TIMEOUT:-3600}
 pgdata=/var/lib/postgresql/19/docker
 for tool in docker git tar flock; do
-  command -v "$tool" >/dev/null || die "$tool is not installed" "run Fondasi setup.sh and sigrak-setup.sh first"
+  command -v "$tool" >/dev/null || die "$tool is not installed" "run deploy/server/base/setup.sh and sigrak-setup.sh first"
 done
 [[ $(stack_value APP_ENV) == "$env_name" ]] || die "APP_ENV in $STACK_ENV is not $env_name"
 require_values APP_KEY POSTGRES_PASSWORD DB_PASSWORD DB_APP_PASSWORD BACKUP_DIR BACKUP_S3_ENDPOINT \

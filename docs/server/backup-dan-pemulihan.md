@@ -67,7 +67,7 @@ Sesuai D-484, penyedia hanya diatur lewat `stack.env`. Kodenya sama untuk semua 
 | Produksi   | IDCloudHost Object Storage (Indonesia) | Cloudflare R2 + disk milik pemilik |
 | Staging    | Backblaze B2                    | tidak ada                        |
 
-Buat **satu bucket backup per lingkungan**, terpisah dari bucket file aplikasi (Fondasi `storage.md`). Isi bucket backup:
+Buat **satu bucket backup per lingkungan**, terpisah dari bucket file aplikasi ([`docs/fondasi/storage.md`](../fondasi/storage.md)). Isi bucket backup:
 
 ```text
 <bucket>/sigrak-production/pgbackrest/   repo2 pgBackRest
@@ -375,7 +375,7 @@ Sejak D-484, file berisi data pribadi murid (bukti, impor, ekspor bernama) disim
 3. **Kunci terpisah**: kunci aplikasi tidak boleh sama dengan kunci backup (lihat catatan kunci per akun di atas).
 4. Bila versioning tidak didukung, salinan harian ke bucket kedua di IDCloudHost (data tetap di Indonesia) diusulkan sebagai tugas lanjutan. Keputusan pemilik: apakah file ini juga ikut salinan bulanan terenkripsi ke R2 (data pribadi ke luar Indonesia, walaupun terenkripsi).
 
-Fondasi `storage.md` meminta salinan harian file produksi ke lokasi kedua. Sampai keputusan di butir 4, perlindungan file bergantung pada versioning IDCloudHost.
+[`docs/fondasi/storage.md`](../fondasi/storage.md) meminta salinan harian file produksi ke lokasi kedua. Sampai keputusan di butir 4, perlindungan file bergantung pada versioning IDCloudHost.
 
 ## Hasil uji lokal
 

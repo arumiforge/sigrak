@@ -12,6 +12,6 @@ What the owner sets in the Cloudflare dashboard, as values to click through. Not
 
 Staging has its own domain (D-487), written `<domain staging>` here: a second zone in the same account, on the same tunnel, all behind Access `SIGRAK staging`.
 
-Ports: every `127.0.0.1` port in `tunnel-ingress.yaml` has a line in `/opt/apps/PORTS` on the server (Fondasi app contract): `8199 sigrak-production app.sigrak.com`, `8198 sigrak-staging app.<domain staging>` (written by `sigrak-setup.sh`), and the ops lines from `deploy/ops/PORTS.example`, among them `8197 sigrak-ops-glitchtip glitchtip.sigrak.com`, which `check-app` reads to test GlitchTip.
+Ports: every `127.0.0.1` port in `tunnel-ingress.yaml` has a line in `/opt/apps/PORTS` on the server ([app contract](../../docs/fondasi/app-contract.md)): `8199 sigrak-production app.sigrak.com`, `8198 sigrak-staging app.<domain staging>` (written by `sigrak-setup.sh`), and the ops lines from `deploy/ops/PORTS.example`, among them `8197 sigrak-ops-glitchtip glitchtip.sigrak.com`, which `check-app` reads to test GlitchTip.
 
 Change a file here first (PR), then the dashboard, so the repository stays the record of what is set.

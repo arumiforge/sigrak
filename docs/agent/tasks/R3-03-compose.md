@@ -14,7 +14,7 @@ Write the one Compose file for production and staging (projects `sigrak-producti
 
 - `CLAUDE.md`, `docs/agent/CONTEXT.md`, `docs/agent/tasks/R3-00-infrastructure-plan.md` (rules for parallel work and shared contracts)
 - The decisions named above in `docs/agent/DECISIONS.md` and the guides in `docs/server/` named here
-- Fondasi (read-only clone at `/home/user/arumiforge/fondasi`, or `git clone --depth 1 https://github.com/arumiforge/fondasi`): `.claude/skills/fondasi-server/SKILL.md`, `docs/server-playbook.md`, `docs/app-contract.md`, `server/templates/`. Never write to Fondasi.
+- SIGRAK's copies of the Fondasi material (D-490; at the time of this task read from a Fondasi clone): `.claude/skills/sigrak-server/SKILL.md`, `docs/fondasi/server-playbook.md`, `docs/fondasi/app-contract.md`, `deploy/server/base/templates/`.
 
 ## Local environment
 

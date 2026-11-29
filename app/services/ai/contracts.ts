@@ -8,7 +8,7 @@
  * Error classes, decided once by the provider; the gateway acts on the
  * class (ai-provider-engine.md, Error handling). `empty_reply` is a
  * reply without content (for example a thinking model that spent its
- * output budget): it fails over like Fondasi ai-assistant.md asks.
+ * output budget): it fails over like docs/fondasi/ai-assistant.md asks.
  */
 export type AIErrorClass =
   | 'rate_limited'
