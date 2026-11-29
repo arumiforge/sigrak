@@ -7,7 +7,7 @@ Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi 
 - Satu server, satu lingkungan (D-497): produksi di `sigrak-1` (cadangan `sigrak-2`) dalam `/opt/apps/sigrak/production/`, staging di VPS sendiri (`sigrak-staging`, domain `sigrak.web.id`) dalam `/opt/apps/sigrak/staging/`. Checkout repo ada di `/opt/apps/sigrak/src/` di setiap server.
 - Keduanya memakai `deploy/compose.yaml` dari repo; bedanya hanya `stack.env`, nama proyek (`sigrak-production`, `sigrak-staging`), dan untuk staging file tambahan `deploy/compose.staging.yaml` (batas kecil).
 - `deploy.sh` menyalin folder `deploy/` dari commit yang sama dengan image ke `/opt/apps/sigrak/<env>/releases/<tag>/` lalu menyalinnya ke folder tetap `/opt/apps/sigrak/<env>/deploy` yang dibaca Compose. Jadi konfigurasi compose, nginx, dan database selalu cocok dengan image yang jalan, walaupun staging sudah memakai versi yang lebih baru.
-- Setiap lingkungan punya database, Redis, volume, jaringan, dan bucket sendiri. Data pribadi produksi tidak pernah masuk staging.
+- Setiap lingkungan punya database, Redis, volume, jaringan, dan bucket sendiri. Data pribadi produksi tidak pernah masuk staging: staging diisi data contoh buatan dengan `node ace staging:seed` ([data-contoh-staging.md](data-contoh-staging.md), D-497).
 - Laptop memakai `compose.yaml` di akar repo (hanya PostgreSQL dan Redis).
 
 Isi folder satu lingkungan:
