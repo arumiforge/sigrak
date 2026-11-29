@@ -2,7 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
 
 /**
- * Security headers and CSRF (Fondasi web-baseline §1). Everything the
+ * Security headers and CSRF (docs/fondasi/web-baseline.md §1). Everything the
  * page needs is bundled and self-hosted, so the policy allows only
  * 'self' plus nonced inline scripts (the Vite React refresh preamble in
  * development).

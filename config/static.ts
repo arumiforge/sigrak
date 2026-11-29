@@ -2,7 +2,7 @@ import { defineConfig } from '@adonisjs/static'
 
 /**
  * Built assets carry a content hash in their file name, so they are
- * cached for a year (Fondasi assets.md). HTML is never cached long
+ * cached for a year (docs/fondasi/assets.md). HTML is never cached long
  * (SecurityHeadersMiddleware sets no-store on pages).
  */
 const staticServerConfig = defineConfig({

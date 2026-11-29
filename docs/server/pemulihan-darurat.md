@@ -41,7 +41,7 @@ Ikuti [runbook-insiden.md](runbook-insiden.md) bagian "VPS mati" sampai batas wa
 
 ### 2. Siapkan VPS cadangan
 
-Lewati bila `sigrak-2` sudah disiapkan. Bila belum, ikuti [server-setup-flow.md](server-setup-flow.md): `check.sh`, `setup.sh` Fondasi dengan label `sigrak-2`, tunnel `sigrak-2`, checkout repo di `/opt/apps/sigrak/src`, lalu `sigrak-setup.sh`. Hostname produksi **belum** dipindah.
+Lewati bila `sigrak-2` sudah disiapkan. Bila belum, ikuti [server-setup-flow.md](server-setup-flow.md): `check.sh`, `setup.sh` (lapisan A, `deploy/server/base/`) dengan label `sigrak-2`, tunnel `sigrak-2`, checkout repo di `/opt/apps/sigrak/src`, lalu `sigrak-setup.sh`. Hostname produksi **belum** dipindah.
 
 Lalu ganti `stack.env` produksi buatan `sigrak-setup.sh` dengan salinan dari password manager (rahasianya harus sama dengan server lama, kalau tidak backup tidak terbaca dan nilai terenkripsi di panel admin rusak):
 

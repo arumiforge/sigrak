@@ -6,7 +6,7 @@ import type { InferDriveDisks } from '@adonisjs/drive/types'
 
 /**
  * Two disks, chosen by purpose in app/services/storage, never by the
- * caller (D-484, refines D-400; Fondasi F-006 `docs/storage.md`):
+ * caller (D-484, refines D-400; Fondasi F-006, `docs/fondasi/storage.md`):
  *
  * - `private`: files with pupils' personal data (evidence, imports,
  *   exports with names). Production: IDCloudHost Object Storage in

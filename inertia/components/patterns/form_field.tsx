@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { cn } from '~/lib/utils'
 
 /**
- * Label, control, hint and error in one block (Fondasi ui.md and
+ * Label, control, hint and error in one block (docs/fondasi/ui.md and
  * feedback.md tier 3): never a placeholder-only field; the hint and the
  * error are tied to the control with aria-describedby, and the control
  * gets aria-invalid while there is an error. The control comes from the

@@ -1,24 +1,23 @@
 # Alur setup server: Ubuntu 26.04 baru sampai S9
 
-Dari "SSH sudah bisa" ([first-ssh-access.md](first-ssh-access.md)) sampai "semua aplikasi menjawab". Setiap langkah idempoten, jadi alur bisa diulang dari titik mana pun. Lapisan A milik Fondasi dan sama untuk semua aplikasi Arumi Studios; lapisan B milik SIGRAK sendiri (dibuat di R3). Semua perintah, pesan skrip, dan output memakai bahasa Inggris; hanya yang dilihat pengguna di aplikasi yang berbahasa Indonesia.
+Dari "SSH sudah bisa" ([first-ssh-access.md](first-ssh-access.md)) sampai "semua aplikasi menjawab". Setiap langkah idempoten, jadi alur bisa diulang dari titik mana pun. Lapisan A (`deploy/server/base/`) disalin dari Fondasi dan kini menjadi salinan SIGRAK sendiri (D-490); lapisan B dibuat khusus untuk SIGRAK di R3. Server tidak memerlukan repo Fondasi. Semua perintah, pesan skrip, dan output memakai bahasa Inggris; hanya yang dilihat pengguna di aplikasi yang berbahasa Indonesia.
 
 ## Catatan Ubuntu 26.04
 
-Server memakai Ubuntu 26.04 LTS (pilihan pemilik, 2026-11-27). Docker (`resolute`), repo apt PostgreSQL (`resolute-pgdg`), dan cloudflared (`any`) sudah mendukungnya. `setup.sh`/`check.sh` Fondasi masih ditulis untuk 24.04: `check.sh` menandai baris OS dengan `[!!]`, `setup.sh` memberi peringatan lalu tetap jalan. Sampai pemilik memperbarui Fondasi:
+Server memakai Ubuntu 26.04 LTS (pilihan pemilik, 2026-11-27, D-413). Docker (`resolute`), repo apt PostgreSQL (`resolute-pgdg`), dan cloudflared (`any`) sudah mendukungnya. Salinan SIGRAK atas `setup.sh`/`check.sh` sudah ditulis untuk 26.04: `check.sh` menandai versi lain dengan `[!!]`, sedangkan `setup.sh` menerima 24.04 dengan catatan dan memberi peringatan untuk versi lain lalu tetap jalan.
 
-- Jalankan alur ini di **VPS cadangan lebih dulu**, simpan output lengkap `check.sh` sebelum dan sesudah, dan catat apa pun yang gagal.
-- Catat masalahnya di `docs/drafts/fondasi-uptake.md`; jangan pernah mengubah Fondasi dari repo ini.
+- Percobaan pertama berjalan di VPS produksi yang belum punya pengguna (D-485). Simpan output lengkap `check.sh` sebelum dan sesudah, dan catat apa pun yang gagal.
+- Perbaikan skrip dilakukan di salinan SIGRAK (`deploy/server/base/`) lewat PR biasa; Fondasi tidak pernah diubah dari repo ini.
 
-## A. Lapisan Fondasi
+## A. Lapisan dasar (`deploy/server/base/`)
 
 | Langkah | Perintah atau aksi | Status `check.sh` sesudahnya |
 |---|---|---|
-| 1. Cek | `sudo bash check.sh` (hanya membaca; unggah `check.sh` dan `setup.sh` lewat SFTP dulu) | S0 (baru) |
+| 1. Cek | `sudo bash check.sh` (hanya membaca; unggah `check.sh` dan `setup.sh` dari `deploy/server/base/` di repo SIGRAK lewat SFTP dulu, karena repo belum ada di server) | S0 (baru) |
 | 2. Setup | `sudo SERVER_NAME=sigrak-1 DOMAIN=<domain admin> ADMIN_USER=<nama> bash setup.sh`: Docker, Compose, Buildx, cloudflared, Cockpit di `127.0.0.1:9090`, update keamanan otomatis, swap, batas journald, ufw, `/opt/apps` dengan `PORTS` | S1 |
 | 3. Tunnel | Buat tunnel dan rutenya, jalankan `cloudflared service install <token>` ([cloudflare-access.md](cloudflare-access.md)) | S2 |
 | 4. Access | Aplikasi Access untuk `ssh-`, `konsol-`, `admin.`, dan staging ([cloudflare-access.md](cloudflare-access.md)) | S2 |
 | 5. SSH hanya kunci | Kunci untuk root dan user admin, dibuktikan dari sesi baru, lalu `setup.sh` lagi: login password mati ([first-ssh-access.md](first-ssh-access.md)) | S2 |
-| 6. Fondasi di server | Deploy key read-only dan alias `github-fondasi`, `git clone git@github-fondasi:arumiforge/fondasi.git /opt/apps/_fondasi` | S2 |
 
 Beri label `sigrak-2` untuk VPS cadangan. Jangan pernah memasang fail2ban di VPS NAT ini.
 
@@ -41,7 +40,7 @@ Beri label `sigrak-2` untuk VPS cadangan. Jangan pernah memasang fail2ban di VPS
    Di akhir, skrip mencetak `changes: N`. Jalankan sekali lagi: hasil kedua harus `Nothing changed: this server already matches (changes: 0)`.
 3. **Isi bagian yang harus diisi manusia** di `stack.env`: kunci R2, SMTP, kunci penyedia AI untuk chatbot. Tidak pernah di git, tidak pernah di chat.
 4. **Login ke registry image** (GitHub Container Registry, token read-only) lalu deploy: staging dulu, kemudian produksi dengan image yang sama ([compose-and-processes.md](compose-and-processes.md)).
-5. **`sudo /opt/apps/sigrak/check-app`** (tautan ke `deploy/server/check-app`): hanya membaca, mencetak baris `[ok]`/`[--]`/`[!!]` dan `NEXT:`, selesai dalam 120 detik, keluar dengan kode 1 bila ada baris `[!!]`. `check.sh` Fondasi menjalankannya sendiri di bagian "App: sigrak". Yang diperiksa:
+5. **`sudo /opt/apps/sigrak/check-app`** (tautan ke `deploy/server/check-app`): hanya membaca, mencetak baris `[ok]`/`[--]`/`[!!]` dan `NEXT:`, selesai dalam 120 detik, keluar dengan kode 1 bila ada baris `[!!]`. `check.sh` (`deploy/server/base/check.sh`) menjalankannya sendiri di bagian "App: sigrak". Yang diperiksa:
    - semua kontainer produksi dan staging berjalan dan sehat (kecuali `migrate`, yang memang selesai lalu berhenti);
    - backup terakhir kurang dari 26 jam, per lingkungan;
    - WAL yang menunggu dikirim ke R2 tidak lebih tua dari 5 menit (RPO, D-405), dibaca langsung dari PostgreSQL; di produksi `archive_mode` wajib menyala;
@@ -52,7 +51,7 @@ Beri label `sigrak-2` untuk VPS cadangan. Jangan pernah memasang fail2ban di VPS
    - CrowdSec berjalan, timer sinkronisasi dan Lynis berhasil pada jalan terakhir, blokir sampai ke Cloudflare, audit Lynis terakhir, dan Ubuntu Pro.
 
    Stempel waktu ditulis oleh job lain ke `status/` (satu waktu ISO 8601 atau epoch di dalam file; bila kosong, waktu ubah file yang dipakai): `production/status/backup.last-success`, `staging/status/backup.last-success`, dan `production/status/restore-drill.last-success`. Bila stempel backup belum ada, `check-app` memakai file terbaru di `backups/`.
-6. `sudo bash /opt/apps/_fondasi/server/check.sh` sampai melaporkan **S9**.
+6. `sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh` (alias `check`, [terminal-zsh-neovim.md](terminal-zsh-neovim.md)) sampai melaporkan **S9**. Sejak repo ada di server, `check.sh` yang diunggah di langkah A1 tidak dipakai lagi dan boleh dihapus.
 
 ### Bawaan Ubuntu 26.04
 
@@ -113,4 +112,4 @@ Lapisan A dan B1–B2 yang sama dengan label `sigrak-2` (`sigrak-setup.sh` membe
 
 ## Urutan singkat
 
-`check.sh` → `setup.sh` → tunnel + Access → SSH hanya kunci → clone Fondasi → `sigrak-setup.sh` (dua kali: yang kedua `changes: 0`) → `sudo pro attach` → isi `stack.env` → daftar IP dan aturan WAF CrowdSec di Cloudflare → deploy staging, lalu produksi → `check-app` → `check.sh` = S9.
+`check.sh` → `setup.sh` → tunnel + Access → SSH hanya kunci → clone repo SIGRAK → `sigrak-setup.sh` (dua kali: yang kedua `changes: 0`) → `sudo pro attach` → isi `stack.env` → daftar IP dan aturan WAF CrowdSec di Cloudflare → deploy staging, lalu produksi → `check-app` → `check.sh` = S9.

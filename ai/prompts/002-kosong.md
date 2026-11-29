@@ -14,7 +14,7 @@ status: requested
 
 ## Purpose
 
-Six small paintings for honest empty states (Fondasi `ui.md`: "what it means + the next step"). They make an empty
+Six small paintings for honest empty states (`docs/fondasi/ui.md`: "what it means + the next step"). They make an empty
 list feel like the start of work, not an error, and show the app's people and places in small, quiet moments.
 
 ## Where it is used

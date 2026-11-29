@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# SIGRAK check adapter (Fondasi docs/app-contract.md, "App check adapter";
+# SIGRAK check adapter (docs/fondasi/app-contract.md, "App check adapter";
 # docs/server/server-setup-flow.md B5). Linked as /opt/apps/sigrak/check-app by
-# sigrak-setup.sh; Fondasi's check.sh runs it under "App: sigrak", and it runs
+# sigrak-setup.sh; deploy/server/base/check.sh runs it under "App: sigrak", and it runs
 # on its own too:
 #
 #   sudo /opt/apps/sigrak/check-app

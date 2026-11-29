@@ -7,7 +7,7 @@ import { queueHealth } from '#services/queue/wait_metrics'
 const paths = ['/healthz', '/healthz/live', '/healthz/queues']
 
 /**
- * Health endpoints on any host (Fondasi web-baseline §7): no auth, no
+ * Health endpoints on any host (docs/fondasi/web-baseline.md §7): no auth, no
  * session, no data. Answered before routing, so no session cookie is
  * ever set. Every answer carries the release (D-420).
  *

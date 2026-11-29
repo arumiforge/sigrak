@@ -47,7 +47,7 @@ ingress:
   - hostname: backrest.sigrak.com
     service: http://127.0.0.1:8192
 
-  # --- Server access - behind Access "Server sigrak" (label from Fondasi setup.sh) ----------
+  # --- Server access - behind Access "Server sigrak" (label from base/setup.sh) ----------
   # sigrak-1 is production, sigrak-2 the standby; each VPS's tunnel lists only its own.
   - hostname: ssh-sigrak-1.sigrak.com
     service: ssh://127.0.0.1:<ssh port of this server>
