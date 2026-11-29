@@ -3,6 +3,9 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Region from '#models/region'
+import School from '#models/school'
+import { seedRegionList } from '#regions/region_list'
+import db from '@adonisjs/lucid/services/db'
 import type { StaffRole } from '#models/staff_user'
 import { demoCount } from '#maps/demo_counts'
 import { storagePaths } from '#config/drive'
@@ -22,19 +25,22 @@ import {
  * (owner, admin, engineer) open the page, its tile archives and its
  * region search; the archives answer Range requests; only files named
  * in maps/index.json are served; the counts never carry 1–4 outside
- * the school's own view.
+ * the school's own view. The OpenStreetMap basemap starts switched off,
+ * and provinces with schools but no map file are named (D-493).
  */
 
 const PAGE = '/peta-uji-coba'
 const ARCHIVE = 'batas-jateng-2026-06-15-0123456789ab.pmtiles'
 const BOUNDS = 'batas-jateng-2026-06-15-0123456789ab.bounds.json'
+const BASEMAP = 'dasar-jateng-20261128-z10.pmtiles'
 /** 1,000 ASCII bytes: byte i is the letter i % 26 (A–Z). */
 const BYTES = Buffer.from(Array.from({ length: 1000 }, (_, index) => 65 + (index % 26)))
 const folder = join(storagePaths.public, 'maps')
 
-async function publishFixture() {
+async function publishFixture(options: { basemap?: boolean; provinces?: string[] } = {}) {
   await mkdir(folder, { recursive: true })
   await writeFile(join(folder, ARCHIVE), BYTES)
+  if (options.basemap) await writeFile(join(folder, BASEMAP), BYTES)
   await writeFile(join(folder, 'other-0123.pmtiles'), BYTES)
   await writeFile(join(folder, BOUNDS), JSON.stringify({ '33.99': [110.1, -7.1, 110.2, -7.0] }))
   await writeFile(
@@ -45,15 +51,45 @@ async function publishFixture() {
         file: ARCHIVE,
         bounds: BOUNDS,
         edition: '2026-06-15',
+        ...(options.provinces ? { provinces: options.provinces } : {}),
         bytes: BYTES.length,
         layer_bytes: { kabupaten: 100, kecamatan: 300, desa: 600 },
         features: { kabupaten: 1, kecamatan: 1, desa: 1 },
         tippecanoe: '2.79.0',
       },
-      basemap: null,
+      basemap: options.basemap
+        ? { file: BASEMAP, bytes: BYTES.length, build: '20261128', maxzoom: 10 }
+        : null,
     })
   )
   resetTileIndex()
+}
+
+/** Jawa Timur (35) with one regency and district, and a school there. */
+async function schoolInJawaTimur() {
+  await seedRegionList(db.connection('owner'), {
+    kemendagriCode: '35',
+    dapodikCode: '050000',
+    name: 'Jawa Timur',
+    children: [
+      {
+        kemendagriCode: '35.99',
+        name: 'Uji Timur',
+        regencyKind: 'kabupaten',
+        children: [{ kemendagriCode: '35.99.01', name: 'Uji Timur' }],
+      },
+    ],
+  })
+  const regency = await Region.findByOrFail('kemendagriCode', '35.99')
+  const district = await Region.findByOrFail('kemendagriCode', '35.99.01')
+  return School.create({
+    name: 'SD Uji Timur',
+    level: 'sd',
+    regionId: regency.id,
+    districtId: district.id,
+    district: district.name,
+    address: 'Jalan Uji',
+  })
 }
 
 /** Kudus > Kota Kudus with 16 villages (demo counts come from their codes). */
@@ -267,5 +303,61 @@ test.group('Maps | Peta uji coba', (group) => {
         }
       }
     }
+  })
+
+  test('the OpenStreetMap basemap is offered but starts switched off', async ({
+    client,
+    assert,
+  }) => {
+    await publishFixture({ basemap: true })
+    const session = await staffSession(client, 'engineer')
+    const page = await inertiaPage(client, session, PAGE)
+    page.assertStatus(200)
+    assert.equal(page.inertiaProps.tiles.basemap, `/peta-uji-coba/ubin/${BASEMAP}`)
+    assert.isFalse(page.inertiaProps.tiles.basemapOn)
+  })
+
+  test('no notice while every province with schools has a map file', async ({ client, assert }) => {
+    // No schools at all, then a school in Jawa Tengah (33, in the index).
+    const session = await staffSession(client, 'engineer')
+    const empty = await inertiaPage(client, session, PAGE)
+    assert.deepEqual(empty.inertiaProps.missingProvinces, [])
+
+    await createSchool('SD Uji Peta')
+    await publishFixture({ provinces: ['33'] })
+    const covered = await inertiaPage(client, session, PAGE)
+    assert.deepEqual(covered.inertiaProps.missingProvinces, [])
+  })
+
+  test('provinces with schools but no map file are named', async ({ client, assert }) => {
+    await createSchool('SD Uji Peta')
+    await schoolInJawaTimur()
+    const session = await staffSession(client, 'engineer')
+
+    // An index from before D-493 (no provinces) covers Jawa Tengah.
+    const page = await inertiaPage(client, session, PAGE)
+    assert.deepEqual(page.inertiaProps.missingProvinces, [{ code: '35', name: 'Jawa Timur' }])
+
+    // Without any map file, every province with schools is named.
+    await rm(join(folder, 'index.json'))
+    resetTileIndex()
+    const none = await inertiaPage(client, session, PAGE)
+    assert.deepEqual(none.inertiaProps.missingProvinces, [
+      { code: '33', name: 'Jawa Tengah' },
+      { code: '35', name: 'Jawa Timur' },
+    ])
+
+    // Kesehatan sistem shows the same list (deferred), for the same staff only.
+    const health = await get(client, session, '/kesehatan-sistem')
+      .withInertia()
+      .withInertiaPartialReload('console/system_health', ['missingMapProvinces'])
+    health.assertStatus(200)
+    assert.deepEqual(health.inertiaProps.missingMapProvinces, [
+      { code: '33', name: 'Jawa Tengah' },
+      { code: '35', name: 'Jawa Timur' },
+    ])
+    const support = await staffSession(client, 'support')
+    const denied = await get(client, support, '/kesehatan-sistem')
+    denied.assertStatus(403)
   })
 })

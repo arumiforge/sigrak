@@ -35,4 +35,4 @@ router
   })
   .domain(hosts.admin)
   .as('admin')
-  .use([middleware.auth({ guard: 'staff' }), middleware.translations(['system_health'])])
+  .use([middleware.auth({ guard: 'staff' }), middleware.translations(['system_health', 'maps'])])

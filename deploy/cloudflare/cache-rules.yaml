@@ -17,6 +17,19 @@ cache_rules:
     cache_key:
       ignore_query_string: true # hashed names never need a query string
 
+  # Map files on the R2 custom domain (D-493, r2-maps.yaml). .pmtiles and .json are not cached by
+  # default; the objects carry their own Cache-Control (archives a year and immutable, index.json
+  # 60 s), set by `node ace maps:publish`. Cloudflare keeps the whole file and answers Range
+  # requests from it.
+  - name: Peta
+    expression: >-
+      (http.host eq "peta.sigrak.com" and starts_with(http.request.uri.path, "/maps/"))
+    cache: eligible
+    edge_ttl: use_cache_control_header
+    browser_ttl: respect_origin
+    cache_key:
+      ignore_query_string: true
+
   # In the zone of staging's own domain (D-487), not in sigrak.com: every hostname there.
   - name: Lewati cache untuk staging
     zone: <domain staging>

@@ -87,6 +87,9 @@ x-app-environment: &app-environment
     STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY: ${STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY:?STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY is not set}
     STORAGE_PUBLIC_S3_PATH_STYLE: ${STORAGE_PUBLIC_S3_PATH_STYLE:-true}
     STORAGE_PUBLIC_S3_PREFIX: ${STORAGE_PUBLIC_S3_PREFIX:-}
+    # Map files from the public bucket through peta.sigrak.com (D-493); empty: the app
+    # serves them itself (app/maps/tile_archives.ts).
+    MAPS_PUBLIC_BASE_URL: ${MAPS_PUBLIC_BASE_URL:-}
     # No data volume on the app containers: free space is checked by check-app on
     # the host. The health page reads the container's scratch space.
     SYSTEM_DATA_PATH: /tmp

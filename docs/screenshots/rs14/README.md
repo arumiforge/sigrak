@@ -9,5 +9,9 @@ The trial map page `/peta-uji-coba` on `admin.` (RS-14 spike, D-437), taken with
 | Search Kudus > Kota Kudus, village picked (info card) | [district-360-light](district-360-light.png), [district-map-360-light](district-map-360-light.png) | [district-1280-light](district-1280-light.png) (full page, village table of Kota Kudus) |
 | Own school view + OpenStreetMap basemap | [own-view-basemap-360-light](own-view-basemap-360-light.png), [own-view-basemap-map-360-light](own-view-basemap-map-360-light.png) | [own-view-basemap-1280-light](own-view-basemap-1280-light.png) (full page) |
 | Table fallback (villages of Kota Kudus, own view) | [tables-360-light](tables-360-light.png) | in the 1280 full pages above |
+| Zoomed out one level from the village view: district and regency lines, district fills (RS-22) | [zoom-district-360-light](zoom-district-360-light.png) (two steps in) | [zoom-district-1280-light](zoom-district-1280-light.png) (one step in) |
+| Notice: provinces with schools but no map file (RS-22, demo schools added in two other provinces) | [missing-provinces-360-light](missing-provinces-360-light.png), [health-missing-provinces-360-light](health-missing-provinces-360-light.png) | [missing-provinces-1280-light](missing-provinces-1280-light.png), [health-missing-provinces-1280-light](health-missing-provinces-1280-light.png) (top of Kesehatan sistem) |
 
-13 files. Retake when the map page changes visibly.
+19 files. Retake when the map page changes visibly.
+
+RS-22 (D-493) retook the views whose picture changed: the province view (regency lines and regency fills only when zoomed out furthest) at both widths and themes, and the 1280 full pages (the legend gained a row per kabupaten/kota). The village-level views (`district-360-light`, `district-map-360-light`, `own-view-basemap-*-360-light`), the controls and the table are unchanged and kept from RS-14. RS-22 shots were taken on the development server with Chrome 158 and SwiftShader.

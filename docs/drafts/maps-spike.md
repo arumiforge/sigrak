@@ -1,8 +1,8 @@
 # Maps spike: Jawa Tengah boundaries with MapLibre and PMTiles (RS-14)
 
-- **Status:** draft, 2026-11-29 · task `docs/agent/tasks/RS-14-maps-spike.md`
+- **Status:** draft, 2026-11-29 · task `docs/agent/tasks/RS-14-maps-spike.md`; open questions answered by D-493, applied in RS-22 (`docs/agent/tasks/RS-22-maps-follow-up.md`)
 - **Decisions it tests:** D-437 (free map tools, coarse locations, "<5"), D-484 (R2 for non-personal files), D-492 (Jawa Tengah first), D-396 (SMP later)
-- **Screenshots:** `docs/screenshots/rs14/` (13 files, 360 and 1280 px)
+- **Screenshots:** `docs/screenshots/rs14/` (19 files, 360 and 1280 px; RS-22 retook the views that changed)
 
 ## Summary
 
@@ -23,7 +23,7 @@ The D-437 stack works on real data. One PMTiles archive of 7.3 MB holds every vi
 | Copy | `resources/lang/id/maps.json`, `nav.console.map_trial` |
 | Tests | `tests/unit/maps/small_counts.spec.ts`, `tests/unit/maps/tile_properties.spec.ts`, `tests/functional/maps/map_trial.spec.ts` |
 
-The page: Jawa Tengah map with district fills from far away and village fills close up, hover (desktop) or tap (phone) shows name, district and regency, boundary status and the count; legend for solid and dashed lines with the "not a legal boundary" note; BIG credit always visible (map attribution, never folded, plus a caption under the map); region search (Kabupaten/kota → Kecamatan → Desa/kelurahan, each list from `RegionLookup.search`) that flies to the area and outlines it; a switch "Tampilan sekolah sendiri" that reloads the counts without the "<5" rule; a switch for the OpenStreetMap basemap; and the same data as tables (per kecamatan, then the villages of the chosen kecamatan).
+The page: Jawa Tengah map with regency fills zoomed out furthest, district fills zoomed out and village fills close up (three levels since RS-22), hover (desktop) or tap (phone) shows name, district and regency, boundary status and the count; legend for solid and dashed lines with the "not a legal boundary" note; BIG credit always visible (map attribution, never folded, plus a caption under the map); region search (Kabupaten/kota → Kecamatan → Desa/kelurahan, each list from `RegionLookup.search`) that flies to the area and outlines it; a switch "Tampilan sekolah sendiri" that reloads the counts without the "<5" rule; a switch for the OpenStreetMap basemap; and the same data as tables (per kecamatan, then the villages of the chosen kecamatan).
 
 ## Tiles
 
@@ -63,7 +63,7 @@ The trial draws earth, water and major roads only, with a style written here (no
 
 - **Choice:** (a) in production. Tile requests are many and small; they should not hold Node processes, and R2 egress is free. The bucket needs a public custom domain (for example `peta.sigrak.com`) limited to the `maps/` prefix, CORS for `app.` and `admin.`, and Cloudflare caching. (b) stays for development and for a deployment without the custom domain.
 - **Cache:** archive names are versioned (`batas-jateng-<edition>-<hash>.pmtiles`), so they are immutable: `Cache-Control: public, max-age=31536000, immutable` on the bucket. `index.json` is the only file that changes; the app reads it from the disk and keeps it 60 s in memory, the browser never fetches it.
-- **Upload:** `tiles.sh` then copy `storage/public/maps/*` to the bucket's `maps/` prefix, `index.json` last. A small `maps:publish` command could do that through the storage service later.
+- **Upload (RS-22):** `tiles.sh`, then `node ace maps:publish` uploads the files named in `index.json` to `maps/` on the public disk: archives first with the immutable header (those already there are skipped, their names being content hashes), `index.json` last with `Cache-Control: public, max-age=60`. R2 and Cloudflare steps: `docs/server/cloudflare-access.md` section 11, values in `deploy/cloudflare/r2-maps.yaml`. Production sets `MAPS_PUBLIC_BASE_URL=https://peta.sigrak.com/maps`.
 
 ## CSP changes
 
@@ -107,7 +107,8 @@ The (a)/(b) differences are close to run-to-run noise (an earlier (a) run on the
 ## Boundary status and credit
 
 - Only village lines of `Batas Definitif` are solid; others are dashed, drawn last over a background-coloured casing (`docs/fondasi/data.md`). Status stays BIG's term with a plain gloss: "Batas Definitif (sudah ditetapkan)", "Hasil Kesepakatan (sementara)", "Batas Indikatif (sementara)".
-- **Choice to review:** district and regency lines are made of village lines of mixed status. Below zoom 10 they are dashed (provisional), because a solid regency line would claim a status most of its parts lack (764 of 8,563 villages are definitive). From zoom 10 they become wide light bands under the village lines, which carry the status. See open question 3.
+- **Zoom levels (D-493, RS-22):** below z8 only regency lines and regency totals (the province opens here on phones and desktops); z8 to z10 district and regency lines with district totals; from z10 villages. The fills always belong to the level whose lines are drawn. Thresholds in `inertia/components/maps/boundary_map.tsx` (`DISTRICT_ZOOM`, `VILLAGE_ZOOM`).
+- District and regency lines are made of village lines of mixed status. Below zoom 10 they are dashed (provisional), because a solid regency line would claim a status most of its parts lack (764 of 8,563 villages are definitive). From zoom 10 they become wide light bands under the village lines, which carry the status. Kept as tried (D-493 did not change the line style).
 - The legend always says "Batas di peta ini hanya gambaran, bukan batas hukum." The credit "Sumber: Badan Informasi Geospasial" is in the archive metadata, the map attribution (never compact) and a caption; "© OpenStreetMap contributors" joins it while the basemap is on.
 
 ## Privacy rules (D-437) for the real features
@@ -115,12 +116,12 @@ The (a)/(b) differences are close to run-to-run noise (an earlier (a) run on the
 | Feature | Who | What the map shows | Rule |
 |---|---|---|---|
 | Pupils' home villages | Principal of a school | Pupils per village, own school only | Own view: exact counts (the rule does not apply); still no points, village level at most |
-| Pupils' home villages | Pengawas (sekolah binaan) | Sums over the assigned schools per village | "<5" on every count and every sum; the sum is masked after adding the exact numbers; no list of pupils behind a number |
+| Pupils' home villages | Pengawas (sekolah binaan) | Only masked sums over the assigned schools per village (D-493, replaces the wider D-437 wording) | "<5" on every count and every sum; the sum is masked after adding the exact numbers; never pupil-level data, no list of pupils behind a number |
 | Usage by school location | Tim SIGRAK (`reports.view`, scoped by area) | Active schools or teachers per kecamatan (never a school point) | "<5" applies; a kecamatan with one school shows "<5" schools; D-437 asks for district level at least |
 | Any export or print of a map | the same people | as on screen | same rule, BIG credit printed |
 
 - Apply the rule on the server before the response (`showCount`, `maskCounts`): the page must never receive 1–4 outside the own view, not in props, not in a colour value. The functional test checks the payload.
-- Small cells can be recovered by subtraction (a kecamatan total minus its visible villages). The real features should mask the total too when exactly one village in it is "<5", or show totals only at one level per view. Open question 4.
+- Small cells can be recovered by subtraction (a kecamatan total minus its visible villages). D-493: district totals stay visible even when one of their villages shows "<5"; the owner accepts this risk.
 - Home villages are a village code chosen by a person; a point from a phone, if ever used, is only a suggestion tested in the browser (F-035) and is not stored.
 
 ## Recommendation
@@ -131,7 +132,20 @@ The (a)/(b) differences are close to run-to-run noise (an earlier (a) run on the
 4. Put the "<5" rule in one server module used by every map and table (here `app/maps/small_counts.ts`), with a test per feature that the payload carries no 1–4 outside the own view.
 5. Build the first real map for principals (home villages of their own pupils) on the school side, then the pengawas sums, then Tim SIGRAK usage per kecamatan.
 
-## Open questions for the owner
+## Open questions for the owner (answered by D-493)
+
+All six were answered on 2026-11-29 (D-493) and applied in RS-22:
+
+| # | Answer |
+|---|---|
+| 1 | Basemap off by default; the OpenStreetMap extract stays a switch (`basemapByDefault: false` in `config/maps.ts`, tested). |
+| 2 | Map files from the public R2 bucket through `peta.sigrak.com`, limited to `maps/`, immutable cache headers, CORS for `app.` and `admin.`, Range; the app route stays for development and as a fallback. Upload with `node ace maps:publish`. |
+| 3 | Three zoom levels: villages close up; district and regency lines zoomed out; regency lines only zoomed out further (thresholds z10 and z8). Line style unchanged. |
+| 4 | District totals stay visible even when a village in them shows "<5" (subtraction risk accepted). |
+| 5 | Pengawas see only masked totals per village ("<5" applies), never pupil-level data. |
+| 6 | The owner builds other provinces' map files. The console (Peta uji coba and Kesehatan sistem) names provinces that have schools but no archive in `maps/index.json` (`app/maps/map_coverage.ts`); `index.json` now lists the provinces an archive covers. |
+
+The questions as asked:
 
 1. **Basemap:** boundaries over a plain background by default, OpenStreetMap as a switch. Fine, or should the basemap always be on (+3.6 MB on R2, +27 KB per phone view)?
 2. **Custom domain for tiles:** a public R2 domain such as `peta.sigrak.com` (behind Cloudflare, `maps/` only). Agree, or keep tiles behind the app (more load on the web processes)?

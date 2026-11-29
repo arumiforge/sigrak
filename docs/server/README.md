@@ -10,7 +10,7 @@ Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Per
 | [first-ssh-access.md](first-ssh-access.md) | VPS baru hanya diberi username dan password, tanpa konsol dari penyedia |
 | [akun-admin.md](akun-admin.md) | VPS hanya memberi akun root: membuat akun admin pribadi dengan sudo |
 | [bitvise.md](bitvise.md) | Terhubung dari Windows dengan Bitvise SSH Client dan public key |
-| [cloudflare-access.md](cloudflare-access.md) | Menyiapkan rute tunnel, Cloudflare Access (SSH, Cockpit, `admin.`, staging di domainnya sendiri, panel ops), aturan WAF termasuk daftar IP CrowdSec, cache, dan DNS email |
+| [cloudflare-access.md](cloudflare-access.md) | Menyiapkan rute tunnel, Cloudflare Access (SSH, Cockpit, `admin.`, staging di domainnya sendiri, panel ops), aturan WAF termasuk daftar IP CrowdSec, cache, DNS email, dan berkas peta dari R2 lewat `peta.sigrak.com` (`node ace maps:publish`) |
 | [server-setup-flow.md](server-setup-flow.md) | Dari server Ubuntu 26.04 yang baru diinstal sampai semua aplikasi menjawab (`check.sh` → `setup.sh` → lapisan SIGRAK → S9) |
 | [compose-and-processes.md](compose-and-processes.md) | Susunan Docker Compose, jaringan, peran proses, deploy manual dan rollback, pemakaian banyak core, pembagian memori, dan dua Redis (state dan cache) |
 | [backup-dan-pemulihan.md](backup-dan-pemulihan.md) | Backup database (pgBackRest) dan konfigurasi server (restic) ke IDCloudHost, salinan bulanan ke R2, latihan pemulihan bulanan, memulihkan ke waktu tertentu |

@@ -3,6 +3,7 @@ import { router, usePoll } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
 import { ConfirmAction } from '~/components/patterns/confirm_dialog'
 import { DataTable, type DataColumn } from '~/components/patterns/data_table'
+import { MissingMapNotice, type MissingProvince } from '~/components/maps/missing_map_notice'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { DeferredSection, SkeletonCards, SkeletonList } from '~/components/patterns/skeletons'
@@ -75,6 +76,7 @@ type Props = {
   backup?: { lastBackupAt: string | null } | null
   services?: ServicesStatus | null
   activity?: DailyActivity | null
+  missingMapProvinces?: MissingProvince[] | null
 }
 
 const REFRESHED_PROPS = [
@@ -85,6 +87,7 @@ const REFRESHED_PROPS = [
   'backup',
   'services',
   'activity',
+  'missingMapProvinces',
 ]
 
 type T = ReturnType<typeof useT>
@@ -595,6 +598,7 @@ export default function ConsoleSystemHealth({
   backup,
   services,
   activity,
+  missingMapProvinces,
 }: Props) {
   const t = useT()
   usePoll(refreshSeconds * 1000, { only: REFRESHED_PROPS })
@@ -616,6 +620,8 @@ export default function ConsoleSystemHealth({
           </Button>
         }
       />
+
+      <MissingMapNotice provinces={missingMapProvinces} showLink />
 
       <div className="mb-8">
         <DeferredSection data={['disk', 'backup']} fallback={<SkeletonCards cards={2} />}>
