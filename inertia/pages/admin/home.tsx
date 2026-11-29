@@ -52,22 +52,21 @@ function Attention({ items }: { items: AttentionItem[] }) {
               prefetch
               data-testid={`attention-${item.key}`}
               className={cn(
-                'flex min-h-20 items-center gap-4 rounded-xl border bg-card shadow-xs p-4 hover:border-primary hover:bg-accent',
+                'flex min-h-20 flex-col justify-center gap-1 rounded-xl border bg-card p-4 shadow-xs hover:border-primary hover:bg-accent',
                 item.count > 0 && 'border-warning/45'
               )}
             >
-              <Icon
-                name={attentionIcons[item.key]}
-                size={24}
-                className={cn('shrink-0', item.count > 0 ? 'text-warning' : 'text-success')}
-              />
-              <span className="min-w-0">
-                <span className="block text-2xl font-bold tabular-nums">
-                  {formatNumber(item.count)}
-                </span>
-                <span className="block text-sm font-medium">
-                  {t(`console.home.attention.${item.key}`)}
-                </span>
+              <span className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <Icon name={attentionIcons[item.key]} size={18} />
+                {t(`console.home.attention.${item.key}`)}
+              </span>
+              <span
+                className={cn(
+                  'text-2xl font-bold tabular-nums',
+                  item.count === 0 && 'text-muted-foreground'
+                )}
+              >
+                {formatNumber(item.count)}
               </span>
             </Link>
           </li>
