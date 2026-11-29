@@ -191,7 +191,7 @@ Each runs in its own session; none started. The phase R line (R0-06…R0-08, R1�
 | RS-13 | Fundamentals handbook for the owner (several sessions), published on the notes site (D-436) | todo | — | RS-05 for publishing | handbook source |
 | RS-20 | Boundary data (BIG via Fondasi F-035) as SIGRAK's own copy, code match, unblocks RS-14 | done | rs/rs-20-boundaries | D-437, D-490 | `tasks/RS-20-boundary-data.md` |
 | RS-21 | Regions down to villages for all of Indonesia, postal codes (D-492) | done | rs/rs-21-regions-villages | D-492, D-490 | `tasks/RS-21-regions-villages.md` |
-| RS-14 | Maps spike: MapLibre + PMTiles on R2, desa/kecamatan levels, "<5" rule (D-437) | todo (boundary data copied by RS-20) | — | Fondasi boundary data | spike report |
+| RS-14 | Maps spike: MapLibre + PMTiles on R2, desa/kecamatan levels, "<5" rule (D-437) | in-progress | rs/rs-14-maps-spike | Fondasi boundary data | spike report |
 | RS-15 | Agent pre-check of draft data against official sources: CP, taxonomy and regulation registry, regulation extracts, calendars; flag doubtful items with reason and source location (D-447) | review (82 flags, 9 high; `docs/drafts/data-precheck/README.md`) | igi/dazzling-franklin-5i1w8n | — | flag list per data set |
 | RS-16 | Logo brief for Codex in `ai/`: full colour, single colour, negative, 16 px (D-448); both wordmark cases (D-462) | review | igi/dazzling-franklin-5i1w8n | — | `ai/` brief |
 | RS-17 | Apply D-452 and the RS-15 fixes to `docs/data/` (official CP text per element, KKA, kepanduan, theme, telaah, AN for MI, "di luar CP" marks, smaller corrections); sync final docs that cite D-208 | done | igi/dazzling-franklin-5i1w8n | RS-15 | `docs/data/`, `docs/final/` |
