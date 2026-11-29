@@ -57,4 +57,4 @@ Setiap pengembang punya dua profil per server: **langsung** (port penyedia) dan 
 
 ## E. Daftar kunci terdaftar
 
-Daftar kunci yang diizinkan (pemilik, komentar kunci, sidik jari dari `ssh-keygen -lf`, server, tanggal ditambahkan) disimpan di vault bersama password manager, tidak pernah di repo bersama alamat IP, port, atau password (aturan inventaris Fondasi). Periksa daftar ini tiap tiga bulan dan hapus kunci yang tidak dipakai.
+Daftar kunci yang diizinkan (pemilik, komentar kunci, sidik jari dari `ssh-keygen -lf`, server, tanggal ditambahkan) disimpan di vault bersama password manager, tidak pernah di repo bersama alamat IP, port, atau password (aturan inventaris dari Fondasi, [`docs/fondasi/servers.md`](../fondasi/servers.md)). Periksa daftar ini tiap tiga bulan dan hapus kunci yang tidak dipakai.

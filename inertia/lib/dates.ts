@@ -1,5 +1,5 @@
 /**
- * Indonesian date formatting (Fondasi ui.md: "25 November 2026"). Dates
+ * Indonesian date formatting (docs/fondasi/ui.md: "25 November 2026"). Dates
  * are plain "YYYY-MM-DD" strings from the server; they are parsed as UTC
  * midnight and formatted in UTC, so no device timezone shifts a day.
  */

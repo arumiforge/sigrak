@@ -3,7 +3,7 @@
 | HTTP limiters
 |--------------------------------------------------------------------------
 |
-| Fondasi web-baseline §1: rate limits on sign-in per IP and per account.
+| docs/fondasi/web-baseline.md §1: rate limits on sign-in per IP and per account.
 | The per-account limit (failed attempts per account and IP) lives in
 | app/services/login_attempts.ts; the exam site keys its limits on the
 | exam session (app/services/exam_sign_in_limits.ts).

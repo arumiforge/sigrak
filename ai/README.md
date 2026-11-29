@@ -1,7 +1,7 @@
 # Visual assets (Codex briefs)
 
 Every illustration, pattern, divider, special button, loader and animation of SIGRAK is made by **Codex** from the
-briefs in this folder (Fondasi `docs/visual-assets.md`, D-390). Claude writes the briefs, reviews the delivery and
+briefs in this folder (`docs/fondasi/visual-assets.md`, D-390). Claude writes the briefs, reviews the delivery and
 installs it.
 
 | File | For |

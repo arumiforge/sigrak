@@ -2,7 +2,7 @@
 
 - **Task:** RS-06 · **Status:** draft · **Last updated:** 2026-11-28
 - **Decisions:** D-435 (site, sitemap, admin-edited pages, versioned legal pages), D-389, D-390, D-157…D-160, D-443, D-444, D-459, D-460, and the rows they cite
-- **Fondasi rules applied (read-only):** `docs/web-baseline.md` §3, §10, §12; `docs/ui.md` "Never" list; `docs/school-data.md`; skill `bahasa-indonesia-plain`
+- **Fondasi rules applied (SIGRAK's copies, D-490):** `docs/fondasi/web-baseline.md` §3, §10, §12; `docs/fondasi/ui.md` "Never" list; `docs/fondasi/school-data.md`; skill `bahasa-indonesia-plain`
 
 ## What is here
 

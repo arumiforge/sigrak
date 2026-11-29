@@ -23,7 +23,7 @@ Beban: **S** kecil (jam), **M** sedang (hari), **L** besar (minggu). Biaya ditul
 | **needrestart** | Memberi tahu layanan mana yang perlu di-restart setelah update | Patch benar-benar aktif, bukan hanya terpasang | gratis / S | Disarankan | ✅ Ya; cek dulu apakah bawaan Ubuntu 26.04 (D-427) |
 | **AIDE (cek integritas file)** | Memberi tahu bila file sistem berubah tanpa izin | Deteksi dini bila server disusupi | gratis / M (perlu disetel supaya tidak berisik) | Opsional | ✗ Belum |
 | **Profil AppArmor untuk kontainer** | Membatasi apa yang bisa dilakukan proses di kontainer | Lapisan tambahan bila aplikasi dibobol | gratis / L | Opsional | ✗ Belum |
-| **Docker rootless** | Docker tanpa hak root | Lebih aman, tetapi merepotkan port, volume, dan skrip Fondasi | gratis / L | Tidak disarankan sekarang | ✗ Tidak |
+| **Docker rootless** | Docker tanpa hak root | Lebih aman, tetapi merepotkan port, volume, dan skrip lapisan A (`deploy/server/base/`) | gratis / L | Tidak disarankan sekarang | ✗ Tidak |
 | **Portainer** | Panel web untuk Docker | Memudahkan, tetapi butuh akses Docker socket (setara root) dan menambah pintu masuk; Cockpit + terminal sudah cukup | gratis / S | Tidak disarankan | ✅ Ya, Portainer CE di `127.0.0.1`, lewat `portainer.sigrak.com` di belakang Access, hanya grup pemilik; untuk lihat, restart, log; risiko socket Docker dicatat (D-425) |
 
 ## 2. Keamanan kode dan rantai pasok

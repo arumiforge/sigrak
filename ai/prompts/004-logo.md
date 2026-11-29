@@ -171,7 +171,7 @@ File rules:
   Kemendikdasmen, Kemenag, Merdeka Mengajar or any school, madrasah or organisation; no flags.
 - **No look-alikes**: the mark must not be confused with the Nike swoosh (the biggest risk for a check mark), Google
   Classroom, Canva, Ruangguru, or the check icons of to-do apps. Mention in the PR how each direction avoids this.
-- **No generic AI look** (Fondasi `ui.md` "Never", `ai/style-guide.md` §10): no purple–blue, no floating shapes, no
+- **No generic AI look** (`docs/fondasi/ui.md` "Never", `ai/style-guide.md` §10): no purple–blue, no floating shapes, no
   "tech startup" lettermark, nothing that looks like a template logo.
 - **Works in black and white**: the `-hitam` version must read on a photocopied A4 letterhead footer at 5 mm, and the
   full-colour version must still read when printed in greyscale (teal turns mid grey; the mark must not vanish).

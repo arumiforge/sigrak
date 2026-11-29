@@ -256,7 +256,7 @@ Semua file ada di `deploy/nginx/`:
 | `compose.snippet.yaml` | Blok layanan `nginx` untuk `deploy/compose.yaml` |
 | `test/run.sh` | Uji lokal dengan aplikasi tiruan |
 
-**Host.** `app.`, `admin.`, dan `sigrak.com` (situs publik, D-435) diteruskan ke `web`; `ujian.` ke `exam`. Host yang tidak dikenal diputus tanpa jawaban (kode 444), kecuali `/healthz`. Permintaan dari server sendiri ke `http://127.0.0.1:8199/` (pemeriksaan Fondasi `check.sh`) dijawab 404, dan `/healthz` dijawab aplikasi.
+**Host.** `app.`, `admin.`, dan `sigrak.com` (situs publik, D-435) diteruskan ke `web`; `ujian.` ke `exam`. Host yang tidak dikenal diputus tanpa jawaban (kode 444), kecuali `/healthz`. Permintaan dari server sendiri ke `http://127.0.0.1:8199/` (pemeriksaan `check.sh` di `deploy/server/base/`) dijawab 404, dan `/healthz` dijawab aplikasi.
 
 **Replika.** nginx membaca daftar replika `web` dan `exam` dari DNS Docker setiap beberapa detik. Replika baru saat deploy bergilir langsung dipakai tanpa reload, dan nginx tetap bisa mulai walaupun `exam` sedang 0 replika. Bila sebuah replika sedang restart, permintaan `GET` dicoba ke replika lain.
 

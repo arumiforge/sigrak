@@ -7,7 +7,7 @@ import type { Area } from '#config/hosts'
  * Per-area session settings. Every area has its own cookie name; the
  * cookies carry no Domain attribute, so each one stays on its own
  * hostname. Staff sessions end after 60 minutes without activity and
- * use SameSite=Strict (Fondasi web-baseline §1).
+ * use SameSite=Strict (docs/fondasi/web-baseline.md §1).
  */
 const areaOptions: Record<Area, { cookieName: string; age: string; sameSite: 'lax' | 'strict' }> = {
   app: { cookieName: 'sigrak_app_session', age: '2h', sameSite: 'lax' },

@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { Area } from '#config/hosts'
 
 /**
- * Failed sign-ins per area, account and IP (Fondasi web-baseline §1):
+ * Failed sign-ins per area, account and IP (docs/fondasi/web-baseline.md §1):
  * five failures in a minute block that account from that IP for five
  * minutes. Successful sign-ins are not counted.
  */

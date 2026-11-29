@@ -41,7 +41,7 @@ Tidak perlu masuk ke server bila semua hijau.
 ### Kesehatan server
 
 ```bash
-sudo bash /opt/apps/_fondasi/server/check.sh
+sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh   # alias: check
 sudo /opt/apps/sigrak/check-app
 ```
 
@@ -162,7 +162,7 @@ sudo ausearch -k sigrak-root-cmd --start this-month -i | tail -50   # also: sigr
 
 2. **Latihan pindah ke VPS cadangan** (D-405): pulihkan produksi ke `sigrak-2` mengikuti [pemulihan-darurat.md](pemulihan-darurat.md) bagian "Latihan", ukur waktunya (target di bawah 1 jam), periksa aplikasi lewat `127.0.0.1` di `sigrak-2` tanpa memindahkan hostname, lalu bersihkan. Hostname produksi tidak dipindah saat latihan kecuali pemilik memutuskannya dan sekolah diberi tahu.
 3. **Akun dan token di layanan luar**:
-    - GitHub: kolaborator repo, deploy key (`github-sigrak`, `github-fondasi`), Actions secrets, token GHCR dan tanggal kedaluwarsanya;
+    - GitHub: kolaborator repo, deploy key (`github-sigrak`; server tidak punya deploy key Fondasi, D-490), Actions secrets, token GHCR dan tanggal kedaluwarsanya;
     - Cloudflare: anggota akun dan token API (termasuk token situs catatan, D-436);
     - Better Stack, Slack, Telegram, penyedia AI, penyedia VPS: siapa saja yang punya akses.
 4. **Kapasitas**: bandingkan CPU, RAM, dan disk tiga bulan terakhir di Netdata dengan pembagian di [compose-and-processes.md](compose-and-processes.md). Jumlah salinan atau penyetelan PostgreSQL (pgtune, D-429) diubah lewat PR.

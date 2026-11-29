@@ -78,7 +78,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
   flash(ctx: HttpContext) {
     /**
      * Flash messages travel in the page's `flash` field and are shown
-     * as toasts (Fondasi feedback.md tier 1).
+     * as toasts (docs/fondasi/feedback.md tier 1).
      */
     const { session } = ctx as Partial<HttpContext>
 

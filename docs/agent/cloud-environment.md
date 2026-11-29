@@ -69,7 +69,7 @@ SIGRAK
 arumiforge/sigrak
 ```
 
-An environment that still lists `arumiforge/fondasi` from before D-490 may keep it or drop it; nothing reads it.
+An environment that still lists the Fondasi repository from before D-490 may keep it or drop it; nothing reads it.
 
 **Network access**: choose **Limited**, turn on **Allow package managers**, then add these allowed hosts (one per line). Or choose **Full**.
 

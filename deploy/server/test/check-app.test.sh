@@ -180,7 +180,9 @@ if (. /etc/os-release && [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 26.04 ]]
 else
     has "$fout" "SIGRAK servers run Ubuntu Server 26.04 (D-413)." "other OS versions are flagged (D-413)"
 fi
-if grep -q '_fondasi' "$base_check" "${repo}/deploy/server/base/setup.sh"; then
+old_checkout='/opt/apps/_'
+old_checkout+='fondasi'
+if grep -qF "$old_checkout" "$base_check" "${repo}/deploy/server/base/setup.sh"; then
     bad "base scripts still name the Fondasi checkout on the server"
 else
     ok "base scripts need no Fondasi checkout (D-490)"

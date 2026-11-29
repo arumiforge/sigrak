@@ -1,6 +1,6 @@
 # Visual identity and style guide — SIGRAK
 
-These rules win over any brief. Shared rules: Fondasi `docs/visual-assets.md` and `docs/ui.md` (D-390, F-011, F-022).
+These rules win over any brief. Shared rules: `docs/fondasi/visual-assets.md` and `docs/ui.md` (D-390, F-011, F-022).
 The app itself stays a calm work tool (`docs/final/design-system.md`); the paintings give it warmth and a place.
 
 ## 1. Identity
@@ -116,7 +116,7 @@ Isolated vignette on a fully transparent background, edges fading softly into tr
   coloured top or side borders; every animation stops under `prefers-reduced-motion: reduce`.
 - Budgets: pattern 4 KB, divider 3 KB, button 6 KB, loader 4 KB per SVG.
 
-## 10. Never (Fondasi `docs/ui.md`)
+## 10. Never (`docs/fondasi/ui.md`)
 
 - AI-slop looks: purple–blue gradients, glowing blobs, glassmorphism, floating 3D shapes, lens flares, plastic
   "3D character" style, generic stock-photo smiles, everyone looking at the camera, laptops on every desk, Western

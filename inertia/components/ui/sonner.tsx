@@ -4,7 +4,7 @@ import { Icon } from '~/components/icon'
 import { useIsDesktop } from '~/lib/media'
 
 /**
- * Toasts placed per Fondasi feedback.md: bottom-right on desktop,
+ * Toasts placed per docs/fondasi/feedback.md: bottom-right on desktop,
  * top-centre on phones (clear of the bottom navigation); at most 3; a
  * close button; at least 5 s. Colours come from the tokens; the status
  * shows as an icon in the status colour, never colour alone.

@@ -1,6 +1,6 @@
 # Fondasi copies
 
-SIGRAK started from `arumiforge/fondasi`, Arumi Studios' shared foundation (D-408). Since D-490 SIGRAK keeps its own
+SIGRAK started from Fondasi, Arumi Studios' shared foundation repository (D-408). Since D-490 SIGRAK keeps its own
 copies of what it uses: nothing in this repository needs the Fondasi repository to work. The files in this folder
 were copied from Fondasi at commit `fe88569` (2026-11-29). They are SIGRAK's own: SIGRAK may adapt them to its
 conditions, and Fondasi itself is never changed from here.
