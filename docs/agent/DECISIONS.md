@@ -2541,3 +2541,11 @@ Accepted · 2026-11-30 · RS-29 · owner's choice (interview 2026-11-30) · upda
 - **Public IPv4:** SIGRAK still enters only through Cloudflare Tunnel; nothing listens publicly. Port 22 is closed in the host firewall once SSH through Cloudflare Access is proven; the provider's VNC console is the emergency way in. `setup.sh` gets an option to close SSH from outside.
 - **Benchmark (`deploy/server/bench.sh`):** read-only towards the system and the apps; installs fio, sysbench, stress-ng, iperf3 and similar tools temporarily and removes them at the end; full run of about 20–30 minutes (8 GB disk test file, deleted afterwards). Measures CPU model, cores/threads and steal time against the spec, RAM size and bandwidth, single- and multi-core speed, disk sequential and random 4k/8k/64k read and write with IOPS and latency, and network to servers in Indonesia, to Cloudflare and GitHub Container Registry, and to Singapore. The report carries no IP addresses, hostnames or secrets.
 Reason: the owner changed the VPS; the numbers decide the next sizing and the R3-10 trial.
+
+### D-497 — Balloon blocked during the trial; staging on its own VPS at sigrak.web.id
+Accepted · 2026-11-30 · RS-29 · owner's choice (2026-11-30) · amends D-496 (balloon default) and D-487 (staging domain), replaces staging-on-the-production-VPS
+- **Balloon:** during the trial the guest refuses memory ballooning by default (`virtio_balloon` blacklisted by `sigrak-setup.sh`); the owner decides after a few days of the periodic host-resource check whether to keep it. Reversible with `BLOCK_BALLOON=0`.
+- **Domains:** production `sigrak.com`; staging `sigrak.web.id` (bought by the owner).
+- **Staging server:** staging runs on its own VPS, not as a second stack on the production VPS. `sigrak-setup.sh` prepares one environment per server.
+- **Staging data:** staging holds only synthetic sample data that looks like a busy SIGRAK (many schools, roles and records across every feature), so no real data is ever copied to staging.
+Reason: owner's choices; a separate staging server keeps trials away from production resources.
