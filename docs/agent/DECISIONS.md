@@ -2534,3 +2534,10 @@ Accepted · 2026-11-29 · RS-25 · owner's choice (interview 2026-11-29) · repl
 - **Direction:** modern minimal in the shadcn/studio style, replacing the "teacher's workbook" concept: clean surfaces, subtle shadows on cards allowed, studio radius. The sigrak-ui "never" list still applies (no gradients, glow, glass, tinted icon circles, multi-colour cards); status colours stay status-only (D-445).
 - **Font:** Plus Jakarta Sans stays.
 Reason: one token contract with the studio files (D-494) and a fresher look before real use in January 2027.
+
+### D-496 — New production VPS spec, public IPv4 with SSH only through the Tunnel, server benchmark
+Accepted · 2026-11-30 · RS-29 · owner's choice (interview 2026-11-30) · updates D-087/D-413 sizing; amends the NAT notes of the server guides
+- **Spec (as sold):** 8 cores AMD EPYC (third generation, "v3"), 24 GB RAM, 300 GB SSD, 10 Gbps port, one public IPv4. The real values are verified on the server before R3-10 with the benchmark below, and the report is pasted into a session.
+- **Public IPv4:** SIGRAK still enters only through Cloudflare Tunnel; nothing listens publicly. Port 22 is closed in the host firewall once SSH through Cloudflare Access is proven; the provider's VNC console is the emergency way in. `setup.sh` gets an option to close SSH from outside.
+- **Benchmark (`deploy/server/bench.sh`):** read-only towards the system and the apps; installs fio, sysbench, stress-ng, iperf3 and similar tools temporarily and removes them at the end; full run of about 20–30 minutes (8 GB disk test file, deleted afterwards). Measures CPU model, cores/threads and steal time against the spec, RAM size and bandwidth, single- and multi-core speed, disk sequential and random 4k/8k/64k read and write with IOPS and latency, and network to servers in Indonesia, to Cloudflare and GitHub Container Registry, and to Singapore. The report carries no IP addresses, hostnames or secrets.
+Reason: the owner changed the VPS; the numbers decide the next sizing and the R3-10 trial.
