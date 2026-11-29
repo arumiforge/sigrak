@@ -10,7 +10,9 @@
 #   batas-jateng-<edition>-<hash>.bounds.json   [west, south, east, north] per region code, for the search
 #   dasar-jateng-<YYYYMMDD>-z10.pmtiles         with --basemap: a Jawa Tengah extract (z0-10) of the Protomaps
 #                                               OpenStreetMap build of that day (ODbL, "© OpenStreetMap")
-#   index.json                                  which files are current, read by the app (app/maps/)
+#   index.json                                  which files are current and which provinces they cover, read by
+#                                               the app (app/maps/); `node ace maps:publish` uploads the
+#                                               folder to the public bucket (R2, peta.sigrak.com), index last
 # File names carry the edition and a content hash, so a new build never replaces a cached file; index.json is
 # the only file that changes in place. The same input gives the same files (re-running is a no-op).
 #
@@ -41,7 +43,7 @@ basemap=""
 ca="${TILES_CA_BUNDLE:-}"
 
 usage() {
-  sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 64
 }
 
@@ -123,6 +125,11 @@ tile_join() {
 
 edition=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' \
   "$boundaries/manifest.json")
+# Province codes the archive covers (from its regencies), e.g. ["33"]: the console compares them with the
+# provinces that have schools and names the ones still without a map file (D-493).
+provinces=$(python3 -I -c 'import json, sys
+codes = sorted({r["code"].split(".")[0] for r in json.load(open(sys.argv[1]))["regencies"]})
+print(json.dumps(codes, separators=(",", ":")))' "$boundaries/manifest.json")
 step "preparing input from docs/data/boundaries (edition $edition)"
 python3 -I "$here/tiles_input.py" "$boundaries" "$wilayah" "$work/input" >"$work/counts.json"
 
@@ -183,8 +190,8 @@ fi
 layers=$(printf '{"kabupaten":%s,"kabupaten_garis":%s,"kecamatan":%s,"desa":%s}' \
   "$(size "$work/kabupaten.pmtiles")" "$(size "$work/kabupaten_garis.pmtiles")" \
   "$(size "$work/kecamatan.pmtiles")" "$(size "$work/desa.pmtiles")")
-printf '{"version":1,"boundaries":{"file":"%s.pmtiles","bounds":"%s.bounds.json","edition":"%s","bytes":%s,"layer_bytes":%s,"features":%s,"tippecanoe":"%s"},"basemap":%s}\n' \
-  "$name" "$name" "$edition" "$(size "$out/$name.pmtiles")" "$layers" "$(cat "$work/counts.json")" \
+printf '{"version":1,"boundaries":{"file":"%s.pmtiles","bounds":"%s.bounds.json","edition":"%s","provinces":%s,"bytes":%s,"layer_bytes":%s,"features":%s,"tippecanoe":"%s"},"basemap":%s}\n' \
+  "$name" "$name" "$edition" "$provinces" "$(size "$out/$name.pmtiles")" "$layers" "$(cat "$work/counts.json")" \
   "$TIPPECANOE_TAG" "$basemap_json" >"$out/index.json.tmp"
 mv "$out/index.json.tmp" "$out/index.json"
 

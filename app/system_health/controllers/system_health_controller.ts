@@ -3,6 +3,7 @@ import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import type { QueueName } from '#config/queue'
 import type { SystemHealthConfig } from '#config/system_health'
+import { provincesWithoutMaps } from '#maps/map_coverage'
 import { authorizeStaff, staffCan } from '#staff/access'
 import { readLastBackup } from '../backup.js'
 import { collectDailyActivity } from '../daily_activity.js'
@@ -40,7 +41,8 @@ async function orNull<T>(section: string, work: () => Promise<T>): Promise<T | n
 /**
  * Konsol /kesehatan-sistem (R2-04, D-316): queue sizes and waits,
  * failed jobs, free disk, generations and AI errors per day, the
- * last backup, and the cache Redis and mail (R2-09). Every section is deferred and the page refreshes itself
+ * last backup, the cache Redis and mail (R2-09), and provinces with
+ * schools but no map file (D-493). Every section is deferred and the page refreshes itself
  * every 30 s. No alerts here: the server monitoring alerts (D-426).
  *
  * Abilities: `system_health.view` to see (owner, admin, engineer),
@@ -68,6 +70,11 @@ export default class SystemHealthController {
         'server'
       ),
       services: ctx.inertia.defer(() => orNull('services', () => collectServices()), 'server'),
+      // Provinces with schools but no map file yet (D-493), same notice as on Peta uji coba.
+      missingMapProvinces: ctx.inertia.defer(
+        () => orNull('maps', () => provincesWithoutMaps()),
+        'server'
+      ),
       activity: ctx.inertia.defer(
         () => orNull('activity', () => collectDailyActivity({ days: config.activityDays })),
         'activity'

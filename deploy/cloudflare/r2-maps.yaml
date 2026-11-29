@@ -1,0 +1,41 @@
+# Map files from R2 through peta.sigrak.com (D-493, D-484). The public bucket holds non-personal
+# files only; map archives sit under maps/ (written by `node ace maps:publish`). The browser reads
+# them with HTTP Range requests (PMTiles) from app. and admin. pages. Guide (Indonesian):
+# docs/server/cloudflare-access.md, section 11 "Peta dari R2".
+
+bucket:
+  # The production public bucket (STORAGE_PUBLIC_S3_BUCKET), not a new one. Its name stays in the
+  # password manager and stack.env, not here.
+  name: <public bucket>
+  # R2 -> <bucket> -> Settings -> Public access
+  public_development_url: disabled # r2.dev stays off: no rate limit control, no cache rules
+  custom_domains:
+    - domain: peta.sigrak.com # Connect Domain; Cloudflare adds the DNS record itself
+      minimum_tls: '1.2'
+
+# R2 -> <bucket> -> Settings -> CORS policy -> Add CORS policy; the dashboard wants JSON, given
+# with the same rules in docs/server/cloudflare-access.md, section 11.
+# Single-range GETs are CORS-safelisted, so browsers send no preflight; Range is listed anyway
+# for clients that do. ETag, Content-Range and Content-Length must be readable by PMTiles.
+cors_policy:
+  - AllowedOrigins:
+      - https://app.sigrak.com
+      - https://admin.sigrak.com
+    AllowedMethods: [GET, HEAD]
+    AllowedHeaders: [Range]
+    ExposeHeaders: [ETag, Content-Range, Content-Length, Accept-Ranges]
+    MaxAgeSeconds: 86400
+
+# Only maps/ is served on the custom domain: added to the WAF rule "Blokir jalur internal"
+# (security-rules.yaml), so no extra custom rule slot is used.
+waf_limit_to_maps: >-
+  (http.host eq "peta.sigrak.com" and not starts_with(http.request.uri.path, "/maps/"))
+
+# Cache: the rule "Peta" in cache-rules.yaml. Objects carry their own Cache-Control, set by
+# maps:publish: archives "public, max-age=31536000, immutable" (content-hashed names),
+# index.json "public, max-age=60". The app reads index.json from the bucket itself; browsers
+# never ask peta.sigrak.com for it.
+
+# Upload: maps:publish uses the public disk's own key (STORAGE_PUBLIC_S3_*, Object Read & Write,
+# this bucket only), so it runs in the production web container on the server, with the built
+# folder mounted read-only: dc run --rm -v <folder>:/maps:ro web node ace maps:publish --from /maps

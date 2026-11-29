@@ -25,6 +25,11 @@ import { usePrefersReducedMotion } from '~/lib/media'
  * optional OpenStreetMap basemap extract. Counts arrive already masked
  * by the server ("<5" rule); 0 here means "<5".
  *
+ * Three zoom levels (D-493), each with the fills of its own level:
+ * zoomed out furthest (below DISTRICT_ZOOM) regency lines and regency
+ * totals only; zoomed out (DISTRICT_ZOOM to VILLAGE_ZOOM) district and
+ * regency lines with district totals; close up villages.
+ *
  * Boundary status (F-035, UU 4/2011 Pasal 16 ayat (2)): only village
  * lines of `Batas Definitif` are solid; the others are dashed and drawn
  * last, over a casing in the background colour, so a solid neighbour
@@ -34,7 +39,11 @@ import { usePrefersReducedMotion } from '~/lib/media'
  * district and regency lines become wide, light bands underneath.
  */
 
-export type MapCounts = { villages: Record<string, number>; districts: Record<string, number> }
+export type MapCounts = {
+  villages: Record<string, number>
+  districts: Record<string, number>
+  regencies: Record<string, number>
+}
 
 export type MapRegion = {
   level: 'regency' | 'district' | 'village'
@@ -64,6 +73,14 @@ type Props = {
 const SOURCE = 'batas'
 const BASEMAP = 'dasar'
 const DEFINITIVE = 'Batas Definitif'
+/**
+ * District lines and fills from this zoom; below it only regency lines
+ * and fills. The whole province opens below it (35 regencies, on a
+ * phone and in the desktop frame); one step in on a desktop, two on a
+ * phone, show the 576 districts, which below z8 run together into a
+ * grey tangle.
+ */
+const DISTRICT_ZOOM = 8
 /** Village fills from this zoom; district fills below it. */
 const VILLAGE_ZOOM = 10
 /** Village lines (with their status) from this zoom. */
@@ -171,16 +188,19 @@ function buildStyle(props: Props): StyleSpecification {
   }
 
   style.layers.push(
-    // Invisible, only for the regency under the pointer.
+    // Counts per level: regencies zoomed out furthest, districts zoomed
+    // out, villages close up. The regency and district fills stay
+    // (invisible) when closer, for the names under the pointer.
     {
       'id': 'kabupaten-fill',
       'type': 'fill',
       'source': SOURCE,
       'source-layer': 'kabupaten',
-      'paint': { 'fill-color': 'rgba(0, 0, 0, 0)' },
+      'paint': {
+        'fill-color': fillColor('regency'),
+        'fill-opacity': ['step', ['zoom'], 0.8, DISTRICT_ZOOM, 0],
+      },
     },
-    // Counts: districts from far away, villages close up. The district
-    // fill stays (invisible) when close up, for the name under the pointer.
     {
       'id': 'kecamatan-fill',
       'type': 'fill',
@@ -188,7 +208,7 @@ function buildStyle(props: Props): StyleSpecification {
       'source-layer': 'kecamatan',
       'paint': {
         'fill-color': fillColor('district'),
-        'fill-opacity': ['step', ['zoom'], 0.8, VILLAGE_ZOOM, 0],
+        'fill-opacity': ['step', ['zoom'], 0, DISTRICT_ZOOM, 0.8, VILLAGE_ZOOM, 0],
       },
     },
     {
@@ -199,13 +219,14 @@ function buildStyle(props: Props): StyleSpecification {
       'minzoom': VILLAGE_ZOOM,
       'paint': { 'fill-color': fillColor('village'), 'fill-opacity': 0.75 },
     },
-    // Far away: district and regency lines, dashed (their status is mixed).
+    // Zoomed out: district lines (not when zoomed out furthest) and
+    // regency lines, dashed (their status is mixed).
     {
       'id': 'kecamatan-line-far',
       'type': 'line',
       'source': SOURCE,
       'source-layer': 'kecamatan',
-      'minzoom': 8,
+      'minzoom': DISTRICT_ZOOM,
       'maxzoom': LINE_ZOOM,
       'paint': { 'line-color': c.muted, 'line-width': 0.8, 'line-dasharray': lineDash },
     },
@@ -290,7 +311,8 @@ function regionAt(map: MapLibre, point: { x: number; y: number }): MapRegion | n
   const regency = find('kabupaten')
   const name = (feature: MapGeoJSONFeature | undefined) =>
     feature ? String(feature.properties.name) : undefined
-  if (village && map.getZoom() >= VILLAGE_ZOOM) {
+  const zoom = map.getZoom()
+  if (village && zoom >= VILLAGE_ZOOM) {
     return {
       level: 'village',
       code: String(village.properties.code),
@@ -299,7 +321,7 @@ function regionAt(map: MapLibre, point: { x: number; y: number }): MapRegion | n
       parents: { district: name(district), regency: name(regency) },
     }
   }
-  if (district) {
+  if (district && zoom >= DISTRICT_ZOOM) {
     return {
       level: 'district',
       code: String(district.properties.code),
@@ -429,6 +451,7 @@ export default function BoundaryMap(props: Props) {
     if (!map || !loaded) return
     map.removeFeatureState({ source: SOURCE, sourceLayer: 'desa' })
     map.removeFeatureState({ source: SOURCE, sourceLayer: 'kecamatan' })
+    map.removeFeatureState({ source: SOURCE, sourceLayer: 'kabupaten' })
     if (hovered.current) {
       map.setFeatureState(
         { source: SOURCE, sourceLayer: hovered.current.layer, id: hovered.current.code },
@@ -447,6 +470,9 @@ export default function BoundaryMap(props: Props) {
     }
     for (const [code, count] of Object.entries(props.counts.districts)) {
       map.setFeatureState({ source: SOURCE, sourceLayer: 'kecamatan', id: code }, { count })
+    }
+    for (const [code, count] of Object.entries(props.counts.regencies)) {
+      map.setFeatureState({ source: SOURCE, sourceLayer: 'kabupaten', id: code }, { count })
     }
   }, [loaded, props.counts])
 

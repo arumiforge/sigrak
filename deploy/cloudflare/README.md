@@ -7,7 +7,8 @@ What the owner sets in the Cloudflare dashboard, as values to click through. Not
 | `tunnel-ingress.yaml` | Public hostnames of each VPS's tunnel → `127.0.0.1` ports | F-004, D-417, D-425 |
 | `access-applications.yaml` | Access groups and the four applications (`Server sigrak`, `SIGRAK admin`, `SIGRAK staging`, `SIGRAK ops`) | D-417, D-425 |
 | `security-rules.yaml` | The `sigrak_crowdsec` IP list, its API token scope and WAF rule (Managed Challenge), the other WAF custom rules, the `POST /masuk` rate limit with Managed Challenge, bot settings | D-427, D-479, D-482, D-487 |
-| `cache-rules.yaml` | Cache Rules for hashed assets, Smart Tiered Cache, speed settings | D-429, D-414 |
+| `cache-rules.yaml` | Cache Rules for hashed assets and map files, Smart Tiered Cache, speed settings | D-429, D-414, D-493 |
+| `r2-maps.yaml` | `peta.sigrak.com` as the R2 custom domain for map files under `maps/`, the bucket's CORS policy for `app.` and `admin.` (GET/HEAD, Range), where the WAF and cache rules for it live | D-484, D-493 |
 | `dns-mail.yaml` | SPF, DMARC, null MX and empty DKIM while the domain sends no mail | D-431 |
 
 Staging has its own domain (D-487), written `<domain staging>` here: a second zone in the same account, on the same tunnel, all behind Access `SIGRAK staging`.

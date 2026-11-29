@@ -12,6 +12,7 @@ Nilai yang diklik di dasbor (hostname, aturan, ekspresi) tertulis di folder `dep
 | `app.sigrak.com` | nginx produksi | tidak, publik | semua orang (aplikasi punya login sendiri) |
 | `ujian.sigrak.com` | nginx produksi | tidak, publik | peserta ujian (login sendiri) |
 | `admin.sigrak.com` | nginx produksi | **ya**, `SIGRAK admin` | staf internal (Tim SIGRAK) |
+| `peta.sigrak.com` | bucket umum R2 (domain kustom, bukan lewat tunnel), hanya `/maps/` | tidak, publik | browser yang membuka peta di `app.` dan `admin.` (bagian 11) |
 | `<domain staging>`, `app.<domain staging>`, `admin.<domain staging>`, `ujian.<domain staging>` | nginx staging (`127.0.0.1:8198`) | **ya**, `SIGRAK staging`, plus `noindex` | pengembang dan penguji |
 | `glitchtip.`, `uptime.`, `netdata.`, `portainer.`, `pghero.`, `backrest.sigrak.com` | panel di proyek `sigrak-ops` (`127.0.0.1:8192`–`8197`) | **ya**, `SIGRAK ops` | grup pemilik saja (D-425), GlitchTip juga (D-487) |
 | `ssh-<label>.sigrak.com` | `ssh://127.0.0.1:<port ssh>` | **ya**, `Server sigrak` | pengembang yang punya kunci server |
@@ -145,3 +146,45 @@ Centang satu per satu saat memasang server baru atau memeriksa ulang:
 - [ ] Cache Rule `Aset ber-hash`, bypass staging, Smart Tiered Caching, Brotli menyala, Rocket Loader mati
 - [ ] DNS: SPF `v=spf1 -all`, DMARC `p=reject`, MX `.`, DKIM kosong
 - [ ] SSL/TLS Full dan Always Use HTTPS
+- [ ] Peta (bagian 11): domain kustom `peta.sigrak.com` di bucket umum R2, r2.dev mati, CORS untuk `app.` dan `admin.`, jalur selain `/maps/` diblokir, Cache Rule `Peta`, `MAPS_PUBLIC_BASE_URL` di `stack.env` produksi, `curl` dari kedua asal lolos
+
+## 11. Peta dari R2 (`peta.sigrak.com`)
+
+Berkas peta (batas wilayah dalam format PMTiles) tidak berisi data pribadi. Karena itu berkas ini disimpan di bucket umum R2, dan browser membacanya langsung dari `peta.sigrak.com` (D-484, D-493). Aplikasi tidak perlu melayani setiap potongan peta. Nilai yang diklik ada di `deploy/cloudflare/r2-maps.yaml`.
+
+1. **R2 → bucket umum → Settings → Public access → Custom Domains → Connect Domain**: isi `peta.sigrak.com`. Cloudflare membuat catatan DNS-nya sendiri. Biarkan **r2.dev** tetap mati.
+2. **Settings → CORS policy → Add CORS policy**: tempel JSON berikut (sama dengan `cors_policy` di `r2-maps.yaml`). Isinya: asal `app.` dan `admin.`, metode `GET` dan `HEAD`, header `Range`, dan header yang boleh dibaca browser.
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://app.sigrak.com", "https://admin.sigrak.com"],
+       "AllowedMethods": ["GET", "HEAD"],
+       "AllowedHeaders": ["Range"],
+       "ExposeHeaders": ["ETag", "Content-Range", "Content-Length", "Accept-Ranges"],
+       "MaxAgeSeconds": 86400
+     }
+   ]
+   ```
+
+3. **Batasi ke `maps/`**: bucket umum juga menyimpan file lain (gambar Kabar, aset buatan). Ganti ekspresi aturan WAF `Blokir jalur internal` dengan yang ada di `security-rules.yaml`, sehingga semua jalur di `peta.sigrak.com` selain `/maps/` diblokir. Slot aturan cadangan tetap kosong.
+4. **Caching → Cache Rules → Create rule** `Peta`: ekspresi dari `cache-rules.yaml`, **Eligible for cache**, Edge TTL **Use cache-control header if present**, Browser TTL **Respect origin**. Lama cache tiap berkas diatur oleh `maps:publish`: arsip satu tahun (`immutable`, karena namanya memuat hash isinya), `index.json` 60 detik.
+5. **`stack.env` produksi**: isi `MAPS_PUBLIC_BASE_URL=https://peta.sigrak.com/maps`. Bila `STORAGE_PUBLIC_S3_PREFIX` diisi, sisipkan prefiks itu sebelum `maps`. Deploy ulang tag yang sedang jalan supaya CSP mengizinkan asal ini. Di staging, biarkan kosong: aplikasi staging melayani berkas peta sendiri.
+6. **Unggah berkas peta** setiap kali `tiles.sh` membuat berkas baru. Salin folder `storage/public/maps` dari komputer tempat berkas dibuat ke server, misalnya ke `/opt/apps/sigrak/production/maps-upload`, lalu jalankan dari folder produksi (fungsi `dc` ada di [compose-and-processes.md](compose-and-processes.md)):
+
+   ```bash
+   dc run --rm -v /opt/apps/sigrak/production/maps-upload:/maps:ro web node ace maps:publish --from /maps
+   ```
+
+   Arsip diunggah lebih dulu (arsip yang sudah ada dilewati), `index.json` paling akhir. Aplikasi memakai berkas baru paling lambat satu menit kemudian. Tambahkan `--dry-run` untuk melihat daftar berkas tanpa mengunggah. Setelah selesai, folder `maps-upload` boleh dihapus.
+7. **Periksa** dari komputer mana pun (ganti `<arsip>` dengan nama berkas `.pmtiles` dari keluaran perintah di atas):
+
+   ```bash
+   curl -s -o /dev/null -D - -H 'Origin: https://admin.sigrak.com' -H 'Range: bytes=0-15' https://peta.sigrak.com/maps/<arsip>
+   curl -s -o /dev/null -D - -H 'Origin: https://app.sigrak.com' -H 'Range: bytes=0-15' https://peta.sigrak.com/maps/<arsip>
+   curl -s -o /dev/null -w '%{http_code}\n' https://peta.sigrak.com/lainnya.txt
+   ```
+
+   Dua perintah pertama harus menjawab `206` dengan `access-control-allow-origin` yang sama dengan `Origin` yang dikirim dan `cache-control: public, max-age=31536000, immutable`. Perintah ketiga harus `403`. Bila perintah kedua masih menjawab dengan asal `admin.` (jawaban lama dari cache), kosongkan dulu `MAPS_PUBLIC_BASE_URL` supaya aplikasi melayani peta sendiri, lalu laporkan ke pengembang. Terakhir, buka **Peta uji coba** di `admin.`: peta harus tampil, dan di DevTools permintaan berkas peta menuju `peta.sigrak.com`.
+
+Konsol memberi tahu provinsi mana yang sudah punya sekolah tetapi belum punya berkas peta (halaman **Peta uji coba** dan **Kesehatan sistem**). Berkas untuk provinsi itu dibuat pemilik dengan `scripts/data/boundaries/tiles.sh`, lalu diunggah seperti langkah 6.
