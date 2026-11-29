@@ -65,7 +65,9 @@ test.group('Boundaries | Fondasi copy', () => {
     }
     assert.sameMembers([...sums.keys()], files, 'SHA256SUMS lists exactly the files')
     for (const file of files) {
-      const hash = createHash('sha256').update(readFileSync(folder(file))).digest('hex')
+      const hash = createHash('sha256')
+        .update(readFileSync(folder(file)))
+        .digest('hex')
       assert.equal(hash, sums.get(file), `${file}: SHA-256`)
     }
   })
