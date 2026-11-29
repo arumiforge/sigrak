@@ -146,6 +146,30 @@ test.group('Calendar | Kalender for every role', (group) => {
     assert.isTrue(rows.every((item) => item.status === 'retired'))
   })
 
+  test('a duplicate event is refused by its title and dates, never its internal key', async ({
+    client,
+    assert,
+  }) => {
+    const { sdJati } = await calendarFixtures()
+    const operator = await member(client, sdJati, 'operator')
+    const year = await createJatengYear(sdJati)
+    const event = {
+      year: year.publicId,
+      kind: 'school_event',
+      title: 'Jalan sehat keluarga',
+      starts_on: '2026-08-15',
+    }
+
+    ;(await post(client, operator.session, '/kalender/acara', event)).assertStatus(302)
+    await flashOf(client, operator.session)
+    ;(await post(client, operator.session, '/kalender/acara', event)).assertStatus(302)
+
+    const message = (await flashError(client, operator.session)) ?? ''
+    assert.match(message, /^“Jalan sehat keluarga \(.+\)” sudah ada di daftar\.$/)
+    assert.notInclude(message, 'CAL-')
+    assert.lengthOf(await ownItems(sdJati.id), 1)
+  })
+
   test('STS on a national holiday, or outside the year, is refused (D-260)', async ({
     client,
     assert,

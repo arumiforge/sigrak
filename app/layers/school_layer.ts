@@ -201,7 +201,9 @@ export const SchoolLayer = {
     const resolution = await LayerResolver.resolve(domain, actor.schoolId, schoolYear, {
       fresh: true,
     })
-    LayerRules.checkAddition(resolution, { matchKey: adapter.matchKeyOf(payload) })
+    LayerRules.checkAddition(resolution, { matchKey: adapter.matchKeyOf(payload) }, (value) =>
+      adapter.labelOf(value)
+    )
     await adapter.checkChange?.(client, resolution, payload, { replacing: null })
     const packageId = await ensureSchoolPackage(client, actor.schoolId, domain, schoolYear)
     const itemKey = await insertItem(client, adapter, packageId, payload, {
@@ -235,7 +237,9 @@ export const SchoolLayer = {
       throw new LayerRuleException('layers.errors.not_own_item')
     }
     const others = { ...resolution, items: resolution.items.filter((item) => item !== current) }
-    LayerRules.checkAddition(others, { matchKey: adapter.matchKeyOf(payload) })
+    LayerRules.checkAddition(others, { matchKey: adapter.matchKeyOf(payload) }, (value) =>
+      adapter.labelOf(value)
+    )
     await adapter.checkChange?.(client, resolution, payload, { replacing: itemKey })
     const packageId = await ensureSchoolPackage(client, actor.schoolId, domain, schoolYear)
     const old = (await client
