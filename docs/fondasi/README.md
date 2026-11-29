@@ -67,9 +67,9 @@ Changes against the Fondasi originals at `fe88569`. Each is marked **SIGRAK:** w
 | `deploy/server/base/check.sh` | Ubuntu 26.04, SIGRAK paths and doc links; reports SSH as closed from outside (`[ok]` with the tunnel up, `[!!]` without) or open on a public IPv4 (`[--]`) | D-413, D-490, D-496 |
 | `settings.md` | Storage variables with `PRIVATE_`/`PUBLIC_`; AI providers per D-393; backup config location | D-484, D-393, D-430 |
 | `storage.md` | No app files on the VPS disk: IDCloudHost for personal data and backups, R2 for non-personal files, B2 for staging | D-484, D-404, D-444 |
-| `web-baseline.md` | Rate limits per account, IP limits only flood brakes; forward-only migrations; restore drill into a temporary container | D-479, D-085, D-430, D-485 |
-| `ui.md` | Hugeicons Pro instead of Lucide; SIGRAK's design system named | D-402, D-434 |
-| `feedback.md` | Hugeicons Pro instead of Lucide; skill name `sigrak-feedback` | D-402, D-490 |
+| `web-baseline.md` | Rate limits per account, IP limits only flood brakes; forward-only migrations; restore drill into a temporary container; §6 performance: a modern-device baseline (supported browsers, reference devices, Web Vitals targets) instead of the low-end phone check | D-479, D-085, D-430, D-485, D-501 |
+| `ui.md` | Hugeicons Pro instead of Lucide; SIGRAK's design system named; "Never" table opened up (eyebrows and badges, accent bars, coloured borders, icon boxes, gradients, glass, 3D, studio landing blocks, cards and bento grids allowed; vague copy, fake data, decoration in the way stay forbidden); laptop first for complex work; maximal motion; standard interaction patterns; extra review checks | D-402, D-434, D-501 |
+| `feedback.md` | Hugeicons Pro instead of Lucide; skill name `sigrak-feedback`; undo button "Urungkan"; tier mapping for optimistic changes, rollbacks, autosave, conflicts and undo by `Mod+Z` | D-402, D-490, D-501 |
 | `ai-assistant.md` | Two chatbot modes; the school chatbot may use school data under the agreement; parents without AI; content generation on teachers' keys | D-393, D-394, D-443, D-446, D-347 |
 | `guides.md`, `conventions.md` | The staff console is the `admin.` host, not `/admin` | D-010, D-388 |
 | `conventions.md`, `agent-workflow.md` | Agent files in `docs/agent/`; commit hook and workflow paths; Fondasi pointer replaced by SIGRAK's own copies; SIGRAK sessions do not propose Fondasi changes | D-148, D-421, D-490 |
