@@ -3,7 +3,9 @@
     "province": "Provinsi {name}",
     "kabupaten": "Kabupaten {name}",
     "kota": "Kota {name}",
-    "district": "Kecamatan {name}"
+    "district": "Kecamatan {name}",
+    "desa": "Desa {name}",
+    "kelurahan": "Kelurahan {name}"
   },
   "levels": {
     "sd": "SD",

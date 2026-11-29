@@ -3,7 +3,7 @@ import { useT } from '~/lib/i18n'
 export type RegionRef = {
   id: number
   name: string
-  kind: 'province' | 'kabupaten' | 'kota' | 'district'
+  kind: 'province' | 'kabupaten' | 'kota' | 'district' | 'desa' | 'kelurahan'
   code: string
 }
 
