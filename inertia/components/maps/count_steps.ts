@@ -1,3 +1,5 @@
+import { formatNumber } from '~/lib/format'
+
 /**
  * Colour steps of the trial map's counts (RS-14), shared by the map and
  * its legend. Sequential teal from the brand colour. The first step
@@ -10,6 +12,8 @@ export const COUNT_COLORS = ['#ccfbf1', '#5eead4', '#14b8a6', '#0f766e', '#134e4
 export const COUNT_BREAKS = {
   village: [5, 10, 25, 50],
   district: [5, 100, 200, 300],
+  /** Zoomed out furthest: regency totals (D-493). */
+  regency: [5, 1000, 2000, 4000],
 } as const
 
 export type CountLevel = keyof typeof COUNT_BREAKS
@@ -21,6 +25,12 @@ export function stepLabels(level: CountLevel, own: boolean) {
     if (index === 0) return { color, label: own ? '1–4' : '<5' }
     const from = breaks[index - 1]
     const next = breaks[index] as number | undefined
-    return { color, label: next === undefined ? `≥${from}` : `${from}–${next - 1}` }
+    return {
+      color,
+      label:
+        next === undefined
+          ? `≥${formatNumber(from)}`
+          : `${formatNumber(from)}–${formatNumber(next - 1)}`,
+    }
   })
 }

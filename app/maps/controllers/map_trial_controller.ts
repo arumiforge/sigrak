@@ -1,8 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import app from '@adonisjs/core/services/app'
+import type { MapsConfig } from '#config/maps'
 import vine from '@vinejs/vine'
 import { RegionLookup } from '#regions/region_lookup'
 import { authorizeStaff } from '#staff/access'
 import { demoCounts } from '../demo_counts.js'
+import { provincesWithoutMaps } from '../map_coverage.js'
 import { archiveUrl, boundsOf, readTileIndex, serveArchive } from '../tile_archives.js'
 
 /**
@@ -40,7 +43,11 @@ export default class MapTrialController {
         layerBytes: index.boundaries.layer_bytes,
         basemap: index.basemap ? archiveUrl(index.basemap.file, route) : null,
         basemapBytes: index.basemap?.bytes ?? null,
+        // Off by default (D-493); the page offers the basemap as a switch.
+        basemapOn: Boolean(index.basemap) && app.config.get<MapsConfig>('maps').basemapByDefault,
       },
+      // Provinces with schools but no map file yet (D-493); empty when all are covered.
+      missingProvinces: await provincesWithoutMaps(),
       counts: ctx.inertia.defer(() => demoCounts(view)),
     })
   }

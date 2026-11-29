@@ -1,4 +1,10 @@
 {
+  "coverage": {
+    "title": "Berkas peta belum lengkap",
+    "body": "Provinsi berikut sudah punya sekolah, tetapi berkas petanya belum dibuat. Peta wilayah itu belum bisa ditampilkan.",
+    "how": "Pemilik membuat berkas peta provinsi itu dengan {script}, lalu mengunggahnya dengan perintah {command}.",
+    "open_trial": "Buka Peta uji coba"
+  },
   "trial": {
     "title": "Peta uji coba",
     "lead": "Uji coba peta batas wilayah Jawa Tengah sebelum fitur peta dibuat. Angka di peta adalah data contoh, bukan data sekolah atau murid.",
@@ -28,6 +34,7 @@
     "legend_none": "Tanpa warna: tidak ada",
     "legend_villages": "Per desa/kelurahan, saat peta diperbesar",
     "legend_districts": "Per kecamatan, saat peta diperkecil",
+    "legend_regencies": "Per kabupaten/kota, saat peta diperkecil lagi",
     "info_hint": "Arahkan kursor atau ketuk wilayah untuk melihat nama, status batas, dan jumlahnya.",
     "info_regency": "Kabupaten/kota",
     "info_district": "Kecamatan",

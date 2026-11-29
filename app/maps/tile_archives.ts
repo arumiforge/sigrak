@@ -21,6 +21,8 @@ export type TileIndex = {
     file: string
     bounds: string
     edition: string
+    /** Province codes the archive covers (e.g. ["33"]); see coveredProvinces. */
+    provinces?: string[]
     bytes: number
     layer_bytes: Record<string, number>
     features: Record<'kabupaten' | 'kecamatan' | 'desa', number>
@@ -33,6 +35,9 @@ export type Bounds = [west: number, south: number, east: number, north: number]
 
 /** File names tiles.sh writes: lower-case words, digits and dashes. */
 const FILE = /^[a-z0-9][a-z0-9-]{0,120}\.(pmtiles|bounds\.json)$/
+
+/** A Kemendagri province code. */
+const PROVINCE = /^\d{2}$/
 
 function settings() {
   return app.config.get<MapsConfig>('maps')
@@ -61,15 +66,29 @@ export function resetTileIndex() {
   cachedBounds = null
 }
 
-function isIndex(value: unknown): value is TileIndex {
+export function isTileIndex(value: unknown): value is TileIndex {
   const index = value as TileIndex | null
   return (
     index?.version === 1 &&
     typeof index.boundaries?.file === 'string' &&
     FILE.test(index.boundaries.file) &&
     FILE.test(index.boundaries.bounds) &&
-    (index.basemap === null || FILE.test(index.basemap?.file ?? ''))
+    (index.basemap === null || FILE.test(index.basemap?.file ?? '')) &&
+    (index.boundaries.provinces === undefined ||
+      (Array.isArray(index.boundaries.provinces) &&
+        index.boundaries.provinces.every(
+          (code) => typeof code === 'string' && PROVINCE.test(code)
+        )))
   )
+}
+
+/**
+ * Province codes the published archive covers. An index from before
+ * D-493 has no `provinces`; tiles.sh then built Jawa Tengah only (D-492).
+ */
+export function coveredProvinces(index: TileIndex | null): string[] {
+  if (!index) return []
+  return index.boundaries.provinces ?? ['33']
 }
 
 /** The current `maps/index.json`, or null while no tiles are published. */
@@ -83,7 +102,7 @@ export async function readTileIndex(): Promise<TileIndex | null> {
     const { disk, path } = await onDisk('index.json')
     if (await disk.exists(path)) {
       const parsed: unknown = JSON.parse(await disk.get(path))
-      index = isIndex(parsed) ? parsed : null
+      index = isTileIndex(parsed) ? parsed : null
     }
   } catch {
     index = null
@@ -92,8 +111,8 @@ export async function readTileIndex(): Promise<TileIndex | null> {
   return index
 }
 
-/** Files the index names; nothing else on the disk is served. */
-function published(index: TileIndex | null) {
+/** Files the index names; nothing else on the disk is served or published. */
+export function indexedFiles(index: TileIndex | null) {
   if (!index) return new Set<string>()
   const files = [index.boundaries.file, index.boundaries.bounds]
   if (index.basemap) files.push(index.basemap.file)
@@ -152,7 +171,7 @@ export function parseRange(
  */
 export async function serveArchive(ctx: HttpContext, file: string) {
   const index = await readTileIndex()
-  if (!published(index).has(file)) missing()
+  if (!indexedFiles(index).has(file)) missing()
   const { disk, path } = await located(file)
   if (!(await disk.exists(path))) missing()
   const metadata = await disk.getMetaData(path)

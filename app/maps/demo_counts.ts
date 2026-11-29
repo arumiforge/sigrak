@@ -42,6 +42,8 @@ export type DemoCounts = {
   villages: Record<string, number>
   /** District code → count (the exact village counts added up, then masked). */
   districts: Record<string, number>
+  /** Regency code → count, for the map zoomed out furthest (D-493); masked the same way. */
+  regencies: Record<string, number>
   districtRows: DemoRow[]
   villageRows: DemoRow[]
 }
@@ -64,6 +66,7 @@ export async function demoCounts(
   const regencyNames = new Map<string, string>()
   const villageCounts = new Map<string, number>()
   const districtCounts = new Map<string, number>()
+  const regencyCounts = new Map<string, number>()
   const villages: Row[] = []
   for (const row of rows) {
     if (row.code.length === 8) {
@@ -84,6 +87,8 @@ export async function demoCounts(
     villageCounts.set(village.code, count)
     const district = village.code.slice(0, 8)
     districtCounts.set(district, (districtCounts.get(district) ?? 0) + count)
+    const regency = village.code.slice(0, 5)
+    regencyCounts.set(regency, (regencyCounts.get(regency) ?? 0) + count)
   }
 
   const label = (count: number) => countLabel(showCount(count, view))
@@ -91,6 +96,7 @@ export async function demoCounts(
     view,
     villages: maskCounts(villageCounts, view),
     districts: maskCounts(districtCounts, view),
+    regencies: maskCounts(regencyCounts, view),
     districtRows: [...districtCounts].map(([code, count]) => ({
       code,
       name: districtNames.get(code) ?? code,

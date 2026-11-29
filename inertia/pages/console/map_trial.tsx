@@ -10,6 +10,7 @@ import { Button } from '~/components/ui/button'
 import type { MapRegion, MapSelection } from '~/components/maps/boundary_map'
 import { stepLabels, type CountLevel } from '~/components/maps/count_steps'
 import { OSM_CREDIT } from '~/components/maps/credits'
+import { MissingMapNotice, type MissingProvince } from '~/components/maps/missing_map_notice'
 import { formatNumber } from '~/lib/format'
 import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
@@ -24,6 +25,7 @@ type Counts = {
   view: 'own' | 'shared'
   villages: Record<string, number>
   districts: Record<string, number>
+  regencies: Record<string, number>
   districtRows: Row[]
   villageRows: Row[]
 }
@@ -38,7 +40,11 @@ type Props = {
     layerBytes: Record<string, number>
     basemap: string | null
     basemapBytes: number | null
+    /** Whether the basemap starts switched on (off by default, D-493). */
+    basemapOn: boolean
   } | null
+  /** Provinces with schools but no map file yet (D-493). */
+  missingProvinces: MissingProvince[]
   counts?: Counts
 }
 
@@ -52,9 +58,15 @@ function megabytes(bytes: number) {
  * boundary status legend, BIG credit, region search and the same data
  * as a table. Staff with `system_health.view`.
  */
-export default function ConsoleMapTrial({ view, provinceId, tiles, counts }: Props) {
+export default function ConsoleMapTrial({
+  view,
+  provinceId,
+  tiles,
+  missingProvinces,
+  counts,
+}: Props) {
   const t = useT()
-  const [basemap, setBasemap] = useState(false)
+  const [basemap, setBasemap] = useState(tiles?.basemapOn ?? false)
   const [hover, setHover] = useState<MapRegion | null>(null)
   const [selection, setSelection] = useState<MapSelection | null>(null)
   const [district, setDistrict] = useState<string | null>(null)
@@ -84,6 +96,8 @@ export default function ConsoleMapTrial({ view, provinceId, tiles, counts }: Pro
         description={t('maps.trial.lead')}
         meta={<StatusChip tone="warn">{t('maps.trial.sample_badge')}</StatusChip>}
       />
+
+      <MissingMapNotice provinces={missingProvinces} />
 
       {!tiles ? (
         <EmptyState
@@ -237,12 +251,15 @@ function InfoCard({ region, counts }: { region: MapRegion | null; counts?: Count
     district: 'maps.trial.info_district',
     village: 'maps.trial.info_village',
   } as const
-  const count =
-    region?.level === 'village'
-      ? counts?.villages[region.code]
-      : region?.level === 'district'
-        ? counts?.districts[region.code]
-        : undefined
+  const count = !region
+    ? undefined
+    : counts?.[
+        region.level === 'village'
+          ? 'villages'
+          : region.level === 'district'
+            ? 'districts'
+            : 'regencies'
+      ][region.code]
   return (
     <div
       className="mt-2 rounded-md border bg-surface px-3 py-2 text-sm sm:pointer-events-none sm:absolute sm:top-2 sm:left-2 sm:mt-0 sm:max-w-xs sm:bg-surface/95 sm:shadow-float"
@@ -266,7 +283,7 @@ function InfoCard({ region, counts }: { region: MapRegion | null; counts?: Count
               {t('maps.trial.info_status')}: {t(STATUS_KEYS[region.status] ?? region.status)}
             </p>
           )}
-          {region.level !== 'regency' && counts && (
+          {counts && (
             <p>
               {t('maps.trial.info_count')}: <strong>{countText(t, count)}</strong>
             </p>
@@ -275,6 +292,12 @@ function InfoCard({ region, counts }: { region: MapRegion | null; counts?: Count
       )}
     </div>
   )
+}
+
+const LEGEND_LEVEL: Record<CountLevel, string> = {
+  village: 'maps.trial.legend_villages',
+  district: 'maps.trial.legend_districts',
+  regency: 'maps.trial.legend_regencies',
 }
 
 function Legend({ view }: { view: 'own' | 'shared' }) {
@@ -307,11 +330,9 @@ function Legend({ view }: { view: 'own' | 'shared' }) {
       <p className="mt-2 text-muted">{t('maps.trial.legend_note')}</p>
 
       <h3 className="mt-4 font-semibold">{t('maps.trial.legend_counts')}</h3>
-      {(['village', 'district'] as CountLevel[]).map((level) => (
+      {(['village', 'district', 'regency'] as CountLevel[]).map((level) => (
         <div key={level} className="mt-2">
-          <p className="text-xs text-muted">
-            {t(level === 'village' ? 'maps.trial.legend_villages' : 'maps.trial.legend_districts')}
-          </p>
+          <p className="text-xs text-muted">{t(LEGEND_LEVEL[level])}</p>
           <ul className="mt-1 grid grid-cols-5 gap-1">
             {stepLabels(level, view === 'own').map((step) => (
               <li key={step.color} className="text-center text-xs tabular-nums">
