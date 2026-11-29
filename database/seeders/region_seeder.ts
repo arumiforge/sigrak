@@ -3,8 +3,8 @@ import logger from '@adonisjs/core/services/logger'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { withOwnerConnection } from '#tenancy/owner_connection'
 import db from '@adonisjs/lucid/services/db'
-import { jawaTengahRegions } from '#regions/region_files'
-import { seedRegionList } from '#regions/region_list'
+import { importNationalRegions } from '#regions/national_import'
+import { nationalImportOptions } from '#regions/region_files'
 import { importSchoolDirectory } from '#regions/school_directory_importer'
 
 /**
@@ -17,10 +17,11 @@ export const DIRECTORY_FILES = [
 ]
 
 /**
- * Reference data for regions (R1-04): the Jawa Tengah region list
- * (Kudus, Jepara, Pati with their kecamatan) and the NPSN directory of
- * those three regencies from docs/data/schools. Idempotent; safe in
- * every environment.
+ * Reference data for regions (R1-04, D-492): all regions of Indonesia
+ * down to villages with postal codes (`regions:import`, SIGRAK's lists
+ * in docs/data/regions on top) and the NPSN directory of Kudus, Jepara
+ * and Pati from docs/data/schools. Idempotent; safe in every
+ * environment.
  */
 export default class RegionSeeder extends BaseSeeder {
   /**
@@ -32,7 +33,12 @@ export default class RegionSeeder extends BaseSeeder {
   }
 
   async #seed() {
-    await seedRegionList(db.connection(), jawaTengahRegions())
+    const regions = await db.transaction((trx) =>
+      importNationalRegions(trx, nationalImportOptions())
+    )
+    if (regions.missingFromNational.length > 0) {
+      logger.warn(`regions not in the national list: ${regions.missingFromNational.join(', ')}`)
+    }
     for (const file of DIRECTORY_FILES) {
       const result = await importSchoolDirectory(app.makePath(file))
       if (result.unmatchedDistricts.length > 0) {

@@ -21,7 +21,8 @@
 #      restarted only when their config files changed), then makes sure the
 #      database roles exist with the passwords from stack.env.
 #   5. `migrate` (as the owner, straight to PostgreSQL), then the `curriculum`
-#      role: import and publish (safe to repeat, D-482). Migrations must work with the
+#      role: region import, curriculum import and publish (safe to repeat, D-482,
+#      D-492). Migrations must work with the
 #      previous release too (add first, remove one release later): old web
 #      replicas keep serving while they run. Migrations are never rolled back;
 #      restore the backup instead.
@@ -294,7 +295,7 @@ if [[ $rollback == 0 ]]; then
   dc run --rm migrate
   ok "migrations"
   dc run --rm migrate curriculum
-  ok "curriculum import and publish"
+  ok "region import, curriculum import and publish"
 fi
 
 # --- 6. Rolling update of the HTTP roles ---------------------------------------------------

@@ -39,7 +39,7 @@ What SIGRAK takes from `arumiforge/fondasi` and what the owner decides. SIGRAK k
 | `capaian-pembelajaran` (2026-06-11) | `docs/data/curriculum/cp-*.json` | SD religion A–C identical; Fondasi adds special-education religion CP (D-155 can take it) |
 | `kerangka-tka` (2026-03-06) | `docs/data/tka/kerangka-tka-sd.json` | Fondasi adds sample questions with attribution (F-033, F-034) and 2026 category limits marked secondary; candidate for the TKA add-on |
 | `sekolah` (2026-11-26) | `docs/data/schools/{pati,kudus,jepara}.json` | subset; SIGRAK has coordinates Fondasi lacks (R-17 planned) |
-| `wilayah` (2026-02-13), `kodepos` (2025-06-30) | none | candidate for school addresses (F-013 identity fields) |
+| `wilayah` (2026-02-13), `kodepos` (2025-06-30) | `docs/data/wilayah/`, `docs/data/kodepos/` | copied unchanged (fe88569); imported into `regions` down to villages with postal codes (D-492, RS-21) |
 | `tahun-ajaran` (2026-11-25) | none | candidate for academic-year rules |
 | `skema-siswa` (2026-11-25) | none | candidate for Buku Induk (P4-01) |
 
