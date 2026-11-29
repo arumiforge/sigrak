@@ -160,9 +160,11 @@ test.group('Calendar | Kalender for every role', (group) => {
       starts_on: '2026-08-15',
     }
 
-    ;(await post(client, operator.session, '/kalender/acara', event)).assertStatus(302)
+    const first = await post(client, operator.session, '/kalender/acara', event)
+    first.assertStatus(302)
     await flashOf(client, operator.session)
-    ;(await post(client, operator.session, '/kalender/acara', event)).assertStatus(302)
+    const again = await post(client, operator.session, '/kalender/acara', event)
+    again.assertStatus(302)
 
     const message = (await flashError(client, operator.session)) ?? ''
     assert.match(message, /^“Jalan sehat keluarga \(.+\)” sudah ada di daftar\.$/)
