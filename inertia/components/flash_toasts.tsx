@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { router, usePage } from '@inertiajs/react'
 import { Toaster } from '~/components/ui/sonner'
 import { clearFlashUndo, takeFlashUndo } from '~/components/patterns/undo'
+import { visitClearsFlash } from '~/lib/flash_visit'
 import { useT } from '~/lib/i18n'
 
 /**
@@ -17,7 +18,9 @@ export default function FlashToasts() {
   const undoLabel = t('common.actions.undo')
 
   useEffect(() => {
-    return router.on('start', () => toast.dismiss('flash'))
+    return router.on('start', (event) => {
+      if (visitClearsFlash(event.detail.visit)) toast.dismiss('flash')
+    })
   }, [])
 
   useEffect(() => {
