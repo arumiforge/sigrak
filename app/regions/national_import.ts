@@ -105,7 +105,9 @@ function readDataFile(dir: string, label: string): DataFile {
   try {
     rows = JSON.parse(gunzipSync(buffer).toString('utf8'))
   } catch (error) {
-    throw new RegionImportError(`${label}: ${fileName} is not gzipped JSON (${(error as Error).message})`)
+    throw new RegionImportError(
+      `${label}: ${fileName} is not gzipped JSON (${(error as Error).message})`
+    )
   }
   return { version, sha256: digest, manifest, rows }
 }
@@ -147,7 +149,8 @@ const levelOf = (code: string): RegionLevel | undefined =>
  */
 export function readWilayah(dir: string) {
   const data = readDataFile(dir, 'wilayah')
-  if (!isPairList(data.rows)) throw new RegionImportError('wilayah: rows must be [code, name] pairs')
+  if (!isPairList(data.rows))
+    throw new RegionImportError('wilayah: rows must be [code, name] pairs')
   const rows = new Map<string, NationalRow>()
   for (const [code, rawName] of data.rows) {
     const level = levelOf(code)
@@ -203,7 +206,9 @@ export function readWilayah(dir: string) {
     }
   }
   if (data.manifest.regions !== undefined && data.manifest.regions !== rows.size) {
-    throw new RegionImportError(`wilayah: ${rows.size} rows, the manifest says ${String(data.manifest.regions)}`)
+    throw new RegionImportError(
+      `wilayah: ${rows.size} rows, the manifest says ${String(data.manifest.regions)}`
+    )
   }
   return { version: data.version, sha256: data.sha256, rows, counts }
 }

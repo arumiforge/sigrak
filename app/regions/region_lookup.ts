@@ -86,7 +86,10 @@ export const RegionLookup = {
     limit = 50,
     client: QueryClientContract = db.connection()
   ) {
-    const escaped = prefix.trim().toLowerCase().replace(/[\\%_]/g, (char) => `\\${char}`)
+    const escaped = prefix
+      .trim()
+      .toLowerCase()
+      .replace(/[\\%_]/g, (char) => `\\${char}`)
     const query = client
       .from('regions')
       .where('status', 'active')
