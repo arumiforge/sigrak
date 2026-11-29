@@ -54,10 +54,12 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
         <Link
           href={`/staf/${member.id}`}
           prefetch
-          className="font-semibold text-brand-strong hover:underline"
+          className="font-semibold text-primary hover:underline"
         >
           {member.name}
-          {member.self && <span className="font-normal text-muted"> ({t('staff.list.you')})</span>}
+          {member.self && (
+            <span className="font-normal text-muted-foreground"> ({t('staff.list.you')})</span>
+          )}
         </Link>
       ),
     },
@@ -71,11 +73,11 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
       header: t('staff.list.roles'),
       cell: (member) =>
         member.roles.length === 0 ? (
-          <span className="text-muted">{t('staff.list.no_roles')}</span>
+          <span className="text-muted-foreground">{t('staff.list.no_roles')}</span>
         ) : (
           <span className="flex flex-wrap gap-1">
             {member.roles.map((role) => (
-              <StatusChip key={role} tone="brand">
+              <StatusChip key={role} tone="primary">
                 {t(`staff.roles.${role}`)}
               </StatusChip>
             ))}
@@ -87,9 +89,9 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
       header: t('staff.list.two_factor'),
       cell: (member) =>
         member.twoFactor.enabled ? (
-          <StatusChip tone="ok">{t('staff.list.two_factor_on')}</StatusChip>
+          <StatusChip tone="success">{t('staff.list.two_factor_on')}</StatusChip>
         ) : (
-          <StatusChip tone={member.twoFactor.required ? 'warn' : 'neutral'}>
+          <StatusChip tone={member.twoFactor.required ? 'warning' : 'neutral'}>
             {member.twoFactor.required
               ? t('staff.list.two_factor_missing')
               : t('staff.list.two_factor_off')}
@@ -103,7 +105,7 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
         member.disabled ? (
           <StatusChip tone="neutral">{t('staff.list.disabled')}</StatusChip>
         ) : (
-          <StatusChip tone="ok">{t('staff.list.active')}</StatusChip>
+          <StatusChip tone="success">{t('staff.list.active')}</StatusChip>
         ),
     },
   ]
@@ -242,7 +244,7 @@ function CreateStaffDialog({
           }}
           options={grantable.map((role) => ({ value: role, label: t(`staff.roles.${role}`) }))}
         />
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-foreground">
           {form.data.role ? t(`staff.role_notes.${form.data.role}`) : null}
         </p>
         {rule && <ScopeEditor rule={rule} fields={fields} value={scope} onChange={setScope} />}

@@ -29,7 +29,7 @@ export function SkeletonText({ lines = 3, className }: { lines?: number; classNa
 /** A list of rows (table rows on desktop, cards on phones). */
 export function SkeletonList({ rows = 4, className }: { rows?: number; className?: string }) {
   return (
-    <div role="status" className={cn('divide-y rounded-lg border bg-surface', className)}>
+    <div role="status" className={cn('divide-y rounded-xl border bg-card shadow-xs', className)}>
       <LoadingLabel />
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex items-center gap-3 p-4">
@@ -50,7 +50,7 @@ export function SkeletonCards({ cards = 4, className }: { cards?: number; classN
     <div role="status" className={cn('grid gap-3 sm:grid-cols-2', className)}>
       <LoadingLabel />
       {Array.from({ length: cards }, (_, index) => (
-        <div key={index} className="space-y-3 rounded-lg border bg-surface p-4">
+        <div key={index} className="space-y-3 rounded-xl border bg-card shadow-xs p-4">
           <Skeleton className="h-5 w-1/2" />
           <Skeleton className="h-4 w-4/5" />
           <Skeleton className="h-9 w-28" />

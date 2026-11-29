@@ -48,13 +48,13 @@ export default function MyHelp({ requests }: Props) {
             <li key={request.publicId}>
               <Link
                 href={`/bantuan-saya/${request.publicId}`}
-                className="block rounded-lg border bg-surface p-4 hover:border-brand hover:bg-brand-tint/40"
+                className="block rounded-xl border bg-card shadow-xs p-4 hover:border-primary hover:bg-accent/40"
                 data-testid="help-request"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <HelpStatusChip status={request.status} />
                   {request.unread && (
-                    <StatusChip tone="brand" icon="info">
+                    <StatusChip tone="primary" icon="info">
                       {t('help.mine.unread')}
                     </StatusChip>
                   )}
@@ -63,7 +63,7 @@ export default function MyHelp({ requests }: Props) {
                   </span>
                 </div>
                 <p className="mt-2 break-words">{request.excerpt}</p>
-                <p className="mt-2 text-sm text-muted">
+                <p className="mt-2 text-sm text-muted-foreground">
                   {t('help.mine.sent_on', { date: formatShortDate(request.createdAt) })} ·{' '}
                   {request.replies > 0
                     ? t('help.mine.replies', { count: request.replies })

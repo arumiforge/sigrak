@@ -103,14 +103,14 @@ function Chips<T extends { id: number }>({
       {items.map((item) => (
         <li
           key={item.id}
-          className="inline-flex max-w-full items-center gap-1 rounded-full border bg-brand-tint py-0.5 pr-0.5 pl-3 text-sm font-medium text-brand-strong"
+          className="inline-flex max-w-full items-center gap-1 rounded-full border bg-accent py-0.5 pr-0.5 pl-3 text-sm font-medium text-primary"
         >
           <span className="break-words">{label(item)}</span>
           <button
             type="button"
             onClick={() => onRemove(item)}
             aria-label={t('staff.scope.remove', { name: label(item) })}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-card"
           >
             <Icon name="close" size={16} />
           </button>
@@ -157,9 +157,9 @@ function Picker<T extends { id: number }>({
         )}
       </FormField>
       <div id={listId} aria-live="polite">
-        {loading && <p className="text-sm text-muted">{t('staff.scope.searching')}</p>}
+        {loading && <p className="text-sm text-muted-foreground">{t('staff.scope.searching')}</p>}
         {!loading && results !== null && fresh.length === 0 && (
-          <p className="text-sm text-muted">{t('staff.scope.no_matches')}</p>
+          <p className="text-sm text-muted-foreground">{t('staff.scope.no_matches')}</p>
         )}
         {fresh.length > 0 && (
           <ul className="max-h-56 divide-y overflow-y-auto rounded-md border">
@@ -169,7 +169,7 @@ function Picker<T extends { id: number }>({
                   type="button"
                   onClick={() => onPick(item)}
                   aria-label={t('staff.scope.add', { name: optionLabel(item) })}
-                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-brand-tint"
+                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent"
                 >
                   <Icon name="add" size={16} />
                   <span className="min-w-0 break-words">{optionLabel(item)}</span>
@@ -199,16 +199,16 @@ function CheckboxGroup({
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-semibold">{legend}</legend>
-      <p className="text-xs text-muted">{hint}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
       <div className="grid gap-1 sm:grid-cols-2">
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-surface-hover"
+            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-muted"
           >
             <input
               type="checkbox"
-              className="size-5 accent-[var(--color-brand)]"
+              className="size-5 accent-primary"
               checked={value.includes(option.value)}
               onChange={(event) =>
                 onChange(
@@ -243,7 +243,7 @@ export function ScopeEditor({
     school.npsn ? `${school.name} (${school.npsn})` : school.name
 
   if (!hasScopeParts(rule)) {
-    return <p className="text-sm text-muted">{t('staff.scope.no_scope')}</p>
+    return <p className="text-sm text-muted-foreground">{t('staff.scope.no_scope')}</p>
   }
 
   return (
@@ -254,8 +254,8 @@ export function ScopeEditor({
             className={cn(
               'text-sm',
               rule.area === 'required' && value.regions.length + value.schools.length === 0
-                ? 'font-semibold text-warn'
-                : 'text-muted'
+                ? 'font-semibold text-warning'
+                : 'text-muted-foreground'
             )}
           >
             {t(
@@ -350,7 +350,7 @@ export function ScopeSummary({ rule, value }: { rule: RoleScopeRule; value: Scop
   }
   const empty = rule.area === 'required' && value.regions.length + value.schools.length === 0
   return (
-    <span className={cn(empty && 'font-semibold text-warn')}>
+    <span className={cn(empty && 'font-semibold text-warning')}>
       {empty ? t('staff.scope.nothing_yet') : parts.join(' · ')}
     </span>
   )

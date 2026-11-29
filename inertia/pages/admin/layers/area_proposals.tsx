@@ -67,7 +67,7 @@ export default function AreaProposals(props: Props) {
     <>
       <PageHeader title={t('layers.console.title')} description={t('layers.console.intro')}>
         {!props.canApprove && (
-          <p className="mt-2 text-sm text-muted">{t('layers.console.approver_note')}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t('layers.console.approver_note')}</p>
         )}
       </PageHeader>
 
@@ -137,7 +137,7 @@ function ProposalSection({
       ) : (
         <ul className="mt-3 space-y-3">
           {proposals.map((proposal) => (
-            <li key={proposal.id} className="rounded-lg border bg-surface p-4">
+            <li key={proposal.id} className="rounded-xl border bg-card shadow-xs p-4">
               <ProposalCard proposal={proposal} canApprove={canApprove} />
             </li>
           ))}
@@ -173,7 +173,7 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
           {t(`layers.proposals.status.${proposal.status}`)}
         </span>
       </div>
-      <p className="text-sm text-muted break-words">
+      <p className="text-sm text-muted-foreground break-words">
         {[
           proposal.area ? areaLabel(proposal.area) : null,
           proposal.packageName,
@@ -188,7 +188,7 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="rounded-md border p-3 text-sm">
-          <p className="text-xs font-semibold text-muted uppercase">
+          <p className="text-xs font-semibold text-muted-foreground uppercase">
             {t('layers.console.current')}
           </p>
           <p className="mt-1 break-words">
@@ -197,8 +197,8 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
               : (proposal.itemKey ?? proposal.packageName ?? '')}
           </p>
         </div>
-        <div className="rounded-md bg-brand-tint p-3 text-sm">
-          <p className="text-xs font-semibold text-muted uppercase">
+        <div className="rounded-md bg-accent p-3 text-sm">
+          <p className="text-xs font-semibold text-muted-foreground uppercase">
             {t('layers.console.proposed')}
           </p>
           <p className="mt-1 font-semibold break-words">
@@ -221,7 +221,7 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
                 href={evidence.source_url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="font-semibold text-brand-strong underline-offset-4 hover:underline"
+                className="font-semibold text-primary underline-offset-4 hover:underline"
               >
                 {t('layers.origin_sheet.open_source')}
               </a>
@@ -230,12 +230,12 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
         </p>
       )}
       {proposal.schoolsAffected !== null && (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-muted-foreground">
           {t('layers.console.schools_affected', { count: proposal.schoolsAffected })}
         </p>
       )}
       {proposal.decidedBy && (
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-sm text-muted-foreground">
           {t('layers.console.decided_by', { name: proposal.decidedBy })}
           {proposal.decisionNote ? ` · ${proposal.decisionNote}` : ''}
         </p>
@@ -243,7 +243,7 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
 
       {proposal.own && ['submitted', 'returned'].includes(proposal.status) && (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <p className="text-sm text-muted sm:flex-1">{t('layers.console.own')}</p>
+          <p className="text-sm text-muted-foreground sm:flex-1">{t('layers.console.own')}</p>
           {proposal.status === 'returned' && (
             <SimpleAction
               path={`/usulan-wilayah/${proposal.id}/kirim-ulang`}
@@ -261,7 +261,7 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
         <Decision proposal={proposal} />
       )}
       {canApprove && !proposal.own && !proposal.canDecide && proposal.status === 'submitted' && (
-        <p className="mt-3 text-sm text-muted">{t('layers.console.outside_scope')}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{t('layers.console.outside_scope')}</p>
       )}
     </>
   )
@@ -343,7 +343,10 @@ function NewProposal({ domains, regions, packages, schoolYear }: Props) {
   )
 
   return (
-    <section aria-labelledby="new-title" className="mt-10 rounded-lg border bg-surface p-4 sm:p-6">
+    <section
+      aria-labelledby="new-title"
+      className="mt-10 rounded-xl border bg-card shadow-xs p-4 sm:p-6"
+    >
       <h2 id="new-title" className="text-lg font-bold">
         {t('layers.console.new_title')}
       </h2>
@@ -491,7 +494,7 @@ function NewProposal({ domains, regions, packages, schoolYear }: Props) {
 
             <fieldset className={cn('space-y-3 sm:col-span-2')}>
               <legend className="font-semibold">{t('layers.console.evidence_title')}</legend>
-              <p className="text-sm text-muted">{t('layers.console.evidence_hint')}</p>
+              <p className="text-sm text-muted-foreground">{t('layers.console.evidence_hint')}</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextField
                   name="evidence_regulation"

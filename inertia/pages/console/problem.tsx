@@ -87,18 +87,18 @@ export default function ConsoleProblem(props: Props) {
           <ProblemStatusChip status={problem.status} />
           <StatusChip>{t(`problems.sources.${problem.source}`)}</StatusChip>
           {problem.level && <StatusChip>{t(`problems.levels.${problem.level}`)}</StatusChip>}
-          <span className="text-sm text-muted">
+          <span className="text-sm text-muted-foreground">
             {t('problems.detail.since', { date: formatDateTime(problem.statusChangedAt) })}
           </span>
         </div>
       </PageHeader>
 
       {problem.mergedInto && (
-        <p className="mb-4 rounded-md border border-info/30 bg-info-tint p-4 text-sm">
+        <p className="mb-4 rounded-md border border-info/30 bg-info-soft p-4 text-sm">
           {t('problems.detail.merged_into')}{' '}
           <Link
             href={`/bank-masalah/${problem.mergedInto.id}`}
-            className="font-semibold text-brand-strong hover:underline"
+            className="font-semibold text-primary hover:underline"
           >
             {problem.mergedInto.number}
           </Link>
@@ -110,28 +110,28 @@ export default function ConsoleProblem(props: Props) {
           <Section title={t('problems.detail.description')}>
             <p className="break-words whitespace-pre-line">{problem.description}</p>
             <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
-              <dt className="text-muted">{t('problems.fields.region')}</dt>
+              <dt className="text-muted-foreground">{t('problems.fields.region')}</dt>
               <dd>{regionLabel(t, problem.region)}</dd>
-              <dt className="text-muted">{t('problems.detail.recorded_by')}</dt>
+              <dt className="text-muted-foreground">{t('problems.detail.recorded_by')}</dt>
               <dd className="break-words">
                 {problem.recordedBy ?? '–'} · {formatDateTime(problem.createdAt)}
               </dd>
               {problem.releaseNote && (
                 <>
-                  <dt className="text-muted">{t('problems.fields.release_note')}</dt>
+                  <dt className="text-muted-foreground">{t('problems.fields.release_note')}</dt>
                   <dd className="break-words whitespace-pre-line">{problem.releaseNote}</dd>
                 </>
               )}
             </dl>
             {merged.length > 0 && (
               <div className="mt-4 text-sm">
-                <p className="text-muted">{t('problems.detail.merged_here')}</p>
+                <p className="text-muted-foreground">{t('problems.detail.merged_here')}</p>
                 <ul className="mt-1 space-y-1">
                   {merged.map((item) => (
                     <li key={item.id}>
                       <Link
                         href={`/bank-masalah/${item.id}`}
-                        className="font-semibold text-brand-strong hover:underline"
+                        className="font-semibold text-primary hover:underline"
                       >
                         {item.number}
                       </Link>{' '}
@@ -148,7 +148,7 @@ export default function ConsoleProblem(props: Props) {
             description={t('problems.detail.reports_hint')}
           >
             {reports.length === 0 ? (
-              <p className="text-muted">{t('problems.detail.no_reports')}</p>
+              <p className="text-muted-foreground">{t('problems.detail.no_reports')}</p>
             ) : (
               <ul className="divide-y">
                 {reports.map((report) => (
@@ -161,20 +161,20 @@ export default function ConsoleProblem(props: Props) {
                         {report.schoolName ?? t('problems.detail.no_school')}
                         {report.role && ` · ${t(`nav.roles.${report.role}`)}`}
                       </span>
-                      <span className="block text-xs text-muted">
+                      <span className="block text-xs text-muted-foreground">
                         {regionLabel(t, report.region)} · {formatDateTime(report.linkedAt)}
                       </span>
                     </span>
                     <span className="flex flex-wrap items-center gap-2">
                       {report.notifiedAt && (
-                        <StatusChip tone="ok" icon>
+                        <StatusChip tone="success" icon>
                           {t('problems.detail.notified')}
                         </StatusChip>
                       )}
                       {report.helpRequestId && (
                         <Link
                           href={`/bantuan/${report.helpRequestId}`}
-                          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-strong hover:underline"
+                          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
                         >
                           {t('problems.detail.open_request', { number: report.helpRequestId })}
                         </Link>
@@ -191,7 +191,7 @@ export default function ConsoleProblem(props: Props) {
             description={t('problems.detail.analyses_hint')}
           >
             {analyses.length === 0 ? (
-              <p className="text-muted">{t('problems.detail.no_analyses')}</p>
+              <p className="text-muted-foreground">{t('problems.detail.no_analyses')}</p>
             ) : (
               <ol className="space-y-4">
                 {analyses.map((analysis) => (
@@ -218,7 +218,7 @@ export default function ConsoleProblem(props: Props) {
                                 href={url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-11 items-center gap-1 text-brand-strong hover:underline sm:min-h-0"
+                                className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline sm:min-h-0"
                               >
                                 {url}
                                 <Icon name="external" size={14} />
@@ -228,7 +228,7 @@ export default function ConsoleProblem(props: Props) {
                         </ul>
                       </>
                     )}
-                    <p className="mt-3 text-sm text-muted">
+                    <p className="mt-3 text-sm text-muted-foreground">
                       {t('problems.detail.credits', { names: analysis.credits.join(', ') })} ·{' '}
                       {formatDateTime(analysis.createdAt)}
                     </p>
@@ -249,7 +249,7 @@ export default function ConsoleProblem(props: Props) {
                     {can.forum ? (
                       <Link
                         href={`/forum/${item.meetingId}`}
-                        className="font-semibold text-brand-strong hover:underline"
+                        className="font-semibold text-primary hover:underline"
                       >
                         {t('problems.forum.meeting_title', { date: formatDate(item.heldOn) })}
                       </Link>
@@ -260,7 +260,9 @@ export default function ConsoleProblem(props: Props) {
                     {item.outcome
                       ? t(`problems.forum.outcomes.${item.outcome}`)
                       : t('problems.forum.on_agenda')}
-                    {item.note && <span className="block break-words text-muted">{item.note}</span>}
+                    {item.note && (
+                      <span className="block break-words text-muted-foreground">{item.note}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -274,7 +276,7 @@ export default function ConsoleProblem(props: Props) {
                   <li key={practice.id} className="text-sm">
                     <span className="font-semibold break-words">{practice.title}</span> ·{' '}
                     {t(`problems.practices.types.${practice.type}`)}
-                    <span className="block text-muted">
+                    <span className="block text-muted-foreground">
                       {t('problems.practices.by', { names: practice.authors.join(', ') })}
                     </span>
                   </li>
@@ -312,7 +314,7 @@ function StatusSection({ base, status, moves }: { base: string; status: string; 
       description={t(`problems.next_steps.${status}`)}
     >
       {moves.length === 0 ? (
-        <p className="text-sm text-muted">{t('problems.detail.no_moves')}</p>
+        <p className="text-sm text-muted-foreground">{t('problems.detail.no_moves')}</p>
       ) : (
         <div className="space-y-4">
           {plain.length > 0 && (
@@ -460,7 +462,7 @@ function MergeSection({ base, targets }: { base: string; targets: Ref[] }) {
   return (
     <Section title={t('problems.merge.title')} description={t('problems.merge.hint')}>
       {targets.length === 0 ? (
-        <p className="text-sm text-muted">{t('problems.merge.none')}</p>
+        <p className="text-sm text-muted-foreground">{t('problems.merge.none')}</p>
       ) : (
         <div className="space-y-3">
           <FormField label={t('problems.merge.target')}>
@@ -571,7 +573,7 @@ function AnalysisForm({
           {researchers.length > 0 && (
             <fieldset className="space-y-1">
               <legend className="text-sm font-semibold">{t('problems.analysis.credit')}</legend>
-              <p className="text-xs text-muted">{t('problems.analysis.credit_hint')}</p>
+              <p className="text-xs text-muted-foreground">{t('problems.analysis.credit_hint')}</p>
               <div className="grid gap-1 sm:grid-cols-2">
                 {researchers.map((person) => (
                   <label key={person.id} className="flex min-h-11 items-center gap-3 text-sm">

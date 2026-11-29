@@ -57,7 +57,9 @@ export default function SupportSessions({ page, lastPage, total, sessions }: Pro
         title={t('help.support.history_title')}
         description={t('help.support.history_intro')}
       />
-      <p className="mb-3 text-sm text-muted">{t('help.support.history_count', { count: total })}</p>
+      <p className="mb-3 text-sm text-muted-foreground">
+        {t('help.support.history_count', { count: total })}
+      </p>
       <DataTable
         rows={sessions}
         columns={columns}
@@ -70,7 +72,9 @@ export default function SupportSessions({ page, lastPage, total, sessions }: Pro
           aria-label={t('help.console.page', { page, last: lastPage })}
           className="mt-4 flex flex-wrap items-center justify-between gap-2"
         >
-          <p className="text-sm text-muted">{t('help.console.page', { page, last: lastPage })}</p>
+          <p className="text-sm text-muted-foreground">
+            {t('help.console.page', { page, last: lastPage })}
+          </p>
           <div className="flex gap-2">
             {page > 1 && (
               <Button asChild variant="outline">

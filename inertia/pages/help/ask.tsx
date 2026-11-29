@@ -86,17 +86,17 @@ export default function AskHelp({ categories, pageUrl, messageMin, messageMax }:
               </FormField>
 
               {pageUrl && (
-                <div className="rounded-md border bg-page p-3 text-sm">
+                <div className="rounded-md border bg-background p-3 text-sm">
                   <p className="font-semibold">{t('help.ask.page')}</p>
-                  <p className="mt-0.5 break-all text-muted" data-testid="attached-page">
+                  <p className="mt-0.5 break-all text-muted-foreground" data-testid="attached-page">
                     {pageUrl}
                   </p>
-                  <p className="mt-1 text-xs text-muted">{t('help.ask.page_hint')}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{t('help.ask.page_hint')}</p>
                   <input type="hidden" name="page_url" value={pageUrl} />
                 </div>
               )}
 
-              <p className="text-sm text-muted">{t('help.ask.privacy')}</p>
+              <p className="text-sm text-muted-foreground">{t('help.ask.privacy')}</p>
 
               <Button type="submit" disabled={processing}>
                 {processing ? t('help.ask.sending') : t('help.ask.submit')}

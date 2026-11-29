@@ -47,24 +47,24 @@ export default function ConsoleSchools({ q, schools }: Props) {
       {schools.length === 0 ? (
         <EmptyState className="mt-6" icon="school" description={t('console.schools.empty')} />
       ) : (
-        <ul className="mt-6 divide-y rounded-lg border bg-surface">
+        <ul className="mt-6 divide-y rounded-xl border bg-card shadow-xs">
           {schools.map((school) => (
             <li key={school.id}>
               <Link
                 href={`/sekolah/${school.id}`}
                 prefetch
-                className="flex min-h-11 flex-wrap items-center justify-between gap-2 p-4 first:rounded-t-lg last:rounded-b-lg hover:bg-brand-tint"
+                className="flex min-h-11 flex-wrap items-center justify-between gap-2 p-4 first:rounded-t-lg last:rounded-b-lg hover:bg-accent"
               >
                 <span className="min-w-0">
                   <span className="block font-semibold">{school.name}</span>
-                  <span className="block text-sm text-muted">
+                  <span className="block text-sm text-muted-foreground">
                     {t(`console.levels.${school.level}`)} ·{' '}
                     {school.npsn
                       ? t('console.schools.npsn', { npsn: school.npsn })
                       : t('console.schools.no_npsn')}
                   </span>
                 </span>
-                <span className="text-sm text-muted">
+                <span className="text-sm text-muted-foreground">
                   {t('console.schools.members', { count: school.members })} ·{' '}
                   {school.trialDays
                     ? t('console.schools.trial_days', { days: school.trialDays })

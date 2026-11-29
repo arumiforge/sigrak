@@ -31,7 +31,7 @@ export default function Announcement({ announcement }: Props) {
           </>
         }
       />
-      <div className="rounded-lg border bg-surface p-4 sm:p-6">
+      <div className="rounded-xl border bg-card shadow-xs p-4 sm:p-6">
         <RichText html={announcement.html} />
       </div>
     </article>

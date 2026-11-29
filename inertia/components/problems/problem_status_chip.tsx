@@ -10,9 +10,9 @@ const tones: Record<string, StatusTone> = {
   new: 'neutral',
   triaged: 'info',
   analysed: 'info',
-  decided: 'brand',
+  decided: 'primary',
   in_progress: 'info',
-  released: 'ok',
+  released: 'success',
   closed: 'neutral',
 }
 

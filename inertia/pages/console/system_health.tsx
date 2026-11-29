@@ -134,7 +134,7 @@ function Section({
       <h2 id={id} className="text-xl font-bold">
         {title}
       </h2>
-      {intro && <p className="mt-1 max-w-3xl text-sm text-muted">{intro}</p>}
+      {intro && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{intro}</p>}
       <div className="mt-3">{children}</div>
     </section>
   )
@@ -145,7 +145,7 @@ function Unavailable() {
   return (
     <p
       role="status"
-      className="flex items-start gap-2 rounded-lg border border-warn/35 bg-warn-tint p-4 text-sm text-warn"
+      className="flex items-start gap-2 rounded-lg border border-warning/35 bg-warning-soft p-4 text-sm text-warning"
     >
       <Icon name="warning" size={18} className="mt-0.5 shrink-0" />
       {t('system_health.unavailable')}
@@ -164,23 +164,23 @@ function Stat({
 }) {
   return (
     <div className={className ? `min-w-0 ${className}` : 'min-w-0'}>
-      <dt className="text-xs text-muted">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   )
 }
 
 const diskTone: Record<DiskSummary['status'], StatusTone> = {
-  ok: 'ok',
-  low: 'warn',
-  critical: 'danger',
+  ok: 'success',
+  low: 'warning',
+  critical: 'destructive',
 }
 
 function ServerCards({ disk, backup }: Pick<Props, 'disk' | 'backup'>) {
   const t = useT()
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <div className="rounded-lg border bg-surface p-4" data-testid="disk-card">
+      <div className="rounded-xl border bg-card shadow-xs p-4" data-testid="disk-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-bold">{t('system_health.disk.title')}</h2>
           {disk && (
@@ -200,7 +200,7 @@ function ServerCards({ disk, backup }: Pick<Props, 'disk' | 'backup'>) {
                 total: bytes(t, disk.totalBytes),
               })}
             </p>
-            <p className="mt-1 text-xs break-all text-muted">
+            <p className="mt-1 text-xs break-all text-muted-foreground">
               {t('system_health.disk.path', { path: disk.path })}
             </p>
           </>
@@ -211,7 +211,7 @@ function ServerCards({ disk, backup }: Pick<Props, 'disk' | 'backup'>) {
         )}
       </div>
 
-      <div className="rounded-lg border bg-surface p-4" data-testid="backup-card">
+      <div className="rounded-xl border bg-card shadow-xs p-4" data-testid="backup-card">
         <h2 className="font-bold">{t('system_health.backup.title')}</h2>
         {backup ? (
           backup.lastBackupAt ? (
@@ -219,12 +219,12 @@ function ServerCards({ disk, backup }: Pick<Props, 'disk' | 'backup'>) {
               <p className="mt-2 text-2xl font-bold tabular-nums">
                 {formatDateTime(backup.lastBackupAt)}
               </p>
-              <p className="text-sm text-muted">{t('system_health.backup.at_note')}</p>
+              <p className="text-sm text-muted-foreground">{t('system_health.backup.at_note')}</p>
             </>
           ) : (
             <>
               <p className="mt-2 text-2xl font-bold">{t('system_health.backup.none')}</p>
-              <p className="text-sm text-muted">{t('system_health.backup.none_note')}</p>
+              <p className="text-sm text-muted-foreground">{t('system_health.backup.none_note')}</p>
             </>
           )
         ) : (
@@ -243,10 +243,10 @@ function ServiceCards({ services }: { services: ServicesStatus | null | undefine
   const { cache, mail } = services
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <div className="rounded-lg border bg-surface p-4" data-testid="cache-card">
+      <div className="rounded-xl border bg-card shadow-xs p-4" data-testid="cache-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold">{t('system_health.services.cache.title')}</h3>
-          <StatusChip tone={cache.reachable ? 'ok' : 'warn'} icon>
+          <StatusChip tone={cache.reachable ? 'success' : 'warning'} icon>
             {t(
               cache.reachable
                 ? 'system_health.services.cache.reachable'
@@ -268,13 +268,15 @@ function ServiceCards({ services }: { services: ServicesStatus | null | undefine
         ) : (
           <p className="mt-2 text-sm">{t('system_health.services.cache.unreachable_note')}</p>
         )}
-        <p className="mt-1 text-xs text-muted">{t('system_health.services.cache.note')}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t('system_health.services.cache.note')}
+        </p>
       </div>
 
-      <div className="rounded-lg border bg-surface p-4" data-testid="mail-card">
+      <div className="rounded-xl border bg-card shadow-xs p-4" data-testid="mail-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold">{t('system_health.services.mail.title')}</h3>
-          <StatusChip tone={mail.warn ? 'warn' : mail.sends ? 'ok' : 'neutral'} icon>
+          <StatusChip tone={mail.warn ? 'warning' : mail.sends ? 'success' : 'neutral'} icon>
             {t(
               mail.sends
                 ? 'system_health.services.mail.sends'
@@ -284,10 +286,12 @@ function ServiceCards({ services }: { services: ServicesStatus | null | undefine
         </div>
         <p className="mt-2 text-sm">{t(`system_health.services.mail.${mail.source}_note`)}</p>
         {mail.warn ? (
-          <p className="mt-1 text-sm text-warn">{t('system_health.services.mail.warn')}</p>
+          <p className="mt-1 text-sm text-warning">{t('system_health.services.mail.warn')}</p>
         ) : (
           !mail.sends && (
-            <p className="mt-1 text-xs text-muted">{t('system_health.services.mail.dev_note')}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t('system_health.services.mail.dev_note')}
+            </p>
           )
         )}
       </div>
@@ -303,12 +307,12 @@ function QueueCards({ queues }: { queues: QueueSummary[] | null | undefined }) {
       {queues.map((queue) => (
         <div
           key={queue.name}
-          className="rounded-lg border bg-surface p-4"
+          className="rounded-xl border bg-card shadow-xs p-4"
           data-testid={`queue-${queue.name}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold">{t(`system_health.queues.names.${queue.name}`)}</h3>
-            <StatusChip tone={queue.status === 'ok' ? 'ok' : 'warn'} icon>
+            <StatusChip tone={queue.status === 'ok' ? 'success' : 'warning'} icon>
               {t(`system_health.queues.status.${queue.status}`)}
             </StatusChip>
           </div>
@@ -339,7 +343,7 @@ function QueueCards({ queues }: { queues: QueueSummary[] | null | undefined }) {
               }
             />
           </dl>
-          <p className="mt-3 text-xs text-muted">
+          <p className="mt-3 text-xs text-muted-foreground">
             {t('system_health.queues.threshold', { duration: duration(t, queue.thresholdMs) })}
           </p>
         </div>
@@ -365,7 +369,7 @@ function FailedJobs({
       primary: true,
       cell: (job) => (
         <span className="font-semibold break-all">
-          {job.name} <span className="font-normal text-muted">#{job.id}</span>
+          {job.name} <span className="font-normal text-muted-foreground">#{job.id}</span>
         </span>
       ),
     },
@@ -381,7 +385,7 @@ function FailedJobs({
         job.reason ? (
           <span className="break-words">{job.reason}</span>
         ) : (
-          <span className="text-muted">{t('system_health.failed.no_reason')}</span>
+          <span className="text-muted-foreground">{t('system_health.failed.no_reason')}</span>
         ),
     },
     {
@@ -406,10 +410,12 @@ function FailedJobs({
   return (
     <>
       {!canManage && jobs.length > 0 && (
-        <p className="mb-3 text-sm text-muted">{t('system_health.failed.view_only_note')}</p>
+        <p className="mb-3 text-sm text-muted-foreground">
+          {t('system_health.failed.view_only_note')}
+        </p>
       )}
       {canManage && notRetryable && (
-        <p className="mb-3 max-w-3xl text-sm text-muted">
+        <p className="mb-3 max-w-3xl text-sm text-muted-foreground">
           {t('system_health.failed.no_retry_hint')}
         </p>
       )}
@@ -437,7 +443,7 @@ function FailedJobs({
                         size="sm"
                       />
                     ) : (
-                      <span className="text-xs text-muted">
+                      <span className="text-xs text-muted-foreground">
                         {t('system_health.failed.no_retry_note')}
                       </span>
                     )}
@@ -538,7 +544,7 @@ function Activity({
         estimateCardHeight={220}
       />
       <div className="order-first space-y-3 lg:order-none">
-        <div className="rounded-lg border bg-surface p-4">
+        <div className="rounded-xl border bg-card shadow-xs p-4">
           <h3 className="font-bold">{t('system_health.activity.totals_title', { days })}</h3>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
             <Stat
@@ -559,10 +565,12 @@ function Activity({
             />
           </dl>
         </div>
-        <div className="rounded-lg border bg-surface p-4" data-testid="ai-error-kinds">
+        <div className="rounded-xl border bg-card shadow-xs p-4" data-testid="ai-error-kinds">
           <h3 className="font-bold">{t('system_health.activity.kinds_title')}</h3>
           {activity.aiErrorKinds.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">{t('system_health.activity.kinds_empty')}</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t('system_health.activity.kinds_empty')}
+            </p>
           ) : (
             <ul className="mt-2 divide-y">
               {activity.aiErrorKinds.map((kind) => (

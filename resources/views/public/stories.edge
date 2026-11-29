@@ -1,8 +1,8 @@
 @component('public/layout', layout)
   <h1 class="text-3xl font-bold">{{ title }}</h1>
-  <p class="mt-2 max-w-2xl text-muted">{{ t('publishing.public.stories.intro') }}</p>
+  <p class="mt-2 max-w-2xl text-muted-foreground">{{ t('publishing.public.stories.intro') }}</p>
   @if(items.length === 0)
-    <p class="mt-8 rounded-lg border border-dashed bg-surface p-6 text-muted">
+    <p class="mt-8 rounded-xl border border-dashed bg-card p-6 text-muted-foreground">
       {{ t('publishing.public.stories.empty') }}
     </p>
   @else
@@ -11,11 +11,11 @@
         <li>
           <a
             href="{{ item.href }}"
-            class="block h-full rounded-lg border bg-surface p-5 transition-colors hover:border-brand"
+            class="block h-full rounded-xl border bg-card shadow-xs p-5 transition-colors hover:border-primary"
           >
-            <p class="text-sm font-semibold text-brand-strong">{{ item.school }}</p>
+            <p class="text-sm font-semibold text-primary">{{ item.school }}</p>
             <h2 class="mt-1 text-xl font-bold break-words">{{ item.title }}</h2>
-            <p class="mt-1 break-words text-muted">{{ item.summary }}</p>
+            <p class="mt-1 break-words text-muted-foreground">{{ item.summary }}</p>
           </a>
         </li>
       @end

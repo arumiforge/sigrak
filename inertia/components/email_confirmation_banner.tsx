@@ -16,12 +16,12 @@ export function EmailConfirmationBanner() {
   return (
     <div
       role="status"
-      className="border-b border-warn/35 bg-warn-tint"
+      className="border-b border-warning/35 bg-warning-soft"
       data-testid="confirm-banner"
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 lg:px-6">
         <p className="flex min-w-0 flex-1 items-start gap-2 text-sm">
-          <Icon name="mail" className="mt-0.5 shrink-0 text-warn" />
+          <Icon name="mail" className="mt-0.5 shrink-0 text-warning" />
           <span className="min-w-0 break-words">
             {t('common.email_banner.body', { email: emailToConfirm })}
           </span>

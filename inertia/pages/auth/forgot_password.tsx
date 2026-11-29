@@ -14,7 +14,7 @@ export default function ForgotPassword() {
     <>
       <Head title={t('auth.titles.forgot_password')} />
       <h1 className="text-2xl font-bold">{t('auth.titles.forgot_password')}</h1>
-      <p className="mt-2 text-muted">{t('auth.forgot.intro')}</p>
+      <p className="mt-2 text-muted-foreground">{t('auth.forgot.intro')}</p>
 
       <Form action="/lupa-kata-sandi" method="post" className="mt-6 space-y-4">
         {({ errors, processing }) => (
@@ -37,7 +37,7 @@ export default function ForgotPassword() {
       </Form>
 
       <p className="mt-6 text-sm">
-        <Link href="/masuk" className="font-semibold text-brand-strong underline">
+        <Link href="/masuk" className="font-semibold text-primary underline">
           {t('auth.links.back_to_login')}
         </Link>
       </p>

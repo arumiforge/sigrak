@@ -87,7 +87,7 @@ export default function SchoolDirectory({ query, invalid, result, regencies }: P
       </Form>
 
       {notFound && (
-        <p role="status" className="mt-4 rounded-md border bg-surface p-4">
+        <p role="status" className="mt-4 rounded-md border bg-card p-4">
           {t('regions.directory.not_found')}
         </p>
       )}
@@ -95,18 +95,18 @@ export default function SchoolDirectory({ query, invalid, result, regencies }: P
       {result && (
         <section
           aria-labelledby="directory-result"
-          className="mt-6 rounded-lg border bg-surface p-4 sm:p-6"
+          className="mt-6 rounded-xl border bg-card shadow-xs p-4 sm:p-6"
         >
           <h2 id="directory-result" className="text-lg font-bold">
             {t('regions.directory.result_title')}
           </h2>
           {result.school && (
-            <p className="mt-2 rounded-md bg-brand-tint p-3 text-sm text-brand-strong">
+            <p className="mt-2 rounded-md bg-accent p-3 text-sm text-primary">
               {t('regions.directory.already_registered', { name: result.school.name })}
             </p>
           )}
           {result.removed && (
-            <p className="mt-2 rounded-md border border-warn/35 bg-warn-tint p-3 text-sm">
+            <p className="mt-2 rounded-md border border-warning/35 bg-warning-soft p-3 text-sm">
               {t('regions.directory.removed')}
             </p>
           )}
@@ -170,13 +170,13 @@ export default function SchoolDirectory({ query, invalid, result, regencies }: P
           {t('regions.directory.summary_title')}
         </h2>
         {regencies.length === 0 ? (
-          <p className="mt-2 text-muted">{t('regions.directory.empty')}</p>
+          <p className="mt-2 text-muted-foreground">{t('regions.directory.empty')}</p>
         ) : (
           <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {regencies.map((row) => (
-              <li key={row.regency} className="rounded-lg border bg-surface p-4">
+              <li key={row.regency} className="rounded-xl border bg-card shadow-xs p-4">
                 <p className="font-bold">{row.regency}</p>
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {row.province}
                   {row.code ? ` · ${row.code}` : ''}
                 </p>
@@ -198,7 +198,7 @@ export default function SchoolDirectory({ query, invalid, result, regencies }: P
                     />
                   )}
                 </dl>
-                <p className="mt-3 text-xs text-muted">
+                <p className="mt-3 text-xs text-muted-foreground">
                   {t('regions.directory.summary.fetched_on')}: {formatDate(row.fetchedOn)}
                 </p>
               </li>
@@ -213,7 +213,7 @@ export default function SchoolDirectory({ query, invalid, result, regencies }: P
 function Row({ term, value }: { term: string; value: string }) {
   return (
     <div className="sm:contents">
-      <dt className="text-sm font-semibold text-muted">{term}</dt>
+      <dt className="text-sm font-semibold text-muted-foreground">{term}</dt>
       <dd className="break-words">{value}</dd>
     </div>
   )
@@ -222,7 +222,7 @@ function Row({ term, value }: { term: string; value: string }) {
 function Stat({ term, value }: { term: string; value: number }) {
   return (
     <div>
-      <dt className="text-muted">{term}</dt>
+      <dt className="text-muted-foreground">{term}</dt>
       <dd className="text-lg font-bold tabular-nums">{formatNumber(value)}</dd>
     </div>
   )

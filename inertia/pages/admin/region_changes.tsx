@@ -55,7 +55,7 @@ export default function RegionChanges({ dates, pending, scheduled, decided }: Pr
           />
         ) : (
           <>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-muted-foreground">
               {t('regions.changes.accept_hint', {
                 next_day: formatDate(dates.nextDay),
                 next_school_year: formatDate(dates.nextSchoolYear),
@@ -63,7 +63,7 @@ export default function RegionChanges({ dates, pending, scheduled, decided }: Pr
             </p>
             <ul className="mt-3 space-y-3">
               {pending.map((change) => (
-                <li key={change.id} className="rounded-lg border bg-surface p-4">
+                <li key={change.id} className="rounded-xl border bg-card shadow-xs p-4">
                   <ChangeSummary change={change} />
                   <Decision change={change} />
                 </li>
@@ -80,13 +80,13 @@ export default function RegionChanges({ dates, pending, scheduled, decided }: Pr
           </h2>
           <ul className="mt-3 space-y-3">
             {scheduled.map((change) => (
-              <li key={change.id} className="rounded-lg border bg-surface p-4">
+              <li key={change.id} className="rounded-xl border bg-card shadow-xs p-4">
                 <ChangeSummary change={change} />
-                <p className="mt-3 text-sm font-semibold text-brand-strong">
+                <p className="mt-3 text-sm font-semibold text-primary">
                   {t('regions.changes.effective_on', { date: formatDate(change.effectiveOn!) })}
                 </p>
                 {change.decidedBy && (
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-muted-foreground">
                     {t('regions.changes.decided_by', { name: change.decidedBy })}
                   </p>
                 )}
@@ -103,16 +103,16 @@ export default function RegionChanges({ dates, pending, scheduled, decided }: Pr
           </h2>
           <ul className="mt-3 space-y-3">
             {decided.map((change) => (
-              <li key={change.id} className="rounded-lg border bg-surface p-4">
+              <li key={change.id} className="rounded-xl border bg-card shadow-xs p-4">
                 <ChangeSummary change={change} />
                 <p className="mt-3 text-sm font-semibold">
                   {change.status === 'rejected'
                     ? t('regions.changes.rejected')
                     : t('regions.changes.applied_on', { date: formatDate(change.effectiveOn!) })}
                 </p>
-                {change.note && <p className="text-sm text-muted">{change.note}</p>}
+                {change.note && <p className="text-sm text-muted-foreground">{change.note}</p>}
                 {change.decidedBy && (
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-muted-foreground">
                     {t('regions.changes.decided_by', { name: change.decidedBy })}
                   </p>
                 )}
@@ -132,13 +132,13 @@ function ChangeSummary({ change }: { change: Change }) {
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="font-bold">{change.school.name}</h3>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-foreground">
           {change.school.npsn
             ? t('regions.changes.npsn', { npsn: change.school.npsn })
             : t('regions.changes.no_npsn')}
         </p>
       </div>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         {t('regions.changes.detected_on', { date: formatDate(change.detectedOn) })}
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -162,8 +162,8 @@ function PlaceBox({
   const label = useRegionLabel()
 
   return (
-    <div className={highlight ? 'rounded-md bg-brand-tint p-3' : 'rounded-md border p-3'}>
-      <p className="text-xs font-semibold text-muted uppercase">{title}</p>
+    <div className={highlight ? 'rounded-md bg-accent p-3' : 'rounded-md border p-3'}>
+      <p className="text-xs font-semibold text-muted-foreground uppercase">{title}</p>
       <p className="mt-1 font-semibold">
         {place.district ? label(place.district) : t('regions.changes.no_district')}
       </p>
@@ -206,7 +206,7 @@ function Decision({ change }: { change: Change }) {
         ))}
       </div>
       <details className="text-sm">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-danger">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-destructive">
           {t('regions.changes.reject')}
         </summary>
         <Form

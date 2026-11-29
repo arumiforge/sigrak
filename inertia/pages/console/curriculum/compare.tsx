@@ -55,7 +55,11 @@ type Props = {
 
 const AREAS: Area[] = ['allocation', 'element', 'outcome', 'topic', 'objective']
 const KINDS: ChangeKind[] = ['added', 'removed', 'changed']
-const kindTone: Record<ChangeKind, StatusTone> = { added: 'ok', removed: 'danger', changed: 'info' }
+const kindTone: Record<ChangeKind, StatusTone> = {
+  added: 'success',
+  removed: 'destructive',
+  changed: 'info',
+}
 const PHASE_GRADES = { A: '1–2', B: '3–4', C: '5–6' } as const
 /** Long text fields show the old and new text as two blocks. */
 const LONG_FIELDS = new Set(['text', 'title', 'elements', 'name'])
@@ -92,12 +96,15 @@ export default function CurriculumCompare({ version, base, options, subject, com
           aria-current={row.code === subject ? 'true' : undefined}
           className={cn(
             'font-semibold hover:underline',
-            row.code === subject ? 'text-text' : 'text-brand-strong'
+            row.code === subject ? 'text-foreground' : 'text-primary'
           )}
         >
           {row.name}
           {row.code === subject && (
-            <span className="font-normal text-muted"> ({t('curriculum.compare.shown')})</span>
+            <span className="font-normal text-muted-foreground">
+              {' '}
+              ({t('curriculum.compare.shown')})
+            </span>
           )}
         </Link>
       ),
@@ -109,7 +116,7 @@ export default function CurriculumCompare({ version, base, options, subject, com
         row.presence === 'both' ? (
           <KindCounts counts={row} />
         ) : (
-          <StatusChip tone={row.presence === 'target' ? 'ok' : 'danger'}>
+          <StatusChip tone={row.presence === 'target' ? 'success' : 'destructive'}>
             {t(`curriculum.compare.only_${row.presence}`)}
           </StatusChip>
         ),
@@ -148,7 +155,7 @@ export default function CurriculumCompare({ version, base, options, subject, com
                 }))}
               />
             </div>
-            <p className="mt-2 text-sm text-muted">
+            <p className="mt-2 text-sm text-muted-foreground">
               {t('curriculum.compare.direction', { base: base.code, target: version.code })}
             </p>
           </Section>
@@ -156,7 +163,7 @@ export default function CurriculumCompare({ version, base, options, subject, com
           <Section title={t('curriculum.compare.summary_title')}>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
               {AREAS.map((area) => (
-                <div key={area} className="rounded-md border bg-page px-3 py-2">
+                <div key={area} className="rounded-md border bg-background px-3 py-2">
                   <dt className="text-sm font-semibold">{t(`curriculum.areas.${area}`)}</dt>
                   <dd className="mt-1">
                     <KindCounts counts={comparison.summary[area]} />
@@ -186,14 +193,14 @@ export default function CurriculumCompare({ version, base, options, subject, com
               })}
             >
               {selected && selected.presence !== 'both' && (
-                <p className="mb-4 rounded-md border bg-page px-3 py-2 text-sm">
+                <p className="mb-4 rounded-md border bg-background px-3 py-2 text-sm">
                   {t(`curriculum.compare.whole_${selected.presence}`, {
                     count: formatNumber(selected.added + selected.removed),
                   })}
                 </p>
               )}
               {comparison.groups.length === 0 ? (
-                <p className="text-muted">{t('curriculum.compare.no_changes')}</p>
+                <p className="text-muted-foreground">{t('curriculum.compare.no_changes')}</p>
               ) : (
                 <div className="space-y-6">
                   {comparison.groups.map((group) => (
@@ -213,7 +220,7 @@ function KindCounts({ counts }: { counts: Record<ChangeKind, number> }) {
   const t = useT()
   const shown = KINDS.filter((kind) => counts[kind] > 0)
   if (shown.length === 0)
-    return <span className="text-sm text-muted">{t('curriculum.compare.same')}</span>
+    return <span className="text-sm text-muted-foreground">{t('curriculum.compare.same')}</span>
   return (
     <span className="flex flex-wrap gap-1">
       {shown.map((kind) => (
@@ -231,7 +238,7 @@ function BeforeAfter({ before, after }: { before: number | null; after: number |
   if (before === after) return <span className="tabular-nums">{show(after)}</span>
   return (
     <span className="tabular-nums">
-      <span className="text-muted line-through">{show(before)}</span>
+      <span className="text-muted-foreground line-through">{show(before)}</span>
       <span aria-hidden> → </span>
       <span className="sr-only"> {t('curriculum.compare.becomes')} </span>
       <span className="font-semibold">{show(after)}</span>
@@ -268,7 +275,9 @@ function GroupBlock({ group }: { group: Group }) {
         </p>
       )}
       {group.changes.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">{t('curriculum.compare.no_changes_grade')}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t('curriculum.compare.no_changes_grade')}
+        </p>
       ) : (
         <ul className="mt-2 divide-y rounded-md border">
           {group.changes.map((change) => (
@@ -290,7 +299,7 @@ function ChangeItem({ change }: { change: Change }) {
         </StatusChip>
         <span className="font-semibold">{t(`curriculum.areas_one.${change.area}`)}</span>
         {change.area !== 'allocation' && (
-          <code className="text-xs break-all text-muted">{change.key}</code>
+          <code className="text-xs break-all text-muted-foreground">{change.key}</code>
         )}
       </div>
       <p className="break-words">{labelOf(t, change)}</p>
@@ -298,23 +307,23 @@ function ChangeItem({ change }: { change: Change }) {
         <dl className="space-y-1">
           {change.fields.map((field) => (
             <div key={field.field}>
-              <dt className="text-xs font-semibold text-muted">
+              <dt className="text-xs font-semibold text-muted-foreground">
                 {t(`curriculum.fields.${field.field}`)}
               </dt>
               {LONG_FIELDS.has(field.field) ? (
                 <dd className="mt-0.5 grid gap-1 sm:grid-cols-2">
-                  <span className="rounded-md border border-danger/30 bg-danger-tint px-2 py-1 break-words">
+                  <span className="rounded-md border border-destructive/30 bg-destructive-soft px-2 py-1 break-words">
                     <span className="sr-only">{t('curriculum.compare.before')}: </span>
                     {valueOf(t, field.field, field.before)}
                   </span>
-                  <span className="rounded-md border border-ok/30 bg-ok-tint px-2 py-1 break-words">
+                  <span className="rounded-md border border-success/30 bg-success-soft px-2 py-1 break-words">
                     <span className="sr-only">{t('curriculum.compare.after')}: </span>
                     {valueOf(t, field.field, field.after)}
                   </span>
                 </dd>
               ) : (
                 <dd>
-                  <span className="text-muted line-through">
+                  <span className="text-muted-foreground line-through">
                     {valueOf(t, field.field, field.before)}
                   </span>
                   <span aria-hidden> → </span>

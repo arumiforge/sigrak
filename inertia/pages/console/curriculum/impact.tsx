@@ -51,7 +51,9 @@ export default function CurriculumImpact({ version, impact }: Props) {
               ? `${t(`curriculum.impact.region_kinds.${row.regionKind ?? 'kabupaten'}`)} ${row.regionName}`
               : t('curriculum.impact.no_region')}
           </span>
-          {row.provinceName && <span className="block text-sm text-muted">{row.provinceName}</span>}
+          {row.provinceName && (
+            <span className="block text-sm text-muted-foreground">{row.provinceName}</span>
+          )}
         </span>
       ),
     },
@@ -71,7 +73,7 @@ export default function CurriculumImpact({ version, impact }: Props) {
       header: t('curriculum.impact.uses'),
       cell: (row) =>
         row.listed ? (
-          <StatusChip tone="brand">{t('curriculum.impact.listed')}</StatusChip>
+          <StatusChip tone="primary">{t('curriculum.impact.listed')}</StatusChip>
         ) : (
           <StatusChip tone="neutral">{t('curriculum.impact.not_listed')}</StatusChip>
         ),
@@ -83,7 +85,7 @@ export default function CurriculumImpact({ version, impact }: Props) {
         row.currentCode ? (
           <span className="break-all">{row.currentCode}</span>
         ) : (
-          <span className="text-muted">{t('curriculum.impact.current_none')}</span>
+          <span className="text-muted-foreground">{t('curriculum.impact.current_none')}</span>
         ),
     },
   ]
@@ -99,29 +101,29 @@ export default function CurriculumImpact({ version, impact }: Props) {
 
       <div className="space-y-4">
         <Section title={t('curriculum.impact.totals_title')}>
-          <p className="mb-3 text-sm text-muted">
+          <p className="mb-3 text-sm text-muted-foreground">
             {impact.upcoming
               ? t('curriculum.impact.year_upcoming', { year: impact.schoolYear })
               : t('curriculum.impact.year_current', { year: impact.schoolYear })}
           </p>
           {impact.totals.length === 0 ? (
-            <p className="text-muted">{t('curriculum.impact.no_schools')}</p>
+            <p className="text-muted-foreground">{t('curriculum.impact.no_schools')}</p>
           ) : (
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {impact.totals.map((total) => (
-                <div key={total.level} className="rounded-md border bg-page px-3 py-2">
+                <div key={total.level} className="rounded-md border bg-background px-3 py-2">
                   <dt className="text-sm font-semibold">
                     {t(`curriculum.impact.levels.${total.level}`)}
                   </dt>
                   <dd className="text-2xl font-bold tabular-nums">{formatNumber(total.listed)}</dd>
-                  <dd className="text-sm text-muted">
+                  <dd className="text-sm text-muted-foreground">
                     {t('curriculum.impact.total_line', { other: formatNumber(total.other) })}
                   </dd>
                 </div>
               ))}
             </dl>
           )}
-          <p className="mt-3 text-sm text-muted">{t('curriculum.impact.rpm_later')}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{t('curriculum.impact.rpm_later')}</p>
         </Section>
 
         <Section title={t('curriculum.impact.rows_title')}>

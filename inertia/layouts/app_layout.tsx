@@ -28,7 +28,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
       <SkipLink />
-      <aside className="hidden border-r bg-surface lg:block">
+      <aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:block">
         <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-3 py-3">
           <Wordmark href="/" label={t('common.app_name')} className="px-3" />
           <SidebarNav items={items} url={url} label={t('nav.label')} />
@@ -36,7 +36,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-surface">
+        <header className="sticky top-0 z-30 border-b bg-card">
           <div className="mx-auto flex h-[var(--header-height)] max-w-6xl items-center gap-2 px-4 lg:px-6">
             <Wordmark href="/" label={t('common.app_name')} className="lg:hidden" />
             <div className="flex-1" />

@@ -103,9 +103,9 @@ export default function AiDemoPage({
       <Head title={t('ai_demo.title')} />
 
       <h1 className="text-2xl font-bold sm:text-3xl">{t('ai_demo.title')}</h1>
-      <p className="mt-1 max-w-2xl text-muted">{t('ai_demo.intro')}</p>
+      <p className="mt-1 max-w-2xl text-muted-foreground">{t('ai_demo.intro')}</p>
       {driver === 'fake' && (
-        <p className="mt-3 flex max-w-2xl items-start gap-2 rounded-md border bg-surface px-3 py-2 text-sm">
+        <p className="mt-3 flex max-w-2xl items-start gap-2 rounded-md border bg-card px-3 py-2 text-sm">
           <Icon name="info" className="mt-0.5 text-info" />
           {t('ai_demo.fake_notice')}
         </p>
@@ -123,7 +123,7 @@ export default function AiDemoPage({
             {generation ? (
               <GenerationView generation={generation} />
             ) : (
-              <p className="text-muted">{t('ai_demo.progress.empty')}</p>
+              <p className="text-muted-foreground">{t('ai_demo.progress.empty')}</p>
             )}
           </Card>
         </section>
@@ -141,7 +141,7 @@ export default function AiDemoPage({
                     {scenarios.map((scenario) => (
                       <label
                         key={scenario}
-                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-brand-tint"
+                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-accent"
                       >
                         <input
                           type="radio"
@@ -149,7 +149,7 @@ export default function AiDemoPage({
                           value={scenario}
                           checked={form.data.scenario === scenario}
                           onChange={() => form.setData('scenario', scenario)}
-                          className="size-4 accent-brand"
+                          className="size-4 accent-primary"
                         />
                         {t(`ai_demo.scenarios.${scenario}`)}
                       </label>
@@ -176,7 +176,12 @@ export default function AiDemoPage({
                 {keys.map((key) => (
                   <li key={key.label} className="flex justify-between gap-2">
                     <span>{key.label}</span>
-                    <span className={cn('text-muted', key.status === 'invalid' && 'text-danger')}>
+                    <span
+                      className={cn(
+                        'text-muted-foreground',
+                        key.status === 'invalid' && 'text-destructive'
+                      )}
+                    >
                       {t(`ai_demo.keys.${key.status}`)}
                     </span>
                   </li>
@@ -198,16 +203,16 @@ function LiveIndicator({ status }: { status: LiveStatus }) {
       data-testid="live-status"
       data-status={status}
       className={cn(
-        'flex items-center gap-2 text-sm text-muted',
-        status === 'failed' && 'text-danger'
+        'flex items-center gap-2 text-sm text-muted-foreground',
+        status === 'failed' && 'text-destructive'
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
-          'inline-block size-2 rounded-full bg-muted',
-          status === 'live' && 'bg-ok',
-          status === 'failed' && 'bg-danger'
+          'inline-block size-2 rounded-full bg-muted-foreground',
+          status === 'live' && 'bg-success',
+          status === 'failed' && 'bg-destructive'
         )}
       />
       {t(`ai_demo.live.${status}`)}
@@ -274,16 +279,16 @@ function GenerationView({ generation }: { generation: Generation }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span
           className={cn(
-            'rounded-md bg-brand-tint px-2 py-1 text-sm font-semibold text-brand-strong',
-            generation.status === 'failed' && 'bg-transparent text-danger',
-            generation.status === 'cancelled' && 'bg-transparent text-muted'
+            'rounded-md bg-accent px-2 py-1 text-sm font-semibold text-primary',
+            generation.status === 'failed' && 'bg-transparent text-destructive',
+            generation.status === 'cancelled' && 'bg-transparent text-muted-foreground'
           )}
           data-testid="generation-status"
         >
           {t(`ai_demo.status.${generation.status}`)}
         </span>
         {active && generation.currentStep && (
-          <span className="text-sm text-muted">
+          <span className="text-sm text-muted-foreground">
             {t('ai_demo.progress.step_of', {
               current: generation.currentStep,
               total: generation.totalSteps,
@@ -291,7 +296,7 @@ function GenerationView({ generation }: { generation: Generation }) {
           </span>
         )}
         {generation.scenario && (
-          <span className="text-sm text-muted">
+          <span className="text-sm text-muted-foreground">
             {t(`ai_demo.scenarios.${generation.scenario}`)}
           </span>
         )}
@@ -309,17 +314,20 @@ function GenerationView({ generation }: { generation: Generation }) {
             >
               <span
                 className={cn(
-                  'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold text-muted',
-                  step.status === 'running' && 'border-brand text-brand',
-                  step.status === 'succeeded' && 'border-ok bg-ok text-white',
-                  step.status === 'failed' && 'border-danger text-danger'
+                  'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold text-muted-foreground',
+                  step.status === 'running' && 'border-primary text-primary',
+                  step.status === 'succeeded' &&
+                    'border-success bg-success text-success-foreground',
+                  step.status === 'failed' && 'border-destructive text-destructive'
                 )}
               >
                 {icon ? <Icon name={icon} size={16} /> : step.position}
               </span>
               <div className="min-w-0">
                 <p className="font-semibold">{t(`ai_demo.steps.${step.key}`)}</p>
-                <p className="text-sm text-muted">{t(`ai_demo.step_status.${step.status}`)}</p>
+                <p className="text-sm text-muted-foreground">
+                  {t(`ai_demo.step_status.${step.status}`)}
+                </p>
                 {step.output && <p className="mt-1 text-sm">{step.output}</p>}
               </div>
             </li>
@@ -328,9 +336,9 @@ function GenerationView({ generation }: { generation: Generation }) {
       </ol>
 
       {generation.status === 'failed' && (
-        <div role="alert" className="rounded-md border border-danger px-3 py-2 text-sm">
-          <p className="font-semibold text-danger">{failureMessage(t, generation)}</p>
-          <p className="mt-1 text-muted">{t('ai_demo.progress.kept_note')}</p>
+        <div role="alert" className="rounded-md border border-destructive px-3 py-2 text-sm">
+          <p className="font-semibold text-destructive">{failureMessage(t, generation)}</p>
+          <p className="mt-1 text-muted-foreground">{t('ai_demo.progress.kept_note')}</p>
         </div>
       )}
 
@@ -351,13 +359,13 @@ function GenerationView({ generation }: { generation: Generation }) {
 
       {generation.attempts.length > 0 && (
         <details className="text-sm">
-          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand-strong">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary">
             {t('ai_demo.details.toggle')}
           </summary>
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <caption className="sr-only">{t('ai_demo.details.caption')}</caption>
-              <thead className="text-muted">
+              <thead className="text-muted-foreground">
                 <tr>
                   <th className="py-1 pr-3 font-semibold">{t('ai_demo.details.step')}</th>
                   <th className="py-1 pr-3 font-semibold">{t('ai_demo.details.attempt')}</th>

@@ -16,14 +16,14 @@ import { cn } from '~/lib/utils'
  *
  * Every size keeps a 44 px touch target on phones; `sm`, `xs` and the
  * small icon sizes shrink only from the md breakpoint up. Focus is the
- * global 2 px brand outline with a 2 px gap (app.css).
+ * global 2 px ring-colour outline with a 2 px gap (app.css).
  */
 const buttonVariants = cva(
   [
     'group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap',
     'transition-colors duration-150 select-none',
     'disabled:pointer-events-none disabled:opacity-55 aria-disabled:pointer-events-none aria-disabled:opacity-55',
-    'aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger',
+    'aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive',
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
     // Studio icon nudge: a trailing or leading arrow moves 2 px on hover.
     'motion-safe:[&_[data-nudge=end]]:transition-transform motion-safe:hover:[&_[data-nudge=end]]:translate-x-0.5',
@@ -32,20 +32,21 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        'default': 'bg-brand text-on-brand hover:bg-brand-strong active:bg-brand-strong',
-        'destructive': 'bg-danger text-on-danger hover:bg-danger/90',
+        'default': 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
+        'destructive':
+          'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90',
         'outline':
-          'border border-line-strong/60 bg-surface text-text hover:border-brand hover:bg-brand-tint hover:text-brand-strong',
-        'secondary': 'bg-brand-tint text-brand-strong hover:bg-brand-tint/70',
-        'ghost': 'text-text hover:bg-surface-hover',
-        'link': 'h-auto px-0 text-brand-strong underline-offset-4 hover:underline',
+          'border border-input/60 bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
+        'secondary': 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        'ghost': 'text-foreground hover:bg-accent hover:text-accent-foreground',
+        'link': 'h-auto px-0 text-primary underline-offset-4 hover:underline',
         // Studio button-15 ("Discard"): a quieter destructive action.
         'destructive-outline':
-          'border border-danger/70 bg-surface text-danger hover:border-danger hover:bg-danger-tint',
+          'border border-destructive/70 bg-card text-destructive shadow-xs hover:border-destructive hover:bg-destructive-soft',
         // Studio button-22/-24/-37 soft tones: tint background, status text.
-        'destructive-soft': 'bg-danger-tint text-danger hover:bg-danger/15',
-        'success-soft': 'bg-ok-tint text-ok hover:bg-ok/15',
-        'warning-soft': 'bg-warn-tint text-warn hover:bg-warn/15',
+        'destructive-soft': 'bg-destructive-soft text-destructive hover:bg-destructive/15',
+        'success-soft': 'bg-success-soft text-success hover:bg-success/15',
+        'warning-soft': 'bg-warning-soft text-warning hover:bg-warning/15',
       },
       size: {
         'default': 'h-11 px-4 has-[>svg]:px-3.5',

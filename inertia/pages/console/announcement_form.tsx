@@ -44,7 +44,12 @@ type Props = {
   can: { manage: boolean; public: boolean; app: boolean }
 }
 
-const stateTone = { draft: 'neutral', scheduled: 'info', live: 'ok', ended: 'neutral' } as const
+const stateTone = {
+  draft: 'neutral',
+  scheduled: 'info',
+  live: 'success',
+  ended: 'neutral',
+} as const
 
 /**
  * Konsol /kabar/baru and /kabar/{id} (R2-05): one editor for a Kabar
@@ -118,7 +123,7 @@ export default function ConsoleAnnouncementForm({
         }
       >
         {!can.manage && (
-          <p className="mt-2 max-w-3xl text-sm text-muted">
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             {t('publishing.announcements.form.scope_hint')}
           </p>
         )}

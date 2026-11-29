@@ -31,7 +31,7 @@ export default function Invitation({ invitation }: Props) {
       <>
         <Head title={t('accounts.invitation.invalid_title')} />
         <h1 className="text-2xl font-bold">{t('accounts.invitation.invalid_title')}</h1>
-        <p className="mt-2 text-muted">{t('accounts.invitation.invalid_body')}</p>
+        <p className="mt-2 text-muted-foreground">{t('accounts.invitation.invalid_body')}</p>
         <Button asChild variant="outline" className="mt-6 w-full">
           <Link href="/masuk">{t('accounts.invitation.to_login')}</Link>
         </Button>
@@ -47,7 +47,9 @@ export default function Invitation({ invitation }: Props) {
       <Head title={t('accounts.invitation.title')} />
       <h1 className="text-2xl font-bold">{t('accounts.invitation.title')}</h1>
       <p className="mt-2 text-lg">{t('accounts.invitation.intro', values)}</p>
-      <p className="mt-1 text-sm text-muted">{t('accounts.invitation.for_email', values)}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {t('accounts.invitation.for_email', values)}
+      </p>
 
       {mode === 'other_account' ? (
         <div className="mt-6 space-y-4">
@@ -136,7 +138,7 @@ export default function Invitation({ invitation }: Props) {
 
       {mode === 'sign_in' && (
         <p className="mt-6 text-sm">
-          <Link href="/lupa-kata-sandi" className="font-semibold text-brand-strong underline">
+          <Link href="/lupa-kata-sandi" className="font-semibold text-primary underline">
             {t('auth.links.forgot_password')}
           </Link>
         </p>

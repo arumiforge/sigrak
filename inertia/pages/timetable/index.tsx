@@ -47,7 +47,7 @@ export default function TimetableIndex({ years, year, classes }: Props) {
         row.rowCount === 0 ? (
           <StatusChip>{t('timetable.index.empty_class')}</StatusChip>
         ) : row.complete ? (
-          <StatusChip tone="ok" icon>
+          <StatusChip tone="success" icon>
             {t('timetable.index.complete')}
           </StatusChip>
         ) : (
@@ -64,11 +64,11 @@ export default function TimetableIndex({ years, year, classes }: Props) {
       header: t('timetable.index.warnings_column'),
       cell: (row) =>
         row.warningCount > 0 ? (
-          <StatusChip tone="warn" icon>
+          <StatusChip tone="warning" icon>
             {t('timetable.index.warnings', { count: row.warningCount })}
           </StatusChip>
         ) : (
-          <span className="text-muted">{t('timetable.index.no_warnings')}</span>
+          <span className="text-muted-foreground">{t('timetable.index.no_warnings')}</span>
         ),
     },
   ]
@@ -102,7 +102,7 @@ export default function TimetableIndex({ years, year, classes }: Props) {
             label={t('timetable.index.year_label')}
           />
           {year.closed && (
-            <p className="mt-4 rounded-md border border-warn/35 bg-warn-tint p-3 text-sm">
+            <p className="mt-4 rounded-md border border-warning/35 bg-warning-soft p-3 text-sm">
               {t('timetable.closed_note')}
             </p>
           )}

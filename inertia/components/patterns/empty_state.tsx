@@ -28,15 +28,15 @@ export function EmptyState({
     <div
       className={cn(
         'flex flex-col items-start gap-3 text-left sm:items-center sm:text-center',
-        compact ? 'py-4' : 'rounded-lg border border-dashed bg-surface px-4 py-8 sm:px-8',
+        compact ? 'py-4' : 'rounded-xl border border-dashed bg-card px-4 py-8 sm:px-8',
         className
       )}
       data-testid="empty-state"
     >
-      <Icon name={icon} size={28} className="text-muted" />
+      <Icon name={icon} size={28} className="text-muted-foreground" />
       <div className="max-w-md space-y-1">
         {title && <p className="font-bold">{title}</p>}
-        <p className="text-muted">{description}</p>
+        <p className="text-muted-foreground">{description}</p>
       </div>
       {action}
     </div>

@@ -61,7 +61,7 @@ export default function ConsoleEventForm({ event }: { event: EventData | null })
         back={{ href: '/acara', label: t('publishing.events.form.back') }}
         meta={
           event && (
-            <StatusChip tone={event.status === 'published' ? 'ok' : 'neutral'}>
+            <StatusChip tone={event.status === 'published' ? 'success' : 'neutral'}>
               {t(`publishing.statuses.${event.status}`)}
             </StatusChip>
           )

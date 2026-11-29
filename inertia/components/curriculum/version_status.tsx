@@ -16,7 +16,7 @@ export type VersionSummary = {
 const tones: Record<VersionSummary['status'], StatusTone> = {
   draft: 'neutral',
   signed_off: 'info',
-  active: 'ok',
+  active: 'success',
   retired: 'neutral',
 }
 
@@ -29,7 +29,7 @@ export function VersionStatus({ version }: { version: VersionSummary }) {
         {t(`curriculum.statuses.${version.status}`)}
       </StatusChip>
       {version.changedSinceSignOff && (
-        <StatusChip tone="warn" icon>
+        <StatusChip tone="warning" icon>
           {t('curriculum.statuses.changed')}
         </StatusChip>
       )}

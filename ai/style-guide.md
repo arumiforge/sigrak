@@ -77,11 +77,11 @@ not luxurious, not poor.
 
 ## 5. Colour
 
-- The app's brand colour is teal (`--brand` `#0F766E` light, `#2DD4BF` dark) and comes from CSS variables; assets never
-  hard-code it in CSS or SVG.
+- The app's primary colour is Apple's system blue (`--primary` `#0068DB` light, `#409CFF` dark; D-495) and comes
+  from CSS variables; assets never hard-code it in CSS or SVG.
 - Painting palette: warm natural tones — chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown —
   with **one** small teal accent (a lanyard, a book cover, a bag) so the image belongs to the app.
-- Every painting reads on the light page (`#F7F8F7`, `#FFFFFF`) and on the dark page (`#151B19`, `#1C2321`); there are
+- Every painting reads on the light page (`#F2F2F7`, `#FFFFFF`) and on the dark page (`#000000`, `#1C1C1E`); there are
   no separate dark copies.
 
 ## 6. Paintings
@@ -109,7 +109,7 @@ Isolated vignette on a fully transparent background, edges fading softly into tr
 ## 9. Vectors (SVG) and CSS
 
 - Patterns, dividers and button shapes are masks: only `#000` fills, painted by CSS through `mask-image` with
-  `var(--brand)` or another token; always with the `-webkit-mask` fallback.
+  `var(--primary)` or another token; always with the `-webkit-mask` fallback.
 - Loaders and icons drawn in strokes use `currentColor`.
 - No `<text>`, `<script>`, `<image>`, `<foreignObject>`, event handlers or external references; a `viewBox` always.
 - CSS is plain CSS in `@layer components`, no `@apply`, no hard-coded brand colours, no uppercase text, no thick

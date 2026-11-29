@@ -47,9 +47,9 @@ type Props = {
 const DRAFT_TONE: Record<DraftSummary['status'], StatusTone> = {
   queued: 'neutral',
   running: 'info',
-  ready: 'brand',
-  failed: 'danger',
-  saved: 'ok',
+  ready: 'primary',
+  failed: 'destructive',
+  saved: 'success',
 }
 
 /** Form field names of the switches. */
@@ -103,7 +103,7 @@ export default function ComposeTimetable({
             {year === null ? (
               <EmptyState compact icon="school-years" description={t('timetable.no_year')} />
             ) : year.closed ? (
-              <p className="rounded-md border border-warn/35 bg-warn-tint p-3 text-sm">
+              <p className="rounded-md border border-warning/35 bg-warning-soft p-3 text-sm">
                 {t('timetable.closed_note')}
               </p>
             ) : classes.length === 0 ? (
@@ -149,7 +149,7 @@ export default function ComposeTimetable({
                   <li key={draft.publicId} className="flex items-center justify-between gap-3 py-2">
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{draft.classNames.join(', ')}</p>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                         <StatusChip tone={DRAFT_TONE[draft.status]}>
                           {t(`timetable.draft.statuses.${draft.status}`)}
                         </StatusChip>
@@ -273,7 +273,7 @@ function SettingsForm({
               </div>
             </Section>
 
-            {error('days') && <p className="text-sm text-danger">{error('days')}</p>}
+            {error('days') && <p className="text-sm text-destructive">{error('days')}</p>}
             <Button type="submit" disabled={processing} className="w-full sm:w-auto">
               {processing ? t('common.status.saving') : t('timetable.compose.settings_action')}
             </Button>

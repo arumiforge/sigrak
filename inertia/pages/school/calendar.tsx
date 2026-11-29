@@ -164,8 +164,8 @@ export default function CalendarPage(props: Props) {
                   className={cn(
                     'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold',
                     option.id === year?.id
-                      ? 'border-brand bg-brand-tint text-brand-strong'
-                      : 'bg-surface text-muted hover:text-text'
+                      ? 'border-primary bg-accent text-primary'
+                      : 'bg-card text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {option.name}
@@ -181,7 +181,7 @@ export default function CalendarPage(props: Props) {
       {school && year && (
         <>
           {!year.id && props.canEdit && (
-            <p className="mb-4 rounded-md border border-warn/35 bg-warn-tint p-4">
+            <p className="mb-4 rounded-md border border-warning/35 bg-warning-soft p-4">
               {t('calendar.no_year', { name: year.name })}
             </p>
           )}
@@ -211,15 +211,15 @@ export default function CalendarPage(props: Props) {
                 className={cn(
                   'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap',
                   view === option
-                    ? 'border-brand bg-brand-tint text-brand-strong'
-                    : 'bg-surface text-muted hover:text-text'
+                    ? 'border-primary bg-accent text-primary'
+                    : 'bg-card text-muted-foreground hover:text-foreground'
                 )}
               >
                 {option === 'month' && <Icon name="grid" active={view === option} />}
                 {option === 'list' && <Icon name="list" active={view === option} />}
                 {t(`calendar.views.${option}`)}
                 {option === 'unused' && props.hidden && (
-                  <span className="rounded-full bg-surface px-2 text-xs text-text">
+                  <span className="rounded-full bg-card px-2 text-xs text-foreground">
                     {props.hidden.length}
                   </span>
                 )}
@@ -265,14 +265,16 @@ export default function CalendarPage(props: Props) {
 
           {(view === 'month' || view === 'list') && (props.canEdit || props.canPropose) && (
             <section
-              className="mt-8 rounded-lg border bg-surface p-4 sm:p-6"
+              className="mt-8 rounded-xl border bg-card shadow-xs p-4 sm:p-6"
               aria-labelledby="event-form-title"
             >
               <h2 id="event-form-title" className="text-lg font-bold">
                 {t(props.canEdit ? 'calendar.form.title_add' : 'calendar.form.title_propose')}
               </h2>
               {!props.canEdit && (
-                <p className="mt-1 text-sm text-muted">{t('calendar.form.intro_propose')}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t('calendar.form.intro_propose')}
+                </p>
               )}
               <EventForm {...props} mode={props.canEdit ? 'add' : 'propose'} />
             </section>
@@ -314,7 +316,7 @@ function ChangesNotice({ changes, year }: Props) {
   return (
     <section
       aria-labelledby="calendar-changes-title"
-      className="mt-4 rounded-lg border border-warn/35 bg-warn-tint p-4"
+      className="mt-4 rounded-lg border border-warning/35 bg-warning-soft p-4"
     >
       <h2 id="calendar-changes-title" className="flex items-center gap-2 font-bold">
         <Icon name="warning" />
@@ -368,13 +370,13 @@ function FrameCard({ frame, canEdit }: Props) {
   return (
     <>
       {!frame.ready && (
-        <p className="mt-4 rounded-md border border-warn/35 bg-warn-tint p-4">
+        <p className="mt-4 rounded-md border border-warning/35 bg-warning-soft p-4">
           {t('calendar.not_ready')}
         </p>
       )}
       <section
         aria-labelledby="calendar-frame-title"
-        className="mt-4 rounded-lg border bg-surface p-4"
+        className="mt-4 rounded-xl border bg-card shadow-xs p-4"
       >
         <h2 id="calendar-frame-title" className="sr-only">
           {t('calendar.frame.title')}
@@ -386,16 +388,16 @@ function FrameCard({ frame, canEdit }: Props) {
               end: formatDate(frame.endsOn),
             })}
           </span>
-          <span className="text-muted">
+          <span className="text-muted-foreground">
             {t('calendar.frame.even_semester', { date: formatDate(frame.evenSemesterStartsOn) })}
           </span>
-          <span className="text-muted">
+          <span className="text-muted-foreground">
             {t('calendar.frame.days_per_week', { days: frame.schoolDaysPerWeek })}
           </span>
           {frame.source ? (
             <SourceBadge source={frame.source} />
           ) : (
-            <span className="text-muted">
+            <span className="text-muted-foreground">
               {t(
                 frame.from === 'academic_year'
                   ? 'calendar.frame.from_academic_year'
@@ -405,7 +407,7 @@ function FrameCard({ frame, canEdit }: Props) {
           )}
         </div>
         {canEdit && frame.academicYearDiffers && (
-          <p className="mt-2 text-sm text-warn">{t('calendar.frame.differs')}</p>
+          <p className="mt-2 text-sm text-warning">{t('calendar.frame.differs')}</p>
         )}
       </section>
     </>
@@ -492,8 +494,8 @@ function MonthGrid({ month, today, entries }: { month: string; today: string; en
               key={name}
               scope="col"
               className={cn(
-                'border-b py-2 text-xs font-semibold text-muted',
-                index === 6 && 'text-danger'
+                'border-b py-2 text-xs font-semibold text-muted-foreground',
+                index === 6 && 'text-destructive'
               )}
             >
               {name}
@@ -509,7 +511,7 @@ function MonthGrid({ month, today, entries }: { month: string; today: string; en
                 return (
                   <td
                     key={`empty-${week}-${index}`}
-                    className="h-14 border-r border-b bg-page/60 last:border-r-0"
+                    className="h-14 border-r border-b bg-background/60 last:border-r-0"
                   />
                 )
               }
@@ -523,7 +525,7 @@ function MonthGrid({ month, today, entries }: { month: string; today: string; en
                   key={date}
                   className={cn(
                     'h-14 border-r border-b p-1 align-top last:border-r-0',
-                    isToday && 'bg-brand-tint'
+                    isToday && 'bg-accent'
                   )}
                 >
                   <span className="sr-only">
@@ -535,8 +537,8 @@ function MonthGrid({ month, today, entries }: { month: string; today: string; en
                     <span
                       className={cn(
                         'flex size-7 items-center justify-center rounded-full text-sm tabular-nums',
-                        off && 'font-semibold text-danger',
-                        isToday && 'bg-brand font-bold text-primary-foreground'
+                        off && 'font-semibold text-destructive',
+                        isToday && 'bg-primary font-bold text-primary-foreground'
                       )}
                     >
                       {parseDate(date).getUTCDate()}
@@ -549,10 +551,10 @@ function MonthGrid({ month, today, entries }: { month: string; today: string; en
                             className={cn(
                               'size-1.5 rounded-full',
                               isDayOff(entry)
-                                ? 'bg-danger'
+                                ? 'bg-destructive'
                                 : entry.kind === 'note'
-                                  ? 'bg-muted'
-                                  : 'bg-brand'
+                                  ? 'bg-muted-foreground'
+                                  : 'bg-primary'
                             )}
                           />
                         ))}
@@ -599,7 +601,7 @@ function YearList(props: Props & { entries: Entry[] }) {
 
 function EntryList(props: Props & { entries: Entry[] }) {
   return (
-    <ul className="mt-3 divide-y rounded-lg border bg-surface">
+    <ul className="mt-3 divide-y rounded-xl border bg-card shadow-xs">
       {props.entries.map((entry) => (
         <EntryRow key={entry.key} {...props} entry={entry} />
       ))}
@@ -619,10 +621,16 @@ function KindLabel({ entry }: { entry: Entry }) {
         aria-hidden="true"
         className={cn(
           'size-2 rounded-full',
-          isDayOff(entry) ? 'bg-danger' : entry.kind === 'note' ? 'bg-muted' : 'bg-brand'
+          isDayOff(entry)
+            ? 'bg-destructive'
+            : entry.kind === 'note'
+              ? 'bg-muted-foreground'
+              : 'bg-primary'
         )}
       />
-      <span className={isDayOff(entry) ? 'text-danger' : 'text-muted'}>{label}</span>
+      <span className={isDayOff(entry) ? 'text-destructive' : 'text-muted-foreground'}>
+        {label}
+      </span>
     </span>
   )
 }
@@ -634,7 +642,7 @@ function EntryRow(props: Props & { entry: Entry; hiddenBy?: HiddenEntry['hiddenB
 
   return (
     <li className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4">
-      <span className="text-sm text-muted tabular-nums sm:w-56 sm:shrink-0">
+      <span className="text-sm text-muted-foreground tabular-nums sm:w-56 sm:shrink-0">
         {formatRange(entry.startsOn, entry.endsOn)}
       </span>
       <span className="min-w-0 flex-1">
@@ -644,13 +652,17 @@ function EntryRow(props: Props & { entry: Entry; hiddenBy?: HiddenEntry['hiddenB
           {entry.class && (
             <StatusChip>{t('calendar.class_event', { name: entry.class.name })}</StatusChip>
           )}
-          {entry.provisional && <span className="text-muted">({t('calendar.provisional')})</span>}
-          {entry.kind === 'note' && <span className="text-muted">({t('calendar.note')})</span>}
+          {entry.provisional && (
+            <span className="text-muted-foreground">({t('calendar.provisional')})</span>
+          )}
+          {entry.kind === 'note' && (
+            <span className="text-muted-foreground">({t('calendar.note')})</span>
+          )}
           <SourceBadge source={entry.source} />
         </span>
         {hiddenBy && (
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <StatusChip tone={entry.kind === 'joint_leave' ? 'ok' : 'neutral'}>
+            <StatusChip tone={entry.kind === 'joint_leave' ? 'success' : 'neutral'}>
               {entry.kind === 'joint_leave'
                 ? t('calendar.joint_leave_school_day')
                 : t('calendar.views.unused')}
@@ -662,7 +674,9 @@ function EntryRow(props: Props & { entry: Entry; hiddenBy?: HiddenEntry['hiddenB
           </span>
         )}
         {!hiddenBy && entry.source.force === 'mandatory' && entry.source.layer !== 'school' && (
-          <span className="mt-1 block text-xs text-muted">{t('calendar.list.mandatory_note')}</span>
+          <span className="mt-1 block text-xs text-muted-foreground">
+            {t('calendar.list.mandatory_note')}
+          </span>
         )}
         <EntryActions {...props} />
       </span>
@@ -1056,7 +1070,7 @@ function HiddenList(props: Props) {
   if (hidden.length === 0)
     return <EmptyState icon="calendar" description={t('calendar.empty_hidden')} />
   return (
-    <ul className="divide-y rounded-lg border bg-surface">
+    <ul className="divide-y rounded-xl border bg-card shadow-xs">
       {hidden.map((entry) => (
         <EntryRow key={entry.key} {...props} entry={entry} hiddenBy={entry.hiddenBy} />
       ))}
@@ -1098,7 +1112,9 @@ function EffectiveTable({ effective, classes, selectedClass, year }: Props) {
       <h2 id="effective-title" className="text-xl font-semibold">
         {t('calendar.effective.title')}
       </h2>
-      <p className="mt-1 max-w-3xl text-sm text-muted">{t('calendar.effective.intro')}</p>
+      <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+        {t('calendar.effective.intro')}
+      </p>
 
       {classes.length > 0 && (
         <nav aria-label={t('calendar.effective.for')} className="mt-3 flex flex-wrap gap-2">
@@ -1112,8 +1128,8 @@ function EffectiveTable({ effective, classes, selectedClass, year }: Props) {
               className={cn(
                 'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold',
                 option.id === selectedClass
-                  ? 'border-brand bg-brand-tint text-brand-strong'
-                  : 'bg-surface text-muted'
+                  ? 'border-primary bg-accent text-primary'
+                  : 'bg-card text-muted-foreground'
               )}
             >
               {option.name}
@@ -1149,9 +1165,9 @@ function EffectiveTable({ effective, classes, selectedClass, year }: Props) {
       </div>
 
       {/* Larger screens: the D-259 table. */}
-      <div className="mt-4 hidden overflow-hidden rounded-lg border bg-surface sm:block">
+      <div className="mt-4 hidden overflow-hidden rounded-xl border bg-card shadow-xs sm:block">
         <table className="w-full text-sm tabular-nums">
-          <thead className="bg-page">
+          <thead className="bg-background">
             <tr>
               <th scope="col" className="px-3 py-2 text-left font-semibold">
                 {t('calendar.effective.month')}
@@ -1179,7 +1195,7 @@ function EffectiveTable({ effective, classes, selectedClass, year }: Props) {
                     ))}
                   </tr>
                 ))}
-              <tr className="border-t bg-brand-tint/50 font-semibold">
+              <tr className="border-t bg-accent/50 font-semibold">
                 <th scope="row" className="px-3 py-2 text-left">
                   {t('calendar.effective.semester_total', { number: semester })}
                 </th>
@@ -1205,7 +1221,7 @@ function EffectiveTable({ effective, classes, selectedClass, year }: Props) {
           </tfoot>
         </table>
       </div>
-      <p className="mt-2 text-sm text-muted">
+      <p className="mt-2 text-sm text-muted-foreground">
         {t('calendar.effective.days_per_week', { days: effective.daysPerWeek })}
       </p>
     </section>
@@ -1218,15 +1234,15 @@ function MonthCard({ title, totals, strong }: { title: string; totals: Totals; s
   return (
     <div
       className={cn(
-        'rounded-lg border bg-surface p-3',
-        strong && 'border-brand/40 bg-brand-tint/40'
+        'rounded-xl border bg-card shadow-xs p-3',
+        strong && 'border-primary/40 bg-accent/40'
       )}
     >
-      <p className={cn('font-semibold', strong && 'text-brand-strong')}>{title}</p>
+      <p className={cn('font-semibold', strong && 'text-primary')}>{title}</p>
       <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-sm tabular-nums">
         {COLUMNS.map((column, index) => (
           <div key={column} className="flex justify-between gap-2">
-            <dt className="text-muted">{t(`calendar.effective.${column}`)}</dt>
+            <dt className="text-muted-foreground">{t(`calendar.effective.${column}`)}</dt>
             <dd className={cn(column === 'effective_days' && 'font-bold')}>{values[index]}</dd>
           </div>
         ))}

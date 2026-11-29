@@ -31,11 +31,11 @@ export default function CurriculumVersions({ versions }: { versions: Version[] }
           <Link
             href={`/kurikulum/${version.id}`}
             prefetch
-            className="font-semibold break-all text-brand-strong hover:underline"
+            className="font-semibold break-all text-primary hover:underline"
           >
             {version.code}
           </Link>
-          <span className="block text-sm text-muted">{version.name}</span>
+          <span className="block text-sm text-muted-foreground">{version.name}</span>
         </span>
       ),
     },
@@ -61,7 +61,7 @@ export default function CurriculumVersions({ versions }: { versions: Version[] }
         <span>
           {t('curriculum.list.subjects_count', { count: version.subjects })}
           {version.kind === 'topics' && (
-            <span className="block text-sm text-muted">
+            <span className="block text-sm text-muted-foreground">
               {t('curriculum.list.curated_count', { count: version.curatedSubjects })}
             </span>
           )}
@@ -75,7 +75,7 @@ export default function CurriculumVersions({ versions }: { versions: Version[] }
         version.supersedes ? (
           <span className="break-all">{version.supersedes}</span>
         ) : (
-          <span className="text-muted">{t('curriculum.list.first_version')}</span>
+          <span className="text-muted-foreground">{t('curriculum.list.first_version')}</span>
         ),
     },
   ]

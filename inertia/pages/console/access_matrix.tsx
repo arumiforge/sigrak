@@ -27,7 +27,7 @@ function Mark({ cell }: { cell: Cell }) {
   const t = useT()
   if (cell === 'none') {
     return (
-      <span className="text-muted">
+      <span className="text-muted-foreground">
         <span aria-hidden>–</span>
         <span className="sr-only">{t('staff.matrix.none')}</span>
       </span>
@@ -37,7 +37,7 @@ function Mark({ cell }: { cell: Cell }) {
     <span
       className={cn(
         'inline-flex size-7 items-center justify-center',
-        cell === 'full' ? 'text-ok' : 'text-info'
+        cell === 'full' ? 'text-success' : 'text-info'
       )}
     >
       <Icon name={cell === 'full' ? 'check' : 'region'} size={20} />
@@ -84,7 +84,7 @@ export default function ConsoleAccessMatrix({ roles, groups, ownRoles }: Props) 
 
       {wide ? (
         <div
-          className="relative overflow-x-auto rounded-lg border bg-surface focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+          className="relative overflow-x-auto rounded-xl border bg-card shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           data-testid="matrix-table"
           // Keyboard users scroll the wide matrix sideways (axe: scrollable region).
           tabIndex={0}
@@ -93,11 +93,11 @@ export default function ConsoleAccessMatrix({ roles, groups, ownRoles }: Props) 
         >
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">{t('staff.matrix.caption')}</caption>
-            <thead className="sticky top-0 border-b bg-page">
+            <thead className="sticky top-0 border-b bg-background">
               <tr>
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 border-r bg-page px-3 py-3 text-xs font-semibold text-muted"
+                  className="sticky left-0 z-10 border-r bg-background px-3 py-3 text-xs font-semibold text-muted-foreground"
                 >
                   {t('staff.matrix.ability')}
                 </th>
@@ -107,7 +107,7 @@ export default function ConsoleAccessMatrix({ roles, groups, ownRoles }: Props) 
                     scope="col"
                     className={cn(
                       'px-2 py-3 text-center text-xs font-semibold',
-                      ownRoles.includes(role) ? 'text-brand-strong' : 'text-muted'
+                      ownRoles.includes(role) ? 'text-primary' : 'text-muted-foreground'
                     )}
                   >
                     {t(`staff.roles.${role}`)}
@@ -117,21 +117,21 @@ export default function ConsoleAccessMatrix({ roles, groups, ownRoles }: Props) 
             </thead>
             {groups.map(({ group, abilities }) => (
               <tbody key={group} className="divide-y border-b last:border-b-0">
-                <tr className="bg-page/60">
+                <tr className="bg-background/60">
                   <th
                     scope="colgroup"
                     colSpan={roles.length + 1}
-                    className="px-3 py-2 text-xs font-bold tracking-wide text-text uppercase"
+                    className="px-3 py-2 text-xs font-bold tracking-wide text-foreground uppercase"
                   >
                     {/* Stays in view while the matrix scrolls sideways. */}
                     <span className="sticky left-3">{t(`staff.ability_groups.${group}`)}</span>
                   </th>
                 </tr>
                 {abilities.map(({ ability, roles: holders }) => (
-                  <tr key={ability} className="group hover:bg-surface-hover/60">
+                  <tr key={ability} className="group hover:bg-muted/60">
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 min-w-56 border-r bg-surface px-3 py-2 font-medium group-hover:bg-surface-hover"
+                      className="sticky left-0 z-10 min-w-56 border-r bg-card px-3 py-2 font-medium group-hover:bg-muted"
                     >
                       {t(abilityLabel(ability))}
                     </th>
@@ -157,7 +157,7 @@ export default function ConsoleAccessMatrix({ roles, groups, ownRoles }: Props) 
               options={roles.map(({ role }) => ({ value: role, label: t(`staff.roles.${role}`) }))}
             />
           </div>
-          <p className="text-sm text-muted">{t(`staff.role_notes.${picked}`)}</p>
+          <p className="text-sm text-muted-foreground">{t(`staff.role_notes.${picked}`)}</p>
           {groups.map(({ group, abilities }) => {
             const held = abilities.filter(({ roles: holders }) => holders.includes(picked))
             if (held.length === 0) return null
@@ -185,7 +185,9 @@ export default function ConsoleAccessMatrix({ roles, groups, ownRoles }: Props) 
         </div>
       )}
 
-      <p className="mt-6 max-w-3xl text-sm text-muted">{t('staff.matrix.student_note')}</p>
+      <p className="mt-6 max-w-3xl text-sm text-muted-foreground">
+        {t('staff.matrix.student_note')}
+      </p>
     </>
   )
 }

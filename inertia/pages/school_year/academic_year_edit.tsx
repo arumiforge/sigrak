@@ -26,7 +26,7 @@ export default function AcademicYearEdit({ year }: Props) {
 
       <Section title={t('classes.years.dates_title')} className="max-w-xl">
         {year.closed && (
-          <p className="mb-4 rounded-md border border-warn/35 bg-warn-tint p-3 text-sm text-text">
+          <p className="mb-4 rounded-md border border-warning/35 bg-warning-soft p-3 text-sm text-foreground">
             {t('classes.years.closed_note')}
           </p>
         )}

@@ -30,7 +30,7 @@ status: requested
 
 ## CSS contract
 
-<Class names, custom properties (`--brand`, `--text-muted`, …), light/dark behaviour, states, reduced motion.>
+<Class names, custom properties (`--primary`, `--muted-foreground`, …), light/dark behaviour, states, reduced motion.>
 
 ## Alt text / accessibility
 

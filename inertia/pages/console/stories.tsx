@@ -32,7 +32,7 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
         <Link
           href={`/cerita-sekolah/${row.id}`}
           prefetch
-          className="font-semibold break-words text-brand-strong hover:underline"
+          className="font-semibold break-words text-primary hover:underline"
         >
           {row.title}
         </Link>
@@ -47,7 +47,7 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
       id: 'status',
       header: t('publishing.stories.list.col_status'),
       cell: (row) => (
-        <StatusChip tone={row.status === 'published' ? 'ok' : 'neutral'}>
+        <StatusChip tone={row.status === 'published' ? 'success' : 'neutral'}>
           {t(`publishing.statuses.${row.status}`)}
         </StatusChip>
       ),

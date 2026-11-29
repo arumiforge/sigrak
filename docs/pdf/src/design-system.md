@@ -1,24 +1,31 @@
 # Sistem Desain dan Penulisan UI
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/design-system.md</code> pada 27 November 2026. Teks UI berbahasa Indonesia dikutip apa adanya.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/design-system.md</code> pada 29 November 2026. Teks UI berbahasa Indonesia dikutip apa adanya.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-06
-- **Terakhir diperbarui:** 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Terakhir diperbarui:** 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sumber:** `Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`, `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`, `Parafrase_Teks_UI_Sigrak.xlsx` (semuanya di `docs/sources/`)
 
 ## Tujuan
 
-Dokumen ini menetapkan tampilan dan gaya bahasa SIGRAK: token, komponen, aturan ponsel, nada, dan istilah. Token dan aturannya berasal dari catatan aplikasi lama, disesuaikan dengan stack repo (React 19 + Inertia, Tailwind 4 + shadcn/ui; D-389, D-390). Dokumen ini untuk siapa pun yang membangun layar atau menulis teks UI. Teks UI sendiri berbahasa Indonesia dan disimpan di `lang/id`. Dokumen sumbernya berbahasa Inggris, dengan teks UI Indonesia dikutip sebagai data.
+Dokumen ini menetapkan tampilan dan gaya bahasa SIGRAK: token, komponen, aturan ponsel, nada, dan istilah. Aturannya berasal dari catatan aplikasi lama, disesuaikan dengan stack repo (React 19 + Inertia, Tailwind 4 + shadcn/ui; D-389, D-390); tokennya mengikuti kontrak shadcn/studio dengan warna sistem Apple (D-495). Dokumen ini untuk siapa pun yang membangun layar atau menulis teks UI. Teks UI sendiri berbahasa Indonesia dan disimpan di `lang/id`. Dokumen sumbernya berbahasa Inggris, dengan teks UI Indonesia dikutip sebagai data.
 
 ## Arah
 
-Aplikasi harus terlihat seperti buku kerja guru yang rapi: latar polos, satu warna brand, garis tipis, dan huruf yang mudah dibaca di ponsel. Ini alat kerja yang tenang, bukan poster.
+Modern minimal dengan gaya shadcn/studio (D-495): permukaan bersih, satu warna biru untuk aksi, garis tipis, dan huruf yang mudah dibaca di ponsel. Ini alat kerja yang tenang, bukan poster. Warnanya diambil dari palet warna sistem Apple (Human Interface Guidelines); yang dipakai hanya nilai warnanya, tidak pernah logo, nama, atau aset Apple.
+
+- **Permukaan:** gaya berkelompok (grouped) Apple. Halaman abu-abu muda (`--background`) dengan kartu putih (`--card`); di mode gelap halaman hitam dengan kartu abu-abu gelap, serta menu dan dialog yang sedikit lebih terang (`--popover`).
+- **Kedalaman:** kartu dan input boleh memakai bayangan halus `shadow-xs` dari studio; menu, dialog, dan toast memakai `shadow-lg`. Tidak ada bayangan tebal atau berwarna.
+- **Bentuk:** skala radius studio dari satu `--radius` (10 px): input dan tombol 8 px, kartu dan dialog 14 px, chip bulat.
+- **Warna:** biru sistem untuk aksi, tautan, dan posisi saat ini; warna status (hijau, oranye, merah, nila) hanya bila memang ada status (D-445).
+- Daftar "jangan" sigrak-ui tetap berlaku: tanpa gradien, glow, kaca, ikon dalam lingkaran berwarna, atau kartu warna-warni.
 
 | Dihapus (terlihat di aplikasi lama) | Gantinya |
 |---|---|
-| Glassmorphism, gradien, glow, blur | Permukaan polos: halaman abu-abu sangat muda, kartu putih, garis 1 px |
-| Warna aksen berbeda untuk tiap kartu atau ikon | Satu warna brand + warna status saja |
+| Glassmorphism, gradien, glow, blur | Permukaan polos: halaman abu-abu muda, kartu putih, garis 1 px, paling banyak bayangan halus |
+| Warna aksen berbeda untuk tiap kartu atau ikon | Satu warna utama + warna status saja |
+| Ikon di dalam lingkaran berwarna | Ikon dengan `currentColor` langsung di samping teks |
 | Label huruf kapital yang sangat kecil (`text-[9px] uppercase`) | Label huruf kalimat, minimal 13 px, ketebalan 600 |
 | Tombol hanya ikon | Ikon + teks. Ikon saja hanya untuk aksi universal (tutup, cari, menu) dengan `aria-label` |
 | Lencana "Kurang 232" di setiap baris | Bilah kemajuan tipis + "Belum lengkap: 232" (D-263). Berwarna hanya bila terlambat |
@@ -27,42 +34,141 @@ Aplikasi harus terlihat seperti buku kerja guru yang rapi: latar polos, satu war
 
 ## Pemetaan ke stack
 
-- **Token berupa CSS custom property**, ditetapkan sekali di satu stylesheet token untuk terang dan gelap, lalu dipetakan ke tema Tailwind (`@theme` di Tailwind v4) sehingga kelas seperti `bg-surface`, `text-muted`, dan `border-line` memakainya.
+- **Token berupa CSS custom property** di `inertia/css/tokens.css`, satu set untuk terang (`:root`) dan satu untuk gelap (`prefers-color-scheme` pada `:root:not(.light)`, serta `:root.dark`). Token mengikuti kontrak token shadcn/studio, dengan nama yang sama seperti di `vendor/shadcnstudio/ss-themes/*.json`, sehingga komponen dan blok `radix` studio langsung jalan tanpa mengubah kelas (D-495). `inertia/css/app.css` memetakannya ke tema Tailwind (`@theme inline`) dengan pemetaan standar shadcn: `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border-border`, `border-input`, `ring-ring`, `bg-sidebar-accent`, `rounded-md`/`lg`/`xl` dari `--radius`, `shadow-xs`…`shadow-2xl`, ditambah milik SIGRAK: `text-success`, `bg-warning-soft`, `text-info`, `bg-destructive-soft`, `bg-overlay`.
+- **Nama yang dipakai:** permukaan `bg-background` (halaman), `bg-card` (kartu, tabel, header, navigasi bawah), `bg-popover` (menu, dialog, sheet), `bg-muted` (isian tenang, hover netral di kartu); teks `text-foreground`, `text-muted-foreground`, `text-primary` (tautan); garis `border` (= `border-border`), `border-input` (tepi isian); pilihan dan hover menu `bg-accent text-accent-foreground`. Tidak ada alias khusus SIGRAK: `text-muted` berarti warna isian muda yang dipakai sebagai teks dan tidak boleh ditulis. Periksa kontras setelah token berubah dengan `node scripts/design-tokens/contrast.mjs`.
 - **shadcn/ui (Radix) adalah dasar komponen, bukan rujukan tampilan** (D-390). Pola tata letaknya (sidebar, header, tabel, formulir, modal) dipakai sebagai komponen React dengan tema dari token di bawah. Gaya dekoratif (gradien, kartu statistik warna-warni, bayangan tebal) tidak dipakai.
-- **shadcn/studio Pro menggantikan ProUI** sebagai sumber blok dan komponen siap pakai (D-434). Yang dipakai hanya varian `radix`, tidak pernah `base`. Blok atau komponen hanya ditambahkan bila aplikasi memakainya, lewat registry CLI mereka, yang membaca email akun dan kunci lisensi dari env (`.env` di lokal, CI secret di CI), tidak pernah dari git. Setiap blok yang ditambahkan diubah gayanya mengikuti identitas SIGRAK: token dari `inertia/css/tokens.css`, `ui.md` Fondasi, teks dari `lang/id`, ikon lewat `inertia/components/icon.tsx`, sehingga tidak tersisa tampilan templat generik. Setiap blok dicatat di `THIRD_PARTY_NOTICES.md` (komponen, tempat dipakai). Temanya hanya menjadi rujukan. Nama-nama yang tersedia tercantum di `docs/drafts/shadcn-studio-catalog.md`.
-- **Konsol internal (`admin.`)** boleh memakai temanya sendiri dengan warna brand diatur ke `--brand`. Konsol ini khusus staf, jadi tidak harus sama persis dengan aplikasi sekolah.
+- **shadcn/studio Pro menggantikan ProUI** sebagai sumber blok dan komponen siap pakai (D-434, D-494). File milik pemilik disimpan utuh di `vendor/shadcnstudio/`, persis seperti diterima; tidak ada registry CLI dan tidak ada kunci lisensi atau email akun di env maupun CI. Yang dipakai hanya varian `radix`, tidak pernah `base`. Komponen atau blok disalin dari `vendor/` ke `inertia/` bila aplikasi memakainya, lalu disesuaikan di sana: token dari `inertia/css/tokens.css`, `ui.md` Fondasi, teks dari `lang/id`, ikon lewat `inertia/components/icon.tsx`. Warna status di file studio (`green-600`, `amber-600`, `sky-600`, `text-white` di atas `bg-destructive`) diganti menjadi `success`, `warning`, `info`, dan `destructive-foreground`. Setiap blok dicatat di `THIRD_PARTY_NOTICES.md` (komponen, tempat dipakai). Nama-nama yang tersedia tercantum di `docs/drafts/shadcn-studio-catalog.md`.
+- **Konsol internal (`admin.`)** memakai token yang sama. Konsol ini khusus staf, jadi tidak harus sama persis dengan aplikasi sekolah.
 - **Ikon:** Hugeicons Pro (D-402, D-434) dari file berlisensi milik pemilik, dibundel dan di-host sendiri, garis 1,5 px, 20 px (24 px di navigasi bawah). Hanya dua gaya yang disertakan: Rounded Stroke untuk ikon UI biasa (`inertia/icons/hugeicons/rounded-stroke/`) dan Rounded Solid untuk keadaan aktif dan terpilih (`inertia/icons/hugeicons/rounded-solid/`). Komponen tidak pernah mengimpor file SVG secara langsung; setiap ikon diambil lewat `inertia/components/icon.tsx`.
 - **Font:** Plus Jakarta Sans, di-host sendiri lewat build (tanpa CDN saat berjalan), dengan `font-variant-numeric: tabular-nums` di tabel.
 
 ## Token warna
 
-Setiap pasangan teks memenuhi WCAG AA (≥ 4,5:1). Kontras diukur terhadap latar pasangannya sendiri.
+Nilai di `tokens.css` ditulis dalam OKLCH; tabel memuat hex sRGB dan warna sistem Apple asalnya. Setiap pasangan teks memenuhi WCAG AA (≥ 4,5:1), dan setiap tepi isian, cincin fokus, serta tanda grafik memenuhi 3:1, diukur terhadap latar pasangannya sendiri oleh `scripts/design-tokens/contrast.mjs` (tabel di bagian Kontras adalah keluarannya).
 
-| Token | Terang | Gelap | Kegunaan | Kontras |
+| Token | Terang | Gelap | Sumber Apple | Kegunaan |
 |---|---|---|---|---|
-| `--brand` | #0F766E | #2DD4BF | Tombol utama, tautan, tab aktif | 5,47 di atas putih; teks #0B1F1C di atas #2DD4BF 9,19 |
-| `--brand-strong` | #115E59 | #5EEAD4 | Hover, teks brand | 7,58 di atas putih; 11,8 di atas #151B19 |
-| `--brand-tint` | #F0FDFA | #12302C | Baris terpilih, penanda halaman aktif | — |
-| `--bg` | #F7F8F7 | #151B19 | Latar halaman | — |
-| `--surface` | #FFFFFF | #1C2321 | Kartu, tabel, formulir | — |
-| `--border` | #E3E6E4 | #2C3532 | Garis 1 px | — |
-| `--text` | #1C2420 | #E6ECE9 | Teks utama | 14,91 / 14,58 |
-| `--text-muted` | #5B6660 | #9AA7A1 | Teks sekunder | 5,98 / 6,42 |
-| `--ok` / `--warn` / `--danger` / `--info` | #15803D / #B45309 / #B91C1C / #1D4ED8 | Versi lebih terang dari set gelap | Hanya untuk status, tidak pernah untuk hiasan | 5,02 / 5,02 / 6,47 / 6,7 |
+| `--background` | #F2F2F7 | #000000 | systemGroupedBackground | Halaman |
+| `--card` | #FFFFFF | #1C1C1E | secondarySystemGroupedBackground | Kartu, tabel, header, sidebar (`--sidebar`), navigasi bawah |
+| `--popover` | #FFFFFF | #2C2C2E | tertiarySystemGroupedBackground (gelap) | Menu, dialog, bottom sheet |
+| `--foreground` (juga `-card-`, `-popover-`, `-secondary-foreground`) | #1C1C1E | #F2F2F7 | label, dilunakkan ke systemGray6 gelap / terang | Teks utama |
+| `--muted-foreground` | #636366 | #98989F | secondaryLabel (terang: lebih gelap, systemGray2 gelap) | Teks sekunder, petunjuk, label bagian |
+| `--muted` | #F2F2F7 | #2C2C2E | systemGray6 / systemGray5 | Isian tenang, hover netral di kartu, isian nonaktif |
+| `--secondary` | #E5E5EA | #3A3A3C | systemGray5 / systemGray4 | Tombol sekunder (abu-abu) |
+| `--border` | #E5E5EA | #38383A | systemGray5 / opaqueSeparator | Garis 1 px |
+| `--input` | #8A8A8E | #7C7C80 | secondaryLabel di atas putih / systemGray2 kontras tinggi | Tepi isian (3:1) |
+| `--primary` | #0068DB | #409CFF | systemBlue (terang: lebih gelap; gelap: kontras tinggi) | Tombol utama, tautan, posisi saat ini |
+| `--primary-foreground` | #FFFFFF | #000000 | — | Teks di atas warna utama |
+| `--accent` | #E6F2FF | #18314B | systemBlue 10 % di atas putih / 20 % di atas kartu | Baris terpilih, menu sidebar aktif, hover menu, blok teks terpilih |
+| `--accent-foreground` | #0040DD | #9ECBFF | systemBlue kontras tinggi (terang) | Teks di atas accent |
+| `--ring` | #007AFF | #0A84FF | systemBlue | Garis fokus |
+| `--destructive` | #D70015 | #FF6961 | systemRed, kontras tinggi | Galat, hapus, pemeriksaan yang memblokir |
+| `--success` | #037D2E | #30D158 | systemGreen (terang: lebih gelap) | Selesai, lengkap |
+| `--warning` | #A05C01 | #FF9F0A | systemOrange (terang: lebih gelap) | Terlambat, perlu perhatian |
+| `--info` | #5856D6 | #8890FF | systemIndigo (gelap: lebih terang) | Dibaca, diproses, saran |
+| `--*-foreground` (status) | #FFFFFF | #000000 | — | Teks di atas warna status pekat |
+| `--*-soft` (status) | #FCEBEC, #EBF5EE, #F7F2EB, #F2F1FC | #402829, #1F3927, #40311B, #2D2F42 | warna status 8 % di atas putih / 16 % di atas kartu | Latar chip, banner, dan toast (destructive, success, warning, info) |
+| `--chart-1…5` | #007AFF, #D97300, #0896AD, #D30F45, #8944AB | #0A84FF, #DB8910, #1AB1C9, #D30F45, #A23ED2 | systemBlue, systemOrange, systemTeal, systemPink, systemPurple | Seri grafik, sesuai urutan ini |
+| `--sidebar-*` | seperti card, primary, accent, border, ring | seperti card, primary, accent, border, ring | — | Sidebar (kontrak studio) |
+| `--overlay` | hitam 40 % | hitam 60 % | — | Di belakang dialog dan sheet |
+
+**Warna info:** nila sistem (systemIndigo). Warnanya tenang dan sejuk, jelas berbeda dari biru utama bagi kebanyakan pembaca, dan tetap terpisah dari hijau success bagi buta warna merah-hijau (teal sistem akan terlalu dekat dengan hijau). Nilai bawaan Apple sudah lolos AA di atas putih. Status selalu disertai label teks, jadi tidak ada pembaca yang bergantung pada beda nila dan biru.
+
+**Grafik:** lima warna Apple dengan urutan tetap, digeser terang-gelapnya bila perlu, sehingga seri yang bersebelahan tetap terpisah bagi protanopia, deuteranopia, dan tritanopia (OKLab ΔE ≥ 15 terang, ≥ 17 gelap), dua seri mana pun tetap terpisah bagi buta warna merah-hijau (ΔE ≥ 7), dan setiap tanda punya kontras 3:1 terhadap kartu; diperiksa dengan validator palet buta warna. Grafik selalu memakai legenda atau label langsung, tidak pernah hanya warna.
+
+### Penyimpangan dari nilai Apple
+
+Bila nilai Apple tidak lolos WCAG AA untuk kegunaannya, dipakai warna terdekat yang lolos: varian "kontras tinggi" (increased contrast) milik Apple bila lolos, selain itu rona OKLCH yang sama dengan kecerahan lebih rendah (terang) atau lebih tinggi (gelap).
+
+| Token | Nilai Apple | Tidak lolos karena | Dipakai | Rasio sekarang |
+|---|---|---|---|---|
+| `--primary` terang | systemBlue #007AFF | 4,02 di atas putih sebagai teks; teks putih di atasnya 4,02 | #0068DB (rona sama, lebih gelap; apple.com memakai #0066CC untuk tautan) | 5,24 di atas putih, 4,70 di atas halaman, putih di atasnya 5,24 |
+| `--primary` gelap | systemBlue #0A84FF | 3,82 di atas popover; teks putih di atasnya 3,65 | #409CFF (kontras tinggi) dengan teks hitam | 4,91 di atas popover, hitam di atasnya 7,40 |
+| `--muted-foreground` terang | secondaryLabel #3C3C4399 (#8A8A8E di atas putih) | 3,44 di atas putih | #636366 (systemGray2 gelap) | 5,98 di atas putih, 5,37 di atas halaman |
+| `--success` terang | systemGreen #34C759 (kontras tinggi #248A3D) | 2,22 (4,40) di atas putih | #037D2E (rona sama, lebih gelap) | 5,29 di atas putih, 4,75 di atas soft |
+| `--warning` terang | systemOrange #FF9500 (kontras tinggi #C93400) | 2,20 di atas putih; #C93400 lolos tetapi bergeser ke merah, terlalu dekat dengan destructive | #A05C01 (rona sama, lebih gelap) | 5,22 di atas putih, 4,68 di atas soft |
+| `--destructive` terang | systemRed #FF3B30 | 3,55 di atas putih | #D70015 (kontras tinggi) | 5,38 di atas putih, 4,67 di atas soft |
+| `--destructive` gelap | systemRed #FF453A | 4,09 di atas popover | #FF6961 (kontras tinggi) dengan teks hitam | 4,93 di atas popover |
+| `--info` gelap | systemIndigo #5E5CE6 (kontras tinggi #7D7AFF) | 3,36 (4,94) di atas kartu, 2,75 (4,05) di atas popover | #8890FF (rona sama, lebih terang) | 6,07 di atas kartu, 4,97 di atas popover |
+| `--input` terang | systemGray #8E8E93 | 2,92 di atas halaman (tepi isian perlu 3:1) | #8A8A8E (secondaryLabel di atas putih) | 3,43 di atas putih, 3,08 di atas halaman |
+| `--accent-foreground` gelap | — | tidak ada warna teks Apple untuk latar biru muda | #9ECBFF (systemBlue, lebih terang) | 7,87 di atas accent |
+| `--chart-2/3/5` terang, `--chart-2/3/4/5` gelap | systemOrange, systemTeal, systemPurple, systemPink | di bawah 3:1 di atas kartu atau terlalu mirip bagi pembaca buta warna | langkah lebih gelap atau lebih terang dari rona yang sama (tabel di atas) | ≥ 3,18 di atas kartu |
+
+Bukan perbaikan kontras, melainkan pilihan: teks utama memakai #1C1C1E / #F2F2F7, bukan label hitam / putih murni Apple, agar tampil lebih lembut (15–19:1).
+
+### Kontras
+
+Keluaran `node scripts/design-tokens/contrast.mjs --markdown`:
+
+| Pasangan | Perlu | Terang | Gelap |
+|---|---|---|---|
+| `foreground` di atas `background` | 4,5 | 15,28 | 18,84 |
+| `foreground` di atas `muted` | 4,5 | 15,28 | 12,50 |
+| `card-foreground` di atas `card` | 4,5 | 17,03 | 15,28 |
+| `popover-foreground` di atas `popover` | 4,5 | 17,03 | 12,50 |
+| `muted-foreground` di atas `background` | 4,5 | 5,37 | 7,33 |
+| `muted-foreground` di atas `card` | 4,5 | 5,98 | 5,94 |
+| `muted-foreground` di atas `popover` | 4,5 | 5,98 | 4,86 |
+| `muted-foreground` di atas `muted` | 4,5 | 5,37 | 4,86 |
+| `primary-foreground` di atas `primary` | 4,5 | 5,24 | 7,40 |
+| `primary` di atas `background` | 4,5 | 4,70 | 7,40 |
+| `primary` di atas `card` | 4,5 | 5,24 | 6,00 |
+| `primary` di atas `popover` | 4,5 | 5,24 | 4,91 |
+| `primary` di atas `accent` | 4,5 | 4,62 | 4,68 |
+| `secondary-foreground` di atas `secondary` | 4,5 | 13,55 | 10,19 |
+| `accent-foreground` di atas `accent` | 4,5 | 6,68 | 7,87 |
+| `sidebar-foreground` di atas `sidebar` | 4,5 | 17,03 | 15,28 |
+| `sidebar-primary-foreground` di atas `sidebar-primary` | 4,5 | 5,24 | 7,40 |
+| `sidebar-accent-foreground` di atas `sidebar-accent` | 4,5 | 6,68 | 7,87 |
+| `sidebar-foreground` di atas `sidebar-accent` | 4,5 | 15,01 | 11,92 |
+| `destructive-foreground` di atas `destructive` | 4,5 | 5,38 | 7,43 |
+| `destructive` di atas `background` | 4,5 | 4,83 | 7,43 |
+| `destructive` di atas `card` | 4,5 | 5,38 | 6,03 |
+| `destructive` di atas `popover` | 4,5 | 5,38 | 4,93 |
+| `destructive` di atas `destructive-soft` | 4,5 | 4,67 | 4,78 |
+| `success-foreground` di atas `success` | 4,5 | 5,29 | 10,40 |
+| `success` di atas `background` | 4,5 | 4,75 | 10,40 |
+| `success` di atas `card` | 4,5 | 5,29 | 8,43 |
+| `success` di atas `popover` | 4,5 | 5,29 | 6,90 |
+| `success` di atas `success-soft` | 4,5 | 4,75 | 6,21 |
+| `warning-foreground` di atas `warning` | 4,5 | 5,22 | 10,20 |
+| `warning` di atas `background` | 4,5 | 4,68 | 10,20 |
+| `warning` di atas `card` | 4,5 | 5,22 | 8,27 |
+| `warning` di atas `popover` | 4,5 | 5,22 | 6,77 |
+| `warning` di atas `warning-soft` | 4,5 | 4,68 | 6,10 |
+| `info-foreground` di atas `info` | 4,5 | 5,66 | 7,49 |
+| `info` di atas `background` | 4,5 | 5,08 | 7,49 |
+| `info` di atas `card` | 4,5 | 5,66 | 6,07 |
+| `info` di atas `popover` | 4,5 | 5,66 | 4,97 |
+| `info` di atas `info-soft` | 4,5 | 5,06 | 4,69 |
+| `input` di atas `card` | 3 | 3,43 | 4,10 |
+| `input` di atas `background` | 3 | 3,08 | 5,06 |
+| `input` di atas `popover` | 3 | 3,43 | 3,36 |
+| `ring` di atas `card` | 3 | 4,01 | 4,66 |
+| `ring` di atas `background` | 3 | 3,60 | 5,75 |
+| `ring` di atas `popover` | 3 | 4,01 | 3,81 |
+| `chart-1` di atas `card` | 3 | 4,01 | 4,66 |
+| `chart-2` di atas `card` | 3 | 3,28 | 6,17 |
+| `chart-3` di atas `card` | 3 | 3,52 | 6,64 |
+| `chart-4` di atas `card` | 3 | 5,36 | 3,18 |
+| `chart-5` di atas `card` | 3 | 6,02 | 3,36 |
 
 Aturan:
 
-- Satu warna brand per layar.
+- Satu warna utama per layar.
 - Warna status hanya muncul bila memang ada status (terlambat, gagal, belum lengkap).
 - Kartu menu dan ikon tidak pernah diberi warna berbeda-beda.
 - Mode gelap adalah set tersendiri, bukan hasil pembalikan warna.
+- Blok studio yang memakai `text-white` di atas sebuah warna diganti dengan token `-foreground` yang sesuai (mode gelap memakai teks hitam di atas warna status yang terang).
 
 ## Huruf, jarak, bentuk
 
 - **Skala huruf:** 13 / 15 / 17 / 20 / 24 / 30 px. Teks bacaan 16 px di ponsel. Label minimal 13 px, ketebalan 600, huruf kalimat.
 - **Dokumen cetak** memakai font cetak sekolah, Arial (bawaan) atau Times New Roman (D-125). Kop berupa gambar yang diunggah (D-031), jadi font dan logonya mengikuti rancangan sekolah atau guru.
 - **Matematika dan Arab:** KaTeX untuk rumus dan pecahan; Noto Naskh Arabic (atau Amiri) untuk teks Arab di materi PAI.
-- **Jarak:** kelipatan 4 px. **Radius:** 6 (input), 10 (kartu). **Bayangan:** hanya untuk menu melayang dan dialog.
+- **Jarak:** kelipatan 4 px.
+- **Radius** (skala studio dari `--radius: 0.625rem`): `rounded-sm` 6 px, `rounded-md` 8 px (input, tombol, butir menu), `rounded-lg` 10 px (menu, panel kecil), `rounded-xl` 14 px (kartu, dialog), `rounded-2xl` 16 px (bagian atas bottom sheet), `rounded-full` (chip, avatar).
+- **Bayangan:** `shadow-xs` pada kartu, input, dan tombol garis tepi; `shadow-lg` pada menu, dialog, sheet, dan toast. Tidak lebih tebal dari itu, tidak pernah berwarna.
 
 ## Komponen
 
@@ -76,23 +182,23 @@ Aturan:
 | Kunci AI | Baris kunci (label, project, 4 karakter terakhir, chip status, waktu cooldown), sheet Tambah kunci dengan hasil uji dan kotak persetujuan multi-kunci |
 | Ujian TKA | Kartu sesi, lembar kartu ujian (cetak), panel proktor (token aktif dengan hitung mundur, daftar peserta dengan status), tabel hasil |
 | Cetak | Unggah kop dengan pratinjau A4/F4 dan peringatan resolusi, "Buat kop otomatis" (D-284), formulir pengaturan cetak dengan profil margin (D-283) |
-| Kebijakan (mulai P5-04, D-358) | Panel Dasar Kebijakan (CP, TP, DPL, prinsip, versi rule set); baris Cek Keselarasan: **blokir** (`--danger`, tidak bisa disimpan), **peringatan** (`--warn`), **saran** (`--info`), masing-masing dengan ikon dan label teks, tidak pernah hanya warna; tanda "Contoh" pada nilai bawaan yang berupa contoh (D-353) |
+| Kebijakan (mulai P5-04, D-358) | Panel Dasar Kebijakan (CP, TP, DPL, prinsip, versi rule set); baris Cek Keselarasan: **blokir** (`--destructive`, tidak bisa disimpan), **peringatan** (`--warning`), **saran** (`--info`), masing-masing dengan ikon dan label teks, tidak pernah hanya warna; tanda "Contoh" pada nilai bawaan yang berupa contoh (D-353) |
 
 Profil margin menurut templat (D-283, dikukuhkan oleh D-445): **Buku administrasi** untuk dokumen berbentuk buku dan Berkas, **Dokumen ajar** untuk RPM, LKPD, dan set soal, **Lembar tunggal** untuk surat dan lembar tunggal.
 
 ## Label status
 
-Status selalu berupa label teks plus warna, tidak pernah hanya warna (D-263). Warnanya mengikuti token status; abu-abu adalah `--text-muted` di atas `--surface`.
+Status selalu berupa label teks plus warna, tidak pernah hanya warna (D-263). Warnanya mengikuti token status (`success`, `warning`, `destructive`, `info`, masing-masing sebagai teks di atas tint `-soft`-nya); abu-abu adalah `--muted-foreground` di atas `--card`.
 
 | Tempat | Label dan warna | Keputusan |
 |---|---|---|
-| Kelengkapan (guru, portal) | Lengkap (ok), Belum lengkap: n (warn bila terlambat), Belum dimulai (abu-abu), Tidak berlaku (abu-abu) | D-263 |
-| Kesiapan RPM | Siap (ok), Segera habis (warn), Perlu RPM (danger, menyebut tanggal kosong pertama); abu-abu Tidak ada jadwal / Belum ada ATP. Hari Ini hanya menampilkan kuning dan merah | D-270 |
-| Pengingat | Terkirim (abu-abu), Dibaca (info), Ditindaklanjuti (ok) | D-311 |
-| Permintaan bantuan | Baru (abu-abu), Diproses (info), Selesai (ok) | D-320 |
-| Pengesahan dokumen | Disahkan (ok), Berubah setelah disahkan (warn) | D-281 |
+| Kelengkapan (guru, portal) | Lengkap (success), Belum lengkap: n (warning bila terlambat), Belum dimulai (abu-abu), Tidak berlaku (abu-abu) | D-263 |
+| Kesiapan RPM | Siap (success), Segera habis (warning), Perlu RPM (destructive, menyebut tanggal kosong pertama); abu-abu Tidak ada jadwal / Belum ada ATP. Hari Ini hanya menampilkan kuning dan merah | D-270 |
+| Pengingat | Terkirim (abu-abu), Dibaca (info), Ditindaklanjuti (success) | D-311 |
+| Permintaan bantuan | Baru (abu-abu), Diproses (info), Selesai (success) | D-320 |
+| Pengesahan dokumen | Disahkan (success), Berubah setelah disahkan (warning) | D-281 |
 
-Pemilik mengukuhkan warna status ini sesuai yang tertulis (D-445).
+Pemilik mengukuhkan warna status ini sesuai yang tertulis (D-445); D-495 memindahkannya ke hijau, oranye, merah, dan nila Apple.
 
 ## Suara dan notifikasi
 

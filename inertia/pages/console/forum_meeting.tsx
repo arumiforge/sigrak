@@ -43,7 +43,7 @@ type Props = {
   can: { manage: boolean; notes: boolean; decide: boolean; viewProblems: boolean }
 }
 
-const outcomeTone = { go: 'ok', decline: 'neutral', defer: 'warn' } as const
+const outcomeTone = { go: 'success', decline: 'neutral', defer: 'warning' } as const
 
 /**
  * Konsol /forum/{id} (R2-07, D-439): one Forum Masalah→Solusi
@@ -84,13 +84,13 @@ export default function ConsoleForumMeeting({ meeting, items, candidates, outcom
       >
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <StatusChip
-            tone={meeting.status === 'held' ? 'ok' : 'info'}
+            tone={meeting.status === 'held' ? 'success' : 'info'}
             icon={meeting.status === 'held'}
           >
             {t(`problems.forum.statuses.${meeting.status}`)}
           </StatusChip>
           {meeting.heldAt && (
-            <span className="text-sm text-muted">{formatDateTime(meeting.heldAt)}</span>
+            <span className="text-sm text-muted-foreground">{formatDateTime(meeting.heldAt)}</span>
           )}
         </div>
       </PageHeader>
@@ -130,7 +130,7 @@ export default function ConsoleForumMeeting({ meeting, items, candidates, outcom
               description={t('problems.forum.add_hint')}
             >
               {candidates.length === 0 ? (
-                <p className="text-sm text-muted">{t('problems.forum.no_candidates')}</p>
+                <p className="text-sm text-muted-foreground">{t('problems.forum.no_candidates')}</p>
               ) : (
                 <Form
                   action={`${base}/agenda`}
@@ -210,7 +210,7 @@ export default function ConsoleForumMeeting({ meeting, items, candidates, outcom
             ) : meeting.notes ? (
               <p className="break-words whitespace-pre-line">{meeting.notes}</p>
             ) : (
-              <p className="text-sm text-muted">{t('problems.forum.no_notes')}</p>
+              <p className="text-sm text-muted-foreground">{t('problems.forum.no_notes')}</p>
             )}
           </Section>
         </div>
@@ -247,20 +247,20 @@ function AgendaItem({
     <li className="rounded-md border p-3" data-testid="agenda-item">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-foreground">
             {index + 1}. {item.number}
           </p>
           {can.viewProblems ? (
             <Link
               href={`/bank-masalah/${item.problemId}`}
-              className="font-semibold break-words text-brand-strong hover:underline"
+              className="font-semibold break-words text-primary hover:underline"
             >
               {item.title}
             </Link>
           ) : (
             <p className="font-semibold break-words">{item.title}</p>
           )}
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t('problems.forum.item_facts', { reports: item.reports, analyses: item.analyses })}
           </p>
         </div>
@@ -275,10 +275,10 @@ function AgendaItem({
       </div>
 
       {item.outcome && (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-muted-foreground">
           {t('problems.forum.decided_by', { name: item.decidedBy ?? '–' })}
           {item.decidedAt && ` · ${formatDateTime(item.decidedAt)}`}
-          {item.note && <span className="block break-words text-text">{item.note}</span>}
+          {item.note && <span className="block break-words text-foreground">{item.note}</span>}
         </p>
       )}
 

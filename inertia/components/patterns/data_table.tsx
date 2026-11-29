@@ -121,7 +121,7 @@ export function DataTable<Row extends RowData>({
                 key={row.id}
                 data-index={index}
                 ref={virtual ? virtualizer.measureElement : undefined}
-                className="rounded-lg border bg-surface p-4"
+                className="rounded-xl border bg-card shadow-xs p-4"
                 data-testid="data-card"
               >
                 <div className="font-bold break-words">{primary.cell(row.original)}</div>
@@ -130,7 +130,7 @@ export function DataTable<Row extends RowData>({
                     .filter((column) => column !== primary && !column.hideOnCard)
                     .map((column) => (
                       <div key={column.id} className="flex flex-wrap gap-x-2">
-                        <dt className="text-muted">{column.header}</dt>
+                        <dt className="text-muted-foreground">{column.header}</dt>
                         <dd className="min-w-0 font-medium break-words">
                           {column.cell(row.original)}
                         </dd>
@@ -149,10 +149,13 @@ export function DataTable<Row extends RowData>({
   }
 
   return (
-    <div ref={listRef} className={cn('overflow-x-auto rounded-lg border bg-surface', className)}>
+    <div
+      ref={listRef}
+      className={cn('overflow-x-auto rounded-xl border bg-card shadow-xs', className)}
+    >
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="border-b bg-page/60">
+        <thead className="border-b bg-background/60">
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
               {group.headers.map((header) => {
@@ -162,7 +165,7 @@ export function DataTable<Row extends RowData>({
                     key={header.id}
                     scope="col"
                     className={cn(
-                      'px-4 py-3 text-xs font-semibold whitespace-nowrap text-muted',
+                      'px-4 py-3 text-xs font-semibold whitespace-nowrap text-muted-foreground',
                       column?.align === 'right' && 'text-right'
                     )}
                   >
@@ -191,7 +194,7 @@ export function DataTable<Row extends RowData>({
                 key={row.id}
                 data-index={index}
                 ref={virtual ? virtualizer.measureElement : undefined}
-                className="hover:bg-surface-hover/60"
+                className="hover:bg-muted/60"
               >
                 {row.getAllCells().map((cell) => {
                   const column = byId.get(cell.column.id)

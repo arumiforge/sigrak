@@ -59,20 +59,20 @@ export default function Extracurriculars(props: Props) {
         description={t('layers.extracurricular.intro')}
       >
         {props.canPropose && (
-          <p className="mt-1 max-w-3xl text-sm text-muted">
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             {t('layers.extracurricular.intro_proposer')}
           </p>
         )}
       </PageHeader>
 
       {!props.ready && (
-        <p className="mb-4 rounded-md border border-warn/35 bg-warn-tint p-4">
+        <p className="mb-4 rounded-md border border-warning/35 bg-warning-soft p-4">
           {t('layers.extracurricular.not_ready')}
         </p>
       )}
 
       {props.groups.map((group) => (
-        <p key={group.key} className="mb-4 rounded-md bg-brand-tint p-3 text-sm text-brand-strong">
+        <p key={group.key} className="mb-4 rounded-md bg-accent p-3 text-sm text-primary">
           {t('layers.list.group_note', { min: group.min, group: group.label })}
         </p>
       ))}
@@ -90,12 +90,12 @@ export default function Extracurriculars(props: Props) {
               className={cn(
                 'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap',
                 tab === name
-                  ? 'border-brand bg-brand-tint text-brand-strong'
-                  : 'bg-surface text-muted hover:text-text'
+                  ? 'border-primary bg-accent text-primary'
+                  : 'bg-card text-muted-foreground hover:text-foreground'
               )}
             >
               {t(`layers.tabs.${name}`)}
-              <span className="rounded-full bg-surface px-2 text-xs text-text">{count}</span>
+              <span className="rounded-full bg-card px-2 text-xs text-foreground">{count}</span>
             </button>
           )
         })}
@@ -135,17 +135,17 @@ function ItemCard({
   const mandatory = item.source.force === 'mandatory'
 
   return (
-    <article className="flex h-full flex-col rounded-lg border bg-surface p-4">
+    <article className="flex h-full flex-col rounded-xl border bg-card shadow-xs p-4">
       <h3 className="font-bold break-words">{item.label}</h3>
       {item.category && (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-foreground">
           {t(`layers.extracurricular.categories.${item.category}`)}
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-1.5">
         <SourceBadge source={item.source} />
         {item.offeredByDefault && !hidden && (
-          <StatusChip tone="ok">{t('layers.list.offered_by_default')}</StatusChip>
+          <StatusChip tone="success">{t('layers.list.offered_by_default')}</StatusChip>
         )}
       </div>
       {item.description && <p className="mt-2 text-sm">{item.description}</p>}
@@ -155,17 +155,19 @@ function ItemCard({
             {t('layers.list.hidden_by', { source: sourceLabel(hiddenBy) })}
           </p>
           {hiddenBy.reason && (
-            <p className="text-muted">
+            <p className="text-muted-foreground">
               {t('layers.list.hidden_reason', { reason: hiddenBy.reason })}
             </p>
           )}
         </div>
       )}
-      {mandatory && <p className="mt-2 text-sm text-muted">{t('layers.list.mandatory_note')}</p>}
+      {mandatory && (
+        <p className="mt-2 text-sm text-muted-foreground">{t('layers.list.mandatory_note')}</p>
+      )}
 
       <div className="mt-auto pt-3">
         {hiddenBy && !hiddenBy.own ? (
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             {t('layers.list.managed_by', { source: sourceLabel(hiddenBy) })}
           </p>
         ) : canEdit ? (
@@ -227,7 +229,7 @@ function OperatorActions({ item, hidden }: { item: Item; hidden: boolean }) {
   if (item.source.force === 'mandatory') return null
   return (
     <details className="text-sm">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-strong">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary">
         {t('layers.list.hide')}
       </summary>
       <Form
@@ -263,7 +265,7 @@ function ProposeAction({ item, hidden }: { item: Item; hidden: boolean }) {
   const t = useT()
   return (
     <details className="text-sm">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-strong">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary">
         {t(hidden ? 'layers.list.propose_unhide' : 'layers.list.propose_hide')}
       </summary>
       <Form
@@ -293,7 +295,10 @@ function ProposeAction({ item, hidden }: { item: Item; hidden: boolean }) {
 function AddForm({ canEdit, categories }: Props) {
   const t = useT()
   return (
-    <section aria-labelledby="add-title" className="mt-8 rounded-lg border bg-surface p-4 sm:p-6">
+    <section
+      aria-labelledby="add-title"
+      className="mt-8 rounded-xl border bg-card shadow-xs p-4 sm:p-6"
+    >
       <h2 id="add-title" className="text-lg font-bold">
         {t(canEdit ? 'layers.add.title_operator' : 'layers.add.title_proposer')}
       </h2>
@@ -338,11 +343,13 @@ function AddForm({ canEdit, categories }: Props) {
                 type="checkbox"
                 name="scouting"
                 value="true"
-                className="mt-1 size-5 shrink-0 accent-brand"
+                className="mt-1 size-5 shrink-0 accent-primary"
               />
               <span>
                 <span className="block font-semibold">{t('layers.add.scouting')}</span>
-                <span className="block text-sm text-muted">{t('layers.add.scouting_hint')}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {t('layers.add.scouting_hint')}
+                </span>
               </span>
             </label>
             {!canEdit && (

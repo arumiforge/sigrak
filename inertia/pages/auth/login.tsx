@@ -36,7 +36,7 @@ export default function Login({ kind }: Props) {
     <>
       <Head title={t(titleKey)} />
       <h1 className="text-2xl font-bold">{t(titleKey)}</h1>
-      <p className="mt-2 text-muted">{t(introKey)}</p>
+      <p className="mt-2 text-muted-foreground">{t(introKey)}</p>
 
       <Form
         action="/masuk"
@@ -87,7 +87,7 @@ export default function Login({ kind }: Props) {
               trailing={
                 <button
                   type="button"
-                  className="flex size-11 items-center justify-center text-muted hover:text-text"
+                  className="flex size-11 items-center justify-center text-muted-foreground hover:text-foreground"
                   aria-label={
                     showPassword ? t('auth.actions.hide_password') : t('auth.actions.show_password')
                   }
@@ -108,13 +108,13 @@ export default function Login({ kind }: Props) {
       {area === 'app' && (
         <div className="mt-6 space-y-3 text-sm">
           <p>
-            <Link href="/lupa-kata-sandi" className="font-semibold text-brand-strong underline">
+            <Link href="/lupa-kata-sandi" className="font-semibold text-primary underline">
               {t('auth.links.forgot_password')}
             </Link>
           </p>
-          <p className="text-muted">
+          <p className="text-muted-foreground">
             {t('auth.links.no_account')}{' '}
-            <Link href="/daftar" className="font-semibold text-brand-strong underline">
+            <Link href="/daftar" className="font-semibold text-primary underline">
               {t('auth.links.sign_up')}
             </Link>
           </p>

@@ -54,7 +54,7 @@ function DrawerContent({
       <DrawerPrimitive.Content
         data-slot="drawer-content"
         className={cn(
-          'group/drawer-content fixed z-50 flex flex-col bg-surface text-text shadow-float outline-none',
+          'group/drawer-content fixed z-50 flex flex-col bg-popover text-popover-foreground shadow-lg outline-none',
           // Bottom sheet (default)
           'data-[vaul-drawer-direction=bottom]:inset-x-0 data-[vaul-drawer-direction=bottom]:bottom-0 data-[vaul-drawer-direction=bottom]:max-h-[88dvh] data-[vaul-drawer-direction=bottom]:rounded-t-2xl data-[vaul-drawer-direction=bottom]:border-t',
           // Top sheet
@@ -68,7 +68,7 @@ function DrawerContent({
       >
         <div
           aria-hidden
-          className="mx-auto mt-2.5 hidden h-1.5 w-10 shrink-0 rounded-full bg-line group-data-[vaul-drawer-direction=bottom]/drawer-content:block"
+          className="mx-auto mt-2.5 hidden h-1.5 w-10 shrink-0 rounded-full bg-border group-data-[vaul-drawer-direction=bottom]/drawer-content:block"
         />
         <div
           data-slot="drawer-body"
@@ -116,7 +116,7 @@ function DrawerDescription({
   return (
     <DrawerPrimitive.Description
       data-slot="drawer-description"
-      className={cn('text-sm text-muted', className)}
+      className={cn('text-sm text-muted-foreground', className)}
       {...props}
     />
   )

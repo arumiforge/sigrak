@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 @source not '../../vendor';
+/* Docs mention old and forbidden class names (text-muted); never scan them. */
+@source not '../../docs';
+@source not '../../.claude';
 @import 'tw-animate-css';
 @import '@fontsource-variable/plus-jakarta-sans';
 @import './tokens.css';
@@ -23,51 +26,57 @@
 
 /*
  * Design tokens mapped into Tailwind (design-system.md, Stack mapping):
- * bg-surface, text-muted, border-line, bg-ok-tint, shadow-float, … plus
- * the shadcn/ui names, so shadcn components use the SIGRAK tokens.
+ * the standard shadcn/studio mapping (bg-background, bg-card,
+ * text-muted-foreground, border-border, bg-primary, …) plus SIGRAK's
+ * status colours (text-success, bg-warning-soft, …) and the overlay.
  */
 @theme inline {
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand: var(--brand);
-  --color-brand-strong: var(--brand-strong);
-  --color-brand-tint: var(--brand-tint);
-  --color-on-brand: var(--on-brand);
-  --color-page: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-hover: var(--surface-hover);
-  --color-line: var(--border-line);
-  --color-line-strong: var(--border-strong);
-  --color-overlay: var(--overlay);
-  --color-text: var(--text);
-  --color-muted: var(--text-muted);
-  --color-ok: var(--ok);
-  --color-ok-tint: var(--ok-tint);
-  --color-warn: var(--warn);
-  --color-warn-tint: var(--warn-tint);
-  --color-danger: var(--danger);
-  --color-danger-tint: var(--danger-tint);
-  --color-on-danger: var(--on-danger);
-  --color-info: var(--info);
-  --color-info-tint: var(--info-tint);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
-  --color-background: var(--bg);
-  --color-foreground: var(--text);
-  --color-card: var(--surface);
-  --color-card-foreground: var(--text);
-  --color-popover: var(--surface);
-  --color-popover-foreground: var(--text);
-  --color-primary: var(--brand);
-  --color-primary-foreground: var(--on-brand);
-  --color-secondary: var(--surface);
-  --color-secondary-foreground: var(--text);
-  --color-muted-foreground: var(--text-muted);
-  --color-accent: var(--brand-tint);
-  --color-accent-foreground: var(--brand-strong);
-  --color-destructive: var(--danger);
-  --color-border: var(--border-line);
-  --color-input: var(--border-strong);
-  --color-ring: var(--brand);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-overlay: var(--overlay);
 
   /* Type scale 13 / 15 / 17 / 20 / 24 / 30 px; reading text 16 px */
   --text-xs: 0.8125rem;
@@ -85,20 +94,26 @@
   --text-3xl: 1.875rem;
   --text-3xl--line-height: 2.25rem;
 
-  /* Radius: 6 inputs, 10 cards, 16 sheets */
-  --radius-sm: 4px;
-  --radius-md: var(--radius-input);
-  --radius-lg: var(--radius-card);
-  --radius-xl: 14px;
-  --radius-2xl: var(--radius-sheet);
+  /* Radius from --radius (studio): sm 6, md 8 (inputs, buttons), lg 10, xl 14 (cards) px */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 
-  /* Shadow: floating menus and dialogs only */
-  --shadow-float: var(--elevation-float);
+  /* Shadows from the tokens: xs/sm on cards, md/lg on floating layers */
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
 }
 
 @layer base {
   * {
-    @apply border-line;
+    @apply border-border;
   }
 
   html {
@@ -107,7 +122,7 @@
   }
 
   body {
-    @apply bg-page text-text font-sans antialiased;
+    @apply bg-background text-foreground font-sans antialiased;
     font-size: 1rem;
     line-height: 1.5;
   }
@@ -118,13 +133,13 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: var(--brand-tint);
-    color: var(--brand-strong);
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
 
   [hidden] {

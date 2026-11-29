@@ -2,11 +2,11 @@ import { formatNumber } from '~/lib/format'
 
 /**
  * Colour steps of the trial map's counts (RS-14), shared by the map and
- * its legend. Sequential teal from the brand colour. The first step
+ * its legend. Sequential blue from the primary colour (D-495). The first step
  * starts at 1, so 1–4 and "<5" (sent as 0) share one colour and the
  * colour never reveals a withheld number (D-437).
  */
-export const COUNT_COLORS = ['#ccfbf1', '#5eead4', '#14b8a6', '#0f766e', '#134e4a'] as const
+export const COUNT_COLORS = ['#dbe9fe', '#99c3ff', '#4d98ff', '#0369da', '#004492'] as const
 
 /** Lower bounds of the steps after the first, per level. */
 export const COUNT_BREAKS = {

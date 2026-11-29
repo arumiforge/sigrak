@@ -26,9 +26,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         data-page-content
         className="flex flex-1 items-start justify-center px-4 pt-4 pb-12 outline-none sm:pt-12"
       >
-        <div className="w-full max-w-md sm:rounded-lg sm:border sm:bg-surface sm:p-8">
-          {children}
-        </div>
+        <div className="w-full max-w-md sm:rounded-lg sm:border sm:bg-card sm:p-8">{children}</div>
       </main>
       <FlashToasts />
     </div>
