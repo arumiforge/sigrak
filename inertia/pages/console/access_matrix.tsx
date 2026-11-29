@@ -36,11 +36,11 @@ function Mark({ cell }: { cell: Cell }) {
   return (
     <span
       className={cn(
-        'inline-flex size-7 items-center justify-center rounded-full',
-        cell === 'full' ? 'bg-ok-tint text-ok' : 'bg-info-tint text-info'
+        'inline-flex size-7 items-center justify-center',
+        cell === 'full' ? 'text-ok' : 'text-info'
       )}
     >
-      <Icon name={cell === 'full' ? 'check' : 'region'} size={16} />
+      <Icon name={cell === 'full' ? 'check' : 'region'} size={20} />
       <span className="sr-only">{t(`staff.matrix.${cell}`)}</span>
     </span>
   )
