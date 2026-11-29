@@ -43,7 +43,7 @@ function DropdownMenuContent({
         sideOffset={sideOffset}
         collisionPadding={12}
         className={cn(
-          'z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-56 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-lg',
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-1.5rem)] min-w-56 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-lg',
           menuMotion,
           className
         )}
@@ -58,7 +58,7 @@ function DropdownMenuGroup(props: React.ComponentProps<typeof DropdownMenuPrimit
 }
 
 const itemBase = [
-  'relative flex min-h-11 cursor-default items-center gap-2.5 rounded-md px-3 text-sm font-semibold outline-none select-none',
+  'relative flex min-h-11 cursor-default items-center gap-2.5 rounded-md px-3 py-2 text-sm font-semibold outline-none select-none',
   'focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
 ].join(' ')
@@ -227,7 +227,10 @@ function DropdownMenuSubContent({
         data-slot="dropdown-menu-sub-content"
         collisionPadding={12}
         className={cn(
-          'z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-lg',
+          // On a phone the parent menu and a 12rem sub-menu do not fit side
+          // by side, so the sub-menu takes at most the width left on its
+          // side and its items wrap; from sm up it keeps its usual width.
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) w-max max-w-(--radix-dropdown-menu-content-available-width) min-w-0 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-lg sm:min-w-48',
           menuMotion,
           className
         )}
