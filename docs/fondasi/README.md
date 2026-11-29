@@ -1,0 +1,75 @@
+# Fondasi copies
+
+SIGRAK started from `arumiforge/fondasi`, Arumi Studios' shared foundation (D-408). Since D-490 SIGRAK keeps its own
+copies of what it uses: nothing in this repository needs the Fondasi repository to work. The files in this folder
+were copied from Fondasi at commit `fe88569` (2026-11-29). They are SIGRAK's own: SIGRAK may adapt them to its
+conditions, and Fondasi itself is never changed from here.
+
+- **Which rule wins:** an `F-…` rule applies in SIGRAK unless a `D-…` decision in
+  [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md) differs; then the `D-…` decision wins. Where a copy already
+  conflicted with a SIGRAK decision, the copy was adapted (marked **SIGRAK:** in the text and listed below).
+- **Changing a copy:** edit it in a normal PR, mark the change **SIGRAK:** in the text, add a line to the table
+  below, and record a `D-…` decision when the meaning of a rule changes.
+- **Updates from Fondasi:** only on request, with [`docs/agent/fondasi-check.md`](../agent/fondasi-check.md). The check
+  compares Fondasi against these copies and brings changes in as copies; it never overwrites SIGRAK's changes.
+  What was taken and when: [`docs/drafts/fondasi-uptake.md`](../drafts/fondasi-uptake.md).
+
+## What SIGRAK copied
+
+| SIGRAK copy | Fondasi source (`fe88569`) |
+| --- | --- |
+| `docs/fondasi/*.md` (this folder) | `docs/<same name>` |
+| [`deploy/server/base/setup.sh`](../../deploy/server/base/setup.sh), [`check.sh`](../../deploy/server/base/check.sh) | `server/setup.sh`, `server/check.sh` |
+| [`deploy/server/base/templates/`](../../deploy/server/base/templates/) | `server/templates/` (`check-app`, `app.compose.yaml`) |
+| `.claude/skills/sigrak-server`, `sigrak-data`, `sigrak-web`, `sigrak-ui`, `sigrak-feedback`, `sigrak-visual`, `sigrak-ai`, `sigrak-guides` | `.claude/skills/fondasi-server`, `fondasi-data`, `fondasi-web`, `fondasi-ui`, `fondasi-feedback`, `fondasi-visual`, `fondasi-ai`, `fondasi-guides` |
+| `.claude/skills/bahasa-indonesia-plain` | `.claude/skills/bahasa-indonesia-plain` (as received, Indonesian) |
+
+Not copied: `fondasi-adopt` and `fondasi-session` (`sigrak-session` covers the session), Fondasi's data sets
+(SIGRAK keeps its own copies in `docs/data/`, D-401), `tools/`, `templates/` (SIGRAK already has `AGENTS.md`, `ai/`,
+the commit hook and the commit-policy workflow), and the Fondasi docs about adopting Fondasi, its own progress,
+cloud environment, data requests and audits.
+
+## Docs in this folder
+
+| File | What it holds | `F-…` |
+| --- | --- | --- |
+| [decisions.md](decisions.md) | Fondasi's decision log, as received | all |
+| [app-contract.md](app-contract.md) | Rules for every app on a VPS: folder, ports, compose, backups, check adapter | F-002 |
+| [server-playbook.md](server-playbook.md) | `check.sh` states S0…S9 and the first-server flow | F-002 |
+| [servers.md](servers.md) | Several VPS: labels, one tunnel each, inventory without secrets | F-008 |
+| [settings.md](settings.md) | Environment first, panel second; standard variable names | F-005 |
+| [storage.md](storage.md) | File storage, S3 rules, where personal data may live | F-006 |
+| [web-baseline.md](web-baseline.md) | Security, uploads, personal data, audit log, identity fields, performance, staging, printing, QR | F-013, F-020, F-022 |
+| [ui.md](ui.md) | The "Never" list and the "Always" rules for UI | F-010, F-022 |
+| [feedback.md](feedback.md) | Feedback tiers 0–5, placement, copy, accessibility | F-014 |
+| [visual-assets.md](visual-assets.md) | Visual assets made by Codex from briefs in `ai/` | F-011 |
+| [ai-assistant.md](ai-assistant.md) | AI help assistant: providers, failover, limits, privacy | F-019 |
+| [guides.md](guides.md) | In-app guide pages (Panduan) | F-021 |
+| [conventions.md](conventions.md) | Language, exports, URLs, commits, agent files | F-009, F-012 |
+| [assets.md](assets.md) | Minified served copies, versioned assets | F-018 |
+| [data.md](data.md) | How Fondasi data sets are built; boundaries in apps | F-003, F-035 |
+| [school-data.md](school-data.md) | Detailed student data in internal school apps | F-023 |
+| [school-admin.md](school-admin.md) | School administration feature catalog | F-040 |
+| [agent-workflow.md](agent-workflow.md) | How agents work in every repository | F-017 |
+
+## SIGRAK changes
+
+Changes against the Fondasi originals at `fe88569`. Each is marked **SIGRAK:** where it sits in the text.
+
+| File | Change | Why |
+| --- | --- | --- |
+| all docs except `decisions.md` | A header naming the source and pointing here | D-490 |
+| `conventions.md`, `agent-workflow.md` | The owner's email address replaced by a pointer to `CLAUDE.md` | No emails in copied docs (R3-13) |
+| `app-contract.md` | Paths to `check.sh` and the templates point to `deploy/server/base/`; backups 7 days locally with pgBackRest; off-site to IDCloudHost, R2 and B2 | D-490, D-404, D-430, D-484 |
+| `server-playbook.md` | Step 5: no Fondasi checkout on the server, only SIGRAK's at `/opt/apps/sigrak/src`; check path; SIGRAK's flow linked | D-490, D-416 |
+| `servers.md` | The inventory lists SIGRAK's servers (`sigrak-1`, `sigrak-2`) instead of another app's; "Fondasi checkout" → the app's checkout | D-391, D-490 |
+| `settings.md` | Storage variables with `PRIVATE_`/`PUBLIC_`; AI providers per D-393; backup config location | D-484, D-393, D-430 |
+| `storage.md` | No app files on the VPS disk: IDCloudHost for personal data and backups, R2 for non-personal files, B2 for staging | D-484, D-404, D-444 |
+| `web-baseline.md` | Rate limits per account, IP limits only flood brakes; forward-only migrations; restore drill into a temporary container | D-479, D-085, D-430, D-485 |
+| `ui.md` | Hugeicons Pro instead of Lucide; SIGRAK's design system named | D-402, D-434 |
+| `feedback.md` | Hugeicons Pro instead of Lucide; skill name `sigrak-feedback` | D-402, D-490 |
+| `ai-assistant.md` | Two chatbot modes; the school chatbot may use school data under the agreement; parents without AI; content generation on teachers' keys | D-393, D-394, D-443, D-446, D-347 |
+| `guides.md`, `conventions.md` | The staff console is the `admin.` host, not `/admin` | D-010, D-388 |
+| `conventions.md`, `agent-workflow.md` | Agent files in `docs/agent/`; commit hook and workflow paths; Fondasi pointer replaced by SIGRAK's own copies; SIGRAK sessions do not propose Fondasi changes | D-148, D-421, D-490 |
+| `data.md` | No `fondasi-sync`/`fondasi.lock`; no Fondasi checkout on the server for the boundary converter | D-401, D-490 |
+| `school-data.md` | The `skema-siswa` link (a Fondasi data set) is plain text: not copied yet | D-401 |
