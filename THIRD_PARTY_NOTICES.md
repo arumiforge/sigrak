@@ -27,3 +27,14 @@ Copied from Fondasi at commit `fe88569` (D-490): docs in `docs/fondasi/`, the se
 |---|---|---|
 | Playwright 1.63.0 | Apache-2.0 | `scripts/docs-pdf/` (builds the developer PDFs) |
 | Pandoc (system tool, not bundled) | GPL-2.0-or-later | Called by `scripts/docs-pdf/build.cjs`; only run as a separate program, nothing linked or shipped |
+| tippecanoe 2.79.0 ([felt/tippecanoe](https://github.com/felt/tippecanoe), built locally) | BSD-2-Clause | `scripts/data/boundaries/tiles.sh` (builds the map tiles, RS-14); not shipped |
+| go-pmtiles 1.31.2 ([protomaps/go-pmtiles](https://github.com/protomaps/go-pmtiles)) | BSD-3-Clause | `scripts/data/boundaries/tiles.sh` (basemap extract, archive stats); not shipped |
+
+## Maps (RS-14 spike, D-437)
+
+| Component | Version / source | Licence | Where | Notes |
+|---|---|---|---|---|
+| MapLibre GL JS | 6.20.0 (npm `maplibre-gl`) | BSD-3-Clause | Bundled into the map page chunk and its worker | Licence header kept in the bundle. |
+| PMTiles (JavaScript) | 4.5.0 (npm `pmtiles`) | BSD-3-Clause | Bundled into the map page chunk | Reads the tile archives with HTTP Range requests. |
+| Boundaries of villages, districts and regencies | Badan Informasi Geospasial, edition 2026-06-15 (`docs/data/boundaries/`) | Informasi Geospasial Dasar, open by law (UU 4/2011), F-035 | Built into `batas-jateng-*.pmtiles` on the public disk (not in git) | Credit "Sumber: Badan Informasi Geospasial" wherever the map shows; never presented as a legal boundary. |
+| Basemap (optional) | Protomaps daily build of OpenStreetMap, Jawa Tengah extract z0–10 | ODbL 1.0 (data, © OpenStreetMap contributors) | `dasar-jateng-*.pmtiles` on the public disk (not in git) | Attribution "© OpenStreetMap contributors" shown with the map whenever the basemap is on. |
