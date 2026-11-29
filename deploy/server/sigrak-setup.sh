@@ -1,36 +1,49 @@
 #!/usr/bin/env bash
 #
 # SIGRAK server layer B (D-416, docs/server/server-setup-flow.md B2). Runs
-# after base/setup.sh (layer A, copied from Fondasi), on the main VPS (sigrak-1) and the standby
-# (sigrak-2). Idempotent: a second run changes nothing and says so.
+# after base/setup.sh (layer A, copied from Fondasi). One server runs one environment (D-497):
+# production on the main VPS (sigrak-1) and the standby (sigrak-2), staging on its own VPS
+# (sigrak-staging). Idempotent: a second run changes nothing and says so.
 #
-#   sudo bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh
+#   sudo bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh             # sigrak-1 / sigrak-2: production
+#   sudo SIGRAK_ENV=staging bash .../sigrak-setup.sh                         # the staging VPS
 #   sudo DRY_RUN=1 bash .../sigrak-setup.sh        # only print what would change
 #   sudo ADMIN_USER=arumi bash .../sigrak-setup.sh # also zsh + Neovim for that account
 #
 # What it does:
-#   - /opt/apps/sigrak/{production,staging} with backups/ (0700), empty
-#     pgBackRest and restic config folders, status/ and logs/nginx/, the
-#     sigrak-ops project folder and the check-app link;
-#   - PORTS lines: 8199 sigrak-production, 8198 sigrak-staging (free ports are
-#     taken from the top, as docs/fondasi/app-contract.md says);
-#   - stack.env per environment only when missing: mode 600, random secrets
+#   - /opt/apps/sigrak/<env> with backups/ (0700), empty pgBackRest and restic
+#     config folders, status/ and logs/nginx/, /opt/apps/sigrak/status (host
+#     samples), the sigrak-ops project folder and the check-app link;
+#   - one PORTS line: 8199 sigrak-production app.sigrak.com, or 8198 sigrak-staging
+#     app.sigrak.web.id (free ports are taken from the top, as
+#     docs/fondasi/app-contract.md says);
+#   - stack.env for that environment only when missing: mode 600, random secrets
 #     from `openssl rand -hex 32`, never printed;
 #   - tmux with /etc/tmux.conf (server label in the status bar), TMOUT and
 #     HISTCONTROL for every login shell (D-418);
 #   - btop, ncdu, jq, chrony, zram, needrestart (list only), Lynis with a
 #     quarterly timer, auditd with focused rules (D-427), vm.overcommit_memory=1;
-#   - CrowdSec as Compose project sigrak-crowdsec, the school IP allowlist
-#     sync and the Cloudflare list sync as systemd timers (D-427, D-482);
+#   - production only: CrowdSec as Compose project sigrak-crowdsec, the school IP
+#     allowlist sync and the Cloudflare list sync as systemd timers (D-427, D-482);
+#     staging sits behind Cloudflare Access and has no partner schools;
+#   - the memory balloon blocked (BLOCK_BALLOON=1, the default during the trial, D-497)
+#     and a 5-minute timer that records CPU steal, RAM and the balloon state (D-496);
 #   - Ubuntu Pro stays a manual step: it prints the command (D-424).
 #
 # Settings (environment, all optional):
 #   SERVER_LABEL     label in tmux and prompts (default: SERVER_NAME from base/setup.sh, else the hostname)
-#   SERVER_ROLE      main | standby (default: standby when the label ends in -2)
+#   SIGRAK_ENV       production | staging: the one environment this server runs (D-497). When
+#                    unset it comes from the label: one with "staging" in it -> staging, one ending
+#                    in -1 or -2 (sigrak-1, sigrak-2) -> production; any other label stops the
+#                    script and asks for SIGRAK_ENV (it never guesses).
+#   SERVER_ROLE      main | standby | staging (default: staging on a staging server, standby when
+#                    the label ends in -2, else main)
 #   PRODUCTION_HOST  app.sigrak.com     (third column of the PORTS line)
-#   STAGING_DOMAIN   staging's own domain (D-487); fills APP_DOMAIN in staging's new
-#                    stack.env and the PORTS line (default: empty, filled in by hand)
-#   STAGING_HOST     app.<STAGING_DOMAIN> (empty: the PORTS line has no hostname)
+#   STAGING_DOMAIN   staging's own domain (default sigrak.web.id, D-497); fills APP_DOMAIN in
+#                    staging's new stack.env and the PORTS line
+#   STAGING_HOST     app.<STAGING_DOMAIN>
+#   BLOCK_BALLOON    1 (default during the trial, D-497; later runs keep the last choice): blacklist
+#                    virtio_balloon so the host cannot reclaim RAM through a balloon | 0: remove it
 #   ADMIN_USER       personal sudo account: zsh, Neovim, ~/.zshrc and init.lua when missing
 #   CROWDSEC         auto (default: start it when Docker answers) | 0 (files and timers only)
 #   DRY_RUN=1        change nothing, print what would change
@@ -50,10 +63,13 @@ DRY_RUN="${DRY_RUN:-0}"
 NO_SYSTEMD="${NO_SYSTEMD:-0}"
 CROWDSEC="${CROWDSEC:-auto}"
 PRODUCTION_HOST="${PRODUCTION_HOST:-app.sigrak.com}"
-STAGING_DOMAIN="${STAGING_DOMAIN:-}"
+STAGING_DOMAIN="${STAGING_DOMAIN:-sigrak.web.id}"
 STAGING_HOST="${STAGING_HOST:-${STAGING_DOMAIN:+app.${STAGING_DOMAIN}}}"
+# The last run's choice stays until BLOCK_BALLOON is given again (default 1 during the trial, D-497).
+BLOCK_BALLOON="${BLOCK_BALLOON:-$(sed -n 's/^block_balloon=//p' "${ROOT}/.sigrak-setup" 2>/dev/null | tail -n 1 || true)}"
+BLOCK_BALLOON="${BLOCK_BALLOON:-1}"
 ADMIN_USER="${ADMIN_USER:-}"
-SETUP_VERSION=1
+SETUP_VERSION=2
 # Secrets generated into a new stack.env (when the key is present and empty),
 # plus every key whose line is preceded by a "# @generated" comment.
 SECRET_KEYS="APP_KEY DB_PASSWORD DB_APP_PASSWORD POSTGRES_PASSWORD REDIS_PASSWORD REDIS_CACHE_PASSWORD"
@@ -103,16 +119,54 @@ export DEBIAN_FRONTEND=noninteractive
 
 SERVER_LABEL="${SERVER_LABEL:-$(sed -n 's/^server=//p' "${APPS_DIR}/.server-setup" 2>/dev/null | tail -n 1)}"
 SERVER_LABEL="${SERVER_LABEL:-$(hostname -s)}"
-case "$SERVER_LABEL" in *-2) default_role=standby ;; *) default_role=main ;; esac
+# One environment per server (D-497): explicit, or read from a label that leaves no doubt.
+env_source="SIGRAK_ENV"
+if [[ -z "${SIGRAK_ENV:-}" ]]; then
+    case "$SERVER_LABEL" in
+        *staging*) SIGRAK_ENV=staging ;;
+        *-1 | *-2) SIGRAK_ENV=production ;;
+        *)
+            echo "Which environment does this server run? The label '${SERVER_LABEL}' does not say." >&2
+            echo "Run again with SIGRAK_ENV=production (sigrak-1, sigrak-2) or SIGRAK_ENV=staging (the staging VPS)." >&2
+            exit 1
+            ;;
+    esac
+    env_source="label ${SERVER_LABEL}"
+fi
+case "$SIGRAK_ENV" in
+    production) OTHER_ENV=staging ;;
+    staging) OTHER_ENV=production ;;
+    *)
+        echo "SIGRAK_ENV must be production or staging." >&2
+        exit 1
+        ;;
+esac
+case "$BLOCK_BALLOON" in
+    0 | 1) ;;
+    *)
+        echo "BLOCK_BALLOON must be 1 or 0." >&2
+        exit 1
+        ;;
+esac
+if [[ "$SIGRAK_ENV" == staging ]]; then
+    default_role=staging
+else
+    case "$SERVER_LABEL" in *-2) default_role=standby ;; *) default_role=main ;; esac
+fi
 SERVER_ROLE="${SERVER_ROLE:-$default_role}"
 case "$SERVER_ROLE" in
     main) tmux_style="bg=red,fg=white" ;;
     standby) tmux_style="bg=yellow,fg=black" ;;
+    staging) tmux_style="bg=blue,fg=white" ;;
     *)
-        echo "SERVER_ROLE must be main or standby." >&2
+        echo "SERVER_ROLE must be main, standby or staging." >&2
         exit 1
         ;;
 esac
+if [[ "$SIGRAK_ENV" == staging && "$SERVER_ROLE" != staging ]] || [[ "$SIGRAK_ENV" == production && "$SERVER_ROLE" == staging ]]; then
+    echo "SERVER_ROLE=${SERVER_ROLE} does not fit SIGRAK_ENV=${SIGRAK_ENV}." >&2
+    exit 1
+fi
 
 # ------------------------------------------------------------------ helpers
 
@@ -361,6 +415,10 @@ mode_text=""
 if dry; then mode_text=", dry run"; fi
 step "SIGRAK server layer B on ${SERVER_LABEL} (${SERVER_ROLE})${mode_text}"
 say "Checkout: ${SRC}"
+say "Environment on this server: ${SIGRAK_ENV} (from ${env_source}; one environment per server, D-497)"
+if [[ -d "${ROOT}/${OTHER_ENV}" ]]; then
+    warn "${ROOT}/${OTHER_ENV} exists from an earlier layout. This server runs ${SIGRAK_ENV} only (D-497); that folder is left alone."
+fi
 
 step "Packages"
 admin_packages=()
@@ -371,19 +429,21 @@ say "Ubuntu 26.04 server ships chrony (time sync, with NTS) and needrestart by d
 
 step "Folders under ${ROOT}"
 ensure_dir "$ROOT" 0755
-for env in production staging; do
-    ensure_dir "${ROOT}/${env}" 0750
-    ensure_dir "${ROOT}/${env}/backups" 0700
-    ensure_dir "${ROOT}/${env}/pgbackrest" 0700
-    ensure_dir "${ROOT}/${env}/restic" 0700
-    ensure_dir "${ROOT}/${env}/status" 0750
-    ensure_dir "${ROOT}/${env}/logs" 0750
-    ensure_dir "${ROOT}/${env}/logs/nginx" 0750 "${NGINX_UID}:${NGINX_UID}"
-done
+ensure_dir "${ROOT}/status" 0750
+env="$SIGRAK_ENV"
+ensure_dir "${ROOT}/${env}" 0750
+ensure_dir "${ROOT}/${env}/backups" 0700
+ensure_dir "${ROOT}/${env}/pgbackrest" 0700
+ensure_dir "${ROOT}/${env}/restic" 0700
+ensure_dir "${ROOT}/${env}/status" 0750
+ensure_dir "${ROOT}/${env}/logs" 0750
+ensure_dir "${ROOT}/${env}/logs/nginx" 0750 "${NGINX_UID}:${NGINX_UID}"
 ensure_dir "${ROOT}/ops" 0750
-ensure_dir "${ROOT}/crowdsec" 0750
-ensure_dir "${ROOT}/crowdsec/whitelists" 0755
-if [[ ! -f "${ROOT}/crowdsec/whitelists/sigrak-sekolah.yaml" ]]; then
+if [[ "$SIGRAK_ENV" == production ]]; then
+    ensure_dir "${ROOT}/crowdsec" 0750
+    ensure_dir "${ROOT}/crowdsec/whitelists" 0755
+fi
+if [[ "$SIGRAK_ENV" == production && ! -f "${ROOT}/crowdsec/whitelists/sigrak-sekolah.yaml" ]]; then
     # No school yet until the first sync, which overwrites it in place. Loopback
     # keeps the node valid: CrowdSec refuses a whitelist without any entry.
     put_text "${ROOT}/crowdsec/whitelists/sigrak-sekolah.yaml" 0644 <<'YAML' || true
@@ -403,28 +463,28 @@ fi
 
 step "Ports (${PORTS_FILE})"
 declare -A PORT_OF=()
-for pair in "production:8199:${PRODUCTION_HOST}" "staging:8198:${STAGING_HOST}"; do
-    IFS=: read -r env preferred host <<<"$pair"
-    name="sigrak-${env}"
-    port="$(port_for "$name" "$preferred")" || {
-        echo "No free port between 8100 and ${preferred} in ${PORTS_FILE}." >&2
-        exit 1
-    }
-    PORT_OF[$env]="$port"
-    if awk -v n="$name" '$2 == n {f = 1} END {exit !f}' "$PORTS_FILE"; then
-        say "${port} ${name}: listed"
-        continue
-    fi
+if [[ "$SIGRAK_ENV" == production ]]; then
+    preferred=8199 host="$PRODUCTION_HOST"
+else
+    preferred=8198 host="$STAGING_HOST"
+fi
+name="sigrak-${SIGRAK_ENV}"
+port="$(port_for "$name" "$preferred")" || {
+    echo "No free port between 8100 and ${preferred} in ${PORTS_FILE}." >&2
+    exit 1
+}
+PORT_OF[$SIGRAK_ENV]="$port"
+if awk -v n="$name" '$2 == n {f = 1} END {exit !f}' "$PORTS_FILE"; then
+    say "${port} ${name}: listed"
+else
     [[ "$port" == "$preferred" ]] || warn "Port ${preferred} is taken; ${name} gets ${port} (APP_PORT in its stack.env)."
     dry || printf '%s %s%s\n' "$port" "$name" "${host:+ $host}" >>"$PORTS_FILE"
     changed "added '${port} ${name}${host:+ $host}'"
-done
+fi
 
 step "Settings and secrets (stack.env)"
-for env in production staging; do
-    make_stack_env "$env" "${PORT_OF[$env]}"
-done
-if [[ ! -e "${ROOT}/crowdsec/stack.env" ]]; then
+make_stack_env "$SIGRAK_ENV" "${PORT_OF[$SIGRAK_ENV]}"
+if [[ "$SIGRAK_ENV" == production && ! -e "${ROOT}/crowdsec/stack.env" ]]; then
     put_file "${SRC}/deploy/crowdsec/stack.env.example" "${ROOT}/crowdsec/stack.env" 0600 || true
 fi
 
@@ -516,6 +576,50 @@ reload_units
 enable_unit sigrak-lynis.timer
 say "Results: /var/log/sigrak/lynis/<date>/summary.txt (journalctl -t sigrak-lynis)."
 
+step "Host memory balloon (BLOCK_BALLOON=${BLOCK_BALLOON}, D-497)"
+BALLOON_CONF=/etc/modprobe.d/60-sigrak-no-balloon.conf
+balloon_changed=0
+if [[ "$BLOCK_BALLOON" == 1 ]]; then
+    put_file "${FILES}/etc/modprobe.d/60-sigrak-no-balloon.conf" "$BALLOON_CONF" 0644 && balloon_changed=1
+    if grep -qs '/virtio_balloon\.ko' "/lib/modules/$(uname -r)/modules.builtin"; then
+        warn "virtio_balloon is built into this kernel: the blacklist cannot stop it (check-app still shows the balloon)."
+    elif systemd_on && [[ -d /sys/module/virtio_balloon ]]; then
+        # Unloading deflates the balloon: pages the host held come back to this VM.
+        if dry; then
+            changed "unload virtio_balloon"
+        elif modprobe -r virtio_balloon 2>/dev/null; then
+            changed "unloaded virtio_balloon (the host can no longer take RAM back)"
+        else
+            warn "virtio_balloon could not be unloaded now; the blacklist applies from the next boot."
+        fi
+    fi
+    say "Blocked: the host cannot reclaim RAM through a balloon. Host-side swapping and CPU steal"
+    say "stay possible (provider side). Undo: BLOCK_BALLOON=0 (docs/server/uji-kekuatan-server.md)."
+else
+    if [[ -e "$BALLOON_CONF" ]]; then
+        dry || rm -f "$BALLOON_CONF"
+        changed "removed ${BALLOON_CONF} (ballooning allowed again)"
+        balloon_changed=1
+        if systemd_on && ! dry && grep -qsx 0x0005 /sys/bus/virtio/devices/*/device; then
+            modprobe virtio_balloon 2>/dev/null || say "virtio_balloon loads at the next boot."
+        fi
+    fi
+    say "Allowed (BLOCK_BALLOON=0): the host may reclaim RAM through the balloon."
+fi
+# The initramfs carries a copy of modprobe.d; refresh it so the next boot follows the file.
+if [[ "$balloon_changed" == 1 ]] && systemd_on && ! dry && command -v update-initramfs >/dev/null; then
+    update-initramfs -u -k "$(uname -r)" >/dev/null 2>&1 || warn "update-initramfs failed; the balloon setting applies once the initramfs is rebuilt."
+fi
+
+step "Host resources: CPU steal, RAM and balloon every 5 minutes (D-496)"
+put_file "${FILES}/usr/local/sbin/sigrak-host-resources" /usr/local/sbin/sigrak-host-resources 0755 || true
+install_unit "${FILES}/etc/systemd/system/sigrak-host-resources.service"
+install_unit "${FILES}/etc/systemd/system/sigrak-host-resources.timer"
+reload_units
+enable_unit sigrak-host-resources.timer
+say "Samples: ${ROOT}/status/host-resources.tsv (7 days); check-app reads the last hour."
+
+if [[ "$SIGRAK_ENV" == production ]]; then
 step "CrowdSec, school allowlist, Cloudflare list (D-427, D-482)"
 put_file "${SRC}/deploy/server/sigrak-ip-allowlist-sync.sh" /usr/local/sbin/sigrak-ip-allowlist-sync 0755 || true
 put_file "${SRC}/deploy/crowdsec/sigrak-crowdsec-cloudflare-sync.sh" /usr/local/sbin/sigrak-crowdsec-cloudflare-sync 0755 || true
@@ -552,6 +656,10 @@ else
         changed "started sigrak-crowdsec (config ${config_hash})"
     fi
 fi
+else
+    step "CrowdSec: not on staging"
+    say "Staging sits behind Cloudflare Access and has no partner schools, so CrowdSec and its timers run on production only."
+fi
 
 step "Ubuntu Pro (D-424): manual"
 if command -v pro >/dev/null 2>&1 && pro status --format json 2>/dev/null \
@@ -565,8 +673,8 @@ fi
 
 # ------------------------------------------------------------------ summary
 if [[ "$CHANGES" -gt 0 || ! -f "${ROOT}/.sigrak-setup" ]] && ! dry; then
-    printf '# Written by deploy/server/sigrak-setup.sh; read by check-app.\nversion=%s\nserver=%s\nrole=%s\nlast_change=%s\n' \
-        "$SETUP_VERSION" "$SERVER_LABEL" "$SERVER_ROLE" "$(date -Iseconds)" >"${ROOT}/.sigrak-setup"
+    printf '# Written by deploy/server/sigrak-setup.sh; read by check-app.\nversion=%s\nserver=%s\nrole=%s\nenv=%s\nblock_balloon=%s\nlast_change=%s\n' \
+        "$SETUP_VERSION" "$SERVER_LABEL" "$SERVER_ROLE" "$SIGRAK_ENV" "$BLOCK_BALLOON" "$(date -Iseconds)" >"${ROOT}/.sigrak-setup"
 fi
 
 step "Result"
@@ -581,16 +689,28 @@ if [[ "${#SECRETS_MADE[@]}" -gt 0 ]] && ! dry; then
     say ""
     say "New random secrets were written to stack.env (not shown here): $(printf '%s\n' "${SECRETS_MADE[@]}" | sort -u | tr '\n' ' ')"
     say "Copy them into the password manager now, from a private screen:"
-    say "  sudo nano ${ROOT}/production/stack.env    (and staging)"
+    say "  sudo nano ${ROOT}/${SIGRAK_ENV}/stack.env"
     say "APP_KEY and the database passwords cannot be recovered if this disk is lost."
 fi
 cat <<NEXT
 
 Next (docs/server/server-setup-flow.md):
- 1. Fill the human part of ${ROOT}/{production,staging}/stack.env: R2 keys, SMTP, chatbot AI keys.
+ 1. Fill the human part of ${ROOT}/${SIGRAK_ENV}/stack.env: storage keys, SMTP, chatbot AI keys.
+NEXT
+if [[ "$SIGRAK_ENV" == production ]]; then
+    cat <<NEXT
  2. Cloudflare: IP list "sigrak_crowdsec", a WAF custom rule (Managed Challenge) and the token in
     ${ROOT}/crowdsec/stack.env, so CrowdSec bans reach Cloudflare.
- 3. Log in to GHCR, deploy staging, then production (docs/server/compose-and-processes.md).
+ 3. Log in to GHCR and deploy production with the tag already tried on the staging VPS
+    (docs/server/compose-and-processes.md).
+NEXT
+else
+    cat <<NEXT
+ 2. Log in to GHCR and deploy staging: sudo ${SRC}/deploy/server/deploy.sh staging <tag>
+    (docs/server/compose-and-processes.md); staging holds synthetic data only (D-497).
+NEXT
+fi
+cat <<NEXT
  4. sudo ${ROOT}/check-app, then sudo bash ${SRC}/deploy/server/base/check.sh (alias: check) until it says S9.
 NEXT
 if [[ "${#NOTES[@]}" -gt 0 ]]; then

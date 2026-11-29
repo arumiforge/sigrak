@@ -36,7 +36,7 @@ db=$(stack_value DB_DATABASE)
 tables=$(stack_value RESTORE_DRILL_TABLES)
 tables=${tables:-schools users school_memberships generations}
 timeout=${RESTORE_DRILL_TIMEOUT:-3600}
-pgdata=/var/lib/postgresql/19/docker
+pgdata=/var/lib/postgresql/18/docker
 
 echo "Restore drill $BACKUP_ENV ($(now_iso))"
 require_pg

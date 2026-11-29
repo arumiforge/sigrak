@@ -1,6 +1,8 @@
-# Staging override for deploy/compose.yaml (D-415): small and capped, so staging
-# never slows production on the same VPS. About 2 cores in use and 4 GB of
-# memory in total. Each value can still be changed in staging's stack.env.
+# Staging override for deploy/compose.yaml (D-415): small and capped. Staging
+# runs on its own VPS (D-497), so the caps no longer protect production; they
+# keep staging close to the original small sizing (about 2 cores and 4 GB) and
+# leave room on the staging VPS. Each value can still be changed in staging's
+# stack.env (raise them to rehearse production-like load).
 #   docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml \
 #     --env-file stack.env up -d --wait
 

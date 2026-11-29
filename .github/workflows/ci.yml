@@ -27,7 +27,7 @@ jobs:
 
     services:
       postgres:
-        image: pgvector/pgvector:pg19
+        image: pgvector/pgvector:0.8.7-pg18-bookworm@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
         env:
           POSTGRES_USER: sigrak
           POSTGRES_PASSWORD: sigrak
@@ -85,7 +85,7 @@ jobs:
       - name: Dependency audit (production, high and critical)
         run: pnpm audit:prod
 
-      - name: Tests (Japa, PostgreSQL 19 + Redis)
+      - name: Tests (Japa, PostgreSQL 18 + Redis)
         run: pnpm test
 
       - name: Build

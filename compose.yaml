@@ -1,4 +1,4 @@
-# Local services for development: PostgreSQL 19 (with pgvector, D-398, D-412)
+# Local services for development: PostgreSQL 18 (with pgvector, D-398, D-412)
 # and the two Redis instances of D-480: `redis` for state (queues, sessions,
 # limits, Transmit) and `redis-cache` for rebuildable caches. The app itself
 # runs on the host with `pnpm dev`; set REDIS_CACHE_HOST=127.0.0.1 and
@@ -7,7 +7,7 @@ name: sigrak
 
 services:
     postgres:
-        image: pgvector/pgvector:pg19
+        image: pgvector/pgvector:0.8.7-pg18-bookworm@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
         environment:
             POSTGRES_USER: sigrak
             POSTGRES_PASSWORD: sigrak

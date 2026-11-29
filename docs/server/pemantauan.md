@@ -1,6 +1,6 @@
 # Pemantauan: proyek `sigrak-ops`
 
-Panduan ini menjelaskan alat pemantauan yang berjalan di setiap VPS: apa gunanya, cara menyalakannya pertama kali, ke mana peringatannya dikirim, dan cara merawatnya. Semua alat berjalan dalam satu proyek Docker Compose bernama `sigrak-ops`, terpisah dari aplikasi (D-403, D-415, D-425, D-426). Staging dan produksi sama-sama melapor ke sana.
+Panduan ini menjelaskan alat pemantauan yang berjalan di setiap VPS: apa gunanya, cara menyalakannya pertama kali, ke mana peringatannya dikirim, dan cara merawatnya. Semua alat berjalan dalam satu proyek Docker Compose bernama `sigrak-ops`, terpisah dari aplikasi (D-403, D-415, D-425, D-426). Sejak staging pindah ke VPS sendiri (D-497), `sigrak-ops` di `sigrak-1` memantau produksi; baris staging di bawah (Netdata, PgHero, Uptime Kuma) baru menjawab bila VPS staging menjalankan `sigrak-ops` sendiri, dan penyesuaiannya masih tugas lanjutan. Setiap VPS juga mencatat steal CPU, RAM, dan balloon setiap 5 menit untuk `check-app`, dan Netdata memberi peringatan steal CPU ([uji-kekuatan-server.md](uji-kekuatan-server.md) bagian 8).
 
 File-nya ada di repo: `deploy/ops/compose.yaml`, contoh pengaturan `deploy/ops/stack.env.example`, dan baris port `deploy/ops/PORTS.example`. Semua panel hanya terbuka di `127.0.0.1` dan dibuka dari luar lewat Cloudflare Access "SIGRAK ops" ([cloudflare-access.md](cloudflare-access.md)).
 

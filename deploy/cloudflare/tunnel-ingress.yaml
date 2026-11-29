@@ -20,19 +20,6 @@ ingress:
   - hostname: admin.sigrak.com
     service: http://127.0.0.1:8199
 
-  # --- Staging (nginx of sigrak-staging) - all behind Access "SIGRAK staging" ---------------
-  # Staging has its own domain (D-487), a second zone in the same Cloudflare account, so the
-  # app's host scheme (app./admin./ujian.<APP_DOMAIN>) stays the same; APP_DOMAIN in staging's
-  # stack.env is that domain. Same tunnel, port 8198.
-  - hostname: <domain staging> # staging's public site
-    service: http://127.0.0.1:8198
-  - hostname: app.<domain staging>
-    service: http://127.0.0.1:8198
-  - hostname: admin.<domain staging>
-    service: http://127.0.0.1:8198
-  - hostname: ujian.<domain staging>
-    service: http://127.0.0.1:8198
-
   # --- Ops panels of sigrak-ops - all behind Access "SIGRAK ops" ----------------------------
   - hostname: glitchtip.sigrak.com
     service: http://127.0.0.1:8197
@@ -55,4 +42,24 @@ ingress:
     service: http://127.0.0.1:9090
 
   # Anything else gets a plain 404 from the tunnel.
+  - service: http_status:404
+
+# --- The staging VPS (sigrak-staging) has its own tunnel (D-497) -----------------------------
+# Staging runs on its own server with its own domain sigrak.web.id (D-497), a second zone in the
+# same Cloudflare account, so the app's host scheme (app./admin./ujian.<APP_DOMAIN>) stays the same.
+# All of it is behind Access "SIGRAK staging"; the server hostnames stay under sigrak.com (one
+# level deep, covered by Universal SSL) behind "Server sigrak". Tunnel "sigrak-staging":
+staging_ingress:
+  - hostname: sigrak.web.id # staging's public site
+    service: http://127.0.0.1:8198
+  - hostname: app.sigrak.web.id
+    service: http://127.0.0.1:8198
+  - hostname: admin.sigrak.web.id
+    service: http://127.0.0.1:8198
+  - hostname: ujian.sigrak.web.id
+    service: http://127.0.0.1:8198
+  - hostname: ssh-sigrak-staging.sigrak.com
+    service: ssh://127.0.0.1:<ssh port of this server>
+  - hostname: konsol-sigrak-staging.sigrak.com
+    service: http://127.0.0.1:9090
   - service: http_status:404

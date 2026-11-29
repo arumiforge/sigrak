@@ -1,10 +1,10 @@
 # Docker Compose, peran proses, dan pemakaian banyak core
 
-Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi ([`docs/fondasi/app-contract.md`](../fondasi/app-contract.md)). Versi mengikuti aturan versi pemilik (LTS/stabil terbaru, dikunci persis dengan digest, diperbarui lewat PR): Node 26, PostgreSQL 19 + pgvector 0.8.7, PgBouncer 1.26, nginx 1.30, Redis 8.8.
+Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi ([`docs/fondasi/app-contract.md`](../fondasi/app-contract.md)). Versi mengikuti aturan versi pemilik (LTS/stabil terbaru, dikunci persis dengan digest, diperbarui lewat PR): Node 26, PostgreSQL 18 + pgvector 0.8.7, PgBouncer 1.26, nginx 1.30, Redis 8.8.
 
 ## Satu file compose, dua lingkungan
 
-- Folder di server: `/opt/apps/sigrak/production/` dan `/opt/apps/sigrak/staging/`. Checkout repo ada di `/opt/apps/sigrak/src/`.
+- Satu server, satu lingkungan (D-497): produksi di `sigrak-1` (cadangan `sigrak-2`) dalam `/opt/apps/sigrak/production/`, staging di VPS sendiri (`sigrak-staging`, domain `sigrak.web.id`) dalam `/opt/apps/sigrak/staging/`. Checkout repo ada di `/opt/apps/sigrak/src/` di setiap server.
 - Keduanya memakai `deploy/compose.yaml` dari repo; bedanya hanya `stack.env`, nama proyek (`sigrak-production`, `sigrak-staging`), dan untuk staging file tambahan `deploy/compose.staging.yaml` (batas kecil).
 - `deploy.sh` menyalin folder `deploy/` dari commit yang sama dengan image ke `/opt/apps/sigrak/<env>/releases/<tag>/` lalu menyalinnya ke folder tetap `/opt/apps/sigrak/<env>/deploy` yang dibaca Compose. Jadi konfigurasi compose, nginx, dan database selalu cocok dengan image yang jalan, walaupun staging sudah memakai versi yang lebih baru.
 - Setiap lingkungan punya database, Redis, volume, jaringan, dan bucket sendiri. Data pribadi produksi tidak pernah masuk staging: staging diisi data contoh buatan dengan `node ace staging:seed` ([data-contoh-staging.md](data-contoh-staging.md), D-497).
@@ -44,7 +44,7 @@ Semua layanan aplikasi memakai image yang sama. Perintahnya hanya nama peran (`w
 | `worker-ai`, `worker-exports`, `worker-default` | Antrean BullMQ | menyelesaikan atau mengembalikan tugas ke antrean dalam 8 detik setelah SIGTERM; `stop_grace_period` 30 detik |
 | `scheduler` | Tugas terjadwal | selalu tepat satu salinan |
 | `migrate` | Migrasi database | hanya lewat `dc run --rm migrate` (profil `migrate`); `deploy.sh` menjalankannya setelah backup. Langsung ke PostgreSQL sebagai pemilik database, tidak lewat PgBouncer |
-| `postgres` | PostgreSQL 19 + pgvector + pgBackRest (image lokal `sigrak-postgres:19-pgbackrest` dari `deploy/backup/postgres`, berbasis `pgvector/pgvector:0.8.7-pg19-bookworm` yang dikunci) | disetel dengan pgtune untuk bagiannya dari VPS; WAL dan backup dikirim pgBackRest ke repositori lokal dan luar server ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) |
+| `postgres` | PostgreSQL 18 + pgvector + pgBackRest (image lokal `sigrak-postgres:18-pgbackrest` dari `deploy/backup/postgres`, berbasis `pgvector/pgvector:0.8.7-pg18-bookworm` yang dikunci) | disetel dengan pgtune untuk bagiannya dari VPS; WAL dan backup dikirim pgBackRest ke repositori lokal dan luar server ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) |
 | `pgbouncer` | Kumpulan koneksi antara aplikasi dan PostgreSQL (D-429) | mode *transaction*; semua proses aplikasi terhubung ke `pgbouncer:6432` |
 | `redis` | Redis 8 untuk **state**: antrean BullMQ, sesi, batas percobaan login, Transmit | `noeviction` + AOF, supaya antrean tetap ada setelah restart (D-480) |
 | `redis-cache` | Redis 8 untuk **cache** yang bisa dibangun ulang (hasil resolver lapisan, cache halaman) | `allkeys-lru` + batas memori, tanpa AOF/RDB dan tanpa volume (D-480) |
@@ -130,8 +130,8 @@ Catatan:
 Deploy dijalankan **manual oleh pemilik di server** (D-483). CI hanya membangun image, memindainya, dan menaruhnya di GHCR (`ghcr.io/arumiforge/sigrak:<12 karakter commit>`); tidak ada token CI yang masuk ke server.
 
 ```bash
-sudo /opt/apps/sigrak/src/deploy/server/deploy.sh staging <tag>     # selalu staging dulu
-sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>  # image yang sama yang sudah jalan di staging
+sudo /opt/apps/sigrak/src/deploy/server/deploy.sh staging <tag>     # di VPS staging, selalu lebih dulu
+sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>  # di sigrak-1: image yang sama yang sudah jalan di staging
 sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production --rollback
 ```
 
@@ -144,7 +144,7 @@ Langkah `deploy.sh <env> <tag>`:
 1. Mengambil folder `deploy/` dari commit `<tag>` ke `releases/<tag>/`, memeriksa konfigurasi compose, lalu menyalinnya ke `deploy/` (dikembalikan bila deploy gagal).
 2. Menarik image bila belum ada.
 3. **Backup**: menjalankan `deploy/server/backup-pre-deploy.sh <env>` dari rilis itu (R3-05), atau `DEPLOY_BACKUP_COMMAND`. Produksi menolak lanjut tanpa backup, kecuali dengan `--no-backup` setelah backup manual.
-4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), membangun image `sigrak-postgres:19-pgbackrest` bila belum ada atau bila `deploy/backup/postgres` berubah, lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasi atau image-nya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
+4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), membangun image `sigrak-postgres:18-pgbackrest` bila belum ada atau bila `deploy/backup/postgres` berubah, lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasi atau image-nya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
 5. `migrate`, lalu peran `curriculum`: data rujukan wilayah (`regions:import`: semua provinsi, kabupaten/kota, kecamatan, dan desa/kelurahan di Indonesia beserta kode pos, dari `docs/data/wilayah/` dan `docs/data/kodepos/`; dilewati bila datanya sama dengan impor terakhir), lalu `curriculum:import` dan `curriculum:publish-imported`. Semuanya aman diulang: versi yang sudah terbit dilewati, dan versi yang pernah dikembalikan di konsol tetap draf sampai disahkan lagi (D-482).
 6. **Bergilir**: untuk `web` lalu `exam`, satu salinan baru dinyalakan dan ditunggu sampai sehat, nginx diberi 6 detik untuk menemukannya, baru satu salinan lama dihentikan (permintaan yang sedang berjalan diselesaikan). `/healthz` tetap menjawab.
 7. `up -d --wait` untuk sisanya (worker, scheduler, nginx; nginx hanya dimulai ulang bila filenya berubah), lalu menunggu `/healthz` lewat nginx di `127.0.0.1:<APP_PORT>`.
@@ -161,7 +161,7 @@ Aturan:
 
 Satu proses Node.js menjalankan JavaScript di satu core. SIGRAK memakai banyak core dengan menjalankan **beberapa proses, satu per kontainer**, yang jumlahnya diatur lewat `deploy.replicas`. Tidak memakai PM2 atau mode cluster di dalam kontainer: Docker sudah mengurus restart, healthcheck, batas, dan log tiap proses; satu salinan yang macet tidak menjatuhkan yang lain; dan salinan bisa diganti satu per satu.
 
-Pembagian awal 12 vCPU (disetel ulang setelah uji k6, R0-08):
+Pembagian awal di bawah ini dibuat untuk VPS 12 vCPU. VPS produksi sekarang 8 vCPU (D-496), dan staging pindah ke VPS sendiri (D-497). Angkanya belum disetel ulang: tunggu hasil `bench.sh` ([uji-kekuatan-server.md](uji-kekuatan-server.md)) dan uji beban di VPS sungguhan (R3-10). Batas CPU per kontainer adalah plafon, bukan jatah tetap, jadi jumlahnya boleh melebihi 8.
 
 | Bagian | Salinan | Alasan |
 |---|---|---|
@@ -173,7 +173,7 @@ Pembagian awal 12 vCPU (disetel ulang setelah uji k6, R0-08):
 | PostgreSQL | — | memakai banyak core sendiri; sisakan sekitar 4 core |
 | nginx, Redis | — | nginx `worker_processes auto`; kedua Redis ringan |
 
-Staging dibatasi kecil (`compose.staging.yaml`: web 2 salinan × 0,5 core, worker dan scheduler 0,25 core, PostgreSQL 1 core dan 1,5 GB) supaya tidak pernah memperlambat produksi.
+Staging dibatasi kecil (`compose.staging.yaml`: web 2 salinan × 0,5 core, worker dan scheduler 0,25 core, PostgreSQL 1 core dan 1,5 GB). Sejak staging punya VPS sendiri (D-497), batas ini tidak lagi melindungi produksi; batas boleh dinaikkan di `stack.env` staging untuk uji yang mendekati produksi.
 
 Syarat supaya banyak salinan berjalan benar:
 
@@ -184,13 +184,14 @@ Syarat supaya banyak salinan berjalan benar:
 5. **Pengaturan Node per kontainer**: `--max-old-space-size` disesuaikan dengan batas memori kontainer; `UV_THREADPOOL_SIZE` dinaikkan untuk hashing password dan baca-tulis file.
 6. **Deploy bergilir**: salinan diganti satu per satu.
 
-## Memori di VPS 32 GB (perkiraan awal)
+## Memori di VPS produksi 24 GB (perkiraan awal)
+
+Angka batas di bawah dibuat untuk VPS 32 GB dan belum disetel ulang untuk 24 GB (D-496). Staging tidak lagi memakai memori VPS produksi (D-497), jadi sekitar 5 GB yang dulu disisihkan untuknya kini bebas.
 
 | Bagian | Perkiraan |
 |---|---|
-| Produksi (batas) | PostgreSQL 10 GB, web 4 × 768 MB, `exam` 576 MB, worker AI 2 × 576 MB, worker ekspor 2 × 1,5 GB, worker default 576 MB, scheduler 384 MB, `redis` 3 GB (`maxmemory` 2 GB), `redis-cache` 1,25 GB (`maxmemory` 1 GB), nginx 512 MB, PgBouncer 256 MB |
-| Staging (batas ketat) | jumlah batas ≈ 5 GB, pemakaian nyata jauh di bawahnya |
+| Produksi (batas) | PostgreSQL 10 GB, web 4 × 768 MB, `exam` 576 MB, worker AI 2 × 576 MB, worker ekspor 2 × 1,5 GB, worker default 576 MB, scheduler 384 MB, `redis` 3 GB (`maxmemory` 2 GB), `redis-cache` 1,25 GB (`maxmemory` 1 GB), nginx 512 MB, PgBouncer 256 MB; jumlah batas ≈ 23,5 GB |
 | GlitchTip dan pemantauan | ≈ 2–3 GB |
 | Sistem dan cache disk | sisanya |
 
-Disetel ulang setelah uji k6.
+Batas adalah plafon; pemakaian nyata jauh di bawahnya. Tetapi jumlah batas produksi ditambah pemantauan sudah melewati 24 GB, jadi PostgreSQL (10 GB, `production.conf` untuk 32 GB / 12 vCPU) dan worker ekspor perlu disetel ulang setelah `bench.sh` dan uji beban di VPS sungguhan (R3-10).

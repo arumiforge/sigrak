@@ -345,10 +345,10 @@ services:
 
     # --- Data -------------------------------------------------------------------
     postgres:
-        # The pinned PostgreSQL 19 + pgvector image with pgBackRest added (R3-05,
+        # The pinned PostgreSQL 18 + pgvector image with pgBackRest added (R3-05,
         # deploy/backup/postgres/Dockerfile). Built on the server: by deploy.sh when
         # that folder changed, by backup-setup.sh or `dc build postgres` otherwise.
-        image: ${POSTGRES_IMAGE:-sigrak-postgres:19-pgbackrest}
+        image: ${POSTGRES_IMAGE:-sigrak-postgres:18-pgbackrest}
         build:
             context: ./backup/postgres
         restart: unless-stopped

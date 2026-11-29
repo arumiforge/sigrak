@@ -6,7 +6,7 @@ set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 APP_DIR="${SIGRAK_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 NODE_MAJOR="${SIGRAK_NODE_MAJOR:-26}"
-PG_MAJOR="${SIGRAK_PG_MAJOR:-19}"
+PG_MAJOR="${SIGRAK_PG_MAJOR:-18}"
 log() { echo "setup: $*"; }
 apt_updated=0
 apt_install() {

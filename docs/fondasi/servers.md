@@ -11,8 +11,9 @@ No IP addresses, ports, passwords, keys or tokens here: they live in the provide
 
 | Server | Provider / location | Role | Tunnel | Admin hostnames | Apps (env → hostname) |
 | --- | --- | --- | --- | --- | --- |
-| `sigrak-1` | NAT VPS, Indonesia | SIGRAK main (D-391) | its own tunnel (F-004) | per [`docs/server/cloudflare-access.md`](../server/cloudflare-access.md) | `sigrak-staging`, `sigrak-production`, `sigrak-ops` |
-| `sigrak-2` | NAT VPS, Indonesia | SIGRAK cold standby (D-391) | its own tunnel (F-004) | per [`docs/server/cloudflare-access.md`](../server/cloudflare-access.md) | none until failover |
+| `sigrak-1` | VPS with one public IPv4 (SSH closed from outside), Indonesia; 8 cores EPYC Milan, 24 GB, 300 GB SSD (D-496) | SIGRAK main (D-391) | its own tunnel (F-004) | per [`docs/server/cloudflare-access.md`](../server/cloudflare-access.md) | `sigrak-production` → `app.sigrak.com`, `sigrak-ops` |
+| `sigrak-2` | VPS, Indonesia | SIGRAK cold standby (D-391) | its own tunnel (F-004) | per [`docs/server/cloudflare-access.md`](../server/cloudflare-access.md) | none until failover |
+| `sigrak-staging` | VPS, Indonesia | SIGRAK staging (D-497) | its own tunnel (F-004) | per [`docs/server/cloudflare-access.md`](../server/cloudflare-access.md) | `sigrak-staging` → `app.sigrak.web.id` |
 
 **SIGRAK:** this table lists SIGRAK's servers only; the Fondasi original lists other apps' servers. Add a row when a server is set up; update the apps column when an app moves. `check.sh` prints the server name
 from `/opt/apps/.server-setup` (`SERVER_NAME=<label>` when running `setup.sh`).
