@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+#
+# Records what the host takes from this VM (D-496, D-497). Installed by sigrak-setup.sh and run every
+# 5 minutes by sigrak-host-resources.timer; check-app reads the samples. Read-only towards the system:
+# it writes only its own two files.
+#
+# One tab-separated line per run in <status>/host-resources.tsv (the last 7 days are kept):
+#   epoch  steal_pct  vcpus  memtotal_kb  balloon_mb  balloon_state
+# steal_pct is the share of CPU time the host gave to others since the previous run ("-" on the
+# first run and after a reboot); balloon_state is none | loaded | blocked | blocked-pending
+# (blacklisted but still loaded until the next boot).
+#
+# Settings (environment): SIGRAK_STATUS_DIR (default /opt/apps/sigrak/status),
+# SIGRAK_HOST_SAMPLES (lines kept, default 2016 = 7 days).
+set -euo pipefail
+
+dir="${SIGRAK_STATUS_DIR:-/opt/apps/sigrak/status}"
+keep="${SIGRAK_HOST_SAMPLES:-2016}"
+data="${dir}/host-resources.tsv"
+state="${dir}/host-resources.state"
+install -d -m 0750 "$dir"
+umask 027
+
+now="$(date +%s)"
+# Total and steal jiffies of all CPUs: user nice system idle iowait irq softirq steal.
+read -r total steal < <(awk '/^cpu / {print $2 + $3 + $4 + $5 + $6 + $7 + $8 + $9, $9; exit}' /proc/stat)
+steal_pct="-"
+if [[ -s "$state" ]]; then
+    read -r p_total p_steal < "$state" || true
+    steal_pct="$(awk -v t="$total" -v s="$steal" -v pt="${p_total:-0}" -v ps="${p_steal:-0}" \
+        'BEGIN {dt = t - pt; ds = s - ps; if (dt > 0 && ds >= 0) printf "%.2f", ds * 100 / dt; else print "-"}')"
+fi
+printf '%s %s\n' "$total" "$steal" > "$state"
+
+vcpus="$(grep -c '^processor' /proc/cpuinfo)"
+mem_kb="$(awk '/^MemTotal/ {print $2}' /proc/meminfo)"
+balloon_mb="$(awk '/^nr_balloon_pages/ {printf "%d", $2 * 4 / 1024}' /proc/vmstat)"
+blocked=0
+grep -qsE '^(blacklist|install)[[:space:]]+virtio_balloon' /etc/modprobe.d/*.conf && blocked=1
+if [[ -d /sys/module/virtio_balloon ]]; then
+    [[ "$blocked" == 1 ]] && balloon_state="blocked-pending" || balloon_state=loaded
+else
+    [[ "$blocked" == 1 ]] && balloon_state=blocked || balloon_state=none
+fi
+
+printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$steal_pct" "$vcpus" "$mem_kb" "${balloon_mb:-0}" "$balloon_state" >> "$data"
+lines="$(wc -l < "$data")"
+if [[ "$lines" -gt $((keep + 100)) ]]; then
+    tail -n "$keep" "$data" > "${data}.new"
+    mv "${data}.new" "$data"
+fi

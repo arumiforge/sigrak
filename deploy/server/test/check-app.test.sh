@@ -116,6 +116,64 @@ kill "$mock_pid" 2>/dev/null || true
 mock_pid=""
 run "$apps"
 has "$out" "[!!] GlitchTip does not answer on 127.0.0.1:${mock_port}" "GlitchTip down flagged"
+has "$out" "[--] Host resources: no samples yet" "no host samples yet"
+
+echo "== Host resources (D-496, D-497)"
+hr="${r}/status/host-resources.tsv"
+install -d "${r}/status"
+now="$(date +%s)"
+# samples <steal> <vcpus> <memtotal_kb> <balloon_mb> <state> [first_mem_kb]: 12 samples over the last hour.
+samples() {
+    : >"$hr"
+    for i in $(seq 11 -1 0); do
+        local mem="$3"
+        [[ -n "${6:-}" && "$i" -ge 6 ]] && mem="$6"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$((now - i * 300))" "$1" "$2" "$mem" "$4" "$5" >>"$hr"
+    done
+}
+samples 1.20 8 24400000 0 blocked
+run "$apps"
+has "$out" "[ok] CPU steal 1.2 % on average over the last hour (highest 1.2 %, 12 samples)" "low steal is fine"
+has "$out" "[ok] vCPUs: 8 (expected 8)" "vCPU count matches"
+has "$out" "[ok] RAM: 23.3 GiB in the OS (expected 24 GB)" "RAM matches"
+has "$out" "[ok] Memory balloon: blocked (BLOCK_BALLOON=1, D-497)" "balloon blocked"
+samples 7.00 8 24400000 0 none
+run "$apps"
+has "$out" "[!!] CPU steal averaged 7.0 % over the last hour (above 5 %" "steal above 5 % flagged"
+samples 12.50 4 24400000 512 loaded 25000000
+run "$apps"
+has "$out" "[!!] CPU steal averaged 12.5 % over the last hour (above 10 %" "steal above 10 % flagged"
+has "$out" "NEXT: Steal stays high: show the provider" "NEXT for high steal"
+has "$out" "[!!] vCPUs: 4, expected 8" "missing vCPUs flagged"
+has "$out" "[!!] RAM: MemTotal dropped from 23.8 to 23.3 GiB" "MemTotal drop flagged"
+has "$out" "[!!] Memory balloon: the host holds 512 MB" "inflated balloon flagged"
+samples 1.00 8 18000000 0 none
+run "$apps"
+has "$out" "[!!] RAM: 17.2 GiB, below the 24 GB sold" "RAM below the spec flagged"
+printf '%s\t1.00\t8\t24400000\t0\tnone\n' "$((now - 7200))" >"$hr"
+run "$apps"
+has "$out" "[!!] Host resources: last sample 2 h 0 min ago" "stale samples flagged"
+has "$out" "[--] CPU steal: no sample in the last hour yet" "no steal in the last hour"
+rm -f "$hr"
+
+echo "== Staging server (one environment per server, D-497)"
+sapps="${tmp}/sapps"
+sr="${sapps}/sigrak"
+install -d -m 0700 "${sr}/staging/backups"
+install -d "${sr}/staging/status" "${sr}/status"
+install -m 0600 /dev/null "${sr}/staging/stack.env"
+printf 'version=2\nserver=sigrak-staging\nrole=staging\nenv=staging\n' >"${sr}/.sigrak-setup"
+printf '# ports\n8198 sigrak-staging app.sigrak.web.id\n' >"${sapps}/PORTS"
+samples_dir="$hr"
+hr="${sr}/status/host-resources.tsv"
+samples 0.50 8 24400000 0 blocked
+hr="$samples_dir"
+run "$sapps"
+has "$out" "[ok] sigrak-setup.sh has run (server sigrak-staging, staging, staging)" "staging marker read"
+has "$out" "[--] staging: no backup yet" "staging environment checked"
+if grep -q 'production:' <<<"$out"; then bad "production checked on a staging server"; else ok "no production lines on a staging server"; fi
+if grep -qE 'Restore drill|CrowdSec' <<<"$out"; then bad "production-only checks on a staging server"; else ok "no restore drill or CrowdSec lines on staging"; fi
+has "$out" "[ok] CPU steal 0.5 %" "host resources on staging too"
 
 if docker info >/dev/null 2>&1; then
     echo "== With containers (project prefix r3-06-chk)"
