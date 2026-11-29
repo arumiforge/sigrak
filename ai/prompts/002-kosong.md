@@ -56,7 +56,7 @@ line of explanation and the next-step button, all in HTML. Shown at about 160 px
 
 ## Colour and light
 
-Soft morning daylight from the upper left in all six. Cream, sand, wood brown, sage. One small teal accent per image:
+Soft morning daylight from the upper left in all six. Cream, sand, wood brown, sage. One small blue accent (`#0068DB`) per image:
 a bag (`kosong-murid`), the folder (`kosong-dokumen`), a card divider (`kosong-bank-soal`), a push pin (`kosong-jadwal`),
 the magnifying-glass handle (`kosong-pencarian`), a book spine (`kosong-notifikasi`).
 
@@ -71,19 +71,19 @@ the magnifying-glass handle (`kosong-pencarian`), a book spine (`kosong-notifika
 Use the same three blocks for every file; only the last paragraph changes.
 
 ```
-Hand-painted gouache and pencil illustration, warm natural palette (chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown) with one small teal (#0F766E) accent. Indonesian primary school, everyday and real, seen by a teacher who works there. Calm soft daylight, gentle visible brush texture, clear silhouettes, simple flat-ish shading. People are busy with a task, not posing or smiling at the camera. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract shapes.
+Hand-painted gouache and pencil illustration, warm natural palette (chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown) with one small clear blue (#0068DB) accent, cleaner and brighter than the soft ink blue. Indonesian primary school, everyday and real, seen by a teacher who works there. Calm soft daylight, gentle visible brush texture, clear silhouettes, simple flat-ish shading. People are busy with a task, not posing or smiling at the camera. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract shapes.
 
-Isolated vignette on a fully transparent background, edges fading softly into transparency, no floor shadow box, no frame, no glow, halo or light rim around the figures. Colours must read on both a white page and a near-black green-grey page (#151B19).
+Isolated vignette on a fully transparent background, edges fading softly into transparency, no floor shadow box, no frame, no glow, halo or light rim around the figures. Colours must read on both a white page and a black page (#000000) with dark grey cards (#1C1C1E).
 
 <paragraph for the file, below>
 ```
 
-- `kosong-murid`: Small square vignette, centred: two Indonesian primary-school pupils seen from behind and the side, arriving at the open wooden doorway of an empty classroom in soft morning light. One girl in a white hijab and the red-and-white school uniform with a long skirt; one boy in a wheelchair in the same uniform with a teal school bag on the back of his chair. Inside the door, empty paired wooden desks. Simple, hopeful, a fresh start.
-- `kosong-dokumen`: Small square vignette, centred: an empty wooden teacher's desk seen from the front at a slight angle, with one neat closed teal folder, a pen and a glass of tea, soft morning light from the upper left. Simple, calm, ready to begin.
-- `kosong-bank-soal`: Small square vignette, centred: an open wooden box of blank white index cards with one teal card divider, a pencil resting on top, soft morning light from the upper left. Simple, tidy, ready to fill.
-- `kosong-jadwal`: Small square vignette, centred: an Indonesian woman teacher of about 28 in an olive hijab and long tunic, seen from the side, pinning a blank timetable sheet with an empty grid onto a cork board with a teal push pin. Soft morning light. Simple, organised.
-- `kosong-pencarian`: Small square vignette, centred: a magnifying glass with a teal handle lying on an open notebook with blank pages, a small pot plant beside it, soft morning light from the upper left. Simple, quiet, nothing found yet.
-- `kosong-notifikasi`: Small square vignette, centred: a brass hand-held school bell resting quietly on a small stack of closed books, one book with a teal spine, soft morning light from the upper left. Simple, peaceful, nothing new.
+- `kosong-murid`: Small square vignette, centred: two Indonesian primary-school pupils seen from behind and the side, arriving at the open wooden doorway of an empty classroom in soft morning light. One girl in a white hijab and the red-and-white school uniform with a long skirt; one boy in a wheelchair in the same uniform with a blue school bag on the back of his chair. Inside the door, empty paired wooden desks. Simple, hopeful, a fresh start.
+- `kosong-dokumen`: Small square vignette, centred: an empty wooden teacher's desk seen from the front at a slight angle, with one neat closed blue folder, a pen and a glass of tea, soft morning light from the upper left. Simple, calm, ready to begin.
+- `kosong-bank-soal`: Small square vignette, centred: an open wooden box of blank white index cards with one blue card divider, a pencil resting on top, soft morning light from the upper left. Simple, tidy, ready to fill.
+- `kosong-jadwal`: Small square vignette, centred: an Indonesian woman teacher of about 28 in an olive hijab and long tunic, seen from the side, pinning a blank timetable sheet with an empty grid onto a cork board with a blue push pin. Soft morning light. Simple, organised.
+- `kosong-pencarian`: Small square vignette, centred: a magnifying glass with a blue handle lying on an open notebook with blank pages, a small pot plant beside it, soft morning light from the upper left. Simple, quiet, nothing found yet.
+- `kosong-notifikasi`: Small square vignette, centred: a brass hand-held school bell resting quietly on a small stack of closed books, one book with a blue spine, soft morning light from the upper left. Simple, peaceful, nothing new.
 
 ## Files
 
@@ -104,6 +104,6 @@ Decorative: `alt=""` and `aria-hidden="true"`; the empty-state title and text in
 
 - [ ] `python3 ai/tools/check_assets.py 002` passes (all six files, longest side ≤ 480 px, ≤ 70 KB each)
 - [ ] No text, letters, numbers or marks on any paper, card, board or book
-- [ ] Reads on `#FFFFFF` and on `#151B19`; no glow, halo or light rim
+- [ ] Reads on `#FFFFFF`, `#000000` and `#1C1C1E`; no glow, halo or light rim
 - [ ] The six look like one set (light direction, scale, texture) when shown side by side at 160 px
 - [ ] Respect rules (style guide §2): hijab covers hair, wheelchair shown as an ordinary part of the scene

@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-02; later decisions applied in P4-24 (D-210…D-371)
-- **Last updated:** 2026-11-28 (RS-17: KKA and kepanduan, D-452; earlier: R0-03 old-stack details removed, D-407; guru kelas / wali kelas, menu placements, D-383, D-385, D-386)
+- **Last updated:** 2026-11-29 (RS-26: visual direction modern minimal with system blue, D-495); 2026-11-28 (RS-17: KKA and kepanduan, D-452; earlier: R0-03 old-stack details removed, D-407; guru kelas / wali kelas, menu placements, D-383, D-385, D-386)
 - **Sources:** [`Konsep_Awal_Produk_SIGRAK.md`](../sources/Konsep_Awal_Produk_SIGRAK.md), [`Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`](../sources/Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md), [`Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf`](../sources/Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf)
 
 ## Purpose
@@ -131,7 +131,7 @@ A principal, operator, or supervisor who also teaches keeps the five teacher men
 | Tagline | "Kerja guru, lebih sigrak." |
 | Brand promise | "Bahan ajar siap pakai dan administrasi beres, tanpa menulis prompt." (D-017) |
 | Tone | A quick, polite fellow teacher. See [`design-system.md`](design-system.md#voice-and-tone) |
-| Visual | Calm work tool: one teal brand colour, plain surfaces. See [`design-system.md`](design-system.md) |
+| Visual | Calm work tool, modern minimal: one blue primary colour (Apple system blue), clean surfaces (D-495). See [`design-system.md`](design-system.md) |
 | Logo brief | Unchanged from the rebranding notes: two slanted chalk strokes forming a check mark and a step forward. No gradient, shadow, mascot, or batik |
 
 The promise must be visible in the product as three proofs:

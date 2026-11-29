@@ -80,7 +80,9 @@ not luxurious, not poor.
 - The app's primary colour is Apple's system blue (`--primary` `#0068DB` light, `#409CFF` dark; D-495) and comes
   from CSS variables; assets never hard-code it in CSS or SVG.
 - Painting palette: warm natural tones — chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown —
-  with **one** small teal accent (a lanyard, a book cover, a bag) so the image belongs to the app.
+  with **one** small blue accent in the app's primary (`#0068DB`; a lanyard, a folder, a book cover, a bag) so the
+  image belongs to the app. The accent is a clear, clean blue, brighter than the muted soft ink blue, and it pairs well
+  with the warm terracotta and sand; never more than one blue object, never a blue cast over the scene.
 - Every painting reads on the light page (`#F2F2F7`, `#FFFFFF`) and on the dark page (`#000000`, `#1C1C1E`); there are
   no separate dark copies.
 
@@ -97,13 +99,13 @@ not luxurious, not poor.
 ## 7. Base style block (copy unchanged into every painting prompt)
 
 ```
-Hand-painted gouache and pencil illustration, warm natural palette (chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown) with one small teal (#0F766E) accent. Indonesian primary school, everyday and real, seen by a teacher who works there. Calm soft daylight, gentle visible brush texture, clear silhouettes, simple flat-ish shading. People are busy with a task, not posing or smiling at the camera. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract shapes.
+Hand-painted gouache and pencil illustration, warm natural palette (chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown) with one small clear blue (#0068DB) accent, cleaner and brighter than the soft ink blue. Indonesian primary school, everyday and real, seen by a teacher who works there. Calm soft daylight, gentle visible brush texture, clear silhouettes, simple flat-ish shading. People are busy with a task, not posing or smiling at the camera. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract shapes.
 ```
 
 ## 8. Light-and-dark block (copy unchanged into every painting prompt)
 
 ```
-Isolated vignette on a fully transparent background, edges fading softly into transparency, no floor shadow box, no frame, no glow, halo or light rim around the figures. Colours must read on both a white page and a near-black green-grey page (#151B19).
+Isolated vignette on a fully transparent background, edges fading softly into transparency, no floor shadow box, no frame, no glow, halo or light rim around the figures. Colours must read on both a white page and a black page (#000000) with dark grey cards (#1C1C1E).
 ```
 
 ## 9. Vectors (SVG) and CSS

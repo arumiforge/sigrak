@@ -17,8 +17,8 @@ status: requested
 SIGRAK's logo: a mark and the wordmark, in every colourway the app, its PWA icons, its PDFs and the Arumi Studios
 material need (D-448). Every wordmark is made in **both cases**, lower case "sigrak" and upper case "SIGRAK"
 (D-462), and the owner picks one from the results. The owner chooses from 3–5 distinct directions, all inside one concept (below). The logo must
-feel like a tidy teacher's workbook, the same calm as the app (`docs/final/design-system.md`): one teal, plain shapes,
-readable on a cheap phone and on a photocopied page.
+feel modern and minimal, the same calm as the app (D-495, `docs/final/design-system.md`): one blue, plain shapes, clean
+edges, readable on a cheap phone and on a photocopied page.
 
 This brief runs in **two rounds** on the same batch:
 
@@ -42,16 +42,19 @@ This brief runs in **two rounds** on the same batch:
   "SIGRAK" as written in the docs.
 - **Mark**: two slanted strokes drawn like **chalk on a board**, with rounded ends, together forming a **check mark**
   and at the same time a **step forward**. Meaning: "done, and on to the next". The mark is used alone as the app icon
-  (white on teal) and as the favicon.
+  (white on blue) and as the favicon.
 - **Colour** (`inertia/css/tokens.css`):
 
   | Token | Light | Dark | Used for |
   | --- | --- | --- | --- |
-  | `--brand` | `#0F766E` | `#2DD4BF` | The mark; the app icon tile |
-  | `--brand-strong` | `#115E59` | `#5EEAD4` | Not in the logo; listed so Codex does not invent another teal |
-  | `--text` | `#1C2420` | `#E6ECE9` | The wordmark in full colour |
-  | `--bg` / `--surface` | `#F7F8F7` / `#FFFFFF` | `#151B19` / `#1C2321` | Backgrounds the logo must sit on |
-  | `--on-brand` | `#FFFFFF` | `#0B1F1C` | Mark on a teal tile |
+  | `--primary` | `#0068DB` | `#409CFF` | The mark; the app icon tile (always `#0068DB`) |
+  | `--accent-foreground` | `#0040DD` | `#9ECBFF` | Not in the logo; listed so Codex does not invent another blue |
+  | `--foreground` | `#1C1C1E` | `#F2F2F7` | The wordmark in full colour |
+  | `--background` / `--card` | `#F2F2F7` / `#FFFFFF` | `#000000` / `#1C1C1E` | Backgrounds the logo must sit on |
+  | `--primary-foreground` | `#FFFFFF` | `#000000` | White mark on the `#0068DB` tile; black text on the dark `#409CFF` |
+
+  The values are Apple's system blue (darker for contrast on white, increased-contrast variant in dark), the system
+  grey scale and label colours (D-495). Only the colour values are used, never Apple's logos, names or assets.
 
   No other colours: no second accent, no tints, no gradients.
 
@@ -62,7 +65,7 @@ This brief runs in **two rounds** on the same batch:
 - Printed and PDF output: the small mark or lockup in document footers and covers (Typst embeds the SVG), in **black
   on white**, often photocopied or printed on cheap inkjets. A school's own letterhead is an uploaded image and is
   never replaced by this logo; the SIGRAK logo only sits beside it.
-- Dark mode in the app (`#151B19`), teal panels (`#0F766E`), and plain white paper.
+- Dark mode in the app (`#000000` page, `#1C1C1E` cards), blue panels (`#0068DB`), and plain white paper.
 
 ## Concept and directions
 
@@ -108,18 +111,18 @@ the wordmark is delivered in both cases:
 
 | Suffix | Colours | Shown on |
 | --- | --- | --- |
-| _(none)_ | Full colour: mark `#0F766E`, wordmark `#1C2420` | `#FFFFFF`, `#F7F8F7` |
-| `-gelap` | Full colour for dark: mark `#2DD4BF`, wordmark `#E6ECE9` | `#151B19`, `#1C2321` |
+| _(none)_ | Full colour: mark `#0068DB`, wordmark `#1C1C1E` | `#FFFFFF`, `#F2F2F7` |
+| `-gelap` | Full colour for dark: mark `#409CFF`, wordmark `#F2F2F7` | `#000000`, `#1C1C1E` |
 | `-hitam` | Single colour: everything `#000000` | White paper, print, photocopies, fax |
-| `-putih` | Negative: everything `#FFFFFF` | Teal `#0F766E` **and** near-black `#151B19` |
-| `-app` | Everything `fill="currentColor"`; mark in `<g class="logo__mark">`, wordmark in `<g class="logo__word">` | Inlined in the app; CSS sets `.logo__mark { color: var(--brand) }` and the word to `var(--text)` |
+| `-putih` | Negative: everything `#FFFFFF` | Blue `#0068DB` **and** near-black `#1C1C1E` (also `#000000`) |
+| `-app` | Everything `fill="currentColor"`; mark in `<g class="logo__mark">`, wordmark in `<g class="logo__word">` | Inlined in the app; CSS sets `.logo__mark { color: var(--primary) }` and the word to `var(--foreground)` |
 
 **Small sizes and icons**
 
 | File | What |
 | --- | --- |
-| `sigrak-favicon.svg` | The mark has no letters, so one favicon serves both cases. A separate drawing of the mark for **16 px**: white mark on a `#0F766E` tile (rounded corners, radius about 20 % of the side), strokes snapped to a 16-unit grid, at least 2 px thick at 16 px, no taper, no gaps under 1 px. Readable on light and dark browser tabs without a media query. |
-| `sigrak-ikon-aplikasi.svg` | PWA app icon, 512×512 `viewBox`, full-bleed `#0F766E` square (no rounded corners; the OS masks it), white mark kept **inside the maskable safe zone**: a centred circle of 40 % radius (diameter 409.6 px); aim for the mark to fit a centred box of about 300–340 px so it survives circle, squircle and rounded-square masks. |
+| `sigrak-favicon.svg` | The mark has no letters, so one favicon serves both cases. A separate drawing of the mark for **16 px**: white mark on a `#0068DB` tile (rounded corners, radius about 20 % of the side), strokes snapped to a 16-unit grid, at least 2 px thick at 16 px, no taper, no gaps under 1 px. Readable on light and dark browser tabs without a media query. |
+| `sigrak-ikon-aplikasi.svg` | PWA app icon, 512×512 `viewBox`, full-bleed `#0068DB` square (no rounded corners; the OS masks it), white mark kept **inside the maskable safe zone**: a centred circle of 40 % radius (diameter 409.6 px); aim for the mark to fit a centred box of about 300–340 px so it survives circle, squircle and rounded-square masks. |
 | `lembar.png` | Presentation sheet, 2400×1600 PNG: every layout × case × colourway on its intended background (lower and upper case side by side), the favicon at real 16 px and 32 px and enlarged 8× (pixels visible), the app icon in circle, squircle and rounded-square masks, both wordmarks at 16 px and 24 px high and enlarged 8× (they must stay legible, or the sheet says plainly which case fails), an app header mock at 360 px wide, and a black-on-white A4 footer mock at real print size plus a "photocopied" copy (thresholded, slightly blurred). Text on the sheet: only the logo itself; labels go in the demo page and the PR body. |
 
 Round 1 also adds `ai/generated/demo/logo.html` (linked from `ai/generated/demo/index.html`; create that index with a
@@ -135,9 +138,9 @@ Only the picked case is delivered, so the names below keep the case segment (`<k
 | `img/logo/sigrak-tanda<suffix>.svg`, `img/logo/sigrak-logo-<kasus><suffix>.svg`, `img/logo/sigrak-logo-tumpuk-<kasus><suffix>.svg`, `img/logo/sigrak-tulisan-<kasus><suffix>.svg` | All 4 layouts × 5 colourways from the tables above (20 SVGs) |
 | `img/logo/favicon.svg` | The 16 px drawing (tile) |
 | `favicon.ico` | 16, 32 and 48 px from the 16 px drawing, hand-checked at each size (served from `public/`) |
-| `img/logo/apple-touch-icon.png` | 180×180, full-bleed teal, white mark, no transparency |
-| `img/logo/ikon-192.png`, `img/logo/ikon-512.png` | PWA `purpose: any`: white mark on a `#0F766E` rounded square (radius about 20 %), transparent outside the square |
-| `img/logo/ikon-maskable-192.png`, `img/logo/ikon-maskable-512.png` | PWA `purpose: maskable`: full-bleed teal, mark inside the safe zone |
+| `img/logo/apple-touch-icon.png` | 180×180, full-bleed `#0068DB`, white mark, no transparency |
+| `img/logo/ikon-192.png`, `img/logo/ikon-512.png` | PWA `purpose: any`: white mark on a `#0068DB` rounded square (radius about 20 %), transparent outside the square |
+| `img/logo/ikon-maskable-192.png`, `img/logo/ikon-maskable-512.png` | PWA `purpose: maskable`: full-bleed `#0068DB`, white mark inside the safe zone |
 | `img/logo/png/sigrak-tanda<suffix>-<w>.png` | Mark, suffixes _(none)_, `-gelap`, `-hitam`, `-putih`, widths 64, 256, 1024 |
 | `img/logo/png/sigrak-logo-<kasus><suffix>-<w>.png` | Horizontal lockup, same 4 suffixes, widths 320, 640, 1280, 2560 (2560 is for 300 dpi print) |
 | `img/logo/png/sigrak-logo-tumpuk-<kasus><suffix>-<w>.png` | Stacked lockup, same 4 suffixes, widths 256, 512, 1024 |
@@ -172,9 +175,10 @@ File rules:
 - **No look-alikes**: the mark must not be confused with the Nike swoosh (the biggest risk for a check mark), Google
   Classroom, Canva, Ruangguru, or the check icons of to-do apps. Mention in the PR how each direction avoids this.
 - **No generic AI look** (`docs/fondasi/ui.md` "Never", `ai/style-guide.md` §10): no purple–blue, no floating shapes, no
-  "tech startup" lettermark, nothing that looks like a template logo.
+  "tech startup" lettermark, nothing that looks like a template logo. The blue alone must not make it read as a generic
+  tech brand; the two chalk strokes carry the character.
 - **Works in black and white**: the `-hitam` version must read on a photocopied A4 letterhead footer at 5 mm, and the
-  full-colour version must still read when printed in greyscale (teal turns mid grey; the mark must not vanish).
+  full-colour version must still read when printed in greyscale (the blue turns a mid-to-dark grey; the mark must not vanish).
 - Do not commit the Plus Jakarta Sans font files; outline the letters and keep only the outlines.
 
 ## Alt text / accessibility
@@ -182,7 +186,7 @@ File rules:
 - In the app the logo is a link to the home page: `<a aria-label="SIGRAK, ke beranda">` with the SVG
   `aria-hidden="true"`. Elsewhere the `<img>` alt is `SIGRAK`.
 - Contrast: mark and wordmark at least 3:1 against every background they are shown on (the token pairs above already
-  meet this; check the `-gelap` mark on `#1C2321` too).
+  meet this; check the `-gelap` mark on `#1C1C1E` too).
 
 ## Acceptance checks
 
@@ -202,7 +206,7 @@ Claude and the owner (review):
 - [ ] The owner has picked one case, written in `case:` before round 2
 - [ ] Favicon readable at real 16 px on a light and a dark tab; both wordmarks checked at small size on the sheet; app icon survives circle, squircle and rounded masks
 - [ ] Black version readable on the photocopied A4 footer mock; full colour readable in greyscale
-- [ ] Negative version reads on `#0F766E` and on `#151B19`
+- [ ] Negative version reads on `#0068DB` and on `#1C1C1E` / `#000000`
 - [ ] No gradient, shadow, mascot, batik, government emblem or look-alike of a known mark
 - [ ] Does not look like a generic AI or template logo
 - [ ] Round 2: all files in the table present with the exact names; the usage page shows clear space and minimum sizes

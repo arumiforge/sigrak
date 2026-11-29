@@ -34,7 +34,7 @@ status: requested                       # requested → generated (Codex) → do
 
 ## Colour and light
 
-<Main colours and where the single teal accent goes.>
+<Main colours and where the single blue accent (`#0068DB`) goes.>
 
 ## Avoid
 
@@ -65,6 +65,6 @@ status: requested                       # requested → generated (Codex) → do
 
 - [ ] `python3 ai/tools/check_assets.py NNN` passes
 - [ ] Empty area really empty; no text, letters, Arabic-like marks or emblems anywhere
-- [ ] Reads on `#FFFFFF` and on `#151B19`; no glow, halo or light rim
+- [ ] Reads on `#FFFFFF`, `#000000` and `#1C1C1E`; no glow, halo or light rim
 - [ ] Respect rules (style guide §2) checked: religion, dress, people, places
 - [ ] <brief-specific checks>
