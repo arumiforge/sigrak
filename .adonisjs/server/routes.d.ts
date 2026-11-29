@@ -15,8 +15,10 @@ export type ScannedRoutes = {
     'admin.schools.resend': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.beta': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.users.beta': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
     'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
@@ -24,6 +26,8 @@ export type ScannedRoutes = {
     'admin.settings.update': { paramsTuple?: []; params?: {} }
     'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
     'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
+    'admin.settings.early_access': { paramsTuple?: []; params?: {} }
+    'admin.settings.early_access_quota': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.index': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.store': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.approve': { paramsTuple: [ParamValue]; params: {'proposal': ParamValue} }
@@ -144,6 +148,13 @@ export type ScannedRoutes = {
     'admin.two_factor.confirm': { paramsTuple?: []; params?: {} }
     'admin.two_factor.disable': { paramsTuple?: []; params?: {} }
     'admin.two_factor.reset': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
+    'admin.early_access.index': { paramsTuple?: []; params?: {} }
+    'admin.early_access.invitations.index': { paramsTuple?: []; params?: {} }
+    'admin.early_access.invitations.store': { paramsTuple?: []; params?: {} }
+    'admin.early_access.invitations.revoke': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
+    'admin.early_access.show': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
+    'admin.early_access.approve': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
+    'admin.early_access.decline': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.login.store': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
@@ -230,6 +241,10 @@ export type ScannedRoutes = {
     'app.teachers.invite': { paramsTuple?: []; params?: {} }
     'app.teachers.resend': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.teachers.cancel': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
+    'app.early_access.sent': { paramsTuple?: []; params?: {} }
+    'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
+    'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.early_access.invitation.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'app.ai_demo.store': { paramsTuple?: []; params?: {} }
@@ -302,6 +317,9 @@ export type ScannedRoutes = {
     'admin.two_factor.challenge': { paramsTuple?: []; params?: {} }
     'admin.account.show': { paramsTuple?: []; params?: {} }
     'admin.two_factor.edit': { paramsTuple?: []; params?: {} }
+    'admin.early_access.index': { paramsTuple?: []; params?: {} }
+    'admin.early_access.invitations.index': { paramsTuple?: []; params?: {} }
+    'admin.early_access.show': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.index': { paramsTuple?: []; params?: {} }
@@ -334,6 +352,9 @@ export type ScannedRoutes = {
     'app.account.show': { paramsTuple?: []; params?: {} }
     'app.role_switch.show': { paramsTuple?: []; params?: {} }
     'app.teachers.index': { paramsTuple?: []; params?: {} }
+    'app.early_access.sent': { paramsTuple?: []; params?: {} }
+    'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
+    'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -401,6 +422,9 @@ export type ScannedRoutes = {
     'admin.two_factor.challenge': { paramsTuple?: []; params?: {} }
     'admin.account.show': { paramsTuple?: []; params?: {} }
     'admin.two_factor.edit': { paramsTuple?: []; params?: {} }
+    'admin.early_access.index': { paramsTuple?: []; params?: {} }
+    'admin.early_access.invitations.index': { paramsTuple?: []; params?: {} }
+    'admin.early_access.show': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.index': { paramsTuple?: []; params?: {} }
@@ -433,6 +457,9 @@ export type ScannedRoutes = {
     'app.account.show': { paramsTuple?: []; params?: {} }
     'app.role_switch.show': { paramsTuple?: []; params?: {} }
     'app.teachers.index': { paramsTuple?: []; params?: {} }
+    'app.early_access.sent': { paramsTuple?: []; params?: {} }
+    'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
+    'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -455,12 +482,16 @@ export type ScannedRoutes = {
     'admin.schools.resend': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
     'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.beta': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
     'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.users.beta': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
     'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
     'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
     'admin.settings.update': { paramsTuple?: []; params?: {} }
     'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
     'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
+    'admin.settings.early_access': { paramsTuple?: []; params?: {} }
+    'admin.settings.early_access_quota': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.store': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.approve': { paramsTuple: [ParamValue]; params: {'proposal': ParamValue} }
     'admin.area_proposals.return': { paramsTuple: [ParamValue]; params: {'proposal': ParamValue} }
@@ -538,6 +569,10 @@ export type ScannedRoutes = {
     'admin.two_factor.confirm': { paramsTuple?: []; params?: {} }
     'admin.two_factor.disable': { paramsTuple?: []; params?: {} }
     'admin.two_factor.reset': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
+    'admin.early_access.invitations.store': { paramsTuple?: []; params?: {} }
+    'admin.early_access.invitations.revoke': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
+    'admin.early_access.approve': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
+    'admin.early_access.decline': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
     'admin.login.store': { paramsTuple?: []; params?: {} }
     'admin.logout': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.store': { paramsTuple?: []; params?: {} }
@@ -592,6 +627,7 @@ export type ScannedRoutes = {
     'app.teachers.invite': { paramsTuple?: []; params?: {} }
     'app.teachers.resend': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.teachers.cancel': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
+    'app.early_access.invitation.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.ai_demo.store': { paramsTuple?: []; params?: {} }
     'app.ai_demo.cancel': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
     'app.ai_demo.retry': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }

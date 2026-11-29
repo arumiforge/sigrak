@@ -76,7 +76,7 @@ test.group('Early access | approve and decline', (group) => {
     assert.equal(application.status, 'approved')
     assert.equal(application.decidedByStaffId, admin.id)
 
-    const school = await School.findOrFail(application.schoolId!)
+    const school = await School.findOrFail(application.createdSchoolId!)
     assert.equal(school.name, 'SD Negeri Uji 2')
     assert.equal(school.npsn, '20399002')
     assert.equal(school.regionSource, 'staff_manual')

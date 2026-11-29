@@ -110,7 +110,7 @@ export default class ApplicationsController {
         decidedAt: row.decidedAt?.toISO() ?? null,
         decidedBy: row.decidedBy?.name ?? null,
         declineReason: row.declineReason,
-        schoolId: row.schoolId,
+        schoolId: row.createdSchoolId,
         anonymised: row.anonymisedAt !== null,
       },
       quota: await quotaUsage(),

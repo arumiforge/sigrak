@@ -176,7 +176,7 @@ export async function acceptInvitation(
         .where('id', invitation.id)
         .update({
           accepted_at: DateTime.now().toJSDate(),
-          school_id: result.school?.id ?? null,
+          created_school_id: result.school?.id ?? null,
           user_id: result.user.id,
           updated_at: DateTime.now().toJSDate(),
         })

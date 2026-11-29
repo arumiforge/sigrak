@@ -38,7 +38,7 @@ export default class InvitationsController {
         expiresAt: row.expiresAt.toISO()!,
         acceptedAt: row.acceptedAt?.toISO() ?? null,
         revokedAt: row.revokedAt?.toISO() ?? null,
-        schoolId: row.schoolId,
+        schoolId: row.createdSchoolId,
       })),
     })
   }

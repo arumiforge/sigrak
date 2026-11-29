@@ -15,6 +15,10 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
  *   school period covers its teachers through their memberships; the
  *   user period is for individual teachers.
  * - Two new activity log subjects.
+ *
+ * The school an approval or invitation made is `created_school_id`, not
+ * `school_id`: these rows are not owned by a school (the RLS coverage
+ * test treats every `school_id` column as school-owned).
  */
 const SUBJECT_TYPES = [
   'school',
@@ -78,7 +82,7 @@ export default class extends BaseSchema {
       table.timestamp('decided_at', { useTz: true }).nullable()
       table.text('decline_reason').nullable()
       table
-        .bigInteger('school_id')
+        .bigInteger('created_school_id')
         .nullable()
         .references('id')
         .inTable('schools')
@@ -140,7 +144,7 @@ export default class extends BaseSchema {
         .onDelete('SET NULL')
       table.timestamp('accepted_at', { useTz: true }).nullable()
       table
-        .bigInteger('school_id')
+        .bigInteger('created_school_id')
         .nullable()
         .references('id')
         .inTable('schools')

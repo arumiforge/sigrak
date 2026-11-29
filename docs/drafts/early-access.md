@@ -34,12 +34,12 @@ Design of the beta sign-up on production: who applies, how Tim SIGRAK decides, i
 | `from_directory` | the NPSN matched the directory |
 | `message` | optional, ≤ 500 characters ("Apa yang ingin dicoba?") |
 | `decided_by_staff_id`, `decided_at`, `decline_reason` | reason optional, ≤ 500 |
-| `school_id`, `user_id` | what the approval created or linked |
+| `created_school_id`, `user_id` | what the approval created or linked (not `school_id`: the rows are not school-owned, so no RLS) |
 | `anonymised_at` | set by the retention job |
 
 One pending application per email and kind (partial unique index). After a decline the same email may apply again (a new row).
 
-`early_access_invitations` (also Tim SIGRAK's own): `public_id`, `kind`, `note` (≤ 300), `token_hash` (only the hash, like other links), `expires_at` (14 days), `created_by_staff_id`, `revoked_at`/`revoked_by_staff_id`, `accepted_at`, `school_id`, `user_id`.
+`early_access_invitations` (also Tim SIGRAK's own): `public_id`, `kind`, `note` (≤ 300), `token_hash` (only the hash, like other links), `expires_at` (14 days), `created_by_staff_id`, `revoked_at`/`revoked_by_staff_id`, `accepted_at`, `created_school_id`, `user_id`.
 
 Beta period: `schools.beta_started_at`/`beta_ends_at` (school applicants and school invitations) and `users.beta_started_at`/`beta_ends_at` (individual teachers only). A teacher who joins a beta school shares the school's period through the membership, like the school trial extension.
 

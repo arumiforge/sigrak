@@ -225,7 +225,7 @@ export async function approveApplication(staff: StaffUser, application: EarlyAcc
         status: 'approved',
         decidedByStaffId: staff.id,
         decidedAt: DateTime.now(),
-        schoolId: result.school?.id ?? null,
+        createdSchoolId: result.school?.id ?? null,
         userId: result.user.id,
       })
       await locked.save()

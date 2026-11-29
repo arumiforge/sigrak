@@ -384,7 +384,7 @@ export class CurriculumVersionSchema extends BaseModel {
 }
 
 export class EarlyAccessApplicationSchema extends BaseModel {
-  static $columns = ['anonymisedAt', 'applicantName', 'createdAt', 'decidedAt', 'decidedByStaffId', 'declineReason', 'districtId', 'email', 'fromDirectory', 'id', 'kind', 'level', 'message', 'npsn', 'publicId', 'regionId', 'schoolId', 'schoolName', 'status', 'updatedAt', 'userId'] as const
+  static $columns = ['anonymisedAt', 'applicantName', 'createdAt', 'createdSchoolId', 'decidedAt', 'decidedByStaffId', 'declineReason', 'districtId', 'email', 'fromDirectory', 'id', 'kind', 'level', 'message', 'npsn', 'publicId', 'regionId', 'schoolName', 'status', 'updatedAt', 'userId'] as const
   $columns = EarlyAccessApplicationSchema.$columns
   @column.dateTime()
   declare anonymisedAt: DateTime | null
@@ -392,6 +392,8 @@ export class EarlyAccessApplicationSchema extends BaseModel {
   declare applicantName: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare createdSchoolId: number | null
   @column.dateTime()
   declare decidedAt: DateTime | null
   @column()
@@ -419,8 +421,6 @@ export class EarlyAccessApplicationSchema extends BaseModel {
   @column()
   declare regionId: number | null
   @column()
-  declare schoolId: number | null
-  @column()
   declare schoolName: string | null
   @column()
   declare status: string
@@ -431,7 +431,7 @@ export class EarlyAccessApplicationSchema extends BaseModel {
 }
 
 export class EarlyAccessInvitationSchema extends BaseModel {
-  static $columns = ['acceptedAt', 'createdAt', 'createdByStaffId', 'expiresAt', 'id', 'kind', 'note', 'publicId', 'revokedAt', 'revokedByStaffId', 'schoolId', 'tokenHash', 'updatedAt', 'userId'] as const
+  static $columns = ['acceptedAt', 'createdAt', 'createdByStaffId', 'createdSchoolId', 'expiresAt', 'id', 'kind', 'note', 'publicId', 'revokedAt', 'revokedByStaffId', 'tokenHash', 'updatedAt', 'userId'] as const
   $columns = EarlyAccessInvitationSchema.$columns
   @column.dateTime()
   declare acceptedAt: DateTime | null
@@ -439,6 +439,8 @@ export class EarlyAccessInvitationSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare createdByStaffId: number | null
+  @column()
+  declare createdSchoolId: number | null
   @column.dateTime()
   declare expiresAt: DateTime
   @column({ isPrimary: true })
@@ -453,8 +455,6 @@ export class EarlyAccessInvitationSchema extends BaseModel {
   declare revokedAt: DateTime | null
   @column()
   declare revokedByStaffId: number | null
-  @column()
-  declare schoolId: number | null
   @column({ serializeAs: null })
   declare tokenHash: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })

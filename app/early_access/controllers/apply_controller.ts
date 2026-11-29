@@ -27,23 +27,25 @@ export default class ApplyController {
     if (problem) return backWithErrors(ctx, '/daftar', { turnstile: problem })
 
     const data = await ctx.request.validateUsing(applicationValidator)
-    const t = (key: string) => ctx.i18n.t(`early_access.apply.${key}`)
     const kind = data.applicant_kind
 
     // A school the directory does not know needs its name, level and kabupaten/kota typed in.
     if (kind === 'school') {
       const found = await lookupNpsn(data.npsn!)
       if (found?.taken || (await npsnTaken(data.npsn!)))
-        return backWithErrors(ctx, '/daftar', { npsn: t('npsn_taken') })
+        return backWithErrors(ctx, '/daftar', { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
       if (!found || found.regionId === null) {
         const missing: Record<string, string> = {}
-        if (!data.school_name) missing.school_name = t('school_name_required')
-        if (!data.level) missing.level = t('level_required')
-        if (!data.regency) missing.regency = t('regency_required')
+        if (!data.school_name)
+          missing.school_name = ctx.i18n.t('early_access.apply.school_name_required')
+        if (!data.level) missing.level = ctx.i18n.t('early_access.apply.level_required')
+        if (!data.regency) missing.regency = ctx.i18n.t('early_access.apply.regency_required')
         if (Object.keys(missing).length > 0) return backWithErrors(ctx, '/daftar', missing)
       }
     } else if (!data.regency) {
-      return backWithErrors(ctx, '/daftar', { regency: t('regency_required') })
+      return backWithErrors(ctx, '/daftar', {
+        regency: ctx.i18n.t('early_access.apply.regency_required'),
+      })
     }
 
     let quotaFull: boolean
@@ -60,13 +62,17 @@ export default class ApplyController {
       }))
     } catch (error) {
       if (error instanceof EmailTakenError) {
-        return backWithErrors(ctx, '/daftar', { email: t('email_taken') })
+        return backWithErrors(ctx, '/daftar', {
+          email: ctx.i18n.t('early_access.apply.email_taken'),
+        })
       }
       if (error instanceof NpsnTakenError) {
-        return backWithErrors(ctx, '/daftar', { npsn: t('npsn_taken') })
+        return backWithErrors(ctx, '/daftar', { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
       }
       if (error instanceof UnknownRegionError) {
-        return backWithErrors(ctx, '/daftar', { regency: t('regency_required') })
+        return backWithErrors(ctx, '/daftar', {
+          regency: ctx.i18n.t('early_access.apply.regency_required'),
+        })
       }
       throw error
     }

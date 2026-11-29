@@ -14,28 +14,27 @@ import type { EarlyAccessKind } from '#models/early_access_application'
  * - declined: the decision, the optional reason, and that they may
  *   apply again later.
  */
-const t = (key: string, values?: Record<string, unknown>) =>
-  i18nManager.locale('id').t(`early_access.mail.${key}`, values)
+const id = () => i18nManager.locale('id')
 
 type Applicant = { email: string; name: string; kind: EarlyAccessKind; schoolName: string | null }
 
 const whose = (applicant: Applicant) =>
   applicant.kind === 'school' && applicant.schoolName
-    ? t('for_school', { school: applicant.schoolName })
-    : t('for_teacher')
+    ? id().t('early_access.mail.for_school', { school: applicant.schoolName })
+    : id().t('early_access.mail.for_teacher')
 
 export class EarlyAccessReceivedMail extends ActionMail {
   constructor(data: Applicant & { quotaFull: boolean }) {
     const values = { name: data.name, whose: whose(data) }
     super(data.email, {
-      subject: t('received.subject'),
-      heading: t('received.heading', values),
+      subject: id().t('early_access.mail.received.subject'),
+      heading: id().t('early_access.mail.received.heading', values),
       paragraphs: [
-        t('received.body', values),
-        ...(data.quotaFull ? [t('received.quota_full')] : []),
-        t('received.free_month'),
+        id().t('early_access.mail.received.body', values),
+        ...(data.quotaFull ? [id().t('early_access.mail.received.quota_full')] : []),
+        id().t('early_access.mail.received.free_month'),
       ],
-      footnotes: [t('received.ignore')],
+      footnotes: [id().t('early_access.mail.received.ignore')],
     })
   }
 }
@@ -56,18 +55,20 @@ export class EarlyAccessApprovedMail extends ActionMail {
       expires_at: data.setup ? formatDateTime(data.setup.expiresAt.toJSDate()) : '',
     }
     super(data.email, {
-      subject: t('approved.subject'),
-      heading: t('approved.heading', values),
+      subject: id().t('early_access.mail.approved.subject'),
+      heading: id().t('early_access.mail.approved.heading', values),
       paragraphs: [
-        t('approved.body', values),
-        t('approved.free_month', values),
-        data.setup ? t('approved.how_new') : t('approved.how_existing'),
-        ...(data.kind === 'school' ? [t('approved.school_next')] : []),
+        id().t('early_access.mail.approved.body', values),
+        id().t('early_access.mail.approved.free_month', values),
+        data.setup
+          ? id().t('early_access.mail.approved.how_new')
+          : id().t('early_access.mail.approved.how_existing'),
+        ...(data.kind === 'school' ? [id().t('early_access.mail.approved.school_next')] : []),
       ],
       action: data.setup
-        ? { label: t('approved.action_new'), url: data.setup.url }
-        : { label: t('approved.action_existing'), url: data.signInUrl },
-      footnotes: data.setup ? [t('approved.expires', values)] : [],
+        ? { label: id().t('early_access.mail.approved.action_new'), url: data.setup.url }
+        : { label: id().t('early_access.mail.approved.action_existing'), url: data.signInUrl },
+      footnotes: data.setup ? [id().t('early_access.mail.approved.expires', values)] : [],
     })
   }
 }
@@ -76,14 +77,14 @@ export class EarlyAccessDeclinedMail extends ActionMail {
   constructor(data: Applicant & { reason: string | null }) {
     const values = { name: data.name, whose: whose(data), reason: data.reason ?? '' }
     super(data.email, {
-      subject: t('declined.subject'),
-      heading: t('declined.heading', values),
+      subject: id().t('early_access.mail.declined.subject'),
+      heading: id().t('early_access.mail.declined.heading', values),
       paragraphs: [
-        t('declined.body', values),
-        ...(data.reason ? [t('declined.reason', values)] : []),
-        t('declined.again'),
+        id().t('early_access.mail.declined.body', values),
+        ...(data.reason ? [id().t('early_access.mail.declined.reason', values)] : []),
+        id().t('early_access.mail.declined.again'),
       ],
-      footnotes: [t('declined.thanks')],
+      footnotes: [id().t('early_access.mail.declined.thanks')],
     })
   }
 }

@@ -40,19 +40,18 @@ export default class InvitationController {
 
     const problem = await turnstileProblem(ctx)
     if (problem) return backWithErrors(ctx, path, { turnstile: problem })
-
-    const t = (key: string) => ctx.i18n.t(`early_access.apply.${key}`)
     let input: Parameters<typeof acceptInvitation>[1]
     if (invitation.kind === 'school') {
       const data = await ctx.request.validateUsing(invitedSchoolValidator)
       const found = await lookupNpsn(data.npsn)
       if (found?.taken || (await npsnTaken(data.npsn)))
-        return backWithErrors(ctx, path, { npsn: t('npsn_taken') })
+        return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
       if (!found || found.regionId === null) {
         const missing: Record<string, string> = {}
-        if (!data.school_name) missing.school_name = t('school_name_required')
-        if (!data.level) missing.level = t('level_required')
-        if (!data.regency) missing.regency = t('regency_required')
+        if (!data.school_name)
+          missing.school_name = ctx.i18n.t('early_access.apply.school_name_required')
+        if (!data.level) missing.level = ctx.i18n.t('early_access.apply.level_required')
+        if (!data.regency) missing.regency = ctx.i18n.t('early_access.apply.regency_required')
         if (Object.keys(missing).length > 0) return backWithErrors(ctx, path, missing)
       }
       input = {
@@ -79,12 +78,16 @@ export default class InvitationController {
         return ctx.response.redirect().toPath(path)
       }
       if (error instanceof EmailTakenError) {
-        return backWithErrors(ctx, path, { email: t('invited_email_taken') })
+        return backWithErrors(ctx, path, {
+          email: ctx.i18n.t('early_access.apply.invited_email_taken'),
+        })
       }
       if (error instanceof NpsnTakenError)
-        return backWithErrors(ctx, path, { npsn: t('npsn_taken') })
+        return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
       if (error instanceof UnknownRegionError) {
-        return backWithErrors(ctx, path, { regency: t('regency_required') })
+        return backWithErrors(ctx, path, {
+          regency: ctx.i18n.t('early_access.apply.regency_required'),
+        })
       }
       throw error
     }
