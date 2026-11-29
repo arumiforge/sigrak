@@ -13,7 +13,7 @@ import { asSchool, createMember } from '#tests/tenancy'
  * it is created; the operator gets a notice and can stop following.
  */
 test.group('Calendar | local agreements carry over into a new school year (D-472)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.timeout(60_000)
 
   function createYear(school: Parameters<typeof asSchool>[0], start: number) {
@@ -64,6 +64,7 @@ test.group('Calendar | local agreements carry over into a new school year (D-472
     await createYear(sdJati, 2027)
 
     const copied = await db
+      .connection('owner')
       .from('school_package_choices')
       .where('school_id', sdJati.id)
       .where('school_year', '2027/2028')
@@ -74,6 +75,7 @@ test.group('Calendar | local agreements carry over into a new school year (D-472
     assert.equal(toIsoDate(copied[0].starts_on), '2027-07-13')
 
     const notices = await db
+      .connection('owner')
       .from('layer_notices')
       .where('school_id', sdJati.id)
       .where('kind', 'package_carried_over')
@@ -87,7 +89,10 @@ test.group('Calendar | local agreements carry over into a new school year (D-472
 
     // Another school's choices and years are untouched.
     await createYear(sdDawe, 2027)
-    const dawe = await db.from('school_package_choices').where('school_id', sdDawe.id)
+    const dawe = await db
+      .connection('owner')
+      .from('school_package_choices')
+      .where('school_id', sdDawe.id)
     assert.lengthOf(dawe, 0)
   })
 
@@ -108,6 +113,7 @@ test.group('Calendar | local agreements carry over into a new school year (D-472
 
     await asSchool(sdJati, () => PackageChoices.leave(actor, pkg.publicId, '2027/2028'))
     const rows = await db
+      .connection('owner')
       .from('school_package_choices')
       .where('school_id', sdJati.id)
       .orderBy('school_year')

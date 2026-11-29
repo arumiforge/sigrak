@@ -92,15 +92,16 @@ Repositori pgBackRest lokal tidak di volume, tetapi di folder host `BACKUP_DIR/p
 
 - **Peran database** dibuat oleh `deploy/postgres/init/10-sigrak-roles.sh`: saat volume masih kosong, lalu lagi di setiap deploy. Skrip ini aman diulang dan mengambil ulang password dari `stack.env`, jadi ini juga cara mengganti password.
   - `postgres`: superuser, hanya untuk skrip init, backup, dan keadaan darurat (`POSTGRES_PASSWORD`).
-  - `DB_USER` (`sigrak`): pemilik database, menjalankan migrasi. Bukan superuser.
+  - `DB_USER` (`sigrak`): pemilik database. Hanya dipakai lewat koneksi `owner` yang disebut dengan jelas: migrasi (`migrate`), impor dan terbit kurikulum (`curriculum`), seeder, dan perintah data rujukan (`calendar:import`, `layers:import-catalog`, `school-directory:import`). Bukan superuser.
   - `sigrak_app`, `sigrak_staff`, `sigrak_staff_readonly`: peran grup yang dipakai migrasi dan RLS.
-  - `DB_APP_USER` (`sigrak_app_user`): login aplikasi untuk RLS; anggota `sigrak_app`, dan anggota kedua peran staf tanpa pewarisan (hanya lewat `SET LOCAL ROLE`).
+  - `DB_APP_USER` (`sigrak_app_user`): login aplikasi dan koneksi bawaan (R3-12). `web`, `exam`, semua worker, dan `scheduler` hanya memakai login ini, jadi RLS selalu berlaku. Anggota `sigrak_app`, dan anggota kedua peran staf tanpa pewarisan (hanya lewat `SET LOCAL ROLE`). Tabel migrasi (`adonis_schema`) tidak bisa dibaca login ini.
+  - Cek cepat: `dc exec postgres psql -U postgres -d "$DB_DATABASE" -c "SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY 1"`. Saat aplikasi berjalan normal, koneksi dari PgBouncer hanya milik `sigrak_app_user`; `sigrak` hanya muncul selama migrasi atau perintah pemilik.
   - `sigrak_monitor`: login hanya baca (`pg_monitor`) untuk Netdata dan PgHero, bila `MONITOR_DB_PASSWORD` diisi.
   - Ekstensi `pg_stat_statements` (`track = all`) untuk PgHero.
 - Password yang dibuat acak oleh `sigrak-setup.sh` ditandai `# @generated` di `deploy/stack.env.example`.
 - **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk 10 GB RAM, 4 core, SSD, 100 koneksi (`shared_buffers` 2,5 GB, `effective_cache_size` 7,5 GB, `work_mem` 13 MB). Staging memakai `staging.conf` untuk 1,5 GB dan 1 core. Pengaturan tambahan ditaruh di `deploy/postgres/conf.d/*.conf`; `archive.conf` di sana menyalakan pengarsipan WAL dengan pgBackRest (R3-05).
 - **PgBouncer** (`deploy/pgbouncer/pgbouncer.ini`): mode *transaction*, `max_client_conn` 1000, `default_pool_size` 20 per pengguna, `max_db_connections` 60 (di bawah `max_connections`). Sekolah aktif diatur dengan `SET LOCAL` di dalam setiap transaksi, jadi koneksi yang dipakai bergantian tidak membawa data sekolah lain. Daftar pengguna PgBouncer ditulis dari `stack.env` setiap kali kontainer mulai (tidak ada file auth terpisah); setelah mengganti password, jalankan `dc up -d --wait --force-recreate pgbouncer`. Pemilik database (`DB_USER`) boleh membaca konsol admin PgBouncer (`SHOW POOLS;`), tidak mengubahnya ([runbook-insiden.md](runbook-insiden.md)).
-- Migrasi dan perintah perawatan berjalan lewat layanan `migrate`, langsung ke PostgreSQL: `dc run --rm migrate node ace <perintah>`.
+- Migrasi dan perintah perawatan berjalan lewat layanan `migrate`, langsung ke PostgreSQL: `dc run --rm migrate node ace <perintah>`. Perintah biasa tetap memakai login aplikasi; yang butuh pemilik menyebutnya sendiri (`migration:run --connection=owner` di peran `migrate`, `migration:status --connection=owner` di `check-app`, perintah data rujukan di atas).
 
 ## Dua Redis: state dan cache
 

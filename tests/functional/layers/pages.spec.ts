@@ -62,7 +62,7 @@ const PRAMUKA = 'SIGRAK-KAT-EKS-01'
 const FUTSAL = 'SIGRAK-KAT-EKS-04'
 
 test.group('Layers | pages', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('Ekstrakurikuler shows every row with its source; copy comes from lang/id', async ({
@@ -162,14 +162,18 @@ test.group('Layers | pages', (group) => {
       action: 'hide',
       item_key: FUTSAL,
     })
-    const proposal = await db.from('layer_proposals').firstOrFail()
+    const proposal = await db.connection('owner').from('layer_proposals').firstOrFail()
 
     await post(client, operatorJati.session, `/usulan/${proposal.public_id}/setujui`)
-    const unchanged = await db.from('layer_proposals').where('id', proposal.id).first()
+    const unchanged = await db
+      .connection('owner')
+      .from('layer_proposals')
+      .where('id', proposal.id)
+      .first()
     assert.equal(unchanged.status, 'submitted')
 
     await post(client, operatorJati.session, `/paket-daerah/${dawe.publicId}/ikuti`)
-    const choices = await db.from('school_package_choices').count('* as total')
+    const choices = await db.connection('owner').from('school_package_choices').count('* as total')
     assert.equal(Number(choices[0].total), 0)
 
     const queue = await get(client, operatorJati.session, '/usulan').withInertia()
@@ -224,7 +228,11 @@ test.group('Layers | pages', (group) => {
     await publishedCatalog()
     const support = await staff(client, 'support')
     const admin = await staff(client, 'admin')
-    const kudus = await db.from('regions').where('kemendagri_code', '33.19').firstOrFail()
+    const kudus = await db
+      .connection('owner')
+      .from('regions')
+      .where('kemendagri_code', '33.19')
+      .firstOrFail()
 
     const page = await get(client, support.session, '/usulan-wilayah').withInertia()
     assert.equal(page.inertiaComponent, 'admin/layers/area_proposals')
@@ -242,7 +250,7 @@ test.group('Layers | pages', (group) => {
       evidence_document: 'Notulen K3S Kudus',
       evidence_pages: '1, 2',
     })
-    const proposal = await db.from('layer_proposals').firstOrFail()
+    const proposal = await db.connection('owner').from('layer_proposals').firstOrFail()
     assert.equal(proposal.status, 'submitted')
     assert.deepEqual(proposal.evidence.pages, [1, 2])
 
@@ -259,9 +267,17 @@ test.group('Layers | pages', (group) => {
     await post(client, admin.session, `/usulan-wilayah/${proposal.public_id}/setujui`, {
       evidence_checked: 'true',
     })
-    const approved = await db.from('layer_proposals').where('id', proposal.id).first()
+    const approved = await db
+      .connection('owner')
+      .from('layer_proposals')
+      .where('id', proposal.id)
+      .first()
     assert.equal(approved.status, 'approved')
-    const pkg = await db.from('layer_packages').where('id', approved.package_id).first()
+    const pkg = await db
+      .connection('owner')
+      .from('layer_packages')
+      .where('id', approved.package_id)
+      .first()
     assert.include(pkg, { layer: 'regency', kind: 'local_agreement', status: 'active' })
   })
 })

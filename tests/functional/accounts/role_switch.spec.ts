@@ -8,7 +8,7 @@ import { cookieOf, inertiaPage, postForm, signIn } from '#tests/accounts'
 import { visit } from '#tests/helpers'
 
 test.group('Accounts | role switch', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   async function twoRoles() {

@@ -40,14 +40,16 @@ const { DateTime } = await import('luxon')
 const { default: ExamSession } = await import('#models/exam_session')
 const { default: ExamParticipant } = await import('#models/exam_participant')
 
-const session = await ExamSession.findByOrFail('title', SESSION_TITLE)
+// Exam rows sit on the tenant connection (R3-12); this seeding script writes as the owner.
+const OWNER = { connection: 'owner' }
+const session = await ExamSession.findByOrFail('title', SESSION_TITLE, OWNER)
 session.status = 'open'
 session.opensAt = DateTime.now().minus({ hours: 1 })
 session.closesAt = DateTime.now().plus({ days: 7 })
 await session.save()
 
 const names = Array.from({ length: CARDS }, (_, i) => `lab-${String(i + 1).padStart(3, '0')}`)
-const found = await ExamParticipant.query()
+const found = await ExamParticipant.query(OWNER)
   .where('exam_session_id', session.id)
   .whereIn('username', names)
   .select('username')
@@ -61,7 +63,8 @@ if (missing.length > 0) {
       username,
       password,
       status: 'not_started' as const,
-    }))
+    })),
+    OWNER
   )
 }
 console.log(`exam session ${session.id}: ${missing.length} cards added, ${names.length} in total`)

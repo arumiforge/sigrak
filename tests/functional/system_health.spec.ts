@@ -74,6 +74,7 @@ async function generation(
   status: 'succeeded' | 'failed' | 'running'
 ) {
   const [row] = await db
+    .connection('owner')
     .table('generations')
     .insert({
       public_id: randomUUID(),
@@ -99,19 +100,22 @@ async function aiAttempt(
   createdAt: string,
   outcome: string
 ) {
-  await db.table('ai_usage_logs').insert({
-    user_id: userId,
-    school_id: school?.id ?? null,
-    attempt: 1,
-    purpose: 'uji',
-    model: 'uji-model',
-    outcome,
-    created_at: createdAt,
-  })
+  await db
+    .connection('owner')
+    .table('ai_usage_logs')
+    .insert({
+      user_id: userId,
+      school_id: school?.id ?? null,
+      attempt: 1,
+      purpose: 'uji',
+      model: 'uji-model',
+      outcome,
+      created_at: createdAt,
+    })
 }
 
 test.group('System health | page and abilities', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(async () => {
     await emptyQueues()
     return emptyQueues
@@ -186,7 +190,7 @@ test.group('System health | page and abilities', (group) => {
 })
 
 test.group('System health | generations and AI errors per day', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('counts per WIB day across schools, zeros for quiet days', async ({ assert }) => {
     const north = await createSchool('SD Uji Utara')
@@ -248,7 +252,7 @@ test.group('System health | generations and AI errors per day', (group) => {
 })
 
 test.group('System health | failed jobs: retry and remove', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(async () => {
     await emptyQueues()
     return emptyQueues

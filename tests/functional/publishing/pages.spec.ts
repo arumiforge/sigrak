@@ -23,7 +23,7 @@ function adminCookie(sessionId: string) {
 }
 
 test.group('Publishing | sigrak.com pages', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('Kabar list and page show public Kabar only, without a session cookie', async ({
     client,
@@ -142,7 +142,7 @@ test.group('Publishing | sigrak.com pages', (group) => {
 })
 
 test.group('Publishing | legal versions', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('a draft starts from the placeholder, publishes once and never changes again', async ({
@@ -184,11 +184,12 @@ test.group('Publishing | legal versions', (group) => {
     await draft.refresh()
     assert.equal(draft.title, 'Syarat penggunaan SIGRAK')
     await assert.rejects(
-      () => db.from('legal_documents').where('id', draft.id).update({ body: 'x' }),
+      () =>
+        db.connection('owner').from('legal_documents').where('id', draft.id).update({ body: 'x' }),
       /cannot change/
     )
     await assert.rejects(
-      () => db.from('legal_documents').where('id', draft.id).delete(),
+      () => db.connection('owner').from('legal_documents').where('id', draft.id).delete(),
       /cannot change/
     )
 
@@ -269,7 +270,7 @@ test.group('Publishing | legal versions', (group) => {
 })
 
 test.group('Publishing | Acara and Cerita Sekolah editors', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('Pemasaran adds and publishes an Acara; a place or link is required', async ({

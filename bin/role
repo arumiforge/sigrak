@@ -8,7 +8,7 @@
 #   worker-exports  queue "exports" (Typst CLI)         node ace queue:work exports
 #   worker-default  queue "default"                     node ace queue:work default
 #   scheduler       scheduled tasks, exactly one        node ace scheduler:run
-#   migrate         database migrations, one-off        node ace migration:run --force
+#   migrate         database migrations, one-off        node ace migration:run --force (owner login)
 #   curriculum      curriculum import + publish         node ace curriculum:import, then
 #                   (after migrate, safe to repeat)     node ace curriculum:publish-imported
 #
@@ -56,7 +56,7 @@ case "$role" in
   web | exam) exec node bin/server.js "$@" ;;
   worker-*) exec node ace.js queue:work "${role#worker-}" "$@" ;;
   scheduler) exec node ace.js scheduler:run "$@" ;;
-  migrate) exec node ace.js migration:run --force "$@" ;;
+  migrate) exec node ace.js migration:run --force --connection=owner "$@" ;;
   curriculum)
     node ace.js curriculum:import
     exec node ace.js curriculum:publish-imported

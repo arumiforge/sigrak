@@ -316,6 +316,7 @@ test.group('Timetable | Jadwal per class', (group) => {
     )
     const pjok = await subjectId('PJOK')
     const row = await db
+      .connection('owner')
       .from('teaching_assignments')
       .where({ class_id: classB.id, subject_id: pjok })
       .first()
@@ -428,7 +429,11 @@ test.group('Timetable | Jadwal per class', (group) => {
     const homeroom = await createTeacher(school)
     const schoolClass = await createClass(school, year, { name: '3A', grade: 3 })
     await assign(school, schoolClass, 'MTK', homeroom.user.id)
-    await db.from('academic_years').where('id', year.id).update({ closed_at: new Date() })
+    await db
+      .connection('owner')
+      .from('academic_years')
+      .where('id', year.id)
+      .update({ closed_at: new Date() })
     const operator = await signInAs(client, school)
     const { session } = await addRow(client, operator, schoolClass, {
       starts_at: '07:00',
@@ -523,7 +528,7 @@ test.group('Timetable | Jadwal per class', (group) => {
         assert.equal(response.status(), 403, `${role} ${path}`)
       }
     }
-    assert.lengthOf(await db.from('timetable_slots'), 1)
+    assert.lengthOf(await db.connection('owner').from('timetable_slots'), 1)
   })
 
   test('another school’s rows: 404 over HTTP, hidden by the app and RLS; no cross-school class', async ({
@@ -571,9 +576,16 @@ test.group('Timetable | Jadwal per class', (group) => {
       cookieOf(operatorA)
     )
     assert.equal(yearPage.status(), 404)
-    const after = await db.from('timetable_slots').where('id', slotB.id).firstOrFail()
+    const after = await db
+      .connection('owner')
+      .from('timetable_slots')
+      .where('id', slotB.id)
+      .firstOrFail()
     assert.isFalse(after.is_locked)
-    assert.lengthOf(await db.from('timetable_slots').where('school_id', schoolA.id), 0)
+    assert.lengthOf(
+      await db.connection('owner').from('timetable_slots').where('school_id', schoolA.id),
+      0
+    )
 
     await assertSchoolCannotRead(assert, schoolA, () => TimetableSlot.find(slotB.id))
     await assertSchoolCannotRead(assert, schoolA, () =>
@@ -584,7 +596,7 @@ test.group('Timetable | Jadwal per class', (group) => {
     // A row can never point at another school's class (composite foreign key).
     await assert.rejects(
       () =>
-        db.table('timetable_slots').insert({
+        db.connection('owner').table('timetable_slots').insert({
           public_id: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c',
           school_id: schoolA.id,
           class_id: classB.id,

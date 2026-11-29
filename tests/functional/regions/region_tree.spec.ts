@@ -8,18 +8,23 @@ import { seedRegionList } from '#regions/region_list'
 import { SchoolDirectory } from '#regions/school_directory'
 import { TENANT_CONNECTION } from '#tenancy/database_roles'
 import { region, seedJawaTengah, smallKudusFile, writeDirectoryFile } from '#tests/regions'
-import { importSchoolDirectory } from '#regions/school_directory_importer'
+import { importSchoolDirectory } from '#tests/regions'
 
 test.group('Regions | tree', (group) => {
-  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('the Jawa Tengah list seeds once, with both code sets', async ({ assert }) => {
-    const written = await seedRegionList(db.connection(), jawaTengahRegions())
+    const written = await seedRegionList(db.connection('owner'), jawaTengahRegions())
     // 1 province + 3 regencies + 21 + 9 + 16 kecamatan
     assert.equal(written, 50)
-    await seedRegionList(db.connection(), jawaTengahRegions())
+    await seedRegionList(db.connection('owner'), jawaTengahRegions())
 
-    const counts = await db.from('regions').groupBy('level').select('level').count('* as total')
+    const counts = await db
+      .connection('owner')
+      .from('regions')
+      .groupBy('level')
+      .select('level')
+      .count('* as total')
     assert.deepEqual(Object.fromEntries(counts.map((row) => [row.level, Number(row.total)])), {
       province: 1,
       regency: 3,
@@ -40,13 +45,15 @@ test.group('Regions | tree', (group) => {
     await seedJawaTengah()
     const province = await region('33')
     const kudus = await region('33.19')
-    // Each attempt in its own savepoint, so a refused row does not abort the test transaction.
+    // Each attempt in its own transaction as the owner (the app role may not write regions).
     const insert = (row: Record<string, unknown>) =>
-      db.transaction((trx) =>
-        trx
-          .table('regions')
-          .insert({ status: 'active', created_at: new Date(), updated_at: new Date(), ...row })
-      )
+      db
+        .connection('owner')
+        .transaction((trx) =>
+          trx
+            .table('regions')
+            .insert({ status: 'active', created_at: new Date(), updated_at: new Date(), ...row })
+        )
 
     // A kecamatan straight under a province.
     await assert.rejects(
@@ -97,7 +104,9 @@ test.group('Regions | tree', (group) => {
     const base = { name: 'SD Uji', level: 'sd' as const, address: 'Jalan Uji', district: null }
 
     const create = (row: Partial<School>) =>
-      db.transaction((trx) => School.create({ ...base, ...row }, { client: trx }))
+      db
+        .connection('owner')
+        .transaction((trx) => School.create({ ...base, ...row }, { client: trx }))
 
     await assert.rejects(() => create({ regionId: province.id }), /must be a kabupaten or kota/)
     await assert.rejects(
@@ -111,8 +120,7 @@ test.group('Regions | tree', (group) => {
 
   test('the app role reads regions and the directory but cannot write them', async ({ assert }) => {
     const tenant = db.connection(TENANT_CONNECTION)
-    // The tenant login cannot see the uncommitted global transaction, so
-    // only the grants are checked here.
+    // The default connection is the app login (R3-12): it reads, but may not write.
     await assert.rejects(
       () =>
         tenant.table('regions').insert({

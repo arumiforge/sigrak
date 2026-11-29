@@ -47,7 +47,7 @@ async function helpRequest(schoolId: number, userId: number, status: 'new' | 'do
       status,
       statusChangedAt: DateTime.now(),
     },
-    { connection: 'pg' }
+    { connection: 'owner' }
   )
 }
 
@@ -55,6 +55,7 @@ async function problem(status: string, title = 'Masalah uji') {
   const recorder = await createStaff(['support'])
   const now = new Date()
   const [row] = await db
+    .connection('owner')
     .table('problems')
     .insert({
       title,
@@ -71,7 +72,7 @@ async function problem(status: string, title = 'Masalah uji') {
 }
 
 test.group('Console pass | home', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('the home counts only what the role acts on, deferred', async ({ client, assert }) => {
@@ -112,7 +113,7 @@ test.group('Console pass | home', (group) => {
     const school = await createSchool('SD Uji')
     const teacher = await createTeacher(school)
     await helpRequest(school.id, teacher.id, 'new')
-    await seedRegionList(db.connection(), {
+    await seedRegionList(db.connection('owner'), {
       kemendagriCode: '34',
       name: 'DI Yogyakarta',
       children: [{ kemendagriCode: '34.99', name: 'Jauh', regencyKind: 'kabupaten' }],
@@ -126,7 +127,7 @@ test.group('Console pass | home', (group) => {
 })
 
 test.group('Console pass | Staf and Log aktivitas', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('the staff list shows 2FA per member', async ({ client, assert }) => {
@@ -150,6 +151,7 @@ test.group('Console pass | Staf and Log aktivitas', (group) => {
     const problemId = await problem('new', 'Kalender belum memuat libur daerah')
     const now = new Date()
     const [version] = await db
+      .connection('owner')
       .table('curriculum_versions')
       .insert({
         code: 'UJI-SD-2026-R1',

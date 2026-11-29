@@ -25,6 +25,7 @@ async function seedSchoolRows(school: School, user: User) {
   const calendar = await createCalendar(school, ['Acara sekolah'])
   const now = new Date()
   const [generation] = await db
+    .connection('owner')
     .table('generations')
     .insert({
       public_id: randomUUID(),
@@ -39,6 +40,7 @@ async function seedSchoolRows(school: School, user: User) {
     })
     .returning('id')
   const [step] = await db
+    .connection('owner')
     .table('generation_steps')
     .insert({
       generation_id: generation.id,
@@ -49,6 +51,7 @@ async function seedSchoolRows(school: School, user: User) {
     })
     .returning('id')
   const [usage] = await db
+    .connection('owner')
     .table('ai_usage_logs')
     .insert({
       user_id: user.id,
@@ -61,6 +64,7 @@ async function seedSchoolRows(school: School, user: User) {
     })
     .returning('id')
   const [assignment] = await db
+    .connection('owner')
     .table('supervisor_assignments')
     .insert({
       school_id: school.id,
@@ -70,7 +74,11 @@ async function seedSchoolRows(school: School, user: User) {
       updated_at: now,
     })
     .returning('id')
-  const memberships = await db.from('school_memberships').where('school_id', school.id).select('id')
+  const memberships = await db
+    .connection('owner')
+    .from('school_memberships')
+    .where('school_id', school.id)
+    .select('id')
 
   return {
     school_memberships: memberships.map((row) => row.id as number),
@@ -103,7 +111,7 @@ async function visibleIds(trx: { rawQuery: typeof db.rawQuery }, table: string, 
 }
 
 test.group('Tenancy | row-level security', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('the tenant connection logs in as a non-superuser without BYPASSRLS', async ({ assert }) => {
     const result = await db.connection(TENANT_CONNECTION).rawQuery(
@@ -193,7 +201,11 @@ test.group('Tenancy | row-level security', (group) => {
       /row-level security/
     )
 
-    const titles = await db.from('exam_sessions').whereIn('id', rowsB.exam_sessions).select('title')
+    const titles = await db
+      .connection('owner')
+      .from('exam_sessions')
+      .whereIn('id', rowsB.exam_sessions)
+      .select('title')
     assert.notEqual(titles[0].title, 'Diubah A')
   })
 
@@ -288,9 +300,10 @@ test.group('Tenancy | row-level security', (group) => {
   }) => {
     const { a } = await createTwoSchools()
     const { province: region } = await testRegions()
-    await syncLayerDomains(db.connection())
+    await syncLayerDomains(db.connection('owner'))
     const now = new Date()
     const [regionPackage] = (await db
+      .connection('owner')
       .table('layer_packages')
       .insert({
         code: 'KALDIK-UJI-2026-2027',
@@ -373,7 +386,7 @@ test.group('Tenancy | row-level security', (group) => {
  * school rules for reading only; the database itself refuses writes.
  */
 test.group('Tenancy | read-only staff', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   /** Runs one statement as the read-only role, in a transaction that is not READ ONLY. */
   function asReadOnlyRole(sql: string, bindings: (string | number)[] = []) {
@@ -422,7 +435,11 @@ test.group('Tenancy | read-only staff', (group) => {
         ),
       /read-only transaction|permission denied/
     )
-    const school = await db.from('schools').where('id', a.school.id).firstOrFail()
+    const school = await db
+      .connection('owner')
+      .from('schools')
+      .where('id', a.school.id)
+      .firstOrFail()
     assert.notEqual(school.name, 'Diubah')
   })
 
@@ -446,7 +463,10 @@ test.group('Tenancy | read-only staff', (group) => {
     for (const [sql, bindings] of writes) {
       assert.match(await refusal(asReadOnlyRole(sql, bindings)), /permission denied/, sql)
     }
-    const memberships = await db.from('school_memberships').where('id', rowsA.school_memberships[0])
+    const memberships = await db
+      .connection('owner')
+      .from('school_memberships')
+      .where('id', rowsA.school_memberships[0])
     assert.equal(memberships[0].status, 'active')
   })
 

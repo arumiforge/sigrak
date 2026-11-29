@@ -60,7 +60,7 @@ function post(client: ApiClient, session: Session, path: string, data = {}) {
 }
 
 async function rowCount(table: string) {
-  const [row] = await db.from(table).count('* as c')
+  const [row] = await db.connection('owner').from(table).count('* as c')
   return Number(row.c)
 }
 
@@ -79,7 +79,7 @@ async function logsOf(action: string) {
 }
 
 test.group('Integrations | settings', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => () => mailSeams.restore())
 
@@ -91,7 +91,11 @@ test.group('Integrations | settings', (group) => {
     const { response } = await post(client, session, `${PAGE}/email`, mailForm())
     assert.equal(response.header('location'), PAGE)
 
-    const row = await db.from('integration_settings').where('key', 'mail').firstOrFail()
+    const row = await db
+      .connection('owner')
+      .from('integration_settings')
+      .where('key', 'mail')
+      .firstOrFail()
     assert.notInclude(row.payload, PASSWORD_VALUE)
     assert.notInclude(row.payload, 'smtp.uji.test')
     const value = decryptPayload('mail', row.payload)

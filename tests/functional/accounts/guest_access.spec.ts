@@ -55,7 +55,7 @@ function samplePath(pattern: string) {
 }
 
 test.group('Accounts | what works without a session', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('on app., only sign-in, sign-up, reset, invitations and confirmation open for a guest', async ({

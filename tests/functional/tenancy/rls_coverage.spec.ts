@@ -1,5 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
+import env from '#start/env'
+import { RLS_TABLES } from '#tests/rls_tables'
 
 /**
  * Tables owned by one school through a parent row, without their own
@@ -21,7 +23,7 @@ const CHILD_TABLES = [
  */
 test.group('Tenancy | RLS coverage', () => {
   test('every school-owned table has RLS and the three policies', async ({ assert }) => {
-    const result = await db.rawQuery(
+    const result = await db.connection('owner').rawQuery(
       `SELECT c.relname AS table,
               c.relrowsecurity AS rls,
               coalesce(array_agg(DISTINCT r.rolname::text) FILTER (WHERE r.rolname IS NOT NULL), '{}') AS roles
@@ -50,8 +52,43 @@ test.group('Tenancy | RLS coverage', () => {
     }
   })
 
+  test('the static guard knows every table with RLS (tests/rls_tables.ts)', async ({ assert }) => {
+    const result = await db.connection('owner').rawQuery(
+      `SELECT c.relname AS table FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+        WHERE c.relkind = 'r' AND c.relrowsecurity
+        ORDER BY c.relname`
+    )
+    assert.deepEqual(
+      (result.rows as { table: string }[]).map((row) => row.table),
+      [...RLS_TABLES].sort()
+    )
+  })
+
+  test('the default connection is the app login; only the owner connection owns', async ({
+    assert,
+  }) => {
+    const app = await db.rawQuery(
+      `SELECT current_user AS login, r.rolbypassrls, r.rolsuper,
+              pg_has_role(current_user, 'sigrak_app', 'USAGE') AS app_member,
+              pg_has_role(current_user, 'sigrak_staff', 'USAGE') AS staff_inherited
+         FROM pg_roles r WHERE r.rolname = current_user`
+    )
+    assert.deepEqual(app.rows[0], {
+      login: env.get('DB_APP_USER', 'sigrak_app_user'),
+      rolbypassrls: false,
+      rolsuper: false,
+      app_member: true,
+      staff_inherited: false,
+    })
+    const owner = await db.connection('owner').rawQuery('SELECT current_user AS login')
+    assert.equal(owner.rows[0].login, env.get('DB_USER'))
+    // The migrations bookkeeping is out of the app's reach.
+    await assert.rejects(() => db.from('adonis_schema').count('* as total'), /permission denied/)
+  })
+
   test('the app role cannot bypass RLS and does not own the tables', async ({ assert }) => {
-    const roles = await db.rawQuery(
+    const roles = await db.connection('owner').rawQuery(
       `SELECT rolname, rolsuper, rolbypassrls, rolcanlogin FROM pg_roles
         WHERE rolname IN ('sigrak_app', 'sigrak_staff', 'sigrak_staff_readonly') ORDER BY rolname`
     )
@@ -66,7 +103,7 @@ test.group('Tenancy | RLS coverage', () => {
       },
     ])
 
-    const owned = await db.rawQuery(
+    const owned = await db.connection('owner').rawQuery(
       `SELECT count(*)::int AS count FROM pg_tables
         WHERE schemaname = 'public'
           AND tableowner IN ('sigrak_app', 'sigrak_staff', 'sigrak_staff_readonly')`

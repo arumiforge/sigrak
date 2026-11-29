@@ -21,7 +21,7 @@ export const plugins: Config['plugins'] = [
 
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   setup: [
-    () => testUtils.db().migrate(),
+    () => testUtils.db('owner').migrate(),
     // The app's login user for the RLS-bound "tenant" connection (R1-01).
     async () => {
       const { prepareTenantLogin } = await import('#tests/tenancy')

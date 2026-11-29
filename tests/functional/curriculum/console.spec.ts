@@ -124,7 +124,7 @@ async function actionsOf(version: CurriculumVersion) {
 }
 
 test.group('Curriculum console | sign-off, publish, rollback', (group) => {
-  group.each.setup(() => testUtils.db().withGlobalTransaction())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => PolicyProfileResolver.clearCache())
 
   test('a validator never signs off a version they imported into (D-339)', async ({ assert }) => {
@@ -405,7 +405,7 @@ async function propsAt(client: Parameters<typeof visit>[0], session: Session, pa
 }
 
 test.group('Curriculum console | pages and abilities', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => PolicyProfileResolver.clearCache())
 
   test('every curriculum role sees the pages; others get 403', async ({ client, assert }) => {

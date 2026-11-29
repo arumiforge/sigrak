@@ -102,7 +102,7 @@ async function teacherSession(client: ApiClient) {
 }
 
 test.group('Storage | disks by purpose', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => () => {
     storageSettingsSeams.restore()
     resetStorageDisks()
@@ -231,7 +231,7 @@ test.group('Storage | disks by purpose', (group) => {
 })
 
 test.group('Storage | private downloads', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   let file: StoredFile

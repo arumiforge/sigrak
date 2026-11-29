@@ -76,7 +76,7 @@ Password for the email accounts: `sigrak-demo-2026`. All schools and people are 
 | `pnpm lint` / `pnpm format:check` | ESLint / Prettier |
 | `pnpm typecheck` | TypeScript, server and frontend |
 | `pnpm build` | Production build into `build/` |
-| `pnpm db:migrate` | Run migrations (forward-only, D-085) |
+| `pnpm db:migrate` | Run migrations as the database owner (forward-only, D-085), then create the app's login user (`node ace db:app-login`) |
 | `pnpm db:seed` | National holidays (from `docs/data/calendar`), the curriculum (imported and published, D-482) and demo data |
 | `node ace curriculum:import` | Import the curriculum data files (idempotent) |
 | `node ace curriculum:publish-imported` | Sign off and publish the seven imported curriculum versions on the owner's decision (D-482); idempotent, a rolled-back version stays draft |

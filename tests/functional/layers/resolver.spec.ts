@@ -28,7 +28,7 @@ import {
  * production). Committed data: the tenant connection must see it.
  */
 test.group('Layers | resolver cases (§11.3)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('1. national only: the result equals the base package', async ({ assert }) => {
     const { sdJati } = await layerFixtures()
@@ -110,7 +110,7 @@ test.group('Layers | resolver cases (§11.3)', (group) => {
       () =>
         asSchool(sdJati, async () => {
           const now = new Date()
-          await db.connection('tenant').table('layer_hides').insert({
+          await db.connection('pg').table('layer_hides').insert({
             package_id: own.id,
             domain: 'layer_test',
             target_item_key: 'M',
@@ -123,10 +123,12 @@ test.group('Layers | resolver cases (§11.3)', (group) => {
     )
 
     // Wall 3: forced in with the trigger off, the resolver ignores it and warns.
-    await db.rawQuery('ALTER TABLE layer_hides DISABLE TRIGGER layer_hides_guard')
+    await db
+      .connection('owner')
+      .rawQuery('ALTER TABLE layer_hides DISABLE TRIGGER layer_hides_guard')
     try {
       const now = new Date()
-      await db.table('layer_hides').insert({
+      await db.connection('owner').table('layer_hides').insert({
         package_id: own.id,
         school_id: sdJati.id,
         domain: 'layer_test',
@@ -136,9 +138,11 @@ test.group('Layers | resolver cases (§11.3)', (group) => {
         updated_at: now,
       })
     } finally {
-      await db.rawQuery('ALTER TABLE layer_hides ENABLE TRIGGER layer_hides_guard')
+      await db
+        .connection('owner')
+        .rawQuery('ALTER TABLE layer_hides ENABLE TRIGGER layer_hides_guard')
     }
-    const ownRow = await db.from('layer_packages').where('id', own.id).first()
+    const ownRow = await db.connection('owner').from('layer_packages').where('id', own.id).first()
     const result = await resolveFor(sdJati)
     assert.include(keys(result.items), 'M')
     assert.deepInclude(result.warnings, {
@@ -241,19 +245,24 @@ test.group('Layers | resolver cases (§11.3)', (group) => {
 
     // Staff move the school to Dawe; the choice of the Jati agreement ends.
     const dawe = await region('33.19.09')
-    await db.rawQuery(
+    await db.connection('owner').rawQuery(
       `INSERT INTO region_change_reviews (school_id, from_region_id, from_district_id, to_region_id, to_district_id,
          status, apply_from, effective_on, detected_at, decided_at, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, 'accepted', 'next_day', '2026-08-02', now(), now(), now(), now())`,
-      [sdJati.id, sdJati.regionId, sdJati.districtId, dawe.parentId, dawe.id]
+      [sdJati.id, sdJati.regionId, sdJati.districtId, dawe.parentId, dawe.id] as number[]
     )
     assert.equal(await RegionChangeQueue.applyDue('2026-08-02'), 1)
 
-    const choice = await db.from('school_package_choices').where('school_id', sdJati.id).first()
+    const choice = await db
+      .connection('owner')
+      .from('school_package_choices')
+      .where('school_id', sdJati.id)
+      .first()
     assert.equal(choice.status, 'ended')
     assert.equal(choice.end_reason, 'region_changed')
     assert.deepEqual(await itemKeysFor(sdJati, 'layer_test', { on: '2026-08-01' }), ['N1'])
     const notice = await db
+      .connection('owner')
       .from('layer_notices')
       .where('school_id', sdJati.id)
       .where('kind', 'region_changed')
@@ -364,6 +373,7 @@ test.group('Layers | resolver cases (§11.3)', (group) => {
     assert.deepEqual(await itemKeysFor(sdJati), ['A'])
 
     await db
+      .connection('owner')
       .from('catalog_items')
       .where('package_id', base.id)
       .where('item_key', 'B')
@@ -371,7 +381,7 @@ test.group('Layers | resolver cases (§11.3)', (group) => {
 
     const result = await resolveFor(sdJati)
     assert.deepEqual(keys(result.items), ['A', 'B'])
-    const hides = await db.from('layer_hides').where('target_item_key', 'B')
+    const hides = await db.connection('owner').from('layer_hides').where('target_item_key', 'B')
     assert.lengthOf(hides, 2)
     for (const row of hides) {
       assert.equal(row.status, 'void')
@@ -379,6 +389,7 @@ test.group('Layers | resolver cases (§11.3)', (group) => {
     }
     for (const school of [sdJati, sdDawe]) {
       const notice = await db
+        .connection('owner')
         .from('layer_notices')
         .where('school_id', school.id)
         .where('kind', 'became_mandatory')

@@ -91,6 +91,7 @@ export function addRow(
 /** Rows of a class in day and period order (owner connection). */
 export async function rowsOf(schoolClass: SchoolClass) {
   return db
+    .connection('owner')
     .from('timetable_slots as t')
     .leftJoin('subjects as s', 's.id', 't.subject_id')
     .where('t.class_id', schoolClass.id)

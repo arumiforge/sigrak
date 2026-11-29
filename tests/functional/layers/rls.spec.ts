@@ -46,27 +46,34 @@ async function twoSchoolsWithRows() {
   )
 
   const ids = async (table: string) =>
-    ((await db.from(table).where('school_id', b.id).select('id')) as { id: number }[]).map((row) =>
-      Number(row.id)
-    )
+    (
+      (await db.connection('owner').from(table).where('school_id', b.id).select('id')) as {
+        id: number
+      }[]
+    ).map((row) => Number(row.id))
   const packageB = await db
+    .connection('owner')
     .from('layer_packages')
     .where('school_id', b.id)
     .select('id', 'public_id')
     .firstOrFail()
   const itemRows = (await db
+    .connection('owner')
     .from('catalog_items')
     .where('package_id', packageB.id)
     .select('id')) as {
     id: number
   }[]
-  await db.table('layer_notices').insert({
-    school_id: b.id,
-    kind: 'package_chosen',
-    audience: 'principal',
-    payload: JSON.stringify({ package_name: 'Rahasia' }),
-    created_at: new Date(),
-  })
+  await db
+    .connection('owner')
+    .table('layer_notices')
+    .insert({
+      school_id: b.id,
+      kind: 'package_chosen',
+      audience: 'principal',
+      payload: JSON.stringify({ package_name: 'Rahasia' }),
+      created_at: new Date(),
+    })
 
   return {
     ...fixtures,
@@ -90,7 +97,7 @@ async function twoSchoolsWithRows() {
 }
 
 test.group('Layers | RLS and IDOR', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('the database wall hides every school-owned layer row of another school', async ({
     assert,
@@ -148,7 +155,11 @@ test.group('Layers | RLS and IDOR', (group) => {
 
   test('raw writes into another school’s or a shared package are refused', async ({ assert }) => {
     const { a, packageB } = await twoSchoolsWithRows()
-    const national = await db.from('layer_packages').where('layer', 'national').firstOrFail()
+    const national = await db
+      .connection('owner')
+      .from('layer_packages')
+      .where('layer', 'national')
+      .firstOrFail()
     const kudus = await createPackage({ layer: 'regency', regionCode: '33.19' })
     const now = new Date()
 

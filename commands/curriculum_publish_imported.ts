@@ -17,7 +17,15 @@ export default class CurriculumPublishImported extends BaseCommand {
     startApp: true,
   }
 
+  /**
+   * Runs as the database owner (R3-12): shared reference data, published at deploy by the curriculum role.
+   */
   async run() {
+    const { withOwnerConnection } = await import('#tenancy/owner_connection')
+    await withOwnerConnection(() => this.#import())
+  }
+
+  async #import() {
     const { publishImportedVersions } = await import('../app/curriculum/console/owner_decision.js')
     const report = await publishImportedVersions()
     for (const { code, outcome } of report) {

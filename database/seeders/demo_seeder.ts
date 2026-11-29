@@ -1,6 +1,8 @@
 import app from '@adonisjs/core/services/app'
 import { randomUUID } from 'node:crypto'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
+import { withOwnerConnection } from '#tenancy/owner_connection'
+import { OWNER_CONNECTION } from '#tenancy/database_roles'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import Region from '#models/region'
@@ -31,10 +33,21 @@ import type { EventKind, ExamType } from '#calendar/types'
  */
 export const DEMO_PASSWORD = 'sigrak-demo-2026'
 
+/** Memberships and exam rows sit on the tenant connection; the seeder writes them as the owner. */
+const OWNER = { connection: OWNER_CONNECTION }
+
 export default class DemoSeeder extends BaseSeeder {
   static environment = ['development', 'test']
 
+  /**
+   * Seeds as the database owner (`withOwnerConnection`, R3-12): reference
+   * data and demo rows of every school, written without a tenant.
+   */
   async run() {
+    await withOwnerConnection(() => this.#seed())
+  }
+
+  async #seed() {
     // The region list is idempotent; region_seeder also loads the school directory.
     await seedRegionList(db.connection(), jawaTengahRegions())
     const kudus = await Region.findByOrFail('kemendagriCode', '33.19')
@@ -140,19 +153,23 @@ export default class DemoSeeder extends BaseSeeder {
         opensAt: DateTime.now().minus({ hours: 1 }),
         closesAt: DateTime.now().plus({ days: 60 }),
         status: 'open',
-      }
+      },
+      OWNER
     )
-    const participant = await ExamParticipant.findBy({
-      examSessionId: session.id,
-      username: 'peserta01',
-    })
+    const participant = await ExamParticipant.findBy(
+      { examSessionId: session.id, username: 'peserta01' },
+      OWNER
+    )
     if (!participant) {
-      await ExamParticipant.create({
-        examSessionId: session.id,
-        username: 'peserta01',
-        password: ExamParticipant.encryptPassword('kartu-0101'),
-        status: 'not_started',
-      })
+      await ExamParticipant.create(
+        {
+          examSessionId: session.id,
+          username: 'peserta01',
+          password: ExamParticipant.encryptPassword('kartu-0101'),
+          status: 'not_started',
+        },
+        OWNER
+      )
     }
   }
 
@@ -163,7 +180,8 @@ export default class DemoSeeder extends BaseSeeder {
   private async membership(school: School, user: User, role: SchoolMembership['role']) {
     return SchoolMembership.firstOrCreate(
       { schoolId: school.id, userId: user.id, role },
-      { status: 'active', startedOn: DateTime.fromISO('2026-07-01') }
+      { status: 'active', startedOn: DateTime.fromISO('2026-07-01') },
+      OWNER
     )
   }
 

@@ -1,6 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
+import { withOwnerConnection } from '#tenancy/owner_connection'
 import db from '@adonisjs/lucid/services/db'
 import { jawaTengahRegions } from '#regions/region_files'
 import { seedRegionList } from '#regions/region_list'
@@ -22,7 +23,15 @@ export const DIRECTORY_FILES = [
  * every environment.
  */
 export default class RegionSeeder extends BaseSeeder {
+  /**
+   * Seeds as the database owner (`withOwnerConnection`, R3-12): reference
+   * data and demo rows of every school, written without a tenant.
+   */
   async run() {
+    await withOwnerConnection(() => this.#seed())
+  }
+
+  async #seed() {
     await seedRegionList(db.connection(), jawaTengahRegions())
     for (const file of DIRECTORY_FILES) {
       const result = await importSchoolDirectory(app.makePath(file))

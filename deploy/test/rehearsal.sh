@@ -387,7 +387,7 @@ step_seed() {
     # database owner (not a superuser on the server, R3-03) may not.
     DB_USER=postgres DB_PASSWORD=$(value "$env" POSTGRES_PASSWORD) DB_DATABASE=$(value "$env" DB_DATABASE)
     DB_APP_USER=$(value "$env" DB_APP_USER) DB_APP_PASSWORD=$(value "$env" DB_APP_PASSWORD)
-    node ace db:seed
+    node ace db:seed --connection=owner
     node ace layers:import-catalog --activate
     node --import=@poppinss/ts-exec spikes/k6/seed_r1_load.ts "$WORK/load-users.json"
     node --import=@poppinss/ts-exec spikes/k6/seed_exam_cards.ts

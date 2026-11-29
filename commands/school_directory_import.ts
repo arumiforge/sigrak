@@ -20,7 +20,15 @@ export default class SchoolDirectoryImport extends BaseCommand {
   @args.spread({ description: 'Directory JSON files' })
   declare files: string[]
 
+  /**
+   * Runs as the database owner (R3-12): the app role cannot write school_directory_entries.
+   */
   async run() {
+    const { withOwnerConnection } = await import('#tenancy/owner_connection')
+    await withOwnerConnection(() => this.#import())
+  }
+
+  async #import() {
     const { importSchoolDirectory, DirectoryImportError } =
       await import('#regions/school_directory_importer')
 

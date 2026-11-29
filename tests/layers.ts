@@ -84,6 +84,7 @@ export async function createPackage(fields: PackageFields) {
   const now = new Date()
   const code = `TEST-${fields.layer.toUpperCase()}-${Date.now().toString(36)}-${packageCounter++}`
   const [row] = (await db
+    .connection('owner')
     .table('layer_packages')
     .insert({
       code,
@@ -130,32 +131,40 @@ const originOf: Record<PackageKind, string> = {
 }
 
 export async function addItems(pkg: { id: number }, items: ItemFields[]) {
-  const row = (await db.from('layer_packages').where('id', pkg.id).select('kind').first()) as {
+  const row = (await db
+    .connection('owner')
+    .from('layer_packages')
+    .where('id', pkg.id)
+    .select('kind')
+    .first()) as {
     kind: PackageKind
   }
   const now = new Date()
   for (const item of items) {
     const label = item.label ?? item.key
-    await db.table('catalog_items').insert({
-      package_id: pkg.id,
-      item_key: item.key,
-      shape: item.shape ?? 'list',
-      force: item.force ?? 'free',
-      origin: originOf[row.kind],
-      group_key: item.groupKey ?? null,
-      match_key: item.matchKey ?? normaliseLabel(label),
-      revision: 1,
-      status: item.status ?? 'active',
-      label,
-      created_at: now,
-      updated_at: now,
-    })
+    await db
+      .connection('owner')
+      .table('catalog_items')
+      .insert({
+        package_id: pkg.id,
+        item_key: item.key,
+        shape: item.shape ?? 'list',
+        force: item.force ?? 'free',
+        origin: originOf[row.kind],
+        group_key: item.groupKey ?? null,
+        match_key: item.matchKey ?? normaliseLabel(label),
+        revision: 1,
+        status: item.status ?? 'active',
+        label,
+        created_at: now,
+        updated_at: now,
+      })
   }
 }
 
 export async function hide(pkg: { id: number }, key: string, reason: string | null = null) {
   const now = new Date()
-  await db.table('layer_hides').insert({
+  await db.connection('owner').table('layer_hides').insert({
     package_id: pkg.id,
     domain: '',
     target_item_key: key,
@@ -174,7 +183,7 @@ export async function groupRule(
   line: Line = 'all'
 ) {
   const now = new Date()
-  await db.table('layer_group_rules').insert({
+  await db.connection('owner').table('layer_group_rules').insert({
     domain,
     group_key: groupKey,
     label: 'Kelompok uji',
@@ -195,7 +204,7 @@ export async function groupRule(
 export async function layerFixtures() {
   registerDomainAdapter(testAdapter)
   await seedJawaTengah()
-  await syncLayerDomains(db.connection())
+  await syncLayerDomains(db.connection('owner'))
   await LayerResolver.clearCache()
   const sdJati = await createSchoolIn('SD Uji Jati', '90000001', '33.19.03')
   const miJati = await createSchoolIn('MI Uji Jati', '90000002', '33.19.03')
@@ -234,7 +243,9 @@ export async function itemKeysFor(...args: Parameters<typeof resolveFor>) {
  * import keeps it draft until Tim Validasi signs it off).
  */
 export async function publishedCatalog() {
-  return db.transaction((trx) => importExtracurricularCatalog(trx, { activate: true }))
+  return db
+    .connection('owner')
+    .transaction((trx) => importExtracurricularCatalog(trx, { activate: true }))
 }
 
 export function nationalHolidays() {

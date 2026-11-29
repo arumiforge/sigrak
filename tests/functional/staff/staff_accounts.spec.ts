@@ -65,7 +65,7 @@ async function lastLog(action: string) {
 }
 
 test.group('Staff | accounts, roles and guards', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
 
@@ -271,7 +271,11 @@ test.group('Staff | accounts, roles and guards', (group) => {
 
     // `first` is disabled from another session meanwhile; its loaded copy
     // still says owner, but `second` is now the last active owner.
-    await db.from('staff_users').where('id', first.id).update({ disabled_at: new Date() })
+    await db
+      .connection('owner')
+      .from('staff_users')
+      .where('id', first.id)
+      .update({ disabled_at: new Date() })
     await assert.rejects(() => revokeRole(first, second.id, 'owner'), /last_owner/)
     await assert.rejects(() => setDisabled(first, second.id, true), /last_owner/)
     assert.deepEqual(await rolesFromDb(second), ['owner'])
@@ -378,7 +382,7 @@ test.group('Staff | accounts, roles and guards', (group) => {
       /role_held/
     )
     // An existing staff account may become the first owner when no owner is active.
-    await db.from('staff_role_assignments').where('role', 'owner').delete()
+    await db.connection('owner').from('staff_role_assignments').where('role', 'owner').delete()
     const support = await createStaff(['support'])
     const promoted = await createFirstOwner({
       name: 'X',
@@ -391,7 +395,7 @@ test.group('Staff | accounts, roles and guards', (group) => {
 })
 
 test.group('Staff | Log aktivitas and Peran', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('the log lists changes newest first and filters by staff, action and day', async ({
@@ -404,14 +408,17 @@ test.group('Staff | Log aktivitas and Peran', (group) => {
     const session = await signIn(client, 'admin', owner.email)
     await postForm(client, session, `/staf/${member.id}/peran`, { role: 'support' }, '/staf')
     await postForm(client, session, `/staf/${member.id}/nonaktifkan`, {}, '/staf')
-    await db.table('staff_activity_logs').insert({
-      staff_user_id: engineer.id,
-      action: 'setting.updated',
-      subject_type: 'setting',
-      subject_id: 'trial.default_days',
-      changes: JSON.stringify({ from: 7, to: 14 }),
-      created_at: new Date('2026-01-15T03:00:00Z'),
-    })
+    await db
+      .connection('owner')
+      .table('staff_activity_logs')
+      .insert({
+        staff_user_id: engineer.id,
+        action: 'setting.updated',
+        subject_type: 'setting',
+        subject_id: 'trial.default_days',
+        changes: JSON.stringify({ from: 7, to: 14 }),
+        created_at: new Date('2026-01-15T03:00:00Z'),
+      })
 
     const all = await propsOf(client, session, '/log-aktivitas')
     assert.equal(all.total, 3)

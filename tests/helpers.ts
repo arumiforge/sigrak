@@ -29,7 +29,7 @@ const unique = () => `${Date.now().toString(36)}${(counter++).toString(36)}`
  * Kemendagri code) and its Kecamatan Uji, for tests (R1-04).
  */
 export async function testRegions() {
-  await seedRegionList(db.connection(), {
+  await seedRegionList(db.connection('owner'), {
     kemendagriCode: '33',
     dapodikCode: '030000',
     name: 'Jawa Tengah',
@@ -68,13 +68,16 @@ export async function createTeacher(school: School) {
     password: PASSWORD,
     nip: null,
   })
-  await SchoolMembership.create({
-    schoolId: school.id,
-    userId: user.id,
-    role: 'teacher',
-    status: 'active',
-    startedOn: DateTime.fromISO('2026-07-01'),
-  })
+  await SchoolMembership.create(
+    {
+      schoolId: school.id,
+      userId: user.id,
+      role: 'teacher',
+      status: 'active',
+      startedOn: DateTime.fromISO('2026-07-01'),
+    },
+    { connection: 'owner' }
+  )
   return user
 }
 
@@ -145,19 +148,25 @@ export function currentCode(staff: StaffUser, steps = 0) {
 }
 
 export async function createParticipant(school: School, status: ExamSession['status'] = 'open') {
-  const session = await ExamSession.create({
-    schoolId: school.id,
-    title: 'Simulasi Uji',
-    opensAt: DateTime.now().minus({ hours: 1 }),
-    closesAt: DateTime.now().plus({ hours: 2 }),
-    status,
-  })
-  return ExamParticipant.create({
-    examSessionId: session.id,
-    username: `peserta-${unique()}`,
-    password: ExamParticipant.encryptPassword(PASSWORD),
-    status: 'not_started',
-  })
+  const session = await ExamSession.create(
+    {
+      schoolId: school.id,
+      title: 'Simulasi Uji',
+      opensAt: DateTime.now().minus({ hours: 1 }),
+      closesAt: DateTime.now().plus({ hours: 2 }),
+      status,
+    },
+    { connection: 'owner' }
+  )
+  return ExamParticipant.create(
+    {
+      examSessionId: session.id,
+      username: `peserta-${unique()}`,
+      password: ExamParticipant.encryptPassword(PASSWORD),
+      status: 'not_started',
+    },
+    { connection: 'owner' }
+  )
 }
 
 /**
@@ -171,8 +180,9 @@ export async function createCalendar(school: School, titles: string[]) {
   const schoolYear = `${startYear}/${startYear + 1}`
   const now = new Date()
   // A test truncate empties the domain registry; restore it.
-  await syncLayerDomains(db.connection())
+  await syncLayerDomains(db.connection('owner'))
   const [pkg] = (await db
+    .connection('owner')
     .table('layer_packages')
     .insert({
       code: `SCHOOL-${school.id}-CALENDAR-${schoolYear.replace('/', '-')}`,
@@ -194,6 +204,7 @@ export async function createCalendar(school: School, titles: string[]) {
   for (const [index, title] of titles.entries()) {
     const date = today.plus({ days: index }).toISODate()!
     const [item] = (await db
+      .connection('owner')
       .table('calendar_items')
       .insert({
         package_id: pkg.id,
@@ -299,7 +310,11 @@ export async function passTwoFactor(client: ApiClient, sessionId: string, email:
   const staff = await StaffUser.query()
     .whereRaw('lower(email) = ?', [email.toLowerCase()])
     .firstOrFail()
-  await db.from('staff_users').where('id', staff.id).update({ two_factor_last_step: null })
+  await db
+    .connection('owner')
+    .from('staff_users')
+    .where('id', staff.id)
+    .update({ two_factor_last_step: null })
   staff.twoFactorLastStep = null
   return submitTwoFactorCode(client, sessionId, currentCode(staff))
 }

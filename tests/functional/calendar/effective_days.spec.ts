@@ -19,7 +19,7 @@ import {
  * the five joint-leave hides; here the hides feed the counts.
  */
 test.group('Calendar | effective days (D-259, D-323)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.timeout(60_000)
 
   test('every Jawa Tengah school gets 254 / 134 / 120, SD and MI alike', async ({ assert }) => {

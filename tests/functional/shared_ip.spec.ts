@@ -78,7 +78,7 @@ async function throttled(client: ApiClient, area: Area, sessionId: string, field
 }
 
 test.group('Shared IP | the client IP comes only from a trusted proxy', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('a forged X-Forwarded-For from an untrusted address is ignored', async ({
@@ -142,7 +142,7 @@ test.group('Shared IP | the client IP comes only from a trusted proxy', (group) 
 })
 
 test.group('Shared IP | a lab of 300 signs in from one IP', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.timeout(120_000)
 
@@ -177,13 +177,16 @@ test.group('Shared IP | a lab of 300 signs in from one IP', (group) => {
     assert,
   }) => {
     const school = await createSchool('SD Uji')
-    const session = await ExamSession.create({
-      schoolId: school.id,
-      title: 'Simulasi Lab',
-      opensAt: DateTime.now().minus({ hours: 1 }),
-      closesAt: DateTime.now().plus({ hours: 2 }),
-      status: 'open',
-    })
+    const session = await ExamSession.create(
+      {
+        schoolId: school.id,
+        title: 'Simulasi Lab',
+        opensAt: DateTime.now().minus({ hours: 1 }),
+        closesAt: DateTime.now().plus({ hours: 2 }),
+        status: 'open',
+      },
+      { connection: 'owner' }
+    )
     const password = ExamParticipant.encryptPassword(PASSWORD)
     await ExamParticipant.createMany(
       Array.from({ length: LAB }, (_, i) => ({
@@ -191,7 +194,8 @@ test.group('Shared IP | a lab of 300 signs in from one IP', (group) => {
         username: `lab-${String(i + 1).padStart(3, '0')}`,
         password,
         status: 'not_started' as const,
-      }))
+      })),
+      { connection: 'owner' }
     )
     const started = Date.now()
     const locations: (string | undefined)[] = []
@@ -211,7 +215,7 @@ test.group('Shared IP | a lab of 300 signs in from one IP', (group) => {
 })
 
 test.group('Shared IP | the limits are logged admin settings (D-482)', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => clearSignInLimitCache())
   group.each.teardown(() => clearSignInLimitCache())
@@ -278,13 +282,16 @@ test.group('Shared IP | the limits are logged admin settings (D-482)', (group) =
 
     // The exam limiter now stops the 61st sign-in of one session within the minute.
     const school = await createSchool('SD Uji')
-    const exam = await ExamSession.create({
-      schoolId: school.id,
-      title: 'Simulasi Batas',
-      opensAt: DateTime.now().minus({ hours: 1 }),
-      closesAt: DateTime.now().plus({ hours: 2 }),
-      status: 'open',
-    })
+    const exam = await ExamSession.create(
+      {
+        schoolId: school.id,
+        title: 'Simulasi Batas',
+        opensAt: DateTime.now().minus({ hours: 1 }),
+        closesAt: DateTime.now().plus({ hours: 2 }),
+        status: 'open',
+      },
+      { connection: 'owner' }
+    )
     const password = ExamParticipant.encryptPassword(PASSWORD)
     await ExamParticipant.createMany(
       Array.from({ length: 61 }, (_, i) => ({
@@ -292,7 +299,8 @@ test.group('Shared IP | the limits are logged admin settings (D-482)', (group) =
         username: `batas-${String(i + 1).padStart(2, '0')}`,
         password,
         status: 'not_started' as const,
-      }))
+      })),
+      { connection: 'owner' }
     )
     const locations: (string | undefined)[] = []
     await inBatches(60, 20, async (index) => {
@@ -313,7 +321,7 @@ test.group('Shared IP | the limits are logged admin settings (D-482)', (group) =
 })
 
 test.group('Shared IP | guessing one password is still stopped', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('the sixth failed try on one exam card is refused, even with the right password', async ({
@@ -321,19 +329,25 @@ test.group('Shared IP | guessing one password is still stopped', (group) => {
     assert,
   }) => {
     const school = await createSchool('SD Uji')
-    const session = await ExamSession.create({
-      schoolId: school.id,
-      title: 'Simulasi Uji',
-      opensAt: DateTime.now().minus({ hours: 1 }),
-      closesAt: DateTime.now().plus({ hours: 2 }),
-      status: 'open',
-    })
-    const card = await ExamParticipant.create({
-      examSessionId: session.id,
-      username: 'kartu-uji-01',
-      password: ExamParticipant.encryptPassword(PASSWORD),
-      status: 'not_started',
-    })
+    const session = await ExamSession.create(
+      {
+        schoolId: school.id,
+        title: 'Simulasi Uji',
+        opensAt: DateTime.now().minus({ hours: 1 }),
+        closesAt: DateTime.now().plus({ hours: 2 }),
+        status: 'open',
+      },
+      { connection: 'owner' }
+    )
+    const card = await ExamParticipant.create(
+      {
+        examSessionId: session.id,
+        username: 'kartu-uji-01',
+        password: ExamParticipant.encryptPassword(PASSWORD),
+        status: 'not_started',
+      },
+      { connection: 'owner' }
+    )
     for (let attempt = 0; attempt < 5; attempt++) {
       await signIn(client, 'exam', { username: card.username, password: 'tebak' })
     }
@@ -345,12 +359,15 @@ test.group('Shared IP | guessing one password is still stopped', (group) => {
     assert.isTrue(await throttled(client, 'exam', sessionId, 'username'))
 
     // Another pupil of the same lab (same IP) still signs in.
-    const neighbour = await ExamParticipant.create({
-      examSessionId: session.id,
-      username: 'kartu-uji-02',
-      password: ExamParticipant.encryptPassword(PASSWORD),
-      status: 'not_started',
-    })
+    const neighbour = await ExamParticipant.create(
+      {
+        examSessionId: session.id,
+        username: 'kartu-uji-02',
+        password: ExamParticipant.encryptPassword(PASSWORD),
+        status: 'not_started',
+      },
+      { connection: 'owner' }
+    )
     const ok = await signIn(client, 'exam', { username: neighbour.username, password: PASSWORD })
     assert.equal(ok.response.header('location'), '/')
   })

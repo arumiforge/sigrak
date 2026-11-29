@@ -53,9 +53,19 @@ export const ENSURE_STAFF_READ_ROLE_SQL = `
 `
 
 /**
- * The connection that logs in as the app role (config/database.ts).
+ * The connection that logs in as the app role (config/database.ts). It
+ * is the default connection (R3-12), so anything that does not name
+ * another connection runs under row-level security.
  */
-export const TENANT_CONNECTION = 'tenant'
+export const TENANT_CONNECTION = 'pg'
+
+/**
+ * The database owner's connection (config/database.ts): migrations,
+ * seeders and the commands that load shared reference data, named
+ * explicitly (`withOwnerConnection()`, `--connection=owner`). Never
+ * used by a request or a job.
+ */
+export const OWNER_CONNECTION = 'owner'
 
 /**
  * Creates or updates the app's login user: a member of `sigrak_app`

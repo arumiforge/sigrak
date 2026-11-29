@@ -72,7 +72,7 @@ async function lastLog(action: string) {
 }
 
 test.group('Staff | 2FA', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
 
   test('optional staff enrol from Akun; the secret is stored encrypted', async ({

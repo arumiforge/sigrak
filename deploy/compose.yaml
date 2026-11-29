@@ -33,6 +33,9 @@ x-app-environment: &app-environment
     TRUSTED_PROXIES: ${NGINX_ADDRESS:?NGINX_ADDRESS is not set}
     SESSION_DRIVER: redis
     # Both Lucid connections go through PgBouncer (transaction pooling, D-429).
+    # The default one logs in as DB_APP_USER, so row-level security applies to
+    # every request and job; DB_USER is used only by the `owner` connection that
+    # migrations and reference-data commands name explicitly (R3-12).
     DB_HOST: pgbouncer
     DB_PORT: '6432'
     DB_USER: ${DB_USER:?DB_USER is not set}

@@ -1,5 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type { DatabaseQueryBuilderContract } from '@adonisjs/lucid/types/querybuilder'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
  * Which Kabar a reader sees (D-319, D-477).
@@ -15,6 +17,11 @@ import type { DatabaseQueryBuilderContract } from '@adonisjs/lucid/types/querybu
  * On sigrak.com, a published Kabar with `show_public` shows to everyone
  * from its start; targets never apply there, and its end date does not
  * either: an ended Kabar stays in the public archive (D-482).
+ *
+ * The places come from school_memberships and supervisor_assignments,
+ * which have row-level security: the app query runs in a tenant
+ * transaction for the reader (`asReader`), where the policies show the
+ * user's own rows in every school (R3-12).
  */
 
 /** From starts_at (or publication) on. */
@@ -78,10 +85,21 @@ const MATCH_SQL = (alias: string) => `
     OR p.province_id = ANY(${alias}.target_region_ids)
   )`
 
-/** Kabar the user may read in the app now (a query on `announcements as a`). */
-export function visibleInApp(userId: number, now = new Date()) {
+/**
+ * Runs `work` in a tenant transaction for the reader: no school, the
+ * user's own memberships and assignments visible (R3-12).
+ */
+export function asReader<T>(userId: number, work: (trx: QueryClientContract) => Promise<T>) {
+  return tenantTransaction(work, { schoolId: null, userId })
+}
+
+/**
+ * Kabar the user may read in the app now (a query on `announcements as
+ * a`), on `client`: the reader's tenant transaction (`asReader`).
+ */
+export function visibleInApp(client: QueryClientContract, userId: number, now = new Date()) {
   const places = placesSql(userId)
-  const query = db.from('announcements as a').where('a.show_in_app', true)
+  const query = client.from('announcements as a').where('a.show_in_app', true)
   inWindow(query, 'a', now)
   return query.whereRaw(`EXISTS (SELECT 1 FROM (${places.sql}) p WHERE ${MATCH_SQL('a')})`, [
     ...places.bindings,
@@ -96,15 +114,17 @@ export function visiblePublicly(now = new Date()) {
 
 /** How many Kabar the user may read and has not opened yet (the header badge). */
 export async function unreadCount(userId: number, now = new Date()) {
-  const row = (await visibleInApp(userId, now)
-    .whereNotExists((reads) =>
-      reads
-        .from('announcement_reads as ar')
-        .whereRaw('ar.announcement_id = a.id')
-        .where('ar.user_id', userId)
-    )
-    .count('* as count')
-    .first()) as { count: string | number } | null
+  const row = (await asReader(userId, (trx) =>
+    visibleInApp(trx, userId, now)
+      .whereNotExists((reads) =>
+        reads
+          .from('announcement_reads as ar')
+          .whereRaw('ar.announcement_id = a.id')
+          .where('ar.user_id', userId)
+      )
+      .count('* as count')
+      .first()
+  )) as { count: string | number } | null
   return Number(row?.count ?? 0)
 }
 

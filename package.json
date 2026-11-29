@@ -16,9 +16,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit && tsc --noEmit --project inertia/tsconfig.json",
-    "db:migrate": "node ace migration:run",
-    "db:seed": "node ace db:seed",
-    "db:fresh": "node ace migration:fresh --seed",
+    "db:migrate": "node ace migration:run --connection=owner && node ace db:app-login",
+    "db:seed": "node ace db:seed --connection=owner",
+    "db:fresh": "node ace migration:fresh --connection=owner && node ace db:app-login && node ace db:seed --connection=owner",
     "audit:prod": "pnpm audit --prod --audit-level high"
   },
   "imports": {

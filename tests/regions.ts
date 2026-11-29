@@ -7,6 +7,8 @@ import Region from '#models/region'
 import School from '#models/school'
 import { jawaTengahRegions } from '#regions/region_files'
 import { seedRegionList } from '#regions/region_list'
+import { importSchoolDirectory as importAsCommand } from '#regions/school_directory_importer'
+import { withOwnerConnection } from '#tenancy/owner_connection'
 
 /**
  * Test helpers for regions and the school directory (R1-04).
@@ -29,8 +31,17 @@ export type DirectoryFile = {
   }[]
 }
 
+/**
+ * Loads a directory file as `node ace school-directory:import` does: as
+ * the database owner, because the app role cannot write the directory
+ * (R3-12).
+ */
+export function importSchoolDirectory(path: string) {
+  return withOwnerConnection(() => importAsCommand(path))
+}
+
 export async function seedJawaTengah() {
-  await seedRegionList(db.connection(), jawaTengahRegions())
+  await seedRegionList(db.connection('owner'), jawaTengahRegions())
 }
 
 export function region(code: string) {

@@ -1,0 +1,156 @@
+import { test } from '@japa/runner'
+import router from '@adonisjs/core/services/router'
+import { hosts } from '#config/hosts'
+import type School from '#models/school'
+import type User from '#models/user'
+import type SchoolMembership from '#models/school_membership'
+import { sendHelpRequest } from '#help/help_requests'
+import { cookieOf, signIn } from '#tests/accounts'
+import { createSchool, visit } from '#tests/helpers'
+import { asSchool, createMember } from '#tests/tenancy'
+import TimetableDraft from '../../../app/timetable/models/timetable_draft.js'
+import { createClass, createYear, useCurriculum } from '../school_year/fixtures.js'
+
+/**
+ * Route sweep (R3-12): every registered GET route on app. with a route
+ * parameter is called by an operator of school A with the id of a
+ * record of school B, and must answer 403 or 404, never 200 with B's
+ * data. The same route with A's own record must answer 200, so a 404
+ * for a wrong id format or a missing role does not pass as isolation.
+ *
+ * New routes are covered automatically: a parameterised app. GET route
+ * whose parameter is neither in SCHOOL_OWNED nor allowlisted in
+ * NOT_SCHOOL_OWNED (with a reason) fails the test.
+ */
+
+interface World {
+  school: School
+  user: User
+  membership: SchoolMembership
+  ids: Record<string, string>
+}
+
+/** Route parameter → the public id of a school-owned record in `world`. */
+const SCHOOL_OWNED: Record<string, (world: World) => string> = {
+  academicYear: (world) => world.ids.academicYear,
+  class: (world) => world.ids.class,
+  draft: (world) => world.ids.draft,
+  helpRequest: (world) => world.ids.helpRequest,
+}
+
+/** App routes with parameters that do not name a school-owned record. */
+const NOT_SCHOOL_OWNED: Record<string, string> = {
+  'app.announcements.show':
+    'Kabar are Tim SIGRAK posts addressed by slug; their targeting is tested in publishing/announcements.spec.ts',
+  'app.password.reset': 'a mailed secret token of one account, not a record id',
+  'app.invitations.show':
+    'a mailed secret token that names its own school (invitation_school_id); tested in accounts/invitations.spec.ts',
+  'app.email_confirmation.show': 'a mailed secret token of one account, not a record id',
+  'app.files.public':
+    'files of the public disk (Kabar images, no personal data), served on sigrak.com without sign-in too',
+}
+
+const PARAM = /:(\w+)\??/g
+
+function appGetRoutes() {
+  return Object.entries(router.toJSON())
+    .filter(([domain]) => domain === hosts.app)
+    .flatMap(([, routes]) => routes)
+    .filter((route) => route.methods.includes('GET'))
+    .map((route) => ({
+      name: route.name ?? route.pattern,
+      pattern: route.pattern,
+      params: [...route.pattern.matchAll(PARAM)].map((match) => match[1]),
+    }))
+    .filter((route) => route.params.length > 0 || route.pattern.includes('*'))
+}
+
+/** A school with an operator and one record behind every parameter. */
+async function createWorld(name: string): Promise<World> {
+  const school = await createSchool(name)
+  const { user, membership } = await createMember(school, 'operator')
+  const year = await createYear(school)
+  const schoolClass = await createClass(school, year)
+  const draft = await asSchool(school, () =>
+    TimetableDraft.create({
+      academicYearId: year.id,
+      classIds: [schoolClass.id],
+      seed: 1,
+      status: 'queued',
+    })
+  )
+  const help = await sendHelpRequest(
+    user,
+    {
+      id: membership.id,
+      publicId: membership.publicId,
+      schoolId: school.id,
+      userId: user.id,
+      role: 'operator',
+    },
+    { category: 'other', message: `Pesan rahasia ${name}`, pageUrl: null }
+  )
+  return {
+    school,
+    user,
+    membership,
+    ids: {
+      academicYear: year.publicId,
+      class: schoolClass.publicId,
+      draft: draft.publicId,
+      helpRequest: help.publicId,
+    },
+  }
+}
+
+function pathFor(pattern: string, world: World) {
+  return pattern.replace(PARAM, (_match, param: string) => SCHOOL_OWNED[param](world))
+}
+
+test.group('Tenancy | route sweep over app.', (group) => {
+  useCurriculum(group)
+
+  test('every parameterised GET route is classified', ({ assert }) => {
+    const routes = appGetRoutes()
+    assert.isAbove(routes.length, 0)
+    const unknown = routes.filter(
+      (route) =>
+        !(route.name in NOT_SCHOOL_OWNED) &&
+        (route.pattern.includes('*') || route.params.some((param) => !(param in SCHOOL_OWNED)))
+    )
+    assert.deepEqual(
+      unknown.map((route) => `${route.name} ${route.pattern}`),
+      [],
+      'classify the parameter in SCHOOL_OWNED or allowlist the route with a reason'
+    )
+    // No stale allowlist entries.
+    const names = new Set(routes.map((route) => route.name))
+    for (const name of Object.keys(NOT_SCHOOL_OWNED)) {
+      assert.isTrue(names.has(name), `${name} is allowlisted but no longer registered`)
+    }
+  })
+
+  test('school A gets 403 or 404 for every school-owned record of school B', async ({
+    client,
+    assert,
+  }) => {
+    const a = await createWorld('SD Sapu A')
+    const b = await createWorld('SD Sapu B')
+    const session = await signIn(client, 'app', a.user.email)
+    const routes = appGetRoutes().filter((route) => !(route.name in NOT_SCHOOL_OWNED))
+    assert.isAbove(routes.length, 0)
+
+    for (const route of routes) {
+      const own = await visit(client, 'app', pathFor(route.pattern, a), cookieOf(session))
+      assert.equal(own.status(), 200, `${route.name}: own record should open (control)`)
+
+      const other = await visit(client, 'app', pathFor(route.pattern, b), cookieOf(session))
+      assert.include(
+        [403, 404],
+        other.status(),
+        `${route.name} ${pathFor(route.pattern, b)}: school B's record answered ${other.status()}`
+      )
+      assert.notInclude(other.text(), 'Pesan rahasia SD Sapu B', route.name)
+    }
+  }).timeout(60_000)
+})

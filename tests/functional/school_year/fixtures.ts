@@ -22,13 +22,15 @@ import { signIn, type Session } from '#tests/accounts'
  */
 export function useCurriculum(group: Group) {
   group.setup(async () => {
-    const cleanup = await testUtils.db().truncate()
+    const cleanup = await testUtils.db('owner').truncate()
     PolicyProfileResolver.clearCache()
     await importCurriculum()
     return cleanup
   })
   group.each.setup(async () => {
-    await db.rawQuery('TRUNCATE schools, users, staff_users RESTART IDENTITY CASCADE')
+    await db
+      .connection('owner')
+      .rawQuery('TRUNCATE schools, users, staff_users RESTART IDENTITY CASCADE')
     await limiter.clear(['memory'])
   })
   group.each.timeout(60_000)
@@ -96,6 +98,7 @@ export async function sdSubjects(grade: number, schoolYear = '2026/2027') {
 /** subject id → teacher user id of a class (owner connection). */
 export async function assignmentsOf(schoolClass: SchoolClass) {
   const rows = await db
+    .connection('owner')
     .from('teaching_assignments')
     .where('class_id', schoolClass.id)
     .select('subject_id', 'teacher_id')

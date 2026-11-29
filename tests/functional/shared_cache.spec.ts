@@ -75,7 +75,7 @@ test.group('Redis | cache connection', (group) => {
 })
 
 test.group('Redis | layer resolutions on the shared cache', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.setup(async () => {
     if (!(await cacheConnectionReady())) throw new Error('The cache connection is not ready')
   })

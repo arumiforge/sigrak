@@ -9,7 +9,7 @@ import RegionChangeReview from '#models/region_change_review'
 import School from '#models/school'
 import type { StaffRole } from '#staff/roles'
 import { RegionChangeQueue, ReviewNotPendingException } from '#regions/region_change_queue'
-import { importSchoolDirectory } from '#regions/school_directory_importer'
+import { importSchoolDirectory } from '#tests/regions'
 import { PASSWORD, createStaff, login, visit } from '#tests/helpers'
 import {
   createSchoolIn,
@@ -32,7 +32,7 @@ async function pendingChange(name: string, npsn: string, district = 'Bae') {
   file.schools = [{ ...file.schools[0], npsn, name, district }]
   file.source = `https://referensi.data.kemendikdasmen.go.id/pendidikan/dikdas/031900/2?uji=${npsn}`
   await importSchoolDirectory(await writeDirectoryFile(file))
-  const review = await RegionChangeReview.withoutSchoolScope({ connection: 'pg' })
+  const review = await RegionChangeReview.withoutSchoolScope({ connection: 'owner' })
     .where('school_id', school.id)
     .where('status', 'pending')
     .firstOrFail()
@@ -66,7 +66,9 @@ function post(
 
 /** Reads a review on the owner connection (outside any school context). */
 const reload = (review: RegionChangeReview) =>
-  RegionChangeReview.withoutSchoolScope({ connection: 'pg' }).where('id', review.id).firstOrFail()
+  RegionChangeReview.withoutSchoolScope({ connection: 'owner' })
+    .where('id', review.id)
+    .firstOrFail()
 
 const districtOf = async (id: number) => {
   const row = await schoolRow(id)
@@ -84,13 +86,14 @@ const statusOf = async (review: RegionChangeReview) => {
 
 const schoolRow = (id: number) =>
   db
+    .connection('owner')
     .from('schools')
     .where('id', id)
     .select('region_id', 'district_id', 'district', 'region_source', 'region_checked_at')
     .firstOrFail()
 
 test.group('Regions | change queue', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => seedJawaTengah())
 
   test('accepted from tomorrow, the change applies on that day only', async ({ assert }) => {
@@ -171,7 +174,7 @@ test.group('Regions | change queue', (group) => {
     // The directory moves the school again before 1 July.
     file.schools[0].district = 'Dawe'
     await importSchoolDirectory(await writeDirectoryFile(file))
-    const next = await RegionChangeReview.withoutSchoolScope({ connection: 'pg' })
+    const next = await RegionChangeReview.withoutSchoolScope({ connection: 'owner' })
       .where('status', 'pending')
       .firstOrFail()
     const bae = await region('33.19.07')
@@ -230,7 +233,7 @@ test.group('Regions | change queue', (group) => {
 })
 
 test.group('Regions | console pages', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => seedJawaTengah())
 

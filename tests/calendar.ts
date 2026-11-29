@@ -33,7 +33,7 @@ export const JATENG_FILE = () =>
 export const JATENG_CODE = 'KALDIK-JATENG-2026-2027-6H'
 
 export async function importCalendars(options: { activate?: boolean } = {}) {
-  await db.transaction(async (trx) => {
+  await db.connection('owner').transaction(async (trx) => {
     await importNationalHolidays(trx)
     await importRegionCalendar(trx, { file: JATENG_FILE() })
     if (options.activate !== false) {

@@ -1,4 +1,5 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
+import { withOwnerConnection } from '#tenancy/owner_connection'
 import db from '@adonisjs/lucid/services/db'
 import { importNationalHolidays } from '#calendar/data_files'
 
@@ -9,7 +10,15 @@ import { importNationalHolidays } from '#calendar/data_files'
  * off (console: Kalender, "Aktifkan"). Idempotent.
  */
 export default class ReferenceSeeder extends BaseSeeder {
+  /**
+   * Seeds as the database owner (`withOwnerConnection`, R3-12): reference
+   * data and demo rows of every school, written without a tenant.
+   */
   async run() {
+    await withOwnerConnection(() => this.#seed())
+  }
+
+  async #seed() {
     await db.transaction((trx) => importNationalHolidays(trx))
   }
 }

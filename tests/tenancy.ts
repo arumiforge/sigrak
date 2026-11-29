@@ -6,7 +6,7 @@ import type School from '#models/school'
 import User from '#models/user'
 import SchoolMembership from '#models/school_membership'
 import { createSchool, PASSWORD } from '#tests/helpers'
-import { ensureAppLoginRole } from '#tenancy/database_roles'
+import { ensureAppLoginRole, OWNER_CONNECTION } from '#tenancy/database_roles'
 import { SchoolContext } from '#tenancy/school_context'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 
@@ -15,7 +15,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
  * school-owned resource uses (school A never reads school B).
  *
  * Data for tests that use the tenant connection must be committed, so
- * those groups use `testUtils.db().truncate()`, not a global
+ * those groups use `testUtils.db('owner').truncate()`, not a global
  * transaction (a global transaction is invisible to other connections).
  */
 
@@ -26,7 +26,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
  * `sigrak` user is a superuser.
  */
 export async function prepareTenantLogin() {
-  await ensureAppLoginRole(db.connection(), {
+  await ensureAppLoginRole(db.connection(OWNER_CONNECTION), {
     user: env.get('DB_APP_USER', 'sigrak_app_user'),
     password: env.get('DB_APP_PASSWORD')?.release() ?? 'sigrak_app',
   })
@@ -57,13 +57,16 @@ export async function createMember(
       password: PASSWORD,
       nip: null,
     }))
-  const membership = await SchoolMembership.create({
-    schoolId: school.id,
-    userId: member.id,
-    role,
-    status: 'active',
-    startedOn: DateTime.fromISO('2026-07-01'),
-  })
+  const membership = await SchoolMembership.create(
+    {
+      schoolId: school.id,
+      userId: member.id,
+      role,
+      status: 'active',
+      startedOn: DateTime.fromISO('2026-07-01'),
+    },
+    { connection: OWNER_CONNECTION }
+  )
   return { school, user: member, membership }
 }
 

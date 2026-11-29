@@ -24,6 +24,7 @@ import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction
 async function requestFor(schoolId: number, userId: number) {
   const now = new Date()
   const [row] = await db
+    .connection('owner')
     .table('supervisor_assignments')
     .insert({
       school_id: schoolId,
@@ -73,7 +74,7 @@ test.group('Tenancy | school context', () => {
 })
 
 test.group('Tenancy | school scope on models', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('outside a school context a scoped model returns nothing and cannot create', async ({
     assert,
@@ -144,9 +145,16 @@ test.group('Tenancy | school scope on models', (group) => {
       await SupervisorAssignment.withoutSchoolScope().where('id', foreign).delete()
     })
 
-    const rowB = await db.from('supervisor_assignments').where('id', foreign).first()
+    const rowB = await db
+      .connection('owner')
+      .from('supervisor_assignments')
+      .where('id', foreign)
+      .first()
     assert.equal(rowB.status, 'requested')
-    const rowsA = await db.from('supervisor_assignments').where('school_id', a.school.id)
+    const rowsA = await db
+      .connection('owner')
+      .from('supervisor_assignments')
+      .where('school_id', a.school.id)
     assert.deepEqual(
       rowsA.map((row) => row.status),
       ['rejected']
@@ -205,7 +213,7 @@ test.group('Tenancy | school scope on models', (group) => {
 })
 
 test.group('Tenancy | active membership', (group) => {
-  group.each.setup(() => testUtils.db().truncate())
+  group.each.setup(() => testUtils.db('owner').truncate())
 
   test('picks the earliest active membership, or the one kept in the session', async ({
     assert,
@@ -267,7 +275,7 @@ test.group('Tenancy | active membership', (group) => {
   test('the middleware refuses a user without an active membership', async ({ assert }) => {
     const school = await createSchool('SD Uji D')
     const { user, membership } = await createMember(school)
-    await SchoolMembership.query().where('id', membership.id).update({
+    await SchoolMembership.query({ connection: 'owner' }).where('id', membership.id).update({
       status: 'ended',
       endedOn: '2026-09-01',
     })

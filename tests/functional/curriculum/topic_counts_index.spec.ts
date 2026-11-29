@@ -12,7 +12,7 @@ import db from '@adonisjs/lucid/services/db'
  */
 test.group('Curriculum | topic counts index', () => {
   test('topics has an index that starts with the version and the grade', async ({ assert }) => {
-    const result = await db.rawQuery(
+    const result = await db.connection('owner').rawQuery(
       `SELECT array_agg(a.attname::text ORDER BY k.ord) AS columns
          FROM pg_index i
          JOIN pg_class c ON c.oid = i.indexrelid

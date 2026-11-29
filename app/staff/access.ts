@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import type { ChainableContract } from '@adonisjs/lucid/types/querybuilder'
 import StaffUser from '#models/staff_user'
+import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import type StaffRoleAssignment from '#models/staff_role_assignment'
 import type { StaffAbility } from './abilities.js'
 import { POWERS, roleHas } from './powers.js'
@@ -171,14 +172,17 @@ export async function withinScopeForUser(staff: StaffUser, ability: StaffAbility
   const scope = schoolScopeOf(staff, ability)
   if (scope.all) return true
   if (scope.areas.length === 0) return false
-  const query = db
-    .from('school_memberships as m')
-    .join('schools', 'schools.id', 'm.school_id')
-    .where('m.user_id', userId)
-    .where('m.status', 'active')
-    .select('m.id')
-  applySchoolScope(query, scope)
-  return Boolean(await query.first())
+  // Memberships have row-level security: read them as read-only staff (R3-12).
+  return staffReadTransaction(async (trx) => {
+    const query = trx
+      .from('school_memberships as m')
+      .join('schools', 'schools.id', 'm.school_id')
+      .where('m.user_id', userId)
+      .where('m.status', 'active')
+      .select('m.id')
+    applySchoolScope(query, scope)
+    return Boolean(await query.first())
+  })
 }
 
 /** Whether `ability` covers a level (SD/MI) through a role that uses levels. */

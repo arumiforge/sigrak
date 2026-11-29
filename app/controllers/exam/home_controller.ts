@@ -10,7 +10,8 @@ export default class HomeController {
     if (!(participant instanceof ExamParticipant)) {
       throw new Error('Expected an exam participant')
     }
-    await participant.load('examSession')
+    // The exam guard's provider loads the session with the card, in a
+    // tenant transaction of its school (R3-12).
 
     return inertia.render('exam/home', {
       username: participant.username,

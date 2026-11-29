@@ -104,13 +104,16 @@ test.group('School year | academic years', (group) => {
     const school = await createSchool('SD Dinding')
     await createYear(school, 2026)
     const insert = (values: Record<string, string>) =>
-      db.table('academic_years').insert({
-        public_id: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
-        school_id: school.id,
-        created_at: new Date(),
-        updated_at: new Date(),
-        ...values,
-      })
+      db
+        .connection('owner')
+        .table('academic_years')
+        .insert({
+          public_id: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
+          school_id: school.id,
+          created_at: new Date(),
+          updated_at: new Date(),
+          ...values,
+        })
 
     await assert.rejects(
       () =>
@@ -181,7 +184,9 @@ test.group('School year | academic years', (group) => {
     )
     assert.isNotNull(await asSchool(school, () => AcademicYear.find(year.id)))
     // The database keeps the rule too (RESTRICT).
-    await assert.rejects(() => db.from('academic_years').where('id', year.id).delete())
+    await assert.rejects(() =>
+      db.connection('owner').from('academic_years').where('id', year.id).delete()
+    )
 
     await postForm(client, operator, `/tahun-ajaran/${empty.publicId}/hapus`, {}, '/tahun-ajaran')
     assert.isNull(await asSchool(school, () => AcademicYear.find(empty.id)))
@@ -216,7 +221,11 @@ test.group('School year | academic years', (group) => {
   test('a closed year is read-only', async ({ client, assert }) => {
     const school = await createSchool('SD Arsip')
     const year = await createYear(school, 2025)
-    await db.from('academic_years').where('id', year.id).update({ closed_at: new Date() })
+    await db
+      .connection('owner')
+      .from('academic_years')
+      .where('id', year.id)
+      .update({ closed_at: new Date() })
     const operator = await signInAs(client, school)
 
     const { session } = await postForm(
@@ -242,7 +251,10 @@ test.group('School year | academic years', (group) => {
     )
     const fresh = await asSchool(school, () => AcademicYear.findOrFail(year.id))
     assert.equal(fresh.startsOn.toISODate(), '2025-07-01')
-    assert.lengthOf(await db.from('classes').where('academic_year_id', year.id), 0)
+    assert.lengthOf(
+      await db.connection('owner').from('classes').where('academic_year_id', year.id),
+      0
+    )
   })
 
   test('teachers and principals cannot open or post Tahun Ajaran', async ({ client, assert }) => {
@@ -269,7 +281,7 @@ test.group('School year | academic years', (group) => {
         assert.equal(response.status(), 403, `${role} ${path}`)
       }
     }
-    assert.lengthOf(await db.from('academic_years'), 1)
+    assert.lengthOf(await db.connection('owner').from('academic_years'), 1)
   })
 
   test('another school’s year is a 404 and hidden by RLS', async ({ client, assert }) => {
