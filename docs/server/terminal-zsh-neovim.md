@@ -45,7 +45,7 @@ alias dlogs='sudo docker compose logs -f --tail=100'
 alias check='sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh'
 ```
 
-Ganti `[sigrak-1]` dengan label servernya: `[sigrak-2]` untuk VPS cadangan, dan tandai staging dengan jelas.
+Ganti `[sigrak-1]` dengan label servernya: `[sigrak-2]` untuk VPS cadangan, dan `[sigrak-staging]` untuk VPS staging.
 
 `HIST_IGNORE_SPACE`: perintah yang diawali spasi tidak disimpan di riwayat. Pakai ini bila suatu saat terpaksa mengetik sesuatu yang sensitif.
 

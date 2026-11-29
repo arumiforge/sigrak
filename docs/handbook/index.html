@@ -266,11 +266,11 @@ label.step{cursor:pointer}
     <h1>Handbook SIGRAK: stack dan server</h1>
     <p class="lede">Ringkasan semua keputusan perombakan total: stack baru, server, akses, backup, AI, dan rencana kerja. Untuk dibaca dan diputuskan pemilik. Isi pendidikan SIGRAK (kurikulum, fitur guru) menyusul di bagian lain nanti.</p>
     <div class="specs">
-      <span class="spec">AdonisJS <b>7</b></span><span class="spec">React <b>19</b> + Inertia</span><span class="spec">Node <b>26</b> LTS</span><span class="spec">PostgreSQL <b>19</b></span><span class="spec">Redis <b>8</b> · BullMQ</span><span class="spec">nginx <b>1.30</b></span><span class="spec">Ubuntu <b>26.04</b> LTS</span><span class="spec"><b>12</b> vCPU · <b>32</b> GB · SSD <b>200</b> GB</span>
+      <span class="spec">AdonisJS <b>7</b></span><span class="spec">React <b>19</b> + Inertia</span><span class="spec">Node <b>26</b> LTS</span><span class="spec">PostgreSQL <b>19</b></span><span class="spec">Redis <b>8</b> · BullMQ</span><span class="spec">nginx <b>1.30</b></span><span class="spec">Ubuntu <b>26.04</b> LTS</span><span class="spec"><b>8</b> core EPYC · <b>24</b> GB · SSD <b>300</b> GB</span>
     </div>
     <div class="verdicts">
       <a class="vt" href="#keputusan"><div class="l">Arah</div><div class="v">Perombakan total</div><div class="s">Laravel dihapus. Dibangun ulang dengan stack baru, satu aplikasi untuk semua jenjang, mulai dari SD/MI.</div></a>
-      <a class="vt" href="#server"><div class="l">Server</div><div class="v">1 VPS + cadangan</div><div class="s">Produksi dan staging di satu VPS, VPS cadangan siap dipulihkan dari backup.</div></a>
+      <a class="vt" href="#server"><div class="l">Server</div><div class="v">3 VPS</div><div class="s">Produksi, staging di VPS sendiri (sigrak.web.id), dan VPS cadangan yang siap dipulihkan dari backup.</div></a>
       <a class="vt" href="#backup"><div class="l">Pulih</div><div class="v">≤ 5 mnt data, ≤ 1 jam</div><div class="s">Backup WAL terus-menerus ke R2, salinan bulanan ke disk pribadi dan penyedia kedua.</div></a>
       <a class="vt" href="#rencana"><div class="l">Tahap sekarang</div><div class="v">R0: fondasi dan uji coba</div><div class="s">Kerangka aplikasi jadi, repo pindah ke <code>arumiforge/sigrak</code>. Berikutnya: uji AI, PDF Typst, uji beban, lalu gerbang R1.</div></a>
     </div>
@@ -295,7 +295,7 @@ label.step{cursor:pointer}
       <tr><td><strong>UI</strong></td><td>Tailwind 4 + shadcn/ui, desain kaya identitas, aset dari Codex</td><td>D-390. Ikon Hugeicons Pro, hanya Rounded Stroke dan Rounded Solid (D-402, D-434). Blok shadcn/studio Pro varian <code>radix</code>, digaya ulang; ProUI dan Aceternity tidak dipakai (D-434)</td></tr>
       <tr><td><strong>Database</strong></td><td>PostgreSQL 18 + pgvector</td><td>D-398, D-412; versi 18 sampai 19.x matang (RS-30). RLS sebagai dinding kedua antar sekolah</td></tr>
       <tr><td><strong>PDF</strong></td><td>Typst saja (Gotenberg dihapus)</td><td>D-450, D-478. A4 bawaan + F4</td></tr>
-      <tr><td><strong>Server</strong></td><td>VPS 12 vCPU / 32 GB / 200 GB, Ubuntu 26.04, Docker, cloudflared</td><td>D-391, Ubuntu 26.04 dari D-413. Staging di VPS yang sama, VPS cadangan dingin</td></tr>
+      <tr><td><strong>Server</strong></td><td>VPS 8 core AMD EPYC / 24 GB / 300 GB, satu IPv4 publik, Ubuntu 26.04, Docker, cloudflared</td><td>D-391, D-413, spesifikasi D-496 (diuji dengan <code>bench.sh</code>). Staging di VPS sendiri (D-497), VPS cadangan dingin</td></tr>
       <tr><td><strong>Reverse proxy</strong></td><td>nginx 1.30 stable</td><td>D-414. Dipilih setelah dibandingkan dengan Caddy, Traefik, HAProxy</td></tr>
       <tr><td><strong>Aturan versi</strong></td><td>Selalu LTS/stabil terbaru, dikunci persis, diperbarui lewat PR</td><td>D-412. Versi x.0 hanya untuk pengembangan; produksi minimal x.1</td></tr>
       <tr><td><strong>File murid</strong></td><td>Di disk VPS Indonesia; R2 hanya file tanpa data pribadi dan backup terenkripsi</td><td>D-400</td></tr>
@@ -370,7 +370,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 </div></section>
 
 <section class="sec" id="docker"><div class="in">
-  <div class="sec-head"><div><div class="eb">05</div><h2>Docker Compose dan pemakaian 12 core</h2><p>Satu file compose untuk produksi dan staging. Node memakai satu core per proses, jadi tenaga ditambah dengan menambah salinan kontainer, bukan PM2.</p></div></div>
+  <div class="sec-head"><div><div class="eb">05</div><h2>Docker Compose dan pemakaian banyak core</h2><p>Satu file compose untuk produksi dan staging. Node memakai satu core per proses, jadi tenaga ditambah dengan menambah salinan kontainer, bukan PM2.</p></div></div>
   <div class="g2">
     <div class="tw"><table style="min-width:0">
       <thead><tr><th>Layanan</th><th>Salinan</th><th>Catatan</th></tr></thead>
@@ -384,7 +384,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       </tbody>
     </table></div>
     <div class="panel pad">
-      <div class="meter-head"><h4>Memori 32 GB (perkiraan awal)</h4><span class="mono muted">disetel setelah uji k6</span></div>
+      <div class="meter-head"><h4>Memori (perkiraan awal untuk 32 GB)</h4><span class="mono muted">disetel ulang untuk 24 GB setelah bench.sh dan uji beban</span></div>
       <div class="sbar" role="img" aria-label="Pembagian memori">
         <span style="width:31%;background:var(--c1)"></span><span style="width:22%;background:var(--c2)"></span><span style="width:12.5%;background:var(--c3)"></span><span style="width:8%;background:var(--c4)"></span><span class="free" style="width:26.5%"></span>
       </div>
@@ -402,7 +402,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
     <div class="vc"><div class="top"><h4>Cloudflare Access</h4><span class="chip ok">wajib</span></div><p>Login PIN email untuk ssh-, konsol-, admin., staging. Satu aplikasi "SIGRAK ops" untuk Portainer, Netdata, PgHero, Backrest, Uptime Kuma, GlitchTip, Plane (D-425). Dikelola lewat grup.</p></div>
     <div class="vc"><div class="top"><h4>tmux</h4><span class="chip ok">wajib</span></div><p>Migrasi, restore, pindah server selalu di sesi tmux bernama. Aplikasi tidak pernah di tmux.</p></div>
     <div class="vc"><div class="top"><h4>Rahasia</h4><span class="chip ok">wajib</span></div><p>Tidak pernah di baris perintah, chat, atau git. Logout otomatis 15 menit.</p></div>
-    <div class="vc"><div class="top"><h4>Larangan</h4><span class="chip bad">jangan</span></div><p>fail2ban di VPS NAT, restart ssh saat menguji, mengubah firewall tanpa pembatal otomatis.</p></div>
+    <div class="vc"><div class="top"><h4>Larangan</h4><span class="chip bad">jangan</span></div><p>fail2ban (CrowdSec yang bertugas), membuka port SSH lagi tanpa alasan, restart ssh saat menguji, mengubah firewall tanpa pembatal otomatis.</p></div>
   </div>
 </div></section>
 
@@ -411,7 +411,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
   <div class="kpis">
     <div class="kpi"><div class="k">Data hilang maks.</div><div class="v">5 mnt</div><div class="d">WAL terus ke R2</div></div>
     <div class="kpi"><div class="k">Pulih maks.</div><div class="v">1 jam</div><div class="d">di VPS cadangan</div></div>
-    <div class="kpi"><div class="k">Backup lokal</div><div class="v">7 hari</div><div class="d">SSD 200 GB</div></div>
+    <div class="kpi"><div class="k">Backup lokal</div><div class="v">7 hari</div><div class="d">SSD 300 GB</div></div>
     <div class="kpi"><div class="k">Backup R2</div><div class="v">30 hari</div><div class="d">+ bulanan ke 2 tempat</div></div>
   </div>
   <p class="small muted" style="margin-top:12px">Pindah ke cadangan: pulihkan backup → nyalakan stack → pindahkan hostname dari tunnel utama ke tunnel cadangan. DNS tidak perlu diubah. Latihan pemulihan otomatis tiap bulan; sebelum VPS cadangan ada, backup dipulihkan ke kontainer PostgreSQL sementara di VPS yang sama lalu dihapus. Bucket backup dikunci (Object Lock) sesuai jadwal hapus backup. Backrest untuk melihat backup restic lewat browser (D-430).</p>

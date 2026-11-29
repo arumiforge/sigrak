@@ -3,6 +3,7 @@
 # SIGRAK changes: Ubuntu 26.04 is the target (D-413), the next steps point to
 # SIGRAK's own flow (no Fondasi checkout on the server), doc links point to docs/fondasi/ and
 # docs/server/. Updates from Fondasi come in only as reviewed copies (docs/agent/fondasi-check.md).
+# SIGRAK: CLOSE_SSH=1 closes the SSH port from outside once SSH through the tunnel is proven (D-496).
 #
 # Preparation of an Ubuntu Server 26.04 for Docker app stacks (server layer A, Fondasi F-002, F-015).
 # Config file names containing "spmb" are kept from the first servers so re-runs update them in place.
@@ -24,6 +25,11 @@
 #                        already serves something directly (check.sh prints the list)
 #   FIREWALL             auto (default) | on | off — auto does not switch ufw on while other
 #                        services listen publicly and are not in ALLOW_PORTS; on closes them
+#   CLOSE_SSH            auto (default: keep what the last run chose) | 1 | 0 — SIGRAK (D-496):
+#                        1 removes the public SSH allow rule, so SSH works only through
+#                        Cloudflare Tunnel; 0 opens it again. See "Lock-out guards".
+#   I_HAVE_TUNNEL_SSH    1 confirms SSH through the tunnel works when CLOSE_SSH=1 runs outside an
+#                        SSH session (Cockpit terminal); not needed in a tunnel SSH session
 #
 # Fresh server or one already in use (SPMB D-112): run `bash check.sh` first. On a server that already
 # has Docker, this script keeps Docker's packages (docker-ce or Ubuntu's docker.io; only snap is
@@ -40,6 +46,13 @@
 # - Every port sshd listens on (22 or the provider's custom port) stays open in the firewall for
 #   good (SPMB D-077): with no provider console, direct SSH with a key is the last way in when the
 #   tunnel is down. The port of the SSH session running this script is always kept open too.
+# - SIGRAK (D-496): the production VPS has one public IPv4 and a provider VNC console, so the SSH
+#   port may be closed from outside with CLOSE_SSH=1. It is closed only while cloudflared runs and
+#   only from an SSH session that came through the tunnel (client 127.0.0.1), or with
+#   I_HAVE_TUNNEL_SSH=1 from a non-SSH terminal (Cockpit). A direct SSH session is refused. After
+#   closing, a timer opens the port again after 15 minutes unless the owner stops it from a new
+#   tunnel session (sigrak-ssh-reopen.timer). Later runs keep the choice (marker ssh_public=);
+#   CLOSE_SSH=0 opens it again. Emergency way in: the provider's VNC console, `ufw allow 22/tcp`.
 # - Password login is switched off only when root or a sudo user has an SSH key and the SSH
 #   session running this script signed in with a key (checked in sshd's log), and only through
 #   a drop-in that sshd validates first (`sshd -t`); otherwise it is left on.
@@ -56,6 +69,8 @@ KEEP_SSH_OPEN="${KEEP_SSH_OPEN:-auto}"
 SSH_PASSWORD_LOGIN="${SSH_PASSWORD_LOGIN:-auto}"
 ALLOW_PORTS="${ALLOW_PORTS:-}"
 FIREWALL="${FIREWALL:-auto}"
+CLOSE_SSH="${CLOSE_SSH:-auto}"
+I_HAVE_TUNNEL_SSH="${I_HAVE_TUNNEL_SSH:-0}"
 APPS_DIR=/opt/apps
 SETUP_VERSION=2
 
@@ -304,8 +319,38 @@ if [ -n "${SSH_CONNECTION:-}" ]; then
     esac
 fi
 
+# SIGRAK (D-496): close the SSH port from outside only when SSH through the tunnel is proven.
+VIA_TUNNEL=0
+if [ -n "${SSH_CONNECTION:-}" ]; then
+    case "${SSH_CONNECTION%% *}" in 127.0.0.1|::1) VIA_TUNNEL=1 ;; esac
+fi
+TUNNEL_UP=0
+systemctl is-active --quiet cloudflared 2>/dev/null && TUNNEL_UP=1
+prev_ssh_public="$(sed -n 's/^ssh_public=//p' "$APPS_DIR/.server-setup" 2>/dev/null | tail -n 1 || true)"
+CLOSE_NOW=0
+case "$CLOSE_SSH" in
+    1)
+        if [ "$TUNNEL_UP" = 0 ]; then
+            warn "CLOSE_SSH=1 refused: cloudflared is not running, so the tunnel cannot be the way in. SSH port left open."
+        elif [ -n "${SSH_CONNECTION:-}" ] && [ "$VIA_TUNNEL" = 0 ]; then
+            warn "CLOSE_SSH=1 refused: this is a direct SSH session, so SSH through the tunnel is not proven. Sign in through ssh-<label>. (Cloudflare Access) and run this again from there."
+        elif [ -z "${SSH_CONNECTION:-}" ] && [ "$I_HAVE_TUNNEL_SSH" != 1 ]; then
+            warn "CLOSE_SSH=1 refused: not an SSH session (Cockpit?). If SSH through the tunnel already works, confirm with I_HAVE_TUNNEL_SSH=1."
+        else
+            CLOSE_NOW=1
+        fi ;;
+    0) ;;
+    *)
+        if [ "$prev_ssh_public" = closed ] && [ -n "${SSH_CONNECTION:-}" ] && [ "$VIA_TUNNEL" = 0 ]; then
+            warn "SSH was closed from outside earlier, but this session came in directly: the port stays open now. Close it again from a tunnel session: CLOSE_SSH=1 bash setup.sh"
+        elif [ "$prev_ssh_public" = closed ]; then
+            CLOSE_NOW=1
+            [ "$TUNNEL_UP" = 1 ] || warn "The SSH port stays closed from outside (chosen earlier) but cloudflared is not running: the provider's VNC console is the way in. CLOSE_SSH=0 opens it again."
+        fi ;;
+esac
+
 OPEN_PORTS=""
-if [ "$KEEP_SSH_OPEN" != 0 ]; then
+if [ "$KEEP_SSH_OPEN" != 0 ] && [ "$CLOSE_NOW" = 0 ]; then
     OPEN_PORTS="$SSH_PORTS"
 fi
 if [ -n "$CURRENT_PORT" ] && [[ " $OPEN_PORTS " != *" $CURRENT_PORT "* ]]; then
@@ -354,6 +399,34 @@ else
     else
         warn "ufw could not be enabled (virtualisation?); the server has no host firewall."
     fi
+fi
+SSH_PUBLIC=open
+if [ "$CLOSE_NOW" = 1 ]; then
+    removed=""
+    for port in $SSH_PORTS; do
+        [[ " $ALLOW_PORTS " == *" $port "* ]] && continue
+        for spec in "$port/tcp" "$port"; do
+            ufw delete allow "$spec" >/dev/null 2>&1 && removed="${removed:+$removed }$spec"
+        done
+    done
+    ufw status 2>/dev/null | grep -qE '^OpenSSH[[:space:]]+ALLOW' && ufw delete allow OpenSSH >/dev/null 2>&1 && removed="${removed:+$removed }OpenSSH"
+    SSH_PUBLIC=closed
+    if ! ufw status 2>/dev/null | grep -q '^Status: active'; then
+        warn "The SSH allow rule is gone, but ufw is not active, so port(s) $SSH_PORTS still answer from outside."
+    elif [ -n "$removed" ]; then
+        say "SSH closed from outside (removed: $removed). Sessions already open stay open; SSH now works only through the tunnel."
+        if [ "$CLOSE_SSH" = 1 ] && command -v systemd-run >/dev/null; then
+            systemctl stop sigrak-ssh-reopen.timer >/dev/null 2>&1 || true
+            reopen="$(for p in $SSH_PORTS; do printf 'ufw allow %s/tcp; ' "$p"; done)"
+            if systemd-run --quiet --collect --on-active=15min --unit=sigrak-ssh-reopen /bin/sh -c "$reopen" 2>/dev/null; then
+                say "Safety: the port opens again in 15 minutes. Open a NEW SSH session through the tunnel now;"
+                say "when it works, keep the port closed with: sudo systemctl stop sigrak-ssh-reopen.timer"
+            fi
+        fi
+    else
+        say "SSH is closed from outside (no public SSH rule); SSH works only through the tunnel."
+    fi
+    say "Emergency way in: the provider's VNC console, then: sudo ufw allow ${SSH_PORTS%% *}/tcp   (or CLOSE_SSH=0 bash setup.sh)"
 fi
 say "Docker stacks publish on 127.0.0.1 only, so Docker's own iptables rules open nothing publicly."
 if command -v docker >/dev/null; then
@@ -418,6 +491,7 @@ server=$SERVER_NAME
 last_run=$(date -Iseconds)
 domain=$DOMAIN
 allow_ports=$ALLOW_PORTS
+ssh_public=$SSH_PUBLIC
 MARK
 
 # ---------------------------------------------------------------------------------------
@@ -438,13 +512,18 @@ Done. Next steps (docs/server/server-setup-flow.md, steps A3-A5 and B):
     --url 127.0.0.1:2222, then connect Bitvise to 127.0.0.1:2222) and Cockpit at https://${CONSOLE_HOST:-konsol.$D}.
 NEXT
 if [ -n "$OPEN_PORTS" ]; then
-    echo "    The direct SSH port(s) $OPEN_PORTS stay open on purpose (SPMB D-077): the last way in if the tunnel is down."
+    echo "    The direct SSH port(s) $OPEN_PORTS stay open for now (SPMB D-077): the last way in if the tunnel is down."
     echo "    Make them key-only: add your public key to ~/.ssh/authorized_keys (root and ${ADMIN_USER:-your sudo user}), sign in"
     echo "    once with the key, then run this script again from that session to switch password login off."
+    echo "    SIGRAK (D-496): once SSH through the tunnel works, close the port from outside. From an SSH session"
+    echo "    through the tunnel: sudo CLOSE_SSH=1 bash setup.sh   (emergency way in: the provider's VNC console)."
+elif [ "$SSH_PUBLIC" = closed ]; then
+    echo "    The SSH port is closed from outside (D-496): SSH works only through the tunnel. Emergency way in:"
+    echo "    the provider's VNC console, then: sudo ufw allow $SSH_PORT_FIRST/tcp   (or CLOSE_SSH=0 bash setup.sh)."
 fi
 cat <<NEXT
  4. SIGRAK: clone the repository (read-only deploy key, alias github-sigrak) to $APPS_DIR/sigrak/src,
-    then: sudo bash $APPS_DIR/sigrak/src/deploy/server/sigrak-setup.sh   (docs/server/server-setup-flow.md, B).
+    then: sudo bash $APPS_DIR/sigrak/src/deploy/server/sigrak-setup.sh   (staging VPS: SIGRAK_ENV=staging; server-setup-flow.md, B).
     Other apps follow docs/fondasi/app-contract.md (folder $APPS_DIR/<app>, a line in $APPS_DIR/PORTS,
     127.0.0.1 only, a tunnel route in the Cloudflare dashboard).
  Lost? Run 'sudo bash $APPS_DIR/sigrak/src/deploy/server/base/check.sh' (before the clone: the uploaded

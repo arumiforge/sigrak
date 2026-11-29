@@ -15,7 +15,7 @@ Aturan untuk orang yang bekerja di terminal server (pilihan pemilik, 2026-11-27)
   ```
 
 - **Proses aplikasi tidak pernah dijalankan di tmux.** Web, ujian, worker, dan scheduler tetap di Docker Compose dengan restart otomatis; tmux hanya untuk orang yang mengetik perintah.
-- `/etc/tmux.conf` (dipasang `sigrak-setup.sh`) menampilkan label server dan nama sesi di status bar, supaya tidak ada yang mengetik di server yang salah: **merah** `sigrak-1 main` untuk VPS utama, **kuning** `sigrak-2 standby` untuk VPS cadangan. Staging berjalan di VPS utama, jadi beri nama sesi yang jelas untuk pekerjaan staging (`tmux new -s staging-deploy-2027.1.0`). Riwayat layar dibatasi (`history-limit 5000`). Tambahan pribadi masuk ke `~/.tmux.conf`; `/etc/tmux.conf` ditimpa setiap kali setup dijalankan.
+- `/etc/tmux.conf` (dipasang `sigrak-setup.sh`) menampilkan label server dan nama sesi di status bar, supaya tidak ada yang mengetik di server yang salah: **merah** `sigrak-1 main` untuk VPS utama, **kuning** `sigrak-2 standby` untuk VPS cadangan, **biru** `sigrak-staging staging` untuk VPS staging (D-497). Riwayat layar dibatasi (`history-limit 5000`). Tambahan pribadi masuk ke `~/.tmux.conf`; `/etc/tmux.conf` ditimpa setiap kali setup dijalankan.
 
 ## Rahasia di layar dan di riwayat
 

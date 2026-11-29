@@ -683,7 +683,7 @@ SIGRAK dibangun ulang di fase R (D-388…D-421). Aturan produk di buku panduan i
 | UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual; blok shadcn/studio Pro (varian `radix`, hanya yang dipakai aplikasi, diubah gayanya); Hugeicons Pro (Rounded Stroke dan Rounded Solid) | D-390, D-402, D-434 |
 | PDF | Typst setelah spike dua minggu; A4 bawaan dan F4 | D-399 |
 | Tes | Japa, dijalankan GitHub Actions di setiap PR ke `main` | D-084, D-388 |
-| Server | nginx, Docker dan `cloudflared` di Ubuntu 26.04; staging di VPS yang sama; cadangan dingin; panduan di `docs/server/` | D-391, D-413…D-419 |
+| Server | nginx, Docker dan `cloudflared` di Ubuntu 26.04; staging di VPS sendiri; cadangan dingin; panduan di `docs/server/` | D-391, D-413…D-419, D-497 |
 | Versi | LTS atau stabil terbaru, dikunci persis; rilis aplikasi memakai CalVer `YYYY.M.PATCH` | D-412, D-420 |
 
 Aplikasi melayani tiga front end di tiga hostname, masing-masing dengan guard sendiri (bagian 2.4). Satu-satunya layanan luar yang dipanggil server adalah API Gemini dengan kunci guru, API kompatibel OpenAI milik pemilik untuk chatbot (D-393), dan server surel.
@@ -923,8 +923,8 @@ Bacaan lanjutan: `design-system.md`; dokumen ekspor dan lokalisasi untuk stack b
 
 | Butir | Pilihan | Keputusan |
 |---|---|---|
-| Server | Satu VPS, 12 vCPU / RAM 32 GB / SSD 200 GB, Ubuntu 26.04, semuanya di Docker | D-391, D-413 |
-| Jaringan | NAT tanpa IP publik; Cloudflare Tunnel (`cloudflared`), satu tunnel per VPS | D-088, D-391 |
+| Server | VPS produksi, 8 core AMD EPYC Milan / RAM 24 GB / SSD 300 GB, Ubuntu 26.04, semuanya di Docker; staging di VPS sendiri (`sigrak.web.id`) | D-391, D-413, D-496, D-497 |
+| Jaringan | Satu IPv4 publik, tetapi lalu lintas hanya lewat Cloudflare Tunnel (`cloudflared`), satu tunnel per VPS; port SSH ditutup dari luar | D-088, D-391, D-496 |
 | Aplikasi | Satu image dengan peran proses (bagian 5.1) | D-388 |
 | Database | PostgreSQL 18, pengarsipan WAL ke R2 untuk pemulihan ke titik waktu | D-398 |
 | Cache, antrean | Redis dengan BullMQ | D-388 |

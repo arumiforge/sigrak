@@ -11,8 +11,8 @@ What the owner sets in the Cloudflare dashboard, as values to click through. Not
 | `r2-maps.yaml` | `peta.sigrak.com` as the R2 custom domain for map files under `maps/`, the bucket's CORS policy for `app.` and `admin.` (GET/HEAD, Range), where the WAF and cache rules for it live | D-484, D-493 |
 | `dns-mail.yaml` | SPF, DMARC, null MX and empty DKIM while the domain sends no mail | D-431 |
 
-Staging has its own domain (D-487), written `<domain staging>` here: a second zone in the same account, on the same tunnel, all behind Access `SIGRAK staging`.
+Staging runs on its own VPS (`sigrak-staging`, D-497) with its own domain `sigrak.web.id`: a second zone in the same account, the staging VPS's own tunnel (`staging_ingress` in `tunnel-ingress.yaml`), all behind Access `SIGRAK staging`.
 
-Ports: every `127.0.0.1` port in `tunnel-ingress.yaml` has a line in `/opt/apps/PORTS` on the server ([app contract](../../docs/fondasi/app-contract.md)): `8199 sigrak-production app.sigrak.com`, `8198 sigrak-staging app.<domain staging>` (written by `sigrak-setup.sh`), and the ops lines from `deploy/ops/PORTS.example`, among them `8197 sigrak-ops-glitchtip glitchtip.sigrak.com`, which `check-app` reads to test GlitchTip.
+Ports: every `127.0.0.1` port in `tunnel-ingress.yaml` has a line in `/opt/apps/PORTS` on its server ([app contract](../../docs/fondasi/app-contract.md)): `8199 sigrak-production app.sigrak.com` on `sigrak-1`, `8198 sigrak-staging app.sigrak.web.id` on the staging VPS (written by `sigrak-setup.sh`), and the ops lines from `deploy/ops/PORTS.example`, among them `8197 sigrak-ops-glitchtip glitchtip.sigrak.com`, which `check-app` reads to test GlitchTip.
 
 Change a file here first (PR), then the dashboard, so the repository stays the record of what is set.

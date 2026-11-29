@@ -30,9 +30,9 @@ cache_rules:
     cache_key:
       ignore_query_string: true
 
-  # In the zone of staging's own domain (D-487), not in sigrak.com: every hostname there.
+  # In the zone of staging's own domain sigrak.web.id (D-487, D-497), not in sigrak.com.
   - name: Lewati cache untuk staging
-    zone: <domain staging>
+    zone: sigrak.web.id
     expression: >-
       (true)
     cache: bypass

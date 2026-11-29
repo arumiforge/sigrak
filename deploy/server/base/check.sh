@@ -3,6 +3,7 @@
 # SIGRAK changes: Ubuntu 26.04 is the expected OS (D-413), the paths point to
 # SIGRAK's checkout (no Fondasi checkout on the server), doc links point to docs/fondasi/ and
 # docs/server/. Updates from Fondasi come in only as reviewed copies (docs/agent/fondasi-check.md).
+# SIGRAK: reports whether SSH is open on a public IPv4 or closed and reached only through the tunnel (D-496).
 #
 # Server check: where is this server on the way to running apps, and what is the next command?
 # Read-only: it changes nothing, so it is safe on any server, fresh or busy (Fondasi F-002).
@@ -199,12 +200,45 @@ while read -r port proc; do
     info "Also listening publicly: port $port ($proc)"
 done < <(public_listeners)
 
+# Global IPv4 addresses that are not private, shared (CGNAT) or link-local: a count only.
+public_ipv4_count() {
+    ip -4 -o addr show scope global 2>/dev/null | awk '{
+        split($4, a, "/"); split(a[1], o, ".")
+        if (o[1] == 10 || o[1] == 127 || (o[1] == 172 && o[2] >= 16 && o[2] <= 31) || (o[1] == 192 && o[2] == 168) \
+            || (o[1] == 100 && o[2] >= 64 && o[2] <= 127) || (o[1] == 169 && o[2] == 254)) next
+        n++
+    } END {print n + 0}'
+}
+TUNNEL_UP=0
+systemctl is-active --quiet cloudflared 2>/dev/null && TUNNEL_UP=1
 if have ufw && ufw status 2>/dev/null | grep -q '^Status: active'; then
     ok "Firewall (ufw) active"
+    # SIGRAK (D-496): with a public IPv4, SSH is closed from outside once the tunnel carries it.
+    ssh_open="" ssh_closed=""
     for p in $SSH_PORTS; do
-        ufw status 2>/dev/null | grep -qE "^$p(/tcp)?[[:space:]]+ALLOW" \
-            || bad "ufw is active but SSH port $p has no ALLOW rule: check before closing this session."
+        if ufw status 2>/dev/null | grep -qE "^($p(/tcp)?|OpenSSH)[[:space:]]+ALLOW"; then
+            ssh_open="${ssh_open:+$ssh_open }$p"
+        else
+            ssh_closed="${ssh_closed:+$ssh_closed }$p"
+        fi
     done
+    pub4="$(public_ipv4_count)"
+    if [ -n "$ssh_closed" ]; then
+        if [ "$TUNNEL_UP" = 1 ]; then
+            ok "SSH port(s) $ssh_closed closed from outside; SSH only through the tunnel (D-496). Emergency way in: the provider's VNC console."
+        else
+            bad "SSH port(s) $ssh_closed closed from outside and cloudflared is not running: only the provider's VNC console gets in. Keep this session open; reopen with: sudo ufw allow ${ssh_closed%% *}/tcp"
+        fi
+    fi
+    if [ -n "$ssh_open" ]; then
+        if [ "${pub4:-0}" -gt 0 ] && [ "$TUNNEL_UP" = 1 ]; then
+            todo "SSH port(s) $ssh_open open on a public IPv4. Once SSH through the tunnel works, close it from a tunnel SSH session: sudo CLOSE_SSH=1 bash setup.sh (D-496)."
+        elif [ "${pub4:-0}" -gt 0 ]; then
+            todo "SSH port(s) $ssh_open open on a public IPv4 (tunnel not connected yet; close it once SSH through the tunnel works, D-496)."
+        else
+            ok "SSH port(s) $ssh_open allowed in ufw; no public IPv4 on this server's interfaces (behind NAT)."
+        fi
+    fi
 elif [ "$ROOT" = 0 ]; then
     info "Firewall state needs root to read."
 else
@@ -334,7 +368,7 @@ elif [ "$TUNNEL" = 0 ]; then
 elif [ "$APPS_COUNT" = 0 ] && [ -z "$(ls "$APPS_ROOT"/*/check-app 2>/dev/null)" ]; then
     STATE="S2   Server ready for apps"
     NEXT=("SIGRAK: clone the repository to $APPS_ROOT/sigrak/src, then sudo bash $APPS_ROOT/sigrak/src/deploy/server/sigrak-setup.sh"
-          "(docs/server/server-setup-flow.md, B). Other apps: docs/fondasi/app-contract.md.")
+          "(the staging VPS: SIGRAK_ENV=staging; docs/server/server-setup-flow.md, B). Other apps: docs/fondasi/app-contract.md.")
 elif [ "$APPS_BAD" != 0 ] || [ -n "$ADAPTERS_BAD" ]; then
     STATE="S3   Apps need attention (${ADAPTERS_BAD:-ports that do not answer})"
     NEXT=("${ADAPTER_NEXT[@]+"${ADAPTER_NEXT[@]}"}")
