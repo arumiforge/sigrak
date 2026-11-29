@@ -1233,8 +1233,31 @@ export class RegionChangeReviewSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class RegionImportSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'importKey', 'inserted', 'kodeposVersion', 'total', 'unchanged', 'updated', 'wilayahVersion'] as const
+  $columns = RegionImportSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare importKey: string
+  @column()
+  declare inserted: number
+  @column()
+  declare kodeposVersion: string
+  @column()
+  declare total: number
+  @column()
+  declare unchanged: number
+  @column()
+  declare updated: number
+  @column()
+  declare wilayahVersion: string
+}
+
 export class RegionSchema extends BaseModel {
-  static $columns = ['createdAt', 'dapodikCode', 'id', 'kemendagriCode', 'level', 'name', 'parentId', 'regencyKind', 'replacedById', 'status', 'updatedAt'] as const
+  static $columns = ['createdAt', 'dapodikCode', 'id', 'kemendagriCode', 'level', 'name', 'parentId', 'postalCode', 'regencyKind', 'replacedById', 'status', 'updatedAt', 'villageKind'] as const
   $columns = RegionSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1251,6 +1274,8 @@ export class RegionSchema extends BaseModel {
   @column()
   declare parentId: number | null
   @column()
+  declare postalCode: string | null
+  @column()
   declare regencyKind: string | null
   @column()
   declare replacedById: number | null
@@ -1258,10 +1283,12 @@ export class RegionSchema extends BaseModel {
   declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare villageKind: string | null
 }
 
 export class SchoolDirectoryEntrySchema extends BaseModel {
-  static $columns = ['address', 'createdAt', 'districtId', 'districtName', 'fetchedOn', 'id', 'latitude', 'level', 'longitude', 'name', 'npsn', 'provinceName', 'regencyName', 'regionId', 'removedAt', 'sourceUrl', 'updatedAt', 'village'] as const
+  static $columns = ['address', 'createdAt', 'districtId', 'districtName', 'fetchedOn', 'id', 'latitude', 'level', 'longitude', 'name', 'npsn', 'provinceName', 'regencyName', 'regionId', 'removedAt', 'sourceUrl', 'updatedAt', 'village', 'villageId'] as const
   $columns = SchoolDirectoryEntrySchema.$columns
   @column()
   declare address: string
@@ -1299,6 +1326,8 @@ export class SchoolDirectoryEntrySchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare village: string | null
+  @column()
+  declare villageId: number | null
 }
 
 export class SchoolMembershipSchema extends BaseModel {

@@ -50,8 +50,7 @@ At `fe88569`, as SIGRAK's own copies (index and SIGRAK changes: [`docs/fondasi/R
 | `kerangka-tka` (2026-03-06) | `docs/data/tka/kerangka-tka-sd.json` | Fondasi adds sample questions with attribution (F-033, F-034) and 2026 category limits marked secondary; candidate for the TKA add-on |
 | `sekolah` (2026-11-26) | `docs/data/schools/{pati,kudus,jepara}.json` | subset; SIGRAK has coordinates Fondasi lacks (R-17 planned) |
 | `batas-wilayah` (2026-06-15) | `docs/data/boundaries/` (whole set, unchanged; check tool copied to `scripts/data/boundaries/check.py`) | copied 2026-11-29 from Fondasi `fe88569` (RS-20, D-437, D-490); `manifest.json` SHA-256 `373863d996258397b6e92eae6ea1f67a23b494a7205649d7263d5709532adce8`; converter copied to `scripts/data/boundaries/convert.py` with `rebuild.sh` and a monthly `boundaries.yml` rebuild check (owner, 2026-11-29); rebuild matched byte for byte |
-| `wilayah` (2026-02-13) | `docs/data/wilayah/` (whole set, unchanged) | copied 2026-11-29 from Fondasi `fe88569` (RS-20) as the code list of the boundary check and converter; `wilayah.json.gz` SHA-256 `af015d8d5da70d733a041a20e8e6c332d38fd6a241199513395cabc5cb3b1b1e`; also a candidate for school addresses (F-013) |
-| `kodepos` (2025-06-30) | none | candidate for school addresses (F-013 identity fields) |
+| `wilayah` (2026-02-13), `kodepos` (2025-06-30) | `docs/data/wilayah/`, `docs/data/kodepos/` (whole sets, unchanged) | copied 2026-11-29 from Fondasi `fe88569` (RS-20, RS-21, D-490); `wilayah.json.gz` SHA-256 `af015d8d5da70d733a041a20e8e6c332d38fd6a241199513395cabc5cb3b1b1e`; imported into `regions` down to villages with postal codes (D-492, RS-21); also the code list of the boundary check and converter (RS-20) |
 | `tahun-ajaran` (2026-11-25) | none | candidate for academic-year rules |
 | `skema-siswa` (2026-11-25) | none | candidate for Buku Induk (P4-01) |
 

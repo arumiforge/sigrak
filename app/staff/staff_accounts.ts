@@ -119,7 +119,12 @@ export async function cleanScope(
   let regionIds = rule.area === 'none' ? [] : uniqueNumbers(input.regionIds)
   let schoolIds = rule.schools ? uniqueNumbers(input.schoolIds) : []
   if (regionIds.length > 0) {
-    const found = await client.from('regions').whereIn('id', regionIds).select('id')
+    // Province, kabupaten/kota or kecamatan; never a village (D-492).
+    const found = await client
+      .from('regions')
+      .whereIn('id', regionIds)
+      .whereIn('level', ['province', 'regency', 'district'])
+      .select('id')
     regionIds = found.map((row: { id: number }) => Number(row.id)).sort((a, b) => a - b)
   }
   if (schoolIds.length > 0) {

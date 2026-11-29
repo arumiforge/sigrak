@@ -101,4 +101,33 @@ test.group('Regions | list files in docs/data/regions', () => {
       assert.throws(() => loadRegionList(writeList(regions)), RegionFileError)
     }
   })
+
+  test('takes villages under a kecamatan, nothing deeper (D-492)', ({ assert }) => {
+    const village = (code: string, children?: unknown[]) => ({
+      kemendagri_code: '33',
+      name: 'Jawa Tengah',
+      children: [
+        {
+          kemendagri_code: '33.19',
+          name: 'Kudus',
+          children: [
+            {
+              kemendagri_code: '33.19.03',
+              name: 'Jati',
+              children: [{ kemendagri_code: code, name: 'Desa', children }],
+            },
+          ],
+        },
+      ],
+    })
+    const root = loadRegionList(writeList(village('33.19.03.2012')))
+    assert.equal(root.children![0].children![0].children![0].kemendagriCode, '33.19.03.2012')
+    for (const regions of [
+      village('33.19.03.12'),
+      village('33.19.03.5012'),
+      village('33.19.03.2012', [{ kemendagri_code: '33.19.03.2012.01', name: 'RT' }]),
+    ]) {
+      assert.throws(() => loadRegionList(writeList(regions)), RegionFileError)
+    }
+  })
 })

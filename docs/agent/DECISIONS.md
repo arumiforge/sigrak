@@ -2499,3 +2499,11 @@ Accepted · 2026-11-29 · R3-13 · team decision under D-490
 - **Layout and hosts:** SIGRAK keeps `docs/agent/` (CONTEXT, PROGRESS, DECISIONS, WORKFLOW, tasks) instead of `docs/progress.md`/`docs/decisions.md`, and the staff console on `admin.` next to `app.` and `ujian.` (D-388, D-425).
 - The full list of SIGRAK changes to the copies lives in `docs/fondasi/README.md`.
 Reason: D-490 asks that every adaptation of a copied rule be named.
+
+### D-492 — Regions down to villages for all of Indonesia; postal codes; maps Jawa Tengah first
+Accepted · 2026-11-29 · RS-21 · owner's choice (interview 2026-11-29) · refines D-169, D-170, D-437; applies D-490
+- The `regions` table gets a village (desa/kelurahan) level and the importer goes down to villages.
+- The import covers all of Indonesia from SIGRAK's copy of Fondasi's `wilayah` set in `docs/data/wilayah/` (38 provinces, 514 regencies, 7,285 districts, 83,762 villages; about 650 KB gzipped), so schools from any province find their address without a new import. SIGRAK's own `docs/data/regions/` keeps the SIGRAK-specific fields on top.
+- Postal codes per village come from SIGRAK's copy of Fondasi's `kodepos` set in `docs/data/kodepos/`.
+- Maps (RS-14) show Jawa Tengah only for now, matching the boundary data copied in RS-20.
+Reason: village addresses and the D-437 maps need the village level; the national list is small enough to keep whole.

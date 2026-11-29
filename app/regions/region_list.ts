@@ -1,10 +1,10 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
-import type { RegencyKind, RegionLevel } from '#models/region'
+import type { RegencyKind, RegionLevel, VillageKind } from '#models/region'
 
 /**
  * One node of a region list (`docs/data/regions/*.json`, read by
  * `region_files.ts`). The level follows the depth: province → regency
- * (kabupaten/kota) → district (kecamatan).
+ * (kabupaten/kota) → district (kecamatan) → village (desa/kelurahan).
  */
 export interface RegionSeed {
   kemendagriCode: string
@@ -14,7 +14,29 @@ export interface RegionSeed {
   children?: RegionSeed[]
 }
 
-const LEVELS: RegionLevel[] = ['province', 'regency', 'district']
+/** The levels of the region tree, top-down (D-466, D-492). */
+export const REGION_LEVELS: readonly RegionLevel[] = ['province', 'regency', 'district', 'village']
+
+/** Kemendagri code format per level: `33`, `33.19`, `33.19.03`, `33.19.03.2001`. */
+export const REGION_CODE_PATTERNS: Record<RegionLevel, RegExp> = {
+  province: /^\d{2}$/,
+  regency: /^\d{2}\.\d{2}$/,
+  district: /^\d{2}\.\d{2}\.\d{2}$/,
+  village: /^\d{2}\.\d{2}\.\d{2}\.\d{4}$/,
+}
+
+/**
+ * Desa or kelurahan from a village code: the first digit of the last
+ * part is 1 for a kelurahan and 2 for a desa (Permendagri 72/2019); 3
+ * marks a desa adat (Papua, 14 villages in 2026-02-13), which is a
+ * desa. Any other digit is not a village code: null.
+ */
+export function villageKindOf(code: string): VillageKind | null {
+  const digit = code.split('.')[3]?.[0]
+  if (digit === '1') return 'kelurahan'
+  if (digit === '2' || digit === '3') return 'desa'
+  return null
+}
 
 /**
  * Name key for matching the reference site's spelling against the
@@ -51,8 +73,8 @@ export async function seedRegionList(client: QueryClientContract, root: RegionSe
   const now = new Date()
 
   async function write(node: RegionSeed, depth: number, parentId: number | null) {
-    const level = LEVELS[depth]
-    if (!level) throw new Error(`${node.kemendagriCode}: the region list is deeper than kecamatan`)
+    const level = REGION_LEVELS[depth]
+    if (!level) throw new Error(`${node.kemendagriCode}: the region list is deeper than villages`)
     const [row] = (await client
       .knexQuery()
       .table('regions')
@@ -61,6 +83,7 @@ export async function seedRegionList(client: QueryClientContract, root: RegionSe
         parent_id: parentId,
         name: node.name,
         regency_kind: level === 'regency' ? (node.regencyKind ?? 'kabupaten') : null,
+        village_kind: level === 'village' ? villageKindOf(node.kemendagriCode) : null,
         kemendagri_code: node.kemendagriCode,
         dapodik_code: node.dapodikCode ?? null,
         status: 'active',
@@ -68,7 +91,15 @@ export async function seedRegionList(client: QueryClientContract, root: RegionSe
         updated_at: now,
       })
       .onConflict('kemendagri_code')
-      .merge(['level', 'parent_id', 'name', 'regency_kind', 'dapodik_code', 'updated_at'])
+      .merge([
+        'level',
+        'parent_id',
+        'name',
+        'regency_kind',
+        'village_kind',
+        'dapodik_code',
+        'updated_at',
+      ])
       .returning('id')) as { id: number }[]
     written++
     for (const child of node.children ?? []) {

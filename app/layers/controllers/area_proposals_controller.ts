@@ -6,7 +6,7 @@ import LayerPackage from '../models/layer_package.js'
 import LayerProposal from '../models/layer_proposal.js'
 import { AreaProposals } from '../proposals.js'
 import { currentSchoolYear } from '../school_years.js'
-import type { Evidence } from '../types.js'
+import { REGION_LAYERS, type Evidence } from '../types.js'
 import { areaDecisionValidator, areaProposalValidator } from '../validators.js'
 import { runAndRedirect } from './respond.js'
 
@@ -34,6 +34,8 @@ export default class AreaProposalsController {
         .from('regions as r')
         .leftJoin('regions as p', 'p.id', 'r.parent_id')
         .where('r.status', 'active')
+        // Area layers stop at the kecamatan; villages are addresses only (D-492).
+        .whereIn('r.level', [...REGION_LAYERS])
         .select(
           'r.id',
           'r.level',

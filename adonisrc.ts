@@ -151,6 +151,14 @@ export default defineConfig({
         'docs/data/{profiles,curriculum,regulations,regions,calendar,catalogs,schools}/**/*.json',
       reloadServer: false,
     },
+    /**
+     * SIGRAK's copies of the national region and postal code sets read
+     * by `regions:import` (D-492): gzipped data, manifest and checksums.
+     */
+    {
+      pattern: 'docs/data/{wilayah,kodepos}/{*.json,*.json.gz,SHA256SUMS}',
+      reloadServer: false,
+    },
   ],
 
   hooks: {

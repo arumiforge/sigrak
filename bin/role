@@ -9,7 +9,8 @@
 #   worker-default  queue "default"                     node ace queue:work default
 #   scheduler       scheduled tasks, exactly one        node ace scheduler:run
 #   migrate         database migrations, one-off        node ace migration:run --force (owner login)
-#   curriculum      curriculum import + publish         node ace curriculum:import, then
+#   curriculum      reference data: regions, then       node ace regions:import, then
+#                   curriculum import + publish         node ace curriculum:import, then
 #                   (after migrate, safe to repeat)     node ace curriculum:publish-imported
 #
 # Anything else runs as given, e.g. `node ace cache:clear` or `sh`.
@@ -58,6 +59,7 @@ case "$role" in
   scheduler) exec node ace.js scheduler:run "$@" ;;
   migrate) exec node ace.js migration:run --force --connection=owner "$@" ;;
   curriculum)
+    node ace.js regions:import
     node ace.js curriculum:import
     exec node ace.js curriculum:publish-imported
     ;;

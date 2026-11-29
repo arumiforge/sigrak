@@ -7,6 +7,8 @@ SIGRAK is proprietary software of Arumi Studios ([`LICENSE`](LICENSE)). It inclu
 | Component | Version / source | Licence | Where | Notes |
 |---|---|---|---|---|
 | Noto Naskh Arabic (regular 400, bold 700) | Noto Project, [notofonts/arabic](https://github.com/notofonts/arabic), © 2022 The Noto Project Authors | SIL Open Font License 1.1 | `scripts/docs-pdf/fonts/` (full text in `scripts/docs-pdf/fonts/OFL.txt`) | Arabic text in the developer PDFs. May be bundled and embedded; may not be sold on its own. |
+| Regions of Indonesia (`wilayah` 2026-02-13) | [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) via Fondasi, © 2025 cahya dsn | MIT | `docs/data/wilayah/` (`LICENSE.txt`) | Kemendagri codes and names down to villages, imported into `regions` (D-492). |
+| Postal codes (`kodepos` 2025-06-30) | [cahyadsn/wilayah_kodepos](https://github.com/cahyadsn/wilayah_kodepos) via Fondasi, © 2024 Cahya DSN | MIT | `docs/data/kodepos/` (`LICENSE.txt`) | Postal code per village, imported into `regions.postal_code` (D-492). |
 
 ## Material from Arumi Studios' Fondasi
 

@@ -269,6 +269,8 @@ export default class StaffController {
           .from('regions as r')
           .leftJoin('regions as p', 'p.id', 'r.parent_id')
           .where('r.status', 'active')
+          // Staff scopes stop at the kecamatan (D-492).
+          .whereIn('r.level', ['province', 'regency', 'district'])
           .whereILike('r.name', `%${wilayah}%`)
           .orderByRaw(`array_position(ARRAY['province', 'regency', 'district'], r.level::text)`)
           .orderBy('r.name', 'asc')

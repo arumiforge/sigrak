@@ -10,8 +10,9 @@ export type RegionRef = { id: number; name: string; kind: RegionKind; code: stri
 
 /**
  * What the staff console's school form fills from an NPSN (D-169):
- * name, level, address, kabupaten/kota and kecamatan. `school` is set
- * when a SIGRAK school already has this NPSN.
+ * name, level, address, kabupaten/kota, kecamatan and desa/kelurahan
+ * with its postal code (D-492). `school` is set when a SIGRAK school
+ * already has this NPSN.
  */
 export interface DirectoryLookup {
   npsn: string
@@ -19,6 +20,9 @@ export interface DirectoryLookup {
   level: SchoolLevel
   address: string
   village: string | null
+  /** The matching desa/kelurahan of the region tree, null when the name did not match. */
+  villageRegion: RegionRef | null
+  postalCode: string | null
   province: string
   regency: RegionRef | null
   regencyName: string
@@ -49,6 +53,7 @@ export const SchoolDirectory = {
       .where('npsn', npsn)
       .preload('region')
       .preload('district')
+      .preload('villageRegion')
       .first()
   },
 
@@ -66,6 +71,8 @@ export const SchoolDirectory = {
       level: entry.level,
       address: entry.address,
       village: entry.village,
+      villageRegion: entry.villageRegion ? regionRef(entry.villageRegion) : null,
+      postalCode: entry.villageRegion?.postalCode ?? null,
       province: entry.provinceName,
       regency: entry.region ? regionRef(entry.region) : null,
       regencyName: entry.regencyName,

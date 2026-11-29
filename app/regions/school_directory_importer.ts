@@ -42,6 +42,8 @@ export interface ImportSummary {
   removed: number
   /** Kecamatan names with no match in the region list (rows keep district_id NULL). */
   unmatchedDistricts: string[]
+  /** Rows with a village name but no single matching desa/kelurahan (village_id NULL). */
+  unmatchedVillages: number
   /** "Perubahan wilayah" reviews queued for existing schools. */
   reviewsQueued: number
 }
@@ -61,6 +63,7 @@ const COMPARED = [
   'province_name',
   'region_id',
   'district_id',
+  'village_id',
   'latitude',
   'longitude',
   'source_url',
@@ -74,7 +77,9 @@ type EntryRow = Record<(typeof COMPARED)[number], string | number | null> & { np
  * idempotent by NPSN, so running it again with the same file changes
  * nothing. The kabupaten/kota is found by its Dapodik code in the
  * source URL (else by name under the province) and must already be in
- * the region list; kecamatan are matched by name within it. Schools the
+ * the region list; kecamatan are matched by name within it, and
+ * villages by name within their kecamatan (D-492; a name two villages
+ * of one kecamatan share stays unmatched). Schools the
  * file no longer lists are marked removed, not deleted. Afterwards the
  * schools with one of these NPSNs are compared with the directory and
  * differences go to the "Perubahan wilayah" queue (D-466).
@@ -119,10 +124,31 @@ export async function importSchoolDirectory(path: string): Promise<ImportSummary
       .select('id', 'name')) as { id: number; name: string }[]
     const districtIds = new Map(districts.map((d) => [regionNameKey(d.name), d.id]))
     const unmatched = new Set<string>()
+    const villageIds = new Map<string, number | null>()
+    const villages = (await trx
+      .from('regions')
+      .whereIn(
+        'parent_id',
+        districts.map((d) => d.id)
+      )
+      .where('level', 'village')
+      .where('status', 'active')
+      .select('id', 'parent_id', 'name')) as { id: number; parent_id: number; name: string }[]
+    for (const village of villages) {
+      const key = `${village.parent_id}|${regionNameKey(village.name)}`
+      // Two villages of one kecamatan with this name: ambiguous, no match.
+      villageIds.set(key, villageIds.has(key) ? null : Number(village.id))
+    }
+    let unmatchedVillages = 0
 
     const rows: EntryRow[] = file.schools.map((school) => {
       const districtId = districtIds.get(regionNameKey(school.district)) ?? null
       if (districtId === null) unmatched.add(school.district)
+      const villageId =
+        districtId !== null && school.village
+          ? (villageIds.get(`${districtId}|${regionNameKey(school.village)}`) ?? null)
+          : null
+      if (school.village && villageId === null) unmatchedVillages++
       const hasPlace = typeof school.latitude === 'number' && typeof school.longitude === 'number'
       return {
         npsn: school.npsn,
@@ -135,6 +161,7 @@ export async function importSchoolDirectory(path: string): Promise<ImportSummary
         province_name: file.province,
         region_id: regency.id,
         district_id: districtId,
+        village_id: villageId,
         latitude: hasPlace ? school.latitude! : null,
         longitude: hasPlace ? school.longitude! : null,
         source_url: file.source,
@@ -189,6 +216,7 @@ export async function importSchoolDirectory(path: string): Promise<ImportSummary
       unchanged,
       removed: Number(removed),
       unmatchedDistricts: [...unmatched].sort(),
+      unmatchedVillages,
       reviewsQueued,
     }
   })

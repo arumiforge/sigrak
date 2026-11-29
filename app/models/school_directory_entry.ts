@@ -18,4 +18,8 @@ export default class SchoolDirectoryEntry extends SchoolDirectoryEntrySchema {
   /** The kecamatan, when its name matched the region list. */
   @belongsTo(() => Region, { foreignKey: 'districtId' })
   declare district: BelongsTo<typeof Region>
+
+  /** The desa/kelurahan, when its name matched one village of the kecamatan (D-492). */
+  @belongsTo(() => Region, { foreignKey: 'villageId' })
+  declare villageRegion: BelongsTo<typeof Region>
 }

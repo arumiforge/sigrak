@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs'
 import app from '@adonisjs/core/services/app'
 import type { RegencyKind } from '#models/region'
-import type { RegionSeed } from './region_list.js'
+import {
+  REGION_CODE_PATTERNS,
+  REGION_LEVELS,
+  villageKindOf,
+  type RegionSeed,
+} from './region_list.js'
+import type { NationalImportOptions } from './national_import.js'
 
 /**
  * Region list files in `docs/data/regions/` (D-466, D-469): owner data
@@ -19,13 +25,18 @@ interface RegionFileNode {
   children?: RegionFileNode[]
 }
 
-const CODE_PATTERN = [/^\d{2}$/, /^\d{2}\.\d{2}$/, /^\d{2}\.\d{2}\.\d{2}$/]
-
 function toSeed(node: RegionFileNode, depth: number, parent: string | null, file: string) {
   const where = `${file} ${node?.kemendagri_code ?? '(no code)'}`
-  if (depth > 2) throw new RegionFileError(`${where}: the list is deeper than kecamatan`)
-  if (typeof node.kemendagri_code !== 'string' || !CODE_PATTERN[depth].test(node.kemendagri_code)) {
+  const level = REGION_LEVELS[depth]
+  if (!level) throw new RegionFileError(`${where}: the list is deeper than villages`)
+  if (
+    typeof node.kemendagri_code !== 'string' ||
+    !REGION_CODE_PATTERNS[level].test(node.kemendagri_code)
+  ) {
     throw new RegionFileError(`${where}: kemendagri_code does not fit its level`)
+  }
+  if (level === 'village' && villageKindOf(node.kemendagri_code) === null) {
+    throw new RegionFileError(`${where}: a village code starts with 1 (kelurahan) or 2/3 (desa)`)
   }
   if (parent && !node.kemendagri_code.startsWith(`${parent}.`)) {
     throw new RegionFileError(`${where}: code does not start with the parent's ${parent}`)
@@ -79,4 +90,22 @@ let jawaTengah: RegionSeed | undefined
 export function jawaTengahRegions(): RegionSeed {
   jawaTengah ??= loadRegionList(app.makePath('docs/data/regions/jawa-tengah.json'))
   return jawaTengah
+}
+
+/** SIGRAK's own region lists, applied on top of the national list (D-492). */
+export const REGION_LIST_FILES = ['docs/data/regions/jawa-tengah.json']
+
+/**
+ * Where the national import reads from (D-492): SIGRAK's copies of
+ * Fondasi's `wilayah` and `kodepos` sets and its own region lists. The
+ * production build carries them (adonisrc `metaFiles`).
+ */
+export function nationalImportOptions(force = false): NationalImportOptions {
+  return {
+    wilayahDir: app.makePath('docs/data/wilayah'),
+    kodeposDir: app.makePath('docs/data/kodepos'),
+    listFiles: REGION_LIST_FILES.map((file) => app.makePath(file)),
+    loadList: loadRegionList,
+    force,
+  }
 }

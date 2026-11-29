@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import app from '@adonisjs/core/services/app'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import { parseRegencyName } from '#regions/region_list'
 import { isIsoDate } from './dates.js'
 import { calendarMatchKey, eventKey, holidayKey, noteKey } from './keys.js'
 import { EVENT_KINDS, EXAM_TYPES, FRAME_KEYS } from './types.js'
@@ -646,12 +647,15 @@ export async function importRegionCalendar(
   if (!province) throw new CalendarImportException([{ key: 'region_missing' }])
   let area = { id: Number(province.id), layer: 'province' }
   if (data.region.regency) {
+    // "Kota Semarang" and "Kabupaten Semarang" share a name: the kind is part of the match.
+    const { kind, name } = parseRegencyName(data.region.regency)
     const regency = (await client
       .from('regions')
       .where('level', 'regency')
       .where('parent_id', province.id)
       .where('status', 'active')
-      .whereRaw('lower(name) = lower(?)', [data.region.regency])
+      .where('regency_kind', kind)
+      .whereRaw('lower(name) = lower(?)', [name])
       .select('id')
       .first()) as { id: number } | undefined
     if (!regency) throw new CalendarImportException([{ key: 'region_missing' }])

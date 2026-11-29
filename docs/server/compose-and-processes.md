@@ -34,7 +34,7 @@ dc ps
 
 ## Layanan per lingkungan
 
-Semua layanan aplikasi memakai image yang sama. Perintahnya hanya nama peran (`web`, `exam`, `worker-ai`, `worker-exports`, `worker-default`, `scheduler`, `migrate`, `curriculum`); `bin/role` di image menjalankan satu proses Node untuk peran itu dan healthcheck image (`bin/healthcheck`) memeriksanya (R3-01). Batas heap diatur dengan `NODE_MAX_OLD_SPACE_SIZE` (MB).
+Semua layanan aplikasi memakai image yang sama. Perintahnya hanya nama peran (`web`, `exam`, `worker-ai`, `worker-exports`, `worker-default`, `scheduler`, `migrate`, `curriculum`; `curriculum` juga mengimpor wilayah); `bin/role` di image menjalankan satu proses Node untuk peran itu dan healthcheck image (`bin/healthcheck`) memeriksanya (R3-01). Batas heap diatur dengan `NODE_MAX_OLD_SPACE_SIZE` (MB).
 
 | Layanan | Tugas | Catatan |
 |---|---|---|
@@ -92,7 +92,7 @@ Repositori pgBackRest lokal tidak di volume, tetapi di folder host `BACKUP_DIR/p
 
 - **Peran database** dibuat oleh `deploy/postgres/init/10-sigrak-roles.sh`: saat volume masih kosong, lalu lagi di setiap deploy. Skrip ini aman diulang dan mengambil ulang password dari `stack.env`, jadi ini juga cara mengganti password.
   - `postgres`: superuser, hanya untuk skrip init, backup, dan keadaan darurat (`POSTGRES_PASSWORD`).
-  - `DB_USER` (`sigrak`): pemilik database. Hanya dipakai lewat koneksi `owner` yang disebut dengan jelas: migrasi (`migrate`), impor dan terbit kurikulum (`curriculum`), seeder, dan perintah data rujukan (`calendar:import`, `layers:import-catalog`, `school-directory:import`). Bukan superuser.
+  - `DB_USER` (`sigrak`): pemilik database. Hanya dipakai lewat koneksi `owner` yang disebut dengan jelas: migrasi (`migrate`), impor dan terbit kurikulum (`curriculum`), seeder, dan perintah data rujukan (`regions:import`, `calendar:import`, `layers:import-catalog`, `school-directory:import`). Bukan superuser.
   - `sigrak_app`, `sigrak_staff`, `sigrak_staff_readonly`: peran grup yang dipakai migrasi dan RLS.
   - `DB_APP_USER` (`sigrak_app_user`): login aplikasi dan koneksi bawaan (R3-12). `web`, `exam`, semua worker, dan `scheduler` hanya memakai login ini, jadi RLS selalu berlaku. Anggota `sigrak_app`, dan anggota kedua peran staf tanpa pewarisan (hanya lewat `SET LOCAL ROLE`). Tabel migrasi (`adonis_schema`) tidak bisa dibaca login ini.
   - Cek cepat: `dc exec postgres psql -U postgres -d "$DB_DATABASE" -c "SELECT usename, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY 1"`. Saat aplikasi berjalan normal, koneksi dari PgBouncer hanya milik `sigrak_app_user`; `sigrak` hanya muncul selama migrasi atau perintah pemilik.
@@ -145,7 +145,7 @@ Langkah `deploy.sh <env> <tag>`:
 2. Menarik image bila belum ada.
 3. **Backup**: menjalankan `deploy/server/backup-pre-deploy.sh <env>` dari rilis itu (R3-05), atau `DEPLOY_BACKUP_COMMAND`. Produksi menolak lanjut tanpa backup, kecuali dengan `--no-backup` setelah backup manual.
 4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), membangun image `sigrak-postgres:19-pgbackrest` bila belum ada atau bila `deploy/backup/postgres` berubah, lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasi atau image-nya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
-5. `migrate`, lalu peran `curriculum` (`curriculum:import` dan `curriculum:publish-imported`). Keduanya aman diulang: versi yang sudah terbit dilewati, dan versi yang pernah dikembalikan di konsol tetap draf sampai disahkan lagi (D-482).
+5. `migrate`, lalu peran `curriculum`: data rujukan wilayah (`regions:import`: semua provinsi, kabupaten/kota, kecamatan, dan desa/kelurahan di Indonesia beserta kode pos, dari `docs/data/wilayah/` dan `docs/data/kodepos/`; dilewati bila datanya sama dengan impor terakhir), lalu `curriculum:import` dan `curriculum:publish-imported`. Semuanya aman diulang: versi yang sudah terbit dilewati, dan versi yang pernah dikembalikan di konsol tetap draf sampai disahkan lagi (D-482).
 6. **Bergilir**: untuk `web` lalu `exam`, satu salinan baru dinyalakan dan ditunggu sampai sehat, nginx diberi 6 detik untuk menemukannya, baru satu salinan lama dihentikan (permintaan yang sedang berjalan diselesaikan). `/healthz` tetap menjawab.
 7. `up -d --wait` untuk sisanya (worker, scheduler, nginx; nginx hanya dimulai ulang bila filenya berubah), lalu menunggu `/healthz` lewat nginx di `127.0.0.1:<APP_PORT>`.
 8. Menulis `APP_TAG` di `stack.env`, menyimpan tag lama di `previous-tag`, mencatat di `deploys.log`, lalu menghapus rilis dan image yang lebih tua dari rilis sebelumnya.

@@ -1,6 +1,6 @@
 # Region list (draft)
 
-Region lists for the `regions` tree (province → kabupaten/kota → kecamatan, D-466), read by `app/regions/region_files.ts` and written to the database only by `database/seeders/region_seeder.ts` (and the demo seeder), idempotent by Kemendagri code. Moved here from `app/regions/data/jawa_tengah.ts` as owner data with its source (D-469). Status `draft` until Tim Validasi SIGRAK signs it off (D-113); the owner reviews the flagged items below.
+SIGRAK's own region lists. Since D-492 the `regions` tree (province → kabupaten/kota → kecamatan → desa/kelurahan) holds all of Indonesia from SIGRAK's copy of the national `wilayah` set (`docs/data/wilayah/`) with postal codes from `docs/data/kodepos/`, imported by `node ace regions:import` (`app/regions/national_import.ts`, also run by `database/seeders/region_seeder.ts` and the deploy's reference-data step). The files here are applied **on top** of the national list: their names, Dapodik codes and regency kinds win, and the import reports any code here that the national list lacks. Read by `app/regions/region_files.ts`; idempotent by Kemendagri code. Moved here from `app/regions/data/jawa_tengah.ts` as owner data with its source (D-469). Status `draft` until Tim Validasi SIGRAK signs it off (D-113); the owner reviews the flagged items below.
 
 ## Files
 
@@ -13,7 +13,7 @@ Region lists for the `regions` tree (province → kabupaten/kota → kecamatan, 
 - Top level: `dataset` (`region_list`), `code`, `status`, `verify_by`, `decisions`, `scope`, `source`, `checked`, `regions`.
 - `source.kemendagri_codes`: the decree the Kemendagri codes and names follow, its part, and `file`/`sha256` of a copy in the repository (`null`: no copy yet). `source.dapodik_codes`: where the Dapodik codes come from.
 - `checked`: date, what the list was compared with (with sha256) and the result.
-- `regions`: one node per region, `kemendagri_code` (dotted: `33`, `33.19`, `33.19.02`), `name` (Kemendagri spelling, without "Kabupaten"/"Kota" for a regency), optional `dapodik_code` (6 digits), `regency_kind` (`kabupaten`/`kota`) on a regency, `children`. The loader checks the code format per level, that a child's code starts with its parent's, and the field types; the database checks the same again (trigger, R1-04).
+- `regions`: one node per region, `kemendagri_code` (dotted: `33`, `33.19`, `33.19.02`, villages `33.19.02.1001`; village nodes are allowed but not needed, the national list has them), `name` (Kemendagri spelling, without "Kabupaten"/"Kota" for a regency), optional `dapodik_code` (6 digits), `regency_kind` (`kabupaten`/`kota`) on a regency, `children`. The loader checks the code format per level, that a child's code starts with its parent's, and the field types; the database checks the same again (trigger, R1-04).
 - Kecamatan names match the school directory by name within the regency, ignoring case, spaces and punctuation (the directory writes "Gunung Wungkal"). Kecamatan Dapodik codes are not in the repository yet (R1-04 open question 2).
 
 ## Source
