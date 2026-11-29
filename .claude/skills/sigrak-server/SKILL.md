@@ -19,7 +19,9 @@ description: Prepare, check and change SIGRAK's VPS (sigrak-1 main, sigrak-2 sta
    `docs/fondasi/server-playbook.md` and `docs/fondasi/app-contract.md`. SIGRAK's stack is `deploy/compose.yaml`;
    other compose files start from `deploy/server/base/templates/app.compose.yaml`.
 4. Settings: `docs/fondasi/settings.md` (environment wins over the panel, D-431). Files: `docs/fondasi/storage.md`
-   with D-484 (IDCloudHost for personal data and backups, R2 for non-personal files, B2 for staging).
+   with D-484 (IDCloudHost for personal data and backups, R2 for non-personal files, B2 for staging). Map files:
+   R2 custom domain `peta.sigrak.com` limited to `maps/`, CORS for `app.`/`admin.`, uploaded with
+   `node ace maps:publish` (D-493; `deploy/cloudflare/r2-maps.yaml`, `docs/server/cloudflare-access.md` §11).
 5. Never break what runs: `check.sh` and `check-app` stay read-only; `setup.sh` keeps Docker packages, merges
    `daemon.json`, never restarts Docker while containers run, never switches ufw on over unlisted public services;
    SSH port always open, password login off only after a proven key, sshd reloaded never restarted, no network

@@ -47,12 +47,15 @@ custom_rules:
       (not http.request.method in {"GET" "HEAD" "POST" "PUT" "PATCH" "DELETE" "OPTIONS"})
 
   # 3. Internal paths answered inside the server only (healthz/queues is refused through
-  #    Cloudflare by the app too; nginx stub_status is never routed).
+  #    Cloudflare by the app too; nginx stub_status is never routed), and everything on
+  #    peta.sigrak.com outside maps/: the R2 custom domain serves the map files only (D-493,
+  #    r2-maps.yaml), never other files of the public bucket.
   - name: Blokir jalur internal
     action: block
     expression: >-
       (http.request.uri.path eq "/healthz/queues" or
-       http.request.uri.path eq "/nginx_status")
+       http.request.uri.path eq "/nginx_status" or
+       (http.host eq "peta.sigrak.com" and not starts_with(http.request.uri.path, "/maps/")))
 
   # Rule 5 stays free for an incident (for example a country or ASN under attack).
   # The staging zone (D-487) needs none of these: all of it is behind Access.
