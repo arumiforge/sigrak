@@ -157,7 +157,7 @@ Rules:
 
 - One primary colour for actions per screen.
 - Status colours appear only when there is a status (late, failed, incomplete).
-- Categories (template types, subjects, menu groups) may carry one of the chart hues in an icon box or badge, always with a text label and the same hue for the same category everywhere; never a status colour (D-501).
+- Categories (template types, subjects, menu groups) carry one of 8 fixed category hues in an icon box or badge, with the same hue for the same category everywhere and never a status colour. With more than 8 categories the first 7 keep their hue and the rest are neutral, grouped as "Lainnya" (Admin picks which get a hue). Each category also has its own icon; icon and label are the main cue, colour reinforces it. Labels show in headings, legends and filters; in dense lists the label becomes a tooltip and screen-reader text (D-503).
 - Dark mode is its own set, not an inversion.
 - Studio blocks that put `text-white` on a colour use the matching `-foreground` token instead (dark mode uses black text on the light status colours).
 
