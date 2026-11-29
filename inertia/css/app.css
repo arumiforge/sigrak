@@ -144,6 +144,26 @@
 }
 
 /*
+ * Shimmer skeleton (Skeleton variant="shimmer"): studio's
+ * shimmer-skeleton in CSS, a soft light sweeping left to right over the
+ * placeholder. Reduced motion stops it (base layer above).
+ */
+@utility skeleton-shimmer {
+  background-image: linear-gradient(110deg, transparent 30%, var(--shimmer) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: sigrak-shimmer 1.7s cubic-bezier(0.445, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes sigrak-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/*
  * Page changes (D-389): only the page content cross-fades; the header,
  * sidebar and bottom navigation stay put. Skipped for reduced motion
  * (app.tsx does not start a transition then).

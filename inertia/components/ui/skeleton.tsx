@@ -1,15 +1,31 @@
 import { cn } from '~/lib/utils'
 
 /**
- * A placeholder block while data loads. It pulses softly; with reduced
- * motion it stays still (app.css).
+ * shadcn/studio Pro skeleton (`radix`, D-494): a placeholder block while
+ * data loads. `pulse` (default) is the shadcn radix skeleton the studio
+ * variants (`components/skeleton/skeleton-NN.tsx`) shape into rows and
+ * cards. `shimmer` is studio's `ui/shimmer-skeleton.tsx` (skeleton-08),
+ * done in CSS instead of Motion: a soft light sweeps across
+ * (`skeleton-shimmer` in app.css). With reduced motion both stay still
+ * (app.css).
  */
-function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
+function Skeleton({
+  className,
+  variant = 'pulse',
+  ...props
+}: React.ComponentProps<'div'> & {
+  variant?: 'pulse' | 'shimmer'
+}) {
   return (
     <div
       data-slot="skeleton"
+      data-variant={variant}
       aria-hidden
-      className={cn('animate-pulse rounded-md bg-line/70', className)}
+      className={cn(
+        'rounded-md bg-line/70',
+        variant === 'shimmer' ? 'skeleton-shimmer' : 'animate-pulse',
+        className
+      )}
       {...props}
     />
   )

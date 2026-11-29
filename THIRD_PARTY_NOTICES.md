@@ -21,6 +21,16 @@ Copied from Fondasi at commit `fe88569` (D-490): docs in `docs/fondasi/`, the se
 | Hugeicons Pro (Rounded Stroke and Rounded Solid only) | Commercial licence; licence holder: the owner of Arumi Studios (the licence certificate is kept in the password manager, not in git) (D-402, D-434) | `inertia/icons/hugeicons/` (bundled and self-hosted) | Not sublicensed by SIGRAK's `LICENSE`; may not be extracted, reused or redistributed. Any licence key lives in `stack.env` or a CI secret, never in git. |
 | shadcn/studio Pro (`radix` variants) | Commercial licence; licence holder: the owner of Arumi Studios (D-434, D-494) | Files kept whole in `vendor/shadcnstudio/` (see `vendor/README.md`); components and blocks the app uses are copied into `inertia/` and adapted | The licence stays outside the repository; no CLI registry, no key in env or CI. Not sublicensed by SIGRAK's `LICENSE`. |
 
+shadcn/studio Pro files used by the base components in `inertia/components/ui/` (RS-23). Studio ships no `ui/` file for these seven; its `radix` variants restyle the shadcn radix primitive, so each component is that primitive with the variants named here (paths under `vendor/shadcnstudio/ss-components/src/registry/radix/`):
+
+- `button.tsx`: `components/button/` button-03 (pill), -04 and -16 (icon nudge), -15 (destructive outline), -17 (loading), -22, -24 and -37 (soft tones).
+- `card.tsx`: `components/card/` card-05, -06 and -15 (edge-to-edge media), -05, -12 and -13 (footer stacking on phones), the `sm` size.
+- `dialog.tsx`: `components/dialog/` dialog-04, -05, -06 and -08 (scrollable body with fixed title and footer).
+- `drawer.tsx`: `components/drawer/` drawer-03 (every side), -04 … -07 and -09 … -14 (side panels).
+- `dropdown_menu.tsx`: `components/dropdown-menu/` dropdown-menu-01 and -08 (sub-menus), -09 (destructive item), -10 (shortcuts), -13 (checkbox items), -14 (radio items).
+- `skeleton.tsx`: `components/skeleton/` skeleton-01 … -12 and `ui/shimmer-skeleton.tsx` (skeleton-08), rewritten in CSS without Motion.
+- `sonner.tsx`: `components/sonner/` sonner-09 … -12 (soft status toasts, through `richColors`).
+
 ## Development tools (not shipped in the app)
 
 | Component | Licence | Where |

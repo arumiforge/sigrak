@@ -4,9 +4,17 @@ import { Icon } from '~/components/icon'
 import { cn } from '~/lib/utils'
 
 /**
- * shadcn/ui dialog on the SIGRAK tokens. On phones prefer
- * ResponsiveDialog (components/patterns), which turns into a bottom
- * sheet.
+ * shadcn/studio Pro dialog (`radix`, D-494) on the SIGRAK tokens. Studio
+ * ships no dialog file of its own; its variants
+ * (`components/dialog/dialog-NN.tsx`) restyle the shadcn radix dialog.
+ * Kept from them: the scrollable dialog with a fixed title and footer
+ * (dialog-04, -05, -06, -08: put long content in `DialogBody`) and the footer that
+ * stacks with the main action on top on phones. The gradient-tinted and
+ * corner-placed dialogs stay out (sigrak-ui "never" list).
+ *
+ * A dialog is for irreversible actions and short forms
+ * (docs/fondasi/feedback.md). On phones prefer ResponsiveDialog
+ * (components/patterns), which turns into a bottom sheet.
  */
 function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -14,6 +22,10 @@ function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
 
 function DialogTrigger(props: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
+}
+
+function DialogPortal(props: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
 function DialogClose(props: React.ComponentProps<typeof DialogPrimitive.Close>) {
@@ -46,13 +58,13 @@ function DialogContent({
   closeLabel?: string
 }) {
   return (
-    <DialogPrimitive.Portal>
+    <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border bg-surface p-5 text-text shadow-float outline-none sm:p-6',
-          'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border bg-surface p-5 text-text shadow-float outline-none sm:p-6',
+          'duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
           className
         )}
         {...props}
@@ -60,26 +72,51 @@ function DialogContent({
         {children}
         {closeLabel && (
           <DialogPrimitive.Close
-            className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-text"
+            data-slot="dialog-close"
+            className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-text"
             aria-label={closeLabel}
           >
             <Icon name="close" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
+    </DialogPortal>
   )
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="dialog-header" className={cn('grid gap-1.5 pr-8', className)} {...props} />
+  return (
+    <div
+      data-slot="dialog-header"
+      className={cn('grid shrink-0 gap-1.5 pr-8', className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * The part of a long dialog that scrolls while the title and the footer
+ * stay in view (studio dialog-04, -05, -06, -08). A thin line shows above and below
+ * it so the cut-off is visible.
+ */
+function DialogBody({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn(
+        '-mx-5 min-h-0 flex-1 overflow-y-auto overscroll-contain border-y px-5 py-4 sm:-mx-6 sm:px-6',
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
+      className={cn('flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
       {...props}
     />
   )
@@ -110,12 +147,14 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogOverlay,
+  DialogPortal,
   DialogTitle,
   DialogTrigger,
 }
