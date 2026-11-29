@@ -2,43 +2,45 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-06
-- **Last updated:** 2026-11-29 (design tokens on the shadcn/studio contract with Apple system colours, modern minimal direction, D-495; studio files in `vendor/`, no CLI, D-494); 2026-11-27 (shadcn/studio Pro and Hugeicons Pro styles, D-434; status colours and margin profiles confirmed, D-445; stack mapping moved to the new stack, D-389, D-390, D-402, D-407; earlier: absensi banned, guru kelas / wali kelas, D-382, D-383; terms, status labels, and sound rules from D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Last updated:** 2026-11-30 (UI open for a full overhaul, D-501: Direction, motion system, glass, gradients, icon boxes, eyebrows and badges, elevation, layouts, Components and Mobile rules rewritten; interaction patterns in [`interaction-patterns.md`](interaction-patterns.md)); 2026-11-29 (design tokens on the shadcn/studio contract with Apple system colours, modern minimal direction, D-495; studio files in `vendor/`, no CLI, D-494); 2026-11-27 (shadcn/studio Pro and Hugeicons Pro styles, D-434; status colours and margin profiles confirmed, D-445; stack mapping moved to the new stack, D-389, D-390, D-402, D-407; earlier: absensi banned, guru kelas / wali kelas, D-382, D-383; terms, status labels, and sound rules from D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sources:** [`Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`](../sources/Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md), [`Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`](../sources/Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md), [`Parafrase_Teks_UI_Sigrak.xlsx`](../sources/Parafrase_Teks_UI_Sigrak.xlsx)
 
 ## Purpose
 
-This document defines how SIGRAK looks and speaks: tokens, components, mobile rules, voice, and terms. The rules come from the legacy app notes, adapted to the repo stack (React 19 + Inertia, Tailwind 4 + shadcn/ui; D-389, D-390); the tokens follow the shadcn/studio contract with Apple system colours (D-495). It is for anyone building screens or writing UI copy. UI copy itself is Indonesian and lives in `lang/id`. This doc is English, with the Indonesian copy quoted as data.
+This document defines how SIGRAK looks, moves and speaks: tokens, motion, components, mobile rules, voice, and terms. The rules come from the legacy app notes, adapted to the repo stack (React 19 + Inertia, Tailwind 4 + shadcn/ui; D-389, D-390); the tokens follow the shadcn/studio contract with Apple system colours (D-495). It is for anyone building screens or writing UI copy. UI copy itself is Indonesian and lives in `lang/id`. This doc is English, with the Indonesian copy quoted as data.
 
 ## Direction
 
-Modern minimal in the shadcn/studio style (D-495): clean surfaces, one blue for actions, thin lines, and type that is easy to read on a phone. It is a calm work tool, not a poster. Colours come from Apple's system palette (Human Interface Guidelines); only the colour values are used, never Apple's logos, names or assets.
+A modern, rich web app on modern technology (D-501), built on the shadcn/studio Pro style and the Apple system colours of D-495. The old restraint is gone: the UI is open for a full overhaul with no limits and no exceptions, and nothing is held back "for old devices" (supported browsers and devices: [`web-baseline.md`](../fondasi/web-baseline.md) §6). SIGRAK should feel like the turning point for teachers as the spearhead of digital education: alive, fast, polished, and still plain to use.
 
-- **Surfaces:** Apple's grouped style. A light grey page (`--background`) with white cards (`--card`); in dark mode a black page with dark grey cards and slightly lighter menus and dialogs (`--popover`).
-- **Depth:** cards and inputs may carry the studio's subtle `shadow-xs`; menus, dialogs and toasts use `shadow-lg`. No heavy or coloured shadows.
-- **Shape:** the studio radius scale from one `--radius` (10 px): inputs and buttons 8 px, cards and dialogs 14 px, chips round.
-- **Colour:** system blue for actions, links and the current place; status colours (green, orange, red, indigo) only where there is a status (D-445).
-- The sigrak-ui "never" list still applies: no gradients, glow, glass, tinted icon circles or multi-colour cards.
+- **Studio first.** Screens start from shadcn/studio Pro `radix` blocks and components and keep their structure and motion; SIGRAK supplies tokens, Indonesian copy, icons and real data (D-494).
+- **Motion is maximal.** Page transitions, layout animations, shared elements, staggered lists, counting numbers, hover and press feedback, animated studio components and animated backgrounds, all from one motion system ([Motion](#motion)).
+- **Depth and light.** Apple's grouped surfaces (light grey page, white cards; black page and dark grey cards in dark mode) with a real elevation scale ([Elevation](#elevation)), glass and blur on floating layers ([Glass and blur](#glass-and-blur)) and soft gradients from the D-495 colours ([Gradients](#gradients)).
+- **Expressive structure.** Icons in soft boxes and circles ([Icon boxes](#icon-boxes)), eyebrows and badges above headings ([Eyebrows and badges](#eyebrows-and-badges)), bento grids for dashboards and overviews, animated stats ([Layouts](#layouts)).
+- **Power-user interaction.** Command palette and shortcuts, optimistic UI and autosave with undo, advanced data tables, drag and drop and in-place editing are standard ([`interaction-patterns.md`](interaction-patterns.md)).
+- **Laptops first for complex work, phones complete** ([Mobile rules](#mobile-rules)).
+- **Colour:** system blue for actions, links and the current place; status colours (green, orange, red, indigo) only where there is a status (D-445). Colours come from Apple's system palette (Human Interface Guidelines); only the colour values are used, never Apple's logos, names or assets.
+- **Still required** (D-501): `prefers-reduced-motion` honoured, WCAG 2.2 AA contrast (also on glass, gradients and images), visible focus and full keyboard use, plain Indonesian (EYD V), every screen's loading/empty/error/success states, no information by colour alone. The forbidden list is in the `sigrak-ui` skill.
 
-| Remove (seen in the legacy app) | Use instead |
+| Still removed (seen in the legacy app) | Use instead |
 |---|---|
-| Glassmorphism, gradients, glow, blur | Plain surfaces: light grey page, white cards, 1 px borders, at most a subtle shadow |
-| A different accent colour per card or icon | One primary colour + status colours only |
-| Icons inside tinted circles | The icon in `currentColor` next to the text |
-| Tiny uppercase labels (`text-[9px] uppercase`) | Sentence-case labels, min 13 px, weight 600 |
-| Icon-only buttons | Icon + text. Icon alone only for universal actions (close, search, menu) with `aria-label` |
+| Tiny uppercase labels (`text-[9px] uppercase`) | Labels and eyebrows at least 13 px; uppercase only through CSS on eyebrows |
+| Icon-only buttons without a name | Icon + text. Icon alone for universal actions (close, search, menu) and dense toolbars, always with `aria-label` and a tooltip |
 | A "Kurang 232" badge on every row | Thin progress bar + "Belum lengkap: 232" (D-263). Colour only when late |
+| Colour as the only sign of a state | Colour + text or icon |
 | `user-scalable=no` | Zoom allowed (accessibility) |
-| Tailwind CDN, icon library loaded from a CDN at its latest version | Tailwind through the app's build. Icons pinned and bundled |
+| Tailwind CDN, icon library loaded from a CDN at its latest version | Tailwind through the app's build. Icons and every package pinned and bundled |
 
 ## Stack mapping
 
 - **Tokens are CSS custom properties** in `inertia/css/tokens.css`, one set for light (`:root`) and one for dark (`prefers-color-scheme` on `:root:not(.light)`, and `:root.dark`). They follow the shadcn/studio token contract, the same names as `vendor/shadcnstudio/ss-themes/*.json`, so studio `radix` components and blocks work without class changes (D-495). `inertia/css/app.css` maps them into Tailwind's theme (`@theme inline`) with the standard shadcn mapping: `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border-border`, `border-input`, `ring-ring`, `bg-sidebar-accent`, `rounded-md`/`lg`/`xl` from `--radius`, `shadow-xs`…`shadow-2xl`, plus SIGRAK's `text-success`, `bg-warning-soft`, `text-info`, `bg-destructive-soft`, `bg-overlay`.
 - **Names to use:** surfaces `bg-background` (page), `bg-card` (cards, tables, header, bottom navigation), `bg-popover` (menus, dialogs, sheets), `bg-muted` (quiet fills, neutral hover on cards); text `text-foreground`, `text-muted-foreground`, `text-primary` (links); lines `border` (= `border-border`), `border-input` (field edges); selection and menu hover `bg-accent text-accent-foreground`. There are no SIGRAK-only aliases: `text-muted` would be the light fill colour used as text and must never be written. Check contrast after any token change with `node scripts/design-tokens/contrast.mjs`.
-- **shadcn/ui (Radix) is the component base, not the look** (D-390). Its layout patterns (sidebar, header, tables, forms, modals) are used as React components themed with the tokens below. Decorative styles (gradients, multi-colour stat cards, heavy shadows) are not used.
+- **shadcn/ui (Radix) is the component base; shadcn/studio Pro is the look** (D-390, D-494, D-501). Layout patterns (sidebar, header, tables, forms, modals) are React components themed with the tokens below; the studio's decorative styles (gradients, glass, icon boxes, animated components) are used through SIGRAK's tokens below.
 - **shadcn/studio Pro replaces ProUI** as the source of ready-made blocks and components (D-434, D-494). The owner's files are kept whole in `vendor/shadcnstudio/`, exactly as received; there is no CLI registry and no licence key or account email in env or CI. Only the `radix` variants are used, never `base`. A component or block is copied from `vendor/` into `inertia/` when the app uses it and adapted there: tokens from `inertia/css/tokens.css`, Fondasi `ui.md`, copy from `lang/id`, icons through `inertia/components/icon.tsx`. Status colours in studio files (`green-600`, `amber-600`, `sky-600`, `text-white` on `bg-destructive`) become `success`, `warning`, `info` and `destructive-foreground`. Each one is recorded in `THIRD_PARTY_NOTICES.md` (component, where it is used). The names on offer are listed in [`shadcn-studio-catalog.md`](../drafts/shadcn-studio-catalog.md).
 - **Internal console (`admin.`)** uses the same tokens. It is staff-only, so it does not have to match the school app pixel for pixel.
 - **Icons:** Hugeicons Pro (D-402, D-434) from the owner's licensed files, bundled and self-hosted, 1.5 px stroke, 20 px (24 px in the bottom nav). Only two styles ship: Rounded Stroke for default UI icons (`inertia/icons/hugeicons/rounded-stroke/`) and Rounded Solid for active and selected states (`inertia/icons/hugeicons/rounded-solid/`). Components never import the SVG files directly; every icon comes through `inertia/components/icon.tsx`.
 - **Font:** Plus Jakarta Sans, self-hosted through the build (no runtime CDN), with `font-variant-numeric: tabular-nums` in tables.
+- **Motion:** the `motion` package (Motion for React, `motion/react`), the library the studio files use, added by the motion task of the [overhaul plan](../drafts/ui-overhaul-plan.md); `MotionConfig reducedMotion="user"` at the app root; durations, easings and springs only from the [motion tokens](#motion). Page changes use the browser's View Transitions through Inertia (already on in `inertia/app.tsx`).
 
 ## Colour tokens
 
@@ -153,9 +155,9 @@ Output of `node scripts/design-tokens/contrast.mjs --markdown`:
 
 Rules:
 
-- One primary colour per screen.
+- One primary colour for actions per screen.
 - Status colours appear only when there is a status (late, failed, incomplete).
-- Menu cards and icons never get different colours.
+- Categories (template types, subjects, menu groups) may carry one of the chart hues in an icon box or badge, always with a text label and the same hue for the same category everywhere; never a status colour (D-501).
 - Dark mode is its own set, not an inversion.
 - Studio blocks that put `text-white` on a colour use the matching `-foreground` token instead (dark mode uses black text on the light status colours).
 
@@ -166,17 +168,138 @@ Rules:
 - **Math and Arabic:** KaTeX for formulas and fractions; Noto Naskh Arabic (or Amiri) for Arabic text in PAI material.
 - **Space:** multiples of 4 px.
 - **Radius** (studio scale from `--radius: 0.625rem`): `rounded-sm` 6 px, `rounded-md` 8 px (inputs, buttons, menu items), `rounded-lg` 10 px (menus, small panels), `rounded-xl` 14 px (cards, dialogs), `rounded-2xl` 16 px (top of bottom sheets), `rounded-full` (chips, avatars).
-- **Shadow:** `shadow-xs` on cards, inputs and outline buttons; `shadow-lg` on menus, dialogs, sheets and toasts. Nothing heavier, never coloured.
+- **Shadow:** the [elevation scale](#elevation): `shadow-xs` on resting cards, inputs and outline buttons, more as a surface rises; a soft primary-tinted glow is allowed on the primary call to action and on focus of hero inputs (D-501).
+
+## Motion
+
+One motion system for the app (D-501), so everything moves alike. Tokens are CSS custom properties in `inertia/css/tokens.css` (for CSS and Tailwind) and the same values in `inertia/lib/motion.ts` (for Motion), both added by the motion task of the [overhaul plan](../drafts/ui-overhaul-plan.md).
+
+| Token | Value | Use |
+|---|---|---|
+| `--duration-instant` | 100 ms | Press feedback, checkbox ticks, colour changes |
+| `--duration-fast` | 160 ms | Hover, tooltips, small fades, exits |
+| `--duration-base` | 240 ms | Menus, popovers, toasts, expand and collapse |
+| `--duration-slow` | 360 ms | Sheets, dialogs, page content, shared elements |
+| `--duration-slower` | 600 ms | Hero entrances, chart draws |
+| `--duration-count` | 900 ms | Counting numbers |
+| `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Moves within the screen |
+| `--ease-enter` | `cubic-bezier(0.05, 0.7, 0.1, 1)` | Things arriving |
+| `--ease-exit` | `cubic-bezier(0.3, 0, 0.8, 0.15)` | Things leaving (shorter than the enter) |
+| `--stagger` | 40 ms, at most 8 items, the rest at once | Lists and grids appearing |
+
+Springs (Motion, `inertia/lib/motion.ts`):
+
+| Spring | Settings | Use |
+|---|---|---|
+| `snappy` | stiffness 500, damping 35 | Toggles, tabs indicator (`motion-tabs`, `motion-highlight`), drag drop |
+| `smooth` | stiffness 260, damping 30 | Layout animations, reorder, expand, sheets |
+| `gentle` | stiffness 140, damping 22 | Hover lift, decorative floats |
+| `bouncy` | stiffness 400, damping 17 | Celebrations only (done, all present, streaks) |
+
+- **Page transitions:** Inertia visits run inside the View Transitions API (`viewTransition: true` in `inertia/app.tsx`). The persistent layout (sidebar, header, bottom navigation) stays still; `[data-page-content]` slides and fades (`--duration-slow`, `--ease-enter`), backwards navigation reverses the direction. **Shared elements** carry a `view-transition-name` from a list row to the detail header (a pupil's avatar and name, a document card). Motion's `AnimatePresence` is used inside a page, not to swap whole pages.
+- **Layout animations:** Motion `layout` and `layoutId` for reordering, filtering, sorting, expanding rows, moving a tab indicator, a card opening into a sheet. `LayoutGroup` around related lists.
+- **Entrances:** content fades up 8 px with `--stagger` on first view (`whileInView`, once); never on every scroll back.
+- **Numbers:** stats count up once on first view (`--duration-count`, tabular figures); the final value is in the DOM from the start for screen readers and copying.
+- **Feedback motion:** press scale 0.97, hover lift 2 px with `gentle`, a short shake (3 cycles, 4 px) on a failed field, success ticks drawn.
+- **Decorative motion:** animated gradients, studio backgrounds (beams, grids, particles), Codex animations and 3D: on public pages, sign-in, empty states, dashboard heroes and celebrations; never behind dense text or tables; paused when off-screen or the tab is hidden.
+- **Never:** an interaction that waits for an animation to finish; exits longer than 200 ms; flashing more than 3 times a second; animating layout properties in a loop; motion that moves the thing the user is about to click.
+
+**Reduced motion** (`prefers-reduced-motion: reduce`, and the "Kurangi animasi" switch in Akun > Tampilan): `MotionConfig reducedMotion="user"` turns transform and layout animations off; page changes cross-fade in `--duration-fast` without sliding; entrances and staggers show at once; numbers show their final value; decorative loops, parallax, auto-playing carousels and animated backgrounds stop on a still frame; drag and drop drops without the fly-back. Opacity and colour changes up to `--duration-fast` stay, so state changes are still visible.
+
+## Glass and blur
+
+Frosted glass for layers that float over moving content (D-501): the sticky header, bottom navigation, the bulk-action bar, floating toolbars, the command palette and sheet overlays, hero panels over illustrations.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--glass` | `--card` at 72 % | `--card` at 64 % | Glass fill |
+| `--glass-strong` | `--card` at 88 % | `--card` at 82 % | Glass that carries body text or controls |
+| `--glass-border` | white 60 % | white 10 % | 1 px edge that catches light |
+| `--glass-blur-sm` / `--glass-blur` / `--glass-blur-lg` | 8 / 16 / 28 px, `saturate(180%)` | same | Small chips / bars and menus / big panels |
+| `--overlay-glass` | black 24 % + 8 px blur | black 48 % + 8 px blur | Behind dialogs, sheets and the command palette |
+
+- Text on glass meets AA against the glass over the lightest **and** the darkest content that can scroll under it; when in doubt use `--glass-strong`.
+- Fallback: `@supports not (backdrop-filter: blur(1px))` and `prefers-reduced-transparency: reduce` give the solid `--card` (or `--popover`).
+- Glass sits on floating or sticky layers only, not on large scrolling surfaces or on elements that animate their size.
+
+## Gradients
+
+Soft gradients built only from the D-495 colours (D-501), as tokens in `inertia/css/tokens.css`, interpolated `in oklch`:
+
+| Token | Built from | Use | Text on it |
+|---|---|---|---|
+| `--gradient-brand` | `--primary` → `--info` (135°) | Hero panels, the primary feature card, onboarding, celebration surfaces | `--primary-foreground` (white light 5.24–5.66:1, black dark 7.42–7.48:1) |
+| `--gradient-brand-soft` | `--accent` → `--info-soft` | Section backgrounds, selected feature cards, empty states | `--foreground` |
+| `--gradient-surface` | `--card` → `--muted` (180°) | Large cards, sticky panels, bento cells | `--foreground` |
+| `--gradient-spotlight` | radial `--primary` 14 % → transparent | Decorative glow behind a hero, a stat or the sign-in card | — |
+| `--gradient-chart-1…5` | `--chart-n` 32 % → 0 % (top to bottom) | Area charts and sparklines | — |
+| `--gradient-text` | `--primary` → `--info` | Headline words on public pages, at least 24 px | Checked against the background at both stops |
+
+- Status colours never become gradients; a gradient never carries a status.
+- Text on a gradient is checked at every stop and over any decoration behind it.
+- An animated gradient (slow hue shift or moving spotlight) counts as decorative motion and stops under reduced motion.
+
+## Icon boxes
+
+Icons may sit in soft boxes or circles (D-501). The icon is Hugeicons Pro through `inertia/components/icon.tsx`; it is `aria-hidden` when a text label sits next to it.
+
+| Size | Box | Icon | Use |
+|---|---|---|---|
+| `sm` | 32 px, `rounded-lg` | 16 px | List rows, menu items, badges |
+| `md` | 40 px, `rounded-xl` | 20 px | Cards, stats, settings rows |
+| `lg` | 48 px, `rounded-xl` | 24 px | Feature cards, empty states, dashboard tiles |
+| `xl` | 64 px, `rounded-2xl` | 32 px | Heroes, onboarding, result pages |
+
+| Tone | Style | Use |
+|---|---|---|
+| `neutral` | `bg-muted text-foreground` | Default |
+| `primary` | `bg-accent text-accent-foreground` | Actions, the current area, selected items |
+| `status` | `bg-*-soft text-*` (success, warning, info, destructive) | Only when it shows a status, next to the status text |
+| `category` | `--chart-n` at 14 % fill, icon in `--chart-n` | Template types, subjects, menu groups (same hue for the same category everywhere) |
+| `brand` | `--gradient-brand` fill, icon in `--primary-foreground`, `shadow-md` | Heroes and the one feature to notice |
+| `glass` | `--glass` fill, `--glass-border`, blur | Icons over illustrations or gradients |
+
+Circles (`rounded-full`) for people, steps and avatars' stand-ins; boxes for things and actions. Icons inside boxes meet 3:1 against the box (non-text contrast).
+
+## Eyebrows and badges
+
+- **Eyebrow:** a short line (at most four words) above a heading that names the area or step ("Langkah 2 dari 4", "Asesmen", "Baru"). 13 px, weight 600, `text-primary` or `text-muted-foreground`; uppercase with 0.06 em tracking only through CSS (`uppercase`), so the source stays in sentence case and screen readers read it normally. A `<p>` before the heading inside the same `<hgroup>` or `<header>`, never part of the heading text.
+- **Badge:** a pill (`rounded-full`, 13 px, weight 600) for counts, "Baru", "Beta", plan names and categories; status badges use the status tones with text (D-445). Badges may carry an icon and a soft gradient border (`border-beam` style) for a new feature.
+- Neither replaces the heading: the heading alone still says what the section is.
+
+## Elevation
+
+| Level | Surface | Shadow | Use |
+|---|---|---|---|
+| 0 | `--background` | none | Page |
+| 1 | `--card` | `shadow-xs` | Resting cards, tables, inputs |
+| 2 | `--card` | `shadow-md` | Hovered or dragged-over cards (lift 2 px with `gentle`), bento highlights |
+| 3 | `--glass` / `--card` | `shadow-lg` | Sticky header, bottom navigation, bulk-action bar, floating toolbars |
+| 4 | `--popover` | `shadow-lg` | Menus, popovers, tooltips, toasts, the drag overlay |
+| 5 | `--popover` | `shadow-2xl` + `--overlay-glass` | Dialogs, sheets, the command palette |
+
+The primary call to action may add a soft glow (`0 8px 24px -8px` in `--primary` at 45 %). Dark mode relies more on the lighter surface than on the shadow.
+
+## Layouts
+
+- **Bento grids** for Hari Ini, portal summaries, the console home and public feature pages: a 12-column grid with cells of 1×1, 2×1, 1×2 and 2×2; the most important cell is the largest and first in the DOM. Below 640 px the grid becomes one column in DOM order; 640–1024 px two columns.
+- **Stats:** a number with its label, a change against the last period (text "naik 12 %" plus an arrow, never colour alone), an optional sparkline (`--gradient-chart-*`) and an icon box. Counting animation as in [Motion](#motion).
+- **Multi-pane work screens** (laptop): list on the left, detail in a side sheet or right pane (resizable, studio `resizable`), filters above the list; the selected row stays visible.
+- **Reading width:** long text at most about 75 characters a line, left-aligned, even on wide screens.
 
 ## Components
 
+Every component starts from its shadcn/studio Pro `radix` version (D-494); the studio file it came from is listed in `THIRD_PARTY_NOTICES.md`. Patterns that span components (palette, tables, drag and drop, autosave) are specified in [`interaction-patterns.md`](interaction-patterns.md).
+
 | Group | Components |
 |---|---|
-| Actions | Button (primary, secondary, text), icon button (close/search/menu only) |
-| Forms | Input, Select, Combobox (curriculum pickers), Checkbox, Radio cards (wizard choices), Textarea with counter (the optional AI note) |
-| Structure | Tabs, Table + card list for phones, Stepper (wizards), Bottom sheet, Dialog |
-| Feedback | Toast (one line, auto-hide), inline error, Empty state, Skeleton, Progress ("Langkah 2 dari 4"), Status chip (text + colour, see [Status labels](#status-labels)) |
-| Content engine | Template card (gallery), Section editor with "Perbaiki bagian ini", Revision compare (old/new), Generation status panel |
+| Actions | Button (primary with optional glow, secondary, soft, outline, ghost, destructive, loading; studio animated buttons such as `shimmer-button` for the one main call to action of a hero), icon button with `aria-label` and tooltip, button group, split button |
+| Navigation | App shell (studio `application-shell`, `dashboard-sidebar`), collapsible sidebar with sections, sticky glass header with breadcrumbs, bottom navigation on phones, command palette (cmdk), tabs with a moving indicator (`motion-tabs`), shortcut hints (`kbd`) |
+| Forms | Input, Select, Combobox and multi-select (curriculum pickers), date and range pickers, Checkbox and Switch (studio motion variants), Radio cards (wizard choices), Textarea with counter (the optional AI note), input mask (NIK, phone), file upload with drop zone (studio `file-upload`), stepper and multi-step form (studio `multi-step-form`), autosave status |
+| Structure | Bento grid, cards with icon boxes, Tabs, Accordion, Resizable panes, Side sheet, Bottom sheet (Vaul), Dialog, Popover, Hover card, Context menu |
+| Data | Advanced data table (TanStack Table + Virtual: filters, sorting, multi-select with bulk bar, saved views, column settings, density, export) with a card list on phones; charts (studio `charts-component`); statistics and widgets (studio `statistics-component`, `widgets-component`); kanban (studio `kanban-app`); calendar (studio `event-calendar`); timeline |
+| Feedback | Toast with "Urungkan", inline error and error summary, banner, result page, Empty state with illustration or icon box, Skeleton with shimmer, Progress ("Langkah 2 dari 4", rings), Status chip (text + colour, see [Status labels](#status-labels)) |
+| Content engine | Template gallery (bento, category icon boxes), Section editor with autosave and "Perbaiki bagian ini", Revision compare (old/new) with restore, Generation status panel with live progress |
 | AI keys | Key row (label, project, last 4, status chip, cooldown time), Add-key sheet with test result and the multi-key consent box |
 | TKA exam | Session card, exam card sheet (print), proctor panel (current token with countdown, participant list with status), result table |
 | Print | Letterhead upload with A4/F4 preview and resolution warning, "Buat kop otomatis" (D-284), print settings form with margin profiles (D-283) |
@@ -209,16 +332,22 @@ When an AI generation finishes or fails, an export or Berkas Administrasi is rea
 
 ## Mobile rules
 
+Laptops first for complex work, a complete experience on phones (D-501).
+
+- **Laptop first** for large-screen work: timetables, data tables, document and RPM editors, planning, analysis, imports and the console are designed at 1280–1440 px first (multi-pane, dense tables, shortcuts, side sheets) and must still work at 1024 px.
+- **Phones complete** for what people do on them: Hari Ini, Di Kelas (kehadiran, jurnal, catatan), reading documents, approvals, Kabar, notifications and the chatbot are designed for the phone as carefully as for the laptop.
+- Complex editors on a phone open read-only with the simple edits available and a note that the full editor works best on a laptop, on the same URL. Never a dead end, never a broken layout, never a feature that silently disappears.
 - Touch targets are at least 44 px.
-- On phones the five teacher menus are a bottom nav. On laptops the same order is a sidebar.
-- Tables become card lists below 640 px.
+- On phones the five teacher menus are a glass bottom nav. On laptops the same order is a sidebar.
+- Tables become card lists below 640 px; filters open in a bottom sheet; multi-select starts from a "Pilih" button.
 - Forms are one column, and the main action button sticks to the bottom of the screen.
 - Wizards show one step per screen, with "Kembali" and the next action always visible.
+- Dialogs and side sheets become Vaul bottom sheets; every gesture (swipe, long-press, drag) has a button alternative.
 - Di Kelas screens must work one-handed: large rows and an "all present" default.
 
 ## Game runtime style
 
-Games (Quiz Battle and later ones) are played by children on a projector or a phone. They get **their own style**, separate from the calm app shell:
+Games (Quiz Battle and later ones) are played by children on a projector or a phone. They get **their own style**, separate from the app shell:
 
 - Brighter colours, bigger type, and motion are allowed. The palette comes from a designer, briefed together with the logo (D-154).
 - Still accessible: AA contrast for all text, no flashing above 3 Hz, a timer that is not conveyed by colour alone, and a sound toggle.

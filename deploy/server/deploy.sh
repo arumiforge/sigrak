@@ -270,7 +270,7 @@ fi
 # PostgreSQL runs a local image: the pinned pgvector image plus pgBackRest
 # (deploy/backup/postgres, R3-05), built here when missing or when its files changed.
 pg_image=$(stack_value POSTGRES_IMAGE)
-pg_image=${pg_image:-sigrak-postgres:19-pgbackrest}
+pg_image=${pg_image:-sigrak-postgres:18-pgbackrest}
 # A new image recreates postgres in the next step (a short database outage).
 if ! docker image inspect "$pg_image" >/dev/null 2>&1 || config_changed backup/postgres; then
   dc build --quiet postgres

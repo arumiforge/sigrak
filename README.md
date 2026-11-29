@@ -26,7 +26,7 @@ Requirements: Node 26 (`.nvmrc`), pnpm 12 (`npm i -g pnpm@12.23.0`; the version 
 
    On Windows add the same line to `C:\Windows\System32\drivers\etc\hosts`.
 
-2. Start PostgreSQL 19 and Redis, and configure the app:
+2. Start PostgreSQL 18 and Redis, and configure the app:
 
    ```sh
    docker compose up -d
@@ -83,7 +83,7 @@ Password for the email accounts: `sigrak-demo-2026`. All schools and people are 
 | `pnpm db:fresh` | Drop everything, migrate, seed (development only) |
 | `pnpm audit:prod` | `pnpm audit` of production dependencies (high and critical) |
 
-CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, audit, tests against PostgreSQL 19 and Redis, and the build.
+CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, audit, tests against PostgreSQL 18 and Redis, and the build.
 
 ## Layout
 

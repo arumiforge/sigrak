@@ -1,0 +1,8 @@
+# Installed by sigrak-setup.sh; started by sigrak-host-resources.timer (D-496, D-497).
+[Unit]
+Description=SIGRAK: record CPU steal, RAM and balloon state of this VM
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sigrak-host-resources
+Nice=10

@@ -1,0 +1,11 @@
+# Installed by sigrak-setup.sh. Every 5 minutes; check-app averages the last hour.
+[Unit]
+Description=SIGRAK: host resources sample every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

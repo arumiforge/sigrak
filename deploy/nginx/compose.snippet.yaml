@@ -4,7 +4,7 @@
 #
 # Paths are relative to deploy/ (the project directory of deploy/compose.yaml).
 # Variables from stack.env:
-#   APP_DOMAIN       sigrak.com (production); the staging domain on staging
+#   APP_DOMAIN       sigrak.com (production); sigrak.web.id on staging (D-497)
 #   APP_PORT         8199 production, 8198 staging (127.0.0.1 only)
 #   EDGE_SUBNET      172.31.250.0/24 production, 172.31.251.0/24 staging
 #   EDGE_GATEWAY     172.31.250.1 / 172.31.251.1

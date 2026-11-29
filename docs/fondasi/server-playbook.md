@@ -46,6 +46,10 @@ agent knows where the server is.
 4. **Key-only SSH**: add your public key for root and the admin user, sign in with it while the password
    session stays open, run `setup.sh` again from the key session: password login goes off. The direct SSH
    port stays open on purpose (last way in when the tunnel is down). Never install fail2ban on a NAT VPS.
+   **SIGRAK:** SIGRAK's VPS has one public IPv4 and a provider VNC console (D-496). Once SSH through the tunnel is
+   proven, `CLOSE_SSH=1 bash setup.sh`, run from a tunnel SSH session, removes the public SSH allow rule; the VNC
+   console is the emergency way in. fail2ban is still not used: CrowdSec handles attackers through Cloudflare
+   ([`docs/server/first-ssh-access.md`](../server/first-ssh-access.md), section 3).
 5. **The app's repository on the server**: a read-only deploy key per repository with an SSH alias.
    **SIGRAK:** the server holds no Fondasi checkout (D-490): `setup.sh` and `check.sh` come from SIGRAK's own copy in
    `deploy/server/base/`, and the only checkout is SIGRAK's, at `/opt/apps/sigrak/src` with the alias `github-sigrak`

@@ -2445,7 +2445,6 @@ Accepted · 2026-11-28 · R2 review · owner's choice (interview 2026-11-28) · 
 - **Console account menu:** non-modal, as built.
 Reason: owner's answers on the open questions of R2-01…R2-10.
 
-
 ### D-483 — Deploys are manual
 Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · refines D-417, D-415
 CI builds the image on every merge to `main`, scans it (Trivy) and pushes it to GHCR, and nothing more. The owner deploys staging and production by hand on the server with `deploy/server/deploy.sh <env> <tag>` (backup → migrate → rolling update); production runs an image that already ran on staging. No CI service token reaches the servers.
@@ -2535,6 +2534,21 @@ Accepted · 2026-11-29 · RS-25 · owner's choice (interview 2026-11-29) · repl
 - **Font:** Plus Jakarta Sans stays.
 Reason: one token contract with the studio files (D-494) and a fresher look before real use in January 2027.
 
+### D-496 — New production VPS spec, public IPv4 with SSH only through the Tunnel, server benchmark
+Accepted · 2026-11-30 · RS-29 · owner's choice (interview 2026-11-30) · updates D-087/D-413 sizing; amends the NAT notes of the server guides
+- **Spec (as sold):** 8 cores AMD EPYC (third generation, "v3"), 24 GB RAM, 300 GB SSD, 10 Gbps port, one public IPv4. The real values are verified on the server before R3-10 with the benchmark below, and the report is pasted into a session.
+- **Public IPv4:** SIGRAK still enters only through Cloudflare Tunnel; nothing listens publicly. Port 22 is closed in the host firewall once SSH through Cloudflare Access is proven; the provider's VNC console is the emergency way in. `setup.sh` gets an option to close SSH from outside.
+- **Benchmark (`deploy/server/bench.sh`):** read-only towards the system and the apps; installs fio, sysbench, stress-ng, iperf3 and similar tools temporarily and removes them at the end; full run of about 20–30 minutes (8 GB disk test file, deleted afterwards). Measures CPU model, cores/threads and steal time against the spec, RAM size and bandwidth, single- and multi-core speed, disk sequential and random 4k/8k/64k read and write with IOPS and latency, and network to servers in Indonesia, to Cloudflare and GitHub Container Registry, and to Singapore. The report carries no IP addresses, hostnames or secrets.
+Reason: the owner changed the VPS; the numbers decide the next sizing and the R3-10 trial.
+
+### D-497 — Balloon blocked during the trial; staging on its own VPS at sigrak.web.id
+Accepted · 2026-11-30 · RS-29 · owner's choice (2026-11-30) · amends D-496 (balloon default) and D-487 (staging domain), replaces staging-on-the-production-VPS
+- **Balloon:** during the trial the guest refuses memory ballooning by default (`virtio_balloon` blacklisted by `sigrak-setup.sh`); the owner decides after a few days of the periodic host-resource check whether to keep it. Reversible with `BLOCK_BALLOON=0`.
+- **Domains:** production `sigrak.com`; staging `sigrak.web.id` (bought by the owner).
+- **Staging server:** staging runs on its own VPS, not as a second stack on the production VPS. `sigrak-setup.sh` prepares one environment per server.
+- **Staging data:** staging holds only synthetic sample data that looks like a busy SIGRAK (many schools, roles and records across every feature), so no real data is ever copied to staging.
+Reason: owner's choices; a separate staging server keeps trials away from production resources.
+
 ### D-498 — Early access: beta testers on production, one free month, sign-up with approval or invitation
 Accepted · 2026-11-30 · RS-32 · owner's choice (interview 2026-11-30) · refines D-459 (sign-up and trial), D-481 (trial settings)
 - **Early access:** production (`sigrak.com`) opens as early access; its users are beta testers.
@@ -2544,6 +2558,32 @@ Accepted · 2026-11-30 · RS-32 · owner's choice (interview 2026-11-30) · refi
 - **Free month:** beta access is free with every feature for one full month counted from approval or from accepting the invitation; Tim SIGRAK can extend it like a trial. Afterwards the normal trial (D-459 setting) starts, then the paid plans.
 - Applicants and decisions are logged; declined applicants get a plain message and may apply again later.
 Reason: owner's plan to open production to a limited group of beta testers first.
+
+### D-499 — PostgreSQL 18 for production now; 19 after 19.x matures
+Accepted · 2026-11-30 · RS-30 · owner's choice (2026-11-30); supersedes D-488 and the PostgreSQL part of D-412
+Production starts on the newest PostgreSQL 18 minor (18.7 on 2026-11-30, image `pgvector/pgvector:0.8.7-pg18-bookworm` pinned by digest), not on 19: 19.1 will not be out before the early-access beta with real users, and D-412 keeps x.0 releases out of production. RS-30 measured that nothing in SIGRAK needs 19: all 70 migrations, the seeders and the 633 tests pass on 18, as do the pgBackRest test and the failover rehearsal. Renovate brings 18.x minors through digest PRs and never proposes 19. The move to 19 is a planned task once 19.x has matured (at least 19.2, pgvector and pgBackRest packages for it) and before 18 leaves support (November 2030): `pg_upgrade --link` inside one upgrade container with both majors (about 2–5 minutes of downtime for SIGRAK's few GB; planner statistics carry over), then `pgbackrest stanza-upgrade` and a new full backup; dump/restore (5–30 minutes) is the fallback, logical replication only if the database grows too large for the window. Runbook: `docs/drafts/postgres-major-upgrade.md`; rehearsed locally and on staging first.
+Reason: real users get a mature release now; the one extra major upgrade is short at SIGRAK's size and is planned, not forced.
+
+### D-500 — Buyers, unclaimed school workspaces, claims and access by plan
+Accepted · 2026-11-30 · RS-33 · owner's choice (interview 2026-11-30) · refines D-157 (plans), D-459 and D-469 (sign-up and joining), D-168; replaces Sigrak Binaan's "not sold"
+Three kinds of buyers: teachers (guru kelas/wali kelas and guru mapel), schools (principal and operator) and pengawas.
+- **Teacher buys, school not on SIGRAK:** the teacher picks the school from the directory (NPSN); SIGRAK creates an **unclaimed school workspace** (no operator) and the teacher is its first member. Classes and pupils belong to the workspace, so nothing moves when the school joins; the teacher's documents stay personal and private (D-469).
+- **Inside an unclaimed workspace:** every teacher sees only the classes they created or were invited into by that class's creator, so a stranger claiming to teach there sees no pupils. Both guru kelas and guru mapel may create a class they teach and its pupil list.
+- **Guru kelas joins later:** they ask to become the class's guru kelas; once the class creator (or, after a claim, the operator) agrees, the guru kelas owns the pupil list and the guru mapel keeps teaching and using it. Duplicate classes are merged by the operator with a merge tool.
+- **School claims its workspace:** an operator or principal applies to claim it with the NPSN and proof (SK or letter of assignment); Admin or Penjualan verify. After the claim the operator manages every class and pupil list (Dapodik import matches by NISN or name). Existing teachers are told and stay; their Sigrak Guru stays valid and the school price applies at renewal.
+- **Only the school buys (Sigrak Sekolah):** principal and operator get their portals; invited teachers without Sigrak Guru get **free basic access** (sign in, see timetable, calendar, classes and announcements, be monitored by the principal); creating documents and AI need Sigrak Guru after the trial. Schools may later buy **collective teacher licences**; form and price are decided when subscriptions are built.
+- **Pengawas buys Sigrak Pengawas** at any time; it is free automatically while at least N of their supervised schools have Sigrak Sekolah (N set by Admin in the console, default 5). For supervised schools not on SIGRAK, the pengawas still fills supervision instruments and visit notes from the directory; they link to the school when it joins.
+- **SMP/MTs:** not supported yet (classes are grades 1–6, curriculum and Profil Jenjang cover SD/MI, D-396). A teacher or school from SMP/MTs is told plainly that SIGRAK for SMP/MTs is coming and is put on an SMP/MTs waiting list.
+Reason: owner's answers on who buys and who owns pupil data when a school is not (yet) on SIGRAK.
+
+### D-501 — UI/UX open for a full overhaul: modern first, no old-device exceptions
+Accepted · 2026-11-30 · RS-33 · owner's choice (interview 2026-11-30) · replaces the restrictive parts of design-system.md "Direction", the copied Fondasi ui.md "Never" table and the low-end-phone performance limits; keeps D-495 tokens
+- The old UI and UX rules are open for a **full overhaul with no limits and no exceptions**. SIGRAK is a modern web app on modern technology; nothing is held back "for old devices". Users move to current devices; SIGRAK is meant as the turning point for teachers as the spearhead of digital education.
+- **Use React and shadcn/studio to the full:** maximum motion (page transitions, layout animations, counting numbers, staggered lists, animated studio components and animated backgrounds), command palette and keyboard shortcuts, optimistic UI and autosave with undo, advanced data tables (column filters, sorting, multi-select with bulk actions, saved views, column settings, virtualisation), drag and drop and in-place editing.
+- **Allowed now:** icons in soft boxes or circles, soft gradients, glass and blur, eyebrows and badges above headings.
+- **Laptops first for complex work:** large-screen work (timetables, tables, documents, planning) is designed for laptops first; phones get a complete experience for what people do on them.
+- **Still required (not "old device" limits):** honour `prefers-reduced-motion`, WCAG 2.2 AA contrast, visible focus and keyboard use, plain Indonesian (EYD V), every screen's loading/empty/error/success states, and no information by colour alone.
+Reason: owner's direction to maximise the sophistication of the UI with React and shadcn/studio.
 
 ### D-502 — Early access refinements: quota, regional invitations, teachers pick a school, Turnstile, WhatsApp, retention
 Accepted · 2026-11-30 · RS-32 · owner's choice (2026-11-30) · refines D-498

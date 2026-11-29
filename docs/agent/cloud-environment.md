@@ -15,7 +15,7 @@ Settings the owner applies once per Claude account (claude.ai → Claude Code �
 `.claude/cloud/setup.sh` is idempotent and never fails the session start:
 
 - Node.js 26 LTS (D-412) in `/opt/node26`, next to the image's Node 22. The image puts `/opt/node22/bin` early on `PATH`, so the script links `node`, `npm`, `npx` and `pnpm` into `~/.local/bin` (which comes before it) and `/usr/local/bin`, removes stale links such as `corepack` (Node 26 ships none), and adds `/etc/profile.d/zz-node26.sh` for login shells. `node -v` shows 26 in the session; Node is downloaded only when `/opt/node26/bin/node` is missing.
-- PostgreSQL 19 with pgvector (D-398, D-412), started on port 5432; other clusters in the image (such as 16) are stopped and set to manual start. Local role `sigrak` (password `sigrak`, local only), databases `sigrak` and `sigrak_test`.
+- PostgreSQL 18 with pgvector (D-398, D-412), started on port 5432; other clusters in the image (such as 16) are stopped and set to manual start. Local role `sigrak` (password `sigrak`, local only), databases `sigrak` and `sigrak_test`.
 - Redis, started: one instance. The app's `cache` connection falls back to it on database 3 when `REDIS_CACHE_HOST` is empty (D-480). To test the split, start a private cache instance (`redis-server --port 6390 --save '' --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru --daemonize yes`), run with `REDIS_CACHE_HOST=127.0.0.1 REDIS_CACHE_PORT=6390`, and stop it afterwards (`redis-cli -p 6390 shutdown nosave`).
 - Typst CLI (D-399 spike) and k6 (R0-08).
 - gitleaks 8.30.1 (the version CI runs, checked against its release sha256), so `.githooks/pre-commit` scans staged changes in sessions too (D-428).
@@ -42,7 +42,7 @@ The script finds the repository root from its own path, so it works whatever the
 | `github.com`, `objects.githubusercontent.com`, `codeload.github.com` | repositories, Typst release download |
 | `registry.npmjs.org` | npm packages (covered by "Allow package managers") |
 | `nodejs.org` | Node.js 26 download |
-| `apt.postgresql.org`, `www.postgresql.org` | PostgreSQL 19 packages and key |
+| `apt.postgresql.org`, `www.postgresql.org` | PostgreSQL 18 packages and key |
 | `dl.k6.io` | k6 packages |
 | `release-assets.githubusercontent.com` | gitleaks and Typst release downloads |
 | `mirror.gcr.io` | Docker images (registry mirror) |
@@ -103,8 +103,8 @@ Change `ARUMI_ACCOUNT` per Claude account (`akun-1`, `akun-2`, …); never an e-
 ```bash
 #!/bin/bash
 if [ -f sigrak/.claude/cloud/setup.sh ]; then
-  SIGRAK_NODE_MAJOR=26 SIGRAK_PG_MAJOR=19 bash sigrak/.claude/cloud/setup.sh
+  SIGRAK_NODE_MAJOR=26 SIGRAK_PG_MAJOR=18 bash sigrak/.claude/cloud/setup.sh
 fi
 ```
 
-After saving, start a **new** session in this environment; existing sessions keep the old settings. Check the first lines of the session log for `setup:` messages (Node 26, PostgreSQL 19, pnpm, `.env`); the log may not keep them, and running `bash .claude/cloud/setup.sh` again is safe and prints them. If one says "could not install", the session still starts; tell the agent which line failed.
+After saving, start a **new** session in this environment; existing sessions keep the old settings. Check the first lines of the session log for `setup:` messages (Node 26, PostgreSQL 18, pnpm, `.env`); the log may not keep them, and running `bash .claude/cloud/setup.sh` again is safe and prints them. If one says "could not install", the session still starts; tell the agent which line failed.

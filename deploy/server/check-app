@@ -15,10 +15,22 @@
 # check.sh; probed when missing). OFFLINE is accepted; every probe here is
 # local (check.sh itself tests the public hostnames).
 #
+# One server runs one environment (D-497); only the environment folders present
+# are checked, and the production-only parts (restore drill, CrowdSec) are skipped
+# on a staging server (env= in .sigrak-setup).
+#
 # Status files written by other jobs (one ISO 8601 time or Unix epoch inside,
 # or else the file's own modification time counts):
 #   <env>/status/backup.last-success         the backup job (R3-05)
 #   production/status/restore-drill.last-success   restore-drill.sh (R3-05)
+#   status/host-resources.tsv                sigrak-host-resources (every 5 min, D-496):
+#                                            epoch steal_pct vcpus memtotal_kb balloon_mb balloon_state
+#
+# Host resources: EXPECTED_VCPU (default 8) and EXPECTED_RAM_GB (default 24) are the
+# sold spec (D-496). CPU steal averaged over the last hour above 5 % is flagged as
+# noticeable, above 10 % as high: a few percent is normal on shared vCPUs, but past
+# 5 % requests queue behind other VMs and past 10 % the host is clearly oversubscribed
+# (Netdata alerts at the same levels, deploy/ops/netdata/health.d/sigrak-host.conf).
 set -uo pipefail
 
 APP=sigrak
@@ -31,6 +43,10 @@ BACKUP_MAX_HOURS=26
 WAL_MAX_SECONDS=300
 DISK_MIN_FREE_PCT=25
 DRILL_MAX_DAYS=35
+EXPECTED_VCPU="${EXPECTED_VCPU:-8}"
+EXPECTED_RAM_GB="${EXPECTED_RAM_GB:-24}"
+STEAL_WARN=5
+STEAL_BAD=10
 
 rc=0
 NEXT=()
@@ -85,8 +101,9 @@ if [[ ! -d "$ROOT" ]]; then
     echo "NEXT: sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh"
     exit 1
 fi
+SERVER_ENV="$(sed -n 's/^env=//p' "${ROOT}/.sigrak-setup" 2>/dev/null | tail -n 1)"
 if [[ -f "${ROOT}/.sigrak-setup" ]]; then
-    ok "sigrak-setup.sh has run (server $(sed -n 's/^server=//p' "${ROOT}/.sigrak-setup"), $(sed -n 's/^role=//p' "${ROOT}/.sigrak-setup"))"
+    ok "sigrak-setup.sh has run (server $(sed -n 's/^server=//p' "${ROOT}/.sigrak-setup"), $(sed -n 's/^role=//p' "${ROOT}/.sigrak-setup")${SERVER_ENV:+, ${SERVER_ENV}})"
 else
     todo "sigrak-setup.sh has not run on this server."
     next "sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh"
@@ -217,6 +234,65 @@ for path in "$APPS_ROOT" /var/lib/docker; do
     fi
 done
 
+# Host resources (D-496, D-497): what the host takes from this VM, from the 5-minute samples.
+hr="${ROOT}/status/host-resources.tsv"
+if [[ ! -s "$hr" ]]; then
+    todo "Host resources: no samples yet (timer sigrak-host-resources, every 5 minutes)"
+    next "sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh   # installs the sigrak-host-resources timer"
+else
+    IFS=$'\t' read -r l_ts _ l_cpus l_mem l_bmb l_bstate < <(tail -n 1 "$hr")
+    if ((NOW - ${l_ts:-0} > 900)); then
+        bad "Host resources: last sample $(human $((NOW - ${l_ts:-0}))) ago (the 5-minute timer is not running?)"
+        next "systemctl status sigrak-host-resources.timer; journalctl -u sigrak-host-resources.service -n 20"
+    fi
+    read -r s_avg s_n s_max < <(awk -F'\t' -v t=$((NOW - 3600)) '$1 >= t && $2 != "-" {s += $2; n++; if ($2 > m) m = $2}
+        END {if (n) printf "%.1f %d %.1f\n", s / n, n, m; else print "- 0 -"}' "$hr")
+    if [[ "$s_avg" == "-" ]]; then
+        todo "CPU steal: no sample in the last hour yet"
+    elif awk -v a="$s_avg" -v b="$STEAL_BAD" 'BEGIN {exit !(a > b)}'; then
+        bad "CPU steal averaged ${s_avg} % over the last hour (above ${STEAL_BAD} %, highest ${s_max} %): the host gives this VM's CPU time to other VMs"
+        next "Steal stays high: show the provider the benchmark and the samples in ${hr}, or move to a dedicated-CPU plan (docs/server/uji-kekuatan-server.md)"
+    elif awk -v a="$s_avg" -v b="$STEAL_WARN" 'BEGIN {exit !(a > b)}'; then
+        bad "CPU steal averaged ${s_avg} % over the last hour (above ${STEAL_WARN} %, highest ${s_max} %): noticeable, watch it"
+        next "Compare CPU steal with the benchmark report (docs/server/uji-kekuatan-server.md, 'Host')"
+    else
+        ok "CPU steal ${s_avg} % on average over the last hour (highest ${s_max} %, ${s_n} samples)"
+    fi
+    cpu_counts="$(awk -F'\t' '{print $3}' "$hr" | sort -u | tr '\n' ' ')"
+    if [[ "${l_cpus:-0}" != "$EXPECTED_VCPU" ]]; then
+        bad "vCPUs: ${l_cpus:-?}, expected ${EXPECTED_VCPU} (EXPECTED_VCPU; D-496)"
+        next "Ask the provider why the VM has ${l_cpus:-?} vCPUs instead of ${EXPECTED_VCPU}"
+    elif [[ "$(wc -w <<<"$cpu_counts")" -gt 1 ]]; then
+        bad "vCPU count changed in the last 7 days (seen: ${cpu_counts% }); now ${l_cpus}"
+    else
+        ok "vCPUs: ${l_cpus} (expected ${EXPECTED_VCPU})"
+    fi
+    mem_gib="$(awk -v k="${l_mem:-0}" 'BEGIN {printf "%.1f", k / 1048576}')"
+    max_mem="$(awk -F'\t' '$4 > m {m = $4} END {print m + 0}' "$hr")"
+    # MemTotal sits a little under the RAM given; 24 GB may also be sold as 24 x 10^9 bytes.
+    if awk -v k="${l_mem:-0}" -v g="$EXPECTED_RAM_GB" 'BEGIN {exit !(k < g * 0.88 * 1048576)}'; then
+        bad "RAM: ${mem_gib} GiB, below the ${EXPECTED_RAM_GB} GB sold (EXPECTED_RAM_GB; D-496)"
+        next "Ask the provider about the missing RAM; check the balloon line below"
+    elif awk -v k="${l_mem:-0}" -v m="$max_mem" 'BEGIN {exit !(k * 100 < m * 99)}'; then
+        bad "RAM: MemTotal dropped from $(awk -v k="$max_mem" 'BEGIN {printf "%.1f", k / 1048576}') to ${mem_gib} GiB in the last 7 days (a balloon or memory unplugged by the host)"
+    else
+        ok "RAM: ${mem_gib} GiB in the OS (expected ${EXPECTED_RAM_GB} GB)"
+    fi
+    case "${l_bstate:-}" in
+        none) ok "Memory balloon: none (the host cannot take RAM back this way)" ;;
+        blocked) ok "Memory balloon: blocked (BLOCK_BALLOON=1, D-497)" ;;
+        blocked-pending) todo "Memory balloon: blocked in modprobe.d, still loaded until the next reboot (holds ${l_bmb:-0} MB)" ;;
+        loaded)
+            if [[ "${l_bmb:-0}" -gt 0 ]]; then
+                bad "Memory balloon: the host holds ${l_bmb} MB of this VM's RAM"
+                next "Block the balloon (sudo BLOCK_BALLOON=1 bash ${ROOT}/src/deploy/server/sigrak-setup.sh) and ask the provider (docs/server/uji-kekuatan-server.md)"
+            else
+                todo "Memory balloon: driver loaded, empty; the host could take RAM back (BLOCK_BALLOON=0 was chosen)"
+            fi ;;
+        *) todo "Memory balloon: state unknown" ;;
+    esac
+fi
+
 # GlitchTip (sigrak-ops) answers on its local port from PORTS.
 gt_port="$(awk '$2 ~ /glitchtip/ {print $1; exit}' "${APPS_ROOT}/PORTS" 2>/dev/null)"
 if [[ -z "$gt_port" ]]; then
@@ -233,9 +309,11 @@ else
     fi
 fi
 
-# Last restore drill (D-430: monthly).
+# Last restore drill (D-430: monthly). Production only.
 age="$(age_of "${ROOT}/production/status/restore-drill.last-success")"
-if [[ -z "$age" ]]; then
+if [[ "$SERVER_ENV" == staging ]]; then
+    :
+elif [[ -z "$age" ]]; then
     todo "Restore drill: never run on this server"
     next "sudo ${ROOT}/src/deploy/server/restore-drill.sh   (monthly, docs/server/backup-dan-pemulihan.md)"
 elif ((age <= DRILL_MAX_DAYS * 86400)); then
@@ -245,8 +323,10 @@ else
     next "sudo ${ROOT}/src/deploy/server/restore-drill.sh"
 fi
 
-# CrowdSec and its two syncs (D-427, D-482).
-if [[ "$DOCKER_UP" == 1 ]]; then
+# CrowdSec and its two syncs (D-427, D-482): production only.
+timers="sigrak-host-resources sigrak-lynis"
+[[ "$SERVER_ENV" == staging ]] || timers="sigrak-ip-allowlist-sync sigrak-crowdsec-cloudflare-sync ${timers}"
+if [[ "$DOCKER_UP" == 1 && "$SERVER_ENV" != staging ]]; then
     cs="$(service_cid "${PROJECTS}-crowdsec" crowdsec)"
     if [[ -z "$cs" ]]; then
         bad "CrowdSec (${PROJECTS}-crowdsec) is not running"
@@ -257,7 +337,7 @@ if [[ "$DOCKER_UP" == 1 ]]; then
     fi
 fi
 if have systemctl && [[ -d /run/systemd/system ]]; then
-    for unit in sigrak-ip-allowlist-sync sigrak-crowdsec-cloudflare-sync sigrak-lynis; do
+    for unit in $timers; do
         if ! systemctl is-enabled --quiet "${unit}.timer" 2>/dev/null; then
             todo "Timer ${unit}.timer not enabled"
             next "sudo bash ${ROOT}/src/deploy/server/sigrak-setup.sh"
@@ -270,7 +350,9 @@ if have systemctl && [[ -d /run/systemd/system ]]; then
     done
 fi
 cf_env="${ROOT}/crowdsec/stack.env"
-if [[ -f "$cf_env" ]] && grep -qE '^CF_API_TOKEN=.+' "$cf_env" && grep -qE '^CF_LIST_ID=.+' "$cf_env"; then
+if [[ "$SERVER_ENV" == staging ]]; then
+    :
+elif [[ -f "$cf_env" ]] && grep -qE '^CF_API_TOKEN=.+' "$cf_env" && grep -qE '^CF_LIST_ID=.+' "$cf_env"; then
     ok "CrowdSec bans reach Cloudflare (token and list set)"
 else
     todo "CrowdSec bans stay local: Cloudflare token and list not set in ${cf_env}"
