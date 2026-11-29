@@ -1,7 +1,7 @@
 # RS-21 — Regions down to villages for all of Indonesia, postal codes
 
 - **Phase:** R side task
-- **Status:** in-progress
+- **Status:** done
 - **Owner:** rs/rs-21-regions-villages
 - **Depends on:** D-492 (owner, 2026-11-29), D-490, RS-20 (same `docs/data/wilayah/` copy)
 - **Can run in parallel with:** RS-20 (it adds `docs/data/boundaries/`, `scripts/data/boundaries/`, the boundaries workflow; do not touch those), R3-13 / PR #35
@@ -27,10 +27,39 @@ The `regions` table gets a village (desa/kelurahan) level, and the importer goes
 
 ## Done when
 
-- [ ] `regions` has 91,599 rows after a full import (38 + 514 + 7,285 + 83,762), every village with a parent district and a postal code; second import changes nothing
-- [ ] Import time on this machine recorded; DB size of `regions` recorded
-- [ ] lint, both typechecks, prettier, `pnpm test`, `node ace build` pass
+- [x] `regions` has 91,599 rows after a full import (38 + 514 + 7,285 + 83,762), every village with a parent district and a postal code; second import changes nothing
+- [x] Import time on this machine recorded; DB size of `regions` recorded
+- [x] lint, both typechecks, prettier, `pnpm test`, `node ace build` pass
 
 ## Result
 
-Filled in by the agent on finish.
+Done on `rs/rs-21-regions-villages` (2026-11-29).
+
+**Copies.** `docs/data/wilayah/` and `docs/data/kodepos/` are Fondasi `data/wilayah/` and `data/kodepos/` at fe88569, byte for byte (`sha256sum -c SHA256SUMS` passes), plus a `README.md` each (source, version, licence, verify, "SIGRAK changes: none"). Licences in `THIRD_PARTY_NOTICES.md`; `docs/drafts/fondasi-uptake.md` row updated (RS-20 may touch the same row: keep either wording).
+
+**Schema** (`1764721000001_add_village_level_to_regions`, forward-only): level `village` (code `xx.xx.xx.xxxx`, parent a district, same trigger one level deeper); `village_kind` (`desa`/`kelurahan`, villages only) and `postal_code` (5 digits, villages only) with check constraints; the unique active name index now skips villages (16 districts have a desa and a kelurahan, or two desa, with one name); new indexes `regions_name_prefix_index` (`lower(name) text_pattern_ops`) and `regions_parent_level_index`; code lookup uses the existing unique index. `region_imports` records each import (key = versions + SHA-256 of both sets and of SIGRAK's lists, counts). `school_directory_entries.village_id`. Grants unchanged: the app role reads, the owner writes (also for `region_imports`).
+
+**Village kind.** Fondasi's docs do not state the rule; checked against the data: last part starts with `1` (8,496, kelurahan), `2` (75,252, desa) or `3` (14, all "Desa Adat …" in Papua, stored as `desa`). Rule per Permendagri 72/2019.
+
+**Importer.** `node ace regions:import [--force]` (`app/regions/national_import.ts`): checks the manifest SHA-256 (kodepos: `SHA256SUMS`), code format per level, parent present, no duplicates, regency "Kabupaten …"/"Kota …", village digit, counts equal the manifest, postal codes 5 digits and only on villages; one owner transaction; upserts level by level in batches of 5,000 (`jsonb_to_recordset`), writing a row only when a field differs; never touches `status`; keeps an existing Dapodik code when the lists give none. SIGRAK's `docs/data/regions/jawa-tengah.json` is applied on top (names, Dapodik codes, regency kind win; codes the national list lacks are added and reported; renamed names reported). Same files as the last import → skipped. Rows not in the national list are left alone and counted. Region list files may now hold village nodes (nothing deeper).
+
+**Full import (this container, 4 vCPU, local PostgreSQL 19, empty `regions`):** 91,599 rows (38 + 514 + 7,285 + 83,762), every village with a parent district and a postal code (83,762/83,762); 2.1 s import, 3.0 s for the whole command. Second run: skipped ("already imported"). `--force`: 0 added, 0 updated, 91,599 unchanged, 1.3 s. Jawa Tengah list: no code missing from the national list, no name differs. Table size of `regions`: 24 MB total (11 MB heap, 13 MB indexes).
+
+**School directory.** Villages matched by name inside their kecamatan (`regionNameKey`; a name two villages of one kecamatan share stays unmatched). Repository files: 2,133 of 2,167 schools matched; 34 not (Kudus: Getasrabi ×10; Jepara: Bendanpete ×3; Pati: Koryokalangan, Klakah Kasian, Sukobubuk, Metaraman, Margotuhu Kidul, Pucakwangi, Tajungsari: 21), names not in the national list for that kecamatan. The NPSN lookup returns `villageRegion` and `postalCode`; Direktori sekolah shows "Desa/kelurahan" as a region label (or "… (belum cocok dengan daftar wilayah)"), a "Kode pos" row, and "Desa/kelurahan belum cocok" per regency. `school-directory:import` warns with the unmatched count.
+
+**Callers changed.**
+- `app/models/region.ts`: `RegionLevel` + `village`, `VillageKind`, `kind` gives `desa`/`kelurahan`; `resources/lang/id/regions.json` `kinds.desa`/`kinds.kelurahan`; `inertia/components/regions/region_nav.tsx` type.
+- `app/regions/region_list.ts`: `REGION_LEVELS`, `REGION_CODE_PATTERNS`, `villageKindOf`; `seedRegionList` handles villages. `region_files.ts`: village depth, `nationalImportOptions()`.
+- `app/regions/region_lookup.ts` (new): `RegionLookup.byCode(code)` with ancestors and postal code; `RegionLookup.search(parentId, prefix)` for pickers.
+- Area layers stay province/regency/district: area proposals region list (`area_proposals_controller.ts`) and `proposals.ts` `regionOf` exclude villages (a village id is "not found"); approvals (D-466/D-486) unchanged. Staff scopes: scope picker search and `cleanScope` keep province/regency/district only. Announcement targets already filtered levels.
+- `app/calendar/data_files.ts`: region calendar regency matched with its kind (`parseRegencyName`), since the national list has Kabupaten and Kota Semarang/Magelang/Pekalongan/Tegal under one province.
+- Seeder `region_seeder.ts` runs the national import; `bin/role` `curriculum` runs `regions:import` before the curriculum steps; `deploy/server/deploy.sh` comments/message; `docs/server/compose-and-processes.md` (Indonesian) step 5; `adonisrc.ts` `metaFiles` carries `docs/data/{wilayah,kodepos}` (checked in `build/`, and `node ace.js regions:import` runs from the build).
+
+**Tests:** full suite 599 passed; lint, both typechecks, prettier and `node ace build` pass. `tests/functional/regions/national_import.spec.ts` (full copy parses and equals the manifest; slice import: levels, parents, kinds, postal codes, skip and `--force` unchanged; SIGRAK overrides, renames, missing codes, Dapodik code kept; refusals; lookup by village code and prefix search; directory with a village; staff scope drops a village), unit test for village nodes in region lists. Fixture slices from the real copy (Kudus, or Pati/Kudus/Jepara, about 900 rows).
+
+**Open questions / proposals.**
+1. Pickers that list every region above village now get the whole country (area proposals page: about 7,800 rows as one prop). Proposal: a search or a province filter there, like the staff scope picker.
+2. `ILIKE '%…%'` searches (staff scope, announcement targets) scan `regions` (92k rows, a few ms); `pg_trgm` would index them if it grows. Not needed now.
+3. Schools keep kecamatan as the deepest place (`schools.district_id`); a `schools.village_id` (with the "Perubahan wilayah" queue comparing it) is a follow-up if school addresses need the village.
+4. The 34 unmatched directory village names above: owner/Tim Validasi check (spelling in Dapodik vs Kepmendagri).
+5. Desa adat (code `3…`, 14 in Papua) are stored as `desa`; a third kind is possible if ever needed.
