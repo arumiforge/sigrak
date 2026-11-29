@@ -163,7 +163,7 @@ Scope is SD/MI only; SMP/MTs is scoped after SD/MI is finished (D-396). R0 gate 
 | R3-07 | Ops project, error reporting, Cloudflare guide | done | r3/r3-integration | — | `tasks/R3-07-*.md` |
 | R3-08 | App files on IDCloudHost, R2 and B2 (D-484) | done | r3/r3-integration | — | `tasks/R3-08-*.md` |
 | R3-09 | Integration, local failover rehearsal, DR runbook | done | r3/r3-integration | R3-01…R3-08 | `tasks/R3-09-*.md` |
-| RS-33 | Buyers and data ownership (D-500, plan B-01…B-10) and UI/UX overhaul direction (D-501): rules rewrite | in-progress | rs/rs-33-buyers-ui-direction | — | `tasks/RS-33-buyers-plan.md`, `tasks/RS-34-ui-rules.md` |
+| RS-33 | Buyers and data ownership (D-500, plan B-01…B-10) and UI/UX overhaul direction (D-501): rules rewrite | done | rs/rs-33-buyers-ui-direction | — | `tasks/RS-33-buyers-plan.md`, `tasks/RS-34-ui-rules.md` |
 | R3-10 | First server trial on the production VPS (owner, D-485) | todo | — | R3-09 | `tasks/R3-00-*.md` |
 | R3-12 | Tenant hardening: app login as default connection, route sweep, static guard | done | r3/r3-12-tenant-hardening | R2-12, R3-03 | `tasks/R3-12-*.md` |
 | R3-13 | Own copies of Fondasi material: server scripts, skills, reference docs (D-490) | done | r3/r3-13-own-fondasi-copies | D-490 | `tasks/R3-13-*.md` |
@@ -243,6 +243,7 @@ Order confirmed by D-162. P5-01 and P5-02 run in parallel. Each slice gets its t
 
 Short notes for the next agent (newest first, max ~10 lines; delete stale ones). Older notes: `archive/handoff-notes-2026-10-30-to-11-01.md`, `archive/handoff-notes-2026-11-03-to-11-11.md`.
 
+- 2026-11-30 (RS-33, RS-34) — Buyers and data ownership recorded (D-500) with plan B-01…B-10 (`tasks/RS-33-buyers-plan.md`). UI/UX overhaul direction (D-501): rules rewritten — `sigrak-ui`, `design-system.md` (motion, glass, gradients, icon boxes, elevation), new `docs/final/interaction-patterns.md` (command palette, shortcuts, optimistic UI, autosave/undo, TanStack data table, dnd-kit, in-place editing), modern-device baseline in `sigrak-web`/`web-baseline.md`, Fondasi copies marked **SIGRAK:**. Plan UX-01…UX-13 in `docs/drafts/ui-overhaul-plan.md`. **Open for the owner:** Recharts vs ApexCharts (D-033), category hues, React islands on public Edge pages, "Kurangi animasi"/"Pintasan" switches. **Follow-up:** developer handbook still describes the studio CLI registry.
 - 2026-11-29 (RS-28) — Below 640 px a dropdown sub-menu opens on top of its parent menu, just under the row that opened it (230 px wide at 360 px, 23 px from the edge); desktop unchanged; touch, keyboard and mouse checked. Parent rows ignore a pointer leave into the open overlay.
 - 2026-11-29 (RS-27) — Duplicate layered items (calendar events and the other domains) are refused with the adapter label ("“Jalan sehat keluarga (15/08/2026)” sudah ada di daftar."), never the internal item key.
 - 2026-11-29 (RS-26) — Codex briefs 001, 002, 004, template and style guide now ask for one small blue accent (#0068DB) and check on #FFFFFF/#000000/#1C1C1E; logo brief reworked to the new primary; developer PDFs (`print.css`) rebuilt in blue (all nine); owner handbook on Apple colours; old "teacher's workbook, one teal" wording removed from the product concept and developer handbook.
