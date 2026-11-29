@@ -163,6 +163,7 @@ Scope is SD/MI only; SMP/MTs is scoped after SD/MI is finished (D-396). R0 gate 
 | R3-07 | Ops project, error reporting, Cloudflare guide | done | r3/r3-integration | — | `tasks/R3-07-*.md` |
 | R3-08 | App files on IDCloudHost, R2 and B2 (D-484) | done | r3/r3-integration | — | `tasks/R3-08-*.md` |
 | R3-09 | Integration, local failover rehearsal, DR runbook | done | r3/r3-integration | R3-01…R3-08 | `tasks/R3-09-*.md` |
+| RS-33 | Buyers and data ownership (D-500, plan B-01…B-10) and UI/UX overhaul direction (D-501): rules rewrite | in-progress | rs/rs-33-buyers-ui-direction | — | `tasks/RS-33-buyers-plan.md`, `tasks/RS-34-ui-rules.md` |
 | R3-10 | First server trial on the production VPS (owner, D-485) | todo | — | R3-09 | `tasks/R3-00-*.md` |
 | R3-12 | Tenant hardening: app login as default connection, route sweep, static guard | done | r3/r3-12-tenant-hardening | R2-12, R3-03 | `tasks/R3-12-*.md` |
 | R3-13 | Own copies of Fondasi material: server scripts, skills, reference docs (D-490) | done | r3/r3-13-own-fondasi-copies | D-490 | `tasks/R3-13-*.md` |
