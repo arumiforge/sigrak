@@ -163,6 +163,7 @@ Scope is SD/MI only; SMP/MTs is scoped after SD/MI is finished (D-396). R0 gate 
 | R3-07 | Ops project, error reporting, Cloudflare guide | done | r3/r3-integration | — | `tasks/R3-07-*.md` |
 | R3-08 | App files on IDCloudHost, R2 and B2 (D-484) | done | r3/r3-integration | — | `tasks/R3-08-*.md` |
 | R3-09 | Integration, local failover rehearsal, DR runbook | done | r3/r3-integration | R3-01…R3-08 | `tasks/R3-09-*.md` |
+| RS-32 | Early access: beta application, approval within quota, invitations, free month then trial (D-498) | done | rs/rs-32-beta-access | — | `tasks/RS-32-beta-access.md` |
 | R3-10 | First server trial on the production VPS (owner, D-485) | todo | — | R3-09 | `tasks/R3-00-*.md` |
 | R3-12 | Tenant hardening: app login as default connection, route sweep, static guard | done | r3/r3-12-tenant-hardening | R2-12, R3-03 | `tasks/R3-12-*.md` |
 | R3-13 | Own copies of Fondasi material: server scripts, skills, reference docs (D-490) | done | r3/r3-13-own-fondasi-copies | D-490 | `tasks/R3-13-*.md` |
@@ -242,6 +243,7 @@ Order confirmed by D-162. P5-01 and P5-02 run in parallel. Each slice gets its t
 
 Short notes for the next agent (newest first, max ~10 lines; delete stale ones). Older notes: `archive/handoff-notes-2026-10-30-to-11-01.md`, `archive/handoff-notes-2026-11-03-to-11-11.md`.
 
+- 2026-11-30 (RS-32) — Early access (D-498): `/daftar` becomes the beta application while `early_access.enabled` is on (default on in production); waiting list, approve/decline and invitations at `admin./akses-awal` (Admin/Owner everywhere, Penjualan and Koordinator wilayah in their region); quotas 20 schools / 100 teachers in console settings; free month stored as a beta period, then the normal trial; Turnstile wired (off until keys are set); applicant data cleared 90 days after decline, 365 after approval. **Open for the owner:** invitations bypass the quota; school-list staff have no access; invitations not region-bound; Penjualan cannot extend an individual teacher; Turnstile keys in the console and on sign-in; privacy-policy line; WhatsApp field; retention periods.
 - 2026-11-29 (RS-28) — Below 640 px a dropdown sub-menu opens on top of its parent menu, just under the row that opened it (230 px wide at 360 px, 23 px from the edge); desktop unchanged; touch, keyboard and mouse checked. Parent rows ignore a pointer leave into the open overlay.
 - 2026-11-29 (RS-27) — Duplicate layered items (calendar events and the other domains) are refused with the adapter label ("“Jalan sehat keluarga (15/08/2026)” sudah ada di daftar."), never the internal item key.
 - 2026-11-29 (RS-26) — Codex briefs 001, 002, 004, template and style guide now ask for one small blue accent (#0068DB) and check on #FFFFFF/#000000/#1C1C1E; logo brief reworked to the new primary; developer PDFs (`print.css`) rebuilt in blue (all nine); owner handbook on Apple colours; old "teacher's workbook, one teal" wording removed from the product concept and developer handbook.
