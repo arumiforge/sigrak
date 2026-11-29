@@ -1,6 +1,6 @@
 # Regions of Indonesia (`wilayah`)
 
-SIGRAK's own copy of Fondasi's `wilayah` set (D-490, D-492): every province, regency/city, district (kecamatan) and village (desa/kelurahan) of Indonesia with its Kemendagri code. Read by `node ace regions:import` (`app/regions/national_import.ts`) into the `regions` table.
+SIGRAK's own copy of Fondasi's `wilayah` set (D-490, D-492): every province, regency/city, district (kecamatan) and village (desa/kelurahan) of Indonesia with its Kemendagri code. Read by `node ace regions:import` (`app/regions/national_import.ts`) into the `regions` table, and by the boundary check and converter in `scripts/data/boundaries/` (RS-20), whose files in [`../boundaries/`](../boundaries/) use the same codes.
 
 | | |
 |---|---|
