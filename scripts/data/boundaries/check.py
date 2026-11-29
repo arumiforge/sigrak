@@ -2,8 +2,12 @@
 """Check a built batas-wilayah folder (F-035): SIGRAK's docs/data/boundaries, or a folder built elsewhere with
 Fondasi's tools/converters/batas-wilayah.py (build, or its presisi command for full precision).
 
-SIGRAK's own copy of Fondasi tools/checks/batas-wilayah.py (commit fe88569, D-490). Changed only so that the
-default --wilayah is SIGRAK's copy docs/data/wilayah/wilayah.json.gz; the checks are Fondasi's.
+Source: arumiforge/fondasi tools/checks/batas-wilayah.py @ fe88569. SIGRAK's own copy (D-490); it may be adapted
+here and never needs the Fondasi repository.
+
+SIGRAK changes (against fe88569):
+  - ROOT is the SIGRAK repository root; the default --wilayah is docs/data/wilayah/wilayah.json.gz.
+  - The docstring names SIGRAK paths. The checks themselves are unchanged.
 
   python3 -I scripts/data/boundaries/check.py docs/data/boundaries [--wilayah=<wilayah.json.gz>] [--big]
                                           [--render <out_dir>] [--jobs=N]

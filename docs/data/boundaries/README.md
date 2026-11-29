@@ -22,6 +22,7 @@ Every file except this README is byte for byte the Fondasi file.
 - `kecamatan/<regency>.geojson.gz`: one Feature per district, the union of its villages: `code`, `name`, `villages`, `area_km2`.
 - `manifest.json`: version, source, procedure, fields, and per regency the counts, `undefined_areas` (lakes and other areas BIG leaves without a village) and the `content_sha256` of BIG's full-precision download.
 - `SHA256SUMS`: the 70 GeoJSON files and `manifest.json`.
+- The manifest's `procedure` and `source` text name Fondasi paths (`tools/converters/batas-wilayah.py`, `data/wilayah`); SIGRAK's converter writes the same text on purpose, so a rebuild compares byte for byte. In SIGRAK those are `scripts/data/boundaries/convert.py` and `docs/data/wilayah/`.
 
 Size: 6.1 MB gzipped for the province; Kudus 65 KB (`desa/`) and 20 KB (`kecamatan/`). Serve the `.gz` files as they are (`Content-Encoding: gzip`, `application/geo+json`) and load one regency at a time, `kecamatan/` first.
 
@@ -45,9 +46,25 @@ cd docs/data/boundaries && sha256sum -c SHA256SUMS && cd -
 python3 -I scripts/data/boundaries/check.py docs/data/boundaries            # add --big to compare district areas with BIG (network)
 ```
 
-`scripts/data/boundaries/check.py` is SIGRAK's copy of Fondasi `tools/checks/batas-wilayah.py` (Python standard library only, no dependencies); it reads names from `docs/data/wilayah/wilayah.json.gz`. `--render <dir>` writes SVG review maps. `tests/unit/boundaries.spec.ts` checks the file list, the hashes and the kecamatan match below on every test run.
+`scripts/data/boundaries/check.py` is SIGRAK's copy of Fondasi `tools/checks/batas-wilayah.py` at `fe88569` (Python standard library only, no dependencies); it reads names from `docs/data/wilayah/wilayah.json.gz`. `--render <dir>` writes SVG review maps. `tests/unit/boundaries.spec.ts` checks the file list, the hashes and the kecamatan match below on every test run.
 
-**Full precision** (only for decisions that depend on the exact line, such as automatic point tests within about 15 m of a boundary, clipping with other measured data, or prints beyond 1:25,000): SIGRAK does not keep the converter. Fondasi's `tools/converters/batas-wilayah.py` (`presisi` command) fetches BIG's full-precision polygons and checks them against each regency's `content_sha256` in the manifest. If SIGRAK needs it, copy it through [`docs/agent/fondasi-check.md`](../../agent/fondasi-check.md) and adjust its paths (it still assumes `/opt/apps/_fondasi`, which D-490 removes).
+## Rebuild from BIG
+
+SIGRAK keeps its own copy of the converter, `scripts/data/boundaries/convert.py` (Fondasi `tools/converters/batas-wilayah.py` at `fe88569`, paths adapted; header lists the changes; standard library only). Its region input is [`../wilayah/wilayah.json.gz`](../wilayah/) (SHA-256 `af015d8d5da70d733a041a20e8e6c332d38fd6a241199513395cabc5cb3b1b1e`).
+
+`scripts/data/boundaries/rebuild.sh` reads the regency list from `manifest.json`, fetches every regency from BIG at full precision (`xargs -P 4`), builds with `--tolerance=11`, writes `SHA256SUMS`, and compares every GeoJSON file and `manifest.json` byte for byte with this folder. Exit 0 same, 1 different (lists the changed regencies), 2 BIG unreachable, 3 build failed. The raw download (65 MB for Jawa Tengah) goes to the work folder outside the repository and is deleted at the end; it is never committed (F-035).
+
+```bash
+scripts/data/boundaries/rebuild.sh                                   # temporary work folder, printed at the end
+scripts/data/boundaries/rebuild.sh --work /tmp/boundaries --keep-raw # keep the download
+scripts/data/boundaries/rebuild.sh --work /tmp/boundaries --raw /tmp/boundaries/raw   # rebuild without fetching
+```
+
+On 2026-11-29 a rebuild on 4 CPUs took about 3 minutes (fetch 147 s, build 41 s) and matched this folder byte for byte, `SHA256SUMS` included.
+
+**Workflow** `.github/workflows/boundaries.yml` runs the same script once a month (3rd day, 03:17 WIB) and on demand (Actions → Boundaries → Run workflow). Same: green. Different or BIG unreachable: the run fails with the summary on the run page and uploads the rebuilt set (`boundaries-rebuilt-<run>`, kept 7 days, without the raw download). It never commits or opens a PR: a developer reviews the artifact, refreshes this folder in a PR (copy the rebuilt files, run the check tool and the tests, update this README and `docs/drafts/fondasi-uptake.md`), and tells the owner when the edition changed.
+
+**Full precision** (only for decisions that depend on the exact line, such as automatic point tests within about 15 m of a boundary, clipping with other measured data, or prints beyond 1:25,000): `convert.py presisi <out_dir> <regency...>` on a server fetches BIG's full-precision polygons, refuses regencies whose content differs from the `content_sha256` in this manifest (unless `--accept-new`), and builds them with `SHA256SUMS`. Not used yet.
 
 ## Check result (2026-11-29)
 
