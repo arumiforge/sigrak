@@ -22,7 +22,7 @@ export type TileIndex = {
     bounds: string
     edition: string
     bytes: number
-    layer_bytes: Record<'kabupaten' | 'kecamatan' | 'desa', number>
+    layer_bytes: Record<string, number>
     features: Record<'kabupaten' | 'kecamatan' | 'desa', number>
     tippecanoe: string
   }

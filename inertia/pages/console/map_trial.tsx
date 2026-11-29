@@ -34,7 +34,7 @@ type Props = {
     boundaries: string
     edition: string
     bytes: number
-    layerBytes: Record<'kabupaten' | 'kecamatan' | 'desa', number>
+    layerBytes: Record<string, number>
     basemap: string | null
     basemapBytes: number | null
   } | null
@@ -92,9 +92,10 @@ export default function ConsoleMapTrial({ view, provinceId, tiles, counts }: Pro
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0">
+          {/* On phones the info card sits under the map, so it never covers the area tapped. */}
+          <div className="relative min-w-0">
             <div
-              className="relative h-[62vh] min-h-80 overflow-hidden rounded-lg border bg-surface lg:h-[640px]"
+              className="relative h-[52vh] min-h-80 sm:h-[62vh] overflow-hidden rounded-lg border bg-surface lg:h-[640px]"
               data-testid="map-frame"
             >
               {failed ? (
@@ -124,8 +125,8 @@ export default function ConsoleMapTrial({ view, provinceId, tiles, counts }: Pro
                   />
                 </Suspense>
               )}
-              <InfoCard region={hover} counts={counts} />
             </div>
+            <InfoCard region={hover} counts={counts} />
             <p className="mt-2 text-xs text-muted">
               {t('maps.trial.credit')}
               {basemap && tiles.basemap ? ` · ${t('maps.trial.osm_credit')}` : ''}
@@ -243,7 +244,7 @@ function InfoCard({ region, counts }: { region: MapRegion | null; counts?: Count
         : undefined
   return (
     <div
-      className="pointer-events-none absolute top-2 left-2 max-w-[calc(100%-4rem)] rounded-md border bg-surface/95 px-3 py-2 text-sm shadow-float sm:max-w-xs"
+      className="mt-2 rounded-md border bg-surface px-3 py-2 text-sm sm:pointer-events-none sm:absolute sm:top-2 sm:left-2 sm:mt-0 sm:max-w-xs sm:bg-surface/95 sm:shadow-float"
       aria-live="polite"
       data-testid="map-info"
     >
@@ -522,7 +523,7 @@ function Tables({
   ]
 
   return (
-    <div className="mt-6 grid gap-4 xl:grid-cols-2">
+    <div className="mt-6 grid gap-4">
       <Section title={t('maps.trial.table_title')} description={t('maps.trial.table_lead')}>
         <DataTable
           rows={counts.districtRows}

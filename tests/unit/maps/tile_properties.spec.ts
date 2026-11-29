@@ -18,6 +18,7 @@ const ALLOWED = {
   desa: ['code', 'name', 'status'],
   kecamatan: ['code', 'name'],
   kabupaten: ['code', 'name'],
+  kabupaten_garis: ['code', 'name'],
 } as const
 
 const PLANTED = { nik: '3319020101010001', kepala_desa: 'Budi', phone: '081234567890' }
@@ -81,6 +82,15 @@ test.group('Maps | tile properties', () => {
       assert.lengthOf(Object.keys(bounds), 132 + 9 + 1)
       const [west, south, east, north] = bounds['33.19']
       assert.isTrue(west < east && south < north)
+
+      // The regency outline: one closed line around Kudus, no district lines inside.
+      const outline = JSON.parse(
+        readFileSync(join(work, 'out', 'kabupaten_garis.ndjson'), 'utf8').trim()
+      ) as { geometry: { type: string; coordinates: number[][][] } }
+      assert.equal(outline.geometry.type, 'MultiLineString')
+      assert.lengthOf(outline.geometry.coordinates, 1)
+      const ring = outline.geometry.coordinates[0]
+      assert.deepEqual(ring[0], ring.at(-1))
     } finally {
       rmSync(work, { recursive: true, force: true })
     }

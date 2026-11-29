@@ -19,7 +19,9 @@ import { usePrefersReducedMotion } from '~/lib/media'
 
 /**
  * Jawa Tengah boundaries from one PMTiles archive (RS-14, D-437):
- * layers `kabupaten` (z4+), `kecamatan` (z7+) and `desa` (z9+), and an
+ * layers `kabupaten` (z4+, polygons, only to find the regency under the
+ * pointer), `kabupaten_garis` (z4+, regency outlines), `kecamatan` (z7+)
+ * and `desa` (z10+), and an
  * optional OpenStreetMap basemap extract. Counts arrive already masked
  * by the server ("<5" rule); 0 here means "<5".
  *
@@ -63,7 +65,7 @@ const SOURCE = 'batas'
 const BASEMAP = 'dasar'
 const DEFINITIVE = 'Batas Definitif'
 /** Village fills from this zoom; district fills below it. */
-const VILLAGE_ZOOM = 9.5
+const VILLAGE_ZOOM = 10
 /** Village lines (with their status) from this zoom. */
 const LINE_ZOOM = 10
 
@@ -211,7 +213,7 @@ function buildStyle(props: Props): StyleSpecification {
       'id': 'kabupaten-line-far',
       'type': 'line',
       'source': SOURCE,
-      'source-layer': 'kabupaten',
+      'source-layer': 'kabupaten_garis',
       'maxzoom': LINE_ZOOM,
       'paint': { 'line-color': c.line, 'line-width': 1.4, 'line-dasharray': lineDash },
     },
@@ -228,7 +230,7 @@ function buildStyle(props: Props): StyleSpecification {
       'id': 'kabupaten-band',
       'type': 'line',
       'source': SOURCE,
-      'source-layer': 'kabupaten',
+      'source-layer': 'kabupaten_garis',
       'minzoom': LINE_ZOOM,
       'paint': { 'line-color': c.line, 'line-width': 9, 'line-opacity': 0.2 },
     },
@@ -261,7 +263,7 @@ function buildStyle(props: Props): StyleSpecification {
       'paint': { 'line-color': c.line, 'line-width': 1.2, 'line-dasharray': lineDash },
     },
     // Hover and the picked region.
-    ...(['kabupaten', 'kecamatan', 'desa'] as const).map((layer) => ({
+    ...(['kabupaten_garis', 'kecamatan', 'desa'] as const).map((layer) => ({
       'id': `${layer}-highlight`,
       'type': 'line' as const,
       'source': SOURCE,
@@ -275,7 +277,7 @@ function buildStyle(props: Props): StyleSpecification {
   return style
 }
 
-const LAYER_OF = { regency: 'kabupaten', district: 'kecamatan', village: 'desa' } as const
+const LAYER_OF = { regency: 'kabupaten_garis', district: 'kecamatan', village: 'desa' } as const
 
 function regionAt(map: MapLibre, point: { x: number; y: number }): MapRegion | null {
   const features = map.queryRenderedFeatures([point.x, point.y], {
@@ -372,12 +374,15 @@ export default function BoundaryMap(props: Props) {
       }
     })
     map.on('load', () => setLoaded(true))
+    // For measurements (RS-14): ms since navigation start and since the
+    // map was created, when the first view is fully drawn.
     map.once('idle', () => {
-      container.current?.setAttribute(
-        'data-map-ready',
-        String(Math.round(performance.now() - started))
-      )
+      const now = performance.now()
+      container.current?.setAttribute('data-map-ready', String(Math.round(now)))
+      container.current?.setAttribute('data-map-draw', String(Math.round(now - started)))
     })
+    let idle = 0
+    map.on('idle', () => container.current?.setAttribute('data-map-idle', String(++idle)))
 
     const setHover = (next: { layer: string; code: string } | null) => {
       if (hovered.current) {

@@ -4,8 +4,9 @@
 #   scripts/data/boundaries/tiles.sh [--out <dir>] [--work <dir>] [--basemap <YYYYMMDD>] [--ca <file>]
 #
 # Writes to <out> (default: storage/public/maps, the local public disk, ignored by git):
-#   batas-jateng-<edition>-<hash>.pmtiles       one archive, layers kabupaten (z4-12), kecamatan (z7-12),
-#                                               desa (z9-12); properties code, name (+ status for desa) only
+#   batas-jateng-<edition>-<hash>.pmtiles       one archive, layers kabupaten (z4-12, polygons, for hit tests),
+#                                               kabupaten_garis (z4-12, regency outlines), kecamatan (z7-12),
+#                                               desa (z10-12); properties code, name (+ status for desa) only
 #   batas-jateng-<edition>-<hash>.bounds.json   [west, south, east, north] per region code, for the search
 #   dasar-jateng-<YYYYMMDD>-z10.pmtiles         with --basemap: a Jawa Tengah extract (z0-10) of the Protomaps
 #                                               OpenStreetMap build of that day (ODbL, "© OpenStreetMap")
@@ -40,7 +41,7 @@ basemap=""
 ca="${TILES_CA_BUNDLE:-}"
 
 usage() {
-  sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 64
 }
 
@@ -127,8 +128,8 @@ python3 -I "$here/tiles_input.py" "$boundaries" "$wilayah" "$work/input" >"$work
 
 common=(--force --quiet --no-tile-size-limit --no-feature-limit --simplify-only-low-zooms --maximum-zoom=12)
 layer_build_start=$SECONDS
-step "tiling desa (z9-12)"
-tippecanoe "${common[@]}" --minimum-zoom=9 --detect-shared-borders --layer=desa \
+step "tiling desa (z10-12)"
+tippecanoe "${common[@]}" --minimum-zoom=10 --detect-shared-borders --layer=desa \
   --output=/work/desa.pmtiles /work/input/desa.ndjson
 step "tiling kecamatan (z7-12)"
 tippecanoe "${common[@]}" --minimum-zoom=7 --detect-shared-borders --layer=kecamatan \
@@ -138,12 +139,16 @@ tippecanoe "${common[@]}" --minimum-zoom=7 --detect-shared-borders --layer=kecam
 step "tiling kabupaten (z4-12, dissolved from kecamatan)"
 tippecanoe "${common[@]}" --minimum-zoom=4 --coalesce --reorder --layer=kabupaten \
   --output=/work/kabupaten.pmtiles /work/input/kabupaten.ndjson
+step "tiling kabupaten_garis (z4-12, regency outlines)"
+tippecanoe "${common[@]}" --minimum-zoom=4 --layer=kabupaten_garis \
+  --output=/work/kabupaten_garis.pmtiles /work/input/kabupaten_garis.ndjson
 step "joining the layers"
 tile_join --force --quiet --no-tile-size-limit \
   --name="Batas wilayah Jawa Tengah $edition" \
   --description="Desa/kelurahan, kecamatan, kabupaten/kota. Bukan batas hukum." \
   --attribution="Sumber: Badan Informasi Geospasial" \
-  --output=/work/batas.pmtiles /work/kabupaten.pmtiles /work/kecamatan.pmtiles /work/desa.pmtiles
+  --output=/work/batas.pmtiles /work/kabupaten.pmtiles /work/kabupaten_garis.pmtiles \
+  /work/kecamatan.pmtiles /work/desa.pmtiles
 tile_seconds=$((SECONDS - layer_build_start))
 
 hash=$(sha256sum "$work/batas.pmtiles" | cut -c1-12)
@@ -175,8 +180,9 @@ fi
 
 # --- index ------------------------------------------------------------------------------------------------
 
-layers=$(printf '{"kabupaten":%s,"kecamatan":%s,"desa":%s}' \
-  "$(size "$work/kabupaten.pmtiles")" "$(size "$work/kecamatan.pmtiles")" "$(size "$work/desa.pmtiles")")
+layers=$(printf '{"kabupaten":%s,"kabupaten_garis":%s,"kecamatan":%s,"desa":%s}' \
+  "$(size "$work/kabupaten.pmtiles")" "$(size "$work/kabupaten_garis.pmtiles")" \
+  "$(size "$work/kecamatan.pmtiles")" "$(size "$work/desa.pmtiles")")
 printf '{"version":1,"boundaries":{"file":"%s.pmtiles","bounds":"%s.bounds.json","edition":"%s","bytes":%s,"layer_bytes":%s,"features":%s,"tippecanoe":"%s"},"basemap":%s}\n' \
   "$name" "$name" "$edition" "$(size "$out/$name.pmtiles")" "$layers" "$(cat "$work/counts.json")" \
   "$TIPPECANOE_TAG" "$basemap_json" >"$out/index.json.tmp"
