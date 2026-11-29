@@ -91,6 +91,11 @@
       "propose": "Usulkan perubahan data wilayah",
       "approve": "Setujui perubahan data wilayah"
     },
+    "early_access": {
+      "view": "Lihat daftar tunggu akses awal",
+      "decide": "Setujui atau tolak lamaran akses awal",
+      "invite": "Buat dan cabut undangan akses awal"
+    },
     "subscriptions": {
       "view": "Lihat langganan",
       "manage": "Kelola langganan"
@@ -324,7 +329,9 @@
       "good_practice": "Praktik baik",
       "forum_meeting": "Forum",
       "curriculum_version": "Versi kurikulum",
-      "ip_allowlist": "Daftar IP sekolah"
+      "ip_allowlist": "Daftar IP sekolah",
+      "beta_application": "Lamaran akses awal",
+      "beta_invitation": "Undangan akses awal"
     },
     "subject_names": {
       "legal_document": "{title}, versi {version}",
@@ -421,6 +428,15 @@
       "ip_allowlist": {
         "add": "IP sekolah ditambahkan ke daftar",
         "remove": "IP sekolah dihapus dari daftar"
+      },
+      "early_access": {
+        "apply": "Lamaran akses awal masuk",
+        "approve": "Lamaran akses awal disetujui",
+        "decline": "Lamaran akses awal ditolak",
+        "invite": "Undangan akses awal dibuat",
+        "revoke": "Undangan akses awal dicabut",
+        "accept": "Undangan akses awal dipakai",
+        "extend": "Akses awal diperpanjang"
       }
     }
   },

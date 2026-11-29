@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
 import { EmailConfirmationBanner } from '~/components/email_confirmation_banner'
+import { EarlyAccessBanner } from '~/components/early_access_banner'
 import { AccountMenu, RoleSwitch } from '~/components/shell/account_menu'
 import { BottomNav } from '~/components/shell/bottom_nav'
 import { KabarBell } from '~/components/publishing/kabar_bell'
@@ -62,6 +63,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
         <EmailConfirmationBanner />
+        <EarlyAccessBanner />
         <main
           id="isi"
           tabIndex={-1}

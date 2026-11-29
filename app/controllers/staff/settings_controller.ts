@@ -14,12 +14,21 @@ import {
   signInLimitValidator,
   trialExtendMaxValidator,
 } from '#validators/accounts'
+import { earlyAccessSwitchValidator, quotaValidator } from '#validators/early_access'
+import {
+  earlyAccessEnabled,
+  earlyAccessQuota,
+  QUOTA_RANGE,
+  setEarlyAccessEnabled,
+  setEarlyAccessQuota,
+} from '#early_access/settings'
+import { quotaUsage } from '#early_access/provisioning'
 
 /**
  * Konsol: settings. The default trial length (D-459), the most days
  * one "Tambah hari" by `trials.extend` may add (D-481) and the two
- * sign-in limits for schools behind one IP (D-479, D-482); every change
- * is logged. Abilities: `settings.view`, `settings.manage` (owner,
+ * sign-in limits for schools behind one IP (D-479, D-482), and early
+ * access with its two quotas (RS-32, D-498); every change is logged. Abilities: `settings.view`, `settings.manage` (owner,
  * admin).
  */
 export default class SettingsController {
@@ -38,8 +47,33 @@ export default class SettingsController {
           ...rangeOf('exam_sign_in_per_session'),
         },
       },
+      earlyAccess: {
+        enabled: await earlyAccessEnabled(),
+        quotas: {
+          school: await earlyAccessQuota('school'),
+          teacher: await earlyAccessQuota('teacher'),
+        },
+        usage: await quotaUsage(),
+        range: QUOTA_RANGE,
+      },
       can: { manageTrials: staffCan(staff, 'settings.manage') },
     })
+  }
+
+  async updateEarlyAccess(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'settings.manage')
+    const { enabled } = await ctx.request.validateUsing(earlyAccessSwitchValidator)
+    await setEarlyAccessEnabled(staff, enabled === 'on')
+    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
+    return ctx.response.redirect().toPath('/pengaturan')
+  }
+
+  async updateEarlyAccessQuota(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'settings.manage')
+    const { applicant_kind: kind, quota } = await ctx.request.validateUsing(quotaValidator)
+    await setEarlyAccessQuota(staff, kind, quota)
+    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
+    return ctx.response.redirect().toPath('/pengaturan')
   }
 
   async update(ctx: HttpContext) {

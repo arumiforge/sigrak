@@ -71,7 +71,6 @@
     "category": "Jenis kendala",
     "message": "Pesan",
     "page_url": "Halaman",
-    "body": "Isi",
     "description": "Uraian masalah",
     "source": "Sumber",
     "region_id": "Wilayah",
@@ -93,7 +92,13 @@
     "outcome": "Keputusan",
     "note": "Catatan",
     "direction": "Arah",
-    "status": "Status"
+    "status": "Status",
+    "applicant_kind": "Jenis pendaftar",
+    "regency": "Kabupaten/kota",
+    "consent": "persetujuan data",
+    "reason": "Alasan",
+    "quota": "Kuota",
+    "enabled": "Akses awal"
   },
   "messages": {
     "required": "{field} wajib diisi.",
@@ -150,6 +155,9 @@
     },
     "nip": {
       "regex": "NIP harus 18 angka, tanpa spasi."
+    },
+    "npsn": {
+      "regex": "NPSN harus 8 angka, tanpa spasi."
     }
   }
 }

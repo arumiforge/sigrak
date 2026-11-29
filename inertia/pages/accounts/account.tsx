@@ -20,6 +20,8 @@ type Props = {
     days: number
     daysLeft: number
     endsAt: string | null
+    inBeta: boolean
+    betaEndsAt: string | null
   }
 }
 
@@ -97,15 +99,22 @@ export default function Account({ profile, memberships, trial }: Props) {
 
         <div className="space-y-4">
           <Section title={t('accounts.account.trial_title')}>
+            {trial.inBeta && trial.betaEndsAt && (
+              <p className="mb-2" data-testid="beta-status">
+                {t('accounts.account.beta_active', { date: formatShortDate(trial.betaEndsAt) })}
+              </p>
+            )}
             <p data-testid="trial-status">
-              {!trial.started || !trial.endsAt
-                ? t('accounts.account.trial_not_started')
-                : trial.active
-                  ? t('accounts.account.trial_active', {
-                      date: formatShortDate(trial.endsAt),
-                      days: trial.daysLeft,
-                    })
-                  : t('accounts.account.trial_ended', { date: formatShortDate(trial.endsAt) })}
+              {trial.inBeta && trial.endsAt
+                ? t('accounts.account.beta_then_trial', { date: formatShortDate(trial.endsAt) })
+                : !trial.started || !trial.endsAt
+                  ? t('accounts.account.trial_not_started')
+                  : trial.active
+                    ? t('accounts.account.trial_active', {
+                        date: formatShortDate(trial.endsAt),
+                        days: trial.daysLeft,
+                      })
+                    : t('accounts.account.trial_ended', { date: formatShortDate(trial.endsAt) })}
             </p>
           </Section>
 

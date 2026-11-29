@@ -7,6 +7,9 @@ import { trialOf } from '#accounts/trial'
 import { applySchoolScope, authorizeStaff, schoolScopeOf, staffCan } from '#staff/access'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { trialChangeValidator } from '#validators/accounts'
+import { betaExtendValidator } from '#validators/early_access'
+import { extendBeta } from '#early_access/beta'
+import { NoBetaPeriodError } from '#early_access/errors'
 
 const searchValidator = vine.create({ q: vine.string().trim().maxLength(254).optional() })
 
@@ -56,6 +59,8 @@ export default class UsersController {
                 source: trial.source,
                 endsAt: trial.endsAt?.toISO() ?? null,
               },
+              // The person's own free beta month (RS-32), not a school's.
+              betaEndsAt: user.betaEndsAt?.toISO() ?? null,
             })
           }
           return found
@@ -80,5 +85,23 @@ export default class UsersController {
     const user = await changeUserTrial(staff, userId, change)
     ctx.session.flash('success', ctx.i18n.t('console.trial.saved'))
     return ctx.response.redirect().toPath(`/pengguna?q=${encodeURIComponent(user.email)}`)
+  }
+
+  /** "Tambah hari akses awal" for an individual teacher (RS-32), with the trial powers (D-481). */
+  async extendBeta(ctx: HttpContext) {
+    const userId = Number(ctx.params.user)
+    const { days } = await ctx.request.validateUsing(betaExtendValidator)
+    const staff = await authorizeTrialChange(ctx, { mode: 'extend', days }, { userId })
+    const user = await User.findOrFail(userId)
+    const back = `/pengguna?q=${encodeURIComponent(user.email)}`
+    try {
+      await extendBeta(staff, { userId }, days)
+    } catch (error) {
+      if (!(error instanceof NoBetaPeriodError)) throw error
+      ctx.session.flash('error', ctx.i18n.t('early_access.beta.none'))
+      return ctx.response.redirect().toPath(back)
+    }
+    ctx.session.flash('success', ctx.i18n.t('early_access.beta.extended'))
+    return ctx.response.redirect().toPath(back)
   }
 }

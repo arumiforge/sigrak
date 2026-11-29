@@ -6,6 +6,7 @@ import { TextField } from '~/components/text_field'
 import { TrialForm } from '~/components/trial_form'
 import { Button } from '~/components/ui/button'
 import { StartSupportSession } from '~/components/help/start_support_session'
+import { BetaPeriod } from '~/components/early_access/beta_extend_form'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
 
@@ -19,6 +20,7 @@ type Props = {
     level: 'sd' | 'mi'
     trialDays: number | null
     trialExtendedUntil: string | null
+    betaEndsAt: string | null
   }
   defaultTrialDays: number
   members: {
@@ -196,6 +198,20 @@ export default function ConsoleSchool({
               </ul>
             )}
           </Section>
+
+          {school.betaEndsAt && (
+            <Section
+              title={t('early_access.beta.title')}
+              description={t('early_access.beta.extend_hint')}
+            >
+              <BetaPeriod
+                endsAt={school.betaEndsAt}
+                action={`${base}/akses-awal`}
+                canExtend={can.manageTrials || can.extendTrials}
+                maxDays={can.manageTrials ? 365 : trialExtendMaxDays}
+              />
+            </Section>
+          )}
 
           <Section title={t('console.trial.title')} description={t('console.trial.school_intro')}>
             <p className="mb-3" data-testid="school-trial">

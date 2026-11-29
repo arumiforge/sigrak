@@ -191,6 +191,13 @@ const SUBJECT_QUERIES: Record<
       .join('schools as sc', 'sc.id', 'ss.school_id')
       .whereIn('ss.id', ids)
       .select('ss.id', 'sc.name'),
+  // Early access (RS-32): the school's name only, never the applicant's.
+  beta_application: (client, ids) =>
+    client
+      .from('early_access_applications')
+      .whereIn('id', ids)
+      .whereNotNull('school_name')
+      .select('id', 'school_name as name'),
   // Help requests carry a user's message, so only their number shows.
   help_request: async (_client, ids) => ids.map((id) => ({ id })),
 }
@@ -230,6 +237,9 @@ const KEYED_LABELS: Record<string, Record<string, string>> = {
     'trial.extend_max_days': 'console.settings.extend_title',
     'limits.sign_in_per_ip': 'console.settings.sign_in_per_ip',
     'limits.exam_sign_in_per_session': 'console.settings.exam_sign_in_per_session',
+    'early_access.enabled': 'early_access.settings.title',
+    'early_access.school_quota': 'early_access.settings.quota_school',
+    'early_access.teacher_quota': 'early_access.settings.quota_teacher',
   },
   integration: {
     mail: 'integrations.mail.title',

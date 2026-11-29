@@ -33,6 +33,9 @@ export default class AccountController {
         days: trial.days,
         daysLeft: trial.daysLeft,
         endsAt: trial.endsAt?.toISO() ?? null,
+        // The free beta month (RS-32, D-498); the trial starts when it ends.
+        inBeta: trial.inBeta,
+        betaEndsAt: trial.betaEndsAt?.toISO() ?? null,
       },
     })
   }

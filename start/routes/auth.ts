@@ -64,8 +64,15 @@ router
           .where('token', token)
           .use(resetPasswordThrottle)
 
-        router.get('/daftar', [SignUpController, 'create']).as('sign_up')
-        router.post('/daftar', [SignUpController, 'store']).as('sign_up.store').use(signUpThrottle)
+        // While early access is on, /daftar is the beta application (RS-32, D-498).
+        router
+          .get('/daftar', [SignUpController, 'create'])
+          .as('sign_up')
+          .use(middleware.translations(['early_access']))
+        router
+          .post('/daftar', [SignUpController, 'store'])
+          .as('sign_up.store')
+          .use([signUpThrottle, middleware.translations(['early_access'])])
       })
       .use(middleware.guest({ guard: 'web' }))
 

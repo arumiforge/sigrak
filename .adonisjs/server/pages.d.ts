@@ -23,6 +23,9 @@ declare module '@adonisjs/inertia/types' {
     'announcements/index': ExtractProps<(typeof import('../../inertia/pages/announcements/index.tsx'))['default']>
     'announcements/show': ExtractProps<(typeof import('../../inertia/pages/announcements/show.tsx'))['default']>
     'auth/confirm_email': ExtractProps<(typeof import('../../inertia/pages/auth/confirm_email.tsx'))['default']>
+    'auth/early_access_apply': ExtractProps<(typeof import('../../inertia/pages/auth/early_access_apply.tsx'))['default']>
+    'auth/early_access_invitation': ExtractProps<(typeof import('../../inertia/pages/auth/early_access_invitation.tsx'))['default']>
+    'auth/early_access_sent': ExtractProps<(typeof import('../../inertia/pages/auth/early_access_sent.tsx'))['default']>
     'auth/forgot_password': ExtractProps<(typeof import('../../inertia/pages/auth/forgot_password.tsx'))['default']>
     'auth/invitation': ExtractProps<(typeof import('../../inertia/pages/auth/invitation.tsx'))['default']>
     'auth/login': ExtractProps<(typeof import('../../inertia/pages/auth/login.tsx'))['default']>
@@ -39,6 +42,9 @@ declare module '@adonisjs/inertia/types' {
     'console/curriculum/impact': ExtractProps<(typeof import('../../inertia/pages/console/curriculum/impact.tsx'))['default']>
     'console/curriculum/version': ExtractProps<(typeof import('../../inertia/pages/console/curriculum/version.tsx'))['default']>
     'console/curriculum/versions': ExtractProps<(typeof import('../../inertia/pages/console/curriculum/versions.tsx'))['default']>
+    'console/early_access_application': ExtractProps<(typeof import('../../inertia/pages/console/early_access_application.tsx'))['default']>
+    'console/early_access_invitations': ExtractProps<(typeof import('../../inertia/pages/console/early_access_invitations.tsx'))['default']>
+    'console/early_access': ExtractProps<(typeof import('../../inertia/pages/console/early_access.tsx'))['default']>
     'console/event_form': ExtractProps<(typeof import('../../inertia/pages/console/event_form.tsx'))['default']>
     'console/events': ExtractProps<(typeof import('../../inertia/pages/console/events.tsx'))['default']>
     'console/forum_meeting': ExtractProps<(typeof import('../../inertia/pages/console/forum_meeting.tsx'))['default']>

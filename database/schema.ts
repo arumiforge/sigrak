@@ -383,6 +383,86 @@ export class CurriculumVersionSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class EarlyAccessApplicationSchema extends BaseModel {
+  static $columns = ['anonymisedAt', 'applicantName', 'createdAt', 'decidedAt', 'decidedByStaffId', 'declineReason', 'districtId', 'email', 'fromDirectory', 'id', 'kind', 'level', 'message', 'npsn', 'publicId', 'regionId', 'schoolId', 'schoolName', 'status', 'updatedAt', 'userId'] as const
+  $columns = EarlyAccessApplicationSchema.$columns
+  @column.dateTime()
+  declare anonymisedAt: DateTime | null
+  @column()
+  declare applicantName: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare decidedAt: DateTime | null
+  @column()
+  declare decidedByStaffId: number | null
+  @column()
+  declare declineReason: string | null
+  @column()
+  declare districtId: number | null
+  @column()
+  declare email: string | null
+  @column()
+  declare fromDirectory: boolean
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare level: string | null
+  @column()
+  declare message: string | null
+  @column()
+  declare npsn: string | null
+  @column()
+  declare publicId: string
+  @column()
+  declare regionId: number | null
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare schoolName: string | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+}
+
+export class EarlyAccessInvitationSchema extends BaseModel {
+  static $columns = ['acceptedAt', 'createdAt', 'createdByStaffId', 'expiresAt', 'id', 'kind', 'note', 'publicId', 'revokedAt', 'revokedByStaffId', 'schoolId', 'tokenHash', 'updatedAt', 'userId'] as const
+  $columns = EarlyAccessInvitationSchema.$columns
+  @column.dateTime()
+  declare acceptedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByStaffId: number | null
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare note: string | null
+  @column()
+  declare publicId: string
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column()
+  declare revokedByStaffId: number | null
+  @column()
+  declare schoolId: number | null
+  @column({ serializeAs: null })
+  declare tokenHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+}
+
 export class EmailConfirmationTokenSchema extends BaseModel {
   static $columns = ['createdAt', 'email', 'expiresAt', 'id', 'tokenHash', 'userId'] as const
   $columns = EmailConfirmationTokenSchema.$columns
@@ -1391,10 +1471,14 @@ export class SchoolPackageChoiceSchema extends BaseModel {
 }
 
 export class SchoolSchema extends BaseModel {
-  static $columns = ['address', 'createdAt', 'district', 'districtId', 'id', 'level', 'name', 'npsn', 'regionCheckedAt', 'regionId', 'regionSource', 'trialDays', 'trialExtendedUntil', 'updatedAt'] as const
+  static $columns = ['address', 'betaEndsAt', 'betaStartedAt', 'createdAt', 'district', 'districtId', 'id', 'level', 'name', 'npsn', 'regionCheckedAt', 'regionId', 'regionSource', 'trialDays', 'trialExtendedUntil', 'updatedAt'] as const
   $columns = SchoolSchema.$columns
   @column()
   declare address: string
+  @column.dateTime()
+  declare betaEndsAt: DateTime | null
+  @column.dateTime()
+  declare betaStartedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -1832,8 +1916,12 @@ export class TopicSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'emailVerifiedAt', 'id', 'name', 'nip', 'password', 'trialDays', 'trialStartedAt', 'updatedAt'] as const
+  static $columns = ['betaEndsAt', 'betaStartedAt', 'createdAt', 'email', 'emailVerifiedAt', 'id', 'name', 'nip', 'password', 'trialDays', 'trialStartedAt', 'updatedAt'] as const
   $columns = UserSchema.$columns
+  @column.dateTime()
+  declare betaEndsAt: DateTime | null
+  @column.dateTime()
+  declare betaStartedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()

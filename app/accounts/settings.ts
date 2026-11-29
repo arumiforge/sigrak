@@ -115,12 +115,14 @@ export function clearSignInLimitCache() {
 
 /**
  * Writes one setting and its log row (from, to) in one transaction.
+ * `read` turns the stored value (or its absence) into the value in
+ * force, so the log shows what applied before.
  */
-async function writeSetting(
+export async function writeSetting<Value extends number | boolean>(
   staff: StaffUser,
   key: string,
-  value: number,
-  read: (raw: unknown) => number
+  value: Value,
+  read: (raw: unknown) => Value
 ) {
   await db.transaction(async (trx: TransactionClientContract) => {
     const before = await AppSetting.query({ client: trx }).where('key', key).forUpdate().first()

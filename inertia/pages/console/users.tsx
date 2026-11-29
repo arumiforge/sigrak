@@ -3,6 +3,7 @@ import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { TextField } from '~/components/text_field'
 import { TrialForm } from '~/components/trial_form'
+import { BetaPeriod } from '~/components/early_access/beta_extend_form'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
 import { useT } from '~/lib/i18n'
@@ -21,6 +22,7 @@ type Props = {
       source: 'user' | 'school' | 'default'
       endsAt: string | null
     }
+    betaEndsAt: string | null
   }[]
   can: { manageTrials: boolean; extendTrials: boolean }
   trialExtendMaxDays: number
@@ -78,6 +80,17 @@ export default function ConsoleUsers({ q, users, can, trialExtendMaxDays }: Prop
                   source: t(`console.trial.sources.${user.trial.source}`),
                 })}
               </p>
+              {user.betaEndsAt && (
+                <div className="mt-3 border-t pt-3">
+                  <p className="mb-2 text-sm font-semibold">{t('early_access.beta.title')}</p>
+                  <BetaPeriod
+                    endsAt={user.betaEndsAt}
+                    action={`/pengguna/${user.id}/akses-awal`}
+                    canExtend={can.manageTrials || can.extendTrials}
+                    maxDays={can.manageTrials ? 365 : trialExtendMaxDays}
+                  />
+                </div>
+              )}
               {(can.manageTrials || can.extendTrials) && (
                 <div className="mt-3 border-t pt-3">
                   <p className="mb-3 text-sm text-muted-foreground">

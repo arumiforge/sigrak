@@ -4,7 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | Schools, members, invitations, trials and the default trial length
-| (D-182, D-459). Each action checks the staff ability and scope
+| (D-182, D-459); the early-access settings and "Tambah hari akses
+| awal" (RS-32, D-498). Each action checks the staff ability and scope
 | (app/staff/access.ts); school-owned rows are read in a staff
 | transaction.
 | The sign-in routes stay in start/routes.ts.
@@ -48,11 +49,19 @@ router
       .post('/sekolah/:school/uji-coba', [SchoolsController, 'updateTrial'])
       .as('schools.trial')
       .where('school', id)
+    router
+      .post('/sekolah/:school/akses-awal', [SchoolsController, 'extendBeta'])
+      .as('schools.beta')
+      .where('school', id)
 
     router.get('/pengguna', [UsersController, 'index']).as('users.index')
     router
       .post('/pengguna/:user/uji-coba', [UsersController, 'updateTrial'])
       .as('users.trial')
+      .where('user', id)
+    router
+      .post('/pengguna/:user/akses-awal', [UsersController, 'extendBeta'])
+      .as('users.beta')
       .where('user', id)
 
     router.get('/daftar-ip-sekolah', [IpAllowlistController, 'index']).as('ip_allowlist.index')
@@ -70,10 +79,16 @@ router
     router
       .post('/pengaturan/batas-tambah-hari', [SettingsController, 'updateExtendLimit'])
       .as('settings.extend_limit')
+    router
+      .post('/pengaturan/akses-awal', [SettingsController, 'updateEarlyAccess'])
+      .as('settings.early_access')
+    router
+      .post('/pengaturan/kuota-akses-awal', [SettingsController, 'updateEarlyAccessQuota'])
+      .as('settings.early_access_quota')
   })
   .domain(hosts.admin)
   .as('admin')
   .use([
     middleware.auth({ guard: 'staff' }),
-    middleware.translations(['auth', 'areas', 'accounts', 'console']),
+    middleware.translations(['auth', 'areas', 'accounts', 'console', 'early_access']),
   ])

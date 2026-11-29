@@ -31,20 +31,21 @@
                 @each(paragraph in paragraphs)
                   <p style="margin:0 0 12px;font-size:16px;line-height:1.5;">{{ paragraph }}</p>
                 @end
-
-                <p style="margin:24px 0;">
-                  <a
-                    href="{{ action.url }}"
-                    style="display:inline-block;background:#0068db;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:12px 20px;border-radius:6px;"
+                @if(action)
+                  <p style="margin:24px 0;">
+                    <a
+                      href="{{ action.url }}"
+                      style="display:inline-block;background:#0068db;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:12px 20px;border-radius:6px;"
+                    >
+                      {{ action.label }}
+                    </a>
+                  </p>
+                  <p
+                    style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#636366;word-break:break-all;"
                   >
-                    {{ action.label }}
-                  </a>
-                </p>
-                <p
-                  style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#636366;word-break:break-all;"
-                >
-                  {{ action.url }}
-                </p>
+                    {{ action.url }}
+                  </p>
+                @end
                 @each(note in footnotes)
                   <p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#636366;">
                     {{ note }}
