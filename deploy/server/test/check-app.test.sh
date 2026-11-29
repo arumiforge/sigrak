@@ -4,16 +4,17 @@
 #
 # Runs deploy/server/check-app against fake /opt/apps layouts (APPS_ROOT=<dir>
 # OFFLINE=1 DOCKER_UP=0, the way Fondasi tests check.sh) and checks its lines,
-# NEXT steps, exit code and run time. With Fondasi's check.sh at hand
-# (FONDASI_DIR, default /home/user/arumiforge/fondasi or /opt/apps/_fondasi)
-# it also runs check.sh read-only against the same layout and checks that the
-# adapter shows up under "App: sigrak".
+# NEXT steps, exit code and run time. Then it runs SIGRAK's own copy of the
+# server check, deploy/server/base/check.sh (D-490), read-only against an empty
+# layout and against the same layout, and checks that the adapter shows up
+# under "App: sigrak".
 #
 #   bash deploy/server/test/check-app.test.sh
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 adapter="${repo}/deploy/server/check-app"
+base_check="${repo}/deploy/server/base/check.sh"
 mock_port=18691
 
 pass=0
@@ -163,19 +164,38 @@ else
     echo "== Docker not available: container checks skipped"
 fi
 
-fondasi="${FONDASI_DIR:-}"
-[[ -n "$fondasi" ]] || for d in /home/user/arumiforge/fondasi /opt/apps/_fondasi; do [[ -f "${d}/server/check.sh" ]] && fondasi="$d" && break; done
-if [[ -n "$fondasi" && -f "${fondasi}/server/check.sh" ]]; then
-    echo "== Fondasi check.sh with the adapter (read-only)"
-    ln -s "$adapter" "${r}/check-app"
-    set +e
-    fout="$(APPS_ROOT="$apps" OFFLINE=1 timeout 300 bash "${fondasi}/server/check.sh" 2>&1)"
-    set -e
-    has "$fout" "== App: sigrak" "check.sh shows the adapter under 'App: sigrak'"
-    has "$fout" "- sigrak: GlitchTip does not answer" "check.sh lists the adapter's [!!] under 'Needs attention'"
+echo "== base/check.sh on an empty layout (read-only)"
+set +e
+fout="$(APPS_ROOT="${tmp}/empty" OFFLINE=1 timeout 300 bash "$base_check" 2>&1)"
+fcode=$?
+set -e
+has "$fout" "== Host" "check.sh prints the host section"
+has "$fout" "== Result" "check.sh ends with the result block"
+has "$fout" "State: S0" "check.sh reports S0 when setup.sh has not run"
+has "$fout" "bash setup.sh" "check.sh names setup.sh as the next command"
+[[ "$fcode" == 0 || "$fcode" == 1 ]] && ok "check.sh exits 0 or 1 (${fcode})" || bad "check.sh exit ${fcode}"
+# shellcheck disable=SC1091
+if (. /etc/os-release && [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 26.04 ]]); then
+    has "$fout" "  [ok] Ubuntu 26.04" "Ubuntu 26.04 is the expected OS (D-413)"
 else
-    echo "== Fondasi check.sh not found: skipped"
+    has "$fout" "SIGRAK servers run Ubuntu Server 26.04 (D-413)." "other OS versions are flagged (D-413)"
 fi
+if grep -q '_fondasi' "$base_check" "${repo}/deploy/server/base/setup.sh"; then
+    bad "base scripts still name the Fondasi checkout on the server"
+else
+    ok "base scripts need no Fondasi checkout (D-490)"
+fi
+
+echo "== base/check.sh with the adapter (read-only)"
+ln -s "$adapter" "${r}/check-app"
+printf 'version=2\nserver=sigrak-1\nlast_run=2026-11-29T00:00:00+07:00\ndomain=\n' >"${apps}/.server-setup"
+set +e
+fout="$(APPS_ROOT="$apps" OFFLINE=1 timeout 300 bash "$base_check" 2>&1)"
+set -e
+has "$fout" "setup.sh has run (2026-11-29T00:00:00+07:00); server name: sigrak-1" "check.sh reads the setup.sh marker"
+has "$fout" "== App: sigrak" "check.sh shows the adapter under 'App: sigrak'"
+has "$fout" "- sigrak: GlitchTip does not answer" "check.sh lists the adapter's [!!] under 'Needs attention'"
+rm -f "${apps}/.server-setup"
 
 echo
 echo "passed: ${pass}, failed: ${fail}"

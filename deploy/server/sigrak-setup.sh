@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # SIGRAK server layer B (D-416, docs/server/server-setup-flow.md B2). Runs
-# after Fondasi's setup.sh, on the main VPS (sigrak-1) and the standby
+# after base/setup.sh (layer A, copied from Fondasi), on the main VPS (sigrak-1) and the standby
 # (sigrak-2). Idempotent: a second run changes nothing and says so.
 #
 #   sudo bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh
@@ -13,7 +13,7 @@
 #     pgBackRest and restic config folders, status/ and logs/nginx/, the
 #     sigrak-ops project folder and the check-app link;
 #   - PORTS lines: 8199 sigrak-production, 8198 sigrak-staging (free ports are
-#     taken from the top, as the Fondasi app contract says);
+#     taken from the top, as docs/fondasi/app-contract.md says);
 #   - stack.env per environment only when missing: mode 600, random secrets
 #     from `openssl rand -hex 32`, never printed;
 #   - tmux with /etc/tmux.conf (server label in the status bar), TMOUT and
@@ -25,7 +25,7 @@
 #   - Ubuntu Pro stays a manual step: it prints the command (D-424).
 #
 # Settings (environment, all optional):
-#   SERVER_LABEL     label in tmux and prompts (default: Fondasi's server name, else the hostname)
+#   SERVER_LABEL     label in tmux and prompts (default: SERVER_NAME from base/setup.sh, else the hostname)
 #   SERVER_ROLE      main | standby (default: standby when the label ends in -2)
 #   PRODUCTION_HOST  app.sigrak.com     (third column of the PORTS line)
 #   STAGING_DOMAIN   staging's own domain (D-487); fills APP_DOMAIN in staging's new
@@ -91,7 +91,7 @@ fi
     exit 1
 }
 if [[ ! -f "$PORTS_FILE" ]]; then
-    echo "${PORTS_FILE} not found: run Fondasi's setup.sh first (docs/server/server-setup-flow.md, step A2)." >&2
+    echo "${PORTS_FILE} not found: run deploy/server/base/setup.sh first (docs/server/server-setup-flow.md, step A2)." >&2
     exit 1
 fi
 # shellcheck disable=SC1091
@@ -437,7 +437,7 @@ say "tmux status bar: ${SERVER_LABEL} ${SERVER_ROLE}; TMOUT=900 outside tmux; HI
 if [[ -n "$ADMIN_USER" ]]; then
     step "Shell for ${ADMIN_USER} (zsh, Neovim)"
     if ! home="$(getent passwd "$ADMIN_USER" | cut -d: -f6)" || [[ -z "$home" || ! -d "$home" ]]; then
-        warn "Account ${ADMIN_USER} not found (Fondasi setup.sh with ADMIN_USER creates it); skipped."
+        warn "Account ${ADMIN_USER} not found (base/setup.sh with ADMIN_USER creates it); skipped."
     else
         group="$(id -gn "$ADMIN_USER")"
         if [[ ! -e "${home}/.zshrc" ]]; then
@@ -591,7 +591,7 @@ Next (docs/server/server-setup-flow.md):
  2. Cloudflare: IP list "sigrak_crowdsec", a WAF custom rule (Managed Challenge) and the token in
     ${ROOT}/crowdsec/stack.env, so CrowdSec bans reach Cloudflare.
  3. Log in to GHCR, deploy staging, then production (docs/server/compose-and-processes.md).
- 4. sudo ${ROOT}/check-app, then sudo bash ${APPS_DIR}/_fondasi/server/check.sh until it says S9.
+ 4. sudo ${ROOT}/check-app, then sudo bash ${SRC}/deploy/server/base/check.sh (alias: check) until it says S9.
 NEXT
 if [[ "${#NOTES[@]}" -gt 0 ]]; then
     echo

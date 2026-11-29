@@ -145,7 +145,7 @@ check "apex -> web (public site)" "web" "$(field "$(get sigrak.test /)" role)"
 check "ujian. -> exam" "exam" "$(field "$(get ujian.sigrak.test /)" role)"
 check "unknown host refused (444, no answer)" "000" "$(code evil.example /)"
 check "unknown host still answers /healthz" "200" "$(code evil.example /healthz)"
-check "loopback host answers (Fondasi check.sh)" "404" "$(code 127.0.0.1 /)"
+check "loopback host answers (base/check.sh)" "404" "$(code 127.0.0.1 /)"
 check "loopback host /healthz" "200" "$(code 127.0.0.1 /healthz)"
 replicas="$(for _ in $(seq 1 12); do field "$(get app.sigrak.test /)" replica; done | sort -u | wc -l)"
 if [ "$replicas" -ge 2 ]; then ok "requests spread over both web replicas"; else bad "only $replicas web replica answered"; fi

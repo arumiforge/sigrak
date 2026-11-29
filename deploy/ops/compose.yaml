@@ -5,7 +5,7 @@
 #   docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
 #     --env-file /opt/apps/sigrak/ops/stack.env up -d --wait
 #
-# Rules kept here (Fondasi app contract): every published port on 127.0.0.1 only, taken from
+# Rules kept here (docs/fondasi/app-contract.md): every published port on 127.0.0.1 only, taken from
 # /opt/apps/PORTS (PORTS.example); pinned images (tag + digest, Renovate updates both); a
 # healthcheck, memory and CPU limits and capped json-file logs on every service; values and
 # secrets only in stack.env (mode 600, never in git; stack.env.example lists them).

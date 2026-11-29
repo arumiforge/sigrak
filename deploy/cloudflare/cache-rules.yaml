@@ -1,4 +1,4 @@
-# Cache Rules and Tiered Cache for sigrak.com (D-429, Fondasi assets.md). Vite writes every
+# Cache Rules and Tiered Cache for sigrak.com (D-429, docs/fondasi/assets.md). Vite writes every
 # asset with a content hash under /assets/, and nginx sends them with
 # "Cache-Control: public, max-age=31536000, immutable" (D-414). Cloudflare keeps them at the edge
 # as the origin says; a deploy changes the URLs, so no purge is needed. Pages, /healthz, /galat

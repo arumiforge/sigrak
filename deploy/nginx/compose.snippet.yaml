@@ -49,7 +49,7 @@ services:
       - ${NGINX_LOG_DIR:?NGINX_LOG_DIR is not set}:/var/log/nginx/sigrak
       - nginx-cache:/var/cache/nginx
     ports:
-      # The only published port of the stack (Fondasi app contract).
+      # The only published port of the stack (docs/fondasi/app-contract.md).
       - '127.0.0.1:${APP_PORT:?APP_PORT is not set}:80'
     networks:
       edge:
