@@ -37,3 +37,6 @@ docs/data/**/*.md
 scripts
 Dockerfile
 .dockerignore
+
+# Licensed shadcn/studio Pro files; the app copies what it uses into inertia/ (D-494)
+vendor

@@ -19,7 +19,7 @@ Copied from Fondasi at commit `fe88569` (D-490): docs in `docs/fondasi/`, the se
 | Component | Licence | Where | Notes |
 |---|---|---|---|
 | Hugeicons Pro (Rounded Stroke and Rounded Solid only) | Commercial licence; licence holder: the owner of Arumi Studios (the licence certificate is kept in the password manager, not in git) (D-402, D-434) | `inertia/icons/hugeicons/` (bundled and self-hosted) | Not sublicensed by SIGRAK's `LICENSE`; may not be extracted, reused or redistributed. Any licence key lives in `stack.env` or a CI secret, never in git. |
-| shadcn/studio Pro (`radix` variants) | Commercial licence; licence holder: the owner of Arumi Studios (D-434) | None yet; blocks are added through the CLI registry only when the app uses them, and listed here then. Catalog of names: `docs/drafts/shadcn-studio-catalog.md` | Email and licence key for the registry live in env or a CI secret, never in git. Not sublicensed by SIGRAK's `LICENSE`. |
+| shadcn/studio Pro (`radix` variants) | Commercial licence; licence holder: the owner of Arumi Studios (D-434, D-494) | Files kept whole in `vendor/shadcnstudio/` (see `vendor/README.md`); components and blocks the app uses are copied into `inertia/` and adapted | The licence stays outside the repository; no CLI registry, no key in env or CI. Not sublicensed by SIGRAK's `LICENSE`. |
 
 ## Development tools (not shipped in the app)
 

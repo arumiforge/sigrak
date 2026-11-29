@@ -1,11 +1,11 @@
 # shadcn/studio Pro catalog (radix variants)
 
-Names only, taken on 2026-11-27 from the owner's shadcn/studio Pro files (D-434). No licensed source is in the repository. Use this list to pick a block when a screen needs one.
+Names taken on 2026-11-27 from the owner's shadcn/studio Pro files (D-434). Since D-494 the files themselves are kept whole in `vendor/shadcnstudio/` (see `vendor/README.md`). Use this list to pick a block when a screen needs one.
 
 ## Rules (D-434)
 
 - Use only the `radix` variants, never `base`.
-- Add a block or component only when the app uses it, through their CLI registry. The registry reads the account email and licence key from env (`.env` locally, a CI secret in CI); never commit them.
+- Copy a block or component from `vendor/shadcnstudio/` into `inertia/` when the app uses it (D-494). No CLI registry; the licence stays outside the repository.
 - Restyle every block to SIGRAK's identity and `docs/fondasi/ui.md`: tokens from `inertia/css/tokens.css`, Indonesian copy through `resources/lang/id`, Hugeicons Pro through `inertia/components/icon.tsx` (the blocks import `@/registry/icons/icon-placeholder`). No generic template look.
 - Record each block added in `THIRD_PARTY_NOTICES.md` (component, where it is used).
 - Themes from `ss-themes` are references only; SIGRAK keeps its own tokens.

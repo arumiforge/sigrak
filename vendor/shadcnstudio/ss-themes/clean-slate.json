@@ -1,0 +1,178 @@
+{
+	"$schema": "https://ui.shadcn.com/schema/registry-item.json",
+	"name": "clean-slate",
+	"type": "registry:base",
+	"config": {
+		"style": "base-luma",
+		"iconLibrary": "lucide",
+		"menuColor": "default",
+		"menuAccent": "subtle"
+	},
+	"dependencies": [
+		"class-variance-authority",
+		"tw-animate-css",
+		"lucide-react"
+	],
+	"registryDependencies": [
+		"utils",
+		"https://shadcnstudio.com/r/fonts/font-inter.json",
+		"https://shadcnstudio.com/r/fonts/font-merriweather.json",
+		"https://shadcnstudio.com/r/fonts/font-jetbrains-mono.json"
+	],
+	"cssVars": {
+		"light": {
+			"background": "oklch(0.98 0.00 247.86)",
+			"foreground": "oklch(0.28 0.04 260.03)",
+			"card": "oklch(1.00 0 0)",
+			"card-foreground": "oklch(0.28 0.04 260.03)",
+			"popover": "oklch(1.00 0 0)",
+			"popover-foreground": "oklch(0.28 0.04 260.03)",
+			"primary": "oklch(0.59 0.20 277.12)",
+			"primary-foreground": "oklch(1.00 0 0)",
+			"secondary": "oklch(0.93 0.01 264.53)",
+			"secondary-foreground": "oklch(0.37 0.03 259.73)",
+			"muted": "oklch(0.97 0.00 264.54)",
+			"muted-foreground": "oklch(0.55 0.02 264.36)",
+			"accent": "oklch(0.93 0.03 272.79)",
+			"accent-foreground": "oklch(0.37 0.03 259.73)",
+			"destructive": "oklch(0.64 0.21 25.33)",
+			"border": "oklch(0.87 0.01 258.34)",
+			"input": "oklch(0.87 0.01 258.34)",
+			"ring": "oklch(0.59 0.20 277.12)",
+			"chart-1": "oklch(0.59 0.20 277.12)",
+			"chart-2": "oklch(0.51 0.23 276.97)",
+			"chart-3": "oklch(0.46 0.21 277.02)",
+			"chart-4": "oklch(0.40 0.18 277.37)",
+			"chart-5": "oklch(0.36 0.14 278.70)",
+			"sidebar": "oklch(0.97 0.00 264.54)",
+			"sidebar-foreground": "oklch(0.28 0.04 260.03)",
+			"sidebar-primary": "oklch(0.59 0.20 277.12)",
+			"sidebar-primary-foreground": "oklch(1.00 0 0)",
+			"sidebar-accent": "oklch(0.93 0.03 272.79)",
+			"sidebar-accent-foreground": "oklch(0.37 0.03 259.73)",
+			"sidebar-border": "oklch(0.87 0.01 258.34)",
+			"sidebar-ring": "oklch(0.59 0.20 277.12)",
+			"shadow-blur": "8px",
+			"shadow-spread": "-1px",
+			"shadow-offset-x": "0px",
+			"shadow-offset-y": "4px",
+			"shadow-2xs": "0px 4px 8px -1px oklch(0.00 0 0 / 0.05)",
+			"shadow-xs": "0px 4px 8px -1px oklch(0.00 0 0 / 0.05)",
+			"shadow-2xl": "0px 4px 8px -1px oklch(0.00 0 0 / 0.25)",
+			"shadow-sm": "0px 4px 8px -1px oklch(0.00 0 0 / 0.10), 0px 1px 2px -2px oklch(0.00 0 0 / 0.10)",
+			"shadow": "0px 4px 8px -1px oklch(0.00 0 0 / 0.10), 0px 1px 2px -2px oklch(0.00 0 0 / 0.10)",
+			"shadow-md": "0px 4px 8px -1px oklch(0.00 0 0 / 0.10), 0px 2px 4px -2px oklch(0.00 0 0 / 0.10)",
+			"shadow-lg": "0px 4px 8px -1px oklch(0.00 0 0 / 0.10), 0px 4px 6px -2px oklch(0.00 0 0 / 0.10)",
+			"shadow-xl": "0px 4px 8px -1px oklch(0.00 0 0 / 0.10), 0px 8px 10px -2px oklch(0.00 0 0 / 0.10)"
+		},
+		"dark": {
+			"background": "oklch(0.21 0.04 265.75)",
+			"foreground": "oklch(0.93 0.01 255.51)",
+			"card": "oklch(0.28 0.04 260.03)",
+			"card-foreground": "oklch(0.93 0.01 255.51)",
+			"popover": "oklch(0.28 0.04 260.03)",
+			"popover-foreground": "oklch(0.93 0.01 255.51)",
+			"primary": "oklch(0.68 0.16 276.93)",
+			"primary-foreground": "oklch(0.21 0.04 265.75)",
+			"secondary": "oklch(0.34 0.03 260.91)",
+			"secondary-foreground": "oklch(0.87 0.01 258.34)",
+			"muted": "oklch(0.28 0.04 260.03)",
+			"muted-foreground": "oklch(0.71 0.02 261.32)",
+			"accent": "oklch(0.37 0.03 259.73)",
+			"accent-foreground": "oklch(0.87 0.01 258.34)",
+			"border": "oklch(0.45 0.03 256.80)",
+			"input": "oklch(0.45 0.03 256.80)",
+			"ring": "oklch(0.68 0.16 276.93)",
+			"chart-1": "oklch(0.68 0.16 276.93)",
+			"chart-2": "oklch(0.59 0.20 277.12)",
+			"chart-3": "oklch(0.51 0.23 276.97)",
+			"chart-4": "oklch(0.46 0.21 277.02)",
+			"chart-5": "oklch(0.40 0.18 277.37)",
+			"sidebar": "oklch(0.28 0.04 260.03)",
+			"sidebar-foreground": "oklch(0.93 0.01 255.51)",
+			"sidebar-primary": "oklch(0.68 0.16 276.93)",
+			"sidebar-primary-foreground": "oklch(0.21 0.04 265.75)",
+			"sidebar-accent": "oklch(0.37 0.03 259.73)",
+			"sidebar-accent-foreground": "oklch(0.87 0.01 258.34)",
+			"sidebar-border": "oklch(0.45 0.03 256.80)",
+			"sidebar-ring": "oklch(0.68 0.16 276.93)",
+			"shadow-blur": "3px",
+			"shadow-spread": "0px",
+			"shadow-offset-x": "0",
+			"shadow-offset-y": "1px",
+			"shadow-2xs": "0 1px 3px 0px oklch(0.00 0 0 / 0.05)",
+			"shadow-xs": "0 1px 3px 0px oklch(0.00 0 0 / 0.05)",
+			"shadow-2xl": "0 1px 3px 0px oklch(0.00 0 0 / 0.25)",
+			"shadow-sm": "0 1px 3px 0px oklch(0.00 0 0 / 0.10), 0 1px 2px -1px oklch(0.00 0 0 / 0.10)",
+			"shadow": "0 1px 3px 0px oklch(0.00 0 0 / 0.10), 0 1px 2px -1px oklch(0.00 0 0 / 0.10)",
+			"shadow-md": "0 1px 3px 0px oklch(0.00 0 0 / 0.10), 0 2px 4px -1px oklch(0.00 0 0 / 0.10)",
+			"shadow-lg": "0 1px 3px 0px oklch(0.00 0 0 / 0.10), 0 4px 6px -1px oklch(0.00 0 0 / 0.10)",
+			"shadow-xl": "0 1px 3px 0px oklch(0.00 0 0 / 0.10), 0 8px 10px -1px oklch(0.00 0 0 / 0.10)"
+		}
+	},
+	"css": {
+		"@import \"tw-animate-css\"": {},
+		"@layer base": {
+			"*": {
+				"@apply border-border outline-ring/50": {}
+			},
+			"body": {
+				"@apply bg-background text-foreground": {}
+			},
+			":root": {
+				"--font-heading": "var(--font-inter)",
+				"--font-body": "var(--font-merriweather)",
+				"--font-mono": "var(--font-jetbrains-mono)"
+			},
+			"h1": {
+				"font-family": "var(--font-heading)",
+				"font-size": "2.25rem",
+				"line-height": "1.2",
+				"letter-spacing": "-0.025em",
+				"font-weight": "700"
+			},
+			"h2": {
+				"font-family": "var(--font-heading)",
+				"font-size": "1.875rem",
+				"line-height": "1.25",
+				"letter-spacing": "-0.02em",
+				"font-weight": "600"
+			},
+			"h3": {
+				"font-family": "var(--font-heading)",
+				"font-size": "1.5rem",
+				"line-height": "1.3",
+				"letter-spacing": "-0.015em",
+				"font-weight": "600"
+			},
+			"h4": {
+				"font-family": "var(--font-heading)",
+				"font-size": "1.25rem",
+				"line-height": "1.4",
+				"letter-spacing": "-0.01em",
+				"font-weight": "600"
+			},
+			"h5": {
+				"font-family": "var(--font-heading)",
+				"font-size": "1.125rem",
+				"line-height": "1.5",
+				"letter-spacing": "-0.01em",
+				"font-weight": "600"
+			},
+			"h6": {
+				"font-family": "var(--font-heading)",
+				"font-size": "1rem",
+				"line-height": "1.5",
+				"letter-spacing": "0",
+				"font-weight": "600"
+			},
+			"body, p": {
+				"font-family": "var(--font-body)",
+				"line-height": "1.65"
+			},
+			"code, pre": {
+				"font-family": "var(--font-mono)"
+			}
+		}
+	}
+}

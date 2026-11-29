@@ -1,7 +1,14 @@
 import { configApp } from '@adonisjs/eslint-config'
 import { react } from '@adonisjs/eslint-config/react'
 
-export default configApp(...react, {
+export default configApp(
+  ...react,
+  /**
+   * Licensed shadcn/studio Pro files kept exactly as received (D-494);
+   * blocks are copied into inertia/ and adapted there.
+   */
+  { ignores: ['vendor/**'] },
+  {
   /**
    * Routes are bound to three hostnames (app., admin., ujian.), so pages
    * link by plain paths on their own host; the Tuyau route registry is

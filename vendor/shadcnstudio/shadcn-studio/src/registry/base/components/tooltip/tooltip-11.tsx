@@ -1,0 +1,44 @@
+import { IconPlaceholder } from '@/registry/icons/icon-placeholder'
+import { Button } from '@/registry/base/ui/button'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/registry/base/ui/hover-card'
+
+const HoverCardMediaDemo = () => {
+  return (
+    <HoverCard>
+      <HoverCardTrigger delay={0} closeDelay={0} render={<Button variant='link'>Hover Card Media</Button>} />
+      <HoverCardContent>
+        <div className='space-y-2'>
+          <img
+            src='https://lp-cms-production.imgix.net/2021-01/GettyRF_450207051.jpg?width=232'
+            alt='Content'
+            className='w-full rounded'
+          />
+          <div className='space-y-1'>
+            <p className='text-sm font-medium'>About Himalayas</p>
+            <p className='text-muted-foreground text-xs'>
+              The Great Himalayan mountain ranges in the Indian sub-continent region.{' '}
+              <a
+                href='https://en.wikipedia.org/wiki/Himalayas'
+                target='_blank'
+                rel='noopener noreferrer'
+                className='hover:text-foreground flex w-fit underline'
+              >
+                Read more
+                <IconPlaceholder
+                  lucide='ChevronRightIcon'
+                  tabler='IconChevronRight'
+                  hugeicons='ArrowRight01Icon'
+                  phosphor='CaretRightIcon'
+                  remixicon='RiArrowRightSLine'
+                  className='size-4'
+                />
+              </a>
+            </p>
+          </div>
+        </div>
+      </HoverCardContent>
+    </HoverCard>
+  )
+}
+
+export default HoverCardMediaDemo

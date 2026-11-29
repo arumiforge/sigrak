@@ -2507,3 +2507,12 @@ Accepted · 2026-11-29 · RS-21 · owner's choice (interview 2026-11-29) · refi
 - Postal codes per village come from SIGRAK's copy of Fondasi's `kodepos` set in `docs/data/kodepos/`.
 - Maps (RS-14) show Jawa Tengah only for now, matching the boundary data copied in RS-20.
 Reason: village addresses and the D-437 maps need the village level; the national list is small enough to keep whole.
+
+### D-494 — shadcn/studio Pro files kept whole in the repository; used from the start
+Accepted · 2026-11-29 · RS-23 · owner's choice (2026-11-29) · amends D-434
+- The owner's shadcn/studio Pro files are kept in `vendor/shadcnstudio/` exactly as received (all packages: `ss-blocks`, `ss-components`, `shadcn-studio`, `ss-themes`), as the provider's agreement allows for the file version.
+- No CLI registry and no licence key or account email in env or CI: for team security the licence stays outside the repository. This replaces the registry wording of D-434.
+- The app uses only the `radix` variants. A component or block is copied from `vendor/` into `inertia/` and adapted there (SIGRAK tokens, Indonesian copy via `resources/lang/id`, Hugeicons Pro via `inertia/components/icon.tsx`, Fondasi `ui.md`); `vendor/` itself is never edited, imported directly, linted, type-checked or scanned by Tailwind.
+- Studio is the starting point from now on: the existing base shadcn/ui components are replaced by their studio `radix` versions, and new screens start from a studio block when one fits.
+- The demo data in the files (made-up names, emails and keys) stays as received; it never reaches the app, and the made-up keys have a narrow gitleaks allowlist.
+Reason: owner's agreement with the provider and team security; one source of components from the start.
