@@ -20,7 +20,7 @@ The scripts never call a real AI provider: `ai-jobs.js`, `sse.js` and `sse-laten
 
 ## Run
 
-Needs Node 26, PostgreSQL 19, Redis and k6 (`.claude/cloud/setup.sh` installs them in cloud sessions).
+Needs Node 26, PostgreSQL 18, Redis and k6 (`.claude/cloud/setup.sh` installs them in cloud sessions).
 
 R1-11 (R1 pages behind RLS): steps 2–4 below, but seed with
 

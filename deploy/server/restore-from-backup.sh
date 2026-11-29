@@ -75,7 +75,7 @@ backup_init "$env_name"
 src=${SIGRAK_SRC:-$SIGRAK_ROOT/src}
 release=$ENV_DIR/releases/$tag
 timeout=${RESTORE_TIMEOUT:-3600}
-pgdata=/var/lib/postgresql/19/docker
+pgdata=/var/lib/postgresql/18/docker
 for tool in docker git tar flock; do
   command -v "$tool" >/dev/null || die "$tool is not installed" "run deploy/server/base/setup.sh and sigrak-setup.sh first"
 done
@@ -127,7 +127,7 @@ for key in OPS_INGEST_NETWORK OPS_PROBE_NETWORK OPS_INGEST_SUBNET OPS_PROBE_SUBN
 done
 "$ENV_DIR/deploy/ops/networks.sh" >/dev/null
 image=$(stack_value POSTGRES_IMAGE)
-image=${image:-sigrak-postgres:19-pgbackrest}
+image=${image:-sigrak-postgres:18-pgbackrest}
 docker image inspect "$image" >/dev/null 2>&1 || dc build --quiet postgres
 install -d -m 0700 "$BACKUP_DIR" "$BACKUP_DIR/restic"
 install -d -m 0700 -o 999 -g 999 "$BACKUP_DIR/pgbackrest"

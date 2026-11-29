@@ -5,7 +5,7 @@
 #
 #   bash deploy/backup/test/local-test.sh [workdir]
 #
-# Runs the real scripts from deploy/server against a PostgreSQL 19 container built from
+# Runs the real scripts from deploy/server against a PostgreSQL 18 container built from
 # deploy/backup/postgres, then measures:
 #   - WAL lag: commit -> WAL segment confirmed in the S3 repository (archive_timeout 60 s);
 #   - RPO after a crash: rows lost when the server dies and only S3 is left;
@@ -22,7 +22,7 @@ mkdir -p "$work"
 work=$(cd "$work" && pwd)
 net=r3-05-net
 project=r3-05-pitr
-pg_image=${PG_IMAGE:-r3-05-postgres:19-pgbackrest}
+pg_image=${PG_IMAGE:-r3-05-postgres:18-pgbackrest}
 minio_image=pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
 mc_image=pgsty/mc:RELEASE.2026-11-12T00-00-00Z@sha256:b532278b7a3747dbab6fe45eebb40a653efa704e6758e24e9d9ec54fc96c1800
 results=$work/results.txt
@@ -129,7 +129,7 @@ export SIGRAK_ROOT=$root BACKUP_PROJECT=$project BACKUP_DOCKER_NETWORK=$net
 mkdir -p "$envdir/backups/pgbackrest"
 chown 999:999 "$envdir/backups/pgbackrest"
 
-# --- PostgreSQL 19 + pgBackRest, configured like the postgres service in compose.yaml --
+# --- PostgreSQL 18 + pgBackRest, configured like the postgres service in compose.yaml --
 log "PostgreSQL"
 docker image inspect "$pg_image" >/dev/null 2>&1 || docker build -q -t "$pg_image" "$repo_root/deploy/backup/postgres"
 mkdir -p "$work/conf.d"
@@ -281,7 +281,7 @@ crash_at=$(date -u +%H:%M:%S)
 docker volume create r3-05-crash-restore >/dev/null
 restore_env=(
   -e PGBACKREST_CONFIG=/dev/null -e PGBACKREST_STANZA=sigrak
-  -e PGBACKREST_PG1_PATH=/var/lib/postgresql/19/docker
+  -e PGBACKREST_PG1_PATH=/var/lib/postgresql/18/docker
   -e PGBACKREST_LOG_PATH=/tmp -e PGBACKREST_LOCK_PATH=/tmp -e PGBACKREST_SPOOL_PATH=/tmp
   -e PGBACKREST_REPO1_TYPE=s3 -e PGBACKREST_REPO1_PATH=/sigrak-production/pgbackrest
   -e PGBACKREST_REPO1_S3_ENDPOINT=minio -e PGBACKREST_REPO1_STORAGE_PORT=9000
@@ -294,7 +294,7 @@ restore_env=(
 restore_to() { # volume name, extra pgbackrest options...
   local vol=$1
   shift
-  docker run --rm -u 0 -v "$vol:/var/lib/postgresql" --entrypoint install "$pg_image" -d -o postgres -g postgres -m 0700 /var/lib/postgresql/19/docker
+  docker run --rm -u 0 -v "$vol:/var/lib/postgresql" --entrypoint install "$pg_image" -d -o postgres -g postgres -m 0700 /var/lib/postgresql/18/docker
   docker run --rm --network "$net" -u postgres -v "$vol:/var/lib/postgresql" -v "$work/ca.crt:/etc/sigrak-backup/ca.crt:ro" \
     --tmpfs /tmp "${restore_env[@]}" --entrypoint pgbackrest "$pg_image" --archive-mode=off "$@" restore >/dev/null
   docker run -d --name "$vol" --network "$net" -u postgres -v "$vol:/var/lib/postgresql" -v "$work/ca.crt:/etc/sigrak-backup/ca.crt:ro" \
