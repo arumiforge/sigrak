@@ -20,6 +20,13 @@ export default await Env.create(new URL('../', import.meta.url), {
   TZ: Env.schema.string.optional(),
 
   // App
+  /**
+   * Which server environment this is: production or staging on the
+   * servers (deploy/compose.yaml passes stack.env's APP_ENV); unset
+   * locally, where NODE_ENV says it. `staging:seed` runs only on
+   * staging, development and test (D-497, RS-31).
+   */
+  APP_ENV: Env.schema.enum.optional(['production', 'staging', 'development', 'test'] as const),
   APP_KEY: Env.schema.secret(),
   /**
    * Base domain of the three hosts: app.<domain>, admin.<domain>,
@@ -150,6 +157,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   STAFF_OWNER_NAME: Env.schema.string.optional(),
   STAFF_OWNER_EMAIL: Env.schema.string.optional({ format: 'email' }),
   STAFF_OWNER_PASSWORD: Env.schema.secret.optional(),
+
+  // Shared password of the synthetic staging accounts (ace staging:seed,
+  // RS-31). Set in staging's stack.env only; never committed.
+  STAGING_DEMO_PASSWORD: Env.schema.secret.optional(),
 
   // Kesehatan sistem (R2-04): the data volume whose free space the page
   // shows, and the marker file the backup job writes after each success.

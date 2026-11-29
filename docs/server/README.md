@@ -13,6 +13,7 @@ Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Per
 | [cloudflare-access.md](cloudflare-access.md) | Menyiapkan rute tunnel, Cloudflare Access (SSH, Cockpit, `admin.`, staging di domainnya sendiri, panel ops), aturan WAF termasuk daftar IP CrowdSec, cache, DNS email, dan berkas peta dari R2 lewat `peta.sigrak.com` (`node ace maps:publish`) |
 | [server-setup-flow.md](server-setup-flow.md) | Dari server Ubuntu 26.04 yang baru diinstal sampai semua aplikasi menjawab (`check.sh` → `setup.sh` → lapisan SIGRAK → S9) |
 | [compose-and-processes.md](compose-and-processes.md) | Susunan Docker Compose, jaringan, peran proses, deploy manual dan rollback, pemakaian banyak core, pembagian memori, dan dua Redis (state dan cache) |
+| [data-contoh-staging.md](data-contoh-staging.md) | Mengisi staging dengan data contoh buatan (`node ace staging:seed`), akun contoh per peran, serta mengosongkan dan mengisi ulang; tidak pernah di produksi |
 | [backup-dan-pemulihan.md](backup-dan-pemulihan.md) | Backup database (pgBackRest) dan konfigurasi server (restic) ke IDCloudHost, salinan bulanan ke R2, latihan pemulihan bulanan, memulihkan ke waktu tertentu |
 | [pemulihan-darurat.md](pemulihan-darurat.md) | VPS produksi hilang: membangun SIGRAK di VPS cadangan dari backup saja, memindahkan hostname, dan latihannya |
 | [pemantauan.md](pemantauan.md) | Proyek `sigrak-ops`: GlitchTip, Uptime Kuma, Netdata, Portainer, PgHero, Backrest, dan pelaporan error aplikasi |
