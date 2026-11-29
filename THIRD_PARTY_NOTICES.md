@@ -8,6 +8,10 @@ SIGRAK is proprietary software of Arumi Studios ([`LICENSE`](LICENSE)). It inclu
 |---|---|---|---|---|
 | Noto Naskh Arabic (regular 400, bold 700) | Noto Project, [notofonts/arabic](https://github.com/notofonts/arabic), © 2022 The Noto Project Authors | SIL Open Font License 1.1 | `scripts/docs-pdf/fonts/` (full text in `scripts/docs-pdf/fonts/OFL.txt`) | Arabic text in the developer PDFs. May be bundled and embedded; may not be sold on its own. |
 
+## Material from Arumi Studios' Fondasi
+
+Copied from Fondasi at commit `fe88569` (D-490): docs in `docs/fondasi/`, the server scripts and templates in `deploy/server/base/`, and the skills in `.claude/skills/` (`sigrak-*` and `bahasa-indonesia-plain`). Fondasi has the same owner and the same proprietary licence (`LicenseRef-ArumiStudios-Proprietary`), so this material is covered by SIGRAK's [`LICENSE`](LICENSE) and is not a third-party component. Index and SIGRAK's changes: [`docs/fondasi/README.md`](docs/fondasi/README.md).
+
 ## Used under the owner's commercial licence
 
 | Component | Licence | Where | Notes |

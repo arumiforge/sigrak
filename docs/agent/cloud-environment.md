@@ -1,11 +1,11 @@
 # Claude cloud environment for SIGRAK
 
-Settings the owner applies once per Claude account (claude.ai → Claude Code → the environment menu in the session title bar → Edit). The script lives in the repository, so changing it here updates every account. Follows Fondasi `docs/cloud-environment.md`. Never put secrets in environment variables: they are stored in plain text.
+Settings the owner applies once per Claude account (claude.ai → Claude Code → the environment menu in the session title bar → Edit). The script lives in the repository, so changing it here updates every account. Started from Fondasi's cloud-environment page; SIGRAK's own from here on (D-490). Never put secrets in environment variables: they are stored in plain text.
 
 | Setting | Value |
 |---|---|
 | Name | `SIGRAK` |
-| Repositories | `arumiforge/sigrak`, plus `arumiforge/fondasi` (read-only use, `docs/agent/fondasi-check.md`) |
+| Repositories | `arumiforge/sigrak` only. Fondasi is not needed for normal work (D-490); an update check attaches it in the session (`docs/agent/fondasi-check.md` §1) |
 | Network access | Limited with "Allow package managers", plus the hosts below (or Full) |
 | Environment variables | below |
 | Setup script | `if [ -f sigrak/.claude/cloud/setup.sh ]; then bash sigrak/.claude/cloud/setup.sh; fi` |
@@ -63,12 +63,13 @@ Copy each block into the matching field of the environment form. The setup scrip
 SIGRAK
 ```
 
-**Repositories** (add both)
+**Repositories**
 
 ```
 arumiforge/sigrak
-arumiforge/fondasi
 ```
+
+An environment that still lists `arumiforge/fondasi` from before D-490 may keep it or drop it; nothing reads it.
 
 **Network access**: choose **Limited**, turn on **Allow package managers**, then add these allowed hosts (one per line). Or choose **Full**.
 

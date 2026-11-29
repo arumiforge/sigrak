@@ -5,7 +5,7 @@ description: Start and end every work session in the SIGRAK repository the same 
 
 # Session start and handoff
 
-Follows Fondasi `docs/agent-workflow.md`, adapted to SIGRAK's own layout in `docs/agent/` (`WORKFLOW.md` has the details).
+Follows SIGRAK's copy of Fondasi's agent workflow (`docs/fondasi/agent-workflow.md`), adapted to SIGRAK's own layout in `docs/agent/` (`WORKFLOW.md` has the details).
 
 ## Start
 1. `git fetch origin && git status && git log --oneline -5 origin/main`
@@ -13,7 +13,9 @@ Follows Fondasi `docs/agent-workflow.md`, adapted to SIGRAK's own layout in `doc
    `git config --local user.name "Arumi Studios"`, `git config --local user.email "arumiforge@gmail.com"`,
    `git config --local core.hooksPath .githooks`
 3. Environment: Node 26 for the app at the repository root (cloud sessions: `.claude/cloud/setup.sh`, `docs/agent/cloud-environment.md`);
-   `scripts/docs-pdf/` only for developer PDFs. Fondasi only when the work needs it (`docs/agent/fondasi-check.md` §1).
+   `scripts/docs-pdf/` only for developer PDFs. Fondasi rules, docs and skills are SIGRAK's own copies (`docs/fondasi/`,
+   `.claude/skills/sigrak-*`, D-490); the Fondasi repository is opened only for an update check on request
+   (`docs/agent/fondasi-check.md`).
 4. Read `CLAUDE.md` → `docs/agent/CONTEXT.md` → `docs/agent/PROGRESS.md` → your task file in `docs/agent/tasks/`.
    Read `docs/agent/DECISIONS.md` only when a choice touches an earlier decision.
 5. Claim the task in `PROGRESS.md` (`in-progress`, owner label), on a branch `<phase>/<task-id>-<slug>` unless you were
