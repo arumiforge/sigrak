@@ -22,6 +22,7 @@ import {
   FORCES,
   LEVEL_SCOPES,
   LINES,
+  REGION_LAYERS,
   type Evidence,
   type Force,
   type Layer,
@@ -391,6 +392,8 @@ async function regionOf(client: QueryClientContract, regionId: number) {
   const region = (await client
     .from('regions')
     .where('id', regionId)
+    // Villages carry no layer (D-492): a village id is not an area.
+    .whereIn('level', [...REGION_LAYERS])
     .select('id', 'level', 'kemendagri_code', 'name')
     .first()) as
     { id: number; level: RegionLayer; kemendagri_code: string; name: string } | undefined

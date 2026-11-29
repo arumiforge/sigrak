@@ -25,6 +25,7 @@
       "level": "Jenjang",
       "address": "Alamat",
       "village": "Desa/kelurahan",
+      "postal_code": "Kode pos",
       "district": "Kecamatan",
       "regency": "Kabupaten/kota",
       "province": "Provinsi",
@@ -32,6 +33,7 @@
       "fetched_on": "Diambil pada"
     },
     "district_unmatched": "{name} (belum cocok dengan daftar wilayah)",
+    "village_unmatched": "{name} (belum cocok dengan daftar wilayah)",
     "regency_unmatched": "{name} (belum ada di daftar wilayah)",
     "empty_value": "Belum tercatat",
     "removed": "Sekolah ini tidak muncul lagi pada pengambilan data terakhir.",
@@ -44,6 +46,7 @@
       "mi": "MI",
       "customers": "Pakai SIGRAK",
       "without_district": "Kecamatan belum cocok",
+      "without_village": "Desa/kelurahan belum cocok",
       "fetched_on": "Diambil"
     },
     "empty": "Direktori masih kosong. Jalankan impor direktori sekolah lebih dulu."

@@ -54,6 +54,9 @@ async function summary() {
       db.raw(`count(*) FILTER (WHERE e.level = 'sd')::int as sd`),
       db.raw(`count(*) FILTER (WHERE e.level = 'mi')::int as mi`),
       db.raw('count(*) FILTER (WHERE e.district_id IS NULL)::int as without_district'),
+      db.raw(
+        'count(*) FILTER (WHERE e.village IS NOT NULL AND e.village_id IS NULL)::int as without_village'
+      ),
       db.raw('count(s.id)::int as customers'),
       db.raw('max(e.fetched_on)::text as fetched_on')
     )) as {
@@ -64,6 +67,7 @@ async function summary() {
     sd: number
     mi: number
     without_district: number
+    without_village: number
     customers: number
     fetched_on: string
   }[]
@@ -76,6 +80,7 @@ async function summary() {
     sd: row.sd,
     mi: row.mi,
     withoutDistrict: row.without_district,
+    withoutVillage: row.without_village,
     customers: row.customers,
     fetchedOn: row.fetched_on,
   }))

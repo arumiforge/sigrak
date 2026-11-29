@@ -13,6 +13,8 @@ type Lookup = {
   level: 'sd' | 'mi'
   address: string
   village: string | null
+  villageRegion: RegionRef | null
+  postalCode: string | null
   province: string
   regency: RegionRef | null
   regencyName: string
@@ -33,6 +35,7 @@ type RegencyRow = {
   sd: number
   mi: number
   withoutDistrict: number
+  withoutVillage: number
   customers: number
   fetchedOn: string
 }
@@ -117,7 +120,17 @@ export default function SchoolDirectory({ query, invalid, result, regencies }: P
             <Row term={t('regions.directory.fields.address')} value={result.address} />
             <Row
               term={t('regions.directory.fields.village')}
-              value={result.village ?? t('regions.directory.empty_value')}
+              value={
+                result.villageRegion
+                  ? label(result.villageRegion)
+                  : result.village
+                    ? t('regions.directory.village_unmatched', { name: result.village })
+                    : t('regions.directory.empty_value')
+              }
+            />
+            <Row
+              term={t('regions.directory.fields.postal_code')}
+              value={result.postalCode ?? t('regions.directory.empty_value')}
             />
             <Row
               term={t('regions.directory.fields.district')}
@@ -176,6 +189,12 @@ export default function SchoolDirectory({ query, invalid, result, regencies }: P
                     <Stat
                       term={t('regions.directory.summary.without_district')}
                       value={row.withoutDistrict}
+                    />
+                  )}
+                  {row.withoutVillage > 0 && (
+                    <Stat
+                      term={t('regions.directory.summary.without_village')}
+                      value={row.withoutVillage}
                     />
                   )}
                 </dl>

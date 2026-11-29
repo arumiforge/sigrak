@@ -40,6 +40,11 @@ export default class SchoolDirectoryImport extends BaseCommand {
             `${result.unchanged} unchanged, ${result.removed} removed, ` +
             `${result.reviewsQueued} region changes to review`
         )
+        if (result.unmatchedVillages > 0) {
+          this.logger.warning(
+            `${result.regency}: ${result.unmatchedVillages} schools with a desa/kelurahan name not in the region list`
+          )
+        }
         if (result.unmatchedDistricts.length > 0) {
           this.logger.warning(
             `${result.regency}: kecamatan not in the region list: ${result.unmatchedDistricts.join(', ')}`
