@@ -9,6 +9,7 @@ import { Section } from '~/components/section'
 import { Button } from '~/components/ui/button'
 import type { MapRegion, MapSelection } from '~/components/maps/boundary_map'
 import { stepLabels, type CountLevel } from '~/components/maps/count_steps'
+import { OSM_CREDIT } from '~/components/maps/credits'
 import { formatNumber } from '~/lib/format'
 import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
@@ -117,7 +118,7 @@ export default function ConsoleMapTrial({ view, provinceId, tiles, counts }: Pro
                     counts={counts ?? null}
                     selection={selection}
                     credit={t('maps.trial.credit')}
-                    osmCredit={t('maps.trial.osm_credit')}
+                    osmCredit={OSM_CREDIT}
                     label={t('maps.trial.map_label')}
                     onHover={setHover}
                     onPick={pick}
@@ -129,7 +130,7 @@ export default function ConsoleMapTrial({ view, provinceId, tiles, counts }: Pro
             <InfoCard region={hover} counts={counts} />
             <p className="mt-2 text-xs text-muted">
               {t('maps.trial.credit')}
-              {basemap && tiles.basemap ? ` · ${t('maps.trial.osm_credit')}` : ''}
+              {basemap && tiles.basemap ? ` · ${OSM_CREDIT}` : ''}
             </p>
           </div>
 

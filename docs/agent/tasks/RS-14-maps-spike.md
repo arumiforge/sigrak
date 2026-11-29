@@ -1,7 +1,7 @@
 # RS-14 — Maps spike: Jawa Tengah boundaries with MapLibre and PMTiles
 
 - **Phase:** R side task (spike)
-- **Status:** in-progress
+- **Status:** done
 - **Owner:** rs/rs-14-maps-spike
 - **Depends on:** D-437, D-484, D-490, D-492, RS-20 (boundary data), RS-21 (regions down to villages)
 - **Can run in parallel with:** —
@@ -28,10 +28,34 @@ Prove the map stack of D-437 on real data before any feature uses it: MapLibre G
 
 ## Done when
 
-- [ ] Tiles built and measured; prototype page works at 360 and 1280 px with screenshots
-- [ ] Report with numbers and recommendation in `docs/drafts/maps-spike.md`
-- [ ] lint, both typechecks, prettier, `pnpm test`, `node ace build` pass
+- [x] Tiles built and measured; prototype page works at 360 and 1280 px with screenshots
+- [x] Report with numbers and recommendation in `docs/drafts/maps-spike.md`
+- [x] lint, both typechecks, prettier, `pnpm test`, `node ace build` pass
 
 ## Result
 
-Filled in by the agent on finish.
+Done 2026-11-29 on `rs/rs-14-maps-spike`. Full report: `docs/drafts/maps-spike.md`.
+
+**Built**
+
+- `scripts/data/boundaries/tiles.sh` (shellcheck clean, idempotent) + `tiles_input.py` + `tippecanoe/Dockerfile`: tippecanoe 2.79.0 built locally (tag pinned to commit `68ab8dc`, Debian trixie-slim digest; a proxy CA goes in as a BuildKit secret only), go-pmtiles 1.31.2 (SHA-256 checked). Writes `storage/public/maps/` (ignored): `batas-jateng-<edition>-<hash>.pmtiles`, `<same>.bounds.json`, optional `dasar-jateng-<YYYYMMDD>-z10.pmtiles`, `index.json`.
+- Console page **Peta uji coba** `/peta-uji-coba` on `admin.` (ability `system_health.view`: owner, admin, engineer; no new ability), menu Sistem: district/village choropleth of synthetic counts ("data contoh") with the "<5" rule applied on the server, switch "Tampilan sekolah sendiri", OSM basemap switch, region search through `RegionLookup.search` that flies to and outlines the area, boundary-status legend and note, BIG credit always visible, tables per kecamatan and per desa. Copy in `resources/lang/id/maps.json`.
+- Serving: `MAPS_PUBLIC_BASE_URL` (public disk URL, CSP `connect-src` adds that origin) or the app route `/peta-uji-coba/ubin/{file}` with Range (206/416, only files named in `index.json`). `publicDisk()` added to the storage service. CSP: `worker-src 'self'` (MapLibre worker bundled as an asset via `setWorkerUrl`), `img-src` unchanged.
+- New packages, exact pins: `maplibre-gl` 6.20.0, `pmtiles` 4.5.0. `THIRD_PARTY_NOTICES.md` updated (MapLibre, PMTiles, BIG, OSM/Protomaps, tippecanoe, go-pmtiles).
+- Tests (+15; full suite 616 passed): `tests/unit/maps/small_counts.spec.ts` (rule, payload masking, sums, Range parsing), `tests/unit/maps/tile_properties.spec.ts` (planted `nik`/`kepala_desa`/`phone` never reach the tile input; regency outline), `tests/functional/maps/map_trial.spec.ts` (staff-only, 403 for other roles, none on `app.`, Range and immutable cache, unlisted files 404, region search, payload carries no 1–4 outside the own view).
+
+**Numbers** (production build behind TLS+gzip, headless Chromium with software WebGL, cold cache, median of 3)
+
+- Archive 7.31 MB, 670 tiles z4–12 (layers alone: desa z10–12 5.69 MB, kecamatan z7–12 2.20 MB, kabupaten 632 KB, kabupaten_garis 497 KB); tiling 6 s, script 7–9 s warm, ~40 s more on the first image build. Not committed (> 5 MB).
+- Basemap extract Jawa Tengah z0–10: 3.6 MB (z0–12 would be 23 MB), ODbL.
+- Phone (360 px, CPU 4×, slow 4G): first map 6.3 s, of which map draw 1.7 s; tiles for the first view 59 KB; JS 678 KB gzip (the cost that matters); heap 12 MB; search to Kota Kudus +46 KB, 1.5 s. Desktop 1280: first map 0.68 s, tiles 169 KB, flight +646 KB. Public-URL option (nginx TLS stand-in for R2 with CORS): within noise of the app route.
+
+**Choices:** no basemap by default (OSM z10 as a switch); production serving from R2 via a public custom domain (option a), app route kept for development; villages from z10 (z9 tiles were 268 KB); regency outlines as a line layer built from district edges (tippecanoe `--coalesce` left sliver dots); district/regency lines dashed below z10 (mixed status), light bands from z10; info card under the map on phones.
+
+**Screenshots:** `docs/screenshots/rs14/` (13 PNG at DPR 2 + README): overview 360/1280 light and dark, controls 360 light/dark, district (search + picked village) 360/1280, own view + basemap 360/1280, table 360.
+
+**Open questions for the owner** (details in the report): (1) basemap off by default with a switch? (2) public R2 domain such as `peta.sigrak.com` for `maps/`? (3) district and regency lines dashed when zoomed out? (4) mask a kecamatan total when one of its villages is "<5" (subtraction)? (5) D-437 lets pengawas see home villages, the supervision model gives supervisors no student-level reads: allow masked sums per village only? (6) archives for other provinces when their first school joins?
+
+**Proposals for DECISIONS.md** (not recorded here): MapLibre 6 + PMTiles 4 with one versioned archive per BIG edition; R2 custom domain with immutable caching for `maps/`; "<5" applied server-side in one module.
+
+**Follow-ups:** a `maps:publish` command to upload `storage/public/maps/` to the bucket; the dashed-line contrast on the two darkest fill steps (halo or lighter ramp); on phones show the chosen area's table rows first; measure on a real low-end Android phone.
