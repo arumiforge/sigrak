@@ -57,7 +57,7 @@ Design updated in `docs/drafts/early-access.md` (all D-502 changes marked). Migr
 - [x] **Retention.** Declined applications deleted 90 days after the decision; approved ones anonymised 5 years after the account stops being active = the latest of `users.last_active_at` (new, touched at most once a day on signed-in app pages), account creation and the beta end (own or the approved school's); paid-plan ends join when plans exist. Privacy-policy draft updated (application data, WhatsApp, community links, periods).
 - [x] **Staging seeder hook:** RS-31's STEPS does not exist on this branch; skipped.
 
-**Tests (D-502).** `tests/functional/early_access/` now 56 tests (new `community_links.spec.ts`, `turnstile.spec.ts`; invitations, apply, decisions, beta_period extended) and `tests/unit/phone.spec.ts`. Full suite: 695 passed. `tests/unit/eyd.spec.ts` knows "WhatsApp" as a name.
+**Tests (D-502).** `tests/functional/early_access/` now 56 tests (new `community_links.spec.ts`, `turnstile.spec.ts`; invitations, apply, decisions, beta_period extended) and `tests/unit/phone.spec.ts`. Full suite: 692 passed. `tests/unit/eyd.spec.ts` knows "WhatsApp" as a name.
 
 **Open questions (D-502).**
 1. Turnstile on the instant sign-up (`/daftar` while early access is off) too? Fondasi lists registration; left out because D-502 named only sign-in.
