@@ -2534,3 +2534,13 @@ Accepted · 2026-11-29 · RS-25 · owner's choice (interview 2026-11-29) · repl
 - **Direction:** modern minimal in the shadcn/studio style, replacing the "teacher's workbook" concept: clean surfaces, subtle shadows on cards allowed, studio radius. The sigrak-ui "never" list still applies (no gradients, glow, glass, tinted icon circles, multi-colour cards); status colours stay status-only (D-445).
 - **Font:** Plus Jakarta Sans stays.
 Reason: one token contract with the studio files (D-494) and a fresher look before real use in January 2027.
+
+### D-498 — Early access: beta testers on production, one free month, sign-up with approval or invitation
+Accepted · 2026-11-30 · RS-32 · owner's choice (interview 2026-11-30) · refines D-459 (sign-up and trial), D-481 (trial settings)
+- **Early access:** production (`sigrak.com`) opens as early access; its users are beta testers.
+- **Who:** schools (the operator registers the school; its teachers join through the operator's invitations) and individual teachers (Sigrak Guru), who can later join their school as today (D-459).
+- **How to join:** a public beta sign-up puts the applicant on a waiting list; Admin or Penjualan (within their scope) approve or decline in the console. A special invitation link made by Admin or Penjualan skips the waiting list (single use, expires after 14 days by default).
+- **Quota:** a beta quota for schools and for individual teachers, changed in the console settings without a deploy (`app_settings`, logged); defaults 20 schools and 100 teachers. When full, new applicants wait.
+- **Free month:** beta access is free with every feature for one full month counted from approval or from accepting the invitation; Tim SIGRAK can extend it like a trial. Afterwards the normal trial (D-459 setting) starts, then the paid plans.
+- Applicants and decisions are logged; declined applicants get a plain message and may apply again later.
+Reason: owner's plan to open production to a limited group of beta testers first.
