@@ -95,11 +95,14 @@ export const LayerRules = {
   /**
    * An addition with `matchKey` (and, for a setting, its key): a visible
    * item with the same match key already covers it (§3.4); a mandatory
-   * setting of a higher layer cannot be replaced.
+   * setting of a higher layer cannot be replaced. `labelOf` is the
+   * domain adapter's label, so the message names the item the way people
+   * know it (calendar: title and dates), never its internal item key.
    */
   checkAddition(
     resolution: Resolution<unknown>,
-    addition: { matchKey: string; itemKey?: string; shape?: 'list' | 'setting' }
+    addition: { matchKey: string; itemKey?: string; shape?: 'list' | 'setting' },
+    labelOf?: (value: any) => string
   ) {
     if (addition.shape === 'setting' && addition.itemKey) {
       const held = resolution.items.find((item) => item.itemKey === addition.itemKey)
@@ -112,9 +115,13 @@ export const LayerRules = {
     }
     const duplicate = resolution.items.find((item) => item.matchKey === addition.matchKey)
     if (duplicate) {
-      throw new LayerRuleException('layers.errors.duplicate', {
-        label: String((duplicate.value as { label?: string }).label ?? duplicate.itemKey),
-      })
+      const label = labelOf
+        ? labelOf(duplicate.value)
+        : ((duplicate.value as { label?: string; title?: string; name?: string }).label ??
+          (duplicate.value as { title?: string }).title ??
+          (duplicate.value as { name?: string }).name)
+      if (!label) throw new LayerRuleException('layers.errors.duplicate_unnamed')
+      throw new LayerRuleException('layers.errors.duplicate', { label: String(label) })
     }
   },
 

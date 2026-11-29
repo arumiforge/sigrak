@@ -123,7 +123,9 @@ async function checkSchoolProposal(
   switch (input.action) {
     case 'add': {
       const payload = await adapter.validatePayload(input.item)
-      LayerRules.checkAddition(resolution, { matchKey: adapter.matchKeyOf(payload) })
+      LayerRules.checkAddition(resolution, { matchKey: adapter.matchKeyOf(payload) }, (value) =>
+        adapter.labelOf(value)
+      )
       await adapter.checkChange?.(client, resolution, payload, { replacing: null })
       return { payload, label: adapter.labelOf(payload) }
     }
@@ -134,7 +136,9 @@ async function checkSchoolProposal(
       }
       const payload = await adapter.validatePayload(input.item)
       const others = { ...resolution, items: resolution.items.filter((item) => item !== current) }
-      LayerRules.checkAddition(others, { matchKey: adapter.matchKeyOf(payload) })
+      LayerRules.checkAddition(others, { matchKey: adapter.matchKeyOf(payload) }, (value) =>
+        adapter.labelOf(value)
+      )
       await adapter.checkChange?.(client, resolution, payload, { replacing: input.itemKey })
       return { payload, label: adapter.labelOf(current.value) }
     }
@@ -474,7 +478,9 @@ async function checkAreaProposal(
       }
       const resolution = await view()
       if (input.action === 'add') {
-        LayerRules.checkAddition(resolution, { matchKey: adapter.matchKeyOf(item) })
+        LayerRules.checkAddition(resolution, { matchKey: adapter.matchKeyOf(item) }, (value) =>
+          adapter.labelOf(value)
+        )
       } else {
         const own = resolution.items.find(
           (entry) => entry.itemKey === input.itemKey && entry.source.packageCode === pkg.code

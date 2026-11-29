@@ -261,6 +261,7 @@
       "scouting": "Sekolah perlu menyediakan paling sedikit satu kegiatan kepanduan."
     },
     "duplicate": "“{label}” sudah ada di daftar.",
+    "duplicate_unnamed": "Data yang sama sudah ada di daftar.",
     "setting_mandatory": "Nilai ini ditetapkan tingkat di atas dan tidak bisa diganti.",
     "already_hidden": "Sudah tidak dipakai.",
     "item_not_found": "Data ini tidak ditemukan.",
