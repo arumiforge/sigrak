@@ -33,12 +33,7 @@ export function EmptyState({
       )}
       data-testid="empty-state"
     >
-      <span
-        aria-hidden
-        className="inline-flex size-11 items-center justify-center rounded-full bg-brand-tint text-brand-strong"
-      >
-        <Icon name={icon} size={22} />
-      </span>
+      <Icon name={icon} size={28} className="text-muted" />
       <div className="max-w-md space-y-1">
         {title && <p className="font-bold">{title}</p>}
         <p className="text-muted">{description}</p>
