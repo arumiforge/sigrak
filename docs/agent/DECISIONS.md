@@ -2507,3 +2507,13 @@ Accepted · 2026-11-29 · RS-21 · owner's choice (interview 2026-11-29) · refi
 - Postal codes per village come from SIGRAK's copy of Fondasi's `kodepos` set in `docs/data/kodepos/`.
 - Maps (RS-14) show Jawa Tengah only for now, matching the boundary data copied in RS-20.
 Reason: village addresses and the D-437 maps need the village level; the national list is small enough to keep whole.
+
+### D-493 — Map choices after the RS-14 spike
+Accepted · 2026-11-29 · RS-22 · owner's choice (interview 2026-11-29) · refines D-437, D-492
+- **Basemap** off by default; the Jawa Tengah OpenStreetMap extract stays a switch.
+- **Map files** are served from the public R2 bucket through `peta.sigrak.com` (`MAPS_PUBLIC_BASE_URL`), limited to `maps/`, with long immutable cache headers, CORS for `app.` and `admin.`, and Range. The app route stays for development and as a fallback.
+- **Zoom levels:** close up, villages; zoomed out, district and regency boundaries; zoomed out further, regency boundaries only.
+- **District totals** stay visible even when one of their villages shows "<5" (the subtraction risk is accepted).
+- **Pengawas** see only the masked totals per village ("<5" applies), never pupil-level data; this replaces the wider D-437 wording.
+- **Other provinces:** the owner builds their map files. The console only shows a notice when schools exist in a province that has no map files yet, so the owner knows which archive to build.
+Reason: owner's answers to the six open questions of `docs/drafts/maps-spike.md`.
