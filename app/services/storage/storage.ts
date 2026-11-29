@@ -90,7 +90,20 @@ export function resetStorageDisks() {
 
 /** The disk a purpose writes to, and where that disk lives. */
 export async function diskFor(purpose: StoragePurpose): Promise<ResolvedDisk> {
-  const name = diskOf(purpose)
+  return diskNamed(diskOf(purpose))
+}
+
+/**
+ * The public disk itself, for fixed, versioned files without personal
+ * data that live outside the purpose keys: the map tile archives under
+ * `maps/` (RS-14, app/maps/tile_archives.ts). Read only; nothing with
+ * personal data may ever be read or written through this.
+ */
+export async function publicDisk(): Promise<ResolvedDisk> {
+  return diskNamed('public')
+}
+
+async function diskNamed(name: DiskName): Promise<ResolvedDisk> {
   const publicAt = await publicLocation()
   const location = name === 'private' ? privateLocation() : publicAt
   if (name === 'private') guardPrivate(location, publicAt)

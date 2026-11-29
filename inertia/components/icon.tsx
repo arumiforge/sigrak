@@ -106,6 +106,8 @@ import practiceSolidSvg from '~/icons/hugeicons/rounded-solid/education/idea.svg
 import forumSvg from '~/icons/hugeicons/rounded-stroke/presentation/co-present.svg?raw'
 import forumSolidSvg from '~/icons/hugeicons/rounded-solid/presentation/co-present.svg?raw'
 import mergeSvg from '~/icons/hugeicons/rounded-stroke/git/git-merge.svg?raw'
+import mapSvg from '~/icons/hugeicons/rounded-stroke/location-map/maps.svg?raw'
+import mapSolidSvg from '~/icons/hugeicons/rounded-solid/location-map/maps.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -171,6 +173,7 @@ const strokeIcons = {
   'practice': practiceSvg,
   'forum': forumSvg,
   'merge': mergeSvg,
+  'map': mapSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons
@@ -198,6 +201,7 @@ const solidIcons: Partial<Record<IconName, string>> = {
   'proposals': proposalsSolidSvg,
   'directory': directorySolidSvg,
   'region': regionSolidSvg,
+  'map': mapSolidSvg,
   'staff': staffSolidSvg,
   'access': accessSolidSvg,
   'integrations': integrationsSolidSvg,

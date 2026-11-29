@@ -1,5 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
+import maps from '#config/maps'
 
 /**
  * Security headers and CSRF (docs/fondasi/web-baseline.md §1). Everything the
@@ -17,7 +18,15 @@ const shieldConfig = defineConfig({
       styleSrc: [`'self'`, `'unsafe-inline'`, '@viteUrl'],
       imgSrc: [`'self'`, 'data:'],
       fontSrc: [`'self'`, '@viteUrl'],
-      connectSrc: app.inDev ? [`'self'`, 'ws:', 'wss:', '@viteUrl'] : [`'self'`],
+      // Map tile archives from the public disk's own URL when one is set
+      // (RS-14, config/maps.ts); otherwise the app serves them ('self').
+      connectSrc: [
+        ...(app.inDev ? [`'self'`, 'ws:', 'wss:', '@viteUrl'] : [`'self'`]),
+        ...(maps.publicOrigin ? [maps.publicOrigin] : []),
+      ],
+      // MapLibre's tile worker is a bundled file on our origin (RS-14),
+      // never a blob: URL.
+      workerSrc: [`'self'`],
       objectSrc: [`'none'`],
       baseUri: [`'self'`],
       formAction: [`'self'`],

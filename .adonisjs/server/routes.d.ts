@@ -73,6 +73,10 @@ export type ScannedRoutes = {
     'admin.forum.agenda_move': { paramsTuple: [ParamValue]; params: {'meeting': ParamValue} }
     'admin.forum.decide': { paramsTuple: [ParamValue]; params: {'meeting': ParamValue} }
     'admin.forum.held': { paramsTuple: [ParamValue]; params: {'meeting': ParamValue} }
+    'admin.files.download': { paramsTuple?: []; params?: {} }
+    'admin.map_trial.index': { paramsTuple?: []; params?: {} }
+    'admin.map_trial.tiles': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
+    'admin.map_trial.regions': { paramsTuple?: []; params?: {} }
     'admin.system_health.index': { paramsTuple?: []; params?: {} }
     'admin.system_health.retry': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
     'admin.system_health.remove': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
@@ -195,6 +199,8 @@ export type ScannedRoutes = {
     'app.help.store': { paramsTuple?: []; params?: {} }
     'app.help.index': { paramsTuple?: []; params?: {} }
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
+    'app.files.download': { paramsTuple?: []; params?: {} }
+    'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'event_stream': { paramsTuple?: []; params?: {} }
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
@@ -229,6 +235,7 @@ export type ScannedRoutes = {
     'app.ai_demo.store': { paramsTuple?: []; params?: {} }
     'app.ai_demo.cancel': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
     'app.ai_demo.retry': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
+    'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }
@@ -267,6 +274,10 @@ export type ScannedRoutes = {
     'admin.good_practices.index': { paramsTuple?: []; params?: {} }
     'admin.forum.index': { paramsTuple?: []; params?: {} }
     'admin.forum.show': { paramsTuple: [ParamValue]; params: {'meeting': ParamValue} }
+    'admin.files.download': { paramsTuple?: []; params?: {} }
+    'admin.map_trial.index': { paramsTuple?: []; params?: {} }
+    'admin.map_trial.tiles': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
+    'admin.map_trial.regions': { paramsTuple?: []; params?: {} }
     'admin.system_health.index': { paramsTuple?: []; params?: {} }
     'admin.integrations.show': { paramsTuple?: []; params?: {} }
     'admin.ai_models.index': { paramsTuple?: []; params?: {} }
@@ -309,6 +320,8 @@ export type ScannedRoutes = {
     'app.help.create': { paramsTuple?: []; params?: {} }
     'app.help.index': { paramsTuple?: []; params?: {} }
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
+    'app.files.download': { paramsTuple?: []; params?: {} }
+    'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'event_stream': { paramsTuple?: []; params?: {} }
     'app.announcements.index': { paramsTuple?: []; params?: {} }
     'app.announcements.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -323,6 +336,7 @@ export type ScannedRoutes = {
     'app.teachers.index': { paramsTuple?: []; params?: {} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
+    'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }
@@ -359,6 +373,10 @@ export type ScannedRoutes = {
     'admin.good_practices.index': { paramsTuple?: []; params?: {} }
     'admin.forum.index': { paramsTuple?: []; params?: {} }
     'admin.forum.show': { paramsTuple: [ParamValue]; params: {'meeting': ParamValue} }
+    'admin.files.download': { paramsTuple?: []; params?: {} }
+    'admin.map_trial.index': { paramsTuple?: []; params?: {} }
+    'admin.map_trial.tiles': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
+    'admin.map_trial.regions': { paramsTuple?: []; params?: {} }
     'admin.system_health.index': { paramsTuple?: []; params?: {} }
     'admin.integrations.show': { paramsTuple?: []; params?: {} }
     'admin.ai_models.index': { paramsTuple?: []; params?: {} }
@@ -401,6 +419,8 @@ export type ScannedRoutes = {
     'app.help.create': { paramsTuple?: []; params?: {} }
     'app.help.index': { paramsTuple?: []; params?: {} }
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
+    'app.files.download': { paramsTuple?: []; params?: {} }
+    'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'event_stream': { paramsTuple?: []; params?: {} }
     'app.announcements.index': { paramsTuple?: []; params?: {} }
     'app.announcements.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -415,6 +435,7 @@ export type ScannedRoutes = {
     'app.teachers.index': { paramsTuple?: []; params?: {} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
+    'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }

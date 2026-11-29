@@ -1,6 +1,6 @@
 # Village and district boundaries (Jawa Tengah)
 
-Boundaries of every village (desa/kelurahan) and district (kecamatan) in the 35 regencies and cities of Jawa Tengah, for the maps of D-437 (spike RS-14). SIGRAK's own copy of Fondasi's `batas-wilayah` set (D-490, RS-20); nothing here needs the Fondasi repository. The app does not read or serve these files yet: they are not in the production build's `metaFiles`, and RS-14 decides how maps get them (PMTiles on R2, D-437).
+Boundaries of every village (desa/kelurahan) and district (kecamatan) in the 35 regencies and cities of Jawa Tengah, for the maps of D-437 (spike RS-14). SIGRAK's own copy of Fondasi's `batas-wilayah` set (D-490, RS-20); nothing here needs the Fondasi repository. The app does not read or serve these files yet: they are not in the production build's `metaFiles`, maps get them as one PMTiles archive built by `scripts/data/boundaries/tiles.sh` and served from the public disk (RS-14 spike, `docs/drafts/maps-spike.md`).
 
 ## Source and copy
 
