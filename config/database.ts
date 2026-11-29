@@ -31,7 +31,7 @@ const debug = app.inDev && env.get('LOG_LEVEL') === 'debug'
  *   (`--connection=owner`, or `withOwnerConnection()` in a command);
  *   never a request or a job.
  *
- * PostgreSQL 19 in production and CI (D-398). Timestamps are stored as
+ * PostgreSQL 18 in production and CI (D-398). Timestamps are stored as
  * timestamptz and shown in Asia/Jakarta (D-165).
  */
 const dbConfig = defineConfig({

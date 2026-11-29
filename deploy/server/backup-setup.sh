@@ -44,7 +44,7 @@ ok "folders in $BACKUP_DIR"
 
 # --- 3. image ----------------------------------------------------------------------------
 image=$(stack_value POSTGRES_IMAGE)
-image=${image:-sigrak-postgres:19-pgbackrest}
+image=${image:-sigrak-postgres:18-pgbackrest}
 if docker image inspect "$image" >/dev/null 2>&1; then
   ok "image $image present"
 else

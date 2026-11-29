@@ -2445,7 +2445,6 @@ Accepted · 2026-11-28 · R2 review · owner's choice (interview 2026-11-28) · 
 - **Console account menu:** non-modal, as built.
 Reason: owner's answers on the open questions of R2-01…R2-10.
 
-
 ### D-483 — Deploys are manual
 Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28) · refines D-417, D-415
 CI builds the image on every merge to `main`, scans it (Trivy) and pushes it to GHCR, and nothing more. The owner deploys staging and production by hand on the server with `deploy/server/deploy.sh <env> <tag>` (backup → migrate → rolling update); production runs an image that already ran on staging. No CI service token reaches the servers.
@@ -2549,3 +2548,8 @@ Accepted · 2026-11-30 · RS-29 · owner's choice (2026-11-30) · amends D-496 (
 - **Staging server:** staging runs on its own VPS, not as a second stack on the production VPS. `sigrak-setup.sh` prepares one environment per server.
 - **Staging data:** staging holds only synthetic sample data that looks like a busy SIGRAK (many schools, roles and records across every feature), so no real data is ever copied to staging.
 Reason: owner's choices; a separate staging server keeps trials away from production resources.
+
+### D-499 — PostgreSQL 18 for production now; 19 after 19.x matures
+Accepted · 2026-11-30 · RS-30 · owner's choice (2026-11-30); supersedes D-488 and the PostgreSQL part of D-412
+Production starts on the newest PostgreSQL 18 minor (18.7 on 2026-11-30, image `pgvector/pgvector:0.8.7-pg18-bookworm` pinned by digest), not on 19: 19.1 will not be out before the early-access beta with real users, and D-412 keeps x.0 releases out of production. RS-30 measured that nothing in SIGRAK needs 19: all 70 migrations, the seeders and the 633 tests pass on 18, as do the pgBackRest test and the failover rehearsal. Renovate brings 18.x minors through digest PRs and never proposes 19. The move to 19 is a planned task once 19.x has matured (at least 19.2, pgvector and pgBackRest packages for it) and before 18 leaves support (November 2030): `pg_upgrade --link` inside one upgrade container with both majors (about 2–5 minutes of downtime for SIGRAK's few GB; planner statistics carry over), then `pgbackrest stanza-upgrade` and a new full backup; dump/restore (5–30 minutes) is the fallback, logical replication only if the database grows too large for the window. Runbook: `docs/drafts/postgres-major-upgrade.md`; rehearsed locally and on staging first.
+Reason: real users get a mature release now; the one extra major upgrade is short at SIGRAK's size and is planned, not forced.

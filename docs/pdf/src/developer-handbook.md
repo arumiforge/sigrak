@@ -678,7 +678,7 @@ SIGRAK dibangun ulang di fase R (D-388…D-421). Aturan produk di buku panduan i
 | Backend | AdonisJS 7, Node 26 LTS, TypeScript strict, satu modular monolith | D-388 |
 | Peran proses | Satu image: `web` (`app.` + `admin.`), `exam` (`ujian.`), `worker-ai`, `worker-exports`, `worker-default`, `scheduler` | D-388 |
 | Antrean, realtime | BullMQ di Redis; server-sent events lewat Transmit untuk progres AI dan streaming chatbot | D-388 |
-| Database | PostgreSQL 19 dengan pgvector dan JSONB; row-level security sebagai dinding tenancy kedua | D-398, D-412 |
+| Database | PostgreSQL 18 dengan pgvector dan JSONB; row-level security sebagai dinding tenancy kedua | D-398, D-412 |
 | Front end | React 19 + Inertia, React Compiler; tanpa SSR untuk aplikasi, halaman publik dirender di server | D-389 |
 | UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual; blok shadcn/studio Pro (varian `radix`, hanya yang dipakai aplikasi, diubah gayanya); Hugeicons Pro (Rounded Stroke dan Rounded Solid) | D-390, D-402, D-434 |
 | PDF | Typst setelah spike dua minggu; A4 bawaan dan F4 | D-399 |
@@ -926,7 +926,7 @@ Bacaan lanjutan: `design-system.md`; dokumen ekspor dan lokalisasi untuk stack b
 | Server | VPS produksi, 8 core AMD EPYC Milan / RAM 24 GB / SSD 300 GB, Ubuntu 26.04, semuanya di Docker; staging di VPS sendiri (`sigrak.web.id`) | D-391, D-413, D-496, D-497 |
 | Jaringan | Satu IPv4 publik, tetapi lalu lintas hanya lewat Cloudflare Tunnel (`cloudflared`), satu tunnel per VPS; port SSH ditutup dari luar | D-088, D-391, D-496 |
 | Aplikasi | Satu image dengan peran proses (bagian 5.1) | D-388 |
-| Database | PostgreSQL 19, pengarsipan WAL ke R2 untuk pemulihan ke titik waktu | D-398 |
+| Database | PostgreSQL 18, pengarsipan WAL ke R2 untuk pemulihan ke titik waktu | D-398 |
 | Cache, antrean | Redis dengan BullMQ | D-388 |
 | Galat | GlitchTip di server sendiri, data pribadi dibersihkan sebelum dikirim | D-403 |
 | Domain | `sigrak.com` untuk pemasaran (terpisah), `app.`, `ujian.`, `admin.` | D-069, D-396 |
