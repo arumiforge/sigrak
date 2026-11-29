@@ -189,7 +189,7 @@ Each runs in its own session; none started. The phase R line (R0-06…R0-08, R1�
 | RS-11 | Market research, part 2: differentiation, innovation areas, market gaps; how good practice, research and seminars (Bank Praktik Baik, D-439) become features | todo | — | RS-10 | research digest, draft |
 | RS-12 | HaKI materials: philosophy, history (without the legacy brand, D-360), background, guidebook; needs an owner interview on the history; filed after the PT exists (D-438) | todo | — | owner interview | `docs/drafts/haki/` |
 | RS-13 | Fundamentals handbook for the owner (several sessions), published on the notes site (D-436) | todo | — | RS-05 for publishing | handbook source |
-| RS-20 | Boundary data (BIG via Fondasi F-035) as SIGRAK's own copy, code match, unblocks RS-14 | in-progress | rs/rs-20-boundaries | D-437, D-490 | `tasks/RS-20-boundary-data.md` |
+| RS-20 | Boundary data (BIG via Fondasi F-035) as SIGRAK's own copy, code match, unblocks RS-14 | done | rs/rs-20-boundaries | D-437, D-490 | `tasks/RS-20-boundary-data.md` |
 | RS-14 | Maps spike: MapLibre + PMTiles on R2, desa/kecamatan levels, "<5" rule (D-437) | todo (boundary data copied by RS-20) | — | Fondasi boundary data | spike report |
 | RS-15 | Agent pre-check of draft data against official sources: CP, taxonomy and regulation registry, regulation extracts, calendars; flag doubtful items with reason and source location (D-447) | review (82 flags, 9 high; `docs/drafts/data-precheck/README.md`) | igi/dazzling-franklin-5i1w8n | — | flag list per data set |
 | RS-16 | Logo brief for Codex in `ai/`: full colour, single colour, negative, 16 px (D-448); both wordmark cases (D-462) | review | igi/dazzling-franklin-5i1w8n | — | `ai/` brief |
