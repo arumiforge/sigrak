@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 #
 # PostgreSQL 18 + pgvector (the image deploy/compose.yaml pins) with pgBackRest added
 # (D-398, D-404, R3-05). archive_command and the backup commands run inside this

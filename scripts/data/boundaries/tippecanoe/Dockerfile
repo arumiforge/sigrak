@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # tippecanoe for the map tiles (RS-14, D-437). Built by scripts/data/boundaries/tiles.sh from a git checkout of
 # felt/tippecanoe at the pinned tag and commit (the build context); nothing is fetched from GitHub here.
 #
