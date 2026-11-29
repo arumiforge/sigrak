@@ -1,0 +1,4 @@
+# actionlint does not know the ubuntu-26.04 hosted runner label yet (ci.yml and the other workflows use it).
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

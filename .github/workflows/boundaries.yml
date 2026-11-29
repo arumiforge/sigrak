@@ -1,0 +1,45 @@
+name: Boundaries
+
+# Rebuilds docs/data/boundaries from BIG (Badan Informasi Geospasial) and compares it with the committed set
+# (RS-20, F-035, D-490). Same: green. Different or BIG unreachable: the rebuilt set is uploaded as an artifact
+# and the run fails with a summary. Never commits or opens a PR; the raw full-precision download stays on the
+# runner and is deleted (F-035). Locally: scripts/data/boundaries/rebuild.sh.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Monthly, 3rd day, 20:17 UTC (03:17 WIB).
+    - cron: '17 20 3 * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boundaries
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    name: Rebuild from BIG and compare
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Python from the runner image; the scripts use the standard library only.
+      - name: Rebuild and compare
+        run: python3 --version && scripts/data/boundaries/rebuild.sh --work "$RUNNER_TEMP/boundaries" --jobs 4
+
+      - name: Upload the rebuilt set
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: boundaries-rebuilt-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/boundaries/batas-wilayah/
+            ${{ runner.temp }}/boundaries/summary.md
+            ${{ runner.temp }}/boundaries/build.log
+          if-no-files-found: ignore
+          retention-days: 7
