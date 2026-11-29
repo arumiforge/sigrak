@@ -293,7 +293,7 @@ label.step{cursor:pointer}
       <tr><td><strong>Backend</strong></td><td>AdonisJS 7, monolit modular, TypeScript strict</td><td>D-388. NestJS gugur (tidak ada aplikasi mobile atau API publik)</td></tr>
       <tr><td><strong>Frontend</strong></td><td>React 19 + Inertia, tanpa SSR untuk aplikasi</td><td>D-389. Halaman publik (masuk, privasi, panduan) dirender server</td></tr>
       <tr><td><strong>UI</strong></td><td>Tailwind 4 + shadcn/ui, desain kaya identitas, aset dari Codex</td><td>D-390. Ikon Hugeicons Pro, hanya Rounded Stroke dan Rounded Solid (D-402, D-434). Blok shadcn/studio Pro varian <code>radix</code>, digaya ulang; ProUI dan Aceternity tidak dipakai (D-434)</td></tr>
-      <tr><td><strong>Database</strong></td><td>PostgreSQL 19 + pgvector</td><td>D-398, versi 19 dari D-412. RLS sebagai dinding kedua antar sekolah</td></tr>
+      <tr><td><strong>Database</strong></td><td>PostgreSQL 18 + pgvector</td><td>D-398, D-412; versi 18 sampai 19.x matang (RS-30). RLS sebagai dinding kedua antar sekolah</td></tr>
       <tr><td><strong>PDF</strong></td><td>Typst saja (Gotenberg dihapus)</td><td>D-450, D-478. A4 bawaan + F4</td></tr>
       <tr><td><strong>Server</strong></td><td>VPS 12 vCPU / 32 GB / 200 GB, Ubuntu 26.04, Docker, cloudflared</td><td>D-391, Ubuntu 26.04 dari D-413. Staging di VPS yang sama, VPS cadangan dingin</td></tr>
       <tr><td><strong>Reverse proxy</strong></td><td>nginx 1.30 stable</td><td>D-414. Dipilih setelah dibandingkan dengan Caddy, Traefik, HAProxy</td></tr>
@@ -345,7 +345,7 @@ label.step{cursor:pointer}
   <pre class="code">Pengguna → Cloudflare (DNS, WAF, Access) → cloudflared → nginx (127.0.0.1)
                                                          ├─ app. / admin. → web (4 salinan)
                                                          └─ ujian.        → exam (1–3 salinan)
-web / exam → PostgreSQL 19 + Redis 8
+web / exam → PostgreSQL 18 + Redis 8
 BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</pre>
   <div class="road" style="margin-top:14px">
     <div class="lane"><div class="h"><h4>app.sigrak.com</h4><span class="chip brand plain">publik</span></div><ul><li>Guru, kepsek, pengawas, operator</li><li>Semua jenjang, mulai SD/MI</li></ul></div>

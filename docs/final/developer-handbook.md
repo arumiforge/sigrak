@@ -670,7 +670,7 @@ SIGRAK is rebuilt in phase R (D-388…D-421). The product rules in this handbook
 | Backend | AdonisJS 7, Node 26 LTS, TypeScript strict, one modular monolith | D-388 |
 | Process roles | One image: `web` (`app.` + `admin.`), `exam` (`ujian.`), `worker-ai`, `worker-exports`, `worker-default`, `scheduler` | D-388 |
 | Queues, realtime | BullMQ on Redis; server-sent events through Transmit for AI progress and chatbot streaming | D-388 |
-| Database | PostgreSQL 19 with pgvector and JSONB; row-level security as a second tenancy wall | D-398, D-412 |
+| Database | PostgreSQL 18 with pgvector and JSONB; row-level security as a second tenancy wall | D-398, D-412 |
 | Frontend | React 19 + Inertia, React Compiler; no SSR for the app, public pages server-rendered | D-389 |
 | UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual; shadcn/studio Pro blocks (`radix` variants, only those the app uses, restyled); Hugeicons Pro (Rounded Stroke and Rounded Solid) | D-390, D-402, D-434 |
 | PDF | Typst after a two-week spike; A4 default and F4 | D-399 |
@@ -914,7 +914,7 @@ Read more: [`design-system.md`](design-system.md); the export and localization d
 | Server | One VPS, 12 vCPU / 32 GB RAM / SSD 200 GB, Ubuntu 26.04, everything in Docker | D-391, D-413 |
 | Network | NAT without public IP; Cloudflare Tunnel (`cloudflared`), one tunnel per VPS | D-088, D-391 |
 | App | One image with process roles ([section 5.1](#51-the-stack-after-the-overhaul)) | D-388 |
-| Database | PostgreSQL 19, WAL archiving to R2 for point-in-time recovery | D-398 |
+| Database | PostgreSQL 18, WAL archiving to R2 for point-in-time recovery | D-398 |
 | Cache, queues | Redis with BullMQ | D-388 |
 | Errors | Self-hosted GlitchTip, personal data scrubbed before sending | D-403 |
 | Domains | `sigrak.com` marketing (separate), `app.`, `ujian.`, `admin.` | D-069, D-396 |

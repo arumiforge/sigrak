@@ -1,6 +1,6 @@
 # Docker Compose, peran proses, dan pemakaian banyak core
 
-Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi ([`docs/fondasi/app-contract.md`](../fondasi/app-contract.md)). Versi mengikuti aturan versi pemilik (LTS/stabil terbaru, dikunci persis dengan digest, diperbarui lewat PR): Node 26, PostgreSQL 19 + pgvector 0.8.7, PgBouncer 1.26, nginx 1.30, Redis 8.8.
+Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi ([`docs/fondasi/app-contract.md`](../fondasi/app-contract.md)). Versi mengikuti aturan versi pemilik (LTS/stabil terbaru, dikunci persis dengan digest, diperbarui lewat PR): Node 26, PostgreSQL 18 + pgvector 0.8.7, PgBouncer 1.26, nginx 1.30, Redis 8.8.
 
 ## Satu file compose, dua lingkungan
 
@@ -44,7 +44,7 @@ Semua layanan aplikasi memakai image yang sama. Perintahnya hanya nama peran (`w
 | `worker-ai`, `worker-exports`, `worker-default` | Antrean BullMQ | menyelesaikan atau mengembalikan tugas ke antrean dalam 8 detik setelah SIGTERM; `stop_grace_period` 30 detik |
 | `scheduler` | Tugas terjadwal | selalu tepat satu salinan |
 | `migrate` | Migrasi database | hanya lewat `dc run --rm migrate` (profil `migrate`); `deploy.sh` menjalankannya setelah backup. Langsung ke PostgreSQL sebagai pemilik database, tidak lewat PgBouncer |
-| `postgres` | PostgreSQL 19 + pgvector + pgBackRest (image lokal `sigrak-postgres:19-pgbackrest` dari `deploy/backup/postgres`, berbasis `pgvector/pgvector:0.8.7-pg19-bookworm` yang dikunci) | disetel dengan pgtune untuk bagiannya dari VPS; WAL dan backup dikirim pgBackRest ke repositori lokal dan luar server ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) |
+| `postgres` | PostgreSQL 18 + pgvector + pgBackRest (image lokal `sigrak-postgres:18-pgbackrest` dari `deploy/backup/postgres`, berbasis `pgvector/pgvector:0.8.7-pg18-bookworm` yang dikunci) | disetel dengan pgtune untuk bagiannya dari VPS; WAL dan backup dikirim pgBackRest ke repositori lokal dan luar server ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)) |
 | `pgbouncer` | Kumpulan koneksi antara aplikasi dan PostgreSQL (D-429) | mode *transaction*; semua proses aplikasi terhubung ke `pgbouncer:6432` |
 | `redis` | Redis 8 untuk **state**: antrean BullMQ, sesi, batas percobaan login, Transmit | `noeviction` + AOF, supaya antrean tetap ada setelah restart (D-480) |
 | `redis-cache` | Redis 8 untuk **cache** yang bisa dibangun ulang (hasil resolver lapisan, cache halaman) | `allkeys-lru` + batas memori, tanpa AOF/RDB dan tanpa volume (D-480) |
@@ -144,7 +144,7 @@ Langkah `deploy.sh <env> <tag>`:
 1. Mengambil folder `deploy/` dari commit `<tag>` ke `releases/<tag>/`, memeriksa konfigurasi compose, lalu menyalinnya ke `deploy/` (dikembalikan bila deploy gagal).
 2. Menarik image bila belum ada.
 3. **Backup**: menjalankan `deploy/server/backup-pre-deploy.sh <env>` dari rilis itu (R3-05), atau `DEPLOY_BACKUP_COMMAND`. Produksi menolak lanjut tanpa backup, kecuali dengan `--no-backup` setelah backup manual.
-4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), membangun image `sigrak-postgres:19-pgbackrest` bila belum ada atau bila `deploy/backup/postgres` berubah, lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasi atau image-nya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
+4. Membuat jaringan bersama dengan `sigrak-ops` (`deploy/ops/networks.sh`), membangun image `sigrak-postgres:18-pgbackrest` bila belum ada atau bila `deploy/backup/postgres` berubah, lalu menyalakan `postgres`, `pgbouncer`, `redis`, dan `redis-cache`. PostgreSQL dan PgBouncer hanya dimulai ulang bila file konfigurasi atau image-nya berubah (database berhenti beberapa detik). Lalu memastikan peran database.
 5. `migrate`, lalu peran `curriculum`: data rujukan wilayah (`regions:import`: semua provinsi, kabupaten/kota, kecamatan, dan desa/kelurahan di Indonesia beserta kode pos, dari `docs/data/wilayah/` dan `docs/data/kodepos/`; dilewati bila datanya sama dengan impor terakhir), lalu `curriculum:import` dan `curriculum:publish-imported`. Semuanya aman diulang: versi yang sudah terbit dilewati, dan versi yang pernah dikembalikan di konsol tetap draf sampai disahkan lagi (D-482).
 6. **Bergilir**: untuk `web` lalu `exam`, satu salinan baru dinyalakan dan ditunggu sampai sehat, nginx diberi 6 detik untuk menemukannya, baru satu salinan lama dihentikan (permintaan yang sedang berjalan diselesaikan). `/healthz` tetap menjawab.
 7. `up -d --wait` untuk sisanya (worker, scheduler, nginx; nginx hanya dimulai ulang bila filenya berubah), lalu menunggu `/healthz` lewat nginx di `127.0.0.1:<APP_PORT>`.
