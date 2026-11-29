@@ -39,6 +39,7 @@
     "#abilities/*": "./app/abilities/*.js",
     "#tenancy/*": "./app/tenancy/*.js",
     "#regions/*": "./app/regions/*.js",
+    "#maps/*": "./app/maps/*.js",
     "#accounts/*": "./app/accounts/*.js",
     "#layers/*": "./app/layers/*.js",
     "#school_year/*": "./app/school_year/*.js",

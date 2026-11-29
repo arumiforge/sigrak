@@ -310,6 +310,15 @@ const consoleItems: NavItem[] = [
     ability: 'system_health.view',
   },
   {
+    // RS-14 spike: the trial map for the technical roles (D-437).
+    key: 'map_trial',
+    href: '/peta-uji-coba',
+    label: 'nav.console.map_trial',
+    icon: 'map',
+    section: 'nav.sections.console_system',
+    ability: 'system_health.view',
+  },
+  {
     key: 'ip_allowlist',
     href: '/daftar-ip-sekolah',
     label: 'nav.console.ip_allowlist',

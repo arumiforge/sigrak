@@ -1,0 +1,26 @@
+/**
+ * Colour steps of the trial map's counts (RS-14), shared by the map and
+ * its legend. Sequential teal from the brand colour. The first step
+ * starts at 1, so 1–4 and "<5" (sent as 0) share one colour and the
+ * colour never reveals a withheld number (D-437).
+ */
+export const COUNT_COLORS = ['#ccfbf1', '#5eead4', '#14b8a6', '#0f766e', '#134e4a'] as const
+
+/** Lower bounds of the steps after the first, per level. */
+export const COUNT_BREAKS = {
+  village: [5, 10, 25, 50],
+  district: [5, 100, 200, 300],
+} as const
+
+export type CountLevel = keyof typeof COUNT_BREAKS
+
+/** Legend labels: "<5" (or "1–4" in the own view), then "5–9", …, "≥50". */
+export function stepLabels(level: CountLevel, own: boolean) {
+  const breaks = COUNT_BREAKS[level]
+  return COUNT_COLORS.map((color, index) => {
+    if (index === 0) return { color, label: own ? '1–4' : '<5' }
+    const from = breaks[index - 1]
+    const next = breaks[index] as number | undefined
+    return { color, label: next === undefined ? `≥${from}` : `${from}–${next - 1}` }
+  })
+}

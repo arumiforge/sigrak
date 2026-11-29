@@ -189,4 +189,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   STORAGE_PUBLIC_S3_SECRET_ACCESS_KEY: Env.schema.secret.optional(),
   STORAGE_PUBLIC_S3_PATH_STYLE: Env.schema.boolean.optional(),
   STORAGE_PUBLIC_S3_PREFIX: Env.schema.string.optional(),
+
+  // Map tiles (RS-14, D-437, config/maps.ts): the public URL of the
+  // `maps/` folder of the public disk, e.g. an R2 custom domain
+  // (`https://peta.sigrak.com/maps`). Empty: the app serves the tile
+  // archives itself, with Range support.
+  MAPS_PUBLIC_BASE_URL: Env.schema.string.optional({ format: 'url', tld: false }),
 })

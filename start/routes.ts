@@ -32,6 +32,7 @@ import '#start/routes/publishing'
 import '#start/routes/help'
 import '#start/routes/problems'
 import '#start/routes/files'
+import '#start/routes/maps'
 
 const AiDemoController = () => import('#controllers/school/ai_demo_controller')
 const StaffSessionController = () => import('#controllers/staff/session_controller')
