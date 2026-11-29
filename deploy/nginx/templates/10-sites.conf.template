@@ -17,7 +17,7 @@ server {
     }
 }
 
-# Checks on the server itself (Fondasi check.sh: curl http://127.0.0.1:<port>/).
+# Checks on the server itself (deploy/server/base/check.sh: curl http://127.0.0.1:<port>/).
 # Cloudflare only forwards the public hostnames, so these names never come
 # from outside.
 server {

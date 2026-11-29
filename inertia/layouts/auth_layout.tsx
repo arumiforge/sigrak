@@ -7,7 +7,7 @@ import { useT } from '~/lib/i18n'
 /**
  * Guest shell: sign-in, sign-up, password reset, invitation and email
  * confirmation on every host. The form comes first, left-aligned, no
- * decoration in the way (Fondasi ui.md); on wider screens it sits on a
+ * decoration in the way (docs/fondasi/ui.md); on wider screens it sits on a
  * card. Illustrations from ai/ arrive later (D-390).
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {

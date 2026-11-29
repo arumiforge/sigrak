@@ -10,6 +10,10 @@ SIGRAK is proprietary software of Arumi Studios ([`LICENSE`](LICENSE)). It inclu
 | Regions of Indonesia (`wilayah` 2026-02-13) | [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) via Fondasi, © 2025 cahya dsn | MIT | `docs/data/wilayah/` (`LICENSE.txt`) | Kemendagri codes and names down to villages, imported into `regions` (D-492). |
 | Postal codes (`kodepos` 2025-06-30) | [cahyadsn/wilayah_kodepos](https://github.com/cahyadsn/wilayah_kodepos) via Fondasi, © 2024 Cahya DSN | MIT | `docs/data/kodepos/` (`LICENSE.txt`) | Postal code per village, imported into `regions.postal_code` (D-492). |
 
+## Material from Arumi Studios' Fondasi
+
+Copied from Fondasi at commit `fe88569` (D-490): docs in `docs/fondasi/`, the server scripts and templates in `deploy/server/base/`, and the skills in `.claude/skills/` (`sigrak-*` and `bahasa-indonesia-plain`). Fondasi has the same owner and the same proprietary licence (`LicenseRef-ArumiStudios-Proprietary`), so this material is covered by SIGRAK's [`LICENSE`](LICENSE) and is not a third-party component. Index and SIGRAK's changes: [`docs/fondasi/README.md`](docs/fondasi/README.md).
+
 ## Used under the owner's commercial licence
 
 | Component | Licence | Where | Notes |

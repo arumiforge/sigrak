@@ -6,7 +6,7 @@ import { toast } from 'sonner'
  * Optimistic updates with undo (D-389). A save that the server confirms
  * with a flash message gets an "Urungkan" button on that toast, so a
  * slip is one tap away from being reversed instead of a confirmation
- * dialog in front of every action (Fondasi feedback.md).
+ * dialog in front of every action (docs/fondasi/feedback.md).
  *
  * The flash toast is shown by FlashToasts; the undo for the next flash
  * waits here until that toast appears.

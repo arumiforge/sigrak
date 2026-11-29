@@ -2,18 +2,18 @@
 
 - **Status:** draft (RS-06)
 - **Decisions:** D-435 (sitemap, admin-edited pages, versioned legal pages), D-389 (public pages server-rendered), D-390 (Codex visuals), D-149 (Indonesian paths), D-157…D-160 (plans, add-ons, trial), D-426 (status page), D-443 (public chatbot without AI), D-444 (legal review offline), D-459 (sign-up, trial, contact, public wording), D-460 (chatbot log)
-- **Rules applied:** Fondasi `docs/web-baseline.md` §10 and §12 (required public pages, share previews, visitor counts), `docs/ui.md` (the "never" list), `bahasa-indonesia-plain`; SIGRAK `docs/final/design-system.md` (voice, terms, banned words)
+- **Rules applied:** `docs/fondasi/web-baseline.md` §10 and §12 (required public pages, share previews, visitor counts), `docs/fondasi/ui.md` (the "never" list), `bahasa-indonesia-plain`; SIGRAK `docs/final/design-system.md` (voice, terms, banned words)
 
 ## Ground rules for every page
 
-- **Server-rendered HTML** from the same app (D-435, D-389). Text, navigation and links work before any Codex visual or motion loads; visuals load after first paint, with skeletons that reserve their size (Fondasi web-baseline §6).
+- **Server-rendered HTML** from the same app (D-435, D-389). Text, navigation and links work before any Codex visual or motion loads; visuals load after first paint, with skeletons that reserve their size (docs/fondasi/web-baseline.md §6).
 - **Structure reference only:** grafana.com's information architecture (mega menu, role and solution pages, resources, company and legal footer). Its look, copy and components are never copied (D-435).
-- **Not the default landing page** (Fondasi `ui.md`): no centred hero + three icon cards + testimonial carousel. Product pages start from what a teacher or principal does on a school day. Left-aligned reading, varied section layouts, cards only for related data. No eyebrows, accent bars, icons in tinted circles, gradients or glow.
+- **Not the default landing page** (`docs/fondasi/ui.md`): no centred hero + three icon cards + testimonial carousel. Product pages start from what a teacher or principal does on a school day. Left-aligned reading, varied section layouts, cards only for related data. No eyebrows, accent bars, icons in tinted circles, gradients or glow.
 - **Only real claims:** copy describes v1 as defined in `docs/final/product-concept.md`. No invented numbers, user counts, testimonials, school names or logos. A feature whose slice has not shipped at launch is removed from the page or marked "Segera hadir" (see the ship check in [`README.md`](README.md)).
 - **Voice:** "Anda" for the reader, "kami" for Tim Sigrak, "Sigrak" in sentence case, tagline "Kerja guru, lebih sigrak." Terms from the design system (murid, Kehadiran, Templat, Kunci AI, Simulasi TKA, Pengingat, Berkas Administrasi, pengesahan dokumen). The banned words never appear.
-- **Share previews** on every page (Fondasi web-baseline §10): `<title>`, meta description, Open Graph and Twitter tags, a 1200 × 630 share image per page or section (Codex brief), canonical URL on `https://sigrak.com`, `lang="id"`, favicon and app icons.
+- **Share previews** on every page (docs/fondasi/web-baseline.md §10): `<title>`, meta description, Open Graph and Twitter tags, a 1200 × 630 share image per page or section (Codex brief), canonical URL on `https://sigrak.com`, `lang="id"`, favicon and app icons.
 - **Public chatbot** (D-443) on every page: quick choices, links to Panduan and to answers already on the site; no AI model, nothing sent to a provider. It hands over to WhatsApp or the contact form for sales and support questions. Typed questions are kept 30 days to improve answers, with NIK and phone numbers masked before storage (D-460).
-- **Visitor counts** without personal data only (Fondasi web-baseline §12): daily-salted hash, no third-party analytics script, no tracking cookies. The counter is on and shown in the footer (D-459).
+- **Visitor counts** without personal data only (docs/fondasi/web-baseline.md §12): daily-salted hash, no third-party analytics script, no tracking cookies. The counter is on and shown in the footer (D-459).
 - **Region-neutral:** no region or kabupaten is named as the pilot on public pages (D-459).
 - **Forms** (contact, Acara registration): Cloudflare Turnstile plus rate limits per IP; the data they collect is listed in the privacy policy (D-459).
 - **Robots:** indexing allowed on `sigrak.com` only; staging stays `noindex` behind Cloudflare Access. `sitemap.xml` lists every page below except utility pages.
@@ -85,7 +85,7 @@ Legal page behaviour: each version is stored; the page shows "Versi", "Berlaku s
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | 404 page                                                   | "Halaman ini tidak ada." Links: Beranda, Fitur, Bantuan; search not needed   |
 | 500 page                                                   | "Ada gangguan di sisi kami." Link to `status.sigrak.com` and Kontak          |
-| Maintenance page                                           | "Sedang ada perbaikan. Coba lagi pukul [jam] WIB." (Fondasi web-baseline §7) |
+| Maintenance page                                           | "Sedang ada perbaikan. Coba lagi pukul [jam] WIB." (docs/fondasi/web-baseline.md §7) |
 | `/robots.txt`, `/sitemap.xml`, `/.well-known/security.txt` | Indexing and security contact                                                |
 
 ## Navigation (mega menu)

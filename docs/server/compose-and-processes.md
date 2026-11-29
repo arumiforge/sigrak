@@ -1,6 +1,6 @@
 # Docker Compose, peran proses, dan pemakaian banyak core
 
-Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi Fondasi. Versi mengikuti aturan versi pemilik (LTS/stabil terbaru, dikunci persis dengan digest, diperbarui lewat PR): Node 26, PostgreSQL 19 + pgvector 0.8.7, PgBouncer 1.26, nginx 1.30, Redis 8.8.
+Susunan yang dibangun di R3 (`deploy/compose.yaml`), mengikuti kontrak aplikasi ([`docs/fondasi/app-contract.md`](../fondasi/app-contract.md)). Versi mengikuti aturan versi pemilik (LTS/stabil terbaru, dikunci persis dengan digest, diperbarui lewat PR): Node 26, PostgreSQL 19 + pgvector 0.8.7, PgBouncer 1.26, nginx 1.30, Redis 8.8.
 
 ## Satu file compose, dua lingkungan
 

@@ -1,5 +1,5 @@
 # SIGRAK on the server: one file for production and staging (D-415, D-480, D-429).
-# Guide: docs/server/compose-and-processes.md. Fondasi app contract: one published
+# Guide: docs/server/compose-and-processes.md. App contract (docs/fondasi/app-contract.md): one published
 # port on 127.0.0.1, own networks and volumes, healthchecks, restart policy, log caps.
 #
 # Deploy with deploy/server/deploy.sh. It puts this folder, taken from the image's

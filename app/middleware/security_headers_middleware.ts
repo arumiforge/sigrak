@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 
 /**
- * Headers Shield does not set (Fondasi web-baseline §1, assets.md):
+ * Headers Shield does not set (docs/fondasi/web-baseline.md §1, assets.md):
  * referrer policy, permissions policy, and no long caching of pages.
  * CSP, HSTS, X-Frame-Options and nosniff come from config/shield.ts.
  */

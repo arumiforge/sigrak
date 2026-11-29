@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 |
 | Validates the environment variables at boot and casts them to
-| JavaScript types. Variable names follow Fondasi settings.md where
+| JavaScript types. Variable names follow docs/fondasi/settings.md where
 | one exists.
 |
 */

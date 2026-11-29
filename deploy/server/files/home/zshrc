@@ -23,5 +23,5 @@ export EDITOR=nvim
 # short commands
 alias dps='sudo docker compose ps'
 alias dlogs='sudo docker compose logs -f --tail=100'
-alias check='sudo bash /opt/apps/_fondasi/server/check.sh'
+alias check='sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh'
 alias check-app='sudo /opt/apps/sigrak/check-app'

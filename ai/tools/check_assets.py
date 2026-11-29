@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check delivered visual assets of SIGRAK against their briefs (from the Fondasi template; rules in ai/style-guide.md).
+"""Check delivered visual assets of SIGRAK against their briefs (from the Fondasi template, now SIGRAK's own; rules in ai/style-guide.md).
 
 Usage (from the repository root):
     python3 ai/tools/check_assets.py            # every brief with status "generated"

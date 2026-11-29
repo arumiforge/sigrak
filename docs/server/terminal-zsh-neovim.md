@@ -42,7 +42,7 @@ export EDITOR=nvim
 # short commands
 alias dps='sudo docker compose ps'
 alias dlogs='sudo docker compose logs -f --tail=100'
-alias check='sudo bash /opt/apps/_fondasi/server/check.sh'
+alias check='sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh'
 ```
 
 Ganti `[sigrak-1]` dengan label servernya: `[sigrak-2]` untuk VPS cadangan, dan tandai staging dengan jelas.
@@ -85,7 +85,7 @@ free -h                     # memory
 df -h                       # disk
 dps                         # containers of the current compose project
 dlogs web                   # follow the web logs
-check                       # Fondasi check.sh, expect S9
+check                       # server check (base/check.sh), expect S9
 tmux new -s deploy-2027.1.0
 sudo /opt/apps/sigrak/src/deploy/deploy.sh production 2027.1.0   # built in R3
 ```

@@ -6,7 +6,7 @@ import { clearFlashUndo, takeFlashUndo } from '~/components/patterns/undo'
 import { useT } from '~/lib/i18n'
 
 /**
- * Shows the server's flash messages as toasts (Fondasi feedback.md
+ * Shows the server's flash messages as toasts (docs/fondasi/feedback.md
  * tier 1). A success that was started with postWithUndo carries an
  * "Urungkan" button. The toaster is rendered on page load, so screen
  * readers hear the polite live region.

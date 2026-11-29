@@ -47,7 +47,7 @@ ensure_network() {
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "[!!] docker not found"
-  echo "NEXT: run Fondasi setup.sh first"
+  echo "NEXT: run deploy/server/base/setup.sh first"
   exit 1
 fi
 

@@ -8,7 +8,7 @@ type Props = {
 }
 
 /**
- * Friendly error page with a way back (Fondasi web-baseline §10). A
+ * Friendly error page with a way back (docs/fondasi/web-baseline.md §10). A
  * plain link, not an Inertia visit, so the home page loads afresh.
  */
 export default function ErrorPage({ kind }: Props) {

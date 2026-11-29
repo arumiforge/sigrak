@@ -9,8 +9,8 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   protected debug = !app.inProduction
 
   /**
-   * Friendly Indonesian error pages with a way back (Fondasi
-   * web-baseline §10) in production; verbose errors in development.
+   * Friendly Indonesian error pages with a way back
+   * (docs/fondasi/web-baseline.md §10) in production; verbose errors in development.
    */
   protected renderStatusPages = app.inProduction
 

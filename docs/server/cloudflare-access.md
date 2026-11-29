@@ -1,6 +1,6 @@
 # Cloudflare Tunnel, Access, WAF, dan cache
 
-VPS tidak punya IP publik (D-088). Semua lalu lintas masuk lewat satu Cloudflare Tunnel per VPS (Fondasi F-004, F-008). Semua yang bukan untuk publik ditaruh di belakang Cloudflare Access: halaman login yang dijalankan Cloudflare dan hanya meloloskan orang yang terdaftar. Nama menu di dasbor Cloudflare kadang berubah; langkah di bawah memakai nama menu tahun 2026.
+VPS tidak punya IP publik (D-088). Semua lalu lintas masuk lewat satu Cloudflare Tunnel per VPS (F-004, F-008 dari Fondasi; salinannya di [`docs/fondasi/servers.md`](../fondasi/servers.md)). Semua yang bukan untuk publik ditaruh di belakang Cloudflare Access: halaman login yang dijalankan Cloudflare dan hanya meloloskan orang yang terdaftar. Nama menu di dasbor Cloudflare kadang berubah; langkah di bawah memakai nama menu tahun 2026.
 
 Nilai yang diklik di dasbor (hostname, aturan, ekspresi) tertulis di folder `deploy/cloudflare/` di repo. Ubah file di sana dulu lewat PR, baru dasbornya, supaya repo tetap menjadi catatan apa yang terpasang. Tidak ada token API Cloudflare di repo; semua diatur dengan tangan di dasbor.
 
@@ -119,7 +119,7 @@ Bila nanti **Email Routing** Cloudflare dinyalakan, ia menambah MX dan SPF sendi
 ## 8. Pengaturan situs yang terkait
 
 - **SSL/TLS → Overview**: Full. **Edge certificates**: Always Use HTTPS menyala.
-- Staging: nginx mengirim `X-Robots-Tag: noindex` dan Access tetap menyala (web baseline Fondasi).
+- Staging: nginx mengirim `X-Robots-Tag: noindex` dan Access tetap menyala ([`docs/fondasi/web-baseline.md`](../fondasi/web-baseline.md) §8).
 - **Pindah ke VPS cadangan**: di tunnel VPS cadangan, tambahkan hostname aplikasi dan panel ops yang sama; hapus dari tunnel utama. DNS mengikuti tunnel, jadi DNS tidak perlu diubah ([pemulihan-darurat.md](pemulihan-darurat.md)).
 
 ## 9. Orang masuk dan keluar

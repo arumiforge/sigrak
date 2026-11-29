@@ -1,8 +1,18 @@
 # Fondasi uptake
 
-What SIGRAK takes from `arumiforge/fondasi` and what the owner decides. SIGRAK keeps its own copies and adjustments; changes come in on a developer's request through [`docs/agent/fondasi-check.md`](../agent/fondasi-check.md) (D-401). Audit of the repository: [`docs/fondasi-audit.md`](../fondasi-audit.md).
+What SIGRAK takes from `arumiforge/fondasi` and what the owner decides. SIGRAK keeps its own copies and adjustments; changes come in on a developer's request through [`docs/agent/fondasi-check.md`](../agent/fondasi-check.md) (D-401, D-490). Audit of the repository: [`docs/fondasi-audit.md`](../fondasi-audit.md).
 
-**Last checked:** 2026-11-27, Fondasi `bc9e391` (F-001…F-034). No change since the previous check.
+**Last checked:** 2026-11-29, Fondasi `fe88569` (F-001…F-040). New since `bc9e391`: F-035 boundaries (`batas-wilayah`), F-036 school coordinates, F-037 athletics records, F-038/F-039 Dapodik exports and reference lists, F-040 school administration catalog (copied as `docs/fondasi/school-admin.md`).
+
+## Copied into SIGRAK (R3-13, D-490)
+
+At `fe88569`, as SIGRAK's own copies (index and SIGRAK changes: [`docs/fondasi/README.md`](../fondasi/README.md)):
+
+| SIGRAK copy | Fondasi source |
+| --- | --- |
+| `docs/fondasi/` (18 docs: decisions as received, app contract, server playbook, servers, settings, storage, web baseline, UI, feedback, visual assets, AI assistant, guides, conventions, assets, data, school data, school admin, agent workflow) | `docs/` |
+| `deploy/server/base/setup.sh`, `check.sh`, `templates/` (Ubuntu 26.04, no Fondasi checkout on the server) | `server/` |
+| `.claude/skills/sigrak-{server,data,web,ui,feedback,visual,ai,guides}`, `bahasa-indonesia-plain` | `.claude/skills/fondasi-*`, `bahasa-indonesia-plain` |
 
 ## Take from Fondasi
 
@@ -10,7 +20,7 @@ What SIGRAK takes from `arumiforge/fondasi` and what the owner decides. SIGRAK k
 
 | Fondasi | What SIGRAK does | Phase |
 |---|---|---|
-| F-002, F-004, F-008 server flow, one tunnel per VPS, labels | Main and standby VPS prepared with `setup.sh`/`check.sh`; failover moves hostnames between tunnels | R3 |
+| F-002, F-004, F-008 server flow, one tunnel per VPS, labels | Main and standby VPS prepared with SIGRAK's copies `deploy/server/base/setup.sh`/`check.sh` (D-490); failover moves hostnames between tunnels | R3 |
 | App contract (`app-contract.md`) | `/opt/apps/sigrak/{src,staging,production}`, ports 8100–8199 on 127.0.0.1, one Compose project per environment, healthchecks, log rotation, `check-app` adapter, `PORTS` lines | R3 |
 | F-005 settings | Standard env names, env wins over the panel, `stack.env` mode 600, "Coba koneksi", audit of panel changes | R1/R3 |
 | F-006 storage | VPS disk default; R2 for non-personal files and encrypted backups (D-400) | R1/R3 |
@@ -26,7 +36,7 @@ What SIGRAK takes from `arumiforge/fondasi` and what the owner decides. SIGRAK k
 | F-020 printing, QR | A4 default + F4; unique QR tokens with logo at level H | R0 spike (Typst), later slices |
 | F-021 guides | `/panduan` per role in the GitHub Docs pattern | later slice |
 | F-023 school data | Agreement versions, permissions per field group, audit of sensitive views (Buku Induk P4-01, school chatbot D-394) | later slices |
-| Skills | `bahasa-indonesia-plain`, `fondasi-ui`, `fondasi-feedback`, `fondasi-web`, `fondasi-ai`, `fondasi-visual`, `fondasi-server` used by attaching Fondasi | all |
+| Skills | Copied as `sigrak-*` skills and `bahasa-indonesia-plain` (D-490); Fondasi is no longer attached for normal work | all |
 
 ### Data sets SIGRAK keeps a copy of
 
@@ -55,5 +65,5 @@ What SIGRAK takes from `arumiforge/fondasi` and what the owner decides. SIGRAK k
 | Encrypted backups outside Indonesia | F-006 personal data in Indonesia | Encrypted backups on R2 and a second provider (D-404) | handled offline by the developer with the relevant parties (D-444) |
 | Fondasi repository visibility | `CLAUDE.md`: stays private | was public on 2026-11-27 | owner's action (D-409) |
 | School chatbot data processors | F-013 / F-023: nothing sensitive to AI without terms | D-394 sends school data to the owner's OpenAI-compatible providers | decided: providers and agreements come from the developer, offline; masking stays (D-446) |
-| Ubuntu 26.04 on the servers (D-413) | `server/setup.sh` warns and `check.sh` fails on versions other than 24.04 | Ubuntu 26.04 LTS on production and standby | owner's own Fondasi work (D-421); SIGRAK's server notes cover 26.04 meanwhile |
-| Staff console host and agent file layout | Fondasi templates: `/admin` path, `docs/progress.md`, `docs/decisions.md` | `admin.` hostname (D-010, D-388), `docs/agent/` files | open: record as exceptions (proposed) or move |
+| Ubuntu 26.04 on the servers (D-413) | `server/setup.sh` warns and `check.sh` fails on versions other than 24.04 | Ubuntu 26.04 LTS on production and standby | resolved in SIGRAK's own copy (`deploy/server/base/`, D-490); Fondasi itself stays the owner's work (D-421) |
+| Staff console host and agent file layout | Fondasi templates: `/admin` path, `docs/progress.md`, `docs/decisions.md` | `admin.` hostname (D-010, D-388), `docs/agent/` files | adapted in SIGRAK's copies (`conventions.md`, `guides.md`, `agent-workflow.md`, marked **SIGRAK:**); a `D-…` exception is still proposed |
