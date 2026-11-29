@@ -82,12 +82,35 @@ Related: [conventions.md](conventions.md) (language, URLs, exports), [ui.md](ui.
   cards, charts, tables, hero art) instead of an empty space or a lone spinner; skeletons reserve the exact size, so
   nothing jumps (CLS < 0.1); a shimmer is allowed, off under `prefers-reduced-motion`.
 - Targets on the main public pages over 4G: content readable (LCP of the main text/heading) < 2.5 s and interactive
-  < 200 ms delay, regardless of how much decoration follows.
+  < 200 ms delay, regardless of how much decoration follows. **SIGRAK:** measured on the reference devices below,
+  for the app as well as the public pages (D-501).
 - Images WebP/AVIF with width/height set; CSS/JS/SVG minified and versioned ([assets.md](assets.md)); HTML compressed
   by the web server/Cloudflare.
 - Lists paginated or virtualised; no N+1 queries (eager loading, indexes on filter columns); heavy work (imports,
   PDF batches, emails) in a queue or command, with progress shown.
-- Check with Lighthouse (mobile) and on a real low-end phone before launch.
+- Check with Lighthouse (mobile) and on a real low-end phone before launch. **SIGRAK:** replaced by the modern-device
+  baseline below (D-501): no low-end phone test and no limit "for old devices".
+
+**SIGRAK: modern-device baseline (D-501, with D-392).** Sophistication first, still measured.
+
+- **Supported browsers:** the last two versions of Chrome, Edge, Firefox, Safari (macOS, iOS and iPadOS) and Samsung
+  Internet; on phones, current Android with current Chrome or Samsung Internet, and the current and previous major
+  iOS. This list is the build target (browserslist) and the test matrix. Older browsers get a plain notice
+  ("Peramban Anda perlu diperbarui agar SIGRAK berjalan baik.") with update links; no fixes or polyfills for them.
+- **Used freely:** View Transitions, container queries, `:has()`, CSS nesting, OKLCH and `color-mix()`,
+  `backdrop-filter`, subgrid, the Popover API, `@starting-style`, scroll-driven animations, WebGL2, Web Animations.
+- **Reference devices:** a current mid-range laptop (4 cores or more, integrated graphics, 1366–1920 px) and a current
+  mid-range phone (Android from the last two years in the Rp3–5 juta class, or an iPhone from the last three years).
+- **Targets at the 75th percentile on those devices:** LCP ≤ 2.5 s on 4G for the first load of public pages and the
+  app; an app page change (Inertia visit, prefetched) shows its content within 1 s; INP ≤ 200 ms on the phone and
+  ≤ 100 ms on the laptop; CLS ≤ 0.1; animations hold 60 fps (120 fps where the screen has it) without dropped frames
+  during the main task; decoration causes no long task over 50 ms while the user types, taps or drags.
+- **How:** animate `transform`, `opacity` and `filter`; never animate layout properties in loops; glass only on
+  floating or sticky layers, not on large scrolling surfaces; heavy parts (maps, Typst WASM, charts, 3D, canvas
+  backgrounds) are split per route and loaded when needed; bundle size is reported per PR, not capped.
+- **Check:** Lighthouse (desktop and mobile) on changed pages, a performance trace for new heavy interactions (tables,
+  drag and drop, editors), and a run on the reference phone before a release; real-user Web Vitals where the error
+  reporting tool provides them.
 
 ## 7. Health and monitoring
 

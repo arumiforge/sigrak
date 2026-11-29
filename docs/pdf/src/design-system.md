@@ -1,46 +1,48 @@
 # Sistem Desain dan Penulisan UI
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/design-system.md</code> pada 29 November 2026. Teks UI berbahasa Indonesia dikutip apa adanya.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/design-system.md</code> pada 30 November 2026. Teks UI berbahasa Indonesia dikutip apa adanya.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-06
-- **Terakhir diperbarui:** 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Terakhir diperbarui:** 2026-11-30 (UI terbuka untuk perombakan total, D-501: Arah, sistem animasi, kaca, gradien, kotak ikon, eyebrow dan lencana, elevasi, tata letak, Komponen, dan Aturan ponsel ditulis ulang; pola interaksi di `interaction-patterns.md`); 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sumber:** `Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`, `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`, `Parafrase_Teks_UI_Sigrak.xlsx` (semuanya di `docs/sources/`)
 
 ## Tujuan
 
-Dokumen ini menetapkan tampilan dan gaya bahasa SIGRAK: token, komponen, aturan ponsel, nada, dan istilah. Aturannya berasal dari catatan aplikasi lama, disesuaikan dengan stack repo (React 19 + Inertia, Tailwind 4 + shadcn/ui; D-389, D-390); tokennya mengikuti kontrak shadcn/studio dengan warna sistem Apple (D-495). Dokumen ini untuk siapa pun yang membangun layar atau menulis teks UI. Teks UI sendiri berbahasa Indonesia dan disimpan di `lang/id`. Dokumen sumbernya berbahasa Inggris, dengan teks UI Indonesia dikutip sebagai data.
+Dokumen ini menetapkan tampilan, gerak, dan gaya bahasa SIGRAK: token, animasi, komponen, aturan ponsel, nada, dan istilah. Aturannya berasal dari catatan aplikasi lama, disesuaikan dengan stack repo (React 19 + Inertia, Tailwind 4 + shadcn/ui; D-389, D-390); tokennya mengikuti kontrak shadcn/studio dengan warna sistem Apple (D-495). Dokumen ini untuk siapa pun yang membangun layar atau menulis teks UI. Teks UI sendiri berbahasa Indonesia dan disimpan di `lang/id`. Dokumen sumbernya berbahasa Inggris, dengan teks UI Indonesia dikutip sebagai data.
 
 ## Arah
 
-Modern minimal dengan gaya shadcn/studio (D-495): permukaan bersih, satu warna biru untuk aksi, garis tipis, dan huruf yang mudah dibaca di ponsel. Ini alat kerja yang tenang, bukan poster. Warnanya diambil dari palet warna sistem Apple (Human Interface Guidelines); yang dipakai hanya nilai warnanya, tidak pernah logo, nama, atau aset Apple.
+Aplikasi web yang modern dan kaya di atas teknologi modern (D-501), dibangun dengan gaya shadcn/studio Pro dan warna sistem Apple dari D-495. Sikap menahan diri yang lama sudah tidak berlaku: UI terbuka untuk perombakan total tanpa batas dan tanpa pengecualian, dan tidak ada yang ditahan "demi perangkat lama" (peramban dan perangkat yang didukung: `docs/fondasi/web-baseline.md` §6). SIGRAK harus terasa sebagai titik balik bagi guru sebagai ujung tombak pendidikan digital: hidup, cepat, rapi, dan tetap mudah dipakai.
 
-- **Permukaan:** gaya berkelompok (grouped) Apple. Halaman abu-abu muda (`--background`) dengan kartu putih (`--card`); di mode gelap halaman hitam dengan kartu abu-abu gelap, serta menu dan dialog yang sedikit lebih terang (`--popover`).
-- **Kedalaman:** kartu dan input boleh memakai bayangan halus `shadow-xs` dari studio; menu, dialog, dan toast memakai `shadow-lg`. Tidak ada bayangan tebal atau berwarna.
-- **Bentuk:** skala radius studio dari satu `--radius` (10 px): input dan tombol 8 px, kartu dan dialog 14 px, chip bulat.
-- **Warna:** biru sistem untuk aksi, tautan, dan posisi saat ini; warna status (hijau, oranye, merah, nila) hanya bila memang ada status (D-445).
-- Daftar "jangan" sigrak-ui tetap berlaku: tanpa gradien, glow, kaca, ikon dalam lingkaran berwarna, atau kartu warna-warni.
+- **Studio dulu.** Layar dimulai dari blok dan komponen `radix` shadcn/studio Pro, dengan struktur dan animasinya tetap dipakai; SIGRAK mengisi token, teks Indonesia, ikon, dan data nyata (D-494).
+- **Animasi maksimal.** Transisi halaman, animasi tata letak, elemen bersama, daftar yang muncul berurutan, angka yang menghitung, umpan balik saat diarahkan dan ditekan, komponen studio beranimasi, dan latar beranimasi, semuanya dari satu sistem animasi (lihat Animasi).
+- **Kedalaman dan cahaya.** Permukaan berkelompok gaya Apple (halaman abu-abu muda, kartu putih; halaman hitam dan kartu abu-abu gelap di mode gelap) dengan skala elevasi yang nyata (lihat Elevasi), kaca dan blur pada lapisan yang melayang (lihat Kaca dan blur), serta gradien lembut dari warna D-495 (lihat Gradien).
+- **Struktur yang ekspresif.** Ikon di dalam kotak atau lingkaran lembut (lihat Kotak ikon), eyebrow dan lencana di atas judul (lihat Eyebrow dan lencana), grid bento untuk dasbor dan ringkasan, statistik beranimasi (lihat Tata letak).
+- **Interaksi untuk pengguna mahir.** Palet perintah dan pintasan, UI optimistis dan simpan otomatis dengan urungkan, tabel data lanjutan, seret dan lepas, serta ubah di tempat menjadi standar (`interaction-patterns.md`).
+- **Laptop dulu untuk pekerjaan rumit, ponsel tetap lengkap** (lihat Aturan ponsel).
+- **Warna:** biru sistem untuk aksi, tautan, dan posisi saat ini; warna status (hijau, oranye, merah, nila) hanya bila memang ada status (D-445). Warnanya diambil dari palet warna sistem Apple (Human Interface Guidelines); yang dipakai hanya nilai warnanya, tidak pernah logo, nama, atau aset Apple.
+- **Tetap wajib** (D-501): `prefers-reduced-motion` dihormati, kontras WCAG 2.2 AA (juga di atas kaca, gradien, dan gambar), fokus terlihat dan bisa dipakai penuh dengan keyboard, bahasa Indonesia yang lugas (EYD V), keadaan memuat/kosong/galat/berhasil di setiap layar, dan tidak ada informasi yang hanya disampaikan lewat warna. Daftar larangannya ada di skill `sigrak-ui`.
 
-| Dihapus (terlihat di aplikasi lama) | Gantinya |
+| Tetap dihapus (terlihat di aplikasi lama) | Gantinya |
 |---|---|
-| Glassmorphism, gradien, glow, blur | Permukaan polos: halaman abu-abu muda, kartu putih, garis 1 px, paling banyak bayangan halus |
-| Warna aksen berbeda untuk tiap kartu atau ikon | Satu warna utama + warna status saja |
-| Ikon di dalam lingkaran berwarna | Ikon dengan `currentColor` langsung di samping teks |
-| Label huruf kapital yang sangat kecil (`text-[9px] uppercase`) | Label huruf kalimat, minimal 13 px, ketebalan 600 |
-| Tombol hanya ikon | Ikon + teks. Ikon saja hanya untuk aksi universal (tutup, cari, menu) dengan `aria-label` |
+| Label huruf kapital yang sangat kecil (`text-[9px] uppercase`) | Label dan eyebrow minimal 13 px; huruf kapital hanya lewat CSS pada eyebrow |
+| Tombol hanya ikon tanpa nama | Ikon + teks. Ikon saja untuk aksi universal (tutup, cari, menu) dan bilah alat yang padat, selalu dengan `aria-label` dan tooltip |
 | Lencana "Kurang 232" di setiap baris | Bilah kemajuan tipis + "Belum lengkap: 232" (D-263). Berwarna hanya bila terlambat |
+| Warna sebagai satu-satunya tanda keadaan | Warna + teks atau ikon |
 | `user-scalable=no` | Zoom diizinkan (aksesibilitas) |
-| Tailwind CDN, pustaka ikon dimuat dari CDN dengan versi terbaru | Tailwind lewat build aplikasi. Ikon dikunci versinya dan dibundel |
+| Tailwind CDN, pustaka ikon dimuat dari CDN dengan versi terbaru | Tailwind lewat build aplikasi. Ikon dan setiap paket dikunci versinya dan dibundel |
 
 ## Pemetaan ke stack
 
 - **Token berupa CSS custom property** di `inertia/css/tokens.css`, satu set untuk terang (`:root`) dan satu untuk gelap (`prefers-color-scheme` pada `:root:not(.light)`, serta `:root.dark`). Token mengikuti kontrak token shadcn/studio, dengan nama yang sama seperti di `vendor/shadcnstudio/ss-themes/*.json`, sehingga komponen dan blok `radix` studio langsung jalan tanpa mengubah kelas (D-495). `inertia/css/app.css` memetakannya ke tema Tailwind (`@theme inline`) dengan pemetaan standar shadcn: `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border-border`, `border-input`, `ring-ring`, `bg-sidebar-accent`, `rounded-md`/`lg`/`xl` dari `--radius`, `shadow-xs`…`shadow-2xl`, ditambah milik SIGRAK: `text-success`, `bg-warning-soft`, `text-info`, `bg-destructive-soft`, `bg-overlay`.
 - **Nama yang dipakai:** permukaan `bg-background` (halaman), `bg-card` (kartu, tabel, header, navigasi bawah), `bg-popover` (menu, dialog, sheet), `bg-muted` (isian tenang, hover netral di kartu); teks `text-foreground`, `text-muted-foreground`, `text-primary` (tautan); garis `border` (= `border-border`), `border-input` (tepi isian); pilihan dan hover menu `bg-accent text-accent-foreground`. Tidak ada alias khusus SIGRAK: `text-muted` berarti warna isian muda yang dipakai sebagai teks dan tidak boleh ditulis. Periksa kontras setelah token berubah dengan `node scripts/design-tokens/contrast.mjs`.
-- **shadcn/ui (Radix) adalah dasar komponen, bukan rujukan tampilan** (D-390). Pola tata letaknya (sidebar, header, tabel, formulir, modal) dipakai sebagai komponen React dengan tema dari token di bawah. Gaya dekoratif (gradien, kartu statistik warna-warni, bayangan tebal) tidak dipakai.
+- **shadcn/ui (Radix) adalah dasar komponen; shadcn/studio Pro adalah rujukan tampilannya** (D-390, D-494, D-501). Pola tata letak (sidebar, header, tabel, formulir, modal) berupa komponen React dengan tema dari token di bawah; gaya dekoratif studio (gradien, kaca, kotak ikon, komponen beranimasi) dipakai lewat token SIGRAK di bawah.
 - **shadcn/studio Pro menggantikan ProUI** sebagai sumber blok dan komponen siap pakai (D-434, D-494). File milik pemilik disimpan utuh di `vendor/shadcnstudio/`, persis seperti diterima; tidak ada registry CLI dan tidak ada kunci lisensi atau email akun di env maupun CI. Yang dipakai hanya varian `radix`, tidak pernah `base`. Komponen atau blok disalin dari `vendor/` ke `inertia/` bila aplikasi memakainya, lalu disesuaikan di sana: token dari `inertia/css/tokens.css`, `ui.md` Fondasi, teks dari `lang/id`, ikon lewat `inertia/components/icon.tsx`. Warna status di file studio (`green-600`, `amber-600`, `sky-600`, `text-white` di atas `bg-destructive`) diganti menjadi `success`, `warning`, `info`, dan `destructive-foreground`. Setiap blok dicatat di `THIRD_PARTY_NOTICES.md` (komponen, tempat dipakai). Nama-nama yang tersedia tercantum di `docs/drafts/shadcn-studio-catalog.md`.
 - **Konsol internal (`admin.`)** memakai token yang sama. Konsol ini khusus staf, jadi tidak harus sama persis dengan aplikasi sekolah.
 - **Ikon:** Hugeicons Pro (D-402, D-434) dari file berlisensi milik pemilik, dibundel dan di-host sendiri, garis 1,5 px, 20 px (24 px di navigasi bawah). Hanya dua gaya yang disertakan: Rounded Stroke untuk ikon UI biasa (`inertia/icons/hugeicons/rounded-stroke/`) dan Rounded Solid untuk keadaan aktif dan terpilih (`inertia/icons/hugeicons/rounded-solid/`). Komponen tidak pernah mengimpor file SVG secara langsung; setiap ikon diambil lewat `inertia/components/icon.tsx`.
 - **Font:** Plus Jakarta Sans, di-host sendiri lewat build (tanpa CDN saat berjalan), dengan `font-variant-numeric: tabular-nums` di tabel.
+- **Animasi:** paket `motion` (Motion untuk React, `motion/react`), pustaka yang dipakai file studio, ditambahkan oleh tugas animasi dalam rencana perombakan (`docs/drafts/ui-overhaul-plan.md`); `MotionConfig reducedMotion="user"` di akar aplikasi; durasi, easing, dan spring hanya dari token animasi (lihat Animasi). Perpindahan halaman memakai View Transitions bawaan peramban lewat Inertia (sudah aktif di `inertia/app.tsx`).
 
 ## Token warna
 
@@ -155,9 +157,9 @@ Keluaran `node scripts/design-tokens/contrast.mjs --markdown`:
 
 Aturan:
 
-- Satu warna utama per layar.
+- Satu warna utama untuk aksi per layar.
 - Warna status hanya muncul bila memang ada status (terlambat, gagal, belum lengkap).
-- Kartu menu dan ikon tidak pernah diberi warna berbeda-beda.
+- Kategori (jenis templat, mata pelajaran, kelompok menu) boleh memakai salah satu warna grafik di kotak ikon atau lencana, selalu dengan label teks dan warna yang sama untuk kategori yang sama di mana pun; tidak pernah warna status (D-501).
 - Mode gelap adalah set tersendiri, bukan hasil pembalikan warna.
 - Blok studio yang memakai `text-white` di atas sebuah warna diganti dengan token `-foreground` yang sesuai (mode gelap memakai teks hitam di atas warna status yang terang).
 
@@ -168,17 +170,138 @@ Aturan:
 - **Matematika dan Arab:** KaTeX untuk rumus dan pecahan; Noto Naskh Arabic (atau Amiri) untuk teks Arab di materi PAI.
 - **Jarak:** kelipatan 4 px.
 - **Radius** (skala studio dari `--radius: 0.625rem`): `rounded-sm` 6 px, `rounded-md` 8 px (input, tombol, butir menu), `rounded-lg` 10 px (menu, panel kecil), `rounded-xl` 14 px (kartu, dialog), `rounded-2xl` 16 px (bagian atas bottom sheet), `rounded-full` (chip, avatar).
-- **Bayangan:** `shadow-xs` pada kartu, input, dan tombol garis tepi; `shadow-lg` pada menu, dialog, sheet, dan toast. Tidak lebih tebal dari itu, tidak pernah berwarna.
+- **Bayangan:** mengikuti skala elevasi (lihat Elevasi): `shadow-xs` pada kartu diam, input, dan tombol garis tepi, makin tebal saat permukaan naik; cahaya lembut bernuansa biru utama boleh dipakai pada ajakan bertindak utama dan saat fokus pada input hero (D-501).
+
+## Animasi
+
+Satu sistem animasi untuk seluruh aplikasi (D-501), agar semuanya bergerak dengan cara yang sama. Token berupa CSS custom property di `inertia/css/tokens.css` (untuk CSS dan Tailwind) dan nilai yang sama di `inertia/lib/motion.ts` (untuk Motion), keduanya ditambahkan oleh tugas animasi dalam rencana perombakan.
+
+| Token | Nilai | Dipakai untuk |
+|---|---|---|
+| `--duration-instant` | 100 ms | Umpan balik tekan, centang kotak, perubahan warna |
+| `--duration-fast` | 160 ms | Arahkan kursor, tooltip, pudar kecil, keluar |
+| `--duration-base` | 240 ms | Menu, popover, toast, buka dan tutup |
+| `--duration-slow` | 360 ms | Sheet, dialog, isi halaman, elemen bersama |
+| `--duration-slower` | 600 ms | Kemunculan hero, grafik yang digambar |
+| `--duration-count` | 900 ms | Angka yang menghitung |
+| `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Gerak di dalam layar |
+| `--ease-enter` | `cubic-bezier(0.05, 0.7, 0.1, 1)` | Sesuatu yang datang |
+| `--ease-exit` | `cubic-bezier(0.3, 0, 0.8, 0.15)` | Sesuatu yang pergi (lebih singkat dari datang) |
+| `--stagger` | 40 ms, paling banyak 8 butir, sisanya sekaligus | Daftar dan grid yang muncul |
+
+Spring (Motion, `inertia/lib/motion.ts`):
+
+| Spring | Pengaturan | Dipakai untuk |
+|---|---|---|
+| `snappy` | stiffness 500, damping 35 | Sakelar, penanda tab (`motion-tabs`, `motion-highlight`), melepas hasil seretan |
+| `smooth` | stiffness 260, damping 30 | Animasi tata letak, urutan ulang, buka, sheet |
+| `gentle` | stiffness 140, damping 22 | Kartu terangkat saat diarahkan, hiasan melayang |
+| `bouncy` | stiffness 400, damping 17 | Hanya untuk perayaan (selesai, semua hadir, beruntun) |
+
+- **Transisi halaman:** kunjungan Inertia berjalan di dalam View Transitions API (`viewTransition: true` di `inertia/app.tsx`). Tata letak tetap (sidebar, header, navigasi bawah) diam; `[data-page-content]` bergeser dan memudar (`--duration-slow`, `--ease-enter`), arah dibalik saat kembali. **Elemen bersama** membawa `view-transition-name` dari baris daftar ke header detail (avatar dan nama murid, kartu dokumen). `AnimatePresence` dari Motion dipakai di dalam halaman, bukan untuk menukar halaman utuh.
+- **Animasi tata letak:** `layout` dan `layoutId` dari Motion untuk urutan ulang, filter, pengurutan, baris yang dibuka, penanda tab yang berpindah, kartu yang terbuka menjadi sheet. `LayoutGroup` membungkus daftar yang saling terkait.
+- **Kemunculan:** isi muncul memudar naik 8 px dengan `--stagger` saat pertama terlihat (`whileInView`, sekali); tidak diulang setiap kali digulir kembali.
+- **Angka:** statistik menghitung naik sekali saat pertama terlihat (`--duration-count`, angka tabular); nilai akhirnya sudah ada di DOM sejak awal untuk pembaca layar dan untuk disalin.
+- **Animasi umpan balik:** skala 0,97 saat ditekan, terangkat 2 px dengan `gentle` saat diarahkan, getar singkat (3 kali, 4 px) pada isian yang gagal, centang berhasil yang digambar.
+- **Animasi dekoratif:** gradien beranimasi, latar studio (berkas cahaya, grid, partikel), animasi dan 3D buatan Codex: di halaman publik, halaman masuk, keadaan kosong, hero dasbor, dan perayaan; tidak pernah di belakang teks atau tabel yang padat; berhenti saat tidak terlihat atau tab tersembunyi.
+- **Jangan pernah:** interaksi yang menunggu animasi selesai; animasi keluar lebih dari 200 ms; kedipan lebih dari 3 kali per detik; menganimasikan properti tata letak secara berulang; gerak yang memindahkan benda yang hendak diklik pengguna.
+
+**Gerak dikurangi** (`prefers-reduced-motion: reduce`, dan sakelar "Kurangi animasi" di Akun > Tampilan): `MotionConfig reducedMotion="user"` mematikan animasi transformasi dan tata letak; perpindahan halaman hanya memudar dalam `--duration-fast` tanpa bergeser; kemunculan dan urutan langsung tampil; angka langsung menunjukkan nilai akhir; hiasan berulang, paralaks, karusel otomatis, dan latar beranimasi berhenti pada satu bingkai diam; seret dan lepas mendarat tanpa animasi melayang kembali. Perubahan opasitas dan warna sampai `--duration-fast` tetap ada, sehingga perubahan keadaan masih terlihat.
+
+## Kaca dan blur
+
+Kaca buram untuk lapisan yang melayang di atas isi yang bergerak (D-501): header lengket, navigasi bawah, bilah aksi massal, bilah alat melayang, palet perintah dan latar sheet, panel hero di atas ilustrasi.
+
+| Token | Terang | Gelap | Dipakai untuk |
+|---|---|---|---|
+| `--glass` | `--card` 72 % | `--card` 64 % | Isian kaca |
+| `--glass-strong` | `--card` 88 % | `--card` 82 % | Kaca yang memuat teks isi atau kontrol |
+| `--glass-border` | putih 60 % | putih 10 % | Tepi 1 px yang menangkap cahaya |
+| `--glass-blur-sm` / `--glass-blur` / `--glass-blur-lg` | 8 / 16 / 28 px, `saturate(180%)` | sama | Chip kecil / bilah dan menu / panel besar |
+| `--overlay-glass` | hitam 24 % + blur 8 px | hitam 48 % + blur 8 px | Di belakang dialog, sheet, dan palet perintah |
+
+- Teks di atas kaca memenuhi AA terhadap kaca di atas isi paling terang **dan** paling gelap yang bisa bergulir di bawahnya; bila ragu, pakai `--glass-strong`.
+- Cadangan: `@supports not (backdrop-filter: blur(1px))` dan `prefers-reduced-transparency: reduce` memakai `--card` (atau `--popover`) yang padat.
+- Kaca hanya pada lapisan yang melayang atau lengket, bukan pada permukaan besar yang bergulir atau elemen yang ukurannya dianimasikan.
+
+## Gradien
+
+Gradien lembut yang dibangun hanya dari warna D-495 (D-501), sebagai token di `inertia/css/tokens.css`, diinterpolasi `in oklch`:
+
+| Token | Dibangun dari | Dipakai untuk | Teks di atasnya |
+|---|---|---|---|
+| `--gradient-brand` | `--primary` → `--info` (135°) | Panel hero, kartu fitur utama, orientasi, permukaan perayaan | `--primary-foreground` (putih di terang 5,24–5,66:1, hitam di gelap 7,42–7,48:1) |
+| `--gradient-brand-soft` | `--accent` → `--info-soft` | Latar bagian, kartu fitur terpilih, keadaan kosong | `--foreground` |
+| `--gradient-surface` | `--card` → `--muted` (180°) | Kartu besar, panel lengket, sel bento | `--foreground` |
+| `--gradient-spotlight` | radial `--primary` 14 % → transparan | Cahaya dekoratif di belakang hero, statistik, atau kartu masuk | — |
+| `--gradient-chart-1…5` | `--chart-n` 32 % → 0 % (atas ke bawah) | Grafik area dan sparkline | — |
+| `--gradient-text` | `--primary` → `--info` | Kata judul di halaman publik, minimal 24 px | Diperiksa terhadap latar di kedua ujung |
+
+- Warna status tidak pernah dijadikan gradien; gradien tidak pernah membawa status.
+- Teks di atas gradien diperiksa di setiap titik warna dan di atas hiasan apa pun di belakangnya.
+- Gradien beranimasi (pergeseran warna pelan atau sorotan yang bergerak) termasuk animasi dekoratif dan berhenti saat gerak dikurangi.
+
+## Kotak ikon
+
+Ikon boleh berada di dalam kotak atau lingkaran lembut (D-501). Ikonnya Hugeicons Pro lewat `inertia/components/icon.tsx`; ikon diberi `aria-hidden` bila ada label teks di sampingnya.
+
+| Ukuran | Kotak | Ikon | Dipakai untuk |
+|---|---|---|---|
+| `sm` | 32 px, `rounded-lg` | 16 px | Baris daftar, butir menu, lencana |
+| `md` | 40 px, `rounded-xl` | 20 px | Kartu, statistik, baris pengaturan |
+| `lg` | 48 px, `rounded-xl` | 24 px | Kartu fitur, keadaan kosong, ubin dasbor |
+| `xl` | 64 px, `rounded-2xl` | 32 px | Hero, orientasi, halaman hasil |
+
+| Nada | Gaya | Dipakai untuk |
+|---|---|---|
+| `neutral` | `bg-muted text-foreground` | Bawaan |
+| `primary` | `bg-accent text-accent-foreground` | Aksi, area saat ini, butir terpilih |
+| `status` | `bg-*-soft text-*` (success, warning, info, destructive) | Hanya bila menunjukkan status, di samping teks statusnya |
+| `category` | isian `--chart-n` 14 %, ikon `--chart-n` | Jenis templat, mata pelajaran, kelompok menu (warna sama untuk kategori yang sama di mana pun) |
+| `brand` | isian `--gradient-brand`, ikon `--primary-foreground`, `shadow-md` | Hero dan satu fitur yang perlu diperhatikan |
+| `glass` | isian `--glass`, `--glass-border`, blur | Ikon di atas ilustrasi atau gradien |
+
+Lingkaran (`rounded-full`) untuk orang, langkah, dan pengganti avatar; kotak untuk benda dan aksi. Ikon di dalam kotak memenuhi 3:1 terhadap kotaknya (kontras non-teks).
+
+## Eyebrow dan lencana
+
+- **Eyebrow:** baris pendek (paling banyak empat kata) di atas judul yang menyebut area atau langkah ("Langkah 2 dari 4", "Asesmen", "Baru"). 13 px, ketebalan 600, `text-primary` atau `text-muted-foreground`; huruf kapital dengan jarak huruf 0,06 em hanya lewat CSS (`uppercase`), sehingga sumbernya tetap huruf kalimat dan pembaca layar membacanya biasa. Berupa `<p>` sebelum judul di dalam `<hgroup>` atau `<header>` yang sama, tidak pernah bagian dari teks judul.
+- **Lencana:** pil (`rounded-full`, 13 px, ketebalan 600) untuk jumlah, "Baru", "Beta", nama paket, dan kategori; lencana status memakai nada status beserta teksnya (D-445). Lencana boleh membawa ikon dan tepi gradien lembut (gaya `border-beam`) untuk fitur baru.
+- Keduanya tidak menggantikan judul: judul sendiri tetap menyebut isi bagiannya.
+
+## Elevasi
+
+| Tingkat | Permukaan | Bayangan | Dipakai untuk |
+|---|---|---|---|
+| 0 | `--background` | tidak ada | Halaman |
+| 1 | `--card` | `shadow-xs` | Kartu diam, tabel, input |
+| 2 | `--card` | `shadow-md` | Kartu yang diarahkan atau dilewati seretan (terangkat 2 px dengan `gentle`), sorotan bento |
+| 3 | `--glass` / `--card` | `shadow-lg` | Header lengket, navigasi bawah, bilah aksi massal, bilah alat melayang |
+| 4 | `--popover` | `shadow-lg` | Menu, popover, tooltip, toast, lapisan seretan |
+| 5 | `--popover` | `shadow-2xl` + `--overlay-glass` | Dialog, sheet, palet perintah |
+
+Ajakan bertindak utama boleh diberi cahaya lembut (`0 8px 24px -8px` dengan `--primary` 45 %). Mode gelap lebih mengandalkan permukaan yang lebih terang daripada bayangan.
+
+## Tata letak
+
+- **Grid bento** untuk Hari Ini, ringkasan portal, beranda konsol, dan halaman fitur publik: grid 12 kolom dengan sel 1×1, 2×1, 1×2, dan 2×2; sel terpenting paling besar dan paling awal di DOM. Di bawah 640 px grid menjadi satu kolom sesuai urutan DOM; 640–1024 px dua kolom.
+- **Statistik:** angka dengan labelnya, perubahan dibanding periode lalu (teks "naik 12 %" plus panah, tidak pernah hanya warna), sparkline opsional (`--gradient-chart-*`), dan kotak ikon. Animasi hitung seperti di Animasi.
+- **Layar kerja multipanel** (laptop): daftar di kiri, detail di sheet samping atau panel kanan (bisa diubah ukurannya, `resizable` studio), filter di atas daftar; baris terpilih tetap terlihat.
+- **Lebar baca:** teks panjang paling banyak sekitar 75 karakter per baris, rata kiri, juga di layar lebar.
 
 ## Komponen
 
+Setiap komponen dimulai dari versi `radix` shadcn/studio Pro-nya (D-494); file studio asalnya dicatat di `THIRD_PARTY_NOTICES.md`. Pola yang melibatkan banyak komponen (palet, tabel, seret dan lepas, simpan otomatis) dirinci di `interaction-patterns.md`.
+
 | Kelompok | Komponen |
 |---|---|
-| Aksi | Tombol (utama, sekunder, teks), tombol ikon (hanya tutup/cari/menu) |
-| Formulir | Input, Select, Combobox (pemilih kurikulum), Checkbox, kartu Radio (pilihan wizard), Textarea dengan penghitung (catatan opsional untuk AI) |
-| Struktur | Tab, Tabel + daftar kartu untuk ponsel, Stepper (wizard), Bottom sheet, Dialog |
-| Umpan balik | Toast (satu baris, hilang sendiri), galat di tempat, Keadaan kosong, Skeleton, Kemajuan ("Langkah 2 dari 4"), Chip status (teks + warna, lihat Label status) |
-| Mesin konten | Kartu templat (galeri), Penyunting bagian dengan "Perbaiki bagian ini", Pembanding revisi (lama/baru), Panel status pembuatan |
+| Aksi | Tombol (utama dengan cahaya opsional, sekunder, lembut, garis tepi, hantu, destruktif, memuat; tombol beranimasi studio seperti `shimmer-button` untuk satu ajakan bertindak utama di hero), tombol ikon dengan `aria-label` dan tooltip, grup tombol, tombol terpisah |
+| Navigasi | Kerangka aplikasi (`application-shell`, `dashboard-sidebar` studio), sidebar yang bisa diciutkan dengan bagian-bagian, header kaca lengket dengan breadcrumb, navigasi bawah di ponsel, palet perintah (cmdk), tab dengan penanda bergerak (`motion-tabs`), petunjuk pintasan (`kbd`) |
+| Formulir | Input, Select, Combobox dan pilihan ganda (pemilih kurikulum), pemilih tanggal dan rentang, Checkbox dan Switch (varian beranimasi studio), kartu Radio (pilihan wizard), Textarea dengan penghitung (catatan opsional untuk AI), input bermasker (NIK, telepon), unggah berkas dengan area lepas (`file-upload` studio), stepper dan formulir bertahap (`multi-step-form` studio), status simpan otomatis |
+| Struktur | Grid bento, kartu dengan kotak ikon, Tab, Akordeon, panel yang bisa diubah ukurannya, Sheet samping, Bottom sheet (Vaul), Dialog, Popover, Kartu arahkan (hover card), Menu konteks |
+| Data | Tabel data lanjutan (TanStack Table + Virtual: filter, pengurutan, pilihan ganda dengan bilah massal, tampilan tersimpan, pengaturan kolom, kerapatan, ekspor) dengan daftar kartu di ponsel; grafik (`charts-component` studio); statistik dan widget (`statistics-component`, `widgets-component` studio); kanban (`kanban-app` studio); kalender (`event-calendar` studio); lini masa |
+| Umpan balik | Toast dengan "Urungkan", galat di tempat dan ringkasan galat, banner, halaman hasil, Keadaan kosong dengan ilustrasi atau kotak ikon, Skeleton dengan kilau, Kemajuan ("Langkah 2 dari 4", cincin), Chip status (teks + warna, lihat Label status) |
+| Mesin konten | Galeri templat (bento, kotak ikon kategori), Penyunting bagian dengan simpan otomatis dan "Perbaiki bagian ini", Pembanding revisi (lama/baru) dengan pemulihan, Panel status pembuatan dengan kemajuan langsung |
 | Kunci AI | Baris kunci (label, project, 4 karakter terakhir, chip status, waktu cooldown), sheet Tambah kunci dengan hasil uji dan kotak persetujuan multi-kunci |
 | Ujian TKA | Kartu sesi, lembar kartu ujian (cetak), panel proktor (token aktif dengan hitung mundur, daftar peserta dengan status), tabel hasil |
 | Cetak | Unggah kop dengan pratinjau A4/F4 dan peringatan resolusi, "Buat kop otomatis" (D-284), formulir pengaturan cetak dengan profil margin (D-283) |
@@ -211,16 +334,22 @@ Saat pembuatan AI selesai atau gagal, ekspor atau Berkas Administrasi siap, atau
 
 ## Aturan ponsel
 
+Laptop dulu untuk pekerjaan rumit, pengalaman lengkap di ponsel (D-501).
+
+- **Laptop dulu** untuk pekerjaan layar besar: jadwal pelajaran, tabel data, penyunting dokumen dan RPM, perencanaan, analisis, impor, dan konsol dirancang pertama pada 1280–1440 px (multipanel, tabel padat, pintasan, sheet samping) dan harus tetap berjalan pada 1024 px.
+- **Ponsel lengkap** untuk hal yang memang dikerjakan di ponsel: Hari Ini, Di Kelas (kehadiran, jurnal, catatan), membaca dokumen, persetujuan, Kabar, notifikasi, dan chatbot dirancang untuk ponsel sama cermatnya dengan untuk laptop.
+- Penyunting rumit di ponsel terbuka dalam mode baca dengan suntingan sederhana tetap tersedia dan catatan bahwa penyunting lengkap paling nyaman di laptop, pada URL yang sama. Tidak pernah jalan buntu, tata letak rusak, atau fitur yang diam-diam hilang.
 - Area sentuh minimal 44 px.
-- Di ponsel, lima menu guru berupa navigasi bawah. Di laptop, urutan yang sama berupa sidebar.
-- Tabel berubah menjadi daftar kartu di bawah 640 px.
+- Di ponsel, lima menu guru berupa navigasi bawah berbahan kaca. Di laptop, urutan yang sama berupa sidebar.
+- Tabel berubah menjadi daftar kartu di bawah 640 px; filter terbuka di bottom sheet; pilihan ganda dimulai dari tombol "Pilih".
 - Formulir satu kolom, dan tombol aksi utama menempel di bagian bawah layar.
 - Wizard menampilkan satu langkah per layar, dengan "Kembali" dan aksi berikutnya selalu terlihat.
+- Dialog dan sheet samping menjadi bottom sheet Vaul; setiap gerakan (geser, tekan lama, seret) punya alternatif tombol.
 - Layar Di Kelas harus bisa dipakai dengan satu tangan: baris besar dan bawaan "semua hadir".
 
 ## Gaya runtime game
 
-Game (Quiz Battle dan game berikutnya) dimainkan anak-anak di proyektor atau ponsel. Game mendapat **gayanya sendiri**, terpisah dari kerangka aplikasi yang tenang:
+Game (Quiz Battle dan game berikutnya) dimainkan anak-anak di proyektor atau ponsel. Game mendapat **gayanya sendiri**, terpisah dari kerangka aplikasi:
 
 - Warna lebih cerah, huruf lebih besar, dan animasi diperbolehkan. Paletnya dibuat desainer, dengan brief yang digabung bersama logo (D-154).
 - Tetap aksesibel: kontras AA untuk semua teks, tanpa kedipan di atas 3 Hz, penghitung waktu yang tidak hanya ditandai warna, dan tombol suara.

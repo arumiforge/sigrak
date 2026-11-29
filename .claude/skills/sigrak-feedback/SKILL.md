@@ -6,14 +6,20 @@ description: Design, review or audit how SIGRAK gives feedback — toasts, undo 
 # Feedback (toast, undo, inline errors, dialogs, banners)
 
 > Copied from Fondasi `.claude/skills/fondasi-feedback`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
-> SIGRAK changes: SIGRAK paths and components; changes to the standard go into SIGRAK's copy, not Fondasi.
+> SIGRAK changes: SIGRAK paths and components; optimistic UI, autosave and undo as standard patterns (D-501);
+> changes to the standard go into SIGRAK's copy, not Fondasi.
 > SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
 
 The standard is `docs/fondasi/feedback.md` (tiers 0–5, placement, copy, accessibility, audit checklist). Apply it; do
 not restate it here. To change it for SIGRAK, edit that copy (marked **SIGRAK:**, listed in `docs/fondasi/README.md`,
 with a `D-…` decision when a rule's meaning changes). SIGRAK's components: Sonner toasts
-(`inertia/components/ui/sonner.tsx`, `inertia/components/flash_toasts.tsx`), undo (`inertia/components/patterns/undo.ts`),
-Vaul bottom sheets, form fields (`inertia/components/patterns/form_field.tsx`).
+(`inertia/components/ui/sonner.tsx`, `inertia/components/flash_toasts.tsx`), undo (`inertia/components/patterns/undo.ts`,
+button "Urungkan"), Vaul bottom sheets, form fields (`inertia/components/patterns/form_field.tsx`).
+
+Optimistic updates, autosave, undo and conflicts (D-501) follow the mapping in `docs/fondasi/feedback.md`
+("SIGRAK: optimistic changes, autosave and undo") and the patterns in `docs/final/interaction-patterns.md`: a visible
+optimistic change needs no toast, a rollback shows its reason at the item, autosave reports in place, one undo toast per
+action (also for bulk actions).
 
 ## Pick the output
 
@@ -34,3 +40,7 @@ Vaul bottom sheets, form fields (`inertia/components/patterns/form_field.tsx`).
 - Flash message lost after a redirect (Inertia flash → toast, D-389).
 - One event showing two components; more than 3 toasts stacked.
 - Copy that says "Terjadi kesalahan" without what to do next (`bahasa-indonesia-plain`).
+- A success toast for an optimistic change the user can already see; a toast for every autosave.
+- An optimistic change that fails silently, or a rollback without the reason next to the item.
+- Undo toasts per item in a bulk action instead of one; an undo the server cannot honour.
+- Feedback motion (toast entry, shake on error) that still moves under `prefers-reduced-motion`.
