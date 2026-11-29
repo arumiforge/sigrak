@@ -41,3 +41,26 @@ Design: `docs/drafts/early-access.md` (data model, flows, states, emails, consol
 3. Should applicants give a WhatsApp number (left out for data minimisation)?
 4. Retention: 90 days for declined, 365 days for approved applications — keep?
 5. Note on the cloud container: the shared Redis on 6379 refused writes during this session (`MISCONF`, failed RDB save), which breaks queue tests for every session; it was left untouched and an own Redis was used.
+
+**Open questions 1–4 answered by D-502** (applied below); question 5 stays a container note.
+
+## D-502 refinements (result)
+
+Design updated in `docs/drafts/early-access.md` (all D-502 changes marked). Migration `1764810000001_early_access_refinements.ts`. Screenshots retaken in `docs/screenshots/rs32/` (see its README).
+
+- [x] **Quota vs invitations.** New setting `early_access.invitations_bypass_quota` (Pengaturan, default off, logged). Off: a link of a full kind is not made ("Kuota … sudah penuh (x dari y), jadi undangan … belum bisa dibuat…"), and using a link is refused while the kind is full (inline message; the link stays open). On: RS-32 behaviour with the warning.
+- [x] **Regional invitations.** `early_access_invitations.region_id` (province, kabupaten/kota or kecamatan, the staff-scope levels; null = every region). Owner/Admin: any region or none; Penjualan/Koordinator wilayah: must pick a region inside their scope (search `/akses-awal/undangan/wilayah` offers only those) and see/revoke only links inside it. Accepting checks the school (directory region of the NPSN, or the typed kabupaten/kota) lies inside: "Sekolah ini berada di luar wilayah undangan…". List shows "Berlaku di …"; the invitation page names the region.
+- [x] **Teachers name their school.** Teacher applications and teacher invitations use the NPSN lookup component; region and kecamatan come from the school; the free kabupaten field is gone. The school becomes the teacher's home school (`teacher_home_schools`, one row per user, no `school_id`). `withinScopeForUser` and the Pengguna search include teachers whose home school lies in the area, so Penjualan of that region approve, extend the free month and the trial (D-481 limit unchanged).
+  - **TODO (B-01, D-500, not built here):** unclaimed school workspaces. Teachers whose home school NPSN has no SIGRAK school join that school's unclaimed workspace; B-01 reads `teacher_home_schools` by NPSN and adds its own link column. Pointer in `app/early_access/home_school.ts`.
+- [x] **Turnstile in the console.** Konsol › Integrasi › Turnstile: switch, site key, secret key (`integration_settings` key `turnstile`, encrypted with the app key, secret shown as last four, changes logged by field). **Decision:** env keeps Fondasi precedence: when any `TURNSTILE_*` is set, env decides and the console shows it read-only ("Diatur oleh server"); otherwise the console decides. Turnstile now also guards `/masuk` on `app.` and `admin.` (checked before the password; a failed check is not a wrong password); not on `ujian.`. CSP always allows `challenges.cloudflare.com` (the switch changes without a restart). Off in tests unless a test turns it on (fake verifier).
+- [x] **WhatsApp and community links.** Application asks a WhatsApp number (normalised to `+628…`, 10–13 digits with the 0; consent text names it); lists show `0812-****-7890`, the detail page the full number with "Hubungi lewat WhatsApp" only to staff who may decide. Community links: Pengaturan › Tautan komunitas (`/pengaturan/tautan-komunitas`, `settings.view` / `settings.manage`): label, https URL, roles (kepala sekolah, operator, guru, pengawas; none = all), region (none/province/kabupaten/kecamatan), order, active; logged (`community_link.*`). Shown on Akun as "Komunitas SIGRAK" to signed-in users by role and school region (memberships, pengawas assignments, or the home school for teachers without a school); never public, never to waiting applicants. Staff audience left out (staff use the console).
+- [x] **Retention.** Declined applications deleted 90 days after the decision; approved ones anonymised 5 years after the account stops being active = the latest of `users.last_active_at` (new, touched at most once a day on signed-in app pages), account creation and the beta end (own or the approved school's); paid-plan ends join when plans exist. Privacy-policy draft updated (application data, WhatsApp, community links, periods).
+- [x] **Staging seeder hook:** RS-31's STEPS does not exist on this branch; skipped.
+
+**Tests (D-502).** `tests/functional/early_access/` now 56 tests (new `community_links.spec.ts`, `turnstile.spec.ts`; invitations, apply, decisions, beta_period extended) and `tests/unit/phone.spec.ts`. Full suite: 695 passed. `tests/unit/eyd.spec.ts` knows "WhatsApp" as a name.
+
+**Open questions (D-502).**
+1. Turnstile on the instant sign-up (`/daftar` while early access is off) too? Fondasi lists registration; left out because D-502 named only sign-in.
+2. Community links reuse `settings.view`/`settings.manage` (Owner, Admin). Should Pemasaran or Penjualan manage the groups of their region?
+3. Should invitation forms also ask for a WhatsApp number (they do not now)?
+4. A teacher with a home school who later joins a school stays reachable for Penjualan of the home-school region too; restrict to teachers without an active membership?
