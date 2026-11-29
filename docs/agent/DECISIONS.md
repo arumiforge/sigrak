@@ -2526,3 +2526,11 @@ Accepted · 2026-11-29 · RS-23 · owner's choice (2026-11-29) · amends D-434
 - Studio is the starting point from now on: the existing base shadcn/ui components are replaced by their studio `radix` versions, and new screens start from a studio block when one fits.
 - The demo data in the files (made-up names, emails and keys) stays as received; it never reaches the app, and the made-up keys have a narrow gitleaks allowlist.
 Reason: owner's agreement with the provider and team security; one source of components from the start.
+
+### D-495 — Design tokens follow the shadcn/studio contract, Apple system colours, modern minimal
+Accepted · 2026-11-29 · RS-25 · owner's choice (interview 2026-11-29) · replaces the colour and direction parts of D-263 and design-system.md "Direction"; keeps D-445, D-494
+- **Structure:** the tokens use the shadcn/studio contract (`--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent`, `--destructive`, `--border`, `--input`, `--ring`, `--chart-1…5`, `--sidebar-*`, `--radius`) in OKLCH, plus SIGRAK's status tokens (success, warning, info and their tints). Studio blocks work without class changes. The old names (`--brand`, `--surface`, `--text-muted`, …) are migrated, not kept as aliases.
+- **Colours:** taken from Apple's system colour palette (Human Interface Guidelines): system blue as primary, system green/orange/red for status, the system grey scale and label colours for text and surfaces, with Apple's dark variants for dark mode. Where an Apple value fails WCAG AA for its use (for example system blue as small text on white), the nearest passing shade is used and the deviation is listed in `docs/final/design-system.md`. Only the colour values are used, no Apple logos, names or assets.
+- **Direction:** modern minimal in the shadcn/studio style, replacing the "teacher's workbook" concept: clean surfaces, subtle shadows on cards allowed, studio radius. The sigrak-ui "never" list still applies (no gradients, glow, glass, tinted icon circles, multi-colour cards); status colours stay status-only (D-445).
+- **Font:** Plus Jakarta Sans stays.
+Reason: one token contract with the studio files (D-494) and a fresher look before real use in January 2027.
