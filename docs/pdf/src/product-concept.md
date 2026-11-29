@@ -1,10 +1,10 @@
 # Konsep Produk SIGRAK
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 28 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 29 November 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-02; keputusan berikutnya diterapkan di P4-24 (D-210…D-371)
-- **Terakhir diperbarui:** 2026-11-28 (RS-17: KKA dan kepanduan, D-452; sebelumnya: R0-03 rincian stack lama dihapus, D-407; guru kelas / wali kelas, penempatan menu, D-383, D-385, D-386)
+- **Terakhir diperbarui:** 2026-11-29 (RS-26: arah visual modern minimalis dengan biru sistem, D-495); 2026-11-28 (RS-17: KKA dan kepanduan, D-452; sebelumnya: R0-03 rincian stack lama dihapus, D-407; guru kelas / wali kelas, penempatan menu, D-383, D-385, D-386)
 - **Sumber:** `Konsep_Awal_Produk_SIGRAK.md`, `Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`, `Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf` (di `docs/sources/`)
 
 ## Tujuan
@@ -133,7 +133,7 @@ Kepala sekolah, operator, atau pengawas yang juga mengajar tetap punya lima menu
 | Tagline | "Kerja guru, lebih sigrak." |
 | Janji brand | "Bahan ajar siap pakai dan administrasi beres, tanpa menulis prompt." (D-017) |
 | Nada | Rekan guru yang sigap dan sopan. Lihat `design-system.md` (bagian Nada dan gaya bicara) |
-| Visual | Alat kerja yang tenang: satu warna brand teal, permukaan polos. Lihat `design-system.md` |
+| Visual | Alat kerja yang tenang dan modern minimalis: satu warna utama biru (biru sistem Apple), permukaan bersih (D-495). Lihat `design-system.md` |
 | Brief logo | Tidak berubah dari catatan rebranding: dua goresan kapur miring yang membentuk tanda centang dan langkah maju. Tanpa gradien, bayangan, maskot, atau batik |
 
 Janji itu harus terlihat di produk sebagai tiga bukti:

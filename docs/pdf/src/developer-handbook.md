@@ -1,9 +1,9 @@
 # Buku Panduan Pengembang SIGRAK
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/developer-handbook.md</code> pada 28 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/developer-handbook.md</code> pada 29 November 2026.</p>
 
 - **Status:** final (permintaan pemilik 2026-11-09, D-361)
-- **Terakhir diperbarui:** 2026-11-28 (D-452: CP per elemen, KKA, kepanduan, AN untuk MI; sebelumnya: shadcn/studio Pro dan gaya Hugeicons Pro, D-434; R0-03: stack lama dihapus, stack baru D-388…D-409; transisi Bahasa Inggris D-410)
+- **Terakhir diperbarui:** 2026-11-29 (RS-26: tampilan modern minimalis dengan biru sistem, D-495); 2026-11-28 (D-452: CP per elemen, KKA, kepanduan, AN untuk MI; sebelumnya: shadcn/studio Pro dan gaya Hugeicons Pro, D-434; R0-03: stack lama dihapus, stack baru D-388…D-409; transisi Bahasa Inggris D-410)
 - **Pembaca:** setiap pengembang atau agen baru yang bergabung dengan SIGRAK, sebelum membaca dokumen lain. PDF berbahasa Indonesia ini, `docs/pdf/developer-handbook.pdf`, adalah satu bacaan lengkap untuk pengembang baru (D-361).
 - **PDF berbahasa Indonesia:** `docs/pdf/developer-handbook.pdf`, diterjemahkan di `docs/pdf/src/developer-handbook.md`
 
@@ -883,7 +883,7 @@ SIGRAK berbicara seperti rekan guru yang cekatan dan sopan (sistem desain):
 
 Istilah baku antara lain *Unduh* (bukan Download), *Buat* (bukan Generate), *Templat* (ejaan KBBI, D-151), *Kunci AI*, *Kop*, *Kabar*, *Pengingat*, *Simulasi TKA*, *Kartu login*, *Dokumen Saya*, *RPM lepas jadwal*. Keputusan yang lebih baru menambahkan *Kehadiran* (D-302), *murid* (D-210), *Berkas Administrasi*, *pengesahan dokumen*, *Sumbangan sukarela*, serta kata terlarang *tunggakan*, *kurang bayar*, *belum lunas*, *teguran*, dan *tanda tangan elektronik* (D-281, D-300, D-311).
 
-Tampilannya seperti buku kerja guru yang rapi: permukaan polos, satu warna merek teal, garis tipis, Plus Jakarta Sans, ikon Hugeicons Pro dengan teks (D-402), token sebagai CSS custom property yang dipetakan ke Tailwind. Setiap layar diperiksa pada lebar 360 px dan 1280 px; tabel berubah menjadi daftar kartu di bawah 640 px; area sentuh minimal 44 px; status tidak pernah hanya ditunjukkan dengan warna (SV-8…SV-10). Teks UI berasal dari spreadsheet parafrase berisi 1.499 string aplikasi lama, dilacak baris demi baris di `docs/data/ui-copy/key-map.csv` (D-099).
+Tampilannya modern minimalis dengan gaya shadcn/studio (D-495): permukaan bersih, satu warna utama biru (biru sistem Apple), garis tipis, Plus Jakarta Sans, ikon Hugeicons Pro dengan teks (D-402), token sebagai CSS custom property yang dipetakan ke Tailwind. Setiap layar diperiksa pada lebar 360 px dan 1280 px; tabel berubah menjadi daftar kartu di bawah 640 px; area sentuh minimal 44 px; status tidak pernah hanya ditunjukkan dengan warna (SV-8…SV-10). Teks UI berasal dari spreadsheet parafrase berisi 1.499 string aplikasi lama, dilacak baris demi baris di `docs/data/ui-copy/key-map.csv` (D-099).
 
 ### 8.3 URL
 

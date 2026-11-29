@@ -133,7 +133,7 @@ Copy:
 
 Layout: one short band with the button; a Codex pattern or divider above it.
 
-Visual: Codex brief needed — a quiet chalk-line divider in the brand teal, used across product pages.
+Visual: Codex brief needed — a quiet chalk-line divider in the primary blue (D-495), used across product pages.
 
 Copy:
 

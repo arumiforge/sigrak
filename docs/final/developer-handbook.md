@@ -1,7 +1,7 @@
 # SIGRAK Developer Handbook
 
 - **Status:** final (owner request 2026-11-09, D-361)
-- **Last updated:** 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
+- **Last updated:** 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
 - **Audience:** every new developer or agent who joins SIGRAK, before they read any other document. The Indonesian PDF of this handbook, `docs/pdf/developer-handbook.pdf`, is the one complete reading for a new developer (D-361).
 - **Indonesian PDF:** [`docs/pdf/developer-handbook.pdf`](../pdf/developer-handbook.pdf), translated in [`docs/pdf/src/developer-handbook.md`](../pdf/src/developer-handbook.md)
 
@@ -871,7 +871,7 @@ SIGRAK speaks like a quick, polite fellow teacher (design system):
 
 Fixed terms include *Unduh* (never Download), *Buat* (never Generate), *Templat* (KBBI spelling, D-151), *Kunci AI*, *Kop*, *Kabar*, *Pengingat*, *Simulasi TKA*, *Kartu login*, *Dokumen Saya*, *RPM lepas jadwal*. Later decisions add *Kehadiran* (D-302), *murid* (D-210), *Berkas Administrasi*, *pengesahan dokumen*, *Sumbangan sukarela*, and the banned words *tunggakan*, *kurang bayar*, *belum lunas*, *teguran*, and *tanda tangan elektronik* (D-281, D-300, D-311).
 
-The look is a tidy teacher's workbook: plain surfaces, one teal brand colour, thin lines, Plus Jakarta Sans, Hugeicons Pro icons with text (D-402), tokens as CSS custom properties mapped into Tailwind. Every screen is checked at 360 px and 1280 px wide; tables become card lists below 640 px; touch targets are at least 44 px; status is never colour alone (SV-8…SV-10). Copy comes from the paraphrase spreadsheet of 1,499 legacy strings, tracked row by row in `docs/data/ui-copy/key-map.csv` (D-099).
+The look is modern minimal in the shadcn/studio style (D-495): clean surfaces, one blue primary colour (Apple system blue), thin lines, Plus Jakarta Sans, Hugeicons Pro icons with text (D-402), tokens as CSS custom properties mapped into Tailwind. Every screen is checked at 360 px and 1280 px wide; tables become card lists below 640 px; touch targets are at least 44 px; status is never colour alone (SV-8…SV-10). Copy comes from the paraphrase spreadsheet of 1,499 legacy strings, tracked row by row in `docs/data/ui-copy/key-map.csv` (D-099).
 
 ### 8.3 URLs
 
