@@ -376,27 +376,28 @@ export type Term = {
   soon?: ShippedFeature
 }
 
-/** Named parts of a portal as a definition list of cards. */
+/** Named parts of a portal as a list of cards (name as a heading, then one line). */
 export function TermGrid({ terms, columns = 3 }: { terms: Term[]; columns?: 2 | 3 }) {
   return (
-    <dl className={cn('grid gap-4 sm:grid-cols-2', columns === 3 && 'lg:grid-cols-3')}>
+    <ul className={cn('grid gap-4 sm:grid-cols-2', columns === 3 && 'lg:grid-cols-3')}>
       {terms.map((term, index) => (
         <Reveal
+          as="li"
           key={term.key}
           index={index}
           className="flex gap-4 rounded-2xl border bg-background p-5 shadow-xs"
         >
           <IconBox icon={term.icon} tone={term.tone ?? 'primary'} />
           <div className="space-y-1">
-            <dt className="flex flex-wrap items-center gap-2 font-bold">
+            <h3 className="flex flex-wrap items-center gap-2 font-bold">
               {term.title}
               <SoonTag feature={term.soon} />
-            </dt>
-            <dd className="text-pretty text-muted-foreground">{term.body}</dd>
+            </h3>
+            <p className="text-pretty text-muted-foreground">{term.body}</p>
           </div>
         </Reveal>
       ))}
-    </dl>
+    </ul>
   )
 }
 

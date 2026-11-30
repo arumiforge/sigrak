@@ -93,7 +93,7 @@ export default function AiPolicy() {
       </SplitBand>
 
       <Band id="asisten" title={t(k('assistants.headline'))}>
-        <dl className="grid gap-4 md:grid-cols-2">
+        <ul className="grid gap-4 md:grid-cols-2">
           {(
             [
               ['site', 'globe'],
@@ -101,21 +101,20 @@ export default function AiPolicy() {
             ] as const
           ).map(([key, icon], index) => (
             <Reveal
+              as="li"
               key={key}
               index={index}
               className="space-y-3 rounded-2xl border bg-card p-6 shadow-xs"
             >
-              <dt className="flex flex-wrap items-center gap-3 text-lg font-bold">
+              <h3 className="flex flex-wrap items-center gap-3 text-lg font-bold">
                 <IconBox icon={icon} tone="primary" />
                 {t(k(`assistants.${key}`))}
                 <Tag>{t('marketing.site.soon')}</Tag>
-              </dt>
-              <dd className="text-pretty text-muted-foreground">
-                {t(k(`assistants.${key}_body`))}
-              </dd>
+              </h3>
+              <p className="text-pretty text-muted-foreground">{t(k(`assistants.${key}_body`))}</p>
             </Reveal>
           ))}
-        </dl>
+        </ul>
         <MoreLink href={siteLinks.privacy.href} className="mt-6">
           {t(k('link'))}
         </MoreLink>

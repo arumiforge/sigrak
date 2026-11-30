@@ -139,7 +139,10 @@ export function SiteNavbar() {
             </li>
             <li>
               <Button variant="ghost" asChild>
-                <SiteAnchor entry={siteLinks.pricing} className="aria-[current=page]:text-primary">
+                <SiteAnchor
+                  entry={siteLinks.pricing}
+                  className="aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+                >
                   {t('marketing.nav.pricing')}
                 </SiteAnchor>
               </Button>

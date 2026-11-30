@@ -63,21 +63,22 @@ export default function About() {
       </SplitBand>
 
       <Band id="nilai" title={t(k('values.headline'))} intro={<p>{t(k('values.intro'))}</p>}>
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {values.map((value, index) => (
             <Reveal
+              as="li"
               key={value.key}
               index={index}
               className="flex flex-col gap-3 rounded-2xl border bg-card p-5 shadow-xs"
             >
               <IconBox icon={value.icon} size="lg" tone={categoryTone(index)} />
-              <dt className="text-lg font-bold">{t(k(`values.${value.key}`))}</dt>
-              <dd className="text-pretty text-muted-foreground">
+              <h3 className="text-lg font-bold">{t(k(`values.${value.key}`))}</h3>
+              <p className="text-pretty text-muted-foreground">
                 {t(k(`values.${value.key}_body`))}
-              </dd>
+              </p>
             </Reveal>
           ))}
-        </dl>
+        </ul>
       </Band>
 
       <SplitBand

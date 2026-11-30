@@ -198,7 +198,7 @@ export default function Features() {
                 <li key={group.id}>
                   <a
                     href={`#${group.id}`}
-                    className="-ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent pl-4 text-sm font-semibold text-muted-foreground hover:border-primary hover:text-foreground"
+                    className="-ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent pl-4 text-sm font-semibold text-foreground hover:border-primary hover:text-primary"
                   >
                     <Icon name={group.icon} size={16} />
                     {t(group.label)}
@@ -208,7 +208,7 @@ export default function Features() {
               <li>
                 <a
                   href="#segera-hadir"
-                  className="-ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent pl-4 text-sm font-semibold text-muted-foreground hover:border-primary hover:text-foreground"
+                  className="-ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent pl-4 text-sm font-semibold text-foreground hover:border-primary hover:text-primary"
                 >
                   <Icon name="sparkles" size={16} />
                   {t('marketing.features.groups.soon')}
