@@ -5,6 +5,7 @@ import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
 import { useT } from '~/lib/i18n'
+import { sharedElementName } from '~/lib/motion'
 
 type Props = {
   q: string
@@ -56,7 +57,12 @@ export default function ConsoleSchools({ q, schools }: Props) {
                 className="flex min-h-11 flex-wrap items-center justify-between gap-2 p-4 first:rounded-t-lg last:rounded-b-lg hover:bg-accent"
               >
                 <span className="min-w-0">
-                  <span className="block font-semibold">{school.name}</span>
+                  <span
+                    className="block w-fit font-semibold"
+                    style={{ viewTransitionName: sharedElementName('school-name', school.id) }}
+                  >
+                    {school.name}
+                  </span>
                   <span className="block text-sm text-muted-foreground">
                     {t(`console.levels.${school.level}`)} ·{' '}
                     {school.npsn

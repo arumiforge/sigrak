@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useForm } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
+import { DisplaySettings } from '~/components/display_settings'
 import { PageHeader } from '~/components/patterns/page_header'
 import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
 import { StatusChip } from '~/components/patterns/status_chip'
@@ -87,6 +88,8 @@ export default function ConsoleAccount({ account, twoFactor }: Props) {
             )}
           </div>
         </Section>
+
+        <DisplaySettings />
       </div>
 
       {disabling && <DisableDialog onClose={() => setDisabling(false)} />}

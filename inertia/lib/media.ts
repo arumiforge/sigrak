@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react'
  */
 export const DESKTOP_QUERY = '(min-width: 640px)'
 export const SIDEBAR_QUERY = '(min-width: 1024px)'
+/** The device asks for less motion; components ask `useReducedMotionPreference()` (motion_preference.ts), which adds the *Animasi* switch. */
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 export function matches(query: string) {
@@ -28,9 +29,4 @@ export function useMediaQuery(query: string, serverValue = false) {
 /** 640 px and wider: dialogs, popovers and tables instead of sheets and cards. */
 export function useIsDesktop() {
   return useMediaQuery(DESKTOP_QUERY, true)
-}
-
-/** The visitor asked for less motion (OS setting). */
-export function usePrefersReducedMotion() {
-  return useMediaQuery(REDUCED_MOTION_QUERY)
 }

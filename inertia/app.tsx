@@ -1,9 +1,11 @@
 import './css/app.css'
 import { createRoot } from 'react-dom/client'
 import { resolvePageComponent } from '@adonisjs/inertia/helpers'
-import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
+import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/react'
 import { layoutFor } from '~/layouts/resolve_layout'
-import { matches, REDUCED_MOTION_QUERY } from '~/lib/media'
+import { MotionRoot } from '~/components/motion_root'
+import { setMotionMode } from '~/lib/motion_preference'
+import { installHistoryTransitions, pageTransition } from '~/lib/page_transitions'
 
 /**
  * Browser error reporting (D-403) is loaded only when the server turned
@@ -31,20 +33,33 @@ createInertiaApp({
   // Persistent layout per area, by page folder (layouts/resolve_layout.ts).
   layout: (name) => layoutFor(name),
   setup({ el, App, props }) {
-    createRoot(el).render(<App {...props} />)
+    /**
+     * The *Animasi* switch (D-503): the server already set
+     * `html[data-motion]`; keep it and MotionConfig in step with the
+     * shared `display` prop after every visit (a changed choice arrives
+     * with the redirect after saving it).
+     */
+    setMotionMode(props.initialPage.props.display?.motion)
+    router.on('navigate', (event) => setMotionMode(event.detail.page.props.display?.motion))
+    installHistoryTransitions()
+
+    createRoot(el).render(
+      <MotionRoot>
+        <App {...props} />
+      </MotionRoot>
+    )
   },
   defaults: {
     prefetch: { cacheFor: '30s', hoverDelay: 75 },
     /**
-     * Page changes cross-fade the content with a view transition
-     * (D-389): only full page visits, never partial reloads or form
-     * posts, and never when the visitor asked for less motion.
+     * Page changes run in a view transition (D-389, D-501): only full
+     * page visits, never partial reloads or form posts. The content
+     * slides in the visit's direction (lib/page_transitions.ts); under
+     * reduced motion the CSS makes it a short cross-fade instead.
      */
     visitOptions: (_href, options) => {
       const pageChange = options.method === 'get' && !options.only?.length && !options.preserveState
-      return pageChange && !matches(REDUCED_MOTION_QUERY)
-        ? { ...options, viewTransition: true }
-        : options
+      return pageChange ? { ...options, viewTransition: pageTransition } : options
     },
   },
   // Thin primary-coloured bar for visits slower than 250 ms.

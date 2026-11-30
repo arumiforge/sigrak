@@ -1,13 +1,13 @@
+import { ShimmerSkeleton } from '~/components/ui/shimmer_skeleton'
 import { cn } from '~/lib/utils'
 
 /**
  * shadcn/studio Pro skeleton (`radix`, D-494): a placeholder block while
  * data loads. `pulse` (default) is the shadcn radix skeleton the studio
  * variants (`components/skeleton/skeleton-NN.tsx`) shape into rows and
- * cards. `shimmer` is studio's `ui/shimmer-skeleton.tsx` (skeleton-08),
- * done in CSS instead of Motion: a soft light sweeps across
- * (`skeleton-shimmer` in app.css). With reduced motion both stay still
- * (app.css).
+ * cards. `shimmer` is studio's `ui/shimmer-skeleton.tsx` (skeleton-08)
+ * with Motion (`shimmer_skeleton.tsx`). With reduced motion both stay
+ * still (app.css, the *Animasi* switch).
  */
 function Skeleton({
   className,
@@ -16,16 +16,14 @@ function Skeleton({
 }: React.ComponentProps<'div'> & {
   variant?: 'pulse' | 'shimmer'
 }) {
+  // Motion's div takes other event props than a plain div: only the box is passed on.
+  if (variant === 'shimmer') return <ShimmerSkeleton className={className} style={props.style} />
   return (
     <div
       data-slot="skeleton"
       data-variant={variant}
       aria-hidden
-      className={cn(
-        'rounded-md bg-border/70',
-        variant === 'shimmer' ? 'skeleton-shimmer' : 'animate-pulse',
-        className
-      )}
+      className={cn('animate-pulse rounded-md bg-border/70', className)}
       {...props}
     />
   )

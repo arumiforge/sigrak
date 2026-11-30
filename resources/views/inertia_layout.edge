@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<html lang="id">
+{{--
+  The Animasi switch (Akun > Tampilan, D-503) lands on <html> before the
+  first paint, so a page never animates first and stops after: the CSS
+  reads html[data-motion] next to prefers-reduced-motion (app.css) and
+  inertia/app.tsx keeps it in step on later visits.
+--}}
+@let(display = page && page.props ? page.props.display : null)
+<html lang="id" data-motion="{{ display && display.motion ? display.motion : 'device' }}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,6 +24,46 @@
   </head>
 
   <body>
+    @if(i18n)
+      {{--
+        Unsupported browsers (docs/fondasi/web-baseline.md §6): a plain
+        notice with update links, no fixes or polyfills. Old-style script
+        and hex colours on purpose, so it shows where the app's modern
+        CSS and JavaScript do not load. The features tested are the ones
+        the app uses freely; the last two versions of every supported
+        browser have them all.
+      --}}
+      <div
+        id="browser-notice"
+        role="alert"
+        hidden
+        style="margin:16px;padding:16px;border:1px solid #A05C01;border-radius:14px;background:#F7F2EB;color:#1C1C1E;font:16px/1.5 system-ui,sans-serif"
+      >
+        <p style="margin:0 0 8px;font-weight:700">{{ i18n.t('common.browser.outdated') }}</p>
+        <p style="margin:0 0 8px">
+          {{ i18n.t('common.browser.update_with') }}
+          <a href="https://www.google.com/chrome/" style="color:#0068DB">Google Chrome</a>,
+          <a href="https://www.mozilla.org/firefox/new/" style="color:#0068DB">Mozilla Firefox</a>,
+          <a href="https://www.microsoft.com/edge" style="color:#0068DB">Microsoft Edge</a>.
+        </p>
+        <p style="margin:0">{{ i18n.t('common.browser.apple') }}</p>
+      </div>
+      <script nonce="{{ cspNonce }}">
+        (function () {
+          var css = window.CSS && window.CSS.supports
+          var supported =
+            !!css &&
+            typeof document.startViewTransition === 'function' &&
+            CSS.supports('color', 'oklch(0 0 0)') &&
+            CSS.supports('color', 'color-mix(in oklch, red, blue)') &&
+            CSS.supports('selector(:has(*))') &&
+            CSS.supports('container-type', 'inline-size') &&
+            (CSS.supports('backdrop-filter', 'blur(1px)') ||
+              CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))
+          if (!supported) document.getElementById('browser-notice').hidden = false
+        })()
+      </script>
+    @end
     @inertia()
   </body>
 </html>

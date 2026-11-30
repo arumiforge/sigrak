@@ -17,6 +17,7 @@ import { loginIpThrottle } from '#start/limiter'
 
 const ChallengeController = () => import('#staff/controllers/two_factor_challenge_controller')
 const TwoFactorController = () => import('#staff/controllers/two_factor_controller')
+const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
 
 const id = router.matchers.number()
 
@@ -35,6 +36,7 @@ router
 router
   .group(() => {
     router.get('/akun', [TwoFactorController, 'account']).as('account.show')
+    router.post('/akun/tampilan', [DisplaySettingsController, 'update']).as('account.display')
     router.get('/akun/verifikasi-dua-langkah', [TwoFactorController, 'edit']).as('two_factor.edit')
     router
       .post('/akun/verifikasi-dua-langkah', [TwoFactorController, 'confirm'])

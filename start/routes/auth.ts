@@ -35,6 +35,7 @@ const EmailConfirmationController = () =>
 const AccountController = () => import('#controllers/school/account_controller')
 const RoleSwitchController = () => import('#controllers/school/role_switch_controller')
 const TeachersController = () => import('#controllers/school/teachers_controller')
+const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
 
 const token = { match: TOKEN_PATTERN }
 const uuid = router.matchers.uuid()
@@ -116,6 +117,7 @@ router
         router
           .post('/akun/kata-sandi', [AccountController, 'updatePassword'])
           .as('account.password')
+        router.post('/akun/tampilan', [DisplaySettingsController, 'update']).as('account.display')
         router
           .post('/akun/konfirmasi-email', [EmailConfirmationController, 'resend'])
           .as('account.confirmation')

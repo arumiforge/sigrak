@@ -15,7 +15,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { Protocol } from 'pmtiles'
 import { COUNT_BREAKS, COUNT_COLORS, type CountLevel } from '~/components/maps/count_steps'
-import { usePrefersReducedMotion } from '~/lib/media'
+import { useReducedMotionPreference } from '~/lib/motion_preference'
 
 /**
  * Jawa Tengah boundaries from one PMTiles archive (RS-14, D-437):
@@ -348,7 +348,7 @@ export default function BoundaryMap(props: Props) {
   const [loaded, setLoaded] = useState(false)
   const hovered = useRef<{ layer: string; code: string } | null>(null)
   const selected = useRef<{ layer: string; code: string } | null>(null)
-  const reducedMotion = usePrefersReducedMotion()
+  const reducedMotion = useReducedMotionPreference()
   const latest = useRef(props)
   useEffect(() => {
     latest.current = props

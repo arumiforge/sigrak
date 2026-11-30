@@ -35,7 +35,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-card">
+        <header className="glass-strong sticky top-0 z-30 border-b">
           <div className="mx-auto flex h-[var(--header-height)] max-w-6xl items-center gap-1 px-2 sm:px-4 lg:px-6">
             <button
               type="button"

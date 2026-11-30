@@ -34,7 +34,9 @@ Not added: `xlsx` and `papaparse` from the studio export blocks (exports run on 
 
 ## Tasks
 
-### UX-01 — Motion system, look tokens, page transitions
+### UX-01 — Motion system, look tokens, page transitions · done
+
+- **Status:** done 2026-11-30 (branch `ux/ux-01-motion-tokens`, [task file](../agent/tasks/UX-01-motion-tokens.md)); scope adjusted by D-503 (three-way *Animasi* switch, 8 category hues). *Pintasan keyboard* is stored; its row and the shortcuts stay with UX-04.
 
 - **Scope:** add `motion`; motion, glass, gradient and elevation tokens from `design-system.md` in `inertia/css/tokens.css` and the Tailwind `@theme` in `inertia/css/app.css`; `inertia/lib/motion.ts` (springs, durations, stagger, shared variants); `MotionConfig reducedMotion="user"` in `inertia/app.tsx`; page transitions refined (slide direction for back and forward, shared elements with `view-transition-name`); reduced motion and `prefers-reduced-transparency` fallbacks; a "Kurangi animasi" switch in Akun > Tampilan stored per user (with the sound settings); `scripts/design-tokens/contrast.mjs` extended with text on `--gradient-brand` stops and on glass over the lightest and darkest content; browserslist target and the unsupported-browser notice (`web-baseline.md` §6); the skeleton shimmer moved back to the studio `ui/shimmer-skeleton.tsx` with Motion.
 - **Studio:** `ui/motion-highlight.tsx`, `ui/motion-tabs.tsx`, `ui/shimmer-skeleton.tsx`, `ui/border-beam.tsx`, `ui/shimmer-button.tsx` (as references for the tokens).

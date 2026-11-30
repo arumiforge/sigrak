@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
 import { Head, Link } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
+import { markBackVisit } from '~/lib/page_transitions'
 import { cn } from '~/lib/utils'
 
 /**
  * The top of every page: an optional back link, the title (also the
  * browser tab title), a one-line intro and the page's main actions. On
  * phones the actions wrap under the title; the title never shrinks.
+ * The back link slides the page the other way (lib/page_transitions);
+ * `titleTransitionName` makes the title a shared element with the list
+ * row it came from (`sharedElementName` in lib/motion.ts).
  */
 export function PageHeader({
   title,
@@ -15,6 +19,7 @@ export function PageHeader({
   back,
   actions,
   headTitle,
+  titleTransitionName,
   className,
   children,
 }: {
@@ -26,6 +31,8 @@ export function PageHeader({
   actions?: ReactNode
   /** Tab title when it differs from the heading. */
   headTitle?: string
+  /** `view-transition-name` of the title, the same as on the list row. */
+  titleTransitionName?: string
   className?: string
   /** Extra lines under the intro (notes for one role, …). */
   children?: ReactNode
@@ -37,6 +44,7 @@ export function PageHeader({
         <Link
           href={back.href}
           prefetch
+          onClick={markBackVisit}
           className="-ml-1 mb-1 inline-flex min-h-11 items-center gap-1 rounded-md pr-2 pl-1 text-sm font-semibold text-primary hover:underline"
         >
           <Icon name="chevron-left" size={18} />
@@ -46,7 +54,12 @@ export function PageHeader({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="text-2xl font-bold break-words sm:text-3xl">{title}</h1>
+            <h1
+              className="text-2xl font-bold break-words sm:text-3xl"
+              style={titleTransitionName ? { viewTransitionName: titleTransitionName } : undefined}
+            >
+              {title}
+            </h1>
             {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
           </div>
           {description && <p className="mt-1.5 max-w-3xl text-muted-foreground">{description}</p>}

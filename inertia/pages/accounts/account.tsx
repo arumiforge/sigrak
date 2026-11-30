@@ -6,6 +6,7 @@ import { TextField } from '~/components/text_field'
 import { PasswordField } from '~/components/password_field'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
+import { DisplaySettings } from '~/components/display_settings'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
 
@@ -229,6 +230,8 @@ export default function Account({ profile, memberships, trial, communityLinks = 
             )}
           </Form>
         </Section>
+
+        <DisplaySettings />
       </div>
     </>
   )

@@ -108,6 +108,9 @@ import forumSolidSvg from '~/icons/hugeicons/rounded-solid/presentation/co-prese
 import mergeSvg from '~/icons/hugeicons/rounded-stroke/git/git-merge.svg?raw'
 import mapSvg from '~/icons/hugeicons/rounded-stroke/location-map/maps.svg?raw'
 import mapSolidSvg from '~/icons/hugeicons/rounded-solid/location-map/maps.svg?raw'
+import deviceSvg from '~/icons/hugeicons/rounded-stroke/devices/smart-phone-01.svg?raw'
+import pauseSvg from '~/icons/hugeicons/rounded-stroke/media/pause.svg?raw'
+import sparklesSvg from '~/icons/hugeicons/rounded-stroke/weather/sparkles.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -174,6 +177,9 @@ const strokeIcons = {
   'forum': forumSvg,
   'merge': mergeSvg,
   'map': mapSvg,
+  'device': deviceSvg,
+  'pause': pauseSvg,
+  'sparkles': sparklesSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons

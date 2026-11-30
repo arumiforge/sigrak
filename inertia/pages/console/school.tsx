@@ -9,6 +9,7 @@ import { StartSupportSession } from '~/components/help/start_support_session'
 import { BetaPeriod } from '~/components/early_access/beta_extend_form'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
+import { sharedElementName } from '~/lib/motion'
 
 type Role = 'principal' | 'operator' | 'teacher'
 
@@ -69,6 +70,7 @@ export default function ConsoleSchool({
     <>
       <PageHeader
         title={school.name}
+        titleTransitionName={sharedElementName('school-name', school.id)}
         back={{ href: '/sekolah', label: t('console.school.back') }}
         actions={
           can.openSchool ? (

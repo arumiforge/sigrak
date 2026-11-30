@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { TRIAL_INPUT_RANGE } from '#accounts/settings'
+import { MOTION_MODES } from '#accounts/display_settings'
 
 /**
  * School account passwords: at least 8 characters with letters and
@@ -57,6 +58,11 @@ export const profileValidator = vine.create({
 export const changePasswordValidator = vine.create({
   current_password: vine.string().minLength(1).maxLength(200),
   password: newPassword(),
+})
+
+/** Akun > Tampilan: the *Animasi* switch (D-503). */
+export const displaySettingsValidator = vine.create({
+  motion: vine.enum(MOTION_MODES),
 })
 
 export const switchRoleValidator = vine.create({

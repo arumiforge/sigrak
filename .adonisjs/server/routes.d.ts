@@ -146,6 +146,7 @@ export type ScannedRoutes = {
     'admin.two_factor.challenge': { paramsTuple?: []; params?: {} }
     'admin.two_factor.verify': { paramsTuple?: []; params?: {} }
     'admin.account.show': { paramsTuple?: []; params?: {} }
+    'admin.account.display': { paramsTuple?: []; params?: {} }
     'admin.two_factor.edit': { paramsTuple?: []; params?: {} }
     'admin.two_factor.confirm': { paramsTuple?: []; params?: {} }
     'admin.two_factor.disable': { paramsTuple?: []; params?: {} }
@@ -242,6 +243,7 @@ export type ScannedRoutes = {
     'app.account.show': { paramsTuple?: []; params?: {} }
     'app.account.update': { paramsTuple?: []; params?: {} }
     'app.account.password': { paramsTuple?: []; params?: {} }
+    'app.account.display': { paramsTuple?: []; params?: {} }
     'app.account.confirmation': { paramsTuple?: []; params?: {} }
     'app.role_switch.show': { paramsTuple?: []; params?: {} }
     'app.role_switch.store': { paramsTuple?: []; params?: {} }
@@ -582,6 +584,7 @@ export type ScannedRoutes = {
     'admin.staff.resend_link': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.staff_password.update': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'admin.two_factor.verify': { paramsTuple?: []; params?: {} }
+    'admin.account.display': { paramsTuple?: []; params?: {} }
     'admin.two_factor.confirm': { paramsTuple?: []; params?: {} }
     'admin.two_factor.disable': { paramsTuple?: []; params?: {} }
     'admin.two_factor.reset': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
@@ -641,6 +644,7 @@ export type ScannedRoutes = {
     'app.logout': { paramsTuple?: []; params?: {} }
     'app.account.update': { paramsTuple?: []; params?: {} }
     'app.account.password': { paramsTuple?: []; params?: {} }
+    'app.account.display': { paramsTuple?: []; params?: {} }
     'app.account.confirmation': { paramsTuple?: []; params?: {} }
     'app.role_switch.store': { paramsTuple?: []; params?: {} }
     'app.teachers.invite': { paramsTuple?: []; params?: {} }

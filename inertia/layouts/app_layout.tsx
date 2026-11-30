@@ -37,7 +37,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-card">
+        <header className="glass-strong sticky top-0 z-30 border-b">
           <div className="mx-auto flex h-[var(--header-height)] max-w-6xl items-center gap-2 px-4 lg:px-6">
             <Wordmark href="/" label={t('common.app_name')} className="lg:hidden" />
             <div className="flex-1" />
