@@ -41,7 +41,8 @@
     "label": "Bagian pengaturan",
     "general": "Umum",
     "integrations": "Integrasi",
-    "ai_models": "Model AI"
+    "ai_models": "Model AI",
+    "community": "Tautan komunitas"
   },
   "sections": {
     "school": "Sekolah",
@@ -63,6 +64,7 @@
     "home": "Ringkasan",
     "schools": "Sekolah",
     "users": "Pengguna",
+    "early_access": "Akses awal",
     "directory": "Direktori sekolah",
     "region_changes": "Perubahan wilayah",
     "area_proposals": "Usulan wilayah",

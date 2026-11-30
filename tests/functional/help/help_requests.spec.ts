@@ -238,7 +238,10 @@ test.group('Help | Minta bantuan and console', (group) => {
     assert.isTrue(notes[0].emailed)
     const mails = fake.mails.queued((mail) => mail instanceof HelpReplyMail)
     assert.lengthOf(mails, 1)
-    assert.include((mails[0] as HelpReplyMail).content.action.url, `/bantuan-saya/${row.public_id}`)
+    assert.include(
+      (mails[0] as HelpReplyMail).content.action!.url,
+      `/bantuan-saya/${row.public_id}`
+    )
 
     const actions = await db
       .connection('owner')

@@ -71,7 +71,6 @@
     "category": "Jenis kendala",
     "message": "Pesan",
     "page_url": "Halaman",
-    "body": "Isi",
     "description": "Uraian masalah",
     "source": "Sumber",
     "region_id": "Wilayah",
@@ -93,7 +92,21 @@
     "outcome": "Keputusan",
     "note": "Catatan",
     "direction": "Arah",
-    "status": "Status"
+    "status": "Status",
+    "applicant_kind": "Jenis pendaftar",
+    "regency": "Kabupaten/kota",
+    "consent": "persetujuan data",
+    "reason": "Alasan",
+    "quota": "Kuota",
+    "enabled": "Akses awal",
+    "whatsapp": "Nomor WhatsApp",
+    "url": "Alamat tautan",
+    "audience_roles": "Peran",
+    "sort_order": "Urutan",
+    "active": "Tampilkan",
+    "bypass": "Undangan saat kuota penuh",
+    "site_key": "Site key",
+    "secret_key": "Secret key"
   },
   "messages": {
     "required": "{field} wajib diisi.",
@@ -150,6 +163,10 @@
     },
     "nip": {
       "regex": "NIP harus 18 angka, tanpa spasi."
-    }
+    },
+    "npsn": {
+      "regex": "NPSN harus 8 angka, tanpa spasi."
+    },
+    "whatsapp": "Tulis nomor WhatsApp yang benar, misalnya 0812-3456-7890."
   }
 }

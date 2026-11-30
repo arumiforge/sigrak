@@ -80,5 +80,14 @@
     "body": "Email {email} belum dikonfirmasi. Buka tautan yang kami kirim ke email itu. SIGRAK tetap bisa Anda pakai.",
     "resend_action": "Kirim ulang tautan",
     "sending": "Mengirim…"
+  },
+  "early_access_banner": {
+    "body": "Akses awal gratis sampai {date}. Semua fitur bisa Anda pakai.",
+    "details": "Lihat di Akun"
+  },
+  "turnstile": {
+    "label": "Verifikasi",
+    "failed": "Centang kotak verifikasi lagi, lalu kirim ulang.",
+    "unavailable": "Verifikasi sedang tidak bisa dihubungi. Tunggu sebentar, lalu kirim ulang."
   }
 }

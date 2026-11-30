@@ -4,16 +4,22 @@ import { activeMembershipsOf } from '#accounts/memberships'
 import { trialOf } from '#accounts/trial'
 import { backWithFieldError, schoolUser } from '#accounts/http'
 import { changePasswordValidator, profileValidator } from '#validators/accounts'
+import { communityLinksFor } from '#publishing/community_links'
 
 /**
- * Akun: the signed-in person's name, NIP, password, roles and trial.
+ * Akun: the signed-in person's name, NIP, password, roles, trial and
+ * the SIGRAK community links for their role and region (D-502).
  * The email is read-only; changing it goes through Tim SIGRAK for now
  * (D-183).
  */
 export default class AccountController {
   async show(ctx: HttpContext) {
     const user = schoolUser(ctx)
-    const [memberships, trial] = await Promise.all([activeMembershipsOf(user.id), trialOf(user)])
+    const [memberships, trial, communityLinks] = await Promise.all([
+      activeMembershipsOf(user.id),
+      trialOf(user),
+      communityLinksFor(user.id),
+    ])
 
     return ctx.inertia.render('accounts/account', {
       profile: {
@@ -33,7 +39,12 @@ export default class AccountController {
         days: trial.days,
         daysLeft: trial.daysLeft,
         endsAt: trial.endsAt?.toISO() ?? null,
+        // The free beta month (RS-32, D-498); the trial starts when it ends.
+        inBeta: trial.inBeta,
+        betaEndsAt: trial.betaEndsAt?.toISO() ?? null,
       },
+      // "Komunitas SIGRAK" (D-502): links for the person's role and region.
+      communityLinks,
     })
   }
 

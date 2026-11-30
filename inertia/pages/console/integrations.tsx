@@ -48,6 +48,13 @@ type Props = {
   }
   teamKeys: TeamKeyGroup[]
   teamKeysMax: number
+  turnstile: {
+    source: MailSource
+    active: boolean
+    saved: boolean
+    values: { enabled: boolean; siteKey: string }
+    secretKey: SecretHint
+  }
   staffEmail: string
   can: { manage: boolean }
 }
@@ -74,8 +81,8 @@ const storageTone: Record<MailSource, StatusTone> = {
 
 /**
  * Konsol /pengaturan/integrasi (R2-03, D-431, F-005): mail SMTP, the
- * chatbot provider, storage and Tim SIGRAK's AI test keys (several per
- * provider, D-482). Secrets are never sent back to the page, only their
+ * chatbot provider, storage, Cloudflare Turnstile (D-502) and Tim
+ * SIGRAK's AI test keys (several per provider, D-482). Secrets are never sent back to the page, only their
  * last four characters; an empty secret field keeps the saved one.
  * Abilities: `integrations.view` reads, `integrations.manage` (the
  * owner and admin) changes.
@@ -87,6 +94,7 @@ export default function ConsoleIntegrations({
   storage,
   teamKeys,
   teamKeysMax,
+  turnstile,
   staffEmail,
   can,
 }: Props) {
@@ -443,9 +451,116 @@ export default function ConsoleIntegrations({
           </Form>
         </Section>
 
+        <TurnstileSection settings={turnstile} readOnly={readOnly} canManage={can.manage} />
+
         <TeamKeysSection groups={teamKeys} max={teamKeysMax} canManage={can.manage} />
       </div>
     </>
+  )
+}
+
+/**
+ * Cloudflare Turnstile on the sign-in pages and the early-access forms
+ * (D-502). Env wins when set ("Diatur oleh server", read-only); the
+ * secret key is never sent back, only its last four characters.
+ */
+function TurnstileSection({
+  settings,
+  readOnly,
+  canManage,
+}: {
+  settings: Props['turnstile']
+  readOnly: boolean
+  canManage: boolean
+}) {
+  const t = useT()
+  const fromEnv = settings.source === 'env'
+  const locked = readOnly || fromEnv
+  return (
+    <Section
+      title={t('integrations.turnstile.title')}
+      description={t('integrations.turnstile.intro')}
+      actions={
+        <span className="flex flex-wrap gap-2">
+          <StatusChip tone={sourceTone[settings.source]} icon>
+            {t(`integrations.turnstile.sources.${settings.source}`)}
+          </StatusChip>
+          <StatusChip tone={settings.active ? 'success' : 'neutral'}>
+            {settings.active
+              ? t('integrations.turnstile.active')
+              : t('integrations.turnstile.inactive')}
+          </StatusChip>
+        </span>
+      }
+    >
+      {fromEnv && <Note>{t('integrations.turnstile.env_note')}</Note>}
+      <Form
+        action={`${BASE}/turnstile`}
+        method="post"
+        options={{ preserveScroll: true }}
+        resetOnSuccess={['secret_key']}
+        className="space-y-4"
+      >
+        {({ errors, processing }) => (
+          <>
+            <fieldset disabled={locked}>
+              <legend className="text-sm font-semibold">
+                {t('integrations.turnstile.enabled')}
+              </legend>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t('integrations.turnstile.on_hint')}
+              </p>
+              <div className="mt-1 space-y-1">
+                {(['on', 'off'] as const).map((value) => (
+                  <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="enabled"
+                      value={value}
+                      defaultChecked={settings.values.enabled === (value === 'on')}
+                      className="size-5"
+                    />
+                    {t(`integrations.turnstile.${value}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                label={t('integrations.turnstile.site_key')}
+                name="site_key"
+                defaultValue={settings.values.siteKey}
+                hint={t('integrations.turnstile.site_key_hint')}
+                spellCheck={false}
+                autoComplete="off"
+                disabled={locked}
+                required
+                error={errors.site_key}
+              />
+              <PasswordField
+                label={t('integrations.turnstile.secret_key')}
+                name="secret_key"
+                autoComplete="off"
+                disabled={locked}
+                required={!settings.secretKey.set}
+                hint={<SecretHintText hint={settings.secretKey} />}
+                error={errors.secret_key}
+              />
+            </div>
+            {canManage && !fromEnv && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Button type="submit" disabled={processing}>
+                  {t('integrations.save')}
+                </Button>
+                {settings.saved && (
+                  <ClearButton integration="turnstile" name={t('integrations.turnstile.title')} />
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </Form>
+    </Section>
   )
 }
 

@@ -40,6 +40,12 @@ export const ABILITY_GROUPS = {
     'layers.propose',
     /** Approve area layer changes and activate area calendars (R1-07, R1-08). */
     'layers.approve',
+    /** Early access (RS-32, D-498): the waiting list, within the own region scope. */
+    'early_access.view',
+    /** Approve or decline beta applications, within the own region scope. */
+    'early_access.decide',
+    /** Make and revoke special early-access invitation links. */
+    'early_access.invite',
   ],
   /** Subscriptions, payments and prices: keys for the R5 business slice (D-340, D-477). */
   business: [

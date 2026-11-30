@@ -9,6 +9,8 @@ import ExamParticipant from '#models/exam_participant'
 import { abilitiesOf } from '#staff/access'
 import { unreadCount } from '#publishing/announcement_feed'
 import { helpUnreadProp, supportSessionProp } from '#help/shared_props'
+import { betaUntilFor } from '#early_access/beta'
+import { touchLastActive } from '#accounts/last_active'
 
 /**
  * Who is signed in, in the shape every layout needs. Only the guard of
@@ -32,10 +34,12 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      */
     const { auth, request, i18n } = ctx as Partial<HttpContext>
     const locale = i18n?.locale ?? 'id'
-    const kabarUnread =
-      auth?.user instanceof User && areaForHost(request?.hostname()) === 'app'
-        ? await unreadCount(auth.user.id)
-        : 0
+    const appUser =
+      auth?.user instanceof User && areaForHost(request?.hostname()) === 'app' ? auth.user : null
+    const kabarUnread = appUser ? await unreadCount(appUser.id) : 0
+    const betaUntil = appUser ? await betaUntilFor(appUser, ctx.membership?.schoolId ?? null) : null
+    // The account is in use (retention of approved applications, D-502).
+    if (appUser) await touchLastActive(appUser)
 
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
@@ -68,6 +72,11 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       emailToConfirm: ctx.inertia.always(
         auth?.user instanceof User && !auth.user.emailVerifiedAt ? auth.user.email : null
       ),
+      /**
+       * The end of the free beta month while it runs (RS-32, D-498), for
+       * the calm banner in the app; null otherwise.
+       */
+      earlyAccessUntil: ctx.inertia.always(betaUntil?.toISO() ?? null),
       /** app.: requests with unread replies (R2-06, D-320); admin.: the open support session (D-341). */
       helpUnread: () => helpUnreadProp(auth?.user),
       supportSession: () => supportSessionProp(auth?.user),

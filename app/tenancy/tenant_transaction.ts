@@ -49,6 +49,38 @@ export async function tenantTransaction<T>(
 }
 
 /**
+ * One tenant transaction for a school that does not exist yet (early
+ * access, RS-32): `prepare` runs first with no tenant set and may only
+ * touch tables without row-level security (it creates the school and
+ * the user, which have none); its answer then becomes the tenant with
+ * SET LOCAL semantics, and `work` runs as in tenantTransaction(), so the
+ * new school's own rows (the operator membership) pass the RLS check.
+ * Not for use inside another tenant transaction.
+ */
+export async function newSchoolTransaction<Prepared extends SchoolTenant, T>(
+  prepare: (trx: TransactionClientContract) => Promise<Prepared>,
+  work: (trx: TransactionClientContract, prepared: Prepared) => Promise<T>
+): Promise<T> {
+  if (SchoolContext.current()?.trx) {
+    throw new MissingSchoolContextException('A tenant transaction is already open.')
+  }
+  return db.connection(TENANT_CONNECTION).transaction(async (trx) => {
+    const prepared = await prepare(trx)
+    await trx.rawQuery(
+      `SELECT set_config('app.school_id', ?, true), set_config('app.user_id', ?, true)`,
+      [String(prepared.schoolId), String(prepared.userId)]
+    )
+    return SchoolContext.withTransaction(
+      { schoolId: prepared.schoolId, userId: prepared.userId },
+      trx,
+      () => work(trx, prepared)
+    )
+  })
+}
+
+type SchoolTenant = { schoolId: number; userId: number }
+
+/**
  * Runs `work` as Tim SIGRAK staff: `SET LOCAL ROLE sigrak_staff` for
  * this one transaction, so the staff policies apply and every school is
  * visible. Only for the internal console and staff jobs; the caller

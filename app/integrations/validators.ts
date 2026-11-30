@@ -78,3 +78,19 @@ export const purposeModelsValidator = vine.create({
 export const modelTestValidator = vine.create({
   model: vine.string().trim().minLength(1).maxLength(80).regex(MODEL_NAME_PATTERN),
 })
+
+/** Cloudflare Turnstile (D-502): the switch and the two keys; an empty secret keeps the saved one. */
+export const turnstileSettingsValidator = vine.create({
+  enabled: vine.enum(['on', 'off'] as const),
+  site_key: vine
+    .string()
+    .trim()
+    .maxLength(100)
+    .regex(/^[A-Za-z0-9_-]+$/),
+  secret_key: vine
+    .string()
+    .trim()
+    .maxLength(200)
+    .regex(/^[A-Za-z0-9_.-]+$/)
+    .optional(),
+})

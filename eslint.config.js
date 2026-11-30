@@ -7,7 +7,7 @@ export default configApp(
    * Licensed shadcn/studio Pro files kept exactly as received (D-494);
    * blocks are copied into inertia/ and adapted there.
    */
-  { ignores: ['vendor/**'] },
+  { ignores: ['vendor/**', '.claude/worktrees/**'] },
   {
     /**
      * Routes are bound to three hostnames (app., admin., ujian.), so pages

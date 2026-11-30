@@ -64,7 +64,7 @@ test.group('Accounts | sign-up confirmation (D-469)', (group) => {
     assert.lengthOf(fake.mails.sent(), 0)
 
     const token = tokenOf(queued[0])
-    assert.include((queued[0] as EmailConfirmationMail).content.action.url, '/konfirmasi-email/')
+    assert.include((queued[0] as EmailConfirmationMail).content.action!.url, '/konfirmasi-email/')
     const row = await EmailConfirmationToken.findByOrFail('user_id', user.id)
     assert.equal(row.tokenHash, hashToken(token))
     assert.notEqual(row.tokenHash, token)

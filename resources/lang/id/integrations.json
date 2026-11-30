@@ -89,6 +89,25 @@
     "access_key_id": "ID kunci akses",
     "secret_access_key": "Kunci akses rahasia"
   },
+  "turnstile": {
+    "title": "Turnstile",
+    "intro": "Verifikasi Cloudflare Turnstile di halaman Masuk (aplikasi dan konsol) dan di formulir akses awal, untuk menahan robot. Jika TURNSTILE_ENABLED atau kunci Turnstile diisi di env server, nilai env yang dipakai.",
+    "sources": {
+      "env": "Diatur oleh server",
+      "console": "Dari konsol",
+      "none": "Belum diatur"
+    },
+    "active": "Aktif",
+    "inactive": "Tidak aktif",
+    "env_note": "Turnstile diatur di env server, jadi isian di bawah hanya bisa dilihat.",
+    "enabled": "Status",
+    "on": "Aktif: formulir wajib lolos verifikasi",
+    "off": "Tidak aktif",
+    "on_hint": "Turnstile baru berjalan jika status aktif dan kedua kunci sudah diisi.",
+    "site_key": "Site key",
+    "site_key_hint": "Dari Cloudflare › Turnstile. Kunci ini tampil di halaman, jadi tidak rahasia.",
+    "secret_key": "Secret key"
+  },
   "team_key": {
     "title": "Kunci uji AI Tim SIGRAK",
     "intro": "Kunci milik Tim SIGRAK untuk menguji model dan penyedia AI, paling banyak {max} kunci per penyedia. Kunci ini tidak pernah dipakai untuk pekerjaan guru.",

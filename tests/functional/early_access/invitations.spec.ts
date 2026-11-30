@@ -1,0 +1,527 @@
+import { test } from '@japa/runner'
+import db from '@adonisjs/lucid/services/db'
+import { DateTime } from 'luxon'
+import EarlyAccessInvitation from '#models/early_access_invitation'
+import School from '#models/school'
+import SchoolMembership from '#models/school_membership'
+import StaffActivityLog from '#models/staff_activity_log'
+import TeacherHomeSchool from '#models/teacher_home_school'
+import User from '#models/user'
+import EmailConfirmationMail from '#mails/email_confirmation_mail'
+import { hashToken } from '#accounts/tokens'
+import { trialOf } from '#accounts/trial'
+import { createSchool, testRegions, visit } from '#tests/helpers'
+import {
+  cookieOf,
+  createStaffWithRole,
+  fakeMail,
+  guest,
+  inertiaPage,
+  postForm,
+  signIn,
+  type Session,
+} from '#tests/accounts'
+import {
+  directorySchool,
+  earlyAccessGroup,
+  otherRegency,
+  setQuota,
+  settingValue,
+} from './fixtures.js'
+
+/**
+ * Special early-access invitations (RS-32, D-498, D-502): Admin or
+ * Penjualan make a link (shown once), the invitee registers at once and
+ * skips the waiting list; single use, 14 days, revocable. A link is
+ * limited to a region (or every region for Owner and Admin) and, unless
+ * the console lets invitations bypass the quota, cannot go over it.
+ */
+const ACCOUNT = {
+  name: 'Bu Undangan',
+  email: 'Undangan@Uji.test',
+  password: 'rahasia123',
+  password_confirmation: 'rahasia123',
+  consent: 'on',
+}
+
+type Client = Parameters<typeof signIn>[0]
+
+async function makeLink(
+  client: Client,
+  session: Session,
+  kind: 'school' | 'teacher',
+  options: { note?: string; regionId?: number } = {}
+) {
+  const { session: after } = await postForm(
+    client,
+    session,
+    '/akses-awal/undangan',
+    {
+      applicant_kind: kind,
+      note: options.note ?? '',
+      region_id: options.regionId ?? '',
+    },
+    '/akses-awal/undangan'
+  )
+  const page = await inertiaPage(client, after, '/akses-awal/undangan')
+  const link = page.inertiaProps.newLink as string | null
+  return { link, token: link ? link.split('/').pop()! : '', page }
+}
+
+async function adminSession(client: Client) {
+  const admin = await createStaffWithRole('admin')
+  return { admin, session: await signIn(client, 'admin', admin.email) }
+}
+
+async function bypassQuota(on: boolean) {
+  await db.connection('owner').rawQuery(
+    `INSERT INTO app_settings (key, value, created_at, updated_at) VALUES (?, ?::jsonb, now(), now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+    ['early_access.invitations_bypass_quota', JSON.stringify(on)]
+  )
+}
+
+async function accept(client: Client, token: string, data: Record<string, string | number>) {
+  const visitor = await guest(client, 'app', `/daftar/undangan/${token}`)
+  return postForm(client, visitor, `/daftar/undangan/${token}`, { ...ACCOUNT, ...data })
+}
+
+test.group('Early access | invitations', (group) => {
+  earlyAccessGroup(group)
+
+  test('a teacher link: shown once, used once, the account starts its free month', async ({
+    client,
+    assert,
+  }) => {
+    const { fake } = fakeMail()
+    const school = await directorySchool()
+    const { admin, session } = await adminSession(client)
+    const { link, token, page } = await makeLink(client, session, 'teacher', {
+      note: 'Workshop Uji',
+    })
+    assert.match(link!, /^http:\/\/app\.sigrak\.test\/daftar\/undangan\/[\w-]{43}$/)
+    assert.equal(page.inertiaProps.invitations[0].state, 'open')
+    assert.equal(page.inertiaProps.invitations[0].note, 'Workshop Uji')
+    assert.isNull(page.inertiaProps.invitations[0].region)
+    assert.isFalse(page.inertiaProps.regionRequired)
+
+    const [row] = await EarlyAccessInvitation.all()
+    assert.equal(row.tokenHash, hashToken(token))
+    assert.equal(row.createdByStaffId, admin.id)
+    assert.isNull(row.regionId)
+    assert.closeTo(row.expiresAt.diff(DateTime.now(), 'days').days, 14, 0.01)
+
+    // The link is not shown again.
+    const reload = await inertiaPage(client, session, '/akses-awal/undangan')
+    assert.isNull(reload.inertiaProps.newLink)
+
+    const visitor = await guest(client, 'app', `/daftar/undangan/${token}`)
+    const open = await inertiaPage(client, visitor, `/daftar/undangan/${token}`)
+    open.assertInertiaComponent('auth/early_access_invitation')
+    assert.equal(open.inertiaProps.invitation.kind, 'teacher')
+    // Since D-502 a teacher names their school on the link too.
+    assert.isNotNull(open.inertiaProps.regions)
+
+    const { response, session: signedIn } = await postForm(
+      client,
+      visitor,
+      `/daftar/undangan/${token}`,
+      { ...ACCOUNT, npsn: school.npsn }
+    )
+    assert.equal(response.header('location'), '/akun')
+    const user = await User.findByOrFail('email', 'undangan@uji.test')
+    assert.isNotNull(user.betaEndsAt)
+    const trial = await trialOf(user, db.connection('owner'))
+    assert.isTrue(trial.inBeta)
+    assert.lengthOf(
+      fake.mails.queued((mail) => mail instanceof EmailConfirmationMail),
+      1
+    )
+    const home = await TeacherHomeSchool.findByOrFail('userId', user.id)
+    assert.equal(home.npsn, school.npsn)
+    assert.equal(home.regionId, school.regency.id)
+    assert.equal(home.source, 'early_access_invitation')
+    const account = await inertiaPage(client, signedIn, '/akun')
+    account.assertStatus(200)
+    assert.isNotNull(account.inertiaProps.earlyAccessUntil)
+
+    await row.refresh()
+    assert.equal(row.state, 'accepted')
+    assert.equal(row.userId, user.id)
+    const logs = await StaffActivityLog.query().orderBy('id', 'asc')
+    const actions = logs.map((log) => log.action)
+    assert.includeMembers(actions, ['early_access.invite', 'early_access.accept'])
+
+    // Single use: the same link shows the neutral page and makes nothing.
+    const second = await guest(client, 'app', `/daftar/undangan/${token}`)
+    const used = await inertiaPage(client, second, `/daftar/undangan/${token}`)
+    assert.isNull(used.inertiaProps.invitation)
+    await postForm(client, second, `/daftar/undangan/${token}`, {
+      ...ACCOUNT,
+      npsn: school.npsn,
+      email: 'lagi@uji.test',
+    })
+    assert.isNull(await User.findBy('email', 'lagi@uji.test'))
+  })
+
+  test('a school link makes the school and its operator', async ({ client, assert }) => {
+    const school = await directorySchool()
+    const { session } = await adminSession(client)
+    const { token } = await makeLink(client, session, 'school')
+
+    const { response } = await accept(client, token, { npsn: school.npsn })
+    assert.equal(response.header('location'), '/akun')
+
+    const created = await School.findByOrFail('npsn', school.npsn)
+    assert.equal(created.name, school.name)
+    assert.equal(created.regionSource, 'npsn_directory')
+    assert.equal(created.districtId, school.district.id)
+    assert.isNotNull(created.betaEndsAt)
+    const user = await User.findByOrFail('email', 'undangan@uji.test')
+    const [membership] = await SchoolMembership.query({ client: db.connection('owner') }).where(
+      'user_id',
+      user.id
+    )
+    assert.equal(membership.role, 'operator')
+    assert.equal(membership.schoolId, created.id)
+  })
+
+  test('an expired or revoked link shows the neutral page', async ({ client, assert }) => {
+    const { admin, session } = await adminSession(client)
+    const expired = await makeLink(client, session, 'teacher')
+    await db
+      .connection('owner')
+      .from('early_access_invitations')
+      .where('token_hash', hashToken(expired.token))
+      .update({ expires_at: DateTime.now().minus({ minutes: 1 }).toJSDate() })
+
+    const revoked = await makeLink(client, session, 'teacher')
+    const row = await EarlyAccessInvitation.findByOrFail('tokenHash', hashToken(revoked.token))
+    await postForm(
+      client,
+      session,
+      `/akses-awal/undangan/${row.publicId}/cabut`,
+      {},
+      '/akses-awal/undangan'
+    )
+    await row.refresh()
+    assert.equal(row.state, 'revoked')
+    assert.equal(row.revokedByStaffId, admin.id)
+
+    for (const token of [expired.token, revoked.token]) {
+      const visitor = await guest(client, 'app', `/daftar/undangan/${token}`)
+      const page = await inertiaPage(client, visitor, `/daftar/undangan/${token}`)
+      assert.isNull(page.inertiaProps.invitation)
+      const { response } = await postForm(client, visitor, `/daftar/undangan/${token}`, ACCOUNT)
+      assert.equal(response.header('location'), `/daftar/undangan/${token}`)
+    }
+    assert.lengthOf(await User.all(), 0)
+
+    // Revoking twice is refused plainly.
+    const { session: after } = await postForm(
+      client,
+      session,
+      `/akses-awal/undangan/${row.publicId}/cabut`,
+      {},
+      '/akses-awal/undangan'
+    )
+    const list = await inertiaPage(client, after, '/akses-awal/undangan')
+    assert.include(list.body().flash?.error, 'sudah dipakai, dicabut, atau kedaluwarsa')
+  })
+
+  test('an email that has an account is refused on the link', async ({ client, assert }) => {
+    const school = await directorySchool()
+    const existing = await User.create({
+      name: 'Sudah Ada',
+      email: 'undangan@uji.test',
+      password: 'rahasia123',
+      nip: null,
+    })
+    const { session } = await adminSession(client)
+    const { token } = await makeLink(client, session, 'teacher')
+    const { session: after } = await accept(client, token, { npsn: school.npsn })
+    const page = await inertiaPage(client, after, `/daftar/undangan/${token}`)
+    assert.include(page.inertiaProps.errors.email, 'sudah punya akun')
+    await existing.refresh()
+    assert.isNull(existing.betaEndsAt)
+    const [row] = await EarlyAccessInvitation.all()
+    assert.equal(row.state, 'open')
+  })
+})
+
+test.group('Early access | invitations and the quota (D-502)', (group) => {
+  earlyAccessGroup(group)
+
+  test('by default a link of a full kind is not made, with a clear message', async ({
+    client,
+    assert,
+  }) => {
+    await setQuota('school', 0)
+    const { session } = await adminSession(client)
+    const before = await inertiaPage(client, session, '/akses-awal/undangan')
+    assert.isFalse(before.inertiaProps.bypassQuota)
+    assert.isTrue(before.inertiaProps.quota.school.full)
+
+    const { session: after } = await postForm(
+      client,
+      session,
+      '/akses-awal/undangan',
+      { applicant_kind: 'school', note: '', region_id: '' },
+      '/akses-awal/undangan'
+    )
+    const page = await inertiaPage(client, after, '/akses-awal/undangan')
+    assert.include(page.inertiaProps.errors.applicant_kind, 'Kuota sekolah sudah penuh (0 dari 0)')
+    assert.isNull(page.inertiaProps.newLink)
+    assert.lengthOf(await EarlyAccessInvitation.all(), 0)
+
+    // The other kind still has room.
+    const { link } = await makeLink(client, session, 'teacher')
+    assert.isString(link)
+  })
+
+  test('by default using a link is refused while the kind is full; the link stays open', async ({
+    client,
+    assert,
+  }) => {
+    const school = await directorySchool()
+    const { session } = await adminSession(client)
+    const { token } = await makeLink(client, session, 'school')
+    await setQuota('school', 0)
+
+    const { session: after } = await accept(client, token, { npsn: school.npsn })
+    const page = await inertiaPage(client, after, `/daftar/undangan/${token}`)
+    assert.include(page.inertiaProps.errors.quota, 'sedang penuh')
+    assert.lengthOf(await School.all(), 0)
+    assert.lengthOf(await User.all(), 0)
+    const [row] = await EarlyAccessInvitation.all()
+    assert.equal(row.state, 'open')
+
+    // Room again: the same link works.
+    await setQuota('school', 5)
+    const { response } = await accept(client, token, { npsn: school.npsn })
+    assert.equal(response.header('location'), '/akun')
+  })
+
+  test('with the bypass setting on, invitations go over the quota (with a warning)', async ({
+    client,
+    assert,
+  }) => {
+    await setQuota('school', 0)
+    await bypassQuota(true)
+    const school = await directorySchool()
+    const { session } = await adminSession(client)
+    const { token, page } = await makeLink(client, session, 'school')
+    assert.isTrue(page.inertiaProps.bypassQuota)
+    assert.isTrue(page.inertiaProps.quota.school.full)
+
+    const { response } = await accept(client, token, { npsn: school.npsn })
+    assert.equal(response.header('location'), '/akun')
+    assert.isNotNull(await School.findBy('npsn', school.npsn))
+    const [log] = await StaffActivityLog.query().where('action', 'early_access.accept')
+    assert.equal((log.changes as { bypass_quota: boolean }).bypass_quota, true)
+  })
+
+  test('the bypass setting is changed on Pengaturan by settings.manage only, and logged', async ({
+    client,
+    assert,
+  }) => {
+    const { admin, session } = await adminSession(client)
+    const settings = await inertiaPage(client, session, '/pengaturan')
+    assert.isFalse(settings.inertiaProps.earlyAccess.invitationsBypassQuota)
+    await postForm(
+      client,
+      session,
+      '/pengaturan/undangan-melewati-kuota',
+      { bypass: 'on' },
+      '/pengaturan'
+    )
+    assert.isTrue(await settingValue('early_access.invitations_bypass_quota'))
+    const [log] = await StaffActivityLog.query()
+      .where('action', 'setting.updated')
+      .where('subject_id', 'early_access.invitations_bypass_quota')
+    assert.equal(log.staffUserId, admin.id)
+    assert.deepEqual(log.changes, { from: false, to: true })
+
+    const { regency } = await testRegions()
+    const sales = await createStaffWithRole('sales', { regionIds: [regency.id] })
+    const salesSession = await signIn(client, 'admin', sales.email)
+    const { response } = await postForm(
+      client,
+      salesSession,
+      '/pengaturan/undangan-melewati-kuota',
+      { bypass: 'off' },
+      '/akses-awal'
+    )
+    assert.equal(response.status(), 403)
+    assert.isTrue(await settingValue('early_access.invitations_bypass_quota'))
+  })
+})
+
+test.group('Early access | regional invitations (D-502)', (group) => {
+  earlyAccessGroup(group)
+
+  test('a link limited to a kabupaten only accepts schools inside it', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const lain = await otherRegency()
+    const inside = await directorySchool('20399001', 'SD Negeri Uji 1')
+    const outside = await directorySchool('20398001', 'SD Negeri Lain 1', lain)
+    const { session } = await adminSession(client)
+    const { token, page } = await makeLink(client, session, 'school', { regionId: regency.id })
+    assert.equal(page.inertiaProps.invitations[0].region.id, regency.id)
+    assert.equal(page.inertiaProps.invitations[0].region.name, 'Uji')
+
+    const visitor = await guest(client, 'app', `/daftar/undangan/${token}`)
+    const open = await inertiaPage(client, visitor, `/daftar/undangan/${token}`)
+    assert.equal(open.inertiaProps.invitation.region.id, regency.id)
+
+    const { session: refused } = await accept(client, token, { npsn: outside.npsn })
+    const errorPage = await inertiaPage(client, refused, `/daftar/undangan/${token}`)
+    assert.include(errorPage.inertiaProps.errors.npsn, 'di luar wilayah undangan')
+    assert.lengthOf(await School.all(), 0)
+
+    const { response } = await accept(client, token, { npsn: inside.npsn })
+    assert.equal(response.header('location'), '/akun')
+  })
+
+  test("a teacher link checks the region of the teacher's school, typed schools too", async ({
+    client,
+    assert,
+  }) => {
+    const { province, regency } = await testRegions()
+    const lain = await otherRegency()
+    const { session } = await adminSession(client)
+    const { token } = await makeLink(client, session, 'teacher', { regionId: lain.regency.id })
+
+    const { session: refused } = await accept(client, token, {
+      npsn: '20399555',
+      school_name: 'MI Swasta Uji',
+      level: 'mi',
+      regency: regency.id,
+    })
+    const errorPage = await inertiaPage(client, refused, `/daftar/undangan/${token}`)
+    assert.include(errorPage.inertiaProps.errors.npsn, 'di luar wilayah undangan')
+
+    const { response } = await accept(client, token, {
+      npsn: '20398555',
+      school_name: 'MI Swasta Lain',
+      level: 'mi',
+      regency: lain.regency.id,
+    })
+    assert.equal(response.header('location'), '/akun')
+
+    // A province link: every kabupaten below it fits.
+    const provinceLink = await makeLink(client, session, 'teacher', { regionId: province.id })
+    const { response: fits } = await accept(client, provinceLink.token, {
+      email: 'guru.provinsi@uji.test',
+      npsn: '20399556',
+      school_name: 'MI Swasta Uji Dua',
+      level: 'mi',
+      regency: regency.id,
+    })
+    assert.equal(fits.header('location'), '/akun')
+  })
+
+  test('Penjualan must pick a region inside their scope and sees only those links', async ({
+    client,
+    assert,
+  }) => {
+    const { regency, district } = await testRegions()
+    const lain = await otherRegency()
+    const { session: adminSessionCookie } = await adminSession(client)
+    const everywhere = await makeLink(client, adminSessionCookie, 'teacher')
+    const lainLink = await makeLink(client, adminSessionCookie, 'teacher', {
+      regionId: lain.regency.id,
+    })
+
+    const sales = await createStaffWithRole('sales', { regionIds: [regency.id] })
+    const session = await signIn(client, 'admin', sales.email)
+
+    // No region: refused (a region-bound link only).
+    const { session: noRegion } = await postForm(
+      client,
+      session,
+      '/akses-awal/undangan',
+      { applicant_kind: 'teacher', note: '', region_id: '' },
+      '/akses-awal/undangan'
+    )
+    const noRegionPage = await inertiaPage(client, noRegion, '/akses-awal/undangan')
+    assert.isTrue(noRegionPage.inertiaProps.regionRequired)
+    assert.include(noRegionPage.inertiaProps.errors.region_id, 'Pilih wilayah')
+
+    // Outside the scope: refused.
+    const { session: outside } = await postForm(
+      client,
+      session,
+      '/akses-awal/undangan',
+      { applicant_kind: 'teacher', note: '', region_id: lain.regency.id },
+      '/akses-awal/undangan'
+    )
+    const outsidePage = await inertiaPage(client, outside, '/akses-awal/undangan')
+    assert.include(outsidePage.inertiaProps.errors.region_id, 'di luar cakupan')
+
+    // Inside: the regency itself or a kecamatan below it.
+    const own = await makeLink(client, session, 'school', { regionId: regency.id })
+    assert.isString(own.link)
+    const small = await makeLink(client, session, 'teacher', { regionId: district.id })
+    assert.isString(small.link)
+    assert.deepEqual(
+      small.page.inertiaProps.invitations.map((row: { region: { id: number } }) => row.region.id),
+      [district.id, regency.id]
+    )
+
+    // Links outside the scope (or valid everywhere) are neither listed nor revocable.
+    for (const token of [everywhere.token, lainLink.token]) {
+      const row = await EarlyAccessInvitation.findByOrFail('tokenHash', hashToken(token))
+      const { response } = await postForm(
+        client,
+        session,
+        `/akses-awal/undangan/${row.publicId}/cabut`,
+        {},
+        '/akses-awal/undangan'
+      )
+      assert.equal(response.status(), 404)
+      await row.refresh()
+      assert.equal(row.state, 'open')
+    }
+
+    // The region search offers only regions inside the scope.
+    const search = await visit(
+      client,
+      'admin',
+      '/akses-awal/undangan/wilayah?q=Lain',
+      cookieOf(session)
+    )
+    search.assertStatus(200)
+    assert.deepEqual(search.body().regions, [])
+    const ownSearch = await visit(
+      client,
+      'admin',
+      '/akses-awal/undangan/wilayah?q=Uji',
+      cookieOf(session)
+    )
+    assert.includeMembers(
+      ownSearch.body().regions.map((region: { id: number }) => region.id),
+      [regency.id, district.id]
+    )
+  })
+
+  test('a school-list-only scope cannot make links', async ({ client, assert }) => {
+    const school = await createSchool('SD Daftar')
+    const listOnly = await createStaffWithRole('sales', { schoolIds: [school.id] })
+    const listSession = await signIn(client, 'admin', listOnly.email)
+    const page = await visit(client, 'admin', '/akses-awal/undangan', cookieOf(listSession))
+    page.assertStatus(403)
+    const { response } = await postForm(
+      client,
+      listSession,
+      '/akses-awal/undangan',
+      { applicant_kind: 'teacher' },
+      '/akses-awal'
+    )
+    assert.equal(response.status(), 403)
+    assert.lengthOf(await EarlyAccessInvitation.all(), 0)
+  })
+})

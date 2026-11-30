@@ -4,8 +4,10 @@
 {{ paragraph }}
 
 @end
+@if(action)
 {{ action.label }}: {{ action.url }}
 
+@end
 @each(note in footnotes)
 {{ note }}
 @end
