@@ -7,7 +7,7 @@ import type { NextFn } from '@adonisjs/core/types/http'
  * gets: shared words and actions, the menus, and the error messages a
  * page may need after a failed request.
  */
-export const SHARED_NAMESPACES = ['common', 'nav', 'errors'] as const
+export const SHARED_NAMESPACES = ['common', 'nav', 'errors', 'palette'] as const
 
 /**
  * Validation messages are read on the server only (VineJS messages

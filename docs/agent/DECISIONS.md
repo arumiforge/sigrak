@@ -2612,3 +2612,11 @@ Accepted · 2026-11-30 · RS-36 · owner's choice (2026-11-30) · refines D-502
 - **WhatsApp on invitations:** the early-access invitation form asks for the invitee's WhatsApp number (required) with the application's field, validation, normalisation (`+628…`), masking and consent text; the console create form takes the number optionally (masked in the list), and the invitee's own number replaces it. Stored on `early_access_invitations.whatsapp`, never logged; cleared 90 days after an unused link was revoked or expired, and for a used link after the approved-applicant period (5 years after the account stops being active). School invitations (D-182, D-459) are unchanged.
 - **Home school keeps its original region:** a teacher's home school (`teacher_home_schools`) keeps its original region after the teacher joins a school ("sekolah asal tetap wilayah awal"); joining never changes it, so Penjualan of that region keep reaching the teacher.
 Reason: owner's answers on the RS-32 refinement questions.
+
+### D-505 — Command palette: recent items, G sequences, console search, Bantuan group
+Accepted · 2026-11-30 · UX-04 · owner's choice (interview 2026-11-30) · refines `interaction-patterns.md` (Command palette, Keyboard shortcuts)
+- **Terakhir dibuka:** every page and record a person opens counts, from the palette or from normal navigation; the server keeps only the last 8 per person (per school on app.) in `recent_items`, and the person can clear the list.
+- **`G` sequences now:** `G` then a letter opens the menus that exist today, per role on app. and per ability on admin., all listed in the `?` sheet. The letters H, D, B, A and K stay reserved on app. for the teacher's five menus (Hari Ini, Di Kelas, Buat, Asesmen, Kelas Saya) when they arrive in R5.
+- **Console:** admin. gets the palette too: Pergi ke (menus by ability) and server search over Sekolah, Pengguna, Staf and Permintaan bantuan, each only with the staff member's view ability.
+- **Bantuan group:** for now "Minta bantuan" (the query goes into the form) and "Pintasan keyboard"; Panduan articles and "Tanya asisten" join automatically when their features are built (no "Segera hadir" rows).
+Reason: owner's answers on the UX-04 open points.
