@@ -4,7 +4,7 @@
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-06
-- **Terakhir diperbarui:** 2026-11-30 (grafik, tooltip dan popover, blok khusus klien, sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-30 (UI terbuka untuk perombakan total, D-501: Arah, sistem animasi, kaca, gradien, kotak ikon, eyebrow dan lencana, elevasi, tata letak, Komponen, dan Aturan ponsel ditulis ulang; pola interaksi di `interaction-patterns.md`); 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Terakhir diperbarui:** 2026-11-30 (UX-01: token animasi, kaca, gradien, cahaya, dan kategori di `tokens.css`, `inertia/lib/motion.ts`, sakelar *Animasi* yang disimpan di `user_settings`, arah transisi halaman dan elemen bersama, glass-strong 94 % / 92 %, warna kategori, baris kontras); 2026-11-30 (grafik, tooltip dan popover, blok khusus klien, sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-30 (UI terbuka untuk perombakan total, D-501: Arah, sistem animasi, kaca, gradien, kotak ikon, eyebrow dan lencana, elevasi, tata letak, Komponen, dan Aturan ponsel ditulis ulang; pola interaksi di `interaction-patterns.md`); 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sumber:** `Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`, `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`, `Parafrase_Teks_UI_Sigrak.xlsx` (semuanya di `docs/sources/`)
 
 ## Tujuan
@@ -42,7 +42,8 @@ Aplikasi web yang modern dan kaya di atas teknologi modern (D-501), dibangun den
 - **Konsol internal (`admin.`)** memakai token yang sama. Konsol ini khusus staf, jadi tidak harus sama persis dengan aplikasi sekolah.
 - **Ikon:** Hugeicons Pro (D-402, D-434) dari file berlisensi milik pemilik, dibundel dan di-host sendiri, garis 1,5 px, 20 px (24 px di navigasi bawah). Hanya dua gaya yang disertakan: Rounded Stroke untuk ikon UI biasa (`inertia/icons/hugeicons/rounded-stroke/`) dan Rounded Solid untuk keadaan aktif dan terpilih (`inertia/icons/hugeicons/rounded-solid/`). Komponen tidak pernah mengimpor file SVG secara langsung; setiap ikon diambil lewat `inertia/components/icon.tsx`.
 - **Font:** Plus Jakarta Sans, di-host sendiri lewat build (tanpa CDN saat berjalan), dengan `font-variant-numeric: tabular-nums` di tabel.
-- **Animasi:** paket `motion` (Motion untuk React, `motion/react`), pustaka yang dipakai file studio, ditambahkan oleh tugas animasi dalam rencana perombakan (`docs/drafts/ui-overhaul-plan.md`); satu `MotionConfig` di akar aplikasi yang nilai `reducedMotion`-nya mengikuti sakelar *Animasi* milik pengguna (lihat Sakelar pengguna); durasi, easing, dan spring hanya dari token animasi (lihat Animasi). Perpindahan halaman memakai View Transitions bawaan peramban lewat Inertia (sudah aktif di `inertia/app.tsx`).
+- **Animasi:** paket `motion` (Motion untuk React, `motion/react`, versinya dikunci), pustaka yang dipakai file studio; satu `MotionConfig` di akar aplikasi (`inertia/components/motion_root.tsx`) yang nilai `reducedMotion`-nya mengikuti sakelar *Animasi* milik pengguna (lihat Sakelar pengguna); durasi, easing, spring, dan varian hanya dari `inertia/lib/motion.ts` dan token animasi (lihat Animasi). Animasi buatan sendiri (peta, kanvas, Motion pada custom property) memeriksa `useReducedMotionPreference()` (`inertia/lib/motion_preference.ts`). Perpindahan halaman memakai View Transitions bawaan peramban lewat Inertia (`inertia/app.tsx`, `inertia/lib/page_transitions.ts`).
+- **Utilitas tampilan** (`inertia/css/app.css`): `glass`, `glass-strong`, `glass-blur-sm`, `glass-blur-lg`, `overlay-glass`, `bg-gradient-brand`, `bg-gradient-brand-soft`, `bg-gradient-surface`, `bg-gradient-spotlight`, `bg-gradient-chart-1…5`, `text-gradient`; warna `text-category-1…8`, `bg-category-3/14`, `text-category-other`, `bg-glass`, `border-glass-border`; `shadow-glow`; `ease-standard`, `ease-enter`, `ease-exit`, dan durasi sebagai `duration-(--duration-base)`. `motion-safe:` dan `motion-reduce:` dari Tailwind mengikuti sakelar *Animasi* selain pengaturan perangkat.
 
 ## Token warna
 
@@ -77,6 +78,24 @@ Nilai di `tokens.css` ditulis dalam OKLCH; tabel memuat hex sRGB dan warna siste
 **Warna info:** nila sistem (systemIndigo). Warnanya tenang dan sejuk, jelas berbeda dari biru utama bagi kebanyakan pembaca, dan tetap terpisah dari hijau success bagi buta warna merah-hijau (teal sistem akan terlalu dekat dengan hijau). Nilai bawaan Apple sudah lolos AA di atas putih. Status selalu disertai label teks, jadi tidak ada pembaca yang bergantung pada beda nila dan biru.
 
 **Grafik:** lima warna Apple dengan urutan tetap, digeser terang-gelapnya bila perlu, sehingga seri yang bersebelahan tetap terpisah bagi protanopia, deuteranopia, dan tritanopia (OKLab ΔE ≥ 15 terang, ≥ 17 gelap), dua seri mana pun tetap terpisah bagi buta warna merah-hijau (ΔE ≥ 7), dan setiap tanda punya kontras 3:1 terhadap kartu; diperiksa dengan validator palet buta warna. Grafik selalu memakai legenda atau label langsung, tidak pernah hanya warna.
+
+### Warna kategori
+
+Delapan warna kategori untuk jenis templat, mata pelajaran, dan kelompok menu (D-503), dengan token `--category-1…8` ditambah `--category-other` yang netral ("Lainnya"). Warnanya diambil dari rona sistem Apple di luar keluarga warna status (tanpa hijau, oranye, merah, atau nila, agar kategori tidak pernah tampak seperti status), lalu digelapkan di mode terang dan diterangkan di mode gelap sampai masing-masing lolos AA sebagai teks di atas halaman, kartu, popover, dan rona tipisnya sendiri 14 % (kotak ikon dan lencana kategori). Pakai sesuai urutan ini; bila ada lebih dari 8 kategori, 7 kategori pertama tetap memakai warnanya dan sisanya memakai `--category-other`.
+
+| Token | Terang | Gelap | Sumber Apple |
+|---|---|---|---|
+| `--category-1` | #00659A | #64D2FF | systemCyan (terang: lebih gelap) |
+| `--category-2` | #B50067 | #FF78CD | systemPink, digeser ke magenta agar tetap terpisah dari `--destructive` |
+| `--category-3` | #865600 | #FFD60A | systemYellow (terang: lebih gelap) |
+| `--category-4` | #8F2EBC | #E581FF | systemPurple (lebih gelap / lebih terang) |
+| `--category-5` | #006C66 | #63E6E2 | systemMint (terang: lebih gelap) |
+| `--category-6` | #785C37 | #C4A57E | systemBrown (lebih gelap / lebih terang) |
+| `--category-7` | #00697F | #40C8E0 | systemTeal (terang: lebih gelap) |
+| `--category-8` | #0055D8 | #47AFFF | systemBlue (lebih gelap / lebih terang); paling akhir karena dekat dengan `--primary` |
+| `--category-other` | #606065 | #AAAAAF | systemGray, "Lainnya" |
+
+Syarat teks AA di mode terang mendorong semua rona ke kecerahan yang sama, jadi beberapa rona tetap berdekatan (OKLab ΔE terkecil sekitar 4, antara `--category-3` dan `--category-6` di mode terang). Hal ini diterima karena D-503 menjadikan ikon dan label sebagai petunjuk utama; warna hanya menguatkan. Cara pakai: `text-category-3` untuk ikon atau label, `bg-category-3/14` untuk isian kotak atau lencana.
 
 ### Penyimpangan dari nilai Apple
 
@@ -155,6 +174,36 @@ Keluaran `node scripts/design-tokens/contrast.mjs --markdown`:
 | `chart-4` di atas `card` | 3 | 5,36 | 3,18 |
 | `chart-5` di atas `card` | 3 | 6,02 | 3,36 |
 
+Baris tampilan (UX-01) memeriksa warna kategori, teks di atas gradien di setiap titik warna (diambil dalam OKLCH seperti cara peramban menginterpolasinya), dan teks di atas kaca di atas isi putih dan hitam:
+
+| Pasangan | Perlu | Terang | Gelap |
+|---|---|---|---|
+| `category-1` di atas `background`, `card`, `popover` | 4,5 | 5,67 | 8,11 |
+| `category-1` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,63 | 5,94 |
+| `category-2` di atas `background`, `card`, `popover` | 4,5 | 5,95 | 5,83 |
+| `category-2` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,63 | 4,60 |
+| `category-3` di atas `background`, `card`, `popover` | 4,5 | 5,62 | 9,87 |
+| `category-3` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,62 | 6,95 |
+| `category-4` di atas `background`, `card`, `popover` | 4,5 | 5,73 | 5,91 |
+| `category-4` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,63 | 4,62 |
+| `category-5` di atas `background`, `card`, `popover` | 4,5 | 5,66 | 9,24 |
+| `category-5` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,63 | 6,59 |
+| `category-6` di atas `background`, `card`, `popover` | 4,5 | 5,58 | 5,97 |
+| `category-6` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,62 | 4,61 |
+| `category-7` di atas `background`, `card`, `popover` | 4,5 | 5,66 | 7,01 |
+| `category-7` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,63 | 5,32 |
+| `category-8` di atas `background`, `card`, `popover` | 4,5 | 5,72 | 5,89 |
+| `category-8` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,62 | 4,61 |
+| `category-other` di atas `background`, `card`, `popover` | 4,5 | 5,58 | 5,99 |
+| `category-other` di atas rona tipisnya 14 % di atas `background`, `card`, `popover` | 4,5 | 4,63 | 4,61 |
+| `primary-foreground` di atas `gradient-brand` (setiap titik warna) | 4,5 | 5,24 | 7,40 |
+| `foreground` di atas `gradient-brand-soft` (setiap titik warna) | 4,5 | 15,01 | 11,79 |
+| `gradient-text` (setiap titik warna) di atas `background`, `card` | 4,5 | 4,70 | 6,00 |
+| `foreground` di atas `glass` di atas isi putih dan hitam | 4,5 | 8,55 | 4,59 |
+| `foreground` di atas `glass-strong` di atas isi putih dan hitam | 4,5 | 14,90 | 12,14 |
+| `muted-foreground` di atas `glass-strong` di atas isi putih dan hitam | 4,5 | 5,23 | 4,72 |
+| `primary` di atas `glass-strong` di atas isi putih dan hitam | 4,5 | 4,59 | 4,77 |
+
 Aturan:
 
 - Satu warna utama untuk aksi per layar.
@@ -174,7 +223,7 @@ Aturan:
 
 ## Animasi
 
-Satu sistem animasi untuk seluruh aplikasi (D-501), agar semuanya bergerak dengan cara yang sama. Token berupa CSS custom property di `inertia/css/tokens.css` (untuk CSS dan Tailwind) dan nilai yang sama di `inertia/lib/motion.ts` (untuk Motion), keduanya ditambahkan oleh tugas animasi dalam rencana perombakan.
+Satu sistem animasi untuk seluruh aplikasi (D-501), agar semuanya bergerak dengan cara yang sama. Token berupa CSS custom property di `inertia/css/tokens.css` (untuk CSS dan Tailwind) dan nilai yang sama di `inertia/lib/motion.ts` (untuk Motion: `duration`, `ease`, `spring`, `STAGGER`, `staggerDelay()`, `variants` bersama `fadeUp`, `fade`, `scaleIn`, `list` dan `listItem`, `press`, `hoverLift`, `shake`); sebuah uji unit menjaga keduanya tetap sama.
 
 | Token | Nilai | Dipakai untuk |
 |---|---|---|
@@ -198,7 +247,7 @@ Spring (Motion, `inertia/lib/motion.ts`):
 | `gentle` | stiffness 140, damping 22 | Kartu terangkat saat diarahkan, hiasan melayang |
 | `bouncy` | stiffness 400, damping 17 | Hanya untuk perayaan (selesai, semua hadir, beruntun) |
 
-- **Transisi halaman:** kunjungan Inertia berjalan di dalam View Transitions API (`viewTransition: true` di `inertia/app.tsx`). Tata letak tetap (sidebar, header, navigasi bawah) diam; `[data-page-content]` bergeser dan memudar (`--duration-slow`, `--ease-enter`), arah dibalik saat kembali. **Elemen bersama** membawa `view-transition-name` dari baris daftar ke header detail (avatar dan nama murid, kartu dokumen). `AnimatePresence` dari Motion dipakai di dalam halaman, bukan untuk menukar halaman utuh.
+- **Transisi halaman:** kunjungan halaman Inertia berjalan di dalam View Transitions API (`inertia/app.tsx`, `inertia/lib/page_transitions.ts`). Tata letak tetap (sidebar, header, navigasi bawah) diam; `[data-page-content]` pergi 16 px ke kiri dalam `--duration-fast` dengan `--ease-exit`, lalu halaman baru datang dari 24 px di kanan dalam `--duration-slow` dengan `--ease-enter`. Saat kembali, arahnya dibalik (`html[data-nav-direction="back"]`): tombol mundur dan maju peramban (Inertia memulihkan halaman itu tanpa transisi, jadi peristiwa riwayatnya diputar ulang di dalam transisi; Navigation API membedakan mundur dari maju) dan tautan yang memanggil `markBackVisit()`, seperti tautan "Kembali" di `PageHeader`. **Elemen bersama** membawa `view-transition-name` dari baris daftar ke header detail (avatar dan nama murid, kartu dokumen): `sharedElementName(kind, id)` dari `inertia/lib/motion.ts` di kedua sisi, `PageHeader titleTransitionName` untuk judul (pertama dipakai di Konsol › Sekolah → sekolah). Kelompok elemen bergerak dalam `--duration-slow` dengan `--ease-standard`. `AnimatePresence` dari Motion dipakai di dalam halaman, bukan untuk menukar halaman utuh.
 - **Animasi tata letak:** `layout` dan `layoutId` dari Motion untuk urutan ulang, filter, pengurutan, baris yang dibuka, penanda tab yang berpindah, kartu yang terbuka menjadi sheet. `LayoutGroup` membungkus daftar yang saling terkait.
 - **Kemunculan:** isi muncul memudar naik 8 px dengan `--stagger` saat pertama terlihat (`whileInView`, sekali); tidak diulang setiap kali digulir kembali.
 - **Angka:** statistik menghitung naik sekali saat pertama terlihat (`--duration-count`, angka tabular); nilai akhirnya sudah ada di DOM sejak awal untuk pembaca layar dan untuk disalin.
@@ -206,16 +255,16 @@ Spring (Motion, `inertia/lib/motion.ts`):
 - **Animasi dekoratif:** gradien beranimasi, latar studio (berkas cahaya, grid, partikel), animasi dan 3D buatan Codex: di halaman publik, halaman masuk, keadaan kosong, hero dasbor, dan perayaan; tidak pernah di belakang teks atau tabel yang padat; berhenti saat tidak terlihat atau tab tersembunyi.
 - **Jangan pernah:** interaksi yang menunggu animasi selesai; animasi keluar lebih dari 200 ms; kedipan lebih dari 3 kali per detik; menganimasikan properti tata letak secara berulang; gerak yang memindahkan benda yang hendak diklik pengguna.
 
-**Gerak dikurangi** (`prefers-reduced-motion: reduce` selama *Animasi* bernilai "Ikuti perangkat", atau *Animasi* diatur ke "Kurangi"; lihat Sakelar pengguna): mode gerak dikurangi milik Motion mematikan animasi transformasi dan tata letak; perpindahan halaman hanya memudar dalam `--duration-fast` tanpa bergeser; kemunculan dan urutan langsung tampil; angka langsung menunjukkan nilai akhir; hiasan berulang, paralaks, karusel otomatis, dan latar beranimasi berhenti pada satu bingkai diam; seret dan lepas mendarat tanpa animasi melayang kembali. Perubahan opasitas dan warna sampai `--duration-fast` tetap ada, sehingga perubahan keadaan masih terlihat.
+**Gerak dikurangi** (`prefers-reduced-motion: reduce` selama *Animasi* bernilai "Ikuti perangkat", atau *Animasi* diatur ke "Kurangi"; lihat Sakelar pengguna): mode gerak dikurangi milik Motion mematikan animasi transformasi dan tata letak; perpindahan halaman hanya memudar dalam `--duration-fast` tanpa bergeser dan elemen bersama langsung melompat; animasi dan transisi CSS berhenti (`app.css`); skeleton berkilau tetap diam; kemunculan dan urutan langsung tampil; angka langsung menunjukkan nilai akhir; hiasan berulang, paralaks, karusel otomatis, dan latar beranimasi berhenti pada satu bingkai diam; seret dan lepas mendarat tanpa animasi melayang kembali. Perubahan opasitas dan warna sampai `--duration-fast` tetap ada, sehingga perubahan keadaan masih terlihat.
 
 ## Sakelar pengguna
 
-Dua sakelar di Akun > Tampilan (D-503), disimpan di server per pengguna bersama pengaturan tampilan lainnya (D-285) dan diterapkan sebelum tampilan pertama (atribut pada `<html>` yang diisi dari props Inertia bersama), sehingga halaman tidak pernah sempat beranimasi lalu berhenti.
+Dua sakelar di Akun > Tampilan (D-503), disimpan di server per pengguna bersama pengaturan tampilan lainnya (D-285; tabel `user_settings`, satu baris per pengguna sekolah atau anggota staf, sehingga sakelar berfungsi di app. dan admin.) dan diterapkan sebelum tampilan pertama, sehingga halaman tidak pernah sempat beranimasi lalu berhenti: prop Inertia bersama `display` (`{ motion, keyboardShortcuts }`) ditulis oleh `inertia_layout.edge` sebagai `<html data-motion="device|reduce|full">` di HTML pertama (dengan atau tanpa SSR), dan `inertia/app.tsx` menjaga atribut itu dan `MotionConfig` tetap selaras di setiap kunjungan berikutnya. Baris *Animasi* (`inertia/components/display_settings.tsx`, POST `/akun/tampilan`) menampilkan tiga kartu radio dengan ikon dan petunjuk satu baris; pilihan langsung diterapkan sebagai pratinjau, "Simpan tampilan" menyimpannya, dan bila penyimpanan gagal, pilihan yang tersimpan dikembalikan.
 
 | Sakelar | Pilihan | Efek |
 |---|---|---|
 | *Animasi* | "Ikuti perangkat" (bawaan), "Kurangi", "Penuh" | "Ikuti perangkat" mengikuti `prefers-reduced-motion` (`MotionConfig reducedMotion="user"`); "Kurangi" selalu memberi tampilan gerak dikurangi (`reducedMotion="always"`), meskipun perangkat mengizinkan gerak; "Penuh" memutar gerak lengkap (`reducedMotion="never"`) meskipun perangkat meminta gerak dikurangi. Pilihan yang sama mengatur CSS (`html[data-motion="reduce"]` di samping media query), blok khusus klien, dan hiasan berulang. Batas kedipan dan aturan "Jangan pernah" di bagian Animasi berlaku untuk setiap pilihan. |
-| *Pintasan keyboard* | Aktif (bawaan) / mati | Mati berarti semua pintasan satu tombol dimatikan (WCAG 2.1.4); pintasan `Mod` dan `Esc` tetap berfungsi. Barisnya menampilkan daftar pintasan, yang juga dibuka dengan `?` di mana saja (`interaction-patterns.md`). |
+| *Pintasan keyboard* | Aktif (bawaan) / mati | Mati berarti semua pintasan satu tombol dimatikan (WCAG 2.1.4); pintasan `Mod` dan `Esc` tetap berfungsi. Barisnya menampilkan daftar pintasan, yang juga dibuka dengan `?` di mana saja (`interaction-patterns.md`). Nilainya sudah disimpan (`user_settings.keyboard_shortcuts`, `display.keyboardShortcuts`); baris dan pintasannya hadir bersama UX-04. |
 
 ## Kaca dan blur
 
@@ -224,22 +273,24 @@ Kaca buram untuk lapisan yang melayang di atas isi yang bergerak (D-501): header
 | Token | Terang | Gelap | Dipakai untuk |
 |---|---|---|---|
 | `--glass` | `--card` 72 % | `--card` 64 % | Isian kaca |
-| `--glass-strong` | `--card` 88 % | `--card` 82 % | Kaca yang memuat teks isi atau kontrol |
-| `--glass-border` | putih 60 % | putih 10 % | Tepi 1 px yang menangkap cahaya |
+| `--glass-strong` | `--card` 94 % | `--card` 92 % | Kaca yang memuat teks isi, teks sekunder, tautan, atau kontrol |
+| `--glass-border` | putih 60 % | putih 10 % | Tepi 1 px yang menangkap cahaya (`border-glass-border`) |
 | `--glass-blur-sm` / `--glass-blur` / `--glass-blur-lg` | 8 / 16 / 28 px, `saturate(180%)` | sama | Chip kecil / bilah dan menu / panel besar |
 | `--overlay-glass` | hitam 24 % + blur 8 px | hitam 48 % + blur 8 px | Di belakang dialog, sheet, dan palet perintah |
 
-- Teks di atas kaca memenuhi AA terhadap kaca di atas isi paling terang **dan** paling gelap yang bisa bergulir di bawahnya; bila ragu, pakai `--glass-strong`.
-- Cadangan: `@supports not (backdrop-filter: blur(1px))` dan `prefers-reduced-transparency: reduce` memakai `--card` (atau `--popover`) yang padat.
+- Teks di atas kaca memenuhi AA terhadap kaca di atas isi paling terang **dan** paling gelap yang bisa bergulir di bawahnya (diperiksa di atas putih dan hitam oleh `contrast.mjs`). `--glass` hanya memuat teks utama (`--foreground`: 8,55 terang, 4,59 gelap) dan ikon; teks sekunder, tautan, dan kontrol memerlukan `--glass-strong`.
+- `--glass-strong` semula direncanakan 88 % / 82 %; dengan nilai itu `--muted-foreground` dan `--primary` turun ke 4,0–4,6 (terang) dan 3,4–4,2 (gelap) di atas isi putih atau hitam, jadi nilainya 94 % / 92 % (`--muted-foreground` 5,23 / 4,72, `--primary` 4,59 / 4,77). Blur dan saturasinya tetap terlihat.
+- Utilitas `glass` dan `glass-strong` mengatur isian dan blur; header lengket dan navigasi bawah memakai `glass-strong` (sampai UX-03 merancang ulang kerangka aplikasi).
+- Cadangan: `@supports not (backdrop-filter: blur(1px))` dan `prefers-reduced-transparency: reduce` memakai `--card` yang padat (lapisan latar berubah menjadi `--overlay` yang padat).
 - Kaca hanya pada lapisan yang melayang atau lengket, bukan pada permukaan besar yang bergulir atau elemen yang ukurannya dianimasikan.
 
 ## Gradien
 
-Gradien lembut yang dibangun hanya dari warna D-495 (D-501), sebagai token di `inertia/css/tokens.css`, diinterpolasi `in oklch`:
+Gradien lembut yang dibangun hanya dari warna D-495 (D-501), sebagai token di `inertia/css/tokens.css`, diinterpolasi `in oklch` dan mengikuti tema lewat token warna; utilitas `bg-gradient-brand`, `bg-gradient-brand-soft`, `bg-gradient-surface`, `bg-gradient-spotlight`, `bg-gradient-chart-1…5`, dan `text-gradient` (`--primary` polos bila clipping tidak didukung atau dalam mode forced colors):
 
 | Token | Dibangun dari | Dipakai untuk | Teks di atasnya |
 |---|---|---|---|
-| `--gradient-brand` | `--primary` → `--info` (135°) | Panel hero, kartu fitur utama, orientasi, permukaan perayaan | `--primary-foreground` (putih di terang 5,24–5,66:1, hitam di gelap 7,42–7,48:1) |
+| `--gradient-brand` | `--primary` → `--info` (135°) | Panel hero, kartu fitur utama, orientasi, permukaan perayaan | `--primary-foreground` (putih di terang ≥ 5,24:1, hitam di gelap ≥ 7,40:1 di setiap titik warna) |
 | `--gradient-brand-soft` | `--accent` → `--info-soft` | Latar bagian, kartu fitur terpilih, keadaan kosong | `--foreground` |
 | `--gradient-surface` | `--card` → `--muted` (180°) | Kartu besar, panel lengket, sel bento | `--foreground` |
 | `--gradient-spotlight` | radial `--primary` 14 % → transparan | Cahaya dekoratif di belakang hero, statistik, atau kartu masuk | — |
@@ -289,7 +340,7 @@ Lingkaran (`rounded-full`) untuk orang, langkah, dan pengganti avatar; kotak unt
 | 4 | `--popover` | `shadow-lg` | Menu, popover, tooltip, toast, lapisan seretan |
 | 5 | `--popover` | `shadow-2xl` + `--overlay-glass` | Dialog, sheet, palet perintah |
 
-Ajakan bertindak utama boleh diberi cahaya lembut (`0 8px 24px -8px` dengan `--primary` 45 %). Mode gelap lebih mengandalkan permukaan yang lebih terang daripada bayangan.
+Ajakan bertindak utama boleh diberi cahaya lembut (`shadow-glow`: `0 8px 24px -8px` dengan `--primary` 45 %). Mode gelap lebih mengandalkan permukaan yang lebih terang daripada bayangan.
 
 ## Tata letak
 
@@ -309,7 +360,7 @@ Setiap komponen dimulai dari versi `radix` shadcn/studio Pro-nya (D-494); file s
 | Formulir | Input, Select, Combobox dan pilihan ganda (pemilih kurikulum), pemilih tanggal dan rentang, Checkbox dan Switch (varian beranimasi studio), kartu Radio (pilihan wizard), Textarea dengan penghitung (catatan opsional untuk AI), input bermasker (NIK, telepon), unggah berkas dengan area lepas (`file-upload` studio), stepper dan formulir bertahap (`multi-step-form` studio), status simpan otomatis |
 | Struktur | Grid bento, kartu dengan kotak ikon, Tab, Akordeon, panel yang bisa diubah ukurannya, Sheet samping, Bottom sheet (Vaul), Dialog, Tooltip, Popover, Kartu arahkan (hover card) (lihat aturannya di bawah), Menu konteks |
 | Data | Tabel data lanjutan (TanStack Table + Virtual: filter, pengurutan, pilihan ganda dengan bilah massal, tampilan tersimpan, pengaturan kolom, kerapatan, ekspor) dengan daftar kartu di ponsel; grafik (Chart shadcn di atas Recharts, `charts-component` studio; lihat Grafik); statistik dan widget (`statistics-component`, `widgets-component` studio); kanban (`kanban-app` studio); kalender (`event-calendar` studio); lini masa |
-| Umpan balik | Toast dengan "Urungkan", galat di tempat dan ringkasan galat, banner, halaman hasil, Keadaan kosong dengan ilustrasi atau kotak ikon, Skeleton dengan kilau, Kemajuan ("Langkah 2 dari 4", cincin), Chip status (teks + warna, lihat Label status) |
+| Umpan balik | Toast dengan "Urungkan", galat di tempat dan ringkasan galat, banner, halaman hasil, Keadaan kosong dengan ilustrasi atau kotak ikon, Skeleton (berdenyut, atau berkilau dari `ui/shimmer-skeleton.tsx` studio dengan Motion, diam saat gerak dikurangi), Kemajuan ("Langkah 2 dari 4", cincin), Chip status (teks + warna, lihat Label status) |
 | Mesin konten | Galeri templat (bento, kotak ikon kategori), Penyunting bagian dengan simpan otomatis dan "Perbaiki bagian ini", Pembanding revisi (lama/baru) dengan pemulihan, Panel status pembuatan dengan kemajuan langsung |
 | Kunci AI | Baris kunci (label, project, 4 karakter terakhir, chip status, waktu cooldown), sheet Tambah kunci dengan hasil uji dan kotak persetujuan multi-kunci |
 | Ujian TKA | Kartu sesi, lembar kartu ujian (cetak), panel proktor (token aktif dengan hitung mundur, daftar peserta dengan status), tabel hasil |

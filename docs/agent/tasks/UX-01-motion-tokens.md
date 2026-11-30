@@ -46,6 +46,6 @@ Done 2026-11-30.
 
 ## Follow-ups
 
-- Translate the changed `design-system.md` and `data-model.md` sections into `docs/pdf/src/` and rebuild the two PDFs.
+- Done (branch `docs/ux-01-pdf`): translate the changed `design-system.md` and `data-model.md` sections into `docs/pdf/src/` and rebuild the two PDFs.
 - UX-04: the *Pintasan keyboard* row in Tampilan (the storage and prop are ready).
 - UX-03: the shell redesign replaces the interim `glass-strong` header and bottom navigation.
