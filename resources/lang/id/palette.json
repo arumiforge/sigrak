@@ -1,3 +1,123 @@
 {
-  "title": "Cari atau jalankan perintah"
+  "title": "Cari atau jalankan perintah",
+  "description": "Ketik nama halaman, perintah, atau data yang Anda cari, lalu tekan Enter untuk membuka.",
+  "input_label": "Cari halaman, perintah, atau data",
+  "placeholder": "Ketik untuk mencari…",
+  "then": "lalu",
+  "trigger": {
+    "label": "Cari atau buka…",
+    "icon_label": "Cari"
+  },
+  "groups": {
+    "recent": "Terakhir dibuka",
+    "page": "Perintah halaman",
+    "go": "Pergi ke",
+    "create": "Buat",
+    "search": "Cari",
+    "help": "Bantuan"
+  },
+  "search_groups": {
+    "classes": "Kelas",
+    "teachers": "Guru",
+    "calendar": "Kalender",
+    "kabar": "Kabar",
+    "schools": "Sekolah",
+    "users": "Pengguna",
+    "staff": "Staf",
+    "help_requests": "Permintaan bantuan"
+  },
+  "actions": {
+    "create_class": "Tambah kelas",
+    "invite_teacher": "Undang guru",
+    "create_school_event": "Tambah acara sekolah",
+    "create_school_year": "Tambah tahun ajaran",
+    "write_kabar": "Tulis Kabar",
+    "create_event": "Tambah acara",
+    "create_story": "Tambah cerita sekolah"
+  },
+  "help": {
+    "ask": "Minta bantuan",
+    "ask_hint": "Kirim pertanyaan ke Tim SIGRAK",
+    "shortcuts": "Pintasan keyboard",
+    "shortcuts_hint": "Lihat semua tombol pintas"
+  },
+  "recent": {
+    "clear": "Hapus riwayat",
+    "clear_hint": "Kosongkan daftar terakhir dibuka",
+    "cleared": "Riwayat terakhir dibuka sudah dihapus.",
+    "clear_error": "Riwayat belum terhapus. Periksa koneksi internet, lalu coba lagi."
+  },
+  "states": {
+    "searching": "Mencari…",
+    "results": "{count} hasil",
+    "no_results": "Tidak ada hasil untuk “{query}”",
+    "no_results_hint": "Periksa ejaan atau coba kata lain.",
+    "no_results_help": "Belum ketemu? Minta bantuan Tim SIGRAK.",
+    "error": "Pencarian belum berhasil. Periksa koneksi internet, lalu coba lagi.",
+    "rate_limited": "Terlalu banyak pencarian dalam waktu singkat. Tunggu sebentar, lalu coba lagi."
+  },
+  "footer": {
+    "move": "pindah",
+    "open": "buka",
+    "close": "tutup"
+  },
+  "keywords": {
+    "app": {
+      "calendar": "kaldik, kalender pendidikan, libur, hari libur, acara, agenda",
+      "school_years": "tapel, ta, semester, tahun pelajaran",
+      "classes": "rombel, rombongan belajar, daftar kelas",
+      "teachers": "pendidik, pengajar, ptk, tenaga pendidik",
+      "timetable": "jadwal pelajaran, roster, jam pelajaran, jp",
+      "my_timetable": "jadwal saya, roster, jam mengajar",
+      "extracurricular": "ekskul, ekstra, kegiatan murid, pramuka",
+      "packages": "paket wilayah, data daerah, muatan daerah",
+      "proposals": "usul, pengajuan, perubahan data",
+      "account": "profil, kata sandi, tampilan, pengaturan akun, animasi",
+      "news": "pengumuman, berita, informasi, kabar terbaru"
+    },
+    "admin": {
+      "home": "ringkasan, beranda, halaman utama",
+      "schools": "daftar sekolah, satuan pendidikan, npsn",
+      "users": "akun, guru, operator, kepala sekolah",
+      "early_access": "pendaftaran, beta, uji coba, calon sekolah",
+      "directory": "data sekolah, dapodik, npsn, referensi sekolah",
+      "region_changes": "pemekaran, kode wilayah, perubahan kode",
+      "area_proposals": "usulan, pengajuan, paket daerah",
+      "calendar": "kaldik, kalender pendidikan, libur, kalender daerah",
+      "announcements": "pengumuman, berita, tulis kabar",
+      "events": "kegiatan, agenda, webinar, pelatihan",
+      "stories": "berita sekolah, liputan, kisah sekolah",
+      "legal": "kebijakan privasi, syarat dan ketentuan, ketentuan layanan",
+      "help_requests": "tiket, keluhan, laporan, pertanyaan",
+      "support_sessions": "lihat sekolah, tampilan sekolah, pendampingan",
+      "problems": "masalah, kendala, kasus",
+      "forum": "diskusi, solusi, tanya jawab",
+      "curriculum": "cp, capaian pembelajaran, mata pelajaran, mapel",
+      "good_practices": "praktik baik, inspirasi, contoh baik",
+      "settings": "pengaturan umum, konfigurasi",
+      "integrations": "layanan luar, kunci layanan, surel, whatsapp",
+      "ai_models": "penyedia ai, model bahasa, chatbot",
+      "community_links": "grup whatsapp, komunitas, tautan grup",
+      "system_health": "status server, pemantauan, antrean, kinerja",
+      "map_trial": "peta, uji coba peta",
+      "ip_allowlist": "alamat ip, jaringan sekolah",
+      "staff": "Tim SIGRAK, anggota tim, petugas",
+      "activity_log": "audit, riwayat, jejak aktivitas",
+      "access": "peran staf, kewenangan, izin",
+      "account": "profil, kata sandi, tampilan, pengaturan akun, animasi"
+    },
+    "actions": {
+      "create_class": "rombel baru, kelas baru, buat kelas",
+      "invite_teacher": "tambah guru, guru baru, undangan",
+      "create_school_event": "acara baru, agenda, libur sekolah, kegiatan",
+      "create_school_year": "tapel baru, tahun pelajaran baru, semester baru",
+      "write_kabar": "pengumuman baru, berita baru, kabar baru",
+      "create_event": "acara baru, kegiatan baru, webinar",
+      "create_story": "cerita baru, liputan sekolah"
+    },
+    "help": {
+      "ask": "tanya, kendala, hubungi tim, lapor masalah",
+      "shortcuts": "tombol pintas, keyboard, papan ketik"
+    }
+  }
 }
