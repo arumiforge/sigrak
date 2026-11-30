@@ -101,6 +101,15 @@ test.group('Help | Minta bantuan and console', (group) => {
     const form = await props(client, session, '/minta-bantuan?halaman=%2Fjadwal%3Fkelas%3D4A')
     assert.equal(form.pageUrl, '/jadwal?kelas=4A')
     assert.includeMembers(form.categories, ['account', 'school_data', 'other'])
+    assert.equal(form.messageStart, '')
+
+    // The command palette passes its query as the start of the message (D-505).
+    const prefilled = await props(
+      client,
+      session,
+      '/minta-bantuan?pesan=%20cara%20cetak%20rapor%20'
+    )
+    assert.equal(prefilled.messageStart, 'cara cetak rapor')
 
     const response = await send(client, session)
     const row = await latestRequest()

@@ -72,11 +72,11 @@
       "extracurricular": "ekskul, ekstra, kegiatan murid, pramuka",
       "packages": "paket wilayah, data daerah, muatan daerah",
       "proposals": "usul, pengajuan, perubahan data",
-      "account": "profil, kata sandi, tampilan, pengaturan akun, animasi",
+      "account": "profil, kata sandi, tampilan, pengaturan akun, animasi, password, username",
       "news": "pengumuman, berita, informasi, kabar terbaru"
     },
     "admin": {
-      "home": "ringkasan, beranda, halaman utama",
+      "home": "ringkasan, beranda, halaman utama, dashboard",
       "schools": "daftar sekolah, satuan pendidikan, npsn",
       "users": "akun, guru, operator, kepala sekolah",
       "early_access": "pendaftaran, beta, uji coba, calon sekolah",
@@ -95,7 +95,7 @@
       "curriculum": "cp, capaian pembelajaran, mata pelajaran, mapel",
       "good_practices": "praktik baik, inspirasi, contoh baik",
       "settings": "pengaturan umum, konfigurasi",
-      "integrations": "layanan luar, kunci layanan, surel, whatsapp",
+      "integrations": "layanan luar, kunci layanan, surel, whatsapp, api key",
       "ai_models": "penyedia ai, model bahasa, chatbot",
       "community_links": "grup whatsapp, komunitas, tautan grup",
       "system_health": "status server, pemantauan, antrean, kinerja",
@@ -103,8 +103,8 @@
       "ip_allowlist": "alamat ip, jaringan sekolah",
       "staff": "Tim SIGRAK, anggota tim, petugas",
       "activity_log": "audit, riwayat, jejak aktivitas",
-      "access": "peran staf, kewenangan, izin",
-      "account": "profil, kata sandi, tampilan, pengaturan akun, animasi"
+      "access": "peran staf, kewenangan, izin, hak akses, role",
+      "account": "profil, kata sandi, tampilan, pengaturan akun, animasi, password, username"
     },
     "actions": {
       "create_class": "rombel baru, kelas baru, buat kelas",
@@ -116,7 +116,7 @@
       "create_story": "cerita baru, liputan sekolah"
     },
     "help": {
-      "ask": "tanya, kendala, hubungi tim, lapor masalah",
+      "ask": "tanya, kendala, hubungi tim, lapor masalah, tutorial",
       "shortcuts": "tombol pintas, keyboard, papan ketik"
     }
   }

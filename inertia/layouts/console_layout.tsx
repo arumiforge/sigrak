@@ -3,6 +3,8 @@ import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
 import { Icon } from '~/components/icon'
 import { AccountMenu } from '~/components/shell/account_menu'
+import { CommandCenter } from '~/components/command/command_center'
+import { PaletteTrigger } from '~/components/command/palette_trigger'
 import { SupportSessionBanner } from '~/components/help/support_session_banner'
 import { SidebarNav, SkipLink, Wordmark } from '~/components/shell/shell_parts'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
@@ -49,6 +51,8 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
             </button>
             <Wordmark href="/" label={t('common.areas.admin')} className="lg:hidden" />
             <div className="flex-1" />
+            {/* Command palette trigger (UX-04); UX-03 moves it into the new header. */}
+            {viewer && <PaletteTrigger />}
             {viewer && <AccountMenu name={viewer.name} accountHref="/akun" />}
           </div>
         </header>
@@ -77,6 +81,8 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
           </div>
         </DrawerContent>
       </Drawer>
+      {/* Palette, shortcuts, `?` sheet and recent items (UX-04): one mount per layout. */}
+      {viewer && <CommandCenter items={items} />}
       <FlashToasts />
     </div>
   )

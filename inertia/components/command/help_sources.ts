@@ -37,7 +37,7 @@ export type HelpContext = {
 export type HelpSource = (context: HelpContext) => PaletteEntry[]
 
 /** app.: the Minta bantuan form, with the open page attached (R2-06). */
-const askForHelp: HelpSource = ({ area, url, t, messages }) =>
+const askForHelp: HelpSource = ({ area, url, query, t, messages }) =>
   area === 'app'
     ? [
         {
@@ -46,9 +46,10 @@ const askForHelp: HelpSource = ({ area, url, t, messages }) =>
           subtitle: t('palette.help.ask_hint'),
           icon: 'support',
           keywords: keywordsFor(messages, 'help', 'ask'),
-          // The form takes only `halaman` for now; the typed query is not
-          // prefilled (pages/help/ask.tsx reads no message from the URL).
-          href: `/minta-bantuan?halaman=${encodeURIComponent(url)}`,
+          // The typed query starts the message (`pesan`, D-505).
+          href: `/minta-bantuan?halaman=${encodeURIComponent(url)}${
+            query.trim() ? `&pesan=${encodeURIComponent(query.trim())}` : ''
+          }`,
         },
       ]
     : []

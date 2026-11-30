@@ -5,6 +5,8 @@ import { EmailConfirmationBanner } from '~/components/email_confirmation_banner'
 import { EarlyAccessBanner } from '~/components/early_access_banner'
 import { AccountMenu, RoleSwitch } from '~/components/shell/account_menu'
 import { BottomNav } from '~/components/shell/bottom_nav'
+import { CommandCenter } from '~/components/command/command_center'
+import { PaletteTrigger } from '~/components/command/palette_trigger'
 import { KabarBell } from '~/components/publishing/kabar_bell'
 import { SidebarNav, SkipLink, Wordmark } from '~/components/shell/shell_parts'
 import { useT } from '~/lib/i18n'
@@ -41,6 +43,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <div className="mx-auto flex h-[var(--header-height)] max-w-6xl items-center gap-2 px-4 lg:px-6">
             <Wordmark href="/" label={t('common.app_name')} className="lg:hidden" />
             <div className="flex-1" />
+            {/* Command palette trigger (UX-04); UX-03 moves it into the new header. */}
+            {viewer && <PaletteTrigger />}
             {viewer && (
               <KabarBell
                 count={kabarUnread}
@@ -75,6 +79,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </div>
 
       <BottomNav items={items} url={url} />
+      {/* Palette, shortcuts, `?` sheet and recent items (UX-04): one mount per layout. */}
+      {viewer && <CommandCenter items={items} />}
       <FlashToasts />
     </div>
   )
