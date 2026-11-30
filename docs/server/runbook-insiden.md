@@ -213,7 +213,7 @@ btop
 ```
 
 - CPU kontainer `postgres` penuh terus: ada query berat (langkah 2).
-- RAM habis dan swap dipakai banyak: lihat layanan mana yang membengkak; staging bisa dihentikan sementara.
+- RAM habis dan swap dipakai banyak: lihat layanan mana yang membengkak dibanding batasnya ([compose-and-processes.md](compose-and-processes.md#memori-di-sigrak-1-24-gb)); pemantauan (`sigrak-ops`) bisa dihentikan sementara, staging tidak lagi di server ini.
 - Disk penuh: ke [Disk penuh](#disk-penuh).
 
 ### 2. Lihat query yang sedang berjalan

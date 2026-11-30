@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 #
 # Creates the two Docker networks that sigrak-ops shares with the app
-# projects (sigrak-production, sigrak-staging). Neither project owns
-# them, so `docker compose down` on one never cuts the other off.
+# project of this server (one environment per server, D-497). Neither
+# project owns them, so `docker compose down` on one never cuts the other
+# off. deploy.sh runs this on every server, because deploy/compose.yaml
+# names both networks; on the staging VPS, which has no sigrak-ops
+# (D-508), they simply have no ops members.
 #
 #   sigrak-ops-ingest  app containers -> GlitchTip web (alias "glitchtip")
 #   sigrak-ops-probe   Netdata, Uptime Kuma, PgHero -> nginx, postgres,
-#                      pgbouncer, redis, redis-cache of each environment
+#                      pgbouncer, redis, redis-cache of production
 #
 # Both are internal (no route out): postgres and both Redis are on the
 # probe network and must not reach the internet through it; every member

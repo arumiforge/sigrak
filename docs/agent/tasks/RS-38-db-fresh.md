@@ -1,7 +1,7 @@
 # RS-38 — `pnpm db:fresh` works again
 
 - **Phase:** R (side task, RS-31 follow-up)
-- **Status:** review
+- **Status:** done (PR #65)
 - **Owner:** rs/rs-38-db-fresh
 - **Depends on:** —
 - **Can run in parallel with:** every other running task

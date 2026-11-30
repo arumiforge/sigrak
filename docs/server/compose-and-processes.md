@@ -49,7 +49,7 @@ Semua layanan aplikasi memakai image yang sama. Perintahnya hanya nama peran (`w
 | `redis` | Redis 8 untuk **state**: antrean BullMQ, sesi, batas percobaan login, Transmit | `noeviction` + AOF, supaya antrean tetap ada setelah restart (D-480) |
 | `redis-cache` | Redis 8 untuk **cache** yang bisa dibangun ulang (hasil resolver lapisan, cache halaman) | `allkeys-lru` + batas memori, tanpa AOF/RDB dan tanpa volume (D-480) |
 
-GlitchTip dan pemantauan berjalan sebagai proyek terpisah, `sigrak-ops`, satu per VPS; staging dan produksi sama-sama melapor ke sana lewat dua jaringan bersama (lihat [Jaringan](#jaringan)).
+GlitchTip dan pemantauan berjalan sebagai proyek terpisah, `sigrak-ops`, di `sigrak-1`, dan hanya memantau produksi lewat dua jaringan bersama (lihat [Jaringan](#jaringan)). VPS staging tidak menjalankan `sigrak-ops` (D-508).
 
 ## Aturan untuk semua layanan
 
@@ -69,7 +69,7 @@ GlitchTip dan pemantauan berjalan sebagai proyek terpisah, `sigrak-ops`, satu pe
 | `backend` | semua layanan aplikasi, `postgres`, `pgbouncer`, `redis`, `redis-cache`, nginx | `internal: true`: database dan Redis tidak punya jalan ke internet |
 | `egress` | hanya `postgres` | jalan keluar pgBackRest ke penyimpanan backup luar server (IDCloudHost, staging B2); tidak ada layanan lain di jaringan ini |
 | `sigrak-ops-ingest` | layanan aplikasi | milik bersama dengan `sigrak-ops`, `internal`: error dikirim ke GlitchTip (`SENTRY_DSN`) |
-| `sigrak-ops-probe` | nginx, `postgres`, `pgbouncer`, `redis`, `redis-cache` | milik bersama dengan `sigrak-ops`, `internal`: Netdata, PgHero, dan Uptime Kuma membaca status (login PostgreSQL `sigrak_monitor`, hanya baca) |
+| `sigrak-ops-probe` | nginx, `postgres`, `pgbouncer`, `redis`, `redis-cache` | milik bersama dengan `sigrak-ops`, `internal`: Netdata, PgHero, dan Uptime Kuma membaca status produksi (login PostgreSQL `sigrak_monitor`, hanya baca). Di VPS staging jaringan ini tetap dibuat, tetapi tidak ada anggota dari `sigrak-ops` |
 
 Kedua jaringan bersama dibuat oleh `deploy/ops/networks.sh` sebagai jaringan `internal` (tanpa jalan ke internet), yang dijalankan `deploy.sh` sebelum layanan mana pun menyala; `docker compose down` di satu proyek tidak memutus proyek lain. Jadi `redis`, `redis-cache`, dan `pgbouncer` sama sekali tidak bisa keluar ke internet, dan `postgres` hanya lewat `egress`. Jaringan lama yang dibuat tanpa `internal` dilaporkan `networks.sh` dengan langkah membuatnya ulang, dan deploy berhenti sampai itu dibereskan.
 
@@ -99,7 +99,7 @@ Repositori pgBackRest lokal tidak di volume, tetapi di folder host `BACKUP_DIR/p
   - `sigrak_monitor`: login hanya baca (`pg_monitor`) untuk Netdata dan PgHero, bila `MONITOR_DB_PASSWORD` diisi.
   - Ekstensi `pg_stat_statements` (`track = all`) untuk PgHero.
 - Password yang dibuat acak oleh `sigrak-setup.sh` ditandai `# @generated` di `deploy/stack.env.example`.
-- **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk 10 GB RAM, 4 core, SSD, 100 koneksi (`shared_buffers` 2,5 GB, `effective_cache_size` 7,5 GB, `work_mem` 13 MB). Staging memakai `staging.conf` untuk 1,5 GB dan 1 core. Pengaturan tambahan ditaruh di `deploy/postgres/conf.d/*.conf`; `archive.conf` di sana menyalakan pengarsipan WAL dengan pgBackRest (R3-05).
+- **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk bagian PostgreSQL di `sigrak-1`: 6 GB RAM (batas memori kontainernya), 4 core, SSD, 100 koneksi (`shared_buffers` 1,5 GB, `effective_cache_size` 4,5 GB, `maintenance_work_mem` 384 MB, `work_mem` 7,7 MB). Batas kontainer dan file ini selalu diubah bersama ([Memori](#memori-di-sigrak-1-24-gb)). Staging memakai `staging.conf` untuk 1,5 GB dan 4 core. Pengaturan tambahan ditaruh di `deploy/postgres/conf.d/*.conf`; `archive.conf` di sana menyalakan pengarsipan WAL dengan pgBackRest (R3-05).
 - **PgBouncer** (`deploy/pgbouncer/pgbouncer.ini`): mode *transaction*, `max_client_conn` 1000, `default_pool_size` 20 per pengguna, `max_db_connections` 60 (di bawah `max_connections`). Sekolah aktif diatur dengan `SET LOCAL` di dalam setiap transaksi, jadi koneksi yang dipakai bergantian tidak membawa data sekolah lain. Daftar pengguna PgBouncer ditulis dari `stack.env` setiap kali kontainer mulai (tidak ada file auth terpisah); setelah mengganti password, jalankan `dc up -d --wait --force-recreate pgbouncer`. Pemilik database (`DB_USER`) boleh membaca konsol admin PgBouncer (`SHOW POOLS;`), tidak mengubahnya ([runbook-insiden.md](runbook-insiden.md)).
 - Migrasi dan perintah perawatan berjalan lewat layanan `migrate`, langsung ke PostgreSQL: `dc run --rm migrate node ace <perintah>`. Perintah biasa tetap memakai login aplikasi; yang butuh pemilik menyebutnya sendiri (`migration:run --connection=owner` di peran `migrate`, `migration:status --connection=owner` di `check-app`, perintah data rujukan di atas).
 
@@ -112,7 +112,7 @@ Cache yang terus tumbuh tidak boleh membuat antrean atau sesi gagal, jadi keduan
 | Isi | antrean BullMQ, sesi, batas percobaan login, Transmit, status kunci AI | hasil resolver lapisan dan cache lain yang bisa dihitung ulang |
 | Saat memori penuh | `noeviction`: penulisan baru ditolak dan terlihat sebagai error; tidak ada data yang dibuang diam-diam. BullMQ mewajibkan ini | `allkeys-lru`: kunci yang paling lama tidak dipakai dibuang |
 | Persistensi | AOF (`appendfsync everysec`), volume bernama, ikut backup | tidak ada (tanpa AOF, tanpa RDB, tanpa volume) |
-| Batas memori | `maxmemory 2gb`, peringatan di 70% | `maxmemory 1gb` |
+| Batas memori | `maxmemory 1280mb`, peringatan di 70% | `maxmemory 768mb` |
 | Bila mati | antrean, login, dan SSE berhenti: gangguan besar | halaman lebih lambat, tidak ada data yang hilang |
 | Variabel aplikasi | `REDIS_HOST=redis`, `REDIS_PASSWORD` | `REDIS_CACHE_HOST=redis-cache`, `REDIS_CACHE_PASSWORD` |
 
@@ -161,7 +161,7 @@ Aturan:
 
 Satu proses Node.js menjalankan JavaScript di satu core. SIGRAK memakai banyak core dengan menjalankan **beberapa proses, satu per kontainer**, yang jumlahnya diatur lewat `deploy.replicas`. Tidak memakai PM2 atau mode cluster di dalam kontainer: Docker sudah mengurus restart, healthcheck, batas, dan log tiap proses; satu salinan yang macet tidak menjatuhkan yang lain; dan salinan bisa diganti satu per satu.
 
-Pembagian awal di bawah ini dibuat untuk VPS 12 vCPU. VPS produksi sekarang 8 vCPU (D-496), dan staging pindah ke VPS sendiri (D-497). Angkanya belum disetel ulang: tunggu hasil `bench.sh` ([uji-kekuatan-server.md](uji-kekuatan-server.md)) dan uji beban di VPS sungguhan (R3-10). Batas CPU per kontainer adalah plafon, bukan jatah tetap, jadi jumlahnya boleh melebihi 8.
+Pembagian di bawah ini tetap dipakai di `sigrak-1` dengan 8 vCPU (D-496); staging punya VPS sendiri (D-497), jadi seluruh core untuk produksi dan pemantauan. Batas CPU per kontainer adalah plafon, bukan jatah tetap, jadi jumlahnya boleh melebihi 8. Jumlah salinan diperiksa lagi dengan uji beban di VPS sungguhan (R3-10).
 
 | Bagian | Salinan | Alasan |
 |---|---|---|
@@ -173,7 +173,7 @@ Pembagian awal di bawah ini dibuat untuk VPS 12 vCPU. VPS produksi sekarang 8 vC
 | PostgreSQL | — | memakai banyak core sendiri; sisakan sekitar 4 core |
 | nginx, Redis | — | nginx `worker_processes auto`; kedua Redis ringan |
 
-Staging dibatasi kecil (`compose.staging.yaml`: web 2 salinan × 0,5 core, worker dan scheduler 0,25 core, PostgreSQL 1 core dan 1,5 GB). Sejak staging punya VPS sendiri (D-497), batas ini tidak lagi melindungi produksi; batas boleh dinaikkan di `stack.env` staging untuk uji yang mendekati produksi.
+Staging lebih kecil (`compose.staging.yaml`: web 2 salinan × 1 core, worker 0,5–1 core, scheduler 0,25 core, PostgreSQL 4 core dan 1,5 GB), disetel untuk VPS staging 8 vCPU / 8 GB ([Memori](#staging-di-vps-sendiri)). Batas boleh dinaikkan di `stack.env` staging untuk uji yang mendekati produksi.
 
 Syarat supaya banyak salinan berjalan benar:
 
@@ -184,14 +184,41 @@ Syarat supaya banyak salinan berjalan benar:
 5. **Pengaturan Node per kontainer**: `--max-old-space-size` disesuaikan dengan batas memori kontainer; `UV_THREADPOOL_SIZE` dinaikkan untuk hashing password dan baca-tulis file.
 6. **Deploy bergilir**: salinan diganti satu per satu.
 
-## Memori di VPS produksi 24 GB (perkiraan awal)
+## Memori di `sigrak-1` (24 GB)
 
-Angka batas di bawah dibuat untuk VPS 32 GB dan belum disetel ulang untuk 24 GB (D-496). Staging tidak lagi memakai memori VPS produksi (D-497), jadi sekitar 5 GB yang dulu disisihkan untuknya kini bebas.
+Batas memori disetel untuk `sigrak-1` (8 core, 24 GB, D-496) di RS-39 (D-508). Kernel melihat sekitar 23 GiB. Jumlah batas produksi, `sigrak-ops`, dan CrowdSec dijaga paling banyak 21 GiB; sisanya untuk sistem, Docker, dan cache disk.
 
-| Bagian | Perkiraan |
-|---|---|
-| Produksi (batas) | PostgreSQL 10 GB, web 4 × 768 MB, `exam` 576 MB, worker AI 2 × 576 MB, worker ekspor 2 × 1,5 GB, worker default 576 MB, scheduler 384 MB, `redis` 3 GB (`maxmemory` 2 GB), `redis-cache` 1,25 GB (`maxmemory` 1 GB), nginx 512 MB, PgBouncer 256 MB; jumlah batas ≈ 23,5 GB |
-| GlitchTip dan pemantauan | ≈ 2–3 GB |
-| Sistem dan cache disk | sisanya |
+| Layanan | Salinan | Batas | Cadangan | Heap Node | Jumlah batas |
+|---|---|---|---|---|---|
+| PostgreSQL | 1 | 6 GB | 2 GB | — | 6 GB |
+| `web` | 4 | 640 MB | 256 MB | 448 MB | 2,5 GB |
+| `worker-exports` (Typst di dalamnya) | 2 | 1 GB | 256 MB | 384 MB | 2 GB |
+| `redis` (`maxmemory` 1280 MB) | 1 | 2 GB | 512 MB | — | 2 GB |
+| `redis-cache` (`maxmemory` 768 MB) | 1 | 1 GB | 128 MB | — | 1 GB |
+| `worker-ai` | 2 | 512 MB | 192 MB | 320 MB | 1 GB |
+| `exam` | 1 | 512 MB | 192 MB | 320 MB | 512 MB |
+| `worker-default` | 1 | 512 MB | 192 MB | 320 MB | 512 MB |
+| `scheduler` | 1 | 320 MB | 128 MB | 224 MB | 320 MB |
+| nginx | 1 | 256 MB | 64 MB | — | 256 MB |
+| PgBouncer | 1 | 128 MB | 32 MB | — | 128 MB |
+| **Produksi** | | | **5,1 GiB** | | **16,2 GiB** |
+| `sigrak-ops`: GlitchTip (4 layanan) 1,9 GB, Netdata 512 MB, Uptime Kuma, PgHero, Backrest masing-masing 384 MB, Portainer 256 MB, docker-proxy 64 MB | | | — | | 3,8 GiB |
+| CrowdSec | 1 | 512 MB | — | — | 0,5 GiB |
+| **Jumlah di `sigrak-1`** | | | | | **20,5 GiB** |
+| Sistem, Docker, `cloudflared`, cache disk | | | | | sisanya, sekitar 2,5 GiB |
 
-Batas adalah plafon; pemakaian nyata jauh di bawahnya. Tetapi jumlah batas produksi ditambah pemantauan sudah melewati 24 GB, jadi PostgreSQL (10 GB, `production.conf` untuk 32 GB / 12 vCPU) dan worker ekspor perlu disetel ulang setelah `bench.sh` dan uji beban di VPS sungguhan (R3-10).
+Cara membaca tabel:
+
+- **Batas** adalah plafon. Kontainer yang melewatinya dihentikan kernel (OOM) lalu dinyalakan lagi oleh Docker. Pemakaian biasa jauh di bawahnya: pada uji R0, heap `web` paling banyak 133 MB dan RSS 363 MB; worker heap 68 MB dan RSS 193 MB ([r0-gate.md](../drafts/r0-gate.md) §6).
+- **Cadangan** (*reservation*) adalah memori yang dijaga untuk layanan itu saat RAM server menipis. `sigrak-ops` sengaja tanpa cadangan, jadi kernel mengambil memori dari pemantauan lebih dulu, bukan dari aplikasi.
+- **PostgreSQL**: cache disk file database ikut dihitung dalam batas kontainer, jadi `production.conf` disetel untuk 6 GB, bukan untuk seluruh RAM server. Bila `POSTGRES_MEMORY` diubah, ubah juga `production.conf` (pgtune, "Web application", 4 core, 100 koneksi). PgBouncer tidak berubah: paling banyak 60 koneksi ke PostgreSQL (`max_db_connections`), sisanya dari 100 untuk migrasi, pemantauan, backup, dan superuser.
+- **Heap Node** (`--max-old-space-size`) sekitar 70 % dari batas, supaya ada ruang untuk memori di luar heap.
+- **`redis`**: batas = `maxmemory` ditambah ruang untuk menulis ulang AOF di belakang layar.
+- Semua angka bisa diubah per server di `stack.env`: `<LAYANAN>_MEMORY`, `<LAYANAN>_MEMORY_RESERVATION`, `<LAYANAN>_HEAP_MB`, `<LAYANAN>_REPLICAS`, `REDIS_MAXMEMORY`, `REDIS_CACHE_MAXMEMORY` (contoh di `deploy/stack.env.example`). Sebelum mengubah, periksa jumlahnya di laptop dengan `bash deploy/test/rehearsal.sh budget` (tanpa menyalakan kontainer).
+- Angka ini disetel ulang setelah uji beban R3-10 dan beberapa minggu data Netdata. Pemakaian nyata per kontainer: `docker stats --no-stream`.
+
+### Staging di VPS sendiri
+
+`compose.staging.yaml` disetel untuk VPS staging 8 vCPU / 8 GB: jumlah batasnya sekitar 5,3 GiB (PostgreSQL 1,5 GB dengan `staging.conf`, `web` 2 × 576 MB, worker ekspor 512 MB, `exam` dan worker lain masing-masing 384 MB, scheduler 256 MB, `redis` 384 MB, `redis-cache` 192 MB, nginx 128 MB, PgBouncer 64 MB) dan cadangannya sekitar 1,4 GiB. VPS staging tidak menjalankan `sigrak-ops` (D-508), jadi sisanya untuk sistem dan cache disk.
+
+Bila VPS staging lebih kecil (misalnya 4 GB), turunkan di `stack.env` staging, misalnya `WEB_REPLICAS=1`, `POSTGRES_MEMORY=1G`, `POSTGRES_MEMORY_RESERVATION=384M`, lalu deploy ulang. Cadangan harus selalu lebih kecil dari batasnya; `rehearsal.sh budget` memeriksanya.
