@@ -367,6 +367,37 @@ export class CommunityLinkSchema extends BaseModel {
   declare url: string
 }
 
+export class ContactMessageSchema extends BaseModel {
+  static $columns = ['answeredAt', 'answeredByStaffId', 'createdAt', 'email', 'id', 'message', 'name', 'role', 'school', 'status', 'topic', 'updatedAt', 'whatsapp'] as const
+  $columns = ContactMessageSchema.$columns
+  @column.dateTime()
+  declare answeredAt: DateTime | null
+  @column()
+  declare answeredByStaffId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare message: string
+  @column()
+  declare name: string
+  @column()
+  declare role: string
+  @column()
+  declare school: string | null
+  @column()
+  declare status: string
+  @column()
+  declare topic: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare whatsapp: string | null
+}
+
 export class CurriculumVersionSchema extends BaseModel {
   static $columns = ['appliesFromSchoolYear', 'code', 'createdAt', 'effectiveOn', 'id', 'importedByIds', 'kind', 'meta', 'name', 'publishedAt', 'publishedById', 'signOffNote', 'signedOffAt', 'signedOffById', 'signedOffFingerprint', 'status', 'supersedesId', 'updatedAt'] as const
   $columns = CurriculumVersionSchema.$columns

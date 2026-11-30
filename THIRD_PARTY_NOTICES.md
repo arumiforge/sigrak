@@ -47,8 +47,9 @@ Added in UX-02 (paths as above). Where the studio file needs a package SIGRAK do
 
 shadcn/studio Pro blocks behind the public site and the sign-in pages (UX-12; paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix/`), rebuilt on SIGRAK tokens, Indonesian copy and Hugeicons:
 
-- `inertia/components/marketing/navbar.tsx`: `blocks/marketing-ui/navbar-component` (navbar-component-03: dropdown menus and the phone menu) and the hero-section-39 header (transparent over the hero, glass on scroll).
-- `inertia/components/marketing/footer.tsx`: `blocks/marketing-ui/footer-component` (footer-component-02 columns).
+- `inertia/components/marketing/navbar.tsx`: `blocks/marketing-ui/navbar-component` (navbar-component-03: dropdown menus and the phone menu; navbar-component-16: the mega menu's columns, here opened on click and keyboard through the dropdown menu) and the hero-section-39 header (transparent over the hero, glass on scroll).
+- `inertia/components/marketing/footer.tsx`: `blocks/marketing-ui/footer-component` (footer-component-02 columns) and `ecommerce/mega-footer` (four link columns with a bottom row, UX-12b).
+- `inertia/components/marketing/sections.tsx` and the role, level, company and trust pages (`inertia/pages/public/for_*.tsx`, `level_*.tsx`, `about.tsx`, `security.tsx`, `ai_policy.tsx`, `help.tsx`; UX-12b): `blocks/marketing-ui/features-section` (text beside a panel in alternating rows, numbered steps, cards with icon boxes), `about-us-page` (mission and values grid), `contact-us-page` (help cards with one action each) and `cta-section` (closing band).
 - `inertia/components/marketing/parts.tsx`: `ui/motion-preset.tsx` (scroll-in fade, as `Reveal` on the shared Motion variants), `ui/border-beam.tsx` and `ui/shine.tsx` (as the CSS `marketing-beam` and `marketing-shine` in `inertia/css/marketing.css`), `ui/bg-dot-grid.tsx` and the hero-section-39 backdrop (as the still CSS `bg-dots-fade`, `bg-grid-fade` and drifting colour fields).
 - `inertia/pages/public/home.tsx`: `blocks/marketing-ui/hero-section` (hero-section-39 and -42 layout and entrance), `timeline-component` (Satu hari), `features-section` and `bento-grid` (Yang bisa Anda buat).
 - `inertia/pages/public/features.tsx`: `blocks/marketing-ui/features-section` (grouped lists with icon boxes).
@@ -57,6 +58,9 @@ shadcn/studio Pro blocks behind the public site and the sign-in pages (UX-12; pa
 - `inertia/pages/public/announcements.tsx`, `events.tsx`, `stories.tsx`: `blocks/marketing-ui/blog-component` (card grid).
 - `inertia/layouts/auth_layout.tsx`: `blocks/marketing-ui/login-page` (login-page-04: form beside a brand panel).
 - `inertia/pages/errors/error.tsx`, `inertia/pages/public/not_found.tsx`: `blocks/marketing-ui/error-page` (error-page-03).
+- `inertia/pages/public/contact.tsx` (UX-12c): `blocks/contact-us-page-04` (form card beside contact cards).
+- `inertia/pages/public/pricing_calculator.tsx` (UX-12c): `blocks/marketing-ui/pricing-component` (plan cards as the payer choice, the summary card).
+- `inertia/pages/public/demo.tsx` (UX-12c): `blocks/multi-step-form` (stepper and step panels) on the UX-02 `stepper.tsx` and `shimmer_skeleton.tsx`.
 
 App shell (UX-03), paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix/blocks/dashboard-and-application/`. Studio's shells sit on the shadcn `Sidebar` provider; SIGRAK keeps their structure and look (icon-rail collapse with tooltips, section labels, header with breadcrumb, search field with `kbd`, avatar menu) on its own small components:
 - `inertia/components/shell/sidebar.tsx`, `shell_parts.tsx`: `application-shell` (application-shell-23, -24: collapsible rail, grouped menu, collapse trigger) and `dashboard-sidebar` (dashboard-sidebar-08).

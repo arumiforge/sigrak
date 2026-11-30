@@ -15,6 +15,8 @@ import {
 } from '../legal.js'
 import { markdownToText, renderMarkdown } from '../markdown.js'
 import { pageValidator } from '../validators.js'
+import { sitemapXml } from '../search_engines.js'
+import { areaUrl } from '#config/hosts'
 
 const ZONE = 'Asia/Jakarta'
 const PER_PAGE = 20
@@ -30,8 +32,9 @@ export function clockTime(value: DateTime) {
 }
 
 /**
- * sigrak.com (D-435): the product pages (Beranda, Fitur, Harga), Kabar,
- * Acara, Cerita Sekolah and the legal pages, as React pages rendered on
+ * sigrak.com (D-435): the product pages (Beranda, Fitur, Harga, the
+ * role and level pages), the company and trust pages, Kabar, Acara,
+ * Cerita Sekolah and the legal pages, as React pages rendered on
  * the server (D-503, inertia/pages/public). No session, no sign-in;
  * only published content inside its window.
  */
@@ -46,6 +49,59 @@ export default class PublicController {
 
   async pricing(ctx: HttpContext) {
     return this.#render(ctx, 'public/pricing', {})
+  }
+
+  async forTeachers(ctx: HttpContext) {
+    return this.#render(ctx, 'public/for_teachers', {})
+  }
+
+  async forPrincipals(ctx: HttpContext) {
+    return this.#render(ctx, 'public/for_principals', {})
+  }
+
+  async forOperators(ctx: HttpContext) {
+    return this.#render(ctx, 'public/for_operators', {})
+  }
+
+  async forSupervisors(ctx: HttpContext) {
+    return this.#render(ctx, 'public/for_supervisors', {})
+  }
+
+  async levelSd(ctx: HttpContext) {
+    return this.#render(ctx, 'public/level_sd', {})
+  }
+
+  async levelMadrasah(ctx: HttpContext) {
+    return this.#render(ctx, 'public/level_madrasah', {})
+  }
+
+  async about(ctx: HttpContext) {
+    return this.#render(ctx, 'public/about', {})
+  }
+
+  async security(ctx: HttpContext) {
+    return this.#render(ctx, 'public/security', {})
+  }
+
+  async aiPolicy(ctx: HttpContext) {
+    return this.#render(ctx, 'public/ai_policy', {})
+  }
+
+  /** Bantuan: the ways back into the app for people who are not signed in. */
+  async help(ctx: HttpContext) {
+    return this.#render(ctx, 'public/help', {
+      links: {
+        forgotPassword: areaUrl('app', '/lupa-kata-sandi'),
+        askHelp: areaUrl('app', '/minta-bantuan'),
+      },
+    })
+  }
+
+  /** sitemap.xml: every public page from the route list (D-507). */
+  async sitemap({ response }: HttpContext) {
+    response.header('Content-Type', 'application/xml; charset=utf-8')
+    response.header('Cache-Control', 'public, max-age=3600')
+    return sitemapXml()
   }
 
   async announcements(ctx: HttpContext) {
@@ -296,6 +352,16 @@ type PublicPage =
   | 'public/home'
   | 'public/features'
   | 'public/pricing'
+  | 'public/for_teachers'
+  | 'public/for_principals'
+  | 'public/for_operators'
+  | 'public/for_supervisors'
+  | 'public/level_sd'
+  | 'public/level_madrasah'
+  | 'public/about'
+  | 'public/security'
+  | 'public/ai_policy'
+  | 'public/help'
   | 'public/announcements'
   | 'public/events'
   | 'public/stories'

@@ -39,6 +39,8 @@ declare module '@adonisjs/inertia/types' {
     'console/announcement_form': ExtractProps<(typeof import('../../inertia/pages/console/announcement_form.tsx'))['default']>
     'console/announcements': ExtractProps<(typeof import('../../inertia/pages/console/announcements.tsx'))['default']>
     'console/community_links': ExtractProps<(typeof import('../../inertia/pages/console/community_links.tsx'))['default']>
+    'console/contact_message': ExtractProps<(typeof import('../../inertia/pages/console/contact_message.tsx'))['default']>
+    'console/contact_messages': ExtractProps<(typeof import('../../inertia/pages/console/contact_messages.tsx'))['default']>
     'console/curriculum/compare': ExtractProps<(typeof import('../../inertia/pages/console/curriculum/compare.tsx'))['default']>
     'console/curriculum/impact': ExtractProps<(typeof import('../../inertia/pages/console/curriculum/impact.tsx'))['default']>
     'console/curriculum/version': ExtractProps<(typeof import('../../inertia/pages/console/curriculum/version.tsx'))['default']>
@@ -78,14 +80,27 @@ declare module '@adonisjs/inertia/types' {
     'help/ask': ExtractProps<(typeof import('../../inertia/pages/help/ask.tsx'))['default']>
     'help/mine': ExtractProps<(typeof import('../../inertia/pages/help/mine.tsx'))['default']>
     'help/request': ExtractProps<(typeof import('../../inertia/pages/help/request.tsx'))['default']>
+    'public/about': ExtractProps<(typeof import('../../inertia/pages/public/about.tsx'))['default']>
+    'public/ai_policy': ExtractProps<(typeof import('../../inertia/pages/public/ai_policy.tsx'))['default']>
     'public/announcements': ExtractProps<(typeof import('../../inertia/pages/public/announcements.tsx'))['default']>
     'public/article': ExtractProps<(typeof import('../../inertia/pages/public/article.tsx'))['default']>
+    'public/contact': ExtractProps<(typeof import('../../inertia/pages/public/contact.tsx'))['default']>
+    'public/demo': ExtractProps<(typeof import('../../inertia/pages/public/demo.tsx'))['default']>
     'public/events': ExtractProps<(typeof import('../../inertia/pages/public/events.tsx'))['default']>
     'public/features': ExtractProps<(typeof import('../../inertia/pages/public/features.tsx'))['default']>
+    'public/for_operators': ExtractProps<(typeof import('../../inertia/pages/public/for_operators.tsx'))['default']>
+    'public/for_principals': ExtractProps<(typeof import('../../inertia/pages/public/for_principals.tsx'))['default']>
+    'public/for_supervisors': ExtractProps<(typeof import('../../inertia/pages/public/for_supervisors.tsx'))['default']>
+    'public/for_teachers': ExtractProps<(typeof import('../../inertia/pages/public/for_teachers.tsx'))['default']>
+    'public/help': ExtractProps<(typeof import('../../inertia/pages/public/help.tsx'))['default']>
     'public/home': ExtractProps<(typeof import('../../inertia/pages/public/home.tsx'))['default']>
     'public/legal': ExtractProps<(typeof import('../../inertia/pages/public/legal.tsx'))['default']>
+    'public/level_madrasah': ExtractProps<(typeof import('../../inertia/pages/public/level_madrasah.tsx'))['default']>
+    'public/level_sd': ExtractProps<(typeof import('../../inertia/pages/public/level_sd.tsx'))['default']>
     'public/not_found': ExtractProps<(typeof import('../../inertia/pages/public/not_found.tsx'))['default']>
+    'public/pricing_calculator': ExtractProps<(typeof import('../../inertia/pages/public/pricing_calculator.tsx'))['default']>
     'public/pricing': ExtractProps<(typeof import('../../inertia/pages/public/pricing.tsx'))['default']>
+    'public/security': ExtractProps<(typeof import('../../inertia/pages/public/security.tsx'))['default']>
     'public/stories': ExtractProps<(typeof import('../../inertia/pages/public/stories.tsx'))['default']>
     'school_year/academic_year_edit': ExtractProps<(typeof import('../../inertia/pages/school_year/academic_year_edit.tsx'))['default']>
     'school_year/academic_years': ExtractProps<(typeof import('../../inertia/pages/school_year/academic_years.tsx'))['default']>

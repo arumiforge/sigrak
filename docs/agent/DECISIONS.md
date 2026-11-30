@@ -2637,6 +2637,23 @@ Accepted · 2026-11-30 · UX-12 follow-ups · owner's choice (2026-11-30) · ref
 - **Crawlers:** search engines may index the public site on `sigrak.com` now, with `sitemap.xml`; `app.`, `admin.`, `ujian.` and every staging host keep `Disallow: /` and `noindex`.
 Reason: owner's answers on the UX-12 open points.
 
+### D-508 — Memory budget for sigrak-1; sigrak-ops watches production only; no sigrak-ops on the staging VPS
+Accepted · 2026-11-30 · RS-39 · sizing within the task, accepted by the owner (2026-12-01) with the staging VPS spec and staging errors in logs only · follows D-496 and D-497; narrows D-403/D-426 ("sigrak-ops on every VPS") to the production servers
+- **Budget:** on `sigrak-1` (24 GB, about 23 GiB visible) the memory limits of production, `sigrak-ops` and CrowdSec add up to at most 21 GiB (now 20.5 GiB: production 16.2, `sigrak-ops` 3.8, CrowdSec 0.5); the rest is for the OS, Docker and page cache. Production services get memory reservations (5.1 GiB in all), `sigrak-ops` none, so the kernel takes memory from monitoring first. `deploy/test/rehearsal.sh budget` checks the sum and that every reservation is below its limit; table in `docs/server/compose-and-processes.md` ("Memori").
+- **PostgreSQL:** 6 GB limit, and `production.conf` is pgtune "Web application" for that share (6 GB, 4 cores, SSD, 100 connections: `shared_buffers` 1.5 GB, `effective_cache_size` 4.5 GB), because page cache counts against the container's limit. The limit and the file change together. PgBouncer unchanged (60 server connections at most).
+- **Ops:** `sigrak-ops` on `sigrak-1` lists production targets only (Netdata, PgHero, Uptime Kuma). The staging VPS runs no `sigrak-ops`: staging's `SENTRY_DSN` stays empty (errors in container logs), `check-app` is its health check and skips GlitchTip there. Monitoring on the staging VPS later is a new decision.
+- **Staging:** the staging VPS is 8 vCPU / 8 GB (owner, 2026-12-01). `compose.staging.yaml` keeps limits of about 5.3 GiB with PostgreSQL 1.5 GB on 4 cores (`staging.conf`); `check-app` expects 8 GB RAM on a staging server. Staging errors stay in the container logs only (owner, 2026-12-01): no GlitchTip route and no monitoring stack on staging.
+- The numbers are checked again with the R3-10 load test and a few weeks of Netdata data.
+Reason: the old limits were made for 12 vCPU / 32 GB with staging beside production; on 24 GB their sum with `sigrak-ops` passed the RAM.
+
+### D-509 — Public-site answers: contact inbox readers and retention, contact details hidden, no /mitra or /karier yet, placeholder icons
+Accepted · 2026-12-01 · UX-12b, UX-12c · owner's choice (2026-12-01) · refines D-435, D-503, D-507
+- **Contact inbox:** messages from `/kontak` are read in the console ("Pesan kontak") by staff with `help_requests.manage` (Owner, Admin, Support); Penjualan gets no access for now. A message is deleted 180 days after it is marked answered, or 365 days after it arrived when never marked.
+- **Contact details:** Tim SIGRAK's WhatsApp number, email and service hours stay hidden on the footer, `/kontak` and `/tentang` until the owner supplies them; they are then set as console settings, never in the repository.
+- **Pages without content:** `/mitra` and `/karier` stay hidden (no link, no page) until the partner programme and openings exist.
+- **Placeholders:** the generated favicon set and `og:image` (brand gradient with a lowercase "s") are used until Codex briefs 004 and 005 are delivered.
+Reason: owner's answers on the UX-12b and UX-12c open points.
+
 ### D-510 — Data table answers: Arsipkan with Urungkan on Acara and Cerita Sekolah, in-place editing waits for R5, phones pick saved views only
 Accepted · 2026-12-01 · UX-05 · owner's choice (2026-12-01) · refines `interaction-patterns.md` (Data tables, In-place editing) and D-501
 - **Arsip instead of deleting:** the console lists of Acara and Cerita Sekolah get a bulk **"Arsipkan"** action with one **"Urungkan"** toast (tier 2) instead of permanent deletion. Archived items leave the console list and sigrak.com (list and detail pages) and keep their status; "Urungkan", or the **Arsip** view (`/acara/arsip`, `/cerita-sekolah/arsip`) with **"Pulihkan"**, brings them back as they were. Stored as `archived_at` and `archived_by_staff_id` on `events` and `stories`; archive and restore are all or nothing, need `events.manage` / `stories.manage`, are logged per item and count against a per-account limit for bulk actions. Kabar keeps "Hapus draf".

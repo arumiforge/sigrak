@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Eyebrow, Reveal } from '~/components/marketing/parts'
+import { Reveal } from '~/components/marketing/parts'
+import { Eyebrow } from '~/components/patterns/eyebrow'
 import { PageHero } from '~/components/marketing/page_hero'
 import { PublicHead } from '~/components/marketing/public_head'
 import { useT } from '~/lib/i18n'

@@ -1,8 +1,10 @@
-# Staging override for deploy/compose.yaml (D-415): small and capped. Staging
-# runs on its own VPS (D-497), so the caps no longer protect production; they
-# keep staging close to the original small sizing (about 2 cores and 4 GB) and
-# leave room on the staging VPS. Each value can still be changed in staging's
-# stack.env (raise them to rehearse production-like load).
+# Staging override for deploy/compose.yaml (D-415), for staging's own VPS
+# (D-497, RS-39, D-508). Sized for the staging VPS of 8 vCPU / 8 GB: the memory
+# limits add up to about 5.3 GiB and there is no sigrak-ops on staging, which
+# leaves the rest for the OS and page cache. On a smaller VPS lower the values in
+# staging's stack.env (docs/server/compose-and-processes.md, "Memori"); raise them
+# there to rehearse production-like load. Every service overrides its memory
+# reservation too, because production's would not fit under these limits.
 #   docker compose -p sigrak-staging -f deploy/compose.yaml -f deploy/compose.staging.yaml \
 #     --env-file stack.env up -d --wait
 
@@ -13,6 +15,8 @@ services:
         limits:
           cpus: '${NGINX_CPUS:-0.5}'
           memory: ${NGINX_MEMORY:-128M}
+        reservations:
+          memory: ${NGINX_MEMORY_RESERVATION:-32M}
 
   web:
     environment:
@@ -23,8 +27,10 @@ services:
       replicas: ${WEB_REPLICAS:-2}
       resources:
         limits:
-          cpus: '${WEB_CPUS:-0.5}'
+          cpus: '${WEB_CPUS:-1}'
           memory: ${WEB_MEMORY:-576M}
+        reservations:
+          memory: ${WEB_MEMORY_RESERVATION:-128M}
 
   exam:
     environment:
@@ -34,8 +40,10 @@ services:
       replicas: ${EXAM_REPLICAS:-1}
       resources:
         limits:
-          cpus: '${EXAM_CPUS:-0.25}'
+          cpus: '${EXAM_CPUS:-0.5}'
           memory: ${EXAM_MEMORY:-384M}
+        reservations:
+          memory: ${EXAM_MEMORY_RESERVATION:-96M}
 
   worker-ai:
     environment:
@@ -45,8 +53,10 @@ services:
       replicas: ${WORKER_AI_REPLICAS:-1}
       resources:
         limits:
-          cpus: '${WORKER_AI_CPUS:-0.25}'
+          cpus: '${WORKER_AI_CPUS:-0.5}'
           memory: ${WORKER_AI_MEMORY:-384M}
+        reservations:
+          memory: ${WORKER_AI_MEMORY_RESERVATION:-96M}
 
   worker-exports:
     environment:
@@ -56,8 +66,10 @@ services:
       replicas: ${WORKER_EXPORTS_REPLICAS:-1}
       resources:
         limits:
-          cpus: '${WORKER_EXPORTS_CPUS:-0.5}'
+          cpus: '${WORKER_EXPORTS_CPUS:-1}'
           memory: ${WORKER_EXPORTS_MEMORY:-512M}
+        reservations:
+          memory: ${WORKER_EXPORTS_MEMORY_RESERVATION:-128M}
 
   worker-default:
     environment:
@@ -67,8 +79,10 @@ services:
       replicas: ${WORKER_DEFAULT_REPLICAS:-1}
       resources:
         limits:
-          cpus: '${WORKER_DEFAULT_CPUS:-0.25}'
+          cpus: '${WORKER_DEFAULT_CPUS:-0.5}'
           memory: ${WORKER_DEFAULT_MEMORY:-384M}
+        reservations:
+          memory: ${WORKER_DEFAULT_MEMORY_RESERVATION:-96M}
 
   scheduler:
     environment:
@@ -79,6 +93,8 @@ services:
         limits:
           cpus: '${SCHEDULER_CPUS:-0.25}'
           memory: ${SCHEDULER_MEMORY:-256M}
+        reservations:
+          memory: ${SCHEDULER_MEMORY_RESERVATION:-64M}
 
   postgres:
     command:
@@ -89,8 +105,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '${POSTGRES_CPUS:-1}'
+          cpus: '${POSTGRES_CPUS:-4}'
           memory: ${POSTGRES_MEMORY:-1536M}
+        reservations:
+          memory: ${POSTGRES_MEMORY_RESERVATION:-512M}
 
   pgbouncer:
     deploy:
@@ -98,6 +116,8 @@ services:
         limits:
           cpus: '${PGBOUNCER_CPUS:-0.25}'
           memory: ${PGBOUNCER_MEMORY:-64M}
+        reservations:
+          memory: ${PGBOUNCER_MEMORY_RESERVATION:-16M}
 
   redis:
     command:
@@ -114,8 +134,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '${REDIS_CPUS:-0.25}'
+          cpus: '${REDIS_CPUS:-0.5}'
           memory: ${REDIS_MEMORY:-384M}
+        reservations:
+          memory: ${REDIS_MEMORY_RESERVATION:-64M}
 
   redis-cache:
     command:
@@ -134,3 +156,5 @@ services:
         limits:
           cpus: '${REDIS_CACHE_CPUS:-0.25}'
           memory: ${REDIS_CACHE_MEMORY:-192M}
+        reservations:
+          memory: ${REDIS_CACHE_MEMORY_RESERVATION:-32M}

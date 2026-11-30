@@ -7,7 +7,7 @@ import { defineConfig } from '@adonisjs/static'
  */
 const staticServerConfig = defineConfig({
   enabled: true,
-  prefixes: ['/assets', '/favicon.ico', '/robots.txt'],
+  prefixes: ['/assets', '/favicon.ico', '/favicon.svg', '/icons', '/og', '/site.webmanifest'],
   etag: true,
   lastModified: true,
   dotFiles: 'ignore',

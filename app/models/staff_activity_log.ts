@@ -33,6 +33,8 @@ export const ACTIVITY_SUBJECTS = [
   'beta_invitation',
   // Community links (D-502, 1764810000001).
   'community_link',
+  // Contact form inbox (UX-12c, 1764950000001).
+  'contact_message',
 ] as const
 
 export type ActivitySubject = (typeof ACTIVITY_SUBJECTS)[number]

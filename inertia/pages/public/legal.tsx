@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
-import { Eyebrow, Pill } from '~/components/marketing/parts'
+import { Pill } from '~/components/marketing/parts'
+import { Eyebrow } from '~/components/patterns/eyebrow'
 import { PageHero } from '~/components/marketing/page_hero'
 import { PublicHead } from '~/components/marketing/public_head'
 import { useT } from '~/lib/i18n'
@@ -47,7 +48,7 @@ export default function Legal({
   return (
     <>
       <PublicHead title={title} description={description} path={path} />
-      <PageHero narrow eyebrow={<Eyebrow>{t('marketing.footer.legal')}</Eyebrow>} title={title}>
+      <PageHero narrow eyebrow={<Eyebrow>{t('marketing.site.legal')}</Eyebrow>} title={title}>
         {document && (
           <div className="flex flex-wrap gap-2">
             <Pill icon="legal">{document.version}</Pill>
@@ -106,7 +107,7 @@ export default function Legal({
         </article>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <nav aria-label={t('marketing.footer.legal')}>
+          <nav aria-label={t('marketing.site.legal')}>
             <ul className="space-y-1">
               {legalPages.map((page) => {
                 const current = page.href === pathname

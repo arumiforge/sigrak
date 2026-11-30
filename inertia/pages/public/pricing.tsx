@@ -1,8 +1,12 @@
 import { Icon, type IconName } from '~/components/icon'
 import { Button } from '~/components/ui/button'
 import { ClosingBand, EarlyAccessBlock } from '~/components/marketing/early_access_block'
-import { IconBox, Reveal, SectionHeading, Tag } from '~/components/marketing/parts'
+import { Reveal, SectionHeading, Tag } from '~/components/marketing/parts'
+import { IconBox } from '~/components/patterns/icon_box'
+import { categoryTone } from '~/components/patterns/icon_box_tones'
 import { PageHero } from '~/components/marketing/page_hero'
+import { MoreLink } from '~/components/marketing/sections'
+import { siteLinks } from '~/components/marketing/site_links'
 import { PublicHead } from '~/components/marketing/public_head'
 import { primaryCtaKey, useSite } from '~/components/marketing/site'
 import { useT } from '~/lib/i18n'
@@ -76,7 +80,7 @@ export default function Pricing() {
                 className="flex flex-1 flex-col scroll-mt-24"
               >
                 <div className="flex items-center gap-3">
-                  <IconBox name={plan.icon} tone={plan.highlight ? 'brand' : 'primary'} />
+                  <IconBox icon={plan.icon} tone={plan.highlight ? 'brand' : 'primary'} />
                   <h2 id={`${plan.id}-nama`} className="text-lg font-bold">
                     {t(`marketing.pricing.plans.${plan.key}.name`)}
                   </h2>
@@ -137,6 +141,13 @@ export default function Pricing() {
         <p className="mx-auto mt-6 max-w-7xl text-pretty text-muted-foreground">
           {t('marketing.pricing.school_note')}
         </p>
+        {siteLinks.pricingCalculator.ready && (
+          <div className="mx-auto mt-2 max-w-7xl">
+            <MoreLink href={siteLinks.pricingCalculator.href}>
+              {t('marketing.nav.pricing_calculator')}
+            </MoreLink>
+          </div>
+        )}
       </section>
 
       {/* Add-ons */}
@@ -160,11 +171,10 @@ export default function Pricing() {
                 className="flex gap-4 rounded-2xl border bg-card p-5 shadow-xs"
               >
                 <IconBox
-                  name={
+                  icon={
                     (['practice', 'game', 'chart', 'packages', 'book', 'directory'] as const)[index]
                   }
-                  tone="category"
-                  category={index + 1}
+                  tone={categoryTone(index)}
                 />
                 <div className="space-y-1">
                   <h3 className="flex flex-wrap items-center gap-2 font-bold">
