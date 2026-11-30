@@ -54,7 +54,7 @@ Dibuka dengan `Mod+K` di mana pun dalam aplikasi dan konsol (dan tombol cari di 
 |---|---|---|
 | `Mod+K` | Palet perintah | Di mana pun |
 | `?` | Lembar pintasan untuk halaman ini | Di mana pun |
-| `G` lalu `H` / `D` / `B` / `A` / `K` | Hari Ini / Di Kelas / Buat / Asesmen / Kelas Saya (urutan untuk portal dan konsol tercantum di lembar pintasan). Sampai menu itu ada (R5), `G` lalu satu huruf membuka menu yang sudah ada sesuai peran atau hak akses; H, D, B, A, K tetap dipesan di app. (D-506) | Di mana pun |
+| `G` lalu `H` / `D` / `B` / `A` / `K` | Hari Ini / Di Kelas / Buat / Asesmen / Kelas Saya (urutan untuk portal dan konsol tercantum di lembar pintasan). Sampai menu itu ada (R5), `G` lalu satu huruf membuka menu yang sudah ada sesuai peran atau hak akses; H, D, B, A, K tetap dipesan di app. (D-506, hurufnya di `inertia/lib/nav_shortcuts.ts`) | Di mana pun |
 | `/` | Fokus ke kolom cari atau filter halaman | Halaman dengan daftar |
 | `C` | Aksi membuat utama halaman | Halaman yang punya |
 | `Mod+S` | Simpan sekarang (formulir dengan simpan otomatis langsung menyimpan; mencegah dialog simpan peramban) | Formulir dan penyunting |
