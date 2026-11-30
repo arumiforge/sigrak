@@ -6,7 +6,7 @@
 # SIGRAK: CLOSE_SSH=1 closes the SSH port from outside once SSH through the tunnel is proven (D-496).
 #
 # Preparation of an Ubuntu Server 26.04 for Docker app stacks (server layer A, Fondasi F-002, F-015).
-# Config file names containing "spmb" are kept from the first servers so re-runs update them in place.
+# Config files written here are named "*sigrak-base*" (D-511), apart from layer B's "*-sigrak*" files.
 # Run as root. Safe to run again (idempotent). docs/fondasi/server-playbook.md,
 # docs/server/server-setup-flow.md (step A2).
 #
@@ -31,7 +31,7 @@
 #   I_HAVE_TUNNEL_SSH    1 confirms SSH through the tunnel works when CLOSE_SSH=1 runs outside an
 #                        SSH session (Cockpit terminal); not needed in a tunnel SSH session
 #
-# Fresh server or one already in use (SPMB D-112): run `bash check.sh` first. On a server that already
+# Fresh server or one already in use (F-002): run `bash check.sh` first. On a server that already
 # has Docker, this script keeps Docker's packages (docker-ce or Ubuntu's docker.io; only snap is
 # refused), merges its settings into an existing daemon.json, and never restarts Docker while
 # containers run. Other public services are not cut off unless FIREWALL=on.
@@ -41,10 +41,10 @@
 # live-restore), cloudflared (Cloudflare's apt repository; the tunnel token is added later),
 # Cockpit on 127.0.0.1:9090 only, firewall (deny incoming), /opt/apps with the port list.
 #
-# Lock-out guards (SPMB D-065, D-066) — the server has no provider console, so losing SSH means
+# Lock-out guards (carried over from Fondasi's first servers) — the server has no provider console, so losing SSH means
 # losing the server:
 # - Every port sshd listens on (22 or the provider's custom port) stays open in the firewall for
-#   good (SPMB D-077): with no provider console, direct SSH with a key is the last way in when the
+#   good: with no provider console, direct SSH with a key is the last way in when the
 #   tunnel is down. The port of the SSH session running this script is always kept open too.
 # - SIGRAK (D-496): the production VPS has one public IPv4 and a provider VNC console, so the SSH
 #   port may be closed from outside with CLOSE_SSH=1. It is closed only while cloudflared runs and
@@ -130,7 +130,7 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 APT
-cat > /etc/apt/apt.conf.d/52spmb-unattended-upgrades <<'APT'
+cat > /etc/apt/apt.conf.d/52sigrak-base-unattended-upgrades <<'APT'
 // Security updates only (the Ubuntu default origins); reboots are done by hand.
 Unattended-Upgrade::Automatic-Reboot "false";
 Unattended-Upgrade::Remove-Unused-Dependencies "true";
@@ -154,12 +154,12 @@ else
         warn "Could not create swap (not supported on this virtualisation?)."
     fi
 fi
-printf 'vm.swappiness = 10\n' > /etc/sysctl.d/60-spmb.conf
-sysctl -q -p /etc/sysctl.d/60-spmb.conf 2>/dev/null || true
+printf 'vm.swappiness = 10\n' > /etc/sysctl.d/60-sigrak-base.conf
+sysctl -q -p /etc/sysctl.d/60-sigrak-base.conf 2>/dev/null || true
 
 step "Log limits"
 mkdir -p /etc/systemd/journald.conf.d
-printf '[Journal]\nSystemMaxUse=500M\n' > /etc/systemd/journald.conf.d/60-spmb.conf
+printf '[Journal]\nSystemMaxUse=500M\n' > /etc/systemd/journald.conf.d/60-sigrak-base.conf
 systemctl restart systemd-journald || true
 say "journald: 500 MB; Docker: 10 MB × 5 files per container (below)."
 
@@ -357,7 +357,7 @@ if [ -n "$CURRENT_PORT" ] && [[ " $OPEN_PORTS " != *" $CURRENT_PORT "* ]]; then
     OPEN_PORTS="${OPEN_PORTS:+$OPEN_PORTS }$CURRENT_PORT"
 fi
 
-# Services that already listen on a public address (a server in use, SPMB D-112). Docker's published
+# Services that already listen on a public address (a server in use, F-002). Docker's published
 # ports (docker-proxy) are left out: Docker's iptables rules bypass ufw, so ufw cannot close them.
 public_ports() {
     ss -ltnpH 2>/dev/null | awk '{
@@ -458,7 +458,7 @@ session_used_key() {
     case "$log" in *"Accepted publickey"*) return 0 ;; *) return 1 ;; esac
 }
 # Drop-in named 00-* so it wins over 50-cloud-init.conf (sshd keeps the first value it reads).
-SSHD_DROPIN=/etc/ssh/sshd_config.d/00-spmb.conf
+SSHD_DROPIN=/etc/ssh/sshd_config.d/00-sigrak-base.conf
 if [ "$SSH_PASSWORD_LOGIN" = keep ]; then
     say "Left as it is (SSH_PASSWORD_LOGIN=keep)."
 elif has_admin_key && { session_used_key; rc=$?; [ "$rc" != 1 ]; }; then
@@ -485,7 +485,7 @@ fi
 say "Each app lives in $APPS_DIR/<app>/ and takes a port from $APPS_DIR/PORTS (127.0.0.1 only)."
 # Marker read by check.sh: this server has been prepared (and with which domain).
 cat > "$APPS_DIR/.server-setup" <<MARK
-# Written by deploy/server/base/setup.sh; read by check.sh (SPMB D-112).
+# Written by deploy/server/base/setup.sh; read by check.sh (F-002).
 version=$SETUP_VERSION
 server=$SERVER_NAME
 last_run=$(date -Iseconds)
@@ -512,7 +512,7 @@ Done. Next steps (docs/server/server-setup-flow.md, steps A3-A5 and B):
     --url 127.0.0.1:2222, then connect Bitvise to 127.0.0.1:2222) and Cockpit at https://${CONSOLE_HOST:-konsol.$D}.
 NEXT
 if [ -n "$OPEN_PORTS" ]; then
-    echo "    The direct SSH port(s) $OPEN_PORTS stay open for now (SPMB D-077): the last way in if the tunnel is down."
+    echo "    The direct SSH port(s) $OPEN_PORTS stay open for now: the last way in if the tunnel is down."
     echo "    Make them key-only: add your public key to ~/.ssh/authorized_keys (root and ${ADMIN_USER:-your sudo user}), sign in"
     echo "    once with the key, then run this script again from that session to switch password login off."
     echo "    SIGRAK (D-496): once SSH through the tunnel works, close the port from outside. From an SSH session"

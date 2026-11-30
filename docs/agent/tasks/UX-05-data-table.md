@@ -1,7 +1,7 @@
 # UX-05 — Advanced data table
 
 - **Phase:** R (UI overhaul, D-501)
-- **Status:** review
+- **Status:** done (PR #69)
 - **Owner:** ux/ux-05-data-table
 - **Depends on:** UX-02 (done)
 - **Can run in parallel with:** UX-12b, UX-12c, RS-37, RS-38, RS-39

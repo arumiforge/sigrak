@@ -53,7 +53,7 @@ fi
 
 # What base/setup.sh (layer A) leaves behind, plus an admin account with a key.
 install -d -m 0755 /opt/apps
-printf '# Local ports taken by app stacks on this server: <port> <name>\n8100 spmb-production spmb.example\n' >/opt/apps/PORTS
+printf '# Local ports taken by app stacks on this server: <port> <name>\n8100 other-production other.example\n' >/opt/apps/PORTS
 printf 'version=2\nserver=sigrak-1\nlast_run=2026-11-28T00:00:00+07:00\ndomain=\n' >/opt/apps/.server-setup
 useradd -m -s /bin/bash -u 1001 arumi
 install -d -m 0700 -o arumi -g arumi /home/arumi/.ssh

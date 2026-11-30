@@ -2660,3 +2660,10 @@ Accepted · 2026-12-01 · UX-05 · owner's choice (2026-12-01) · refines `inter
 - **In-place cell editing** is built with the first R5 page that has single-value fields (grades, attendance), not before.
 - **Saved views on phones:** people choose saved table views on phones but do not save new ones; saving stays on laptops.
 Reason: owner's answers to the UX-05 open questions.
+
+### D-511 — Server base layer without SPMB names
+Accepted · 2026-12-01 · RS-40 · owner's choice (2026-12-01) · refines D-490
+- The base layer (`deploy/server/base/setup.sh`, `check.sh`) names its config files `*sigrak-base*`: `/etc/apt/apt.conf.d/52sigrak-base-unattended-upgrades`, `/etc/sysctl.d/60-sigrak-base.conf`, `/etc/systemd/journald.conf.d/60-sigrak-base.conf`, `/etc/ssh/sshd_config.d/00-sigrak-base.conf`. The `-base` part keeps them apart from layer B's `*-sigrak*` files written by `sigrak-setup.sh`.
+- `check.sh` reads `APPS_ROOT` only (the `SPMB_ROOT` alias is gone); comments cite F-002 instead of SPMB's decision numbers.
+- No server carries the old names: SIGRAK runs only on the new `sigrak-1`, prepared after this change, so nothing migrates old files.
+Reason: the names came from the first servers of another app; SIGRAK has its own server now.
