@@ -1,7 +1,7 @@
 # RS-37 — Developer PDFs in sync with docs/final
 
 - **Phase:** R (side task)
-- **Status:** review
+- **Status:** done (PR #64)
 - **Owner:** rs/rs-37-pdf-sync
 - **Depends on:** —
 - **Can run in parallel with:** every other running task (touches only `docs/pdf/`)

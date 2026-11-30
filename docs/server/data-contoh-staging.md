@@ -85,7 +85,7 @@ dc up -d --wait
 
 Catatan:
 
-- `migration:fresh` tidak dipakai: perintah itu tidak menghapus fungsi database, jadi migrasi pertama gagal. Hapus dan buat ulang database seperti di atas.
+- `pnpm db:reset` dan `pnpm db:fresh` hanya untuk laptop: keduanya menolak berjalan bila `NODE_ENV` atau `APP_ENV` bukan `development`/`test`. Di server, hapus dan buat ulang database seperti di atas.
 - Bila `staging:seed` menolak dengan pesan *already has … school(s)*, database belum kosong: ulangi langkah 2.
 - Bila menolak dengan pesan *never runs in production*, periksa `APP_ENV` dan `APP_DOMAIN` di `stack.env` staging. Jangan "membetulkannya" di produksi.
 - Sesi login lama ikut tidak berlaku; semua orang masuk lagi dengan akun contoh.
@@ -94,9 +94,11 @@ Catatan:
 ## Di laptop
 
 ```bash
-dropdb sigrak && createdb sigrak      # atau database lain milik Anda
-pnpm db:migrate
+pnpm db:reset      # mengosongkan database di DB_DATABASE, menjalankan migrasi, membuat login aplikasi
 STAGING_DEMO_PASSWORD=<kata-sandi-anda> node ace staging:seed --scale=small
 ```
 
-Di laptop `APP_ENV` dibiarkan kosong; `NODE_ENV=development` sudah cukup untuk perintah ini.
+Di laptop `APP_ENV` dibiarkan kosong; `NODE_ENV=development` sudah cukup untuk kedua perintah ini.
+
+- `pnpm db:reset` menghapus skema `public` beserta semua tabel, fungsi, dan trigger, lalu membuatnya lagi kosong. Peran database (`sigrak_app`, `sigrak_staff`, login aplikasi) tetap ada. Perintah ini bisa diulang kapan saja.
+- Jangan memakai `pnpm db:fresh` sebelum `staging:seed`: `db:fresh` juga mengisi sekolah demo, jadi `staging:seed` akan menolak karena database tidak kosong.
