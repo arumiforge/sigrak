@@ -266,7 +266,10 @@ export function SplitBand({
   )
 }
 
-/** A soft panel with a large icon and a short list: the visual side of a SplitBand. */
+/**
+ * A soft panel with a large icon and a short list: the visual side of a
+ * SplitBand (a CSS stand-in until Codex scenes exist for these sections).
+ */
 export function IconPanel({
   icon,
   category,
@@ -276,6 +279,30 @@ export function IconPanel({
   category: number
   children?: ReactNode
 }) {
+  // Without text the panel is only a picture: a 16:10 scene on laptops,
+  // left out on phones, where it would push the text down for nothing.
+  if (!children) {
+    return (
+      <div
+        aria-hidden
+        className="relative hidden aspect-[16/10] items-center justify-center overflow-hidden rounded-3xl border bg-gradient-surface shadow-xs lg:flex"
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `radial-gradient(circle at 30% 30%, color-mix(in oklch, var(--category-${category}) 24%, transparent), transparent 60%), radial-gradient(circle at 80% 80%, color-mix(in oklch, var(--primary) 14%, transparent), transparent 55%)`,
+          }}
+        />
+        <div className="absolute inset-0 bg-dots-fade opacity-60" />
+        <IconBox
+          icon={icon}
+          size="xl"
+          tone="glass"
+          className="relative size-24 rounded-3xl shadow-lg [&_svg]:size-12"
+        />
+      </div>
+    )
+  }
   return (
     <div className="relative overflow-hidden rounded-3xl border bg-gradient-surface p-6 shadow-xs sm:p-8">
       <div
