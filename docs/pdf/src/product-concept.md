@@ -1,6 +1,6 @@
 # Konsep Produk SIGRAK
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 29 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 30 November 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-02; keputusan berikutnya diterapkan di P4-24 (D-210…D-371)
@@ -182,7 +182,7 @@ Nama menunya *Kehadiran*, dengan path `/kehadiran`; pencarian bantuan tetap mene
 
 Konsol internal untuk Tim SIGRAK adalah panel terpisah dengan login sendiri. Konsol ini bukan bagian dari aplikasi sekolah.
 
-- **Peran staf (D-314, D-338, D-339, D-343).** Sebelas peran, semuanya aktif: Pemilik, Admin, Validator, Penyusun Konten, Kurator Kurikulum, Support, Pemasaran, Penjualan, Koordinator Wilayah, Keuangan, Teknis. Wewenang ditetapkan di kode, dengan matriks *Hak akses* yang hanya bisa dibaca; admin hanya mengubah cakupan tiap orang (daerah, jenjang, bidang), dan perubahannya dicatat. Kode saat ini masih punya tiga peran (admin, support, content) sampai irisan konsol. Masuk dua langkah dengan aplikasi autentikator (TOTP) wajib untuk Pemilik dan Admin.
+- **Peran staf (D-314, D-338, D-339, D-343).** Sebelas peran, semuanya aktif: Pemilik, Admin, Validator, Penyusun Konten, Kurator Kurikulum, Support, Pemasaran, Penjualan, Koordinator Wilayah, Keuangan, Teknis. Wewenang ditetapkan di kode, dengan matriks yang hanya bisa dibaca di halaman *Peran* (D-481); admin hanya mengubah cakupan tiap orang (daerah, jenjang, bidang), dan perubahannya dicatat. Kode saat ini masih punya tiga peran (admin, support, content) sampai irisan konsol. Masuk dua langkah dengan aplikasi autentikator (TOTP) wajib untuk Pemilik dan Admin.
 - **Model AI (D-315, D-326).** Model aktif dan cadangannya per keperluan, diuji dengan kunci milik Tim SIGRAK. Adaptor yang kompatibel dengan OpenAI dan adaptor Anthropic melayani pekerjaan Tim SIGRAK sendiri; kunci guru tetap hanya Gemini.
 - **Kesehatan Sistem (D-316):** antrean, job gagal, disk, jumlah pembuatan, galat AI, cadangan terakhir.
 - **Kurikulum (D-317, D-305):** bandingkan, terbitkan, kembalikan ke versi sebelumnya, laporan dampak, audit JP; katalog aplikasi lama diimpor sekali setelah ditinjau.

@@ -143,7 +143,7 @@ Staf memakai konsol terpisah di `admin.sigrak.com` (dibangun ulang di stack baru
 
 - **Dibangun:** tiga peran staf, `admin`, `support`, dan `content` (D-167). Satu perintah baris perintah membuat admin pertama di sebuah server.
 - **Didesain:** sebelas peran, semuanya aktif sejak awal (D-339): Pemilik (`owner`), Admin (`admin`), Validator (`validator`, Tim Validasi SIGRAK), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), dan Teknis (`engineer`). Satu orang boleh memegang beberapa peran, masing-masing dengan cakupannya sendiri, sehingga `staff_role_assignments` menggantikan `staff_users.role`. Harga dan model AI berpindah dari admin ke pemilik.
-- **Wewenang tetap di kode, cakupan berupa data.** Admin hanya mengubah cakupan setiap orang: wilayah (provinsi, kabupaten, kecamatan) atau daftar sekolah tertentu, jenjang (SD/MI), dan bidang (kelompok mapel atau agama). Perubahan cakupan dicatat (D-338). Konsol menampilkan matriks "Hak akses" yang hanya bisa dibaca; matriks wewenang yang bisa diubah ditolak (D-314).
+- **Wewenang tetap di kode, cakupan berupa data.** Admin hanya mengubah cakupan setiap orang: wilayah (provinsi, kabupaten, kecamatan) atau daftar sekolah tertentu, jenjang (SD/MI), dan bidang (kelompok mapel atau agama). Perubahan cakupan dicatat (D-338). Konsol menampilkan matriks yang hanya bisa dibaca di halaman "Peran" (D-481); matriks wewenang yang bisa diubah ditolak (D-314).
 - **Pemisahan tugas.** Validator tidak pernah mengesahkan hasil kerjanya sendiri (D-339). Orang yang mencatat pembayaran bukan orang yang mengonfirmasinya (D-340).
 - **Akses Support** ke tampilan sebuah sekolah bersifat baca-saja, dicakup oleh MoU yang ditandatangani setiap sekolah, dengan data agama dan kesehatan disembunyikan; Tim SIGRAK menyimpan satu baris internal per sesi bantuan, bukan per halaman, dan tidak ada log yang ditampilkan ke sekolah (D-341). Ini menggantikan akses yang diberikan sekolah dengan batas waktu, yang semula diusulkan di `docs/drafts/internal-roles.md` §4.
 - **Masuk dua faktor** memakai aplikasi autentikator (TOTP). Wajib untuk Pemilik dan Admin, opsional untuk staf lain; tidak ada kode pemulihan, dan admin mengatur ulang 2FA yang hilang, dengan setiap pengaturan ulang dicatat (D-343).
@@ -632,7 +632,7 @@ Kepala sekolah dan pengawas bisa berkomentar di dokumen mana pun (`document_comm
 
 **Siapa:** Tim SIGRAK.
 
-**Konsol.** Konsol staf di akar `admin.sigrak.com`, dengan halaman masuk di `/masuk`, di balik guard `staff` dan Cloudflare Access; tampilan operasional berada di balik guard yang sama di host yang sama (D-055, D-164). Fase R2 membangunnya ulang di stack baru. Wewenang staf ditetapkan di kode dan ditampilkan di halaman "Hak akses" yang hanya bisa dibaca (D-314).
+**Konsol.** Konsol staf di akar `admin.sigrak.com`, dengan halaman masuk di `/masuk`, di balik guard `staff` dan Cloudflare Access; tampilan operasional berada di balik guard yang sama di host yang sama (D-055, D-164). Fase R2 membangunnya ulang di stack baru. Wewenang staf ditetapkan di kode dan ditampilkan di halaman "Peran" yang hanya bisa dibaca (D-314, D-481).
 
 | Fitur konsol | Status | Keputusan |
 |---|---|---|
@@ -679,7 +679,7 @@ SIGRAK dibangun ulang di fase R (D-388…D-421). Aturan produk di buku panduan i
 | Peran proses | Satu image: `web` (`app.` + `admin.`), `exam` (`ujian.`), `worker-ai`, `worker-exports`, `worker-default`, `scheduler` | D-388 |
 | Antrean, realtime | BullMQ di Redis; server-sent events lewat Transmit untuk progres AI dan streaming chatbot | D-388 |
 | Database | PostgreSQL 18 dengan pgvector dan JSONB; row-level security sebagai dinding tenancy kedua | D-398, D-412 |
-| Front end | React 19 + Inertia, React Compiler; tanpa SSR untuk aplikasi, halaman publik dirender di server | D-389 |
+| Front end | React 19 + Inertia, React Compiler; tanpa SSR untuk aplikasi; situs publik (sigrak.com), halaman masuk, dan halaman galat dirender di server dengan SSR Inertia (`config/inertia.ts`, `inertia/ssr.tsx`, bundel di `build/ssr`), blok 3D, peta, dan kanvas yang berat hanya di dalam `ClientOnly` | D-389, D-503 |
 | UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual, Recharts; blok shadcn/studio Pro (varian `radix`, hanya yang dipakai aplikasi, diubah gayanya); Hugeicons Pro (Rounded Stroke dan Rounded Solid) | D-390, D-402, D-434, D-494, D-503 |
 | PDF | Typst setelah spike dua minggu; A4 bawaan dan F4 | D-399 |
 | Tes | Japa, dijalankan GitHub Actions di setiap PR ke `main` | D-084, D-388 |
