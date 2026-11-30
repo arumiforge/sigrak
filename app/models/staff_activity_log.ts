@@ -28,6 +28,11 @@ export const ACTIVITY_SUBJECTS = [
   'forum_meeting',
   'curriculum_version',
   'ip_allowlist',
+  // Early access (RS-32, 1764800000001).
+  'beta_application',
+  'beta_invitation',
+  // Community links (D-502, 1764810000001).
+  'community_link',
 ] as const
 
 export type ActivitySubject = (typeof ACTIVITY_SUBJECTS)[number]

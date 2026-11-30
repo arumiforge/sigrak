@@ -3,17 +3,23 @@ import { EmailTakenError } from '#accounts/errors'
 import { backWithFieldError } from '#accounts/http'
 import { signUp } from '#accounts/sign_up'
 import { signUpValidator } from '#validators/accounts'
+import { earlyAccessEnabled } from '#early_access/settings'
+import ApplyController from '#early_access/controllers/apply_controller'
 
 /**
  * Daftar (D-459): a teacher signs up alone and starts the trial. The
- * public "Coba gratis" button on sigrak.com leads here.
+ * public "Coba gratis" button on sigrak.com leads here. While early
+ * access is on (D-498), the same path is the beta application instead
+ * (app/early_access/controllers/apply_controller.ts).
  */
 export default class SignUpController {
-  async create({ inertia }: HttpContext) {
-    return inertia.render('auth/sign_up', {})
+  async create(ctx: HttpContext) {
+    if (await earlyAccessEnabled()) return new ApplyController().create(ctx)
+    return ctx.inertia.render('auth/sign_up', {})
   }
 
   async store(ctx: HttpContext) {
+    if (await earlyAccessEnabled()) return new ApplyController().store(ctx)
     const data = await ctx.request.validateUsing(signUpValidator)
     try {
       const user = await signUp(data)

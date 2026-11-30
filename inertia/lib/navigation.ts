@@ -164,6 +164,14 @@ const consoleItems: NavItem[] = [
     ability: 'users.view',
   },
   {
+    key: 'early_access',
+    href: '/akses-awal',
+    label: 'nav.console.early_access',
+    icon: 'inbox',
+    section: 'nav.sections.console_schools',
+    ability: 'early_access.view',
+  },
+  {
     key: 'directory',
     href: '/direktori-sekolah',
     label: 'nav.console.directory',

@@ -8,7 +8,16 @@ import { useT } from '~/lib/i18n'
 
 type Limit = { value: number; min: number; max: number; starting: number }
 
+type Quota = { used: number; quota: number; full: boolean }
+
 type Props = {
+  earlyAccess: {
+    enabled: boolean
+    quotas: { school: number; teacher: number }
+    usage: { school: Quota; teacher: Quota }
+    range: { min: number; max: number }
+    invitationsBypassQuota: boolean
+  }
   defaultTrialDays: number
   trialExtendMaxDays: number
   signInLimits: { signInPerIp: Limit; examSignInPerSession: Limit }
@@ -18,9 +27,11 @@ type Props = {
 /**
  * Konsol /pengaturan: the default trial length (D-459), the
  * "Tambah hari" limit for Penjualan and Koordinator wilayah (D-481) and
- * the two sign-in limits for schools behind one IP (D-479, D-482).
+ * the two sign-in limits for schools behind one IP (D-479, D-482), and
+ * early access with its two quotas (RS-32, D-498).
  */
 export default function ConsoleSettings({
+  earlyAccess,
   defaultTrialDays,
   trialExtendMaxDays,
   signInLimits,
@@ -34,6 +45,7 @@ export default function ConsoleSettings({
       <SettingsTabs />
 
       <div className="space-y-4">
+        <EarlyAccessSettings settings={earlyAccess} editable={can.manageTrials} />
         <DaysSetting
           title={t('console.settings.trial_title')}
           description={t('console.settings.trial_intro')}
@@ -164,6 +176,135 @@ function DaysSetting({
           </>
         )}
       </Form>
+    </Section>
+  )
+}
+
+/**
+ * Early access on or off, whether invitations may pass the quota
+ * (D-502) and the two quotas, each its own logged form (RS-32).
+ */
+function EarlyAccessSettings({
+  settings,
+  editable,
+}: {
+  settings: Props['earlyAccess']
+  editable: boolean
+}) {
+  const t = useT()
+  return (
+    <Section
+      title={t('early_access.settings.title')}
+      description={t('early_access.settings.intro')}
+      className="max-w-xl"
+    >
+      <div className="space-y-5">
+        <Form action="/pengaturan/akses-awal" method="post" className="space-y-3">
+          {({ processing }) => (
+            <>
+              <fieldset disabled={!editable}>
+                <legend className="text-sm font-semibold">
+                  {t('early_access.settings.switch_label')}
+                </legend>
+                <div className="mt-1 space-y-1">
+                  {(['on', 'off'] as const).map((value) => (
+                    <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="enabled"
+                        value={value}
+                        defaultChecked={settings.enabled === (value === 'on')}
+                        className="size-5"
+                      />
+                      {t(`early_access.settings.${value}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {editable && (
+                <Button type="submit" disabled={processing} data-testid="save-early-access">
+                  {t('console.settings.save')}
+                </Button>
+              )}
+            </>
+          )}
+        </Form>
+        <Form
+          action="/pengaturan/undangan-melewati-kuota"
+          method="post"
+          className="space-y-3 border-t pt-5"
+        >
+          {({ processing }) => (
+            <>
+              <fieldset disabled={!editable} aria-describedby="bypass-hint">
+                <legend className="text-sm font-semibold">
+                  {t('early_access.settings.bypass_label')}
+                </legend>
+                <p id="bypass-hint" className="mt-1 text-xs text-muted-foreground">
+                  {t('early_access.settings.bypass_hint')}
+                </p>
+                <div className="mt-1 space-y-1">
+                  {(['off', 'on'] as const).map((value) => (
+                    <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="bypass"
+                        value={value}
+                        defaultChecked={settings.invitationsBypassQuota === (value === 'on')}
+                        className="size-5"
+                      />
+                      {t(`early_access.settings.bypass_${value}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {editable && (
+                <Button type="submit" disabled={processing} data-testid="save-invitations-bypass">
+                  {t('console.settings.save')}
+                </Button>
+              )}
+            </>
+          )}
+        </Form>
+        {(['school', 'teacher'] as const).map((kind) => (
+          <Form
+            key={kind}
+            action="/pengaturan/kuota-akses-awal"
+            method="post"
+            className="space-y-3 border-t pt-5"
+          >
+            {({ errors, processing }) => (
+              <>
+                <input type="hidden" name="applicant_kind" value={kind} />
+                <TextField
+                  label={t(`early_access.settings.quota_${kind}`)}
+                  name="quota"
+                  type="number"
+                  inputMode="numeric"
+                  min={settings.range.min}
+                  max={settings.range.max}
+                  defaultValue={settings.quotas[kind]}
+                  disabled={!editable}
+                  required
+                  error={errors.quota}
+                  hint={
+                    editable
+                      ? t(`early_access.settings.quota_${kind}_hint`, {
+                          used: settings.usage[kind].used,
+                        })
+                      : `${t(`early_access.settings.quota_${kind}_hint`, { used: settings.usage[kind].used })} ${t('console.settings.read_only')}`
+                  }
+                />
+                {editable && (
+                  <Button type="submit" disabled={processing} data-testid={`save-quota-${kind}`}>
+                    {t('console.settings.save')}
+                  </Button>
+                )}
+              </>
+            )}
+          </Form>
+        ))}
+      </div>
     </Section>
   )
 }

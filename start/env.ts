@@ -206,4 +206,17 @@ export default await Env.create(new URL('../', import.meta.url), {
   // domain (`https://peta.sigrak.com/maps`). Empty (development): the
   // app serves the tile archives itself, with Range support.
   MAPS_PUBLIC_BASE_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+
+  // Early access (RS-32, D-498, app/early_access/settings.ts): the
+  // starting value of the console switch "Akses awal". Empty: on in
+  // production, off elsewhere. The console setting wins once saved.
+  EARLY_ACCESS: Env.schema.enum.optional(['on', 'off'] as const),
+
+  // Cloudflare Turnstile on sign-in and public forms (docs/fondasi/
+  // settings.md, config/turnstile.ts, D-502). Usually set in the console
+  // (Pengaturan > Integrasi); when any is set here, env wins. Off unless
+  // enabled with both keys; development uses Cloudflare's test keys.
+  TURNSTILE_ENABLED: Env.schema.boolean.optional(),
+  TURNSTILE_SITE_KEY: Env.schema.string.optional(),
+  TURNSTILE_SECRET_KEY: Env.schema.secret.optional(),
 })

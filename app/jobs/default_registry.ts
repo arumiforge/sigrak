@@ -1,5 +1,6 @@
 import type { Job } from 'bullmq'
 import { regionsApplyChanges } from '#jobs/regions_apply_changes'
+import { earlyAccessPrune } from '#jobs/early_access_prune'
 import { sendMail } from '#jobs/send_mail'
 import { generateTimetableDraft } from '#timetable/draft_job'
 
@@ -9,7 +10,12 @@ export type DefaultJobHandler = {
 }
 
 /** Every job of the `default` queue (`worker-default`), found by job name. */
-const handlers: DefaultJobHandler[] = [sendMail, generateTimetableDraft, regionsApplyChanges]
+const handlers: DefaultJobHandler[] = [
+  sendMail,
+  generateTimetableDraft,
+  regionsApplyChanges,
+  earlyAccessPrune,
+]
 
 export function defaultJobFor(jobName: string) {
   return handlers.find((handler) => handler.jobName === jobName)

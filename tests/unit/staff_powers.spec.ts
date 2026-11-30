@@ -9,7 +9,7 @@ import { ROLE_SCOPES, STAFF_ROLES, type StaffRole } from '#staff/roles'
 
 /**
  * The access matrix of docs/drafts/internal-roles.md §3 with D-340,
- * D-341, D-439 and D-477, written out by hand: powers.ts must grant
+ * D-341, D-439, D-477 and D-498, written out by hand: powers.ts must grant
  * exactly this, so a change to a role's powers is a deliberate change
  * to this list too (D-314: powers fixed in code).
  */
@@ -23,6 +23,9 @@ const SALES = [
   'schools.view',
   'users.view',
   'trials.extend',
+  'early_access.view',
+  'early_access.decide',
+  'early_access.invite',
   'payments.record',
   'announcements.write',
   'help_requests.view',
@@ -44,6 +47,9 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'trials.manage',
     'regions.review',
     'layers.approve',
+    'early_access.view',
+    'early_access.decide',
+    'early_access.invite',
     'subscriptions.view',
     'subscriptions.manage',
     'payments.view',

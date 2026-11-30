@@ -25,11 +25,21 @@ export const resetLinkThrottle = perIp('reset_link', 30)
 /** New password from a reset link. */
 export const resetPasswordThrottle = perIp('reset_password', 60)
 
-/** Self sign-up: a training where every teacher signs up at once. */
+/**
+ * Self sign-up: a training where every teacher signs up at once. Also
+ * the early-access application on the same path (RS-32), which adds a
+ * per-email limit in its service.
+ */
 export const signUpThrottle = perIp('sign_up', 120)
 
 /** Accepting an invitation: the operator invites the whole school at once. */
 export const invitationThrottle = perIp('invitation_accept', 120)
+
+/** The NPSN lookup on the application and invitation forms (RS-32). */
+export const npsnLookupThrottle = perIp('npsn_lookup', 120)
+
+/** Using an early-access invitation (RS-32). */
+export const earlyAccessInvitationThrottle = perIp('early_access_invitation', 120)
 
 /** Using a sign-up confirmation link (D-469). */
 export const confirmEmailThrottle = perIp('confirm_email', 120)

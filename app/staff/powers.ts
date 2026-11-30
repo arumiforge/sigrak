@@ -9,7 +9,9 @@ import type { StaffRole } from './roles.js'
  * teams and Peneliti), D-477 (payments, pipeline and pengawas requests
  * come in R5; their keys are already here) and D-482 (admin changes
  * integrations and AI models; the owner opens a school's view; Support,
- * Teknis and Admin keep the school IP allowlist).
+ * Teknis and Admin keep the school IP allowlist) and D-498 (Admin and
+ * Penjualan run the early-access waiting list and invitations; the
+ * region scope limits Penjualan, app/early_access/access.ts).
  *
  * The matrix's "within scope" cells are the assignment's scope (see
  * app/staff/roles.ts and access.ts); "read only" cells are the `.view`
@@ -49,6 +51,9 @@ const admin: StaffAbility[] = [
   'trials.manage',
   'regions.review',
   'layers.approve',
+  'early_access.view',
+  'early_access.decide',
+  'early_access.invite',
   'subscriptions.view',
   'subscriptions.manage',
   'payments.view',
@@ -91,6 +96,9 @@ const sales: StaffAbility[] = [
   'schools.view',
   'users.view',
   'trials.extend',
+  'early_access.view',
+  'early_access.decide',
+  'early_access.invite',
   'payments.record',
   'announcements.write',
   'help_requests.view',

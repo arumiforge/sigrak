@@ -22,6 +22,9 @@ import { applySchoolScope, authorizeStaff, schoolScopeOf, withinScope } from '#s
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { SUPPORT_SESSION_HOURS } from '#help/catalog'
 import { staffInviteValidator, trialChangeValidator } from '#validators/accounts'
+import { betaExtendValidator } from '#validators/early_access'
+import { extendBeta } from '#early_access/beta'
+import { NoBetaPeriodError } from '#early_access/errors'
 
 const searchValidator = vine.create({ q: vine.string().trim().maxLength(100).optional() })
 
@@ -109,6 +112,8 @@ export default class SchoolsController {
         level: data.school.level,
         trialDays: data.school.trialDays,
         trialExtendedUntil: data.school.trialExtendedUntil?.toISO() ?? null,
+        // The free beta month (RS-32, D-498).
+        betaEndsAt: data.school.betaEndsAt?.toISO() ?? null,
       },
       defaultTrialDays: await defaultTrialDays(),
       trialExtendMaxDays: await trialExtendMaxDays(),
@@ -234,6 +239,25 @@ export default class SchoolsController {
     const school = await changeSchoolTrial(staff, schoolId, change)
     ctx.session.flash('success', ctx.i18n.t('console.trial.saved'))
     return ctx.response.redirect().toPath(`/sekolah/${school.id}`)
+  }
+
+  /**
+   * "Tambah hari akses awal" (RS-32, D-498): like "Tambah hari" for the
+   * trial, with the same powers and limit (D-481).
+   */
+  async extendBeta(ctx: HttpContext) {
+    const schoolId = Number(ctx.params.school)
+    const { days } = await ctx.request.validateUsing(betaExtendValidator)
+    const staff = await authorizeTrialChange(ctx, { mode: 'extend', days }, { schoolId })
+    try {
+      await extendBeta(staff, { schoolId }, days)
+    } catch (error) {
+      if (!(error instanceof NoBetaPeriodError)) throw error
+      ctx.session.flash('error', ctx.i18n.t('early_access.beta.none'))
+      return ctx.response.redirect().toPath(`/sekolah/${schoolId}`)
+    }
+    ctx.session.flash('success', ctx.i18n.t('early_access.beta.extended'))
+    return ctx.response.redirect().toPath(`/sekolah/${schoolId}`)
   }
 
   /** An open invitation of the school in the URL, else 404. */

@@ -3,18 +3,21 @@ import { Form, Head, Link, usePage } from '@inertiajs/react'
 import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
+import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
 
 type Props = {
   /** email: app. and admin.; exam_card: ujian. */
   kind: 'email' | 'exam_card'
+  /** Cloudflare Turnstile while it is on (app. and admin., D-502); absent on ujian. */
+  turnstile?: { siteKey: string } | null
 }
 
 /**
  * /masuk on each host. The form posts to the same host, so a login only
  * ever opens the area of that host.
  */
-export default function Login({ kind }: Props) {
+export default function Login({ kind, turnstile = null }: Props) {
   const t = useT()
   const { area } = usePage().props
   const [showPassword, setShowPassword] = useState(false)
@@ -98,6 +101,7 @@ export default function Login({ kind }: Props) {
                 </button>
               }
             />
+            <TurnstileWidget widget={turnstile} error={errors.turnstile} />
             <Button type="submit" className="w-full" disabled={processing}>
               {processing ? t('auth.actions.logging_in') : t('auth.actions.login')}
             </Button>

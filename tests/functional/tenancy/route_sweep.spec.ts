@@ -46,6 +46,10 @@ const NOT_SCHOOL_OWNED: Record<string, string> = {
   'app.invitations.show':
     'a mailed secret token that names its own school (invitation_school_id); tested in accounts/invitations.spec.ts',
   'app.email_confirmation.show': 'a mailed secret token of one account, not a record id',
+  'app.early_access.invitation':
+    'an early-access link token (RS-32), no school yet; tested in early_access/invitations.spec.ts',
+  'app.early_access.npsn':
+    'public NPSN directory lookup for the early-access form (reference data, no school rows)',
   'app.files.public':
     'files of the public disk (Kabar images, no personal data), served on sigrak.com without sign-in too',
 }

@@ -72,16 +72,30 @@ export type AiTestKey = {
  */
 export type AiTeamKeySettings = { keys?: AiTestKey[]; geminiKey?: string }
 
+/** Cloudflare Turnstile on public forms and sign-in (D-502, app/integrations/turnstile.ts). */
+export type TurnstileSettings = {
+  enabled: boolean
+  siteKey: string
+  secretKey: string
+}
+
 export type IntegrationPayloads = {
   mail: MailSettings
   chatbot: ChatbotSettings
   storage: StorageSettings
   ai_team_key: AiTeamKeySettings
+  turnstile: TurnstileSettings
 }
 
 export type IntegrationKey = keyof IntegrationPayloads
 
-export const INTEGRATION_KEYS: IntegrationKey[] = ['mail', 'chatbot', 'storage', 'ai_team_key']
+export const INTEGRATION_KEYS: IntegrationKey[] = [
+  'mail',
+  'chatbot',
+  'storage',
+  'ai_team_key',
+  'turnstile',
+]
 
 /** Shown instead of a secret: whether it is set and its last four characters. */
 export type SecretHint = { set: boolean; last4: string | null }

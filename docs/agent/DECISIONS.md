@@ -2549,6 +2549,16 @@ Accepted · 2026-11-30 · RS-29 · owner's choice (2026-11-30) · amends D-496 (
 - **Staging data:** staging holds only synthetic sample data that looks like a busy SIGRAK (many schools, roles and records across every feature), so no real data is ever copied to staging.
 Reason: owner's choices; a separate staging server keeps trials away from production resources.
 
+### D-498 — Early access: beta testers on production, one free month, sign-up with approval or invitation
+Accepted · 2026-11-30 · RS-32 · owner's choice (interview 2026-11-30) · refines D-459 (sign-up and trial), D-481 (trial settings)
+- **Early access:** production (`sigrak.com`) opens as early access; its users are beta testers.
+- **Who:** schools (the operator registers the school; its teachers join through the operator's invitations) and individual teachers (Sigrak Guru), who can later join their school as today (D-459).
+- **How to join:** a public beta sign-up puts the applicant on a waiting list; Admin or Penjualan (within their scope) approve or decline in the console. A special invitation link made by Admin or Penjualan skips the waiting list (single use, expires after 14 days by default).
+- **Quota:** a beta quota for schools and for individual teachers, changed in the console settings without a deploy (`app_settings`, logged); defaults 20 schools and 100 teachers. When full, new applicants wait.
+- **Free month:** beta access is free with every feature for one full month counted from approval or from accepting the invitation; Tim SIGRAK can extend it like a trial. Afterwards the normal trial (D-459 setting) starts, then the paid plans.
+- Applicants and decisions are logged; declined applicants get a plain message and may apply again later.
+Reason: owner's plan to open production to a limited group of beta testers first.
+
 ### D-499 — PostgreSQL 18 for production now; 19 after 19.x matures
 Accepted · 2026-11-30 · RS-30 · owner's choice (2026-11-30); supersedes D-488 and the PostgreSQL part of D-412
 Production starts on the newest PostgreSQL 18 minor (18.7 on 2026-11-30, image `pgvector/pgvector:0.8.7-pg18-bookworm` pinned by digest), not on 19: 19.1 will not be out before the early-access beta with real users, and D-412 keeps x.0 releases out of production. RS-30 measured that nothing in SIGRAK needs 19: all 70 migrations, the seeders and the 633 tests pass on 18, as do the pgBackRest test and the failover rehearsal. Renovate brings 18.x minors through digest PRs and never proposes 19. The move to 19 is a planned task once 19.x has matured (at least 19.2, pgvector and pgBackRest packages for it) and before 18 leaves support (November 2030): `pg_upgrade --link` inside one upgrade container with both majors (about 2–5 minutes of downtime for SIGRAK's few GB; planner statistics carry over), then `pgbackrest stanza-upgrade` and a new full backup; dump/restore (5–30 minutes) is the fallback, logical replication only if the database grows too large for the window. Runbook: `docs/drafts/postgres-major-upgrade.md`; rehearsed locally and on staging first.
@@ -2574,3 +2584,13 @@ Accepted · 2026-11-30 · RS-33 · owner's choice (interview 2026-11-30) · repl
 - **Laptops first for complex work:** large-screen work (timetables, tables, documents, planning) is designed for laptops first; phones get a complete experience for what people do on them.
 - **Still required (not "old device" limits):** honour `prefers-reduced-motion`, WCAG 2.2 AA contrast, visible focus and keyboard use, plain Indonesian (EYD V), every screen's loading/empty/error/success states, and no information by colour alone.
 Reason: owner's direction to maximise the sophistication of the UI with React and shadcn/studio.
+
+### D-502 — Early access refinements: quota, regional invitations, teachers pick a school, Turnstile, WhatsApp, retention
+Accepted · 2026-11-30 · RS-32 · owner's choice (2026-11-30) · refines D-498
+- **Quota and invitations:** by default an invitation cannot go over the quota; a console setting lets invitations bypass the quota or not.
+- **Regional invitations:** an invitation link is limited to a region. Admin may make a link valid for all regions or for one region; Penjualan and Koordinator wilayah only for regions in their scope.
+- **Individual teachers pick their school:** the beta application of an individual teacher requires the school (NPSN from the directory); the region comes from the school, so Penjualan of that region can approve and extend the teacher's free month. This matches D-500 (the teacher joins the school's unclaimed workspace).
+- **Turnstile:** keys and the on/off switch are set in the console (integration settings, secret stored encrypted); Turnstile also protects the sign-in page.
+- **WhatsApp:** the application asks for a WhatsApp number (personal data, consent, masked in lists). SIGRAK community links (a main SIGRAK channel and WhatsApp groups per region, role or other audience) are managed in the console as a flexible list (label, URL, audience, region) and shown only to approved users whose region and role match.
+- **Retention:** data of approved applicants (customers) is kept at most 5 years after the account stops being active; declined applicants are deleted 90 days after the decision.
+Reason: owner's answers to the RS-32 open questions.

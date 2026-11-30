@@ -1,6 +1,14 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
 import maps from '#config/maps'
+import turnstile from '#config/turnstile'
+
+/**
+ * Cloudflare's Turnstile widget (script and iframe, RS-32). Always
+ * allowed: the switch lives in the console since D-502 and changes
+ * without a restart, while this policy is read once at boot.
+ */
+const turnstileOrigins = [turnstile.origin]
 
 /**
  * Security headers and CSRF (docs/fondasi/web-baseline.md §1). Everything the
@@ -13,7 +21,8 @@ const shieldConfig = defineConfig({
     enabled: true,
     directives: {
       defaultSrc: [`'self'`],
-      scriptSrc: [`'self'`, '@nonce', '@viteUrl'],
+      scriptSrc: [`'self'`, '@nonce', '@viteUrl', ...turnstileOrigins],
+      frameSrc: [`'self'`, ...turnstileOrigins],
       // Radix and Sonner set inline style attributes.
       styleSrc: [`'self'`, `'unsafe-inline'`, '@viteUrl'],
       imgSrc: [`'self'`, 'data:'],

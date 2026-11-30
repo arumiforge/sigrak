@@ -19,3 +19,4 @@
 /// <reference path="../../config/redis.ts" />
 /// <reference path="../../config/system_health.ts" />
 /// <reference path="../../config/transmit.ts" />
+/// <reference path="../../config/turnstile.ts" />

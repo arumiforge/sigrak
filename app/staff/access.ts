@@ -164,9 +164,59 @@ export async function withinScope(staff: StaffUser, ability: StaffAbility, schoo
 }
 
 /**
+ * The part of a school scope that a teacher's home school can match
+ * (D-502): region areas only, since a home school is not a SIGRAK
+ * school yet and named school ids never match it. An area that names
+ * only schools drops out; an unlimited area (with or without levels)
+ * stays.
+ */
+export function homeSchoolScopeOf(scope: SchoolScope): SchoolScope {
+  if (scope.all) return scope
+  return {
+    all: false,
+    areas: scope.areas
+      .filter((area) => area.regionIds.length > 0 || area.schoolIds.length === 0)
+      .map((area) => ({ ...area, schoolIds: [] })),
+  }
+}
+
+/**
+ * Limits a query on `users` to the school users a scope reaches: an
+ * active membership in a school inside it, or (D-502) a home school
+ * from the beta application inside one of its regions. Run it on a
+ * read-only staff transaction (memberships have row-level security).
+ */
+export function applyUserScope<Query extends ChainableContract>(
+  query: Query,
+  scope: SchoolScope,
+  alias = 'users'
+): Query {
+  if (scope.all) return query
+  const homeScope = homeSchoolScopeOf(scope)
+  return query.where((outer: ChainableContract) => {
+    outer.whereExists((members: ChainableContract) => {
+      members
+        .from('school_memberships as m')
+        .join('schools', 'schools.id', 'm.school_id')
+        .whereColumn('m.user_id', `${alias}.id`)
+        .where('m.status', 'active')
+      applySchoolScope(members, scope)
+    })
+    if (!homeScope.all && homeScope.areas.length > 0) {
+      outer.orWhereExists((home: ChainableContract) => {
+        home.from('teacher_home_schools as h').whereColumn('h.user_id', `${alias}.id`)
+        applySchoolScope(home, homeScope, 'h')
+      })
+    }
+  })
+}
+
+/**
  * Whether `ability` reaches a school user: unlimited scopes reach
  * everyone; an area reaches users with an active membership in a
- * school inside it (a teacher without a school is outside every area).
+ * school inside it, and (D-502) teachers whose home school from the
+ * beta application lies inside it, so Penjualan of that region can
+ * extend an individual teacher's free month or trial.
  */
 export async function withinScopeForUser(staff: StaffUser, ability: StaffAbility, userId: number) {
   const scope = schoolScopeOf(staff, ability)
@@ -174,13 +224,8 @@ export async function withinScopeForUser(staff: StaffUser, ability: StaffAbility
   if (scope.areas.length === 0) return false
   // Memberships have row-level security: read them as read-only staff (R3-12).
   return staffReadTransaction(async (trx) => {
-    const query = trx
-      .from('school_memberships as m')
-      .join('schools', 'schools.id', 'm.school_id')
-      .where('m.user_id', userId)
-      .where('m.status', 'active')
-      .select('m.id')
-    applySchoolScope(query, scope)
+    const query = trx.from('users').where('users.id', userId).select('users.id')
+    applyUserScope(query, scope)
     return Boolean(await query.first())
   })
 }

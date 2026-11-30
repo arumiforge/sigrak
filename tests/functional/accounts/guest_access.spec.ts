@@ -8,9 +8,10 @@ import { visit } from '#tests/helpers'
 import { guest, postForm } from '#tests/accounts'
 
 /**
- * Only sign-in, sign-up, password reset, invitation acceptance and the
- * sign-up confirmation link work without a session (product concept,
- * Access model; D-459, D-469). Every other
+ * Only sign-in, sign-up (or the early-access application, RS-32),
+ * password reset, invitation acceptance and the sign-up confirmation
+ * link work without a session (product concept, Access model; D-459,
+ * D-469, D-498). Every other
  * route of app. and admin. sends a guest to /masuk. The list of routes
  * comes from the router, so a new route is checked without editing this
  * test.
@@ -22,6 +23,10 @@ const PUBLIC_APP_PATTERNS = new Set([
   '/kata-sandi-baru/:token',
   '/undangan/:token',
   '/konfirmasi-email/:token',
+  // Early access (RS-32): the application's result page, the NPSN lookup and the special links.
+  '/daftar/terkirim',
+  '/daftar/npsn/:npsn',
+  '/daftar/undangan/:token',
 ])
 
 /** admin. pages without a session: sign-in and a new staff member's set-password link (R2-01). */
@@ -43,6 +48,7 @@ const SAMPLE_PARAMS: Record<string, string> = {
   helpRequest: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
   slot: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
   draft: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
+  application: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
   file: 'batas-jateng-2026-06-15-0123456789ab.pmtiles',
 }
 

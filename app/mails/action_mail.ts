@@ -1,7 +1,7 @@
 import { BaseMail } from '@adonisjs/mail'
 
 /**
- * What a transactional mail says: a title, a few paragraphs, one button
+ * What a transactional mail says: a title, a few paragraphs, one button (or none)
  * and a closing note. Every string comes from resources/lang/id and is
  * filled in before the mail is queued, so the worker only renders.
  */
@@ -9,7 +9,8 @@ export type ActionMailContent = {
   subject: string
   heading: string
   paragraphs: string[]
-  action: { label: string; url: string }
+  /** The one button; a mail that only informs (RS-32) has none. */
+  action?: { label: string; url: string }
   footnotes: string[]
 }
 

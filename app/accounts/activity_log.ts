@@ -20,3 +20,21 @@ export async function logStaffActivity(
     client ? { client } : undefined
   )
 }
+
+/**
+ * Records an event no staff member made (an applicant applying, an
+ * invitation being used; RS-32). The log shows "Sistem" as the actor.
+ * Ids and kinds only: never names or emails.
+ */
+export async function logSystemActivity(
+  action: string,
+  subjectType: ActivitySubject,
+  subjectId: string | number,
+  changes: Record<string, unknown>,
+  client?: QueryClientContract
+) {
+  await StaffActivityLog.create(
+    { staffUserId: null, action, subjectType, subjectId: String(subjectId), changes },
+    client ? { client } : undefined
+  )
+}

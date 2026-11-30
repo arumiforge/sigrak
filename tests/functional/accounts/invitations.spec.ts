@@ -59,7 +59,7 @@ test.group('Accounts | operator invites teachers', (group) => {
     const mail = queued[0] as InvitationMail
     assert.equal(mail.recipient, 'guru.baru@uji.test')
     assert.include(mail.content.subject, 'SD Undangan')
-    assert.match(mail.content.action.url, /^http:\/\/app\.sigrak\.test\/undangan\/[\w-]{43}$/)
+    assert.match(mail.content.action!.url, /^http:\/\/app\.sigrak\.test\/undangan\/[\w-]{43}$/)
 
     const rows = await allInvitations()
     assert.lengthOf(rows, 1)

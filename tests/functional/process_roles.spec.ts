@@ -119,8 +119,8 @@ test.group('Process roles: scheduler', (group) => {
     const regions = schedulers.find((scheduler) => scheduler.key === 'regions-apply-changes')!
     assert.equal(regions.pattern, '5 0 * * *')
     assert.equal(regions.tz, 'Asia/Jakarta')
-    // One pending run, not one per sync.
-    assert.equal(await queue('default').getDelayedCount(), 1)
+    // One pending run per task, not one per sync.
+    assert.equal(await queue('default').getDelayedCount(), scheduledTasks.length)
   })
 
   test('every scheduled job has a handler on its queue', async ({ assert }) => {

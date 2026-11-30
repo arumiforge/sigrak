@@ -69,8 +69,13 @@
     "trial_active": "Uji coba berlaku sampai {date} WIB, sisa {days} hari.",
     "trial_ended": "Masa uji coba sudah selesai pada {date} WIB.",
     "trial_not_started": "Masa uji coba belum dimulai.",
+    "beta_active": "Akses awal gratis sampai {date} WIB. Semua fitur bisa Anda pakai.",
+    "beta_then_trial": "Setelah itu, uji coba berlaku sampai {date} WIB.",
     "current_password": "Kata sandi sekarang",
-    "nip": "NIP"
+    "nip": "NIP",
+    "community_title": "Komunitas SIGRAK",
+    "community_intro": "Gabung dengan sesama pengguna SIGRAK untuk berbagi kabar, tips, dan pertanyaan.",
+    "community_new_tab": "(membuka tab baru)"
   },
   "switch_role": {
     "title": "Ganti peran",

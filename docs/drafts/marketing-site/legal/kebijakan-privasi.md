@@ -32,6 +32,15 @@ Sigrak dikelola oleh [Nama PT], beralamat di [Alamat PT]. Untuk data dalam kebij
 - Untuk menangkal kiriman otomatis (spam), formulir diperiksa dengan Cloudflare Turnstile, dan jumlah kiriman dari satu alamat IP dibatasi. Turnstile memeriksa sinyal teknis dari peramban Anda, misalnya alamat IP dan jenis peramban, tanpa kuki iklan atau pelacak. Alamat IP untuk pembatasan kiriman hanya disimpan sementara dan tidak dipakai untuk menghitung pengunjung.
 - Bila Anda memakai asisten tanya jawab di situs: pilihan dan pertanyaan yang Anda ketik. Asisten ini tidak memakai AI dan tidak mengirim pertanyaan Anda ke pihak lain. Pertanyaan yang Anda ketik disimpan 30 hari untuk memperbaiki jawaban asisten, lalu dihapus. Sebelum disimpan, angka seperti NIK dan nomor telepon disamarkan secara otomatis. Mohon tetap jangan mengetik data pribadi di asisten ini.
 
+### Saat Anda mendaftar akses awal
+
+Selama masa akses awal, sekolah dan guru mengisi lamaran di halaman Daftar, atau memakai tautan undangan dari Tim Sigrak.
+
+- Data lamaran: nama, alamat email, nomor WhatsApp, jenis pendaftar (sekolah atau guru), NPSN dan nama sekolah (untuk guru: sekolah tempat mengajar), jenjang, kabupaten/kota dan kecamatan sekolah, serta pesan yang Anda tulis bila ada.
+- Keputusan atas lamaran: disetujui atau ditolak, waktu keputusan, dan alasan penolakan bila ditulis.
+- Nomor WhatsApp hanya dipakai Tim Sigrak untuk menghubungi Anda soal lamaran dan akses awal. Di daftar lamaran, nomor ditampilkan tersamar (misalnya `0812-****-7890`); nomor lengkap hanya terlihat oleh staf yang memutuskan lamaran Anda.
+- Formulir lamaran, tautan undangan, dan halaman Masuk diperiksa dengan Cloudflare Turnstile seperti formulir lain di situs.
+
 ### Saat Anda memakai aplikasi
 
 - Data akun: nama, alamat email, sekolah, peran, dan kata sandi (disimpan teracak, tidak bisa dibaca siapa pun).
@@ -42,6 +51,9 @@ Sigrak dikelola oleh [Nama PT], beralamat di [Alamat PT]. Untuk data dalam kebij
 - Data pembayaran: nama pembayar, paket, nominal, waktu, dan bukti bayar. Kami tidak menyimpan data kartu atau PIN rekening.
 - Permintaan bantuan: isi pesan dan statusnya.
 - Catatan keamanan: waktu masuk, perangkat, dan alamat IP untuk mencegah pembobolan dan membatasi percobaan masuk. [Lama penyimpanan catatan keamanan].
+- Tanggal terakhir Anda memakai aplikasi, untuk menghitung kapan akun tidak aktif lagi (lihat bagian 7).
+- Bagi guru yang mendaftar sendiri: sekolah tempat mengajar dari lamaran akses awal, supaya Tim Sigrak di wilayah Anda bisa membantu dan supaya tautan komunitas yang tepat muncul.
+- Tautan komunitas Sigrak (misalnya saluran atau grup WhatsApp) ditampilkan di halaman Akun sesuai peran dan wilayah sekolah Anda. Bergabung atau tidak adalah pilihan Anda. Setelah bergabung, nomor Anda terlihat oleh anggota grup sesuai aturan WhatsApp, dan berlaku kebijakan privasi WhatsApp.
 
 ### Data murid, orang tua, dan staf sekolah
 
@@ -56,6 +68,7 @@ Data yang dimasukkan sekolah tentang murid, orang tua atau wali, dan staf sekola
 | Menerima dan memeriksa pembayaran                            | Data pembayaran                                            | Pelaksanaan perjanjian; kewajiban hukum untuk pencatatan keuangan |
 | Membantu Anda dan menjawab pertanyaan                        | Permintaan bantuan, data kontak                            | Pelaksanaan perjanjian; kepentingan yang sah                      |
 | Menjawab pesan dari formulir kontak                          | Data formulir kontak                                       | Permintaan Anda saat mengirim formulir; kepentingan yang sah      |
+| Memproses lamaran akses awal dan menghubungi pendaftar       | Data lamaran, termasuk nomor WhatsApp                      | Persetujuan Anda saat mengirim lamaran                            |
 | Mengurus pendaftaran acara                                   | Data pendaftaran acara                                     | Permintaan Anda saat mendaftar                                    |
 | Menangkal spam dan penyalahgunaan formulir                   | Sinyal teknis Turnstile, alamat IP untuk pembatasan kiriman | Kepentingan yang sah                                              |
 | Memperbaiki jawaban asisten tanya jawab di situs             | Pertanyaan yang diketik, dengan angka pribadi disamarkan   | Kepentingan yang sah                                              |
@@ -98,6 +111,9 @@ Penjelasan lengkap ada di halaman [Kebijakan AI](/kebijakan-ai).
 | Data pembayaran                       | [Jumlah] tahun, sesuai kewajiban pencatatan keuangan                                         |
 | Permintaan bantuan                    | [Jumlah] bulan setelah selesai                                                               |
 | Formulir kontak                       | [Jumlah] bulan setelah pesan dijawab                                                         |
+| Lamaran akses awal yang menunggu      | Sampai lamaran diputuskan                                                                    |
+| Lamaran akses awal yang ditolak       | 90 hari setelah keputusan, lalu dihapus                                                      |
+| Lamaran akses awal yang disetujui, termasuk nomor WhatsApp | Paling lama 5 tahun setelah akun tidak aktif lagi, lalu dibuat anonim. Akun tidak aktif lagi sejak saat paling akhir dari: terakhir memakai aplikasi, akhir masa akses awal gratis, atau akhir paket berbayar |
 | Pendaftaran acara                     | [Jumlah] bulan setelah acara selesai                                                         |
 | Alamat IP untuk pembatasan kiriman    | [Lama penyimpanan data pembatasan kiriman, misalnya 24 jam]                                  |
 | Pertanyaan di asisten tanya jawab situs | 30 hari, dengan NIK dan nomor telepon disamarkan sebelum disimpan                          |

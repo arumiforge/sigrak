@@ -28,7 +28,7 @@ export function fakeMail() {
 
 /** The link token at the end of the button URL of a queued mail. */
 export function tokenOf(queued: BaseMail) {
-  const url = (queued as ActionMail).content.action.url
+  const url = (queued as ActionMail).content.action!.url
   return url.split('/').pop()!
 }
 

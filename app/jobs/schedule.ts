@@ -1,5 +1,6 @@
 import type { QueueName } from '#config/queue'
 import { regionsApplyChanges } from '#jobs/regions_apply_changes'
+import { earlyAccessPrune } from '#jobs/early_access_prune'
 
 export type ScheduledTask = {
   /** Stable id of the BullMQ job scheduler; renaming it drops the old schedule. */
@@ -26,5 +27,13 @@ export const scheduledTasks: ScheduledTask[] = [
     tz: 'Asia/Jakarta',
     queue: 'default',
     jobName: regionsApplyChanges.jobName,
+  },
+  {
+    // Applicant data retention (RS-32, app/early_access/retention.ts).
+    id: 'early-access-prune',
+    pattern: '20 1 * * *',
+    tz: 'Asia/Jakarta',
+    queue: 'default',
+    jobName: earlyAccessPrune.jobName,
   },
 ]
