@@ -1,7 +1,7 @@
 # UX-12b — Public site follow-ups: remaining pages, navigation, icons, sitemap, robots
 
 - **Phase:** R (UI overhaul, D-501)
-- **Status:** review
+- **Status:** done (PR #67)
 - **Owner:** ux/ux-12b-public-pages
 - **Depends on:** UX-12 (partial), UX-02, D-435, D-503, D-507
 - **Can run in parallel with:** UX-12c (owns `/kontak`, `/demo`, `/harga/hitung`), UX-05, RS-37, RS-38, RS-39

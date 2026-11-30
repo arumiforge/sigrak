@@ -211,6 +211,7 @@ Bank Soal items stay inside the document's `content` (one source for rendering).
 |---|---|---|
 | Staff announcements | title, body, targets (all schools, kabupaten, kecamatan, level, roles), `starts_on`, `ends_on` | Targeted Kabar from Tim SIGRAK (D-319) |
 | Help requests | `user_id`, `school_id` nullable, body, `status` ∈ {`new`,`in_progress`,`done`} (Baru, Diproses, Selesai) | Visible to the sender; each status change sends a Kabar (D-320) |
+| Contact messages | `name`, `role`, `school` nullable, exactly one of `email` / `whatsapp` (`+628…`), `topic`, `message`, `status` ∈ {`new`,`answered`}, `answered_at`, `answered_by_staff_id` | From the sigrak.com/kontak form (UX-12c); no school, no RLS, no IP stored. Console inbox Pesan kontak (`help_requests.manage`). Deleted 180 days after answered, 365 days after arrival when never marked (`contact-messages-prune`) |
 | Retention settings | data type, retention period, change log | Set by an admin, starting from D-118 and D-153. Floors: rapor, leger, graduation data, and buku induk are never deleted automatically; supervision and PKKS results are kept at least 5 years (D-318) |
 
 ## TKA practice exam (CBT)

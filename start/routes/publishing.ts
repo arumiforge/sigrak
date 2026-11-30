@@ -23,6 +23,9 @@ const ConsoleLegalController = () => import('#publishing/controllers/console_leg
 const AppAnnouncementsController = () =>
   import('#publishing/controllers/app_announcements_controller')
 const PublicController = () => import('#publishing/controllers/public_controller')
+const PublicToolsController = () => import('#publishing/controllers/public_tools_controller')
+const ConsoleContactMessagesController = () =>
+  import('#publishing/controllers/console_contact_messages_controller')
 
 const id = router.matchers.number()
 const slug = { match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ }
@@ -169,6 +172,14 @@ router
     router.get('/keamanan', [PublicController, 'security']).as('security')
     router.get('/kebijakan-ai', [PublicController, 'aiPolicy']).as('ai_policy')
     router.get('/sitemap.xml', [PublicController, 'sitemap']).as('sitemap')
+
+    // Tools (UX-12c, D-503): price calculator, interactive demo, contact form.
+    router
+      .get('/harga/hitung', [PublicToolsController, 'pricingCalculator'])
+      .as('pricing_calculator')
+    router.get('/demo', [PublicToolsController, 'demo']).as('demo')
+    router.get('/kontak', [PublicToolsController, 'contact']).as('contact')
+    router.post('/kontak', [PublicToolsController, 'sendContact']).as('contact.send')
     router.get('/kabar', [PublicController, 'announcements']).as('announcements')
     router
       .get('/kabar/:slug', [PublicController, 'announcement'])
@@ -184,4 +195,32 @@ router
   })
   .domain(publicHost)
   .as('public')
-  .use(middleware.translations(['publishing', 'marketing']))
+  .use(middleware.translations(['publishing', 'marketing', 'marketing_tools']))
+
+// Konsol › Pesan kontak: messages from sigrak.com/kontak (UX-12c).
+router
+  .group(() => {
+    router.get('/pesan-kontak', [ConsoleContactMessagesController, 'index']).as('index')
+    router
+      .get('/pesan-kontak/:message', [ConsoleContactMessagesController, 'show'])
+      .as('show')
+      .where('message', id)
+    router
+      .post('/pesan-kontak/:message/dijawab', [ConsoleContactMessagesController, 'answer'])
+      .as('answer')
+      .where('message', id)
+    router
+      .post('/pesan-kontak/:message/belum-dijawab', [ConsoleContactMessagesController, 'reopen'])
+      .as('reopen')
+      .where('message', id)
+    router
+      .post('/pesan-kontak/:message/hapus', [ConsoleContactMessagesController, 'destroy'])
+      .as('destroy')
+      .where('message', id)
+  })
+  .domain(hosts.admin)
+  .as('admin.contact_messages')
+  .use([
+    middleware.auth({ guard: 'staff' }),
+    middleware.translations(['auth', 'console', 'marketing_tools']),
+  ])

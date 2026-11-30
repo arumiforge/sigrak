@@ -129,6 +129,11 @@ export type ScannedRoutes = {
     'admin.legal.update': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
     'admin.legal.publish': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
     'admin.legal.destroy': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
+    'admin.contact_messages.index': { paramsTuple?: []; params?: {} }
+    'admin.contact_messages.show': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.contact_messages.answer': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.contact_messages.reopen': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.contact_messages.destroy': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.staff.index': { paramsTuple?: []; params?: {} }
     'admin.staff.store': { paramsTuple?: []; params?: {} }
     'admin.staff.scope_options': { paramsTuple?: []; params?: {} }
@@ -276,6 +281,10 @@ export type ScannedRoutes = {
     'public.home': { paramsTuple?: []; params?: {} }
     'public.features': { paramsTuple?: []; params?: {} }
     'public.pricing': { paramsTuple?: []; params?: {} }
+    'public.pricing_calculator': { paramsTuple?: []; params?: {} }
+    'public.demo': { paramsTuple?: []; params?: {} }
+    'public.contact': { paramsTuple?: []; params?: {} }
+    'public.contact.send': { paramsTuple?: []; params?: {} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }
@@ -333,6 +342,8 @@ export type ScannedRoutes = {
     'admin.stories.edit': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
     'admin.legal.index': { paramsTuple?: []; params?: {} }
     'admin.legal.edit': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
+    'admin.contact_messages.index': { paramsTuple?: []; params?: {} }
+    'admin.contact_messages.show': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.staff.index': { paramsTuple?: []; params?: {} }
     'admin.staff.scope_options': { paramsTuple?: []; params?: {} }
     'admin.staff.show': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
@@ -395,6 +406,9 @@ export type ScannedRoutes = {
     'public.home': { paramsTuple?: []; params?: {} }
     'public.features': { paramsTuple?: []; params?: {} }
     'public.pricing': { paramsTuple?: []; params?: {} }
+    'public.pricing_calculator': { paramsTuple?: []; params?: {} }
+    'public.demo': { paramsTuple?: []; params?: {} }
+    'public.contact': { paramsTuple?: []; params?: {} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }
@@ -450,6 +464,8 @@ export type ScannedRoutes = {
     'admin.stories.edit': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
     'admin.legal.index': { paramsTuple?: []; params?: {} }
     'admin.legal.edit': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
+    'admin.contact_messages.index': { paramsTuple?: []; params?: {} }
+    'admin.contact_messages.show': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.staff.index': { paramsTuple?: []; params?: {} }
     'admin.staff.scope_options': { paramsTuple?: []; params?: {} }
     'admin.staff.show': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
@@ -512,6 +528,9 @@ export type ScannedRoutes = {
     'public.home': { paramsTuple?: []; params?: {} }
     'public.features': { paramsTuple?: []; params?: {} }
     'public.pricing': { paramsTuple?: []; params?: {} }
+    'public.pricing_calculator': { paramsTuple?: []; params?: {} }
+    'public.demo': { paramsTuple?: []; params?: {} }
+    'public.contact': { paramsTuple?: []; params?: {} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }
@@ -608,6 +627,9 @@ export type ScannedRoutes = {
     'admin.legal.update': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
     'admin.legal.publish': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
     'admin.legal.destroy': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
+    'admin.contact_messages.answer': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.contact_messages.reopen': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.contact_messages.destroy': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.staff.store': { paramsTuple?: []; params?: {} }
     'admin.staff.grant': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.staff.scope': { paramsTuple: [ParamValue,ParamValue]; params: {'staff': ParamValue,'role': ParamValue} }
@@ -693,6 +715,7 @@ export type ScannedRoutes = {
     'app.ai_demo.store': { paramsTuple?: []; params?: {} }
     'app.ai_demo.cancel': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
     'app.ai_demo.retry': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
+    'public.contact.send': { paramsTuple?: []; params?: {} }
     'exam.login.store': { paramsTuple?: []; params?: {} }
     'exam.logout': { paramsTuple?: []; params?: {} }
   }

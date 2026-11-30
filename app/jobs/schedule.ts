@@ -1,6 +1,7 @@
 import type { QueueName } from '#config/queue'
 import { regionsApplyChanges } from '#jobs/regions_apply_changes'
 import { earlyAccessPrune } from '#jobs/early_access_prune'
+import { contactMessagesPrune } from '#jobs/contact_messages_prune'
 
 export type ScheduledTask = {
   /** Stable id of the BullMQ job scheduler; renaming it drops the old schedule. */
@@ -35,5 +36,13 @@ export const scheduledTasks: ScheduledTask[] = [
     tz: 'Asia/Jakarta',
     queue: 'default',
     jobName: earlyAccessPrune.jobName,
+  },
+  {
+    // Contact-form message retention (UX-12c, app/publishing/contact_retention.ts).
+    id: 'contact-messages-prune',
+    pattern: '35 1 * * *',
+    tz: 'Asia/Jakarta',
+    queue: 'default',
+    jobName: contactMessagesPrune.jobName,
   },
 ]
