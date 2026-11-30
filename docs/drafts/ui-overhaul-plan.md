@@ -114,8 +114,9 @@ Not added: `xlsx` and `papaparse` from the studio export blocks (exports run on 
 - **Studio:** `dashboard-shell`, `statistics-component`, `datatable-*`, `map-blocks`, `widgets-component`.
 - **Depends on:** UX-03, UX-05.
 
-### UX-12 — Public site and sign-in pages
+### UX-12 — Public site and sign-in pages · partial
 
+- **Status:** partial 2026-11-30 (branch `ux/ux-12-public-site`, [task file](../agent/tasks/UX-12-public-site.md)): Inertia SSR for public, sign-in and error pages, `ClientOnly`, auth and error pages, navbar, footer, home (cobe globe), Fitur, Harga, legal, Kabar/Acara/Cerita Sekolah and Codex briefs 005–008 are done. Left: role, level, company and trust pages, contact form, interactive demo, price calculator, public command palette and chatbot, share images.
 - **Scope:** `sigrak.com` pages (D-435) and the auth pages with studio marketing blocks, animated backgrounds, gradient text, scroll-in motion, real copy and Codex visuals (`sigrak-visual`). Public pages move to React on Inertia with server-side rendering (D-503) with the most interactive techniques (page transitions, scroll motion, 3D hero with react-three-fiber/cobe, interactive demo on sample data, price calculator, command palette); build the navbar, footer, home, feature, pricing, FAQ and legal layouts; sign-in, sign-up, password reset, 2FA and email verification in the app's auth layout; error pages.
 - **Studio:** `marketing-ui/navbar-component`, `hero-section` (-39, -42, -43, -47 carry motion), `features-section`, `bento-grid`, `pricing-component`, `faq-component`, `cta-section`, `footer-component`, `testimonials-component` (only with real quotes), `timeline-component`, `contact-us-page`, `blog-component` (Kabar, Cerita Sekolah), `cookies-consent`, `login-page`, `register`, `forgot-password`, `reset-password`, `two-factor-authentication`, `verify-email`, `error-page`, `waitlist-component` (early access).
 - **Depends on:** UX-01 (tokens and motion); Inertia SSR set up for the public host.

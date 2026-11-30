@@ -4,10 +4,9 @@ import Announcement from '#models/announcement'
 import Event from '#models/event'
 import Story from '#models/story'
 import type LegalDocument from '#models/legal_document'
-import { areaUrl } from '#config/hosts'
+import { publicHeaders, siteProps } from '../site.js'
 import { visiblePublicly } from '../announcement_feed.js'
 import {
-  LEGAL_KEYS,
   LEGAL_PATHS,
   currentVersion,
   publishedVersions,
@@ -31,12 +30,24 @@ export function clockTime(value: DateTime) {
 }
 
 /**
- * sigrak.com (D-435): Kabar, Acara, Cerita Sekolah and the legal pages,
- * server-rendered with a simple public layout (resources/views/public).
- * No session, no sign-in; only published content inside its window.
- * The product pages of the marketing site come in their own task.
+ * sigrak.com (D-435): the product pages (Beranda, Fitur, Harga), Kabar,
+ * Acara, Cerita Sekolah and the legal pages, as React pages rendered on
+ * the server (D-503, inertia/pages/public). No session, no sign-in;
+ * only published content inside its window.
  */
 export default class PublicController {
+  async home(ctx: HttpContext) {
+    return this.#render(ctx, 'public/home', {})
+  }
+
+  async features(ctx: HttpContext) {
+    return this.#render(ctx, 'public/features', {})
+  }
+
+  async pricing(ctx: HttpContext) {
+    return this.#render(ctx, 'public/pricing', {})
+  }
+
   async announcements(ctx: HttpContext) {
     const { halaman } = await ctx.request.validateUsing(pageValidator, { data: ctx.request.qs() })
     const page = halaman ?? 1
@@ -59,7 +70,6 @@ export default class PublicController {
     }[]
     const lastPage = Math.max(1, Math.ceil(total / PER_PAGE))
     return this.#render(ctx, 'public/announcements', {
-      title: ctx.i18n.t('publishing.public.announcements.title'),
       items: rows.map((row) => ({
         href: `/kabar/${row.slug}`,
         title: row.title,
@@ -89,8 +99,10 @@ export default class PublicController {
     return this.#render(ctx, 'public/article', {
       title: announcement.title,
       description: announcement.summary ?? markdownToText(announcement.body),
+      path: `/kabar/${announcement.slug}`,
       back: { href: '/kabar', label: ctx.i18n.t('publishing.public.announcements.back') },
       meta: [longDate(shown)],
+      links: [],
       html: renderMarkdown(announcement.body),
     })
   }
@@ -109,7 +121,6 @@ export default class PublicController {
       .orderBy('starts_at', 'desc')
       .limit(PER_PAGE)
     return this.#render(ctx, 'public/events', {
-      title: ctx.i18n.t('publishing.public.events.title'),
       upcoming: upcoming.map((event) => this.#eventCard(ctx, event)),
       past: past.map((event) => this.#eventCard(ctx, event)),
     })
@@ -125,6 +136,7 @@ export default class PublicController {
     return this.#render(ctx, 'public/article', {
       title: event.title,
       description: event.summary ?? markdownToText(event.body),
+      path: card.href,
       back: { href: '/acara', label: ctx.i18n.t('publishing.public.events.back') },
       meta: [card.when, card.where].filter(Boolean),
       links: card.links,
@@ -138,7 +150,6 @@ export default class PublicController {
       .orderBy('published_at', 'desc')
       .limit(50)
     return this.#render(ctx, 'public/stories', {
-      title: ctx.i18n.t('publishing.public.stories.title'),
       items: rows.map((story) => ({
         href: `/cerita-sekolah/${story.slug}`,
         title: story.title,
@@ -157,8 +168,10 @@ export default class PublicController {
     return this.#render(ctx, 'public/article', {
       title: story.title,
       description: story.summary ?? markdownToText(story.body),
+      path: `/cerita-sekolah/${story.slug}`,
       back: { href: '/cerita-sekolah', label: ctx.i18n.t('publishing.public.stories.back') },
       meta: [story.schoolName, longDate(story.publishedAt!)],
+      links: [],
       html: renderMarkdown(story.body),
     })
   }
@@ -190,6 +203,7 @@ export default class PublicController {
     return this.#render(ctx, 'public/legal', {
       title: shown?.title ?? ctx.i18n.t(`publishing.legal.titles.${key}`),
       description: ctx.i18n.t('publishing.public.legal.description'),
+      path: versi === undefined ? path : `${path}?versi=${versi}`,
       document: shown
         ? {
             version: ctx.i18n.t('publishing.public.legal.version', { version: shown.version }),
@@ -261,46 +275,27 @@ export default class PublicController {
 
   async #notFound(ctx: HttpContext) {
     ctx.response.status(404)
-    return this.#render(
-      ctx,
-      'public/not_found',
-      { title: ctx.i18n.t('publishing.public.not_found.title') },
-      false
-    )
+    return this.#render(ctx, 'public/not_found', {}, false)
   }
 
   /**
-   * Renders a public page with the layout's shared parts: the menu, the
-   * legal links, the sign-in link and the `t` helper. Public pages may
-   * be cached briefly by Cloudflare.
+   * Renders a public page with what every public page needs
+   * (app/publishing/site.ts). Public pages may be cached briefly by
+   * Cloudflare.
    */
-  #render(ctx: HttpContext, view: string, state: Record<string, unknown>, cache = true) {
-    if (cache) ctx.response.header('Cache-Control', 'public, max-age=300')
-    const path = ctx.request.url()
-    const menu = [
-      { href: '/kabar', label: ctx.i18n.t('publishing.public.menu.announcements') },
-      { href: '/acara', label: ctx.i18n.t('publishing.public.menu.events') },
-      { href: '/cerita-sekolah', label: ctx.i18n.t('publishing.public.menu.stories') },
-    ].map((item) => ({
-      ...item,
-      current: path === item.href || path.startsWith(`${item.href}/`),
-    }))
-    const t = (key: string, data?: Record<string, unknown>) => ctx.i18n.t(key, data)
-    return ctx.view.render(view, {
-      ...state,
-      t,
-      layout: {
-        title: state.title,
-        description: state.description ?? null,
-        t,
-        menu,
-        legalLinks: LEGAL_KEYS.map((key) => ({
-          href: LEGAL_PATHS[key],
-          label: ctx.i18n.t(`publishing.legal.titles.${key}`),
-        })),
-        loginUrl: areaUrl('app', '/masuk'),
-        year: DateTime.now().setZone(ZONE).year,
-      },
-    })
+  async #render(ctx: HttpContext, page: PublicPage, props: Record<string, unknown>, cache = true) {
+    publicHeaders(ctx, { cache })
+    return ctx.inertia.render(page, { ...props, site: await siteProps() } as never)
   }
 }
+
+type PublicPage =
+  | 'public/home'
+  | 'public/features'
+  | 'public/pricing'
+  | 'public/announcements'
+  | 'public/events'
+  | 'public/stories'
+  | 'public/article'
+  | 'public/legal'
+  | 'public/not_found'

@@ -13,7 +13,9 @@ export default function ForgotPassword() {
   return (
     <>
       <Head title={t('auth.titles.forgot_password')} />
-      <h1 className="text-2xl font-bold">{t('auth.titles.forgot_password')}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t('auth.titles.forgot_password')}
+      </h1>
       <p className="mt-2 text-muted-foreground">{t('auth.forgot.intro')}</p>
 
       <Form action="/lupa-kata-sandi" method="post" className="mt-6 space-y-4">

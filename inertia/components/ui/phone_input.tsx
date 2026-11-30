@@ -30,7 +30,7 @@ function PhoneInput({
   return (
     <div data-slot="phone-input" className={cn('relative', className)}>
       <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
-        <Icon name="phone" size={18} />
+        <Icon name="call" size={18} />
       </span>
       <Input
         type="tel"

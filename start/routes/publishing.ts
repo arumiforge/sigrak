@@ -151,6 +151,10 @@ router
 
 router
   .group(() => {
+    // Product pages (UX-12, D-435); the role and level pages follow.
+    router.get('/', [PublicController, 'home']).as('home')
+    router.get('/fitur', [PublicController, 'features']).as('features')
+    router.get('/harga', [PublicController, 'pricing']).as('pricing')
     router.get('/kabar', [PublicController, 'announcements']).as('announcements')
     router
       .get('/kabar/:slug', [PublicController, 'announcement'])
@@ -166,3 +170,4 @@ router
   })
   .domain(publicHost)
   .as('public')
+  .use(middleware.translations(['publishing', 'marketing']))

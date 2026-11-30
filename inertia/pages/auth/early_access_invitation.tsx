@@ -43,7 +43,9 @@ export default function EarlyAccessInvitation({
     return (
       <>
         <Head title={t('early_access.invitation.unavailable_title')} />
-        <h1 className="text-2xl font-bold">{t('early_access.invitation.unavailable_title')}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+          {t('early_access.invitation.unavailable_title')}
+        </h1>
         <p className="mt-2 text-muted-foreground">
           {t('early_access.invitation.unavailable_body')}
         </p>
@@ -64,7 +66,7 @@ export default function EarlyAccessInvitation({
   return (
     <>
       <Head title={title} />
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">{title}</h1>
       <p className="mt-2 text-muted-foreground">{t('early_access.invitation.intro')}</p>
       <p className="mt-2 text-sm">
         {t('early_access.invitation.expires', { date: formatShortDate(invitation.expiresAt) })}

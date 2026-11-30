@@ -30,7 +30,9 @@ export default function EarlyAccessApply({ regions, turnstile, privacyUrl }: Pro
   return (
     <>
       <Head title={t('early_access.apply.title')} />
-      <h1 className="text-2xl font-bold">{t('early_access.apply.title')}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t('early_access.apply.title')}
+      </h1>
       <p className="mt-2 text-muted-foreground">{t('early_access.apply.intro')}</p>
       <p className="mt-2 text-sm">{t('early_access.apply.free_month')}</p>
 

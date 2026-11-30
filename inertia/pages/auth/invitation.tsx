@@ -33,7 +33,9 @@ export default function Invitation({ invitation, turnstile = null }: Props) {
     return (
       <>
         <Head title={t('accounts.invitation.invalid_title')} />
-        <h1 className="text-2xl font-bold">{t('accounts.invitation.invalid_title')}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+          {t('accounts.invitation.invalid_title')}
+        </h1>
         <p className="mt-2 text-muted-foreground">{t('accounts.invitation.invalid_body')}</p>
         <Button asChild variant="outline" className="mt-6 w-full">
           <Link href="/masuk">{t('accounts.invitation.to_login')}</Link>
@@ -48,7 +50,9 @@ export default function Invitation({ invitation, turnstile = null }: Props) {
   return (
     <>
       <Head title={t('accounts.invitation.title')} />
-      <h1 className="text-2xl font-bold">{t('accounts.invitation.title')}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t('accounts.invitation.title')}
+      </h1>
       <p className="mt-2 text-lg">{t('accounts.invitation.intro', values)}</p>
       <p className="mt-1 text-sm text-muted-foreground">
         {t('accounts.invitation.for_email', values)}

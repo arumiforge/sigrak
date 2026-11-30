@@ -1,34 +1,87 @@
 import type { ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
+import { Icon } from '~/components/icon'
 import { SkipLink, Wordmark } from '~/components/shell/shell_parts'
+import { HeroBackdrop, IconBox, TickItem } from '~/components/marketing/parts'
 import { useT } from '~/lib/i18n'
 
 /**
- * Guest shell: sign-in, sign-up, password reset, invitation and email
- * confirmation on every host. The form comes first, left-aligned, no
- * decoration in the way (docs/fondasi/ui.md); on wider screens it sits on a
- * card. Illustrations from ai/ arrive later (D-390).
+ * Guest shell: sign-in, sign-up, password reset, 2FA, invitations and
+ * email confirmation on every host, rendered on the server (D-503).
+ * Studio `login-page` (-04: form on one side, brand panel on the other).
+ * The form comes first in the DOM and on phones; the brand panel (a
+ * gradient with drifting light, the brand line and three real claims)
+ * joins beside it from 1024 px and never holds anything the form needs.
+ * The exam site (ujian.) keeps its plain, distraction-free style
+ * (design-system.md "Exam site style").
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const t = useT()
   const { area } = usePage().props
+  const plain = area === 'exam'
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative isolate flex min-h-dvh flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <SkipLink />
-      <header className="px-4 pt-3 sm:px-8 sm:pt-5">
-        <Wordmark label={t(`common.areas.${area}`)} />
-      </header>
-      <main
-        id="isi"
-        tabIndex={-1}
-        data-page-content
-        className="flex flex-1 items-start justify-center px-4 pt-4 pb-12 outline-none sm:pt-12"
-      >
-        <div className="w-full max-w-md sm:rounded-lg sm:border sm:bg-card sm:p-8">{children}</div>
-      </main>
+      <div className="relative flex min-h-dvh flex-col">
+        {!plain && <HeroBackdrop className="opacity-60 lg:hidden" />}
+        <header className="px-4 pt-3 sm:px-8 sm:pt-5">
+          <Wordmark label={t(`common.areas.${area}`)} />
+        </header>
+        <main
+          id="isi"
+          tabIndex={-1}
+          data-page-content
+          className="flex flex-1 items-start justify-center px-4 pt-4 pb-12 outline-none sm:items-center sm:pt-8"
+        >
+          <div className="w-full max-w-md sm:rounded-2xl sm:border sm:bg-card sm:p-8 sm:shadow-lg">
+            {children}
+          </div>
+        </main>
+      </div>
+      {!plain && <BrandPanel admin={area === 'admin'} />}
       <FlashToasts />
     </div>
+  )
+}
+
+function BrandPanel({ admin }: { admin: boolean }) {
+  const t = useT()
+  return (
+    <aside
+      aria-hidden
+      className="relative hidden overflow-hidden bg-gradient-brand text-primary-foreground lg:flex lg:flex-col lg:justify-center lg:p-12 xl:p-16"
+    >
+      <div className="absolute inset-0 bg-dots-fade opacity-40 mix-blend-overlay" />
+      <div className="marketing-orb marketing-orb--info -top-20 -right-24 size-96 opacity-40" />
+      <div className="marketing-orb marketing-orb--primary -bottom-24 -left-20 size-96 opacity-40" />
+      <div className="relative max-w-md space-y-8">
+        <IconBox
+          name={admin ? 'staff' : 'book'}
+          size="xl"
+          tone="glass"
+          className="text-foreground"
+        />
+        {admin ? (
+          <p className="text-3xl font-extrabold tracking-tight text-balance">
+            {t('auth.panel.console_intro')}
+          </p>
+        ) : (
+          <>
+            <div className="space-y-3">
+              <p className="text-4xl font-extrabold tracking-tight">{t('auth.panel.tagline')}</p>
+              <p className="text-xl font-semibold text-pretty">{t('auth.panel.promise')}</p>
+            </div>
+            <ul className="space-y-3 text-lg [&_li>span:first-child]:bg-primary-foreground/20 [&_li>span:first-child]:text-primary-foreground">
+              <TickItem>{t('auth.panel.no_ai')}</TickItem>
+              <TickItem>{t('auth.panel.roles')}</TickItem>
+              <TickItem>{t('auth.panel.indonesia')}</TickItem>
+            </ul>
+          </>
+        )}
+        <Icon name="sparkles" size={24} className="opacity-70" />
+      </div>
+    </aside>
   )
 }

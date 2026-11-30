@@ -19,7 +19,9 @@ export default function SignUp({ turnstile = null }: Props) {
   return (
     <>
       <Head title={t('auth.titles.sign_up')} />
-      <h1 className="text-2xl font-bold">{t('auth.titles.sign_up')}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t('auth.titles.sign_up')}
+      </h1>
       <p className="mt-2 text-muted-foreground">{t('auth.sign_up.intro')}</p>
 
       <Form
