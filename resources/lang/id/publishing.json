@@ -4,7 +4,8 @@
     "draft_saved": "Draf “{title}” tersimpan.",
     "saved": "Perubahan pada “{title}” tersimpan.",
     "unpublished": "Tulisan ditarik kembali menjadi draf.",
-    "deleted": "Draf sudah dihapus."
+    "deleted": "Draf sudah dihapus.",
+    "drafts_deleted": "{count} draf Kabar sudah dihapus."
   },
   "errors": {
     "state": "Status tulisan ini sudah berubah. Muat ulang halaman, lalu coba lagi.",
@@ -77,7 +78,12 @@
       "where_public": "sigrak.com",
       "always": "Sejak terbit, tanpa batas",
       "from": "Mulai {date}",
-      "until": "Sampai {date}"
+      "until": "Sampai {date}",
+      "delete_drafts": "Hapus draf",
+      "delete_drafts_title": "Hapus {count} draf Kabar?",
+      "delete_drafts_body": "Draf yang dihapus tidak bisa dikembalikan. Kabar yang sudah terbit tidak ikut terhapus; bila ada di pilihan, tidak ada yang dihapus.",
+      "delete_drafts_confirm": "Hapus {count} draf",
+      "view_drafts": "Draf"
     },
     "form": {
       "new_title": "Tulis Kabar",
@@ -120,7 +126,8 @@
       "public": "Peran Anda tidak bisa menampilkan Kabar di sigrak.com.",
       "window": "Waktu selesai harus sesudah waktu mulai.",
       "where": "Pilih paling tidak satu tempat tampil.",
-      "state": "Status Kabar ini sudah berubah. Muat ulang halaman, lalu coba lagi."
+      "state": "Status Kabar ini sudah berubah. Muat ulang halaman, lalu coba lagi.",
+      "drafts_only": "Hanya draf yang bisa dihapus. Batalkan pilihan Kabar yang sudah terbit, lalu coba lagi."
     }
   },
   "events": {

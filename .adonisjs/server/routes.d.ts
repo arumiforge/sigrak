@@ -105,6 +105,7 @@ export type ScannedRoutes = {
     'admin.announcements.create': { paramsTuple?: []; params?: {} }
     'admin.announcements.target_options': { paramsTuple?: []; params?: {} }
     'admin.announcements.store': { paramsTuple?: []; params?: {} }
+    'admin.announcements.destroy_drafts': { paramsTuple?: []; params?: {} }
     'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.update': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.unpublish': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
@@ -605,6 +606,7 @@ export type ScannedRoutes = {
     'admin.ai_models.reset': { paramsTuple: [ParamValue]; params: {'purpose': ParamValue} }
     'admin.ai_models.test': { paramsTuple: [ParamValue]; params: {'purpose': ParamValue} }
     'admin.announcements.store': { paramsTuple?: []; params?: {} }
+    'admin.announcements.destroy_drafts': { paramsTuple?: []; params?: {} }
     'admin.announcements.update': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.unpublish': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.destroy': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }

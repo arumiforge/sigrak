@@ -62,8 +62,12 @@ export type BulkAction<Row> = {
     description?: (count: number) => ReactNode
     confirmLabel: (count: number) => string
   }
-  /** The toast after it is done ("3 draf dihapus."). */
-  done: (count: number) => string
+  /**
+   * The toast after it is done ("3 baris diarsipkan."), with "Urungkan"
+   * when `undo` is given. Leave it out when the server's own flash
+   * message already says it (one toast per action).
+   */
+  done?: (count: number) => string
   /** Also runs on `Delete` while rows are selected. */
   deleteKey?: boolean
 }

@@ -39,6 +39,9 @@ router
           .as('target_options')
         router.post('/kabar', [ConsoleAnnouncementsController, 'store']).as('store')
         router
+          .post('/kabar/hapus-draf', [ConsoleAnnouncementsController, 'destroyDrafts'])
+          .as('destroy_drafts')
+        router
           .get('/kabar/:announcement', [ConsoleAnnouncementsController, 'edit'])
           .as('edit')
           .where('announcement', id)

@@ -1,5 +1,10 @@
 import { Link } from '@inertiajs/react'
-import { DataTable, type DataColumn } from '~/components/data_table/data_table'
+import {
+  DataTable,
+  postAsPromise,
+  type BulkAction,
+  type DataColumn,
+} from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
@@ -58,6 +63,7 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
       id: 'title',
       header: t('publishing.announcements.list.col_title'),
       primary: true,
+      value: (row) => row.title,
       cell: (row) => (
         <Link
           href={`/kabar/${row.id}`}
@@ -71,11 +77,31 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
     {
       id: 'kind',
       header: t('publishing.announcements.list.col_kind'),
+      value: (row) => t(`publishing.kinds.${row.kind}`),
+      filterValue: (row) => row.kind,
+      filter: {
+        kind: 'multi',
+        options: [...new Set(announcements.map((row) => row.kind))].map((kind) => ({
+          value: kind,
+          label: t(`publishing.kinds.${kind}`),
+        })),
+      },
       cell: (row) => t(`publishing.kinds.${row.kind}`),
     },
     {
       id: 'where',
       header: t('publishing.announcements.list.col_where'),
+      filterValue: (row) => [
+        ...(row.showInApp ? ['app'] : []),
+        ...(row.showPublic ? ['public'] : []),
+      ],
+      filter: {
+        kind: 'multi',
+        options: [
+          { value: 'app', label: t('publishing.announcements.list.where_app') },
+          { value: 'public', label: t('publishing.announcements.list.where_public') },
+        ],
+      },
       cell: (row) => (
         <span className="flex flex-wrap gap-1">
           {row.showInApp && (
@@ -90,6 +116,15 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
     {
       id: 'status',
       header: t('publishing.announcements.list.col_status'),
+      value: (row) => t(`publishing.statuses.${row.state}`),
+      filterValue: (row) => row.state,
+      filter: {
+        kind: 'multi',
+        options: (['draft', 'scheduled', 'live', 'ended'] as const).map((state) => ({
+          value: state,
+          label: t(`publishing.statuses.${state}`),
+        })),
+      },
       cell: (row) => (
         <StatusChip tone={stateTone[row.state]}>{t(`publishing.statuses.${row.state}`)}</StatusChip>
       ),
@@ -97,9 +132,27 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
     {
       id: 'window',
       header: t('publishing.announcements.list.col_window'),
+      value: (row) => row.startsAt ?? '',
+      searchable: false,
+      filter: { kind: 'date' },
       cell: (row) => <span className="text-sm">{windowText(row)}</span>,
     },
   ]
+
+  const deleteDrafts: BulkAction<Row> = {
+    id: 'delete-drafts',
+    label: t('publishing.announcements.list.delete_drafts'),
+    icon: 'delete',
+    destructive: true,
+    deleteKey: true,
+    run: (rows) => postAsPromise('/kabar/hapus-draf', { ids: rows.map((row) => row.id) }),
+    optimistic: 'hide',
+    confirm: {
+      title: (count) => t('publishing.announcements.list.delete_drafts_title', { count }),
+      description: () => t('publishing.announcements.list.delete_drafts_body'),
+      confirmLabel: (count) => t('publishing.announcements.list.delete_drafts_confirm', { count }),
+    },
+  }
 
   return (
     <>
@@ -118,8 +171,17 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
         }
       />
       <DataTable
+        id="console.announcements"
         rows={announcements}
         columns={columns}
+        bulkActions={can.write ? [deleteDrafts] : []}
+        builtInViews={[
+          {
+            id: 'draf',
+            name: t('publishing.announcements.list.view_drafts'),
+            state: { filters: { status: ['draft'] } },
+          },
+        ]}
         getRowId={(row) => String(row.id)}
         caption={t('publishing.announcements.list.caption')}
         empty={<EmptyState icon="news" description={t('publishing.announcements.list.empty')} />}

@@ -23,11 +23,16 @@ import {
   AnnouncementRefusedException,
   createAnnouncement,
   deleteAnnouncement,
+  deleteAnnouncementDrafts,
   unpublishAnnouncement,
   updateAnnouncement,
   type AnnouncementInput,
 } from '../announcements.js'
-import { announcementValidator, targetSearchValidator } from '../validators.js'
+import {
+  announcementIdsValidator,
+  announcementValidator,
+  targetSearchValidator,
+} from '../validators.js'
 import {
   isoOrNull,
   localInput,
@@ -191,6 +196,38 @@ export default class ConsoleAnnouncementsController {
     const announcement = await this.#find(ctx, staff)
     const done = await this.#simple(ctx, () => deleteAnnouncement(staff, announcement), 'deleted')
     return ctx.response.redirect().toPath(done ? '/kabar' : `/kabar/${announcement.id}`)
+  }
+
+  /**
+   * "Hapus draf" on the selected rows of the list (UX-05 bulk action):
+   * all or nothing. A refusal goes back to the list as an error on
+   * `ids`, which the table shows as a toast while the rows come back.
+   */
+  async destroyDrafts(ctx: HttpContext) {
+    const staff = await this.#authorize(ctx)
+    const { ids } = await ctx.request.validateUsing(announcementIdsValidator)
+    const unique = [...new Set(ids)]
+    const rows = await Announcement.query().whereIn('id', unique)
+    const refuse = (reason: string) =>
+      backWithFieldError(
+        ctx,
+        '/kabar',
+        'ids',
+        ctx.i18n.t(`publishing.announcements.errors.${reason}`)
+      )
+    if (rows.length !== unique.length) return refuse('state')
+    if (rows.some((row) => row.status !== 'draft')) return refuse('drafts_only')
+    try {
+      await deleteAnnouncementDrafts(staff, rows)
+    } catch (error) {
+      if (!(error instanceof AnnouncementRefusedException)) throw error
+      return refuse(error.reason)
+    }
+    ctx.session.flash(
+      'success',
+      ctx.i18n.t('publishing.toasts.drafts_deleted', { count: rows.length })
+    )
+    return ctx.response.redirect().toPath('/kabar')
   }
 
   /**

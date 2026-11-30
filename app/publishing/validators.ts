@@ -26,6 +26,11 @@ const common = {
   publish: vine.boolean().optional(),
 }
 
+/** Kabar ids for a bulk action on the console list (UX-05). */
+export const announcementIdsValidator = vine.create({
+  ids: vine.array(vine.number().withoutDecimals().positive()).minLength(1).maxLength(100),
+})
+
 export const announcementValidator = vine.create({
   ...common,
   body: vine.string().trim().minLength(1).maxLength(20000),

@@ -46,7 +46,7 @@ import { transition } from '~/lib/motion'
 import { isTypingTarget, matchEvent } from '~/lib/shortcuts'
 import { cn } from '~/lib/utils'
 import { BulkBar } from './bulk_bar'
-import { runOptimistic } from './bulk'
+import { refusalMessage, runOptimistic } from './bulk'
 import { FilterChips } from './filters'
 import {
   activeFilters,
@@ -70,6 +70,7 @@ import type { BuiltInView, BulkAction, DataColumn, RowMenuItem } from './types'
 
 export type { BuiltInView, BulkAction, DataColumn, RowMenuItem } from './types'
 export { BulkRefusedError } from './bulk'
+export { postAsPromise } from './visit'
 export { TABLE_SHORTCUT_ROWS }
 
 type Props<Row extends RowData> = {
@@ -320,6 +321,7 @@ export function DataTable<Row extends RowData>({
     unhide(ids)
     clearSelection()
     const undo = action.undo
+    if (!action.done) return
     toast.success(action.done(chosen.length), {
       duration: undo ? 10_000 : undefined,
       action: undo
@@ -327,11 +329,7 @@ export function DataTable<Row extends RowData>({
             label: t('table.bulk.undo'),
             onClick: () => {
               undo(chosen).catch((caught: unknown) =>
-                toast.error(
-                  caught instanceof Error && caught.message
-                    ? caught.message
-                    : t('errors.save_failed')
-                )
+                toast.error(refusalMessage(caught, t('errors.save_failed')))
               )
             },
           }
@@ -683,12 +681,12 @@ export function DataTable<Row extends RowData>({
           data-testid="data-table"
         >
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-b bg-muted/40">
+          <thead className="border-b bg-muted">
             <tr aria-rowindex={1}>
               {selectable && (
                 <th
                   scope="col"
-                  className="sticky left-0 z-[2] bg-card px-3"
+                  className="sticky left-0 z-[2] bg-muted px-3"
                   style={{ width: SELECT_WIDTH, minWidth: SELECT_WIDTH }}
                 >
                   <Checkbox
@@ -744,6 +742,7 @@ export function DataTable<Row extends RowData>({
               t('table.selection.row_number', { index: index + 1 })
             )
             const menu = rowMenu?.(row) ?? []
+            const stickyBg = isSelected ? 'bg-accent' : 'bg-card group-hover/row:bg-muted'
             const tr = (
               <tr
                 data-row-index={index}
@@ -753,20 +752,15 @@ export function DataTable<Row extends RowData>({
                 onKeyDown={onRowKeyDown}
                 data-state={isSelected ? 'selected' : undefined}
                 className={cn(
-                  'border-t first:border-t-0 outline-none transition-colors hover:bg-muted/50',
+                  'group/row border-t first:border-t-0 outline-none transition-colors hover:bg-muted',
                   'focus-visible:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                   densityRow[density],
-                  isSelected && 'bg-primary/5 hover:bg-primary/10'
+                  isSelected && 'bg-accent hover:bg-accent'
                 )}
               >
                 {selectable && (
                   <td
-                    className={cn(
-                      'sticky left-0 z-[1] px-3',
-                      isSelected
-                        ? 'bg-[color-mix(in_oklch,var(--primary)_5%,var(--card))]'
-                        : 'bg-card'
-                    )}
+                    className={cn('sticky left-0 z-[1] px-3', stickyBg)}
                     style={{ width: SELECT_WIDTH, minWidth: SELECT_WIDTH }}
                     onClick={(event) => {
                       if (event.target === event.currentTarget) toggleRow(model.id, event.shiftKey)
@@ -793,7 +787,7 @@ export function DataTable<Row extends RowData>({
                       'align-middle',
                       densityCell[density],
                       column.align === 'right' && 'text-right',
-                      pinnedLeft.has(column.id) && 'sticky z-[1] bg-card',
+                      pinnedLeft.has(column.id) && cn('sticky z-[1]', stickyBg),
                       pinnedLeft.has(column.id) &&
                         pinnedIds.at(-1) === column.id &&
                         'shadow-[1px_0_0_var(--border)]',
@@ -948,7 +942,7 @@ function HeaderCell<Row>({
         'group/th relative text-xs font-semibold whitespace-nowrap text-muted-foreground',
         density === 'comfortable' ? 'px-4 py-3' : 'px-3 py-2',
         column.align === 'right' && 'text-right',
-        pinned && 'sticky z-[2] bg-card'
+        pinned && 'sticky z-[2] bg-muted'
       )}
     >
       {sortable ? (
