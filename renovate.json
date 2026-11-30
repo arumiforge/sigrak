@@ -71,6 +71,13 @@
       "groupName": "Docker image digests"
     },
     {
+      "description": "postgres images (GlitchTip's own database in deploy/ops): a PostgreSQL major needs a dump and restore, so it is a planned upgrade (D-499, docs/drafts/postgres-major-upgrade.md), never a version PR; minors and digests still come",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "description": "pgvector tags carry the PostgreSQL major (0.8.7-pg18-bookworm) in the compatibility part, so Renovate keeps the major: it proposes pgvector releases and digest refreshes (new PostgreSQL 18.x minors) but never PostgreSQL 19; a major is a planned upgrade (docs/drafts/postgres-major-upgrade.md), never a version PR",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["pgvector/pgvector"],
