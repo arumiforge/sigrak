@@ -1,6 +1,8 @@
 import { Icon, type IconName } from '~/components/icon'
 import { ClosingBand } from '~/components/marketing/early_access_block'
-import { IconBox, Reveal, Tag } from '~/components/marketing/parts'
+import { Reveal, Tag } from '~/components/marketing/parts'
+import { IconBox } from '~/components/patterns/icon_box'
+import { CATEGORY_TONES } from '~/components/patterns/icon_box_tones'
 import { PageHero } from '~/components/marketing/page_hero'
 import { PublicHead } from '~/components/marketing/public_head'
 import { shipped, type ShippedFeature } from '~/components/marketing/ship_status'
@@ -196,7 +198,7 @@ export default function Features() {
                 <li key={group.id}>
                   <a
                     href={`#${group.id}`}
-                    className="-ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent pl-4 text-sm font-semibold text-muted-foreground hover:border-primary hover:text-foreground"
+                    className="-ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent pl-4 text-sm font-semibold text-foreground hover:border-primary hover:text-primary"
                   >
                     <Icon name={group.icon} size={16} />
                     {t(group.label)}
@@ -206,7 +208,7 @@ export default function Features() {
               <li>
                 <a
                   href="#segera-hadir"
-                  className="-ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent pl-4 text-sm font-semibold text-muted-foreground hover:border-primary hover:text-foreground"
+                  className="-ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent pl-4 text-sm font-semibold text-foreground hover:border-primary hover:text-primary"
                 >
                   <Icon name="sparkles" size={16} />
                   {t('marketing.features.groups.soon')}
@@ -225,7 +227,7 @@ export default function Features() {
               className="scroll-mt-24 rounded-3xl border bg-card p-5 shadow-xs sm:p-8"
             >
               <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                <IconBox name={group.icon} size="lg" tone="category" category={group.category} />
+                <IconBox icon={group.icon} size="lg" tone={CATEGORY_TONES[group.category - 1]} />
                 <header className="space-y-2">
                   <h2
                     id={`${group.id}-judul`}
@@ -277,7 +279,7 @@ export default function Features() {
             className="scroll-mt-24 rounded-3xl border border-dashed bg-gradient-brand-soft p-5 sm:p-8"
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <IconBox name="sparkles" size="lg" tone="glass" />
+              <IconBox icon="sparkles" size="lg" tone="glass" />
               <div className="space-y-3">
                 <h2 id="segera-hadir-judul" className="text-2xl font-bold tracking-tight">
                   {t('marketing.features.upcoming.headline')}

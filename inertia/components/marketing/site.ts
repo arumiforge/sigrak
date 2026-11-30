@@ -15,6 +15,10 @@ export type SiteProps = {
   /** Canonical origin of the public site, e.g. https://sigrak.com. */
   origin: string
   year: number
+  /** The release in CalVer (D-420), or null outside a release image. */
+  version: string | null
+  /** Production sigrak.com only (D-507): the page may be indexed. */
+  indexable: boolean
 }
 
 export function useSite(): SiteProps {

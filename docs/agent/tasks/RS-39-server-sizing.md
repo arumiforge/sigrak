@@ -1,7 +1,7 @@
 # RS-39 — Server sizing for the 8-core / 24 GB VPS; staging off sigrak-1
 
 - **Phase:** R (side task, RS-29 follow-up)
-- **Status:** review
+- **Status:** done (PR #66)
 - **Owner:** rs/rs-39-server-sizing
 - **Depends on:** RS-29, D-496, D-497
 - **Can run in parallel with:** every other running task

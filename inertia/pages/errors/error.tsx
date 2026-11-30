@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react'
 import { Icon, type IconName } from '~/components/icon'
 import { Button } from '~/components/ui/button'
-import { IconBox } from '~/components/marketing/parts'
+import { IconBox } from '~/components/patterns/icon_box'
 import { useT } from '~/lib/i18n'
 
 type Kind = 'forbidden' | 'not_found' | 'expired' | 'server_error' | 'unavailable'
@@ -50,7 +50,7 @@ export default function ErrorPage({ kind, statusUrl }: Props) {
         >
           {code}
         </p>
-        <IconBox name={icons[kind]} size="lg" tone={serverSide ? 'neutral' : 'primary'} />
+        <IconBox icon={icons[kind]} size="lg" tone={serverSide ? 'neutral' : 'primary'} />
         <div className="space-y-2">
           <h1 className="text-2xl font-bold text-balance sm:text-3xl">
             {t(`errors.${kind}.title`)}

@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link, usePage } from '@inertiajs/react'
-import { Icon, type IconName } from '~/components/icon'
+import { Icon } from '~/components/icon'
+import { IconBox } from '~/components/patterns/icon_box'
 import { Button } from '~/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown_menu'
 import {
@@ -16,69 +19,60 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '~/components/ui/drawer'
-import { primaryCtaKey, useSite } from '~/components/marketing/site'
+import { primaryCtaKey, useSite, type SiteProps } from '~/components/marketing/site'
+import {
+  readyGroups,
+  siteLinks,
+  siteMenus,
+  type SiteLink,
+  type SiteMenu,
+} from '~/components/marketing/site_links'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
 
-type NavLink = { href: string; label: string; hint?: string; icon: IconName }
-type NavGroup = { label: string; items: NavLink[] }
+export function isCurrent(url: string, href: string) {
+  const path = url.split('?')[0].split('#')[0]
+  if (!href || href.includes('#')) return false
+  if (href === '/') return path === '/'
+  return path === href || path.startsWith(`${href}/`)
+}
+
+/** The link's address: its path, or the status page's URL from the site props. */
+export function linkHref(entry: SiteLink, site: SiteProps) {
+  return entry.external === 'status' ? site.statusUrl : entry.href
+}
 
 /**
- * Menu groups of sigrak.com (docs/drafts/marketing-site/sitemap.md
- * "Navigation"), limited to pages that exist today; the role, level,
- * company and trust pages join as they are built.
+ * A site link as an Inertia link, or a plain link that leaves the site.
+ * Passes every other prop (and the ref) through, so Radix `asChild`
+ * parents (menu items, drawer close, buttons) can wrap it.
  */
-export const productLinks: NavLink[] = [
-  {
-    href: '/fitur',
-    label: 'marketing.nav.features',
-    hint: 'marketing.nav.features_hint',
-    icon: 'grid',
-  },
-  {
-    href: '/#satu-hari',
-    label: 'marketing.nav.day',
-    hint: 'marketing.nav.day_hint',
-    icon: 'today',
-  },
-  {
-    href: '/#jenjang',
-    label: 'marketing.nav.levels',
-    hint: 'marketing.nav.levels_hint',
-    icon: 'school',
-  },
-]
-
-export const resourceLinks: NavLink[] = [
-  {
-    href: '/kabar',
-    label: 'marketing.nav.announcements',
-    hint: 'marketing.nav.announcements_hint',
-    icon: 'news',
-  },
-  {
-    href: '/acara',
-    label: 'marketing.nav.events',
-    hint: 'marketing.nav.events_hint',
-    icon: 'event',
-  },
-  {
-    href: '/cerita-sekolah',
-    label: 'marketing.nav.stories',
-    hint: 'marketing.nav.stories_hint',
-    icon: 'story',
-  },
-]
-
-const groups: NavGroup[] = [
-  { label: 'marketing.nav.product', items: productLinks },
-  { label: 'marketing.nav.resources', items: resourceLinks },
-]
-
-function isCurrent(url: string, href: string) {
-  const path = url.split('?')[0].split('#')[0]
-  if (href.includes('#')) return false
-  return path === href || path.startsWith(`${href}/`)
+export function SiteAnchor({
+  entry,
+  children,
+  ...props
+}: {
+  entry: SiteLink
+  children: ReactNode
+} & Omit<ComponentProps<'a'>, 'href' | 'children'>) {
+  const site = useSite()
+  const { url } = usePage()
+  if (entry.external) {
+    return (
+      <a {...props} href={linkHref(entry, site)} rel="noopener">
+        {children}
+      </a>
+    )
+  }
+  return (
+    <Link
+      {...(props as Omit<ComponentProps<typeof Link>, 'href'>)}
+      href={entry.href}
+      aria-current={isCurrent(url, entry.href) ? 'page' : undefined}
+    >
+      {children}
+    </Link>
+  )
 }
 
 export function SiteWordmark() {
@@ -103,17 +97,20 @@ export function SiteWordmark() {
 }
 
 /**
- * The public site's header (studio `navbar-component` and the
- * hero-section-39 header): transparent over the hero, glass once the
- * page scrolls. Desktop: wordmark, Produk and Sumber menus that open on
- * click and keyboard (never on hover alone), Harga, "Masuk" and the main
- * call to action. Phone (360 px): wordmark, the call to action and a
- * "Menu" button that opens a sheet with the same groups.
+ * The public site's header (studio `navbar-component`: -03 dropdowns and
+ * phone menu, -16 mega menu columns; the hero-section-39 header;
+ * sitemap.md "Navigation"): transparent over
+ * the hero, glass once the page scrolls. Desktop: wordmark, the Produk,
+ * Sumber and Perusahaan mega menus (open on click and keyboard, never on
+ * hover alone; arrow keys move between items), Harga, "Masuk" and the
+ * main call to action. Phone (360 px): wordmark, the call to action and
+ * a "Menu" button that opens a sheet with the same groups as
+ * open/close rows. Links come from site_links.ts; a page that does not
+ * exist yet is never linked.
  */
 export function SiteNavbar() {
   const t = useT()
   const site = useSite()
-  const { url } = usePage()
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -122,6 +119,8 @@ export function SiteNavbar() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  const [product, ...rest] = siteMenus
 
   return (
     <header
@@ -135,49 +134,24 @@ export function SiteNavbar() {
 
         <nav aria-label={t('marketing.nav.label')} className="ml-6 hidden lg:block">
           <ul className="flex items-center gap-1">
-            {groups.map((group) => (
-              <li key={group.label}>
-                <DropdownMenu modal={false}>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="gap-1 data-[state=open]:bg-accent">
-                      {t(group.label)}
-                      <Icon name="chevron-down" size={16} />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-80 p-2">
-                    {group.items.map((item) => (
-                      <DropdownMenuItem key={item.href} asChild className="items-start gap-3 p-2.5">
-                        <Link href={item.href}>
-                          <span
-                            aria-hidden
-                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"
-                          >
-                            <Icon name={item.icon} size={18} />
-                          </span>
-                          <span className="flex flex-col gap-0.5">
-                            <span className="font-semibold">{t(item.label)}</span>
-                            {item.hint && (
-                              <span className="text-sm text-muted-foreground">{t(item.hint)}</span>
-                            )}
-                          </span>
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </li>
-            ))}
+            <li>
+              <MegaMenu menu={product} featured />
+            </li>
             <li>
               <Button variant="ghost" asChild>
-                <Link
-                  href="/harga"
-                  aria-current={isCurrent(url, '/harga') ? 'page' : undefined}
-                  className="aria-[current=page]:text-primary"
+                <SiteAnchor
+                  entry={siteLinks.pricing}
+                  className="aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
                 >
                   {t('marketing.nav.pricing')}
-                </Link>
+                </SiteAnchor>
               </Button>
             </li>
+            {rest.map((menu) => (
+              <li key={menu.label}>
+                <MegaMenu menu={menu} />
+              </li>
+            ))}
           </ul>
         </nav>
 
@@ -195,10 +169,78 @@ export function SiteNavbar() {
   )
 }
 
+/** One mega menu: a column per group, a short line under each link. */
+function MegaMenu({ menu, featured = false }: { menu: SiteMenu; featured?: boolean }) {
+  const t = useT()
+  const groups = readyGroups(menu.groups)
+  if (groups.length === 0) return null
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="gap-1 data-[state=open]:bg-accent">
+          {t(menu.label)}
+          <Icon name="chevron-down" size={16} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className={cn(
+          'grid gap-1 p-2',
+          groups.length > 1 ? 'w-[min(46rem,calc(100vw-2rem))]' : 'w-80',
+          groups.length === 2 && 'grid-cols-2',
+          groups.length >= 3 && 'grid-cols-3'
+        )}
+      >
+        {groups.map((group, index) => (
+          <DropdownMenuGroup key={group.label} className="flex flex-col">
+            <DropdownMenuLabel className="text-[13px] font-semibold text-muted-foreground">
+              {t(group.label)}
+            </DropdownMenuLabel>
+            {group.links.map((entry) => (
+              <DropdownMenuItem key={entry.route} asChild className="items-start gap-3 p-2.5">
+                <SiteAnchor entry={entry}>
+                  <IconBox icon={entry.icon} size="sm" tone="primary" className="mt-0.5" />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="flex items-center gap-1 font-semibold">
+                      {t(entry.label)}
+                      {entry.external && (
+                        <Icon name="external" size={14} label={t('marketing.site.external')} />
+                      )}
+                    </span>
+                    {entry.hint && (
+                      <span className="text-sm text-pretty text-muted-foreground">
+                        {t(entry.hint)}
+                      </span>
+                    )}
+                  </span>
+                </SiteAnchor>
+              </DropdownMenuItem>
+            ))}
+            {featured && index === groups.length - 1 && (
+              <DropdownMenuItem asChild className="mt-1 p-0">
+                <Link
+                  href="/#satu-hari"
+                  className="relative flex flex-col gap-1 overflow-hidden rounded-lg bg-gradient-brand-soft p-3"
+                >
+                  <span aria-hidden className="absolute inset-0 bg-dots-fade opacity-50" />
+                  <span className="relative font-semibold">{t('marketing.nav.day')}</span>
+                  <span className="relative text-sm text-pretty text-muted-foreground">
+                    {t('marketing.nav.day_hint')}
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function MobileMenu() {
   const t = useT()
   const site = useSite()
-  const { url } = usePage()
 
   return (
     <Drawer direction="right" autoFocus>
@@ -222,43 +264,74 @@ function MobileMenu() {
           </DrawerClose>
         </div>
         <DrawerDescription className="sr-only">{t('marketing.site.description')}</DrawerDescription>
-        <Button variant="outline" asChild className="mb-4 w-full">
+        <Button variant="outline" asChild className="mb-3 w-full">
           <a href={site.loginUrl}>{t('marketing.nav.login')}</a>
         </Button>
-        <nav aria-label={t('marketing.nav.label')} className="flex flex-col gap-5">
-          {groups.map((group) => (
-            <div key={group.label}>
-              <p className="px-1 pb-1.5 text-[13px] font-semibold text-muted-foreground">
-                {t(group.label)}
-              </p>
-              <ul className="flex flex-col gap-0.5">
-                {group.items.map((item) => (
-                  <li key={item.href}>
-                    <DrawerClose asChild>
-                      <Link
-                        href={item.href}
-                        aria-current={isCurrent(url, item.href) ? 'page' : undefined}
-                        className="flex min-h-11 items-center gap-3 rounded-md px-2 font-semibold hover:bg-accent aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
-                      >
-                        <Icon name={item.icon} className="text-primary" />
-                        {t(item.label)}
-                      </Link>
-                    </DrawerClose>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          <DrawerClose asChild>
-            <Link
-              href="/harga"
-              aria-current={isCurrent(url, '/harga') ? 'page' : undefined}
-              className="flex min-h-11 items-center gap-3 rounded-md px-2 font-semibold hover:bg-accent aria-[current=page]:bg-accent"
-            >
-              <Icon name="packages" className="text-primary" />
-              {t('marketing.nav.pricing')}
-            </Link>
-          </DrawerClose>
+        <nav
+          aria-label={t('marketing.nav.label')}
+          className="-mx-1 flex flex-col gap-1 overflow-y-auto px-1 pb-4"
+        >
+          {siteMenus.map((menu, index) => {
+            const groups = readyGroups(menu.groups)
+            if (groups.length === 0) return null
+            return (
+              <div key={menu.label}>
+                <details
+                  open={index === 0}
+                  className="group rounded-lg [&_summary::-webkit-details-marker]:hidden"
+                >
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-2 font-bold hover:bg-accent">
+                    {t(menu.label)}
+                    <Icon
+                      name="chevron-down"
+                      className="text-muted-foreground transition-transform duration-(--duration-base) group-open:rotate-180"
+                    />
+                  </summary>
+                  <div className="space-y-3 pt-1 pb-3">
+                    {groups.map((group) => (
+                      <div key={group.label}>
+                        <p className="px-2 pb-1 text-[13px] font-semibold text-muted-foreground">
+                          {t(group.label)}
+                        </p>
+                        <ul className="flex flex-col gap-0.5">
+                          {group.links.map((entry) => (
+                            <li key={entry.route}>
+                              <DrawerClose asChild>
+                                <SiteAnchor
+                                  entry={entry}
+                                  className="flex min-h-11 items-center gap-3 rounded-md px-2 font-semibold hover:bg-accent aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+                                >
+                                  <Icon name={entry.icon} className="text-primary" />
+                                  {t(entry.label)}
+                                  {entry.external && (
+                                    <Icon
+                                      name="external"
+                                      size={14}
+                                      label={t('marketing.site.external')}
+                                    />
+                                  )}
+                                </SiteAnchor>
+                              </DrawerClose>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+                {index === 0 && (
+                  <DrawerClose asChild>
+                    <SiteAnchor
+                      entry={siteLinks.pricing}
+                      className="flex min-h-11 items-center gap-3 rounded-md px-2 font-bold hover:bg-accent aria-[current=page]:bg-accent"
+                    >
+                      {t('marketing.nav.pricing')}
+                    </SiteAnchor>
+                  </DrawerClose>
+                )}
+              </div>
+            )
+          })}
         </nav>
       </DrawerContent>
     </Drawer>

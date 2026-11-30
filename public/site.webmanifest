@@ -1,0 +1,28 @@
+{
+    "name": "SIGRAK",
+    "short_name": "SIGRAK",
+    "description": "Aplikasi web untuk guru dan pimpinan SD dan MI.",
+    "lang": "id",
+    "start_url": "/",
+    "display": "browser",
+    "background_color": "#F2F2F7",
+    "theme_color": "#0068DB",
+    "icons": [
+        {
+            "src": "/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "/icons/icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

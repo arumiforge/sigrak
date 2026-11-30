@@ -3,6 +3,8 @@ import { DateTime } from 'luxon'
 import env from '#start/env'
 import { areaUrl, publicHost } from '#config/hosts'
 import { earlyAccessEnabled } from '#early_access/settings'
+import { appVersion } from '#healthz/version'
+import { indexingAllowed } from './search_engines.js'
 
 /**
  * What every page of sigrak.com receives (inertia/components/marketing/
@@ -13,6 +15,7 @@ import { earlyAccessEnabled } from '#early_access/settings'
  */
 export async function siteProps() {
   const scheme = env.get('APP_SCHEME')
+  const release = appVersion().version
   return {
     signUpUrl: areaUrl('app', '/daftar'),
     loginUrl: areaUrl('app', '/masuk'),
@@ -20,6 +23,10 @@ export async function siteProps() {
     statusUrl: `https://status.${publicHost}`,
     origin: `${scheme}://${publicHost}`,
     year: DateTime.now().setZone('Asia/Jakarta').year,
+    /** The release (CalVer, D-420) for the footer; null outside a release image. */
+    version: release === 'dev' ? null : release,
+    /** Whether search engines may index this server (D-507); read by inertia_layout.edge. */
+    indexable: indexingAllowed(),
   }
 }
 

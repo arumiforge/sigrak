@@ -2645,3 +2645,11 @@ Accepted · 2026-11-30 · RS-39 · sizing within the task, accepted by the owner
 - **Staging:** the staging VPS is 8 vCPU / 8 GB (owner, 2026-12-01). `compose.staging.yaml` keeps limits of about 5.3 GiB with PostgreSQL 1.5 GB on 4 cores (`staging.conf`); `check-app` expects 8 GB RAM on a staging server. Staging errors stay in the container logs only (owner, 2026-12-01): no GlitchTip route and no monitoring stack on staging.
 - The numbers are checked again with the R3-10 load test and a few weeks of Netdata data.
 Reason: the old limits were made for 12 vCPU / 32 GB with staging beside production; on 24 GB their sum with `sigrak-ops` passed the RAM.
+
+### D-509 — Public-site answers: contact inbox readers and retention, contact details hidden, no /mitra or /karier yet, placeholder icons
+Accepted · 2026-12-01 · UX-12b, UX-12c · owner's choice (2026-12-01) · refines D-435, D-503, D-507
+- **Contact inbox:** messages from `/kontak` are read in the console ("Pesan kontak") by staff with `help_requests.manage` (Owner, Admin, Support); Penjualan gets no access for now. A message is deleted 180 days after it is marked answered, or 365 days after it arrived when never marked.
+- **Contact details:** Tim SIGRAK's WhatsApp number, email and service hours stay hidden on the footer, `/kontak` and `/tentang` until the owner supplies them; they are then set as console settings, never in the repository.
+- **Pages without content:** `/mitra` and `/karier` stay hidden (no link, no page) until the partner programme and openings exist.
+- **Placeholders:** the generated favicon set and `og:image` (brand gradient with a lowercase "s") are used until Codex briefs 004 and 005 are delivered.
+Reason: owner's answers on the UX-12b and UX-12c open points.

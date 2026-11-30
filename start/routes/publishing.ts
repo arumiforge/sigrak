@@ -151,10 +151,24 @@ router
 
 router
   .group(() => {
-    // Product pages (UX-12, D-435); the role and level pages follow.
+    // Product pages (UX-12, UX-12b, D-435). Every named GET route here
+    // without parameters is listed in sitemap.xml; the navbar and footer
+    // link to them through inertia/components/marketing/site_links.ts.
     router.get('/', [PublicController, 'home']).as('home')
     router.get('/fitur', [PublicController, 'features']).as('features')
     router.get('/harga', [PublicController, 'pricing']).as('pricing')
+    router.get('/untuk-guru', [PublicController, 'forTeachers']).as('for_teachers')
+    router.get('/untuk-kepala-sekolah', [PublicController, 'forPrincipals']).as('for_principals')
+    router.get('/untuk-operator', [PublicController, 'forOperators']).as('for_operators')
+    router.get('/untuk-pengawas', [PublicController, 'forSupervisors']).as('for_supervisors')
+    router.get('/sd', [PublicController, 'levelSd']).as('level_sd')
+    router.get('/madrasah', [PublicController, 'levelMadrasah']).as('level_madrasah')
+    // Company and trust pages (UX-12b).
+    router.get('/tentang', [PublicController, 'about']).as('about')
+    router.get('/bantuan', [PublicController, 'help']).as('help')
+    router.get('/keamanan', [PublicController, 'security']).as('security')
+    router.get('/kebijakan-ai', [PublicController, 'aiPolicy']).as('ai_policy')
+    router.get('/sitemap.xml', [PublicController, 'sitemap']).as('sitemap')
     router.get('/kabar', [PublicController, 'announcements']).as('announcements')
     router
       .get('/kabar/:slug', [PublicController, 'announcement'])

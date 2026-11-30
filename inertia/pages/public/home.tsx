@@ -5,16 +5,18 @@ import { ClientOnly } from '~/components/client_only'
 import { EarlyAccessBlock } from '~/components/marketing/early_access_block'
 import {
   HeroBackdrop,
-  IconBox,
   Pill,
   Reveal,
   SectionHeading,
   Tag,
   TickItem,
 } from '~/components/marketing/parts'
+import { IconBox } from '~/components/patterns/icon_box'
+import { categoryTone } from '~/components/patterns/icon_box_tones'
 import { PublicHead } from '~/components/marketing/public_head'
 import { shipped, type ShippedFeature } from '~/components/marketing/ship_status'
 import { primaryCtaKey, useSite } from '~/components/marketing/site'
+import { siteLinks } from '~/components/marketing/site_links'
 import { useT } from '~/lib/i18n'
 
 const loadGlobe = () => import('~/components/marketing/hero_globe')
@@ -114,25 +116,25 @@ const people: { name: string; body: string; icon: IconName; href: string }[] = [
     name: 'marketing.home.roles.teacher',
     body: 'marketing.home.roles.teacher_body',
     icon: 'teachers',
-    href: '/fitur#buat',
+    href: siteLinks.forTeachers.href,
   },
   {
     name: 'marketing.home.roles.principal',
     body: 'marketing.home.roles.principal_body',
     icon: 'school-view',
-    href: '/fitur#portal',
+    href: siteLinks.forPrincipals.href,
   },
   {
     name: 'marketing.home.roles.operator',
     body: 'marketing.home.roles.operator_body',
     icon: 'settings',
-    href: '/fitur#portal',
+    href: siteLinks.forOperators.href,
   },
   {
     name: 'marketing.home.roles.supervisor',
     body: 'marketing.home.roles.supervisor_body',
     icon: 'access',
-    href: '/fitur#portal',
+    href: siteLinks.forSupervisors.href,
   },
 ]
 
@@ -224,7 +226,7 @@ export default function Home() {
               {day.map((moment, index) => (
                 <Reveal key={moment.time} as="li" index={index} className="relative">
                   <div className="flex gap-4 md:flex-col">
-                    <IconBox name={moment.icon} size="lg" tone="brand" className="relative z-10" />
+                    <IconBox icon={moment.icon} size="lg" tone="brand" className="relative z-10" />
                     <div className="space-y-1.5">
                       <h3 className="text-lg font-bold">{t(moment.time)}</h3>
                       <p className="text-pretty text-muted-foreground">{t(moment.body)}</p>
@@ -287,7 +289,7 @@ export default function Home() {
                 index={index}
                 className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl border bg-card p-6 shadow-xs transition-[box-shadow,translate] duration-(--duration-base) hover:shadow-md motion-safe:hover:-translate-y-0.5"
               >
-                <IconBox name={item.icon} size="lg" tone="category" category={index + 1} />
+                <IconBox icon={item.icon} size="lg" tone={categoryTone(index)} />
                 <div className="space-y-1.5">
                   <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold">
                     <Link href={`/fitur#${item.anchor}`} className="after:absolute after:inset-0">
@@ -322,7 +324,7 @@ export default function Home() {
                 index={index}
                 className="flex items-start gap-4 rounded-2xl border bg-background p-5"
               >
-                <IconBox name={person.icon} size="lg" />
+                <IconBox icon={person.icon} size="lg" tone="primary" />
                 <div className="flex-1 space-y-1">
                   <h3 className="text-lg font-bold">{t(person.name)}</h3>
                   <p className="text-pretty text-muted-foreground">{t(person.body)}</p>
@@ -378,14 +380,26 @@ export default function Home() {
           <div className="mt-10 grid gap-4 md:grid-cols-2">
             {(
               [
-                ['sd', 'marketing.home.levels.sd', 'marketing.home.levels.sd_body', 1],
-                ['mi', 'marketing.home.levels.mi', 'marketing.home.levels.mi_body', 5],
+                [
+                  'sd',
+                  'marketing.home.levels.sd',
+                  'marketing.home.levels.sd_body',
+                  1,
+                  siteLinks.levelSd,
+                ],
+                [
+                  'mi',
+                  'marketing.home.levels.mi',
+                  'marketing.home.levels.mi_body',
+                  5,
+                  siteLinks.levelMadrasah,
+                ],
               ] as const
-            ).map(([key, name, body, category], index) => (
+            ).map(([key, name, body, category, page], index) => (
               <Reveal
                 key={key}
                 index={index}
-                className="overflow-hidden rounded-2xl border bg-card shadow-xs"
+                className="group relative overflow-hidden rounded-2xl border bg-card shadow-xs transition-[box-shadow,translate] duration-(--duration-base) hover:shadow-md motion-safe:hover:-translate-y-0.5"
               >
                 {/* Placeholder until the Codex pair arrives (ai/prompts/008-jenjang.md). */}
                 <div
@@ -398,7 +412,11 @@ export default function Home() {
                   <div className="absolute inset-0 bg-dots-fade opacity-60" />
                 </div>
                 <div className="space-y-1.5 p-6">
-                  <h3 className="text-xl font-bold">{t(name)}</h3>
+                  <h3 className="text-xl font-bold">
+                    <Link href={page.href} className="after:absolute after:inset-0">
+                      {t(name)}
+                    </Link>
+                  </h3>
                   <p className="text-pretty text-muted-foreground">{t(body)}</p>
                 </div>
               </Reveal>

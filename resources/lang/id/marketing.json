@@ -7,17 +7,18 @@
     "copyright": "Hak cipta {year} SIGRAK",
     "soon": "Segera hadir",
     "add_on": "Fitur tambahan",
-    "external": "membuka situs lain"
+    "external": "membuka situs lain",
+    "legal": "Legal",
+    "share_alt": "SIGRAK: bahan ajar dan administrasi guru SD dan MI"
   },
   "nav": {
     "label": "Menu utama",
     "product": "Produk",
     "features": "Fitur",
     "features_hint": "Semua yang bisa dikerjakan guru dan sekolah.",
-    "day": "Satu hari mengajar",
+    "day": "Satu hari mengajar dengan SIGRAK",
     "day_hint": "Dari kehadiran pagi sampai berkas akhir semester.",
-    "levels": "SD dan madrasah",
-    "levels_hint": "Kurikulum SD dan mapel Kemenag untuk MI.",
+    "levels": "Jenjang",
     "pricing": "Harga",
     "resources": "Sumber",
     "announcements": "Kabar",
@@ -29,13 +30,64 @@
     "login": "Masuk",
     "open_menu": "Buka menu",
     "close_menu": "Tutup menu",
-    "menu": "Menu"
+    "menu": "Menu",
+    "home": "Beranda",
+    "for_whom": "Untuk siapa",
+    "for_teachers": "Guru",
+    "for_teachers_hint": "Siapkan RPM, soal, dan LKPD, lalu isi kehadiran dari ponsel.",
+    "for_principals": "Kepala sekolah",
+    "for_principals_hint": "Lihat kelengkapan guru tanpa mengumpulkan berkas.",
+    "for_operators": "Operator",
+    "for_operators_hint": "Siapkan tahun ajaran, kelas, jadwal, dan undangan guru.",
+    "for_supervisors": "Pengawas",
+    "for_supervisors_hint": "Pantau sekolah binaan dan susun laporan kepengawasan.",
+    "level_sd": "SD",
+    "level_sd_hint": "Struktur kurikulum SD dan enam mapel agama.",
+    "level_madrasah": "Madrasah (MI)",
+    "level_madrasah_hint": "Mapel Kemenag dan Kurikulum Berbasis Cinta.",
+    "see_all": "Lihat semua",
+    "demo": "Coba demo",
+    "demo_hint": "Jalani alur guru dengan data contoh, tanpa akun.",
+    "pricing_calculator": "Hitung harga",
+    "pricing_calculator_hint": "Hitung biaya untuk guru dan sekolah Anda.",
+    "read": "Baca",
+    "follow": "Ikuti",
+    "learn": "Belajar memakai",
+    "good_practice": "Praktik baik",
+    "good_practice_hint": "Praktik kelas dan sekolah yang baik, dengan nama penyusunnya.",
+    "whats_new": "Apa yang baru",
+    "whats_new_hint": "Catatan rilis dalam bahasa sehari-hari.",
+    "guides": "Panduan",
+    "guides_hint": "Langkah demi langkah untuk setiap peran.",
+    "company": "Perusahaan",
+    "about_us": "Tentang kami",
+    "about": "Tentang SIGRAK",
+    "about_hint": "Mengapa SIGRAK dibuat dan nilai yang kami pegang.",
+    "partners": "Mitra",
+    "partners_hint": "Program mitra untuk KKG, KKM, dan penjual.",
+    "careers": "Karier",
+    "careers_hint": "Lowongan di Tim SIGRAK.",
+    "need_help": "Butuh bantuan",
+    "help": "Bantuan",
+    "help_hint": "Tidak bisa masuk, lupa kata sandi, atau ada kendala lain.",
+    "contact": "Kontak",
+    "contact_hint": "WhatsApp, email, dan formulir kontak.",
+    "status": "Status layanan",
+    "status_hint": "Gangguan yang sedang kami tangani.",
+    "security": "Keamanan",
+    "security_hint": "Cara kami menjaga data sekolah.",
+    "ai_policy": "Kebijakan AI",
+    "ai_policy_hint": "Cara AI dipakai dan batasnya.",
+    "terms": "Syarat penggunaan",
+    "privacy": "Kebijakan privasi",
+    "student_data": "Perlindungan data murid"
   },
   "cta": {
     "try_free": "Coba gratis",
     "apply": "Daftar akses awal",
     "see_pricing": "Lihat harga",
-    "see_features": "Lihat semua fitur"
+    "see_features": "Lihat semua fitur",
+    "contact": "Hubungi kami"
   },
   "early_access": {
     "badge": "Akses awal dibuka",
@@ -49,10 +101,10 @@
   "footer": {
     "product": "Produk",
     "resources": "Sumber",
-    "legal": "Legal",
-    "help": "Bantuan",
-    "status": "Status layanan",
-    "nav_label": "Tautan situs"
+    "nav_label": "Tautan situs",
+    "company": "Perusahaan",
+    "trust": "Kepercayaan",
+    "version": "Versi {version}"
   },
   "home": {
     "meta_title": "Bahan ajar dan administrasi guru SD dan MI",
@@ -371,5 +423,421 @@
     "headline": "Halaman ini tidak ada",
     "body": "Alamatnya mungkin salah ketik, atau halamannya sudah dipindahkan. Coba buka salah satu halaman di bawah.",
     "home": "Ke beranda"
+  },
+  "role_pages": {
+    "teacher": {
+      "meta_title": "SIGRAK untuk guru SD dan MI",
+      "meta_description": "Siapkan RPM, soal, dan LKPD dengan menjawab pertanyaan. Isi kehadiran dan jurnal dari ponsel, juga saat sinyal hilang.",
+      "eyebrow": "Untuk guru",
+      "headline": "Siapkan pelajaran besok dalam satu sore",
+      "lead": "SIGRAK menyiapkan RPM, soal, dan LKPD dari jawaban Anda, lalu menjaga administrasi kelas tetap rapi. Anda kembali punya waktu untuk murid dan keluarga.",
+      "pricing_link": "Lihat harga untuk guru",
+      "who": {
+        "headline": "Untuk guru kelas, wali kelas, dan guru mapel",
+        "class_teacher": "Guru kelas atau wali kelas",
+        "class_teacher_body": "Mengajar mapel kelas Anda, mengisi kehadiran harian, dan mengurus tugas wali: catatan rapor, pesan ke orang tua, kenaikan, dan kelulusan.",
+        "subject_teacher": "Guru mapel",
+        "subject_teacher_body": "Mengajar satu mapel di beberapa kelas. Bahan ajar yang Anda buat bisa dipakai ulang di kelas paralel. Jurnal, catatan murid, dan nilai mapel Anda tetap di tangan Anda."
+      },
+      "materials": {
+        "headline": "Bahan ajar tanpa mulai dari nol",
+        "body": "Pilih templat, lalu jawab pertanyaan yang biasa Anda pikirkan: topik, tujuan pembelajaran, kondisi murid, model pembelajaran, dan lama pelajaran. Setiap pertanyaan sudah punya jawaban contoh. Kelas, mapel, CP, dan JP diambil dari jadwal dan kurikulum, jadi Anda tidak mengetiknya lagi.",
+        "list_intro": "Setelah hasilnya jadi, Anda bisa:",
+        "change": "Mengubah teks di mana saja.",
+        "fix": "Memperbaiki satu bagian tanpa mengulang semuanya.",
+        "download": "Mengunduh PDF atau Word dengan kop sekolah.",
+        "canva": "Membukanya di Canva untuk dihias.",
+        "quiz": "Menayangkan Quiz Battle di kelas atau mengunduhnya untuk dimainkan tanpa internet. Quiz Battle termasuk fitur tambahan Game kelas; guru boleh mencobanya 7 hari."
+      },
+      "classroom": {
+        "headline": "Di kelas, cukup satu tangan",
+        "body": "Kehadiran dimulai dengan semua murid hadir; Anda tinggal mengetuk yang tidak masuk. Jurnal sudah terisi dari RPM. Catatan murid ditulis saat sesuatu terjadi.",
+        "body_2": "Sinyal hilang? Tidak apa-apa. Isian Anda tersimpan di ponsel dan terkirim sendiri saat sinyal kembali."
+      },
+      "scores": {
+        "headline": "Nilai dan rapor tanpa menyalin ulang",
+        "body": "Nilai per tujuan pembelajaran langsung menjadi analisis daya serap, kelompok belajar, dan bahan remedial. Lembar jawaban pilihan ganda bisa dipindai dengan kamera ponsel; fotonya tidak diunggah.",
+        "body_2": "Untuk rapor, SIGRAK menyiapkan draf deskripsi capaian dan draf catatan wali kelas. Draf dibuat tanpa nama atau data pribadi murid, dan Anda yang memutuskan isinya."
+      },
+      "ai_key": {
+        "headline": "Yang perlu Anda siapkan: kunci AI",
+        "body": "Untuk membuat bahan ajar, SIGRAK memakai kunci AI Gemini dari akun Google Anda sendiri, versi gratis.",
+        "list_intro": "Yang perlu Anda tahu:",
+        "cost": "Biaya AI tidak ditagih SIGRAK.",
+        "limit": "Versi gratis punya batas pemakaian harian dari Google. Bila semua kunci Anda sedang di batas, SIGRAK memberi tahu kapan bisa dicoba lagi.",
+        "several": "Anda boleh menambah beberapa kunci, atas pilihan dan risiko Anda sendiri.",
+        "no_pupils": "Data pribadi murid tidak pernah dikirim ke AI.",
+        "without": "Kehadiran, jurnal, nilai, dan fitur lain tetap bisa dipakai tanpa kunci AI.",
+        "link": "Baca kebijakan AI"
+      },
+      "price": {
+        "headline": "Harga untuk guru",
+        "body": "Coba semua fitur guru tanpa biaya. Bila belum cukup, uji coba bisa diperpanjang. Setelah itu, SIGRAK Guru Rp60.000 per tahun ajaran, atau Rp50.000 bila sekolah Anda berlangganan SIGRAK Sekolah.",
+        "body_2": "Bila Anda belum berlangganan setelah uji coba, data Anda tetap bisa dilihat dan diunduh."
+      },
+      "closing": {
+        "headline": "Mulai dengan kelas Anda",
+        "body": "Daftar sendiri tanpa menunggu sekolah. Saat operator sekolah mengundang email yang sama, akun Anda bergabung ke sekolah. Semua dokumen Anda tetap ada."
+      }
+    },
+    "principal": {
+      "meta_title": "SIGRAK untuk kepala sekolah",
+      "meta_description": "Lihat kelengkapan administrasi guru setiap minggu, kirim pengingat, dan sahkan dokumen tanpa mengumpulkan berkas.",
+      "eyebrow": "Untuk kepala sekolah",
+      "headline": "Lihat kelengkapan guru tanpa mengumpulkan berkas",
+      "lead": "Guru mengisi SIGRAK setiap hari. Anda melihat hasilnya dari data yang sama, kapan saja, tanpa menunggu map dikumpulkan.",
+      "pricing_link": "Lihat harga SIGRAK Sekolah",
+      "routine": {
+        "headline": "Cukup beberapa menit setiap minggu",
+        "summary": "Ringkasan",
+        "summary_body": "Lihat kelengkapan setiap guru minggu ini: lengkap, belum lengkap, atau belum dimulai.",
+        "monitor": "Pantau Guru",
+        "monitor_body": "Lihat siapa yang perlu dibantu dan bahan ajar apa yang sudah dibuat. Kirim Pengingat bila perlu, lalu lihat apakah sudah dibaca dan ditindaklanjuti.",
+        "validation": "Validasi",
+        "validation_body": "Setujui atau kembalikan perubahan kurikulum sekolah, lengkap dengan catatan.",
+        "note": "Bahan ajar yang dibuat guru langsung bisa dipakai. Hanya kurikulum yang diubah atau ditambah sekolah yang perlu disetujui."
+      },
+      "portal": {
+        "headline": "Yang ada di portal kepala sekolah",
+        "approval": "Pengesahan dokumen",
+        "approval_body": "Sahkan dokumen guru yang sudah selesai. Setiap pengesahan punya kode verifikasi, dan versi yang sudah disahkan tidak hilang.",
+        "supervision": "Supervisi",
+        "supervision_body": "18 instrumen supervisi akademik yang bisa diubah, dengan skala pengamatan Ruang GTK. Hanya kepala sekolah yang mengamati guru.",
+        "admin_files": "Berkas Administrasi",
+        "admin_files_body": "Unduh berkas satu semester per guru atau seluruh sekolah dalam satu PDF atau ZIP.",
+        "ledger": "Leger",
+        "ledger_body": "Periksa konfirmasi guru, lalu kunci leger.",
+        "duties": "Pembagian Tugas",
+        "duties_body": "Hitung JTM dan siapkan SK pembagian tugas.",
+        "program": "Program Sekolah",
+        "program_body": "Draf awal KSP yang mengikuti komponen resmi, untuk disesuaikan sekolah.",
+        "follow_up": "Pusat Tindak Lanjut",
+        "follow_up_body": "Satu daftar hal yang perlu ditindaklanjuti di sekolah Anda.",
+        "agenda": "Agenda dan rapat",
+        "agenda_body": "Agenda sekolah dan notulen rapat.",
+        "safe_school": "Budaya sekolah aman",
+        "safe_school_body": "Tata tertib, SOP, dan catatan kejadian internal.",
+        "settings": "Data dan pengaturan sekolah",
+        "settings_body": "Kop, penanda tangan, ukuran kertas, dan langganan sekolah."
+      },
+      "teaching": {
+        "headline": "Masih mengajar? Tetap pakai menu guru",
+        "body": "Anda tetap punya lima menu guru dan bisa berpindah ke portal kepala sekolah kapan saja. Kunci AI hanya perlu bila Anda sendiri membuat bahan ajar."
+      },
+      "data": {
+        "headline": "Data sekolah tetap milik sekolah",
+        "body": "Sekolah adalah pemilik dan pengendali data murid. Tim SIGRAK memprosesnya hanya untuk menjalankan layanan, sesuai perjanjian perlindungan data yang Anda setujui.",
+        "link": "Baca perjanjian perlindungan data murid"
+      },
+      "price": {
+        "headline": "SIGRAK Sekolah",
+        "body": "Rp100.000 per tahun ajaran untuk dua akun: kepala sekolah dan operator, lengkap dengan portalnya. Guru yang diundang sekolah mendapat akses dasar tanpa biaya. Untuk membuat bahan ajar, guru berlangganan SIGRAK Guru sendiri dengan harga Rp50.000.",
+        "body_2": "Ingin semua guru mencoba dulu? Sekolah bisa meminta uji coba untuk semua gurunya sekaligus. Guru yang sudah mendaftar sendiri bergabung saat operator mengundang email yang sama, tanpa kehilangan dokumen.",
+        "link": "Lihat semua harga dan fitur tambahan"
+      },
+      "closing": {
+        "headline": "Bicarakan dulu dengan kami",
+        "body": "Ceritakan keadaan sekolah Anda. Kami bantu memulai dari tahun ajaran dan kelas."
+      }
+    },
+    "operator": {
+      "meta_title": "SIGRAK untuk operator sekolah",
+      "meta_description": "Siapkan tahun ajaran, kelas, jadwal, dan kalender pendidikan, lalu undang guru dengan tautan, tanpa kata sandi bersama.",
+      "eyebrow": "Untuk operator",
+      "headline": "Awal tahun ajaran, beres dalam empat langkah",
+      "lead": "Atur tahun ajaran dan kelas, undang guru, isi jadwal, lalu tetapkan kalender pendidikan. Setelah itu guru bisa langsung bekerja.",
+      "start": {
+        "headline": "Empat langkah awal tahun",
+        "year": "Atur tahun ajaran dan kelas. Tahun ajaran yang sudah ditutup tersimpan di Arsip Tahun Ajaran dan tetap bisa dilihat serta diunduh.",
+        "invite": "Undang guru. Setiap guru menerima tautan undangan dan membuat kata sandinya sendiri. Tidak ada kata sandi bersama. Guru yang sudah mendaftar sendiri dengan email yang sama langsung bergabung, dan dokumennya tetap ada.",
+        "timetable": "Isi jadwal pelajaran. SIGRAK memeriksa bentrok jadwal guru dan kelas.",
+        "calendar": "Tetapkan kalender pendidikan. Salin kalender daerah Anda, tambahkan acara sekolah, lalu SIGRAK menghitung hari dan minggu efektif."
+      },
+      "data": {
+        "headline": "Data sekolah punya satu pemilik",
+        "body": "Profil sekolah dikelola operator dan kepala sekolah. Guru yang menemukan kesalahan cukup mengusulkan perbaikan, jadi data tidak saling menimpa.",
+        "transfers": "Pindah dan keluar",
+        "transfers_body": "Catat murid yang pindah atau keluar. SIGRAK mengingatkan Anda untuk memperbarui Dapodik dalam 14 hari kerja.",
+        "calendar": "Kalender",
+        "calendar_body": "Satu kalender sekolah. Guru dan kepala sekolah boleh mengusulkan perubahan, Anda yang menetapkan, dan SIGRAK menunjukkan pengaruhnya pada jadwal sebelum disimpan.",
+        "inventory": "Inventaris sekolah",
+        "inventory_body": "Daftar barang sekolah per ruang. Guru melihat bagian kelasnya sendiri."
+      },
+      "soon": {
+        "body": "Buku Induk dan sinkron data Dapodik sedang kami siapkan. Kabarnya akan ada di halaman Kabar."
+      },
+      "closing": {
+        "headline": "Akun operator termasuk dalam SIGRAK Sekolah",
+        "body": "SIGRAK Sekolah Rp100.000 per tahun ajaran untuk akun kepala sekolah dan operator."
+      }
+    },
+    "supervisor": {
+      "meta_title": "SIGRAK untuk pengawas sekolah",
+      "meta_description": "Pantau kelengkapan sekolah binaan, lakukan validasi kurikulum dan PKKS, lalu unduh laporan kepengawasan.",
+      "eyebrow": "Untuk pengawas",
+      "headline": "Pantau sekolah binaan dari data yang sama dengan guru",
+      "lead": "Tidak perlu meminta sekolah menyiapkan berkas sebelum kunjungan. Anda melihat total per sekolah, langsung dari pekerjaan sehari-hari guru.",
+      "pricing_link": "Lihat harga SIGRAK Pengawas",
+      "visit": {
+        "headline": "Satu kunjungan, empat langkah",
+        "pick": "Pilih sekolah binaan.",
+        "view": "Lihat kelengkapan dan rekap supervisi tingkat sekolah. Hanya bisa dibaca, tidak bisa diubah.",
+        "validate": "Lakukan validasi akhir perubahan kurikulum sekolah dan PKKS kepala sekolah.",
+        "report": "Unduh laporan kepengawasan."
+      },
+      "sees": {
+        "headline": "Yang Anda lihat, dan yang tetap di sekolah",
+        "yours": "Anda lihat",
+        "yours_body": "Total kelengkapan per sekolah, rekap supervisi tingkat sekolah, antrean validasi kurikulum, dan hasil PKKS.",
+        "school": "Tetap di sekolah",
+        "school_body": "Data pribadi murid, agama, kesehatan, dan hasil asesmen yang sensitif. Pengamatan guru dilakukan kepala sekolah, bukan pengawas."
+      },
+      "add": {
+        "headline": "Cara menambah sekolah binaan",
+        "body": "Pilih sekolah dari daftar NPSN, lalu ajukan sebagai sekolah binaan. Tim SIGRAK memeriksa dan menyetujui pengajuan, lalu kepala sekolah diberi tahu. Data sekolah baru terbuka setelah pengajuan disetujui."
+      },
+      "pkks": {
+        "headline": "PKKS dan laporan kepengawasan",
+        "body": "Instrumen PKKS disusun dari aturan yang berlaku, termasuk variasi daerah. Untuk butir yang datanya tidak ada di SIGRAK, Anda mengisi nilai sendiri dan boleh melampirkan bukti."
+      },
+      "price": {
+        "headline": "SIGRAK Pengawas",
+        "body": "SIGRAK Pengawas gratis selama cukup banyak sekolah binaan Anda berlangganan SIGRAK Sekolah. Jumlahnya ditetapkan Tim SIGRAK. Harga langganan diumumkan saat langganan dibuka."
+      },
+      "closing": {
+        "headline": "Ingin sekolah binaan Anda mencoba SIGRAK?",
+        "body": "Ceritakan sekolah binaan Anda kepada kami. Kami bantu sekolah memulai dari tahun ajaran dan kelas."
+      }
+    }
+  },
+  "level_pages": {
+    "sd": {
+      "meta_title": "SIGRAK untuk SD",
+      "meta_description": "Struktur kurikulum dan JP SD terbaru, enam mapel Pendidikan Agama, muatan lokal per daerah, dan rapor yang bisa diekspor ke e-Rapor SD untuk diimpor.",
+      "eyebrow": "Jenjang SD",
+      "headline": "Dibuat untuk cara kerja SD",
+      "lead": "Kurikulum, JP, dan format dokumen sudah mengikuti aturan SD terbaru. Anda tidak mulai dari nol.",
+      "structure": {
+        "headline": "Kurikulum SD sudah terpasang",
+        "body": "Struktur kurikulum dan alokasi JP mengikuti Permendikdasmen Nomor 13 Tahun 2025. CP, TP, ATP, Prota, dan Promes bawaan siap dipakai, dan sekolah boleh mengubahnya.",
+        "body_2": "Bahasa Inggris dan IPAS di kelas 1 dan 2 bisa dinyalakan sekolah bila diajarkan."
+      },
+      "religion": {
+        "headline": "Enam mapel Pendidikan Agama",
+        "body": "Pendidikan Agama Islam, Kristen, Katolik, Hindu, Buddha, dan Khonghucu tersedia. Murid dikelompokkan ke kelas agamanya, dan data agama murid hanya dilihat guru kelasnya, operator, dan kepala sekolah."
+      },
+      "teachers": {
+        "headline": "Guru kelas dan guru mapel",
+        "body": "Guru kelas mengajar mapel kelasnya. PJOK, Bahasa Inggris, muatan lokal, dan Pendidikan Agama biasanya dipegang guru mapel. Operator bisa mengatur pembagian ini sesuai keadaan sekolah Anda."
+      },
+      "local": {
+        "headline": "Muatan lokal dan kalender daerah",
+        "body": "Muatan lokal dan kalender pendidikan bisa diatur per daerah dan per sekolah. Sekolah menyalin kalender daerahnya, lalu menambah acara sendiri."
+      },
+      "report": {
+        "headline": "Rapor siap diimpor ke e-Rapor SD",
+        "body": "Rapor memuat komponen minimal yang diatur, termasuk pilihan rapor Fase A tanpa angka. Hasilnya bisa diekspor ke e-Rapor SD dalam format impornya."
+      },
+      "closing": {
+        "headline": "Coba dengan kelas Anda",
+        "other": "Lihat untuk madrasah"
+      }
+    },
+    "madrasah": {
+      "meta_title": "SIGRAK untuk madrasah ibtidaiyah",
+      "meta_description": "Mapel Al-Qur'an Hadis, Akidah Akhlak, Fikih, SKI, dan Bahasa Arab, Kurikulum Berbasis Cinta di RPM, dan ekspor rapor ke RDM.",
+      "eyebrow": "Jenjang MI",
+      "headline": "Untuk madrasah ibtidaiyah, sejak awal",
+      "lead": "Mapel Kemenag, Kurikulum Berbasis Cinta, dan format rapor madrasah sudah ada di SIGRAK. Ini bukan salinan SD: semuanya disiapkan untuk madrasah.",
+      "structure": {
+        "headline": "Struktur kurikulum madrasah",
+        "body": "Struktur dan JP mengikuti KMA Nomor 1503 Tahun 2025. CP, TP, ATP, Prota, dan Promes bawaan siap dipakai, dan madrasah boleh mengubahnya."
+      },
+      "religion": {
+        "headline": "Mapel agama di MI",
+        "body": "Al-Qur'an Hadis, Akidah Akhlak, Fikih, Sejarah Kebudayaan Islam, dan Bahasa Arab tersedia sebagai mapel tersendiri, diajar guru mapel."
+      },
+      "kbc": {
+        "headline": "Kurikulum Berbasis Cinta di RPM",
+        "body": "Saat membuat RPM, Anda bisa memilih Tema KBC dari Panca Cinta dan menambahkan materi insersi. SIGRAK menyarankan isinya dari CP dan materi, dan Anda boleh mengubah atau mengosongkannya.",
+        "note": "Mengikuti KMA Nomor 512 Tahun 2026 tentang Pedoman Kurikulum Berbasis Cinta."
+      },
+      "homeroom": {
+        "headline": "Wali kelas dan beban kerja",
+        "body": "Di madrasah, SIGRAK memakai sebutan wali kelas. Tugas wali kelas dihitung 6 JTM secara bawaan, dan madrasah bisa mengubah angka ini."
+      },
+      "report": {
+        "headline": "Rapor siap diimpor ke RDM",
+        "body": "Rapor bisa diekspor dalam format impor Rapor Digital Madrasah (RDM)."
+      },
+      "closing": {
+        "headline": "Coba dengan kelas Anda",
+        "other": "Lihat untuk SD"
+      }
+    }
+  },
+  "about": {
+    "meta_title": "Tentang SIGRAK",
+    "meta_description": "Mengapa SIGRAK dibuat, apa yang kami kerjakan, dan nilai yang kami pegang saat membangun aplikasi untuk guru SD dan MI.",
+    "eyebrow": "Tentang kami",
+    "headline": "Agar sore hari guru kembali untuk murid dan keluarga",
+    "lead": "SIGRAK adalah aplikasi web untuk guru dan pimpinan SD dan MI. Kami ingin setiap guru bisa menyiapkan bahan ajar dan menyelesaikan administrasi di sela mengajar.",
+    "mission": {
+      "headline": "Yang kami kerjakan",
+      "routine": "Mengubah administrasi yang berulang, seperti RPM, jurnal, kehadiran, dan nilai, menjadi isian singkat.",
+      "content": "Mengubah persiapan bahan ajar menjadi menjawab beberapa pertanyaan, dengan templat yang dibuat dan diperiksa Tim SIGRAK.",
+      "rules": "Menyediakan kurikulum, jadwal, dan format dokumen yang sudah mengikuti aturan, sehingga guru tidak mulai dari nol.",
+      "leaders": "Membantu kepala sekolah dan pengawas melihat kemajuan dari data yang sama dengan yang dipakai guru, tanpa mengumpulkan berkas.",
+      "signal": "Tetap bisa dipakai di kelas saat sinyal lemah.",
+      "ownership": "Menjaga data sekolah tetap milik sekolah, dan kunci AI tetap milik guru."
+    },
+    "values": {
+      "headline": "Nilai yang kami pegang",
+      "intro": "Setiap keputusan di SIGRAK diuji dengan lima nilai ini.",
+      "quick": "Cekatan",
+      "quick_body": "Langkah sesedikit mungkin. Data yang sudah ada tidak ditanyakan lagi: kelas dan mapel diambil dari jadwal.",
+      "clear": "Jelas",
+      "clear_body": "Satu istilah untuk satu hal. Setiap layar menjawab pertanyaan “Apa yang perlu saya lakukan sekarang?”",
+      "reliable": "Bisa diandalkan",
+      "reliable_body": "Data tidak hilang, dokumen siap cetak, dan kendala AI dijelaskan. Bila satu kunci AI bermasalah, SIGRAK mencoba kunci berikutnya.",
+      "grounded": "Membumi",
+      "grounded_body": "Mengikuti cara kerja SD dan MI di Indonesia, termasuk muatan lokal per daerah, kertas F4, dan istilah kurikulum resmi.",
+      "respect": "Menghormati guru",
+      "respect_body": "Guru adalah penulisnya. AI hanya membantu, dan semua hasilnya bisa diubah."
+    },
+    "position": {
+      "headline": "Berpijak pada kebijakan, leluasa berinovasi",
+      "body": "Aturan nasional menetapkan apa yang harus dicapai dan batas-batasnya: capaian pembelajaran, struktur kurikulum, isi minimal dokumen, dan pelindungan anak. Sekolah dan guru memilih caranya.",
+      "body_2": "SIGRAK memberi alat untuk cara belajar yang baru, dan setiap inovasi bisa menunjukkan unsur kebijakan nasional yang dilayaninya."
+    },
+    "closing": {
+      "headline": "Lihat apa yang bisa dikerjakan guru di SIGRAK"
+    }
+  },
+  "security": {
+    "meta_title": "Keamanan data",
+    "meta_description": "Di mana data sekolah disimpan, siapa yang bisa melihatnya, dan cara kami menjaga cadangan dan akses masuk.",
+    "eyebrow": "Kepercayaan",
+    "headline": "Cara kami menjaga data sekolah",
+    "lead": "Data murid milik sekolah. Kami memprosesnya hanya untuk menjalankan layanan, dengan aturan yang sama untuk setiap sekolah.",
+    "where": {
+      "headline": "Di mana data disimpan",
+      "server": "Aplikasi dan basis data berjalan di server di Indonesia.",
+      "files": "Berkas yang memuat data pribadi murid disimpan di disk server di Indonesia.",
+      "backups": "Salinan cadangan dienkripsi sebelum keluar dari server. Penyedia penyimpanan cadangan tidak memegang kunci enkripsinya."
+    },
+    "access": {
+      "headline": "Siapa yang bisa melihat apa",
+      "schools": "Setiap sekolah dipisahkan di aplikasi dan di basis data, sehingga satu sekolah tidak bisa membuka data sekolah lain.",
+      "roles": "Setiap peran hanya melihat data yang menjadi tugasnya. Pengawas hanya melihat total per sekolah.",
+      "support": "Tim bantuan dapat membuka tampilan sekolah tanpa bisa mengubah apa pun. Data agama dan kesehatan murid tetap tersembunyi, dan setiap sesi bantuan dicatat."
+    },
+    "backup": {
+      "headline": "Cadangan dan pemulihan",
+      "keep": "Cadangan disimpan 7 hari di server dan 30 hari di penyimpanan cadangan, di lebih dari satu tempat.",
+      "drill": "Cadangan dipulihkan secara uji setiap bulan.",
+      "target": "Bila server bermasalah, target kami: layanan pulih dalam 1 jam, dengan data yang hilang paling banyak 5 menit terakhir."
+    },
+    "sign_in": {
+      "headline": "Perlindungan saat masuk",
+      "https": "Semua koneksi memakai HTTPS.",
+      "limits": "Percobaan masuk dibatasi untuk menahan tebakan kata sandi.",
+      "two_factor": "Akun Tim SIGRAK yang berwenang besar wajib memakai verifikasi dua langkah dengan aplikasi autentikator."
+    },
+    "practice": {
+      "headline": "Kebiasaan kerja kami",
+      "staging": "Data asli tidak pernah dipakai di server uji coba atau di laptop pengembang.",
+      "logs": "Catatan kendala aplikasi tidak memuat data pribadi.",
+      "changes": "Perubahan penting oleh Tim SIGRAK dicatat: siapa, kapan, dan apa yang diubah.",
+      "breach": "Bila terjadi kegagalan pelindungan data yang menyangkut data Anda, kami memberi tahu Anda secara tertulis paling lambat 3 × 24 jam setelah kami mengetahuinya, sesuai UU PDP."
+    },
+    "report": {
+      "headline": "Menemukan masalah keamanan?",
+      "body": "Laporkan kepada kami lewat halaman Kontak. Mohon jangan membagikannya ke publik sebelum kami sempat memperbaikinya."
+    },
+    "links": {
+      "headline": "Baca juga",
+      "student_data": "Perjanjian perlindungan data murid",
+      "privacy": "Kebijakan privasi",
+      "ai_policy": "Kebijakan AI",
+      "status": "Status layanan"
+    }
+  },
+  "ai_policy": {
+    "meta_title": "Kebijakan AI",
+    "meta_description": "Cara SIGRAK memakai AI: kunci AI milik guru, apa yang dikirim dan yang tidak pernah dikirim, dan guru yang memutuskan.",
+    "eyebrow": "Kepercayaan",
+    "headline": "Cara SIGRAK memakai AI",
+    "lead": "AI membantu guru menyiapkan bahan ajar. Guru tetap penulisnya, dan data pribadi murid tidak pernah dikirim ke AI.",
+    "keys": {
+      "headline": "Kunci AI milik guru",
+      "body": "Untuk membuat bahan ajar, SIGRAK memakai kunci AI Gemini dari akun Google guru sendiri, versi gratis. Guru boleh menambah beberapa kunci; SIGRAK memakainya bergiliran.",
+      "body_2": "Biaya AI tidak ditagih SIGRAK, dan SIGRAK tidak menjual kuota AI. Riwayat pemakaian AI Anda disimpan 1 bulan."
+    },
+    "sent": {
+      "headline": "Yang dikirim ke AI",
+      "body": "Jawaban Anda di templat, data kurikulum, dan teks bahan ajar dikirim ke Google Gemini dengan kunci AI Anda. Pengiriman ini tunduk pada syarat dan kebijakan privasi Google.",
+      "body_2": "Pada versi gratis, Google dapat memakai isi permintaan untuk memperbaiki layanannya, dan petugas Google dapat membacanya."
+    },
+    "never": {
+      "headline": "Yang tidak pernah dikirim",
+      "body": "Data pribadi murid tidak pernah dikirim ke AI. Nama murid ditambahkan ke dokumen di server kami setelah AI selesai.",
+      "body_2": "Untuk asesmen, nama murid di lembar jawaban dibaca di perangkat guru. Bila guru meminta bantuan menilai jawaban uraian, hanya teks jawabannya yang dikirim, tanpa data murid.",
+      "ask": "Mohon jangan menulis data pribadi murid di kolom catatan untuk AI."
+    },
+    "pupils": {
+      "headline": "Murid tidak memakai AI",
+      "body": "Murid bukan pengguna aplikasi guru. Mereka hanya masuk ke situs Simulasi TKA dengan kartu login sekali pakai."
+    },
+    "teacher": {
+      "headline": "Guru yang memutuskan",
+      "body": "Semua hasil AI bisa diubah sebelum dipakai, dan satu bagian bisa diperbaiki tanpa mengulang semuanya. Guru yang menentukan nilai dan isi rapor; AI hanya menyiapkan draf."
+    },
+    "assistants": {
+      "headline": "Asisten tanya jawab",
+      "site": "Asisten di situs sigrak.com",
+      "site_body": "Tidak memakai AI. Asisten ini hanya menunjukkan jalan: pilihan cepat, panduan, dan jawaban yang sudah ada di situs. Pertanyaan yang diketik disimpan 30 hari untuk memperbaiki jawaban, dengan NIK dan nomor telepon disamarkan sebelum disimpan.",
+      "app": "Asisten bantuan di aplikasi",
+      "app_body": "Untuk staf sekolah yang sudah masuk. Asisten menjawab dari panduan SIGRAK lebih dulu. Bila perlu memakai AI, data pribadi disamarkan sebelum dikirim ke penyedia AI yang kami pilih."
+    },
+    "link": "Baca kebijakan privasi"
+  },
+  "help": {
+    "meta_title": "Bantuan",
+    "meta_description": "Tidak bisa masuk, lupa kata sandi, atau layanan tidak bisa dibuka? Mulai dari sini.",
+    "eyebrow": "Butuh bantuan",
+    "headline": "Apa yang bisa kami bantu?",
+    "lead": "Pilih yang paling dekat dengan keadaan Anda.",
+    "forgot": {
+      "headline": "Lupa kata sandi",
+      "body": "Masukkan email akun Anda. Kami mengirim tautan untuk membuat kata sandi baru.",
+      "action": "Buat kata sandi baru"
+    },
+    "signed_in": {
+      "headline": "Sudah bisa masuk",
+      "body": "Kirim pertanyaan dari menu Minta bantuan di aplikasi. Balasan Tim SIGRAK muncul di Bantuan saya.",
+      "action": "Minta bantuan"
+    },
+    "outage": {
+      "headline": "Aplikasi tidak bisa dibuka",
+      "body": "Lihat halaman status layanan. Gangguan yang sedang kami tangani tercatat di sana.",
+      "action": "Lihat status layanan"
+    },
+    "new": {
+      "headline": "Belum punya akun",
+      "body": "Guru bisa mendaftar sendiri tanpa menunggu sekolah. Saat operator sekolah mengundang email yang sama, akun Anda bergabung ke sekolah."
+    },
+    "invited": {
+      "headline": "Diundang sekolah",
+      "body": "Buka tautan undangan di email Anda, lalu buat kata sandi sendiri. Bila tautannya sudah tidak berlaku, minta operator sekolah mengirim undangan baru."
+    },
+    "contact": {
+      "headline": "Masih butuh bantuan?",
+      "body": "Hubungi Tim SIGRAK lewat WhatsApp, email, atau formulir kontak."
+    },
+    "guides": {
+      "headline": "Panduan",
+      "body": "Langkah demi langkah untuk guru, kepala sekolah, operator, dan pengawas."
+    }
   }
 }
