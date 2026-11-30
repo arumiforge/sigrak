@@ -2,12 +2,18 @@ import { Form, Head, Link } from '@inertiajs/react'
 import { TextField } from '~/components/text_field'
 import { PasswordField } from '~/components/password_field'
 import { Button } from '~/components/ui/button'
+import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
+
+type Props = {
+  /** Cloudflare Turnstile while it is on (D-504: the instant sign-up too). */
+  turnstile?: { siteKey: string } | null
+}
 
 /**
  * /daftar (D-459): a teacher signs up alone and starts the free trial.
  */
-export default function SignUp() {
+export default function SignUp({ turnstile = null }: Props) {
   const t = useT()
 
   return (
@@ -56,6 +62,7 @@ export default function SignUp() {
               required
               error={errors.password_confirmation}
             />
+            <TurnstileWidget widget={turnstile} error={errors.turnstile} />
             <Button type="submit" className="w-full" disabled={processing}>
               {processing ? t('auth.sign_up.submitting') : t('auth.sign_up.submit')}
             </Button>

@@ -1,6 +1,8 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import IntegrationSetting from '#models/integration_setting'
+import SchoolMembership from '#models/school_membership'
+import User from '#models/user'
 import StaffActivityLog from '#models/staff_activity_log'
 import { Turnstile } from '#services/turnstile'
 import { activeTurnstile, turnstileSeams } from '#integrations/turnstile'
@@ -8,20 +10,24 @@ import { decryptPayload } from '#integrations/store'
 import { createSchool, PASSWORD } from '#tests/helpers'
 import {
   createStaffWithRole,
+  fakeMail,
   guest,
   inertiaPage,
   memberUser,
   postForm,
   signIn,
+  signInMember,
+  tokenOf,
 } from '#tests/accounts'
-import { earlyAccessGroup, turnEarlyAccess } from './fixtures.js'
+import { earlyAccessGroup, turnEarlyAccess, turnstileOn } from './fixtures.js'
 
 /**
  * Turnstile in the console (D-502): the switch and both keys live in
  * Konsol › Integrasi (secret encrypted), env wins when set (Fondasi
  * settings precedence), and Turnstile also guards the sign-in pages of
- * app. and admin. Off in tests unless a test turns it on; the call to
- * Cloudflare is always faked.
+ * app. and admin. and (D-504) every instant sign-up: /daftar while
+ * early access is off and the school invitation link. Off in tests
+ * unless a test turns it on; the call to Cloudflare is always faked.
  */
 const INTEGRATIONS = '/pengaturan/integrasi'
 const SECRET = 'test-secret-key-1234'
@@ -214,5 +220,146 @@ test.group('Early access | Turnstile on sign-in and the forms', (group) => {
     const after = await inertiaPage(client, session, '/daftar')
     assert.include(after.inertiaProps.errors.turnstile, 'Centang kotak verifikasi')
     assert.lengthOf(await db.connection('owner').from('early_access_applications'), 0)
+  })
+})
+
+/** A Cloudflare stand-in: `good` passes, `down` is unreachable, anything else fails. */
+function fakeCloudflare() {
+  return Turnstile.fake(async ({ token }) => {
+    if (token === 'down') throw new Error('unreachable')
+    return { success: token === 'good', hostname: 'app.sigrak.test' }
+  })
+}
+
+const FAILING_TOKENS = [undefined, '', 'bad', 'down']
+
+function withToken(data: Record<string, string>, token: string | undefined) {
+  return token === undefined ? data : { ...data, 'cf-turnstile-response': token }
+}
+
+test.group('Early access | Turnstile on instant sign-up (D-504)', (group) => {
+  earlyAccessGroup(group)
+
+  test('/daftar while early access is off needs a passing token', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    await turnEarlyAccess(false)
+    turnstileOn()
+    cleanup(fakeCloudflare())
+    const visitor = await guest(client, 'app', '/daftar')
+    const page = await inertiaPage(client, visitor, '/daftar')
+    page.assertInertiaComponent('auth/sign_up')
+    assert.deepEqual(page.inertiaProps.turnstile, { siteKey: 'test-site-key' })
+
+    const form = {
+      name: 'Guru Langsung',
+      email: 'langsung@uji.test',
+      password: 'rahasia123',
+      password_confirmation: 'rahasia123',
+    }
+    for (const token of FAILING_TOKENS) {
+      const { response, session } = await postForm(
+        client,
+        visitor,
+        '/daftar',
+        withToken(form, token)
+      )
+      assert.equal(response.header('location'), '/daftar', `token ${token}`)
+      const after = await inertiaPage(client, session, '/daftar')
+      assert.property(after.inertiaProps.errors, 'turnstile')
+      assert.notProperty(after.inertiaProps.errors, 'email')
+      assert.include(
+        after.inertiaProps.errors.turnstile,
+        token === 'down' ? 'tidak bisa dihubungi' : 'Centang kotak verifikasi'
+      )
+    }
+    assert.isNull(await User.findBy('email', 'langsung@uji.test'))
+
+    const { response } = await postForm(client, visitor, '/daftar', withToken(form, 'good'))
+    assert.equal(response.header('location'), '/akun')
+    assert.isNotNull(await User.findBy('email', 'langsung@uji.test'))
+  })
+
+  test('a school invitation link that makes or signs in an account needs a passing token', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    // Links made while Turnstile is off (the operator signs in normally).
+    const { fake } = fakeMail()
+    const school = await createSchool('SD Tujuan')
+    const operator = await signInMember(client, school, 'operator')
+    await postForm(client, operator, '/guru/undangan', { email: 'baru@uji.test' }, '/guru')
+    const newToken = tokenOf(fake.mails.queued().at(-1)!)
+    const existing = await User.create({
+      name: 'Guru Lama',
+      email: 'lama@uji.test',
+      password: PASSWORD,
+      nip: null,
+    })
+    await postForm(client, operator, '/guru/undangan', { email: existing.email }, '/guru')
+    const signInToken = tokenOf(fake.mails.queued().at(-1)!)
+
+    turnstileOn()
+    cleanup(fakeCloudflare())
+
+    // A new account: signs up at once.
+    const visitor = await guest(client)
+    const page = await inertiaPage(client, visitor, `/undangan/${newToken}`)
+    assert.equal(page.inertiaProps.invitation.mode, 'new_account')
+    assert.deepEqual(page.inertiaProps.turnstile, { siteKey: 'test-site-key' })
+    const account = {
+      name: 'Bu Guru Baru',
+      password: 'rahasia123',
+      password_confirmation: 'rahasia123',
+    }
+    for (const token of FAILING_TOKENS) {
+      const { response, session } = await postForm(
+        client,
+        visitor,
+        `/undangan/${newToken}`,
+        withToken(account, token)
+      )
+      assert.equal(response.header('location'), `/undangan/${newToken}`, `token ${token}`)
+      const after = await inertiaPage(client, session, `/undangan/${newToken}`)
+      assert.property(after.inertiaProps.errors, 'turnstile')
+    }
+    assert.isNull(await User.findBy('email', 'baru@uji.test'))
+    const accepted = await postForm(
+      client,
+      visitor,
+      `/undangan/${newToken}`,
+      withToken(account, 'good')
+    )
+    assert.equal(accepted.response.header('location'), '/')
+    assert.isNotNull(await User.findBy('email', 'baru@uji.test'))
+
+    // An existing account: a failed check is not a wrong password.
+    const other = await guest(client)
+    const { session } = await postForm(
+      client,
+      other,
+      `/undangan/${signInToken}`,
+      withToken({ password: PASSWORD }, 'bad')
+    )
+    const after = await inertiaPage(client, session, `/undangan/${signInToken}`)
+    assert.property(after.inertiaProps.errors, 'turnstile')
+    assert.notProperty(after.inertiaProps.errors, 'password')
+    const member = () =>
+      SchoolMembership.query({ connection: 'owner' })
+        .where('user_id', existing.id)
+        .where('school_id', school.id)
+        .first()
+    assert.isNull(await member())
+    const joined = await postForm(
+      client,
+      other,
+      `/undangan/${signInToken}`,
+      withToken({ password: PASSWORD }, 'good')
+    )
+    assert.equal(joined.response.header('location'), '/')
+    assert.isNotNull(await member())
   })
 })

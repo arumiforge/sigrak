@@ -50,10 +50,20 @@ import {
  *   quota (staff are then only warned).
  * - The invitee sets a password on the form; the account gets the free
  *   month at once and the usual confirmation mail (D-469).
+ * - WhatsApp (D-504): staff may note the invitee's number when making
+ *   the link (optional; lists show it masked); the invitee gives their
+ *   own number on the form (required, same rule as the application),
+ *   which replaces it. The number is never logged and is cleared by the
+ *   retention job (app/early_access/retention.ts).
  */
 export async function createInvitation(
   staff: StaffUser,
-  input: { kind: EarlyAccessKind; note: string | null; regionId: number | null }
+  input: {
+    kind: EarlyAccessKind
+    note: string | null
+    regionId: number | null
+    whatsapp: string | null
+  }
 ) {
   let regionId: number | null = null
   if (input.regionId !== null) {
@@ -77,6 +87,7 @@ export async function createInvitation(
         kind: input.kind,
         note: input.note,
         regionId,
+        whatsapp: input.whatsapp,
         tokenHash: hash,
         expiresAt: DateTime.now().plus({ days: INVITATION_VALID_DAYS }),
         createdByStaffId: staff.id,
@@ -144,6 +155,8 @@ export type InvitationAcceptance = {
   name: string
   email: string
   password: string
+  /** The invitee's own WhatsApp number, stored form `+628…` (D-504). */
+  whatsapp: string
   /** The school: the school being registered, or the one the teacher teaches at (D-502). */
   school: {
     npsn: string
@@ -209,6 +222,7 @@ export async function acceptInvitation(
           accepted_at: DateTime.now().toJSDate(),
           created_school_id: result.school?.id ?? null,
           user_id: result.user.id,
+          whatsapp: input.whatsapp,
           updated_at: DateTime.now().toJSDate(),
         })
       await logSystemActivity(

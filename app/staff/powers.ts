@@ -11,7 +11,9 @@ import type { StaffRole } from './roles.js'
  * integrations and AI models; the owner opens a school's view; Support,
  * Teknis and Admin keep the school IP allowlist) and D-498 (Admin and
  * Penjualan run the early-access waiting list and invitations; the
- * region scope limits Penjualan, app/early_access/access.ts).
+ * region scope limits Penjualan, app/early_access/access.ts) and D-504
+ * (community links: Admin all, Koordinator wilayah the WhatsApp groups
+ * of their regions, app/publishing/community_links.ts).
  *
  * The matrix's "within scope" cells are the assignment's scope (see
  * app/staff/roles.ts and access.ts); "read only" cells are the `.view`
@@ -81,6 +83,7 @@ const admin: StaffAbility[] = [
   'forum.manage',
   'settings.view',
   'settings.manage',
+  'community_links.manage',
   'integrations.view',
   'integrations.manage',
   'ai_models.view',
@@ -169,7 +172,14 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'reports.view',
   ],
   sales,
-  regional_lead: [...sales, 'layers.approve', 'subscriptions.view', 'payments.view'],
+  // D-504: Koordinator wilayah keeps the WhatsApp groups of their regions.
+  regional_lead: [
+    ...sales,
+    'layers.approve',
+    'subscriptions.view',
+    'payments.view',
+    'community_links.manage',
+  ],
   finance: [
     ...EVERYONE,
     'schools.view',

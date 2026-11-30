@@ -31,6 +31,8 @@ type Props = {
     publicId: string
     kind: Kind
     note: string | null
+    /** Masked (`0812-****-7890`), D-504. */
+    whatsapp: string | null
     state: State
     region: RegionOption | null
     createdBy: string | null
@@ -109,6 +111,16 @@ export default function ConsoleEarlyAccessInvitations({
                   error={errors.region_id}
                 />
                 <TextField
+                  label={t('early_access.invitations.whatsapp')}
+                  name="whatsapp"
+                  type="tel"
+                  autoComplete="off"
+                  inputMode="tel"
+                  maxLength={30}
+                  hint={t('early_access.invitations.whatsapp_hint')}
+                  error={errors.whatsapp}
+                />
+                <TextField
                   label={t('early_access.invitations.note')}
                   name="note"
                   maxLength={300}
@@ -166,6 +178,13 @@ export default function ConsoleEarlyAccessInvitations({
                         : t('early_access.invitations.valid_everywhere')}
                     </p>
                     {invitation.note && <p className="break-words">{invitation.note}</p>}
+                    {invitation.whatsapp && (
+                      <p className="text-sm" data-testid="invitation-whatsapp">
+                        {t('early_access.invitations.whatsapp_listed', {
+                          number: invitation.whatsapp,
+                        })}
+                      </p>
+                    )}
                     <p className="text-sm text-muted-foreground">
                       {invitation.createdBy
                         ? t('early_access.invitations.made_by', {

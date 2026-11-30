@@ -11,8 +11,10 @@ import { activeTurnstile } from '#integrations/turnstile'
  * cannot be reached the form is refused (fail closed) and the event is
  * logged; the per-IP and per-account limits stay on as the second line.
  *
- * Protected (D-502): the early-access application and invitation forms
- * and the sign-in pages of app. and admin. The switch and keys come from
+ * Protected (D-502, D-504): the early-access application and invitation
+ * forms, the sign-in pages of app. and admin., and every instant
+ * sign-up: /daftar while early access is off and the school invitation
+ * link (/undangan/:token) when it makes or signs in an account. The switch and keys come from
  * env or Konsol › Integrasi (app/integrations/turnstile.ts); while off,
  * every submit passes. Tests swap the call to Cloudflare with `fake()`.
  */

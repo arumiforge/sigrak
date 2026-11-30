@@ -64,3 +64,5 @@ Design updated in `docs/drafts/early-access.md` (all D-502 changes marked). Migr
 2. Community links reuse `settings.view`/`settings.manage` (Owner, Admin). Should Pemasaran or Penjualan manage the groups of their region?
 3. Should invitation forms also ask for a WhatsApp number (they do not now)?
 4. A teacher with a home school who later joins a school stays reachable for Penjualan of the home-school region too; restrict to teachers without an active membership?
+
+**Open questions 1–4 (D-502) answered by D-504**, applied in RS-36 (`tasks/RS-36-early-access-answers.md`).

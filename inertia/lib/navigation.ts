@@ -310,6 +310,15 @@ const consoleItems: NavItem[] = [
     ability: 'ai_models.view',
   },
   {
+    // D-504: Admin and Koordinator wilayah (the WhatsApp groups of their regions).
+    key: 'community_links',
+    href: '/pengaturan/tautan-komunitas',
+    label: 'nav.console.community_links',
+    icon: 'users',
+    section: 'nav.sections.console_system',
+    ability: 'community_links.manage',
+  },
+  {
     key: 'system_health',
     href: '/kesehatan-sistem',
     label: 'nav.console.system_health',

@@ -115,6 +115,17 @@ export default function EarlyAccessInvitation({
                 required
                 error={errors.email}
               />
+              <TextField
+                label={t('early_access.apply.whatsapp')}
+                name="whatsapp"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                required
+                maxLength={30}
+                hint={t('early_access.invitation.whatsapp_hint')}
+                error={errors.whatsapp}
+              />
               <PasswordField
                 label={t('auth.fields.password')}
                 name="password"

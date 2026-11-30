@@ -3,6 +3,8 @@ import { EmailTakenError } from '#accounts/errors'
 import { backWithFieldError } from '#accounts/http'
 import { signUp } from '#accounts/sign_up'
 import { signUpValidator } from '#validators/accounts'
+import { Turnstile, turnstileProblem } from '#services/turnstile'
+import { backWithErrors } from '#early_access/http'
 import { earlyAccessEnabled } from '#early_access/settings'
 import ApplyController from '#early_access/controllers/apply_controller'
 
@@ -11,15 +13,21 @@ import ApplyController from '#early_access/controllers/apply_controller'
  * public "Coba gratis" button on sigrak.com leads here. While early
  * access is on (D-498), the same path is the beta application instead
  * (app/early_access/controllers/apply_controller.ts).
+ *
+ * The instant sign-up is guarded by the same Turnstile check as /masuk
+ * and the beta application (D-504): the console switch and keys,
+ * checked on the server before anything else.
  */
 export default class SignUpController {
   async create(ctx: HttpContext) {
     if (await earlyAccessEnabled()) return new ApplyController().create(ctx)
-    return ctx.inertia.render('auth/sign_up', {})
+    return ctx.inertia.render('auth/sign_up', { turnstile: await Turnstile.widget() })
   }
 
   async store(ctx: HttpContext) {
     if (await earlyAccessEnabled()) return new ApplyController().store(ctx)
+    const problem = await turnstileProblem(ctx)
+    if (problem) return backWithErrors(ctx, '/daftar', { turnstile: problem })
     const data = await ctx.request.validateUsing(signUpValidator)
     try {
       const user = await signUp(data)

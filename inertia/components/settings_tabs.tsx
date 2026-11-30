@@ -5,7 +5,7 @@ import { cn } from '~/lib/utils'
 
 /**
  * The parts of the console's Pengaturan area (R2-03): Umum, Integrasi,
- * Model AI and Tautan komunitas (D-502), each shown only to staff with
+ * Model AI and Tautan komunitas (D-502, D-504), each shown only to staff with
  * its ability. Hidden when a staff member can open only one part.
  */
 const TABS = [
@@ -19,7 +19,7 @@ const TABS = [
   {
     href: '/pengaturan/tautan-komunitas',
     label: 'nav.settings_tabs.community',
-    ability: 'settings.view',
+    ability: 'community_links.manage',
   },
 ] as const
 
