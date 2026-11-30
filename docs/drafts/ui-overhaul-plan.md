@@ -61,7 +61,9 @@ Not added: `xlsx` and `papaparse` from the studio export blocks (exports run on 
 - **Packages:** none.
 - **Depends on:** UX-01, UX-02.
 
-### UX-04 — Command palette and shortcuts
+### UX-04 — Command palette and shortcuts · done
+
+- **Status:** done 2026-11-30 (PR #61, [task file](../agent/tasks/UX-04-command-palette.md)); owner choices D-506. Mounted through UX-03's palette slot.
 
 - **Scope:** palette per `interaction-patterns.md` (groups, permission-scoped server search endpoint, recent items stored per user, Panduan and chatbot hand-off, page commands); `inertia/lib/shortcuts.ts` registry with the `?` sheet and clash check; the "Pintasan keyboard" switch in Akun > Tampilan; Indonesian synonyms for search.
 - **Studio:** `components/command` (command-01 … -04), `components/kbd`, `components/blocks/dashboard-dialog-33`, `-36`, `-37` (palette dialogs).

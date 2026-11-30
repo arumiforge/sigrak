@@ -1,6 +1,6 @@
 # UX-04 — Command palette and shortcuts
 
-- **Status:** review
+- **Status:** done (PR #61, merged 2026-11-30)
 - **Owner:** `ux/ux-04-command-palette`
 - **Depends on:** UX-01 (motion, `user_settings.keyboard_shortcuts`), UX-02 (base components incl. `kbd`); mounts in the shell that UX-03 rewrites (runs at the same time)
 - **Decision:** D-506 (D-505 went to UX-03, merged first)
