@@ -18,27 +18,27 @@ Dokumen ini terpisah, bukan bagian dari `design-system.md`, karena isinya kontra
 | Kebutuhan | Pustaka | Keadaan |
 |---|---|---|
 | Animasi | `motion` (Motion untuk React) | Akan ditambahkan (dipakai 500+ file studio) |
-| Palet perintah | `cmdk` | Akan ditambahkan (komponen `command` studio) |
+| Palet perintah | `cmdk` | Terpasang (komponen `command` studio, UX-04) |
 | Seret dan lepas | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@dnd-kit/modifiers` | Akan ditambahkan (dipakai `sortable`, `kanban`, `datatable-drag-and-drop`, `event-calendar`, `gantt-chart` studio) |
 | Tabel | `@tanstack/react-table`, `@tanstack/react-virtual` | Sudah terpasang (`inertia/components/patterns/data_table.tsx`) |
 | Sheet dan dialog | Radix (`radix-ui`), `vaul` | Sudah terpasang |
 | Toast | `sonner` | Sudah terpasang |
 | Grafik | `recharts` lewat komponen Chart shadcn; `echarts` hanya untuk grafik berat, dimuat saat dibutuhkan (lihat Grafik di dokumen sistem desain) | Akan ditambahkan (D-503) |
-| Hasil pencarian di palet | TanStack Query (hanya untuk pencarian dan chatbot, D-390) | Ditambahkan bersama palet |
+| Hasil pencarian di palet | TanStack Query (hanya untuk pencarian dan chatbot, D-390) | Terpasang (UX-04) |
 
 Paket baru dikunci versinya secara persis, menunggu satu hari setelah rilis (D-422), dan dicatat di `THIRD_PARTY_NOTICES.md`. Semua paket di atas berlisensi MIT.
 
 ## Palet perintah
 
-Dibuka dengan `Mod+K` di mana pun dalam aplikasi (dan tombol cari di header pada ponsel). Dibangun di atas `cmdk` dari komponen `command` studio, tampil pada elevasi 5 dengan latar kaca; di ponsel berupa sheet Vaul setinggi layar.
+Dibuka dengan `Mod+K` di mana pun dalam aplikasi dan konsol (dan tombol cari di header pada ponsel). Di admin., grup Cari mencari Sekolah, Pengguna, Staf, dan Permintaan bantuan, masing-masing hanya jika staf berhak melihatnya (D-505). Dibangun di atas `cmdk` dari komponen `command` studio, tampil pada elevasi 5 dengan latar kaca; di ponsel berupa sheet Vaul setinggi layar.
 
 | Kelompok | Yang ditemukan | Sumber |
 |---|---|---|
 | Pergi ke | Setiap halaman yang boleh dibuka peran tersebut (menu, pengaturan, halaman portal) | Konfigurasi navigasi (`inertia/lib/navigation.ts`), disaring menurut peran |
 | Buat | Aksi membuat: Buat RPM, Buat LKPD, Tambah murid, Tambah acara, … | Daftar aksi, disaring menurut izin dan paket (D-500) |
 | Cari | Murid, kelas, dokumen, staf, Kabar, entri kalender | Endpoint pencarian di server, dibatasi tenant dan izin; jeda 150 ms |
-| Terakhir dibuka | 8 data dan halaman terakhir pengguna ini | Disimpan per pengguna di server |
-| Bantuan | Artikel Panduan; "Tanya asisten" meneruskan pertanyaan ke chatbot (D-393) | Indeks bantuan |
+| Terakhir dibuka | 8 data dan halaman terakhir yang dibuka pengguna ini, lewat palet atau navigasi biasa (D-505) | Disimpan per pengguna di server (`recent_items`, per sekolah di app.); pengguna dapat menghapusnya |
+| Bantuan | Minta bantuan dan Pintasan keyboard; artikel Panduan dan "Tanya asisten" (meneruskan pertanyaan ke chatbot, D-393) bergabung setelah fiturnya ada (D-505) | Indeks bantuan |
 | Perintah halaman | Aksi halaman yang sedang dibuka (Ekspor, Pilih semua, Ubah tampilan) | Didaftarkan halaman selama terbuka |
 
 - Hasil hanya menampilkan yang sudah boleh dilihat pengguna; pemeriksaannya di server, tidak pernah di klien.
@@ -54,7 +54,7 @@ Dibuka dengan `Mod+K` di mana pun dalam aplikasi (dan tombol cari di header pada
 |---|---|---|
 | `Mod+K` | Palet perintah | Di mana pun |
 | `?` | Lembar pintasan untuk halaman ini | Di mana pun |
-| `G` lalu `H` / `D` / `B` / `A` / `K` | Hari Ini / Di Kelas / Buat / Asesmen / Kelas Saya (urutan untuk portal dan konsol tercantum di lembar pintasan) | Di mana pun |
+| `G` lalu `H` / `D` / `B` / `A` / `K` | Hari Ini / Di Kelas / Buat / Asesmen / Kelas Saya (urutan untuk portal dan konsol tercantum di lembar pintasan). Sampai menu itu ada (R5), `G` lalu satu huruf membuka menu yang sudah ada sesuai peran atau hak akses; H, D, B, A, K tetap dipesan di app. (D-505) | Di mana pun |
 | `/` | Fokus ke kolom cari atau filter halaman | Halaman dengan daftar |
 | `C` | Aksi membuat utama halaman | Halaman yang punya |
 | `Mod+S` | Simpan sekarang (formulir dengan simpan otomatis langsung menyimpan; mencegah dialog simpan peramban) | Formulir dan penyunting |
