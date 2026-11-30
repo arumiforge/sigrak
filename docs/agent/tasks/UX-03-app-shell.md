@@ -1,7 +1,7 @@
 # UX-03 — App shell redesign
 
 - **Phase:** R (UI overhaul, D-501)
-- **Status:** review
+- **Status:** done
 - **Owner:** ux/ux-03-app-shell
 - **Depends on:** UX-01, UX-02 (both merged)
 - **Can run in parallel with:** UX-04 (palette mounts in the header slot left here), UX-05, UX-06, UX-07, UX-09
@@ -38,7 +38,7 @@ A new shell for the school app (`app.`) and the staff console (`admin.`): collap
 
 ## Result
 
-Done 2026-11-30, waiting for the owner's review (PR into `main`). Owner choices: D-505.
+Done 2026-11-30, merged into `main` (PR #58). Owner choices: D-505.
 
 - **Shell parts** (`inertia/components/shell/`): `sidebar.tsx` (`ShellSidebar`, `useSidebarCollapse`), `shell_parts.tsx` (`SkipLink`, `BrandMark`, `Wordmark`, `SidebarNav` with a sliding active highlight and tooltips in the icon rail), `shell_header.tsx` (sticky glass header, breadcrumb from 1024 px), `shell_state.tsx` (page title for the breadcrumb, set by `PageHeader`), `notification_bell.tsx`, `palette_slot.tsx`, `account_menu.tsx` (gradient-initial avatar, name and role in the menu head; the help dot moved into the bell), `bottom_nav.tsx` (pill slides between slots).
 - **Layouts:** `app_layout.tsx` and `console_layout.tsx` share the structure; content up to `max-w-7xl`. The console sidebar is dark in both themes (`.sidebar-console` in `tokens.css`) with a "Konsol tim" tag; its phone menu sheet is dark too.
