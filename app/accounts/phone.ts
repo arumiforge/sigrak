@@ -43,3 +43,18 @@ export function maskPhone(stored: string | null): string | null {
 export function whatsAppUrl(stored: string | null): string | null {
   return stored ? `https://wa.me/${stored.replace(/\D/g, '')}` : null
 }
+
+/**
+ * As-you-type form for the phone input (`inertia/components/ui/phone_input.tsx`):
+ * digits only, a pasted `+62`/`62` becomes the leading `0` (and a bare
+ * `8…` gets one), grouped `0812-3456-7890` and cut at 13 digits.
+ * Partial input stays partial (`0812-34`); `normalizeWhatsApp` still
+ * decides on the server.
+ */
+export function formatPhoneInput(input: string): string {
+  let digits = input.replace(/\D/g, '')
+  if (digits.startsWith('62')) digits = `0${digits.slice(2)}`
+  else if (digits.startsWith('8')) digits = `0${digits}`
+  digits = digits.slice(0, 13)
+  return [digits.slice(0, 4), digits.slice(4, 8), digits.slice(8)].filter(Boolean).join('-')
+}

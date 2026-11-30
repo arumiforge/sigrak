@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-06
-- **Last updated:** 2026-11-30 (UX-12: server-side rendering of the public, sign-in and error pages, `ClientOnly` in code, public site decoration); 2026-11-30 (UX-01: motion, glass, gradient, glow and category tokens in `tokens.css`, `inertia/lib/motion.ts`, the *Animasi* switch stored in `user_settings`, page-transition directions and shared elements, glass-strong at 94 % / 92 %, category hues, contrast rows); 2026-11-30 (charts, tooltips and popovers, client-only blocks, the *Animasi* and *Pintasan keyboard* switches, D-503); 2026-11-30 (UI open for a full overhaul, D-501: Direction, motion system, glass, gradients, icon boxes, eyebrows and badges, elevation, layouts, Components and Mobile rules rewritten; interaction patterns in [`interaction-patterns.md`](interaction-patterns.md)); 2026-11-29 (design tokens on the shadcn/studio contract with Apple system colours, modern minimal direction, D-495; studio files in `vendor/`, no CLI, D-494); 2026-11-27 (shadcn/studio Pro and Hugeicons Pro styles, D-434; status colours and margin profiles confirmed, D-445; stack mapping moved to the new stack, D-389, D-390, D-402, D-407; earlier: absensi banned, guru kelas / wali kelas, D-382, D-383; terms, status labels, and sound rules from D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Last updated:** 2026-11-30 (UX-02: base components and patterns built, "Built components" table under Components, gallery `/komponen` in development); 2026-11-30 (UX-12: server-side rendering of the public, sign-in and error pages, `ClientOnly` in code, public site decoration); 2026-11-30 (UX-01: motion, glass, gradient, glow and category tokens in `tokens.css`, `inertia/lib/motion.ts`, the *Animasi* switch stored in `user_settings`, page-transition directions and shared elements, glass-strong at 94 % / 92 %, category hues, contrast rows); 2026-11-30 (charts, tooltips and popovers, client-only blocks, the *Animasi* and *Pintasan keyboard* switches, D-503); 2026-11-30 (UI open for a full overhaul, D-501: Direction, motion system, glass, gradients, icon boxes, eyebrows and badges, elevation, layouts, Components and Mobile rules rewritten; interaction patterns in [`interaction-patterns.md`](interaction-patterns.md)); 2026-11-29 (design tokens on the shadcn/studio contract with Apple system colours, modern minimal direction, D-495; studio files in `vendor/`, no CLI, D-494); 2026-11-27 (shadcn/studio Pro and Hugeicons Pro styles, D-434; status colours and margin profiles confirmed, D-445; stack mapping moved to the new stack, D-389, D-390, D-402, D-407; earlier: absensi banned, guru kelas / wali kelas, D-382, D-383; terms, status labels, and sound rules from D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sources:** [`Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`](../sources/Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md), [`Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`](../sources/Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md), [`Parafrase_Teks_UI_Sigrak.xlsx`](../sources/Parafrase_Teks_UI_Sigrak.xlsx)
 
 ## Purpose
@@ -368,6 +368,40 @@ Every component starts from its shadcn/studio Pro `radix` version (D-494); the s
 | Policy (from P5-04, D-358) | Dasar Kebijakan panel (CP, TP, DPL, principles, rule-set version); Cek Keselarasan lines: **block** (`--destructive`, cannot save), **warning** (`--warning`), **hint** (`--info`), each with an icon and a text label, never colour alone; "Contoh" tag on example defaults (D-353) |
 
 Margin profiles by template (D-283, confirmed by D-445): **Buku administrasi** for book-type documents and Berkas, **Dokumen ajar** for RPM, LKPD and question sets, **Lembar tunggal** for letters and single sheets.
+
+### Built components (UX-02)
+
+Where each component of the table above lives, so screens use these and never hand-made copies. Base components are in `inertia/components/ui/` (snake_case file names), patterns in `inertia/components/patterns/`. Every one is shown with sample data in the components gallery `/komponen` (app., development and test only; screenshots in `docs/screenshots/ux02/`). UI copy of the components is in `common.components.*`.
+
+| Component | File | Notes |
+|---|---|---|
+| Badge | `ui/badge.tsx` | Solid, secondary, outline, soft, status tones (with text), `new` (brand-gradient edge), `count` |
+| Tabs | `ui/tabs.tsx` | Radix Tabs with a Motion `layoutId` indicator (`snappy`); `pill` (segmented) or `line`; 44 px on phones |
+| Tooltip | `ui/tooltip.tsx` | `Hint` for the common case; 300 ms delay; only short hints and `kbd` ([rules](#tooltips-popovers-and-hover-cards)) |
+| Popover | `ui/popover.tsx` | `ResponsivePopover` becomes a Vaul bottom sheet below 640 px |
+| Hover card | `ui/hover_card.tsx` | `HoverPreview`: hover card where the pointer can hover, popover on tap |
+| Sheet | `ui/sheet.tsx` | Side sheet on Radix Dialog with the glass overlay; phones use `drawer.tsx` |
+| Input, textarea | `ui/input.tsx`, `ui/textarea.tsx` | `controlClass` lives here (re-exported by `form_field.tsx`); textarea grows and counts "12 dari 500 karakter" |
+| Input mask, phone | `ui/input_mask.tsx`, `ui/phone_input.tsx` | Masks from `lib/input_mask.ts` (`nik`, `nisn`, `npsn`, `postalCode`, `time`); phone grouped `0812-3456-7890` with the server's own formatter |
+| Select | `ui/select.tsx` | Radix Select, tick on the chosen item |
+| Combobox, multi-select, autocomplete | `ui/combobox.tsx`, `ui/multi_select.tsx`, `ui/autocomplete.tsx` | One ARIA listbox (`ui/option_list.tsx`); search ignores case and accents and reads `keywords` (`lib/option_filter.ts`); `name` posts hidden inputs |
+| Checkbox, switch, radio | `ui/checkbox.tsx`, `ui/switch.tsx`, `ui/radio_group.tsx` | Studio motion variants; indeterminate checkbox; `RadioCard` for wizard choices; 44 px hit areas |
+| Calendar, date pickers | `ui/calendar.tsx`, `ui/date_picker.tsx` | react-day-picker 10, Indonesian locale, weeks from Senin; values `YYYY-MM-DD`; shown as "25 November 2026"; sheet on phones |
+| Kbd | `ui/kbd.tsx` | `Shortcut keys="Mod+S"`: ⌘ on Apple, Ctrl elsewhere |
+| Avatar | `ui/avatar.tsx` | Initials fallback (no placeholder photos), `AvatarGroup` with "+n" |
+| Accordion, collapsible | `ui/accordion.tsx`, `ui/collapsible.tsx` | Height animation in `--duration-base`; `variant="card"` |
+| Context menu | `ui/context_menu.tsx` | Styled like the dropdown menu; never the only path to an action |
+| Scroll area | `ui/scroll_area.tsx` | `focusable` when nothing inside takes focus |
+| Resizable panes | `ui/resizable.tsx` | Built in (no extra package): WAI-ARIA window splitter, pointer and arrow keys, minimum sizes |
+| Progress, ring | `ui/progress.tsx` | `Progress` and `CircularProgress`, status tones, fill at once under reduced motion |
+| Stepper | `ui/stepper.tsx` | Data-driven; "Langkah 2 dari 4", `aria-current="step"`, done steps clickable |
+| Breadcrumb | `ui/breadcrumb.tsx` | `Breadcrumbs` folds the middle into a "…" menu; phones show the last two places |
+| Separator, alert | `ui/separator.tsx`, `ui/alert.tsx` | Separator with a label ("atau"); alert with status icon, title and actions |
+| Icon box | `patterns/icon_box.tsx` | Sizes and tones in `icon_box_tones.ts`; `categoryTone(index, total)` applies the 8-hue rule (D-503) |
+| Eyebrow | `patterns/eyebrow.tsx` | `<p>` before the heading; uppercase by CSS only |
+| Stat card | `patterns/stat_card.tsx` | `CountUp` counts once in view; final value at once under reduced motion and always in the DOM |
+| Bento grid | `patterns/bento_grid.tsx` | `BentoGrid` / `BentoCell` (`1x1`, `2x1`, `1x2`, `2x2`; `card`, `gradient`, `brand`); 4 / 2 / 1 columns |
+| Autosave status | `patterns/autosave_status.tsx` | Display only (`dirty`, `saving`, `saved`, `offline`, `error`); the autosave logic comes with UX-06 |
 
 ### Tooltips, popovers and hover cards
 
