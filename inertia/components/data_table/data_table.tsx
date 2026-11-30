@@ -757,7 +757,10 @@ export function DataTable<Row extends RowData>({
                 data-state={isSelected ? 'selected' : undefined}
                 className={cn(
                   'group/row border-t first:border-t-0 outline-none transition-colors hover:bg-muted',
-                  'focus-visible:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  // Outlines on <tr> are unreliable; the focused row draws a ring on its cells.
+                  '[&:focus-visible>td]:shadow-[inset_0_2px_0_var(--ring),inset_0_-2px_0_var(--ring)]',
+                  '[&:focus-visible>td:first-child]:shadow-[inset_2px_2px_0_var(--ring),inset_0_-2px_0_var(--ring)]',
+                  '[&:focus-visible>td:last-child]:shadow-[inset_-2px_2px_0_var(--ring),inset_0_-2px_0_var(--ring)]',
                   densityRow[density],
                   isSelected && 'bg-accent hover:bg-accent'
                 )}
