@@ -2628,3 +2628,11 @@ Accepted · 2026-11-30 · UX-04 · owner's choice (interview 2026-11-30) · refi
 - **Console:** admin. gets the palette too: Pergi ke (menus by ability) and server search over Sekolah, Pengguna, Staf and Permintaan bantuan, each only with the staff member's view ability.
 - **Bantuan group:** for now "Minta bantuan" (the query goes into the form) and "Pintasan keyboard"; Panduan articles and "Tanya asisten" join automatically when their features are built (no "Segera hadir" rows).
 Reason: owner's answers on the UX-04 open points.
+
+### D-507 — UX-12 owner answers: brand-line test exceptions, pricing conditions as open/close rows, plan names, crawlers allowed on sigrak.com
+Accepted · 2026-11-30 · UX-12 follow-ups · owner's choice (2026-11-30) · refines D-435, D-469, D-500, D-503
+- **Translation test:** the UX-12 exceptions stay: "prompt" is allowed only in the two brand-promise keys (D-017, D-459) and the brand line "lebih sigrak" is exempt from the product-name spelling check; everywhere else the strict rules apply.
+- **Pricing page:** the "Uji coba dan sesudahnya" conditions keep the FAQ-style open/close rows (question-shaped summaries, every answer in the HTML), although `harga.md` asked for no FAQ block.
+- **Plan names:** "SIGRAK Guru", "SIGRAK Sekolah" and "SIGRAK Pengawas" (the former "Sigrak Binaan") on the site, in the app and in documents.
+- **Crawlers:** search engines may index the public site on `sigrak.com` now, with `sitemap.xml`; `app.`, `admin.`, `ujian.` and every staging host keep `Disallow: /` and `noindex`.
+Reason: owner's answers on the UX-12 open points.
