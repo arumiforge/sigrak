@@ -138,6 +138,8 @@ import bookSvg from '~/icons/hugeicons/rounded-stroke/education/book-open-01.svg
 import lockSvg from '~/icons/hugeicons/rounded-stroke/security/lock.svg?raw'
 import globeSvg from '~/icons/hugeicons/rounded-stroke/education/global-education.svg?raw'
 import ideaSvg from '~/icons/hugeicons/rounded-stroke/education/idea.svg?raw'
+// App shell (UX-03)
+import sidebarSvg from '~/icons/hugeicons/rounded-stroke/dashboard/sidebar-left.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -233,6 +235,7 @@ const strokeIcons = {
   'lock': lockSvg,
   'globe': globeSvg,
   'idea': ideaSvg,
+  'sidebar': sidebarSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons

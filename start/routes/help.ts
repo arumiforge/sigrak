@@ -4,7 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | app. (every signed-in school user, with or without a school, D-459):
-|   Minta bantuan (form) and Bantuan saya (own requests, replies).
+|   Minta bantuan (form) and Bantuan saya (own requests, replies);
+|   the notification bell's JSON summary (Kabar and help, D-505).
 | admin. (staff, abilities checked in the controllers):
 |   Permintaan bantuan (list, request, reply, note, status, take),
 |   "Lihat sekolah ini" and the read-only school view (support
@@ -20,6 +21,7 @@ const HelpController = () => import('#help/controllers/help_controller')
 const ConsoleHelpRequestsController = () =>
   import('#help/controllers/console_help_requests_controller')
 const SupportSessionsController = () => import('#help/controllers/support_sessions_controller')
+const NotificationsController = () => import('#accounts/controllers/notifications_controller')
 
 const id = router.matchers.number()
 const uuid = router.matchers.uuid()
@@ -33,6 +35,10 @@ router
       .get('/bantuan-saya/:helpRequest', [HelpController, 'show'])
       .as('help.show')
       .where('helpRequest', uuid)
+    // The notification bell (UX-03, D-505): unread Kabar and help replies.
+    router
+      .get('/notifikasi/ringkasan', [NotificationsController, 'summary'])
+      .as('notifications.summary')
   })
   .domain(hosts.app)
   .as('app')

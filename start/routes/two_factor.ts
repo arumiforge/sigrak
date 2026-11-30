@@ -37,6 +37,9 @@ router
   .group(() => {
     router.get('/akun', [TwoFactorController, 'account']).as('account.show')
     router.post('/akun/tampilan', [DisplaySettingsController, 'update']).as('account.display')
+    router
+      .post('/akun/tampilan/sidebar', [DisplaySettingsController, 'sidebar'])
+      .as('account.display.sidebar')
     router.get('/akun/verifikasi-dua-langkah', [TwoFactorController, 'edit']).as('two_factor.edit')
     router
       .post('/akun/verifikasi-dua-langkah', [TwoFactorController, 'confirm'])

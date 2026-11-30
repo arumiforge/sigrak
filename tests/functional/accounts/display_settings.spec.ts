@@ -37,7 +37,11 @@ test.group('Accounts | display settings (Animasi)', (group) => {
 
     const before = await inertiaPage(client, session, '/akun')
     before.assertStatus(200)
-    assert.deepEqual(before.inertiaProps.display, { motion: 'device', keyboardShortcuts: true })
+    assert.deepEqual(before.inertiaProps.display, {
+      motion: 'device',
+      keyboardShortcuts: true,
+      sidebarCollapsed: false,
+    })
 
     const { response, session: next } = await postForm(
       client,
@@ -52,7 +56,11 @@ test.group('Accounts | display settings (Animasi)', (group) => {
     const after = await inertiaPage(client, next, '/akun')
     assert.equal(after.inertiaProps.display.motion, 'reduce')
     assert.equal(after.body().flash?.success, 'Tampilan disimpan.')
-    assert.deepEqual(await displaySettingsOf(user), { motion: 'reduce', keyboardShortcuts: true })
+    assert.deepEqual(await displaySettingsOf(user), {
+      motion: 'reduce',
+      keyboardShortcuts: true,
+      sidebarCollapsed: false,
+    })
 
     // Saving again changes the same row.
     await postForm(client, next, '/akun/tampilan', { motion: 'full' }, '/akun')
@@ -97,7 +105,11 @@ test.group('Accounts | display settings (Animasi)', (group) => {
 
   test('guests cannot save and see the default', async ({ client, assert }) => {
     const page = await visit(client, 'app', '/masuk').withInertia()
-    assert.deepEqual(page.inertiaProps.display, { motion: 'device', keyboardShortcuts: true })
+    assert.deepEqual(page.inertiaProps.display, {
+      motion: 'device',
+      keyboardShortcuts: true,
+      sidebarCollapsed: false,
+    })
     assert.lengthOf(await UserSetting.all(), 0)
   })
 

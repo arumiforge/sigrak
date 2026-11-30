@@ -135,6 +135,29 @@ export async function unreadHelpCount(userId: number): Promise<number> {
   })
 }
 
+/**
+ * The user's newest requests with news they have not opened, at most
+ * `limit`, for the notification bell (UX-03, D-505): the same rows
+ * `unreadHelpCount` counts, in the same tenant transaction, newest news
+ * first.
+ */
+export async function unreadHelpItems(userId: number, limit: number) {
+  return tenantTransaction(async (trx) => {
+    const rows = await HelpRequest.query({ client: trx })
+      .where('user_id', userId)
+      .whereNotNull('sender_unread_at')
+      .orderBy('sender_unread_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(limit)
+    return rows.map((row) => ({
+      id: row.id,
+      publicId: row.publicId,
+      message: row.message,
+      unreadAt: row.senderUnreadAt!,
+    }))
+  })
+}
+
 /* ----------------------------------------------------------------------
  * Console side (staff)
  * -------------------------------------------------------------------- */

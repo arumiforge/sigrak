@@ -117,7 +117,9 @@
   /* Shell sizes */
   --header-height: 56px;
   --bottom-nav-height: 64px;
-  --sidebar-width: 248px;
+  --sidebar-width: 256px;
+  /* Icon rail when the sidebar is collapsed (D-505). */
+  --sidebar-width-collapsed: 72px;
 
   /*
    * Motion (design-system.md, Motion; the same values in
@@ -323,5 +325,23 @@
   --shadow-lg: 0 10px 30px -4px oklch(0 0 0 / 0.5), 0 4px 8px -4px oklch(0 0 0 / 0.35);
   --shadow-xl: 0 20px 40px -8px oklch(0 0 0 / 0.55), 0 8px 16px -8px oklch(0 0 0 / 0.4);
   --shadow-2xl: 0 28px 56px -12px oklch(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+/*
+ * The staff console's sidebar is dark in both themes (D-505): the same
+ * values as the dark theme's sidebar, scoped to `.sidebar-console`, so
+ * staff see at once that they are in the console. Tooltips and menus
+ * opened from it render in a portal and keep the page theme.
+ */
+.sidebar-console {
+  --sidebar: oklch(0.227 0.004 286.1); /* #1C1C1E */
+  --sidebar-foreground: oklch(0.963 0.007 286.3); /* #F2F2F7 */
+  --sidebar-primary: oklch(0.685 0.17 253); /* #409CFF */
+  --sidebar-primary-foreground: oklch(0 0 0); /* #000000 */
+  --sidebar-accent: oklch(0.307 0.057 251); /* #18314B */
+  --sidebar-accent-foreground: oklch(0.829 0.088 252.5); /* #9ECBFF */
+  --sidebar-border: oklch(0.341 0.003 286.2); /* #38383A */
+  --sidebar-ring: oklch(0.624 0.206 255.5); /* #0A84FF */
   color-scheme: dark;
 }

@@ -119,6 +119,9 @@ router
           .as('account.password')
         router.post('/akun/tampilan', [DisplaySettingsController, 'update']).as('account.display')
         router
+          .post('/akun/tampilan/sidebar', [DisplaySettingsController, 'sidebar'])
+          .as('account.display.sidebar')
+        router
           .post('/akun/konfirmasi-email', [EmailConfirmationController, 'resend'])
           .as('account.confirmation')
           .use(resendConfirmationThrottle)

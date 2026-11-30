@@ -57,6 +57,11 @@ shadcn/studio Pro blocks behind the public site and the sign-in pages (UX-12; pa
 - `inertia/layouts/auth_layout.tsx`: `blocks/marketing-ui/login-page` (login-page-04: form beside a brand panel).
 - `inertia/pages/errors/error.tsx`, `inertia/pages/public/not_found.tsx`: `blocks/marketing-ui/error-page` (error-page-03).
 
+App shell (UX-03), paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix/blocks/dashboard-and-application/`. Studio's shells sit on the shadcn `Sidebar` provider; SIGRAK keeps their structure and look (icon-rail collapse with tooltips, section labels, header with breadcrumb, search field with `kbd`, avatar menu) on its own small components:
+- `inertia/components/shell/sidebar.tsx`, `shell_parts.tsx`: `application-shell` (application-shell-23, -24: collapsible rail, grouped menu, collapse trigger) and `dashboard-sidebar` (dashboard-sidebar-08).
+- `inertia/components/shell/shell_header.tsx`, `palette_slot.tsx`: `dashboard-header` (breadcrumb header with a search trigger and shortcut).
+- `inertia/components/shell/account_menu.tsx`, `notification_bell.tsx`: `dashboard-dropdown` (profile and notification dropdowns).
+
 ## Front-end libraries (bundled into the app)
 
 | Component | Version | Licence | Where | Notes |

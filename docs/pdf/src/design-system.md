@@ -4,7 +4,7 @@
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-06
-- **Terakhir diperbarui:** 2026-11-30 (UX-01: token animasi, kaca, gradien, cahaya, dan kategori di `tokens.css`, `inertia/lib/motion.ts`, sakelar *Animasi* yang disimpan di `user_settings`, arah transisi halaman dan elemen bersama, glass-strong 94 % / 92 %, warna kategori, baris kontras); 2026-11-30 (grafik, tooltip dan popover, blok khusus klien, sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-30 (UI terbuka untuk perombakan total, D-501: Arah, sistem animasi, kaca, gradien, kotak ikon, eyebrow dan lencana, elevasi, tata letak, Komponen, dan Aturan ponsel ditulis ulang; pola interaksi di `interaction-patterns.md`); 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Terakhir diperbarui:** 2026-11-30 (UX-02: komponen dasar dan pola sudah dibuat, tabel "Komponen yang sudah dibuat" di bawah Komponen, galeri `/komponen` di lingkungan pengembangan); 2026-11-30 (UX-12: perenderan di sisi server untuk halaman publik, halaman masuk, dan halaman galat, `ClientOnly` di kode, dekorasi situs publik); 2026-11-30 (UX-01: token animasi, kaca, gradien, cahaya, dan kategori di `tokens.css`, `inertia/lib/motion.ts`, sakelar *Animasi* yang disimpan di `user_settings`, arah transisi halaman dan elemen bersama, glass-strong 94 % / 92 %, warna kategori, baris kontras); 2026-11-30 (grafik, tooltip dan popover, blok khusus klien, sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-30 (UI terbuka untuk perombakan total, D-501: Arah, sistem animasi, kaca, gradien, kotak ikon, eyebrow dan lencana, elevasi, tata letak, Komponen, dan Aturan ponsel ditulis ulang; pola interaksi di `interaction-patterns.md`); 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sumber:** `Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`, `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`, `Parafrase_Teks_UI_Sigrak.xlsx` (semuanya di `docs/sources/`)
 
 ## Tujuan
@@ -43,6 +43,8 @@ Aplikasi web yang modern dan kaya di atas teknologi modern (D-501), dibangun den
 - **Ikon:** Hugeicons Pro (D-402, D-434) dari file berlisensi milik pemilik, dibundel dan di-host sendiri, garis 1,5 px, 20 px (24 px di navigasi bawah). Hanya dua gaya yang disertakan: Rounded Stroke untuk ikon UI biasa (`inertia/icons/hugeicons/rounded-stroke/`) dan Rounded Solid untuk keadaan aktif dan terpilih (`inertia/icons/hugeicons/rounded-solid/`). Komponen tidak pernah mengimpor file SVG secara langsung; setiap ikon diambil lewat `inertia/components/icon.tsx`.
 - **Font:** Plus Jakarta Sans, di-host sendiri lewat build (tanpa CDN saat berjalan), dengan `font-variant-numeric: tabular-nums` di tabel.
 - **Animasi:** paket `motion` (Motion untuk React, `motion/react`, versinya dikunci), pustaka yang dipakai file studio; satu `MotionConfig` di akar aplikasi (`inertia/components/motion_root.tsx`) yang nilai `reducedMotion`-nya mengikuti sakelar *Animasi* milik pengguna (lihat Sakelar pengguna); durasi, easing, spring, dan varian hanya dari `inertia/lib/motion.ts` dan token animasi (lihat Animasi). Animasi buatan sendiri (peta, kanvas, Motion pada custom property) memeriksa `useReducedMotionPreference()` (`inertia/lib/motion_preference.ts`). Perpindahan halaman memakai View Transitions bawaan peramban lewat Inertia (`inertia/app.tsx`, `inertia/lib/page_transitions.ts`).
+- **Perenderan di sisi server** (D-503, UX-12): situs publik (`inertia/pages/public/`), halaman masuk (`auth/`), dan halaman galat (`errors/`) dirender di server lewat SSR Inertia (`SSR_PAGE_FOLDERS` di `config/inertia.ts`, titik masuk `inertia/ssr.tsx` yang hanya memuat folder-folder itu beserta tata letaknya dari `inertia/layouts/guest_layouts.ts`), lalu dihidrasi di peramban; aplikasi setelah masuk tetap dirender di klien (D-389). Kode di halaman-halaman itu tidak merender apa pun dari `window` atau `document` dan tidak menulis state modul saat render; pekerjaan peramban diletakkan di effect, blok berat di `ClientOnly` (lihat Blok khusus klien). Animasi masuk saat digulir memakai `Reveal` (`inertia/components/marketing/parts.tsx`): tersembunyi di HTML server sampai hidrasi selesai, langsung tampil bila JavaScript tidak berjalan (gaya `<noscript>` di `inertia_layout.edge`), dan tidak pernah dipakai pada teks di layar pertama. Pratinjau saat dibagikan berasal dari `PublicHead` (judul, deskripsi, canonical, Open Graph).
+- **Dekorasi situs publik** (`inertia/css/marketing.css`): `bg-grid-fade`, `bg-dots-fade`, `.marketing-orb` (bidang warna yang bergeser pelan dari `--primary`, `--info`, dan satu warna kategori), `.marketing-beam` (cahaya yang bergerak di sepanjang tepi kartu, `border-beam` studio), dan `.marketing-shine` (kilau yang melintasi ajakan bertindak utama, `shine` studio); hanya hiasan, berada di belakang konten, diam saat gerak dikurangi, dan disembunyikan dalam mode warna paksa (forced colors).
 - **Utilitas tampilan** (`inertia/css/app.css`): `glass`, `glass-strong`, `glass-blur-sm`, `glass-blur-lg`, `overlay-glass`, `bg-gradient-brand`, `bg-gradient-brand-soft`, `bg-gradient-surface`, `bg-gradient-spotlight`, `bg-gradient-chart-1…5`, `text-gradient`; warna `text-category-1…8`, `bg-category-3/14`, `text-category-other`, `bg-glass`, `border-glass-border`; `shadow-glow`; `ease-standard`, `ease-enter`, `ease-exit`, dan durasi sebagai `duration-(--duration-base)`. `motion-safe:` dan `motion-reduce:` dari Tailwind mengikuti sakelar *Animasi* selain pengaturan perangkat.
 
 ## Token warna
@@ -280,7 +282,7 @@ Kaca buram untuk lapisan yang melayang di atas isi yang bergerak (D-501): header
 
 - Teks di atas kaca memenuhi AA terhadap kaca di atas isi paling terang **dan** paling gelap yang bisa bergulir di bawahnya (diperiksa di atas putih dan hitam oleh `contrast.mjs`). `--glass` hanya memuat teks utama (`--foreground`: 8,55 terang, 4,59 gelap) dan ikon; teks sekunder, tautan, dan kontrol memerlukan `--glass-strong`.
 - `--glass-strong` semula direncanakan 88 % / 82 %; dengan nilai itu `--muted-foreground` dan `--primary` turun ke 4,0–4,6 (terang) dan 3,4–4,2 (gelap) di atas isi putih atau hitam, jadi nilainya 94 % / 92 % (`--muted-foreground` 5,23 / 4,72, `--primary` 4,59 / 4,77). Blur dan saturasinya tetap terlihat.
-- Utilitas `glass` dan `glass-strong` mengatur isian dan blur; header lengket dan navigasi bawah memakai `glass-strong` (sampai UX-03 merancang ulang kerangka aplikasi).
+- Utilitas `glass` dan `glass-strong` mengatur isian dan blur; header lengket dan navigasi bawah memakai `glass-strong` (kerangka aplikasi UX-03).
 - Cadangan: `@supports not (backdrop-filter: blur(1px))` dan `prefers-reduced-transparency: reduce` memakai `--card` yang padat (lapisan latar berubah menjadi `--overlay` yang padat).
 - Kaca hanya pada lapisan yang melayang atau lengket, bukan pada permukaan besar yang bergulir atau elemen yang ukurannya dianimasikan.
 
@@ -344,6 +346,13 @@ Ajakan bertindak utama boleh diberi cahaya lembut (`shadow-glow`: `0 8px 24px -8
 
 ## Tata letak
 
+- **Kerangka aplikasi (UX-03, D-505)** untuk app. dan admin. (`inertia/layouts/app_layout.tsx`, `console_layout.tsx`, bagian-bagiannya di `inertia/components/shell/`):
+  - **Sidebar** mulai 1024 px, lebar 256 px (`--sidebar-width`): logo dan nama merek, menu berkelompok dengan judul bagian berhuruf kapital, item aktif di atas `sidebar-accent` dengan bilah `sidebar-primary` 3 px yang bergeser antar-item (Motion `layoutId`, `spring.snappy`) dan ikon Rounded Solid-nya. Sidebar bisa diciutkan menjadi rel ikon 72 px (`--sidebar-width-collapsed`) dengan tombol ciutkan di bagian bawahnya atau `Mod+B` (tidak di dalam kolom teks); nama menu menjadi tooltip di sebelah kanan, judul bagian menjadi garis tipis. Pilihan ini disimpan per orang (`user_settings.sidebar_collapsed`, POST `/akun/tampilan/sidebar`) dan diterapkan secara optimistis. Lebar kolom beranimasi dalam `--duration-base` (tanpa animasi saat gerak dikurangi).
+  - **Sidebar konsol** gelap di kedua tema (`.sidebar-console` di `tokens.css`, nilai sidebar gelap) dengan tanda "Konsol tim" di bawah nama; tooltip dan menu yang dibuka dari sidebar ini tetap mengikuti tema halaman.
+  - **Header:** lengket, `glass-strong`, 56 px. Di bawah 1024 px berisi merek (konsol: tombol menu yang membuka menu sebagai bottom sheet); mulai 1024 px berisi breadcrumb (`crumbsFor` di `inertia/lib/navigation.ts`: bagian › item menu › judul halaman dari `PageHeader`). Di sebelah kanan ada tombol palet perintah (`PaletteTrigger`, tampil setelah palet UX-04 terdaftar), lonceng notifikasi (app.: Kabar yang belum dibaca dan balasan bantuan, D-505), pengalih peran (≥ 768 px), dan menu akun (avatar inisial bergradien, nama ≥ 640 px).
+  - **Navigasi bawah** di bawah 1024 px: bilah `glass-strong` selebar layar di tepi bawah dengan area aman (safe area), paling banyak lima slot (slot kelima "Lainnya" membuka bottom sheet), ikon 24 px dengan label, dan pil slot aktif bergeser antar-item.
+  - **Header halaman** (`PageHeader`): tautan kembali opsional, eyebrow opsional (area atau langkah), judul (juga menjadi judul tab dan breadcrumb terakhir), pengantar, dan aksi di kanan (di bawah judul pada ponsel).
+  - **Konten** lebarnya paling banyak 1280 px (`max-w-7xl`), padding samping 16 px di ponsel dan 32 px mulai 1024 px; hanya `[data-page-content]` yang bergerak saat halaman berganti.
 - **Grid bento** untuk Hari Ini, ringkasan portal, beranda konsol, dan halaman fitur publik: grid 12 kolom dengan sel 1×1, 2×1, 1×2, dan 2×2; sel terpenting paling besar dan paling awal di DOM. Di bawah 640 px grid menjadi satu kolom sesuai urutan DOM; 640–1024 px dua kolom.
 - **Statistik:** angka dengan labelnya, perubahan dibanding periode lalu (teks "naik 12 %" plus panah, tidak pernah hanya warna), sparkline opsional (`--gradient-chart-*`), dan kotak ikon. Animasi hitung seperti di Animasi.
 - **Layar kerja multipanel** (laptop): daftar di kiri, detail di sheet samping atau panel kanan (bisa diubah ukurannya, `resizable` studio), filter di atas daftar; baris terpilih tetap terlihat.
@@ -368,6 +377,40 @@ Setiap komponen dimulai dari versi `radix` shadcn/studio Pro-nya (D-494); file s
 | Kebijakan (mulai P5-04, D-358) | Panel Dasar Kebijakan (CP, TP, DPL, prinsip, versi rule set); baris Cek Keselarasan: **blokir** (`--destructive`, tidak bisa disimpan), **peringatan** (`--warning`), **saran** (`--info`), masing-masing dengan ikon dan label teks, tidak pernah hanya warna; tanda "Contoh" pada nilai bawaan yang berupa contoh (D-353) |
 
 Profil margin menurut templat (D-283, dikukuhkan oleh D-445): **Buku administrasi** untuk dokumen berbentuk buku dan Berkas, **Dokumen ajar** untuk RPM, LKPD, dan set soal, **Lembar tunggal** untuk surat dan lembar tunggal.
+
+### Komponen yang sudah dibuat (UX-02)
+
+Letak setiap komponen dari tabel di atas, supaya layar memakai komponen ini dan tidak pernah membuat salinan sendiri. Komponen dasar ada di `inertia/components/ui/` (nama file snake_case), pola di `inertia/components/patterns/`. Semuanya ditampilkan dengan data contoh di galeri komponen `/komponen` (app., hanya di lingkungan pengembangan dan pengujian; tangkapan layar di `docs/screenshots/ux02/`). Teks UI komponen ada di `common.components.*`.
+
+| Komponen | File | Catatan |
+|---|---|---|
+| Lencana | `ui/badge.tsx` | Solid, sekunder, garis tepi, lembut, nada status (dengan teks), `new` (tepi bergradien merek), `count` |
+| Tab | `ui/tabs.tsx` | Radix Tabs dengan penanda Motion `layoutId` (`snappy`); `pill` (tersegmen) atau `line`; 44 px di ponsel |
+| Tooltip | `ui/tooltip.tsx` | `Hint` untuk kasus umum; jeda 300 ms; hanya petunjuk singkat dan `kbd` (lihat aturannya di Tooltip, popover, dan kartu arahkan) |
+| Popover | `ui/popover.tsx` | `ResponsivePopover` menjadi bottom sheet Vaul di bawah 640 px |
+| Kartu arahkan | `ui/hover_card.tsx` | `HoverPreview`: kartu arahkan bila penunjuk bisa mengarahkan, popover saat diketuk |
+| Sheet | `ui/sheet.tsx` | Sheet samping di atas Radix Dialog dengan overlay kaca; ponsel memakai `drawer.tsx` |
+| Input, textarea | `ui/input.tsx`, `ui/textarea.tsx` | `controlClass` ada di sini (diekspor ulang oleh `form_field.tsx`); textarea membesar sendiri dan menghitung "12 dari 500 karakter" |
+| Input bermasker, telepon | `ui/input_mask.tsx`, `ui/phone_input.tsx` | Masker dari `lib/input_mask.ts` (`nik`, `nisn`, `npsn`, `postalCode`, `time`); nomor telepon dikelompokkan `0812-3456-7890` dengan pemformat yang sama seperti di server |
+| Select | `ui/select.tsx` | Radix Select, centang pada item yang dipilih |
+| Combobox, pilihan ganda, isian otomatis | `ui/combobox.tsx`, `ui/multi_select.tsx`, `ui/autocomplete.tsx` | Satu listbox ARIA (`ui/option_list.tsx`); pencarian mengabaikan huruf besar-kecil dan tanda aksen serta membaca `keywords` (`lib/option_filter.ts`); `name` mengirim input tersembunyi |
+| Checkbox, switch, radio | `ui/checkbox.tsx`, `ui/switch.tsx`, `ui/radio_group.tsx` | Varian animasi studio; checkbox tak tentu (indeterminate); `RadioCard` untuk pilihan wizard; area sentuh 44 px |
+| Kalender, pemilih tanggal | `ui/calendar.tsx`, `ui/date_picker.tsx` | react-day-picker 10, lokal Indonesia, minggu dimulai Senin; nilai `YYYY-MM-DD`; ditampilkan sebagai "25 November 2026"; sheet di ponsel |
+| Kbd | `ui/kbd.tsx` | `Shortcut keys="Mod+S"`: ⌘ di Apple, Ctrl di perangkat lain |
+| Avatar | `ui/avatar.tsx` | Cadangan berupa inisial (tanpa foto contoh), `AvatarGroup` dengan "+n" |
+| Akordeon, collapsible | `ui/accordion.tsx`, `ui/collapsible.tsx` | Animasi tinggi dalam `--duration-base`; `variant="card"` |
+| Menu konteks | `ui/context_menu.tsx` | Gayanya seperti menu dropdown; tidak pernah menjadi satu-satunya jalan ke suatu aksi |
+| Area gulir | `ui/scroll_area.tsx` | `focusable` bila tidak ada isi di dalamnya yang bisa mendapat fokus |
+| Panel yang bisa diubah ukurannya | `ui/resizable.tsx` | Dibuat sendiri (tanpa paket tambahan): pemisah jendela WAI-ARIA, penunjuk dan tombol panah, ukuran minimum |
+| Kemajuan, cincin | `ui/progress.tsx` | `Progress` dan `CircularProgress`, nada status, langsung terisi saat gerak dikurangi |
+| Stepper | `ui/stepper.tsx` | Digerakkan data; "Langkah 2 dari 4", `aria-current="step"`, langkah yang selesai bisa diklik |
+| Breadcrumb | `ui/breadcrumb.tsx` | `Breadcrumbs` melipat bagian tengah menjadi menu "…"; ponsel menampilkan dua tempat terakhir |
+| Pemisah, peringatan | `ui/separator.tsx`, `ui/alert.tsx` | Pemisah dengan label ("atau"); peringatan dengan ikon status, judul, dan aksi |
+| Kotak ikon | `patterns/icon_box.tsx` | Ukuran dan nada di `icon_box_tones.ts`; `categoryTone(index, total)` menerapkan aturan 8 warna (D-503) |
+| Eyebrow | `patterns/eyebrow.tsx` | `<p>` sebelum judul; huruf kapital hanya lewat CSS |
+| Kartu statistik | `patterns/stat_card.tsx` | `CountUp` menghitung sekali saat terlihat; nilai akhir langsung tampil saat gerak dikurangi dan selalu ada di DOM |
+| Grid bento | `patterns/bento_grid.tsx` | `BentoGrid` / `BentoCell` (`1x1`, `2x1`, `1x2`, `2x2`; `card`, `gradient`, `brand`); 4 / 2 / 1 kolom |
+| Status simpan otomatis | `patterns/autosave_status.tsx` | Hanya tampilan (`dirty`, `saving`, `saved`, `offline`, `error`); logika simpan otomatis datang bersama UX-06 |
 
 ### Tooltip, popover, dan kartu arahkan
 
@@ -396,7 +439,7 @@ ApexCharts tidak dipakai lagi (D-503). Setiap grafik punya judul, legenda atau l
 
 ### Blok khusus klien
 
-3D (three.js, react-three-fiber, cobe), peta MapLibre, dan grafik kanvas (ECharts) tidak pernah dirender di server (D-503). Di bawah SSR Inertia, masing-masing berada di dalam satu pembungkus bersama `ClientOnly`:
+3D (three.js, react-three-fiber, cobe), peta MapLibre, dan grafik kanvas (ECharts) tidak pernah dirender di server (D-503). Di bawah SSR Inertia, masing-masing berada di dalam satu pembungkus bersama `ClientOnly` (`inertia/components/client_only.tsx`, UX-12: `load` berupa impor dinamis, `poster`, `aspectRatio`, `needsWebgl`; blok menerima `reducedMotion`, `active`, dan `onFail`; pemakai pertama: globe di hero beranda, `inertia/components/marketing/hero_globe.tsx`):
 
 1. **Poster lebih dulu.** Server dan tampilan pertama menampilkan poster dengan rasio aspek tetap (`aspect-ratio` pada kotaknya): gambar diam dari adegan, peta, atau grafik, atau skeleton dengan bentuk yang sama. Tidak ada pergeseran tata letak saat blok langsung menggantikannya.
 2. **Impor saat mendekati layar.** Setelah hidrasi, potongan kode yang berat diimpor dengan `import()` dinamis hanya saat blok mendekati area tampilan (`IntersectionObserver` dengan margin sekitar satu layar), tidak pernah saat halaman dimuat.
