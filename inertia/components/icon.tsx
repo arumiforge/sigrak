@@ -111,6 +111,16 @@ import mapSolidSvg from '~/icons/hugeicons/rounded-solid/location-map/maps.svg?r
 import deviceSvg from '~/icons/hugeicons/rounded-stroke/devices/smart-phone-01.svg?raw'
 import pauseSvg from '~/icons/hugeicons/rounded-stroke/media/pause.svg?raw'
 import sparklesSvg from '~/icons/hugeicons/rounded-stroke/weather/sparkles.svg?raw'
+import minusSvg from '~/icons/hugeicons/rounded-stroke/add-remove-delete/remove-01.svg?raw'
+import unfoldSvg from '~/icons/hugeicons/rounded-stroke/arrows-round/unfold-more-round.svg?raw'
+import dragHandleSvg from '~/icons/hugeicons/rounded-stroke/edit-formatting/vertical-drag-drop.svg?raw'
+import arrowUpSvg from '~/icons/hugeicons/rounded-stroke/arrows-round/arrow-up-02-round.svg?raw'
+import arrowDownSvg from '~/icons/hugeicons/rounded-stroke/arrows-round/arrow-down-02-round.svg?raw'
+import cloudUploadSvg from '~/icons/hugeicons/rounded-stroke/download-upload/cloud-upload.svg?raw'
+import offlineSvg from '~/icons/hugeicons/rounded-stroke/wifi-signal/wifi-off-02.svg?raw'
+import phoneSvg from '~/icons/hugeicons/rounded-stroke/communications/call.svg?raw'
+import keyboardSvg from '~/icons/hugeicons/rounded-stroke/devices/keyboard.svg?raw'
+import chartUpSvg from '~/icons/hugeicons/rounded-stroke/business-and-finance/chart-increase.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -180,6 +190,16 @@ const strokeIcons = {
   'device': deviceSvg,
   'pause': pauseSvg,
   'sparkles': sparklesSvg,
+  'minus': minusSvg,
+  'unfold': unfoldSvg,
+  'drag-handle': dragHandleSvg,
+  'arrow-up': arrowUpSvg,
+  'arrow-down': arrowDownSvg,
+  'cloud-upload': cloudUploadSvg,
+  'offline': offlineSvg,
+  'phone': phoneSvg,
+  'keyboard': keyboardSvg,
+  'chart-up': chartUpSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons

@@ -98,3 +98,22 @@ export function monthGrid(monthKey: string): (string | null)[] {
   }
   return cells
 }
+
+/*
+ * The date pickers (components/ui/date_picker.tsx) work with local Date
+ * objects at midnight, as react-day-picker expects; values stay plain
+ * `YYYY-MM-DD` strings.
+ */
+
+/** `YYYY-MM-DD` → a local Date at midnight (what react-day-picker expects). */
+export function isoToLocalDate(iso: string | null | undefined): Date | undefined {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined
+  const [year, month, day] = iso.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+/** A local Date → `YYYY-MM-DD`. */
+export function localDateToIso(date: Date): string {
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}

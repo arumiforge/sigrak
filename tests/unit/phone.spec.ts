@@ -1,5 +1,11 @@
 import { test } from '@japa/runner'
-import { formatPhone, maskPhone, normalizeWhatsApp, whatsAppUrl } from '#accounts/phone'
+import {
+  formatPhone,
+  formatPhoneInput,
+  maskPhone,
+  normalizeWhatsApp,
+  whatsAppUrl,
+} from '#accounts/phone'
 
 /** WhatsApp numbers (D-502, docs/fondasi/web-baseline.md §5). */
 test.group('WhatsApp numbers', () => {
@@ -41,5 +47,19 @@ test.group('WhatsApp numbers', () => {
     assert.equal(whatsAppUrl('+6281200000001'), 'https://wa.me/6281200000001')
     assert.isNull(formatPhone(null))
     assert.isNull(maskPhone(null))
+  })
+
+  test('the phone input groups as people type: 0812-3456-7890 (UX-02)', ({ assert }) => {
+    assert.equal(formatPhoneInput('081234567890'), '0812-3456-7890')
+    assert.equal(formatPhoneInput('0812345'), '0812-345')
+    assert.equal(formatPhoneInput('0812'), '0812')
+    assert.equal(formatPhoneInput('0812-'), '0812')
+    assert.equal(formatPhoneInput('+62 812-3456-7890'), '0812-3456-7890')
+    assert.equal(formatPhoneInput('6281234567890'), '0812-3456-7890')
+    assert.equal(formatPhoneInput('81234567890'), '0812-3456-7890')
+    assert.equal(formatPhoneInput('0812 3456 7890 123'), '0812-3456-78901')
+    assert.equal(formatPhoneInput('abc'), '')
+    // What the input shows is what the server accepts.
+    assert.equal(normalizeWhatsApp(formatPhoneInput('+62 812 3456 7890')), '+6281234567890')
   })
 })

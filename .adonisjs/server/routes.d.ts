@@ -221,6 +221,7 @@ export type ScannedRoutes = {
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
     'app.files.download': { paramsTuple?: []; params?: {} }
     'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'app.dev.components': { paramsTuple?: []; params?: {} }
     'event_stream': { paramsTuple?: []; params?: {} }
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
@@ -353,6 +354,7 @@ export type ScannedRoutes = {
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
     'app.files.download': { paramsTuple?: []; params?: {} }
     'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'app.dev.components': { paramsTuple?: []; params?: {} }
     'event_stream': { paramsTuple?: []; params?: {} }
     'app.announcements.index': { paramsTuple?: []; params?: {} }
     'app.announcements.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -461,6 +463,7 @@ export type ScannedRoutes = {
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
     'app.files.download': { paramsTuple?: []; params?: {} }
     'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'app.dev.components': { paramsTuple?: []; params?: {} }
     'event_stream': { paramsTuple?: []; params?: {} }
     'app.announcements.index': { paramsTuple?: []; params?: {} }
     'app.announcements.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }

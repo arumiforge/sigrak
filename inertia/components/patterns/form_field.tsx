@@ -68,11 +68,5 @@ export function FormField({
   )
 }
 
-/** The look of every text input, select and textarea (44 px, 8 px radius, studio shadow-xs). */
-export const controlClass = cn(
-  'block min-h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground shadow-xs outline-none',
-  'transition-colors placeholder:text-muted-foreground hover:border-foreground/70',
-  'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25',
-  'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70',
-  'aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20'
-)
+/** The look of every text input, select and textarea (44 px, 8 px radius, studio shadow-xs); defined with the studio input. */
+export { controlClass } from '~/components/ui/input'

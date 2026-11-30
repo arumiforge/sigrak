@@ -28,6 +28,7 @@ export default configApp(
             '../../app/services/i18n/format',
             '../../app/services/i18n/level_terms',
             '../../app/publishing/markdown',
+            '../../app/accounts/phone',
           ],
         },
       ],

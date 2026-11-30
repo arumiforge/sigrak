@@ -43,7 +43,9 @@ Not added: `xlsx` and `papaparse` from the studio export blocks (exports run on 
 - **Packages:** `motion`.
 - **Depends on:** nothing. Blocks every other task.
 
-### UX-02 — Base components from studio
+### UX-02 — Base components from studio · done
+
+- **Status:** done 2026-11-30 (branch `ux/ux-02-base-components`, [task file](../agent/tasks/UX-02-base-components.md)). Studio files that need cmdk, Base UI, react-phone-number-input, use-mask-input, react-resizable-panels or @stepperize/react keep their look and are rebuilt on Radix and plain React (no extra packages); components gallery `/komponen` in development.
 
 - **Scope:** replace or add the remaining base components with their studio `radix` versions in `inertia/components/ui/`: badge, tabs (motion), tooltip, popover, sheet, select, combobox, multi-select, autocomplete, checkbox and switch (motion variants), radio group, input, textarea, input mask, phone input, kbd, avatar, accordion, collapsible, context menu, scroll area, resizable, progress and circular progress, stepper, calendar and date picker, breadcrumb, separator, alert; a hover card from the shadcn Radix primitive (studio has none). New patterns in `inertia/components/patterns/`: `IconBox` (sizes and tones), `Eyebrow`, `StatCard` with counting number, `BentoGrid`, `AutosaveStatus`.
 - **Studio:** `components/` folders of the same names; `ui/motion-checkbox.tsx`, `ui/motion-switch.tsx`, `ui/motion-radio-group.tsx`, `ui/motion-tooltip.tsx`, `ui/multi-select.tsx`, `ui/autocomplete.tsx`, `ui/phone-input.tsx`, `ui/stepper.tsx`, `ui/circular-progress.tsx`.

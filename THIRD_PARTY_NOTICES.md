@@ -32,11 +32,25 @@ shadcn/studio Pro files used by the base components in `inertia/components/ui/` 
 - `shimmer_skeleton.tsx`: `ui/shimmer-skeleton.tsx` (skeleton-08) with Motion, SIGRAK fill and light tokens, still under reduced motion (UX-01).
 - `sonner.tsx`: `components/sonner/` sonner-09 … -12 (soft status toasts, through `richColors`).
 
+Added in UX-02 (paths as above). Where the studio file needs a package SIGRAK does not add (cmdk, Base UI, react-phone-number-input, use-mask-input, react-resizable-panels, @stepperize/react), the look and structure are kept and the behaviour is rebuilt on Radix and plain React:
+
+- `accordion.tsx`, `alert.tsx`, `avatar.tsx`, `badge.tsx`, `breadcrumb.tsx`, `collapsible.tsx`, `context_menu.tsx`, `input.tsx`, `kbd.tsx`, `popover.tsx`, `scroll_area.tsx`, `select.tsx`, `separator.tsx`, `sheet.tsx`, `textarea.tsx`, `tooltip.tsx`: the shadcn radix primitive with the variants of `components/<name>/<name>-NN.tsx` named in each file's comment.
+- `tabs.tsx`: `ui/motion-tabs.tsx` and `ui/motion-highlight.tsx` (moving indicator) on the Radix Tabs primitive.
+- `checkbox.tsx`, `switch.tsx`, `radio_group.tsx`: `ui/motion-checkbox.tsx`, `ui/motion-switch.tsx`, `ui/motion-radio-group.tsx`.
+- `combobox.tsx`, `multi_select.tsx`, `autocomplete.tsx`, `option_list.tsx`: `components/combobox/`, `ui/multi-select.tsx`, `ui/autocomplete.tsx` (look only; Radix Popover and an ARIA listbox).
+- `input_mask.tsx`, `phone_input.tsx`: `components/input-mask/`, `ui/phone-input.tsx` (Indonesian numbers only).
+- `progress.tsx`: `components/progress/` and `ui/circular-progress.tsx`; `stepper.tsx`: `ui/stepper.tsx`, `components/stepper/`; `resizable.tsx`: `components/resizable/`.
+- `calendar.tsx`, `date_picker.tsx`: `components/calendar/`, `components/date-picker/` on react-day-picker.
+- `hover_card.tsx`: the shadcn Radix hover card (studio has none).
+- Patterns `inertia/components/patterns/stat_card.tsx` and `bento_grid.tsx`: the layout of `dashboard-and-application/statistics-component` and `bento-grid/bento-grid-NN`.
+
 ## Front-end libraries (bundled into the app)
 
 | Component | Version | Licence | Where | Notes |
 |---|---|---|---|---|
 | Motion for React (npm `motion`, with its `framer-motion` and `motion-dom` packages) | 14.14.0 | MIT | `inertia/` (`motion/react`): `MotionConfig` in `inertia/components/motion_root.tsx`, `inertia/lib/motion.ts`, `shimmer_skeleton.tsx`; the studio components that use it (UX-01, D-501) | © 2024 Motion B.V. (motion.dev); licence text in the package. |
+| React DayPicker (npm `react-day-picker`, with its `@date-fns/tz` 1.5.0 dependency) | 10.0.2 | MIT | `inertia/components/ui/calendar.tsx`, `date_picker.tsx` (UX-02) | © Giampaolo Bellavite; Indonesian locale `react-day-picker/locale/id`. Luxon stays for the app's own date logic. |
+| date-fns | 4.4.0 | MIT | Used by React DayPicker (calendar math and the Indonesian locale) | © Sasha Koss and Lesha Koss. |
 
 ## Development tools (not shipped in the app)
 
