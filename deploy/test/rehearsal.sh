@@ -8,10 +8,20 @@
 # both file disks), a folder per "server" for /opt/apps, Host headers for the
 # hostnames, and k6 sending CF-Connecting-IP as cloudflared would.
 #
+# One environment per server (D-497): each "server" here runs production only, as
+# sigrak-1 (and sigrak-2 after a failover) does; sigrak-ops on server A watches that
+# production and nothing else (D-508). Staging has its own VPS with the same
+# deploy/compose.yaml plus compose.staging.yaml; the budget step checks its file.
+#
 #   bash deploy/test/rehearsal.sh <step>...      steps run in the order given
 #
+#   budget    no containers: the memory limits of production + sigrak-ops + CrowdSec
+#             stay within BUDGET_MIB (default 21504 = 21 GiB, of the 24 GB of
+#             sigrak-1, D-496/D-508), every reservation is below its limit (production
+#             and staging), and the ops configs name no staging target
 #   up        MinIO, ops networks, sigrak-ops, server A: deploy.sh with the real
-#             image, backup-setup.sh, full backup, CrowdSec on the nginx log
+#             image, backup-setup.sh, full backup, CrowdSec on the nginx log; the
+#             running containers carry the limits and reservations of compose.yaml
 #   seed      demo seed, R1 load data (spikes/k6/seed_r1_load.ts), exam cards
 #   k6        smoke through nginx: R1 pages (tenant check) and the shared-IP lab
 #             (spikes/k6/shared_ip.js); then CrowdSec must have banned nobody
@@ -26,21 +36,25 @@
 #             the copy answers, writes nothing to the repositories, and is removed
 #   down      removes every container, volume and network of this test
 #
-#   bash deploy/test/rehearsal.sh up seed k6 ops check failover drill down
+#   bash deploy/test/rehearsal.sh budget up seed k6 ops check failover drill down
 #
-# Settings: WORK (state folder, default ${TMPDIR:-/tmp}/r3-09-rehearsal), IMAGE (a
-# local build of the root Dockerfile, default r3-09-sigrak:base; tagged with the
-# checkout's 12-character commit), PG_IMAGE (postgres + pgBackRest image to tag as
-# r3-09-postgres:18-pgbackrest when it is missing, else deploy.sh builds it).
+# Settings: NAME (prefix of every Docker name, default r3-09), WORK (state folder,
+# default ${TMPDIR:-/tmp}/<NAME>-rehearsal), IMAGE (a local build of the root
+# Dockerfile, default <NAME>-sigrak:base; tagged with the checkout's 12-character
+# commit), PG_IMAGE (postgres + pgBackRest image to tag as <NAME>-postgres:18-pgbackrest
+# when it is missing, else deploy.sh builds it), CROWDSEC_API_PORT (default 18680).
 # Needs: docker, git, k6, psql, openssl, curl, jq, node + pnpm (seed), a Redis on
-# REDIS_PORT (default 16590) for the seed scripts. Docker names r3-09-*; host ports
-# 18901 (nginx), 18910 (MinIO), 18932 (PostgreSQL, test only), 18992-18997 (ops),
-# 18680 (CrowdSec API in a cloud session).
+# REDIS_PORT (default 16590) for the seed scripts. Docker names <NAME>-*; host ports
+# 18901 (nginx), 18902 (drill copy), 18910 (MinIO), 18932 (PostgreSQL, test only),
+# 18992-18997 (ops), CROWDSEC_API_PORT (CrowdSec API in a cloud session).
 set -euo pipefail
 
 repo=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
-WORK=${WORK:-${TMPDIR:-/tmp}/r3-09-rehearsal}
-IMAGE=${IMAGE:-r3-09-sigrak:base}
+NAME=${NAME:-r3-09}
+WORK=${WORK:-${TMPDIR:-/tmp}/$NAME-rehearsal}
+IMAGE=${IMAGE:-$NAME-sigrak:base}
+CROWDSEC_API_PORT=${CROWDSEC_API_PORT:-18680}
+BUDGET_MIB=${BUDGET_MIB:-21504}
 PG_IMAGE=${PG_IMAGE:-}
 REDIS_PORT=${REDIS_PORT:-16590}
 mkdir -p "$WORK"
@@ -48,17 +62,19 @@ WORK=$(cd "$WORK" && pwd)
 
 A=$WORK/server-a/apps # /opt/apps of the production VPS
 B=$WORK/server-b/apps # /opt/apps of the standby VPS
-PREFIX_A=r3-09
-PREFIX_B=r3-09-sb
+PREFIX_A=$NAME
+PREFIX_B=$NAME-sb
+PREFIX_DR=$NAME-dr
+OPS_PROJECT=$NAME-ops
 APP_PORT=18901
 PG_PORT=18932
 DOMAIN=sigrak.test
-S3_NET=r3-09-s3
-APP_IMAGE=r3-09-sigrak
-POSTGRES_IMAGE=r3-09-postgres:18-pgbackrest
+S3_NET=$NAME-s3
+APP_IMAGE=$NAME-sigrak
+POSTGRES_IMAGE=$NAME-postgres:18-pgbackrest
 minio_image=pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
 mc_image=pgsty/mc:RELEASE.2026-11-12T00-00-00Z@sha256:b532278b7a3747dbab6fe45eebb40a653efa704e6758e24e9d9ec54fc96c1800
-export OPS_INGEST_NETWORK=r3-09-ops-ingest OPS_PROBE_NETWORK=r3-09-ops-probe
+export OPS_INGEST_NETWORK=$NAME-ops-ingest OPS_PROBE_NETWORK=$NAME-ops-probe
 export OPS_INGEST_SUBNET=172.31.242.0/24 OPS_PROBE_SUBNET=172.31.243.0/24
 results=$WORK/results.txt
 touch "$results"
@@ -113,12 +129,12 @@ start_minio() {
     echo r309admin >"$WORK/minio.user"
     openssl rand -hex 16 >"$WORK/minio.pass"
   fi
-  if [[ -z $(docker ps -q --filter name=^r3-09-minio$) ]]; then
-    docker rm -f r3-09-minio >/dev/null 2>&1 || true
-    docker run -d --name r3-09-minio --network "$S3_NET" --network-alias minio \
+  if [[ -z $(docker ps -q --filter "name=^$NAME-minio$") ]]; then
+    docker rm -f "$NAME-minio" >/dev/null 2>&1 || true
+    docker run -d --name "$NAME-minio" --network "$S3_NET" --network-alias minio \
       -p 127.0.0.1:18910:9000 -e MINIO_ROOT_USER="$(cat "$WORK/minio.user")" \
       -e MINIO_ROOT_PASSWORD="$(cat "$WORK/minio.pass")" -v "$WORK/certs:/certs:ro" \
-      -v r3-09-minio-data:/data "$minio_image" server /data --certs-dir /certs >/dev/null
+      -v "$NAME-minio-data:/data" "$minio_image" server /data --certs-dir /certs >/dev/null
   fi
   until mc ready m >/dev/null 2>&1; do sleep 1; done
   # Off-site backup bucket with Object Lock as planned for IDCloudHost (D-430); the
@@ -264,6 +280,90 @@ server_env() { # apps prefix
 
 healthz_ok() { curl -fsS --max-time 5 -H "Host: app.$DOMAIN" "http://127.0.0.1:$APP_PORT/healthz"; }
 
+# --- Memory budget (RS-39, D-508) ---------------------------------------------------------
+# memory_rows <compose args...>: "service replicas limit reservation" in MiB, one service per
+# line, from `docker compose config` (one-off services without a restart policy left out).
+memory_rows() {
+  docker compose "$@" config --format json | jq -r '
+    def mib: if . == null then 0 else ((. | tonumber) / 1048576 | floor) end;
+    .services | to_entries[]
+    | select((.value.restart // "") != "no")
+    | [.key, (.value.deploy.replicas // 1),
+       (.value.deploy.resources.limits.memory | mib),
+       (.value.deploy.resources.reservations.memory | mib)] | @tsv'
+}
+
+# Placeholder environment files: every variable of the example set, so config resolves.
+budget_env() { # example file, output file, sed expressions...
+  local from=$1 to=$2
+  shift 2
+  grep -E '^[A-Z0-9_]+=' "$from" | sed -E -e 's/=$/=x/' "$@" >"$to"
+}
+
+budget_check() { # label, total limit to stay under (MiB, 0 = none), rows file
+  local label=$1 max=$2 rows=$3 total reserved
+  total=$(awk -F'\t' '{s += $2 * $3} END {print s + 0}' "$rows")
+  reserved=$(awk -F'\t' '{s += $2 * $4} END {print s + 0}' "$rows")
+  awk -F'\t' '$3 == 0 {print "  [!!] " $1 ": no memory limit"}' "$rows"
+  awk -F'\t' '$3 == 0 {n++} END {exit n > 0}' "$rows" && ok "$label: every service has a memory limit" || bad "$label: a service without a memory limit"
+  awk -F'\t' '$4 >= $3 && $3 > 0 {n++; print "  [!!] " $1 ": reservation " $4 " MiB >= limit " $3 " MiB"} END {exit n > 0}' "$rows" &&
+    ok "$label: every reservation is below its limit" || bad "$label: a reservation is not below its limit"
+  result "$label: limits $total MiB ($(awk -v t="$total" 'BEGIN {printf "%.2f", t / 1024}') GiB), reservations $reserved MiB"
+  if ((max > 0)); then
+    ((total <= max)) && ok "$label: $total MiB <= $max MiB" || bad "$label: $total MiB > $max MiB"
+  fi
+}
+
+step_budget() {
+  log "budget: memory limits and reservations from the compose files"
+  local d=$WORK/budget
+  mkdir -p "$d"
+  budget_env "$repo/deploy/stack.env.example" "$d/production.env" -e 's/^APP_TAG=x$/APP_TAG=budget/'
+  budget_env "$repo/deploy/stack.env.example" "$d/staging.env" -e 's/^APP_TAG=x$/APP_TAG=budget/' -e 's/^APP_ENV=.*/APP_ENV=staging/'
+  budget_env "$repo/deploy/ops/stack.env.example" "$d/ops.env"
+  budget_env "$repo/deploy/crowdsec/stack.env.example" "$d/crowdsec.env"
+  memory_rows -p budget-production -f "$repo/deploy/compose.yaml" --env-file "$d/production.env" >"$d/production.tsv"
+  memory_rows -p budget-staging -f "$repo/deploy/compose.yaml" -f "$repo/deploy/compose.staging.yaml" \
+    --env-file "$d/staging.env" >"$d/staging.tsv"
+  memory_rows -p budget-ops -f "$repo/deploy/ops/compose.yaml" --env-file "$d/ops.env" --profile backup >"$d/ops.tsv"
+  SIGRAK_APPS_DIR=/opt/apps memory_rows -p budget-crowdsec -f "$repo/deploy/crowdsec/compose.yaml" \
+    --env-file "$d/crowdsec.env" >"$d/crowdsec.tsv"
+  cat "$d/production.tsv" "$d/ops.tsv" "$d/crowdsec.tsv" >"$d/sigrak-1.tsv"
+  budget_check "production" 0 "$d/production.tsv"
+  cat "$d/ops.tsv" "$d/crowdsec.tsv" >"$d/ops-crowdsec.tsv"
+  budget_check "sigrak-ops + CrowdSec" 0 "$d/ops-crowdsec.tsv"
+  budget_check "sigrak-1 (production + sigrak-ops + CrowdSec)" "$BUDGET_MIB" "$d/sigrak-1.tsv"
+  budget_check "staging (own VPS)" 0 "$d/staging.tsv"
+  # sigrak-ops on sigrak-1 watches production only (D-497, D-508).
+  if grep -n staging "$repo/deploy/ops/netdata/go.d/"*.conf "$repo/deploy/ops/pghero/pghero.yml" \
+    "$repo/deploy/ops/stack.env.example" | grep -v '^[^:]*:[0-9]*:#'; then
+    bad "sigrak-ops configs still name a staging target (lines above)"
+  else
+    ok "sigrak-ops configs name production targets only"
+  fi
+}
+
+# limits_applied <project> <env folder>: the running containers carry the limit and the
+# reservation that `docker compose config` gives for their service.
+limits_applied() {
+  local project=$1 dir=$2 rows cid svc want_limit want_res got
+  rows=$(APP_TAG=$(value "$dir/stack.env" APP_TAG) memory_rows -p "$project" -f "$dir/deploy/compose.yaml" \
+    -f "$extra" --env-file "$dir/stack.env")
+  local wrong=0 seen=0
+  while IFS=$'\t' read -r svc _ want_limit want_res; do
+    for cid in $(docker ps -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=$svc"); do
+      seen=$((seen + 1))
+      got=$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.MemoryReservation}}' "$cid")
+      if [[ $got != "$((want_limit * 1048576)) $((want_res * 1048576))" ]]; then
+        wrong=$((wrong + 1))
+        printf '  [!!] %s: memory %s, expected %s MiB limit and %s MiB reservation\n' "$svc" "$got" "$want_limit" "$want_res"
+      fi
+    done
+  done <<<"$rows"
+  ((seen > 0 && wrong == 0)) && ok "$project: $seen running containers carry their memory limit and reservation" ||
+    bad "$project: $wrong of $seen containers with other memory settings"
+}
+
 # --- Steps --------------------------------------------------------------------------------
 step_up() {
   log "up: MinIO, networks, sigrak-ops, server A"
@@ -292,6 +392,7 @@ step_up() {
   bash "$A/sigrak/src/deploy/server/deploy.sh" production "$tag"
   result "server A: first deploy of $tag (empty volumes): $(since "$t0") s"
   healthz_ok >/dev/null && ok "/healthz through nginx" || bad "/healthz through nginx"
+  limits_applied "$PREFIX_A-production" "$A/sigrak/production"
   t0=$(now)
   bash "$A/sigrak/src/deploy/server/backup-setup.sh" production --no-timers
   bash "$A/sigrak/src/deploy/server/backup-db.sh" production full
@@ -312,14 +413,13 @@ NETDATA_PORT=18995
 PORTAINER_PORT=18994
 PGHERO_PORT=18993
 BACKREST_PORT=18992
-OPS_SERVER_LABEL=r3-09
+OPS_SERVER_LABEL=$NAME
 GLITCHTIP_HOSTNAME=glitchtip.$DOMAIN
 GLITCHTIP_SECRET_KEY=$(secret)
 GLITCHTIP_DB_PASSWORD=$(secret)
 MONITOR_DB_PASSWORD=$(cat "$WORK/monitor.pass")
 APP_DB_NAME=sigrak
 PRODUCTION_DB_HOST=$PREFIX_A-production-postgres-1
-STAGING_DB_HOST=$PREFIX_A-staging-postgres-1
 OPS_INGEST_NETWORK=$OPS_INGEST_NETWORK
 OPS_PROBE_NETWORK=$OPS_PROBE_NETWORK
 EOF
@@ -332,9 +432,9 @@ services:
     volumes:
       - /:/host/root:ro
 YAML
-  docker compose -p r3-09-ops -f "$repo/deploy/ops/compose.yaml" -f "$WORK/ops.override.yaml" \
+  docker compose -p "$OPS_PROJECT" -f "$repo/deploy/ops/compose.yaml" -f "$WORK/ops.override.yaml" \
     --env-file "$env" up -d --wait --wait-timeout 300 >/dev/null
-  ok "sigrak-ops (r3-09-ops) healthy: $(docker compose -p r3-09-ops -f "$repo/deploy/ops/compose.yaml" --env-file "$env" ps --format '{{.Service}}' | sort | tr '\n' ' ')"
+  ok "sigrak-ops ($OPS_PROJECT) healthy: $(docker compose -p "$OPS_PROJECT" -f "$repo/deploy/ops/compose.yaml" --env-file "$env" ps --format '{{.Service}}' | sort | tr '\n' ' ')"
 }
 
 crowdsec() {
@@ -347,10 +447,10 @@ start_crowdsec() {
   # The hub is downloaded at start; in a cloud session only the host network reaches
   # the proxy (as in deploy/crowdsec/test/run.sh).
   if [[ -n ${HTTPS_PROXY:-${https_proxy:-}} ]]; then
-    cat >"$WORK/crowdsec.local.yaml" <<'YAML'
+    cat >"$WORK/crowdsec.local.yaml" <<YAML
 api:
   server:
-    listen_uri: 127.0.0.1:18680
+    listen_uri: 127.0.0.1:$CROWDSEC_API_PORT
   client:
     credentials_path: /etc/crowdsec/local_api_credentials.yaml
 prometheus:
@@ -364,13 +464,13 @@ services:
       HTTPS_PROXY: "${HTTPS_PROXY:-${https_proxy:-}}"
       NO_PROXY: "127.0.0.1,localhost"
       SSL_CERT_FILE: /session-ca.crt
-      LOCAL_API_URL: http://127.0.0.1:18680
+      LOCAL_API_URL: http://127.0.0.1:$CROWDSEC_API_PORT
     volumes:
       - ${SESSION_CA:-/root/.ccr/ca-bundle.crt}:/session-ca.crt:ro
       - $WORK/crowdsec.local.yaml:/etc/crowdsec/config.yaml.local:ro
 YAML
   fi
-  CROWDSEC_CONFIG_HASH=r3-09 crowdsec up -d --wait --wait-timeout 240 >/dev/null
+  CROWDSEC_CONFIG_HASH="$NAME" crowdsec up -d --wait --wait-timeout 240 >/dev/null
   ok "CrowdSec reads $A/sigrak/production/logs/nginx"
 }
 
@@ -440,8 +540,8 @@ step_k6() {
 step_ops() {
   log "ops: probes over the internal probe network"
   local kuma netdata
-  kuma=$(docker ps -q --filter label=com.docker.compose.project=r3-09-ops --filter label=com.docker.compose.service=uptime-kuma)
-  netdata=$(docker ps -q --filter label=com.docker.compose.project=r3-09-ops --filter label=com.docker.compose.service=netdata)
+  kuma=$(docker ps -q --filter "label=com.docker.compose.project=$OPS_PROJECT" --filter label=com.docker.compose.service=uptime-kuma)
+  netdata=$(docker ps -q --filter "label=com.docker.compose.project=$OPS_PROJECT" --filter label=com.docker.compose.service=netdata)
   docker exec "$kuma" curl -fsS -o /dev/null --max-time 5 "http://$PREFIX_A-production-nginx-1:8081/nginx_status" &&
     ok "Uptime Kuma -> nginx stub_status (8081)" || bad "Uptime Kuma -> nginx stub_status"
   docker exec "$kuma" curl -fsS -o /dev/null --max-time 5 -H "Host: app.$DOMAIN" "http://$PREFIX_A-production-nginx-1:80/healthz" &&
@@ -588,7 +688,7 @@ step_drill() {
     -e 's/^MAIL_MAILER=.*/MAIL_MAILER=json/' "$env"
   write_extra
   before=$(dc_b exec -T -u postgres postgres pgbackrest --stanza=sigrak --repo=2 info --output=json | jq -r '.[0].archive[-1].max')
-  server_env "$C" r3-09-dr
+  server_env "$C" "$PREFIX_DR"
   export DEPLOY_COMPOSE_EXTRA=$WORK/compose.drill.yaml
   t0=$(now)
   bash "$C/sigrak/src/deploy/server/restore-from-backup.sh" production "$(value "$env" APP_TAG)" --drill | tail -n 4
@@ -596,14 +696,14 @@ step_drill() {
   code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: app.$DOMAIN" http://127.0.0.1:18902/healthz)
   [[ $code == 200 ]] && ok "drill copy answers /healthz on its own port" || bad "drill copy /healthz $code"
   local mode
-  mode=$(docker exec -u postgres r3-09-dr-production-postgres-1 psql -XAtc 'SHOW archive_mode')
+  mode=$(docker exec -u postgres "$PREFIX_DR-production-postgres-1" psql -XAtc 'SHOW archive_mode')
   [[ $mode == off ]] && ok "drill copy: archive_mode=off" || bad "drill copy: archive_mode=$mode"
   # Server B keeps archiving on its timeline; the drill must add no timeline of its own.
   sleep 70 # longer than archive_timeout: a copy that archived would have pushed by now
   after=$(dc_b exec -T -u postgres postgres pgbackrest --stanza=sigrak --repo=2 info --output=json | jq -r '.[0].archive[-1].max')
   [[ ${after:0:8} == "${before:0:8}" ]] && ok "repo2: no new timeline from the drill (newest WAL $before -> $after)" ||
     bad "repo2 got another timeline during the drill ($before -> $after)"
-  APP_TAG=$(value "$env" APP_TAG) docker compose -p r3-09-dr-production -f "$C/sigrak/production/deploy/compose.yaml" \
+  APP_TAG=$(value "$env" APP_TAG) docker compose -p "$PREFIX_DR-production" -f "$C/sigrak/production/deploy/compose.yaml" \
     -f "$WORK/compose.drill.yaml" --env-file "$env" down -v >/dev/null 2>&1
   rm -rf "$WORK/server-c"
   ok "drill copy removed"
@@ -612,26 +712,26 @@ step_drill() {
 step_down() {
   log "down: remove everything of this test"
   local p
-  for p in "$PREFIX_A-production" "$PREFIX_B-production" r3-09-dr-production "$PREFIX_A-crowdsec" r3-09-ops; do
+  for p in "$PREFIX_A-production" "$PREFIX_B-production" "$PREFIX_DR-production" "$PREFIX_A-crowdsec" "$OPS_PROJECT"; do
     docker ps -aq --filter "label=com.docker.compose.project=$p" | xargs -r docker rm -f >/dev/null
     docker volume ls -q --filter "label=com.docker.compose.project=$p" | xargs -r docker volume rm >/dev/null
     docker network ls -q --filter "label=com.docker.compose.project=$p" | xargs -r docker network rm >/dev/null
   done
-  docker rm -f r3-09-minio sigrak-drill-production >/dev/null 2>&1 || true
-  docker volume rm -f r3-09-minio-data sigrak-drill-production sigrak-restic-cache >/dev/null 2>&1 || true
+  docker rm -f "$NAME-minio" sigrak-drill-production >/dev/null 2>&1 || true
+  docker volume rm -f "$NAME-minio-data" sigrak-drill-production sigrak-restic-cache >/dev/null 2>&1 || true
   for n in "$S3_NET" "$OPS_INGEST_NETWORK" "$OPS_PROBE_NETWORK"; do docker network rm "$n" >/dev/null 2>&1 || true; done
   docker image rm "$APP_IMAGE:$tag" >/dev/null 2>&1 || true
   rm -rf "$WORK/server-a" "$WORK/server-b" "$WORK/server-c"
-  ok "containers, volumes and networks of r3-09-* removed (results stay in $WORK)"
+  ok "containers, volumes and networks of $NAME-* removed (results stay in $WORK)"
 }
 
 [[ $# -gt 0 ]] || {
-  sed -n '3,40p' "$0"
+  sed -n '3,50p' "$0"
   exit 2
 }
 for step in "$@"; do
   case $step in
-    up | seed | k6 | ops | check | failover | drill | down) "step_$step" ;;
+    budget | up | seed | k6 | ops | check | failover | drill | down) "step_$step" ;;
     *)
       echo "unknown step: $step" >&2
       exit 2
