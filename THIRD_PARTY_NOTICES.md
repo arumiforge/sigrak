@@ -42,6 +42,7 @@ Added in UX-02 (paths as above). Where the studio file needs a package SIGRAK do
 - `progress.tsx`: `components/progress/` and `ui/circular-progress.tsx`; `stepper.tsx`: `ui/stepper.tsx`, `components/stepper/`; `resizable.tsx`: `components/resizable/`.
 - `calendar.tsx`, `date_picker.tsx`: `components/calendar/`, `components/date-picker/` on react-day-picker.
 - `hover_card.tsx`: the shadcn Radix hover card (studio has none).
+- `command.tsx`: the shadcn Radix command on cmdk (studio ships no `ui/command.tsx`), restyled after `components/command/` command-01 … -04 (UX-04); the palette in `inertia/components/command/` builds on it.
 - Patterns `inertia/components/patterns/stat_card.tsx` and `bento_grid.tsx`: the layout of `dashboard-and-application/statistics-component` and `bento-grid/bento-grid-NN`.
 
 shadcn/studio Pro blocks behind the public site and the sign-in pages (UX-12; paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix/`), rebuilt on SIGRAK tokens, Indonesian copy and Hugeicons:

@@ -4,7 +4,7 @@
 
 - **Status:** final (arahan pemilik D-501, 2026-11-30)
 - **Tugas:** RS-34
-- **Terakhir diperbarui:** 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
+- **Terakhir diperbarui:** 2026-11-30 (UX-04: palet dan pintasan dibangun, D-505); 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
 - **Terkait:** `design-system.md` (tampilan, animasi, token), `docs/fondasi/feedback.md` (tingkat umpan balik), `docs/fondasi/ui.md`, skill `sigrak-ui` dan `sigrak-feedback`
 
 ## Tujuan

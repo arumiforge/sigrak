@@ -164,6 +164,10 @@ export type ScannedRoutes = {
     'admin.early_access.community_links.regions': { paramsTuple?: []; params?: {} }
     'admin.early_access.community_links.update': { paramsTuple: [ParamValue]; params: {'link': ParamValue} }
     'admin.early_access.community_links.destroy': { paramsTuple: [ParamValue]; params: {'link': ParamValue} }
+    'admin.search': { paramsTuple?: []; params?: {} }
+    'admin.recent_items.index': { paramsTuple?: []; params?: {} }
+    'admin.recent_items.store': { paramsTuple?: []; params?: {} }
+    'admin.recent_items.clear': { paramsTuple?: []; params?: {} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.login.store': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
@@ -256,12 +260,19 @@ export type ScannedRoutes = {
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.early_access.invitation.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.search': { paramsTuple?: []; params?: {} }
+    'app.recent_items.index': { paramsTuple?: []; params?: {} }
+    'app.recent_items.store': { paramsTuple?: []; params?: {} }
+    'app.recent_items.clear': { paramsTuple?: []; params?: {} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'app.ai_demo.store': { paramsTuple?: []; params?: {} }
     'app.ai_demo.cancel': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
     'app.ai_demo.retry': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
     'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'public.home': { paramsTuple?: []; params?: {} }
+    'public.features': { paramsTuple?: []; params?: {} }
+    'public.pricing': { paramsTuple?: []; params?: {} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }
@@ -334,6 +345,8 @@ export type ScannedRoutes = {
     'admin.early_access.show': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
     'admin.early_access.community_links.index': { paramsTuple?: []; params?: {} }
     'admin.early_access.community_links.regions': { paramsTuple?: []; params?: {} }
+    'admin.search': { paramsTuple?: []; params?: {} }
+    'admin.recent_items.index': { paramsTuple?: []; params?: {} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.index': { paramsTuple?: []; params?: {} }
@@ -370,9 +383,14 @@ export type ScannedRoutes = {
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.search': { paramsTuple?: []; params?: {} }
+    'app.recent_items.index': { paramsTuple?: []; params?: {} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'public.home': { paramsTuple?: []; params?: {} }
+    'public.features': { paramsTuple?: []; params?: {} }
+    'public.pricing': { paramsTuple?: []; params?: {} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }
@@ -443,6 +461,8 @@ export type ScannedRoutes = {
     'admin.early_access.show': { paramsTuple: [ParamValue]; params: {'application': ParamValue} }
     'admin.early_access.community_links.index': { paramsTuple?: []; params?: {} }
     'admin.early_access.community_links.regions': { paramsTuple?: []; params?: {} }
+    'admin.search': { paramsTuple?: []; params?: {} }
+    'admin.recent_items.index': { paramsTuple?: []; params?: {} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.index': { paramsTuple?: []; params?: {} }
@@ -479,9 +499,14 @@ export type ScannedRoutes = {
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.search': { paramsTuple?: []; params?: {} }
+    'app.recent_items.index': { paramsTuple?: []; params?: {} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'public.home': { paramsTuple?: []; params?: {} }
+    'public.features': { paramsTuple?: []; params?: {} }
+    'public.pricing': { paramsTuple?: []; params?: {} }
     'public.announcements': { paramsTuple?: []; params?: {} }
     'public.announcement': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'public.events': { paramsTuple?: []; params?: {} }
@@ -598,6 +623,8 @@ export type ScannedRoutes = {
     'admin.early_access.community_links.store': { paramsTuple?: []; params?: {} }
     'admin.early_access.community_links.update': { paramsTuple: [ParamValue]; params: {'link': ParamValue} }
     'admin.early_access.community_links.destroy': { paramsTuple: [ParamValue]; params: {'link': ParamValue} }
+    'admin.recent_items.store': { paramsTuple?: []; params?: {} }
+    'admin.recent_items.clear': { paramsTuple?: []; params?: {} }
     'admin.login.store': { paramsTuple?: []; params?: {} }
     'admin.logout': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.store': { paramsTuple?: []; params?: {} }
@@ -654,6 +681,8 @@ export type ScannedRoutes = {
     'app.teachers.resend': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.teachers.cancel': { paramsTuple: [ParamValue]; params: {'invitation': ParamValue} }
     'app.early_access.invitation.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'app.recent_items.store': { paramsTuple?: []; params?: {} }
+    'app.recent_items.clear': { paramsTuple?: []; params?: {} }
     'app.ai_demo.store': { paramsTuple?: []; params?: {} }
     'app.ai_demo.cancel': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
     'app.ai_demo.retry': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }

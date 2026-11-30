@@ -36,7 +36,7 @@ import { Button } from '~/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
 import { Kbd, keyLabel, Shortcut } from '~/components/ui/kbd'
 import { Skeleton } from '~/components/ui/skeleton'
-import { closeCommandLayer, useCommandLayer } from '~/lib/command_ui'
+import { closeCommandLayer, takeOpener, useCommandLayer } from '~/lib/command_ui'
 import { useT } from '~/lib/i18n'
 import { useIsDesktop } from '~/lib/media'
 import { variants } from '~/lib/motion'
@@ -72,7 +72,14 @@ export function CommandPalette({ items }: { items: NavItem[] }) {
     if (!next) closeCommandLayer()
   }
   const onCloseAutoFocus = (event: Event) => {
+    // Opened from code, so Radix has no trigger to return to: send focus
+    // back to whatever opened the palette (WCAG 2.4.3).
+    const opener = takeOpener()
     if (keepFocus.current) event.preventDefault()
+    else if (opener) {
+      event.preventDefault()
+      opener.focus()
+    }
     keepFocus.current = false
   }
   const onRunCommand = () => {
@@ -225,18 +232,19 @@ function PaletteBody({
       typed
     )
 
+  // The open page is never listed; with nothing else to show, the group
+  // (and its "Hapus riwayat" row) stays hidden.
+  const recentShown = typed === '' ? (recent.data ?? []).filter((item) => item.href !== url) : []
   const recentEntries: Entry[] =
-    typed === '' && recent.data && recent.data.length > 0
+    recentShown.length > 0
       ? [
-          ...recent.data
-            .filter((item) => item.href !== url)
-            .map((item) => ({
-              id: `recent:${item.href}`,
-              label: item.title,
-              icon: knownIcon(item.icon, iconNames),
-              keywords: [],
-              href: item.href,
-            })),
+          ...recentShown.map((item) => ({
+            id: `recent:${item.href}`,
+            label: item.title,
+            icon: knownIcon(item.icon, iconNames),
+            keywords: [],
+            href: item.href,
+          })),
           {
             id: 'recent:clear',
             label: t('palette.recent.clear'),

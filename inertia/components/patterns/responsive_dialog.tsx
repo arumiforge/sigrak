@@ -48,7 +48,7 @@ export function ResponsiveDialog({
   if (desktop) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent role={role} closeLabel={t('common.actions.close')}>
+        <DialogContent role={role ?? 'dialog'} closeLabel={t('common.actions.close')}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description ? (
@@ -66,7 +66,7 @@ export function ResponsiveDialog({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent role={role}>
+      <DrawerContent role={role ?? 'dialog'}>
         <DrawerHeader>
           <DrawerTitle>{title}</DrawerTitle>
           {description ? (

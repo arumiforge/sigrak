@@ -2,7 +2,7 @@
 
 - **Status:** final (owner's direction D-501, 2026-11-30)
 - **Task:** RS-34
-- **Last updated:** 2026-11-30 (*Pintasan keyboard* switch, tooltips and popovers, charts, D-503)
+- **Last updated:** 2026-11-30 (UX-04: palette and shortcuts built, D-505); 2026-11-30 (*Pintasan keyboard* switch, tooltips and popovers, charts, D-503)
 - **Related:** [`design-system.md`](design-system.md) (look, motion, tokens), [`docs/fondasi/feedback.md`](../fondasi/feedback.md) (feedback tiers), [`docs/fondasi/ui.md`](../fondasi/ui.md), skills `sigrak-ui` and `sigrak-feedback`
 
 ## Purpose
