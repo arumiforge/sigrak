@@ -4,7 +4,7 @@
 
 - **Status:** final (arahan pemilik D-501, 2026-11-30)
 - **Tugas:** RS-34
-- **Terakhir diperbarui:** 2026-11-30 (UX-04: palet dan pintasan dibangun, D-506); 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
+- **Terakhir diperbarui:** 2026-11-30 (UX-05: tabel data dibangun, "Sudah dibangun (UX-05)" di bagian Tabel data); 2026-11-30 (UX-04: palet dan pintasan dibangun, D-506); 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
 - **Terkait:** `design-system.md` (tampilan, animasi, token), `docs/fondasi/feedback.md` (tingkat umpan balik), `docs/fondasi/ui.md`, skill `sigrak-ui` dan `sigrak-feedback`
 
 ## Tujuan
@@ -19,8 +19,8 @@ Dokumen ini terpisah, bukan bagian dari `design-system.md`, karena isinya kontra
 |---|---|---|
 | Animasi | `motion` (Motion untuk React) | Akan ditambahkan (dipakai 500+ file studio) |
 | Palet perintah | `cmdk` | Terpasang (komponen `command` studio, UX-04) |
-| Seret dan lepas | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@dnd-kit/modifiers` | Akan ditambahkan (dipakai `sortable`, `kanban`, `datatable-drag-and-drop`, `event-calendar`, `gantt-chart` studio) |
-| Tabel | `@tanstack/react-table`, `@tanstack/react-virtual` | Sudah terpasang (`inertia/components/patterns/data_table.tsx`) |
+| Seret dan lepas | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@dnd-kit/modifiers` | Sudah terpasang (urutan kolom di tabel data, UX-05; dipakai `sortable`, `kanban`, `datatable-drag-and-drop`, `event-calendar`, `gantt-chart` studio) |
+| Tabel | `@tanstack/react-table`, `@tanstack/react-virtual` | Sudah terpasang (`inertia/components/data_table/`, UX-05) |
 | Sheet dan dialog | Radix (`radix-ui`), `vaul` | Sudah terpasang |
 | Toast | `sonner` | Sudah terpasang |
 | Grafik | `recharts` lewat komponen Chart shadcn; `echarts` hanya untuk grafik berat, dimuat saat dibutuhkan (lihat Grafik di dokumen sistem desain) | Akan ditambahkan (D-503) |
@@ -102,7 +102,7 @@ Dengan kunjungan optimistis Inertia (`optimistic` pada kunjungan `router`; helpe
 
 ## Tabel data
 
-Satu komponen bersama, versi lanjutan dari `inertia/components/patterns/data_table.tsx` (TanStack Table + Virtual), dimulai dari blok `datatable-*` studio.
+Satu komponen bersama, `DataTable` di `inertia/components/data_table/` (TanStack Table + Virtual; menggantikan `inertia/components/patterns/data_table.tsx` di UX-05), dimulai dari blok `datatable-*` studio.
 
 | Fitur | Perilaku |
 |---|---|
@@ -121,6 +121,8 @@ Satu komponen bersama, versi lanjutan dari `inertia/components/patterns/data_tab
 | Ponsel | Daftar kartu di bawah 640 px (seperti sekarang), filter dan pilihan tampilan di bottom sheet, pilihan ganda dari tombol "Pilih" |
 | Kinerja | Baris divirtualisasi di atas 60; pengurutan dan filter 5.000 baris tetap dalam target INP di laptop rujukan |
 | Aksesibilitas | `<table>` sungguhan dengan header; `role="grid"` hanya setelah perpindahan sel demi sel dengan keyboard tersedia; `aria-rowcount` dan `aria-rowindex` bersama virtualisasi |
+
+**Sudah dibangun (UX-05).** `DataTable` tetap menerima `rows`, `columns`, `getRowId`, dan `caption`; kolom bisa menambahkan `value` (urutan, pencarian, filter), `filter` (`text`, `select`, `multi`, `date`, `number`, `boolean`, dengan `options`), `filterValue` (beberapa nilai, misalnya peran), `hidden`, `hideable`, dan `size`. `id` (kunci tabel, `console_staff`) menyalakan bilah alat, keadaan di URL, dan tampilan tersimpan; `builtInViews` menambah tampilan sesudah "Semua"; `bulkActions` menambah kolom pilih dan bilah kaca (`optimistic: 'hide'` dengan `undo`, atau `confirm` untuk dialog tingkat 4; `run` mengembalikan promise, `postAsPromise` membungkus POST Inertia); `rowMenu` menambah menu baris dan menu klik kanan; `renderExpanded` menambah baris yang bisa dibuka; `loading` dan `error` menampilkan kerangka dan keadaan coba lagi. Kunci URL: `cari`, `urut` (`nama,-status`), `filter` (JSON), `kolom` (kolom yang tampil sesuai urutan, hanya bila berubah), `kerapatan` (`lapang`, `sedang`, `rapat`), dan `tampilan`, dengan `urlPrefix` bila dua tabel ada di satu halaman. Tampilan tersimpan ada di `table_views` (per orang dan tabel, per sekolah di app., keamanan tingkat baris seperti `recent_items`) lewat `GET/POST /tampilan-tabel`, `POST /tampilan-tabel/{id}`, dan `POST /tampilan-tabel/{id}/hapus`. Tombol baris (`J`/`K`, panah, `X`, `Shift+X`, `Mod+A`, `Enter`, `Delete`, `Esc` membatalkan pilihan) bekerja saat sebuah baris terfokus dan tercantum di lembar `?` selama ada tabel di halaman. Belum dibangun: penomoran halaman di server untuk tabel di atas sekitar 5.000 baris (halaman yang sudah berhalaman tetap memakai filter dan halamannya sendiri), pengelompokan, penyuntingan sel di tempat (belum ada halaman yang memerlukannya), dan "Ekspor" (tersembunyi sampai alur kerja ekspor ada).
 
 ## Seret dan lepas
 

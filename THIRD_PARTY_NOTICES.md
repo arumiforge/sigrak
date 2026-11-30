@@ -63,6 +63,11 @@ App shell (UX-03), paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix
 - `inertia/components/shell/shell_header.tsx`, `palette_slot.tsx`: `dashboard-header` (breadcrumb header with a search trigger and shortcut).
 - `inertia/components/shell/account_menu.tsx`, `notification_bell.tsx`: `dashboard-dropdown` (profile and notification dropdowns).
 
+Data table (UX-05), paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix/components/blocks/` and `vendor/shadcnstudio/ss-components/src/registry/radix/components/data-table/`. The studio blocks are demos on TanStack Table 8 with sample data; SIGRAK keeps their look and structure (toolbar with search, filter popover and column menu, removable filter chips, sortable headers with direction icons, a sortable column list with drag handles, the selection column with an indeterminate header checkbox, expandable rows) on its own component in `inertia/components/data_table/` (TanStack Table 9, TanStack Virtual, dnd-kit):
+- `toolbar.tsx`, `filters.tsx`: `datatable-filtering` (datatable-filtering-01 … -07) and `datatable-advanced` (datatable-advanced-01 … -10).
+- `column_settings.tsx`: `datatable-columns` (datatable-columns-01 … -06) and `datatable-drag-and-drop` (datatable-drag-and-drop-01 … -04: drag handles on dnd-kit).
+- `data_table.tsx`, `bulk_bar.tsx`: `datatable-advanced`, `datatable-expansion` (datatable-expansion-01 … -03), `datatable-infinite-scroll` (virtualised rows) and `components/data-table` (data-table-01 … -13).
+
 ## Front-end libraries (bundled into the app)
 
 | Component | Version | Licence | Where | Notes |
@@ -73,6 +78,9 @@ App shell (UX-03), paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix
 | cobe (npm `cobe`) | 2.0.1 | MIT | `inertia/components/marketing/hero_globe.tsx`: the 3D globe of the home hero, loaded lazily through `inertia/components/client_only.tsx`, never in the SSR bundle (UX-12, D-503) | © Shu Ding (github.com/shuding/cobe); licence text in the package. |
 | cmdk (npm `cmdk`) | 1.1.1 | MIT | `inertia/components/ui/command.tsx` and the command palette in `inertia/components/command/` (UX-04) | © Paco Coursey; filtering and keyboard list of the palette (studio `command`). |
 | TanStack Query (npm `@tanstack/react-query`, with `@tanstack/query-core`) | 5.108.4 | MIT | `inertia/components/command/`: search results and recent items of the palette only (allowed for search and the chatbot, D-390) (UX-04) | © Tanner Linsley; licence text in the package. |
+| TanStack Table (npm `@tanstack/react-table`, with `@tanstack/table-core` and `@tanstack/react-store`) | 9.3.1 | MIT | `inertia/components/data_table/data_table.tsx`: the sorted row model of the shared data table (UX-05) | © Tanner Linsley; licence text in the package. |
+| TanStack Virtual (npm `@tanstack/react-virtual`, with `@tanstack/virtual-core`) | 3.14.28 | MIT | `inertia/components/data_table/data_table.tsx`: rows and phone cards rendered only in view above 60 rows (UX-05) | © Tanner Linsley; licence text in the package. |
+| dnd-kit (npm `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@dnd-kit/modifiers`) | 6.3.1, 10.0.0, 3.2.2, 9.0.0 | MIT | `inertia/components/data_table/column_settings.tsx`: reordering table columns with pointer, touch and keyboard, with Indonesian announcements (UX-05); UX-07 builds on it | © Claudéric Demers; licence text in each package. |
 
 ## Development tools (not shipped in the app)
 
