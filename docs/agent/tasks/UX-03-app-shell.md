@@ -50,4 +50,5 @@ Done 2026-11-30, waiting for the owner's review (PR into `main`). Owner choices:
 - **Copy:** `nav.sidebar.*`, `nav.palette.*`, `nav.notifications.*`, `nav.console.badge` in `resources/lang/id/nav.json`.
 - **Docs:** `design-system.md` "Layouts › App shell"; its Indonesian translation in `docs/pdf/src/` (including the untranslated UX-02/UX-12 passages) and the PDF rebuilt; `THIRD_PARTY_NOTICES.md` lists the studio blocks.
 - **Keyboard walk (laptop, teacher):** skip link → brand → menu items → collapse button → bell → role switch → account menu → page; focus ring visible on each; Enter opens the bell panel, `Esc` closes it and focus returns to the bell; `Mod+B` toggles the rail.
+- **Checks:** `pnpm lint`, `pnpm typecheck`, `pnpm exec prettier --check .`, `node ace test` (777 passed, own database `sigrak_test_ux03`), `node ace build` pass.
 - **Reduced motion:** the active highlight, bottom-nav pill and column width jump instead of moving; the bell list shows at once.
