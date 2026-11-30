@@ -20,7 +20,9 @@ export default function ConfirmEmail({ valid, email, signedIn }: Props) {
     return (
       <>
         <Head title={t('auth.confirm.invalid_title')} />
-        <h1 className="text-2xl font-bold">{t('auth.confirm.invalid_title')}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+          {t('auth.confirm.invalid_title')}
+        </h1>
         <p className="mt-2 text-muted-foreground">{t('auth.confirm.invalid_body')}</p>
         <Button asChild className="mt-6 w-full">
           <Link href={signedIn ? '/akun' : '/masuk'}>
@@ -34,7 +36,9 @@ export default function ConfirmEmail({ valid, email, signedIn }: Props) {
   return (
     <>
       <Head title={t('auth.confirm.title')} />
-      <h1 className="text-2xl font-bold">{t('auth.confirm.title')}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t('auth.confirm.title')}
+      </h1>
       <p className="mt-2 text-muted-foreground">
         {t('auth.confirm.intro', { email: email ?? '' })}
       </p>

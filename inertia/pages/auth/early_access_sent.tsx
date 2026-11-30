@@ -22,7 +22,9 @@ export default function EarlyAccessSent({ kind, quotaFull }: Props) {
     <>
       <Head title={t('early_access.sent.title')} />
       <Icon name="success" size={32} className="text-success" />
-      <h1 className="mt-3 text-2xl font-bold">{t('early_access.sent.title')}</h1>
+      <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t('early_access.sent.title')}
+      </h1>
       <p className="mt-2" data-testid="sent-body">
         {t(kind ? `early_access.sent.body_${kind}` : 'early_access.sent.body')}
       </p>

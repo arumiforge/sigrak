@@ -267,7 +267,21 @@ const OLD_TERMS: Record<string, string> = {
  * Exceptions by key, for copy that must name an old word, e.g. help
  * search text that still finds "absensi" (D-382).
  */
-const ALLOWED: Record<string, string[]> = {}
+const ALLOWED: Record<string, string[]> = {
+  // The brand promise keeps "tanpa menulis prompt" on the public site (D-017, D-459).
+  'marketing.home.hero.lead': ['prompt'],
+  'auth.panel.promise': ['prompt'],
+}
+
+/**
+ * The brand line "Kerja guru, lebih sigrak." (D-017) uses the word
+ * "sigrak" (nimble), not the product name, so it stays lowercase.
+ */
+const BRAND_LINE_KEYS = new Set([
+  'marketing.site.tagline',
+  'marketing.home.hero.headline_accent',
+  'auth.panel.tagline',
+])
 
 /**
  * Spellings of the product name other than "SIGRAK" (D-469: until the
@@ -355,9 +369,11 @@ test.group('Translations: lang/id files', () => {
 
   test('the product name is written "SIGRAK" (D-469)', ({ assert }) => {
     const { messages } = loadLang()
-    const problems = Object.entries(messages).flatMap(([key, value]) =>
-      productNameSpellings(value).map((found) => `${key}: "${found}", write "SIGRAK"`)
-    )
+    const problems = Object.entries(messages)
+      .filter(([key]) => !BRAND_LINE_KEYS.has(key))
+      .flatMap(([key, value]) =>
+        productNameSpellings(value).map((found) => `${key}: "${found}", write "SIGRAK"`)
+      )
     assert.deepEqual(problems, [])
 
     assert.deepEqual(productNameSpellings('Selamat datang di Sigrak'), ['Sigrak'])

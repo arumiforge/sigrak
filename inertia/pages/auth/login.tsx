@@ -38,7 +38,9 @@ export default function Login({ kind, turnstile = null }: Props) {
   return (
     <>
       <Head title={t(titleKey)} />
-      <h1 className="text-2xl font-bold">{t(titleKey)}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t(titleKey)}
+      </h1>
       <p className="mt-2 text-muted-foreground">{t(introKey)}</p>
 
       <Form

@@ -77,6 +77,15 @@ declare module '@adonisjs/inertia/types' {
     'help/ask': ExtractProps<(typeof import('../../inertia/pages/help/ask.tsx'))['default']>
     'help/mine': ExtractProps<(typeof import('../../inertia/pages/help/mine.tsx'))['default']>
     'help/request': ExtractProps<(typeof import('../../inertia/pages/help/request.tsx'))['default']>
+    'public/announcements': ExtractProps<(typeof import('../../inertia/pages/public/announcements.tsx'))['default']>
+    'public/article': ExtractProps<(typeof import('../../inertia/pages/public/article.tsx'))['default']>
+    'public/events': ExtractProps<(typeof import('../../inertia/pages/public/events.tsx'))['default']>
+    'public/features': ExtractProps<(typeof import('../../inertia/pages/public/features.tsx'))['default']>
+    'public/home': ExtractProps<(typeof import('../../inertia/pages/public/home.tsx'))['default']>
+    'public/legal': ExtractProps<(typeof import('../../inertia/pages/public/legal.tsx'))['default']>
+    'public/not_found': ExtractProps<(typeof import('../../inertia/pages/public/not_found.tsx'))['default']>
+    'public/pricing': ExtractProps<(typeof import('../../inertia/pages/public/pricing.tsx'))['default']>
+    'public/stories': ExtractProps<(typeof import('../../inertia/pages/public/stories.tsx'))['default']>
     'school_year/academic_year_edit': ExtractProps<(typeof import('../../inertia/pages/school_year/academic_year_edit.tsx'))['default']>
     'school_year/academic_years': ExtractProps<(typeof import('../../inertia/pages/school_year/academic_years.tsx'))['default']>
     'school_year/class': ExtractProps<(typeof import('../../inertia/pages/school_year/class.tsx'))['default']>

@@ -21,6 +21,14 @@ const viteBackendConfig = defineConfig({
   assetsUrl: '/assets',
 
   /**
+   * The server-side rendering bundle (inertia/ssr.tsx, D-503). Vite
+   * writes it to build/ssr during `node ace build`, outside public/ so
+   * the static server never hands it out; at run time the app's root is
+   * the build folder, so the path is `ssr`.
+   */
+  serverBuildDirectory: 'ssr',
+
+  /**
    * HTML attributes added to generated script tags.
    */
   scriptAttributes: {

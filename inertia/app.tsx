@@ -1,11 +1,12 @@
 import './css/app.css'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { resolvePageComponent } from '@adonisjs/inertia/helpers'
 import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/react'
 import { layoutFor } from '~/layouts/resolve_layout'
 import { MotionRoot } from '~/components/motion_root'
 import { setMotionMode } from '~/lib/motion_preference'
 import { installHistoryTransitions, pageTransition } from '~/lib/page_transitions'
+import { pageTitle } from '~/lib/page_title'
 
 /**
  * Browser error reporting (D-403) is loaded only when the server turned
@@ -22,7 +23,7 @@ if (errorReporting) {
 }
 
 createInertiaApp({
-  title: (title) => (title ? `${title} · SIGRAK` : 'SIGRAK'),
+  title: pageTitle,
   resolve: async (name) => {
     const page = await resolvePageComponent(
       `./pages/${name}.tsx`,
@@ -43,11 +44,21 @@ createInertiaApp({
     router.on('navigate', (event) => setMotionMode(event.detail.page.props.display?.motion))
     installHistoryTransitions()
 
-    createRoot(el).render(
+    const app = (
       <MotionRoot>
         <App {...props} />
       </MotionRoot>
     )
+    /**
+     * Public, sign-in and error pages arrive rendered by the server
+     * (inertia/ssr.tsx, D-503) and are hydrated; every other page, and a
+     * page whose server render fell back, is rendered here.
+     */
+    if (el.hasAttribute('data-server-rendered')) {
+      hydrateRoot(el, app)
+    } else {
+      createRoot(el).render(app)
+    }
   },
   defaults: {
     prefetch: { cacheFor: '30s', hoverDelay: 75 },

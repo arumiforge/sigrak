@@ -1,0 +1,153 @@
+/*
+ * Public site and sign-in decoration (UX-12, design-system.md Motion
+ * "Decorative motion", Gradients): slow-moving colour fields, a fading
+ * grid, the shimmer on the main call to action and the moving border
+ * of the early-access card. All are decorative, sit behind content,
+ * never carry text, and stop on a still frame under reduced motion (the
+ * reduced-motion rules in app.css end every animation at once).
+ */
+
+@utility bg-grid-fade {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklch, var(--border) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--border) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 75%);
+}
+
+@utility bg-dots-fade {
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--primary) 28%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, black 20%, transparent 70%);
+}
+
+@layer components {
+  .marketing-orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(64px);
+    opacity: 0.55;
+    pointer-events: none;
+    will-change: transform;
+    animation: marketing-drift 22s var(--ease-standard) infinite alternate;
+  }
+
+  .marketing-orb--primary {
+    background: color-mix(in oklch, var(--primary) 38%, transparent);
+  }
+
+  .marketing-orb--info {
+    background: color-mix(in oklch, var(--info) 34%, transparent);
+    animation-duration: 28s;
+    animation-direction: alternate-reverse;
+  }
+
+  .marketing-orb--accent {
+    background: color-mix(in oklch, var(--category-5) 26%, transparent);
+    animation-duration: 34s;
+  }
+
+  /* The moving light along a card's edge (studio `border-beam`), CSS only. */
+  .marketing-beam {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .marketing-beam::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--marketing-beam-angle, 0deg),
+      transparent 0deg,
+      color-mix(in oklch, var(--primary) 80%, transparent) 40deg,
+      color-mix(in oklch, var(--info) 70%, transparent) 80deg,
+      transparent 120deg,
+      transparent 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: marketing-beam 6s linear infinite;
+  }
+
+  /* A soft light sweeping across the main call to action (studio `shimmer-button`). */
+  .marketing-shine {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .marketing-shine::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      rgb(255 255 255 / 0.28) 50%,
+      transparent 65%
+    );
+    transform: translateX(-120%);
+    animation: marketing-shine 4.5s var(--ease-standard) infinite;
+    pointer-events: none;
+  }
+
+  @media (forced-colors: active) {
+    .marketing-orb,
+    .marketing-beam::before,
+    .marketing-shine::after {
+      display: none;
+    }
+  }
+}
+
+@property --marketing-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes marketing-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, 4%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-4%, 8%, 0) scale(0.96);
+  }
+}
+
+@keyframes marketing-beam {
+  to {
+    --marketing-beam-angle: 360deg;
+  }
+}
+
+@keyframes marketing-shine {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}

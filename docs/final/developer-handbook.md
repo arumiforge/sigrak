@@ -671,7 +671,7 @@ SIGRAK is rebuilt in phase R (D-388…D-421). The product rules in this handbook
 | Process roles | One image: `web` (`app.` + `admin.`), `exam` (`ujian.`), `worker-ai`, `worker-exports`, `worker-default`, `scheduler` | D-388 |
 | Queues, realtime | BullMQ on Redis; server-sent events through Transmit for AI progress and chatbot streaming | D-388 |
 | Database | PostgreSQL 18 with pgvector and JSONB; row-level security as a second tenancy wall | D-398, D-412 |
-| Frontend | React 19 + Inertia, React Compiler; no SSR for the app, public pages server-rendered | D-389 |
+| Frontend | React 19 + Inertia, React Compiler; no SSR for the app; the public site (sigrak.com), sign-in and error pages render on the server with Inertia SSR (`config/inertia.ts`, `inertia/ssr.tsx`, bundle in `build/ssr`), heavy 3D/map/canvas blocks only inside `ClientOnly` | D-389, D-503 |
 | UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual, Recharts; shadcn/studio Pro blocks (`radix` variants, only those the app uses, restyled); Hugeicons Pro (Rounded Stroke and Rounded Solid) | D-390, D-402, D-434, D-494, D-503 |
 | PDF | Typst after a two-week spike; A4 default and F4 | D-399 |
 | Tests | Japa, run by GitHub Actions on every PR to `main` | D-084, D-388 |

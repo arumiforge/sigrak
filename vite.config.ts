@@ -12,9 +12,24 @@ export default defineConfig({
     tailwindcss(),
     adonisjs({
       entryPoints: ['inertia/app.tsx', 'inertia/css/app.css'],
+      // Public, sign-in and error pages render on the server (D-503).
+      serverEntryPoints: ['inertia/ssr.tsx'],
       reload: ['resources/views/**/*.edge'],
     }),
   ],
+
+  /**
+   * The SSR bundle goes to build/ssr, next to the compiled server code
+   * and outside public/ (config/vite.ts `serverBuildDirectory`).
+   * Packages stay external and load from the production node_modules.
+   */
+  environments: {
+    ssr: {
+      build: {
+        outDir: 'build/ssr',
+      },
+    },
+  },
 
   resolve: {
     alias: {
