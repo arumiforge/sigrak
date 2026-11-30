@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { MarkdownEditor } from '~/components/publishing/markdown_editor'
+import { ArchivedBanner } from '~/components/publishing/archive'
 import { PostActions } from '~/components/publishing/post_actions'
 import { Section } from '~/components/section'
 import { TextField } from '~/components/text_field'
@@ -21,6 +22,8 @@ type EventData = {
   registrationUrl: string
   publishedAt: string | null
   publicUrl: string | null
+  archivedAt: string | null
+  archivedBy: string | null
 }
 
 /**
@@ -58,7 +61,12 @@ export default function ConsoleEventForm({ event }: { event: EventData | null })
     <>
       <PageHeader
         title={t(event ? 'publishing.events.form.edit_title' : 'publishing.events.form.new_title')}
-        back={{ href: '/acara', label: t('publishing.events.form.back') }}
+        back={{
+          href: event?.archivedAt ? '/acara/arsip' : '/acara',
+          label: t(
+            event?.archivedAt ? 'publishing.archive.archive' : 'publishing.events.form.back'
+          ),
+        }}
         meta={
           event && (
             <StatusChip tone={event.status === 'published' ? 'success' : 'neutral'}>
@@ -67,6 +75,17 @@ export default function ConsoleEventForm({ event }: { event: EventData | null })
           )
         }
       />
+      {event?.archivedAt && (
+        <ArchivedBanner
+          title={t('publishing.events.form.archived_title')}
+          archivedAt={event.archivedAt}
+          archivedBy={event.archivedBy}
+          body={(when) => t('publishing.events.form.archived_body', { when })}
+          restoreUrl="/acara/pulihkan"
+          id={event.id}
+          restoredMessage={t('publishing.events.form.restored')}
+        />
+      )}
       <form
         className="space-y-6"
         onSubmit={(submitEvent) => {

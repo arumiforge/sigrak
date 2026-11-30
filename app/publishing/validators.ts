@@ -26,8 +26,8 @@ const common = {
   publish: vine.boolean().optional(),
 }
 
-/** Kabar ids for a bulk action on the console list (UX-05). */
-export const announcementIdsValidator = vine.create({
+/** Kabar, Acara or Cerita Sekolah ids for a bulk action on a console list (UX-05). */
+export const postIdsValidator = vine.create({
   ids: vine.array(vine.number().withoutDecimals().positive()).minLength(1).maxLength(100),
 })
 

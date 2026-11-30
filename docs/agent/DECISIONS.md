@@ -2636,3 +2636,10 @@ Accepted · 2026-11-30 · UX-12 follow-ups · owner's choice (2026-11-30) · ref
 - **Plan names:** "SIGRAK Guru", "SIGRAK Sekolah" and "SIGRAK Pengawas" (the former "Sigrak Binaan") on the site, in the app and in documents.
 - **Crawlers:** search engines may index the public site on `sigrak.com` now, with `sitemap.xml`; `app.`, `admin.`, `ujian.` and every staging host keep `Disallow: /` and `noindex`.
 Reason: owner's answers on the UX-12 open points.
+
+### D-510 — Data table answers: Arsipkan with Urungkan on Acara and Cerita Sekolah, in-place editing waits for R5, phones pick saved views only
+Accepted · 2026-12-01 · UX-05 · owner's choice (2026-12-01) · refines `interaction-patterns.md` (Data tables, In-place editing) and D-501
+- **Arsip instead of deleting:** the console lists of Acara and Cerita Sekolah get a bulk **"Arsipkan"** action with one **"Urungkan"** toast (tier 2) instead of permanent deletion. Archived items leave the console list and sigrak.com (list and detail pages) and keep their status; "Urungkan", or the **Arsip** view (`/acara/arsip`, `/cerita-sekolah/arsip`) with **"Pulihkan"**, brings them back as they were. Stored as `archived_at` and `archived_by_staff_id` on `events` and `stories`; archive and restore are all or nothing, need `events.manage` / `stories.manage`, are logged per item and count against a per-account limit for bulk actions. Kabar keeps "Hapus draf".
+- **In-place cell editing** is built with the first R5 page that has single-value fields (grades, attendance), not before.
+- **Saved views on phones:** people choose saved table views on phones but do not save new ones; saving stays on laptops.
+Reason: owner's answers to the UX-05 open questions.

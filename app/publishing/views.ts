@@ -82,3 +82,35 @@ export async function schoolsById(ids: number[]) {
   }
   return map
 }
+
+type Archivable = { id: number; archivedAt: DateTime | null; archivedByStaffId: number | null }
+
+/**
+ * When a post was archived and by whom (D-510), for the console's Arsip
+ * list and the editor's banner: loads the staff names of `posts` once
+ * and returns the lookup. A post that is not archived gets nulls; a
+ * removed staff account shows no name.
+ */
+export async function archivedStates(posts: Archivable[]) {
+  const staffIds = [...new Set(posts.flatMap((post) => post.archivedByStaffId ?? []))]
+  const names = new Map<number, string>()
+  if (staffIds.length > 0) {
+    const rows: { id: number; name: string }[] = await db
+      .from('staff_users')
+      .whereIn('id', staffIds)
+      .select('id', 'name')
+    for (const row of rows) names.set(row.id, row.name)
+  }
+  return (post: Archivable) => ({
+    archivedAt: isoOrNull(post.archivedAt),
+    archivedBy: post.archivedByStaffId ? (names.get(post.archivedByStaffId) ?? null) : null,
+  })
+}
+
+/** How many posts wait in the Arsip (the count on the console's Arsip tab). */
+export async function countArchived(table: 'events' | 'stories') {
+  const row = (await db.from(table).whereNotNull('archived_at').count('* as count').first()) as {
+    count: string
+  }
+  return Number(row.count)
+}

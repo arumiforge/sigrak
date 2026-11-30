@@ -109,7 +109,7 @@ export default class PublicController {
 
   async events(ctx: HttpContext) {
     const now = DateTime.now()
-    const published = Event.query().where('status', 'published')
+    const published = Event.query().where('status', 'published').whereNull('archived_at')
     const upcoming = await published
       .clone()
       .whereRaw('coalesce(ends_at, starts_at) >= ?', [now.toJSDate()])
@@ -129,6 +129,7 @@ export default class PublicController {
   async event(ctx: HttpContext) {
     const event = await Event.query()
       .where('status', 'published')
+      .whereNull('archived_at')
       .where('slug', String(ctx.params.slug))
       .first()
     if (!event) return this.#notFound(ctx)
@@ -147,6 +148,7 @@ export default class PublicController {
   async stories(ctx: HttpContext) {
     const rows = await Story.query()
       .where('status', 'published')
+      .whereNull('archived_at')
       .orderBy('published_at', 'desc')
       .limit(50)
     return this.#render(ctx, 'public/stories', {
@@ -162,6 +164,7 @@ export default class PublicController {
   async story(ctx: HttpContext) {
     const story = await Story.query()
       .where('status', 'published')
+      .whereNull('archived_at')
       .where('slug', String(ctx.params.slug))
       .first()
     if (!story) return this.#notFound(ctx)

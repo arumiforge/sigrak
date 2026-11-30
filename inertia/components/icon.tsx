@@ -150,6 +150,7 @@ import pinSolidSvg from '~/icons/hugeicons/rounded-solid/location-map/pin.svg?ra
 import bookmarkSvg from '~/icons/hugeicons/rounded-stroke/bookmark-favorite/bookmark-02.svg?raw'
 import bookmarkSolidSvg from '~/icons/hugeicons/rounded-solid/bookmark-favorite/bookmark-02.svg?raw'
 import editSvg from '~/icons/hugeicons/rounded-stroke/edit-formatting/edit-02.svg?raw'
+import archiveSvg from '~/icons/hugeicons/rounded-stroke/files-folders/archive-02.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -192,6 +193,7 @@ const strokeIcons = {
   'add': addSvg,
   'delete': deleteSvg,
   'undo': undoSvg,
+  'archive': archiveSvg,
   'inbox': inboxSvg,
   'check': checkSvg,
   'staff': staffSvg,

@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react'
-import { DataTable, type DataColumn } from '~/components/data_table/data_table'
+import {
+  DataTable,
+  postAsPromise,
+  type BulkAction,
+  type DataColumn,
+} from '~/components/data_table/data_table'
+import { ArchiveTabs, archivedWhen } from '~/components/publishing/archive'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'
@@ -14,14 +20,48 @@ type Row = {
   schoolName: string
   status: 'draft' | 'published'
   updatedAt: string
+  archivedAt: string | null
+  archivedBy: string | null
+}
+
+type Props = {
+  stories: Row[]
+  /** The Arsip (/cerita-sekolah/arsip) instead of the list. */
+  archive: boolean
+  archivedCount: number
 }
 
 /**
  * Konsol /cerita-sekolah (R2-05): school stories for sigrak.com, newest
- * change first. Ability `stories.manage`.
+ * change first. Ability `stories.manage`. "Arsipkan" takes the chosen
+ * rows off the list and the site with one "Urungkan" toast;
+ * /cerita-sekolah/arsip lists them with "Pulihkan" (D-510).
  */
-export default function ConsoleStories({ stories }: { stories: Row[] }) {
+export default function ConsoleStories({ stories, archive, archivedCount }: Props) {
   const t = useT()
+  const ids = (rows: Row[]) => ({ ids: rows.map((row) => row.id) })
+  const archiveRows = (rows: Row[]) => postAsPromise('/cerita-sekolah/arsipkan', ids(rows))
+  const restoreRows = (rows: Row[]) => postAsPromise('/cerita-sekolah/pulihkan', ids(rows))
+  const bulkAction: BulkAction<Row> = archive
+    ? {
+        id: 'restore',
+        label: t('publishing.archive.restore'),
+        icon: 'undo',
+        run: restoreRows,
+        optimistic: 'hide',
+        undo: archiveRows,
+        done: (count) => t('publishing.stories.list.restored_done', { count }),
+      }
+    : {
+        id: 'archive',
+        label: t('publishing.archive.action'),
+        icon: 'archive',
+        deleteKey: true,
+        run: archiveRows,
+        optimistic: 'hide',
+        undo: restoreRows,
+        done: (count) => t('publishing.stories.list.archived_done', { count }),
+      }
 
   const columns: DataColumn<Row>[] = [
     {
@@ -72,28 +112,59 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
       cell: (row) => <span className="text-sm">{formatDateTime(row.updatedAt)}</span>,
     },
   ]
+  if (archive) {
+    columns.push({
+      id: 'archived',
+      header: t('publishing.archive.col_archived'),
+      value: (row) => row.archivedAt ?? '',
+      searchable: false,
+      filter: { kind: 'date' },
+      cell: (row) =>
+        row.archivedAt && (
+          <span className="text-sm">{archivedWhen(t, row.archivedAt, row.archivedBy)}</span>
+        ),
+    })
+  }
 
   return (
     <>
       <PageHeader
-        title={t('publishing.stories.list.title')}
-        description={t('publishing.stories.list.intro')}
+        title={t(
+          archive ? 'publishing.stories.list.archive_title' : 'publishing.stories.list.title'
+        )}
+        description={t(
+          archive ? 'publishing.stories.list.archive_intro' : 'publishing.stories.list.intro'
+        )}
         actions={
-          <Button asChild>
-            <Link href="/cerita-sekolah/baru" prefetch data-page-create>
-              <Icon name="add" />
-              {t('publishing.stories.list.add')}
-            </Link>
-          </Button>
+          !archive && (
+            <Button asChild>
+              <Link href="/cerita-sekolah/baru" prefetch data-page-create>
+                <Icon name="add" />
+                {t('publishing.stories.list.add')}
+              </Link>
+            </Button>
+          )
         }
       />
+      <ArchiveTabs base="/cerita-sekolah" archive={archive} count={archivedCount} />
       <DataTable
-        id="console_stories"
+        key={archive ? 'archive' : 'list'}
+        id={archive ? 'console_stories_archive' : 'console_stories'}
         rows={stories}
         columns={columns}
+        bulkActions={[bulkAction]}
         getRowId={(row) => String(row.id)}
-        caption={t('publishing.stories.list.caption')}
-        empty={<EmptyState icon="story" description={t('publishing.stories.list.empty')} />}
+        caption={t(
+          archive ? 'publishing.stories.list.archive_caption' : 'publishing.stories.list.caption'
+        )}
+        empty={
+          <EmptyState
+            icon={archive ? 'archive' : 'story'}
+            description={t(
+              archive ? 'publishing.stories.list.archive_empty' : 'publishing.stories.list.empty'
+            )}
+          />
+        }
         rowActions={(row) => (
           <Button asChild variant="outline" size="sm">
             <Link

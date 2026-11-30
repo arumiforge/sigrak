@@ -28,11 +28,8 @@ import {
   updateAnnouncement,
   type AnnouncementInput,
 } from '../announcements.js'
-import {
-  announcementIdsValidator,
-  announcementValidator,
-  targetSearchValidator,
-} from '../validators.js'
+import { withinBulkLimit } from '../bulk.js'
+import { announcementValidator, postIdsValidator, targetSearchValidator } from '../validators.js'
 import {
   isoOrNull,
   localInput,
@@ -205,7 +202,10 @@ export default class ConsoleAnnouncementsController {
    */
   async destroyDrafts(ctx: HttpContext) {
     const staff = await this.#authorize(ctx)
-    const { ids } = await ctx.request.validateUsing(announcementIdsValidator)
+    if (!(await withinBulkLimit(staff))) {
+      return backWithFieldError(ctx, '/kabar', 'ids', ctx.i18n.t('errors.too_many_requests'))
+    }
+    const { ids } = await ctx.request.validateUsing(postIdsValidator)
     const unique = [...new Set(ids)]
     const rows = await Announcement.query().whereIn('id', unique)
     const refuse = (reason: string) =>

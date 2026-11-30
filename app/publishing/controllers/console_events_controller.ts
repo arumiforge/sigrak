@@ -3,21 +3,49 @@ import Event from '#models/event'
 import { backWithFieldError } from '#accounts/http'
 import { authorizeStaff } from '#staff/access'
 import { parseLocal } from '../announcements.js'
+import { archiveFromList } from '../bulk.js'
 import { PostStateException, deletePost, savePost, unpublishPost } from '../posts.js'
 import { eventValidator } from '../validators.js'
-import { isoOrNull, localInput, publicUrl } from '../views.js'
+import { archivedStates, countArchived, isoOrNull, localInput, publicUrl } from '../views.js'
 
 /**
  * Konsol: Acara (R2-05, D-435): webinars, workshops and visits shown on
  * sigrak.com/acara once published. Ability `events.manage` (owner,
- * admin, Pemasaran).
+ * admin, Pemasaran). Archived Acara (D-510) leave the list and the
+ * site and wait in /acara/arsip until restored.
  */
 export default class ConsoleEventsController {
   async index(ctx: HttpContext) {
+    return this.#list(ctx, false)
+  }
+
+  async archived(ctx: HttpContext) {
+    return this.#list(ctx, true)
+  }
+
+  /** "Arsipkan" on the chosen rows (all or nothing). */
+  async archive(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'events.manage')
+    return archiveFromList(ctx, staff, 'event', '/acara', true)
+  }
+
+  /** "Pulihkan" or "Urungkan" on archived rows (all or nothing). */
+  async restore(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'events.manage')
+    return archiveFromList(ctx, staff, 'event', '/acara', false)
+  }
+
+  async #list(ctx: HttpContext, archived: boolean) {
     await authorizeStaff(ctx, 'events.manage')
-    const rows = await Event.query().orderBy('starts_at', 'desc').limit(300)
+    const query = Event.query().limit(300)
+    if (archived) query.whereNotNull('archived_at').orderBy('archived_at', 'desc')
+    else query.whereNull('archived_at').orderBy('starts_at', 'desc')
+    const rows = await query
+    const stateOf = await archivedStates(rows)
     const now = Date.now()
     return ctx.inertia.render('console/events', {
+      archive: archived,
+      archivedCount: await countArchived('events'),
       events: rows.map((row) => ({
         id: row.id,
         title: row.title,
@@ -26,6 +54,7 @@ export default class ConsoleEventsController {
         startsAt: row.startsAt.toISO()!,
         place: row.place,
         online: row.onlineUrl !== null,
+        ...stateOf(row),
       })),
     })
   }
@@ -52,7 +81,11 @@ export default class ConsoleEventsController {
         onlineUrl: event.onlineUrl ?? '',
         registrationUrl: event.registrationUrl ?? '',
         publishedAt: isoOrNull(event.publishedAt),
-        publicUrl: event.status === 'published' ? publicUrl(`/acara/${event.slug}`) : null,
+        publicUrl:
+          event.status === 'published' && !event.archivedAt
+            ? publicUrl(`/acara/${event.slug}`)
+            : null,
+        ...(await archivedStates([event]))(event),
       },
     })
   }

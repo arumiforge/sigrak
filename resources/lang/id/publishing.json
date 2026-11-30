@@ -143,7 +143,13 @@
       "col_status": "Status",
       "past": "Sudah lewat",
       "online": "Daring",
-      "open_label": "Buka {title}"
+      "open_label": "Buka {title}",
+      "archived_done": "{count} acara diarsipkan.",
+      "restored_done": "{count} acara dipulihkan.",
+      "archive_title": "Arsip acara",
+      "archive_intro": "Acara di sini tidak tampil di daftar dan di sigrak.com. Pulihkan untuk menampilkannya lagi seperti sebelum diarsipkan.",
+      "archive_caption": "Daftar acara yang diarsipkan",
+      "archive_empty": "Arsip kosong. Acara yang Anda arsipkan akan tersimpan di sini."
     },
     "form": {
       "new_title": "Tambah acara",
@@ -158,7 +164,10 @@
       "online_url": "Tautan daring",
       "online_url_hint": "Tautan Zoom, Google Meet, atau YouTube.",
       "registration_url": "Tautan pendaftaran",
-      "body_hint": "Isi acara, pembicara, dan siapa yang cocok ikut."
+      "body_hint": "Isi acara, pembicara, dan siapa yang cocok ikut.",
+      "archived_title": "Acara ini diarsipkan",
+      "archived_body": "Diarsipkan {when}. Acara ini tidak tampil di daftar dan di sigrak.com sampai dipulihkan.",
+      "restored": "Acara dipulihkan dan kembali ke daftar."
     },
     "errors": {
       "window": "Waktu selesai harus sesudah waktu mulai.",
@@ -176,7 +185,13 @@
       "col_school": "Sekolah",
       "col_status": "Status",
       "col_updated": "Terakhir diubah",
-      "open_label": "Buka {title}"
+      "open_label": "Buka {title}",
+      "archived_done": "{count} cerita diarsipkan.",
+      "restored_done": "{count} cerita dipulihkan.",
+      "archive_title": "Arsip cerita sekolah",
+      "archive_intro": "Cerita di sini tidak tampil di daftar dan di sigrak.com. Pulihkan untuk menampilkannya lagi seperti sebelum diarsipkan.",
+      "archive_caption": "Daftar cerita sekolah yang diarsipkan",
+      "archive_empty": "Arsip kosong. Cerita yang Anda arsipkan akan tersimpan di sini."
     },
     "form": {
       "new_title": "Tulis cerita",
@@ -186,7 +201,10 @@
       "school_name": "Nama sekolah",
       "consent_note": "Catatan persetujuan",
       "consent_note_hint": "Siapa yang setuju dan dengan cara apa, misalnya kepala sekolah lewat surat.",
-      "consent_on": "Tanggal persetujuan"
+      "consent_on": "Tanggal persetujuan",
+      "archived_title": "Cerita ini diarsipkan",
+      "archived_body": "Diarsipkan {when}. Cerita ini tidak tampil di daftar dan di sigrak.com sampai dipulihkan.",
+      "restored": "Cerita dipulihkan dan kembali ke daftar."
     }
   },
   "legal": {
@@ -309,6 +327,22 @@
       "title": "Halaman tidak ditemukan",
       "body": "Tulisan ini tidak ada atau sudah tidak tampil.",
       "home": "Ke halaman Kabar"
+    }
+  },
+  "archive": {
+    "views_label": "Daftar atau arsip",
+    "list": "Daftar",
+    "archive": "Arsip",
+    "archive_count": "Arsip ({count})",
+    "action": "Arsipkan",
+    "restore": "Pulihkan",
+    "col_archived": "Diarsipkan",
+    "archived_on": "{date}",
+    "archived_on_by": "{date} oleh {name}",
+    "restoring": "Memulihkan…",
+    "errors": {
+      "archive": "Sebagian pilihan sudah diarsipkan atau dihapus orang lain, jadi tidak ada yang diarsipkan. Muat ulang halaman, lalu coba lagi.",
+      "restore": "Sebagian pilihan sudah dipulihkan atau dihapus orang lain, jadi tidak ada yang dipulihkan. Muat ulang halaman, lalu coba lagi."
     }
   }
 }
