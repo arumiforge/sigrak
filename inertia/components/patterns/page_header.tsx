@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
 import { Head, Link } from '@inertiajs/react'
-import { Icon } from '~/components/icon'
+import { Icon, type IconName } from '~/components/icon'
+import { Eyebrow } from '~/components/patterns/eyebrow'
+import { useRegisterPageTitle } from '~/components/shell/shell_state'
 import { markBackVisit } from '~/lib/page_transitions'
 import { cn } from '~/lib/utils'
 
 /**
- * The top of every page: an optional back link, the title (also the
- * browser tab title), a one-line intro and the page's main actions. On
+ * The top of every page: an optional back link, an optional eyebrow
+ * (area or step, UX-03), the title (also the browser tab title and the
+ * last breadcrumb in the shell header), a one-line intro and the page's
+ * main actions. On
  * phones the actions wrap under the title; the title never shrinks.
  * The back link slides the page the other way (lib/page_transitions);
  * `titleTransitionName` makes the title a shared element with the list
@@ -14,6 +18,8 @@ import { cn } from '~/lib/utils'
  */
 export function PageHeader({
   title,
+  eyebrow,
+  eyebrowIcon,
   description,
   meta,
   back,
@@ -24,6 +30,9 @@ export function PageHeader({
   children,
 }: {
   title: string
+  /** A short line above the title ("Sekolah", "Langkah 2 dari 4"). */
+  eyebrow?: ReactNode
+  eyebrowIcon?: IconName
   description?: ReactNode
   /** A short fact next to the title, e.g. the school year. */
   meta?: ReactNode
@@ -37,8 +46,9 @@ export function PageHeader({
   /** Extra lines under the intro (notes for one role, …). */
   children?: ReactNode
 }) {
+  useRegisterPageTitle(title)
   return (
-    <header className={cn('mb-6', className)}>
+    <header className={cn('mb-6 sm:mb-8', className)}>
       <Head title={headTitle ?? title} />
       {back && (
         <Link
@@ -53,9 +63,10 @@ export function PageHeader({
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
+          {eyebrow && <Eyebrow icon={eyebrowIcon}>{eyebrow}</Eyebrow>}
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1
-              className="text-2xl font-bold break-words sm:text-3xl"
+              className="text-2xl font-bold tracking-tight break-words sm:text-3xl"
               style={titleTransitionName ? { viewTransitionName: titleTransitionName } : undefined}
             >
               {title}

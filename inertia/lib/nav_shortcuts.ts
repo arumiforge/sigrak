@@ -1,7 +1,7 @@
 import type { IconName } from '~/components/icon'
 
 /**
- * `G` then a letter opens a menu (D-505). One fixed letter per nav item
+ * `G` then a letter opens a menu (D-506). One fixed letter per nav item
  * key of inertia/lib/navigation.ts, per area, so a page keeps its letter
  * whichever role or ability shows it. A menu without a letter here gets
  * no sequence (it stays in the palette). The `?` sheet lists the ones a
@@ -9,7 +9,7 @@ import type { IconName } from '~/components/icon'
  */
 export type NavArea = 'app' | 'admin'
 
-/** On app. these stay free for the teacher's menus of R5 (D-505). */
+/** On app. these stay free for the teacher's menus of R5 (D-506). */
 export const RESERVED_APP_LETTERS = ['H', 'D', 'B', 'A', 'K'] as const
 
 /**

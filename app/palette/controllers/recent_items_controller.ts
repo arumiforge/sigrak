@@ -11,7 +11,7 @@ import {
 import { ignoredPath, recentItemValidator } from '../validators.js'
 
 /**
- * Terakhir dibuka on app. and admin. (UX-04, D-505), JSON only: the
+ * Terakhir dibuka on app. and admin. (UX-04, D-506), JSON only: the
  * palette reads the list, and the layout reports every page and record
  * the person opens with fetch (CSRF through the `X-XSRF-TOKEN` header,
  * as Inertia's own requests). Paths that are never kept answer 204 too,

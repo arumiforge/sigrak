@@ -13,7 +13,7 @@ type Props = {
   pageUrl: string | null
   messageMin: number
   messageMax: number
-  /** The start of the message, from the command palette's query (D-505). */
+  /** The start of the message, from the command palette's query (D-506). */
   messageStart: string
 }
 

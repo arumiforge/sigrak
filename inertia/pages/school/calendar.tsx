@@ -196,10 +196,11 @@ export default function CalendarPage(props: Props) {
             </>
           </DeferredSection>
 
+          {/* Phones: two columns, so every view shows (no chip cut off at the edge); from 640 px one row. */}
           <div
             role="tablist"
             aria-label={t('calendar.views.label')}
-            className="mt-6 flex gap-2 overflow-x-auto pb-1"
+            className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
           >
             {(['month', 'list', 'unused', 'effective'] as const).map((option) => (
               <button
@@ -209,7 +210,7 @@ export default function CalendarPage(props: Props) {
                 aria-selected={view === option}
                 onClick={() => setView(option)}
                 className={cn(
-                  'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap',
+                  'inline-flex min-h-11 min-w-0 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap sm:justify-start',
                   view === option
                     ? 'border-primary bg-accent text-primary'
                     : 'bg-card text-muted-foreground hover:text-foreground'

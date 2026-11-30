@@ -2,7 +2,7 @@
 
 - **Status:** final (owner's direction D-501, 2026-11-30)
 - **Task:** RS-34
-- **Last updated:** 2026-11-30 (UX-04: palette and shortcuts built, D-505); 2026-11-30 (*Pintasan keyboard* switch, tooltips and popovers, charts, D-503)
+- **Last updated:** 2026-11-30 (UX-04: palette and shortcuts built, D-506); 2026-11-30 (*Pintasan keyboard* switch, tooltips and popovers, charts, D-503)
 - **Related:** [`design-system.md`](design-system.md) (look, motion, tokens), [`docs/fondasi/feedback.md`](../fondasi/feedback.md) (feedback tiers), [`docs/fondasi/ui.md`](../fondasi/ui.md), skills `sigrak-ui` and `sigrak-feedback`
 
 ## Purpose
@@ -28,15 +28,15 @@ New packages are pinned exactly, wait one day after release (D-422), and are lis
 
 ## Command palette
 
-Opened with `Mod+K` anywhere in the app and the console (and the search button in the header on phones). On admin. the Cari group searches Sekolah, Pengguna, Staf and Permintaan bantuan, each only with the staff member's view ability (D-505). Built on `cmdk` from the studio `command` component, shown at elevation 5 with the glass overlay; on phones a full-height Vaul sheet.
+Opened with `Mod+K` anywhere in the app and the console (and the search button in the header on phones). On admin. the Cari group searches Sekolah, Pengguna, Staf and Permintaan bantuan, each only with the staff member's view ability (D-506). Built on `cmdk` from the studio `command` component, shown at elevation 5 with the glass overlay; on phones a full-height Vaul sheet.
 
 | Group | What it finds | Source |
 |---|---|---|
 | Pergi ke | Every page the role may open (menus, settings, portal pages) | Navigation config (`inertia/lib/navigation.ts`), filtered by the role |
 | Buat | Create actions: Buat RPM, Buat LKPD, Tambah murid, Tambah acara, … | Action registry, filtered by permission and plan (D-500) |
 | Cari | Pupils, classes, documents, staff, Kabar, calendar entries | Server search endpoint, scoped by tenant and permission; debounced 150 ms |
-| Terakhir dibuka | The last 8 records and pages this user opened, from the palette or normal navigation (D-505) | Stored per user on the server (`recent_items`, per school on app.); the user can clear it |
-| Bantuan | Minta bantuan and Pintasan keyboard; Panduan articles and "Tanya asisten" (hands the query to the chatbot, D-393) join when those features exist (D-505) | Help index |
+| Terakhir dibuka | The last 8 records and pages this user opened, from the palette or normal navigation (D-506) | Stored per user on the server (`recent_items`, per school on app.); the user can clear it |
+| Bantuan | Minta bantuan and Pintasan keyboard; Panduan articles and "Tanya asisten" (hands the query to the chatbot, D-393) join when those features exist (D-506) | Help index |
 | Perintah halaman | Actions of the current page (Ekspor, Pilih semua, Ubah tampilan) | Registered by the page while it is open |
 
 - Results show only what the user may already see; the server does the check, never the client.
@@ -52,7 +52,7 @@ Opened with `Mod+K` anywhere in the app and the console (and the search button i
 |---|---|---|
 | `Mod+K` | Command palette | Everywhere |
 | `?` | Shortcut sheet for this page | Everywhere |
-| `G` then `H` / `D` / `B` / `A` / `K` | Hari Ini / Di Kelas / Buat / Asesmen / Kelas Saya (portal and console sequences listed in the sheet). Until those menus exist (R5), `G` then a letter opens today's menus per role or ability; H, D, B, A, K stay reserved on app. (D-505, letters in `inertia/lib/nav_shortcuts.ts`) | Everywhere |
+| `G` then `H` / `D` / `B` / `A` / `K` | Hari Ini / Di Kelas / Buat / Asesmen / Kelas Saya (portal and console sequences listed in the sheet). Until those menus exist (R5), `G` then a letter opens today's menus per role or ability; H, D, B, A, K stay reserved on app. (D-506, letters in `inertia/lib/nav_shortcuts.ts`) | Everywhere |
 | `/` | Focus the page's search or filter field | Pages with a list |
 | `C` | The page's main create action | Pages with one |
 | `Mod+S` | Save now (forms with autosave flush at once; stops the browser's save dialog) | Forms and editors |

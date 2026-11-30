@@ -299,7 +299,7 @@ test.group('Shortcuts | clashes and forbidden keys', () => {
   })
 })
 
-test.group('Shortcuts | G letters per menu (D-505)', () => {
+test.group('Shortcuts | G letters per menu (D-506)', () => {
   const appRoles = ['operator', 'principal', 'teacher', null] as const
 
   test('menus shown together never share a letter', ({ assert }) => {

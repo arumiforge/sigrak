@@ -12,7 +12,7 @@ import { createClass, createTeacher, createYear } from '../school_year/fixtures.
 import { getJson, search } from './helpers.js'
 
 /**
- * Cari in the command palette (UX-04, D-505): GET /cari answers JSON
+ * Cari in the command palette (UX-04, D-506): GET /cari answers JSON
  * with only what the person may already see, checked on the server per
  * role (app.) or ability and scope (admin.).
  */

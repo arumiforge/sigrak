@@ -2,7 +2,7 @@ import type { IconName } from '~/components/icon'
 import type { NavItem } from '~/lib/navigation'
 
 /**
- * Plain helpers of the command palette (UX-04, D-505): keyword lookup,
+ * Plain helpers of the command palette (UX-04, D-506): keyword lookup,
  * the extra "Pergi ke" pages, the record sent to Terakhir dibuka and the
  * grouping of server results. Only type imports, so the unit tests load
  * this file in Node.
@@ -107,7 +107,7 @@ export function cleanSearch(search: string): string {
 }
 
 /**
- * The entry POSTed to `/terakhir-dibuka` for a page visit (D-505), or
+ * The entry POSTed to `/terakhir-dibuka` for a page visit (D-506), or
  * null when the visit is not worth keeping: an error page, a page
  * without its own title, or the same address as the last entry. The
  * icon is the one of the menu item the page belongs to; `kind` is

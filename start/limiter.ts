@@ -33,7 +33,7 @@ export const loginIpThrottle = limiter.define('login_ip', async (ctx) => {
 })
 
 /**
- * The command palette's JSON endpoints (UX-04, D-505): per account, so
+ * The command palette's JSON endpoints (UX-04, D-506): per account, so
  * a whole school behind one IP never shares a budget (D-479). Search
  * and Terakhir dibuka count apart; 120 a minute each is far above a
  * person typing with the palette's debounce or opening pages. A

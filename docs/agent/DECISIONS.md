@@ -2613,7 +2613,15 @@ Accepted · 2026-11-30 · RS-36 · owner's choice (2026-11-30) · refines D-502
 - **Home school keeps its original region:** a teacher's home school (`teacher_home_schools`) keeps its original region after the teacher joins a school ("sekolah asal tetap wilayah awal"); joining never changes it, so Penjualan of that region keep reaching the teacher.
 Reason: owner's answers on the RS-32 refinement questions.
 
-### D-505 — Command palette: recent items, G sequences, console search, Bantuan group
+### D-505 — App shell choices: collapsible sidebar, one notification bell, full-width glass bottom bar, dark console sidebar
+Accepted · 2026-11-30 · UX-03 · owner's choice (2026-11-30) · refines D-473, D-474, D-501
+- **Sidebar (≥ 1024 px):** can be collapsed to an icon rail (names as tooltips) with a button and `Mod+B`; the choice is stored per person in `user_settings.sidebar_collapsed` (app. and admin.), so it follows the person across devices.
+- **Notifications:** one bell in the header of app. with a dropdown that lists unread Kabar and Minta Bantuan requests with unread replies, with "Lihat semua" links to `/kabar` and `/bantuan-saya`. Other kinds join when a notifications table exists (R5); no table now.
+- **Bottom navigation (phones):** a full-width glass bar fixed to the bottom edge (safe area kept), solid active icon with a moving indicator; not a floating pill.
+- **Console (`admin.`):** same shell structure and components as app., but the console sidebar is always dark (primary colour unchanged) so staff see at once that they are in the console.
+Reason: owner's answers on the UX-03 shell questions.
+
+### D-506 — Command palette: recent items, G sequences, console search, Bantuan group
 Accepted · 2026-11-30 · UX-04 · owner's choice (interview 2026-11-30) · refines `interaction-patterns.md` (Command palette, Keyboard shortcuts)
 - **Terakhir dibuka:** every page and record a person opens counts, from the palette or from normal navigation; the server keeps only the last 8 per person (per school on app.) in `recent_items`, and the person can clear the list.
 - **`G` sequences now:** `G` then a letter opens the menus that exist today, per role on app. and per ability on admin., all listed in the `?` sheet. The letters H, D, B, A and K stay reserved on app. for the teacher's five menus (Hari Ini, Di Kelas, Buat, Asesmen, Kelas Saya) when they arrive in R5.

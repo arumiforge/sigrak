@@ -6,7 +6,7 @@ import { likePatterns, PER_GROUP } from './search_term.js'
 import type { SearchResult } from './types.js'
 
 /**
- * Server search of the palette on admin. (UX-04, D-505): Sekolah,
+ * Server search of the palette on admin. (UX-04, D-506): Sekolah,
  * Pengguna, Staf and Permintaan bantuan, each only with its view
  * ability and inside the same scope as its console list (D-338, D-502),
  * so the palette never shows a row the list page would hide. School

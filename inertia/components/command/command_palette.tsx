@@ -46,7 +46,7 @@ import { filterOptions } from '~/lib/option_filter'
 
 /**
  * The command palette (interaction-patterns.md, Command palette; UX-04,
- * D-505). `Mod+K`, the header's search button or `openPalette()` open
+ * D-506). `Mod+K`, the header's search button or `openPalette()` open
  * it. Laptops: a dialog in the top third over the glass overlay
  * (elevation 5), entering with the `scaleIn` motion; phones (below
  * 640 px): a full-height Vaul sheet. Under reduced motion Motion keeps

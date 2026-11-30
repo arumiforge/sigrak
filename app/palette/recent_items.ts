@@ -8,7 +8,7 @@ import {
 } from '#tenancy/tenant_transaction'
 
 /**
- * Terakhir dibuka (UX-04, D-505): the last pages and records a person
+ * Terakhir dibuka (UX-04, D-506): the last pages and records a person
  * opened, kept on the server in `recent_items`. Only the newest
  * RECENT_LIMIT rows per owner stay; each write deletes the rest. On
  * app. the list belongs to the person and the school the request runs

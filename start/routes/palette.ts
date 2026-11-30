@@ -1,6 +1,6 @@
 /*
 |--------------------------------------------------------------------------
-| Routes: command palette on app. and admin. (UX-04, D-505)
+| Routes: command palette on app. and admin. (UX-04, D-506)
 |--------------------------------------------------------------------------
 |
 | JSON only: the server search (Cari) and Terakhir dibuka. The search

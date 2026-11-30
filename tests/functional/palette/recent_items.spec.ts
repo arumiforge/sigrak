@@ -14,7 +14,7 @@ function allRows() {
 }
 
 /**
- * Terakhir dibuka (UX-04, D-505): the last 8 pages and records per
+ * Terakhir dibuka (UX-04, D-506): the last 8 pages and records per
  * person (per school on app.), written by fetch with the XSRF header.
  */
 test.group('Palette | Terakhir dibuka', (group) => {

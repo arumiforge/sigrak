@@ -103,7 +103,7 @@ test.group('Help | Minta bantuan and console', (group) => {
     assert.includeMembers(form.categories, ['account', 'school_data', 'other'])
     assert.equal(form.messageStart, '')
 
-    // The command palette passes its query as the start of the message (D-505).
+    // The command palette passes its query as the start of the message (D-506).
     const prefilled = await props(
       client,
       session,

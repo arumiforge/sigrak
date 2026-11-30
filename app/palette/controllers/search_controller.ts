@@ -7,7 +7,7 @@ import { normalizeTerm, searchable } from '../search_term.js'
 import type { SearchResponse, SearchResult } from '../types.js'
 
 /**
- * GET /cari?q= on app. and admin. (UX-04, D-505): the palette's server
+ * GET /cari?q= on app. and admin. (UX-04, D-506): the palette's server
  * search as JSON, never an Inertia page, and never cached (the results
  * depend on the person and their rights). A term that is too short or
  * too long answers with no results rather than an error, since the

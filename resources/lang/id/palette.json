@@ -4,10 +4,6 @@
   "input_label": "Cari halaman, perintah, atau data",
   "placeholder": "Ketik untuk mencari…",
   "then": "lalu",
-  "trigger": {
-    "label": "Cari atau buka…",
-    "icon_label": "Cari"
-  },
   "groups": {
     "recent": "Terakhir dibuka",
     "page": "Perintah halaman",

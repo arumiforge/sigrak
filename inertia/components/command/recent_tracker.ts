@@ -9,7 +9,7 @@ import { isActive, type NavItem } from '~/lib/navigation'
 const RECORD_DELAY = 800
 
 /**
- * Records every page a person opens for "Terakhir dibuka" (D-505): on
+ * Records every page a person opens for "Terakhir dibuka" (D-506): on
  * the first page and after each Inertia visit, once the tab title is
  * set. Error pages, pages without a title and the same address twice in
  * a row are skipped. Fire and forget: a failed POST is silent and

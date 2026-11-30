@@ -1,7 +1,7 @@
 import vine from '@vinejs/vine'
 
 /**
- * Validators of the palette's Terakhir dibuka (UX-04, D-505).
+ * Validators of the palette's Terakhir dibuka (UX-04, D-506).
  */
 
 // C0 controls, DEL and the backslash (browsers read `/\` as `//`).

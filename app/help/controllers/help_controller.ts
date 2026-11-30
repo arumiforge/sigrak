@@ -17,7 +17,7 @@ export default class HelpController {
     return ctx.inertia.render('help/ask', {
       categories: [...HELP_CATEGORIES],
       pageUrl: cleanPageUrl(halaman),
-      // Prefilled from the command palette's query (D-505), cut to the limit.
+      // Prefilled from the command palette's query (D-506), cut to the limit.
       messageStart: (pesan ?? '').slice(0, MESSAGE_MAX),
       messageMin: MESSAGE_MIN,
       messageMax: MESSAGE_MAX,

@@ -3,7 +3,7 @@ import { dropRls, staffPolicy } from '../../app/tenancy/rls.js'
 import { APP_ROLE } from '../../app/tenancy/database_roles.js'
 
 /**
- * Terakhir dibuka in the command palette (UX-04, D-505): the last pages
+ * Terakhir dibuka in the command palette (UX-04, D-506): the last pages
  * and records a person opened, from the palette or from normal
  * navigation. One owner per row: a school user (app.) or a Tim SIGRAK
  * staff member (admin.), like `user_settings`.

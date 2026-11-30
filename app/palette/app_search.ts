@@ -13,7 +13,7 @@ import { likePatterns, matchRank, PER_GROUP } from './search_term.js'
 import type { SearchResult } from './types.js'
 
 /**
- * Server search of the palette on app. (UX-04, D-505). Each source shows
+ * Server search of the palette on app. (UX-04, D-506). Each source shows
  * only what its own page would show the person:
  *
  * - Kelas and Guru: the operator only (both pages are operator pages,

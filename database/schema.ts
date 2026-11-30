@@ -2001,7 +2001,7 @@ export class TopicSchema extends BaseModel {
 }
 
 export class UserSettingSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'keyboardShortcuts', 'motion', 'staffUserId', 'updatedAt', 'userId'] as const
+  static $columns = ['createdAt', 'id', 'keyboardShortcuts', 'motion', 'sidebarCollapsed', 'staffUserId', 'updatedAt', 'userId'] as const
   $columns = UserSettingSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -2011,6 +2011,8 @@ export class UserSettingSchema extends BaseModel {
   declare keyboardShortcuts: boolean
   @column()
   declare motion: string
+  @column()
+  declare sidebarCollapsed: boolean
   @column()
   declare staffUserId: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

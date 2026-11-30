@@ -52,7 +52,9 @@ Not added: `xlsx` and `papaparse` from the studio export blocks (exports run on 
 - **Packages:** `react-day-picker` (+ `date-fns`).
 - **Depends on:** UX-01.
 
-### UX-03 — App shell redesign
+### UX-03 — App shell redesign · done
+
+- **Status:** done 2026-11-30 (PR #58, [task file](../agent/tasks/UX-03-app-shell.md)); owner choices D-505. Palette mount point for UX-04: `inertia/components/shell/palette_slot.tsx`.
 
 - **Scope:** new shell for the school app, portals and console: collapsible sidebar with sections and Rounded Solid active icons, sticky glass header with breadcrumbs and the palette button, notifications and account dropdowns, glass bottom navigation on phones, page header with eyebrow and actions, shared-element page transitions. Rewrites `inertia/layouts/app_layout.tsx`, `console_layout.tsx` and `inertia/components/shell/`.
 - **Studio:** `dashboard-and-application/application-shell` (start from -23, -24, -26, -27 or -28, which already hold a command palette), `dashboard-sidebar`, `dashboard-header`, `dashboard-dropdown`, `card-nav`; the assembled examples `vendor/shadcnstudio/ss-blocks/application-shell-06`, `application-shell-30`, `dashboard-shell-07`, `dashboard-sidebar-08`.

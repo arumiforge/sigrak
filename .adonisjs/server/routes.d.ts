@@ -147,6 +147,7 @@ export type ScannedRoutes = {
     'admin.two_factor.verify': { paramsTuple?: []; params?: {} }
     'admin.account.show': { paramsTuple?: []; params?: {} }
     'admin.account.display': { paramsTuple?: []; params?: {} }
+    'admin.account.display.sidebar': { paramsTuple?: []; params?: {} }
     'admin.two_factor.edit': { paramsTuple?: []; params?: {} }
     'admin.two_factor.confirm': { paramsTuple?: []; params?: {} }
     'admin.two_factor.disable': { paramsTuple?: []; params?: {} }
@@ -223,6 +224,7 @@ export type ScannedRoutes = {
     'app.help.store': { paramsTuple?: []; params?: {} }
     'app.help.index': { paramsTuple?: []; params?: {} }
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
+    'app.notifications.summary': { paramsTuple?: []; params?: {} }
     'app.files.download': { paramsTuple?: []; params?: {} }
     'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'app.dev.components': { paramsTuple?: []; params?: {} }
@@ -249,6 +251,7 @@ export type ScannedRoutes = {
     'app.account.update': { paramsTuple?: []; params?: {} }
     'app.account.password': { paramsTuple?: []; params?: {} }
     'app.account.display': { paramsTuple?: []; params?: {} }
+    'app.account.display.sidebar': { paramsTuple?: []; params?: {} }
     'app.account.confirmation': { paramsTuple?: []; params?: {} }
     'app.role_switch.show': { paramsTuple?: []; params?: {} }
     'app.role_switch.store': { paramsTuple?: []; params?: {} }
@@ -365,6 +368,7 @@ export type ScannedRoutes = {
     'app.help.create': { paramsTuple?: []; params?: {} }
     'app.help.index': { paramsTuple?: []; params?: {} }
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
+    'app.notifications.summary': { paramsTuple?: []; params?: {} }
     'app.files.download': { paramsTuple?: []; params?: {} }
     'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'app.dev.components': { paramsTuple?: []; params?: {} }
@@ -481,6 +485,7 @@ export type ScannedRoutes = {
     'app.help.create': { paramsTuple?: []; params?: {} }
     'app.help.index': { paramsTuple?: []; params?: {} }
     'app.help.show': { paramsTuple: [ParamValue]; params: {'helpRequest': ParamValue} }
+    'app.notifications.summary': { paramsTuple?: []; params?: {} }
     'app.files.download': { paramsTuple?: []; params?: {} }
     'app.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'app.dev.components': { paramsTuple?: []; params?: {} }
@@ -613,6 +618,7 @@ export type ScannedRoutes = {
     'admin.staff_password.update': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'admin.two_factor.verify': { paramsTuple?: []; params?: {} }
     'admin.account.display': { paramsTuple?: []; params?: {} }
+    'admin.account.display.sidebar': { paramsTuple?: []; params?: {} }
     'admin.two_factor.confirm': { paramsTuple?: []; params?: {} }
     'admin.two_factor.disable': { paramsTuple?: []; params?: {} }
     'admin.two_factor.reset': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
@@ -675,6 +681,7 @@ export type ScannedRoutes = {
     'app.account.update': { paramsTuple?: []; params?: {} }
     'app.account.password': { paramsTuple?: []; params?: {} }
     'app.account.display': { paramsTuple?: []; params?: {} }
+    'app.account.display.sidebar': { paramsTuple?: []; params?: {} }
     'app.account.confirmation': { paramsTuple?: []; params?: {} }
     'app.role_switch.store': { paramsTuple?: []; params?: {} }
     'app.teachers.invite': { paramsTuple?: []; params?: {} }

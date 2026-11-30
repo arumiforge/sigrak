@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from '@inertiajs/react'
+import { LayoutGroup, motion } from 'motion/react'
 import { Icon } from '~/components/icon'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
 import { useT } from '~/lib/i18n'
+import { spring } from '~/lib/motion'
 import { isActive, splitForBottomNav, type NavItem } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
 import { SidebarNav } from './shell_parts'
@@ -13,8 +15,10 @@ const slot =
 /**
  * The bottom navigation on phones and tablets (below 1024 px): at most
  * five slots, 24 px icons, the label under each icon, the active item
- * in the primary colour with its solid icon. When a role has more items
- * the fifth slot is "Lainnya", a bottom sheet with the rest.
+ * in the primary colour with its solid icon and a pill that slides to
+ * it (Motion `layoutId`; it jumps under reduced motion). A full-width
+ * glass bar on the bottom edge, safe area kept (D-505). When a role has
+ * more items the fifth slot is "Lainnya", a bottom sheet with the rest.
  */
 export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
   const t = useT()
@@ -29,62 +33,70 @@ export function BottomNav({ items, url }: { items: NavItem[]; url: string }) {
       aria-label={t('nav.label')}
       className="glass-strong fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="mx-auto flex h-[var(--bottom-nav-height)] max-w-xl items-stretch gap-1 px-2 py-1">
-        {primary.map((item) => {
-          const active = isActive(item, url)
-          return (
-            <li key={item.key} className="flex min-w-0 flex-1">
-              <Link
-                href={item.href}
-                prefetch={['hover', 'click']}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  slot,
-                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                <span
+      <LayoutGroup id="bottom-nav">
+        <ul className="mx-auto flex h-[var(--bottom-nav-height)] max-w-xl items-stretch gap-1 px-2 py-1">
+          {primary.map((item) => {
+            const active = isActive(item, url)
+            return (
+              <li key={item.key} className="flex min-w-0 flex-1">
+                <Link
+                  href={item.href}
+                  prefetch={['hover', 'click']}
+                  aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                    active && 'bg-accent'
+                    slot,
+                    active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  <Icon name={item.icon} size={24} active={active} />
-                </span>
-                <span className="line-clamp-2 max-w-full text-center break-words">
-                  {t(item.label)}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-        {more.length > 0 && (
-          <li className="flex min-w-0 flex-1">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              onClick={() => setOpen(true)}
-              className={cn(
-                slot,
-                moreActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <span
+                  <span className="relative inline-flex h-7 w-12 items-center justify-center">
+                    {active && (
+                      <motion.span
+                        layoutId="bottom-nav-active"
+                        transition={spring.snappy}
+                        aria-hidden
+                        className="absolute inset-0 rounded-full bg-accent"
+                      />
+                    )}
+                    <Icon name={item.icon} size={24} active={active} className="relative" />
+                  </span>
+                  <span className="line-clamp-2 max-w-full text-center break-words">
+                    {t(item.label)}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+          {more.length > 0 && (
+            <li className="flex min-w-0 flex-1">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                onClick={() => setOpen(true)}
                 className={cn(
-                  'inline-flex h-7 w-12 items-center justify-center rounded-full',
-                  moreActive && 'bg-accent'
+                  slot,
+                  moreActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Icon name="more" size={24} />
-              </span>
-              <span className="line-clamp-2 max-w-full text-center break-words">
-                {t('nav.more')}
-              </span>
-            </button>
-          </li>
-        )}
-      </ul>
+                <span className="relative inline-flex h-7 w-12 items-center justify-center">
+                  {moreActive && (
+                    <motion.span
+                      layoutId="bottom-nav-active"
+                      transition={spring.snappy}
+                      aria-hidden
+                      className="absolute inset-0 rounded-full bg-accent"
+                    />
+                  )}
+                  <Icon name="more" size={24} active={moreActive} className="relative" />
+                </span>
+                <span className="line-clamp-2 max-w-full text-center break-words">
+                  {t('nav.more')}
+                </span>
+              </button>
+            </li>
+          )}
+        </ul>
+      </LayoutGroup>
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent>
           <DrawerTitle className="px-3 pb-1">{t('nav.more_title')}</DrawerTitle>

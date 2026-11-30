@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CommandPalette } from '~/components/command/command_palette'
 import { useRecentTracker } from '~/components/command/recent_tracker'
 import { ShortcutRoot } from '~/components/command/shortcut_root'
 import { ShortcutSheet } from '~/components/command/shortcut_sheet'
+import { PALETTE_OPEN_EVENT, registerPalette } from '~/components/shell/palette_slot'
+import { openPalette } from '~/lib/command_ui'
 import type { NavItem } from '~/lib/navigation'
 
 /**
@@ -42,6 +44,17 @@ export function CommandCenter({ items }: { items: NavItem[] }) {
 
 function CommandLayer({ items }: { items: NavItem[] }) {
   useRecentTracker(items)
+  // UX-03's header trigger shows once a palette registers and opens it
+  // with a window event (components/shell/palette_slot.tsx).
+  useEffect(() => {
+    const unregister = registerPalette()
+    const open = () => openPalette()
+    window.addEventListener(PALETTE_OPEN_EVENT, open)
+    return () => {
+      window.removeEventListener(PALETTE_OPEN_EVENT, open)
+      unregister()
+    }
+  }, [])
   return (
     <>
       <CommandPalette items={items} />

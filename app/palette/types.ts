@@ -1,5 +1,5 @@
 /**
- * One row of the palette's Cari group (UX-04, D-505). `id` is a public
+ * One row of the palette's Cari group (UX-04, D-506). `id` is a public
  * key (public id, slug, item key or the record's URL), never an
  * internal numeric id; `href` is the page the row opens; `icon` a name
  * from the palette's icon map.

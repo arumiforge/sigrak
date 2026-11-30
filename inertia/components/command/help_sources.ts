@@ -4,7 +4,7 @@ import { keywordsFor } from '~/components/command/palette_logic'
 import { openShortcutSheet } from '~/lib/command_ui'
 
 /**
- * The "Bantuan" group of the command palette (D-505). Each source gives
+ * The "Bantuan" group of the command palette (D-506). Each source gives
  * its entries for the open page and the typed query; the palette filters
  * and lists them in this order.
  *
@@ -46,7 +46,7 @@ const askForHelp: HelpSource = ({ area, url, query, t, messages }) =>
           subtitle: t('palette.help.ask_hint'),
           icon: 'support',
           keywords: keywordsFor(messages, 'help', 'ask'),
-          // The typed query starts the message (`pesan`, D-505).
+          // The typed query starts the message (`pesan`, D-506).
           href: `/minta-bantuan?halaman=${encodeURIComponent(url)}${
             query.trim() ? `&pesan=${encodeURIComponent(query.trim())}` : ''
           }`,

@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 
 /**
  * The one shortcut registry (interaction-patterns.md, Keyboard
- * shortcuts; UX-04, D-505). Global and page shortcuts register here
+ * shortcuts; UX-04, D-506). Global and page shortcuts register here
  * while mounted; the `?` sheet lists them and one `keydown` listener
  * (ShortcutRoot) dispatches them.
  *

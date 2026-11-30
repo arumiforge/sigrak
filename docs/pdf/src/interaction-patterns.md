@@ -4,7 +4,7 @@
 
 - **Status:** final (arahan pemilik D-501, 2026-11-30)
 - **Tugas:** RS-34
-- **Terakhir diperbarui:** 2026-11-30 (UX-04: palet dan pintasan dibangun, D-505); 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
+- **Terakhir diperbarui:** 2026-11-30 (UX-04: palet dan pintasan dibangun, D-506); 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
 - **Terkait:** `design-system.md` (tampilan, animasi, token), `docs/fondasi/feedback.md` (tingkat umpan balik), `docs/fondasi/ui.md`, skill `sigrak-ui` dan `sigrak-feedback`
 
 ## Tujuan
@@ -30,15 +30,15 @@ Paket baru dikunci versinya secara persis, menunggu satu hari setelah rilis (D-4
 
 ## Palet perintah
 
-Dibuka dengan `Mod+K` di mana pun dalam aplikasi dan konsol (dan tombol cari di header pada ponsel). Di admin., grup Cari mencari Sekolah, Pengguna, Staf, dan Permintaan bantuan, masing-masing hanya jika staf berhak melihatnya (D-505). Dibangun di atas `cmdk` dari komponen `command` studio, tampil pada elevasi 5 dengan latar kaca; di ponsel berupa sheet Vaul setinggi layar.
+Dibuka dengan `Mod+K` di mana pun dalam aplikasi dan konsol (dan tombol cari di header pada ponsel). Di admin., grup Cari mencari Sekolah, Pengguna, Staf, dan Permintaan bantuan, masing-masing hanya jika staf berhak melihatnya (D-506). Dibangun di atas `cmdk` dari komponen `command` studio, tampil pada elevasi 5 dengan latar kaca; di ponsel berupa sheet Vaul setinggi layar.
 
 | Kelompok | Yang ditemukan | Sumber |
 |---|---|---|
 | Pergi ke | Setiap halaman yang boleh dibuka peran tersebut (menu, pengaturan, halaman portal) | Konfigurasi navigasi (`inertia/lib/navigation.ts`), disaring menurut peran |
 | Buat | Aksi membuat: Buat RPM, Buat LKPD, Tambah murid, Tambah acara, … | Daftar aksi, disaring menurut izin dan paket (D-500) |
 | Cari | Murid, kelas, dokumen, staf, Kabar, entri kalender | Endpoint pencarian di server, dibatasi tenant dan izin; jeda 150 ms |
-| Terakhir dibuka | 8 data dan halaman terakhir yang dibuka pengguna ini, lewat palet atau navigasi biasa (D-505) | Disimpan per pengguna di server (`recent_items`, per sekolah di app.); pengguna dapat menghapusnya |
-| Bantuan | Minta bantuan dan Pintasan keyboard; artikel Panduan dan "Tanya asisten" (meneruskan pertanyaan ke chatbot, D-393) bergabung setelah fiturnya ada (D-505) | Indeks bantuan |
+| Terakhir dibuka | 8 data dan halaman terakhir yang dibuka pengguna ini, lewat palet atau navigasi biasa (D-506) | Disimpan per pengguna di server (`recent_items`, per sekolah di app.); pengguna dapat menghapusnya |
+| Bantuan | Minta bantuan dan Pintasan keyboard; artikel Panduan dan "Tanya asisten" (meneruskan pertanyaan ke chatbot, D-393) bergabung setelah fiturnya ada (D-506) | Indeks bantuan |
 | Perintah halaman | Aksi halaman yang sedang dibuka (Ekspor, Pilih semua, Ubah tampilan) | Didaftarkan halaman selama terbuka |
 
 - Hasil hanya menampilkan yang sudah boleh dilihat pengguna; pemeriksaannya di server, tidak pernah di klien.
@@ -54,7 +54,7 @@ Dibuka dengan `Mod+K` di mana pun dalam aplikasi dan konsol (dan tombol cari di 
 |---|---|---|
 | `Mod+K` | Palet perintah | Di mana pun |
 | `?` | Lembar pintasan untuk halaman ini | Di mana pun |
-| `G` lalu `H` / `D` / `B` / `A` / `K` | Hari Ini / Di Kelas / Buat / Asesmen / Kelas Saya (urutan untuk portal dan konsol tercantum di lembar pintasan). Sampai menu itu ada (R5), `G` lalu satu huruf membuka menu yang sudah ada sesuai peran atau hak akses; H, D, B, A, K tetap dipesan di app. (D-505) | Di mana pun |
+| `G` lalu `H` / `D` / `B` / `A` / `K` | Hari Ini / Di Kelas / Buat / Asesmen / Kelas Saya (urutan untuk portal dan konsol tercantum di lembar pintasan). Sampai menu itu ada (R5), `G` lalu satu huruf membuka menu yang sudah ada sesuai peran atau hak akses; H, D, B, A, K tetap dipesan di app. (D-506) | Di mana pun |
 | `/` | Fokus ke kolom cari atau filter halaman | Halaman dengan daftar |
 | `C` | Aksi membuat utama halaman | Halaman yang punya |
 | `Mod+S` | Simpan sekarang (formulir dengan simpan otomatis langsung menyimpan; mencegah dialog simpan peramban) | Formulir dan penyunting |

@@ -70,6 +70,11 @@ export const displaySettingsValidator = vine.create({
   keyboard_shortcuts: vine.boolean().optional(),
 })
 
+/** The collapsed sidebar of the app shell (UX-03, D-505). */
+export const sidebarSettingValidator = vine.create({
+  collapsed: vine.boolean(),
+})
+
 export const switchRoleValidator = vine.create({
   membership: vine.string().uuid(),
 })
