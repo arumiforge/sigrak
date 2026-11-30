@@ -1,6 +1,7 @@
 import type { Job } from 'bullmq'
 import { regionsApplyChanges } from '#jobs/regions_apply_changes'
 import { earlyAccessPrune } from '#jobs/early_access_prune'
+import { contactMessagesPrune } from '#jobs/contact_messages_prune'
 import { sendMail } from '#jobs/send_mail'
 import { generateTimetableDraft } from '#timetable/draft_job'
 
@@ -15,6 +16,7 @@ const handlers: DefaultJobHandler[] = [
   generateTimetableDraft,
   regionsApplyChanges,
   earlyAccessPrune,
+  contactMessagesPrune,
 ]
 
 export function defaultJobFor(jobName: string) {

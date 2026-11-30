@@ -1,0 +1,396 @@
+{
+  "contact": {
+    "meta_title": "Hubungi Tim SIGRAK",
+    "meta_description": "Kirim pesan ke Tim SIGRAK soal langganan sekolah, uji coba, bantuan memakai SIGRAK, atau kemitraan. Kami membalas lewat email atau WhatsApp.",
+    "eyebrow": "Kontak",
+    "headline": "Hubungi Tim SIGRAK",
+    "intro": "Tulis pertanyaan Anda soal SIGRAK untuk sekolah, uji coba, atau cara memakainya. Kami membalas lewat email atau nomor WhatsApp yang Anda tulis.",
+    "form_title": "Kirim pesan",
+    "form_intro": "Semua kolom wajib diisi, kecuali yang bertanda opsional.",
+    "fields": {
+      "name": "Nama",
+      "role": "Peran Anda",
+      "school": "Sekolah atau wilayah tugas",
+      "school_hint": "Tulis nama sekolah dan kabupaten/kota, atau wilayah tugas Anda sebagai pengawas.",
+      "contact": "Email atau nomor WhatsApp",
+      "contact_hint": "Kami membalas ke alamat atau nomor ini. Nomor WhatsApp ditulis seperti 0812-3456-7890.",
+      "topic": "Topik",
+      "message": "Pesan",
+      "message_hint": "Paling sedikit {min} karakter. Ceritakan kebutuhan Anda, misalnya jumlah guru di sekolah.",
+      "message_count": "{count} dari {max} karakter",
+      "honeypot": "Jangan isi kolom ini"
+    },
+    "optional": "opsional",
+    "choose": "Pilih salah satu",
+    "roles": {
+      "teacher": "Guru",
+      "principal": "Kepala sekolah",
+      "operator": "Operator sekolah",
+      "supervisor": "Pengawas",
+      "other": "Lainnya"
+    },
+    "topics": {
+      "school": "Berlangganan untuk sekolah",
+      "trial": "Uji coba dan akun",
+      "help": "Bantuan memakai SIGRAK",
+      "partner": "Kemitraan untuk KKG, KKM, atau mitra",
+      "other": "Lainnya"
+    },
+    "privacy_before": "Kami memakai data di formulir ini hanya untuk membalas pesan Anda. Lama penyimpanannya tertulis di",
+    "privacy_link": "Kebijakan Privasi",
+    "privacy_after": ".",
+    "submit": "Kirim pesan",
+    "sending": "Mengirim pesan",
+    "noscript": "Formulir ini memakai JavaScript untuk pemeriksaan keamanan. Nyalakan JavaScript di peramban Anda, lalu muat ulang halaman ini.",
+    "summary_title": "Pesan belum terkirim. Periksa lagi kolom berikut:",
+    "sent_title": "Pesan Anda sudah terkirim",
+    "sent_body": "Terima kasih. Tim SIGRAK membaca setiap pesan dan membalas lewat email atau nomor WhatsApp yang Anda tulis.",
+    "sent_next": "Sambil menunggu, Anda bisa menghitung perkiraan biaya atau mencoba demo.",
+    "send_another": "Kirim pesan lain",
+    "errors": {
+      "name_required": "Tulis nama Anda.",
+      "name_short": "Nama paling sedikit {min} huruf.",
+      "name_long": "Nama paling banyak {max} karakter.",
+      "role_required": "Pilih peran Anda.",
+      "role_invalid": "Pilih peran Anda dari daftar.",
+      "school_long": "Nama sekolah atau wilayah paling banyak {max} karakter.",
+      "contact_required": "Tulis email atau nomor WhatsApp supaya kami bisa membalas.",
+      "contact_invalid": "Tulis email yang lengkap, misalnya nama@contoh.id, atau nomor WhatsApp yang diawali 08.",
+      "contact_long": "Email paling banyak {max} karakter.",
+      "topic_required": "Pilih topik pesan.",
+      "topic_invalid": "Pilih topik pesan dari daftar.",
+      "message_required": "Tulis pesan Anda.",
+      "message_short": "Pesan paling sedikit {min} karakter, supaya kami paham kebutuhan Anda.",
+      "message_long": "Pesan paling banyak {max} karakter."
+    },
+    "form_errors": {
+      "origin": "Pesan belum terkirim karena dikirim dari luar situs SIGRAK. Buka sigrak.com/kontak, lalu kirim lagi dari sana.",
+      "busy": "Banyak pesan dikirim dari jaringan ini dalam beberapa menit terakhir. Coba kirim lagi 10 menit lagi.",
+      "address_limit": "Anda sudah mengirim 3 pesan dalam satu jam terakhir. Kami akan membalasnya. Bila ada tambahan, kirim lagi 1 jam lagi.",
+      "network": "Pesan belum terkirim. Periksa sambungan internet, lalu kirim lagi. Isi formulir tetap ada di halaman ini.",
+      "unknown": "Pesan belum terkirim karena ada gangguan di sisi kami. Coba kirim lagi beberapa menit lagi."
+    },
+    "side": {
+      "title": "Mungkin ini yang Anda cari",
+      "teacher_title": "Guru yang ingin mencoba",
+      "teacher_body": "Anda tidak perlu menunggu sekolah. Daftar sendiri, lalu coba semua fitur guru.",
+      "school_title": "Kepala sekolah dan operator",
+      "school_body": "Hitung dulu perkiraan biaya untuk sekolah Anda, lalu kirim pertanyaan lewat formulir ini.",
+      "school_link": "Hitung perkiraan biaya",
+      "demo_title": "Ingin melihat dulu?",
+      "demo_body": "Coba membuat RPM dengan contoh, tanpa akun.",
+      "demo_link": "Buka demo",
+      "account_title": "Tidak bisa masuk?",
+      "account_body": "Atur kata sandi baru sendiri lewat tautan Lupa kata sandi di halaman Masuk.",
+      "account_link": "Buka halaman Masuk",
+      "status_title": "SIGRAK tidak bisa dibuka?",
+      "status_body": "Lihat dulu status layanan. Gangguan yang sedang kami tangani tercatat di sana.",
+      "status_link": "Buka status layanan"
+    }
+  },
+  "calculator": {
+    "meta_title": "Hitung biaya SIGRAK",
+    "meta_description": "Hitung perkiraan biaya SIGRAK per tahun ajaran untuk guru atau sekolah, termasuk fitur tambahan. Hanya harga yang sudah ditetapkan.",
+    "eyebrow": "Harga",
+    "headline": "Hitung biaya per tahun ajaran",
+    "intro": "Pilih siapa yang membayar dan apa yang dibutuhkan. Hitungan memakai harga yang sudah ditetapkan Tim SIGRAK.",
+    "payer_label": "Siapa yang membayar?",
+    "payers": {
+      "teacher": "Guru",
+      "school": "Sekolah",
+      "supervisor": "Pengawas"
+    },
+    "payer_hints": {
+      "teacher": "Satu guru, untuk akunnya sendiri",
+      "school": "Kepala sekolah atau operator",
+      "supervisor": "Untuk memantau sekolah binaan"
+    },
+    "teacher": {
+      "school_question": "Apakah sekolah Anda berlangganan SIGRAK Sekolah?",
+      "school_yes": "Ya, sudah",
+      "school_no": "Belum, atau belum tahu",
+      "games_note": "Guru boleh mencoba Game kelas selama 7 hari, satu kali, walaupun sekolahnya belum menyalakan fitur ini."
+    },
+    "school": {
+      "teachers_label": "Berapa guru yang akan berlangganan SIGRAK Guru?",
+      "teachers_hint": "Setiap guru membayar sendiri {price}. Guru yang diundang sekolah tetap mendapat akses dasar tanpa biaya.",
+      "decrease": "Kurangi satu guru",
+      "increase": "Tambah satu guru",
+      "add_ons_label": "Fitur tambahan",
+      "add_ons_hint": "Setiap fitur {price} per tahun ajaran, untuk semua akun di sekolah.",
+      "collective": "Lisensi guru kolektif untuk sekolah sedang disiapkan. Harganya diumumkan saat siap."
+    },
+    "supervisor": {
+      "price": "Harga diumumkan saat langganan dibuka",
+      "body": "SIGRAK Pengawas gratis selama cukup banyak sekolah binaan Anda berlangganan SIGRAK Sekolah. Jumlahnya ditetapkan Tim SIGRAK.",
+      "contact": "Tanyakan kepada Tim SIGRAK"
+    },
+    "add_ons": {
+      "tka": "Simulasi TKA",
+      "games": "Game kelas",
+      "report": "Rapor",
+      "finance": "Keuangan dan Inventaris kelas",
+      "school_book": "Buku Sekolah",
+      "student_book": "Buku Induk"
+    },
+    "add_on_details": {
+      "tka": "Ujian latihan kelas 6 dengan kartu login.",
+      "games": "Quiz Battle, tayangkan di kelas, dan unduh game.",
+      "report": "Leger, draf deskripsi capaian, dan ekspor rapor.",
+      "finance": "Sumbangan sukarela, tabungan murid, dan barang di kelas.",
+      "school_book": "Buku tamu, humas, dan notulen.",
+      "student_book": "Buku induk dan sinkron data Dapodik."
+    },
+    "soon": "Segera hadir",
+    "summary": {
+      "title": "Perkiraan biaya",
+      "per_year": "per tahun ajaran",
+      "teacher": "SIGRAK Guru",
+      "teacher_school": "SIGRAK Guru, harga guru di sekolah yang berlangganan",
+      "school": "SIGRAK Sekolah",
+      "school_total": "Dibayar sekolah",
+      "teachers_line": "SIGRAK Guru untuk {count} guru",
+      "teachers_each": "Dibayar setiap guru sendiri, masing-masing {price}.",
+      "everyone_total": "Jumlah untuk sekolah dan gurunya",
+      "teacher_total": "Dibayar guru",
+      "not_priced": "Belum bisa dihitung",
+      "note": "Saat membayar lewat QRIS, nominalnya ditambah kode unik beberapa rupiah. Satu tahun ajaran berlaku dari Juli sampai Juni.",
+      "early_access": "Selama akses awal, peserta yang diterima memakai semua fitur tanpa biaya selama satu bulan. Biaya di atas berlaku sesudahnya."
+    },
+    "copy_link": "Salin tautan hitungan",
+    "copied": "Tautan hitungan sudah disalin.",
+    "copy_failed": "Tautan belum tersalin. Salin alamat halaman dari peramban Anda.",
+    "see_pricing": "Lihat semua harga",
+    "contact_school": "Tanyakan kepada Tim SIGRAK"
+  },
+  "demo": {
+    "meta_title": "Coba demo SIGRAK",
+    "meta_description": "Lihat cara guru membuat RPM di SIGRAK, langkah demi langkah, dengan contoh. Tanpa akun, tanpa AI, dan tanpa data yang dikirim.",
+    "eyebrow": "Demo",
+    "headline": "Coba membuat RPM dengan contoh",
+    "intro": "Ikuti empat langkah yang sama dengan di aplikasi. Semua isi di sini contoh yang disiapkan Tim SIGRAK: tidak perlu akun, tidak ada data yang dikirim, dan tidak ada AI yang dipakai.",
+    "sample": "Contoh",
+    "steps_label": "Langkah demo",
+    "step_of": "Langkah {current} dari {total}",
+    "steps": {
+      "template": "Pilih templat",
+      "answer": "Jawab pertanyaan",
+      "build": "SIGRAK menyusun",
+      "review": "Periksa dan ubah"
+    },
+    "back": "Kembali",
+    "next": "Lanjut",
+    "restart": "Mulai lagi dari awal",
+    "template": {
+      "title": "Pilih templat",
+      "intro": "Setiap templat dibuat Tim SIGRAK untuk satu jenis bahan ajar. Di demo ini Anda mencoba RPM.",
+      "chosen": "Dipilih",
+      "not_in_demo": "Tidak ada di demo",
+      "names": {
+        "rpm": "RPM",
+        "question_bank": "Bank Soal",
+        "worksheet": "LKPD",
+        "quiz": "Quiz Battle"
+      },
+      "bodies": {
+        "rpm": "Rencana pembelajaran per pertemuan, mengikuti jadwal kelas Anda.",
+        "question_bank": "Soal yang terhubung ke tujuan pembelajaran, dengan kisi-kisi.",
+        "worksheet": "Lembar kerja murid, juga sebagai lampiran RPM.",
+        "quiz": "Kuis untuk ditayangkan di kelas atau dimainkan tanpa internet."
+      }
+    },
+    "answer": {
+      "title": "Jawab pertanyaan",
+      "intro": "Anda menjawab hal yang biasa Anda pikirkan saat menyiapkan pelajaran. Yang sudah ada di data sekolah diisi SIGRAK.",
+      "filled_title": "Sudah diisi SIGRAK dari jadwal dan kurikulum",
+      "filled_note": "Bagian ini terkunci karena diambil dari jadwal kelas dan kurikulum sekolah.",
+      "filled": {
+        "class_label": "Kelas",
+        "class": "Kelas 4A",
+        "subject_label": "Mata pelajaran",
+        "subject": "IPAS",
+        "phase_label": "Fase",
+        "phase": "Fase B",
+        "meeting_label": "Pertemuan",
+        "meeting": "2 pertemuan, masing-masing 2 JP (70 menit)"
+      },
+      "when_title": "Kapan",
+      "when": {
+        "next": "Mulai pertemuan berikutnya di jadwal",
+        "next_hint": "Pertemuan langsung masuk ke jadwal kelas 4A.",
+        "free": "RPM lepas jadwal",
+        "free_hint": "Dibuat dulu, dipasang ke jadwal nanti."
+      },
+      "what_title": "Apa",
+      "material_label": "Materi pokok",
+      "goals_label": "Tujuan pembelajaran yang difokuskan",
+      "goals_hint": "Pilih satu atau dua.",
+      "goals_required": "Pilih paling sedikit satu tujuan pembelajaran.",
+      "how_title": "Cara",
+      "model_label": "Model pembelajaran",
+      "models": {
+        "auto": "Biarkan otomatis",
+        "pjbl": "Pembelajaran berbasis proyek (PjBL)",
+        "inquiry": "Inkuiri dan discovery learning",
+        "problem": "Pemecahan masalah",
+        "game": "Pembelajaran berbasis permainan",
+        "discussion": "Diskusi kelompok dan eksplorasi"
+      },
+      "groups_label": "Kondisi murid",
+      "groups_hint": "Jumlah murid per kelompok dari hasil asesmen. Hanya angka, tanpa nama murid.",
+      "groups": {
+        "support": "Perlu bimbingan",
+        "ready": "Cukup",
+        "enrich": "Siap pengayaan"
+      },
+      "group_less": "Kurangi {group}",
+      "group_more": "Tambah {group}",
+      "submit": "Susun RPM"
+    },
+    "build": {
+      "title": "SIGRAK menyusun RPM",
+      "intro": "Di aplikasi, SIGRAK menyusun RPM dengan kunci AI Gemini milik Anda. Anda boleh pindah ke halaman lain dan diberi tahu saat selesai.",
+      "demo_note": "Di demo ini tidak ada AI yang dipanggil. Isi yang muncul adalah contoh yang sudah disiapkan.",
+      "parts": {
+        "design": "Identifikasi dan desain pembelajaran",
+        "meetings": "Pengalaman belajar per pertemuan",
+        "assessment": "Asesmen"
+      },
+      "done": "Selesai",
+      "working": "Sedang disusun",
+      "waiting": "Menunggu",
+      "finished": "RPM selesai disusun.",
+      "see": "Lihat hasilnya"
+    },
+    "review": {
+      "title": "Periksa dan ubah",
+      "intro": "Anda tetap penulisnya. Ubah bagian mana saja, atau minta SIGRAK memperbaiki satu bagian tanpa mengulang semuanya.",
+      "doc_title": "RPM IPAS kelas 4A: {material}",
+      "doc_meta": "Fase B · 2 pertemuan · 2 JP per pertemuan",
+      "doc_meta_free": "Fase B · RPM lepas jadwal · 2 JP per pertemuan",
+      "sections": {
+        "identification": "Identifikasi",
+        "design": "Desain pembelajaran",
+        "experience": "Pengalaman belajar",
+        "assessment": "Asesmen"
+      },
+      "labels": {
+        "learners": "Murid",
+        "material": "Materi pelajaran",
+        "dimensions": "Dimensi profil lulusan",
+        "cp": "Capaian pembelajaran",
+        "goals": "Tujuan pembelajaran",
+        "practice": "Praktik pedagogis",
+        "understand": "Memahami",
+        "apply": "Mengaplikasi",
+        "reflect": "Merefleksi",
+        "initial": "Asesmen awal",
+        "process": "Asesmen proses",
+        "final": "Asesmen akhir"
+      },
+      "cp_value": "Diisi dari CP IPAS Fase B yang berlaku di sekolah Anda.",
+      "learners_default": "Murid kelas 4A dengan kemampuan yang beragam.",
+      "learners_groups": "{support} murid perlu bimbingan, {ready} murid cukup, dan {enrich} murid siap pengayaan. Kegiatan inti memberi bantuan dan tantangan sesuai kelompok.",
+      "practice_auto": "{model}, dipilih SIGRAK sesuai materi.",
+      "practice_chosen": "{model}, sesuai pilihan Anda.",
+      "fix": "Perbaiki bagian ini",
+      "fixing": "Sedang memperbaiki bagian ini",
+      "fixed": "Bagian ini sudah diperbaiki. Bagian lain tidak berubah.",
+      "undo": "Urungkan",
+      "edit": "Ubah",
+      "edit_label": "Ubah isi {part}",
+      "save": "Simpan",
+      "cancel": "Batal",
+      "edited": "Diubah oleh Anda",
+      "download": "Unduh PDF",
+      "download_note": "Di aplikasi, tombol ini mengunduh PDF atau Word dengan kop sekolah Anda. Di demo ini tidak ada berkas yang dibuat.",
+      "finish_title": "Siap mencoba dengan kelas Anda sendiri?",
+      "finish_body": "Di aplikasi, kelas, mapel, dan jadwal diambil dari data sekolah Anda, dan isinya disusun untuk murid Anda."
+    },
+    "topics": {
+      "plants": {
+        "name": "Bagian tubuh tumbuhan dan fungsinya",
+        "goal_one": "Murid dapat menyebutkan bagian tubuh tumbuhan: akar, batang, daun, bunga, dan buah.",
+        "goal_two": "Murid dapat menjelaskan fungsi setiap bagian tubuh tumbuhan dengan contoh tanaman di sekitar sekolah.",
+        "material": "Pengetahuan konseptual tentang bagian tumbuhan. Dekat dengan kehidupan murid karena tanaman mudah ditemukan di halaman sekolah dan di rumah.",
+        "dimensions": "Penalaran kritis dan kolaborasi",
+        "understand": "Murid mengamati satu tanaman di halaman sekolah, lalu menggambar dan memberi nama bagian-bagiannya.",
+        "apply": "Berkelompok, murid membandingkan akar rumput dengan akar tanaman di pot, lalu menulis dugaan fungsi akar.",
+        "apply_fixed": "Berkelompok, murid mencelupkan batang seledri ke air berwarna. Di pertemuan kedua, murid mengamati warna pada daunnya dan menulis fungsi batang.",
+        "reflect": "Murid menulis satu hal baru yang dipelajari dan satu pertanyaan yang masih ingin dijawab tentang tumbuhan.",
+        "initial": "Tanya jawab singkat: bagian tumbuhan apa saja yang sudah murid kenal?",
+        "process": "Guru mengamati kerja kelompok dengan daftar periksa: mengamati, mencatat, dan bekerja sama.",
+        "final": "Lima soal pilihan ganda dan satu soal uraian tentang fungsi bagian tumbuhan."
+      },
+      "matter": {
+        "name": "Wujud zat dan perubahannya",
+        "goal_one": "Murid dapat membedakan benda padat, cair, dan gas di sekitar kelas.",
+        "goal_two": "Murid dapat menjelaskan perubahan wujud mencair dan membeku dengan contoh es batu.",
+        "material": "Pengetahuan konseptual dan prosedural. Contohnya dekat dengan murid: es batu, air minum, dan uap dari air panas.",
+        "dimensions": "Penalaran kritis dan komunikasi",
+        "understand": "Murid mengelompokkan benda di kelas menjadi padat, cair, dan gas, lalu menyebutkan cirinya.",
+        "apply": "Berkelompok, murid meletakkan es batu di bawah sinar matahari dan di tempat teduh, lalu mencatat mana yang lebih cepat mencair.",
+        "apply_fixed": "Berkelompok, murid mencatat waktu es batu mencair di gelas logam dan di gelas plastik, lalu menjelaskan mengapa waktunya berbeda.",
+        "reflect": "Murid menceritakan satu contoh perubahan wujud yang mereka lihat di rumah.",
+        "initial": "Guru menunjukkan es batu dan segelas air, lalu bertanya apa bedanya.",
+        "process": "Guru memeriksa lembar pengamatan setiap kelompok.",
+        "final": "Murid membuat bagan perubahan wujud dengan contohnya masing-masing."
+      },
+      "force": {
+        "name": "Gaya di sekitar kita",
+        "goal_one": "Murid dapat memberi contoh gaya tarik dan gaya dorong dalam kegiatan sehari-hari.",
+        "goal_two": "Murid dapat menjelaskan pengaruh gaya terhadap gerak dan bentuk benda.",
+        "material": "Pengetahuan konseptual yang bisa langsung dicoba dengan benda di kelas, misalnya bola, kursi, dan plastisin.",
+        "dimensions": "Kolaborasi dan kreativitas",
+        "understand": "Murid memperagakan cara menarik dan mendorong kursi, lalu menyebutkan gaya yang dipakai.",
+        "apply": "Berkelompok, murid mendorong bola di lantai keramik dan di karpet, lalu membandingkan jarak bola menggelinding.",
+        "apply_fixed": "Berkelompok, murid menekan, menarik, dan memilin plastisin, lalu menggambar bentuknya sebelum dan sesudah diberi gaya.",
+        "reflect": "Murid menuliskan satu kegiatan di rumah yang memakai gaya tarik dan satu yang memakai gaya dorong.",
+        "initial": "Tanya jawab: apa yang terjadi pada bola bila ditendang?",
+        "process": "Guru mencatat keaktifan murid saat percobaan dengan daftar periksa.",
+        "final": "Lembar kerja: murid memasangkan gambar kegiatan dengan jenis gayanya."
+      }
+    }
+  },
+  "inbox": {
+    "title": "Pesan kontak",
+    "intro": "Pesan dari formulir di sigrak.com/kontak. Balas lewat email atau WhatsApp pengirim, lalu tandai sudah dijawab.",
+    "tabs_label": "Status pesan",
+    "statuses": {
+      "new": "Belum dijawab",
+      "answered": "Sudah dijawab"
+    },
+    "fields": {
+      "from": "Pengirim",
+      "contact": "Email atau WhatsApp",
+      "topic": "Topik",
+      "received": "Diterima",
+      "school": "Sekolah atau wilayah",
+      "role": "Peran",
+      "message": "Pesan",
+      "email": "Email",
+      "whatsapp": "WhatsApp"
+    },
+    "empty_new": "Tidak ada pesan yang menunggu jawaban.",
+    "empty_answered": "Belum ada pesan yang ditandai sudah dijawab.",
+    "retention": "Pesan dihapus otomatis {answered} hari setelah ditandai sudah dijawab, atau {unanswered} hari setelah diterima bila tidak pernah ditandai.",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "back": "Kembali ke Pesan kontak",
+    "detail_title": "Pesan dari {name}",
+    "reply_email": "Balas lewat email",
+    "reply_whatsapp": "Balas lewat WhatsApp",
+    "received_on": "Diterima {date}",
+    "answered_by": "Ditandai sudah dijawab oleh {name}, {date}.",
+    "answered_on": "Ditandai sudah dijawab, {date}.",
+    "mark": "Tandai sudah dijawab",
+    "reopen": "Tandai belum dijawab",
+    "marked": "Pesan ditandai sudah dijawab.",
+    "reopened": "Pesan ditandai belum dijawab.",
+    "delete": "Hapus pesan",
+    "delete_title": "Hapus pesan ini?",
+    "delete_body": "Pesan dari {name} dihapus untuk selamanya dan tidak bisa dikembalikan.",
+    "delete_confirm": "Hapus pesan",
+    "deleted": "Pesan dihapus."
+  }
+}

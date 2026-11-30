@@ -244,6 +244,15 @@ const consoleItems: NavItem[] = [
     ability: 'help_requests.view',
   },
   {
+    // Messages from the contact form on sigrak.com/kontak (UX-12c).
+    key: 'contact_messages',
+    href: '/pesan-kontak',
+    label: 'nav.console.contact_messages',
+    icon: 'inbox',
+    section: 'nav.sections.console_support',
+    ability: 'help_requests.manage',
+  },
+  {
     key: 'support_sessions',
     href: '/sesi-bantuan',
     label: 'nav.console.support_sessions',
