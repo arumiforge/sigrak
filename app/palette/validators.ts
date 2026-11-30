@@ -45,6 +45,7 @@ export const recentItemValidator = vine.create({
 const IGNORED_PATHS = [
   '/cari',
   '/terakhir-dibuka',
+  '/tampilan-tabel',
   '/keluar',
   '/masuk',
   '/healthz',

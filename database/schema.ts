@@ -1802,6 +1802,33 @@ export class SupportSessionSchema extends BaseModel {
   declare startedAt: DateTime
 }
 
+export class TableViewSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'isDefault', 'name', 'publicId', 'schoolId', 'staffUserId', 'state', 'tableKey', 'updatedAt', 'userId'] as const
+  $columns = TableViewSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare name: string
+  @column()
+  declare publicId: string
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare staffUserId: number | null
+  @column()
+  declare state: Record<string, unknown>
+  @column()
+  declare tableKey: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+}
+
 export class TeacherHomeSchoolSchema extends BaseModel {
   static $columns = ['createdAt', 'districtId', 'fromDirectory', 'id', 'level', 'npsn', 'regionId', 'schoolName', 'source', 'updatedAt', 'userId'] as const
   $columns = TeacherHomeSchoolSchema.$columns

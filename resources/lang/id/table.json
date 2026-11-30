@@ -1,0 +1,148 @@
+{
+  "search": {
+    "label": "Cari di tabel",
+    "placeholder": "Cari…",
+    "clear": "Hapus pencarian"
+  },
+  "toolbar": {
+    "label": "Alat tabel",
+    "filters": "Filter",
+    "filters_count": "Filter ({count})",
+    "columns": "Kolom",
+    "density": "Kerapatan",
+    "settings": "Atur tabel",
+    "settings_title": "Atur tabel",
+    "settings_description": "Pilih tampilan, filter, kolom, dan kerapatan baris."
+  },
+  "filters": {
+    "title": "Filter baris",
+    "clear_all": "Hapus semua filter",
+    "remove": "Hapus filter {label}",
+    "active": "Filter aktif",
+    "any": "Semua",
+    "yes": "Ya",
+    "no": "Tidak",
+    "from": "Dari",
+    "to": "Sampai",
+    "min": "Paling kecil",
+    "max": "Paling besar",
+    "contains": "Berisi kata",
+    "range": "{from} – {to}",
+    "range_from": "sejak {from}",
+    "range_to": "sampai {to}",
+    "range_min": "≥ {min}",
+    "range_max": "≤ {max}",
+    "more": "{first}, +{count} lagi",
+    "done": "Selesai"
+  },
+  "sort": {
+    "by": "Urutkan menurut {column}",
+    "ascending": "Urut naik",
+    "descending": "Urut turun",
+    "clear": "Hapus urutan",
+    "hint": "Shift+klik untuk menambah urutan kedua",
+    "position": "urutan ke-{position}"
+  },
+  "columns": {
+    "title": "Kolom yang tampil",
+    "show_all": "Tampilkan semua",
+    "reset": "Kembalikan susunan awal",
+    "move_left": "Geser ke kiri",
+    "move_right": "Geser ke kanan",
+    "move_left_named": "Geser {column} ke kiri",
+    "move_right_named": "Geser {column} ke kanan",
+    "pin": "Sematkan di kiri",
+    "unpin": "Lepas sematan",
+    "pinned": "Disematkan",
+    "resize": "Ubah lebar kolom {column}",
+    "drag": "Seret {column} untuk mengubah urutan",
+    "order_hint": "Seret atau pakai tombol panah untuk mengubah urutan kolom.",
+    "dnd_instructions": "Tekan Spasi untuk mengangkat kolom. Pakai panah atas atau bawah untuk memindahkannya, Spasi lagi untuk melepas, atau Esc untuk batal.",
+    "dnd_picked": "Kolom {column} diangkat.",
+    "dnd_over": "Kolom {column} ada di posisi {position} dari {total}.",
+    "dnd_dropped": "Kolom {column} dilepas di posisi {position} dari {total}.",
+    "dnd_cancelled": "Batal. Kolom {column} kembali ke tempatnya."
+  },
+  "density": {
+    "title": "Kerapatan baris",
+    "comfortable": "Lapang",
+    "standard": "Sedang",
+    "compact": "Rapat",
+    "compact_note": "Di layar sentuh, baris tetap setinggi 44 piksel."
+  },
+  "selection": {
+    "select_row": "Pilih {name}",
+    "select_all": "Pilih semua {count} baris",
+    "selected": "{count} dipilih",
+    "announce": "{count} baris dipilih.",
+    "announce_none": "Tidak ada baris yang dipilih.",
+    "clear": "Batal pilih",
+    "start": "Pilih",
+    "stop": "Selesai memilih",
+    "row_number": "Baris {index}"
+  },
+  "bulk": {
+    "label": "Tindakan untuk baris terpilih",
+    "more": "Tindakan lain",
+    "undo": "Urungkan",
+    "working": "Sedang diproses…",
+    "failed_title": "Belum berhasil",
+    "retry": "Coba lagi"
+  },
+  "views": {
+    "label": "Tampilan",
+    "current": "Tampilan: {name}",
+    "built_in": "Tampilan bawaan",
+    "mine": "Tampilan saya",
+    "all": "Semua",
+    "default": "Tampilan awal",
+    "changed": "Ada perubahan",
+    "save": "Simpan tampilan",
+    "save_new": "Simpan sebagai tampilan baru",
+    "save_changes": "Simpan perubahan ke \"{name}\"",
+    "discard": "Batalkan perubahan",
+    "name": "Nama tampilan",
+    "name_hint": "Misalnya \"Belum pakai 2FA\". Hanya Anda yang melihat tampilan ini.",
+    "make_default": "Buka tampilan ini setiap kali tabel dibuka",
+    "set_default": "Jadikan tampilan awal",
+    "unset_default": "Bukan tampilan awal lagi",
+    "rename": "Ganti nama",
+    "rename_title": "Ganti nama tampilan",
+    "delete": "Hapus tampilan",
+    "deleted": "Tampilan \"{name}\" dihapus.",
+    "saved": "Tampilan \"{name}\" disimpan.",
+    "updated": "Tampilan \"{name}\" diperbarui.",
+    "loading": "Memuat tampilan…",
+    "load_failed": "Tampilan tersimpan belum bisa dimuat.",
+    "retry": "Coba lagi",
+    "errors": {
+      "name_taken": "Nama ini sudah dipakai tampilan lain. Pilih nama lain.",
+      "limit": "Anda sudah punya 20 tampilan untuk tabel ini. Hapus salah satu dulu.",
+      "not_found": "Tampilan ini tidak ditemukan. Mungkin sudah dihapus.",
+      "too_large": "Tampilan ini terlalu besar untuk disimpan. Kurangi filter atau kolomnya.",
+      "network": "Tidak tersambung ke SIGRAK. Periksa internet, lalu coba lagi.",
+      "failed": "Tampilan belum tersimpan. Coba lagi sebentar lagi."
+    }
+  },
+  "states": {
+    "no_match": "Tidak ada yang cocok dengan filter ini",
+    "no_match_hint": "Ubah kata pencarian atau hapus filter untuk melihat semua baris.",
+    "clear_filters": "Hapus filter",
+    "count": "{shown} dari {total} baris",
+    "count_all": "{total} baris",
+    "loading": "Memuat tabel…"
+  },
+  "row": {
+    "actions": "Tindakan untuk {name}",
+    "expand": "Buka rincian {name}",
+    "collapse": "Tutup rincian {name}"
+  },
+  "shortcuts": {
+    "rows": "Pindah ke baris berikutnya atau sebelumnya",
+    "select": "Pilih atau batal pilih baris",
+    "select_range": "Pilih rentang baris",
+    "select_all": "Pilih semua baris",
+    "open": "Buka baris",
+    "delete": "Hapus atau arsipkan baris terpilih"
+  }
+}
