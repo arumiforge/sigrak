@@ -86,7 +86,7 @@ type Props<Row extends RowData> = {
   /** A "more" menu at the row end, also on right click. */
   rowMenu?: (row: Row) => RowMenuItem[]
   /**
-   * The table key (`console.staff`). It turns on the toolbar, URL state
+   * The table key (`console_staff`). It turns on the toolbar, URL state
    * and saved views; tables without one are plain lists with sorting.
    */
   id?: string
@@ -568,7 +568,7 @@ export function DataTable<Row extends RowData>({
         description={error.message}
         action={
           <Button type="button" variant="outline" onClick={error.onRetry}>
-            {t('table.views.retry')}
+            {t('table.saved_views.retry')}
           </Button>
         }
       />
@@ -926,11 +926,7 @@ function HeaderCell<Row>({
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
   }
-  const width = Math.round(
-    typeof style.width === 'number'
-      ? style.width
-      : (ref.current?.getBoundingClientRect().width ?? 0)
-  )
+  const width = typeof style.width === 'number' ? Math.round(style.width) : undefined
 
   return (
     <th
@@ -980,7 +976,7 @@ function HeaderCell<Row>({
         role="separator"
         aria-orientation="vertical"
         aria-label={t('table.columns.resize', { column: column.header })}
-        aria-valuenow={width || undefined}
+        aria-valuenow={width}
         aria-valuemin={LIMITS.minSize}
         aria-valuemax={LIMITS.maxSize}
         tabIndex={0}

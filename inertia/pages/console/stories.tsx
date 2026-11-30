@@ -88,7 +88,7 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
         }
       />
       <DataTable
-        id="console.stories"
+        id="console_stories"
         rows={stories}
         columns={columns}
         getRowId={(row) => String(row.id)}

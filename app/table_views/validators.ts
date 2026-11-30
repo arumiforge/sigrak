@@ -6,7 +6,7 @@ import vine from '@vinejs/vine'
  * data table knows and checks its size.
  */
 
-/** Table keys as the pages name them: `console.staff`, `school.teachers`. */
+/** Table keys as the pages name them: `console_staff`, `school_teachers`. */
 export const TABLE_KEY = /^[a-z0-9_]+(?:\.[a-z0-9_]+){0,3}$/
 
 const tableKey = vine.string().trim().maxLength(60).regex(TABLE_KEY)

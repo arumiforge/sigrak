@@ -96,7 +96,7 @@ export default function ConsoleEvents({ events }: { events: Row[] }) {
         }
       />
       <DataTable
-        id="console.events"
+        id="console_events"
         rows={events}
         columns={columns}
         getRowId={(row) => String(row.id)}

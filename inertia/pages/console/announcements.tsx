@@ -171,7 +171,7 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
         }
       />
       <DataTable
-        id="console.announcements"
+        id="console_announcements"
         rows={announcements}
         columns={columns}
         bulkActions={can.write ? [deleteDrafts] : []}

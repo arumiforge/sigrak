@@ -158,7 +158,7 @@ export default function Teachers({ teachers, invitations }: Props) {
 
           <Section title={t('accounts.teachers.list_title')}>
             <DataTable
-              id="school.teachers"
+              id="school_teachers"
               rows={teachers}
               columns={columns}
               getRowId={(teacher) => teacher.publicId}

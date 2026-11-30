@@ -90,7 +90,7 @@
     "failed_title": "Belum berhasil",
     "retry": "Coba lagi"
   },
-  "views": {
+  "saved_views": {
     "label": "Tampilan",
     "current": "Tampilan: {name}",
     "built_in": "Tampilan bawaan",

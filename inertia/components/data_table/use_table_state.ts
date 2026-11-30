@@ -25,7 +25,7 @@ export const ALL_VIEW = 'semua'
 export type ViewsStatus = 'off' | 'loading' | 'ready' | 'error'
 
 type Options = {
-  /** The table key (`console.staff`); without it, no URL state and no saved views. */
+  /** The table key (`console_staff`); without it, no URL state and no saved views. */
   tableId?: string
   urlPrefix?: string
   columnIds: string[]
@@ -69,8 +69,9 @@ export function useTableState({
   builtInViews,
 }: Options) {
   const enabled = Boolean(tableId)
-  const initialUrl = useRef(enabled ? readUrl(urlPrefix) : null)
-  const explicitAtStart = useRef(
+  // The URL as the page opened (read once).
+  const [initialUrl] = useState(() => (enabled ? readUrl(urlPrefix) : null))
+  const [explicitAtStart] = useState(() =>
     enabled && typeof window !== 'undefined'
       ? hasExplicitState(window.location.search, urlPrefix)
       : false
@@ -82,8 +83,8 @@ export function useTableState({
   )
 
   const fromUrl = (base: ViewState): ViewState => {
-    const url = initialUrl.current
-    if (!url || !explicitAtStart.current) return base
+    const url = initialUrl
+    if (!url || !explicitAtStart) return base
     return {
       ...normaliseState({ sizes: base.sizes, pinned: base.pinned }),
       ...url.state,
@@ -91,9 +92,9 @@ export function useTableState({
     }
   }
 
-  const startView = builtIns.find((view) => view.id === initialUrl.current?.view)
+  const startView = builtIns.find((view) => view.id === initialUrl?.view)
   const [activeViewId, setActiveViewId] = useState<string>(
-    startView?.id ?? (initialUrl.current?.view && enabled ? initialUrl.current.view : ALL_VIEW)
+    startView?.id ?? (initialUrl?.view && enabled ? initialUrl.view : ALL_VIEW)
   )
   const [state, setStateRaw] = useState<ViewState>(() => fromUrl(startView?.state ?? defaults))
   const [views, setViews] = useState<SavedView[]>([])
@@ -110,21 +111,24 @@ export function useTableState({
     setStateRaw((current) => normaliseState(update(current)))
   }, [])
 
-  const loadViews = useCallback(async () => {
+  // Loads the views; `attempt` goes up for "Coba lagi".
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
     if (!tableId) return
-    setStatus('loading')
-    try {
-      const loaded = await fetchViews(tableId)
-      setViews(loaded)
-      setStatus('ready')
-      // The first load picks the view the URL names, or the default one,
-      // unless the person already changed something.
-      if (!settled.current) {
+    let current = true
+    fetchViews(tableId).then(
+      (loaded) => {
+        if (!current) return
+        setViews(loaded)
+        setStatus('ready')
+        // The first load picks the view the URL names, or the default one,
+        // unless the person already changed something.
+        if (settled.current) return
         settled.current = true
-        const wanted = initialUrl.current?.view
+        const wanted = initialUrl?.view
         const named = wanted ? loaded.find((view) => view.id === wanted) : undefined
         const fallback =
-          !wanted && !explicitAtStart.current ? loaded.find((view) => view.isDefault) : undefined
+          !wanted && !explicitAtStart ? loaded.find((view) => view.isDefault) : undefined
         const chosen = named ?? fallback
         if (chosen) {
           setActiveViewId(chosen.id)
@@ -132,15 +136,21 @@ export function useTableState({
         } else if (wanted && !latest.current.builtIns.some((view) => view.id === wanted)) {
           setActiveViewId(ALL_VIEW)
         }
+      },
+      () => {
+        if (current) setStatus('error')
       }
-    } catch {
-      setStatus('error')
+    )
+    return () => {
+      current = false
     }
-  }, [tableId])
+  }, [tableId, attempt, initialUrl, explicitAtStart])
 
-  useEffect(() => {
-    void loadViews()
-  }, [loadViews])
+  /** "Coba lagi" after a failed load. */
+  const loadViews = useCallback(() => {
+    setStatus('loading')
+    setAttempt((value) => value + 1)
+  }, [])
 
   const activeView: { id: string; name: string; state: ViewState; saved: boolean } = useMemo(() => {
     const saved = views.find((view) => view.id === activeViewId)

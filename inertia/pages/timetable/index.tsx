@@ -121,7 +121,7 @@ export default function TimetableIndex({ years, year, classes }: Props) {
             </p>
           )}
           <DataTable
-            id="school.timetable_classes"
+            id="school_timetable_classes"
             className="mt-6"
             rows={classes}
             columns={columns}

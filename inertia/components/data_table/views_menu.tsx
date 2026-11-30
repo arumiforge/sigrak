@@ -43,20 +43,20 @@ export function ViewsMenu({
   const t = useT()
   const [dialog, setDialog] = useState<DialogMode>(null)
   const active = api.activeView
-  const activeName = active.id === ALL_VIEW ? t('table.views.all') : active.name
+  const activeName = active.id === ALL_VIEW ? t('table.saved_views.all') : active.name
 
   const errorText = (error: unknown) => {
     if (error instanceof ViewRequestError) {
-      if (error.code === 'network') return t('table.views.errors.network')
-      return error.message || t('table.views.errors.failed')
+      if (error.code === 'network') return t('table.saved_views.errors.network')
+      return error.message || t('table.saved_views.errors.failed')
     }
-    return t('table.views.errors.failed')
+    return t('table.saved_views.errors.failed')
   }
 
   const saveChanges = async () => {
     try {
       const view = await api.saveChanges()
-      toast.success(t('table.views.updated', { name: view.name }))
+      toast.success(t('table.saved_views.updated', { name: view.name }))
     } catch (error) {
       toast.error(errorText(error))
     }
@@ -75,7 +75,7 @@ export function ViewsMenu({
     if (!view) return
     try {
       await api.remove(view.id)
-      toast.success(t('table.views.deleted', { name: view.name }), {
+      toast.success(t('table.saved_views.deleted', { name: view.name }), {
         duration: 10_000,
         action: {
           label: t('table.bulk.undo'),
@@ -104,21 +104,23 @@ export function ViewsMenu({
           >
             <Icon name="bookmark" size={18} active={active.saved} />
             <span className="min-w-0 truncate">
-              {t('table.views.current', { name: activeName })}
+              {t('table.saved_views.current', { name: activeName })}
             </span>
             {api.dirty && (
               <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
                 <span aria-hidden className="size-1.5 rounded-full bg-primary" />
-                {t('table.views.changed')}
+                {t('table.saved_views.changed')}
               </span>
             )}
             <Icon name="chevron-down" size={16} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">
-          <DropdownMenuLabel>{t('table.views.built_in')}</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('table.saved_views.built_in')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={active.id} onValueChange={api.applyView}>
-            <DropdownMenuRadioItem value={ALL_VIEW}>{t('table.views.all')}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value={ALL_VIEW}>
+              {t('table.saved_views.all')}
+            </DropdownMenuRadioItem>
             {builtInViews.map((view) => (
               <DropdownMenuRadioItem key={view.id} value={view.id}>
                 {view.name}
@@ -127,15 +129,15 @@ export function ViewsMenu({
           </DropdownMenuRadioGroup>
 
           <DropdownMenuSeparator />
-          <DropdownMenuLabel>{t('table.views.mine')}</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('table.saved_views.mine')}</DropdownMenuLabel>
           {api.status === 'loading' && (
             <p className="px-2 py-1.5 text-sm text-muted-foreground" role="status">
-              {t('table.views.loading')}
+              {t('table.saved_views.loading')}
             </p>
           )}
           {api.status === 'error' && (
             <div className="space-y-1 px-2 py-1.5">
-              <p className="text-sm text-muted-foreground">{t('table.views.load_failed')}</p>
+              <p className="text-sm text-muted-foreground">{t('table.saved_views.load_failed')}</p>
               <DropdownMenuItem
                 onSelect={(event) => {
                   event.preventDefault()
@@ -143,7 +145,7 @@ export function ViewsMenu({
                 }}
               >
                 <Icon name="loading" size={16} className="animate-none" />
-                {t('table.views.retry')}
+                {t('table.saved_views.retry')}
               </DropdownMenuItem>
             </div>
           )}
@@ -154,7 +156,7 @@ export function ViewsMenu({
                   <span className="min-w-0 flex-1 truncate">{view.name}</span>
                   {view.isDefault && (
                     <span className="ms-2 rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">
-                      {t('table.views.default')}
+                      {t('table.saved_views.default')}
                     </span>
                   )}
                 </DropdownMenuRadioItem>
@@ -167,17 +169,17 @@ export function ViewsMenu({
             {active.saved && api.dirty && (
               <DropdownMenuItem onSelect={() => void saveChanges()}>
                 <Icon name="check" size={16} />
-                {t('table.views.save_changes', { name: active.name })}
+                {t('table.saved_views.save_changes', { name: active.name })}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={() => setDialog({ kind: 'new' })}>
               <Icon name="add" size={16} />
-              {t('table.views.save_new')}
+              {t('table.saved_views.save_new')}
             </DropdownMenuItem>
             {api.dirty && (
               <DropdownMenuItem onSelect={api.discardChanges}>
                 <Icon name="undo" size={16} />
-                {t('table.views.discard')}
+                {t('table.saved_views.discard')}
               </DropdownMenuItem>
             )}
           </DropdownMenuGroup>
@@ -189,15 +191,17 @@ export function ViewsMenu({
                   onSelect={() => setDialog({ kind: 'rename', id: active.id, name: active.name })}
                 >
                   <Icon name="edit" size={16} />
-                  {t('table.views.rename')}
+                  {t('table.saved_views.rename')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void toggleDefault()}>
                   <Icon name="bookmark" size={16} active={!isDefaultActive} />
-                  {isDefaultActive ? t('table.views.unset_default') : t('table.views.set_default')}
+                  {isDefaultActive
+                    ? t('table.saved_views.unset_default')
+                    : t('table.saved_views.set_default')}
                 </DropdownMenuItem>
                 <DropdownMenuItem variant="destructive" onSelect={() => void remove()}>
                   <Icon name="delete" size={16} />
-                  {t('table.views.delete')}
+                  {t('table.saved_views.delete')}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
             </>
@@ -211,10 +215,10 @@ export function ViewsMenu({
         onSubmit={async (name, isDefault) => {
           if (dialog?.kind === 'rename') {
             const view = await api.change(dialog.id, { name })
-            toast.success(t('table.views.updated', { name: view.name }))
+            toast.success(t('table.saved_views.updated', { name: view.name }))
           } else {
             const view = await api.saveAsNew(name, isDefault)
-            toast.success(t('table.views.saved', { name: view.name }))
+            toast.success(t('table.saved_views.saved', { name: view.name }))
           }
         }}
         errorText={errorText}
@@ -257,7 +261,7 @@ function ViewNameDialog({
     event.preventDefault()
     const clean = name.replace(/\s+/g, ' ').trim()
     if (clean === '') {
-      setError(t('table.views.name_hint'))
+      setError(t('table.saved_views.name_hint'))
       return
     }
     setSaving(true)
@@ -275,12 +279,12 @@ function ViewNameDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      title={renaming ? t('table.views.rename_title') : t('table.views.save_new')}
+      title={renaming ? t('table.saved_views.rename_title') : t('table.saved_views.save_new')}
     >
       <form onSubmit={submit} className="space-y-4 px-4 pb-4 sm:px-0 sm:pb-0" noValidate>
         <div className="space-y-1.5">
           <label htmlFor="table-view-name" className="text-sm font-semibold">
-            {t('table.views.name')}
+            {t('table.saved_views.name')}
           </label>
           <Input
             id="table-view-name"
@@ -299,7 +303,7 @@ function ViewNameDialog({
             className={cn('text-sm', error ? 'text-destructive' : 'text-muted-foreground')}
             role={error ? 'alert' : undefined}
           >
-            {error ?? t('table.views.name_hint')}
+            {error ?? t('table.saved_views.name_hint')}
           </p>
         </div>
         {!renaming && (
@@ -310,7 +314,7 @@ function ViewNameDialog({
               onCheckedChange={(next) => setIsDefault(next === true)}
             />
             <label htmlFor="table-view-default" className="cursor-pointer text-sm">
-              {t('table.views.make_default')}
+              {t('table.saved_views.make_default')}
             </label>
           </div>
         )}
@@ -319,7 +323,7 @@ function ViewNameDialog({
             {t('common.actions.cancel')}
           </Button>
           <Button type="submit" disabled={saving} data-testid="save-view">
-            {renaming ? t('table.views.rename') : t('table.views.save')}
+            {renaming ? t('table.saved_views.rename') : t('table.saved_views.save')}
           </Button>
         </div>
       </form>

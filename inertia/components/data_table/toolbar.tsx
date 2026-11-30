@@ -189,14 +189,16 @@ export function Toolbar<Row>({
             <div className="space-y-6 overflow-y-auto px-4 pb-6">
               {api.enabled && (
                 <fieldset>
-                  <legend className="mb-2 text-sm font-semibold">{t('table.views.label')}</legend>
+                  <legend className="mb-2 text-sm font-semibold">
+                    {t('table.saved_views.label')}
+                  </legend>
                   <RadioGroup
                     value={api.activeView.id}
                     onValueChange={api.applyView}
                     className="gap-1"
                   >
                     {[
-                      { id: ALL_VIEW, name: t('table.views.all') },
+                      { id: ALL_VIEW, name: t('table.saved_views.all') },
                       ...builtInViews,
                       ...api.views,
                     ].map((view) => (

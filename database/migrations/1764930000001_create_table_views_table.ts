@@ -13,7 +13,7 @@ import { APP_ROLE } from '../../app/tenancy/database_roles.js'
  *   without a school (D-459) and for staff rows. Views are kept per
  *   person and school, so a teacher in two schools has each school's
  *   own views.
- * - `table_key`: which table (`console.staff`, `school.teachers`, …).
+ * - `table_key`: which table (`console_staff`, `school_teachers`, …).
  * - `state`: the view as JSON, checked and trimmed by the server
  *   (app/table_views/view_state.ts) before it is stored.
  * - `is_default`: at most one default view per person, school and

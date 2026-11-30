@@ -92,7 +92,7 @@ export default class TableViewsController {
 function refuse(ctx: HttpContext, code: TableViewErrorCode | 'too_large', status: number) {
   return ctx.response.status(status).json({
     code,
-    message: ctx.i18n.t(`table.views.errors.${code}`),
+    message: ctx.i18n.t(`table.saved_views.errors.${code}`),
   })
 }
 

@@ -157,7 +157,7 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
       />
 
       <DataTable
-        id="console.staff"
+        id="console_staff"
         rows={staff}
         columns={columns}
         builtInViews={[
