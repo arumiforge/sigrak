@@ -99,7 +99,7 @@ Repositori pgBackRest lokal tidak di volume, tetapi di folder host `BACKUP_DIR/p
   - `sigrak_monitor`: login hanya baca (`pg_monitor`) untuk Netdata dan PgHero, bila `MONITOR_DB_PASSWORD` diisi.
   - Ekstensi `pg_stat_statements` (`track = all`) untuk PgHero.
 - Password yang dibuat acak oleh `sigrak-setup.sh` ditandai `# @generated` di `deploy/stack.env.example`.
-- **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk bagian PostgreSQL di `sigrak-1`: 6 GB RAM (batas memori kontainernya), 4 core, SSD, 100 koneksi (`shared_buffers` 1,5 GB, `effective_cache_size` 4,5 GB, `maintenance_work_mem` 384 MB, `work_mem` 7,7 MB). Batas kontainer dan file ini selalu diubah bersama ([Memori](#memori-di-sigrak-1-24-gb)). Staging memakai `staging.conf` untuk 1,5 GB dan 2 core. Pengaturan tambahan ditaruh di `deploy/postgres/conf.d/*.conf`; `archive.conf` di sana menyalakan pengarsipan WAL dengan pgBackRest (R3-05).
+- **Penyetelan** (`deploy/postgres/conf/production.conf`): pgtune "Web application" untuk bagian PostgreSQL di `sigrak-1`: 6 GB RAM (batas memori kontainernya), 4 core, SSD, 100 koneksi (`shared_buffers` 1,5 GB, `effective_cache_size` 4,5 GB, `maintenance_work_mem` 384 MB, `work_mem` 7,7 MB). Batas kontainer dan file ini selalu diubah bersama ([Memori](#memori-di-sigrak-1-24-gb)). Staging memakai `staging.conf` untuk 1,5 GB dan 4 core. Pengaturan tambahan ditaruh di `deploy/postgres/conf.d/*.conf`; `archive.conf` di sana menyalakan pengarsipan WAL dengan pgBackRest (R3-05).
 - **PgBouncer** (`deploy/pgbouncer/pgbouncer.ini`): mode *transaction*, `max_client_conn` 1000, `default_pool_size` 20 per pengguna, `max_db_connections` 60 (di bawah `max_connections`). Sekolah aktif diatur dengan `SET LOCAL` di dalam setiap transaksi, jadi koneksi yang dipakai bergantian tidak membawa data sekolah lain. Daftar pengguna PgBouncer ditulis dari `stack.env` setiap kali kontainer mulai (tidak ada file auth terpisah); setelah mengganti password, jalankan `dc up -d --wait --force-recreate pgbouncer`. Pemilik database (`DB_USER`) boleh membaca konsol admin PgBouncer (`SHOW POOLS;`), tidak mengubahnya ([runbook-insiden.md](runbook-insiden.md)).
 - Migrasi dan perintah perawatan berjalan lewat layanan `migrate`, langsung ke PostgreSQL: `dc run --rm migrate node ace <perintah>`. Perintah biasa tetap memakai login aplikasi; yang butuh pemilik menyebutnya sendiri (`migration:run --connection=owner` di peran `migrate`, `migration:status --connection=owner` di `check-app`, perintah data rujukan di atas).
 
@@ -173,7 +173,7 @@ Pembagian di bawah ini tetap dipakai di `sigrak-1` dengan 8 vCPU (D-496); stagin
 | PostgreSQL | — | memakai banyak core sendiri; sisakan sekitar 4 core |
 | nginx, Redis | — | nginx `worker_processes auto`; kedua Redis ringan |
 
-Staging lebih kecil (`compose.staging.yaml`: web 2 salinan × 1 core, worker 0,5–1 core, scheduler 0,25 core, PostgreSQL 2 core dan 1,5 GB), disetel untuk VPS staging 4 vCPU / 8 GB ([Memori](#staging-di-vps-sendiri)). Batas boleh dinaikkan di `stack.env` staging untuk uji yang mendekati produksi.
+Staging lebih kecil (`compose.staging.yaml`: web 2 salinan × 1 core, worker 0,5–1 core, scheduler 0,25 core, PostgreSQL 4 core dan 1,5 GB), disetel untuk VPS staging 8 vCPU / 8 GB ([Memori](#staging-di-vps-sendiri)). Batas boleh dinaikkan di `stack.env` staging untuk uji yang mendekati produksi.
 
 Syarat supaya banyak salinan berjalan benar:
 
@@ -219,6 +219,6 @@ Cara membaca tabel:
 
 ### Staging di VPS sendiri
 
-`compose.staging.yaml` disetel untuk VPS staging 4 vCPU / 8 GB: jumlah batasnya sekitar 5,3 GiB (PostgreSQL 1,5 GB dengan `staging.conf`, `web` 2 × 576 MB, worker ekspor 512 MB, `exam` dan worker lain masing-masing 384 MB, scheduler 256 MB, `redis` 384 MB, `redis-cache` 192 MB, nginx 128 MB, PgBouncer 64 MB) dan cadangannya sekitar 1,4 GiB. VPS staging tidak menjalankan `sigrak-ops` (D-508), jadi sisanya untuk sistem dan cache disk.
+`compose.staging.yaml` disetel untuk VPS staging 8 vCPU / 8 GB: jumlah batasnya sekitar 5,3 GiB (PostgreSQL 1,5 GB dengan `staging.conf`, `web` 2 × 576 MB, worker ekspor 512 MB, `exam` dan worker lain masing-masing 384 MB, scheduler 256 MB, `redis` 384 MB, `redis-cache` 192 MB, nginx 128 MB, PgBouncer 64 MB) dan cadangannya sekitar 1,4 GiB. VPS staging tidak menjalankan `sigrak-ops` (D-508), jadi sisanya untuk sistem dan cache disk.
 
 Bila VPS staging lebih kecil (misalnya 4 GB), turunkan di `stack.env` staging, misalnya `WEB_REPLICAS=1`, `POSTGRES_MEMORY=1G`, `POSTGRES_MEMORY_RESERVATION=384M`, lalu deploy ulang. Cadangan harus selalu lebih kecil dari batasnya; `rehearsal.sh budget` memeriksanya.

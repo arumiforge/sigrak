@@ -26,8 +26,8 @@
 #   status/host-resources.tsv                sigrak-host-resources (every 5 min, D-496):
 #                                            epoch steal_pct vcpus memtotal_kb balloon_mb balloon_state
 #
-# Host resources: EXPECTED_VCPU (default 8) and EXPECTED_RAM_GB (default 24) are the
-# sold spec (D-496). CPU steal averaged over the last hour above 5 % is flagged as
+# Host resources: EXPECTED_VCPU (default 8) and EXPECTED_RAM_GB (default 24, or 8 on a
+# staging server) are the sold spec (D-496, D-508). CPU steal averaged over the last hour above 5 % is flagged as
 # noticeable, above 10 % as high: a few percent is normal on shared vCPUs, but past
 # 5 % requests queue behind other VMs and past 10 % the host is clearly oversubscribed
 # (Netdata alerts at the same levels, deploy/ops/netdata/health.d/sigrak-host.conf).
@@ -44,7 +44,7 @@ WAL_MAX_SECONDS=300
 DISK_MIN_FREE_PCT=25
 DRILL_MAX_DAYS=35
 EXPECTED_VCPU="${EXPECTED_VCPU:-8}"
-EXPECTED_RAM_GB="${EXPECTED_RAM_GB:-24}"
+EXPECTED_RAM_GB="${EXPECTED_RAM_GB:-}"
 STEAL_WARN=5
 STEAL_BAD=10
 
@@ -102,6 +102,10 @@ if [[ ! -d "$ROOT" ]]; then
     exit 1
 fi
 SERVER_ENV="$(sed -n 's/^env=//p' "${ROOT}/.sigrak-setup" 2>/dev/null | tail -n 1)"
+# Sold RAM: sigrak-1 24 GB, the staging VPS 8 GB (both 8 vCPU; D-496, D-508).
+if [[ -z "$EXPECTED_RAM_GB" ]]; then
+    if [[ "$SERVER_ENV" == staging ]]; then EXPECTED_RAM_GB=8; else EXPECTED_RAM_GB=24; fi
+fi
 if [[ -f "${ROOT}/.sigrak-setup" ]]; then
     ok "sigrak-setup.sh has run (server $(sed -n 's/^server=//p' "${ROOT}/.sigrak-setup"), $(sed -n 's/^role=//p' "${ROOT}/.sigrak-setup")${SERVER_ENV:+, ${SERVER_ENV}})"
 else

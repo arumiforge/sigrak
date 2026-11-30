@@ -166,7 +166,7 @@ printf 'version=2\nserver=sigrak-staging\nrole=staging\nenv=staging\n' >"${sr}/.
 printf '# ports\n8198 sigrak-staging app.sigrak.web.id\n' >"${sapps}/PORTS"
 samples_dir="$hr"
 hr="${sr}/status/host-resources.tsv"
-samples 0.50 8 24400000 0 blocked
+samples 0.50 8 8100000 0 blocked
 hr="$samples_dir"
 run "$sapps"
 has "$out" "[ok] sigrak-setup.sh has run (server sigrak-staging, staging, staging)" "staging marker read"
@@ -175,6 +175,8 @@ if grep -q 'production:' <<<"$out"; then bad "production checked on a staging se
 if grep -qE 'Restore drill|CrowdSec' <<<"$out"; then bad "production-only checks on a staging server"; else ok "no restore drill or CrowdSec lines on staging"; fi
 if grep -q 'GlitchTip' <<<"$out"; then bad "GlitchTip asked for on a staging server without sigrak-ops"; else ok "no GlitchTip line on staging (no sigrak-ops there, D-508)"; fi
 has "$out" "[ok] CPU steal 0.5 %" "host resources on staging too"
+has "$out" "[ok] vCPUs: 8 (expected 8)" "staging VPS has 8 vCPUs (D-508)"
+has "$out" "(expected 8 GB)" "staging expects 8 GB RAM (D-508)"
 
 if docker info >/dev/null 2>&1; then
     echo "== With containers (project prefix r3-06-chk)"
