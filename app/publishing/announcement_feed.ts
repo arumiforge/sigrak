@@ -128,6 +128,38 @@ export async function unreadCount(userId: number, now = new Date()) {
   return Number(row?.count ?? 0)
 }
 
+/**
+ * The newest Kabar the user may read and has not opened yet, at most
+ * `limit`, for the notification bell (UX-03, D-505): the same rows
+ * `unreadCount` counts, newest first by the date they show from.
+ */
+export async function unreadItems(userId: number, limit: number, now = new Date()) {
+  const rows = (await asReader(userId, (trx) =>
+    visibleInApp(trx, userId, now)
+      .whereNotExists((reads) =>
+        reads
+          .from('announcement_reads as ar')
+          .whereRaw('ar.announcement_id = a.id')
+          .where('ar.user_id', userId)
+      )
+      .select(
+        'a.id',
+        'a.slug',
+        'a.title',
+        db.raw('greatest(a.starts_at, a.published_at) as shown_at')
+      )
+      .orderBy('shown_at', 'desc')
+      .orderBy('a.id', 'desc')
+      .limit(limit)
+  )) as { id: number | string; slug: string; title: string; shown_at: Date }[]
+  return rows.map((row) => ({
+    id: Number(row.id),
+    slug: row.slug,
+    title: row.title,
+    shownAt: new Date(row.shown_at),
+  }))
+}
+
 /** Marks Kabar as read by the user (idempotent). */
 export async function markRead(userId: number, announcementIds: number[]) {
   if (announcementIds.length === 0) return

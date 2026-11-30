@@ -1,6 +1,14 @@
 {
   "label": "Menu utama",
   "skip_to_content": "Langsung ke isi halaman",
+  "sidebar": {
+    "collapse": "Ciutkan menu samping",
+    "expand": "Lebarkan menu samping"
+  },
+  "palette": {
+    "open": "Cari halaman atau perintah",
+    "placeholder": "Cari halaman atau perintah…"
+  },
   "home": "Ringkasan",
   "today": "Hari ini",
   "calendar": "Kalender",
@@ -61,6 +69,7 @@
   },
   "console": {
     "label": "Menu konsol",
+    "badge": "Konsol tim",
     "home": "Ringkasan",
     "schools": "Sekolah",
     "users": "Pengguna",
@@ -90,5 +99,22 @@
     "forum": "Forum Masalah→Solusi",
     "ip_allowlist": "Daftar IP sekolah"
   },
-  "news_unread": "Kabar, {count} belum dibaca"
+  "news_unread": "Kabar, {count} belum dibaca",
+  "notifications": {
+    "label": "Notifikasi",
+    "label_unread": "Notifikasi, {count} belum dibaca",
+    "kabar": "Kabar",
+    "help_replies": "Balasan bantuan",
+    "group_unread": "{count} belum dibaca",
+    "unread": "Belum dibaca",
+    "see_all_kabar": "Lihat semua Kabar",
+    "my_help": "Bantuan saya",
+    "empty_title": "Semua sudah dibaca",
+    "empty_body": "Belum ada pemberitahuan baru. Kabar dan balasan bantuan yang baru akan muncul di sini.",
+    "error_body": "Pemberitahuan belum berhasil dimuat. Periksa sambungan internet, lalu coba lagi.",
+    "retry": "Coba lagi",
+    "just_now": "Baru saja",
+    "minutes_ago": "{count} menit lalu",
+    "hours_ago": "{count} jam lalu"
+  }
 }

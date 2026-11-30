@@ -21,11 +21,18 @@ export type DisplaySettings = {
   motion: MotionMode
   /** The *Pintasan keyboard* switch; the shortcuts come with UX-04. */
   keyboardShortcuts: boolean
+  /**
+   * The sidebar of the app shell shrunk to an icon rail on screens of
+   * 1024 px and wider (UX-03, D-505); saved on its own route, apart
+   * from the Tampilan form.
+   */
+  sidebarCollapsed: boolean
 }
 
 export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   motion: 'device',
   keyboardShortcuts: true,
+  sidebarCollapsed: false,
 }
 
 export type SettingsOwner = User | StaffUser
@@ -47,6 +54,7 @@ export async function displaySettingsOf(owner: SettingsOwner): Promise<DisplaySe
   return {
     motion: isMotionMode(row.motion) ? row.motion : DEFAULT_DISPLAY_SETTINGS.motion,
     keyboardShortcuts: row.keyboardShortcuts,
+    sidebarCollapsed: row.sidebarCollapsed,
   }
 }
 
@@ -67,7 +75,11 @@ export async function displaySettingsFor(viewer: unknown): Promise<DisplaySettin
   }
 }
 
-/** Saves changed display settings, creating the row on the first change. */
+/**
+ * Saves changed display settings, creating the row on the first change.
+ * Only the given fields are written: saving one switch never resets
+ * another.
+ */
 export async function updateDisplaySettings(
   owner: SettingsOwner,
   changes: Partial<DisplaySettings>

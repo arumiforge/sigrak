@@ -65,6 +65,11 @@ export const displaySettingsValidator = vine.create({
   motion: vine.enum(MOTION_MODES),
 })
 
+/** The collapsed sidebar of the app shell (UX-03, D-505). */
+export const sidebarSettingValidator = vine.create({
+  collapsed: vine.boolean(),
+})
+
 export const switchRoleValidator = vine.create({
   membership: vine.string().uuid(),
 })

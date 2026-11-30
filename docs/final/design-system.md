@@ -280,7 +280,7 @@ Frosted glass for layers that float over moving content (D-501): the sticky head
 
 - Text on glass meets AA against the glass over the lightest **and** the darkest content that can scroll under it (checked over white and black by `contrast.mjs`). `--glass` carries only main text (`--foreground`: 8.55 light, 4.59 dark) and icons; muted text, links and controls need `--glass-strong`.
 - `--glass-strong` was planned at 88 % / 82 %; at those values `--muted-foreground` and `--primary` fall to 4.0–4.6 (light) and 3.4–4.2 (dark) over white or black content, so it is 94 % / 92 % (`--muted-foreground` 5.23 / 4.72, `--primary` 4.59 / 4.77). The blur and saturation still show.
-- Utilities `glass` and `glass-strong` set the fill and the blur; the sticky header and the bottom navigation use `glass-strong` (until UX-03 redesigns the shell).
+- Utilities `glass` and `glass-strong` set the fill and the blur; the sticky header and the bottom navigation use `glass-strong` (UX-03 shell).
 - Fallback: `@supports not (backdrop-filter: blur(1px))` and `prefers-reduced-transparency: reduce` give the solid `--card` (the overlay turns into the solid `--overlay`).
 - Glass sits on floating or sticky layers only, not on large scrolling surfaces or on elements that animate their size.
 
@@ -344,6 +344,13 @@ The primary call to action may add a soft glow (`shadow-glow`: `0 8px 24px -8px`
 
 ## Layouts
 
+- **App shell (UX-03, D-505)** for app. and admin. (`inertia/layouts/app_layout.tsx`, `console_layout.tsx`, parts in `inertia/components/shell/`):
+  - **Sidebar** from 1024 px, 256 px wide (`--sidebar-width`): brand mark and name, grouped menu with uppercase section headings, the active item on `sidebar-accent` with a 3 px `sidebar-primary` bar that slides between items (Motion `layoutId`, `spring.snappy`) and its Rounded Solid icon. It collapses to a 72 px icon rail (`--sidebar-width-collapsed`) with the collapse button at its foot or `Mod+B` (not inside text fields); names become tooltips on the right, headings become thin lines. The choice is stored per person (`user_settings.sidebar_collapsed`, POST `/akun/tampilan/sidebar`) and applied optimistically. The column width animates in `--duration-base` (none under reduced motion).
+  - **Console sidebar** is dark in both themes (`.sidebar-console` in `tokens.css`, the dark sidebar values) with a "Konsol tim" tag under the name; tooltips and menus opened from it keep the page theme.
+  - **Header:** sticky, `glass-strong`, 56 px. Below 1024 px the brand (console: a menu button opening the menu as a bottom sheet); from 1024 px the breadcrumb (`crumbsFor` in `inertia/lib/navigation.ts`: section › menu item › page title from `PageHeader`). On the right the command palette button (`PaletteTrigger`, shown once UX-04's palette registers), the notification bell (app.: unread Kabar and help replies, D-505), the role switch (≥ 768 px) and the account menu (gradient-initial avatar, name ≥ 640 px).
+  - **Bottom navigation** below 1024 px: full-width `glass-strong` bar on the bottom edge with the safe area, at most five slots (the fifth "Lainnya" opens a bottom sheet), 24 px icons with labels, the active slot's pill slides between items.
+  - **Page header** (`PageHeader`): optional back link, optional eyebrow (area or step), title (also the tab title and the last breadcrumb), intro, actions on the right (under the title on phones).
+  - **Content** up to 1280 px wide (`max-w-7xl`), 16 px side padding on phones, 32 px from 1024 px; only `[data-page-content]` moves on page changes.
 - **Bento grids** for Hari Ini, portal summaries, the console home and public feature pages: a 12-column grid with cells of 1×1, 2×1, 1×2 and 2×2; the most important cell is the largest and first in the DOM. Below 640 px the grid becomes one column in DOM order; 640–1024 px two columns.
 - **Stats:** a number with its label, a change against the last period (text "naik 12 %" plus an arrow, never colour alone), an optional sparkline (`--gradient-chart-*`) and an icon box. Counting animation as in [Motion](#motion).
 - **Multi-pane work screens** (laptop): list on the left, detail in a side sheet or right pane (resizable, studio `resizable`), filters above the list; the selected row stays visible.

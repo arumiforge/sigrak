@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
+import { Avatar, AvatarFallback, initials } from '~/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,12 +12,6 @@ import {
 import { useT } from '~/lib/i18n'
 import type { SchoolRole } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
-
-/** "Siti Rahma" → "SR" for the account button. */
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '')).toUpperCase()
-}
 
 /**
  * The role switch in the header (laptop): the current role with a link
@@ -43,7 +38,8 @@ export function RoleSwitch({ role }: { role: SchoolRole }) {
  * menu with the role, Ganti peran, Akun, Minta bantuan and Bantuan saya
  * (app only, `help`; R2-06) and Keluar. `accountHref` is null where
  * there is no account page (console, exam site). Unread replies show a
- * dot on the button and a count next to Bantuan saya (D-320).
+ * count next to Bantuan saya (D-320); the header bell carries them too
+ * (D-505), so the button itself has no dot.
  */
 export function AccountMenu({
   name,
@@ -68,35 +64,37 @@ export function AccountMenu({
       <DropdownMenuTrigger
         aria-label={t('nav.account_menu')}
         className={cn(
-          'inline-flex min-h-11 min-w-11 items-center gap-2 rounded-md px-1.5 text-sm font-semibold text-foreground hover:bg-muted sm:pr-2.5',
+          'inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-1.5 text-sm font-semibold text-foreground hover:bg-muted sm:pr-2.5',
           'data-[state=open]:bg-muted'
         )}
       >
-        <span
-          aria-hidden
-          className="relative inline-flex size-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary"
-        >
-          {initials(name) || <Icon name="user" size={18} />}
-          {help && help.unread > 0 && (
-            <span
-              className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-card"
-              data-testid="help-unread-dot"
-            />
-          )}
+        <span aria-hidden className="relative inline-flex">
+          <Avatar size="sm" className="rounded-full">
+            <AvatarFallback className="rounded-full bg-gradient-brand font-bold text-primary-foreground">
+              {initials(name) || <Icon name="user" size={18} />}
+            </AvatarFallback>
+          </Avatar>
         </span>
         <span className="hidden max-w-40 truncate sm:inline" data-testid="viewer-name">
           {name}
         </span>
         <Icon name="chevron-down" size={16} className="hidden text-muted-foreground sm:block" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel>
-          <span className="block truncate font-bold">{name}</span>
-          {role && (
-            <span className="block truncate text-xs text-muted-foreground">
-              {t('nav.acting_as', { role: t(`nav.roles.${role}`).toLowerCase() })}
-            </span>
-          )}
+      <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuLabel className="flex items-center gap-3">
+          <Avatar size="md" className="rounded-full" aria-hidden>
+            <AvatarFallback className="rounded-full bg-gradient-brand font-bold text-primary-foreground">
+              {initials(name) || <Icon name="user" size={20} />}
+            </AvatarFallback>
+          </Avatar>
+          <span className="min-w-0">
+            <span className="block truncate font-bold">{name}</span>
+            {role && (
+              <span className="block truncate text-xs font-normal text-muted-foreground">
+                {t('nav.acting_as', { role: t(`nav.roles.${role}`).toLowerCase() })}
+              </span>
+            )}
+          </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {canSwitchRole && (

@@ -408,3 +408,33 @@ export function groupBySection(items: NavItem[]) {
   }
   return groups
 }
+
+/** One breadcrumb of the header; the last one is the current page. */
+export type ShellCrumb = { label: string; href?: string }
+
+/**
+ * The header breadcrumb (UX-03): the menu section (no link), the menu
+ * item the URL belongs to (a link, unless it is the current page) and
+ * the page's own title when the page sits below that item ("Kelas ›
+ * Kelas 4A"). Pages outside the menu (Akun, Kabar) show only their
+ * title. `translate` turns the nav keys into words.
+ */
+export function crumbsFor(
+  items: NavItem[],
+  url: string,
+  pageTitle: string | null,
+  translate: (key: string) => string
+): ShellCrumb[] {
+  const item = items.find((candidate) => isActive(candidate, url))
+  const crumbs: ShellCrumb[] = []
+  if (item?.section) crumbs.push({ label: translate(item.section) })
+  if (item) {
+    const onItemPage = pathOf(url) === item.href
+    const label = translate(item.label)
+    crumbs.push(onItemPage ? { label } : { label, href: item.href })
+    if (!onItemPage && pageTitle && pageTitle !== label) crumbs.push({ label: pageTitle })
+  } else if (pageTitle) {
+    crumbs.push({ label: pageTitle })
+  }
+  return crumbs
+}
