@@ -81,7 +81,7 @@
       "until": "Sampai {date}",
       "delete_drafts": "Hapus draf",
       "delete_drafts_title": "Hapus {count} draf Kabar?",
-      "delete_drafts_body": "Draf yang dihapus tidak bisa dikembalikan. Kabar yang sudah terbit tidak ikut terhapus; bila ada di pilihan, tidak ada yang dihapus.",
+      "delete_drafts_body": "Draf yang dihapus tidak bisa dikembalikan. Hanya draf yang bisa dihapus: bila pilihan Anda berisi Kabar yang sudah terbit, tidak ada yang dihapus.",
       "delete_drafts_confirm": "Hapus {count} draf",
       "view_drafts": "Draf"
     },
