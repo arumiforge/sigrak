@@ -42,7 +42,7 @@ export function BulkBar<Row>({
           <div
             role="toolbar"
             aria-label={t('table.bulk.label')}
-            className="glass-strong pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-2xl border border-glass-border p-2 shadow-lg"
+            className="glass-strong pointer-events-auto flex max-w-full items-center gap-1 rounded-2xl sm:gap-2 border border-glass-border p-2 shadow-lg"
             data-testid="bulk-bar"
           >
             <span className="px-2 text-sm font-semibold tabular-nums">
@@ -64,9 +64,15 @@ export function BulkBar<Row>({
                 {action.label}
               </Button>
             ))}
-            <Button type="button" size="sm" variant="ghost" onClick={onClear}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onClear}
+              aria-label={t('table.selection.clear')}
+            >
               <Icon name="close" size={16} />
-              {t('table.selection.clear')}
+              <span className="hidden sm:inline">{t('table.selection.clear')}</span>
             </Button>
           </div>
         </motion.div>

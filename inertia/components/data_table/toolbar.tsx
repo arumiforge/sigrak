@@ -167,8 +167,12 @@ export function Toolbar<Row>({
     const sortable = columns.filter((column) => column.value && column.sortable !== false)
     const sort = state.sort?.[0]
     return (
-      <div className="flex items-center gap-2">
-        {searchable && <SearchField value={state.search ?? ''} onChange={setSearch} />}
+      <div className="flex flex-wrap items-center gap-2">
+        {searchable && (
+          <div className="flex basis-full">
+            <SearchField value={state.search ?? ''} onChange={setSearch} />
+          </div>
+        )}
         <Button
           type="button"
           variant="outline"
@@ -186,7 +190,7 @@ export function Toolbar<Row>({
               <DrawerTitle>{t('table.toolbar.settings_title')}</DrawerTitle>
               <DrawerDescription>{t('table.toolbar.settings_description')}</DrawerDescription>
             </DrawerHeader>
-            <div className="space-y-6 overflow-y-auto px-4 pb-6">
+            <div className="space-y-6 overflow-y-auto pb-2">
               {api.enabled && (
                 <fieldset>
                   <legend className="mb-2 text-sm font-semibold">
@@ -229,7 +233,7 @@ export function Toolbar<Row>({
                       }))
                     }}
                   >
-                    <option value="">{t('table.sort.clear')}</option>
+                    <option value="">{t('table.sort.none')}</option>
                     {sortable.flatMap((column) => [
                       <option key={`${column.id}:asc`} value={`${column.id}:asc`}>
                         {column.header} – {t('table.sort.ascending')}

@@ -12,7 +12,7 @@
     "density": "Kerapatan",
     "settings": "Atur tabel",
     "settings_title": "Atur tabel",
-    "settings_description": "Pilih tampilan, filter, kolom, dan kerapatan baris."
+    "settings_description": "Pilih tampilan, urutan, dan filter. Kolom dan kerapatan bisa diatur di layar yang lebih lebar."
   },
   "filters": {
     "title": "Filter baris",
@@ -41,6 +41,7 @@
     "ascending": "Urut naik",
     "descending": "Urut turun",
     "clear": "Hapus urutan",
+    "none": "Tanpa urutan",
     "hint": "Shift+klik untuk menambah urutan kedua",
     "position": "urutan ke-{position}"
   },

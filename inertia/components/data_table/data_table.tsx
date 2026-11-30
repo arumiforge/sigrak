@@ -384,12 +384,16 @@ export function DataTable<Row extends RowData>({
   const focusRow = (index: number) => {
     const target = Math.max(0, Math.min(modelRows.length - 1, index))
     setFocusIndex(target)
+    const find = () => listRef.current?.querySelector<HTMLElement>(`tr[data-row-index="${target}"]`)
+    // A rendered row takes focus at once (keys typed quickly land on it);
+    // a virtualised row out of view is scrolled in first.
+    const now = find()
+    if (now) {
+      now.focus()
+      return
+    }
     if (virtual) virtualizer.scrollToIndex(target, { align: 'auto' })
-    requestAnimationFrame(() => {
-      listRef.current
-        ?.querySelector<HTMLElement>(`tr[data-row-index="${target}"]`)
-        ?.focus({ preventScroll: !virtual ? false : true })
-    })
+    requestAnimationFrame(() => find()?.focus({ preventScroll: true }))
   }
   const onRowKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     const row = (event.target as HTMLElement).closest<HTMLElement>('tr[data-row-index]')
