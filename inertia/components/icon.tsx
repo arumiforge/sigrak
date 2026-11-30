@@ -140,6 +140,17 @@ import globeSvg from '~/icons/hugeicons/rounded-stroke/education/global-educatio
 import ideaSvg from '~/icons/hugeicons/rounded-stroke/education/idea.svg?raw'
 // App shell (UX-03)
 import sidebarSvg from '~/icons/hugeicons/rounded-stroke/dashboard/sidebar-left.svg?raw'
+// Data table (UX-05)
+import filterSvg from '~/icons/hugeicons/rounded-stroke/filter-sorting/filter-horizontal.svg?raw'
+import sortSvg from '~/icons/hugeicons/rounded-stroke/arrows-round/arrow-up-down-round.svg?raw'
+import columnsSvg from '~/icons/hugeicons/rounded-stroke/layout-borders/layout-3-column.svg?raw'
+import densitySvg from '~/icons/hugeicons/rounded-stroke/layout-borders/layout-3-row.svg?raw'
+import pinSvg from '~/icons/hugeicons/rounded-stroke/location-map/pin.svg?raw'
+import pinSolidSvg from '~/icons/hugeicons/rounded-solid/location-map/pin.svg?raw'
+import bookmarkSvg from '~/icons/hugeicons/rounded-stroke/bookmark-favorite/bookmark-02.svg?raw'
+import bookmarkSolidSvg from '~/icons/hugeicons/rounded-solid/bookmark-favorite/bookmark-02.svg?raw'
+import editSvg from '~/icons/hugeicons/rounded-stroke/edit-formatting/edit-02.svg?raw'
+import archiveSvg from '~/icons/hugeicons/rounded-stroke/files-folders/archive-02.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -182,6 +193,7 @@ const strokeIcons = {
   'add': addSvg,
   'delete': deleteSvg,
   'undo': undoSvg,
+  'archive': archiveSvg,
   'inbox': inboxSvg,
   'check': checkSvg,
   'staff': staffSvg,
@@ -236,6 +248,13 @@ const strokeIcons = {
   'globe': globeSvg,
   'idea': ideaSvg,
   'sidebar': sidebarSvg,
+  'filter': filterSvg,
+  'sort': sortSvg,
+  'columns': columnsSvg,
+  'density': densitySvg,
+  'pin': pinSvg,
+  'bookmark': bookmarkSvg,
+  'edit': editSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons
@@ -280,6 +299,8 @@ const solidIcons: Partial<Record<IconName, string>> = {
   'problem': problemSolidSvg,
   'practice': practiceSolidSvg,
   'forum': forumSolidSvg,
+  'pin': pinSolidSvg,
+  'bookmark': bookmarkSolidSvg,
 }
 
 type ParsedIcon = { viewBox: string; body: string }

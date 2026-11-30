@@ -4,7 +4,9 @@
 |--------------------------------------------------------------------------
 |
 | admin.  the editors (D-435, D-477); each action checks its ability in
-|         the controller (app/publishing/announcement_rules.ts for Kabar)
+|         the controller (app/publishing/announcement_rules.ts for Kabar).
+|         Bulk actions (hapus-draf, arsipkan, pulihkan; D-510) are all or
+|         nothing with a per-account limit (app/publishing/bulk.ts)
 | app.    Kabar for the signed-in school user, with the unread badge
 | sigrak.com  the public pages, server-rendered, without a session
 |
@@ -42,6 +44,9 @@ router
           .as('target_options')
         router.post('/kabar', [ConsoleAnnouncementsController, 'store']).as('store')
         router
+          .post('/kabar/hapus-draf', [ConsoleAnnouncementsController, 'destroyDrafts'])
+          .as('destroy_drafts')
+        router
           .get('/kabar/:announcement', [ConsoleAnnouncementsController, 'edit'])
           .as('edit')
           .where('announcement', id)
@@ -64,7 +69,10 @@ router
       .group(() => {
         router.get('/acara', [ConsoleEventsController, 'index']).as('index')
         router.get('/acara/baru', [ConsoleEventsController, 'create']).as('create')
+        router.get('/acara/arsip', [ConsoleEventsController, 'archived']).as('archived')
         router.post('/acara', [ConsoleEventsController, 'store']).as('store')
+        router.post('/acara/arsipkan', [ConsoleEventsController, 'archive']).as('archive')
+        router.post('/acara/pulihkan', [ConsoleEventsController, 'restore']).as('restore')
         router.get('/acara/:event', [ConsoleEventsController, 'edit']).as('edit').where('event', id)
         router
           .post('/acara/:event', [ConsoleEventsController, 'update'])
@@ -85,7 +93,10 @@ router
       .group(() => {
         router.get('/cerita-sekolah', [ConsoleStoriesController, 'index']).as('index')
         router.get('/cerita-sekolah/baru', [ConsoleStoriesController, 'create']).as('create')
+        router.get('/cerita-sekolah/arsip', [ConsoleStoriesController, 'archived']).as('archived')
         router.post('/cerita-sekolah', [ConsoleStoriesController, 'store']).as('store')
+        router.post('/cerita-sekolah/arsipkan', [ConsoleStoriesController, 'archive']).as('archive')
+        router.post('/cerita-sekolah/pulihkan', [ConsoleStoriesController, 'restore']).as('restore')
         router
           .get('/cerita-sekolah/:story', [ConsoleStoriesController, 'edit'])
           .as('edit')

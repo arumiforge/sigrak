@@ -543,8 +543,12 @@ export class EmailConfirmationTokenSchema extends BaseModel {
 }
 
 export class EventSchema extends BaseModel {
-  static $columns = ['body', 'createdAt', 'createdByStaffId', 'endsAt', 'id', 'onlineUrl', 'place', 'publishedAt', 'registrationUrl', 'slug', 'startsAt', 'status', 'summary', 'title', 'updatedAt', 'updatedByStaffId'] as const
+  static $columns = ['archivedAt', 'archivedByStaffId', 'body', 'createdAt', 'createdByStaffId', 'endsAt', 'id', 'onlineUrl', 'place', 'publishedAt', 'registrationUrl', 'slug', 'startsAt', 'status', 'summary', 'title', 'updatedAt', 'updatedByStaffId'] as const
   $columns = EventSchema.$columns
+  @column.dateTime()
+  declare archivedAt: DateTime | null
+  @column()
+  declare archivedByStaffId: number | null
   @column()
   declare body: string
   @column.dateTime({ autoCreate: true })
@@ -1683,8 +1687,12 @@ export class StaffUserSchema extends BaseModel {
 }
 
 export class StorySchema extends BaseModel {
-  static $columns = ['body', 'consentNote', 'consentOn', 'createdAt', 'createdByStaffId', 'id', 'publishedAt', 'schoolName', 'slug', 'status', 'summary', 'title', 'updatedAt', 'updatedByStaffId'] as const
+  static $columns = ['archivedAt', 'archivedByStaffId', 'body', 'consentNote', 'consentOn', 'createdAt', 'createdByStaffId', 'id', 'publishedAt', 'schoolName', 'slug', 'status', 'summary', 'title', 'updatedAt', 'updatedByStaffId'] as const
   $columns = StorySchema.$columns
+  @column.dateTime()
+  declare archivedAt: DateTime | null
+  @column()
+  declare archivedByStaffId: number | null
   @column()
   declare body: string
   @column()
@@ -1831,6 +1839,33 @@ export class SupportSessionSchema extends BaseModel {
   declare staffUserId: number
   @column.dateTime()
   declare startedAt: DateTime
+}
+
+export class TableViewSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'isDefault', 'name', 'publicId', 'schoolId', 'staffUserId', 'state', 'tableKey', 'updatedAt', 'userId'] as const
+  $columns = TableViewSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare name: string
+  @column()
+  declare publicId: string
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare staffUserId: number | null
+  @column()
+  declare state: Record<string, unknown>
+  @column()
+  declare tableKey: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
 }
 
 export class TeacherHomeSchoolSchema extends BaseModel {

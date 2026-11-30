@@ -7,9 +7,9 @@ import { logStaffActivity } from '#accounts/activity_log'
 import { uniqueSlug } from './slugs.js'
 
 /**
- * Saving, publishing, taking back and removing Acara and Cerita
- * Sekolah (R2-05). The controllers check `events.manage` and
- * `stories.manage`; this keeps the slug, the status and the log
+ * Saving, publishing, taking back, archiving and removing Acara and
+ * Cerita Sekolah (R2-05, UX-05). The controllers check `events.manage`
+ * and `stories.manage`; this keeps the slug, the status and the log
  * (`event.*`, `story.*`) the same for both.
  */
 type Post = Event | Story
@@ -71,6 +71,54 @@ export async function unpublishPost(staff: StaffUser, type: PostType, post: Post
     post.merge({ status: 'draft', publishedAt: null, updatedByStaffId: staff.id })
     await post.save()
     await logStaffActivity(staff, `${type}.unpublished`, type, post.id, { title: post.title }, trx)
+  })
+}
+
+/**
+ * "Arsipkan" and "Pulihkan" on the selected rows of the console list
+ * (D-510): all or nothing. Every id must exist and be on the other side
+ * (not archived to archive, archived to restore), or nothing changes.
+ * The rows are locked first, so two people archiving the same rows
+ * cannot both succeed. An archived post keeps its status; it leaves the
+ * console list and sigrak.com until it is restored. Logged per post
+ * (`event.archived`, `story.restored`, …).
+ */
+export async function setPostsArchived(
+  staff: StaffUser,
+  type: PostType,
+  ids: number[],
+  archived: boolean
+) {
+  const unique = [...new Set(ids)]
+  return db.transaction(async (trx) => {
+    const rows: { id: number; title: string; archived_at: Date | null }[] = await trx
+      .from(tables[type])
+      .whereIn('id', unique)
+      .select('id', 'title', 'archived_at')
+      .forUpdate()
+    if (rows.length !== unique.length) throw new PostStateException()
+    if (rows.some((row) => (row.archived_at !== null) === archived)) {
+      throw new PostStateException()
+    }
+    await trx
+      .from(tables[type])
+      .whereIn('id', unique)
+      .update(
+        archived
+          ? { archived_at: new Date(), archived_by_staff_id: staff.id }
+          : { archived_at: null, archived_by_staff_id: null }
+      )
+    for (const row of rows) {
+      await logStaffActivity(
+        staff,
+        `${type}.${archived ? 'archived' : 'restored'}`,
+        type,
+        row.id,
+        { title: row.title },
+        trx
+      )
+    }
+    return rows.length
   })
 }
 

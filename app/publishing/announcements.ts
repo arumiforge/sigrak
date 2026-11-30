@@ -218,3 +218,30 @@ export async function deleteAnnouncement(staff: StaffUser, announcement: Announc
     )
   })
 }
+
+/**
+ * "Hapus draf" for several Kabar at once (the console list's bulk
+ * action, UX-05): all or nothing. Every one must be a draft the staff
+ * member may hold; otherwise nothing is deleted and the reason is
+ * thrown, as for one Kabar. Each deletion is logged.
+ */
+export async function deleteAnnouncementDrafts(staff: StaffUser, announcements: Announcement[]) {
+  await authorizeAnnouncement(staff, ...announcements)
+  if (announcements.some((announcement) => announcement.status !== 'draft')) {
+    throw new AnnouncementRefusedException('state')
+  }
+  await db.transaction(async (trx) => {
+    for (const announcement of announcements) {
+      announcement.useTransaction(trx)
+      await announcement.delete()
+      await logStaffActivity(
+        staff,
+        'announcement.deleted',
+        'announcement',
+        announcement.id,
+        { title: announcement.title },
+        trx
+      )
+    }
+  })
+}

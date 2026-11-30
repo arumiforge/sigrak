@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
-import { DataTable, type DataColumn } from '~/components/patterns/data_table'
+import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'
@@ -38,11 +38,22 @@ export default function TimetableIndex({ years, year, classes }: Props) {
       id: 'name',
       header: t('timetable.index.class_column'),
       primary: true,
+      value: (row) => row.name,
       cell: (row) => <span className="font-bold">{row.name}</span>,
     },
     {
       id: 'status',
       header: t('timetable.index.status_column'),
+      value: (row) => (row.rowCount === 0 ? 'empty' : row.complete ? 'complete' : 'progress'),
+      searchable: false,
+      filter: {
+        kind: 'multi',
+        options: [
+          { value: 'empty', label: t('timetable.index.empty_class') },
+          { value: 'progress', label: t('timetable.index.in_progress') },
+          { value: 'complete', label: t('timetable.index.complete') },
+        ],
+      },
       cell: (row) =>
         row.rowCount === 0 ? (
           <StatusChip>{t('timetable.index.empty_class')}</StatusChip>
@@ -62,6 +73,9 @@ export default function TimetableIndex({ years, year, classes }: Props) {
     {
       id: 'warnings',
       header: t('timetable.index.warnings_column'),
+      value: (row) => row.warningCount,
+      searchable: false,
+      filter: { kind: 'number' },
       cell: (row) =>
         row.warningCount > 0 ? (
           <StatusChip tone="warning" icon>
@@ -107,6 +121,7 @@ export default function TimetableIndex({ years, year, classes }: Props) {
             </p>
           )}
           <DataTable
+            id="school_timetable_classes"
             className="mt-6"
             rows={classes}
             columns={columns}

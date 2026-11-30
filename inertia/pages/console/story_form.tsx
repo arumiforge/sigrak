@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { MarkdownEditor } from '~/components/publishing/markdown_editor'
+import { ArchivedBanner } from '~/components/publishing/archive'
 import { PostActions } from '~/components/publishing/post_actions'
 import { Section } from '~/components/section'
 import { TextField } from '~/components/text_field'
@@ -20,6 +21,8 @@ type StoryData = {
   status: 'draft' | 'published'
   publishedAt: string | null
   publicUrl: string | null
+  archivedAt: string | null
+  archivedBy: string | null
 }
 
 /**
@@ -54,7 +57,12 @@ export default function ConsoleStoryForm({ story }: { story: StoryData | null })
         title={t(
           story ? 'publishing.stories.form.edit_title' : 'publishing.stories.form.new_title'
         )}
-        back={{ href: '/cerita-sekolah', label: t('publishing.stories.form.back') }}
+        back={{
+          href: story?.archivedAt ? '/cerita-sekolah/arsip' : '/cerita-sekolah',
+          label: t(
+            story?.archivedAt ? 'publishing.archive.archive' : 'publishing.stories.form.back'
+          ),
+        }}
         meta={
           story && (
             <StatusChip tone={story.status === 'published' ? 'success' : 'neutral'}>
@@ -63,6 +71,17 @@ export default function ConsoleStoryForm({ story }: { story: StoryData | null })
           )
         }
       />
+      {story?.archivedAt && (
+        <ArchivedBanner
+          title={t('publishing.stories.form.archived_title')}
+          archivedAt={story.archivedAt}
+          archivedBy={story.archivedBy}
+          body={(when) => t('publishing.stories.form.archived_body', { when })}
+          restoreUrl="/cerita-sekolah/pulihkan"
+          id={story.id}
+          restoredMessage={t('publishing.stories.form.restored')}
+        />
+      )}
       <form
         className="space-y-6"
         onSubmit={(event) => {

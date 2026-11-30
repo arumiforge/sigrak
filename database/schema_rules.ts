@@ -44,5 +44,7 @@ export default {
     target_school_ids: { tsType: 'number[]', decorators: [{ name: '@column' }] },
     target_levels: { tsType: 'string[]', decorators: [{ name: '@column' }] },
     target_roles: { tsType: 'string[]', decorators: [{ name: '@column' }] },
+    // Saved table views (UX-05): the checked view JSON; app/table_views/view_state.ts reads it.
+    state: { tsType: 'Record<string, unknown>', decorators: [{ name: '@column' }] },
   },
 } satisfies SchemaRules

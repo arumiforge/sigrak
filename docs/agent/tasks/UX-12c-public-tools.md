@@ -1,7 +1,7 @@
 # UX-12c — Public site tools: contact form, interactive demo, price calculator
 
 - **Phase:** R (UI overhaul, D-501)
-- **Status:** review
+- **Status:** done (PR #68)
 - **Owner:** ux/ux-12c-public-tools
 - **Depends on:** UX-12 (partial), D-435, D-443, D-503
 - **Can run in parallel with:** UX-12b (owns navbar, footer, `parts.tsx`, `marketing.json`, the other pages), UX-05, RS-37, RS-38, RS-39

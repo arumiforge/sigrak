@@ -237,6 +237,7 @@
     "two_factor_on": "Aktif",
     "two_factor_off": "Belum aktif",
     "two_factor_missing": "Wajib, belum aktif",
+    "view_missing_two_factor": "Perlu tindak lanjut: 2FA wajib",
     "active": "Aktif",
     "disabled": "Nonaktif",
     "you": "Anda",

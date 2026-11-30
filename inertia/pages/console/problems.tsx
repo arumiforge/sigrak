@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Form, Link, useForm } from '@inertiajs/react'
-import { DataTable, type DataColumn } from '~/components/patterns/data_table'
+import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { FormField, controlClass } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'

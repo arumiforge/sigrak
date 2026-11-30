@@ -105,20 +105,27 @@ export type ScannedRoutes = {
     'admin.announcements.create': { paramsTuple?: []; params?: {} }
     'admin.announcements.target_options': { paramsTuple?: []; params?: {} }
     'admin.announcements.store': { paramsTuple?: []; params?: {} }
+    'admin.announcements.destroy_drafts': { paramsTuple?: []; params?: {} }
     'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.update': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.unpublish': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.destroy': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.events.index': { paramsTuple?: []; params?: {} }
     'admin.events.create': { paramsTuple?: []; params?: {} }
+    'admin.events.archived': { paramsTuple?: []; params?: {} }
     'admin.events.store': { paramsTuple?: []; params?: {} }
+    'admin.events.archive': { paramsTuple?: []; params?: {} }
+    'admin.events.restore': { paramsTuple?: []; params?: {} }
     'admin.events.edit': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.events.update': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.events.unpublish': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.events.destroy': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.stories.index': { paramsTuple?: []; params?: {} }
     'admin.stories.create': { paramsTuple?: []; params?: {} }
+    'admin.stories.archived': { paramsTuple?: []; params?: {} }
     'admin.stories.store': { paramsTuple?: []; params?: {} }
+    'admin.stories.archive': { paramsTuple?: []; params?: {} }
+    'admin.stories.restore': { paramsTuple?: []; params?: {} }
     'admin.stories.edit': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
     'admin.stories.update': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
     'admin.stories.unpublish': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
@@ -174,6 +181,10 @@ export type ScannedRoutes = {
     'admin.recent_items.index': { paramsTuple?: []; params?: {} }
     'admin.recent_items.store': { paramsTuple?: []; params?: {} }
     'admin.recent_items.clear': { paramsTuple?: []; params?: {} }
+    'admin.table_views.index': { paramsTuple?: []; params?: {} }
+    'admin.table_views.store': { paramsTuple?: []; params?: {} }
+    'admin.table_views.update': { paramsTuple: [ParamValue]; params: {'view': ParamValue} }
+    'admin.table_views.destroy': { paramsTuple: [ParamValue]; params: {'view': ParamValue} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.login.store': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
@@ -272,6 +283,10 @@ export type ScannedRoutes = {
     'app.recent_items.index': { paramsTuple?: []; params?: {} }
     'app.recent_items.store': { paramsTuple?: []; params?: {} }
     'app.recent_items.clear': { paramsTuple?: []; params?: {} }
+    'app.table_views.index': { paramsTuple?: []; params?: {} }
+    'app.table_views.store': { paramsTuple?: []; params?: {} }
+    'app.table_views.update': { paramsTuple: [ParamValue]; params: {'view': ParamValue} }
+    'app.table_views.destroy': { paramsTuple: [ParamValue]; params: {'view': ParamValue} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'app.ai_demo.store': { paramsTuple?: []; params?: {} }
@@ -336,9 +351,11 @@ export type ScannedRoutes = {
     'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.events.index': { paramsTuple?: []; params?: {} }
     'admin.events.create': { paramsTuple?: []; params?: {} }
+    'admin.events.archived': { paramsTuple?: []; params?: {} }
     'admin.events.edit': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.stories.index': { paramsTuple?: []; params?: {} }
     'admin.stories.create': { paramsTuple?: []; params?: {} }
+    'admin.stories.archived': { paramsTuple?: []; params?: {} }
     'admin.stories.edit': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
     'admin.legal.index': { paramsTuple?: []; params?: {} }
     'admin.legal.edit': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
@@ -361,6 +378,7 @@ export type ScannedRoutes = {
     'admin.early_access.community_links.regions': { paramsTuple?: []; params?: {} }
     'admin.search': { paramsTuple?: []; params?: {} }
     'admin.recent_items.index': { paramsTuple?: []; params?: {} }
+    'admin.table_views.index': { paramsTuple?: []; params?: {} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.index': { paramsTuple?: []; params?: {} }
@@ -400,6 +418,7 @@ export type ScannedRoutes = {
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.search': { paramsTuple?: []; params?: {} }
     'app.recent_items.index': { paramsTuple?: []; params?: {} }
+    'app.table_views.index': { paramsTuple?: []; params?: {} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -458,9 +477,11 @@ export type ScannedRoutes = {
     'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.events.index': { paramsTuple?: []; params?: {} }
     'admin.events.create': { paramsTuple?: []; params?: {} }
+    'admin.events.archived': { paramsTuple?: []; params?: {} }
     'admin.events.edit': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.stories.index': { paramsTuple?: []; params?: {} }
     'admin.stories.create': { paramsTuple?: []; params?: {} }
+    'admin.stories.archived': { paramsTuple?: []; params?: {} }
     'admin.stories.edit': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
     'admin.legal.index': { paramsTuple?: []; params?: {} }
     'admin.legal.edit': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
@@ -483,6 +504,7 @@ export type ScannedRoutes = {
     'admin.early_access.community_links.regions': { paramsTuple?: []; params?: {} }
     'admin.search': { paramsTuple?: []; params?: {} }
     'admin.recent_items.index': { paramsTuple?: []; params?: {} }
+    'admin.table_views.index': { paramsTuple?: []; params?: {} }
     'admin.login': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.index': { paramsTuple?: []; params?: {} }
@@ -522,6 +544,7 @@ export type ScannedRoutes = {
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.search': { paramsTuple?: []; params?: {} }
     'app.recent_items.index': { paramsTuple?: []; params?: {} }
+    'app.table_views.index': { paramsTuple?: []; params?: {} }
     'app.home': { paramsTuple?: []; params?: {} }
     'app.ai_demo.index': { paramsTuple?: []; params?: {} }
     'public.files.public': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -612,14 +635,19 @@ export type ScannedRoutes = {
     'admin.ai_models.reset': { paramsTuple: [ParamValue]; params: {'purpose': ParamValue} }
     'admin.ai_models.test': { paramsTuple: [ParamValue]; params: {'purpose': ParamValue} }
     'admin.announcements.store': { paramsTuple?: []; params?: {} }
+    'admin.announcements.destroy_drafts': { paramsTuple?: []; params?: {} }
     'admin.announcements.update': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.unpublish': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.announcements.destroy': { paramsTuple: [ParamValue]; params: {'announcement': ParamValue} }
     'admin.events.store': { paramsTuple?: []; params?: {} }
+    'admin.events.archive': { paramsTuple?: []; params?: {} }
+    'admin.events.restore': { paramsTuple?: []; params?: {} }
     'admin.events.update': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.events.unpublish': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.events.destroy': { paramsTuple: [ParamValue]; params: {'event': ParamValue} }
     'admin.stories.store': { paramsTuple?: []; params?: {} }
+    'admin.stories.archive': { paramsTuple?: []; params?: {} }
+    'admin.stories.restore': { paramsTuple?: []; params?: {} }
     'admin.stories.update': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
     'admin.stories.unpublish': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
     'admin.stories.destroy': { paramsTuple: [ParamValue]; params: {'story': ParamValue} }
@@ -653,6 +681,9 @@ export type ScannedRoutes = {
     'admin.early_access.community_links.destroy': { paramsTuple: [ParamValue]; params: {'link': ParamValue} }
     'admin.recent_items.store': { paramsTuple?: []; params?: {} }
     'admin.recent_items.clear': { paramsTuple?: []; params?: {} }
+    'admin.table_views.store': { paramsTuple?: []; params?: {} }
+    'admin.table_views.update': { paramsTuple: [ParamValue]; params: {'view': ParamValue} }
+    'admin.table_views.destroy': { paramsTuple: [ParamValue]; params: {'view': ParamValue} }
     'admin.login.store': { paramsTuple?: []; params?: {} }
     'admin.logout': { paramsTuple?: []; params?: {} }
     'app.extracurriculars.store': { paramsTuple?: []; params?: {} }
@@ -712,6 +743,9 @@ export type ScannedRoutes = {
     'app.early_access.invitation.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.recent_items.store': { paramsTuple?: []; params?: {} }
     'app.recent_items.clear': { paramsTuple?: []; params?: {} }
+    'app.table_views.store': { paramsTuple?: []; params?: {} }
+    'app.table_views.update': { paramsTuple: [ParamValue]; params: {'view': ParamValue} }
+    'app.table_views.destroy': { paramsTuple: [ParamValue]; params: {'view': ParamValue} }
     'app.ai_demo.store': { paramsTuple?: []; params?: {} }
     'app.ai_demo.cancel': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }
     'app.ai_demo.retry': { paramsTuple: [ParamValue]; params: {'generation': ParamValue} }

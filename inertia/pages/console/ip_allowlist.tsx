@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react'
 import { ConfirmAction } from '~/components/patterns/confirm_dialog'
-import { DataTable, type DataColumn } from '~/components/patterns/data_table'
+import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'

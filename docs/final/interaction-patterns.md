@@ -2,7 +2,7 @@
 
 - **Status:** final (owner's direction D-501, 2026-11-30)
 - **Task:** RS-34
-- **Last updated:** 2026-11-30 (UX-04: palette and shortcuts built, D-506); 2026-11-30 (*Pintasan keyboard* switch, tooltips and popovers, charts, D-503)
+- **Last updated:** 2026-11-30 (UX-05: data table built, "Built (UX-05)" under Data tables); 2026-11-30 (UX-04: palette and shortcuts built, D-506); 2026-11-30 (*Pintasan keyboard* switch, tooltips and popovers, charts, D-503)
 - **Related:** [`design-system.md`](design-system.md) (look, motion, tokens), [`docs/fondasi/feedback.md`](../fondasi/feedback.md) (feedback tiers), [`docs/fondasi/ui.md`](../fondasi/ui.md), skills `sigrak-ui` and `sigrak-feedback`
 
 ## Purpose
@@ -17,8 +17,8 @@ It is a separate document, not a section of `design-system.md`, because it is a 
 |---|---|---|
 | Animation | `motion` (Motion for React) | To add (used by 500+ studio files) |
 | Command palette | `cmdk` | Installed (studio `command` component, UX-04) |
-| Drag and drop | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@dnd-kit/modifiers` | To add (used by studio `sortable`, `kanban`, `datatable-drag-and-drop`, `event-calendar`, `gantt-chart`) |
-| Tables | `@tanstack/react-table`, `@tanstack/react-virtual` | Installed (`inertia/components/patterns/data_table.tsx`) |
+| Drag and drop | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@dnd-kit/modifiers` | Installed (column order in the data table, UX-05; used by studio `sortable`, `kanban`, `datatable-drag-and-drop`, `event-calendar`, `gantt-chart`) |
+| Tables | `@tanstack/react-table`, `@tanstack/react-virtual` | Installed (`inertia/components/data_table/`, UX-05) |
 | Sheets and dialogs | Radix (`radix-ui`), `vaul` | Installed |
 | Toasts | `sonner` | Installed |
 | Charts | `recharts` through the shadcn Chart component; `echarts` only for heavy charts, lazy-loaded ([design system](design-system.md#charts)) | To add (D-503) |
@@ -100,7 +100,7 @@ With Inertia's optimistic visits (`optimistic` on `router` visits; SIGRAK's help
 
 ## Data tables
 
-One shared component, the advanced version of `inertia/components/patterns/data_table.tsx` (TanStack Table + Virtual), started from the studio `datatable-*` blocks.
+One shared component, `DataTable` in `inertia/components/data_table/` (TanStack Table + Virtual; it replaced `inertia/components/patterns/data_table.tsx` in UX-05), started from the studio `datatable-*` blocks.
 
 | Feature | Behaviour |
 |---|---|
@@ -119,6 +119,8 @@ One shared component, the advanced version of `inertia/components/patterns/data_
 | Phones | A card list below 640 px (as today), filters and view choice in a bottom sheet, multi-select from a "Pilih" button |
 | Performance | Rows virtualised above 60; sorting and filtering of 5,000 rows stays within the INP target on the reference laptop |
 | Accessibility | A real `<table>` with headers; `role="grid"` only once cell-by-cell keyboard moves exist; `aria-rowcount` and `aria-rowindex` with virtualisation |
+
+**Built (UX-05).** `DataTable` takes `rows`, `columns`, `getRowId` and `caption` as before; a column adds `value` (sort, search, filter), `filter` (`text`, `select`, `multi`, `date`, `number`, `boolean`, with `options`), `filterValue` (several values, such as roles), `hidden`, `hideable`, `size`. An `id` (the table key, `console_staff`) turns on the toolbar, the URL state and saved views; `builtInViews` adds views after "Semua"; `bulkActions` adds the selection column and the glass bar (`optimistic: 'hide'` with `undo`, or `confirm` for the tier 4 dialog; `run` returns a promise, `postAsPromise` wraps an Inertia POST); `rowMenu` adds the row menu and the right-click menu; `renderExpanded` adds expandable rows; `loading` and `error` show the skeleton and the retry state. The URL keys are `cari`, `urut` (`nama,-status`), `filter` (JSON), `kolom` (visible columns in order, only when changed), `kerapatan` (`lapang`, `sedang`, `rapat`) and `tampilan` (the view), with `urlPrefix` when two tables share a page. Saved views live in `table_views` (per person and table, per school on app., row-level security as `recent_items`) behind `GET/POST /tampilan-tabel`, `POST /tampilan-tabel/{id}` and `POST /tampilan-tabel/{id}/hapus`. Row keys (`J`/`K`, arrows, `X`, `Shift+X`, `Mod+A`, `Enter`, `Delete`, `Esc` clears the selection) work while a row has focus and are listed in the `?` sheet while a table is on the page. Not built yet: server-side paging for tables above about 5,000 rows (paged pages keep their own filters and pages), grouping, in-place cell editing (no page has a field that needs it yet) and "Ekspor" (hidden until the export job pipeline exists).
 
 ## Drag and drop
 
