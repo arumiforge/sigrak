@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
-import { DataTable, type DataColumn } from '~/components/patterns/data_table'
+import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'

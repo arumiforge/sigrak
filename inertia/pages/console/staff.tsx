@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useForm } from '@inertiajs/react'
-import { DataTable, type DataColumn } from '~/components/patterns/data_table'
+import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
@@ -45,11 +45,19 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
   const t = useT()
   const [open, setOpen] = useState(false)
 
+  const twoFactorState = (member: Member) =>
+    member.twoFactor.enabled ? 'on' : member.twoFactor.required ? 'missing' : 'off'
+  const roleOptions = [...new Set(staff.flatMap((member) => member.roles))].map((role) => ({
+    value: role,
+    label: t(`staff.roles.${role}`),
+  }))
+
   const columns: DataColumn<Member>[] = [
     {
       id: 'name',
       header: t('staff.list.name'),
       primary: true,
+      value: (member) => member.name,
       cell: (member) => (
         <Link
           href={`/staf/${member.id}`}
@@ -66,11 +74,15 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
     {
       id: 'email',
       header: t('staff.list.email'),
+      value: (member) => member.email,
       cell: (member) => <span className="break-all">{member.email}</span>,
     },
     {
       id: 'roles',
       header: t('staff.list.roles'),
+      value: (member) => member.roles.map((role) => t(`staff.roles.${role}`)).join(', '),
+      filterValue: (member) => member.roles,
+      filter: { kind: 'multi', options: roleOptions },
       cell: (member) =>
         member.roles.length === 0 ? (
           <span className="text-muted-foreground">{t('staff.list.no_roles')}</span>
@@ -87,6 +99,16 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
     {
       id: 'two_factor',
       header: t('staff.list.two_factor'),
+      value: twoFactorState,
+      searchable: false,
+      filter: {
+        kind: 'multi',
+        options: [
+          { value: 'on', label: t('staff.list.two_factor_on') },
+          { value: 'missing', label: t('staff.list.two_factor_missing') },
+          { value: 'off', label: t('staff.list.two_factor_off') },
+        ],
+      },
       cell: (member) =>
         member.twoFactor.enabled ? (
           <StatusChip tone="success">{t('staff.list.two_factor_on')}</StatusChip>
@@ -101,6 +123,15 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
     {
       id: 'status',
       header: t('staff.list.status'),
+      value: (member) => (member.disabled ? 'disabled' : 'active'),
+      searchable: false,
+      filter: {
+        kind: 'select',
+        options: [
+          { value: 'active', label: t('staff.list.active') },
+          { value: 'disabled', label: t('staff.list.disabled') },
+        ],
+      },
       cell: (member) =>
         member.disabled ? (
           <StatusChip tone="neutral">{t('staff.list.disabled')}</StatusChip>
@@ -126,8 +157,16 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
       />
 
       <DataTable
+        id="console.staff"
         rows={staff}
         columns={columns}
+        builtInViews={[
+          {
+            id: 'perlu-2fa',
+            name: t('staff.list.view_missing_two_factor'),
+            state: { filters: { two_factor: ['missing'] } },
+          },
+        ]}
         getRowId={(member) => String(member.id)}
         caption={t('staff.list.caption')}
         empty={<EmptyState icon="staff" description={t('staff.list.empty')} />}

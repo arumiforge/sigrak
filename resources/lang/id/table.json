@@ -36,6 +36,7 @@
     "done": "Selesai"
   },
   "sort": {
+    "title": "Urutkan",
     "by": "Urutkan menurut {column}",
     "ascending": "Urut naik",
     "descending": "Urut turun",
