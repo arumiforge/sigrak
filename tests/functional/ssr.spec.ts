@@ -43,7 +43,8 @@ test.group('SSR: public site', (group) => {
     assert.include(root!, 'lebih sigrak.')
     assert.include(root!, 'Satu hari mengajar dengan SIGRAK')
     assert.include(root!, 'Data sekolah tetap milik sekolah')
-    assert.include(html, '<meta name="robots" content="index, follow"')
+    // Indexing is for production sigrak.com only (D-507, search_engines.spec.ts).
+    assert.include(html, '<meta name="robots" content="noindex, nofollow"')
     assert.match(html, /<title[^>]*>Bahan ajar dan administrasi guru SD dan MI · SIGRAK<\/title>/)
     assert.include(html, 'name="description"')
     assert.include(html, 'property="og:title"')
@@ -70,6 +71,106 @@ test.group('SSR: public site', (group) => {
     assert.include(pricing!, 'Harga diumumkan saat langganan dibuka')
     // Every condition's answer is in the HTML (details/summary), not behind JavaScript.
     assert.include(pricing!, 'Guru boleh mencoba Game kelas selama 7 hari')
+  })
+
+  for (const [path, heading, title, extra] of [
+    [
+      '/untuk-guru',
+      'Siapkan pelajaran besok dalam satu sore',
+      'SIGRAK untuk guru SD dan MI',
+      'Yang perlu Anda siapkan: kunci AI',
+    ],
+    [
+      '/untuk-kepala-sekolah',
+      'Lihat kelengkapan guru tanpa mengumpulkan berkas',
+      'SIGRAK untuk kepala sekolah',
+      'Cukup beberapa menit setiap minggu',
+    ],
+    [
+      '/untuk-operator',
+      'Awal tahun ajaran, beres dalam empat langkah',
+      'SIGRAK untuk operator sekolah',
+      'Buku Induk dan sinkron data Dapodik sedang kami siapkan.',
+    ],
+    [
+      '/untuk-pengawas',
+      'Pantau sekolah binaan dari data yang sama dengan guru',
+      'SIGRAK untuk pengawas sekolah',
+      'Jumlahnya ditetapkan Tim SIGRAK.',
+    ],
+    ['/sd', 'Dibuat untuk cara kerja SD', 'SIGRAK untuk SD', 'Enam mapel Pendidikan Agama'],
+    [
+      '/madrasah',
+      'Untuk madrasah ibtidaiyah, sejak awal',
+      'SIGRAK untuk madrasah ibtidaiyah',
+      'Kurikulum Berbasis Cinta di RPM',
+    ],
+    [
+      '/tentang',
+      'Agar sore hari guru kembali untuk murid dan keluarga',
+      'Tentang SIGRAK',
+      'Berpijak pada kebijakan, leluasa berinovasi',
+    ],
+    ['/keamanan', 'Cara kami menjaga data sekolah', 'Keamanan data', 'Cadangan dan pemulihan'],
+    ['/kebijakan-ai', 'Cara SIGRAK memakai AI', 'Kebijakan AI', 'Murid tidak memakai AI'],
+    ['/bantuan', 'Apa yang bisa kami bantu?', 'Bantuan', 'Lupa kata sandi'],
+  ] as const) {
+    test(`${path} is rendered on the server with its share preview`, async ({ client, assert }) => {
+      const response = await visitPublic(client, path)
+      response.assertStatus(200)
+      const html = response.text()
+      const root = ssrRoot(html)
+      assert.isNotNull(root, `${path} is server-rendered`)
+      assert.match(root!, new RegExp(`<h1[^>]*>${heading.replace('?', '\\?')}</h1>`))
+      assert.include(root!, extra)
+      assert.include(html, `${title} · SIGRAK</title>`)
+      assert.include(html, `rel="canonical" href="http://sigrak.test${path}"`)
+      assert.include(html, 'property="og:image"')
+      assert.lengthOf(html.match(/<h1/g) ?? [], 1)
+      // Every text is translated: a missing key would show as "marketing.…".
+      assert.notMatch(root!, /marketing\.[a-z_]+\./)
+      assert.isUndefined(response.header('set-cookie'))
+      assert.equal(response.header('cache-control'), 'public, max-age=300')
+    })
+  }
+
+  test('features whose slice has not shipped say "Segera hadir"', async ({ client, assert }) => {
+    // The principal and pengawas portals are slice 7 (ship_status.ts).
+    for (const path of ['/untuk-kepala-sekolah', '/untuk-pengawas', '/untuk-guru']) {
+      assert.include((await publicRoot(client, path))!, 'Segera hadir', path)
+    }
+  })
+
+  test('the navbar and footer link the new pages, never a missing one', async ({
+    client,
+    assert,
+  }) => {
+    const root = (await publicRoot(client, '/'))!
+    for (const href of [
+      '/untuk-guru',
+      '/untuk-kepala-sekolah',
+      '/untuk-operator',
+      '/untuk-pengawas',
+      '/sd',
+      '/madrasah',
+      '/tentang',
+      '/bantuan',
+      '/keamanan',
+      '/kebijakan-ai',
+    ]) {
+      assert.include(root, `href="${href}"`, href)
+    }
+    // Pages that do not exist yet are hidden (site_links.ts, ready: false).
+    for (const href of ['/praktik-baik', '/apa-yang-baru', '/panduan', '/mitra', '/karier']) {
+      assert.notInclude(root, `href="${href}"`, href)
+    }
+  })
+
+  test('Bantuan links back into the app', async ({ client, assert }) => {
+    const root = (await publicRoot(client, '/bantuan'))!
+    assert.include(root, 'href="http://app.sigrak.test/lupa-kata-sandi"')
+    assert.include(root, 'href="http://app.sigrak.test/minta-bantuan"')
+    assert.include(root, 'href="https://status.sigrak.test"')
   })
 
   test('the call to action follows the early-access switch', async ({ client, assert }) => {

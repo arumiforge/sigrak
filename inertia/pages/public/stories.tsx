@@ -1,5 +1,8 @@
 import { Link } from '@inertiajs/react'
-import { Eyebrow, IconBox, Reveal } from '~/components/marketing/parts'
+import { Reveal } from '~/components/marketing/parts'
+import { Eyebrow } from '~/components/patterns/eyebrow'
+import { IconBox } from '~/components/patterns/icon_box'
+import { categoryTone } from '~/components/patterns/icon_box_tones'
 import { PageHero } from '~/components/marketing/page_hero'
 import { PublicHead } from '~/components/marketing/public_head'
 import { useT } from '~/lib/i18n'
@@ -37,7 +40,7 @@ export default function Stories({ items }: Props) {
                 index={index}
                 className="relative flex flex-col gap-3 rounded-2xl border bg-card p-6 shadow-xs transition-shadow duration-(--duration-base) hover:shadow-md"
               >
-                <IconBox name="school" tone="category" category={(index % 8) + 1} />
+                <IconBox icon="school" tone={categoryTone(index % 8)} />
                 <p className="text-sm font-semibold text-muted-foreground">{story.school}</p>
                 <h2 className="text-xl font-bold break-words">
                   <Link href={story.href} className="after:absolute after:inset-0">
