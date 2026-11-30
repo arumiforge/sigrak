@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-06
-- **Last updated:** 2026-11-30 (charts, tooltips and popovers, client-only blocks, the *Animasi* and *Pintasan keyboard* switches, D-503); 2026-11-30 (UI open for a full overhaul, D-501: Direction, motion system, glass, gradients, icon boxes, eyebrows and badges, elevation, layouts, Components and Mobile rules rewritten; interaction patterns in [`interaction-patterns.md`](interaction-patterns.md)); 2026-11-29 (design tokens on the shadcn/studio contract with Apple system colours, modern minimal direction, D-495; studio files in `vendor/`, no CLI, D-494); 2026-11-27 (shadcn/studio Pro and Hugeicons Pro styles, D-434; status colours and margin profiles confirmed, D-445; stack mapping moved to the new stack, D-389, D-390, D-402, D-407; earlier: absensi banned, guru kelas / wali kelas, D-382, D-383; terms, status labels, and sound rules from D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Last updated:** 2026-11-30 (UX-01: motion, glass, gradient, glow and category tokens in `tokens.css`, `inertia/lib/motion.ts`, the *Animasi* switch stored in `user_settings`, page-transition directions and shared elements, glass-strong at 94 % / 92 %, category hues, contrast rows); 2026-11-30 (charts, tooltips and popovers, client-only blocks, the *Animasi* and *Pintasan keyboard* switches, D-503); 2026-11-30 (UI open for a full overhaul, D-501: Direction, motion system, glass, gradients, icon boxes, eyebrows and badges, elevation, layouts, Components and Mobile rules rewritten; interaction patterns in [`interaction-patterns.md`](interaction-patterns.md)); 2026-11-29 (design tokens on the shadcn/studio contract with Apple system colours, modern minimal direction, D-495; studio files in `vendor/`, no CLI, D-494); 2026-11-27 (shadcn/studio Pro and Hugeicons Pro styles, D-434; status colours and margin profiles confirmed, D-445; stack mapping moved to the new stack, D-389, D-390, D-402, D-407; earlier: absensi banned, guru kelas / wali kelas, D-382, D-383; terms, status labels, and sound rules from D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sources:** [`Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`](../sources/Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md), [`Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`](../sources/Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md), [`Parafrase_Teks_UI_Sigrak.xlsx`](../sources/Parafrase_Teks_UI_Sigrak.xlsx)
 
 ## Purpose
@@ -40,7 +40,8 @@ A modern, rich web app on modern technology (D-501), built on the shadcn/studio 
 - **Internal console (`admin.`)** uses the same tokens. It is staff-only, so it does not have to match the school app pixel for pixel.
 - **Icons:** Hugeicons Pro (D-402, D-434) from the owner's licensed files, bundled and self-hosted, 1.5 px stroke, 20 px (24 px in the bottom nav). Only two styles ship: Rounded Stroke for default UI icons (`inertia/icons/hugeicons/rounded-stroke/`) and Rounded Solid for active and selected states (`inertia/icons/hugeicons/rounded-solid/`). Components never import the SVG files directly; every icon comes through `inertia/components/icon.tsx`.
 - **Font:** Plus Jakarta Sans, self-hosted through the build (no runtime CDN), with `font-variant-numeric: tabular-nums` in tables.
-- **Motion:** the `motion` package (Motion for React, `motion/react`), the library the studio files use, added by the motion task of the [overhaul plan](../drafts/ui-overhaul-plan.md); one `MotionConfig` at the app root whose `reducedMotion` follows the user's *Animasi* switch ([User switches](#user-switches)); durations, easings and springs only from the [motion tokens](#motion). Page changes use the browser's View Transitions through Inertia (already on in `inertia/app.tsx`).
+- **Motion:** the `motion` package (Motion for React, `motion/react`, pinned), the library the studio files use; one `MotionConfig` at the app root (`inertia/components/motion_root.tsx`) whose `reducedMotion` follows the user's *Animasi* switch ([User switches](#user-switches)); durations, easings, springs and variants only from `inertia/lib/motion.ts` and the [motion tokens](#motion). Hand-made animation (maps, canvases, Motion on custom properties) asks `useReducedMotionPreference()` (`inertia/lib/motion_preference.ts`). Page changes use the browser's View Transitions through Inertia (`inertia/app.tsx`, `inertia/lib/page_transitions.ts`).
+- **Look utilities** (`inertia/css/app.css`): `glass`, `glass-strong`, `glass-blur-sm`, `glass-blur-lg`, `overlay-glass`, `bg-gradient-brand`, `bg-gradient-brand-soft`, `bg-gradient-surface`, `bg-gradient-spotlight`, `bg-gradient-chart-1…5`, `text-gradient`; colours `text-category-1…8`, `bg-category-3/14`, `text-category-other`, `bg-glass`, `border-glass-border`; `shadow-glow`; `ease-standard`, `ease-enter`, `ease-exit` and durations as `duration-(--duration-base)`. Tailwind's `motion-safe:` and `motion-reduce:` follow the *Animasi* switch as well as the device.
 
 ## Colour tokens
 
@@ -75,6 +76,24 @@ Values are OKLCH in `tokens.css`; the table gives the sRGB hex and the Apple sys
 **Info colour:** system indigo. It is a calm, cool colour that is clearly not the primary blue for most readers, and it stays apart from success green for red–green colour blindness (system teal would sit close to green there). It passes AA on white as Apple ships it. Status always comes with a text label, so no reader depends on telling indigo from blue.
 
 **Charts:** five Apple hues in a fixed order, re-stepped where needed so that neighbouring series stay apart for protanopia, deuteranopia and tritanopia (OKLab ΔE ≥ 15 light, ≥ 17 dark), any two series stay apart for red–green colour blindness (ΔE ≥ 7) and every mark has 3:1 against the card; checked with a colour-blindness palette validator. Charts always carry a legend or direct labels, never colour alone.
+
+### Category hues
+
+Eight category hues for template types, subjects and menu groups (D-503), tokens `--category-1…8` plus the neutral `--category-other` ("Lainnya"). They come from the Apple system hues outside the status families (no green, orange, red or indigo, so a category never looks like a status) and are deepened in light mode and lightened in dark mode until each passes AA as text on the page, cards, popovers and its own 14 % tint (the category icon box and badge). Assign them in this order; with more than 8 categories the first 7 keep their hue and the rest use `--category-other`.
+
+| Token | Light | Dark | Apple source |
+|---|---|---|---|
+| `--category-1` | #00659A | #64D2FF | systemCyan (light: deeper) |
+| `--category-2` | #B50067 | #FF78CD | systemPink, turned toward magenta so it stays apart from `--destructive` |
+| `--category-3` | #865600 | #FFD60A | systemYellow (light: deeper) |
+| `--category-4` | #8F2EBC | #E581FF | systemPurple (deeper / lighter) |
+| `--category-5` | #006C66 | #63E6E2 | systemMint (light: deeper) |
+| `--category-6` | #785C37 | #C4A57E | systemBrown (deeper / lighter) |
+| `--category-7` | #00697F | #40C8E0 | systemTeal (light: deeper) |
+| `--category-8` | #0055D8 | #47AFFF | systemBlue (deeper / lighter); last, because it sits close to `--primary` |
+| `--category-other` | #606065 | #AAAAAF | systemGray, "Lainnya" |
+
+AA text in light mode pushes every hue towards the same lightness, so some hues stay close (smallest OKLab ΔE about 4, between `--category-3` and `--category-6` in light mode). That is accepted because D-503 makes the icon and the label the main cue; the hue only reinforces it. Use: `text-category-3` for the icon or label, `bg-category-3/14` for the box or badge fill.
 
 ### Deviations from Apple's values
 
@@ -153,6 +172,36 @@ Output of `node scripts/design-tokens/contrast.mjs --markdown`:
 | `chart-4` on `card` | 3 | 5.36 | 3.18 |
 | `chart-5` on `card` | 3 | 6.02 | 3.36 |
 
+The look rows (UX-01) check the category hues, text on the gradients at every stop (sampled in OKLCH as the browser interpolates them) and text on glass over white and black content:
+
+| Pair | Needs | Light | Dark |
+|---|---|---|---|
+| `category-1` on `background`, `card`, `popover` | 4.5 | 5.67 | 8.11 |
+| `category-1` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.63 | 5.94 |
+| `category-2` on `background`, `card`, `popover` | 4.5 | 5.95 | 5.83 |
+| `category-2` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.63 | 4.60 |
+| `category-3` on `background`, `card`, `popover` | 4.5 | 5.62 | 9.87 |
+| `category-3` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.62 | 6.95 |
+| `category-4` on `background`, `card`, `popover` | 4.5 | 5.73 | 5.91 |
+| `category-4` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.63 | 4.62 |
+| `category-5` on `background`, `card`, `popover` | 4.5 | 5.66 | 9.24 |
+| `category-5` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.63 | 6.59 |
+| `category-6` on `background`, `card`, `popover` | 4.5 | 5.58 | 5.97 |
+| `category-6` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.62 | 4.61 |
+| `category-7` on `background`, `card`, `popover` | 4.5 | 5.66 | 7.01 |
+| `category-7` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.63 | 5.32 |
+| `category-8` on `background`, `card`, `popover` | 4.5 | 5.72 | 5.89 |
+| `category-8` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.62 | 4.61 |
+| `category-other` on `background`, `card`, `popover` | 4.5 | 5.58 | 5.99 |
+| `category-other` on its 14 % tint over `background`, `card`, `popover` | 4.5 | 4.63 | 4.61 |
+| `primary-foreground` on `gradient-brand` (every stop) | 4.5 | 5.24 | 7.40 |
+| `foreground` on `gradient-brand-soft` (every stop) | 4.5 | 15.01 | 11.79 |
+| `gradient-text` (every stop) on `background`, `card` | 4.5 | 4.70 | 6.00 |
+| `foreground` on `glass` over white and black content | 4.5 | 8.55 | 4.59 |
+| `foreground` on `glass-strong` over white and black content | 4.5 | 14.90 | 12.14 |
+| `muted-foreground` on `glass-strong` over white and black content | 4.5 | 5.23 | 4.72 |
+| `primary` on `glass-strong` over white and black content | 4.5 | 4.59 | 4.77 |
+
 Rules:
 
 - One primary colour for actions per screen.
@@ -172,7 +221,7 @@ Rules:
 
 ## Motion
 
-One motion system for the app (D-501), so everything moves alike. Tokens are CSS custom properties in `inertia/css/tokens.css` (for CSS and Tailwind) and the same values in `inertia/lib/motion.ts` (for Motion), both added by the motion task of the [overhaul plan](../drafts/ui-overhaul-plan.md).
+One motion system for the app (D-501), so everything moves alike. Tokens are CSS custom properties in `inertia/css/tokens.css` (for CSS and Tailwind) and the same values in `inertia/lib/motion.ts` (for Motion: `duration`, `ease`, `spring`, `STAGGER`, `staggerDelay()`, the shared `variants` `fadeUp`, `fade`, `scaleIn`, `list` and `listItem`, `press`, `hoverLift`, `shake`); a unit test keeps the two in step.
 
 | Token | Value | Use |
 |---|---|---|
@@ -196,7 +245,7 @@ Springs (Motion, `inertia/lib/motion.ts`):
 | `gentle` | stiffness 140, damping 22 | Hover lift, decorative floats |
 | `bouncy` | stiffness 400, damping 17 | Celebrations only (done, all present, streaks) |
 
-- **Page transitions:** Inertia visits run inside the View Transitions API (`viewTransition: true` in `inertia/app.tsx`). The persistent layout (sidebar, header, bottom navigation) stays still; `[data-page-content]` slides and fades (`--duration-slow`, `--ease-enter`), backwards navigation reverses the direction. **Shared elements** carry a `view-transition-name` from a list row to the detail header (a pupil's avatar and name, a document card). Motion's `AnimatePresence` is used inside a page, not to swap whole pages.
+- **Page transitions:** Inertia page visits run inside the View Transitions API (`inertia/app.tsx`, `inertia/lib/page_transitions.ts`). The persistent layout (sidebar, header, bottom navigation) stays still; `[data-page-content]` leaves 16 px to the left in `--duration-fast` with `--ease-exit` and the new page arrives from 24 px right in `--duration-slow` with `--ease-enter`. Going back reverses the direction (`html[data-nav-direction="back"]`): the browser's back and forward buttons (Inertia restores those pages without a transition, so the history event is replayed inside one; the Navigation API tells back from forward) and links that call `markBackVisit()`, such as the "Kembali" link of `PageHeader`. **Shared elements** carry a `view-transition-name` from a list row to the detail header (a pupil's avatar and name, a document card): `sharedElementName(kind, id)` from `inertia/lib/motion.ts` on both, `PageHeader titleTransitionName` for the title (first used on Konsol › Sekolah → school). Groups move in `--duration-slow` with `--ease-standard`. Motion's `AnimatePresence` is used inside a page, not to swap whole pages.
 - **Layout animations:** Motion `layout` and `layoutId` for reordering, filtering, sorting, expanding rows, moving a tab indicator, a card opening into a sheet. `LayoutGroup` around related lists.
 - **Entrances:** content fades up 8 px with `--stagger` on first view (`whileInView`, once); never on every scroll back.
 - **Numbers:** stats count up once on first view (`--duration-count`, tabular figures); the final value is in the DOM from the start for screen readers and copying.
@@ -204,16 +253,16 @@ Springs (Motion, `inertia/lib/motion.ts`):
 - **Decorative motion:** animated gradients, studio backgrounds (beams, grids, particles), Codex animations and 3D: on public pages, sign-in, empty states, dashboard heroes and celebrations; never behind dense text or tables; paused when off-screen or the tab is hidden.
 - **Never:** an interaction that waits for an animation to finish; exits longer than 200 ms; flashing more than 3 times a second; animating layout properties in a loop; motion that moves the thing the user is about to click.
 
-**Reduced motion** (`prefers-reduced-motion: reduce` while *Animasi* is "Ikuti perangkat", or *Animasi* set to "Kurangi"; see [User switches](#user-switches)): Motion's reduced mode turns transform and layout animations off; page changes cross-fade in `--duration-fast` without sliding; entrances and staggers show at once; numbers show their final value; decorative loops, parallax, auto-playing carousels and animated backgrounds stop on a still frame; drag and drop drops without the fly-back. Opacity and colour changes up to `--duration-fast` stay, so state changes are still visible.
+**Reduced motion** (`prefers-reduced-motion: reduce` while *Animasi* is "Ikuti perangkat", or *Animasi* set to "Kurangi"; see [User switches](#user-switches)): Motion's reduced mode turns transform and layout animations off; page changes cross-fade in `--duration-fast` without sliding and shared elements jump; CSS animations and transitions stop (`app.css`); the shimmer skeleton stays still; entrances and staggers show at once; numbers show their final value; decorative loops, parallax, auto-playing carousels and animated backgrounds stop on a still frame; drag and drop drops without the fly-back. Opacity and colour changes up to `--duration-fast` stay, so state changes are still visible.
 
 ## User switches
 
-Two switches in Akun > Tampilan (D-503), stored on the server per user with the other display settings (D-285) and applied before the first paint (an attribute on `<html>` set from the shared Inertia props), so the page never animates first and stops after.
+Two switches in Akun > Tampilan (D-503), stored on the server per user with the other display settings (D-285; table `user_settings`, one row per school user or staff member, so the switch works on app. and admin.) and applied before the first paint, so the page never animates first and stops after: the shared Inertia prop `display` (`{ motion, keyboardShortcuts }`) is written by `inertia_layout.edge` as `<html data-motion="device|reduce|full">` in the first HTML (with or without SSR), and `inertia/app.tsx` keeps the attribute and `MotionConfig` in step on every later visit. The *Animasi* row (`inertia/components/display_settings.tsx`, POST `/akun/tampilan`) shows three radio cards with an icon and a one-line hint; choosing one applies it at once as a preview, "Simpan tampilan" stores it, a failed save puts the stored choice back.
 
 | Switch | Choices | Effect |
 |---|---|---|
 | *Animasi* | "Ikuti perangkat" (default), "Kurangi", "Penuh" | "Ikuti perangkat" follows `prefers-reduced-motion` (`MotionConfig reducedMotion="user"`); "Kurangi" always gives the [reduced-motion fallback](#motion) (`reducedMotion="always"`), even when the device allows motion; "Penuh" plays the full motion (`reducedMotion="never"`) even when the device asks for less. The same choice drives the CSS (`html[data-motion="reduce"]` next to the media query), the [client-only blocks](#client-only-blocks) and the decorative loops. Flashing limits and the "Never" rules of [Motion](#motion) apply under every choice. |
-| *Pintasan keyboard* | On (default) / off | Off turns off every single-key shortcut (WCAG 2.1.4); `Mod` shortcuts and `Esc` stay. The row shows the shortcut list, which `?` also opens anywhere ([interaction-patterns.md](interaction-patterns.md#keyboard-shortcuts)). |
+| *Pintasan keyboard* | On (default) / off | Off turns off every single-key shortcut (WCAG 2.1.4); `Mod` shortcuts and `Esc` stay. The row shows the shortcut list, which `?` also opens anywhere ([interaction-patterns.md](interaction-patterns.md#keyboard-shortcuts)). Stored already (`user_settings.keyboard_shortcuts`, `display.keyboardShortcuts`); the row and the shortcuts come with UX-04. |
 
 ## Glass and blur
 
@@ -222,22 +271,24 @@ Frosted glass for layers that float over moving content (D-501): the sticky head
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `--glass` | `--card` at 72 % | `--card` at 64 % | Glass fill |
-| `--glass-strong` | `--card` at 88 % | `--card` at 82 % | Glass that carries body text or controls |
-| `--glass-border` | white 60 % | white 10 % | 1 px edge that catches light |
+| `--glass-strong` | `--card` at 94 % | `--card` at 92 % | Glass that carries body text, muted text, links or controls |
+| `--glass-border` | white 60 % | white 10 % | 1 px edge that catches light (`border-glass-border`) |
 | `--glass-blur-sm` / `--glass-blur` / `--glass-blur-lg` | 8 / 16 / 28 px, `saturate(180%)` | same | Small chips / bars and menus / big panels |
 | `--overlay-glass` | black 24 % + 8 px blur | black 48 % + 8 px blur | Behind dialogs, sheets and the command palette |
 
-- Text on glass meets AA against the glass over the lightest **and** the darkest content that can scroll under it; when in doubt use `--glass-strong`.
-- Fallback: `@supports not (backdrop-filter: blur(1px))` and `prefers-reduced-transparency: reduce` give the solid `--card` (or `--popover`).
+- Text on glass meets AA against the glass over the lightest **and** the darkest content that can scroll under it (checked over white and black by `contrast.mjs`). `--glass` carries only main text (`--foreground`: 8.55 light, 4.59 dark) and icons; muted text, links and controls need `--glass-strong`.
+- `--glass-strong` was planned at 88 % / 82 %; at those values `--muted-foreground` and `--primary` fall to 4.0–4.6 (light) and 3.4–4.2 (dark) over white or black content, so it is 94 % / 92 % (`--muted-foreground` 5.23 / 4.72, `--primary` 4.59 / 4.77). The blur and saturation still show.
+- Utilities `glass` and `glass-strong` set the fill and the blur; the sticky header and the bottom navigation use `glass-strong` (until UX-03 redesigns the shell).
+- Fallback: `@supports not (backdrop-filter: blur(1px))` and `prefers-reduced-transparency: reduce` give the solid `--card` (the overlay turns into the solid `--overlay`).
 - Glass sits on floating or sticky layers only, not on large scrolling surfaces or on elements that animate their size.
 
 ## Gradients
 
-Soft gradients built only from the D-495 colours (D-501), as tokens in `inertia/css/tokens.css`, interpolated `in oklch`:
+Soft gradients built only from the D-495 colours (D-501), as tokens in `inertia/css/tokens.css`, interpolated `in oklch` and following the theme through the colour tokens; utilities `bg-gradient-brand`, `bg-gradient-brand-soft`, `bg-gradient-surface`, `bg-gradient-spotlight`, `bg-gradient-chart-1…5` and `text-gradient` (plain `--primary` where clipping is missing or in forced colours):
 
 | Token | Built from | Use | Text on it |
 |---|---|---|---|
-| `--gradient-brand` | `--primary` → `--info` (135°) | Hero panels, the primary feature card, onboarding, celebration surfaces | `--primary-foreground` (white light 5.24–5.66:1, black dark 7.42–7.48:1) |
+| `--gradient-brand` | `--primary` → `--info` (135°) | Hero panels, the primary feature card, onboarding, celebration surfaces | `--primary-foreground` (white light ≥ 5.24:1, black dark ≥ 7.40:1 at every stop) |
 | `--gradient-brand-soft` | `--accent` → `--info-soft` | Section backgrounds, selected feature cards, empty states | `--foreground` |
 | `--gradient-surface` | `--card` → `--muted` (180°) | Large cards, sticky panels, bento cells | `--foreground` |
 | `--gradient-spotlight` | radial `--primary` 14 % → transparent | Decorative glow behind a hero, a stat or the sign-in card | — |
@@ -287,7 +338,7 @@ Circles (`rounded-full`) for people, steps and avatars' stand-ins; boxes for thi
 | 4 | `--popover` | `shadow-lg` | Menus, popovers, tooltips, toasts, the drag overlay |
 | 5 | `--popover` | `shadow-2xl` + `--overlay-glass` | Dialogs, sheets, the command palette |
 
-The primary call to action may add a soft glow (`0 8px 24px -8px` in `--primary` at 45 %). Dark mode relies more on the lighter surface than on the shadow.
+The primary call to action may add a soft glow (`shadow-glow`: `0 8px 24px -8px` in `--primary` at 45 %). Dark mode relies more on the lighter surface than on the shadow.
 
 ## Layouts
 
@@ -307,7 +358,7 @@ Every component starts from its shadcn/studio Pro `radix` version (D-494); the s
 | Forms | Input, Select, Combobox and multi-select (curriculum pickers), date and range pickers, Checkbox and Switch (studio motion variants), Radio cards (wizard choices), Textarea with counter (the optional AI note), input mask (NIK, phone), file upload with drop zone (studio `file-upload`), stepper and multi-step form (studio `multi-step-form`), autosave status |
 | Structure | Bento grid, cards with icon boxes, Tabs, Accordion, Resizable panes, Side sheet, Bottom sheet (Vaul), Dialog, Tooltip, Popover, Hover card ([rules](#tooltips-popovers-and-hover-cards)), Context menu |
 | Data | Advanced data table (TanStack Table + Virtual: filters, sorting, multi-select with bulk bar, saved views, column settings, density, export) with a card list on phones; charts (shadcn Chart on Recharts, studio `charts-component`; see [Charts](#charts)); statistics and widgets (studio `statistics-component`, `widgets-component`); kanban (studio `kanban-app`); calendar (studio `event-calendar`); timeline |
-| Feedback | Toast with "Urungkan", inline error and error summary, banner, result page, Empty state with illustration or icon box, Skeleton with shimmer, Progress ("Langkah 2 dari 4", rings), Status chip (text + colour, see [Status labels](#status-labels)) |
+| Feedback | Toast with "Urungkan", inline error and error summary, banner, result page, Empty state with illustration or icon box, Skeleton (pulse, or shimmer from studio `ui/shimmer-skeleton.tsx` with Motion, still under reduced motion), Progress ("Langkah 2 dari 4", rings), Status chip (text + colour, see [Status labels](#status-labels)) |
 | Content engine | Template gallery (bento, category icon boxes), Section editor with autosave and "Perbaiki bagian ini", Revision compare (old/new) with restore, Generation status panel with live progress |
 | AI keys | Key row (label, project, last 4, status chip, cooldown time), Add-key sheet with test result and the multi-key consent box |
 | TKA exam | Session card, exam card sheet (print), proctor panel (current token with countdown, participant list with status), result table |

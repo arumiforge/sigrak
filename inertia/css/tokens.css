@@ -8,8 +8,9 @@
  * Tailwind's theme (bg-card, text-muted-foreground, border-border, …).
  * On top: SIGRAK's status tokens (success, warning, info, each with a
  * -foreground for text on the solid colour and a -soft tint for chips,
- * banners and toasts; destructive gets the same two), overlay, shimmer
- * and the shell sizes.
+ * banners and toasts; destructive gets the same two), the 8 category
+ * hues, glass, overlay, shimmer, the shell sizes, and the motion,
+ * gradient and glow tokens of the overhaul (UX-01, D-501, D-503).
  *
  * Colours: Apple's system colours (Human Interface Guidelines), the hex
  * value and its Apple name beside each line. Where an Apple value fails
@@ -77,6 +78,29 @@
   /* Light sweeping over a shimmer skeleton */
   --shimmer: oklch(1 0 0 / 0.7);
 
+  /*
+   * Category hues (D-503): template types, subjects, menu groups. Eight
+   * Apple system hues outside the status families, deepened (light) or
+   * lightened (dark) until each passes AA as text on the page, cards,
+   * popovers and its own 14 % tint; `other` is the neutral "Lainnya".
+   * Icon and label stay the main cue; the hue only reinforces.
+   */
+  --category-1: oklch(0.485 0.115 242); /* #00659A systemCyan, deeper */
+  --category-2: oklch(0.504 0.206 356.4); /* #B50067 systemPink, toward magenta, deeper */
+  --category-3: oklch(0.495 0.106 72.2); /* #865600 systemYellow, deeper */
+  --category-4: oklch(0.513 0.213 312.4); /* #8F2EBC systemPurple, deeper */
+  --category-5: oklch(0.478 0.083 187.8); /* #006C66 systemMint, deeper */
+  --category-6: oklch(0.494 0.064 72.8); /* #785C37 systemBrown, deeper */
+  --category-7: oklch(0.481 0.087 218.7); /* #00697F systemTeal, deeper */
+  --category-8: oklch(0.497 0.212 260.8); /* #0055D8 systemBlue, deeper */
+  --category-other: oklch(0.492 0.007 286.2); /* #606065 systemGray, deeper */
+
+  /* Glass (floating and sticky layers) and the overlay behind dialogs */
+  --glass: color-mix(in oklch, var(--card) 72%, transparent);
+  --glass-strong: color-mix(in oklch, var(--card) 94%, transparent);
+  --glass-border: oklch(1 0 0 / 0.6);
+  --overlay-glass: oklch(0 0 0 / 0.24);
+
   /* Shape: studio default radius (sm 6, md 8, lg 10, xl 14 px) */
   --radius: 0.625rem;
 
@@ -94,6 +118,70 @@
   --header-height: 56px;
   --bottom-nav-height: 64px;
   --sidebar-width: 248px;
+
+  /*
+   * Motion (design-system.md, Motion; the same values in
+   * inertia/lib/motion.ts for Motion). Exits are shorter than entries.
+   */
+  --duration-instant: 100ms; /* press feedback, ticks, colour changes */
+  --duration-fast: 160ms; /* hover, tooltips, small fades, exits */
+  --duration-base: 240ms; /* menus, popovers, toasts, expand and collapse */
+  --duration-slow: 360ms; /* sheets, dialogs, page content, shared elements */
+  --duration-slower: 600ms; /* hero entrances, chart draws */
+  --duration-count: 900ms; /* counting numbers */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* moves within the screen */
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1); /* things arriving */
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15); /* things leaving */
+  --stagger: 40ms; /* between list items, at most 8 items */
+
+  /* Glass blur (fills per theme above and below) */
+  --glass-blur-sm: blur(8px) saturate(180%); /* chips */
+  --glass-blur: blur(16px) saturate(180%); /* bars and menus */
+  --glass-blur-lg: blur(28px) saturate(180%); /* big panels */
+  --overlay-blur: blur(8px);
+
+  /*
+   * Gradients from the D-495 colours, interpolated in OKLCH; they follow
+   * the theme through the colour tokens. Status colours never become
+   * gradients. Text on them is checked at every stop (contrast.mjs).
+   */
+  --gradient-brand: linear-gradient(135deg in oklch, var(--primary), var(--info));
+  --gradient-brand-soft: linear-gradient(135deg in oklch, var(--accent), var(--info-soft));
+  --gradient-surface: linear-gradient(180deg in oklch, var(--card), var(--muted));
+  --gradient-spotlight: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--primary) 14%, transparent),
+    transparent
+  );
+  --gradient-text: linear-gradient(90deg in oklch, var(--primary), var(--info));
+  --gradient-chart-1: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--chart-1) 32%, transparent),
+    transparent
+  );
+  --gradient-chart-2: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--chart-2) 32%, transparent),
+    transparent
+  );
+  --gradient-chart-3: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--chart-3) 32%, transparent),
+    transparent
+  );
+  --gradient-chart-4: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--chart-4) 32%, transparent),
+    transparent
+  );
+  --gradient-chart-5: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--chart-5) 32%, transparent),
+    transparent
+  );
+
+  /* The soft glow of the one primary call to action (elevation) */
+  --shadow-glow: 0 8px 24px -8px color-mix(in oklch, var(--primary) 45%, transparent);
 
   color-scheme: light;
 }
@@ -144,6 +232,19 @@
     --sidebar-ring: oklch(0.624 0.206 255.5); /* #0A84FF */
     --overlay: oklch(0 0 0 / 0.6);
     --shimmer: oklch(1 0 0 / 0.06);
+    --category-1: oklch(0.817 0.119 227.7); /* #64D2FF systemCyan */
+    --category-2: oklch(0.755 0.189 344); /* #FF78CD systemPink, toward magenta, lighter */
+    --category-3: oklch(0.885 0.181 94.8); /* #FFD60A systemYellow */
+    --category-4: oklch(0.758 0.2 319.2); /* #E581FF systemPurple, lighter */
+    --category-5: oklch(0.851 0.115 192.4); /* #63E6E2 systemMint */
+    --category-6: oklch(0.739 0.064 73); /* #C4A57E systemBrown, lighter */
+    --category-7: oklch(0.771 0.118 212); /* #40C8E0 systemTeal */
+    --category-8: oklch(0.73 0.15 245.3); /* #47AFFF systemBlue, lighter */
+    --category-other: oklch(0.738 0.007 286.2); /* #AAAAAF systemGray, lighter */
+    --glass: color-mix(in oklch, var(--card) 64%, transparent);
+    --glass-strong: color-mix(in oklch, var(--card) 92%, transparent);
+    --glass-border: oklch(1 0 0 / 0.1);
+    --overlay-glass: oklch(0 0 0 / 0.48);
     --shadow-2xs: 0 1px 2px 0 oklch(0 0 0 / 0.3);
     --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.35);
     --shadow-sm: 0 1px 3px 0 oklch(0 0 0 / 0.4), 0 1px 2px -1px oklch(0 0 0 / 0.4);
@@ -201,6 +302,19 @@
   --sidebar-ring: oklch(0.624 0.206 255.5); /* #0A84FF */
   --overlay: oklch(0 0 0 / 0.6);
   --shimmer: oklch(1 0 0 / 0.06);
+  --category-1: oklch(0.817 0.119 227.7); /* #64D2FF systemCyan */
+  --category-2: oklch(0.755 0.189 344); /* #FF78CD systemPink, toward magenta, lighter */
+  --category-3: oklch(0.885 0.181 94.8); /* #FFD60A systemYellow */
+  --category-4: oklch(0.758 0.2 319.2); /* #E581FF systemPurple, lighter */
+  --category-5: oklch(0.851 0.115 192.4); /* #63E6E2 systemMint */
+  --category-6: oklch(0.739 0.064 73); /* #C4A57E systemBrown, lighter */
+  --category-7: oklch(0.771 0.118 212); /* #40C8E0 systemTeal */
+  --category-8: oklch(0.73 0.15 245.3); /* #47AFFF systemBlue, lighter */
+  --category-other: oklch(0.738 0.007 286.2); /* #AAAAAF systemGray, lighter */
+  --glass: color-mix(in oklch, var(--card) 64%, transparent);
+  --glass-strong: color-mix(in oklch, var(--card) 92%, transparent);
+  --glass-border: oklch(1 0 0 / 0.1);
+  --overlay-glass: oklch(0 0 0 / 0.48);
   --shadow-2xs: 0 1px 2px 0 oklch(0 0 0 / 0.3);
   --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.35);
   --shadow-sm: 0 1px 3px 0 oklch(0 0 0 / 0.4), 0 1px 2px -1px oklch(0 0 0 / 0.4);

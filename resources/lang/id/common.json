@@ -89,5 +89,25 @@
     "label": "Verifikasi",
     "failed": "Centang kotak verifikasi lagi, lalu kirim ulang.",
     "unavailable": "Verifikasi sedang tidak bisa dihubungi. Tunggu sebentar, lalu kirim ulang."
+  },
+  "display": {
+    "title": "Tampilan",
+    "intro": "Pilihan ini tersimpan di akun Anda dan berlaku di semua perangkat.",
+    "motion_legend": "Animasi",
+    "motion": {
+      "device": "Ikuti perangkat",
+      "device_hint": "Mengikuti pengaturan gerakan di perangkat Anda.",
+      "reduce": "Kurangi",
+      "reduce_hint": "Tanpa gerakan. Perubahan di layar hanya memudar sebentar.",
+      "full": "Penuh",
+      "full_hint": "Semua animasi tampil, walaupun perangkat meminta gerakan dikurangi."
+    },
+    "save": "Simpan tampilan",
+    "saved": "Tampilan disimpan."
+  },
+  "browser": {
+    "outdated": "Peramban Anda perlu diperbarui agar SIGRAK berjalan baik.",
+    "update_with": "Perbarui atau pasang salah satu peramban ini:",
+    "apple": "Di iPhone, iPad, atau Mac, perbarui sistem perangkat untuk memperbarui Safari."
   }
 }

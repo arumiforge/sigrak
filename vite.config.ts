@@ -23,6 +23,19 @@ export default defineConfig({
     },
   },
 
+  /**
+   * Supported browsers (docs/fondasi/web-baseline.md §6, D-501): the
+   * last two versions of Chrome, Edge, Firefox, Safari and Samsung
+   * Internet, current and previous iOS (`browserslist` in package.json,
+   * also the test matrix). The build target is a floor at or below all
+   * of them (Samsung Internet runs on Chromium 136 or later), so modern
+   * syntax ships as written; older browsers get the notice in
+   * inertia_layout.edge, no polyfills.
+   */
+  build: {
+    target: ['chrome136', 'edge136', 'firefox145', 'safari26', 'ios26'],
+  },
+
   server: {
     // The dev server runs inside AdonisJS on app., admin. and ujian. hosts.
     allowedHosts: ['.sigrak.test'],

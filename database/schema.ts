@@ -1971,6 +1971,25 @@ export class TopicSchema extends BaseModel {
   declare weeklyDistribution: any
 }
 
+export class UserSettingSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'keyboardShortcuts', 'motion', 'staffUserId', 'updatedAt', 'userId'] as const
+  $columns = UserSettingSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare keyboardShortcuts: boolean
+  @column()
+  declare motion: string
+  @column()
+  declare staffUserId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+}
+
 export class UserSchema extends BaseModel {
   static $columns = ['betaEndsAt', 'betaStartedAt', 'createdAt', 'email', 'emailVerifiedAt', 'id', 'lastActiveAt', 'name', 'nip', 'password', 'trialDays', 'trialStartedAt', 'updatedAt'] as const
   $columns = UserSchema.$columns

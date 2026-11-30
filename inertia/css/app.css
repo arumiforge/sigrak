@@ -25,6 +25,34 @@
 }
 
 /*
+ * The *Animasi* switch (Akun > Tampilan, D-503) next to the device
+ * setting: `html[data-motion]` is `device` (follow
+ * prefers-reduced-motion), `reduce` (always reduced) or `full` (never
+ * reduced). Tailwind's `motion-safe:` and `motion-reduce:` follow both.
+ */
+@custom-variant motion-reduce {
+  &:where([data-motion='reduce'] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:where([data-motion='device'] *, :root:not([data-motion]) *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant motion-safe {
+  &:where([data-motion='full'] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:where([data-motion='device'] *, :root:not([data-motion]) *) {
+      @slot;
+    }
+  }
+}
+
+/*
  * Design tokens mapped into Tailwind (design-system.md, Stack mapping):
  * the standard shadcn/studio mapping (bg-background, bg-card,
  * text-muted-foreground, border-border, bg-primary, …) plus SIGRAK's
@@ -77,6 +105,28 @@
   --color-info-foreground: var(--info-foreground);
   --color-info-soft: var(--info-soft);
   --color-overlay: var(--overlay);
+  --color-overlay-glass: var(--overlay-glass);
+
+  /* Category hues (D-503): text-category-3, bg-category-3/14, … */
+  --color-category-1: var(--category-1);
+  --color-category-2: var(--category-2);
+  --color-category-3: var(--category-3);
+  --color-category-4: var(--category-4);
+  --color-category-5: var(--category-5);
+  --color-category-6: var(--category-6);
+  --color-category-7: var(--category-7);
+  --color-category-8: var(--category-8);
+  --color-category-other: var(--category-other);
+
+  /* Glass fills and edge (the `glass` utilities below add the blur) */
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-border: var(--glass-border);
+
+  /* Motion: ease-standard, ease-enter, ease-exit (durations: duration-(--duration-base)) */
+  --ease-standard: var(--ease-standard);
+  --ease-enter: var(--ease-enter);
+  --ease-exit: var(--ease-exit);
 
   /* Type scale 13 / 15 / 17 / 20 / 24 / 30 px; reading text 16 px */
   --text-xs: 0.8125rem;
@@ -109,6 +159,7 @@
   --shadow-lg: var(--shadow-lg);
   --shadow-xl: var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);
+  --shadow-glow: var(--shadow-glow);
 }
 
 @layer base {
@@ -146,42 +197,158 @@
     display: none !important;
   }
 
+  /*
+   * Reduced motion: the device asks for less while *Animasi* is "Ikuti
+   * perangkat", or *Animasi* is "Kurangi" (D-503). "Penuh" plays
+   * everything. Motion components follow the same choice through
+   * MotionConfig (inertia/app.tsx).
+   */
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    :root:not([data-motion='full']) *,
+    :root:not([data-motion='full']) *::before,
+    :root:not([data-motion='full']) *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
   }
+
+  [data-motion='reduce'] *,
+  [data-motion='reduce'] *::before,
+  [data-motion='reduce'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /*
- * Shimmer skeleton (Skeleton variant="shimmer"): studio's
- * shimmer-skeleton in CSS, a soft light sweeping left to right over the
- * placeholder. Reduced motion stops it (base layer above).
+ * Glass and blur (design-system.md, Glass and blur): frosted fills for
+ * floating and sticky layers only (header, bottom navigation, bulk-action
+ * bar, command palette). `glass` carries titles and icons;
+ * `glass-strong` carries body text, muted text, links and controls
+ * (both checked over white and black content by contrast.mjs). Solid
+ * card where blur is missing or the person asks for less transparency.
+ * The light-catching edge is `border-glass-border` where it suits.
  */
-@utility skeleton-shimmer {
-  background-image: linear-gradient(110deg, transparent 30%, var(--shimmer) 50%, transparent 70%);
-  background-size: 200% 100%;
-  animation: sigrak-shimmer 1.7s cubic-bezier(0.445, 0.05, 0.55, 0.95) infinite;
+@utility glass {
+  background-color: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--card);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--card);
+    backdrop-filter: none;
+  }
 }
 
-@keyframes sigrak-shimmer {
-  from {
-    background-position: 150% 0;
+@utility glass-strong {
+  background-color: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--card);
   }
-  to {
-    background-position: -50% 0;
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--card);
+    backdrop-filter: none;
+  }
+}
+
+/* Small chips over pictures, and big hero panels */
+@utility glass-blur-sm {
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+}
+
+@utility glass-blur-lg {
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  backdrop-filter: var(--glass-blur-lg);
+}
+
+/* Behind dialogs, sheets and the command palette (elevation 5) */
+@utility overlay-glass {
+  background-color: var(--overlay-glass);
+  -webkit-backdrop-filter: var(--overlay-blur);
+  backdrop-filter: var(--overlay-blur);
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--overlay);
+    backdrop-filter: none;
   }
 }
 
 /*
- * Page changes (D-389): only the page content cross-fades; the header,
- * sidebar and bottom navigation stay put. Skipped for reduced motion
- * (app.tsx does not start a transition then).
+ * Gradients (design-system.md, Gradients), as background images:
+ * bg-gradient-brand, bg-gradient-brand-soft, bg-gradient-surface,
+ * bg-gradient-spotlight, bg-gradient-chart-1 … 5.
+ */
+@utility bg-gradient-brand {
+  background-image: var(--gradient-brand);
+}
+
+@utility bg-gradient-brand-soft {
+  background-image: var(--gradient-brand-soft);
+}
+
+@utility bg-gradient-surface {
+  background-image: var(--gradient-surface);
+}
+
+@utility bg-gradient-spotlight {
+  background-image: var(--gradient-spotlight);
+}
+
+@utility bg-gradient-chart-1 {
+  background-image: var(--gradient-chart-1);
+}
+
+@utility bg-gradient-chart-2 {
+  background-image: var(--gradient-chart-2);
+}
+
+@utility bg-gradient-chart-3 {
+  background-image: var(--gradient-chart-3);
+}
+
+@utility bg-gradient-chart-4 {
+  background-image: var(--gradient-chart-4);
+}
+
+@utility bg-gradient-chart-5 {
+  background-image: var(--gradient-chart-5);
+}
+
+/*
+ * Headline words on public pages (at least 24 px): the brand gradient
+ * clipped to the text; plain primary where clipping is missing or in
+ * forced colours.
+ */
+@utility text-gradient {
+  color: var(--primary);
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    background-image: var(--gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  @media (forced-colors: active) {
+    background-image: none;
+    color: CanvasText;
+  }
+}
+
+/*
+ * Page changes (D-389, D-501; design-system.md, Motion): only the page
+ * content moves; the header, sidebar and bottom navigation stay put.
+ * New pages slide in from the right, going back slides the other way
+ * (`html[data-nav-direction]`, lib/page_transitions.ts). Shared
+ * elements (`view-transition-name` from `sharedElementName`) move from
+ * the list row to the detail header. Under reduced motion the content
+ * only cross-fades in --duration-fast and shared elements jump.
  */
 @layer base {
   ::view-transition-old(root),
@@ -193,12 +360,79 @@
     view-transition-name: page-content;
   }
 
+  ::view-transition-group(*) {
+    animation-duration: var(--duration-slow);
+    animation-timing-function: var(--ease-standard);
+  }
+
   ::view-transition-old(page-content) {
-    animation: 120ms ease-out both sigrak-fade-out;
+    animation: var(--duration-fast) var(--ease-exit) both sigrak-page-out;
   }
 
   ::view-transition-new(page-content) {
-    animation: 180ms ease-out both sigrak-fade-in;
+    animation: var(--duration-slow) var(--ease-enter) both sigrak-page-in;
+  }
+
+  [data-nav-direction='back']::view-transition-old(page-content) {
+    animation-name: sigrak-page-out-back;
+  }
+
+  [data-nav-direction='back']::view-transition-new(page-content) {
+    animation-name: sigrak-page-in-back;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full'])::view-transition-group(*) {
+      animation-duration: 0s;
+    }
+
+    :root:not([data-motion='full'])::view-transition-old(page-content) {
+      animation: var(--duration-fast) linear both sigrak-fade-out;
+    }
+
+    :root:not([data-motion='full'])::view-transition-new(page-content) {
+      animation: var(--duration-fast) linear both sigrak-fade-in;
+    }
+  }
+
+  [data-motion='reduce']::view-transition-group(*) {
+    animation-duration: 0s;
+  }
+
+  [data-motion='reduce']::view-transition-old(page-content) {
+    animation: var(--duration-fast) linear both sigrak-fade-out;
+  }
+
+  [data-motion='reduce']::view-transition-new(page-content) {
+    animation: var(--duration-fast) linear both sigrak-fade-in;
+  }
+
+  @keyframes sigrak-page-out {
+    to {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+
+  @keyframes sigrak-page-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+
+  @keyframes sigrak-page-out-back {
+    to {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+
+  @keyframes sigrak-page-in-back {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
   }
 
   @keyframes sigrak-fade-out {
@@ -210,7 +444,6 @@
   @keyframes sigrak-fade-in {
     from {
       opacity: 0;
-      transform: translateY(4px);
     }
   }
 }

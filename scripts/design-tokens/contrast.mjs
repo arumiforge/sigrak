@@ -10,6 +10,15 @@
  * (AA, normal text); field edges, the focus ring and chart marks need
  * 3:1 (non-text contrast). Also checks that the dark set under
  * `prefers-color-scheme` matches `:root.dark` line for line.
+ *
+ * UX-01 (D-501, D-503) adds the look tokens:
+ * - the 8 category hues and "Lainnya" as text on the page, cards,
+ *   popovers and their own 14 % tint (the category icon box and badge);
+ * - text on `--gradient-brand`, `--gradient-brand-soft` and
+ *   `--gradient-text` at every stop (sampled in OKLCH, as the browser
+ *   interpolates them);
+ * - text on `--glass` and `--glass-strong` over the lightest (white) and
+ *   the darkest (black) content that can scroll under the glass.
  * `--markdown` prints the table for docs/final/design-system.md.
  * Exit code 0 when every pair passes, 1 otherwise.
  */
@@ -39,10 +48,20 @@ function block(selector) {
   throw new Error(`Unclosed block ${selector}`)
 }
 
-function oklchToRgb(value) {
+function parseOklch(value) {
   const m = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+))?\s*\)$/)
   if (!m) return null
-  const [L, C, H] = [Number(m[1]), Number(m[2]), (Number(m[3]) * Math.PI) / 180]
+  return { lch: [Number(m[1]), Number(m[2]), Number(m[3])], alpha: m[4] === undefined ? 1 : Number(m[4]) }
+}
+
+function oklchToRgb(value) {
+  const parsed = parseOklch(value)
+  if (!parsed) return null
+  return { rgb: lchToRgb(parsed.lch), alpha: parsed.alpha }
+}
+
+function lchToRgb([lightness, chroma, hue]) {
+  const [L, C, H] = [lightness, chroma, (hue * Math.PI) / 180]
   const a = C * Math.cos(H)
   const b = C * Math.sin(H)
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
@@ -53,8 +72,7 @@ function oklchToRgb(value) {
     -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
   ].map((v) => Math.min(1, Math.max(0, v)))
-  const rgb = lin.map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))
-  return { rgb, alpha: m[4] === undefined ? 1 : Number(m[4]) }
+  return lin.map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))
 }
 
 const hex = (rgb) =>
@@ -145,20 +163,128 @@ const rows = pairs.map(([fg, bg, min]) => {
   return { fg, bg, min, cells }
 })
 
+/* ---------------------------------------------------------------------
+ * Look tokens (UX-01): category hues, gradients, glass
+ * ------------------------------------------------------------------- */
+
+const sets = [light, dark]
+/** A token of a set; the gradients and glass live once in `:root` and follow the colours. */
+const raw = (set, name) => set[name] ?? light[name]
+const WHITE = [1, 1, 1]
+const BLACK = [0, 0, 0]
+/** `fg` at `alpha` over `bg`, composited in sRGB as the browser paints it. */
+const over = (fg, alpha, bg) => fg.map((v, i) => v * alpha + bg[i] * (1 - alpha))
+
+function lch(set, name) {
+  const parsed = parseOklch(raw(set, name) ?? '')
+  if (!parsed || parsed.alpha !== 1) throw new Error(`--${name} is not an opaque oklch() colour`)
+  return parsed.lch
+}
+
+/** Points along an OKLCH gradient from `a` to `b` (shorter hue arc). */
+function samples(a, b, steps = 8) {
+  let dh = b[2] - a[2]
+  if (dh > 180) dh -= 360
+  if (dh < -180) dh += 360
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps
+    return lchToRgb([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + dh * t])
+  })
+}
+
+/** The colour stops of a gradient token, by the tokens it names. */
+function gradientStops(name) {
+  const stops = [...(raw(light, name) ?? '').matchAll(/var\(--([\w-]+)\)/g)].map((m) => m[1])
+  if (stops.length !== 2) throw new Error(`--${name}: expected two var() stops`)
+  return stops
+}
+
+/** `--glass`: `color-mix(in oklch, var(--card) 72%, transparent)` → card, 0.72. */
+function glassOf(set, name) {
+  const m = (raw(set, name) ?? '').match(
+    /^color-mix\(in oklch, var\(--([\w-]+)\) ([\d.]+)%, transparent\)$/
+  )
+  if (!m) throw new Error(`--${name}: expected color-mix(in oklch, var(--…) N%, transparent)`)
+  return { base: m[1], alpha: Number(m[2]) / 100 }
+}
+
+const CATEGORIES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `category-${n}`).concat('category-other')
+/** A category's tint: the icon box and badge fill (design-system.md, Icon boxes). */
+const TINT = 0.14
+
+/** [label, minimum, (set) => lowest ratio in that set] */
+const lookChecks = [
+  ...CATEGORIES.flatMap((cat) => [
+    [`\`${cat}\` on \`background\`, \`card\`, \`popover\``, TEXT, (set) =>
+      Math.min(...['background', 'card', 'popover'].map((bg) => ratio(color(set, cat), color(set, bg))))],
+    [`\`${cat}\` on its ${Math.round(TINT * 100)} % tint over \`background\`, \`card\`, \`popover\``, TEXT, (set) =>
+      Math.min(
+        ...['background', 'card', 'popover'].map((bg) =>
+          ratio(color(set, cat), over(color(set, cat), TINT, color(set, bg)))
+        )
+      )],
+  ]),
+  ...[
+    ['primary-foreground', 'gradient-brand'],
+    ['foreground', 'gradient-brand-soft'],
+  ].map(([fg, gradient]) => [
+    `\`${fg}\` on \`${gradient}\` (every stop)`,
+    TEXT,
+    (set) => {
+      const [a, b] = gradientStops(gradient)
+      return Math.min(...samples(lch(set, a), lch(set, b)).map((stop) => ratio(color(set, fg), stop)))
+    },
+  ]),
+  [`\`gradient-text\` (every stop) on \`background\`, \`card\``, TEXT, (set) => {
+    const [a, b] = gradientStops('gradient-text')
+    return Math.min(
+      ...samples(lch(set, a), lch(set, b)).flatMap((stop) =>
+        ['background', 'card'].map((bg) => ratio(stop, color(set, bg)))
+      )
+    )
+  }],
+  ...[
+    ['foreground', 'glass'],
+    ['foreground', 'glass-strong'],
+    ['muted-foreground', 'glass-strong'],
+    ['primary', 'glass-strong'],
+  ].map(([fg, glass]) => [
+    `\`${fg}\` on \`${glass}\` over white and black content`,
+    TEXT,
+    (set) => {
+      const { base, alpha } = glassOf(set, glass)
+      return Math.min(
+        ...[WHITE, BLACK].map((content) => ratio(color(set, fg), over(color(set, base), alpha, content)))
+      )
+    },
+  ]),
+]
+
+for (const [label, min, lowest] of lookChecks) {
+  const cells = sets.map((set) => {
+    const value = lowest(set)
+    if (value < min) failed = true
+    return { value, ok: value >= min }
+  })
+  rows.push({ label, min, cells })
+}
+
 if (process.argv.includes('--markdown')) {
   console.log('| Pair | Needs | Light | Dark |')
   console.log('|---|---|---|---|')
   for (const r of rows) {
     const cell = (c) => `${c.value.toFixed(2)}${c.ok ? '' : ' **fails**'}`
-    console.log(`| \`${r.fg}\` on \`${r.bg}\` | ${r.min} | ${cell(r.cells[0])} | ${cell(r.cells[1])} |`)
+    const pair = r.label ?? `\`${r.fg}\` on \`${r.bg}\``
+    console.log(`| ${pair} | ${r.min} | ${cell(r.cells[0])} | ${cell(r.cells[1])} |`)
   }
 } else {
-  const width = Math.max(...rows.map((r) => `${r.fg} on ${r.bg}`.length))
+  const name = (r) => (r.label ? r.label.replaceAll('`', '') : `${r.fg} on ${r.bg}`)
+  const width = Math.max(...rows.map((r) => name(r).length))
   console.log(`${'pair'.padEnd(width)}  need  light   dark`)
   for (const r of rows) {
     const cell = (c) => `${c.value.toFixed(2).padStart(5)}${c.ok ? ' ' : '!'}`
     console.log(
-      `${`${r.fg} on ${r.bg}`.padEnd(width)}  ${String(r.min).padEnd(4)}  ${cell(r.cells[0])}  ${cell(r.cells[1])}`
+      `${name(r).padEnd(width)}  ${String(r.min).padEnd(4)}  ${cell(r.cells[0])}  ${cell(r.cells[1])}`
     )
   }
   console.log('\nsRGB of each token (light / dark):')
