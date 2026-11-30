@@ -39,14 +39,26 @@ test.group('Palette | Pintasan keyboard switch', (group) => {
     ))
     assert.equal(response.status(), 302)
     assert.equal(response.header('location'), '/akun')
-    assert.deepEqual(await displaySettingsOf(user), { motion: 'reduce', keyboardShortcuts: false })
+    assert.deepEqual(await displaySettingsOf(user), {
+      motion: 'reduce',
+      keyboardShortcuts: false,
+      sidebarCollapsed: false,
+    })
 
     const page = await inertiaPage(client, next, '/akun')
-    assert.deepEqual(page.inertiaProps.display, { motion: 'reduce', keyboardShortcuts: false })
+    assert.deepEqual(page.inertiaProps.display, {
+      motion: 'reduce',
+      keyboardShortcuts: false,
+      sidebarCollapsed: false,
+    })
     assert.equal(page.body().flash?.success, 'Tampilan disimpan.')
 
     await postForm(client, next, '/akun/tampilan', { keyboard_shortcuts: 'true' }, '/akun')
-    assert.deepEqual(await displaySettingsOf(user), { motion: 'reduce', keyboardShortcuts: true })
+    assert.deepEqual(await displaySettingsOf(user), {
+      motion: 'reduce',
+      keyboardShortcuts: true,
+      sidebarCollapsed: false,
+    })
     assert.lengthOf(await UserSetting.query().where('user_id', user.id), 1)
   })
 
@@ -72,7 +84,11 @@ test.group('Palette | Pintasan keyboard switch', (group) => {
       '/akun'
     )
     assert.equal(response.status(), 302)
-    assert.deepEqual(await displaySettingsOf(staff), { motion: 'device', keyboardShortcuts: false })
+    assert.deepEqual(await displaySettingsOf(staff), {
+      motion: 'device',
+      keyboardShortcuts: false,
+      sidebarCollapsed: false,
+    })
     const page = await inertiaPage(client, next, '/akun')
     assert.equal(page.inertiaProps.display.keyboardShortcuts, false)
   })
