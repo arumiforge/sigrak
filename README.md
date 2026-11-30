@@ -80,7 +80,8 @@ Password for the email accounts: `sigrak-demo-2026`. All schools and people are 
 | `pnpm db:seed` | National holidays (from `docs/data/calendar`), the curriculum (imported and published, D-482) and demo data |
 | `node ace curriculum:import` | Import the curriculum data files (idempotent) |
 | `node ace curriculum:publish-imported` | Sign off and publish the seven imported curriculum versions on the owner's decision (D-482); idempotent, a rolled-back version stays draft |
-| `pnpm db:fresh` | Drop everything, migrate, seed (development only) |
+| `pnpm db:reset` | Empty the database (`node ace db:reset` drops and recreates the `public` schema; the roles stay), migrate, create the app login; development and test only, refused in production and staging |
+| `pnpm db:fresh` | `pnpm db:reset`, then `pnpm db:seed` (demo schools, so `staging:seed` needs `pnpm db:reset` instead) |
 | `pnpm audit:prod` | `pnpm audit` of production dependencies (high and critical) |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, audit, tests against PostgreSQL 18 and Redis, and the build.
