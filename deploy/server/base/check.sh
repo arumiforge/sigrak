@@ -19,13 +19,13 @@
 # SIGRAK's is deploy/server/check-app.
 #
 # Variables (optional): DOMAIN (production domain, for the printed commands),
-# APPS_ROOT (default /opt/apps; SPMB_ROOT still accepted), OFFLINE=1 (skip the network checks: repository, public URLs).
+# APPS_ROOT (default /opt/apps), OFFLINE=1 (skip the network checks: repository, public URLs).
 #
 # Output: one line per check ([ok] fine, [--] not done yet, [!!] needs attention), then the
 # state of the server (S0…S9) and the next command(s). Exit code 0, or 1 when a blocker was found.
 set -uo pipefail
 
-APPS_ROOT="${APPS_ROOT:-${SPMB_ROOT:-/opt/apps}}"
+APPS_ROOT="${APPS_ROOT:-/opt/apps}"
 DOMAIN="${DOMAIN:-}"
 OFFLINE="${OFFLINE:-0}"
 MARKER="$APPS_ROOT/.server-setup"
@@ -182,7 +182,7 @@ if [ -f "$MARKER" ]; then
     SETUP_DONE=1
     ok "setup.sh has run ($(sed -n 's/^last_run=//p' "$MARKER")); server name: $(sed -n 's/^server=//p' "$MARKER" | grep . || hostname -s)"
     [ -n "$DOMAIN" ] || DOMAIN="$(sed -n 's/^domain=//p' "$MARKER")"
-elif [ -f /etc/apt/apt.conf.d/52spmb-unattended-upgrades ]; then   # file name kept from the first servers
+elif [ -f /etc/apt/apt.conf.d/52sigrak-base-unattended-upgrades ]; then
     SETUP_DONE=1
     ok "setup.sh has run (an earlier version; running it again adds the marker file)"
 else
