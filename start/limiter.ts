@@ -31,3 +31,29 @@ export const loginIpThrottle = limiter.define('login_ip', async (ctx) => {
       error.setMessage(ctx.i18n.t('auth.throttle', { minutes: 1 }))
     })
 })
+
+/**
+ * The command palette's JSON endpoints (UX-04, D-505): per account, so
+ * a whole school behind one IP never shares a budget (D-479). Search
+ * and Terakhir dibuka count apart; 120 a minute each is far above a
+ * person typing with the palette's debounce or opening pages. A
+ * limited request asked for JSON, so it gets a JSON 429 (the error
+ * handler leaves those to the limiter).
+ */
+function perAccount(name: string, requests: number) {
+  return limiter.define(name, (ctx) => {
+    const user = ctx.auth.user as { id: number } | undefined
+    const who = user ? `${ctx.auth.authenticatedViaGuard}_${user.id}` : `ip_${ctx.request.ip()}`
+    return limiter
+      .allowRequests(requests)
+      .every('1 minute')
+      .usingKey(`${name}_${who}`)
+      .limitExceeded((error) => {
+        error.setMessage(ctx.i18n.t('auth.throttle', { minutes: 1 }))
+      })
+  })
+}
+
+export const paletteSearchThrottle = perAccount('palette_search', 120)
+
+export const recentItemsThrottle = perAccount('recent_items', 120)

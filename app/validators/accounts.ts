@@ -60,9 +60,14 @@ export const changePasswordValidator = vine.create({
   password: newPassword(),
 })
 
-/** Akun > Tampilan: the *Animasi* switch (D-503). */
+/**
+ * Akun > Tampilan: the *Animasi* switch (D-503) and the *Pintasan
+ * keyboard* switch (UX-04), each from its own small form; at least one
+ * of them is sent, and only what is sent is saved.
+ */
 export const displaySettingsValidator = vine.create({
-  motion: vine.enum(MOTION_MODES),
+  motion: vine.enum(MOTION_MODES).optional().requiredIfMissing('keyboard_shortcuts'),
+  keyboard_shortcuts: vine.boolean().optional(),
 })
 
 export const switchRoleValidator = vine.create({

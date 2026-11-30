@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
+import i18nManager from '@adonisjs/i18n/services/main'
 import errorReporting from '#error_reporting/main'
 import { areaForHost, publicHost } from '#config/hosts'
 
@@ -37,11 +38,29 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   async handle(error: unknown, ctx: HttpContext) {
     /**
      * A rate-limited form post goes back to the form with a toast
-     * instead of a bare 429 page.
+     * instead of a bare 429 page. A fetch that asked for JSON (the
+     * command palette, UX-04) gets the limiter's JSON 429 instead.
      */
-    if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS && ctx.session) {
+    if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS && ctx.session && !wantsJson(ctx)) {
       ctx.session.flash('error', error.getResponseMessage(ctx))
       return ctx.response.redirect().back('/masuk')
+    }
+    /**
+     * A failed CSRF check on such a fetch answers 419 as JSON; Shield
+     * would redirect back, which a fetch cannot use. The check runs
+     * before the locale middleware, so the message comes from the
+     * default locale.
+     */
+    if (isBadCsrfToken(error) && wantsJson(ctx)) {
+      return ctx.response.status(419).json({
+        errors: [
+          {
+            message: i18nManager
+              .locale(i18nManager.defaultLocale)
+              .t('errors.page_expired', {}, error.message),
+          },
+        ],
+      })
     }
     return super.handle(error, ctx)
   }
@@ -69,4 +88,16 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       extra: { requestId: ctx.request.id(), path: ctx.request.url() },
     })
   }
+}
+
+/**
+ * A request that prefers JSON over HTML and is not an Inertia visit:
+ * the palette's fetch calls send `Accept: application/json`.
+ */
+function wantsJson(ctx: HttpContext) {
+  return !ctx.request.header('x-inertia') && ctx.request.accepts(['html', 'json']) === 'json'
+}
+
+function isBadCsrfToken(error: unknown): error is Error {
+  return error instanceof Error && (error as { code?: string }).code === 'E_BAD_CSRF_TOKEN'
 }

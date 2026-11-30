@@ -51,6 +51,7 @@
     "#integrations/*": "./app/integrations/*.js",
     "#publishing/*": "./app/publishing/*.js",
     "#help/*": "./app/help/*.js",
+    "#palette/*": "./app/palette/*.js",
     "#problems/*": "./app/problems/*.js",
     "#healthz/*": "./app/healthz/*.js",
     "#error_reporting/*": "./app/error_reporting/*.js",
