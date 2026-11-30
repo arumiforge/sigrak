@@ -11,7 +11,7 @@ import { pruneContactMessages } from '#publishing/contact_retention'
 import { CONTACT_PER_ADDRESS, CONTACT_PER_IP } from '#publishing/contact'
 import { createStaffWithRole, inertiaPage, postForm, signIn } from '#tests/accounts'
 import { visitPublic } from '#tests/publishing'
-import type { ApiClient } from '@japa/api-client'
+import type { ApiClient, ApiResponse } from '@japa/api-client'
 
 /**
  * sigrak.com tools (UX-12c): the contact form (`/kontak`), the demo
@@ -50,6 +50,19 @@ function sendJson(
     .json(data)
     .redirects(0)
   return origin ? request.header('origin', origin) : request
+}
+
+/** Awaits a request and checks its status. */
+async function expectStatus(request: PromiseLike<ApiResponse>, status: number) {
+  const response = await request
+  response.assertStatus(status)
+  return response
+}
+
+/** The server-rendered root of a page on sigrak.com. */
+async function publicRoot(client: ApiClient, path: string) {
+  const response = await visitPublic(client, path)
+  return ssrRoot(response.text())
 }
 
 async function storedMessages() {
@@ -105,11 +118,10 @@ test.group('Public tools: pages', (group) => {
     client,
     assert,
   }) => {
-    const root = ssrRoot(
-      (
-        await visitPublic(client, '/harga/hitung?untuk=sekolah&guru=12&tambahan=rapor,simulasi-tka')
-      ).text()
-    )!
+    const root = (await publicRoot(
+      client,
+      '/harga/hitung?untuk=sekolah&guru=12&tambahan=rapor,simulasi-tka'
+    ))!
     assert.include(root, 'SIGRAK Sekolah')
     assert.include(root, 'SIGRAK Guru untuk 12 guru')
     assert.include(root, 'Rp200.000')
@@ -117,15 +129,15 @@ test.group('Public tools: pages', (group) => {
     assert.include(root, 'Rp800.000')
 
     // SIGRAK Pengawas: no number, the same honest text as /harga (D-500).
-    const supervisor = ssrRoot((await visitPublic(client, '/harga/hitung?untuk=pengawas')).text())!
+    const supervisor = (await publicRoot(client, '/harga/hitung?untuk=pengawas'))!
     assert.include(supervisor, 'Harga diumumkan saat langganan dibuka')
     assert.notInclude(supervisor, 'Dibayar guru')
   })
 
   test('a topic in the address preselects the contact form', async ({ client, assert }) => {
-    const root = ssrRoot((await visitPublic(client, '/kontak?topik=school')).text())!
+    const root = (await publicRoot(client, '/kontak?topik=school'))!
     assert.match(root, /<option value="school" selected="">Berlangganan untuk sekolah<\/option>/)
-    const unknown = ssrRoot((await visitPublic(client, '/kontak?topik=%3Cscript%3E')).text())!
+    const unknown = (await publicRoot(client, '/kontak?topik=%3Cscript%3E'))!
     assert.notInclude(unknown, '<script>')
   })
 })
@@ -161,7 +173,7 @@ test.group('Public tools: contact form', (group) => {
   })
 
   test('a WhatsApp number is stored in the +62 form', async ({ client, assert }) => {
-    ;(await sendJson(client, { ...MESSAGE, contact: '0812-3456-7890' })).assertStatus(201)
+    await expectStatus(sendJson(client, { ...MESSAGE, contact: '0812-3456-7890' }), 201)
     const [row] = await storedMessages()
     assert.equal(row.whatsapp, '+6281234567890')
     assert.isNull(row.email)
@@ -211,21 +223,19 @@ test.group('Public tools: contact form', (group) => {
 
   test('one address may send three messages an hour', async ({ client, assert }) => {
     for (let index = 0; index < CONTACT_PER_ADDRESS.requests; index++) {
-      ;(await sendJson(client, { ...MESSAGE, contact: 'RINA.lestari@contoh.id ' })).assertStatus(
-        201
-      )
+      await expectStatus(sendJson(client, { ...MESSAGE, contact: 'RINA.lestari@contoh.id ' }), 201)
     }
     const fourth = await sendJson(client, MESSAGE)
     fourth.assertStatus(429)
     assert.include(fourth.body().error, '3 pesan dalam satu jam')
     // Another address from the same school IP still goes through (D-479).
-    ;(await sendJson(client, { ...MESSAGE, contact: 'guru.lain@contoh.id' })).assertStatus(201)
+    await expectStatus(sendJson(client, { ...MESSAGE, contact: 'guru.lain@contoh.id' }), 201)
     assert.lengthOf(await storedMessages(), 4)
   })
 
   test('the per-IP flood brake stops a burst', async ({ client, assert }) => {
     for (let index = 0; index < CONTACT_PER_IP.requests; index++) {
-      ;(await sendJson(client, { ...MESSAGE, message: '' })).assertStatus(422)
+      await expectStatus(sendJson(client, { ...MESSAGE, message: '' }), 422)
     }
     const response = await sendJson(client, MESSAGE)
     response.assertStatus(429)
@@ -250,7 +260,8 @@ test.group('Public tools: contact form', (group) => {
     )
 
     // The page carries the widget's site key.
-    assert.include((await visitPublic(client, '/kontak')).text(), 'site-key')
+    const page = await visitPublic(client, '/kontak')
+    assert.include(page.text(), 'site-key')
 
     const missing = await sendJson(client, MESSAGE)
     missing.assertStatus(422)
@@ -258,15 +269,15 @@ test.group('Public tools: contact form', (group) => {
       missing.body().errors.turnstile,
       'Centang kotak verifikasi lagi, lalu kirim ulang.'
     )
-    ;(await sendJson(client, { ...MESSAGE, 'cf-turnstile-response': 'bad' })).assertStatus(422)
+    await expectStatus(sendJson(client, { ...MESSAGE, 'cf-turnstile-response': 'bad' }), 422)
     // A token solved on app. does not count on sigrak.com.
-    ;(await sendJson(client, { ...MESSAGE, 'cf-turnstile-response': 'app' })).assertStatus(422)
+    await expectStatus(sendJson(client, { ...MESSAGE, 'cf-turnstile-response': 'app' }), 422)
     const down = await sendJson(client, { ...MESSAGE, 'cf-turnstile-response': 'down' })
     down.assertStatus(422)
     assert.include(down.body().errors.turnstile, 'tidak bisa dihubungi')
     assert.lengthOf(await storedMessages(), 0)
 
-    ;(await sendJson(client, { ...MESSAGE, 'cf-turnstile-response': 'good' })).assertStatus(201)
+    await expectStatus(sendJson(client, { ...MESSAGE, 'cf-turnstile-response': 'good' }), 201)
     assert.lengthOf(await storedMessages(), 1)
   })
 
@@ -371,7 +382,8 @@ test.group('Public tools: console inbox', (group) => {
           updated_at: now.toJSDate(),
         })
     }
-    return (await storedMessages()).map((row) => Number(row.id))
+    const rows = await storedMessages()
+    return rows.map((row) => Number(row.id))
   }
 
   test('support lists masked messages and opens one in full', async ({ client, assert }) => {
@@ -453,8 +465,8 @@ test.group('Public tools: console inbox', (group) => {
     const [id] = await received(1)
     const staff = await createStaffWithRole('marketing', { regionIds: [] })
     const session = await signIn(client, 'admin', staff.email)
-    ;(await inertiaPage(client, session, '/pesan-kontak')).assertStatus(403)
-    ;(await inertiaPage(client, session, `/pesan-kontak/${id}`)).assertStatus(403)
+    await expectStatus(inertiaPage(client, session, '/pesan-kontak'), 403)
+    await expectStatus(inertiaPage(client, session, `/pesan-kontak/${id}`), 403)
   })
 
   test('retention deletes answered messages after 180 days and forgotten ones after 365', async ({
@@ -492,8 +504,9 @@ test.group('Public tools: console inbox', (group) => {
         })
     }
     assert.deepEqual(await pruneContactMessages(now), { answered: 1, unanswered: 1 })
+    const kept = await storedMessages()
     assert.deepEqual(
-      (await storedMessages()).map((row) => row.name),
+      kept.map((row) => row.name),
       ['Pengirim 1', 'Pengirim 3']
     )
   })
