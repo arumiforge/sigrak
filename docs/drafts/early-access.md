@@ -1,6 +1,6 @@
 # Early access (RS-32, D-498, D-502)
 
-Design of the beta sign-up on production: who applies, how Tim SIGRAK decides, invitations, the quota and the free month, plus the D-502 refinements (quota vs invitations, regional invitations, teachers name their school, Turnstile in the console and on sign-in, WhatsApp and community links, retention). Short on purpose; the code comments carry the detail.
+Design of the beta sign-up on production: who applies, how Tim SIGRAK decides, invitations, the quota and the free month, plus the D-502 refinements (quota vs invitations, regional invitations, teachers name their school, Turnstile in the console and on sign-in, WhatsApp and community links, retention) and the D-504 answers (Turnstile on every instant sign-up, community links by Admin and Koordinator wilayah, WhatsApp on invitations, the home school keeps its region). Short on purpose; the code comments carry the detail.
 
 ## 1. Fit with what exists
 
@@ -43,7 +43,7 @@ Design of the beta sign-up on production: who applies, how Tim SIGRAK decides, i
 
 One pending application per email and kind (partial unique index). After a decline the same email may apply again (a new row).
 
-`early_access_invitations` (also Tim SIGRAK's own): `public_id`, `kind`, `note` (≤ 300), `region_id` (D-502: province, kabupaten/kota or kecamatan; null = every region), `token_hash` (only the hash, like other links), `expires_at` (14 days), `created_by_staff_id`, `revoked_at`/`revoked_by_staff_id`, `accepted_at`, `created_school_id`, `user_id`.
+`early_access_invitations` (also Tim SIGRAK's own): `public_id`, `kind`, `note` (≤ 300), `region_id` (D-502: province, kabupaten/kota or kecamatan; null = every region), `token_hash` (only the hash, like other links), `expires_at` (14 days), `created_by_staff_id`, `revoked_at`/`revoked_by_staff_id`, `accepted_at`, `created_school_id`, `user_id`, `whatsapp` (D-504: `+628…`; optional from staff when making the link, replaced by the invitee's own number on use).
 
 Beta period: `schools.beta_started_at`/`beta_ends_at` (school applicants and school invitations) and `users.beta_started_at`/`beta_ends_at` (individual teachers only). A teacher who joins a beta school shares the school's period through the membership, like the school trial extension.
 
@@ -73,7 +73,9 @@ invitation: open ──accept──► accepted     (account made at once, free 
 - **Approve:** inside the quota only (§5). School: creates the school (directory data when matched, `region_source` `npsn_directory` or `staff_manual`), the operator account (or links the existing account with that email) and the operator membership, in one transaction. Teacher: creates the account (or uses the existing one). New accounts get a random password and a 7-day "Atur kata sandi" link; existing accounts get a "Masuk" button.
 - **Decline:** optional reason, mailed as written; the mail says they may apply again later.
 - **Approve (teacher):** also keeps the named school as the teacher's home school.
+- **Home school after joining a school (D-504):** the home school keeps its original region. Joining a school (operator invitation, D-459) adds a membership and never changes `teacher_home_schools`, so Penjualan of the home-school region keep reaching the teacher, besides Penjualan of the new school's region.
 - **Invitation:** Admin or Penjualan make a link (kind, region, optional note), shown once to copy. Opening it shows the school part (school links: the school; teacher links since D-502: the school they teach at) and the account with a password, so the invitee is in at once; it then sends the D-469 confirmation mail. Single use, 14 days, revocable.
+- **WhatsApp on invitations (D-504):** the console form has an optional "Nomor WhatsApp penerima" (same validation and normalisation as the application; the list shows it masked); the invitation form asks for the invitee's own WhatsApp number (required, same field and rule as the application) and the consent text names it. The invitee's number replaces the one staff noted. Never logged. School invitations from operators and from the console Sekolah page (D-182, D-459) are not early access and do not ask for it.
 - **Regional invitations (D-502):** Owner and Admin may leave the region empty (every region) or pick one; Penjualan and Koordinator wilayah must pick a region inside their scope (the region or an ancestor is in the scope) and see and revoke only links inside it. On use, the school (the NPSN's directory region, or the typed kabupaten/kota) must lie inside the link's region, else "Sekolah ini berada di luar wilayah undangan…". The console list shows "Berlaku di …" / "Berlaku di semua wilayah"; the invitation page names the region.
 
 ## 5. Quota
@@ -85,7 +87,7 @@ invitation: open ──accept──► accepted     (account made at once, free 
 ## 6. Console
 
 - **Akses awal** (`/akses-awal`, menu group Sekolah): tabs Menunggu / Disetujui / Ditolak, filter by kind and search by name, email, school or NPSN; quota usage at the top; WhatsApp masked (`0812-****-7890`). Detail page with the data (WhatsApp in full with "Hubungi lewat WhatsApp" for staff who may decide it), approve, and decline with a reason in a dialog.
-- **Undangan akses awal** (`/akses-awal/undangan`): create form (kind, region picker, note), list with region and state (open, used, revoked, expired), revoke with confirmation.
+- **Undangan akses awal** (`/akses-awal/undangan`): create form (kind, region picker, optional WhatsApp number, note), list with region and state (open, used, revoked, expired), revoke with confirmation.
 - **Pengaturan**: early access on/off, invitations vs quota, the two quotas. **Pengaturan › Integrasi**: Turnstile. **Pengaturan › Tautan komunitas** (`/pengaturan/tautan-komunitas`): community links.
 - **Sekolah** detail and **Pengguna**: beta period with "Tambah hari akses awal".
 
@@ -93,7 +95,7 @@ Abilities (new, group `schools`): `early_access.view`, `early_access.decide`, `e
 
 **Individual teachers in an area (D-502):** `withinScopeForUser` and the Pengguna search count a teacher whose home school (`teacher_home_schools`) lies in the area, besides active memberships. So Penjualan of that region find the teacher and extend the free month ("Tambah hari akses awal") and the trial, both within the D-481 limit. A scope that names only schools never matches a home school.
 
-**Community links (D-502):** `settings.view` sees the list; `settings.manage` (Owner, Admin) adds, changes and removes links; each change is logged (`community_link.create` / `.update` / `.delete`). Shown in the app on Akun as "Komunitas SIGRAK" to signed-in school users only, when a place matches the link's roles and region: an active membership (role; school kecamatan, kabupaten/kota or province), an approved pengawas assignment (role `supervisor`), or, for a teacher without a school, their home school (role `teacher`). Never on public pages; applicants still waiting have no account. Only https URLs (WhatsApp channels `https://whatsapp.com/channel/…`, groups `https://chat.whatsapp.com/…`, any other https page).
+**Community links (D-502, D-504):** new ability `community_links.manage` (Owner, Admin, Koordinator wilayah; the page left `settings.view`/`settings.manage`). Owner and Admin manage every link (the main channel, links valid everywhere, every region). A Koordinator wilayah manages only WhatsApp group links (`https://chat.whatsapp.com/…`) limited to a region inside their scope (the region or one below it, never "every region"): the list shows only those, the region picker offers only those, links outside are "not found" (404) for change and removal, and a link cannot be moved out of the scope. A Koordinator wilayah whose scope is only a school list gets 403. The menu item "Tautan komunitas" sits under Sistem. Each change is logged (`community_link.create` / `.update` / `.delete`). Shown in the app on Akun as "Komunitas SIGRAK" to signed-in school users only, when a place matches the link's roles and region: an active membership (role; school kecamatan, kabupaten/kota or province), an approved pengawas assignment (role `supervisor`), or, for a teacher without a school, their home school (role `teacher`). Never on public pages; applicants still waiting have no account. Only https URLs (WhatsApp channels `https://whatsapp.com/channel/…`, groups `https://chat.whatsapp.com/…`, any other https page).
 
 ## 7. Privacy (UU PDP)
 
@@ -103,13 +105,14 @@ Abilities (new, group `schools`): `early_access.view`, `early_access.decide`, `e
   - **Declined:** the application row is **deleted** 90 days after the decision.
   - **Approved (customers):** kept until **5 years after the account stops being active**; then the personal columns (name, email, WhatsApp, school name, NPSN, message, reason) are cleared, and kind, region, dates and status stay for counts. "Stops being active" = the latest of `users.last_active_at` (last use of the app, touched at most once a day), the account's creation and the end of the free beta month (its own or the approved school's). Paid plans do not exist yet; when they do, the end of the last paid period joins this list. An approval whose account was deleted counts from the decision.
   - **Pending:** never auto-deleted while they wait; Tim SIGRAK decides them.
+  - **Invitations (D-504):** the WhatsApp number and the staff note of a link never used are cleared 90 days after it was revoked or expired; those of a used link follow the approved rule (5 years after the account stops being active). Open links keep them.
   - The privacy-policy draft (`docs/drafts/marketing-site/legal/kebijakan-privasi.md`) lists the application data, the WhatsApp number, community links and these periods.
 - Logs: activity rows carry ids and kinds only, never names, emails or numbers. Application logs show "Sistem" as the actor.
 - Lists show the email in full only to staff who may decide (they need it to contact the applicant) and the WhatsApp number masked; the detail page shows the number in full only to staff who may decide that application.
 
 ## 8. Abuse protection
 
-- Turnstile (D-502) on the application and invitation forms and on the sign-in pages of `app.` and `admin.` (`/masuk`); not on `ujian.` (pupils sign in together in class with exam cards; their own limits apply). Verified server-side for every submit (success and the hostname of the area); fails closed when Cloudflare cannot be reached. On sign-in the check runs before the password, so a failed check never counts as a wrong password.
+- Turnstile (D-502) on the application and invitation forms and on the sign-in pages of `app.` and `admin.` (`/masuk`), and (D-504) on every instant sign-up: `/daftar` while early access is off, and the school invitation link `/undangan/:token` when it makes an account or signs one in (not when a signed-in user joins); same setting, same server-side check, same messages; not on `ujian.` (pupils sign in together in class with exam cards; their own limits apply). Verified server-side for every submit (success and the hostname of the area); fails closed when Cloudflare cannot be reached. On sign-in the check runs before the password, so a failed check never counts as a wrong password.
 - Where the settings come from (decided here): Fondasi settings precedence. When any of `TURNSTILE_ENABLED`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` is set in env, env decides and Konsol › Integrasi shows the values read-only ("Diatur oleh server", the secret as its last four). Otherwise the console holds the switch and both keys (`integration_settings` key `turnstile`, encrypted whole with the app key; changes logged by field name, never the secret). Neither: off. Turnstile runs only when switched on and both keys are set. Development and tests: off unless a test turns it on (fake verifier).
 - CSP always allows `https://challenges.cloudflare.com` for scripts and frames, because the console switch changes without a restart while the policy is read at boot.
 - Per-IP flood brakes (D-479): the application shares `/daftar`'s brake (120/min, as the sign-up), NPSN lookup 120/min, invitation form 120/min.

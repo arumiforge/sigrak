@@ -3,6 +3,7 @@ import { TextField } from '~/components/text_field'
 import { PasswordField } from '~/components/password_field'
 import { SignOutButton } from '~/components/sign_out_button'
 import { Button } from '~/components/ui/button'
+import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
 
 type Role = 'principal' | 'operator' | 'teacher'
@@ -15,6 +16,8 @@ type Props = {
     schoolName: string
     role: Role
   } | null
+  /** Cloudflare Turnstile on the forms without a session while it is on (D-504). */
+  turnstile?: { siteKey: string } | null
 }
 
 /**
@@ -22,7 +25,7 @@ type Props = {
  * account, with the existing account of the invited email (it keeps its
  * documents), or with the open session of that account.
  */
-export default function Invitation({ invitation }: Props) {
+export default function Invitation({ invitation, turnstile = null }: Props) {
   const t = useT()
   const { url } = usePage()
 
@@ -123,6 +126,7 @@ export default function Invitation({ invitation }: Props) {
                 </>
               )}
               {mode === 'join' && <p>{t('accounts.invitation.join', values)}</p>}
+              {mode !== 'join' && <TurnstileWidget widget={turnstile} error={errors.turnstile} />}
 
               <Button type="submit" className="w-full" disabled={processing}>
                 {processing

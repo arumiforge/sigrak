@@ -28,8 +28,15 @@ const UNSCOPED_ROLES: readonly StaffRole[] = ['owner', 'admin']
 
 export type EarlyAccessAbility = Extract<StaffAbility, `early_access.${string}`>
 
+/**
+ * Abilities limited by the region scope in the same way: early access
+ * and community links (D-504: Koordinator wilayah manages the WhatsApp
+ * groups of their regions).
+ */
+export type RegionBoundAbility = EarlyAccessAbility | 'community_links.manage'
+
 /** The region ids an ability is limited to, or null for every region. */
-export function earlyAccessRegions(staff: StaffUser, ability: EarlyAccessAbility): number[] | null {
+export function earlyAccessRegions(staff: StaffUser, ability: RegionBoundAbility): number[] | null {
   const regions = new Set<number>()
   for (const assignment of grantsFor(staff, ability)) {
     if (UNSCOPED_ROLES.includes(assignment.role)) return null
@@ -44,7 +51,7 @@ export function earlyAccessRegions(staff: StaffUser, ability: EarlyAccessAbility
 }
 
 /** Whether the staff member may use the ability anywhere at all. */
-export function canUseEarlyAccess(staff: StaffUser, ability: EarlyAccessAbility) {
+export function canUseEarlyAccess(staff: StaffUser, ability: RegionBoundAbility) {
   if (!staffCan(staff, ability)) return false
   const regions = earlyAccessRegions(staff, ability)
   return regions === null || regions.length > 0

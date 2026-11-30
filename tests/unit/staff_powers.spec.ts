@@ -9,7 +9,7 @@ import { ROLE_SCOPES, STAFF_ROLES, type StaffRole } from '#staff/roles'
 
 /**
  * The access matrix of docs/drafts/internal-roles.md §3 with D-340,
- * D-341, D-439, D-477 and D-498, written out by hand: powers.ts must grant
+ * D-341, D-439, D-477, D-498 and D-504, written out by hand: powers.ts must grant
  * exactly this, so a change to a role's powers is a deliberate change
  * to this list too (D-314: powers fixed in code).
  */
@@ -77,6 +77,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'forum.manage',
     'settings.view',
     'settings.manage',
+    'community_links.manage',
     'integrations.view',
     'integrations.manage',
     'ai_models.view',
@@ -146,7 +147,13 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'reports.view',
   ],
   sales: SALES,
-  regional_lead: [...SALES, 'layers.approve', 'subscriptions.view', 'payments.view'],
+  regional_lead: [
+    ...SALES,
+    'layers.approve',
+    'subscriptions.view',
+    'payments.view',
+    'community_links.manage',
+  ],
   finance: [
     ...EVERYONE,
     'schools.view',

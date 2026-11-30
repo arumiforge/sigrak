@@ -19,6 +19,12 @@ import { DateTime } from 'luxon'
  *   approval whose account was deleted counts from the decision.
  * - Pending applications are never touched while they wait; Tim SIGRAK
  *   decides them.
+ * - Invitations (D-504): the WhatsApp number and the staff note of a
+ *   link that was never used are cleared 90 days after it was revoked
+ *   or expired, like a declined application; those of a used link
+ *   follow the approved rule (5 years after the account stops being
+ *   active, from the use when the account was deleted). Open links keep
+ *   them.
  */
 export const DECLINED_RETENTION_DAYS = 90
 export const APPROVED_RETENTION_YEARS = 5
@@ -48,8 +54,28 @@ export async function pruneApplications(now = DateTime.now()) {
             ) < ?`,
     [now.toJSDate(), now.toJSDate(), cutoff]
   )
+  const unusedCutoff = now.minus({ days: DECLINED_RETENTION_DAYS }).toJSDate()
+  const cleared = await db.rawQuery(
+    `UPDATE early_access_invitations AS i
+        SET whatsapp = NULL, note = NULL, updated_at = ?
+      WHERE (i.whatsapp IS NOT NULL OR i.note IS NOT NULL)
+        AND (
+              (i.accepted_at IS NULL
+               AND COALESCE(i.revoked_at, i.expires_at) < ?)
+           OR (i.accepted_at IS NOT NULL
+               AND COALESCE(
+                     (SELECT GREATEST(u.last_active_at, u.created_at, u.beta_ends_at, s.beta_ends_at)
+                        FROM users u
+                        LEFT JOIN schools s ON s.id = i.created_school_id
+                       WHERE u.id = i.user_id),
+                     i.accepted_at
+                   ) < ?)
+            )`,
+    [now.toJSDate(), unusedCutoff, cutoff]
+  )
   return {
     deleted: Number(deleted) || 0,
     anonymised: Number((anonymised as { rowCount?: number }).rowCount) || 0,
+    invitationsCleared: Number((cleared as { rowCount?: number }).rowCount) || 0,
   }
 }

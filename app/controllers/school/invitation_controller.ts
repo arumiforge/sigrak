@@ -14,6 +14,8 @@ import {
 } from '#accounts/errors'
 import { backWithFieldError } from '#accounts/http'
 import { attemptLogin } from '#services/login_attempts'
+import { Turnstile, turnstileProblem } from '#services/turnstile'
+import { backWithErrors } from '#early_access/http'
 import { ACTIVE_MEMBERSHIP_SESSION_KEY } from '#tenancy/active_membership'
 import { acceptExistingAccountValidator, acceptNewAccountValidator } from '#validators/accounts'
 
@@ -29,6 +31,10 @@ type Mode = 'new_account' | 'sign_in' | 'join' | 'other_account'
  * - signed in as someone else: the page asks to sign out first.
  *
  * An unknown, used or expired link shows one neutral page.
+ *
+ * The two forms without a session (a new account signs up at once, an
+ * existing one signs in) are guarded by the same Turnstile check as
+ * /masuk and /daftar (D-504), checked before the password.
  */
 export default class InvitationController {
   async show(ctx: HttpContext) {
@@ -44,6 +50,7 @@ export default class InvitationController {
         schoolName: open.school.name,
         role: open.invitation.role,
       },
+      turnstile: mode === 'new_account' || mode === 'sign_in' ? await Turnstile.widget() : null,
     })
   }
 
@@ -57,6 +64,10 @@ export default class InvitationController {
     }
 
     const mode = await this.#modeFor(ctx, open.invitation.email, open.existingUser !== null)
+    if (mode === 'new_account' || mode === 'sign_in') {
+      const problem = await turnstileProblem(ctx)
+      if (problem) return backWithErrors(ctx, back, { turnstile: problem })
+    }
     let accepted: AcceptedInvitation
     try {
       if (mode === 'other_account') {

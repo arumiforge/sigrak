@@ -179,6 +179,9 @@
       "view": "Lihat pengaturan konsol",
       "manage": "Ubah pengaturan konsol"
     },
+    "community_links": {
+      "manage": "Kelola tautan komunitas (Koordinator wilayah: grup WhatsApp di wilayahnya)"
+    },
     "integrations": {
       "view": "Lihat pengaturan integrasi",
       "manage": "Ubah pengaturan integrasi"

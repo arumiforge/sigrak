@@ -327,7 +327,11 @@ test.group('Early access | approve and decline', (group) => {
     await decidedDaysAgo(idleApproval, 6 * 366)
     await decidedDaysAgo(activeApproval, 6 * 366)
 
-    assert.deepEqual(await pruneApplications(), { deleted: 1, anonymised: 1 })
+    assert.deepEqual(await pruneApplications(), {
+      deleted: 1,
+      anonymised: 1,
+      invitationsCleared: 0,
+    })
     assert.isNull(await EarlyAccessApplication.find(declined.id))
     await idleApproval.refresh()
     assert.isNull(idleApproval.email)

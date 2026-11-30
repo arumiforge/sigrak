@@ -131,6 +131,11 @@ export const ABILITY_GROUPS = {
     /** Console settings such as the default trial length (D-459). */
     'settings.view',
     'settings.manage',
+    /**
+     * SIGRAK community links (D-502, D-504): Admin every link;
+     * Koordinator wilayah only WhatsApp group links of their regions.
+     */
+    'community_links.manage',
     /** Mail, storage and chatbot provider settings (D-431, D-394). */
     'integrations.view',
     'integrations.manage',
