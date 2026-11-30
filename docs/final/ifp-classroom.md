@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-11-08); owner interview done 2026-11-04, decisions D-171…D-181 and D-233 recorded (not in v1 scope yet); later decisions D-210, D-267, D-286, D-298, D-331, D-332, D-369 applied 2026-11-10
 - **Task:** P4-02
-- **Last updated:** 2026-11-10
+- **Last updated:** 2026-11-30 (Diagram Data on Recharts, D-503); 2026-11-10
 - **UI name:** *Game kelas*. The existing add-on (D-158) keeps its name and grows into this IFP mode (D-171)
 - **Scope:** SD and MI, grades 1–6 (Fase A–C). PAUD, SMP, and SMA are out of scope.
 
@@ -142,7 +142,7 @@ All templates follow the hybrid rule: the runtime owns structure, AI fills conte
 | Jam Analog | Reading time, elapsed time | 1–3 |
 | Uang Rupiah | Buying, change, simple budget (Matematika, IPAS) | 1–4 |
 | Bangun Datar & Jaring-jaring | Shapes, symmetry, area/perimeter on a grid, nets of solids (three.js, D-033) | 2–6 |
-| Diagram Data | Build a pictogram or bar chart from class data (ApexCharts, D-033) | 2–6 |
+| Diagram Data | Build a pictogram or bar chart from class data (Recharts, D-503) | 2–6 |
 | Peta & Skala | Indonesia map, provinces, distance with a scale bar (IPAS) | 4–6 |
 | Huruf & Suku Kata | Syllable blocks, word building (B. Indonesia) | 1–2 |
 | Hijaiyah & Harakat | Letter forms, harakat, reading practice (PAI, Al-Qur'an Hadis) | 1–4 |

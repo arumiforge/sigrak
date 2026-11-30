@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-06
-- **Last updated:** 2026-11-30 (UI open for a full overhaul, D-501: Direction, motion system, glass, gradients, icon boxes, eyebrows and badges, elevation, layouts, Components and Mobile rules rewritten; interaction patterns in [`interaction-patterns.md`](interaction-patterns.md)); 2026-11-29 (design tokens on the shadcn/studio contract with Apple system colours, modern minimal direction, D-495; studio files in `vendor/`, no CLI, D-494); 2026-11-27 (shadcn/studio Pro and Hugeicons Pro styles, D-434; status colours and margin profiles confirmed, D-445; stack mapping moved to the new stack, D-389, D-390, D-402, D-407; earlier: absensi banned, guru kelas / wali kelas, D-382, D-383; terms, status labels, and sound rules from D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Last updated:** 2026-11-30 (charts, tooltips and popovers, client-only blocks, the *Animasi* and *Pintasan keyboard* switches, D-503); 2026-11-30 (UI open for a full overhaul, D-501: Direction, motion system, glass, gradients, icon boxes, eyebrows and badges, elevation, layouts, Components and Mobile rules rewritten; interaction patterns in [`interaction-patterns.md`](interaction-patterns.md)); 2026-11-29 (design tokens on the shadcn/studio contract with Apple system colours, modern minimal direction, D-495; studio files in `vendor/`, no CLI, D-494); 2026-11-27 (shadcn/studio Pro and Hugeicons Pro styles, D-434; status colours and margin profiles confirmed, D-445; stack mapping moved to the new stack, D-389, D-390, D-402, D-407; earlier: absensi banned, guru kelas / wali kelas, D-382, D-383; terms, status labels, and sound rules from D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sources:** [`Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`](../sources/Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md), [`Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`](../sources/Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md), [`Parafrase_Teks_UI_Sigrak.xlsx`](../sources/Parafrase_Teks_UI_Sigrak.xlsx)
 
 ## Purpose
@@ -40,7 +40,7 @@ A modern, rich web app on modern technology (D-501), built on the shadcn/studio 
 - **Internal console (`admin.`)** uses the same tokens. It is staff-only, so it does not have to match the school app pixel for pixel.
 - **Icons:** Hugeicons Pro (D-402, D-434) from the owner's licensed files, bundled and self-hosted, 1.5 px stroke, 20 px (24 px in the bottom nav). Only two styles ship: Rounded Stroke for default UI icons (`inertia/icons/hugeicons/rounded-stroke/`) and Rounded Solid for active and selected states (`inertia/icons/hugeicons/rounded-solid/`). Components never import the SVG files directly; every icon comes through `inertia/components/icon.tsx`.
 - **Font:** Plus Jakarta Sans, self-hosted through the build (no runtime CDN), with `font-variant-numeric: tabular-nums` in tables.
-- **Motion:** the `motion` package (Motion for React, `motion/react`), the library the studio files use, added by the motion task of the [overhaul plan](../drafts/ui-overhaul-plan.md); `MotionConfig reducedMotion="user"` at the app root; durations, easings and springs only from the [motion tokens](#motion). Page changes use the browser's View Transitions through Inertia (already on in `inertia/app.tsx`).
+- **Motion:** the `motion` package (Motion for React, `motion/react`), the library the studio files use, added by the motion task of the [overhaul plan](../drafts/ui-overhaul-plan.md); one `MotionConfig` at the app root whose `reducedMotion` follows the user's *Animasi* switch ([User switches](#user-switches)); durations, easings and springs only from the [motion tokens](#motion). Page changes use the browser's View Transitions through Inertia (already on in `inertia/app.tsx`).
 
 ## Colour tokens
 
@@ -204,7 +204,16 @@ Springs (Motion, `inertia/lib/motion.ts`):
 - **Decorative motion:** animated gradients, studio backgrounds (beams, grids, particles), Codex animations and 3D: on public pages, sign-in, empty states, dashboard heroes and celebrations; never behind dense text or tables; paused when off-screen or the tab is hidden.
 - **Never:** an interaction that waits for an animation to finish; exits longer than 200 ms; flashing more than 3 times a second; animating layout properties in a loop; motion that moves the thing the user is about to click.
 
-**Reduced motion** (`prefers-reduced-motion: reduce`, and the "Kurangi animasi" switch in Akun > Tampilan): `MotionConfig reducedMotion="user"` turns transform and layout animations off; page changes cross-fade in `--duration-fast` without sliding; entrances and staggers show at once; numbers show their final value; decorative loops, parallax, auto-playing carousels and animated backgrounds stop on a still frame; drag and drop drops without the fly-back. Opacity and colour changes up to `--duration-fast` stay, so state changes are still visible.
+**Reduced motion** (`prefers-reduced-motion: reduce` while *Animasi* is "Ikuti perangkat", or *Animasi* set to "Kurangi"; see [User switches](#user-switches)): Motion's reduced mode turns transform and layout animations off; page changes cross-fade in `--duration-fast` without sliding; entrances and staggers show at once; numbers show their final value; decorative loops, parallax, auto-playing carousels and animated backgrounds stop on a still frame; drag and drop drops without the fly-back. Opacity and colour changes up to `--duration-fast` stay, so state changes are still visible.
+
+## User switches
+
+Two switches in Akun > Tampilan (D-503), stored on the server per user with the other display settings (D-285) and applied before the first paint (an attribute on `<html>` set from the shared Inertia props), so the page never animates first and stops after.
+
+| Switch | Choices | Effect |
+|---|---|---|
+| *Animasi* | "Ikuti perangkat" (default), "Kurangi", "Penuh" | "Ikuti perangkat" follows `prefers-reduced-motion` (`MotionConfig reducedMotion="user"`); "Kurangi" always gives the [reduced-motion fallback](#motion) (`reducedMotion="always"`), even when the device allows motion; "Penuh" plays the full motion (`reducedMotion="never"`) even when the device asks for less. The same choice drives the CSS (`html[data-motion="reduce"]` next to the media query), the [client-only blocks](#client-only-blocks) and the decorative loops. Flashing limits and the "Never" rules of [Motion](#motion) apply under every choice. |
+| *Pintasan keyboard* | On (default) / off | Off turns off every single-key shortcut (WCAG 2.1.4); `Mod` shortcuts and `Esc` stay. The row shows the shortcut list, which `?` also opens anywhere ([interaction-patterns.md](interaction-patterns.md#keyboard-shortcuts)). |
 
 ## Glass and blur
 
@@ -255,7 +264,7 @@ Icons may sit in soft boxes or circles (D-501). The icon is Hugeicons Pro throug
 | `neutral` | `bg-muted text-foreground` | Default |
 | `primary` | `bg-accent text-accent-foreground` | Actions, the current area, selected items |
 | `status` | `bg-*-soft text-*` (success, warning, info, destructive) | Only when it shows a status, next to the status text |
-| `category` | `--chart-n` at 14 % fill, icon in `--chart-n` | Template types, subjects, menu groups (same hue for the same category everywhere) |
+| `category` | The category's hue (one of the 8 category hues, see the colour rules) at 14 % fill, icon in that hue | Template types, subjects, menu groups (same hue for the same category everywhere) |
 | `brand` | `--gradient-brand` fill, icon in `--primary-foreground`, `shadow-md` | Heroes and the one feature to notice |
 | `glass` | `--glass` fill, `--glass-border`, blur | Icons over illustrations or gradients |
 
@@ -296,8 +305,8 @@ Every component starts from its shadcn/studio Pro `radix` version (D-494); the s
 | Actions | Button (primary with optional glow, secondary, soft, outline, ghost, destructive, loading; studio animated buttons such as `shimmer-button` for the one main call to action of a hero), icon button with `aria-label` and tooltip, button group, split button |
 | Navigation | App shell (studio `application-shell`, `dashboard-sidebar`), collapsible sidebar with sections, sticky glass header with breadcrumbs, bottom navigation on phones, command palette (cmdk), tabs with a moving indicator (`motion-tabs`), shortcut hints (`kbd`) |
 | Forms | Input, Select, Combobox and multi-select (curriculum pickers), date and range pickers, Checkbox and Switch (studio motion variants), Radio cards (wizard choices), Textarea with counter (the optional AI note), input mask (NIK, phone), file upload with drop zone (studio `file-upload`), stepper and multi-step form (studio `multi-step-form`), autosave status |
-| Structure | Bento grid, cards with icon boxes, Tabs, Accordion, Resizable panes, Side sheet, Bottom sheet (Vaul), Dialog, Popover, Hover card, Context menu |
-| Data | Advanced data table (TanStack Table + Virtual: filters, sorting, multi-select with bulk bar, saved views, column settings, density, export) with a card list on phones; charts (studio `charts-component`); statistics and widgets (studio `statistics-component`, `widgets-component`); kanban (studio `kanban-app`); calendar (studio `event-calendar`); timeline |
+| Structure | Bento grid, cards with icon boxes, Tabs, Accordion, Resizable panes, Side sheet, Bottom sheet (Vaul), Dialog, Tooltip, Popover, Hover card ([rules](#tooltips-popovers-and-hover-cards)), Context menu |
+| Data | Advanced data table (TanStack Table + Virtual: filters, sorting, multi-select with bulk bar, saved views, column settings, density, export) with a card list on phones; charts (shadcn Chart on Recharts, studio `charts-component`; see [Charts](#charts)); statistics and widgets (studio `statistics-component`, `widgets-component`); kanban (studio `kanban-app`); calendar (studio `event-calendar`); timeline |
 | Feedback | Toast with "Urungkan", inline error and error summary, banner, result page, Empty state with illustration or icon box, Skeleton with shimmer, Progress ("Langkah 2 dari 4", rings), Status chip (text + colour, see [Status labels](#status-labels)) |
 | Content engine | Template gallery (bento, category icon boxes), Section editor with autosave and "Perbaiki bagian ini", Revision compare (old/new) with restore, Generation status panel with live progress |
 | AI keys | Key row (label, project, last 4, status chip, cooldown time), Add-key sheet with test result and the multi-key consent box |
@@ -306,6 +315,44 @@ Every component starts from its shadcn/studio Pro `radix` version (D-494); the s
 | Policy (from P5-04, D-358) | Dasar Kebijakan panel (CP, TP, DPL, principles, rule-set version); Cek Keselarasan lines: **block** (`--destructive`, cannot save), **warning** (`--warning`), **hint** (`--info`), each with an icon and a text label, never colour alone; "Contoh" tag on example defaults (D-353) |
 
 Margin profiles by template (D-283, confirmed by D-445): **Buku administrasi** for book-type documents and Berkas, **Dokumen ajar** for RPM, LKPD and question sets, **Lembar tunggal** for letters and single sheets.
+
+### Tooltips, popovers and hover cards
+
+Three floating layers with different jobs (D-503). All sit at elevation 4, may use the glass tokens (`--glass-strong` when they carry text), keep 8 px collision padding from the viewport edge and flip or shift instead of being cut off.
+
+| Layer | Opens on | Holds | On phones |
+|---|---|---|---|
+| **Tooltip** (Radix Tooltip) | Hover and keyboard focus, after about 300 ms (`delayDuration` 300; moving between tooltips opens the next at once); closes on `Esc`, blur or pointer leave | Only a short, non-essential hint: the name of an icon-only button, a truncated label, a shortcut shown as `kbd` ("Simpan `Mod+S`") | Not shown (touch screens do not hover), so nothing in it may be needed |
+| **Popover** (Radix Popover) | Click or tap on its trigger | Interactive or longer content: small forms, one filter, details, a colour or date choice | A bottom sheet (Vaul) when the content is wider than about 320 px; a small popover stays a popover |
+| **Hover card** (Radix HoverCard) | Hover on laptops only (`(hover: hover) and (pointer: fine)`), same delay as tooltips | A rich preview of a linked record: a person, a school, a document | A tap opens the same preview as a popover or bottom sheet |
+
+- A tooltip never holds controls, links or the only copy of information. An icon-only button still has its own `aria-label`; the tooltip is linked with `aria-describedby` (Radix does this) and repeats or extends it.
+- A popover moves focus into itself on open, closes on `Esc` or an outside click and returns focus to its trigger; the trigger carries `aria-expanded` and `aria-controls`.
+- A hover card is a shortcut, not the only path: its trigger is a link to the full record, and screen-reader and keyboard users get the same content there.
+- Motion: fade and scale from the trigger side in `--duration-fast` (tooltip) or `--duration-base` (popover, hover card); under reduced motion a fade only.
+
+### Charts
+
+| Where | Library | Notes |
+|---|---|---|
+| App dashboards, score analysis, portal summaries, charts in teaching content (app and exam client) | **Recharts** through the shadcn Chart component, as the studio blocks use it | The standard. Colours only from `--chart-1…5` (and the category hues for categories); `ChartTooltip`, `ChartLegend` or direct labels always present |
+| Heavy charts Recharts does not cover well: calendar heatmaps, sankey, gauges, thousands of points | **Apache ECharts** | Imported lazily only on the pages that need it, as a [client-only block](#client-only-blocks); themed from the same tokens |
+| Charts in generated PDFs | **Typst's own plotting** | Drawn server-side by the PDF pipeline (D-450); no browser chart library |
+
+ApexCharts is no longer used (D-503). Every chart has a title, a legend or direct labels (never colour alone), a text summary or data table for screen readers, an empty and a loading state, and draws once with `--duration-slower` (no draw under reduced motion).
+
+### Client-only blocks
+
+3D (three.js, react-three-fiber, cobe), MapLibre maps and canvas charts (ECharts) never render on the server (D-503). Under Inertia SSR each one sits in one shared `ClientOnly` wrapper:
+
+1. **Poster first.** The server and the first paint show a poster of a fixed aspect ratio (`aspect-ratio` on the box): a still image of the scene, map or chart, or a skeleton of the same shape. No layout shift when the live block replaces it.
+2. **Lazy import near the viewport.** After hydration the heavy chunk is imported with a dynamic `import()` only when the block comes near the viewport (`IntersectionObserver` with a margin of about one screen), never on page load.
+3. **Capability check.** 3D and maps start only when WebGL is available (a `webgl2`, else `webgl`, context can be created); otherwise the poster stays with a short note if the block carries information.
+4. **Reduced motion.** When motion is reduced ([User switches](#user-switches)) the block shows a still frame: no auto-rotation, no camera flights, no animated globe; the user may still drag or zoom on purpose.
+5. **Errors.** An error boundary around the live block falls back to the poster; a lost WebGL context does the same.
+6. **Cost while running.** react-three-fiber uses `frameloop="demand"` (or pauses its loop) and renders only on change; any scene stops rendering when offscreen or when the tab is hidden; the device pixel ratio is capped (`dpr={[1, 2]}`).
+7. **Clean up.** On unmount, geometries, materials, textures, the renderer and the map instance are disposed so GPU memory is released.
+8. **Bundle.** These libraries stay out of the SSR bundle and out of the main client chunk (imported only inside the lazy chunk); the `ClientOnly` wrapper is the only place that imports them.
 
 ## Status labels
 

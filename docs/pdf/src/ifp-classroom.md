@@ -1,10 +1,10 @@
 # Game kelas: Pembelajaran dengan Interactive Flat Panel (IFP) untuk SD/MI
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/ifp-classroom.md</code> pada 10 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/ifp-classroom.md</code> pada 30 November 2026.</p>
 
 - **Status:** final (disetujui 2026-11-08); wawancara pemilik selesai 2026-11-04, keputusan D-171…D-181 dan D-233 sudah dicatat (belum masuk cakupan v1); keputusan berikutnya D-210, D-267, D-286, D-298, D-331, D-332, D-369 diterapkan 2026-11-10
 - **Tugas:** P4-02
-- **Terakhir diperbarui:** 2026-11-10
+- **Terakhir diperbarui:** 2026-11-30 (Diagram Data memakai Recharts, D-503); 2026-11-10
 - **Nama di UI:** *Game kelas*. Add-on yang sudah ada (D-158) tetap memakai namanya dan berkembang menjadi mode IFP ini (D-171)
 - **Cakupan:** SD dan MI, kelas 1–6 (Fase A–C). PAUD, SMP, dan SMA di luar cakupan.
 
@@ -146,7 +146,7 @@ Semua templat mengikuti aturan hibrida: runtime memegang struktur, AI hanya meng
 | Jam Analog | Membaca waktu, lama waktu | 1–3 |
 | Uang Rupiah | Membeli, uang kembalian, anggaran sederhana (Matematika, IPAS) | 1–4 |
 | Bangun Datar & Jaring-jaring | Bangun, simetri, luas/keliling pada kisi, jaring-jaring bangun ruang (three.js, D-033) | 2–6 |
-| Diagram Data | Membuat piktogram atau diagram batang dari data kelas (ApexCharts, D-033) | 2–6 |
+| Diagram Data | Membuat piktogram atau diagram batang dari data kelas (Recharts, D-503) | 2–6 |
 | Peta & Skala | Peta Indonesia, provinsi, jarak dengan skala batang (IPAS) | 4–6 |
 | Huruf & Suku Kata | Blok suku kata, menyusun kata (B. Indonesia) | 1–2 |
 | Hijaiyah & Harakat | Bentuk huruf, harakat, latihan membaca (PAI, Al-Qur'an Hadis) | 1–4 |

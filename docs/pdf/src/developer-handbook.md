@@ -1,9 +1,9 @@
 # Buku Panduan Pengembang SIGRAK
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/developer-handbook.md</code> pada 29 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/developer-handbook.md</code> pada 30 November 2026.</p>
 
 - **Status:** final (permintaan pemilik 2026-11-09, D-361)
-- **Terakhir diperbarui:** 2026-11-29 (RS-26: tampilan modern minimalis dengan biru sistem, D-495); 2026-11-28 (D-452: CP per elemen, KKA, kepanduan, AN untuk MI; sebelumnya: shadcn/studio Pro dan gaya Hugeicons Pro, D-434; R0-03: stack lama dihapus, stack baru D-388…D-409; transisi Bahasa Inggris D-410)
+- **Terakhir diperbarui:** 2026-11-30 (pustaka sesuai D-503, file studio sesuai D-494, pola interaksi ditautkan); 2026-11-29 (RS-26: tampilan modern minimalis dengan biru sistem, D-495); 2026-11-28 (D-452: CP per elemen, KKA, kepanduan, AN untuk MI; sebelumnya: shadcn/studio Pro dan gaya Hugeicons Pro, D-434; R0-03: stack lama dihapus, stack baru D-388…D-409; transisi Bahasa Inggris D-410)
 - **Pembaca:** setiap pengembang atau agen baru yang bergabung dengan SIGRAK, sebelum membaca dokumen lain. PDF berbahasa Indonesia ini, `docs/pdf/developer-handbook.pdf`, adalah satu bacaan lengkap untuk pengembang baru (D-361).
 - **PDF berbahasa Indonesia:** `docs/pdf/developer-handbook.pdf`, diterjemahkan di `docs/pdf/src/developer-handbook.md`
 
@@ -680,7 +680,7 @@ SIGRAK dibangun ulang di fase R (D-388…D-421). Aturan produk di buku panduan i
 | Antrean, realtime | BullMQ di Redis; server-sent events lewat Transmit untuk progres AI dan streaming chatbot | D-388 |
 | Database | PostgreSQL 18 dengan pgvector dan JSONB; row-level security sebagai dinding tenancy kedua | D-398, D-412 |
 | Front end | React 19 + Inertia, React Compiler; tanpa SSR untuk aplikasi, halaman publik dirender di server | D-389 |
-| UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual; blok shadcn/studio Pro (varian `radix`, hanya yang dipakai aplikasi, diubah gayanya); Hugeicons Pro (Rounded Stroke dan Rounded Solid) | D-390, D-402, D-434 |
+| UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual, Recharts; blok shadcn/studio Pro (varian `radix`, hanya yang dipakai aplikasi, diubah gayanya); Hugeicons Pro (Rounded Stroke dan Rounded Solid) | D-390, D-402, D-434, D-494, D-503 |
 | PDF | Typst setelah spike dua minggu; A4 bawaan dan F4 | D-399 |
 | Tes | Japa, dijalankan GitHub Actions di setiap PR ke `main` | D-084, D-388 |
 | Server | nginx, Docker dan `cloudflared` di Ubuntu 26.04; staging di VPS sendiri; cadangan dingin; panduan di `docs/server/` | D-391, D-413…D-419, D-497 |
@@ -694,7 +694,7 @@ Aplikasi melayani tiga front end di tiga hostname, masing-masing dengan guard se
 - **Klien ujian:** entry sendiri di `ujian.`, guard sendiri, tidak berbagi bundle dengan aplikasi sekolah; penyimpanan otomatis jawaban dan heartbeat lewat satu endpoint JSON kecil (D-094). Ini fitur tambahan berprioritas rendah (D-392).
 - **Konsol staf:** di `admin.`, dibangun ulang di R2 dengan sebelas peran dan cakupannya (D-338…D-343), dengan warna merek (sistem desain).
 - **Runtime game:** JS vanilla dan CSS per templat game, bertipe dengan JSDoc dan `// @ts-check`, bisa dimainkan mandiri dan luring (D-011, D-075).
-- **Pustaka:** three.js, KaTeX, ApexCharts, Hugeicons Pro, Plus Jakarta Sans, dan fon Arab, semuanya disematkan ke versi persis dan dibundel, tidak pernah dari CDN; pustaka berat dimuat saat dibutuhkan (D-033, D-083, D-402, SV-11). Blok shadcn/studio Pro ditambahkan lewat registry CLI mereka hanya bila aplikasi memakainya, dengan lisensi di env atau CI secret, dan masing-masing dicatat di `THIRD_PARTY_NOTICES.md`; ikon hanya diambil lewat `inertia/components/icon.tsx` (D-434, lihat dokumen sistem desain).
+- **Pustaka:** three.js, react-three-fiber, dan cobe (3D dan globe), KaTeX, Recharts (dengan Apache ECharts yang dimuat saat dibutuhkan, hanya untuk grafik berat), Motion, cmdk, dnd-kit, TanStack Table dan Virtual, Hugeicons Pro, Plus Jakarta Sans, dan fon Arab, semuanya disematkan ke versi persis dan dibundel, tidak pernah dari CDN; pustaka berat dimuat saat dibutuhkan, dan 3D, peta, serta grafik kanvas hanya dirender di klien (D-033, D-083, D-402, D-503, SV-11; lihat blok khusus klien di dokumen sistem desain). Grafik di PDF memakai plotting bawaan Typst. File shadcn/studio Pro disimpan utuh di `vendor/shadcnstudio/`; hanya varian `radix` yang dipakai aplikasi yang disalin ke `inertia/` dan disesuaikan di sana, tanpa CLI dan dengan lisensi di luar repositori, dan masing-masing dicatat di `THIRD_PARTY_NOTICES.md`; ikon hanya diambil lewat `inertia/components/icon.tsx` (D-494, lihat dokumen sistem desain). Perilaku bersama (palet perintah, pintasan, pembaruan optimistis, simpan otomatis, tabel, seret dan lepas) mengikuti `interaction-patterns.md`.
 
 ### 5.3 Batas modul
 
@@ -1230,7 +1230,8 @@ Istilah pendidikan Indonesia dan istilah produk yang dipakai di buku ini dan di 
 | `content-engine.md` | Templat, wizard, pipeline, RPM, Bank Soal, LKPD, game, TKA, ekspor |
 | `ai-provider-engine.md` | Kunci, pemilihan, galat, duplikat, privasi, log pemakaian |
 | `data-model.md` | Tabel, kunci, invarian, tenancy |
-| `design-system.md` | Token, komponen, gaya bahasa, istilah |
+| `design-system.md` | Token, animasi, komponen, grafik, gaya bahasa, istilah |
+| `interaction-patterns.md` | Palet perintah, pintasan, pembaruan optimistis, simpan otomatis, tabel, seret dan lepas |
 | `religious-education.md` | Enam agama SD, mapel MI, KBC |
 | `ifp-classroom.md` | Game kelas dan IFP |
 | `research-digest.md` | Semua temuan riset sejauh ini; periksa sebelum meneliti (D-362) |

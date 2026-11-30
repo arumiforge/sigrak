@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-03
-- **Last updated:** 2026-11-28 (KKA, D-452; earlier: R0-03: old-stack details removed, PDF engine per D-399; earlier: P4-24, D-210…D-371)
+- **Last updated:** 2026-11-30 (charts: Recharts, Typst plotting, ECharts for heavy charts, D-503); 2026-11-28 (KKA, D-452; earlier: R0-03: old-stack details removed, PDF engine per D-399; earlier: P4-24, D-210…D-371)
 - **Sources:** [`Konsep_Awal_Produk_SIGRAK.md`](../sources/Konsep_Awal_Produk_SIGRAK.md), [`Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md`](../sources/Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md), [`Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`](../sources/Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md)
 
 ## Purpose
@@ -285,13 +285,15 @@ This is the single export engine from the developer notes. The formats are decid
 
 ## Rendering libraries
 
-These are added only where a template needs them (D-033). Every library is pinned, bundled with the app, and never loaded from a CDN. The game runtime and the exam client each bundle only what they use.
+These are added only where a template needs them (D-033; charts per D-503). Every library is pinned, bundled with the app, and never loaded from a CDN. The game runtime and the exam client each bundle only what they use.
 
 | Library | Used for | Where |
 |---|---|---|
 | **three.js** (with its SVG renderer for print) | Cube-stack and solid figures from data (front/top/side views); room for future 3D games | TKA package, Bank Soal, LKPD previews, exam client, PDF |
 | **KaTeX** | Fractions, operations, and units in Matematika items | Editor previews, exam client, games, PDF |
-| **ApexCharts** | Bar charts in item stimuli; score analysis and portal summaries | App, exam client (stimuli only), PDF |
+| **Recharts** (through the shadcn Chart component) | Bar charts in item stimuli; score analysis and portal summaries | App, exam client (stimuli only) |
+| **Typst plotting** | The same charts in generated documents | PDF |
+| **Apache ECharts**, lazy-loaded | Only heavy charts Recharts does not cover well (calendar heatmaps, sankey, gauges, thousands of points) | App, only on the pages that need it |
 | **Noto Naskh Arabic** (or Amiri) font | Arabic text in PAI material | App, PDF, DOCX |
 | Bundled figure and pictogram set (SVG) | Plane shapes, nets, measurement pictures, pictogram icons | All templates (D-030) |
 | JavaScript OMR library (chosen in P5-08) | Reading LJK boxes in the teacher's browser (D-369) | App (Pindai LJK) |

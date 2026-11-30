@@ -1,7 +1,7 @@
 # SIGRAK Developer Handbook
 
 - **Status:** final (owner request 2026-11-09, D-361)
-- **Last updated:** 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
+- **Last updated:** 2026-11-30 (libraries per D-503, studio files per D-494, interaction patterns linked); 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
 - **Audience:** every new developer or agent who joins SIGRAK, before they read any other document. The Indonesian PDF of this handbook, `docs/pdf/developer-handbook.pdf`, is the one complete reading for a new developer (D-361).
 - **Indonesian PDF:** [`docs/pdf/developer-handbook.pdf`](../pdf/developer-handbook.pdf), translated in [`docs/pdf/src/developer-handbook.md`](../pdf/src/developer-handbook.md)
 
@@ -672,7 +672,7 @@ SIGRAK is rebuilt in phase R (D-388…D-421). The product rules in this handbook
 | Queues, realtime | BullMQ on Redis; server-sent events through Transmit for AI progress and chatbot streaming | D-388 |
 | Database | PostgreSQL 18 with pgvector and JSONB; row-level security as a second tenancy wall | D-398, D-412 |
 | Frontend | React 19 + Inertia, React Compiler; no SSR for the app, public pages server-rendered | D-389 |
-| UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual; shadcn/studio Pro blocks (`radix` variants, only those the app uses, restyled); Hugeicons Pro (Rounded Stroke and Rounded Solid) | D-390, D-402, D-434 |
+| UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual, Recharts; shadcn/studio Pro blocks (`radix` variants, only those the app uses, restyled); Hugeicons Pro (Rounded Stroke and Rounded Solid) | D-390, D-402, D-434, D-494, D-503 |
 | PDF | Typst after a two-week spike; A4 default and F4 | D-399 |
 | Tests | Japa, run by GitHub Actions on every PR to `main` | D-084, D-388 |
 | Server | nginx, Docker and `cloudflared` on Ubuntu 26.04; staging on its own VPS; cold standby; guides in `docs/server/` | D-391, D-413…D-419, D-497 |
@@ -686,7 +686,7 @@ The app serves three front ends on three hostnames, each with its own guard ([se
 - **Exam client:** its own entry on `ujian.`, its own guard, sharing no bundle with the school app; answer autosave and the heartbeat go through one small JSON endpoint (D-094). It is a low-priority add-on (D-392).
 - **Staff console:** on `admin.`, rebuilt in R2 with the eleven roles and scopes (D-338…D-343), in the brand colour (design system).
 - **Game runtime:** vanilla JS and CSS per game template, typed with JSDoc and `// @ts-check`, playable standalone and offline (D-011, D-075).
-- **Libraries:** three.js, KaTeX, ApexCharts, Hugeicons Pro, Plus Jakarta Sans, and an Arabic font, all pinned to exact versions and bundled, never from a CDN; heavy ones are lazy-loaded (D-033, D-083, D-402, SV-11). shadcn/studio Pro blocks are added through their CLI registry only when the app uses them, with the licence in env or a CI secret, and each is listed in `THIRD_PARTY_NOTICES.md`; icons come only through `inertia/components/icon.tsx` (D-434, [design system](design-system.md#stack-mapping)).
+- **Libraries:** three.js, react-three-fiber and cobe (3D and globes), KaTeX, Recharts (with Apache ECharts lazily for heavy charts only), Motion, cmdk, dnd-kit, TanStack Table and Virtual, Hugeicons Pro, Plus Jakarta Sans, and an Arabic font, all pinned to exact versions and bundled, never from a CDN; heavy ones are lazy-loaded, and 3D, maps and canvas charts render only on the client (D-033, D-083, D-402, D-503, SV-11; [client-only blocks](design-system.md#client-only-blocks)). PDF charts use Typst's own plotting. shadcn/studio Pro files are kept whole in `vendor/shadcnstudio/`; only the `radix` variants the app uses are copied into `inertia/` and adapted there, with no CLI and the licence kept outside the repository, and each is listed in `THIRD_PARTY_NOTICES.md`; icons come only through `inertia/components/icon.tsx` (D-494, [design system](design-system.md#stack-mapping)). Shared behaviour (command palette, shortcuts, optimistic updates, autosave, tables, drag and drop) follows [interaction patterns](interaction-patterns.md).
 
 ### 5.3 Module boundaries
 
@@ -1216,7 +1216,8 @@ Indonesian education and product terms used in this handbook and in the code com
 | [`content-engine.md`](content-engine.md) | Templates, wizards, pipeline, RPM, Bank Soal, LKPD, games, TKA, export |
 | [`ai-provider-engine.md`](ai-provider-engine.md) | Keys, selection, errors, duplicates, privacy, usage logs |
 | [`data-model.md`](data-model.md) | Tables, keys, invariants, tenancy |
-| [`design-system.md`](design-system.md) | Tokens, components, voice, terms |
+| [`design-system.md`](design-system.md) | Tokens, motion, components, charts, voice, terms |
+| [`interaction-patterns.md`](interaction-patterns.md) | Command palette, shortcuts, optimistic updates, autosave, tables, drag and drop |
 | [`religious-education.md`](religious-education.md) | Six SD religions, MI subjects, KBC |
 | [`ifp-classroom.md`](ifp-classroom.md) | Game kelas and the IFP |
 | [`research-digest.md`](research-digest.md) | Every research finding so far; check before researching (D-362) |

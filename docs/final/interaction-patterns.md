@@ -2,7 +2,7 @@
 
 - **Status:** final (owner's direction D-501, 2026-11-30)
 - **Task:** RS-34
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-11-30 (*Pintasan keyboard* switch, tooltips and popovers, charts, D-503)
 - **Related:** [`design-system.md`](design-system.md) (look, motion, tokens), [`docs/fondasi/feedback.md`](../fondasi/feedback.md) (feedback tiers), [`docs/fondasi/ui.md`](../fondasi/ui.md), skills `sigrak-ui` and `sigrak-feedback`
 
 ## Purpose
@@ -21,6 +21,7 @@ It is a separate document, not a section of `design-system.md`, because it is a 
 | Tables | `@tanstack/react-table`, `@tanstack/react-virtual` | Installed (`inertia/components/patterns/data_table.tsx`) |
 | Sheets and dialogs | Radix (`radix-ui`), `vaul` | Installed |
 | Toasts | `sonner` | Installed |
+| Charts | `recharts` through the shadcn Chart component; `echarts` only for heavy charts, lazy-loaded ([design system](design-system.md#charts)) | To add (D-503) |
 | Search results in the palette | TanStack Query (allowed for search and chatbot only, D-390) | To add with the palette |
 
 New packages are pinned exactly, wait one day after release (D-422), and are listed in `THIRD_PARTY_NOTICES.md`. All of the above are MIT.
@@ -66,9 +67,10 @@ Opened with `Mod+K` anywhere in the app (and the search button in the header on 
 
 Rules:
 
-- Single-key shortcuts never fire while focus is in a text field, a `contenteditable` or during IME composition, and can be turned off in Akun > Tampilan (WCAG 2.1.4).
+- Single-key shortcuts never fire while focus is in a text field, a `contenteditable` or during IME composition.
+- **The *Pintasan keyboard* switch** in Akun > Tampilan (on by default, D-503) turns every single-key shortcut off (WCAG 2.1.4); `Mod` shortcuts and `Esc` keep working. The switch's row shows the full shortcut list, the same sheet that `?` opens anywhere; with the switch off, the sheet still opens from the help menu and the command palette ("Pintasan keyboard") ([design system](design-system.md#user-switches)).
 - Never take keys the browser, the operating system or screen readers need (`Mod+T/W/N/L/R/D/F/P`, `Alt+letter`, `F6`, `Tab`). `Mod+P` stays the browser's print.
-- Every shortcut has a visible control that does the same; tooltips name the shortcut.
+- Every shortcut has a visible control that does the same; tooltips name the shortcut as `kbd`, but never as the only place it is listed ([tooltip rules](design-system.md#tooltips-popovers-and-hover-cards)).
 - Shortcuts are declared in one registry (`inertia/lib/shortcuts.ts`, built with the palette), which also feeds the `?` sheet and checks for clashes in development.
 
 ## Optimistic updates
@@ -147,7 +149,7 @@ For single simple values: names, titles, numbers, dates, a status select, a shor
 | A short blocking task (one to three fields, a choice) | Centred dialog | Bottom sheet |
 | Details or a quick edit while keeping the list in view | Side sheet on the right, 420–640 px, resizable | Bottom sheet, full height |
 | Filters and view settings | Inline above the table; popover for one filter | Bottom sheet |
-| Pickers, small menus, hover previews | Popover, dropdown, hover card | Bottom sheet or full-screen picker |
+| Pickers, small menus, hover previews | Popover, dropdown, hover card ([rules](design-system.md#tooltips-popovers-and-hover-cards)) | Bottom sheet (popovers wider than about 320 px) or full-screen picker; hover cards open on tap |
 | Long forms, multi-step flows, editors, anything that ends with a result | Full page with its own URL | Full page |
 | Command palette | Dialog at the top third | Full-height sheet |
 

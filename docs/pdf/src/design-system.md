@@ -4,7 +4,7 @@
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-06
-- **Terakhir diperbarui:** 2026-11-30 (UI terbuka untuk perombakan total, D-501: Arah, sistem animasi, kaca, gradien, kotak ikon, eyebrow dan lencana, elevasi, tata letak, Komponen, dan Aturan ponsel ditulis ulang; pola interaksi di `interaction-patterns.md`); 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
+- **Terakhir diperbarui:** 2026-11-30 (grafik, tooltip dan popover, blok khusus klien, sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-30 (UI terbuka untuk perombakan total, D-501: Arah, sistem animasi, kaca, gradien, kotak ikon, eyebrow dan lencana, elevasi, tata letak, Komponen, dan Aturan ponsel ditulis ulang; pola interaksi di `interaction-patterns.md`); 2026-11-29 (token desain mengikuti kontrak shadcn/studio dengan warna sistem Apple, arah modern minimal, D-495; file studio di `vendor/`, tanpa CLI, D-494); 2026-11-27 (shadcn/studio Pro dan gaya Hugeicons Pro, D-434; warna status dan profil margin dikukuhkan, D-445; pemetaan stack dipindah ke stack baru, D-389, D-390, D-402, D-407; sebelumnya: absensi dilarang, guru kelas / wali kelas, D-382, D-383; istilah, label status, dan aturan suara dari D-210, D-263…D-311, D-322, D-353, D-358, D-371)
 - **Sumber:** `Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`, `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`, `Parafrase_Teks_UI_Sigrak.xlsx` (semuanya di `docs/sources/`)
 
 ## Tujuan
@@ -42,7 +42,7 @@ Aplikasi web yang modern dan kaya di atas teknologi modern (D-501), dibangun den
 - **Konsol internal (`admin.`)** memakai token yang sama. Konsol ini khusus staf, jadi tidak harus sama persis dengan aplikasi sekolah.
 - **Ikon:** Hugeicons Pro (D-402, D-434) dari file berlisensi milik pemilik, dibundel dan di-host sendiri, garis 1,5 px, 20 px (24 px di navigasi bawah). Hanya dua gaya yang disertakan: Rounded Stroke untuk ikon UI biasa (`inertia/icons/hugeicons/rounded-stroke/`) dan Rounded Solid untuk keadaan aktif dan terpilih (`inertia/icons/hugeicons/rounded-solid/`). Komponen tidak pernah mengimpor file SVG secara langsung; setiap ikon diambil lewat `inertia/components/icon.tsx`.
 - **Font:** Plus Jakarta Sans, di-host sendiri lewat build (tanpa CDN saat berjalan), dengan `font-variant-numeric: tabular-nums` di tabel.
-- **Animasi:** paket `motion` (Motion untuk React, `motion/react`), pustaka yang dipakai file studio, ditambahkan oleh tugas animasi dalam rencana perombakan (`docs/drafts/ui-overhaul-plan.md`); `MotionConfig reducedMotion="user"` di akar aplikasi; durasi, easing, dan spring hanya dari token animasi (lihat Animasi). Perpindahan halaman memakai View Transitions bawaan peramban lewat Inertia (sudah aktif di `inertia/app.tsx`).
+- **Animasi:** paket `motion` (Motion untuk React, `motion/react`), pustaka yang dipakai file studio, ditambahkan oleh tugas animasi dalam rencana perombakan (`docs/drafts/ui-overhaul-plan.md`); satu `MotionConfig` di akar aplikasi yang nilai `reducedMotion`-nya mengikuti sakelar *Animasi* milik pengguna (lihat Sakelar pengguna); durasi, easing, dan spring hanya dari token animasi (lihat Animasi). Perpindahan halaman memakai View Transitions bawaan peramban lewat Inertia (sudah aktif di `inertia/app.tsx`).
 
 ## Token warna
 
@@ -159,7 +159,7 @@ Aturan:
 
 - Satu warna utama untuk aksi per layar.
 - Warna status hanya muncul bila memang ada status (terlambat, gagal, belum lengkap).
-- Kategori (jenis templat, mata pelajaran, kelompok menu) boleh memakai salah satu warna grafik di kotak ikon atau lencana, selalu dengan label teks dan warna yang sama untuk kategori yang sama di mana pun; tidak pernah warna status (D-501).
+- Kategori (jenis templat, mata pelajaran, kelompok menu) memakai salah satu dari 8 warna kategori tetap di kotak ikon atau lencana, dengan warna yang sama untuk kategori yang sama di mana pun dan tidak pernah warna status. Bila ada lebih dari 8 kategori, 7 kategori pertama tetap memakai warnanya dan sisanya netral, dikelompokkan sebagai "Lainnya" (Admin memilih kategori mana yang mendapat warna). Setiap kategori juga punya ikonnya sendiri; ikon dan label menjadi petunjuk utama, warna hanya menguatkan. Label tampil di judul, legenda, dan filter; di daftar yang padat, label menjadi tooltip dan teks pembaca layar (D-503).
 - Mode gelap adalah set tersendiri, bukan hasil pembalikan warna.
 - Blok studio yang memakai `text-white` di atas sebuah warna diganti dengan token `-foreground` yang sesuai (mode gelap memakai teks hitam di atas warna status yang terang).
 
@@ -206,7 +206,16 @@ Spring (Motion, `inertia/lib/motion.ts`):
 - **Animasi dekoratif:** gradien beranimasi, latar studio (berkas cahaya, grid, partikel), animasi dan 3D buatan Codex: di halaman publik, halaman masuk, keadaan kosong, hero dasbor, dan perayaan; tidak pernah di belakang teks atau tabel yang padat; berhenti saat tidak terlihat atau tab tersembunyi.
 - **Jangan pernah:** interaksi yang menunggu animasi selesai; animasi keluar lebih dari 200 ms; kedipan lebih dari 3 kali per detik; menganimasikan properti tata letak secara berulang; gerak yang memindahkan benda yang hendak diklik pengguna.
 
-**Gerak dikurangi** (`prefers-reduced-motion: reduce`, dan sakelar "Kurangi animasi" di Akun > Tampilan): `MotionConfig reducedMotion="user"` mematikan animasi transformasi dan tata letak; perpindahan halaman hanya memudar dalam `--duration-fast` tanpa bergeser; kemunculan dan urutan langsung tampil; angka langsung menunjukkan nilai akhir; hiasan berulang, paralaks, karusel otomatis, dan latar beranimasi berhenti pada satu bingkai diam; seret dan lepas mendarat tanpa animasi melayang kembali. Perubahan opasitas dan warna sampai `--duration-fast` tetap ada, sehingga perubahan keadaan masih terlihat.
+**Gerak dikurangi** (`prefers-reduced-motion: reduce` selama *Animasi* bernilai "Ikuti perangkat", atau *Animasi* diatur ke "Kurangi"; lihat Sakelar pengguna): mode gerak dikurangi milik Motion mematikan animasi transformasi dan tata letak; perpindahan halaman hanya memudar dalam `--duration-fast` tanpa bergeser; kemunculan dan urutan langsung tampil; angka langsung menunjukkan nilai akhir; hiasan berulang, paralaks, karusel otomatis, dan latar beranimasi berhenti pada satu bingkai diam; seret dan lepas mendarat tanpa animasi melayang kembali. Perubahan opasitas dan warna sampai `--duration-fast` tetap ada, sehingga perubahan keadaan masih terlihat.
+
+## Sakelar pengguna
+
+Dua sakelar di Akun > Tampilan (D-503), disimpan di server per pengguna bersama pengaturan tampilan lainnya (D-285) dan diterapkan sebelum tampilan pertama (atribut pada `<html>` yang diisi dari props Inertia bersama), sehingga halaman tidak pernah sempat beranimasi lalu berhenti.
+
+| Sakelar | Pilihan | Efek |
+|---|---|---|
+| *Animasi* | "Ikuti perangkat" (bawaan), "Kurangi", "Penuh" | "Ikuti perangkat" mengikuti `prefers-reduced-motion` (`MotionConfig reducedMotion="user"`); "Kurangi" selalu memberi tampilan gerak dikurangi (`reducedMotion="always"`), meskipun perangkat mengizinkan gerak; "Penuh" memutar gerak lengkap (`reducedMotion="never"`) meskipun perangkat meminta gerak dikurangi. Pilihan yang sama mengatur CSS (`html[data-motion="reduce"]` di samping media query), blok khusus klien, dan hiasan berulang. Batas kedipan dan aturan "Jangan pernah" di bagian Animasi berlaku untuk setiap pilihan. |
+| *Pintasan keyboard* | Aktif (bawaan) / mati | Mati berarti semua pintasan satu tombol dimatikan (WCAG 2.1.4); pintasan `Mod` dan `Esc` tetap berfungsi. Barisnya menampilkan daftar pintasan, yang juga dibuka dengan `?` di mana saja (`interaction-patterns.md`). |
 
 ## Kaca dan blur
 
@@ -257,7 +266,7 @@ Ikon boleh berada di dalam kotak atau lingkaran lembut (D-501). Ikonnya Hugeicon
 | `neutral` | `bg-muted text-foreground` | Bawaan |
 | `primary` | `bg-accent text-accent-foreground` | Aksi, area saat ini, butir terpilih |
 | `status` | `bg-*-soft text-*` (success, warning, info, destructive) | Hanya bila menunjukkan status, di samping teks statusnya |
-| `category` | isian `--chart-n` 14 %, ikon `--chart-n` | Jenis templat, mata pelajaran, kelompok menu (warna sama untuk kategori yang sama di mana pun) |
+| `category` | isian warna kategori itu (salah satu dari 8 warna kategori, lihat aturan warna) 14 %, ikon dengan warna yang sama | Jenis templat, mata pelajaran, kelompok menu (warna sama untuk kategori yang sama di mana pun) |
 | `brand` | isian `--gradient-brand`, ikon `--primary-foreground`, `shadow-md` | Hero dan satu fitur yang perlu diperhatikan |
 | `glass` | isian `--glass`, `--glass-border`, blur | Ikon di atas ilustrasi atau gradien |
 
@@ -298,8 +307,8 @@ Setiap komponen dimulai dari versi `radix` shadcn/studio Pro-nya (D-494); file s
 | Aksi | Tombol (utama dengan cahaya opsional, sekunder, lembut, garis tepi, hantu, destruktif, memuat; tombol beranimasi studio seperti `shimmer-button` untuk satu ajakan bertindak utama di hero), tombol ikon dengan `aria-label` dan tooltip, grup tombol, tombol terpisah |
 | Navigasi | Kerangka aplikasi (`application-shell`, `dashboard-sidebar` studio), sidebar yang bisa diciutkan dengan bagian-bagian, header kaca lengket dengan breadcrumb, navigasi bawah di ponsel, palet perintah (cmdk), tab dengan penanda bergerak (`motion-tabs`), petunjuk pintasan (`kbd`) |
 | Formulir | Input, Select, Combobox dan pilihan ganda (pemilih kurikulum), pemilih tanggal dan rentang, Checkbox dan Switch (varian beranimasi studio), kartu Radio (pilihan wizard), Textarea dengan penghitung (catatan opsional untuk AI), input bermasker (NIK, telepon), unggah berkas dengan area lepas (`file-upload` studio), stepper dan formulir bertahap (`multi-step-form` studio), status simpan otomatis |
-| Struktur | Grid bento, kartu dengan kotak ikon, Tab, Akordeon, panel yang bisa diubah ukurannya, Sheet samping, Bottom sheet (Vaul), Dialog, Popover, Kartu arahkan (hover card), Menu konteks |
-| Data | Tabel data lanjutan (TanStack Table + Virtual: filter, pengurutan, pilihan ganda dengan bilah massal, tampilan tersimpan, pengaturan kolom, kerapatan, ekspor) dengan daftar kartu di ponsel; grafik (`charts-component` studio); statistik dan widget (`statistics-component`, `widgets-component` studio); kanban (`kanban-app` studio); kalender (`event-calendar` studio); lini masa |
+| Struktur | Grid bento, kartu dengan kotak ikon, Tab, Akordeon, panel yang bisa diubah ukurannya, Sheet samping, Bottom sheet (Vaul), Dialog, Tooltip, Popover, Kartu arahkan (hover card) (lihat aturannya di bawah), Menu konteks |
+| Data | Tabel data lanjutan (TanStack Table + Virtual: filter, pengurutan, pilihan ganda dengan bilah massal, tampilan tersimpan, pengaturan kolom, kerapatan, ekspor) dengan daftar kartu di ponsel; grafik (Chart shadcn di atas Recharts, `charts-component` studio; lihat Grafik); statistik dan widget (`statistics-component`, `widgets-component` studio); kanban (`kanban-app` studio); kalender (`event-calendar` studio); lini masa |
 | Umpan balik | Toast dengan "Urungkan", galat di tempat dan ringkasan galat, banner, halaman hasil, Keadaan kosong dengan ilustrasi atau kotak ikon, Skeleton dengan kilau, Kemajuan ("Langkah 2 dari 4", cincin), Chip status (teks + warna, lihat Label status) |
 | Mesin konten | Galeri templat (bento, kotak ikon kategori), Penyunting bagian dengan simpan otomatis dan "Perbaiki bagian ini", Pembanding revisi (lama/baru) dengan pemulihan, Panel status pembuatan dengan kemajuan langsung |
 | Kunci AI | Baris kunci (label, project, 4 karakter terakhir, chip status, waktu cooldown), sheet Tambah kunci dengan hasil uji dan kotak persetujuan multi-kunci |
@@ -308,6 +317,44 @@ Setiap komponen dimulai dari versi `radix` shadcn/studio Pro-nya (D-494); file s
 | Kebijakan (mulai P5-04, D-358) | Panel Dasar Kebijakan (CP, TP, DPL, prinsip, versi rule set); baris Cek Keselarasan: **blokir** (`--destructive`, tidak bisa disimpan), **peringatan** (`--warning`), **saran** (`--info`), masing-masing dengan ikon dan label teks, tidak pernah hanya warna; tanda "Contoh" pada nilai bawaan yang berupa contoh (D-353) |
 
 Profil margin menurut templat (D-283, dikukuhkan oleh D-445): **Buku administrasi** untuk dokumen berbentuk buku dan Berkas, **Dokumen ajar** untuk RPM, LKPD, dan set soal, **Lembar tunggal** untuk surat dan lembar tunggal.
+
+### Tooltip, popover, dan kartu arahkan
+
+Tiga lapisan melayang dengan tugas berbeda (D-503). Semuanya berada di elevasi 4, boleh memakai token kaca (`--glass-strong` bila memuat teks), menjaga jarak tabrakan 8 px dari tepi layar, dan berpindah sisi atau bergeser alih-alih terpotong.
+
+| Lapisan | Terbuka saat | Isinya | Di ponsel |
+|---|---|---|---|
+| **Tooltip** (Radix Tooltip) | Diarahkan atau mendapat fokus keyboard, setelah sekitar 300 ms (`delayDuration` 300; berpindah antartooltip langsung membuka yang berikutnya); tertutup dengan `Esc`, saat fokus lepas, atau saat penunjuk pergi | Hanya petunjuk singkat yang tidak penting: nama tombol ikon, label yang terpotong, pintasan dalam `kbd` ("Simpan `Mod+S`") | Tidak tampil (layar sentuh tidak mengenal arahkan), jadi isinya tidak boleh dibutuhkan |
+| **Popover** (Radix Popover) | Pemicunya diklik atau diketuk | Isi interaktif atau lebih panjang: formulir kecil, satu filter, rincian, pilihan warna atau tanggal | Bottom sheet (Vaul) bila isinya lebih lebar dari sekitar 320 px; popover kecil tetap popover |
+| **Kartu arahkan** (Radix HoverCard) | Diarahkan, hanya di laptop (`(hover: hover) and (pointer: fine)`), dengan jeda yang sama seperti tooltip | Pratinjau kaya dari data yang ditautkan: orang, sekolah, dokumen | Ketukan membuka pratinjau yang sama sebagai popover atau bottom sheet |
+
+- Tooltip tidak pernah memuat kontrol, tautan, atau satu-satunya salinan informasi. Tombol ikon tetap punya `aria-label` sendiri; tooltip dihubungkan dengan `aria-describedby` (Radix melakukannya) dan mengulang atau melengkapinya.
+- Popover memindahkan fokus ke dalam dirinya saat terbuka, tertutup dengan `Esc` atau klik di luar, lalu mengembalikan fokus ke pemicunya; pemicunya membawa `aria-expanded` dan `aria-controls`.
+- Kartu arahkan adalah jalan pintas, bukan satu-satunya jalan: pemicunya berupa tautan ke data lengkap, dan pengguna pembaca layar serta keyboard mendapat isi yang sama di sana.
+- Gerak: memudar dan membesar dari sisi pemicu dalam `--duration-fast` (tooltip) atau `--duration-base` (popover, kartu arahkan); saat gerak dikurangi, hanya memudar.
+
+### Grafik
+
+| Tempat | Pustaka | Catatan |
+|---|---|---|
+| Dasbor aplikasi, analisis nilai, ringkasan portal, grafik di konten ajar (aplikasi dan klien ujian) | **Recharts** lewat komponen Chart shadcn, seperti yang dipakai blok studio | Standarnya. Warna hanya dari `--chart-1…5` (dan warna kategori untuk kategori); `ChartTooltip`, `ChartLegend`, atau label langsung selalu ada |
+| Grafik berat yang tidak tertangani baik oleh Recharts: peta panas kalender, sankey, gauge, ribuan titik | **Apache ECharts** | Diimpor saat dibutuhkan, hanya di halaman yang memerlukannya, sebagai blok khusus klien; temanya dari token yang sama |
+| Grafik di PDF yang dihasilkan | **Plotting bawaan Typst** | Digambar di server oleh alur PDF (D-450); tanpa pustaka grafik peramban |
+
+ApexCharts tidak dipakai lagi (D-503). Setiap grafik punya judul, legenda atau label langsung (tidak pernah hanya warna), ringkasan teks atau tabel data untuk pembaca layar, keadaan kosong dan memuat, serta digambar sekali dengan `--duration-slower` (tanpa animasi gambar saat gerak dikurangi).
+
+### Blok khusus klien
+
+3D (three.js, react-three-fiber, cobe), peta MapLibre, dan grafik kanvas (ECharts) tidak pernah dirender di server (D-503). Di bawah SSR Inertia, masing-masing berada di dalam satu pembungkus bersama `ClientOnly`:
+
+1. **Poster lebih dulu.** Server dan tampilan pertama menampilkan poster dengan rasio aspek tetap (`aspect-ratio` pada kotaknya): gambar diam dari adegan, peta, atau grafik, atau skeleton dengan bentuk yang sama. Tidak ada pergeseran tata letak saat blok langsung menggantikannya.
+2. **Impor saat mendekati layar.** Setelah hidrasi, potongan kode yang berat diimpor dengan `import()` dinamis hanya saat blok mendekati area tampilan (`IntersectionObserver` dengan margin sekitar satu layar), tidak pernah saat halaman dimuat.
+3. **Pemeriksaan kemampuan.** 3D dan peta hanya dimulai bila WebGL tersedia (konteks `webgl2`, atau `webgl`, bisa dibuat); bila tidak, poster tetap tampil dengan catatan singkat bila blok itu membawa informasi.
+4. **Gerak dikurangi.** Saat gerak dikurangi (lihat Sakelar pengguna), blok menampilkan bingkai diam: tanpa putaran otomatis, tanpa terbang kamera, tanpa globe beranimasi; pengguna tetap boleh menyeret atau memperbesar dengan sengaja.
+5. **Galat.** Error boundary di sekitar blok langsung kembali ke poster; konteks WebGL yang hilang juga begitu.
+6. **Biaya saat berjalan.** react-three-fiber memakai `frameloop="demand"` (atau menjeda putarannya) dan hanya merender saat ada perubahan; setiap adegan berhenti merender saat di luar layar atau saat tab tersembunyi; rasio piksel perangkat dibatasi (`dpr={[1, 2]}`).
+7. **Bersihkan.** Saat dilepas (unmount), geometri, material, tekstur, renderer, dan instans peta dibuang (dispose) sehingga memori GPU dilepas.
+8. **Bundel.** Pustaka-pustaka ini tidak masuk bundel SSR dan potongan utama klien (hanya diimpor di dalam potongan yang dimuat saat dibutuhkan); pembungkus `ClientOnly` adalah satu-satunya tempat yang mengimpornya.
 
 ## Label status
 
