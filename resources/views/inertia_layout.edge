@@ -10,8 +10,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title data-inertia>SIGRAK</title>
+    {{--
+      Server-rendered pages (D-503) bring their own <title>, description,
+      canonical and share tags through Inertia's <Head> (ssrHead). Only
+      the public site may be indexed; robots.txt still decides whether
+      crawlers come at all.
+    --}}
+    @let(publicPage = page && page.component && page.component.startsWith('public/') && page.component !== 'public/not_found')
+    <meta name="robots" content="{{ publicPage ? 'index, follow' : 'noindex, nofollow' }}" />
+    @if(!(page && page.ssrHead && page.ssrHead.length))
+      <title data-inertia>SIGRAK</title>
+    @end
     @let(reporting = errorReporting())
     @if(reporting)
       <meta name="sigrak-error-reporting" content="{{ JSON.stringify(reporting) }}" />
@@ -20,6 +29,11 @@
     @viteReactRefresh({ nonce: cspNonce })
     @vite(['inertia/app.tsx'], { nonce: cspNonce })
     @inertiaHead()
+    {{--
+      Scroll-in reveals start hidden in the server HTML (Motion's initial
+      state); without JavaScript they show at once.
+    --}}
+    <noscript><style>[data-reveal]{opacity:1!important;transform:none!important;filter:none!important}</style></noscript>
     @stack('dumper')
   </head>
 

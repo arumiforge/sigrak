@@ -22,7 +22,9 @@ export default function ResetPassword({ valid, email, staff = false }: Props) {
     return (
       <>
         <Head title={t('auth.reset.invalid_title')} />
-        <h1 className="text-2xl font-bold">{t('auth.reset.invalid_title')}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+          {t('auth.reset.invalid_title')}
+        </h1>
         <p className="mt-2 text-muted-foreground">
           {staff ? t('staff.password.invalid_body') : t('auth.reset.invalid_body')}
         </p>
@@ -40,7 +42,9 @@ export default function ResetPassword({ valid, email, staff = false }: Props) {
   return (
     <>
       <Head title={t('auth.titles.reset_password')} />
-      <h1 className="text-2xl font-bold">{t('auth.titles.reset_password')}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t('auth.titles.reset_password')}
+      </h1>
       <p className="mt-2 text-muted-foreground">
         {t(staff ? 'staff.password.intro' : 'auth.reset.intro', { email: email ?? '' })}
       </p>

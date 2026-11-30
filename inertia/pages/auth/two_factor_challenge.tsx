@@ -14,7 +14,9 @@ export default function TwoFactorChallenge() {
   return (
     <>
       <Head title={t('two_factor.challenge.title')} />
-      <h1 className="text-2xl font-bold">{t('two_factor.challenge.title')}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+        {t('two_factor.challenge.title')}
+      </h1>
       <p className="mt-2 text-muted-foreground">{t('two_factor.challenge.intro')}</p>
 
       <Form

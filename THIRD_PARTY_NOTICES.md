@@ -32,11 +32,25 @@ shadcn/studio Pro files used by the base components in `inertia/components/ui/` 
 - `shimmer_skeleton.tsx`: `ui/shimmer-skeleton.tsx` (skeleton-08) with Motion, SIGRAK fill and light tokens, still under reduced motion (UX-01).
 - `sonner.tsx`: `components/sonner/` sonner-09 … -12 (soft status toasts, through `richColors`).
 
+shadcn/studio Pro blocks behind the public site and the sign-in pages (UX-12; paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix/`), rebuilt on SIGRAK tokens, Indonesian copy and Hugeicons:
+
+- `inertia/components/marketing/navbar.tsx`: `blocks/marketing-ui/navbar-component` (navbar-component-03: dropdown menus and the phone menu) and the hero-section-39 header (transparent over the hero, glass on scroll).
+- `inertia/components/marketing/footer.tsx`: `blocks/marketing-ui/footer-component` (footer-component-02 columns).
+- `inertia/components/marketing/parts.tsx`: `ui/motion-preset.tsx` (scroll-in fade, as `Reveal` on the shared Motion variants), `ui/border-beam.tsx` and `ui/shine.tsx` (as the CSS `marketing-beam` and `marketing-shine` in `inertia/css/marketing.css`), `ui/bg-dot-grid.tsx` and the hero-section-39 backdrop (as the still CSS `bg-dots-fade`, `bg-grid-fade` and drifting colour fields).
+- `inertia/pages/public/home.tsx`: `blocks/marketing-ui/hero-section` (hero-section-39 and -42 layout and entrance), `timeline-component` (Satu hari), `features-section` and `bento-grid` (Yang bisa Anda buat).
+- `inertia/pages/public/features.tsx`: `blocks/marketing-ui/features-section` (grouped lists with icon boxes).
+- `inertia/pages/public/pricing.tsx`: `blocks/marketing-ui/pricing-component` (plan cards), `faq-component` (conditions as open/close rows).
+- `inertia/components/marketing/early_access_block.tsx`: `blocks/marketing-ui/waitlist-component` (waitlist-03, as a link to the application) and `cta-section` (closing band).
+- `inertia/pages/public/announcements.tsx`, `events.tsx`, `stories.tsx`: `blocks/marketing-ui/blog-component` (card grid).
+- `inertia/layouts/auth_layout.tsx`: `blocks/marketing-ui/login-page` (login-page-04: form beside a brand panel).
+- `inertia/pages/errors/error.tsx`, `inertia/pages/public/not_found.tsx`: `blocks/marketing-ui/error-page` (error-page-03).
+
 ## Front-end libraries (bundled into the app)
 
 | Component | Version | Licence | Where | Notes |
 |---|---|---|---|---|
 | Motion for React (npm `motion`, with its `framer-motion` and `motion-dom` packages) | 14.14.0 | MIT | `inertia/` (`motion/react`): `MotionConfig` in `inertia/components/motion_root.tsx`, `inertia/lib/motion.ts`, `shimmer_skeleton.tsx`; the studio components that use it (UX-01, D-501) | © 2024 Motion B.V. (motion.dev); licence text in the package. |
+| cobe (npm `cobe`) | 2.0.1 | MIT | `inertia/components/marketing/hero_globe.tsx`: the 3D globe of the home hero, loaded lazily through `inertia/components/client_only.tsx`, never in the SSR bundle (UX-12, D-503) | © Shu Ding (github.com/shuding/cobe); licence text in the package. |
 
 ## Development tools (not shipped in the app)
 

@@ -3,7 +3,10 @@ import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import errorReporting from '#error_reporting/main'
-import { areaForHost } from '#config/hosts'
+import { areaForHost, publicHost } from '#config/hosts'
+
+/** The error pages (inertia/pages/errors/error.tsx), rendered on the server (D-503). */
+type ErrorKind = 'forbidden' | 'not_found' | 'expired' | 'server_error' | 'unavailable'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   protected debug = !app.inProduction
@@ -17,13 +20,18 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   protected statusPages: Record<StatusPageRange, StatusPageRenderer> = {
     '403': (_, ctx) => this.#errorPage(ctx, 'forbidden'),
     '404': (_, ctx) => this.#errorPage(ctx, 'not_found'),
-    '500..599': (_, ctx) => this.#errorPage(ctx, 'server_error'),
+    // A CSRF failure normally goes back to the form with a toast (Shield); a bare 419 lands here.
+    '419': (_, ctx) => this.#errorPage(ctx, 'expired'),
+    // Numeric keys expand before ranges, so 503 is told apart inside the range.
+    '500..599': (error, ctx) =>
+      this.#errorPage(ctx, error.status === 503 ? 'unavailable' : 'server_error'),
   }
 
-  #errorPage(ctx: HttpContext, kind: 'forbidden' | 'not_found' | 'server_error') {
+  #errorPage(ctx: HttpContext, kind: ErrorKind) {
     // The shared namespaces (errors among them) are always sent.
     ctx.translationNamespaces = []
-    return ctx.inertia.render('errors/error', { kind })
+    // Server errors point to the status page (Better Stack, D-426).
+    return ctx.inertia.render('errors/error', { kind, statusUrl: `https://status.${publicHost}` })
   }
 
   async handle(error: unknown, ctx: HttpContext) {

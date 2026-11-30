@@ -111,6 +111,24 @@ import mapSolidSvg from '~/icons/hugeicons/rounded-solid/location-map/maps.svg?r
 import deviceSvg from '~/icons/hugeicons/rounded-stroke/devices/smart-phone-01.svg?raw'
 import pauseSvg from '~/icons/hugeicons/rounded-stroke/media/pause.svg?raw'
 import sparklesSvg from '~/icons/hugeicons/rounded-stroke/weather/sparkles.svg?raw'
+// Public site (UX-12)
+import arrowRightSvg from '~/icons/hugeicons/rounded-stroke/arrows-round/arrow-right-02-round.svg?raw'
+import offlineSvg from '~/icons/hugeicons/rounded-stroke/wifi-signal/wifi-off-02.svg?raw'
+import printerSvg from '~/icons/hugeicons/rounded-stroke/devices/printer.svg?raw'
+import keySvg from '~/icons/hugeicons/rounded-stroke/security/lock-key.svg?raw'
+import chartSvg from '~/icons/hugeicons/rounded-stroke/business-and-finance/chart-line-data-01.svg?raw'
+import gameSvg from '~/icons/hugeicons/rounded-stroke/game-sports/game-controller-03.svg?raw'
+import morningSvg from '~/icons/hugeicons/rounded-stroke/weather/sun-03.svg?raw'
+import afternoonSvg from '~/icons/hugeicons/rounded-stroke/weather/sunset.svg?raw'
+import writeSvg from '~/icons/hugeicons/rounded-stroke/edit-formatting/quill-write-02.svg?raw'
+import phoneSvg from '~/icons/hugeicons/rounded-stroke/devices/smart-phone-01.svg?raw'
+import documentSvg from '~/icons/hugeicons/rounded-stroke/files-folders/file-02.svg?raw'
+import doneSvg from '~/icons/hugeicons/rounded-stroke/note-task/task-done-01.svg?raw'
+import graduationSvg from '~/icons/hugeicons/rounded-stroke/education/graduation-scroll.svg?raw'
+import bookSvg from '~/icons/hugeicons/rounded-stroke/education/book-open-01.svg?raw'
+import lockSvg from '~/icons/hugeicons/rounded-stroke/security/lock.svg?raw'
+import globeSvg from '~/icons/hugeicons/rounded-stroke/education/global-education.svg?raw'
+import ideaSvg from '~/icons/hugeicons/rounded-stroke/education/idea.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -180,6 +198,23 @@ const strokeIcons = {
   'device': deviceSvg,
   'pause': pauseSvg,
   'sparkles': sparklesSvg,
+  'arrow-right': arrowRightSvg,
+  'offline': offlineSvg,
+  'printer': printerSvg,
+  'key': keySvg,
+  'chart': chartSvg,
+  'game': gameSvg,
+  'morning': morningSvg,
+  'afternoon': afternoonSvg,
+  'write': writeSvg,
+  'phone': phoneSvg,
+  'document': documentSvg,
+  'done': doneSvg,
+  'graduation': graduationSvg,
+  'book': bookSvg,
+  'lock': lockSvg,
+  'globe': globeSvg,
+  'idea': ideaSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons
