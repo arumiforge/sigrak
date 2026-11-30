@@ -14,7 +14,7 @@ UX-01 motion and tokens ─┬─ UX-02 base components ─┬─ UX-03 app shel
                          │                         ├─ UX-05 data table ─┤
                          │                         ├─ UX-06 forms       │
                          │                         └─ UX-07 drag & drop ┘
-                         └─ UX-12 public pages (needs only UX-01 and the island decision)
+                         └─ UX-12 public pages (needs only UX-01; React + Inertia SSR, D-503)
 ```
 
 ## Packages to add
@@ -28,7 +28,7 @@ Versions are the latest on npm on 2026-11-30; re-check at install, pin exactly, 
 | `@tanstack/react-query` | 5.108.4 | MIT | UX-04 | Palette search results (allowed for search and chatbot, D-390) |
 | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@dnd-kit/modifiers` | 6.3.1, 10.0.0, 3.2.2, 9.0.0 | MIT | UX-05, UX-07 | Drag and drop as in studio `sortable`, `kanban`, `datatable-drag-and-drop`, `event-calendar` |
 | `react-day-picker` (with its `date-fns` dependency) | 10.0.2 (date-fns 4.4.0) | MIT | UX-02 | Studio `calendar` and `date-picker`; the app keeps Luxon for its own date logic |
-| `recharts` | 3.11.3 | MIT | UX-09 | Studio `charts-component`, `statistics-component`, `bento-grid` charts. **Owner question 1** (ApexCharts in D-033) |
+| `recharts` | 3.11.3 | MIT | UX-09 | Studio `charts-component`, `statistics-component`, `bento-grid` charts. Standard charts (D-503); `echarts` added in UX-09 for heavy charts only |
 
 Not added: `xlsx` and `papaparse` from the studio export blocks (exports run on `worker-exports`, D-150), `@xyflow/react` (no workflow builder planned), `embla-carousel-react` unless a public page needs a carousel.
 
@@ -94,8 +94,9 @@ Not added: `xlsx` and `papaparse` from the studio export blocks (exports run on 
 
 - **Scope:** shared chart wrappers on the chart tokens and `--gradient-chart-*`, legends and direct labels, accessible data tables behind each chart, draw-in animation with reduced-motion fallback, Indonesian number formats.
 - **Studio:** `dashboard-and-application/charts-component`, `statistics-component`.
-- **Packages:** `recharts`.
-- **Depends on:** UX-01; owner question 1.
+- **Packages:** `recharts` (standard, D-503); `echarts` with a thin React wrapper for heavy charts only (calendar heatmaps, sankey, gauges, thousands of points), lazy-loaded per page; PDFs plot with Typst. ApexCharts is not used.
+- **Category colours (D-503):** 8 fixed category hues, the rest neutral as "Lainnya"; icon + label as the main cue; labels in headings/legends/filters, tooltips in dense lists.
+- **Depends on:** UX-01.
 
 ### UX-10 — School administration pages
 
@@ -111,9 +112,9 @@ Not added: `xlsx` and `papaparse` from the studio export blocks (exports run on 
 
 ### UX-12 — Public site and sign-in pages
 
-- **Scope:** `sigrak.com` pages (D-435) and the auth pages with studio marketing blocks, animated backgrounds, gradient text, scroll-in motion, real copy and Codex visuals (`sigrak-visual`). First step: decide how studio React blocks run on the server-rendered public pages (owner question 3), then build the navbar, footer, home, feature, pricing, FAQ and legal layouts; sign-in, sign-up, password reset, 2FA and email verification in the app's auth layout; error pages.
+- **Scope:** `sigrak.com` pages (D-435) and the auth pages with studio marketing blocks, animated backgrounds, gradient text, scroll-in motion, real copy and Codex visuals (`sigrak-visual`). Public pages move to React on Inertia with server-side rendering (D-503) with the most interactive techniques (page transitions, scroll motion, 3D hero with react-three-fiber/cobe, interactive demo on sample data, price calculator, command palette); build the navbar, footer, home, feature, pricing, FAQ and legal layouts; sign-in, sign-up, password reset, 2FA and email verification in the app's auth layout; error pages.
 - **Studio:** `marketing-ui/navbar-component`, `hero-section` (-39, -42, -43, -47 carry motion), `features-section`, `bento-grid`, `pricing-component`, `faq-component`, `cta-section`, `footer-component`, `testimonials-component` (only with real quotes), `timeline-component`, `contact-us-page`, `blog-component` (Kabar, Cerita Sekolah), `cookies-consent`, `login-page`, `register`, `forgot-password`, `reset-password`, `two-factor-authentication`, `verify-email`, `error-page`, `waitlist-component` (early access).
-- **Depends on:** UX-01 (tokens and motion); owner question 3.
+- **Depends on:** UX-01 (tokens and motion); Inertia SSR set up for the public host.
 
 ### UX-13 — Content engine and editors
 
@@ -135,9 +136,9 @@ Not in the overhaul: the exam site (`ujian.`) keeps its distraction-free TKA sty
 8. Copy in `resources/lang/id`, EYD V, through the translation tests; studio sources and packages in `THIRD_PARTY_NOTICES.md`.
 9. `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `node ace build` pass.
 
-## Owner questions
+## Owner questions (answered 2026-11-30, D-503)
 
-1. **Charts:** the studio chart blocks use Recharts; D-033 named ApexCharts for item stimuli, score analysis and portal summaries. Use Recharts for the app's dashboards and keep ApexCharts only for content stimuli and PDFs, or one library for both?
-2. **Category colours:** may categories (template types, subjects, menu groups) carry one chart hue each in icon boxes and badges, always with a label? `design-system.md` now allows it under D-501; confirm or narrow it to the primary blue.
-3. **Public pages:** they are server-rendered Edge templates (D-435); studio blocks are React. Recommended: React islands hydrated on the Edge pages for animated blocks, with the text in the HTML so pages read before JavaScript. The alternative is per-page server rendering with Inertia (D-389 allows it).
-4. **User settings:** "Kurangi animasi" and "Pintasan keyboard" switches in Akun > Tampilan (on top of the system setting). Agree?
+1. **Charts:** Recharts standard (dashboards and teaching content), ECharts only for heavy charts, Typst plots in PDFs; ApexCharts dropped.
+2. **Category colours:** 8 fixed hues, the rest neutral as "Lainnya" (Admin picks which get a hue); icon + label always the main cue; labels in headings, legends and filters, tooltips in dense lists.
+3. **Public pages:** React on Inertia with SSR and the most interactive techniques.
+4. **User settings:** *Animasi* (Ikuti perangkat / Kurangi / Penuh) and *Pintasan keyboard* switches in Akun → Tampilan.

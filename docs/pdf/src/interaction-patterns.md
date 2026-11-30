@@ -4,7 +4,7 @@
 
 - **Status:** final (arahan pemilik D-501, 2026-11-30)
 - **Tugas:** RS-34
-- **Terakhir diperbarui:** 2026-11-30
+- **Terakhir diperbarui:** 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
 - **Terkait:** `design-system.md` (tampilan, animasi, token), `docs/fondasi/feedback.md` (tingkat umpan balik), `docs/fondasi/ui.md`, skill `sigrak-ui` dan `sigrak-feedback`
 
 ## Tujuan
@@ -23,6 +23,7 @@ Dokumen ini terpisah, bukan bagian dari `design-system.md`, karena isinya kontra
 | Tabel | `@tanstack/react-table`, `@tanstack/react-virtual` | Sudah terpasang (`inertia/components/patterns/data_table.tsx`) |
 | Sheet dan dialog | Radix (`radix-ui`), `vaul` | Sudah terpasang |
 | Toast | `sonner` | Sudah terpasang |
+| Grafik | `recharts` lewat komponen Chart shadcn; `echarts` hanya untuk grafik berat, dimuat saat dibutuhkan (lihat Grafik di dokumen sistem desain) | Akan ditambahkan (D-503) |
 | Hasil pencarian di palet | TanStack Query (hanya untuk pencarian dan chatbot, D-390) | Ditambahkan bersama palet |
 
 Paket baru dikunci versinya secara persis, menunggu satu hari setelah rilis (D-422), dan dicatat di `THIRD_PARTY_NOTICES.md`. Semua paket di atas berlisensi MIT.
@@ -68,9 +69,10 @@ Dibuka dengan `Mod+K` di mana pun dalam aplikasi (dan tombol cari di header pada
 
 Aturan:
 
-- Pintasan satu tombol tidak pernah aktif saat fokus ada di kolom teks, `contenteditable`, atau selama komposisi IME, dan bisa dimatikan di Akun > Tampilan (WCAG 2.1.4).
+- Pintasan satu tombol tidak pernah aktif saat fokus ada di kolom teks, `contenteditable`, atau selama komposisi IME.
+- **Sakelar *Pintasan keyboard*** di Akun > Tampilan (aktif secara bawaan, D-503) mematikan semua pintasan satu tombol (WCAG 2.1.4); pintasan `Mod` dan `Esc` tetap berfungsi. Baris sakelar ini menampilkan daftar lengkap pintasan, yaitu lembar yang sama dengan yang dibuka `?` di mana saja; saat sakelar mati, lembar itu tetap bisa dibuka dari menu bantuan dan palet perintah ("Pintasan keyboard") (lihat Sakelar pengguna di dokumen sistem desain).
 - Jangan pernah memakai tombol yang dibutuhkan peramban, sistem operasi, atau pembaca layar (`Mod+T/W/N/L/R/D/F/P`, `Alt+huruf`, `F6`, `Tab`). `Mod+P` tetap untuk mencetak lewat peramban.
-- Setiap pintasan punya kontrol terlihat yang melakukan hal yang sama; tooltip menyebut pintasannya.
+- Setiap pintasan punya kontrol terlihat yang melakukan hal yang sama; tooltip menyebut pintasannya sebagai `kbd`, tetapi tooltip tidak pernah menjadi satu-satunya tempat pintasan itu dicantumkan (lihat aturan tooltip di dokumen sistem desain).
 - Pintasan dideklarasikan dalam satu daftar (`inertia/lib/shortcuts.ts`, dibangun bersama palet), yang juga mengisi lembar `?` dan memeriksa bentrok selama pengembangan.
 
 ## Pembaruan optimistis
@@ -149,7 +151,7 @@ Untuk nilai tunggal yang sederhana: nama, judul, angka, tanggal, pilihan status,
 | Tugas singkat yang menghalangi (satu sampai tiga isian, satu pilihan) | Dialog di tengah | Bottom sheet |
 | Rincian atau suntingan cepat sambil daftar tetap terlihat | Sheet samping di kanan, 420–640 px, bisa diubah lebarnya | Bottom sheet setinggi layar |
 | Filter dan pengaturan tampilan | Langsung di atas tabel; popover untuk satu filter | Bottom sheet |
-| Pemilih, menu kecil, pratinjau saat diarahkan | Popover, dropdown, kartu arahkan | Bottom sheet atau pemilih layar penuh |
+| Pemilih, menu kecil, pratinjau saat diarahkan | Popover, dropdown, kartu arahkan (lihat aturannya di dokumen sistem desain) | Bottom sheet (untuk popover yang lebih lebar dari sekitar 320 px) atau pemilih layar penuh; kartu arahkan terbuka saat diketuk |
 | Formulir panjang, alur bertahap, penyunting, apa pun yang berakhir dengan hasil | Halaman penuh dengan URL sendiri | Halaman penuh |
 | Palet perintah | Dialog di sepertiga atas | Sheet setinggi layar |
 

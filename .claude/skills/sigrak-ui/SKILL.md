@@ -40,6 +40,26 @@ drag and drop, in-place editing, sheets vs dialogs), `docs/fondasi/ui.md` (rules
   in-place editing**: the standard patterns of `docs/final/interaction-patterns.md`, not one-off inventions.
 - **Codex visuals** (`sigrak-visual`): illustrations, patterns, animations and 3D in any amount, never stock filler.
 
+## Fixed choices (D-503)
+
+- **Tooltip / popover / hover card:** a tooltip holds only a short, non-essential hint on hover or focus (icon
+  button name, shortcut as `kbd`), never controls or the only copy of anything, since touch never shows it. A popover
+  opens on click or tap for forms, filters and details, and becomes a bottom sheet on phones above about 320 px. A
+  hover card previews a record on laptops only and opens as a popover or sheet on tap. Rules:
+  `docs/final/design-system.md` "Tooltips, popovers and hover cards".
+- **Heavy client-only blocks:** 3D (three.js, react-three-fiber, cobe), MapLibre and ECharts sit in the shared
+  `ClientOnly` wrapper: fixed-ratio poster on the server and first paint, lazy import near the viewport, WebGL check,
+  still frame under reduced motion, error boundary back to the poster, render on demand and pause offscreen, dispose
+  on unmount, never in the SSR bundle ("Client-only blocks").
+- **Charts:** Recharts through the shadcn Chart component (`--chart-*`) by default; Apache ECharts only for heavy
+  charts (calendar heatmaps, sankey, gauges, thousands of points), lazy-loaded on those pages; Typst plotting in PDFs.
+  No ApexCharts.
+- **Category colours:** 8 fixed category hues, the same hue for a category everywhere; beyond 8, the first 7 keep
+  theirs and the rest are neutral as "Lainnya". Every category has its own Hugeicons icon and a label, the main cue;
+  colour only reinforces. In dense lists the label becomes a tooltip and screen-reader text.
+- **User switches** in Akun > Tampilan: *Animasi* (Ikuti perangkat / Kurangi / Penuh) drives `MotionConfig` and the
+  CSS; *Pintasan keyboard* turns single-key shortcuts off (`?` opens the list).
+
 ## Still forbidden (genuinely bad, not "old device" limits)
 
 | Pattern | Do instead |

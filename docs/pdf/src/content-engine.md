@@ -1,10 +1,10 @@
 # Mesin Konten: Generator Terpandu dan Mesin Templat
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/content-engine.md</code> pada 28 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/content-engine.md</code> pada 30 November 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-03
-- **Terakhir diperbarui:** 2026-11-28 (KKA, D-452; sebelumnya: R0-03: rincian stack lama dihapus, mesin PDF sesuai D-399; sebelumnya: P4-24, D-210…D-371)
+- **Terakhir diperbarui:** 2026-11-30 (grafik: Recharts, plotting Typst, ECharts untuk grafik berat, D-503); 2026-11-28 (KKA, D-452; sebelumnya: R0-03: rincian stack lama dihapus, mesin PDF sesuai D-399; sebelumnya: P4-24, D-210…D-371)
 - **Sumber:** `Konsep_Awal_Produk_SIGRAK.md`, `Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md`, `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md` (di `docs/sources/`)
 
 ## Tujuan
@@ -287,13 +287,15 @@ Ini mesin ekspor tunggal dari catatan pengembang. Formatnya diputuskan di D-028;
 
 ## Pustaka render
 
-Pustaka ini hanya ditambahkan bila sebuah templat membutuhkannya (D-033). Setiap pustaka dikunci versinya, dibundel bersama aplikasi, dan tidak pernah dimuat dari CDN. Runtime game dan klien ujian masing-masing hanya membundel yang dipakainya.
+Pustaka ini hanya ditambahkan bila sebuah templat membutuhkannya (D-033; grafik sesuai D-503). Setiap pustaka dikunci versinya, dibundel bersama aplikasi, dan tidak pernah dimuat dari CDN. Runtime game dan klien ujian masing-masing hanya membundel yang dipakainya.
 
 | Pustaka | Dipakai untuk | Di mana |
 |---|---|---|
 | **three.js** (dengan SVG renderer-nya untuk cetak) | Susunan kubus dan bangun ruang dari data (tampak depan/atas/samping); ruang untuk game 3D di masa depan | Paket TKA, Bank Soal, pratinjau LKPD, klien ujian, PDF |
 | **KaTeX** | Pecahan, operasi, dan satuan di butir Matematika | Pratinjau penyunting, klien ujian, game, PDF |
-| **ApexCharts** | Diagram batang di stimulus butir; analisis nilai dan ringkasan portal | Aplikasi, klien ujian (hanya stimulus), PDF |
+| **Recharts** (lewat komponen Chart shadcn) | Diagram batang di stimulus butir; analisis nilai dan ringkasan portal | Aplikasi, klien ujian (hanya stimulus) |
+| **Plotting Typst** | Grafik yang sama di dokumen yang dihasilkan | PDF |
+| **Apache ECharts**, dimuat saat dibutuhkan | Hanya grafik berat yang tidak tertangani baik oleh Recharts (peta panas kalender, sankey, gauge, ribuan titik) | Aplikasi, hanya di halaman yang membutuhkannya |
 | Font **Noto Naskh Arabic** (atau Amiri) | Teks Arab di materi PAI | Aplikasi, PDF, DOCX |
 | Set gambar dan piktogram yang dibundel (SVG) | Bangun datar, jaring-jaring, gambar pengukuran, ikon piktogram | Semua templat (D-030) |
 | Pustaka OMR JavaScript (dipilih di P5-08) | Membaca kotak LJK di peramban guru (D-369) | Aplikasi (Pindai LJK) |
