@@ -293,9 +293,12 @@ else
     esac
 fi
 
-# GlitchTip (sigrak-ops) answers on its local port from PORTS.
+# GlitchTip (sigrak-ops) answers on its local port from PORTS. The staging VPS has no
+# sigrak-ops (D-508), so there it is only checked when a PORTS line names one.
 gt_port="$(awk '$2 ~ /glitchtip/ {print $1; exit}' "${APPS_ROOT}/PORTS" 2>/dev/null)"
-if [[ -z "$gt_port" ]]; then
+if [[ -z "$gt_port" && "$SERVER_ENV" == staging ]]; then
+    :
+elif [[ -z "$gt_port" ]]; then
     todo "GlitchTip: not in ${APPS_ROOT}/PORTS yet (sigrak-ops project)"
 elif ! have curl; then
     todo "GlitchTip: curl missing, not checked"

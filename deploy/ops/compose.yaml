@@ -1,5 +1,8 @@
 # sigrak-ops: error tracking and monitoring, one project per VPS (D-403, D-415, D-425, D-426,
-# D-429, D-430). Production and staging both report here.
+# D-429, D-430). It runs on sigrak-1 and watches production only: staging has its own VPS and
+# no sigrak-ops (D-497, D-508). Memory: about 3.6 GiB of limits (budget in
+# docs/server/compose-and-processes.md, "Memori"); no reservations, so under memory pressure
+# the kernel takes memory back from these before the app's services.
 #
 #   sudo bash /opt/apps/sigrak/src/deploy/ops/networks.sh      # shared networks (idempotent)
 #   docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml \
@@ -141,7 +144,8 @@ services:
             start_period: 60s
         deploy:
             resources:
-                limits: { cpus: '1.0', memory: 768M }
+                # Two Granian workers; GlitchTip as a whole uses about 500 MB (pemantauan.md).
+                limits: { cpus: '1.0', memory: 512M }
         networks:
             ops: {}
             # The app's containers send errors to http://glitchtip:8000 (deploy/ops/app-compose.snippet.yaml).
@@ -312,7 +316,6 @@ services:
             PGHERO_CONFIG_PATH: /app/config/pghero.yml
             MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD}
             PRODUCTION_DB_HOST: ${PRODUCTION_DB_HOST:-sigrak-production-postgres-1}
-            STAGING_DB_HOST: ${STAGING_DB_HOST:-sigrak-staging-postgres-1}
             DB_NAME: ${APP_DB_NAME:-sigrak}
             RAILS_LOG_TO_STDOUT: '1'
             TZ: Asia/Jakarta
@@ -371,7 +374,7 @@ networks:
     ingest:
         name: ${OPS_INGEST_NETWORK:-sigrak-ops-ingest}
         external: true
-    # probe: Netdata, Uptime Kuma, PgHero -> nginx, postgres, redis of production and staging.
+    # probe: Netdata, Uptime Kuma, PgHero -> nginx, postgres, redis of production.
     probe:
         name: ${OPS_PROBE_NETWORK:-sigrak-ops-probe}
         external: true

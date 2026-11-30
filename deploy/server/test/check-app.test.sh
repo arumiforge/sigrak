@@ -173,6 +173,7 @@ has "$out" "[ok] sigrak-setup.sh has run (server sigrak-staging, staging, stagin
 has "$out" "[--] staging: no backup yet" "staging environment checked"
 if grep -q 'production:' <<<"$out"; then bad "production checked on a staging server"; else ok "no production lines on a staging server"; fi
 if grep -qE 'Restore drill|CrowdSec' <<<"$out"; then bad "production-only checks on a staging server"; else ok "no restore drill or CrowdSec lines on staging"; fi
+if grep -q 'GlitchTip' <<<"$out"; then bad "GlitchTip asked for on a staging server without sigrak-ops"; else ok "no GlitchTip line on staging (no sigrak-ops there, D-508)"; fi
 has "$out" "[ok] CPU steal 0.5 %" "host resources on staging too"
 
 if docker info >/dev/null 2>&1; then
