@@ -81,7 +81,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
               >
                 <Icon name="menu" />
               </button>
-              <Wordmark href={brand.href} label={t('common.areas.admin')} />
+              <Wordmark href={brand.href} label={brand.label} badge={brand.badge} />
             </>
           }
           crumbs={crumbs}
