@@ -19,3 +19,7 @@ Reduced motion is emulated in every shot, so each one shows the final state. Wit
 | Team console menu: dark bottom sheet from "Buka menu" | [view](console-menu-360-light.png) | [view](console-menu-360-dark.png) | — | — |
 
 36 files. The collapsed choice is saved per person on the server; the script pressed Control+B again after each collapsed shot, so the operator and the support staff both end with the sidebar expanded. Checked by script at 360 px: no horizontal scroll on any shot (`document.documentElement.scrollWidth` 360). Native time fields show "07:00 AM" because headless Chromium formats them from the operating system locale, not the page. Retake when the shell changes visibly.
+
+## Follow-up: calendar view chips on phones
+
+The teacher calendar's view chips (Bulan, Daftar, Tidak dipakai, Hari efektif) were cut off at the right edge at 360 px with no cue that more followed (`teacher-calendar-360-*` above still show it). They now sit in a 2 × 2 grid below 640 px and in one row above: [light](calendar-views-360-light.png), [dark](calendar-views-360-dark.png) (cropped). Checked: the tab list's `scrollWidth` equals its width at 360 and 1280 px.
