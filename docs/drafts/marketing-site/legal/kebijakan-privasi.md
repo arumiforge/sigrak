@@ -39,7 +39,8 @@ Selama masa akses awal, sekolah dan guru mengisi lamaran di halaman Daftar, atau
 - Data lamaran: nama, alamat email, nomor WhatsApp, jenis pendaftar (sekolah atau guru), NPSN dan nama sekolah (untuk guru: sekolah tempat mengajar), jenjang, kabupaten/kota dan kecamatan sekolah, serta pesan yang Anda tulis bila ada.
 - Keputusan atas lamaran: disetujui atau ditolak, waktu keputusan, dan alasan penolakan bila ditulis.
 - Nomor WhatsApp hanya dipakai Tim Sigrak untuk menghubungi Anda soal lamaran dan akses awal. Di daftar lamaran, nomor ditampilkan tersamar (misalnya `0812-****-7890`); nomor lengkap hanya terlihat oleh staf yang memutuskan lamaran Anda.
-- Formulir lamaran, tautan undangan, dan halaman Masuk diperiksa dengan Cloudflare Turnstile seperti formulir lain di situs.
+- Bila Anda memakai tautan undangan akses awal: nama, alamat email, nomor WhatsApp, dan data sekolah, untuk membuat akun dan menghubungi Anda. Tim Sigrak yang membuat tautan boleh mencatat nomor WhatsApp Anda lebih dulu; nomor yang Anda isi sendiri menggantikannya.
+- Formulir lamaran, tautan undangan, halaman Daftar, dan halaman Masuk diperiksa dengan Cloudflare Turnstile seperti formulir lain di situs.
 
 ### Saat Anda memakai aplikasi
 
@@ -113,6 +114,8 @@ Penjelasan lengkap ada di halaman [Kebijakan AI](/kebijakan-ai).
 | Formulir kontak                       | [Jumlah] bulan setelah pesan dijawab                                                         |
 | Lamaran akses awal yang menunggu      | Sampai lamaran diputuskan                                                                    |
 | Lamaran akses awal yang ditolak       | 90 hari setelah keputusan, lalu dihapus                                                      |
+| Nomor WhatsApp pada tautan undangan yang tidak dipakai | 90 hari setelah tautan dicabut atau habis masa berlakunya, lalu dihapus |
+| Nomor WhatsApp pada tautan undangan yang dipakai | Sama seperti lamaran yang disetujui |
 | Lamaran akses awal yang disetujui, termasuk nomor WhatsApp | Paling lama 5 tahun setelah akun tidak aktif lagi, lalu dibuat anonim. Akun tidak aktif lagi sejak saat paling akhir dari: terakhir memakai aplikasi, akhir masa akses awal gratis, atau akhir paket berbayar |
 | Pendaftaran acara                     | [Jumlah] bulan setelah acara selesai                                                         |
 | Alamat IP untuk pembatasan kiriman    | [Lama penyimpanan data pembatasan kiriman, misalnya 24 jam]                                  |

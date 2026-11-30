@@ -458,7 +458,7 @@ export class EarlyAccessApplicationSchema extends BaseModel {
 }
 
 export class EarlyAccessInvitationSchema extends BaseModel {
-  static $columns = ['acceptedAt', 'createdAt', 'createdByStaffId', 'createdSchoolId', 'expiresAt', 'id', 'kind', 'note', 'publicId', 'regionId', 'revokedAt', 'revokedByStaffId', 'tokenHash', 'updatedAt', 'userId'] as const
+  static $columns = ['acceptedAt', 'createdAt', 'createdByStaffId', 'createdSchoolId', 'expiresAt', 'id', 'kind', 'note', 'publicId', 'regionId', 'revokedAt', 'revokedByStaffId', 'tokenHash', 'updatedAt', 'userId', 'whatsapp'] as const
   $columns = EarlyAccessInvitationSchema.$columns
   @column.dateTime()
   declare acceptedAt: DateTime | null
@@ -490,6 +490,8 @@ export class EarlyAccessInvitationSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare userId: number | null
+  @column()
+  declare whatsapp: string | null
 }
 
 export class EmailConfirmationTokenSchema extends BaseModel {

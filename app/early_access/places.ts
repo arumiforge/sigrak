@@ -1,7 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import type StaffUser from '#models/staff_user'
 import { regionsById } from '#publishing/views'
-import { earlyAccessRegions, type EarlyAccessAbility } from '#early_access/access'
+import { earlyAccessRegions, type RegionBoundAbility } from '#early_access/access'
 
 /**
  * Regions for early access (D-502): the region a link or a community
@@ -62,7 +62,7 @@ export async function scopeRegion(regionId: number) {
  */
 export async function mayUseRegion(
   staff: StaffUser,
-  ability: EarlyAccessAbility,
+  ability: RegionBoundAbility,
   regionId: number | null
 ) {
   const regions = earlyAccessRegions(staff, ability)

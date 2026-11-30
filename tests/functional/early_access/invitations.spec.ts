@@ -10,6 +10,8 @@ import User from '#models/user'
 import EmailConfirmationMail from '#mails/email_confirmation_mail'
 import { hashToken } from '#accounts/tokens'
 import { trialOf } from '#accounts/trial'
+import { withinScopeForUser } from '#staff/access'
+import { pruneApplications } from '#early_access/retention'
 import { createSchool, testRegions, visit } from '#tests/helpers'
 import {
   cookieOf,
@@ -17,8 +19,10 @@ import {
   fakeMail,
   guest,
   inertiaPage,
+  memberUser,
   postForm,
   signIn,
+  tokenOf,
   type Session,
 } from '#tests/accounts'
 import {
@@ -41,6 +45,7 @@ const ACCOUNT = {
   email: 'Undangan@Uji.test',
   password: 'rahasia123',
   password_confirmation: 'rahasia123',
+  whatsapp: '0812-3456-7890',
   consent: 'on',
 }
 
@@ -50,7 +55,7 @@ async function makeLink(
   client: Client,
   session: Session,
   kind: 'school' | 'teacher',
-  options: { note?: string; regionId?: number } = {}
+  options: { note?: string; regionId?: number; whatsapp?: string } = {}
 ) {
   const { session: after } = await postForm(
     client,
@@ -60,6 +65,7 @@ async function makeLink(
       applicant_kind: kind,
       note: options.note ?? '',
       region_id: options.regionId ?? '',
+      whatsapp: options.whatsapp ?? '',
     },
     '/akses-awal/undangan'
   )
@@ -523,5 +529,157 @@ test.group('Early access | regional invitations (D-502)', (group) => {
     )
     assert.equal(response.status(), 403)
     assert.lengthOf(await EarlyAccessInvitation.all(), 0)
+  })
+})
+
+test.group('Early access | WhatsApp on invitations (D-504)', (group) => {
+  earlyAccessGroup(group)
+
+  test('the console form takes an optional WhatsApp number, normalised and masked in the list', async ({
+    client,
+    assert,
+  }) => {
+    const { session } = await adminSession(client)
+
+    // Same rule as the application: not an Indonesian mobile number is refused.
+    for (const whatsapp of ['12345', '+1 555 123 4567', '0212345678']) {
+      const { page, link } = await makeLink(client, session, 'teacher', { whatsapp })
+      assert.isNull(link, whatsapp)
+      assert.property(page.inertiaProps.errors, 'whatsapp', whatsapp)
+    }
+    assert.lengthOf(await EarlyAccessInvitation.all(), 0)
+
+    // Empty is fine: the invitee gives their own number.
+    const empty = await makeLink(client, session, 'teacher')
+    assert.isNotNull(empty.link)
+    const { page } = await makeLink(client, session, 'school', { whatsapp: '0812 3456 7890' })
+    const row = await EarlyAccessInvitation.query().where('kind', 'school').firstOrFail()
+    assert.equal(row.whatsapp, '+6281234567890')
+    const listed = page.inertiaProps.invitations.find(
+      (invitation: { kind: string }) => invitation.kind === 'school'
+    )
+    assert.equal(listed.whatsapp, '0812-****-7890')
+    assert.notInclude(JSON.stringify(page.inertiaProps.invitations), '0812-3456')
+
+    // The number is never logged.
+    const logs = await StaffActivityLog.query().where('subject_type', 'beta_invitation')
+    assert.notInclude(JSON.stringify(logs.map((log) => log.changes)), '81234567890')
+  })
+
+  test('the invitee must give a valid WhatsApp number; it replaces the one staff noted', async ({
+    client,
+    assert,
+  }) => {
+    const school = await directorySchool()
+    const { session } = await adminSession(client)
+    const { token } = await makeLink(client, session, 'teacher', { whatsapp: '0812-0000-0001' })
+
+    for (const whatsapp of ['', '12345', '0812-34', '+44 7700 900123']) {
+      const { session: after } = await accept(client, token, {
+        npsn: school.npsn,
+        whatsapp,
+      })
+      const page = await inertiaPage(client, after, `/daftar/undangan/${token}`)
+      assert.property(page.inertiaProps.errors, 'whatsapp', whatsapp)
+    }
+    assert.isNull(await User.findBy('email', 'undangan@uji.test'))
+
+    const { response } = await accept(client, token, {
+      npsn: school.npsn,
+      whatsapp: '+62 812-1111-2222',
+    })
+    assert.equal(response.header('location'), '/akun')
+    const row = await EarlyAccessInvitation.firstOrFail()
+    assert.equal(row.whatsapp, '+6281211112222')
+    const logs = await StaffActivityLog.query().where('subject_type', 'beta_invitation')
+    assert.notInclude(JSON.stringify(logs.map((log) => log.changes)), '81211112222')
+  })
+
+  test('retention: unused links lose the number 90 days after they end; open and used ones keep it', async ({
+    client,
+    assert,
+  }) => {
+    const school = await directorySchool()
+    const { session } = await adminSession(client)
+    await makeLink(client, session, 'teacher', { whatsapp: '0812-0000-0001', note: 'Lama' })
+    await makeLink(client, session, 'teacher', { whatsapp: '0812-0000-0002', note: 'Baru' })
+    const used = await makeLink(client, session, 'teacher', { whatsapp: '0812-0000-0003' })
+    await accept(client, used.token, { npsn: school.npsn })
+    const old = await EarlyAccessInvitation.findByOrFail('note', 'Lama')
+    const recent = await EarlyAccessInvitation.findByOrFail('note', 'Baru')
+    // "Lama": expired 91 days ago; "Baru": revoked 10 days ago.
+    await db
+      .connection('owner')
+      .from('early_access_invitations')
+      .where('id', old.id)
+      .update({ expires_at: DateTime.now().minus({ days: 91 }).toJSDate() })
+    await db
+      .connection('owner')
+      .from('early_access_invitations')
+      .where('id', recent.id)
+      .update({ revoked_at: DateTime.now().minus({ days: 10 }).toJSDate() })
+
+    const result = await pruneApplications()
+    assert.equal(result.invitationsCleared, 1)
+    await old.refresh()
+    await recent.refresh()
+    assert.isNull(old.whatsapp)
+    assert.isNull(old.note)
+    assert.equal(recent.whatsapp, '+6281200000002')
+    const usedRow = await EarlyAccessInvitation.query().whereNotNull('accepted_at').firstOrFail()
+    assert.equal(usedRow.whatsapp, '+6281234567890')
+  })
+})
+
+test.group('Early access | home school region after joining a school (D-504)', (group) => {
+  earlyAccessGroup(group)
+
+  test("joining a school elsewhere keeps the home school's original region", async ({
+    client,
+    assert,
+  }) => {
+    const { fake } = fakeMail()
+    const home = await directorySchool()
+    const lain = await otherRegency()
+    const { session } = await adminSession(client)
+    const { token } = await makeLink(client, session, 'teacher')
+    await accept(client, token, { npsn: home.npsn })
+    const teacher = await User.findByOrFail('email', 'undangan@uji.test')
+
+    // A school in another kabupaten invites the teacher, who joins with their password.
+    const elsewhere = await School.create({
+      name: 'SD Lain',
+      level: 'sd',
+      regionId: lain.regency.id,
+      districtId: lain.district.id,
+      district: lain.district.name,
+      address: 'Jalan Lain',
+    })
+    const operator = await memberUser(elsewhere, 'operator')
+    const operatorSession = await signIn(client, 'app', operator.email)
+    await postForm(client, operatorSession, '/guru/undangan', { email: teacher.email }, '/guru')
+    const schoolToken = tokenOf(fake.mails.queued().at(-1)!)
+    const visitor = await guest(client)
+    const { response } = await postForm(client, visitor, `/undangan/${schoolToken}`, {
+      password: ACCOUNT.password,
+    })
+    assert.equal(response.header('location'), '/')
+    const membership = await SchoolMembership.query({ connection: 'owner' })
+      .where('user_id', teacher.id)
+      .where('school_id', elsewhere.id)
+      .firstOrFail()
+    assert.equal(membership.status, 'active')
+
+    // The home school is unchanged: same NPSN, same kabupaten and kecamatan.
+    const stored = await TeacherHomeSchool.findByOrFail('userId', teacher.id)
+    assert.equal(stored.npsn, home.npsn)
+    assert.equal(stored.regionId, home.regency.id)
+    assert.equal(stored.districtId, home.district.id)
+
+    // Penjualan of the home region still reaches the teacher; so does Penjualan of the new school.
+    const homeSales = await createStaffWithRole('sales', { regionIds: [home.regency.id] })
+    const newSales = await createStaffWithRole('sales', { regionIds: [lain.regency.id] })
+    assert.isTrue(await withinScopeForUser(homeSales, 'users.view', teacher.id))
+    assert.isTrue(await withinScopeForUser(newSales, 'users.view', teacher.id))
   })
 })

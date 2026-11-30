@@ -12,7 +12,11 @@ export function ConsentField({
 }: {
   privacyUrl: string
   error?: string
-  /** The application form names what it collects, the WhatsApp number included (D-502). */
+  /**
+   * The application form names what it collects, the WhatsApp number
+   * included (D-502); the invitation form names the same data for the
+   * account (D-504).
+   */
   application?: boolean
 }) {
   const t = useT()
@@ -33,7 +37,7 @@ export function ConsentField({
         <span>
           {application
             ? t('early_access.apply.consent_before_application')
-            : t('early_access.apply.consent_before')}{' '}
+            : t('early_access.apply.consent_before_invitation')}{' '}
           <a
             href={privacyUrl}
             target="_blank"

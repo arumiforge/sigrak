@@ -1,15 +1,25 @@
 import db from '@adonisjs/lucid/services/db'
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import CommunityLink from '#models/community_link'
 import type StaffUser from '#models/staff_user'
+import { earlyAccessRegions } from '#early_access/access'
 import { logStaffActivity } from '#accounts/activity_log'
 import { asReader } from '#publishing/announcement_feed'
 import type { TargetRole } from '#publishing/announcement_rules'
 
 /**
- * SIGRAK community links (D-502): the main SIGRAK channel, WhatsApp
- * groups per region or role, or other https links, managed on Konsol ›
- * Pengaturan › Tautan komunitas (`settings.view` to see,
- * `settings.manage` to change; every change logged).
+ * SIGRAK community links (D-502, D-504): the main SIGRAK channel,
+ * WhatsApp groups per region or role, or other https links, managed on
+ * Konsol › Pengaturan › Tautan komunitas with `community_links.manage`
+ * (every change logged):
+ *
+ * - Owner and Admin manage every link: the main channel, links valid
+ *   everywhere and every region.
+ * - Koordinator wilayah manages only WhatsApp group links
+ *   (`https://chat.whatsapp.com/…`) limited to a region inside their
+ *   scope (the region itself or one below it). They see only those
+ *   links; any other link is "not found" for them. A scope that is only
+ *   a school list reaches no link (403), as in early access.
  *
  * A link has a label, an https URL, an audience (roles; none = every
  * role), a region (province, kabupaten/kota or kecamatan; none = every
@@ -45,11 +55,45 @@ function changesOf(before: CommunityLink | null, after: CommunityLinkInput) {
   return changes
 }
 
-export function listCommunityLinks() {
-  return CommunityLink.query().orderBy('sort_order', 'asc').orderBy('id', 'asc')
+/** A WhatsApp group invite link, the only kind a Koordinator wilayah manages (D-504). */
+export const WHATSAPP_GROUP_URL = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+\/?$/
+
+/** The regions the staff member's links are limited to, or null for every link. */
+export function communityLinkRegions(staff: StaffUser) {
+  return earlyAccessRegions(staff, 'community_links.manage')
 }
 
-/** Creates a link (id null) or changes one; returns false when nothing changed. */
+/**
+ * Limits a query on `community_links` to the links the staff member
+ * manages: all for unlimited staff; for region-bound staff the links
+ * whose region lies inside their scope (never the ones valid
+ * everywhere).
+ */
+function applyLinkScope(query: ModelQueryBuilderContract<typeof CommunityLink>, staff: StaffUser) {
+  const regions = communityLinkRegions(staff)
+  if (regions === null) return query
+  if (regions.length === 0) return query.whereRaw('false')
+  return query.whereRaw(
+    `EXISTS (SELECT 1 FROM regions r LEFT JOIN regions p ON p.id = r.parent_id
+              WHERE r.id = community_links.region_id
+                AND (r.id = ANY(?::bigint[]) OR r.parent_id = ANY(?::bigint[])
+                     OR p.parent_id = ANY(?::bigint[])))`,
+    [regions, regions, regions]
+  )
+}
+
+export function listCommunityLinks(staff: StaffUser) {
+  return applyLinkScope(
+    CommunityLink.query().orderBy('sort_order', 'asc').orderBy('id', 'asc'),
+    staff
+  )
+}
+
+/**
+ * Creates a link (id null) or changes one; returns false when nothing
+ * changed. A link outside the staff member's scope is not found (404).
+ * The caller checks the new region and URL (D-504).
+ */
 export async function saveCommunityLink(
   staff: StaffUser,
   id: number | null,
@@ -57,7 +101,10 @@ export async function saveCommunityLink(
 ) {
   return db.transaction(async (trx) => {
     const before = id
-      ? await CommunityLink.query({ client: trx }).where('id', id).forUpdate().firstOrFail()
+      ? await applyLinkScope(
+          CommunityLink.query({ client: trx }).where('id', id).forUpdate(),
+          staff
+        ).firstOrFail()
       : null
     const changes = changesOf(before, input)
     if (before && Object.keys(changes).length === 0) return false
@@ -80,7 +127,10 @@ export async function saveCommunityLink(
 
 export async function deleteCommunityLink(staff: StaffUser, id: number) {
   return db.transaction(async (trx) => {
-    const row = await CommunityLink.query({ client: trx }).where('id', id).forUpdate().firstOrFail()
+    const row = await applyLinkScope(
+      CommunityLink.query({ client: trx }).where('id', id).forUpdate(),
+      staff
+    ).firstOrFail()
     await row.useTransaction(trx).delete()
     await logStaffActivity(
       staff,

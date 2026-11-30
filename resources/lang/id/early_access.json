@@ -35,7 +35,6 @@
     "email": "Email",
     "email_hint": "Kabar lamaran dikirim ke email ini.",
     "message": "Apa yang ingin Anda coba di SIGRAK?",
-    "consent_before": "Saya setuju data ini dipakai untuk memproses lamaran akses awal, sesuai",
     "consent_link": "Kebijakan Privasi",
     "submit": "Kirim lamaran",
     "submitting": "Mengirim…",
@@ -48,7 +47,8 @@
     "teacher_npsn_taken": "Sekolah ini sudah memakai SIGRAK. Anda tetap bisa mendaftar sendiri, atau minta operator sekolah mengundang Anda.",
     "whatsapp": "Nomor WhatsApp",
     "whatsapp_hint": "Contoh: 0812-3456-7890. Tim SIGRAK memakainya untuk menghubungi Anda soal lamaran ini.",
-    "consent_before_application": "Saya setuju nama, email, nomor WhatsApp, dan data sekolah ini dipakai untuk memproses lamaran akses awal dan menghubungi saya, sesuai"
+    "consent_before_application": "Saya setuju nama, email, nomor WhatsApp, dan data sekolah ini dipakai untuk memproses lamaran akses awal dan menghubungi saya, sesuai",
+    "consent_before_invitation": "Saya setuju nama, email, nomor WhatsApp, dan data sekolah ini dipakai untuk membuat akun akses awal dan menghubungi saya, sesuai"
   },
   "sent": {
     "title": "Lamaran sudah kami terima",
@@ -79,7 +79,8 @@
     "school_heading_teacher": "Sekolah tempat mengajar",
     "outside_region": "Sekolah ini berada di luar wilayah undangan. Periksa lagi NPSN-nya, atau minta tautan untuk wilayah sekolah Anda kepada Tim SIGRAK.",
     "quota_full_school": "Tempat akses awal untuk sekolah sedang penuh, jadi undangan ini belum bisa dipakai. Tautan tetap berlaku sampai tanggal di atas. Hubungi Tim SIGRAK yang mengundang Anda.",
-    "quota_full_teacher": "Tempat akses awal untuk guru sedang penuh, jadi undangan ini belum bisa dipakai. Tautan tetap berlaku sampai tanggal di atas. Hubungi Tim SIGRAK yang mengundang Anda."
+    "quota_full_teacher": "Tempat akses awal untuk guru sedang penuh, jadi undangan ini belum bisa dipakai. Tautan tetap berlaku sampai tanggal di atas. Hubungi Tim SIGRAK yang mengundang Anda.",
+    "whatsapp_hint": "Contoh: 0812-3456-7890. Tim SIGRAK memakainya untuk menghubungi Anda soal akses awal."
   },
   "console": {
     "title": "Akses awal",
@@ -199,7 +200,10 @@
     "region_required": "Pilih wilayah tautan ini. Wilayahnya harus di dalam cakupan Anda.",
     "region_outside": "Wilayah ini di luar cakupan Anda. Pilih wilayah lain.",
     "valid_in": "Berlaku di {region}",
-    "valid_everywhere": "Berlaku di semua wilayah"
+    "valid_everywhere": "Berlaku di semua wilayah",
+    "whatsapp": "Nomor WhatsApp penerima",
+    "whatsapp_hint": "Boleh dikosongkan. Isi jika Anda tahu nomornya, misalnya 0812-3456-7890. Penerima tetap mengisi nomornya sendiri saat memakai tautan.",
+    "whatsapp_listed": "WhatsApp {number}"
   },
   "settings": {
     "title": "Akses awal",
@@ -309,6 +313,12 @@
     "unchanged": "Tidak ada yang berubah.",
     "deleted": "Tautan dihapus.",
     "region_unknown": "Pilih wilayah dari daftar.",
-    "read_only": "Hanya Pemilik dan Admin yang bisa mengubah tautan."
+    "intro_scoped": "Grup WhatsApp komunitas SIGRAK untuk wilayah cakupan Anda. Anda bisa menambah, mengubah, dan menghapus grup di wilayah itu. Saluran utama dan tautan lain diatur oleh Admin.",
+    "url_hint_scoped": "Tautan grup WhatsApp yang diawali https://chat.whatsapp.com/.",
+    "region_hint_scoped": "Wajib. Ketik nama provinsi, kabupaten/kota, atau kecamatan di dalam cakupan Anda.",
+    "region_required": "Pilih wilayah grup ini. Wilayahnya harus di dalam cakupan Anda.",
+    "region_outside": "Wilayah ini di luar cakupan Anda. Pilih wilayah lain.",
+    "whatsapp_group_only": "Anda hanya bisa menambahkan tautan grup WhatsApp yang diawali https://chat.whatsapp.com/.",
+    "empty_scoped": "Belum ada grup WhatsApp untuk wilayah Anda. Tambahkan grup pertama lewat formulir."
   }
 }

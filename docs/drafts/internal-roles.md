@@ -56,6 +56,7 @@ The growth is on the **maker's side**. More templates, LKPD patterns, curated da
 | Catalogs, seed lists, content packs, assets | ● | ○ | sign-off ◐ | prepare ◐ | – | – | – | – | – | – | – |
 | Embed allowlist (D-330) | ● | ● | sign-off | prepare | – | – | – | – | – | – | ○ |
 | Kabar to schools | ● | ● | – | – | ◐ curriculum notices | ◐ | ◐ | ◐ own schools | ◐ | – | ◐ maintenance |
+| Community links (D-504) | ● | ● | – | – | – | – | – | – | ◐ WhatsApp groups of own regions | – | – |
 | Help requests | ● | ● | – | ○ content tickets | – | ● | – | ○ own schools | ○ | ○ billing tickets | ○ |
 | Pengawas requests (D-309) | ● | ● | – | – | – | ● | – | – | – | – | – |
 | Usage reports | ● | ● | ○ quality | ○ | ○ | ○ | ◐ aggregated | ◐ own schools | ◐ | ○ revenue | ○ |

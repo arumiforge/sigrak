@@ -15,6 +15,7 @@ import { quotaUsage } from '#early_access/provisioning'
 import { INVITATION_VALID_DAYS, invitationsBypassQuota } from '#early_access/settings'
 import { searchScopeRegions } from '#early_access/places'
 import { regionsById } from '#publishing/views'
+import { maskPhone } from '#accounts/phone'
 
 const PAGE = '/akses-awal/undangan'
 
@@ -28,7 +29,8 @@ const PAGE = '/akses-awal/undangan'
  * region or every region and see every link; Penjualan and Koordinator
  * wilayah must pick a region inside their scope and see and revoke
  * only links inside it. While invitations may not bypass the quota, a
- * link of a full kind is refused with a plain message.
+ * link of a full kind is refused with a plain message. The invitee's
+ * WhatsApp number (D-504) is optional here and shown masked.
  */
 export default class InvitationsController {
   async index(ctx: HttpContext) {
@@ -56,6 +58,8 @@ export default class InvitationsController {
         publicId: row.publicId,
         kind: row.kind,
         note: row.note,
+        // Lists show the number masked only (D-504, web-baseline §3).
+        whatsapp: maskPhone(row.whatsapp),
         state: row.state,
         region: row.regionId === null ? null : (regions.get(Number(row.regionId)) ?? null),
         createdBy: row.createdBy?.name ?? null,
@@ -77,6 +81,7 @@ export default class InvitationsController {
         kind: data.applicant_kind,
         note: data.note ?? null,
         regionId: data.region_id ?? null,
+        whatsapp: data.whatsapp ?? null,
       }))
     } catch (error) {
       if (error instanceof QuotaFullError) {

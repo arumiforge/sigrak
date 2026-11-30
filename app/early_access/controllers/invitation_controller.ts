@@ -67,6 +67,7 @@ export default class InvitationController {
         name: data.name,
         email: data.email,
         password: data.password,
+        whatsapp: data.whatsapp,
         school: {
           npsn: data.npsn,
           name: data.school_name ?? null,

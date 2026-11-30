@@ -79,6 +79,8 @@ export const invitedValidator = vine.create({
   ...schoolFields,
   name: personName(),
   email: email(),
+  // D-504: the same WhatsApp field as the application.
+  whatsapp: whatsapp(),
   password: newPassword(),
   consent: vine.accepted(),
 })
@@ -88,10 +90,17 @@ export const declineValidator = vine.create({
   reason: optionalText(500),
 })
 
-/** Konsol: a new invitation link, limited to one region or (empty) valid everywhere (D-502). */
+/**
+ * Konsol: a new invitation link, limited to one region or (empty) valid
+ * everywhere (D-502), with the invitee's WhatsApp number when staff
+ * know it (optional, same rule as the application, D-504).
+ */
 export const invitationValidator = vine.create({
   applicant_kind: vine.enum(['school', 'teacher'] as const),
   note: optionalText(300),
+  whatsapp: whatsapp()
+    .optional()
+    .transform((value) => value || null),
   region_id: vine.number().withoutDecimals().positive().optional(),
 })
 
