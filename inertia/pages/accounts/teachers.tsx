@@ -43,16 +43,21 @@ export default function Teachers({ teachers, invitations }: Props) {
       id: 'name',
       header: t('auth.fields.name'),
       primary: true,
+      value: (teacher) => teacher.name,
       cell: (teacher) => <span className="font-semibold">{teacher.name}</span>,
     },
     {
       id: 'email',
       header: t('auth.fields.email'),
+      value: (teacher) => teacher.email,
       cell: (teacher) => <span className="break-all">{teacher.email}</span>,
     },
     {
       id: 'joined',
       header: t('accounts.teachers.joined_title'),
+      value: (teacher) => teacher.startedOn,
+      searchable: false,
+      filter: { kind: 'date' },
       cell: (teacher) => formatShortDate(teacher.startedOn),
     },
   ]
@@ -153,6 +158,7 @@ export default function Teachers({ teachers, invitations }: Props) {
 
           <Section title={t('accounts.teachers.list_title')}>
             <DataTable
+              id="school.teachers"
               rows={teachers}
               columns={columns}
               getRowId={(teacher) => teacher.publicId}

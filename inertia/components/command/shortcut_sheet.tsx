@@ -8,6 +8,10 @@ import { useT } from '~/lib/i18n'
 import type { NavItem } from '~/lib/navigation'
 import { isSingleKey, useShortcutList, type ShortcutDef, type ShortcutGroup } from '~/lib/shortcuts'
 import { cn } from '~/lib/utils'
+import {
+  TABLE_SHORTCUT_ROWS,
+  useTableShortcutsShown,
+} from '~/components/data_table/table_shortcuts'
 
 const GROUPS: ShortcutGroup[] = ['general', 'navigation', 'page']
 
@@ -49,6 +53,8 @@ export function ShortcutList({ items, className }: { items?: NavItem[]; classNam
   const { display } = usePage().props
   const singleKeyEnabled = display?.keyboardShortcuts !== false
   const shortcuts = useShortcutList()
+  // A data table on the page handles its own row keys (UX-05); list them here.
+  const tableRows = useTableShortcutsShown() ? TABLE_SHORTCUT_ROWS : []
 
   // Menu order for the G rows; the registry order otherwise.
   const order = new Map(items?.map((item, index) => [`nav-${item.key}`, index]))
@@ -71,6 +77,14 @@ export function ShortcutList({ items, className }: { items?: NavItem[]; classNam
               off: !singleKeyEnabled && isSingleKey(def),
             })),
           ...FIXED_ROWS[group].map((row) => ({ id: row.keys, ...row, off: false })),
+          ...(group === 'page'
+            ? tableRows.map((row) => ({
+                id: `table-${row.keys}`,
+                keys: row.keys,
+                label: row.label,
+                off: !singleKeyEnabled && /^(Shift\+)?[A-Z]$/.test(row.keys),
+              }))
+            : []),
         ]
         if (rows.length === 0) return null
         return (

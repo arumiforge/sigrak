@@ -28,6 +28,7 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
       id: 'title',
       header: t('publishing.stories.list.col_title'),
       primary: true,
+      value: (row) => row.title,
       cell: (row) => (
         <Link
           href={`/cerita-sekolah/${row.id}`}
@@ -41,11 +42,21 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
     {
       id: 'school',
       header: t('publishing.stories.list.col_school'),
+      value: (row) => row.schoolName,
       cell: (row) => <span className="break-words">{row.schoolName}</span>,
     },
     {
       id: 'status',
       header: t('publishing.stories.list.col_status'),
+      value: (row) => t(`publishing.statuses.${row.status}`),
+      filterValue: (row) => row.status,
+      filter: {
+        kind: 'multi',
+        options: (['draft', 'published'] as const).map((status) => ({
+          value: status,
+          label: t(`publishing.statuses.${status}`),
+        })),
+      },
       cell: (row) => (
         <StatusChip tone={row.status === 'published' ? 'success' : 'neutral'}>
           {t(`publishing.statuses.${row.status}`)}
@@ -55,6 +66,9 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
     {
       id: 'updated',
       header: t('publishing.stories.list.col_updated'),
+      value: (row) => row.updatedAt,
+      searchable: false,
+      filter: { kind: 'date' },
       cell: (row) => <span className="text-sm">{formatDateTime(row.updatedAt)}</span>,
     },
   ]
@@ -74,6 +88,7 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
         }
       />
       <DataTable
+        id="console.stories"
         rows={stories}
         columns={columns}
         getRowId={(row) => String(row.id)}

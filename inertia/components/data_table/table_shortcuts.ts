@@ -9,7 +9,8 @@ import { useEffect, useSyncExternalStore } from 'react'
  * Delete always work.
  */
 export const TABLE_SHORTCUT_ROWS = [
-  { keys: 'J', label: 'table.shortcuts.rows', alt: '↓' },
+  { keys: 'J', label: 'table.shortcuts.next' },
+  { keys: 'K', label: 'table.shortcuts.previous' },
   { keys: 'X', label: 'table.shortcuts.select' },
   { keys: 'Shift+X', label: 'table.shortcuts.select_range' },
   { keys: 'Mod+A', label: 'table.shortcuts.select_all' },

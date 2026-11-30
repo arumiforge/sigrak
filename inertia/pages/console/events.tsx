@@ -30,6 +30,7 @@ export default function ConsoleEvents({ events }: { events: Row[] }) {
       id: 'title',
       header: t('publishing.events.list.col_title'),
       primary: true,
+      value: (row) => row.title,
       cell: (row) => (
         <Link
           href={`/acara/${row.id}`}
@@ -43,11 +44,15 @@ export default function ConsoleEvents({ events }: { events: Row[] }) {
     {
       id: 'when',
       header: t('publishing.events.list.col_when'),
+      value: (row) => row.startsAt,
+      searchable: false,
+      filter: { kind: 'date' },
       cell: (row) => <span className="text-sm">{formatDateTime(row.startsAt)}</span>,
     },
     {
       id: 'where',
       header: t('publishing.events.list.col_where'),
+      value: (row) => row.place ?? '',
       cell: (row) =>
         [row.place, row.online ? t('publishing.events.list.online') : null]
           .filter(Boolean)
@@ -56,6 +61,15 @@ export default function ConsoleEvents({ events }: { events: Row[] }) {
     {
       id: 'status',
       header: t('publishing.events.list.col_status'),
+      value: (row) => t(`publishing.statuses.${row.status}`),
+      filterValue: (row) => row.status,
+      filter: {
+        kind: 'multi',
+        options: (['draft', 'published'] as const).map((status) => ({
+          value: status,
+          label: t(`publishing.statuses.${status}`),
+        })),
+      },
       cell: (row) => (
         <span className="flex flex-wrap gap-1">
           <StatusChip tone={row.status === 'published' ? 'success' : 'neutral'}>
@@ -82,6 +96,7 @@ export default function ConsoleEvents({ events }: { events: Row[] }) {
         }
       />
       <DataTable
+        id="console.events"
         rows={events}
         columns={columns}
         getRowId={(row) => String(row.id)}

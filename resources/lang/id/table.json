@@ -139,7 +139,8 @@
     "collapse": "Tutup rincian {name}"
   },
   "shortcuts": {
-    "rows": "Pindah ke baris berikutnya atau sebelumnya",
+    "next": "Baris berikutnya di tabel (juga ↓)",
+    "previous": "Baris sebelumnya di tabel (juga ↑)",
     "select": "Pilih atau batal pilih baris",
     "select_range": "Pilih rentang baris",
     "select_all": "Pilih semua baris",

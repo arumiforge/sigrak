@@ -38,11 +38,22 @@ export default function TimetableIndex({ years, year, classes }: Props) {
       id: 'name',
       header: t('timetable.index.class_column'),
       primary: true,
+      value: (row) => row.name,
       cell: (row) => <span className="font-bold">{row.name}</span>,
     },
     {
       id: 'status',
       header: t('timetable.index.status_column'),
+      value: (row) => (row.rowCount === 0 ? 'empty' : row.complete ? 'complete' : 'progress'),
+      searchable: false,
+      filter: {
+        kind: 'multi',
+        options: [
+          { value: 'empty', label: t('timetable.index.empty_class') },
+          { value: 'progress', label: t('timetable.index.in_progress') },
+          { value: 'complete', label: t('timetable.index.complete') },
+        ],
+      },
       cell: (row) =>
         row.rowCount === 0 ? (
           <StatusChip>{t('timetable.index.empty_class')}</StatusChip>
@@ -62,6 +73,9 @@ export default function TimetableIndex({ years, year, classes }: Props) {
     {
       id: 'warnings',
       header: t('timetable.index.warnings_column'),
+      value: (row) => row.warningCount,
+      searchable: false,
+      filter: { kind: 'number' },
       cell: (row) =>
         row.warningCount > 0 ? (
           <StatusChip tone="warning" icon>
@@ -107,6 +121,7 @@ export default function TimetableIndex({ years, year, classes }: Props) {
             </p>
           )}
           <DataTable
+            id="school.timetable_classes"
             className="mt-6"
             rows={classes}
             columns={columns}

@@ -47,7 +47,8 @@
     "status_column": "Status jadwal",
     "warnings_column": "Peringatan",
     "no_warnings": "Tidak ada",
-    "open_label": "Buka jadwal {name}"
+    "open_label": "Buka jadwal {name}",
+    "in_progress": "Sedang disusun"
   },
   "class": {
     "title": "Jadwal {name}",
