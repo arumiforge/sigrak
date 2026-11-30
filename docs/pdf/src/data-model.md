@@ -1,10 +1,10 @@
 # Model Data
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/data-model.md</code> pada 28 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/data-model.md</code> pada 30 November 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-05; diselaraskan dengan keputusan berikutnya di P4-14, P4-20, P4-24
-- **Terakhir diperbarui:** 2026-11-28 (CP resmi per elemen, ringkasan SIGRAK, `outside_cp`, KKA, D-452; sebelumnya: R0-03: tipe data dan row-level security PostgreSQL 18, D-398, D-407; `subjects.transition`, D-410; sebelumnya: P5-03i…l, usulan kalender D-380)
+- **Terakhir diperbarui:** 2026-11-30 (UX-01: `user_settings` dengan sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-28 (CP resmi per elemen, ringkasan SIGRAK, `outside_cp`, KKA, D-452; sebelumnya: R0-03: tipe data dan row-level security PostgreSQL 18, D-398, D-407; `subjects.transition`, D-410; sebelumnya: P5-03i…l, usulan kalender D-380)
 - **Sumber:** `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`, `Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md`, `Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf` (semuanya di `docs/sources/`)
 
 ## Tujuan
@@ -202,7 +202,7 @@ Butir Bank Soal tetap berada di `content` dokumen (satu sumber untuk tampilan). 
 | `school_print_settings` | `school_id` (unik), penanda tangan (nama, NIP, jabatan), `paper` ∈ {`a4`,`f4`}, `margin_profiles` (tiga profil dalam mm: Buku administrasi, Dokumen ajar, Lembar tunggal), `duplex`, `cover_logo_path` nullable, `font` ∈ {`arial`,`times_new_roman`} (D-125) | Pengaturan cetak per sekolah (D-283). Kop ada di `letterheads` |
 | `letterheads` | `school_id` nullable / `user_id` nullable, `image_path`, `width_px`, `height_px`, `uploaded_by`, sumber (diunggah atau disusun otomatis) | Tepat satu pemilik: CHECK (`school_id` IS NULL) <> (`user_id` IS NULL). Unik per pemilik. Kop milik guru menggantikan kop sekolah pada dokumen guru itu. Aturan unggah: PNG/JPG, lebar ≥ 2.000 px, rasio 4:1 sampai 8:1, ≤ 2 MB (D-031). "Buat kop otomatis" menyusun PNG biasa yang bisa diganti dari profil sekolah (D-284) |
 | Pengaturan sekolah | `school_id` (unik); ambang kesiapan (bawaan 10 dan 3 hari efektif, D-270); sakelar preferensi jadwal (D-262); ambang peringatan kehadiran (D-303); piket di layar diam Game kelas, mati secara bawaan (D-298); bobot asesmen dan batas remedial (D-290, D-291) | Satu catatan per sekolah. Bawaan pusat diatur Tim SIGRAK; operator menimpanya untuk sekolah, bukan per guru |
-| Pengaturan pengguna | `user_id` (unik), suara selesai nyala/mati dan polanya (Lembut, Lonceng, Tegas), notifikasi layar | Disimpan di server per pengguna, diubah di Akun > Tampilan (D-285) |
+| `user_settings` | `user_id` FK CASCADE nullable (unik) / `staff_user_id` FK CASCADE nullable (unik), `motion` ∈ {`device`,`reduce`,`full`} bawaan `device`, `keyboard_shortcuts` bool bawaan true; nanti suara selesai nyala/mati dan polanya (Lembut, Lonceng, Tegas) serta notifikasi layar | Pengaturan tampilan yang disimpan di server per orang, diubah di Akun > Tampilan di app. dan admin. (D-285, D-503). Tepat satu kolom pemilik terisi (CHECK). *Animasi*: Ikuti perangkat / Kurangi / Penuh, dibagikan sebagai prop `display` dan ditulis di `<html data-motion>` sebelum tampilan pertama; *Pintasan keyboard* dibaca oleh pintasan (UX-04). Tanpa baris berarti nilai bawaan. Tanpa `school_id`, tanpa RLS: baris hanya dibaca dan ditulis oleh permintaan pemiliknya sendiri. Dibangun di UX-01; kolom suara hadir bersama notifikasi pembuatan |
 | `subscriptions` | `school_id` nullable / `user_id` nullable / `supervisor_user_id` nullable, `plan` ∈ {`trial`,`game_trial`,`teacher`,`school`,`cluster`}, `academic_year`, `starts_on`, `ends_on`, `status` | Tepat satu kolom pemilik terisi (CHECK). `trial` berlaku 7 hari (D-160); setelah itu akun tanpa paket berbayar hanya bisa melihat dan mengunduh (D-157). `game_trial` (7 hari, sekali per guru) membuka Game kelas tanpa add-on sekolah (D-159). Tabel penagihan dibuat di tugas penagihan |
 | `school_addons` | `school_id`, `addon` ∈ {`tka`,`buku_induk`,`class_finance`,`school_books`,`games`,`report_cards`}, `academic_year`, `status` | Unik (`school_id`, `addon`, `academic_year`). Membutuhkan langganan `school` yang aktif (D-158) |
 
