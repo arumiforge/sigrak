@@ -82,6 +82,16 @@ export function CommandPalette({ items }: { items: NavItem[] }) {
     }
     keepFocus.current = false
   }
+  // Someone who taps "Cari" wants to type: the field gets the focus,
+  // not the first control the sheet would pick on its own.
+  const focusSearchField = (event: Event) => {
+    const field = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLInputElement>(
+      '[data-slot="command-input"]'
+    )
+    if (!field) return
+    event.preventDefault()
+    field.focus()
+  }
   const onRunCommand = () => {
     keepFocus.current = true
   }
@@ -91,6 +101,7 @@ export function CommandPalette({ items }: { items: NavItem[] }) {
       <Drawer open={isOpen} onOpenChange={onOpenChange} repositionInputs={false}>
         <DrawerContent
           onCloseAutoFocus={onCloseAutoFocus}
+          onOpenAutoFocus={focusSearchField}
           className="h-[calc(100dvh-1rem)] data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-1rem)] [&>[data-slot=drawer-body]]:flex [&>[data-slot=drawer-body]]:flex-col [&>[data-slot=drawer-body]]:overflow-hidden [&>[data-slot=drawer-body]]:px-0"
         >
           <DrawerTitle className="sr-only">{t('palette.title')}</DrawerTitle>
