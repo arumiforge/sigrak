@@ -213,15 +213,22 @@ function ContactForm({
   /** Bumped after every refusal, so Turnstile shows a fresh check (a token is spent once). */
   const [attempt, setAttempt] = useState(0)
   const summaryRef = useRef<HTMLDivElement>(null)
-  const resultRef = useRef<HTMLHeadingElement>(null)
-  const formRef = useRef<HTMLFormElement>(null)
+  /** Move focus to what replaces the other panel once it has mounted (AnimatePresence "wait"). */
+  const focusResult = useRef(initiallySent)
+  const focusName = useRef(false)
+  const resultRef = (heading: HTMLHeadingElement | null) => {
+    if (heading && focusResult.current) {
+      focusResult.current = false
+      heading.focus()
+    }
+  }
 
   const problems = (Object.keys(errors) as Problem[]).filter((key) => errors[key])
 
   // After a no-script post the summary (or the result) takes focus once.
   useEffect(() => {
-    if (initiallySent) resultRef.current?.focus()
-    else if (fieldErrors && Object.keys(fieldErrors).length > 0) summaryRef.current?.focus()
+    if (!initiallySent && fieldErrors && Object.keys(fieldErrors).length > 0)
+      summaryRef.current?.focus()
   }, [initiallySent, fieldErrors])
 
   const set = (field: Field) => (value: string) => {
@@ -251,8 +258,8 @@ function ContactForm({
     }
     if (response.status === 201) {
       setErrors({})
+      focusResult.current = true
       setState('sent')
-      requestAnimationFrame(() => resultRef.current?.focus())
       return
     }
     setState('idle')
@@ -275,7 +282,7 @@ function ContactForm({
     setFormError(null)
     setState('idle')
     setAttempt((count) => count + 1)
-    requestAnimationFrame(() => document.getElementById(fieldId('name'))?.focus())
+    focusName.current = true
   }
 
   return (
@@ -316,7 +323,11 @@ function ContactForm({
       ) : (
         <motion.form
           key="form"
-          ref={formRef}
+          onAnimationComplete={() => {
+            if (!focusName.current) return
+            focusName.current = false
+            document.getElementById(fieldId('name'))?.focus()
+          }}
           variants={variants.fade}
           initial="hidden"
           animate="visible"

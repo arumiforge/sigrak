@@ -112,7 +112,7 @@
       "games_note": "Guru boleh mencoba Game kelas selama 7 hari, satu kali, walaupun sekolahnya belum menyalakan fitur ini."
     },
     "school": {
-      "teachers_label": "Berapa guru yang akan berlangganan SIGRAK Guru?",
+      "teachers_question": "Berapa guru yang akan berlangganan SIGRAK Guru?",
       "teachers_hint": "Setiap guru membayar sendiri {price}. Guru yang diundang sekolah tetap mendapat akses dasar tanpa biaya.",
       "decrease": "Kurangi satu guru",
       "increase": "Tambah satu guru",
@@ -142,7 +142,7 @@
       "student_book": "Buku induk dan sinkron data Dapodik."
     },
     "soon": "Segera hadir",
-    "summary": {
+    "quote": {
       "title": "Perkiraan biaya",
       "per_year": "per tahun ajaran",
       "teacher": "SIGRAK Guru",

@@ -144,7 +144,7 @@ export default function PricingCalculator() {
               className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-brand"
             />
             <h2 id="perkiraan-judul" className="text-lg font-bold">
-              {t('marketing_tools.calculator.summary.title')}
+              {t('marketing_tools.calculator.quote.title')}
             </h2>
 
             {result.priced ? (
@@ -166,10 +166,10 @@ export default function PricingCalculator() {
                             {line.key.startsWith('add_on.')
                               ? t(`marketing_tools.calculator.add_ons.${line.key.slice(7)}`)
                               : line.key === 'teachers'
-                                ? t('marketing_tools.calculator.summary.teachers_line', {
+                                ? t('marketing_tools.calculator.quote.teachers_line', {
                                     count: line.count ?? 0,
                                   })
-                                : t(`marketing_tools.calculator.summary.${line.key}`)}
+                                : t(`marketing_tools.calculator.quote.${line.key}`)}
                           </span>
                           <AnimatedAmount value={line.amount} className="font-semibold" />
                         </motion.li>
@@ -181,18 +181,18 @@ export default function PricingCalculator() {
                 {state.payer === 'school' ? (
                   <dl className="mt-4 space-y-3 border-t pt-4">
                     <Total
-                      label={t('marketing_tools.calculator.summary.school_total')}
+                      label={t('marketing_tools.calculator.quote.school_total')}
                       value={result.schoolTotal}
                     />
                     {result.teachersTotal > 0 && (
                       <>
                         <p className="text-sm text-muted-foreground">
-                          {t('marketing_tools.calculator.summary.teachers_each', {
+                          {t('marketing_tools.calculator.quote.teachers_each', {
                             price: formatCurrency(result.teacherEach),
                           })}
                         </p>
                         <Total
-                          label={t('marketing_tools.calculator.summary.everyone_total')}
+                          label={t('marketing_tools.calculator.quote.everyone_total')}
                           value={result.total}
                           large
                         />
@@ -202,17 +202,17 @@ export default function PricingCalculator() {
                 ) : (
                   <dl className="mt-4 border-t pt-4">
                     <Total
-                      label={t('marketing_tools.calculator.summary.teacher_total')}
+                      label={t('marketing_tools.calculator.quote.teacher_total')}
                       value={result.total}
                       large
                     />
                   </dl>
                 )}
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {t('marketing_tools.calculator.summary.per_year')}
+                  {t('marketing_tools.calculator.quote.per_year')}
                 </p>
                 <p className="sr-only" aria-live="polite">
-                  {`${t('marketing_tools.calculator.summary.title')}: ${formatCurrency(
+                  {`${t('marketing_tools.calculator.quote.title')}: ${formatCurrency(
                     state.payer === 'school' ? result.schoolTotal : result.total
                   )}`}
                 </p>
@@ -220,7 +220,7 @@ export default function PricingCalculator() {
             ) : (
               <div className="mt-4 space-y-2">
                 <p className="text-sm font-semibold text-muted-foreground">
-                  {t('marketing_tools.calculator.summary.not_priced')}
+                  {t('marketing_tools.calculator.quote.not_priced')}
                 </p>
                 <p className="text-2xl font-extrabold tracking-tight text-balance">
                   {t('marketing_tools.calculator.supervisor.price')}
@@ -231,12 +231,12 @@ export default function PricingCalculator() {
             <div className="mt-5 space-y-3 text-sm text-pretty text-muted-foreground">
               <p className="flex gap-2">
                 <Icon name="info" size={18} className="mt-0.5 shrink-0" />
-                {t('marketing_tools.calculator.summary.note')}
+                {t('marketing_tools.calculator.quote.note')}
               </p>
               {site.earlyAccess && (
                 <p className="flex gap-2">
                   <Icon name="sparkles" size={18} className="mt-0.5 shrink-0 text-primary" />
-                  {t('marketing_tools.calculator.summary.early_access')}
+                  {t('marketing_tools.calculator.quote.early_access')}
                 </p>
               )}
             </div>
@@ -442,7 +442,7 @@ function SchoolPanel({
     <div className="space-y-6 rounded-3xl border bg-card p-5 shadow-xs sm:p-6">
       <div className="space-y-2">
         <label htmlFor={inputId} className="block font-bold">
-          {t('marketing_tools.calculator.school.teachers_label')}
+          {t('marketing_tools.calculator.school.teachers_question')}
         </label>
         <div className="flex items-center gap-2">
           <Button

@@ -77,12 +77,11 @@ export default function Demo() {
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState(1)
   const [answers, setAnswers] = useState<Answers>(START)
-  const headingRef = useRef<HTMLHeadingElement>(null)
   const moved = useRef(false)
-
-  useEffect(() => {
-    if (moved.current) headingRef.current?.focus({ preventScroll: false })
-  }, [step])
+  /* Each step's heading mounts after the last step has left (AnimatePresence "wait"): focus it then. */
+  const focusHeading = (heading: HTMLHeadingElement | null) => {
+    if (heading && moved.current) heading.focus()
+  }
 
   function go(index: number) {
     moved.current = true
@@ -119,7 +118,18 @@ export default function Demo() {
               current={step}
               label={t('marketing_tools.demo.steps_label')}
               onStepClick={(index) => index < step && go(index)}
+              className="hidden sm:grid"
             />
+            {/* Phones: one line and a bar instead of four rows. */}
+            <div className="space-y-2 sm:hidden">
+              <p className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="font-semibold text-muted-foreground">
+                  {t('marketing_tools.demo.step_of', { current: step + 1, total: steps.length })}
+                </span>
+                <span className="font-bold">{steps[step].title}</span>
+              </p>
+              <Progress value={((step + 1) / steps.length) * 100} size="sm" aria-hidden />
+            </div>
           </div>
 
           <div className="relative overflow-hidden rounded-3xl border bg-card shadow-lg">
@@ -145,7 +155,7 @@ export default function Demo() {
               >
                 <h2
                   id="demo-langkah"
-                  ref={headingRef}
+                  ref={focusHeading}
                   tabIndex={-1}
                   className="pr-20 text-2xl font-extrabold tracking-tight outline-none sm:text-3xl"
                 >
@@ -195,7 +205,7 @@ function TemplateStep({ onNext }: { onNext: () => void }) {
                   'relative flex h-full gap-4 rounded-2xl border p-4',
                   available
                     ? 'border-primary bg-accent/40 ring-2 ring-primary'
-                    : 'bg-background opacity-75'
+                    : 'border-dashed bg-background'
                 )}
               >
                 <IconBox icon={TEMPLATE_LOOK[template].icon} tone={TEMPLATE_LOOK[template].tone} />
@@ -896,7 +906,7 @@ function EditableText({
 
   useEffect(() => {
     if (editing) {
-      requestAnimationFrame(() => areaRef.current?.focus())
+      areaRef.current?.focus()
     } else if (wasEditing.current) {
       editRef.current?.focus()
     }
