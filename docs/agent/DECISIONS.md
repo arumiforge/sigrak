@@ -2636,3 +2636,12 @@ Accepted · 2026-11-30 · UX-12 follow-ups · owner's choice (2026-11-30) · ref
 - **Plan names:** "SIGRAK Guru", "SIGRAK Sekolah" and "SIGRAK Pengawas" (the former "Sigrak Binaan") on the site, in the app and in documents.
 - **Crawlers:** search engines may index the public site on `sigrak.com` now, with `sitemap.xml`; `app.`, `admin.`, `ujian.` and every staging host keep `Disallow: /` and `noindex`.
 Reason: owner's answers on the UX-12 open points.
+
+### D-508 — Memory budget for sigrak-1; sigrak-ops watches production only; no sigrak-ops on the staging VPS
+Accepted · 2026-11-30 · RS-39 · sizing within the task, owner may change the numbers · follows D-496 and D-497; narrows D-403/D-426 ("sigrak-ops on every VPS") to the production servers
+- **Budget:** on `sigrak-1` (24 GB, about 23 GiB visible) the memory limits of production, `sigrak-ops` and CrowdSec add up to at most 21 GiB (now 20.5 GiB: production 16.2, `sigrak-ops` 3.8, CrowdSec 0.5); the rest is for the OS, Docker and page cache. Production services get memory reservations (5.1 GiB in all), `sigrak-ops` none, so the kernel takes memory from monitoring first. `deploy/test/rehearsal.sh budget` checks the sum and that every reservation is below its limit; table in `docs/server/compose-and-processes.md` ("Memori").
+- **PostgreSQL:** 6 GB limit, and `production.conf` is pgtune "Web application" for that share (6 GB, 4 cores, SSD, 100 connections: `shared_buffers` 1.5 GB, `effective_cache_size` 4.5 GB), because page cache counts against the container's limit. The limit and the file change together. PgBouncer unchanged (60 server connections at most).
+- **Ops:** `sigrak-ops` on `sigrak-1` lists production targets only (Netdata, PgHero, Uptime Kuma). The staging VPS runs no `sigrak-ops`: staging's `SENTRY_DSN` stays empty (errors in container logs), `check-app` is its health check and skips GlitchTip there. Monitoring on the staging VPS later is a new decision.
+- **Staging:** `compose.staging.yaml` is sized for a 4 vCPU / 8 GB staging VPS (limits about 5.3 GiB, PostgreSQL 1.5 GB with `staging.conf` for 2 cores); lower the values in staging's `stack.env` on a smaller VPS.
+- The numbers are checked again with the R3-10 load test and a few weeks of Netdata data.
+Reason: the old limits were made for 12 vCPU / 32 GB with staging beside production; on 24 GB their sum with `sigrak-ops` passed the RAM.

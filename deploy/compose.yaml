@@ -11,8 +11,8 @@
 # values are the defaults below; compose.staging.yaml replaces them for staging.
 #
 # Memory (RS-39, D-508): sized for sigrak-1 (8 cores, 24 GB, D-496). The limits of this
-# file add up to about 16.2 GiB, sigrak-ops and CrowdSec to about 4.1 GiB, together about
-# 20.3 GiB; the rest of the about 23 GiB the kernel shows is for the OS, Docker and page
+# file add up to about 16.2 GiB, sigrak-ops and CrowdSec to about 4.3 GiB, together about
+# 20.5 GiB; the rest of the about 23 GiB the kernel shows is for the OS, Docker and page
 # cache. Reservations (soft, cgroup memory.low) are what each service keeps under memory
 # pressure. Table and reasons: docs/server/compose-and-processes.md, "Memori".
 
