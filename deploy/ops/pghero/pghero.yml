@@ -1,11 +1,9 @@
-# PgHero (D-429): slow queries from pg_stat_statements and index advice for both environments,
-# as the read-only role sigrak_monitor (pg_monitor). Values come from the container's
-# environment (stack.env); this file is read with ERB.
+# PgHero (D-429): slow queries from pg_stat_statements and index advice for production, as the
+# read-only role sigrak_monitor (pg_monitor); staging has its own VPS without sigrak-ops (D-497,
+# D-508). Values come from the container's environment (stack.env); this file is read with ERB.
 databases:
   production:
     url: postgres://sigrak_monitor:<%= ENV.fetch("MONITOR_DB_PASSWORD") %>@<%= ENV.fetch("PRODUCTION_DB_HOST") %>:5432/<%= ENV.fetch("DB_NAME") %>
-  staging:
-    url: postgres://sigrak_monitor:<%= ENV.fetch("MONITOR_DB_PASSWORD") %>@<%= ENV.fetch("STAGING_DB_HOST") %>:5432/<%= ENV.fetch("DB_NAME") %>
 
 # Queries slower than this (ms) count as slow; long-running from 60 s.
 slow_query_ms: 50

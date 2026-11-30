@@ -3,7 +3,8 @@ import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
 import { Icon } from '~/components/icon'
 import { SkipLink, Wordmark } from '~/components/shell/shell_parts'
-import { HeroBackdrop, IconBox, TickItem } from '~/components/marketing/parts'
+import { HeroBackdrop, TickItem } from '~/components/marketing/parts'
+import { IconBox } from '~/components/patterns/icon_box'
 import { useT } from '~/lib/i18n'
 
 /**
@@ -58,7 +59,7 @@ function BrandPanel({ admin }: { admin: boolean }) {
       <div className="marketing-orb marketing-orb--primary -bottom-24 -left-20 size-96 opacity-40" />
       <div className="relative max-w-md space-y-8">
         <IconBox
-          name={admin ? 'staff' : 'book'}
+          icon={admin ? 'staff' : 'book'}
           size="xl"
           tone="glass"
           className="text-foreground"

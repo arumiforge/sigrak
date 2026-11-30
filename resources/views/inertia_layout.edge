@@ -13,14 +13,23 @@
     {{--
       Server-rendered pages (D-503) bring their own <title>, description,
       canonical and share tags through Inertia's <Head> (ssrHead). Only
-      the public site may be indexed; robots.txt still decides whether
-      crawlers come at all.
+      the public site in production may be indexed (D-507: `site.indexable`
+      is false on staging and locally); robots.txt says the same per host.
     --}}
-    @let(publicPage = page && page.component && page.component.startsWith('public/') && page.component !== 'public/not_found')
+    @let(publicPage = page && page.component && page.component.startsWith('public/') && page.component !== 'public/not_found' && page.props.site && page.props.site.indexable)
     <meta name="robots" content="{{ publicPage ? 'index, follow' : 'noindex, nofollow' }}" />
     @if(!(page && page.ssrHead && page.ssrHead.length))
       <title data-inertia>SIGRAK</title>
     @end
+    {{--
+      Placeholder icons from the wordmark tile until the logo (ai/prompts/
+      004-logo.md); scripts/brand/placeholder-assets.mjs makes them.
+    --}}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0068DB" />
     @let(reporting = errorReporting())
     @if(reporting)
       <meta name="sigrak-error-reporting" content="{{ JSON.stringify(reporting) }}" />

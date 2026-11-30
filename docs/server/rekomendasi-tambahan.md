@@ -43,7 +43,7 @@ Beban: **S** kecil (jam), **M** sedang (hari), **L** besar (minggu). Biaya ditul
 |---|---|---|---|---|---|
 | **PgBouncer** | Menggabungkan koneksi database dari banyak proses | Dengan 4+ salinan web dan beberapa worker, koneksi ke PostgreSQL bisa membengkak; PgBouncer menjaganya tetap kecil | gratis / M | Sangat disarankan | ✅ Ya; batasan desain R1: konteks RLS dengan `SET LOCAL` per transaksi (D-429) |
 | **pg_stat_statements + PgHero** | Melihat query paling lambat dan saran indeks | Menemukan halaman lambat sebelum guru mengeluh | gratis / S | Disarankan | ✅ Ya, PgHero di belakang Access (D-429) |
-| **Penyetelan PostgreSQL (pgtune)** | `shared_buffers`, `work_mem`, dll sesuai RAM VPS (24 GB sejak D-496; disetel ulang setelah `bench.sh`) | Database memakai RAM dengan benar | gratis / S | Sangat disarankan | ✅ Ya, sesuai bagian VPS untuk PostgreSQL (D-429) |
+| **Penyetelan PostgreSQL (pgtune)** | `shared_buffers`, `work_mem`, dll sesuai bagian PostgreSQL di VPS (6 GB dari 24 GB, D-508; disetel lagi setelah uji beban R3-10) | Database memakai RAM dengan benar | gratis / S | Sangat disarankan | ✅ Ya, sesuai bagian VPS untuk PostgreSQL (D-429) |
 | **Modul brotli di nginx** | Kompresi lebih kecil dari gzip | File JS/CSS lebih cepat dimuat di HP | gratis / S | Opsional (Cloudflare juga bisa) | ☐ Belum dibahas |
 | **Cache Rules dan Tiered Cache Cloudflare** | File statis disimpan di server Cloudflare dekat pengguna | Halaman lebih cepat, beban VPS turun | gratis / S | Sangat disarankan | ✅ Ya (D-429) |
 | **Replika baca PostgreSQL** | Salinan database untuk laporan berat | Baru perlu bila sekolah sangat banyak | biaya VPS / L | Opsional (nanti) | ☐ Nanti |

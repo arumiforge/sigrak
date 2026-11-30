@@ -79,7 +79,7 @@ Under emulated `prefers-reduced-motion: reduce` (and the *Animasi* switch): demo
 
 ### Handoff and follow-ups
 
-- **After UX-12b merges:** flip `public.contact`, `public.demo` and `public.pricing_calculator` to `ready: true` in `inertia/components/marketing/site_links.ts` (not on this branch), and let role pages link `/kontak?topik=school#formulir`.
+- **Done after merging UX-12b (PR #67):** `public.contact`, `public.demo` and `public.pricing_calculator` are `ready: true` in `inertia/components/marketing/site_links.ts`, so the navbar, footer, role pages and `/harga` link to them. Still open: role pages linking `/kontak?topik=school#formulir`, and retaking the screenshots with the UX-12b navbar and footer.
 - `docs/pdf/src/` translation of the new `data-model.md` row.
 - Owner: retention period, contact channels (WhatsApp, email, service hours), whether Penjualan reads the inbox.
 - Screenshots were taken on the development server; retake on staging with UX-12b's navbar and footer.

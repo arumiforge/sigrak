@@ -17,8 +17,8 @@ import { SCALES, type ScaleName } from './scales.js'
  * Synthetic staging data (D-497, RS-31): fills an EMPTY database with
  * invented schools, people and records across every feature, so the
  * owner never needs real data on staging. Fresh only: it refuses a
- * database that already has schools (reset = migration:fresh, then
- * seed again; docs/server/data-contoh-staging.md).
+ * database that already has schools (reset = `pnpm db:reset` locally,
+ * a new database on staging; docs/server/data-contoh-staging.md).
  *
  * Deterministic: the same seed and scale give the same schools,
  * names, counts and states; dates are relative to the moment it runs
@@ -50,7 +50,7 @@ export interface StagingSeedResult {
 export class StagingDatabaseNotEmptyException extends Error {
   constructor(schools: number) {
     super(
-      `The database already has ${schools} school(s). staging:seed fills an empty database only: reset it first (migration:fresh).`
+      `The database already has ${schools} school(s). staging:seed fills an empty database only: reset it first (pnpm db:reset locally; on staging see docs/server/data-contoh-staging.md).`
     )
   }
 }

@@ -1,0 +1,103 @@
+import { PublicHead } from '~/components/marketing/public_head'
+import {
+  Band,
+  ClosingCta,
+  ClosingLink,
+  ContactButton,
+  NoteBox,
+  PageButton,
+  Steps,
+  StoryHero,
+  TermGrid,
+} from '~/components/marketing/sections'
+import { useT } from '~/lib/i18n'
+
+const k = (key: string) => `marketing.role_pages.operator.${key}`
+
+/**
+ * sigrak.com/untuk-operator (copy: docs/drafts/marketing-site/pages/
+ * untuk-operator.md). The start-of-year work (school year, classes,
+ * invitations, timetable, calendar) is slice 1 and has shipped; pupil
+ * transfers and the school inventory carry "Segera hadir". Dapodik sync
+ * and Buku Induk are named only in the "Segera hadir" note (D-161).
+ */
+export default function ForOperators() {
+  const t = useT()
+
+  return (
+    <>
+      <PublicHead
+        title={t(k('meta_title'))}
+        description={t(k('meta_description'))}
+        path="/untuk-operator"
+      />
+      <StoryHero
+        eyebrow={t(k('eyebrow'))}
+        title={t(k('headline'))}
+        lead={t(k('lead'))}
+        icon="settings"
+        category={3}
+        actions={
+          <>
+            <ContactButton />
+            <PageButton href="/fitur#portal">{t('marketing.cta.see_features')}</PageButton>
+          </>
+        }
+      />
+
+      <Band id="empat-langkah" title={t(k('start.headline'))} soon="operator">
+        <Steps
+          label={(number) => t('marketing.home.how.step', { number })}
+          steps={(['year', 'invite', 'timetable', 'calendar'] as const).map((step) => ({
+            body: t(k(`start.${step}`)),
+          }))}
+        />
+      </Band>
+
+      <Band
+        id="data-sekolah"
+        title={t(k('data.headline'))}
+        intro={<p>{t(k('data.body'))}</p>}
+        muted
+      >
+        <TermGrid
+          terms={[
+            {
+              key: 'transfers',
+              title: t(k('data.transfers')),
+              body: t(k('data.transfers_body')),
+              icon: 'switch',
+              soon: 'pupils',
+            },
+            {
+              key: 'calendar',
+              title: t(k('data.calendar')),
+              body: t(k('data.calendar_body')),
+              icon: 'calendar',
+            },
+            {
+              key: 'inventory',
+              title: t(k('data.inventory')),
+              body: t(k('data.inventory_body')),
+              icon: 'packages',
+              soon: 'inventory',
+            },
+          ]}
+        />
+      </Band>
+
+      <section aria-label={t('marketing.site.soon')} className="px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl">
+          <NoteBox icon="sparkles" title={t('marketing.site.soon')}>
+            <p>{t(k('soon.body'))}</p>
+          </NoteBox>
+        </div>
+      </section>
+
+      <ClosingCta title={t(k('closing.headline'))} body={t(k('closing.body'))}>
+        <ContactButton variant="secondary" />
+        <ClosingLink href="/harga#sigrak-sekolah">{t('marketing.cta.see_pricing')}</ClosingLink>
+      </ClosingCta>
+    </>
+  )
+}

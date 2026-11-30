@@ -1,6 +1,6 @@
 # Pemantauan: proyek `sigrak-ops`
 
-Panduan ini menjelaskan alat pemantauan yang berjalan di setiap VPS: apa gunanya, cara menyalakannya pertama kali, ke mana peringatannya dikirim, dan cara merawatnya. Semua alat berjalan dalam satu proyek Docker Compose bernama `sigrak-ops`, terpisah dari aplikasi (D-403, D-415, D-425, D-426). Sejak staging pindah ke VPS sendiri (D-497), `sigrak-ops` di `sigrak-1` memantau produksi; baris staging di bawah (Netdata, PgHero, Uptime Kuma) baru menjawab bila VPS staging menjalankan `sigrak-ops` sendiri, dan penyesuaiannya masih tugas lanjutan. Setiap VPS juga mencatat steal CPU, RAM, dan balloon setiap 5 menit untuk `check-app`, dan Netdata memberi peringatan steal CPU ([uji-kekuatan-server.md](uji-kekuatan-server.md) bagian 8).
+Panduan ini menjelaskan alat pemantauan yang berjalan di VPS produksi: apa gunanya, cara menyalakannya pertama kali, ke mana peringatannya dikirim, dan cara merawatnya. Semua alat berjalan dalam satu proyek Docker Compose bernama `sigrak-ops`, terpisah dari aplikasi (D-403, D-415, D-425, D-426). Sejak staging pindah ke VPS sendiri (D-497), `sigrak-ops` berjalan di `sigrak-1` dan hanya memantau produksi. VPS staging tidak menjalankan `sigrak-ops` (D-508): kesehatannya dibaca dengan `check-app` di server itu, dan error staging dibaca dari log kontainer (`docker compose -p sigrak-staging logs`), bukan dari GlitchTip. Setiap VPS juga mencatat steal CPU, RAM, dan balloon setiap 5 menit untuk `check-app`, dan Netdata memberi peringatan steal CPU ([uji-kekuatan-server.md](uji-kekuatan-server.md) bagian 8).
 
 File-nya ada di repo: `deploy/ops/compose.yaml`, contoh pengaturan `deploy/ops/stack.env.example`, dan baris port `deploy/ops/PORTS.example`. Semua panel hanya terbuka di `127.0.0.1` dan dibuka dari luar lewat Cloudflare Access "SIGRAK ops" ([cloudflare-access.md](cloudflare-access.md)).
 
@@ -17,7 +17,7 @@ File-nya ada di repo: `deploy/ops/compose.yaml`, contoh pengaturan `deploy/ops/s
 
 Better Stack (di luar VPS) memeriksa situs dari luar, menjalankan halaman status, dan menerima heartbeat backup; peringatannya ke Slack ([halaman-status.md](halaman-status.md)). Bila Better Stack berbunyi tetapi Uptime Kuma dan Netdata diam, kemungkinan besar VPS atau tunnelnya yang mati ([runbook-insiden.md](runbook-insiden.md)).
 
-Pemakaian sumber daya: semua alat ini memakai sekitar 1–1,5 GB RAM dalam keadaan biasa (GlitchTip sendiri sekitar 500 MB), dengan batas atas sekitar 3,5 GB. Netdata menyimpan data paling banyak sekitar 1,4 GB di disk.
+Pemakaian sumber daya: semua alat ini memakai sekitar 1–1,5 GB RAM dalam keadaan biasa (GlitchTip sendiri sekitar 500 MB), dengan batas atas sekitar 3,8 GiB, tanpa cadangan memori ([compose-and-processes.md](compose-and-processes.md#memori-di-sigrak-1-24-gb)). Netdata menyimpan data paling banyak sekitar 1,4 GB di disk.
 
 ## 1. Menyalakan pertama kali
 
@@ -36,7 +36,7 @@ sudoedit /opt/apps/sigrak/ops/stack.env
 Isi `stack.env`. Nilai acak dibuat dengan `openssl rand -hex 24`; jangan tampilkan di layar orang lain dan simpan salinannya di password manager:
 
 - `GLITCHTIP_SECRET_KEY`, `GLITCHTIP_DB_PASSWORD`: nilai acak baru.
-- `MONITOR_DB_PASSWORD`: salin dari `stack.env` produksi (dibuat `sigrak-setup.sh`; PostgreSQL membuat login `sigrak_monitor` dengan nilai itu di setiap deploy). Netdata memakai satu nilai untuk produksi dan staging, jadi samakan juga `MONITOR_DB_PASSWORD` di `stack.env` staging dengan nilai produksi, lalu deploy staging.
+- `MONITOR_DB_PASSWORD`: salin dari `stack.env` produksi (dibuat `sigrak-setup.sh`; PostgreSQL membuat login `sigrak_monitor` dengan nilai itu di setiap deploy). Staging tidak dipantau dari sini, jadi nilai di `stack.env` staging boleh berbeda.
 - `PRODUCTION_REDIS_PASSWORD`, `PRODUCTION_REDIS_CACHE_PASSWORD`: salin dari `stack.env` produksi.
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SLACK_WEBHOOK_URL`: dari bagian 3.
 - `OPS_SERVER_LABEL`: label server (`sigrak-1` untuk produksi, `sigrak-2` untuk cadangan).
@@ -64,7 +64,7 @@ Terakhir, tambahkan hostname panel di tunnel dan pastikan aplikasi Access "SIGRA
 
 ### Yang dibutuhkan dari proyek aplikasi
 
-Proyek produksi dan staging bergabung ke dua jaringan tadi dan mengisi beberapa nilai di `stack.env` masing-masing (rincian untuk pengembang: `deploy/ops/app-compose.snippet.yaml`):
+Proyek produksi bergabung ke dua jaringan tadi dan mengisi beberapa nilai di `stack.env`-nya (rincian untuk pengembang: `deploy/ops/app-compose.snippet.yaml`):
 
 - `SENTRY_DSN` dan `SENTRY_BROWSER_DSN`: DSN dari GlitchTip (bagian 2), dengan nama host diganti `glitchtip:8000`.
 - `MONITOR_DB_PASSWORD`: sama dengan nilai di `stack.env` ops. Peran baca-saja `sigrak_monitor` dibuat dengan `deploy/ops/postgres/monitor-role.sql`.
@@ -84,11 +84,11 @@ Langkah pertama kali:
 
 2. Buka `https://glitchtip.sigrak.com`, masuk, buat organisasi `SIGRAK`.
 3. Buat dua proyek: `sigrak-server` (platform Node) dan `sigrak-browser` (platform JavaScript).
-4. Di setiap proyek, **Settings → Client Keys (DSN)**: salin DSN-nya. Ganti bagian host dengan `glitchtip:8000` dan skema dengan `http`. Contoh bentuknya: `http://<kunci>@glitchtip:8000/1`. Tempel ke `stack.env` produksi dan staging sebagai `SENTRY_DSN` (proyek server) dan `SENTRY_BROWSER_DSN` (proyek browser), lalu jalankan ulang aplikasinya.
+4. Di setiap proyek, **Settings → Client Keys (DSN)**: salin DSN-nya. Ganti bagian host dengan `glitchtip:8000` dan skema dengan `http`. Contoh bentuknya: `http://<kunci>@glitchtip:8000/1`. Tempel ke `stack.env` produksi sebagai `SENTRY_DSN` (proyek server) dan `SENTRY_BROWSER_DSN` (proyek browser), lalu jalankan ulang aplikasinya. Di `stack.env` staging keduanya dibiarkan kosong: staging tidak bisa menjangkau GlitchTip di `sigrak-1`.
 5. **Settings → Alerts** di setiap proyek: buat aturan peringatan dengan penerima **Webhook** berisi `SLACK_WEBHOOK_URL`. GlitchTip tidak punya integrasi Telegram, jadi peringatannya ke Slack (D-426).
 6. Undang anggota lain bila perlu lewat **Organization → Members**. Mereka tetap harus lolos Access "SIGRAK ops" lebih dulu.
 
-Aplikasi memberi tahu lingkungan (`production` atau `staging`) dan versi CalVer (`2027.1.0`) di setiap error, jadi error staging dan produksi bisa dipisah dengan filter *environment*. Error disimpan 30 hari (`GLITCHTIP_RETENTION_DAYS`).
+Aplikasi memberi tahu lingkungan (`production` atau `staging`) dan versi CalVer (`2027.1.0`) di setiap error; bila nanti staging melapor ke sini lagi, error keduanya bisa dipisah dengan filter *environment*. Error disimpan 30 hari (`GLITCHTIP_RETENTION_DAYS`).
 
 ## 3. Peringatan ke Telegram dan Slack
 
@@ -114,7 +114,6 @@ Hanya untuk pemeriksaan internal; halaman status untuk sekolah ada di Better Sta
 | Monitor | Tipe | Alamat atau isian | Interval |
 |---|---|---|---|
 | Produksi: nginx | HTTP(s) | `http://sigrak-production-nginx-1/healthz` | 60 detik |
-| Staging: nginx | HTTP(s) | `http://sigrak-staging-nginx-1/healthz` | 300 detik |
 | Produksi: PostgreSQL | TCP Port | `sigrak-production-postgres-1`, port `5432` | 60 detik |
 | Produksi: PgBouncer | TCP Port | `sigrak-production-pgbouncer-1`, port `6432` | 60 detik |
 | Produksi: Redis | TCP Port | `sigrak-production-redis-1`, port `6379` | 60 detik |
@@ -131,7 +130,7 @@ Netdata berjalan lokal saja: tidak pernah dihubungkan ke Netdata Cloud (tidak ad
 Yang dibaca Netdata:
 
 - CPU, RAM, disk, jaringan, dan setiap kontainer (dengan nama kontainernya, lewat `docker-proxy`).
-- nginx produksi dan staging (`stub_status`), PostgreSQL produksi dan staging (peran `sigrak_monitor`), serta Redis dan `redis-cache` produksi. Pengaturannya di `deploy/ops/netdata/go.d/`. Bila aplikasi belum jalan saat Netdata menyala, Netdata mencoba lagi tiap menit.
+- nginx (`stub_status`), PostgreSQL (peran `sigrak_monitor`), Redis, dan `redis-cache` produksi. Pengaturannya di `deploy/ops/netdata/go.d/`. Bila aplikasi belum jalan saat Netdata menyala, Netdata mencoba lagi tiap menit.
 
 Peringatan bawaan Netdata (disk hampir penuh, RAM habis, CPU tinggi terus, PostgreSQL atau Redis tidak menjawab) dikirim ke Telegram. Uji sekali setelah memasang:
 
@@ -157,7 +156,7 @@ Portainer hanya untuk melihat kontainer, restart, dan membaca log (D-425). Deplo
 
 ## 7. PgHero
 
-PgHero membaca `pg_stat_statements` untuk menunjukkan query paling lambat dan saran indeks bagi produksi dan staging (D-429). Ia masuk sebagai `sigrak_monitor`, peran yang hanya boleh membaca statistik: tidak bisa membaca isi tabel, tidak bisa menulis, dan tidak bisa menghentikan query orang lain.
+PgHero membaca `pg_stat_statements` untuk menunjukkan query paling lambat dan saran indeks bagi produksi (D-429). Ia masuk sebagai `sigrak_monitor`, peran yang hanya boleh membaca statistik: tidak bisa membaca isi tabel, tidak bisa menulis, dan tidak bisa menghentikan query orang lain.
 
 Pakai bagian **Queries** (urutkan berdasarkan *Total Time*) dan **Suggested indexes** setiap bulan ([jadwal-perawatan.md](jadwal-perawatan.md)). Saran indeks dicatat untuk pengembang; indeks dibuat lewat migrasi, bukan langsung di database.
 
