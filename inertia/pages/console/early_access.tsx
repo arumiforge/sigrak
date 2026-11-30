@@ -178,6 +178,7 @@ export default function ConsoleEarlyAccess({ filters, counts, quota, application
           label={t('early_access.console.search_label')}
           name="q"
           type="search"
+          data-page-search
           defaultValue={filters.q}
           placeholder={t('early_access.console.search_placeholder')}
         />

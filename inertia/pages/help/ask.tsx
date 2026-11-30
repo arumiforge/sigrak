@@ -13,6 +13,8 @@ type Props = {
   pageUrl: string | null
   messageMin: number
   messageMax: number
+  /** The start of the message, from the command palette's query (D-506). */
+  messageStart: string
 }
 
 /**
@@ -20,7 +22,13 @@ type Props = {
  * account menu. Category and message; the page the user came from is
  * attached. School and role come from the session, not the form.
  */
-export default function AskHelp({ categories, pageUrl, messageMin, messageMax }: Props) {
+export default function AskHelp({
+  categories,
+  pageUrl,
+  messageMin,
+  messageMax,
+  messageStart,
+}: Props) {
   const t = useT()
 
   return (
@@ -76,6 +84,7 @@ export default function AskHelp({ categories, pageUrl, messageMin, messageMax }:
                   <textarea
                     {...field}
                     name="message"
+                    defaultValue={messageStart}
                     required
                     minLength={messageMin}
                     maxLength={messageMax}

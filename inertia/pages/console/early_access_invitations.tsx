@@ -82,7 +82,7 @@ export default function ConsoleEarlyAccessInvitations({
 
       <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <Section title={t('early_access.invitations.form_title')}>
-          <Form action="/akses-awal/undangan" method="post" className="space-y-4">
+          <Form action="/akses-awal/undangan" method="post" className="space-y-4" data-page-create>
             {({ errors, processing }) => (
               <>
                 <FormField label={t('early_access.invitations.kind')} error={errors.applicant_kind}>

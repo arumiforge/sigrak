@@ -59,7 +59,7 @@ export default function ConsoleGoodPractices({
         description={t('problems.practices.intro')}
         actions={
           can.manage && (
-            <Button onClick={() => setEditing('new')} data-testid="add-practice">
+            <Button onClick={() => setEditing('new')} data-testid="add-practice" data-page-create>
               <Icon name="add" />
               {t('problems.practices.add')}
             </Button>
@@ -75,6 +75,7 @@ export default function ConsoleGoodPractices({
         <TextField
           label={t('problems.practices.search')}
           name="cari"
+          data-page-search
           type="search"
           defaultValue={filters.search}
           maxLength={100}

@@ -305,6 +305,7 @@ function AddForm({ canEdit, categories }: Props) {
       <Form
         action={canEdit ? '/ekstrakurikuler' : '/ekstrakurikuler/usulan'}
         method="post"
+        data-page-create
         options={{ preserveScroll: true }}
         resetOnSuccess
         className="mt-4 grid gap-4 sm:grid-cols-2"

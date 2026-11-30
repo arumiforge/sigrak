@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react'
+import { usePage } from '@inertiajs/react'
+import { CommandCenter } from '~/components/command/command_center'
 import { Icon } from '~/components/icon'
 import { Shortcut } from '~/components/ui/kbd'
 import { useT } from '~/lib/i18n'
+import { appNavFor, consoleNav } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
 
 /**
@@ -84,9 +87,13 @@ export function PaletteTrigger({ className }: { className?: string }) {
 }
 
 /**
- * Placeholder for the palette dialog; UX-04 replaces this component's
- * body with the dialog (keep the name and the place in the layouts).
+ * The command palette, the `?` sheet, the shortcuts and the recent-visit
+ * tracker (UX-04, D-506), once per layout, for the menu the person sees
+ * (the same items the sidebar shows). Nothing for guests.
  */
 export function PaletteMount() {
-  return null
+  const { viewer, area, role, staffAbilities } = usePage().props
+  if (!viewer) return null
+  const items = area === 'admin' ? consoleNav(staffAbilities) : appNavFor(role)
+  return <CommandCenter items={items} />
 }

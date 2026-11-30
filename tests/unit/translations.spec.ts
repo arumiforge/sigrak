@@ -271,6 +271,14 @@ const ALLOWED: Record<string, string[]> = {
   // The brand promise keeps "tanpa menulis prompt" on the public site (D-017, D-459).
   'marketing.home.hero.lead': ['prompt'],
   'auth.panel.promise': ['prompt'],
+  // Search synonyms only: old terms people still type find the new name
+  // in the command palette and are never shown (interaction-patterns.md).
+  'palette.keywords.app.account': ['password', 'username'],
+  'palette.keywords.admin.account': ['password', 'username'],
+  'palette.keywords.admin.home': ['dashboard'],
+  'palette.keywords.admin.access': ['hak akses', 'role'],
+  'palette.keywords.admin.integrations': ['api key'],
+  'palette.keywords.help.ask': ['tutorial'],
 }
 
 /**

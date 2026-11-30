@@ -35,6 +35,7 @@ export default function ConsoleSchools({ q, schools }: Props) {
             label={t('console.schools.search_label')}
             name="q"
             type="search"
+            data-page-search
             defaultValue={q}
             placeholder={t('console.schools.search_placeholder')}
           />

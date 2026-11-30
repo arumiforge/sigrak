@@ -150,7 +150,7 @@ export default function ConsoleProblems({
         actions={
           can.record &&
           recordRegions && (
-            <Button onClick={() => setOpen(true)} data-testid="record-problem">
+            <Button onClick={() => setOpen(true)} data-testid="record-problem" data-page-create>
               <Icon name="add" />
               {t('problems.record.open')}
             </Button>
@@ -196,6 +196,7 @@ export default function ConsoleProblems({
         <TextField
           label={t('problems.list.search')}
           name="cari"
+          data-page-search
           type="search"
           defaultValue={filters.search}
           maxLength={100}

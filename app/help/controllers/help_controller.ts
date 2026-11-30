@@ -13,10 +13,12 @@ import { cleanPageUrl, helpFormQueryValidator, helpRequestValidator } from '../v
  */
 export default class HelpController {
   async create(ctx: HttpContext) {
-    const { halaman } = await helpFormQueryValidator.validate(ctx.request.qs())
+    const { halaman, pesan } = await helpFormQueryValidator.validate(ctx.request.qs())
     return ctx.inertia.render('help/ask', {
       categories: [...HELP_CATEGORIES],
       pageUrl: cleanPageUrl(halaman),
+      // Prefilled from the command palette's query (D-506), cut to the limit.
+      messageStart: (pesan ?? '').slice(0, MESSAGE_MAX),
       messageMin: MESSAGE_MIN,
       messageMax: MESSAGE_MAX,
     })

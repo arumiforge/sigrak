@@ -5,10 +5,12 @@ import { updateDisplaySettings } from '#accounts/display_settings'
 import { displaySettingsValidator, sidebarSettingValidator } from '#validators/accounts'
 
 /**
- * Akun > Tampilan (D-503): the *Animasi* switch, saved for the
- * signed-in person on app. (school users) and admin. (staff). The next
- * page carries the new choice in the shared `display` prop, which sets
- * `html[data-motion]` and Motion's `MotionConfig`.
+ * Akun > Tampilan (D-503): the *Animasi* switch and the *Pintasan
+ * keyboard* switch (UX-04), saved for the signed-in person on app.
+ * (school users) and admin. (staff); each form sends only its own
+ * field. The next page carries the new choice in the shared `display`
+ * prop, which sets `html[data-motion]`, Motion's `MotionConfig` and
+ * whether single-key shortcuts run.
  */
 export default class DisplaySettingsController {
   async update(ctx: HttpContext) {
@@ -16,8 +18,13 @@ export default class DisplaySettingsController {
     if (!(owner instanceof User) && !(owner instanceof StaffUser)) {
       return ctx.response.unauthorized()
     }
-    const { motion } = await ctx.request.validateUsing(displaySettingsValidator)
-    await updateDisplaySettings(owner, { motion })
+    const input = await ctx.request.validateUsing(displaySettingsValidator)
+    await updateDisplaySettings(owner, {
+      ...(input.motion !== undefined ? { motion: input.motion } : {}),
+      ...(input.keyboard_shortcuts !== undefined
+        ? { keyboardShortcuts: input.keyboard_shortcuts }
+        : {}),
+    })
     ctx.session.flash('success', ctx.i18n.t('common.display.saved'))
     return ctx.response.redirect().toPath('/akun')
   }

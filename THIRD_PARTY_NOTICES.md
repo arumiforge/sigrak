@@ -42,6 +42,7 @@ Added in UX-02 (paths as above). Where the studio file needs a package SIGRAK do
 - `progress.tsx`: `components/progress/` and `ui/circular-progress.tsx`; `stepper.tsx`: `ui/stepper.tsx`, `components/stepper/`; `resizable.tsx`: `components/resizable/`.
 - `calendar.tsx`, `date_picker.tsx`: `components/calendar/`, `components/date-picker/` on react-day-picker.
 - `hover_card.tsx`: the shadcn Radix hover card (studio has none).
+- `command.tsx`: the shadcn Radix command on cmdk (studio ships no `ui/command.tsx`), restyled after `components/command/` command-01 … -04 (UX-04); the palette in `inertia/components/command/` builds on it.
 - Patterns `inertia/components/patterns/stat_card.tsx` and `bento_grid.tsx`: the layout of `dashboard-and-application/statistics-component` and `bento-grid/bento-grid-NN`.
 
 shadcn/studio Pro blocks behind the public site and the sign-in pages (UX-12; paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix/`), rebuilt on SIGRAK tokens, Indonesian copy and Hugeicons:
@@ -70,6 +71,8 @@ App shell (UX-03), paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix
 | React DayPicker (npm `react-day-picker`, with its `@date-fns/tz` 1.5.0 dependency) | 10.0.2 | MIT | `inertia/components/ui/calendar.tsx`, `date_picker.tsx` (UX-02) | © Giampaolo Bellavite; Indonesian locale `react-day-picker/locale/id`. Luxon stays for the app's own date logic. |
 | date-fns | 4.4.0 | MIT | Used by React DayPicker (calendar math and the Indonesian locale) | © Sasha Koss and Lesha Koss. |
 | cobe (npm `cobe`) | 2.0.1 | MIT | `inertia/components/marketing/hero_globe.tsx`: the 3D globe of the home hero, loaded lazily through `inertia/components/client_only.tsx`, never in the SSR bundle (UX-12, D-503) | © Shu Ding (github.com/shuding/cobe); licence text in the package. |
+| cmdk (npm `cmdk`) | 1.1.1 | MIT | `inertia/components/ui/command.tsx` and the command palette in `inertia/components/command/` (UX-04) | © Paco Coursey; filtering and keyboard list of the palette (studio `command`). |
+| TanStack Query (npm `@tanstack/react-query`, with `@tanstack/query-core`) | 5.108.4 | MIT | `inertia/components/command/`: search results and recent items of the palette only (allowed for search and the chatbot, D-390) (UX-04) | © Tanner Linsley; licence text in the package. |
 
 ## Development tools (not shipped in the app)
 

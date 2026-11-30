@@ -70,7 +70,7 @@ export default function ConsoleForumMeetings({ meetings, waiting, today, can }: 
         </p>
         {can.manage && (
           <Section title={t('problems.forum.plan_title')}>
-            <Form action="/forum" method="post" className="space-y-3">
+            <Form action="/forum" method="post" className="space-y-3" data-page-create>
               {({ errors, processing }) => (
                 <>
                   <TextField

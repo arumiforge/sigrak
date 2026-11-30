@@ -1303,6 +1303,33 @@ export class ProblemSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class RecentItemSchema extends BaseModel {
+  static $columns = ['createdAt', 'href', 'icon', 'id', 'kind', 'openedAt', 'schoolId', 'staffUserId', 'title', 'updatedAt', 'userId'] as const
+  $columns = RecentItemSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare href: string
+  @column()
+  declare icon: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column.dateTime()
+  declare openedAt: DateTime
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare staffUserId: number | null
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+}
+
 export class RegionChangeReviewSchema extends BaseModel {
   static $columns = ['appliedAt', 'applyFrom', 'createdAt', 'decidedAt', 'decidedByStaffId', 'detectedAt', 'directoryEntryId', 'effectiveOn', 'fromDistrictId', 'fromRegionId', 'id', 'note', 'publicId', 'schoolId', 'status', 'toDistrictId', 'toRegionId', 'updatedAt'] as const
   $columns = RegionChangeReviewSchema.$columns

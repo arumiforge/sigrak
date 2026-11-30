@@ -268,6 +268,7 @@ export default function CalendarPage(props: Props) {
             <section
               className="mt-8 rounded-xl border bg-card shadow-xs p-4 sm:p-6"
               aria-labelledby="event-form-title"
+              data-page-create
             >
               <h2 id="event-form-title" className="text-lg font-bold">
                 {t(props.canEdit ? 'calendar.form.title_add' : 'calendar.form.title_propose')}

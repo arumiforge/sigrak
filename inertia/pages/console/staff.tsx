@@ -117,7 +117,7 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
         description={t('staff.list.intro')}
         actions={
           can.manage && (
-            <Button onClick={() => setOpen(true)}>
+            <Button onClick={() => setOpen(true)} data-page-create>
               <Icon name="add" />
               {t('staff.list.add')}
             </Button>

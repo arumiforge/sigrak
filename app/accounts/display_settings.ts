@@ -19,7 +19,7 @@ export type MotionMode = (typeof MOTION_MODES)[number]
 
 export type DisplaySettings = {
   motion: MotionMode
-  /** The *Pintasan keyboard* switch; the shortcuts come with UX-04. */
+  /** The *Pintasan keyboard* switch (UX-04): off turns every single-key shortcut off. */
   keyboardShortcuts: boolean
   /**
    * The sidebar of the app shell shrunk to an icon rail on screens of

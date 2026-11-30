@@ -66,7 +66,7 @@ export default function ConsoleStories({ stories }: { stories: Row[] }) {
         description={t('publishing.stories.list.intro')}
         actions={
           <Button asChild>
-            <Link href="/cerita-sekolah/baru" prefetch>
+            <Link href="/cerita-sekolah/baru" prefetch data-page-create>
               <Icon name="add" />
               {t('publishing.stories.list.add')}
             </Link>

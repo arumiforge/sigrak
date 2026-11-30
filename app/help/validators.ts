@@ -26,6 +26,8 @@ export const helpFormQueryValidator = vine.create({
     .trim()
     .maxLength(PAGE_URL_MAX * 2)
     .optional(),
+  /** The start of the message, from the command palette's query (D-506). */
+  pesan: vine.string().trim().optional(),
 })
 
 /** Console list filters. */

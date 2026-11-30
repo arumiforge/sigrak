@@ -66,6 +66,7 @@ export default function Teachers({ teachers, invitations }: Props) {
           <Form
             action="/guru/undangan"
             method="post"
+            data-page-create
             resetOnSuccess
             options={{ preserveScroll: true }}
             className="space-y-4"
