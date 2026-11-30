@@ -57,3 +57,5 @@ function perAccount(name: string, requests: number) {
 export const paletteSearchThrottle = perAccount('palette_search', 120)
 
 export const recentItemsThrottle = perAccount('recent_items', 120)
+
+export const tableViewsThrottle = perAccount('table_views', 60)

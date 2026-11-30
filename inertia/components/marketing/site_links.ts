@@ -67,15 +67,14 @@ export const siteLinks = {
   partners: link('public.partners', '/mitra', 'partners', 'users', false),
   careers: link('public.careers', '/karier', 'careers', 'staff', false),
   help: link('public.help', '/bantuan', 'help', 'support'),
-  // UX-12c builds these three; it flips `ready` when its pages are merged.
-  contact: link('public.contact', '/kontak', 'contact', 'call', false),
-  demo: link('public.demo', '/demo', 'demo', 'device', false),
+  // Built in UX-12c.
+  contact: link('public.contact', '/kontak', 'contact', 'call'),
+  demo: link('public.demo', '/demo', 'demo', 'device'),
   pricingCalculator: link(
     'public.pricing_calculator',
     '/harga/hitung',
     'pricing_calculator',
-    'chart',
-    false
+    'chart'
   ),
   security: link('public.security', '/keamanan', 'security', 'lock'),
   aiPolicy: link('public.ai_policy', '/kebijakan-ai', 'ai_policy', 'ai-models'),

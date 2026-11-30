@@ -237,6 +237,7 @@
     "two_factor_on": "Aktif",
     "two_factor_off": "Belum aktif",
     "two_factor_missing": "Wajib, belum aktif",
+    "view_missing_two_factor": "Perlu tindak lanjut: 2FA wajib",
     "active": "Aktif",
     "disabled": "Nonaktif",
     "you": "Anda",
@@ -335,7 +336,8 @@
       "ip_allowlist": "Daftar IP sekolah",
       "beta_application": "Lamaran akses awal",
       "beta_invitation": "Undangan akses awal",
-      "community_link": "Tautan komunitas"
+      "community_link": "Tautan komunitas",
+      "contact_message": "Pesan kontak"
     },
     "subject_names": {
       "legal_document": "{title}, versi {version}",
@@ -446,6 +448,12 @@
         "create": "Tautan komunitas ditambahkan",
         "update": "Tautan komunitas diubah",
         "delete": "Tautan komunitas dihapus"
+      },
+      "contact_message": {
+        "receive": "Pesan kontak diterima dari situs",
+        "answer": "Pesan kontak ditandai sudah dijawab",
+        "reopen": "Pesan kontak ditandai belum dijawab",
+        "delete": "Pesan kontak dihapus"
       }
     }
   },

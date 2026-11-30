@@ -35,6 +35,7 @@ import '#start/routes/files'
 import '#start/routes/maps'
 import '#start/routes/early_access'
 import '#start/routes/palette'
+import '#start/routes/table_views'
 import '#start/routes/dev'
 
 const AiDemoController = () => import('#controllers/school/ai_demo_controller')

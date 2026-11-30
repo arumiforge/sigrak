@@ -53,6 +53,8 @@ function AppShell({ children }: { children: ReactNode }) {
       data-sidebar={collapsed ? 'collapsed' : 'expanded'}
       className={cn(
         'min-h-dvh lg:grid lg:transition-[grid-template-columns] lg:duration-(--duration-base) lg:ease-standard motion-reduce:transition-none',
+        // The data table's bulk bar sits above the bottom navigation (UX-05).
+        '[--table-bar-offset:calc(var(--bottom-nav-height)+0.75rem)] lg:[--table-bar-offset:1.5rem]',
         collapsed
           ? 'lg:grid-cols-[var(--sidebar-width-collapsed)_minmax(0,1fr)]'
           : 'lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]'

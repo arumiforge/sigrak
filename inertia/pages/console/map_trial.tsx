@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react'
 import { router } from '@inertiajs/react'
-import { DataTable, type DataColumn } from '~/components/patterns/data_table'
+import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { DeferredSection, SkeletonList } from '~/components/patterns/skeletons'

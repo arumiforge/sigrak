@@ -4,7 +4,7 @@
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-05; diselaraskan dengan keputusan berikutnya di P4-14, P4-20, P4-24
-- **Terakhir diperbarui:** 2026-11-30 (UX-04: `recent_items`, sakelar *Pintasan keyboard* sudah berfungsi, D-506; UX-01: `user_settings` dengan sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-28 (CP resmi per elemen, ringkasan SIGRAK, `outside_cp`, KKA, D-452; sebelumnya: R0-03: tipe data dan row-level security PostgreSQL 18, D-398, D-407; `subjects.transition`, D-410; sebelumnya: P5-03i…l, usulan kalender D-380)
+- **Terakhir diperbarui:** 2026-12-01 (UX-05: Arsip pada `events` dan `stories`, D-510); 2026-11-30 (UX-04: `recent_items`, sakelar *Pintasan keyboard* sudah berfungsi, D-506; UX-01: `user_settings` dengan sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-28 (CP resmi per elemen, ringkasan SIGRAK, `outside_cp`, KKA, D-452; sebelumnya: R0-03: tipe data dan row-level security PostgreSQL 18, D-398, D-407; `subjects.transition`, D-410; sebelumnya: P5-03i…l, usulan kalender D-380)
 - **Sumber:** `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`, `Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md`, `Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf` (semuanya di `docs/sources/`)
 
 ## Tujuan
@@ -212,6 +212,7 @@ Butir Bank Soal tetap berada di `content` dokumen (satu sumber untuk tampilan). 
 | Tabel | Kolom utama | Catatan dan invarian |
 |---|---|---|
 | Pengumuman staf | judul, isi, sasaran (semua sekolah, kabupaten, kecamatan, jenjang, peran), `starts_on`, `ends_on` | Kabar terarah dari Tim SIGRAK (D-319) |
+| `events` (Acara), `stories` (Cerita Sekolah) | `slug` (unik), `title`, `summary`, `body` (Markdown); `events`: `starts_at`, `ends_at`, `place`, `online_url`, `registration_url`; `stories`: `school_name`, `consent_note`, `consent_on`; `status` ∈ {`draft`,`published`}, `published_at`, `created_by_staff_id`, `updated_by_staff_id`, `archived_at` nullable, `archived_by_staff_id` FK SET NULL nullable | Konten di sigrak.com (D-435), ditulis di konsol dengan `events.manage` / `stories.manage`. CHECK `(status = 'published') = (published_at IS NOT NULL)`. Arsip (UX-05, D-510): "Arsipkan" mengisi `archived_at` dan `archived_by_staff_id` (CHECK: tidak ada pengarsip tanpa `archived_at`) dan mempertahankan status; tulisan yang diarsipkan hilang dari daftar konsol dan semua halaman publik sampai "Urungkan" atau "Pulihkan" mengosongkan keduanya. Pengarsipan dan pemulihan berlaku semua atau tidak sama sekali dan dicatat per tulisan (`event.archived`, `story.restored`, …). Indeks parsial untuk halaman publik (`status = 'published' AND archived_at IS NULL`). Tanpa `school_id`, tanpa RLS |
 | Permintaan bantuan | `user_id`, `school_id` nullable, isi, `status` ∈ {`new`,`in_progress`,`done`} (Baru, Diproses, Selesai) | Terlihat oleh pengirim; setiap perubahan status mengirim Kabar (D-320) |
 | Pengaturan masa simpan | jenis data, masa simpan, log perubahan | Diatur admin, mulai dari D-118 dan D-153. Batas bawah: rapor, leger, data kelulusan, dan buku induk tidak pernah dihapus otomatis; hasil supervisi dan PKKS disimpan paling sedikit 5 tahun (D-318) |
 

@@ -3,7 +3,7 @@ import { Section } from '~/components/section'
 import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { ConfirmAction } from '~/components/patterns/confirm_dialog'
-import { DataTable, type DataColumn } from '~/components/patterns/data_table'
+import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
@@ -43,16 +43,21 @@ export default function Teachers({ teachers, invitations }: Props) {
       id: 'name',
       header: t('auth.fields.name'),
       primary: true,
+      value: (teacher) => teacher.name,
       cell: (teacher) => <span className="font-semibold">{teacher.name}</span>,
     },
     {
       id: 'email',
       header: t('auth.fields.email'),
+      value: (teacher) => teacher.email,
       cell: (teacher) => <span className="break-all">{teacher.email}</span>,
     },
     {
       id: 'joined',
       header: t('accounts.teachers.joined_title'),
+      value: (teacher) => teacher.startedOn,
+      searchable: false,
+      filter: { kind: 'date' },
       cell: (teacher) => formatShortDate(teacher.startedOn),
     },
   ]
@@ -153,6 +158,7 @@ export default function Teachers({ teachers, invitations }: Props) {
 
           <Section title={t('accounts.teachers.list_title')}>
             <DataTable
+              id="school_teachers"
               rows={teachers}
               columns={columns}
               getRowId={(teacher) => teacher.publicId}
