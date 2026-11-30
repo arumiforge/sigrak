@@ -47,8 +47,9 @@ Added in UX-02 (paths as above). Where the studio file needs a package SIGRAK do
 
 shadcn/studio Pro blocks behind the public site and the sign-in pages (UX-12; paths under `vendor/shadcnstudio/ss-blocks/src/registry/radix/`), rebuilt on SIGRAK tokens, Indonesian copy and Hugeicons:
 
-- `inertia/components/marketing/navbar.tsx`: `blocks/marketing-ui/navbar-component` (navbar-component-03: dropdown menus and the phone menu) and the hero-section-39 header (transparent over the hero, glass on scroll).
-- `inertia/components/marketing/footer.tsx`: `blocks/marketing-ui/footer-component` (footer-component-02 columns).
+- `inertia/components/marketing/navbar.tsx`: `blocks/marketing-ui/navbar-component` (navbar-component-03: dropdown menus and the phone menu; navbar-component-16: the mega menu's columns, here opened on click and keyboard through the dropdown menu) and the hero-section-39 header (transparent over the hero, glass on scroll).
+- `inertia/components/marketing/footer.tsx`: `blocks/marketing-ui/footer-component` (footer-component-02 columns) and `ecommerce/mega-footer` (four link columns with a bottom row, UX-12b).
+- `inertia/components/marketing/sections.tsx` and the role, level, company and trust pages (`inertia/pages/public/for_*.tsx`, `level_*.tsx`, `about.tsx`, `security.tsx`, `ai_policy.tsx`, `help.tsx`; UX-12b): `blocks/marketing-ui/features-section` (text beside a panel in alternating rows, numbered steps, cards with icon boxes), `about-us-page` (mission and values grid), `contact-us-page` (help cards with one action each) and `cta-section` (closing band).
 - `inertia/components/marketing/parts.tsx`: `ui/motion-preset.tsx` (scroll-in fade, as `Reveal` on the shared Motion variants), `ui/border-beam.tsx` and `ui/shine.tsx` (as the CSS `marketing-beam` and `marketing-shine` in `inertia/css/marketing.css`), `ui/bg-dot-grid.tsx` and the hero-section-39 backdrop (as the still CSS `bg-dots-fade`, `bg-grid-fade` and drifting colour fields).
 - `inertia/pages/public/home.tsx`: `blocks/marketing-ui/hero-section` (hero-section-39 and -42 layout and entrance), `timeline-component` (Satu hari), `features-section` and `bento-grid` (Yang bisa Anda buat).
 - `inertia/pages/public/features.tsx`: `blocks/marketing-ui/features-section` (grouped lists with icon boxes).

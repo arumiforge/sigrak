@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { Icon, type IconName } from '~/components/icon'
+import { Eyebrow } from '~/components/patterns/eyebrow'
 import { staggerDelay, variants } from '~/lib/motion'
 import { cn } from '~/lib/utils'
 
 /**
- * Small building blocks of the public site (UX-12). `IconBox` and
- * `Eyebrow` are page-local stand-ins for the UX-02 patterns of the same
- * names (inertia/components/patterns/); swap them when those land.
+ * Small building blocks of the public site (UX-12). Icon boxes and
+ * eyebrows come from the shared patterns (inertia/components/patterns/
+ * icon_box.tsx and eyebrow.tsx, UX-02).
  */
 
 /**
@@ -43,74 +44,6 @@ export function Reveal({
     >
       {children}
     </Component>
-  )
-}
-
-type IconBoxTone = 'primary' | 'brand' | 'neutral' | 'glass' | 'category'
-
-const iconBoxSizes = {
-  md: { box: 'size-10 rounded-xl', icon: 20 },
-  lg: { box: 'size-12 rounded-xl', icon: 24 },
-  xl: { box: 'size-16 rounded-2xl', icon: 32 },
-} as const
-
-const iconBoxTones: Record<Exclude<IconBoxTone, 'category'>, string> = {
-  primary: 'bg-accent text-accent-foreground',
-  brand: 'bg-gradient-brand text-primary-foreground shadow-md',
-  neutral: 'bg-muted text-foreground',
-  glass: 'glass border border-glass-border text-foreground',
-}
-
-/** An icon in a soft box (design-system.md "Icon boxes"); decorative, next to its label. */
-export function IconBox({
-  name,
-  size = 'md',
-  tone = 'primary',
-  category,
-  className,
-}: {
-  name: IconName
-  size?: keyof typeof iconBoxSizes
-  tone?: IconBoxTone
-  /** 1–8: the category hue at 14 % with the icon in that hue. */
-  category?: number
-  className?: string
-}) {
-  const sizing = iconBoxSizes[size]
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center',
-        sizing.box,
-        tone === 'category' ? undefined : iconBoxTones[tone],
-        className
-      )}
-      style={
-        tone === 'category' && category
-          ? {
-              backgroundColor: `color-mix(in oklch, var(--category-${category}) 14%, transparent)`,
-              color: `var(--category-${category})`,
-            }
-          : undefined
-      }
-    >
-      <Icon name={name} size={sizing.icon} />
-    </span>
-  )
-}
-
-/** A short line above a heading (design-system.md "Eyebrows and badges"). */
-export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <p
-      className={cn(
-        'text-[13px] font-semibold tracking-[0.06em] text-primary uppercase',
-        className
-      )}
-    >
-      {children}
-    </p>
   )
 }
 

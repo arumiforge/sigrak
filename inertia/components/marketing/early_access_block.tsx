@@ -1,6 +1,7 @@
 import { Icon } from '~/components/icon'
 import { Button } from '~/components/ui/button'
-import { IconBox, Pill, Reveal, TickItem } from '~/components/marketing/parts'
+import { Pill, Reveal, TickItem } from '~/components/marketing/parts'
+import { IconBox } from '~/components/patterns/icon_box'
 import { primaryCtaKey, useSite } from '~/components/marketing/site'
 import { useT } from '~/lib/i18n'
 
@@ -45,7 +46,7 @@ export function EarlyAccessBlock() {
             <p className="text-sm text-muted-foreground">{t('marketing.early_access.note')}</p>
           </div>
           <div className="glass-strong space-y-4 rounded-2xl border border-glass-border p-5 sm:p-6">
-            <IconBox name="school" tone="brand" size="lg" />
+            <IconBox icon="school" tone="brand" size="lg" />
             <ul className="space-y-3">
               <TickItem>{t('marketing.early_access.school')}</TickItem>
               <TickItem>{t('marketing.early_access.teacher')}</TickItem>
