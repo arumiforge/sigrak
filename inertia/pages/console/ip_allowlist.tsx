@@ -100,6 +100,7 @@ export default function ConsoleIpAllowlist({ active, ended, today, maxDays }: Pr
           <Form
             action="/daftar-ip-sekolah"
             method="post"
+            data-page-create
             options={{ preserveScroll: true }}
             resetOnSuccess
             className="space-y-4"

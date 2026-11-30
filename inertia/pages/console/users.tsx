@@ -45,6 +45,7 @@ export default function ConsoleUsers({ q, users, can, trialExtendMaxDays }: Prop
             label={t('console.users.search_label')}
             name="q"
             type="search"
+            data-page-search
             defaultValue={q}
             placeholder={t('console.users.search_placeholder')}
           />

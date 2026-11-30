@@ -113,6 +113,7 @@ function ClassesOfYear({
           <Form
             action="/kelas"
             method="post"
+            data-page-create
             resetOnSuccess
             options={{ preserveScroll: true }}
             className="space-y-4"

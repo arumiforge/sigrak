@@ -51,6 +51,7 @@ export default function AcademicYears({ years, suggestion, createCopy, levelTerm
           <Form
             action="/tahun-ajaran"
             method="post"
+            data-page-create
             options={{ preserveScroll: true }}
             className="space-y-4"
           >

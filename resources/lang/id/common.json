@@ -103,7 +103,10 @@
       "full_hint": "Semua animasi tampil, walaupun perangkat meminta gerakan dikurangi."
     },
     "save": "Simpan tampilan",
-    "saved": "Tampilan disimpan."
+    "saved": "Tampilan disimpan.",
+    "shortcuts_label": "Pintasan keyboard",
+    "shortcuts_hint": "Pintasan satu tombol, misalnya G lalu L untuk membuka Kalender, / untuk mencari, atau C untuk menambah data. Matikan jika tombol ini sering tertekan tanpa sengaja. Pintasan dengan {mod} dan tombol Esc tetap berjalan.",
+    "shortcuts_list": "Lihat daftar pintasan"
   },
   "components": {
     "select_placeholder": "Pilih salah satu",
@@ -148,5 +151,23 @@
     "outdated": "Peramban Anda perlu diperbarui agar SIGRAK berjalan baik.",
     "update_with": "Perbarui atau pasang salah satu peramban ini:",
     "apple": "Di iPhone, iPad, atau Mac, perbarui sistem perangkat untuk memperbarui Safari."
+  },
+  "shortcuts": {
+    "title": "Pintasan keyboard",
+    "intro": "Pintasan ini berlaku di semua halaman. Pintasan satu tombol tidak berjalan saat Anda mengetik di kolom isian.",
+    "then": "lalu",
+    "groups": {
+      "general": "Umum",
+      "navigation": "Pindah halaman",
+      "page": "Halaman ini"
+    },
+    "palette": "Cari atau jalankan perintah",
+    "sheet": "Lihat daftar pintasan",
+    "page_search": "Cari di halaman ini",
+    "page_create": "Tambah data di halaman ini",
+    "close_layer": "Tutup jendela atau menu yang terbuka",
+    "row_off": "(sedang dimatikan)",
+    "off_note": "Pintasan satu tombol sedang dimatikan. Pintasan dengan {mod} dan tombol Esc tetap berjalan.",
+    "off_link": "Ubah di Akun > Tampilan"
   }
 }

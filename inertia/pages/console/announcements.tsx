@@ -109,7 +109,7 @@ export default function ConsoleAnnouncements({ announcements, can }: Props) {
         actions={
           can.write && (
             <Button asChild>
-              <Link href="/kabar/baru" prefetch>
+              <Link href="/kabar/baru" prefetch data-page-create>
                 <Icon name="add" />
                 {t('publishing.announcements.list.add')}
               </Link>

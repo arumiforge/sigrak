@@ -353,6 +353,7 @@ function NewProposal({ domains, regions, packages, schoolYear }: Props) {
       <Form
         action="/usulan-wilayah"
         method="post"
+        data-page-create
         options={{ preserveScroll: true }}
         className="mt-4 grid gap-4 sm:grid-cols-2"
       >

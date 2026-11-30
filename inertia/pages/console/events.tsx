@@ -74,7 +74,7 @@ export default function ConsoleEvents({ events }: { events: Row[] }) {
         description={t('publishing.events.list.intro')}
         actions={
           <Button asChild>
-            <Link href="/acara/baru" prefetch>
+            <Link href="/acara/baru" prefetch data-page-create>
               <Icon name="add" />
               {t('publishing.events.list.add')}
             </Link>
