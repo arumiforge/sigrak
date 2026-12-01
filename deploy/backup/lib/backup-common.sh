@@ -143,7 +143,8 @@ now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 # (R3-06: backup, restore-drill).
 mark_success() {
   local dir=$ENV_DIR/status tmp
-  install -d -m 0755 "$dir"
+  # 0750 like sigrak-setup.sh makes it; another mode would flip back on every setup run.
+  install -d -m 0750 "$dir"
   tmp=$(mktemp "$dir/.tmp.XXXXXX")
   now_iso >"$tmp"
   chmod 0644 "$tmp"
