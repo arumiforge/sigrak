@@ -132,7 +132,7 @@ docker image inspect "$image" >/dev/null 2>&1 || dc build --quiet postgres
 install -d -m 0700 "$BACKUP_DIR" "$BACKUP_DIR/restic"
 install -d -m 0700 -o 999 -g 999 "$BACKUP_DIR/pgbackrest"
 install -d -m 0755 "$STATE_DIR"
-if dc run --rm --no-deps -T --entrypoint sh postgres -c "test -e $pgdata/PG_VERSION" >/dev/null 2>&1; then
+if dc run --rm --no-deps -T --entrypoint sh postgres -c "test -e $pgdata/PG_VERSION" </dev/null >/dev/null 2>&1; then
   die "the postgres volume of $BACKUP_PROJECT already holds a database" \
     "check it is not needed, then: docker volume rm ${BACKUP_PROJECT}_postgres (after a copy), and run this again"
 fi
@@ -146,10 +146,11 @@ restore_opts=()
 ((drill)) && restore_opts=(--archive-mode=off)
 # The new volume's root comes from the image (postgres, 1777): the data folder is
 # made as postgres, so no capability beyond the service's own is needed.
-dc run --rm --no-deps -T --entrypoint install postgres -d -m 0700 "$pgdata"
-dc run --rm --no-deps -T --entrypoint pgbackrest postgres "${pgbr[@]}" info |
+# </dev/null: under sudo-rs, compose can wait on the terminal after the command ends.
+dc run --rm --no-deps -T --entrypoint install postgres -d -m 0700 "$pgdata" </dev/null
+dc run --rm --no-deps -T --entrypoint pgbackrest postgres "${pgbr[@]}" info </dev/null |
   sed -n 's/^ *\(full\|diff\|incr\) backup: /  backup: /p; s/^ *wal archive min\/max/  wal archive min\/max/p' || true
-dc run --rm --no-deps -T --entrypoint pgbackrest postgres "${pgbr[@]}" "${restore_opts[@]}" restore
+dc run --rm --no-deps -T --entrypoint pgbackrest postgres "${pgbr[@]}" "${restore_opts[@]}" restore </dev/null
 step "backup restored from repo2 (off-site)"
 
 # --- 4. WAL replay and promotion ---------------------------------------------------------

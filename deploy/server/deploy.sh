@@ -287,14 +287,17 @@ if config_changed pgbouncer; then
   info "pgbouncer config changed: restarting pgbouncer"
   dc up -d --wait --wait-timeout "$wait_timeout" --no-deps --force-recreate pgbouncer
 fi
-dc exec -T postgres /docker-entrypoint-initdb.d/10-sigrak-roles.sh >/dev/null
+# </dev/null everywhere compose runs something here: under sudo-rs, compose keeps the
+# terminal's stdin open and waits on it after the command ends when the output goes
+# to a pipe (deploy.sh … | tee), so the deploy would hang.
+dc exec -T postgres /docker-entrypoint-initdb.d/10-sigrak-roles.sh </dev/null >/dev/null
 ok "postgres, pgbouncer, redis, redis-cache healthy; roles in place"
 
 # --- 5. Migrations and curriculum --------------------------------------------------------
 if [[ $rollback == 0 ]]; then
-  dc run --rm migrate
+  dc run --rm -T migrate </dev/null
   ok "migrations"
-  dc run --rm migrate curriculum
+  dc run --rm -T migrate curriculum </dev/null
   ok "region import, curriculum import and publish"
 fi
 
