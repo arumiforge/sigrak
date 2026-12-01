@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Indikator pemuatan SIGRAK</title>
+  <link rel="stylesheet" href="../install/css/memuat.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: #f2f2f7;
+      color: #1c1c1e;
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+
+    main {
+      width: min(100% - 2rem, 74rem);
+      margin: 2rem auto 3rem;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 { margin-bottom: 1.25rem; font-size: clamp(1.5rem, 4vw, 2rem); }
+    h2 { font-size: 1.125rem; }
+    h3 { font-size: 1rem; font-weight: 650; }
+
+    .themes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .theme {
+      --background: #f2f2f7;
+      --foreground: #1c1c1e;
+      --card: #fff;
+      --border: #e5e5ea;
+      --primary: #0068db;
+      --primary-foreground: #fff;
+      --secondary: #e5e5ea;
+      --secondary-foreground: #1c1c1e;
+
+      display: grid;
+      gap: 0.75rem;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      background: var(--background);
+      color: var(--foreground);
+      color-scheme: light;
+    }
+
+    .theme.dark {
+      --background: #000;
+      --foreground: #f2f2f7;
+      --card: #1c1c1e;
+      --border: #38383a;
+      --primary: #409cff;
+      --primary-foreground: #000;
+      --secondary: #3a3a3c;
+      --secondary-foreground: #f2f2f7;
+
+      color-scheme: dark;
+    }
+
+    .card {
+      display: grid;
+      gap: 0.75rem;
+      min-width: 0;
+      padding: 1rem;
+      border-radius: 0.875rem;
+      background: var(--card);
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .button,
+    .inline-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .button {
+      justify-self: start;
+      min-height: 2.5rem;
+      padding: 0.45rem 0.7rem;
+      border: 0;
+      border-radius: 0.5rem;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font: inherit;
+    }
+
+    .button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .button.secondary {
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+    }
+
+    .inline-status { font-size: 0.8rem; }
+
+    .page-example {
+      display: grid;
+      place-items: center;
+      min-height: 7rem;
+    }
+
+    .sample {
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .sample-card {
+      display: grid;
+      align-items: center;
+      height: 3rem;
+      border-radius: 6px;
+      background: var(--background);
+    }
+
+    .sample-card .sample-label { padding: 0 0.65rem; }
+
+    .sample-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 5.5rem);
+      align-items: center;
+      gap: 1rem;
+      min-height: 2rem;
+      padding: 0 0.65rem;
+      font-size: 0.875rem;
+    }
+
+    .sample-toggle { font-size: 0.875rem; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 45rem) {
+      .themes { grid-template-columns: minmax(0, 1fr); }
+      .page-example { min-height: 5rem; }
+      .page-example .loader-page { width: 4rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Indikator pemuatan SIGRAK</h1>
+    <div class="themes">
+    <section class="theme light" aria-labelledby="judul-terang">
+      <h2 id="judul-terang">Tampilan terang</h2>
+
+      <section class="card" aria-labelledby="kecil-terang">
+        <h3 id="kecil-terang">Indikator kecil</h3>
+        <div class="buttons">
+          <button class="button" type="button" disabled>
+            <span class="loader-sm" aria-hidden="true"></span>
+            Menyimpan…
+          </button>
+          <button class="button secondary" type="button" disabled>
+            <span class="loader-sm" aria-hidden="true"></span>
+            Menyiapkan…
+          </button>
+        </div>
+        <p class="inline-status" role="status">
+          <span class="loader-sm" aria-hidden="true"></span>
+          Memuat…
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="halaman-terang">
+        <h3 id="halaman-terang">Indikator halaman</h3>
+        <div class="page-example">
+          <div class="loader-page" role="status">
+            <span class="sr-only">Menyusun RPM…</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <g class="loader-page__book">
+                <path d="M48 36c-10-6-21-7-32-3v33c12-4 23-3 32 3 9-6 20-7 32-3V33c-11-4-22-3-32 3Zm0 0v33"/>
+                <path d="M25 44c5-1 10-.8 15 1m-15 7c5-1 10-.8 15 1m-15 7c5-1 10-.8 15 1"/>
+              </g>
+              <path class="loader-page__line" pathLength="1" d="M55 50h18"/>
+              <path class="loader-page__pencil" d="m55 50 1.8-6.2L70 30.6a2.5 2.5 0 0 1 3.5 0l1 1a2.5 2.5 0 0 1 0 3.5L61.2 48.3 55 50Zm1.8-6.2 4.4 4.5m6.5-15.5 4.6 4.5" opacity="0"/>
+              <path class="loader-page__leaf" d="M48 36c10-6 21-7 32-3v33c-12-4-23-3-32 3" opacity="0"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="kerangka-terang">
+        <h3 id="kerangka-terang">Kerangka konten</h3>
+        <div class="sample" id="konten-terang" aria-busy="true">
+          <div class="sample-card">
+            <span class="skeleton skeleton--block" aria-hidden="true"></span>
+            <p class="sample-label" hidden>Rencana pembelajaran</p>
+          </div>
+          <div class="sample-row">
+            <span class="skeleton skeleton--line" aria-hidden="true"></span>
+            <span class="skeleton skeleton--line" aria-hidden="true"></span>
+            <span class="sample-label" hidden>Matematika</span>
+            <span class="sample-label" hidden>Kelas IV</span>
+          </div>
+          <div class="sample-row">
+            <span class="skeleton skeleton--line" aria-hidden="true"></span>
+            <span class="skeleton skeleton--line" aria-hidden="true"></span>
+            <span class="sample-label" hidden>Bahasa Indonesia</span>
+            <span class="sample-label" hidden>Kelas V</span>
+          </div>
+        </div>
+        <button class="button secondary sample-toggle" type="button" aria-controls="konten-terang">
+          Tampilkan isi contoh
+        </button>
+      </section>
+    </section>
+
+    <section class="theme dark" aria-labelledby="judul-gelap">
+      <h2 id="judul-gelap">Tampilan gelap</h2>
+
+      <section class="card" aria-labelledby="kecil-gelap">
+        <h3 id="kecil-gelap">Indikator kecil</h3>
+        <div class="buttons">
+          <button class="button" type="button" disabled>
+            <span class="loader-sm" aria-hidden="true"></span>
+            Menyimpan…
+          </button>
+          <button class="button secondary" type="button" disabled>
+            <span class="loader-sm" aria-hidden="true"></span>
+            Menyiapkan…
+          </button>
+        </div>
+        <p class="inline-status" role="status">
+          <span class="loader-sm" aria-hidden="true"></span>
+          Memuat…
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="halaman-gelap">
+        <h3 id="halaman-gelap">Indikator halaman</h3>
+        <div class="page-example">
+          <div class="loader-page" role="status">
+            <span class="sr-only">Menyusun RPM…</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <g class="loader-page__book">
+                <path d="M48 36c-10-6-21-7-32-3v33c12-4 23-3 32 3 9-6 20-7 32-3V33c-11-4-22-3-32 3Zm0 0v33"/>
+                <path d="M25 44c5-1 10-.8 15 1m-15 7c5-1 10-.8 15 1m-15 7c5-1 10-.8 15 1"/>
+              </g>
+              <path class="loader-page__line" pathLength="1" d="M55 50h18"/>
+              <path class="loader-page__pencil" d="m55 50 1.8-6.2L70 30.6a2.5 2.5 0 0 1 3.5 0l1 1a2.5 2.5 0 0 1 0 3.5L61.2 48.3 55 50Zm1.8-6.2 4.4 4.5m6.5-15.5 4.6 4.5" opacity="0"/>
+              <path class="loader-page__leaf" d="M48 36c10-6 21-7 32-3v33c-12-4-23-3-32 3" opacity="0"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="kerangka-gelap">
+        <h3 id="kerangka-gelap">Kerangka konten</h3>
+        <div class="sample" id="konten-gelap" aria-busy="true">
+          <div class="sample-card">
+            <span class="skeleton skeleton--block" aria-hidden="true"></span>
+            <p class="sample-label" hidden>Rencana pembelajaran</p>
+          </div>
+          <div class="sample-row">
+            <span class="skeleton skeleton--line" aria-hidden="true"></span>
+            <span class="skeleton skeleton--line" aria-hidden="true"></span>
+            <span class="sample-label" hidden>Matematika</span>
+            <span class="sample-label" hidden>Kelas IV</span>
+          </div>
+          <div class="sample-row">
+            <span class="skeleton skeleton--line" aria-hidden="true"></span>
+            <span class="skeleton skeleton--line" aria-hidden="true"></span>
+            <span class="sample-label" hidden>Bahasa Indonesia</span>
+            <span class="sample-label" hidden>Kelas V</span>
+          </div>
+        </div>
+        <button class="button secondary sample-toggle" type="button" aria-controls="konten-gelap">
+          Tampilkan isi contoh
+        </button>
+      </section>
+    </section>
+
+    </div>
+  </main>
+  <script>
+    for (const button of document.querySelectorAll('.sample-toggle')) {
+      button.addEventListener('click', () => {
+        const sample = document.getElementById(button.getAttribute('aria-controls'));
+        const showContent = sample.getAttribute('aria-busy') === 'true';
+
+        for (const skeleton of sample.querySelectorAll('.skeleton')) {
+          skeleton.hidden = showContent;
+        }
+        for (const label of sample.querySelectorAll('.sample-label')) {
+          label.hidden = !showContent;
+        }
+
+        sample.setAttribute('aria-busy', String(!showContent));
+        button.textContent = showContent ? 'Tampilkan kerangka' : 'Tampilkan isi contoh';
+      });
+    }
+  </script>
+</body>
+</html>
