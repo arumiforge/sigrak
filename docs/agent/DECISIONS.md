@@ -2667,3 +2667,10 @@ Accepted · 2026-12-01 · RS-40 · owner's choice (2026-12-01) · refines D-490
 - `check.sh` reads `APPS_ROOT` only (the `SPMB_ROOT` alias is gone); comments cite F-002 instead of SPMB's decision numbers.
 - No server carries the old names: SIGRAK runs only on the new `sigrak-1`, prepared after this change, so nothing migrates old files.
 Reason: the names came from the first servers of another app; SIGRAK has its own server now.
+
+### D-512 — Production server: names kept, public IPv4 used like NAT
+Accepted · 2026-12-01 · RS-41 · owner's choice (2026-12-01) · refines D-496, D-425
+- **Names stay:** the production VPS is `sigrak-1` (`SERVER_NAME`, hostname), reached at `ssh-sigrak-1.sigrak.com` and `konsol-sigrak-1.sigrak.com`. `setup.sh` now defaults Cockpit to `konsol-$SERVER_NAME.$DOMAIN` and prints `ssh-<label>` in its next steps, so `CONSOLE_HOST` no longer needs to be given.
+- **Public IPv4 takes no inbound traffic:** the server is treated like one behind NAT. Its public IPv4 stays for outgoing connections only (GitHub and ghcr.io have no IPv6, so removing it would break deploys); every app, admin and SSH path goes through Cloudflare Tunnel. Closing SSH from outside (`CLOSE_SSH=1`) is required once SSH through the tunnel is proven, not optional; the provider's VNC console stays the emergency way in. A Cloudflare-proxied public origin was weighed and not chosen: it opens port 443 for about 1 ms and half a core of savings.
+- The server runs on `Asia/Jakarta` (`setup.sh`).
+Reason: owner's answers after the server benchmark; the tunnel-only design of D-496 is kept with no exception for SSH.

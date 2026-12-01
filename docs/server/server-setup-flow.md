@@ -15,11 +15,11 @@ Server memakai Ubuntu 26.04 LTS (pilihan pemilik, 2026-11-27, D-413). Docker (`r
 |---|---|---|
 | 0. Uji kekuatan | `sudo bash bench.sh` di dalam tmux (unggah dari `deploy/server/` lewat SFTP), sekitar 20–30 menit; tempel blok REPORT ke sesi ([uji-kekuatan-server.md](uji-kekuatan-server.md), D-496) | S0 |
 | 1. Cek | `sudo bash check.sh` (hanya membaca; unggah `check.sh` dan `setup.sh` dari `deploy/server/base/` di repo SIGRAK lewat SFTP dulu, karena repo belum ada di server) | S0 (baru) |
-| 2. Setup | `sudo SERVER_NAME=sigrak-1 DOMAIN=<domain admin> ADMIN_USER=<nama> bash setup.sh`: Docker, Compose, Buildx, cloudflared, Cockpit di `127.0.0.1:9090`, update keamanan otomatis, swap, batas journald, ufw, `/opt/apps` dengan `PORTS` | S1 |
+| 2. Setup | `sudo SERVER_NAME=sigrak-1 DOMAIN=sigrak.com ADMIN_USER=<nama> bash setup.sh` (Cockpit otomatis di `konsol-sigrak-1.sigrak.com`; zona waktu diatur ke `Asia/Jakarta`): Docker, Compose, Buildx, cloudflared, Cockpit di `127.0.0.1:9090`, update keamanan otomatis, swap, batas journald, ufw, `/opt/apps` dengan `PORTS` | S1 |
 | 3. Tunnel | Buat tunnel dan rutenya, jalankan `cloudflared service install <token>` ([cloudflare-access.md](cloudflare-access.md)) | S2 |
 | 4. Access | Aplikasi Access untuk `ssh-`, `konsol-`, `admin.`, dan staging ([cloudflare-access.md](cloudflare-access.md)) | S2 |
 | 5. SSH hanya kunci | Kunci untuk root dan user admin, dibuktikan dari sesi baru, lalu `setup.sh` lagi: login password mati ([first-ssh-access.md](first-ssh-access.md)) | S2 |
-| 6. Tutup SSH dari luar | Setelah SSH lewat tunnel (`ssh-<label>.`) terbukti: dari sesi SSH **lewat tunnel**, `sudo CLOSE_SSH=1 bash setup.sh`. Lalu buka sesi baru lewat tunnel; bila berhasil, `sudo systemctl stop sigrak-ssh-reopen.timer` (tanpa itu port terbuka lagi setelah 15 menit). Jalan darurat: konsol VNC penyedia ([first-ssh-access.md](first-ssh-access.md) bagian 3, D-496) | S2, baris SSH `[ok] … closed from outside` |
+| 6. Tutup SSH dari luar (wajib) | IPv4 publik hanya dipakai untuk koneksi keluar dan tidak menerima koneksi masuk apa pun, seperti server di belakang NAT (D-512). Setelah SSH lewat tunnel (`ssh-<label>.`) terbukti: dari sesi SSH **lewat tunnel**, `sudo CLOSE_SSH=1 bash setup.sh`. Lalu buka sesi baru lewat tunnel; bila berhasil, `sudo systemctl stop sigrak-ssh-reopen.timer` (tanpa itu port terbuka lagi setelah 15 menit). Jalan darurat: konsol VNC penyedia ([first-ssh-access.md](first-ssh-access.md) bagian 3, D-496) | S2, baris SSH `[ok] … closed from outside` |
 
 Label server: `sigrak-1` (produksi), `sigrak-2` (cadangan produksi), `sigrak-staging` (VPS staging, D-497).
 
