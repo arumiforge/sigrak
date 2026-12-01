@@ -6,6 +6,7 @@ Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Per
 
 | Panduan | Dipakai saat |
 |---|---|
+| [panduan-sigrak-1.md](panduan-sigrak-1.md) (PDF: [`docs/pdf/panduan-sigrak-1.pdf`](../pdf/panduan-sigrak-1.pdf)) | Mulai dari sini: semua yang sudah dikerjakan di `sigrak-1` sampai live, pekerjaan rutin (deploy, rollback, cek), masalah yang pernah terjadi beserta jalan keluarnya, dan pekerjaan yang tersisa |
 | [ssh-key.md](ssh-key.md) | Membuat SSH key (public key) dari nol: Windows PowerShell, Bitvise, macOS/Linux/WSL |
 | [first-ssh-access.md](first-ssh-access.md) | VPS baru hanya diberi username dan password: pasang kunci, matikan password, lalu tutup port SSH dari luar setelah SSH lewat tunnel terbukti (konsol VNC penyedia sebagai jalan darurat) |
 | [uji-kekuatan-server.md](uji-kekuatan-server.md) | Sebelum VPS dipakai: uji kekuatan dengan `bench.sh` (CPU, RAM, disk, jaringan, dibanding spesifikasi), apa yang bisa diambil host (steal CPU, balloon), blokir balloon, dan pemeriksaan host setiap 5 menit |
