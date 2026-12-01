@@ -7,7 +7,7 @@ generate: square 1024x1024
 background: transparent
 variants: light
 batch: site-home
-status: requested
+status: generated
 ---
 
 # 006 — satu hari mengajar (four scenes)
