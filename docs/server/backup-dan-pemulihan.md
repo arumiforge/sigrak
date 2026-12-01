@@ -79,15 +79,17 @@ Buat **satu bucket backup per lingkungan**, terpisah dari bucket file aplikasi (
 Yang diketahui dari dokumen publik IDCloudHost (diperiksa 28 November 2026):
 
 - Layanannya kompatibel dengan API S3. Panduan IDCloudHost memakai endpoint **`is3.cloudhost.id`** untuk aplikasi S3 (S3 Browser, MinIO Client, rclone) [1][2]. Dokumen API menyebut `https://s3.idcloudhost.com:8080/` sebagai URL S3 [3]; pakai endpoint yang tampil di panel bucket Anda.
-- Bucket dibuat di console (menu Object Storage); Access Key ID dan Secret Access Key tampil di halaman yang sama [1]. Menurut dokumen API, kunci S3 dibuat **per akun pengguna**, bukan per bucket [3]: satu kunci bisa membuka semua bucket di akun itu. Karena itu buat akun atau sub-akun terpisah untuk backup bila panel mengizinkannya, dan jangan pakai kunci bucket file aplikasi untuk backup.
-- **Versioning dan S3 Object Lock tidak disebut** di dokumen publik IDCloudHost: tidak di panduan, tidak di dokumen API (API hanya mengatur bucket, kunci, dan akun tagihan) [3]. Endpoint `is3.cloudhost.id` menjawab dengan format request ID milik Ceph RADOS Gateway, dan Ceph RGW mendukung versioning serta Object Lock lewat API S3 [4]. Jadi kemungkinan besar fiturnya ada, tetapi **belum dipastikan**. Uji dengan perintah di [Kunci bucket](#kunci-bucket-object-lock) sebelum produksi dipakai, lalu catat hasilnya di bawah.
+- Bucket dibuat di console (menu Object Storage); Access Key ID dan Secret Access Key tampil di halaman yang sama [1]. Menurut dokumen API, kunci S3 dibuat **per akun pengguna**, bukan per bucket [3]: satu kunci bisa membuka semua bucket di akun itu. Panel (menu Storage access keys) memang tidak punya pilihan bucket untuk sebuah kunci (dicek pemilik 2 Desember 2026, D-513). Tetap buat dua kunci terpisah, `sigrak-1-backup` dan `sigrak-1-app`, supaya masing-masing bisa dicabut sendiri; perlindungan backup dari kunci yang bocor datang dari Object Lock mode COMPLIANCE, bukan dari batas kunci.
+- **Versioning dan S3 Object Lock tidak disebut** di dokumen publik IDCloudHost: tidak di panduan, tidak di dokumen API (API hanya mengatur bucket, kunci, dan akun tagihan) [3]. Endpoint `is3.cloudhost.id` menjawab dengan format request ID milik Ceph RADOS Gateway, dan Ceph RGW mendukung versioning serta Object Lock lewat API S3 [4]. Hasil uji pemilik di `sigrak-1` (2 Desember 2026, D-513) memastikannya:
 
-| Fitur di IDCloudHost      | Hasil uji pemilik (isi setelah diuji) |
-| ------------------------- | ------------------------------------- |
-| Versioning bucket         | ☐ belum diuji                         |
-| Object Lock saat membuat bucket | ☐ belum diuji                   |
-| Lifecycle (hapus versi lama) | ☐ belum diuji                      |
-| Region yang diterima      | ☐ belum diuji                         |
+| Fitur di IDCloudHost      | Hasil uji pemilik |
+| ------------------------- | ----------------- |
+| Versioning bucket         | ✅ menyala otomatis bersama Object Lock |
+| Object Lock saat membuat bucket | ✅ hanya lewat API (`create-bucket --object-lock-enabled-for-bucket`); bucket yang dibuat di panel tidak bisa diberi Object Lock |
+| Kunci GOVERNANCE          | ⚠️ kunci akun boleh melewatinya (`--bypass-governance-retention` berhasil menghapus versi terkunci), jadi produksi memakai **COMPLIANCE** |
+| Lifecycle (hapus versi lama) | ✅ dengan aws-cli 2.22.x (butuh header `Content-MD5`) |
+| Region yang diterima      | ✅ `us-east-1` (bawaan aws-cli) |
+| Unggah dengan checksum bawaan AWS SDK baru | ❌ `MissingContentLength`; berhasil dengan checksum "hanya bila wajib" (aplikasi sudah memakainya, D-513) |
 
 ### Cloudflare R2 dan Backblaze B2
 
@@ -100,14 +102,14 @@ Tujuan D-430: backup tetap selamat walaupun kunci S3 bocor atau server terkena r
 
 Cara yang dipakai dan sudah diuji dengan MinIO (lihat [Hasil uji lokal](#hasil-uji-lokal)):
 
-1. Bucket backup dibuat dengan **Object Lock** (otomatis menyalakan **versioning**) dan aturan simpan bawaan **GOVERNANCE 30 hari**.
+1. Bucket backup dibuat dengan **Object Lock** (otomatis menyalakan **versioning**) dan aturan simpan bawaan **30 hari**: **COMPLIANCE** di IDCloudHost (produksi), **GOVERNANCE** di B2 (staging). Di mode GOVERNANCE, kunci yang punya izin *bypass* bisa menghapus versi terkunci; kunci akun IDCloudHost punya izin itu, kunci aplikasi B2 tidak (kecuali diberi `bypassGovernance`). Di mode COMPLIANCE, tidak ada yang bisa menghapus versi terkunci sebelum 30 hari, termasuk pemilik akun.
 2. Saat pgBackRest atau restic menghapus berkas lama, S3 hanya menambah *delete marker*. Versi yang terkunci tetap tersimpan sampai masa kuncinya habis. Penghapusan tanpa ID versi selalu berhasil, jadi prune dan expire **tidak pernah gagal**.
 3. Aturan **lifecycle** menghapus versi lama (*noncurrent*) setelah **31 hari**, sehari setelah kunci habis, supaya bucket tidak terus membesar.
 4. Bila kunci bocor dan penyerang menghapus backup, versi lama masih ada selama 30 hari. pgBackRest bisa membaca repositori pada waktu tertentu dengan `--repo-target-time` [7]; restic dipulihkan dengan menyalin versi lama kembali.
 
 | Bucket                    | Mode kunci   | Lama kunci | Hapus versi lama | Masa simpan alat           |
 | ------------------------- | ------------ | ---------- | ---------------- | -------------------------- |
-| Backup produksi (IDCloudHost) | GOVERNANCE | 30 hari  | 31 hari          | pgBackRest 30 hari, restic 30 hari |
+| Backup produksi (IDCloudHost) | COMPLIANCE | 30 hari  | 31 hari          | pgBackRest 30 hari, restic 30 hari |
 | Backup staging (B2)       | GOVERNANCE   | 30 hari    | 31 hari          | sama                       |
 | Salinan bulanan (R2)      | bucket lock rule | 60 hari | — (R2 tanpa versioning) | 3 salinan bulanan (sekitar 90 hari) |
 
@@ -115,16 +117,19 @@ Untuk R2 tidak ada versioning: objek terkunci tidak bisa dihapus sama sekali. Ka
 
 ### Menguji dan memasang di IDCloudHost
 
-Jalankan dari server atau laptop dengan Docker. Isi variabel dari pengelola kata sandi di terminal; jangan disimpan di berkas.
+Jalankan dari server atau laptop dengan Docker. Isi variabel dari pengelola kata sandi di terminal; jangan disimpan di berkas. Bucket backup **dibuat oleh perintah ini**, bukan di panel: bucket dari panel tidak bisa diberi Object Lock.
+
+Gambar aws-cli dipatok ke 2.22.x. Versi 2.23 ke atas mengirim checksum CRC32 lewat unggahan *chunked*, dan IDCloudHost (Ceph) menolaknya: `MissingContentLength` saat unggah dan `Missing required header: Content-MD5` saat memasang lifecycle (D-513).
 
 ```bash
 read -rp 'Endpoint (tanpa https://): ' S3_HOST
 read -rp 'Bucket backup baru: ' BUCKET
-read -rp 'Access key: ' AWS_ACCESS_KEY_ID
+read -rp 'Access key (sigrak-1-backup): ' AWS_ACCESS_KEY_ID
 read -rsp 'Secret key: ' AWS_SECRET_ACCESS_KEY; echo
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION=us-east-1
+MODE=COMPLIANCE   # IDCloudHost (produksi); GOVERNANCE untuk B2 (staging)
 aws() { docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
-  -v "$PWD:/aws" amazon/aws-cli:2.42.4 --endpoint-url "https://$S3_HOST" "$@"; }
+  -v "$PWD:/aws" amazon/aws-cli:2.22.35 --endpoint-url "https://$S3_HOST" "$@"; }
 
 # 1. Bucket baru dengan Object Lock (hanya bisa saat bucket dibuat)
 aws s3api create-bucket --bucket "$BUCKET" --object-lock-enabled-for-bucket
@@ -132,7 +137,7 @@ aws s3api get-bucket-versioning --bucket "$BUCKET"          # harus "Status": "E
 
 # 2. Kunci bawaan 30 hari
 aws s3api put-object-lock-configuration --bucket "$BUCKET" --object-lock-configuration \
-  '{"ObjectLockEnabled":"Enabled","Rule":{"DefaultRetention":{"Mode":"GOVERNANCE","Days":30}}}'
+  "{\"ObjectLockEnabled\":\"Enabled\",\"Rule\":{\"DefaultRetention\":{\"Mode\":\"$MODE\",\"Days\":30}}}"
 aws s3api get-object-lock-configuration --bucket "$BUCKET"
 
 # 3. Hapus versi lama setelah 31 hari, bersihkan unggahan yang terputus
@@ -151,10 +156,13 @@ aws s3api put-object --bucket "$BUCKET" --key uji.txt --body /aws/uji.txt
 VID=$(aws s3api list-object-versions --bucket "$BUCKET" --prefix uji.txt --query 'Versions[0].VersionId' --output text)
 aws s3api delete-object --bucket "$BUCKET" --key uji.txt                         # berhasil: hanya delete marker
 aws s3api delete-object --bucket "$BUCKET" --key uji.txt --version-id "$VID"     # harus ditolak (AccessDenied)
+aws s3api delete-object --bucket "$BUCKET" --key uji.txt --version-id "$VID" --bypass-governance-retention  # COMPLIANCE: harus ditolak juga
 rm uji.txt
 ```
 
-Hasil yang diharapkan: langkah 1–3 berhasil dan perintah terakhir ditolak. Objek uji akan hilang sendiri setelah 31 hari.
+Hasil yang diharapkan: langkah 1–3 berhasil dan **kedua** perintah terakhir ditolak. Bila perintah terakhir berhasil, kuncinya masih GOVERNANCE: ulangi langkah 2 dengan `MODE=COMPLIANCE`. Objek uji hilang sendiri setelah 31 hari.
+
+Bucket yang sudah dibuat dengan GOVERNANCE cukup diganti aturan bawaannya (langkah 2 dengan `MODE=COMPLIANCE`). Objek yang sudah ada tetap dengan kunci lamanya sampai habis; objek baru memakai COMPLIANCE.
 
 **Bila IDCloudHost tidak mendukung Object Lock atau versioning** (langkah 1 atau 2 gagal):
 

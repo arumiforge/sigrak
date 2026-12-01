@@ -74,6 +74,10 @@ function s3DiskFor(name: DiskName, s3: S3Location, stamp: string) {
       bucket: s3.bucket,
       forcePathStyle: s3.pathStyle,
       credentials: { accessKeyId: s3.accessKeyId, secretAccessKey: s3.secretAccessKey },
+      // Checksums only where S3 requires them. The SDK default (CRC32 in a chunked
+      // upload) is refused by IDCloudHost's Ceph with MissingContentLength (D-513).
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
       // R2 and B2 have no object ACLs; buckets stay private (Fondasi F-006).
       supportsACL: false,
       visibility: 'private',
