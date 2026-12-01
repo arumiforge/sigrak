@@ -158,6 +158,29 @@ sudo ausearch -k sigrak-root-cmd --start this-month -i | tail -50   # also: sigr
     sudo cat "$(ls -d /var/log/sigrak/lynis/*/ | tail -n 1)summary.txt"
     ```
 
+    Melihat semua peringatan dan saran:
+
+    ```bash
+    sudo grep -E '^(warning|suggestion)' "$(ls -d /var/log/sigrak/lynis/*/ | tail -n 1)report.dat" | cut -d'|' -f1-3
+    ```
+
+    Audit pertama di `sigrak-1` (2 Desember 2026): indeks 60, 1 peringatan, 32 saran (D-514). Saran yang sudah diterapkan `sigrak-setup.sh`: SSH tanpa *forwarding* dan X11, log `VERBOSE`, 3 kali coba masuk, sesi mati diputus setelah 10 menit (SSH-7408), serta protokol `dccp`, `sctp`, `rds`, `tipc`, dan USB storage tidak bisa dimuat (NETW-3200, USB-1000). Saran berikut **sengaja tidak diikuti**, jadi akan muncul lagi di setiap audit:
+
+    | Saran Lynis | Alasan tidak diikuti |
+    |---|---|
+    | DEB-0880 fail2ban | SSH tertutup dari luar; CrowdSec membaca log nginx dan memblokir lewat Cloudflare (D-427, D-496) |
+    | SSH-7408 `Port`, `PermitRootLogin` | port tidak terbuka dari luar; root tetap bisa masuk dengan kunci untuk darurat |
+    | SSH-7408 `MaxSessions 2`, `TCPKeepAlive no` | Bitvise membuka terminal dan SFTP di satu koneksi; sesi mati sudah diputus oleh `ClientAlive*` |
+    | BOOT-5122 password GRUB | jalan darurat lewat konsol VNC penyedia tidak boleh terhalang |
+    | AUTH-9230, 9262, 9282, 9286, 9328 (aturan password, umask) | masuk hanya dengan kunci; password hanya untuk `sudo` dan Cockpit, disimpan di pengelola kata sandi; masa berlaku paksa tidak dianjurkan lagi |
+    | FILE-6310 partisi terpisah | VPS dengan satu disk; `check-app` mengawasi sisa disk |
+    | DEB-0280, 0810, 0811, PKGS-7370, 7394 (paket bantu apt) | update keamanan berjalan otomatis lewat unattended-upgrades dan Ubuntu Pro |
+    | LOGG-2154 log ke server lain | menunggu `sigrak-ops` dan Better Stack |
+    | ACCT-9622, FINT-4350, HRDN-7222, HRDN-7230 | auditd sudah mencatat perintah root dan perubahan `/etc`; image dipindai Trivy |
+    | BANN-7126, 7130, BOOT-5180, BOOT-5264, NAME-4028, TOOL-5002, LOGG-2190 | tidak menambah perlindungan untuk server di belakang tunnel |
+
+    Yang tetap ditindaklanjuti setiap audit: **peringatan** (misalnya PKGS-7392, paket rentan: jalankan `sudo apt update && sudo apt upgrade` pada jam sepi) serta KRNL-6000 dan FILE-7524 (baca rinciannya di `/var/log/lynis.log` di folder audit).
+
     Jalankan di `sigrak-1` dan `sigrak-2`. Peringatan baru dibuatkan tugas.
 
 2. **Latihan pindah ke VPS cadangan** (D-405): pulihkan produksi ke `sigrak-2` mengikuti [pemulihan-darurat.md](pemulihan-darurat.md) bagian "Latihan", ukur waktunya (target di bawah 1 jam), periksa aplikasi lewat `127.0.0.1` di `sigrak-2` tanpa memindahkan hostname, lalu bersihkan. Hostname produksi tidak dipindah saat latihan kecuali pemilik memutuskannya dan sekolah diberi tahu.

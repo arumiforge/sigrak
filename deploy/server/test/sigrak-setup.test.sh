@@ -137,6 +137,8 @@ check "whitelist without schools in place (loopback only)" grep -qx '    - "127.
 check "arumi: zsh login shell" test "$(getent passwd arumi | cut -d: -f7)" = /usr/bin/zsh
 check "arumi: .zshrc with the label" grep -q '\[sigrak-1\]' /home/arumi/.zshrc
 check "Ubuntu Pro left as a manual step" grep -q 'sudo pro attach' /tmp/run1.log
+check "unused protocols and USB storage cannot load (D-514)" grep -qx 'install sctp /bin/false' /etc/modprobe.d/60-sigrak-hardening.conf
+check "no sshd in the test container: SSH drop-in skipped" test ! -e /etc/ssh/sshd_config.d/10-sigrak.conf
 
 echo "== Balloon and host resources (D-496, D-497)"
 check "balloon blocked by default" grep -qx 'blacklist virtio_balloon' /etc/modprobe.d/60-sigrak-no-balloon.conf

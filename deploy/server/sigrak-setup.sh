@@ -571,6 +571,22 @@ if systemd_on; then
     fi
 fi
 
+step "SSH and kernel modules (Lynis findings, D-514)"
+put_file "${FILES}/etc/modprobe.d/60-sigrak-hardening.conf" /etc/modprobe.d/60-sigrak-hardening.conf 0644 || true
+SSHD_SIGRAK=/etc/ssh/sshd_config.d/10-sigrak.conf
+if ! command -v sshd >/dev/null 2>&1; then
+    say "No sshd here: ${SSHD_SIGRAK} skipped."
+elif put_file "${FILES}/etc/ssh/sshd_config.d/10-sigrak.conf" "$SSHD_SIGRAK" 0644 && ! dry; then
+    # Validated first; sshd is reloaded, never restarted, so open sessions stay open.
+    if sshd -t 2>/dev/null; then
+        if systemd_on; then systemctl reload ssh 2>/dev/null || true; fi
+        say "SSH: no forwarding, VERBOSE log, 3 auth tries (${SSHD_SIGRAK}); open sessions stay open."
+    else
+        rm -f "$SSHD_SIGRAK"
+        warn "sshd rejected ${SSHD_SIGRAK}; removed it, SSH settings unchanged."
+    fi
+fi
+
 step "Lynis, every quarter (D-427)"
 put_file "${FILES}/usr/local/sbin/sigrak-lynis-audit" /usr/local/sbin/sigrak-lynis-audit 0755 || true
 install_unit "${FILES}/etc/systemd/system/sigrak-lynis.service"
