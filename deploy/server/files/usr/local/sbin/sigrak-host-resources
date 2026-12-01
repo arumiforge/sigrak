@@ -8,7 +8,7 @@
 #   epoch  steal_pct  vcpus  memtotal_kb  balloon_mb  balloon_state
 # steal_pct is the share of CPU time the host gave to others since the previous run ("-" on the
 # first run and after a reboot); balloon_state is none | loaded | blocked | blocked-pending
-# (blacklisted but still loaded until the next boot).
+# (blocked in modprobe.d or the GRUB drop-in, but the driver stays bound until the next boot).
 #
 # Settings (environment): SIGRAK_STATUS_DIR (default /opt/apps/sigrak/status),
 # SIGRAK_HOST_SAMPLES (lines kept, default 2016 = 7 days).
@@ -37,7 +37,12 @@ mem_kb="$(awk '/^MemTotal/ {print $2}' /proc/meminfo)"
 balloon_mb="$(awk '/^nr_balloon_pages/ {printf "%d", $2 * 4 / 1024}' /proc/vmstat)"
 blocked=0
 grep -qsE '^(blacklist|install)[[:space:]]+virtio_balloon' /etc/modprobe.d/*.conf && blocked=1
-if [[ -d /sys/module/virtio_balloon ]]; then
+grep -qs 'initcall_blacklist=virtio_balloon_driver_init' /etc/default/grub.d/*.cfg && blocked=1
+# A balloon can act only while the driver is bound to the device. A built-in driver keeps
+# /sys/module/virtio_balloon even when it never binds, so the bus is the honest place to look.
+bound=0
+compgen -G '/sys/bus/virtio/drivers/virtio_balloon/virtio*' >/dev/null && bound=1
+if [[ "$bound" == 1 ]]; then
     [[ "$blocked" == 1 ]] && balloon_state="blocked-pending" || balloon_state=loaded
 else
     [[ "$blocked" == 1 ]] && balloon_state=blocked || balloon_state=none

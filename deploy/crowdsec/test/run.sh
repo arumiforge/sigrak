@@ -199,6 +199,7 @@ cat >"${apps}/bin/docker" <<SH
 #!/usr/bin/env bash
 case " \$* " in
   *" exec -T web node ace ip-allowlist:export "*) cat "${tmp}/export.yaml" ;;
+  *" ps -aq --filter label=com.docker.compose.project=sigrak-production "*) echo fake-web ;;
   *) exec "$(command -v docker)" "\$@" ;;
 esac
 SH
@@ -215,6 +216,14 @@ fi
 again="$(PATH="${apps}/bin:$PATH" SIGRAK_APPS_DIR="$apps" SIGRAK_CROWDSEC_PROJECT="$project" \
     bash "${repo}/deploy/server/sigrak-ip-allowlist-sync.sh" 2>&1 || true)"
 [[ -z "$again" ]] && ok "second sync run changes nothing" || bad "second sync run: ${again}"
+mkdir -p "${apps}/sigrak/undeployed" && touch "${apps}/sigrak/undeployed/stack.env"
+undeployed="$(PATH="${apps}/bin:$PATH" SIGRAK_APPS_DIR="$apps" SIGRAK_ENV=undeployed SIGRAK_CROWDSEC_PROJECT="$project" \
+    bash "${repo}/deploy/server/sigrak-ip-allowlist-sync.sh" 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" == 0 ]] && grep -q 'not deployed yet' <<<"$undeployed"; then
+    ok "sync skips quietly while the environment is not deployed (exit 0)"
+else
+    bad "sync before the first deploy: rc=${rc} ${undeployed}"
+fi
 sleep 5
 for _ in $(seq 1 30); do
     compose ps --format '{{.Health}}' crowdsec | grep -q healthy && break

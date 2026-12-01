@@ -43,7 +43,10 @@
 #                    staging's new stack.env and the PORTS line
 #   STAGING_HOST     app.<STAGING_DOMAIN>
 #   BLOCK_BALLOON    1 (default during the trial, D-497; later runs keep the last choice): blacklist
-#                    virtio_balloon so the host cannot reclaim RAM through a balloon | 0: remove it
+#                    virtio_balloon so the host cannot reclaim RAM through a balloon | 0: remove it.
+#                    When the driver is built into the kernel (Ubuntu 26.04), the blacklist cannot
+#                    stop it, so a GRUB drop-in adds initcall_blacklist=virtio_balloon_driver_init
+#                    to the kernel command line; it applies from the next reboot.
 #   ADMIN_USER       personal sudo account: zsh, Neovim, ~/.zshrc and init.lua when missing
 #   CROWDSEC         auto (default: start it when Docker answers) | 0 (files and timers only)
 #   DRY_RUN=1        change nothing, print what would change
@@ -578,11 +581,25 @@ say "Results: /var/log/sigrak/lynis/<date>/summary.txt (journalctl -t sigrak-lyn
 
 step "Host memory balloon (BLOCK_BALLOON=${BLOCK_BALLOON}, D-497)"
 BALLOON_CONF=/etc/modprobe.d/60-sigrak-no-balloon.conf
+# Built-in drivers ignore modprobe.d; the kernel command line stops them instead (RS-42).
+BALLOON_GRUB=/etc/default/grub.d/90-sigrak-no-balloon.cfg
+BALLOON_INITCALL=initcall_blacklist=virtio_balloon_driver_init
+MODULES_BUILTIN="${SIGRAK_MODULES_BUILTIN:-/lib/modules/$(uname -r)/modules.builtin}"
 balloon_changed=0
+grub_changed=0
 if [[ "$BLOCK_BALLOON" == 1 ]]; then
     put_file "${FILES}/etc/modprobe.d/60-sigrak-no-balloon.conf" "$BALLOON_CONF" 0644 && balloon_changed=1
-    if grep -qs '/virtio_balloon\.ko' "/lib/modules/$(uname -r)/modules.builtin"; then
-        warn "virtio_balloon is built into this kernel: the blacklist cannot stop it (check-app still shows the balloon)."
+    if grep -qs '/virtio_balloon\.ko' "$MODULES_BUILTIN"; then
+        put_text "$BALLOON_GRUB" 0644 <<GRUB && grub_changed=1
+# Written by deploy/server/sigrak-setup.sh (BLOCK_BALLOON=1, D-497): virtio_balloon is built
+# into this kernel, so modprobe.d cannot stop it; the kernel skips its init instead.
+GRUB_CMDLINE_LINUX_DEFAULT="\$GRUB_CMDLINE_LINUX_DEFAULT ${BALLOON_INITCALL}"
+GRUB
+        if grep -qw "$BALLOON_INITCALL" /proc/cmdline 2>/dev/null; then
+            say "virtio_balloon is built into this kernel; the kernel command line keeps it off (${BALLOON_INITCALL})."
+        else
+            warn "virtio_balloon is built into this kernel: it stays active until the next reboot, which applies ${BALLOON_INITCALL} (sudo reboot at a quiet time)."
+        fi
     elif systemd_on && [[ -d /sys/module/virtio_balloon ]]; then
         # Unloading deflates the balloon: pages the host held come back to this VM.
         if dry; then
@@ -596,6 +613,11 @@ if [[ "$BLOCK_BALLOON" == 1 ]]; then
     say "Blocked: the host cannot reclaim RAM through a balloon. Host-side swapping and CPU steal"
     say "stay possible (provider side). Undo: BLOCK_BALLOON=0 (docs/server/uji-kekuatan-server.md)."
 else
+    if [[ -e "$BALLOON_GRUB" ]]; then
+        dry || rm -f "$BALLOON_GRUB"
+        changed "removed ${BALLOON_GRUB} (the kernel loads virtio_balloon again from the next reboot)"
+        grub_changed=1
+    fi
     if [[ -e "$BALLOON_CONF" ]]; then
         dry || rm -f "$BALLOON_CONF"
         changed "removed ${BALLOON_CONF} (ballooning allowed again)"
@@ -609,6 +631,14 @@ fi
 # The initramfs carries a copy of modprobe.d; refresh it so the next boot follows the file.
 if [[ "$balloon_changed" == 1 ]] && systemd_on && ! dry && command -v update-initramfs >/dev/null; then
     update-initramfs -u -k "$(uname -r)" >/dev/null 2>&1 || warn "update-initramfs failed; the balloon setting applies once the initramfs is rebuilt."
+fi
+# The GRUB drop-in reaches the kernel command line only through update-grub.
+if [[ "$grub_changed" == 1 ]] && systemd_on && ! dry; then
+    if command -v update-grub >/dev/null; then
+        update-grub >/dev/null 2>&1 || warn "update-grub failed; run it by hand, then reboot, for the balloon setting to apply."
+    else
+        warn "update-grub not found: ${BALLOON_GRUB} applies only once the boot loader reads it."
+    fi
 fi
 
 step "Host resources: CPU steal, RAM and balloon every 5 minutes (D-496)"

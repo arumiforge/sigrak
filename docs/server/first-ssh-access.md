@@ -60,7 +60,7 @@ Memakai Bitvise di Windows? Ikuti juga [bitvise.md](bitvise.md); langkahnya sama
    sudo CLOSE_SSH=1 bash setup.sh
    ```
 
-   Skrip menolak bila cloudflared tidak berjalan atau bila sesi ini masuk langsung (bukan lewat tunnel). Dari terminal Cockpit, tambahkan `I_HAVE_TUNNEL_SSH=1` sebagai konfirmasi bahwa SSH lewat tunnel sudah dicoba.
+   Skrip menolak bila cloudflared tidak berjalan atau bila sesi ini masuk langsung (bukan lewat tunnel). Skrip tetap mengenali sesi tunnel walaupun perintahnya memakai `sudo`. Di dalam tmux, sesi saat itu tidak bisa dikenali, jadi skrip menerima penutupan bila ada sesi SSH lewat tunnel yang sedang terbuka. Dari terminal Cockpit tanpa sesi tunnel yang terbuka, tambahkan `I_HAVE_TUNNEL_SSH=1` sebagai konfirmasi bahwa SSH lewat tunnel sudah dicoba.
 4. Sesi yang sedang terbuka tidak terputus. **Buka sesi baru lewat tunnel.** Bila berhasil, matikan pembuka otomatis:
 
    ```bash

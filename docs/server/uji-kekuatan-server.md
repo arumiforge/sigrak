@@ -101,11 +101,13 @@ VPS berjalan di atas mesin fisik milik penyedia yang juga menjalankan VPS lain. 
 
 Selama masa percobaan, `sigrak-setup.sh` memblokir balloon secara bawaan (D-497): berkas `/etc/modprobe.d/60-sigrak-no-balloon.conf` melarang driver `virtio_balloon` dimuat, driver yang sedang jalan dilepas, dan initramfs diperbarui supaya larangan itu berlaku sejak boot.
 
+Di kernel Ubuntu 26.04, driver `virtio_balloon` **tertanam di kernel**, bukan modul terpisah, sehingga larangan di `modprobe.d` tidak berpengaruh. Untuk kernel seperti itu, `sigrak-setup.sh` juga menulis `/etc/default/grub.d/90-sigrak-no-balloon.cfg`. Berkas ini menambahkan `initcall_blacklist=virtio_balloon_driver_init` ke baris perintah kernel, lalu menjalankan `update-grub`. Blokir baru berlaku **setelah reboot berikutnya**. Sebelum itu, skrip dan `check-app` menyatakan bahwa driver masih aktif. Setelah reboot, pastikan dengan `grep -o 'initcall_blacklist=[^ ]*' /proc/cmdline`.
+
 - **Yang dicegah:** host tidak bisa lagi mengambil RAM kita lewat balloon.
 - **Yang tidak dicegah:** steal CPU dan swap di host. Keduanya urusan penyedia.
 - **Risikonya:** sebagian penyedia mengandalkan balloon untuk mengatur memori host. Bila balloon diblokir, host yang kekurangan memori bisa memindahkan RAM kita ke swap miliknya. Itu biasanya **lebih buruk** daripada balloon, dan tidak terlihat dari dalam VPS.
 - **Keputusan pemilik:** setelah beberapa hari, baca hasil pemeriksaan berkala (bagian 8) di `check-app`. Bila steal tetap rendah dan RAM tetap utuh, blokir boleh dipertahankan. Bila memori terasa lambat padahal RAM sistem utuh, tanyakan ke penyedia apakah host memakai swap, dan pertimbangkan membuka blokir.
-- **Membuka blokir:** `sudo BLOCK_BALLOON=0 bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh`. Pilihan ini diingat oleh jalan berikutnya. Untuk memblokir lagi: `BLOCK_BALLOON=1`.
+- **Membuka blokir:** `sudo BLOCK_BALLOON=0 bash /opt/apps/sigrak/src/deploy/server/sigrak-setup.sh`. Skrip menghapus berkas `modprobe.d` dan berkas GRUB tadi. Untuk driver yang tertanam di kernel, perubahan ini berlaku setelah reboot. Pilihan ini diingat oleh jalan berikutnya. Untuk memblokir lagi: `BLOCK_BALLOON=1`.
 
 ## 8. Pemeriksaan host berkala
 
@@ -121,7 +123,7 @@ Selama masa percobaan, `sigrak-setup.sh` memblokir balloon secara bawaan (D-497)
 | `[!!] vCPUs: 4, expected 8` | Jumlah vCPU berbeda dari yang dijual, atau berubah dalam 7 hari terakhir. |
 | `[!!] RAM: … below the 24 GB sold` atau `MemTotal dropped …` | RAM berkurang: balloon atau memori dicabut oleh host. |
 | `[!!] Memory balloon: the host holds … MB` | Balloon sedang menahan RAM kita. |
-| `[--] Memory balloon: blocked in modprobe.d, still loaded until the next reboot` | Blokir sudah dipasang, berlaku setelah reboot berikutnya. |
+| `[--] Memory balloon: blocked, but the driver stays active until the next reboot` | Blokir sudah dipasang, berlaku setelah reboot berikutnya. |
 | `[!!] Host resources: last sample … ago` | Timer tidak berjalan: `systemctl status sigrak-host-resources.timer`. |
 
 Angka pembanding diambil dari spesifikasi D-496 (`EXPECTED_VCPU=8`, `EXPECTED_RAM_GB=24`). Untuk server dengan spesifikasi lain, jalankan `sudo EXPECTED_VCPU=<n> EXPECTED_RAM_GB=<n> /opt/apps/sigrak/check-app`.
