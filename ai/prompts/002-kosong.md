@@ -7,7 +7,7 @@ generate: square 1024x1024
 background: transparent
 variants: light
 batch: states-empty
-status: requested
+status: generated
 ---
 
 # 002 — kosong (empty-state set)
