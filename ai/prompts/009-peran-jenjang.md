@@ -7,7 +7,7 @@ generate: landscape 1536x1024
 background: transparent
 variants: light
 batch: site-roles
-status: requested
+status: generated
 ---
 
 # 009 — peran-guru, peran-kepala-sekolah, peran-operator, peran-pengawas, jenjang-sd-hero, jenjang-mi-hero
