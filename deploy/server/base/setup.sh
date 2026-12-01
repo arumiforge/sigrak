@@ -3,7 +3,9 @@
 # SIGRAK changes: Ubuntu 26.04 is the target (D-413), the next steps point to
 # SIGRAK's own flow (no Fondasi checkout on the server), doc links point to docs/fondasi/ and
 # docs/server/. Updates from Fondasi come in only as reviewed copies (docs/agent/fondasi-check.md).
-# SIGRAK: CLOSE_SSH=1 closes the SSH port from outside once SSH through the tunnel is proven (D-496).
+# SIGRAK: CLOSE_SSH=1 closes the SSH port from outside once SSH through the tunnel is proven (D-496);
+# on SIGRAK servers this is required: the public IPv4 takes no inbound traffic (D-512).
+# SIGRAK: Cockpit's default hostname is konsol-$SERVER_NAME.$DOMAIN (D-425, D-512).
 #
 # Preparation of an Ubuntu Server 26.04 for Docker app stacks (server layer A, Fondasi F-002, F-015).
 # Config files written here are named "*sigrak-base*" (D-511), apart from layer B's "*-sigrak*" files.
@@ -15,7 +17,7 @@
 # Variables (all optional):
 #   SERVER_NAME          short label of this VPS (docs/fondasi/servers.md; default: the hostname), e.g. sigrak-1
 #   DOMAIN               main domain; used for the Cockpit origin and the printed next steps
-#   CONSOLE_HOST         Cockpit hostname (default konsol.$DOMAIN)
+#   CONSOLE_HOST         Cockpit hostname (default konsol-$SERVER_NAME.$DOMAIN; SIGRAK: one level deep, D-425)
 #   ADMIN_USER           sudo account to create for Cockpit (Cockpit refuses root); asks for
 #                        its password when run in a terminal
 #   SWAP_SIZE            swap file size when the server has no swap (default 2G; 0 = none)
@@ -62,7 +64,7 @@ set -Eeuo pipefail
 
 DOMAIN="${DOMAIN:-}"
 SERVER_NAME="${SERVER_NAME:-$(hostname -s)}"
-CONSOLE_HOST="${CONSOLE_HOST:-${DOMAIN:+konsol.$DOMAIN}}"
+CONSOLE_HOST="${CONSOLE_HOST:-${DOMAIN:+konsol-$SERVER_NAME.$DOMAIN}}"
 ADMIN_USER="${ADMIN_USER:-}"
 SWAP_SIZE="${SWAP_SIZE:-2G}"
 KEEP_SSH_OPEN="${KEEP_SSH_OPEN:-auto}"
@@ -496,6 +498,8 @@ MARK
 
 # ---------------------------------------------------------------------------------------
 D="${DOMAIN:-<domain>}"
+SSH_HOST="ssh-$SERVER_NAME.$D"
+KONSOL_HOST="${CONSOLE_HOST:-konsol-$SERVER_NAME.$D}"
 SSH_PORT_FIRST="${SSH_PORTS%% *}"
 cat <<NEXT
 
@@ -504,18 +508,19 @@ Done. Next steps (docs/server/server-setup-flow.md, steps A3-A5 and B):
  1. Cloudflare Zero Trust → Networks → Tunnels → Create a tunnel (cloudflared), then run the
     shown command here:  cloudflared service install <token>
  2. Public hostnames of the tunnel (use 127.0.0.1, not localhost):
-      ssh.$D       → ssh://127.0.0.1:$SSH_PORT_FIRST
-      ${CONSOLE_HOST:-konsol.$D}  → http://127.0.0.1:9090
+      $SSH_HOST  → ssh://127.0.0.1:$SSH_PORT_FIRST
+      $KONSOL_HOST  → http://127.0.0.1:9090
     and each app's hostnames → http://127.0.0.1:<port from $APPS_DIR/PORTS>.
-    Put ssh.$D and ${CONSOLE_HOST:-konsol.$D} (and staging) behind a Cloudflare Access application.
- 3. From your PC, test SSH through the tunnel (Bitvise: cloudflared access tcp --hostname ssh.$D
-    --url 127.0.0.1:2222, then connect Bitvise to 127.0.0.1:2222) and Cockpit at https://${CONSOLE_HOST:-konsol.$D}.
+    Put $SSH_HOST and $KONSOL_HOST behind the Cloudflare Access application "Server sigrak".
+ 3. From your PC, test SSH through the tunnel (Bitvise: cloudflared access tcp --hostname $SSH_HOST
+    --url 127.0.0.1:2222, then connect Bitvise to 127.0.0.1:2222) and Cockpit at https://$KONSOL_HOST.
 NEXT
 if [ -n "$OPEN_PORTS" ]; then
     echo "    The direct SSH port(s) $OPEN_PORTS stay open for now: the last way in if the tunnel is down."
     echo "    Make them key-only: add your public key to ~/.ssh/authorized_keys (root and ${ADMIN_USER:-your sudo user}), sign in"
     echo "    once with the key, then run this script again from that session to switch password login off."
-    echo "    SIGRAK (D-496): once SSH through the tunnel works, close the port from outside. From an SSH session"
+    echo "    SIGRAK (D-496, D-512): the public IPv4 takes no inbound traffic, like a server behind NAT. Once SSH"
+    echo "    through the tunnel works, close the port from outside. From an SSH session"
     echo "    through the tunnel: sudo CLOSE_SSH=1 bash setup.sh   (emergency way in: the provider's VNC console)."
 elif [ "$SSH_PUBLIC" = closed ]; then
     echo "    The SSH port is closed from outside (D-496): SSH works only through the tunnel. Emergency way in:"
