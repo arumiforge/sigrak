@@ -110,8 +110,11 @@ LABEL org.opencontainers.image.title="sigrak" \
 
 # tini as PID 1 forwards SIGTERM to the one Node process and reaps the Typst
 # children. npm is not needed at run time and only adds findings to scans.
+# OpenSSL is upgraded from Alpine's repository because a fix can land before the
+# pinned Node image is rebuilt (CVE-2026-124709 blocked the image scan on 2026-12-01).
 RUN --mount=type=secret,id=ca,required=false \
     if [ -s /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi \
+    && apk upgrade --no-cache libcrypto3 libssl3 \
     && apk add --no-cache 'tini~0.19' \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
               /usr/local/bin/docker-entrypoint.sh \
