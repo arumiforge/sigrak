@@ -14,7 +14,8 @@
 #     staging label gets staging only (sigrak.web.id, blue tmux bar), an unclear
 #     label stops the script;
 #   - the balloon blacklist (BLOCK_BALLOON, default 1, kept between runs, undone
-#     with 0) and the host-resources timer and its sampler.
+#     with 0), the GRUB drop-in for a built-in balloon driver, and the
+#     host-resources timer and its sampler.
 #
 #   bash deploy/server/test/sigrak-setup.test.sh
 #
@@ -151,6 +152,20 @@ check "still no blacklist" test ! -e /etc/modprobe.d/60-sigrak-no-balloon.conf
 NO_SYSTEMD=1 BLOCK_BALLOON=1 bash /src/deploy/server/sigrak-setup.sh >/tmp/run7.log 2>&1 || { cat /tmp/run7.log; exit 1; }
 check "BLOCK_BALLOON=1 blocks again" test -f /etc/modprobe.d/60-sigrak-no-balloon.conf
 check "BLOCK_BALLOON=2 is refused" bash -c '! NO_SYSTEMD=1 BLOCK_BALLOON=2 bash /src/deploy/server/sigrak-setup.sh >/dev/null 2>&1'
+check "no GRUB drop-in when the balloon driver is a module" test ! -e /etc/default/grub.d/90-sigrak-no-balloon.cfg
+# Ubuntu 26.04 builds virtio_balloon into the kernel (RS-42): modprobe.d cannot stop it,
+# so the kernel command line does, from the next reboot.
+printf 'kernel/drivers/virtio/virtio_balloon.ko\n' >/tmp/modules.builtin
+SIGRAK_MODULES_BUILTIN=/tmp/modules.builtin NO_SYSTEMD=1 bash /src/deploy/server/sigrak-setup.sh >/tmp/run8.log 2>&1 || { cat /tmp/run8.log; exit 1; }
+check "built-in balloon: GRUB drop-in with initcall_blacklist" grep -q 'initcall_blacklist=virtio_balloon_driver_init' /etc/default/grub.d/90-sigrak-no-balloon.cfg
+check "built-in balloon: drop-in keeps the existing command line" grep -q '^GRUB_CMDLINE_LINUX_DEFAULT="\$GRUB_CMDLINE_LINUX_DEFAULT ' /etc/default/grub.d/90-sigrak-no-balloon.cfg
+check "built-in balloon: says it applies from the next reboot" grep -q 'stays active until the next reboot' /tmp/run8.log
+SIGRAK_MODULES_BUILTIN=/tmp/modules.builtin NO_SYSTEMD=1 bash /src/deploy/server/sigrak-setup.sh >/tmp/run9.log 2>&1 || { cat /tmp/run9.log; exit 1; }
+check "built-in balloon: second run changes nothing" grep -q 'changes: 0' /tmp/run9.log
+SIGRAK_MODULES_BUILTIN=/tmp/modules.builtin NO_SYSTEMD=1 BLOCK_BALLOON=0 bash /src/deploy/server/sigrak-setup.sh >/tmp/run10.log 2>&1 || { cat /tmp/run10.log; exit 1; }
+check "built-in balloon: BLOCK_BALLOON=0 removes the GRUB drop-in" test ! -e /etc/default/grub.d/90-sigrak-no-balloon.cfg
+SIGRAK_MODULES_BUILTIN=/tmp/modules.builtin NO_SYSTEMD=1 BLOCK_BALLOON=1 bash /src/deploy/server/sigrak-setup.sh >/tmp/run11.log 2>&1 || { cat /tmp/run11.log; exit 1; }
+check "built-in balloon: blocked again" test -f /etc/default/grub.d/90-sigrak-no-balloon.cfg
 SIGRAK_STATUS_DIR=/tmp/hr bash /usr/local/sbin/sigrak-host-resources
 SIGRAK_STATUS_DIR=/tmp/hr bash /usr/local/sbin/sigrak-host-resources
 check "sampler: first line has no steal yet" bash -c "head -n 1 /tmp/hr/host-resources.tsv | awk -F'\t' '\$2 == \"-\"' | grep -q ."

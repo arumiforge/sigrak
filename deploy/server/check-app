@@ -285,7 +285,7 @@ else
     case "${l_bstate:-}" in
         none) ok "Memory balloon: none (the host cannot take RAM back this way)" ;;
         blocked) ok "Memory balloon: blocked (BLOCK_BALLOON=1, D-497)" ;;
-        blocked-pending) todo "Memory balloon: blocked in modprobe.d, still loaded until the next reboot (holds ${l_bmb:-0} MB)" ;;
+        blocked-pending) todo "Memory balloon: blocked, but the driver stays active until the next reboot (holds ${l_bmb:-0} MB)" ;;
         loaded)
             if [[ "${l_bmb:-0}" -gt 0 ]]; then
                 bad "Memory balloon: the host holds ${l_bmb} MB of this VM's RAM"

@@ -38,6 +38,13 @@ if [[ ! -f "${stack_dir}/stack.env" ]]; then
     exit 1
 fi
 
+# Not deployed yet (no container of the project at all): nothing to export, not a failure (RS-42).
+# Once deployed, a stopped `web` makes the export below fail on purpose.
+if [[ -z "$(docker ps -aq --filter "label=com.docker.compose.project=sigrak-${env_name}" 2>/dev/null | head -n 1)" ]]; then
+    log "skipped: sigrak-${env_name} is not deployed yet"
+    exit 0
+fi
+
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 

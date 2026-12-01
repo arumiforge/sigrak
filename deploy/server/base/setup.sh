@@ -30,8 +30,9 @@
 #   CLOSE_SSH            auto (default: keep what the last run chose) | 1 | 0 — SIGRAK (D-496):
 #                        1 removes the public SSH allow rule, so SSH works only through
 #                        Cloudflare Tunnel; 0 opens it again. See "Lock-out guards".
-#   I_HAVE_TUNNEL_SSH    1 confirms SSH through the tunnel works when CLOSE_SSH=1 runs outside an
-#                        SSH session (Cockpit terminal); not needed in a tunnel SSH session
+#   I_HAVE_TUNNEL_SSH    1 confirms SSH through the tunnel works when CLOSE_SSH=1 runs where no
+#                        tunnel SSH session can be seen (Cockpit terminal); not needed in a tunnel
+#                        SSH session, with sudo, or inside tmux while a tunnel SSH session is open
 #
 # Fresh server or one already in use (F-002): run `bash check.sh` first. On a server that already
 # has Docker, this script keeps Docker's packages (docker-ce or Ubuntu's docker.io; only snap is
@@ -312,20 +313,47 @@ SSH_PORTS="${SSH_PORTS% }"
 SSH_PORTS="${SSH_PORTS:-22}"
 
 # The SSH session running this script: "client_ip client_port server_ip server_port".
+# SIGRAK (RS-42): sudo drops SSH_CONNECTION, so it is read from the first parent process that
+# still has it. Inside tmux every shell inherits the value of whoever started tmux, which may be
+# another session, so there the session is treated as unknown (IN_TMUX=1) rather than guessed.
+parent_of() { sed 's/^.*) //' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f2; }
+IN_TMUX=0
+p=$$
+while [ -n "$p" ] && [ "$p" -gt 1 ] 2>/dev/null; do
+    case "$(cat "/proc/$p/comm" 2>/dev/null || true)" in tmux*) IN_TMUX=1; break ;; esac
+    p="$(parent_of "$p" || true)"
+done
+CALLER_SSH=""
+if [ "$IN_TMUX" = 0 ]; then
+    CALLER_SSH="${SSH_CONNECTION:-}"
+    p=$$
+    while [ -z "$CALLER_SSH" ] && [ -n "$p" ] && [ "$p" -gt 1 ] 2>/dev/null; do
+        CALLER_SSH="$(tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | sed -n 's/^SSH_CONNECTION=//p' | head -n 1 || true)"
+        p="$(parent_of "$p" || true)"
+    done
+fi
 CURRENT_PORT=""
-if [ -n "${SSH_CONNECTION:-}" ]; then
-    read -r client_ip _ _ server_port <<< "$SSH_CONNECTION"
+if [ -n "$CALLER_SSH" ]; then
+    read -r client_ip _ _ server_port <<< "$CALLER_SSH"
     case "$client_ip" in
         127.0.0.1|::1) ;;  # came through the tunnel (cloudflared on this host)
         *) CURRENT_PORT="$server_port" ;;
     esac
 fi
 
-# SIGRAK (D-496): close the SSH port from outside only when SSH through the tunnel is proven.
+# SIGRAK (D-496, D-512): close the SSH port from outside only when SSH through the tunnel is proven:
+# this run comes through the tunnel, or (when sudo or tmux hide the session) an SSH session
+# through the tunnel is open right now (sshd has a connection from cloudflared on 127.0.0.1).
 VIA_TUNNEL=0
-if [ -n "${SSH_CONNECTION:-}" ]; then
-    case "${SSH_CONNECTION%% *}" in 127.0.0.1|::1) VIA_TUNNEL=1 ;; esac
+if [ -n "$CALLER_SSH" ]; then
+    case "${CALLER_SSH%% *}" in 127.0.0.1|::1) VIA_TUNNEL=1 ;; esac
 fi
+TUNNEL_SSH_OPEN=0
+for port in $SSH_PORTS; do
+    if ss -Htn state established "( sport = :$port )" 2>/dev/null | awk '{print $NF}' | grep -qE '^(127\.0\.0\.1|\[::1\]|\[::ffff:127\.0\.0\.1\]):'; then
+        TUNNEL_SSH_OPEN=1
+    fi
+done
 TUNNEL_UP=0
 systemctl is-active --quiet cloudflared 2>/dev/null && TUNNEL_UP=1
 prev_ssh_public="$(sed -n 's/^ssh_public=//p' "$APPS_DIR/.server-setup" 2>/dev/null | tail -n 1 || true)"
@@ -334,16 +362,21 @@ case "$CLOSE_SSH" in
     1)
         if [ "$TUNNEL_UP" = 0 ]; then
             warn "CLOSE_SSH=1 refused: cloudflared is not running, so the tunnel cannot be the way in. SSH port left open."
-        elif [ -n "${SSH_CONNECTION:-}" ] && [ "$VIA_TUNNEL" = 0 ]; then
-            warn "CLOSE_SSH=1 refused: this is a direct SSH session, so SSH through the tunnel is not proven. Sign in through ssh-<label>. (Cloudflare Access) and run this again from there."
-        elif [ -z "${SSH_CONNECTION:-}" ] && [ "$I_HAVE_TUNNEL_SSH" != 1 ]; then
-            warn "CLOSE_SSH=1 refused: not an SSH session (Cockpit?). If SSH through the tunnel already works, confirm with I_HAVE_TUNNEL_SSH=1."
-        else
+        elif [ "$VIA_TUNNEL" = 1 ]; then
             CLOSE_NOW=1
+        elif [ -n "$CALLER_SSH" ]; then
+            warn "CLOSE_SSH=1 refused: this is a direct SSH session, so SSH through the tunnel is not proven. Sign in through ssh-<label>. (Cloudflare Access) and run this again from there."
+        elif [ "$TUNNEL_SSH_OPEN" = 1 ]; then
+            say "An SSH session through the tunnel is open right now$([ "$IN_TMUX" = 1 ] && echo ' (this run is inside tmux)'): SSH through the tunnel is proven."
+            CLOSE_NOW=1
+        elif [ "$I_HAVE_TUNNEL_SSH" = 1 ]; then
+            CLOSE_NOW=1
+        else
+            warn "CLOSE_SSH=1 refused: no SSH session through the tunnel is open$([ "$IN_TMUX" = 1 ] && echo ' (this run is inside tmux)' || echo ' (Cockpit?)'). Sign in through ssh-<label>. first; or, if SSH through the tunnel already works, confirm with I_HAVE_TUNNEL_SSH=1."
         fi ;;
     0) ;;
     *)
-        if [ "$prev_ssh_public" = closed ] && [ -n "${SSH_CONNECTION:-}" ] && [ "$VIA_TUNNEL" = 0 ]; then
+        if [ "$prev_ssh_public" = closed ] && [ -n "$CALLER_SSH" ] && [ "$VIA_TUNNEL" = 0 ]; then
             warn "SSH was closed from outside earlier, but this session came in directly: the port stays open now. Close it again from a tunnel session: CLOSE_SSH=1 bash setup.sh"
         elif [ "$prev_ssh_public" = closed ]; then
             CLOSE_NOW=1
@@ -450,8 +483,8 @@ has_admin_key() {
 # 2 = unknown (not an SSH session, or sshd's log is not readable).
 session_used_key() {
     local cip cport
-    [ -n "${SSH_CONNECTION:-}" ] || return 2
-    read -r cip cport _ <<< "$SSH_CONNECTION"
+    [ -n "$CALLER_SSH" ] || return 2
+    read -r cip cport _ <<< "$CALLER_SSH"
     local pattern="Accepted [a-z-]+ for [^ ]+ from $cip port $cport "
     local log
     log="$( { journalctl -u ssh -u ssh.service --since '-3 days' --no-pager -o cat 2>/dev/null; cat /var/log/auth.log 2>/dev/null; } \
