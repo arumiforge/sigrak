@@ -7,7 +7,7 @@ generate: landscape 1536x1024
 background: transparent
 variants: light
 batch: site-home
-status: requested
+status: generated
 ---
 
 # 008 — jenjang-sd, jenjang-mi

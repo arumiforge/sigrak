@@ -7,7 +7,7 @@ generate: portrait 1024x1536
 background: transparent
 variants: light
 batch: site-home
-status: requested
+status: generated
 ---
 
 # 007 — wizard-ponsel
