@@ -7,7 +7,7 @@ generate: landscape 1536x1024
 background: transparent
 variants: light
 batch: pages-login
-status: requested
+status: generated
 ---
 
 # 001 — masuk-kkg
