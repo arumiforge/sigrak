@@ -7,7 +7,7 @@ generate: landscape 1536x1024
 background: opaque                      # share images cannot be transparent; paper cream F7F2EB
 variants: light
 batch: site-share
-status: requested
+status: generated
 ---
 
 # 005 — bagikan-beranda, bagikan-fitur, bagikan-harga
