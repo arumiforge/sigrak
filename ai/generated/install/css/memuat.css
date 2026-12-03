@@ -1,0 +1,127 @@
+@layer components {
+  .loader-sm {
+    --loader-sm-url: url("../img/memuat/memuat-kecil.svg");
+
+    display: inline-block;
+    flex: none;
+    width: 1.25em;
+    height: 1.25em;
+    background-color: currentColor;
+    -webkit-mask: var(--loader-sm-url) center / contain no-repeat;
+    mask: var(--loader-sm-url) center / contain no-repeat;
+    animation: memuat-kecil-putar 0.9s linear infinite;
+  }
+
+  .loader-page {
+    display: inline-grid;
+    width: 6rem;
+    max-width: 100%;
+    color: var(--primary);
+  }
+
+  .loader-page > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .loader-page__book {
+    animation: memuat-halaman-buku 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__line {
+    stroke-dasharray: 1;
+    animation: memuat-halaman-garis 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__pencil {
+    animation: memuat-halaman-pensil 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__leaf {
+    transform-box: view-box;
+    transform-origin: 48px 0;
+    animation: memuat-halaman-balik 2.4s ease-in-out infinite;
+  }
+
+  .skeleton {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--border);
+  }
+
+  .skeleton::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 12%,
+      color-mix(in oklab, var(--border), var(--card, var(--background)) 48%) 50%,
+      transparent 88%
+    );
+    content: "";
+    transform: translateX(-100%);
+    animation: memuat-skeleton-kilap 1.6s ease-in-out infinite;
+  }
+
+  .skeleton--line {
+    width: 100%;
+    height: 0.75em;
+  }
+
+  .skeleton--block {
+    width: 100%;
+    height: 100%;
+  }
+
+  @keyframes memuat-kecil-putar {
+    to { transform: rotate(1turn); }
+  }
+
+  @keyframes memuat-halaman-buku {
+    0%, 57%, 89%, 100% { transform: none; }
+    71% { transform: translateY(0.75px); }
+  }
+
+  @keyframes memuat-halaman-garis {
+    0%, 14% { stroke-dashoffset: 1; opacity: 0; }
+    15% { opacity: 1; }
+    48%, 57% { stroke-dashoffset: 0; opacity: 1; }
+    71%, 100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+
+  @keyframes memuat-halaman-pensil {
+    0%, 8% { opacity: 0; transform: translate(0, -5px); }
+    14% { opacity: 1; transform: none; }
+    48% { opacity: 1; transform: translateX(18px); }
+    57%, 100% { opacity: 0; transform: translate(18px, -5px); }
+  }
+
+  @keyframes memuat-halaman-balik {
+    0%, 55% { opacity: 0; transform: scaleX(1); }
+    60% { opacity: 1; transform: scaleX(0.98); }
+    83% { opacity: 1; transform: scaleX(-0.96); }
+    89%, 100% { opacity: 0; transform: scaleX(-1); }
+  }
+
+  @keyframes memuat-skeleton-kilap {
+    to { transform: translateX(100%); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loader-sm,
+    .loader-page__book,
+    .loader-page__line,
+    .loader-page__pencil,
+    .loader-page__leaf,
+    .skeleton::after {
+      animation: none;
+    }
+
+    .skeleton::after {
+      content: none;
+    }
+  }
+}

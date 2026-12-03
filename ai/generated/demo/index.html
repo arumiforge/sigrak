@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pratinjau aset SIGRAK</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; }
+    nav { margin: 1.5rem auto; max-width: 36rem; padding: 0 1rem; }
+    li + li { margin-top: .5rem; }
+    iframe { display: block; width: 100%; height: 80vh; border: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Pratinjau aset">
+      <h1>Pratinjau aset SIGRAK</h1>
+      <ul>
+        <li><a href="memuat.html" data-inline>Indikator pemuatan</a></li>
+        <li><a href="logo.html">Pilihan logo</a></li>
+      </ul>
+    </nav>
+    <div id="pratinjau"></div>
+  </main>
+  <script type="module">
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      const links = document.querySelectorAll("nav a");
+      for (const link of links) {
+        try {
+          const response = await fetch(link.href, { method: "HEAD" });
+          if (response.status === 404) {
+            link.parentElement.hidden = true;
+          } else if (response.ok && link.hasAttribute("data-inline")) {
+            const frame = document.createElement("iframe");
+            frame.title = link.textContent;
+            frame.src = link.href;
+            document.querySelector("#pratinjau").append(frame);
+          }
+        } catch {
+          // The direct links remain available when a server cannot probe a preview.
+        }
+      }
+    }
+  </script>
+</body>
+</html>
