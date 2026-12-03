@@ -32,7 +32,7 @@ Work in the GitHub repository arumiforge/sigrak, starting from the latest main. 
 | 006 | [satu-hari](prompts/006-satu-hari.md) — four small scenes of one teaching day (home `#satu-hari`) | site-home | requested |
 | 007 | [wizard-ponsel](prompts/007-wizard-ponsel.md) — phone with the four-step wizard in abstract shapes (home) | site-home | requested |
 | 008 | [jenjang](prompts/008-jenjang.md) — SD and MI classroom pair (home `#jenjang`) | site-home | requested |
-| 009 | [peran-jenjang](prompts/009-peran-jenjang.md) — six hero scenes for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-roles | requested |
+| 009 | [peran-jenjang](prompts/009-peran-jenjang.md) — six hero scenes for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-roles | generated |
 
 ## Placeholders in the app until a brief is delivered
 
