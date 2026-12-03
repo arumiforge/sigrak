@@ -7,7 +7,7 @@ round: 1                                # 1 = directions for the owner to choose
 pick: none                              # Claude writes the chosen direction (e.g. B) here before round 2
 case: none                              # Claude writes the chosen wordmark case (kecil or kapital) here before round 2 (D-462)
 files: favicon.ico, img/logo/          # round 2 only; full list under "Files"
-status: requested
+status: generated
 ---
 
 # 004 — logo (SIGRAK logo: mark and wordmark in two cases)
