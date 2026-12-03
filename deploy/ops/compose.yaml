@@ -105,7 +105,7 @@ services:
 
     glitchtip-migrate:
         <<: *service
-        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+        image: glitchtip/glitchtip:7.0.0@sha256:c245745b4179667da3aebd73fb8d4f1fd918f7d68ba07d1fd73ea688933b6e01
         restart: 'no'
         command: ['./bin/run-migrate.sh']
         environment: *glitchtip-env
@@ -121,7 +121,7 @@ services:
 
     glitchtip-web:
         <<: *service
-        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+        image: glitchtip/glitchtip:7.0.0@sha256:c245745b4179667da3aebd73fb8d4f1fd918f7d68ba07d1fd73ea688933b6e01
         environment:
             <<: *glitchtip-env
             SERVER_ROLE: web
@@ -154,7 +154,7 @@ services:
 
     glitchtip-worker:
         <<: *service
-        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+        image: glitchtip/glitchtip:7.0.0@sha256:c245745b4179667da3aebd73fb8d4f1fd918f7d68ba07d1fd73ea688933b6e01
         environment:
             <<: *glitchtip-env
             SERVER_ROLE: worker
