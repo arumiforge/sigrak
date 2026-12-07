@@ -5,7 +5,7 @@ kind: isometric
 area: state
 ratio: 1:1
 batch: states-empty
-status: requested
+status: generated
 ---
 
 # 002 — kosong (empty-state set)

@@ -286,8 +286,8 @@ Fixes: —
 
 ## J-05 — Empty-state illustrations
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** delivered
+- **Pull request:** `art/codex-20261207-states-empty`
 - **Batch:** `states-empty` · **Brief:** [`prompts/002-kosong.md`](prompts/002-kosong.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/states-empty/build.py`
 
