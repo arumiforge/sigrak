@@ -1,10 +1,10 @@
 # Mesin Konten: Generator Terpandu dan Mesin Templat
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/content-engine.md</code> pada 30 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/content-engine.md</code> pada 7 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-03
-- **Terakhir diperbarui:** 2026-11-30 (grafik: Recharts, plotting Typst, ECharts untuk grafik berat, D-503); 2026-11-28 (KKA, D-452; sebelumnya: R0-03: rincian stack lama dihapus, mesin PDF sesuai D-399; sebelumnya: P4-24, D-210…D-371)
+- **Terakhir diperbarui:** 2026-11-30 (grafik: Recharts, plotting Typst, ECharts untuk grafik berat, D-503); 2026-11-28 (KKA, D-452; sebelumnya: R0-03: rincian stack lama dihapus, mesin PDF sesuai D-450; sebelumnya: P4-24, D-210…D-371)
 - **Sumber:** `Konsep_Awal_Produk_SIGRAK.md`, `Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md`, `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md` (di `docs/sources/`)
 
 ## Tujuan
@@ -265,10 +265,10 @@ Posisi SIGRAK adalah *Berpijak pada kebijakan, leluasa berinovasi*: aturan nasio
 
 ## Ekspor
 
-Ini mesin ekspor tunggal dari catatan pengembang. Formatnya diputuskan di D-028; mesin PDF di D-399:
+Ini mesin ekspor tunggal dari catatan pengembang. Format dan mesin PDF-nya diputuskan di D-450:
 
 - **Satu model dokumen** (JSON konten). Setiap format dibuat darinya, tidak pernah dari tangkapan layar.
-- **PDF: Typst** bila spike R0-07 lolos (di peramban untuk pratinjau dan di server untuk unduhan), dengan Gotenberg hanya sebagai cadangan (D-399). Mesin mana pun yang dipakai, PDF harus memenuhi aturan ini:
+- **PDF: hanya Typst** (di peramban untuk pratinjau dan di server untuk unduhan; tanpa Gotenberg, D-450, D-478). PDF harus memenuhi aturan ini:
   - PDF berbasis teks dengan tabel sungguhan yang barisnya tidak pernah terpotong antarhalaman, A4 (bawaan) dan F4 (F-020), header dan footer berulang dengan nomor halaman, dan gambar kop.
   - Rumus, grafik, dan gambar three.js tampil di cetakan persis seperti di layar.
   - Huruf Arab dibentuk dengan benar, dari kanan ke kiri, yang dibutuhkan materi PAI dan MI.

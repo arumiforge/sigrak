@@ -17,7 +17,7 @@ Follows SIGRAK's copy of Fondasi's agent workflow (`docs/fondasi/agent-workflow.
    `.claude/skills/sigrak-*`, D-490); the Fondasi repository is opened only for an update check on request
    (`docs/agent/fondasi-check.md`).
 4. Read `CLAUDE.md` → `docs/agent/CONTEXT.md` → `docs/agent/PROGRESS.md` → your task file in `docs/agent/tasks/`.
-   Read `docs/agent/DECISIONS.md` only when a choice touches an earlier decision.
+   Read `docs/agent/DECISIONS.md` only when a choice touches an earlier decision, and then search it by ID or keyword instead of reading it whole.
 5. Claim the task in `PROGRESS.md` (`in-progress`, owner label), on a branch `<phase>/<task-id>-<slug>` unless you were
    given one; never use another session's branch. Commit and push the claim first.
 6. Tell the user where things stand and what you will do. Never check repository visibility or ask the owner

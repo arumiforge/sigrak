@@ -181,7 +181,7 @@ The internal console for Tim SIGRAK is a separate panel with its own login. It i
 - **Staff roles (D-314, D-338, D-339, D-343).** Eleven roles, all active: Pemilik, Admin, Validator, Penyusun Konten, Kurator Kurikulum, Support, Pemasaran, Penjualan, Koordinator Wilayah, Keuangan, Teknis. Powers are fixed in code, with a read-only matrix on the *Peran* page (D-481); an admin edits only each person's scope (region, level, field), and changes are logged. The code still has three roles (admin, support, content) until the console slice. Two-factor sign-in with an authenticator app (TOTP) is required for Pemilik and Admin.
 - **AI models (D-315, D-326).** Active model and fallbacks per purpose, tested with a Tim SIGRAK key. OpenAI-compatible and Anthropic adapters serve Tim SIGRAK's own work; teacher keys stay Gemini only.
 - **Kesehatan Sistem (D-316):** queues, failed jobs, disk, generations, AI errors, last backup.
-- **Curriculum (D-317, D-305):** compare, publish, roll back, impact report, JP audit; legacy app catalogs imported once after review.
+- **Curriculum (D-317, D-367):** compare, publish, roll back, impact report, JP audit; legacy app catalogs imported once after review.
 - **Retention (D-318):** per data type, with floors (rapor, leger, graduation data, and buku induk never deleted automatically; supervision and PKKS results kept at least 5 years).
 - **Targeted Kabar (D-319)** by kabupaten, kecamatan, level, and role; **help-request status** Baru, Diproses, Selesai (D-320); **sekolah binaan requests** approved or rejected (D-309).
 - **Plan mapping (D-211):** which features are core and which are add-ons is set here, not in code.
@@ -232,7 +232,7 @@ Plans are paid per academic year (July–June) by **teachers and schools only**.
 
 | Plan | For | Contents | Price per year | Payer |
 |---|---|---|---|---|
-| Uji coba | One teacher | Every feature for 1 week (D-160). After that, the account can only view and download its data until a plan is bought | Free | — |
+| Uji coba | One teacher | Every feature for the trial period, a setting that can be extended per user or per school (D-459). After that, the account can only view and download its data until a plan is bought | Free | — |
 | Sigrak Guru | One teacher | All teacher features | Rp60.000, or Rp50.000 when the teacher's school has Sigrak Sekolah | Teacher |
 | Sigrak Sekolah | One school | 2 accounts, principal and operator, with their portals: validation, school print settings, invitations, school data. Teachers buy Sigrak Guru themselves | Rp100.000 | School (non-BOS funds) |
 | Add-on feature | One school with Sigrak Sekolah | One extra feature, switched on by the school for all its accounts (D-158) | Rp50.000 each | School (non-BOS funds) |
@@ -354,7 +354,7 @@ Before slice 2 (P5-04), the minimal rule versioning and the Profil Jenjang exist
 
 ## Open questions
 
-- [x] Prices: 1-week trial (D-160), Sigrak Guru Rp60.000, Sigrak Sekolah Rp100.000, add-ons Rp50.000 each (D-157, D-158).
+- [x] Prices: trial period as a setting (D-459), Sigrak Guru Rp60.000, Sigrak Sekolah Rp100.000, add-ons Rp50.000 each (D-157, D-158).
 - [x] Final name: handled offline by the developer (D-446); was: check "Sigrak" (and backup "Kapur") in [PDKI](https://pdki-indonesia.dgip.go.id) classes 9, 41, 42, then register the .id and .com domains together. The name risk is higher now that the market is nationwide.
 - [x] Logo: made by Codex from a brief in `ai/` (colour, single-colour, negative, minimum 16 px) (D-448).
 - [x] The kokurikuler module ships in v1 as an RPM template variant (D-014).

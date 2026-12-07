@@ -10,7 +10,7 @@ Entry point for every agent and session. Keep this file short; details live in `
 
 The `sigrak-session` skill (`.claude/skills/sigrak-session/`) runs this start and the handoff at the end.
 
-Read `docs/agent/DECISIONS.md` only when a choice touches an earlier decision. Read `docs/agent/WORKFLOW.md` when starting, claiming, splitting, or finishing a task.
+Read `docs/agent/DECISIONS.md` only when a choice touches an earlier decision, and then search it by ID or keyword instead of reading it whole. Read `docs/agent/WORKFLOW.md` when starting, claiming, splitting, or finishing a task.
 
 ## No AI attribution (hard rule)
 

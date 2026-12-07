@@ -292,8 +292,8 @@ const BRAND_LINE_KEYS = new Set([
 ])
 
 /**
- * Spellings of the product name other than "SIGRAK" (D-469: until the
- * wordmark is chosen, D-462). Domain names such as `app.sigrak.com` are
+ * Spellings of the product name other than "SIGRAK" (D-469; the
+ * wordmark is lower case, D-515). Domain names such as `app.sigrak.com` are
  * not the product name and stay lowercase.
  */
 function productNameSpellings(value: string) {
