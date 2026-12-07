@@ -434,8 +434,8 @@ Fixes: —
 
 ## J-10 — Section scenes of the role pages
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** delivered
+- **Pull request:** `art/codex-20261207-site-role-sections`
 - **Batch:** `site-role-sections` · **Brief:** [`prompts/012-bagian-peran.md`](prompts/012-bagian-peran.md) ·
   **Needs:** J-02
 - **Script:** `ai/generated/src/site-role-sections/build.py`
