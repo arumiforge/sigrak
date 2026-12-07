@@ -139,7 +139,7 @@ job's `Status:` to `delivered`. Commit message: `fix(ai): smooth the logo mark's
 
 ## J-02 — Isometric kit (grid helper, palette, cast, props)
 
-- **Status:** delivered
+- **Status:** done
 - **Pull request:** `art/codex-20261207-iso-kit` (#97)
 - **Batch:** `iso-kit` · **Brief:** [`prompts/010-kit-isometrik.md`](prompts/010-kit-isometrik.md) · **Needs:** —
 - **Script:** `ai/generated/kit/iso.py` (the kit's own helper) and `ai/generated/src/iso-kit/build.py` (draws the parts)
@@ -220,7 +220,7 @@ Fixes: —
 
 ## J-04 — Login page illustration
 
-- **Status:** waiting
+- **Status:** ready
 - **Pull request:** —
 - **Batch:** `pages-login` · **Brief:** [`prompts/001-masuk-kkg.md`](prompts/001-masuk-kkg.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/pages-login/build.py`
@@ -245,7 +245,7 @@ Fixes: —
 
 ## J-05 — Empty-state illustrations
 
-- **Status:** waiting
+- **Status:** ready
 - **Pull request:** —
 - **Batch:** `states-empty` · **Brief:** [`prompts/002-kosong.md`](prompts/002-kosong.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/states-empty/build.py`
@@ -272,7 +272,7 @@ Fixes: —
 
 ## J-06 — Share images
 
-- **Status:** waiting
+- **Status:** ready
 - **Pull request:** —
 - **Batch:** `site-share` · **Brief:** [`prompts/005-bagikan-situs.md`](prompts/005-bagikan-situs.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-share/build.py`
@@ -299,7 +299,7 @@ Fixes: —
 
 ## J-07 — Home page illustrations
 
-- **Status:** waiting
+- **Status:** ready
 - **Pull request:** —
 - **Batch:** `site-home` · **Briefs:** [`prompts/006-satu-hari.md`](prompts/006-satu-hari.md),
   [`prompts/007-wizard-ponsel.md`](prompts/007-wizard-ponsel.md), [`prompts/008-jenjang.md`](prompts/008-jenjang.md)
@@ -336,7 +336,7 @@ Fixes: —
 
 ## J-08 — Role and level page heroes
 
-- **Status:** waiting
+- **Status:** ready
 - **Pull request:** —
 - **Batch:** `site-roles` · **Brief:** [`prompts/009-peran-jenjang.md`](prompts/009-peran-jenjang.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-roles/build.py`
