@@ -1,6 +1,6 @@
 ---
 name: sigrak-visual
-description: Request visual assets (illustrations, paintings, patterns, dividers, special buttons, loaders, animations) for SIGRAK by writing Codex briefs in ai/, give the owner the Codex starter prompt, then review and install what Codex delivers. Use whenever a page needs a visual.
+description: Request visual assets (isometric illustrations, patterns, dividers, special buttons, loaders, animations) for SIGRAK by writing Codex briefs in ai/, give the owner the Codex starter prompt, then review and install what Codex delivers. Use whenever a page needs a visual.
 ---
 
 # Visual assets through Codex
@@ -18,4 +18,6 @@ Follow `docs/fondasi/visual-assets.md`, `ai/README.md`, `ai/CODEX.md` and `ai/st
 - Hand-off: give the owner the starter prompt from `ai/README.md` (Codex works only from the repository).
 - Review Codex's PR: identity and respect rules, file names, budgets, SVG/CSS safety (`python3 ai/tools/check_assets.py`),
   no AI attribution in commits or the PR; ask for fixes in the PR; never merge it unless the owner asks.
+- Style: every illustration, the logo mark and the loaders are 3D isometric vector SVG (D-516, `ai/style-guide.md`
+  §5–§9); briefs use `ai/prompts/_template.md` (`kind: isometric`, `ratio:`).
 - Install: copy from `ai/generated/install/`, wire with Indonesian `alt`, set status `done`.

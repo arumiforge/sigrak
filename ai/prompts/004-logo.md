@@ -3,14 +3,47 @@ id: 004
 name: logo
 kind: logo                              # not checked by check_assets.py; Codex runs the hand checks below
 batch: brand-logo
-round: 1                                # 1 = directions for the owner to choose from; 2 = final set of the chosen one
-pick: none                              # Claude writes the chosen direction (e.g. B) here before round 2
-case: none                              # Claude writes the chosen wordmark case (kecil or kapital) here before round 2 (D-462)
+round: 2                                # 1 = directions for the owner to choose from; 2 = final set of the chosen one
+pick: C                                 # round 1 direction C, "goresan bertekanan" (D-515)
+case: kecil                             # lower case sigrak (D-515); Claude writes the chosen wordmark case (kecil or kapital) here before round 2 (D-462)
 files: favicon.ico, img/logo/          # round 2 only; full list under "Files"
 status: requested
 ---
 
 # 004 — logo (SIGRAK logo: mark and wordmark in two cases)
+
+## Round 2 — what to make now (2026-12-07; this section wins over anything below it)
+
+- **Pick (D-515):** round 1 (PR #82, closed after the pick) delivered three directions. The owner picked direction
+  **C, "goresan bertekanan"** (idea D in the table below, delivered in round 1 as direction C; each stroke heavier where the chalk lands and lighter where it lifts) with the **lower
+  case wordmark `sigrak`**. Its round-1 files are kept as the reference in
+  [`ai/prompts/ref/004-arah-c/`](ref/004-arah-c/): `sigrak-tanda.svg` (the mark), `sigrak-logo-kecil.svg`,
+  `sigrak-logo-tumpuk-kecil.svg`, `sigrak-tulisan-kecil.svg`, `sigrak-favicon.svg`, `sigrak-ikon-aplikasi.svg`.
+  Keep the shape of the two strokes, their angle, taper and gap, and the wordmark as they are there.
+- **Isometric mark (D-516):** the mark becomes a **3D isometric solid** on the grid of `ai/style-guide.md` §6: the two
+  strokes of direction C lie on the top plane and are extruded downward as slabs, thickness about 20 % of the short
+  stroke's width, true isometric (30°), no perspective. Three flat tones, light from the upper left:
+
+  | Colourway | Top | Left | Right | Wordmark |
+  | --- | --- | --- | --- | --- |
+  | _(none)_ | `#0068DB` | `#0057B8` | `#004A9C` | `#1C1C1E` |
+  | `-gelap` | `#409CFF` | `#2F86E8` | `#1F6CC4` | `#F2F2F7` |
+  | `-hitam` | `#000000` | `#000000` at 0.72 | `#000000` at 0.48 | `#000000` |
+  | `-putih` | `#FFFFFF` | `#FFFFFF` at 0.82 | `#FFFFFF` at 0.64 | `#FFFFFF` |
+  | `-app` | `currentColor` | `currentColor` at 0.72 | `currentColor` at 0.48 | `currentColor` |
+
+  Side faces are separate paths (`fill-opacity` for the single-colour ways), no gradients, outlines or shadows.
+- **The wordmark stays flat:** lower case `sigrak` in Plus Jakarta Sans 700 outlines, as in the reference; it is not
+  extruded, so it stays readable at 16–24 px and in print. In the lockups the mark's top plane sits on the wordmark's
+  optical centre line.
+- **Small sizes stay flat:** `favicon.svg`, `favicon.ico` and every mark shown below 24 px use only the top faces of
+  the strokes (the flat silhouette of direction C), white on the `#0068DB` tile. The app icons (`apple-touch-icon`,
+  `ikon-*`) use the isometric mark in white tones (`-putih`) on `#0068DB`.
+- **Deliver:** the round-2 files under "Files (round 2 …)" below, only in the `kecil` case. Budgets: each SVG ≤ 8 KB
+  (the side faces add paths), `favicon.svg` ≤ 2 KB. The usage page in `ai/generated/demo/logo.html` shows the
+  isometric mark next to the flat small-size version.
+- In the text below, "no 3D" and "no tints" mean no other 3D effects or colours than this extrusion and its three
+  tones.
 
 ## Purpose
 
@@ -166,7 +199,7 @@ File rules:
 
 ## Constraints (strict)
 
-- **Never**: gradients, shadows, glows, bevels, 3D, outlines around the mark, glassmorphism; a mascot or any
+- **Never**: gradients, shadows, glows, bevels, perspective 3D (only the isometric extrusion of round 2), outlines around the mark, glassmorphism; a mascot or any
   character; batik, menara or other ornament; a pencil, book, graduation cap, lightbulb, brain, star, AI sparkle or
   chat bubble; the mark inside a circle, shield or tinted badge (only the app icon and favicon get a tile, because
   platforms need one); a tagline, letters or numbers other than the wordmark.
@@ -195,7 +228,7 @@ Codex (hand checks, because `check_assets.py` skips `kind: logo`):
 - [ ] Every wordmark layout exists in both cases (`kecil`, `kapital`) in every colourway, and the file names carry the case segment
 - [ ] Every SVG parses as XML, has a `viewBox`, has no `<text>`, `<script>`, `<image>`, `<foreignObject>`, `on…`
       attributes, external `href` or `url(…)`, and is within budget (`ai/style-guide.md` §9 rules)
-- [ ] `-app` files use only `currentColor`; `-hitam` only `#000000`; `-putih` only `#FFFFFF`
+- [ ] `-app` files use only `currentColor`; `-hitam` only `#000000`; `-putih` only `#FFFFFF` (with `fill-opacity` for the side faces)
 - [ ] Every PNG has the exact size in its name and the right transparency
 - [ ] `python3 ai/tools/check_assets.py` still passes for the other briefs (nothing else touched)
 
@@ -209,7 +242,8 @@ Claude and the owner (review):
 - [ ] Negative version reads on `#0068DB` and on `#1C1C1E` / `#000000`
 - [ ] No gradient, shadow, mascot, batik, government emblem or look-alike of a known mark
 - [ ] Does not look like a generic AI or template logo
-- [ ] Round 2: all files in the table present with the exact names; the usage page shows clear space and minimum sizes
+- [ ] Round 2: all files in the table present with the exact names (`kecil` only); the usage page shows clear space and minimum sizes
+- [ ] Round 2: the isometric mark keeps direction C's stroke shape; the favicon and sizes below 24 px are flat and readable
 
 ## Codex starter prompt (this batch)
 

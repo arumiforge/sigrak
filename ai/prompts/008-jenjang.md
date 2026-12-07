@@ -1,16 +1,17 @@
 ---
 id: 008
 name: jenjang-sd, jenjang-mi
-kind: painting
+kind: isometric
 area: section
-generate: landscape 1536x1024
-background: transparent
-variants: light
+ratio: 16:7
 batch: site-home
 status: requested
 ---
 
 # 008 — jenjang-sd, jenjang-mi
+
+> Restyled to 3D isometric vector illustration (SVG) on 2026-12-07 (D-516). The first delivery (gouache
+> paintings) was closed unmerged; only the style changed, the content of this brief stays.
 
 ## Purpose
 
@@ -24,7 +25,7 @@ gradient bands drawn there today.
 
 ## Composition
 
-- Wide, low scene, subject in the middle 60 %, cropped safely to 16:7.
+- Wide, low isometric cut-away classroom, subject in the middle 60 %, drawn at 16:7.
 - **jenjang-sd:** a public SD class in red-and-white uniform at paired wooden desks, the teacher walking between rows.
 - **jenjang-mi:** an MI class in madrasah uniform (girls in white hijab, boys in peci), the teacher at the front.
 
@@ -44,24 +45,22 @@ Same daylight in both; the one blue accent is a pupil's book cover in each scene
 ## Avoid
 
 - Arabic-like script on boards or walls, flags with text, school names or logos
-- Everything in the style guide: §2 "Respect rules", §10 "Never" and §11 "Rules for every painting"
+- Everything in the style guide: §2 "Respect rules", §10 "Never" and §11 "Rules for every illustration"
 
-## Prompt
+## Drawing notes
 
 ```
-Hand-painted gouache and pencil illustration, warm natural palette (chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown) with one small clear blue (#0068DB) accent, cleaner and brighter than the soft ink blue. Indonesian primary school, everyday and real, seen by a teacher who works there. Calm soft daylight, gentle visible brush texture, clear silhouettes, simple flat-ish shading. People are busy with a task, not posing or smiling at the camera. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract shapes.
-
-Isolated vignette on a fully transparent background, edges fading softly into transparency, no floor shadow box, no frame, no glow, halo or light rim around the figures. Colours must read on both a white page and a black page (#000000) with dark grey cards (#1C1C1E).
+3D isometric vector illustration (SVG), true isometric projection with axes at 30°, no perspective. Flat fills only, three tones per solid (top lightest, left middle, right darkest, light from the upper left), no outlines, no textures, no noise, no blur, no glow. Warm natural palette from ai/style-guide.md §5 (chalk white, paper cream, sand, terracotta, sage, wood brown, soft ink blue) with exactly one accent object in #0068DB. An Indonesian primary school, everyday and real, built as a calm cut-away diorama on an isometric slab with visible thickness, transparent around it. Small isometric people about six heads tall with simple faces (two dot eyes, no mouth), busy with a task, never facing the viewer. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract bars and blocks.
 
 Two matching wide, low classroom scenes in the same style: (SD) a public primary class in red-and-white uniforms at paired wooden desks while a young Papuan teacher in a batik shirt walks between the rows, one pupil with a hearing aid, one book with a clear blue cover; (MI) a madrasah primary class, girls in white hijab and boys in black peci, a Sundanese teacher in a black peci and light green shirt at the front by a board with abstract shapes, one pupil in a wheelchair, one book with a clear blue cover, a small wudu tap area hinted through the open door.
 ```
 
 ## Files
 
-| Variant | Master | Installed (`ai/generated/install/img/…`) |
-| --- | --- | --- |
-| light | `ai/generated/jenjang-sd.webp` | `section/jenjang-sd.webp` |
-| light | `ai/generated/jenjang-mi.webp` | `section/jenjang-mi.webp` |
+| File (`ai/generated/install/img/…`) | viewBox |
+| --- | --- |
+| `section/jenjang-sd.svg` | `0 0 800 350` |
+| `section/jenjang-mi.svg` | `0 0 800 350` |
 
 ## Alt text (Indonesian, used in the view)
 
@@ -70,6 +69,6 @@ Two matching wide, low classroom scenes in the same style: (SD) a public primary
 
 ## Acceptance checks
 
-- [ ] `python3 ai/tools/check_assets.py 008` passes (800 px, ≤ 140 KB each)
-- [ ] Both crop cleanly to 16:7; equal visual weight
+- [ ] `python3 ai/tools/check_assets.py 008` passes (`viewBox` 16:7, ≤ 100 KB each)
+- [ ] Both read well at 16:7; equal visual weight
 - [ ] No script of any kind on boards or walls; respect rules (style guide §2) checked

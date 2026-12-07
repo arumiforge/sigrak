@@ -1,7 +1,11 @@
 # Visual identity and style guide — SIGRAK
 
 These rules win over any brief. Shared rules: `docs/fondasi/visual-assets.md` and `docs/ui.md` (D-390, F-011, F-022).
-The app itself stays a calm work tool (`docs/final/design-system.md`); the paintings give it warmth and a place.
+The app itself stays a calm work tool (`docs/final/design-system.md`); the illustrations give it warmth and a place.
+
+**Style since D-516: 3D isometric vector illustration (SVG).** Every illustration, the logo mark and the loaders are
+drawn as isometric vectors (§5–§9). The earlier gouache paintings are no longer made. The identity, respect rules,
+cast and settings below (§1–§4) stay as they were.
 
 ## 1. Identity
 
@@ -65,7 +69,8 @@ The app itself stays a calm work tool (`docs/final/design-system.md`); the paint
 | `KEPSEK` | Bu Lina, principal, about 50 | Chinese-Indonesian features, short grey hair, no hijab, dark blazer over batik |
 | `MURID-1…6` | Pupils | Mixed: hijab and no hijab, boys and girls, one in a wheelchair (`MURID-4`), one with a hearing aid (`MURID-5`), different skin tones and hair |
 
-A brief names the cast codes it uses; Codex keeps faces, proportions and clothing consistent between images.
+A brief names the cast codes it uses; Codex keeps proportions, skin tone, hair, head covering and clothing
+consistent between images, so each person is recognised by silhouette and colours (§7).
 
 ## 4. Settings
 
@@ -77,42 +82,86 @@ not luxurious, not poor.
 
 ## 5. Colour
 
-- The app's primary colour is Apple's system blue (`--primary` `#0068DB` light, `#409CFF` dark; D-495) and comes
-  from CSS variables; assets never hard-code it in CSS or SVG.
-- Painting palette: warm natural tones — chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown —
-  with **one** small blue accent in the app's primary (`#0068DB`; a lanyard, a folder, a book cover, a bag) so the
-  image belongs to the app. The accent is a clear, clean blue, brighter than the muted soft ink blue, and it pairs well
-  with the warm terracotta and sand; never more than one blue object, never a blue cast over the scene.
-- Every painting reads on the light page (`#F2F2F7`, `#FFFFFF`) and on the dark page (`#000000`, `#1C1C1E`); there are
-  no separate dark copies.
+- The app's primary colour is Apple's system blue (`--primary` `#0068DB` light, `#409CFF` dark; D-495). CSS and the
+  mask SVGs never hard-code it: they use `var(--primary)` or `currentColor`. Illustration SVGs are the one exception:
+  they carry the fixed palette below, because they are shown as `<img>` on light and dark pages alike.
+- Every solid in an illustration has **three tones**: top face (lightest), left face (middle), right face (darkest),
+  with the light coming from the upper left. Use only these tones (small in-between tints are fine for details):
 
-## 6. Paintings
+  | Colour | Top | Left | Right | Typical use |
+  |---|---|---|---|---|
+  | Chalk white | `#FBF8F1` | `#ECE6D8` | `#D9D1BF` | Walls, paper, shirts |
+  | Paper cream | `#F3E9D2` | `#E3D4B4` | `#CDBB96` | Floors, slabs, books |
+  | Sand | `#E2C99B` | `#CDAF7C` | `#B39363` | Khaki uniforms, slab sides |
+  | Terracotta | `#D9805F` | `#C0654A` | `#9E4F3A` | Roofs, red uniform, folders |
+  | Sage | `#A9C1A0` | `#8DA785` | `#6F8A69` | Plants, wall dado, MI uniform |
+  | Wood brown | `#B98557` | `#9A6A42` | `#7A5233` | Desks, chairs, doors, shelves |
+  | Soft ink blue | `#7D8FA6` | `#63768D` | `#4B5B70` | Bags, trousers, boards, screens off |
+  | **Accent blue** | `#0068DB` | `#0057B8` | `#004A9C` | **One** object per image (named in the brief) |
 
-- **Look**: hand-painted gouache-and-pencil illustration, visible but quiet brush texture, soft natural light, clear
-  silhouettes, flat-ish shading; people look busy with a task, not posing for the camera.
-- **Background**: real transparency; the subject is a cut-out vignette that fades into nothing at the edges.
-- **Sizes and budgets** (installed WebP, longest side / max size): `hero` 1100 px / 220 KB, `section` 800 px / 140 KB,
-  `guide` 1000 px / 180 KB, `state` 480 px / 70 KB, `share` 1200×630 / 180 KB, `ikon` 512 px / 60 KB,
-  `langkah` 640 px / 90 KB. Masters in `ai/generated/` may be larger.
-- **Variants**: `light` only, unless a brief asks for more. No dark copies.
+- Skin tones (lit / shaded): `#F1CFAE`/`#DDB48F`, `#E0B088`/`#C9956B`, `#C68B5E`/`#A87249`, `#9C6640`/`#80512F`,
+  `#6E4529`/`#58361F`. Hair `#2E2824` and grey `#A9A39B`; eyes and fine details `#3A3631`.
+- **One accent object** per image in the accent blue (a phone case, a folder, a bag, a book); no other blue object
+  and no blue cast. Soft ink blue is muted and does not count as the accent.
+- Every illustration reads on the light page (`#F2F2F7`, `#FFFFFF`) and on the dark page (`#000000`, `#1C1C1E`):
+  large shapes are never darker than soft ink blue's right face (`#4B5B70`); hair and eyes are small. No dark copies.
 
-## 7. Base style block (copy unchanged into every painting prompt)
+## 6. Illustrations (3D isometric vector, D-516)
+
+- **Projection:** true isometric, the three axes at 30° / 150° / 90°, parallel lines stay parallel, no perspective,
+  no vanishing point. Every object in an image sits on the same grid at the same scale.
+- **Shading:** flat fills in the three tones of §5. No outlines around shapes: edges come from the tone change. At
+  most one soft two-stop linear gradient per large plane (a wall, a floor), never on people. Contact shadows are
+  flat shapes in `#000000` at 8–14 % opacity on the floor, offset down-right.
+- **Diorama:** scenes are cut-away rooms or patches of school ground on an isometric **slab** with a visible thickness
+  (paper-cream top, sand sides), two walls at most, open towards the viewer. Small object vignettes (empty states,
+  share images) stand on a small slab or on nothing. Nothing floats; there is no background rectangle.
+- **Detail:** clean and calm, a few well-chosen props. Papers, boards, books and screens show only abstract bars,
+  blocks and lines.
+- **Format:** SVG with a `viewBox` in the brief's ratio, real transparency around the slab, optimised (SVGO multipass
+  or equivalent, coordinates at one decimal). Allowed elements: `svg`, `g`, `path`, `rect`, `circle`, `ellipse`,
+  `polygon`, `polyline`, `line`, `defs`, `linearGradient`, `stop`, `clipPath`. No `<style>`, `<filter>`, `<mask>`,
+  `<text>`, `<image>`, `<script>`, event handlers or external references.
+- **Areas and budgets** (SVG file size; the `viewBox` ratio comes from the brief):
+
+  | Area | Shown at most | Budget |
+  |---|---|---|
+  | `hero` | 1100 px wide | 150 KB |
+  | `section` | 800 px | 100 KB |
+  | `guide` | 1000 px | 120 KB |
+  | `state` | 240 px | 40 KB |
+  | `langkah` | 640 px | 60 KB |
+  | `ikon` | 512 px | 30 KB |
+  | `share` | 1200 × 630, plus a JPG and a WebP export (180 KB each) for `og:image` | 150 KB |
+
+- **Variants:** one file per image, no dark copies.
+
+## 7. People in isometric
+
+- Small isometric figures about six heads tall, standing or sitting on the grid like the furniture, busy with a task;
+  nobody poses or faces the viewer.
+- Faces are simple: skin-tone shapes, two small dot eyes in `#3A3631`, no mouth, nose or eyebrows. Mood comes from
+  posture and gesture.
+- Hands are simple rounded shapes without separate fingers.
+- Each cast member keeps the same skin tone, hair or head covering, clothing colours and proportions in every image
+  (§3); a hijab fully covers hair and neck, a peci sits straight and black.
+- Uniforms follow §2 in the palette of §5: SD white shirt (chalk white) with red (terracotta) shorts, trousers or
+  long skirt; MI uniform in sage or chalk white with long sleeves; khaki ASN uniform in sand; batik as a simple
+  two-tone repeat of small shapes, no fine pattern.
+- Wheelchairs, hearing aids, white canes and glasses are drawn as clearly as the furniture.
+
+## 8. Base style block (copy unchanged into every illustration brief)
 
 ```
-Hand-painted gouache and pencil illustration, warm natural palette (chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown) with one small clear blue (#0068DB) accent, cleaner and brighter than the soft ink blue. Indonesian primary school, everyday and real, seen by a teacher who works there. Calm soft daylight, gentle visible brush texture, clear silhouettes, simple flat-ish shading. People are busy with a task, not posing or smiling at the camera. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract shapes.
+3D isometric vector illustration (SVG), true isometric projection with axes at 30°, no perspective. Flat fills only, three tones per solid (top lightest, left middle, right darkest, light from the upper left), no outlines, no textures, no noise, no blur, no glow. Warm natural palette from ai/style-guide.md §5 (chalk white, paper cream, sand, terracotta, sage, wood brown, soft ink blue) with exactly one accent object in #0068DB. An Indonesian primary school, everyday and real, built as a calm cut-away diorama on an isometric slab with visible thickness, transparent around it. Small isometric people about six heads tall with simple faces (two dot eyes, no mouth), busy with a task, never facing the viewer. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract bars and blocks.
 ```
 
-## 8. Light-and-dark block (copy unchanged into every painting prompt)
+## 9. Vectors (masks, loaders) and CSS
 
-```
-Isolated vignette on a fully transparent background, edges fading softly into transparency, no floor shadow box, no frame, no glow, halo or light rim around the figures. Colours must read on both a white page and a black page (#000000) with dark grey cards (#1C1C1E).
-```
-
-## 9. Vectors (SVG) and CSS
-
-- Patterns, dividers and button shapes are masks: only `#000` fills, painted by CSS through `mask-image` with
-  `var(--primary)` or another token; always with the `-webkit-mask` fallback.
-- Loaders and icons drawn in strokes use `currentColor`.
+- Patterns, dividers and button shapes are masks: only `#000` fills (with `fill-opacity` for tones), painted by CSS
+  through `mask-image` with `var(--primary)` or another token; always with the `-webkit-mask` fallback.
+- Loaders and icons follow the isometric grid of §6: an isometric solid drawn as three faces of one colour, the faces
+  told apart by opacity (`currentColor` at 1, 0.72 and 0.48, or `#000` at those opacities in a mask).
 - No `<text>`, `<script>`, `<image>`, `<foreignObject>`, event handlers or external references; a `viewBox` always.
 - CSS is plain CSS in `@layer components`, no `@apply`, no hard-coded brand colours, no uppercase text, no thick
   coloured top or side borders; every animation stops under `prefers-reduced-motion: reduce`.
@@ -120,15 +169,18 @@ Isolated vignette on a fully transparent background, edges fading softly into tr
 
 ## 10. Never (`docs/fondasi/ui.md`)
 
-- AI-slop looks: purple–blue gradients, glowing blobs, glassmorphism, floating 3D shapes, lens flares, plastic
-  "3D character" style, generic stock-photo smiles, everyone looking at the camera, laptops on every desk, Western
-  classrooms (lockers, carpets, a fireplace), snow, autumn leaves.
+- AI-slop looks: purple–blue gradients, glowing blobs, neon, lens flares, glossy plastic, clay or chrome 3D renders,
+  random floating cubes, spheres or coins as filler, heavy drop shadows, generic smiling mascots, laptops on every
+  desk, Western classrooms (lockers, carpets, a fireplace), snow, autumn leaves.
+- Perspective or mixed projections in one image; objects off the grid.
 - Text, letters or numbers in images; emoji; icons inside tinted circles; eyebrow labels.
 - Copyrighted characters or look-alikes; real people; real school or organisation logos.
 
-## 11. Rules for every painting
+## 11. Rules for every illustration
 
 - Check against §2 before delivering: religion, dress, people, places.
 - One clear subject; the area named in the brief stays empty for the HTML text.
-- Same cast faces and clothes as earlier deliveries (§3).
-- No hands with extra or missing fingers, no melted faces, no mixed-up uniforms; redo instead of delivering.
+- Same cast silhouettes and colours as earlier deliveries (§3, §7).
+- Same grid angle, tone set and slab look across a batch, so the images read as one set.
+- A preview page `ai/generated/demo/index.html` shows every illustration of the batch on `#FFFFFF`, `#F2F2F7`,
+  `#000000` and `#1C1C1E`.
