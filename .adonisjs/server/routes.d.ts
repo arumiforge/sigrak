@@ -39,6 +39,9 @@ export type ScannedRoutes = {
     'admin.calendar_console.index': { paramsTuple?: []; params?: {} }
     'admin.calendar_console.import': { paramsTuple?: []; params?: {} }
     'admin.calendar_console.activate': { paramsTuple: [ParamValue]; params: {'package': ParamValue} }
+    'admin.system_health.index': { paramsTuple?: []; params?: {} }
+    'admin.system_health.retry': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
+    'admin.system_health.remove': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
     'admin.curriculum.index': { paramsTuple?: []; params?: {} }
     'admin.curriculum.show': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
     'admin.curriculum.compare': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
@@ -82,9 +85,6 @@ export type ScannedRoutes = {
     'admin.map_trial.index': { paramsTuple?: []; params?: {} }
     'admin.map_trial.tiles': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
     'admin.map_trial.regions': { paramsTuple?: []; params?: {} }
-    'admin.system_health.index': { paramsTuple?: []; params?: {} }
-    'admin.system_health.retry': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
-    'admin.system_health.remove': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
     'admin.integrations.show': { paramsTuple?: []; params?: {} }
     'admin.integrations.mail': { paramsTuple?: []; params?: {} }
     'admin.integrations.mail_test': { paramsTuple?: []; params?: {} }
@@ -296,6 +296,17 @@ export type ScannedRoutes = {
     'public.home': { paramsTuple?: []; params?: {} }
     'public.features': { paramsTuple?: []; params?: {} }
     'public.pricing': { paramsTuple?: []; params?: {} }
+    'public.for_teachers': { paramsTuple?: []; params?: {} }
+    'public.for_principals': { paramsTuple?: []; params?: {} }
+    'public.for_operators': { paramsTuple?: []; params?: {} }
+    'public.for_supervisors': { paramsTuple?: []; params?: {} }
+    'public.level_sd': { paramsTuple?: []; params?: {} }
+    'public.level_madrasah': { paramsTuple?: []; params?: {} }
+    'public.about': { paramsTuple?: []; params?: {} }
+    'public.help': { paramsTuple?: []; params?: {} }
+    'public.security': { paramsTuple?: []; params?: {} }
+    'public.ai_policy': { paramsTuple?: []; params?: {} }
+    'public.sitemap': { paramsTuple?: []; params?: {} }
     'public.pricing_calculator': { paramsTuple?: []; params?: {} }
     'public.demo': { paramsTuple?: []; params?: {} }
     'public.contact': { paramsTuple?: []; params?: {} }
@@ -325,6 +336,7 @@ export type ScannedRoutes = {
     'admin.settings.show': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.index': { paramsTuple?: []; params?: {} }
     'admin.calendar_console.index': { paramsTuple?: []; params?: {} }
+    'admin.system_health.index': { paramsTuple?: []; params?: {} }
     'admin.curriculum.index': { paramsTuple?: []; params?: {} }
     'admin.curriculum.show': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
     'admin.curriculum.compare': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
@@ -342,7 +354,6 @@ export type ScannedRoutes = {
     'admin.map_trial.index': { paramsTuple?: []; params?: {} }
     'admin.map_trial.tiles': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
     'admin.map_trial.regions': { paramsTuple?: []; params?: {} }
-    'admin.system_health.index': { paramsTuple?: []; params?: {} }
     'admin.integrations.show': { paramsTuple?: []; params?: {} }
     'admin.ai_models.index': { paramsTuple?: []; params?: {} }
     'admin.announcements.index': { paramsTuple?: []; params?: {} }
@@ -425,6 +436,17 @@ export type ScannedRoutes = {
     'public.home': { paramsTuple?: []; params?: {} }
     'public.features': { paramsTuple?: []; params?: {} }
     'public.pricing': { paramsTuple?: []; params?: {} }
+    'public.for_teachers': { paramsTuple?: []; params?: {} }
+    'public.for_principals': { paramsTuple?: []; params?: {} }
+    'public.for_operators': { paramsTuple?: []; params?: {} }
+    'public.for_supervisors': { paramsTuple?: []; params?: {} }
+    'public.level_sd': { paramsTuple?: []; params?: {} }
+    'public.level_madrasah': { paramsTuple?: []; params?: {} }
+    'public.about': { paramsTuple?: []; params?: {} }
+    'public.help': { paramsTuple?: []; params?: {} }
+    'public.security': { paramsTuple?: []; params?: {} }
+    'public.ai_policy': { paramsTuple?: []; params?: {} }
+    'public.sitemap': { paramsTuple?: []; params?: {} }
     'public.pricing_calculator': { paramsTuple?: []; params?: {} }
     'public.demo': { paramsTuple?: []; params?: {} }
     'public.contact': { paramsTuple?: []; params?: {} }
@@ -451,6 +473,7 @@ export type ScannedRoutes = {
     'admin.settings.show': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.index': { paramsTuple?: []; params?: {} }
     'admin.calendar_console.index': { paramsTuple?: []; params?: {} }
+    'admin.system_health.index': { paramsTuple?: []; params?: {} }
     'admin.curriculum.index': { paramsTuple?: []; params?: {} }
     'admin.curriculum.show': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
     'admin.curriculum.compare': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
@@ -468,7 +491,6 @@ export type ScannedRoutes = {
     'admin.map_trial.index': { paramsTuple?: []; params?: {} }
     'admin.map_trial.tiles': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
     'admin.map_trial.regions': { paramsTuple?: []; params?: {} }
-    'admin.system_health.index': { paramsTuple?: []; params?: {} }
     'admin.integrations.show': { paramsTuple?: []; params?: {} }
     'admin.ai_models.index': { paramsTuple?: []; params?: {} }
     'admin.announcements.index': { paramsTuple?: []; params?: {} }
@@ -551,6 +573,17 @@ export type ScannedRoutes = {
     'public.home': { paramsTuple?: []; params?: {} }
     'public.features': { paramsTuple?: []; params?: {} }
     'public.pricing': { paramsTuple?: []; params?: {} }
+    'public.for_teachers': { paramsTuple?: []; params?: {} }
+    'public.for_principals': { paramsTuple?: []; params?: {} }
+    'public.for_operators': { paramsTuple?: []; params?: {} }
+    'public.for_supervisors': { paramsTuple?: []; params?: {} }
+    'public.level_sd': { paramsTuple?: []; params?: {} }
+    'public.level_madrasah': { paramsTuple?: []; params?: {} }
+    'public.about': { paramsTuple?: []; params?: {} }
+    'public.help': { paramsTuple?: []; params?: {} }
+    'public.security': { paramsTuple?: []; params?: {} }
+    'public.ai_policy': { paramsTuple?: []; params?: {} }
+    'public.sitemap': { paramsTuple?: []; params?: {} }
     'public.pricing_calculator': { paramsTuple?: []; params?: {} }
     'public.demo': { paramsTuple?: []; params?: {} }
     'public.contact': { paramsTuple?: []; params?: {} }
@@ -592,6 +625,8 @@ export type ScannedRoutes = {
     'admin.area_proposals.withdraw': { paramsTuple: [ParamValue]; params: {'proposal': ParamValue} }
     'admin.calendar_console.import': { paramsTuple?: []; params?: {} }
     'admin.calendar_console.activate': { paramsTuple: [ParamValue]; params: {'package': ParamValue} }
+    'admin.system_health.retry': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
+    'admin.system_health.remove': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
     'admin.curriculum.sign_off': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
     'admin.curriculum.withdraw': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
     'admin.curriculum.publish': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
@@ -618,8 +653,6 @@ export type ScannedRoutes = {
     'admin.forum.agenda_move': { paramsTuple: [ParamValue]; params: {'meeting': ParamValue} }
     'admin.forum.decide': { paramsTuple: [ParamValue]; params: {'meeting': ParamValue} }
     'admin.forum.held': { paramsTuple: [ParamValue]; params: {'meeting': ParamValue} }
-    'admin.system_health.retry': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
-    'admin.system_health.remove': { paramsTuple: [ParamValue,ParamValue]; params: {'queue': ParamValue,'job': ParamValue} }
     'admin.integrations.mail': { paramsTuple?: []; params?: {} }
     'admin.integrations.mail_test': { paramsTuple?: []; params?: {} }
     'admin.integrations.chatbot': { paramsTuple?: []; params?: {} }
