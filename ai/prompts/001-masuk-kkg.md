@@ -5,7 +5,7 @@ kind: isometric
 area: hero
 ratio: 3:2
 batch: pages-login
-status: requested
+status: generated
 ---
 
 # 001 — masuk-kkg
