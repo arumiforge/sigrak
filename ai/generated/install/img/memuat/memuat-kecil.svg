@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" aria-hidden="true">
+  <path class="loader-sm__top" fill="currentColor" fill-opacity="1" d="M10 .8 18 5.4 10 10 2 5.4Z"/>
+  <path class="loader-sm__left" fill="currentColor" fill-opacity=".72" d="M2 5.4 10 10v9.2L2 14.6Z"/>
+  <path class="loader-sm__right" fill="currentColor" fill-opacity=".48" d="M10 10 18 5.4v9.2l-8 4.6Z"/>
+</svg>
