@@ -92,7 +92,7 @@ class Drawing:
         yield
         self.parts[start:] = [group(self.parts[start:], name)]
 
-    def tube(self, start, end, width, fill, rounded=True):
+    def tube(self, start, end, width, fill):
         """A round-ended limb or fitting between two points on the grid."""
         a, b = self.point(*start), self.point(*end)
         radius = width * 8
@@ -102,9 +102,8 @@ class Drawing:
             nx, ny = -dy * radius / length, dx * radius / length
             self.parts.append(polygon(((a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny),
                                        (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)), fill))
-        if rounded:
-            self.oval(a, radius, radius, fill)
-            self.oval(b, radius, radius, fill)
+        self.oval(a, radius, radius, fill)
+        self.oval(b, radius, radius, fill)
 
     def cylinder(self, s, f, z, radius, height, material, top_radius=None):
         upper_radius = radius if top_radius is None else top_radius
@@ -470,47 +469,6 @@ def cap(d, f=0, z=0, scale=0.76):
     d.oval((center[0], center[1] - height), rx, ry, DETAIL)
 
 
-def wheel(d, s, f, z, radius):
-    center = d.point(s, f, z)
-    for ratio, fill in ((1, d.colour(INK, "side")), (0.81, palette[INK][0]),
-                        (0.66, palette[WHITE][2])):
-        # Project four Bézier quarters of the wheel in its forward/vertical plane.
-        r = radius * ratio
-        k = r * (4 / 3 * (2 ** 0.5 - 1))
-        start = d.point(s, f + r, z)
-        quarters = (((r, k), (k, r), (0, r)), ((-k, r), (-r, k), (-r, 0)),
-                    ((-r, -k), (-k, -r), (0, -r)), ((k, -r), (r, -k), (r, 0)))
-        curves = [tuple(d.point(s, f + u, z + v) for u, v in quarter) for quarter in quarters]
-        data = "M" + coords(start) + "".join("C" + " ".join(map(coords, curve)) for curve in curves)
-        rx, ry = r * 16 * cos(pi / 6), r * hypot(16, 8)
-        cx, cy = center
-        d.parts.append(Part(f'<path fill="{fill}" d="{data}Z"/>', (cx - rx, cy - ry, cx + rx, cy + ry)))
-    if radius > 1:
-        for angle in (0, pi / 3, 2 * pi / 3):
-            u, v = radius * 0.66 * cos(angle), radius * 0.66 * sin(angle)
-            d.tube((s, f - u, z - v), (s, f + u, z + v), 0.045, palette[INK][0], rounded=False)
-    d.oval(center, 2.2, 2.2, palette[INK][2])
-
-
-def wheelchair(d, occupant=None, after_wheels=None):
-    wheel(d, -0.97, -0.25, 1.41, 1.41)
-    wheel(d, -0.76, 1.03, 0.35, 0.35)
-    d.block(-0.81, -0.86, 2.36, 1.62, 0.29, 1.07, INK)
-    d.block(-0.8, -0.59, 2.16, 1.6, 1.29, 0.22, INK)
-    d.block(-0.68, 0.69, 0.37, 1.36, 0.75, 0.12, INK)
-    if occupant:
-        occupant()
-    for start, end in (((0.84, -0.73, 2.3), (0.84, 0.65, 2.3)),
-                       ((0.84, 0.65, 2.3), (0.77, 1.05, 0.38)),
-                       ((0.84, -0.76, 2.3), (0.84, -1.06, 3.57))):
-        d.tube(start, end, 0.12, palette[INK][0])
-    d.block(0.77, -0.57, 2.65, 0.15, 0.99, 0.12, INK)
-    wheel(d, 0.97, -0.25, 1.41, 1.41)
-    wheel(d, 0.76, 1.03, 0.35, 0.35)
-    if after_wheels:
-        after_wheels()
-
-
 PROPS = {
     "meja-murid": desk, "meja-guru": lambda d: desk(d, teacher=True), "kursi": chair,
     "papan-tulis": board, "jendela-nako": louvers, "pintu": door,
@@ -521,7 +479,7 @@ PROPS = {
     "laptop": laptop, "gelas-teh": tea, "termos": thermos, "kotak-kue": cake_box,
     "tempat-pensil": pencil_cup, "kaca-pembesar": magnifier, "lonceng": bell,
     "kotak-kartu": card_box, "pensil": pencil, "bendera": flag, "keran-wudu": taps,
-    "mushola": prayer_room, "pohon": tree, "peci-murid": cap, "kursi-roda": wheelchair,
+    "mushola": prayer_room, "pohon": tree, "peci-murid": cap,
 }
 FACINGS = ("kiri", "kanan")
 SYMMETRIC_PROPS = {"lonceng", "peci-murid"}
@@ -558,14 +516,13 @@ CAST = {
     "murid-1": Person(2, "white-hijab", WHITE, RED, pupil=True, skirt=True),
     "murid-2": Person(1, "crop", WHITE, RED, pupil=True),
     "murid-3": Person(4, "ponytail", WHITE, RED, pupil=True, skirt=True),
-    "murid-4": Person(3, "curl", WHITE, RED, pupil=True),
-    "murid-5": Person(0, "crop", WHITE, RED, pupil=True, accessory="hearing"),
+    "murid-4": Person(3, "wave", WHITE, RED, pupil=True),
+    "murid-5": Person(0, "crew", WHITE, RED, pupil=True),
     "murid-6": Person(3, "white-hijab", WHITE, RED, pupil=True),
     "operator": Person(1, "crop", GREEN, INK, accessory="accent-lanyard"),
     "pengawas": Person(2, "peci", SAND, WOOD, batik=RED),
 }
 POSES = ("berdiri", "duduk", "menunjuk", "ponsel")
-CHAIR_POSES = ("kursi-roda", "kursi-roda-jalan", "ponsel")
 
 
 def head(d, person, z, scale, f=0):
@@ -618,6 +575,19 @@ def head(d, person, z, scale, f=0):
              ("Q", (8, 1), (5, -5)), ("Q", (-2, -6), (-10, -8)))
         spot(7.3, 3.6, 2.45, 3, side_tone)
         cap(d, f=f, z=z + 0.56 * scale, scale=scale)
+    elif person.hair == "wave":
+        form(HAIR, ("M", (-12, -4)), ("Q", (-16, -9), (-11, -13)),
+             ("Q", (-8, -16), (-4, -14)), ("Q", (0, -19), (5, -15)),
+             ("Q", (10, -17), (13, -10)), ("Q", (17, -3), (10, 5)),
+             ("L", (7, 6)), ("Q", (9, 0), (5, -6)), ("Q", (1, -9), (-2, -6)),
+             ("Q", (-7, -3), (-8, -7)), ("Q", (-10, -4), (-12, -4)))
+        spot(7.3, 3.6, 2.45, 3, side_tone)
+    elif person.hair == "crew":
+        form(HAIR, ("M", (-12, -5)), ("Q", (-14, -10), (-10, -12)),
+             ("Q", (-6, -14), (3, -14)), ("Q", (12, -14), (13, -7)),
+             ("Q", (14, -1), (9, 5)), ("L", (7, 5)), ("Q", (10, -2), (5, -8)),
+             ("Q", (-4, -9), (-12, -5)))
+        spot(7.3, 3.6, 2.45, 3, side_tone)
     else:
         colour = palette["grey-hair"] if person.hair == "grey" else HAIR
         if person.hair in {"bun", "ponytail"}:
@@ -639,10 +609,6 @@ def head(d, person, z, scale, f=0):
 
     spot(-10.2, 0.9, 1, 1.05, DETAIL)
     spot(-4.7, 2.9, 1.2, 1.2, DETAIL)
-    if person.accessory == "hearing":
-        form(palette[INK][2], ("M", (8, -1)), ("Q", (13, -1), (11, 4)),
-             ("Q", (10, 7), (7, 6)), ("L", (7, 4)), ("Q", (10, 4), (8, -1)))
-        spot(7.5, 4.4, 1.25, 1.25, palette[WHITE][0])
 
 
 def shoes(d, position, pupil, colour=INK):
@@ -659,13 +625,12 @@ def shoes(d, position, pupil, colour=INK):
             0.17, colour)
 
 
-def legs(d, person, hip, seated, uses_wheelchair):
+def legs(d, person, hip, seated):
     width = 0.52 if person.pupil else 0.68
     spacing = 0.4 if person.pupil else 0.51
     knee_z = hip - 0.2 if seated else hip * 0.52
     knee_f = (0.99 if person.pupil else 1.17) if seated else 0.04
-    shoes_z = 0.49 if uses_wheelchair else 0
-    feet = [(s, (knee_f + 0.14 if seated else s * 0.36), shoes_z) for s in (-spacing, spacing)]
+    feet = [(s, (knee_f + 0.14 if seated else s * 0.36), 0) for s in (-spacing, spacing)]
     tones = palette[person.bottoms]
 
     for side, foot in zip((-1, 1), feet):
@@ -751,14 +716,11 @@ def torso(d, person, hip, shoulder, scale, seated):
 def gesture(pose, shoulder, scale, pupil):
     """Return the elbow and palm positions for the far and near arms."""
     height = shoulder - 1.6 * scale
-    if pose in {"duduk", "kursi-roda"}:
+    if pose == "duduk":
         # The hand meets a five-unit desk while the chair sets the sitting height.
         height = 5.14
         return ((-1.01 * scale, 0.64, height - 0.35), (-0.61, 2.02, height)), (
             (1.01 * scale, 0.53, height - 0.33), (0.54, 2.04, height + 0.08))
-    if pose == "kursi-roda-jalan":
-        return ((-1.14, -0.48, 3.62), (-1.02, 0.21, 2.51)), (
-            (1.12, -0.43, 3.68), (1.02, 0.23, 2.50))
     if pose == "ponsel":
         return ((-1.1 * scale, 0.69, height), (-0.19, 1.48, height + 0.72 * scale)), (
             (1.05 * scale, 0.76, height - 0.07), (0.22, 1.56, height + 0.59 * scale))
@@ -783,37 +745,24 @@ def arm(d, person, shoulder, scale, movement, side):
     d.tube(cuff, palm, scale * 0.37, palette["skin"][person.skin][0 if side > 0 else 1])
 
 
-def figure(d, person, pose, uses_wheelchair):
-    seated = uses_wheelchair or pose == "duduk"
+def figure(d, person, pose):
+    seated = pose == "duduk"
     scale = 0.76 if person.pupil else 1
-    seat = 2.38 if uses_wheelchair else 3
-    hip = seat + 0.27 if seated else (3.45 if person.pupil else 4.8)
+    hip = 3.27 if seated else (3.45 if person.pupil else 4.8)
     shoulder = hip + (2.89 if person.pupil else 3.72)
     head_z = shoulder + 1.28 * scale + 0.03
     tablet = pose == "berdiri" and person.hair == "olive-hijab"
     far, near = gesture("ponsel" if tablet else pose, shoulder, scale, person.pupil)
-    pushing = pose == "kursi-roda-jalan"
-
-    def near_arm():
-        arm(d, person, shoulder, scale, near, 1)
-
-    def body():
-        legs(d, person, hip, seated, uses_wheelchair)
-        arm(d, person, shoulder, scale, far, -1)
-        torso(d, person, hip, shoulder, scale, seated)
-        head(d, person, head_z, scale, f=-0.04)
-        if tablet:
-            d.block(-0.56, 1.43, near[1][2] - 0.09, 1.12, 0.18, 1.29, INK)
-        elif pose == "ponsel":
-            with d.named("phone"):
-                phone(d, f=1.48, z=near[1][2] - 0.16, upright=True)
-        if not pushing:
-            near_arm()
-
-    if uses_wheelchair:
-        wheelchair(d, body, near_arm if pushing else None)
-    else:
-        body()
+    legs(d, person, hip, seated)
+    arm(d, person, shoulder, scale, far, -1)
+    torso(d, person, hip, shoulder, scale, seated)
+    head(d, person, head_z, scale, f=-0.04)
+    if tablet:
+        d.block(-0.56, 1.43, near[1][2] - 0.09, 1.12, 0.18, 1.29, INK)
+    elif pose == "ponsel":
+        with d.named("phone"):
+            phone(d, f=1.48, z=near[1][2] - 0.16, upright=True)
+    arm(d, person, shoulder, scale, near, 1)
 
 
 BACKGROUNDS = ("#FFFFFF", "#F2F2F7", "#000000", "#1C1C1E")
@@ -893,11 +842,10 @@ def write_demo(cast_paths):
 def build_cast():
     paths = []
     for name, person in CAST.items():
-        uses_wheelchair = name == "murid-4"
-        for pose in CHAIR_POSES if uses_wheelchair else POSES:
+        for pose in POSES:
             for facing in FACINGS:
                 drawing = Drawing(facing)
-                figure(drawing, person, pose, uses_wheelchair)
+                figure(drawing, person, pose)
                 path = KIT / "cast" / f"{name}-{pose}-{facing}.svg"
                 drawing.save(path)
                 paths.append(path)

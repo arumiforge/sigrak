@@ -48,9 +48,8 @@ about 25, Javanese features, short hair, plain shirt, blue lanyard in the accent
 
 Poses (`<pose>`): `berdiri` (standing, hands at a task height), `duduk` (sitting on a chair, hands on a desk),
 `menunjuk` (standing, one arm pointing forward and down), `ponsel` (standing, holding a phone at chest height; the
-phone in the soft ink blue; the build script recolours it to the accent when the brief says so). `murid-4` has
-`kursi-roda` (in the wheelchair, hands on the desk) and `kursi-roda-jalan` (pushing the wheels) instead of `berdiri`,
-`duduk`, `menunjuk`.
+phone in the soft ink blue; the build script recolours it to the accent when the brief says so). Every person has all
+four poses.
 
 Facings (`<facing>`): `kiri` (looking towards the lower left, along `+y`) and `kanan` (towards the lower right, along
 `+x`). Draw both: mirroring would swap the light.
@@ -62,7 +61,7 @@ two-tone), short curly hair, lanyard in soft ink blue; `guru-c` batik blouse, lo
 hair; `guru-d` black peci, light green shirt (sage); `guru-e` olive hijab (sage, darker), long tunic; `kepsek` short
 grey hair, dark blazer (soft ink blue right tone) over batik; pupils in the SD uniform (chalk white shirt, terracotta
 shorts, trousers or long skirt) — `murid-1` white hijab and long skirt, `murid-2` boy with short hair, `murid-3` girl
-with a ponytail, `murid-4` boy in a wheelchair, `murid-5` boy with a hearing aid, `murid-6` girl with a white hijab.
+with a ponytail, `murid-4` boy with short wavy hair, `murid-5` boy with a short crew cut, `murid-6` girl with a white hijab.
 For MI scenes the build script recolours pupil uniforms to the MI uniform (sage long sleeves; boys get a black peci
 part `props/peci-murid.svg`); keep uniform colours as separate paths so a recolour is a colour swap.
 
@@ -74,7 +73,7 @@ part `props/peci-murid.svg`); keep uniform colours as separate paths so a recolo
 `buku-terbuka`, `map` (folder), `tumpukan-kertas`, `ponsel`, `laptop`, `gelas-teh`, `termos`, `kotak-kue`,
 `tempat-pensil`, `kaca-pembesar`, `lonceng`, `kotak-kartu` (index-card box), `pensil`, `bendera` (red and white,
 small, correct way up, on a short pole), `keran-wudu` (a row of wudu taps on a low wall), `mushola` (a small simple
-building, no dome ornament, no script), `pohon` (a mango tree), `peci-murid`, `kursi-roda` (empty).
+building, no dome ornament, no script), `pohon` (a mango tree), `peci-murid`.
 
 Walls and floors are not parts: `iso.py` draws them with `box()` and `slab()`.
 
@@ -89,8 +88,8 @@ pupils at a `meja-murid`) built with `iso.py`, each shown on `#FFFFFF`, `#F2F2F7
 - SVG rules of style guide §6 (allowed elements only, no `<style>`, filters, masks, text or external references).
 - Each part ≤ 12 KB; colours only from `palette.json`; no accent blue in any part except `operator`'s lanyard (the
   build scripts recolour one object per image to the accent).
-- Respect rules of style guide §2: hijab covers hair and neck, peci straight and black, clothes modest; disabilities
-  shown plainly as part of daily life.
+- Respect rules of style guide §2: hijab covers hair and neck, peci straight and black, clothes modest; no
+  disabilities or assistive devices (D-518).
 
 ## Alt text
 

@@ -17,8 +17,8 @@ the darkest. A door is 13 units high, a desk 5, a chair seat 3, a standing adult
 - Each part is anchored at the origin under its centre. Mount wall pieces by their bottom centre and
   raise countertop pieces to the height of the surface. Set `kipas-angin` by the bottom of its motor housing.
   The door anchor is at the centre of the threshold. Pair seated figures with a chair at the same anchor and
-  paint the desk in front. The wheelchair poses include their chair. For a pupil in a peci, use the cap as a
-  separate prop on the head and layer it over the hair.
+  paint the desk in front. For a pupil in a peci, place the cap's anchor at the centre of the hairline
+  and layer it over the hair.
 - Pass the assembled parts to `write_svg(path, view_box, parts)` in back-to-front paint order. Set a
   `view_box` for the brief's crop. `tight_view_box(parts)` returns the smallest canvas with a little padding.
 

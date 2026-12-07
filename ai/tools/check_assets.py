@@ -285,12 +285,12 @@ KIT = GEN / "kit"
 KIT_CAST = ["guru-a", "guru-b", "guru-c", "guru-d", "guru-e", "kepsek", "murid-1", "murid-2", "murid-3", "murid-4",
             "murid-5", "murid-6", "operator", "pengawas"]
 KIT_POSES = ["berdiri", "duduk", "menunjuk", "ponsel"]
-KIT_POSES_WHEELCHAIR = ["kursi-roda", "kursi-roda-jalan", "ponsel"]
+KIT_BANNED = ("kursi-roda", "alat-bantu", "tongkat")  # no disabilities or assistive devices (D-518)
 KIT_PROPS = ["meja-murid", "meja-guru", "kursi", "papan-tulis", "jendela-nako", "pintu", "rak-buku", "lemari-arsip",
              "tanaman", "kipas-angin", "papan-gabus", "rak-sepatu", "tas-sekolah", "buku", "buku-terbuka", "map",
              "tumpukan-kertas", "ponsel", "laptop", "gelas-teh", "termos", "kotak-kue", "tempat-pensil",
              "kaca-pembesar", "lonceng", "kotak-kartu", "pensil", "bendera", "keran-wudu", "mushola", "pohon",
-             "peci-murid", "kursi-roda"]
+             "peci-murid"]
 KIT_PART_KB = 12
 
 
@@ -338,9 +338,12 @@ def check_kit(brief: str, fm: dict[str, str]) -> None:
                 fail(brief, f"palette.json accent must start with {ACCENT.upper()} (style guide §5)")
         except (ValueError, AttributeError) as e:
             fail(brief, f"palette.json cannot be read: {e}")
+    for folder in ("cast", "props"):
+        for path in sorted((KIT / folder).glob("*.svg")) if (KIT / folder).is_dir() else []:
+            if any(word in path.name for word in KIT_BANNED):
+                fail(brief, f"{path.relative_to(ROOT)}: no disabilities or assistive devices in images (D-518)")
     for code in KIT_CAST:
-        poses = KIT_POSES_WHEELCHAIR if code == "murid-4" else KIT_POSES
-        for pose in poses:
+        for pose in KIT_POSES:
             for facing in ("kiri", "kanan"):
                 path = KIT / "cast" / f"{code}-{pose}-{facing}.svg"
                 if not path.is_file():
