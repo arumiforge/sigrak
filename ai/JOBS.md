@@ -313,8 +313,8 @@ Fixes: —
 
 ## J-06 — Share images
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** delivered
+- **Pull request:** `art/codex-20261207-site-share`
 - **Batch:** `site-share` · **Brief:** [`prompts/005-bagikan-situs.md`](prompts/005-bagikan-situs.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-share/build.py`
 
