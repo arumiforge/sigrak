@@ -1,0 +1,135 @@
+@layer components {
+  @property --memuat-leaf-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  .loader-sm {
+    display: inline-block;
+    width: 1.25em;
+    height: 1.25em;
+    color: currentColor;
+  }
+
+  .loader-sm > svg,
+  .loader-page > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .loader-sm__top,
+  .loader-sm__left,
+  .loader-sm__right {
+    animation: memuat-cube-face 0.9s ease-in-out infinite;
+  }
+
+  .loader-sm__left {
+    animation-delay: -0.3s;
+  }
+
+  .loader-sm__right {
+    animation-delay: -0.6s;
+  }
+
+  @keyframes memuat-cube-face {
+    0%, 100% { fill-opacity: 1; }
+    33.333% { fill-opacity: 0.72; }
+    66.667% { fill-opacity: 0.48; }
+  }
+
+  .loader-page {
+    display: inline-block;
+    width: 6rem;
+    color: var(--primary);
+  }
+
+  .loader-page__book {
+    animation: memuat-book 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__line {
+    transform-origin: 0 0;
+    animation: memuat-ink 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__pencil {
+    animation: memuat-pencil 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__leaf {
+    /* Keep the projected spine fixed as the page turns around it. */
+    transform-origin: 0 0;
+    transform: matrix(
+      calc(0.866 * cos(var(--memuat-leaf-angle))),
+      calc(0.5 * cos(var(--memuat-leaf-angle)) - sin(var(--memuat-leaf-angle))),
+      -0.866, 0.5, 0, 0
+    );
+    animation: memuat-leaf 2.4s ease-in-out infinite;
+  }
+
+  @keyframes memuat-book {
+    0%, 80%, 95%, 100% { transform: translateY(0); }
+    86% { transform: translateY(0.7px); }
+  }
+
+  @keyframes memuat-ink {
+    0%, 12% { transform: scaleX(0); }
+    47%, 100% { transform: scaleX(1); }
+  }
+
+  @keyframes memuat-pencil {
+    0% { opacity: 0; transform: translateY(-4px); }
+    7% { opacity: 1; }
+    12% { opacity: 1; transform: translate(0, 0); }
+    47% { opacity: 1; transform: translate(8.7px, 5px); }
+    54%, 100% { opacity: 0; transform: translate(9.6px, 0); }
+  }
+
+  @keyframes memuat-leaf {
+    0%, 54% { opacity: 1; --memuat-leaf-angle: 0deg; }
+    85%, 89% { opacity: 1; --memuat-leaf-angle: 180deg; }
+    96%, 100% { opacity: 0; --memuat-leaf-angle: 180deg; }
+  }
+
+  .skeleton {
+    border-radius: 6px;
+    background: var(--border);
+    background-image: linear-gradient(100deg, var(--border) 38%, var(--card) 50%, var(--border) 62%);
+    background-size: 220% 100%;
+    animation: memuat-shimmer 1.8s ease-in-out infinite;
+  }
+
+  .skeleton--line {
+    width: 100%;
+    height: 0.75em;
+  }
+
+  .skeleton--block {
+    width: 100%;
+    height: 100%;
+  }
+
+  @keyframes memuat-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loader-sm__top,
+    .loader-sm__left,
+    .loader-sm__right,
+    .loader-page__book,
+    .loader-page__line,
+    .loader-page__pencil,
+    .loader-page__leaf,
+    .skeleton {
+      animation: none;
+    }
+
+    .skeleton {
+      background-image: none;
+    }
+  }
+}
