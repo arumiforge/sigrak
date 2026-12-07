@@ -80,6 +80,7 @@ Every task that is not done, grouped by the phase it came from. Done rows are in
 | RS-13 | Fundamentals handbook for the owner (several sessions), published on the notes site (D-436) | todo | — | RS-05 for publishing | handbook source |
 | RS-15 | Agent pre-check of draft data against official sources: CP, taxonomy and regulation registry, regulation extracts, calendars; flag doubtful items with reason and source location (D-447) | review (82 flags, 9 high; `docs/drafts/data-precheck/README.md`) | igi/dazzling-franklin-5i1w8n | — | flag list per data set |
 | RS-16 | Logo brief for Codex in `ai/`: full colour, single colour, negative, 16 px (D-448); both wordmark cases (D-462); round 1 picked: C, lower case (D-515); round 2 requested in isometric (D-516) | review | igi/dazzling-franklin-5i1w8n | — | `ai/` brief |
+| RS-49 | Positioning interview: SIGRAK as a school working framework (Alur SIGRAK) from the owner's blueprint and the research context; decisions, positioning draft, follow-up tasks | in-progress | igi/dazzling-babbage-jid65k | — | `tasks/RS-49-alur-sigrak-positioning.md` |
 | RS-18 | Layer model design (D-456): `docs/drafts/regional-layers.md` — data shape for layers, lines, additions and hidden items, resolver order, proposal and approval flow, region from NPSN, UI showing source and layer; first domains: calendar, catalogs, muatan lokal, supervision instruments, document formats | todo | — | — | `docs/drafts/regional-layers.md` |
 
 ### Phase 5 — v1 build · paused (D-406; rebuilt as R5)
