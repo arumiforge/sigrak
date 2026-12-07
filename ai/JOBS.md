@@ -139,7 +139,7 @@ job's `Status:` to `delivered`. Commit message: `fix(ai): smooth the logo mark's
 
 ## J-02 — Isometric kit (grid helper, palette, cast, props)
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-iso-kit` (#97)
 - **Batch:** `iso-kit` · **Brief:** [`prompts/010-kit-isometrik.md`](prompts/010-kit-isometrik.md) · **Needs:** —
 - **Script:** `ai/generated/kit/iso.py` (the kit's own helper) and `ai/generated/src/iso-kit/build.py` (draws the parts)

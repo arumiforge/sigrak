@@ -1,0 +1,20 @@
+{
+  "chalk-white": ["#FBF8F1", "#ECE6D8", "#D9D1BF"],
+  "paper-cream": ["#F3E9D2", "#E3D4B4", "#CDBB96"],
+  "sand": ["#E2C99B", "#CDAF7C", "#B39363"],
+  "terracotta": ["#D9805F", "#C0654A", "#9E4F3A"],
+  "sage": ["#A9C1A0", "#8DA785", "#6F8A69"],
+  "wood-brown": ["#B98557", "#9A6A42", "#7A5233"],
+  "soft-ink-blue": ["#7D8FA6", "#63768D", "#4B5B70"],
+  "accent": ["#0068DB", "#0057B8", "#004A9C"],
+  "skin": [
+    ["#F1CFAE", "#DDB48F"],
+    ["#E0B088", "#C9956B"],
+    ["#C68B5E", "#A87249"],
+    ["#9C6640", "#80512F"],
+    ["#6E4529", "#58361F"]
+  ],
+  "hair": "#2E2824",
+  "grey-hair": "#A9A39B",
+  "detail": "#3A3631"
+}

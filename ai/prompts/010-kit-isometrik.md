@@ -3,7 +3,7 @@ id: 010
 name: kit-isometrik
 kind: kit                               # checked by check_assets.py (kit rules below)
 batch: iso-kit
-status: requested
+status: generated
 ---
 
 # 010 — kit-isometrik (shared isometric kit: grid helper, palette, cast, props)
