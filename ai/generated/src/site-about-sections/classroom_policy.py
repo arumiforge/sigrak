@@ -10,6 +10,7 @@ PARTS = Path(__file__).with_name("parts")
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT))
 
+from about import prop
 from iso import Part, box, iso, palette, place, polygon, recolour, tight_view_box, write_svg
 
 
@@ -87,17 +88,21 @@ def closed_laptop():
     return write_part("ai-guru-laptop-tertutup", parts)
 
 
-def writing_hand(teacher):
-    # The kit paints the writing hand last. Keep it over the paper and pencil.
+def split_writing_pose(teacher):
+    # The near sleeve, cuff and hand are painted after the writing surface.
     figure = ET.fromstring(teacher.markup)
-    hand = "".join(ET.tostring(part, encoding="unicode").replace(" />", "/>")
-                   for part in list(figure)[-3:])
-    return Part(f'<g transform="{figure.get("transform")}">{hand}</g>', teacher.bounds)
+    body, arm = list(figure)[:-4], list(figure)[-4:]
+
+    def pack(parts):
+        markup = "".join(ET.tostring(part, encoding="unicode").replace(" />", "/>") for part in parts)
+        return Part(f'<g transform="{figure.get("transform")}">{markup}</g>', teacher.bounds)
+
+    return pack(body), pack(arm)
 
 
 def teacher_review():
-    teacher = place(KIT / "cast/guru-a-duduk", 11.86, 8.48, 0)
-    pencil = place(KIT / "props/pensil", 12.42, 11.72, 5.16, "kanan")
+    teacher, arm = split_writing_pose(place(KIT / "cast/guru-a-duduk", 11.86, 8.48, 0))
+    pencil = place(KIT / "props/pensil", 12.42, 11.33, 5.16, "kanan")
     return [
         *wall(7.75, 4.0, 11.9, 7.92),
         place(KIT / "props/papan-gabus", 15.53, 4.51, 2.18),
@@ -109,7 +114,7 @@ def teacher_review():
         place(KIT / "props/meja-guru", 12.4, 11.65, 0),
         place(printed_draft(), 11.64, 11.53, 5),
         recolour(pencil, "sand", "accent"),
-        writing_hand(teacher),
-        place(closed_laptop(), 14.43, 12.24, 5),
-        place(KIT / "props/gelas-teh", 9.39, 11.46, 5),
+        arm,
+        place(closed_laptop(), 14.63, 12.24, 5),
+        prop("gelas-teh", 9.39, 11.46, 5, scale=0.55),
     ]

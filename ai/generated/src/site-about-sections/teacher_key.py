@@ -47,7 +47,7 @@ def teacher_key():
         place(KIT / "props/kursi", x, y, 0),
         place(KIT / "cast/guru-e-duduk", x, y, 0),
         place(KIT / "props/meja-guru", x, y + 2.8, 0),
-        place(KIT / "props/laptop", x - 0.64, y + 2.76, 5),
-        place(KIT / "props/tempat-pensil", x + 2.64, y + 2.24, 5),
+        place(KIT / "props/laptop", x - 0.13, y + 2.76, 5, "kanan"),
+        place(KIT / "props/tempat-pensil", x - 2.65, y + 3.05, 5),
         place(make_key(), x + 1.8, y + 3.65, 5),
     ]

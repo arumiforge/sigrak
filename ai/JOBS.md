@@ -64,8 +64,13 @@ Claude reviewing) · `fix` (Claude listed fixes; do them on the same branch) · 
 - Build every image from the merged kit (`ai/generated/kit/`, brief 010) with a script
   `ai/generated/src/<batch>/build.py` that imports `ai/generated/kit/iso.py`, places kit parts and writes the files.
   Draw new parts only when the kit has none; put them in `ai/generated/src/<batch>/parts/` with the kit's rules.
-- One grid unit = 16 SVG units for the whole image; choose the slab size so the scene fills the brief's `viewBox` with
-  the empty area the brief asks for.
+- One scale per image; a standing adult stays 11 grid units (one `scale()` on the scene group is allowed). **Size the
+  slab to the subject (D-525):** the subject (people and the objects of the story, without slab and shadows) fills at
+  least 55 % of the `viewBox` width or height, the drawing is centred, and the front floor is no deeper than the scene
+  needs; keep the empty area the brief asks for.
+- Contact shadows fit each object's footprint and fall down-right (+x/+y) only, never across a wall.
+- The kit's `gelas-teh` is about twice a real tea glass: place it at about 0.55 at its bottom anchor until the kit is
+  fixed.
 - The **accent blue** goes on exactly the one object the brief names: recolour that part's tones to the `accent`
   tones of `palette.json`. Nothing else is blue except soft ink blue.
 - Every image gets a matching entry on `ai/generated/demo/index.html` (or a page linked from it) on `#FFFFFF`,
@@ -206,7 +211,7 @@ job's `Status:` to `delivered`. Commit message: `fix(ai): skin tones, peci and m
 
 ## J-03 — Loaders
 
-- **Status:** fix
+- **Status:** delivered (review passed and merged 2026-12-07; Claude installs it, then `done`)
 - **Pull request:** `art/codex-20261207-loaders` (#101)
 - **Batch:** `loaders` · **Brief:** [`prompts/003-memuat.md`](prompts/003-memuat.md) · **Needs:** —
 - **Script:** `ai/generated/src/loaders/build.py` (optional; the SVGs are small enough to write by hand)
@@ -261,8 +266,8 @@ link). Commit message: `fix(ai): solid leaf, seamless loop and larger strokes in
 
 ## J-04 — Login page illustration
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** fix
+- **Pull request:** `art/codex-20261207-pages-login` (#103)
 - **Batch:** `pages-login` · **Brief:** [`prompts/001-masuk-kkg.md`](prompts/001-masuk-kkg.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/pages-login/build.py`
 
@@ -280,14 +285,36 @@ Checks: `python3 ai/tools/check_assets.py 001`
 
 Commit and pull request title: `feat(ai): deliver the isometric login illustration (001)`
 
-Fixes: —
+Fixes (review of #103, 2026-12-07). The room, the three teachers facing the table, the props, the dress and respect rules and the one accent phone are
+right; keep them. Fix only these in `build.py` and `masuk-kkg.svg`:
+
+1. **Subject larger (D-525, shared rule).** The 33×33 room leaves the meeting group at about 20 % of the width and the front half of the
+   floor empty; at the 560 px column faces are about 8 px. Size the slab to the subject instead: the subject (people and the
+   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
+   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
+   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
+2. **Folder and worksheet stack overlap.** `props/map` at (18.65, 16.55) and `props/tumpukan-kertas` at (20.25, 15.5)
+   share about 1.1 × 0.9 units of the desk. Move the folder to about (17.9, 16.9) or the stack to about (20.3, 14.9)
+   so the footprints keep at least 0.2 units apart, all on the desktop and clear of the thermos, snack box and glasses.
+   Check: at 6× zoom on the desk no edge of one prop is drawn inside another.
+3. **Plant shadow falls towards the light.** Move the plant's contact shadow to the lower right of the pot (for example
+   (24.6, 1.6, 2.2, 2.2)), like the table's (style guide §6).
+4. **Tea glasses to real size.** The kit's `gelas-teh` reads as a head-sized mug: place the glasses at about 0.55 of
+   their kit size at their bottom-centre anchor, still standing on the desk.
+5. Keep the middle 60 % crop of the 360 px band showing all three teachers; check `demo/masuk-kkg.html` at 360 and 1280 px.
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
+reason; "Nothing." only when that is true.
+Commit message: `fix(ai): larger group, prop spacing and plant shadow in the login illustration (001)`.
 
 ---
 
 ## J-05 — Empty-state illustrations
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** fix
+- **Pull request:** `art/codex-20261207-states-empty` (#104)
 - **Batch:** `states-empty` · **Brief:** [`prompts/002-kosong.md`](prompts/002-kosong.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/states-empty/build.py`
 
@@ -307,14 +334,40 @@ Checks: `python3 ai/tools/check_assets.py 002`
 
 Commit and pull request title: `feat(ai): deliver the isometric empty-state illustrations (002)`
 
-Fixes: —
+Fixes (review of #104, 2026-12-07). The set reads as one family, the accents sit on the named objects, the rear-view pupils
+(`parts/murid-1-belakang.svg`, `parts/murid-2-belakang.svg`) and the build are right; keep them. Fix only these:
+
+1. **Subject larger (D-525, shared rule).** The subject spans only 32–45 % of the width and the vignettes sit low (for example
+   `kosong-dokumen` content y 130–393 of 480). Size the slab to the subject instead: the subject (people and the
+   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
+   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
+   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
+2. **The pencil in `kosong-bank-soal` is buried.** It is drawn at scale 2.1 inside a box at 3.4, so only its terracotta
+   end shows as a floating cube. Draw it at the box's scale and lay it across the tops of the cards, fully visible from
+   tip to end. Check: at 160 px it reads as a pencil.
+3. **Bu Siti pins the sheet (`kosong-jadwal`).** She faces the viewer with the board behind her shoulder. Draw a rear or
+   side view of GURU-E facing the board as `parts/guru-e-belakang.svg` (the way you drew the rear pupils: olive hijab
+   covering hair and neck, long tunic, same skin), her hand on the blue pin, about 1 grid unit from the board. Make the
+   pin at least 12 SVG units across. Check: no eyes visible, her hand touches the pin, the pin is at least 4 px at 160 px.
+4. **Pupils in the doorway (`kosong-murid`).** They stand inside the swing of the open leaf. Move both in front of the
+   opening between the frame posts, clear of the leaf; the boy in front, the girl a step behind, the empty desk seen
+   through the opening. Check: in plan no pupil's footprint touches the leaf.
+5. **Contact shadows fitted to their objects.** `shadow()` draws one fixed rectangle per image (it sticks out up-right in
+   `kosong-pencarian` and runs under the wall in `kosong-murid`). Fit each shadow to its object's footprint, offset only
+   down-right (+x/+y), never across a wall. Check at 960 px.
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
+reason; "Nothing." only when that is true.
+Commit message: `fix(ai): larger subjects, pencil, pinning pose, doorway and shadows in the empty states (002)`.
 
 ---
 
 ## J-06 — Share images
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** fix
+- **Pull request:** `art/codex-20261207-site-share` (#105)
 - **Batch:** `site-share` · **Brief:** [`prompts/005-bagikan-situs.md`](prompts/005-bagikan-situs.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-share/build.py`
 
@@ -334,14 +387,44 @@ Checks: `python3 ai/tools/check_assets.py 005`
 
 Commit and pull request title: `feat(ai): deliver the isometric share images (005)`
 
-Fixes: —
+Fixes (review of #105, 2026-12-07). The paper-cream background, the empty left 40 %, one accent per card, no text, Bu Ratna's dress, the receipt book idea
+and the small faithful exports are right; keep them. Fix only these:
+
+1. **Subject larger (D-525, shared rule).** The subject spans 12–22 % of the width and 24–35 % of the height, and sits low (y 254–560 of
+   630); at 300×157 Bu Ratna is about 12 px wide. Size the slab to the subject instead: the subject (people and the
+   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
+   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
+   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
+   For these cards: the scene fills about x 560–1150 (nothing left of x 500), the subject is at least 350 px high, and
+   its centre is at y 315 ± 30. Check at 300×157: the teacher, phone and papers, the five tab colours, the pencil and
+   the table can all be told apart.
+2. **The phone floats (`bagikan-beranda`).** Draw a seated GURU-A holding the phone as `parts/guru-a-duduk-ponsel.svg`:
+   forearm raised at chest height, the hand round the lower half of the phone, the accent case towards the viewer, head
+   bent slightly to it; kit skin, hijab, uniform and cord. Check at 400 %: no gap between hand and phone.
+3. **Tea glass to real size (`bagikan-beranda`).** Place `gelas-teh` at about 0.55 at its bottom anchor; its rim well
+   below her shoulders (under half her seated torso height).
+4. **Tabs read as tabs (`bagikan-fitur`).** Let all five tabs stick out of the page edge past the cover by at least 1 grid
+   unit, evenly spaced on one edge, each a three-tone solid with a gap; the terracotta tab stands against the pages or
+   slab, not the cover (change the cover colour if it still merges). Check at 300×157: five separate tab colours, no
+   stray flap at the cover corner.
+5. **No bars through the table (`bagikan-harga`).** Remove or cover the kit's sand bars on the right page; put at most one
+   short abstract mark inside each cell, none crossing a line; table lines in soft ink blue or graphite.
+6. **Name the Inkscape dependency.** `export_card()` calls `inkscape`: name it (version) and Pillow in the script's
+   docstring, and print a clear message and skip the exports when Inkscape is missing. Name the WebP setting (lossless)
+   in the PR body.
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
+reason; "Nothing." only when that is true.
+Commit message: `fix(ai): larger scenes, held phone, tabs and table in the share images (005)`.
 
 ---
 
 ## J-07 — Home page illustrations
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** fix
+- **Pull request:** `art/codex-20261207-site-home` (#106)
 - **Batch:** `site-home` · **Briefs:** [`prompts/006-satu-hari.md`](prompts/006-satu-hari.md),
   [`prompts/007-wizard-ponsel.md`](prompts/007-wizard-ponsel.md), [`prompts/008-jenjang.md`](prompts/008-jenjang.md)
   · **Needs:** J-02
@@ -371,14 +454,47 @@ Checks: `python3 ai/tools/check_assets.py 006 007 008`
 
 Commit and pull request title: `feat(ai): deliver the isometric home-page illustrations (006–008)`
 
-Fixes: —
+Fixes (review of #106, 2026-12-07). The build from the kit, Guru-C's same clothes in the three day scenes, one accent per image, the respect rules, the
+wizard screen and the demo page `beranda.html` are right; keep them. Fix only these:
+
+1. **The wizard hand holds the phone at phone scale.** Redraw `parts/wizard-tangan.svg` and `wizard-genggaman.svg` at the
+   phone's scale: palm about half to two-thirds of the phone's width (about 130–170 units), wrapped round the lower-left
+   side; the thumb on the bezel, covering no step or card; the sleeve no wider than the hand and running out past the
+   bottom-left edge of the `viewBox`. Keep Guru-E's sage tunic and skin. Check at 280 px: a hand holding a phone, no
+   sleeve end inside the frame, left and right margins within 20 units.
+2. **Pak Hasan at the board (`jenjang-mi`).** Step 4 and brief 008 put `guru-d` at `papan-tulis`; he stands by the door
+   about 9 units from it. Rearrange so his feet are within about 1.5 units of the board's wall, inside its width, facing
+   the pupils (for example board on the right part of the back wall, door with `keran-wudu` on the left part, taps still
+   visible). Check at 600 px: "teacher at the front" reads at once and no pupil hides the board.
+3. **Wall-mounted parts on a wall, no overlap.** In `jenjang-mi` the board's left 1.2 units overhang the low wall; in
+   `jenjang-sd` the board covers the right quarter of the louvre window. Every wall part sits fully on one wall segment
+   at least as tall as the part, with at least 0.4 units between window and board (scale the board to about 0.8 if both
+   do not fit). Check at 1600 px.
+4. **Subject larger (D-525, shared rule).** The four day scenes use only 65 % of the 640 width, the front half of each slab is empty
+   floor, and at 96 px the people are about 10 px tall and the ribbon a 1–2 px dot. Size the slab to the subject instead: the subject (people and the
+   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
+   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
+   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
+   For 006 aim higher: the tight bounding box spans at least 88 % of the canvas in its larger dimension; keep the four
+   at one scale. Check at 96 px: the phone, board, table and ribbon are recognisable.
+5. **Balance the jenjang framing.** Both 16:7 images use 96 % of the height and are off-centre (margins 186 and 152).
+   Keep at least 16 units free at top and bottom and centre the drawing (side margins within 16 units).
+6. **Tea glass to real size (`hari-sore`).** Scale `gelas-teh` to about 0.55 at its bottom anchor, clear of the phone,
+   clearly shorter than the phone's length.
+7. Under "Not done or different", name the wizard phone's close-up scale (22.5× the kit phone).
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
+reason; "Nothing." only when that is true.
+Commit message: `fix(ai): hand scale, teacher at the board and fuller framing in the home-page illustrations (006–008)`.
 
 ---
 
 ## J-08 — Role and level page heroes
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** fix
+- **Pull request:** `art/codex-20261207-site-roles` (#107)
 - **Batch:** `site-roles` · **Brief:** [`prompts/009-peran-jenjang.md`](prompts/009-peran-jenjang.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-roles/build.py`
 
@@ -399,7 +515,34 @@ Checks: `python3 ai/tools/check_assets.py 009`
 
 Commit and pull request title: `feat(ai): deliver the isometric role and level heroes (009)`
 
-Fixes: —
+Fixes (review of #107, 2026-12-07). The six scenes as one set, one accent each, the cast and dress (Bu Ratna, Bu Lina, Pak Yosef, the pengawas, the SD and
+MI uniforms), the distinct SD and MI rooms and the new wave pose built from kit functions are right; keep them. Fix
+only these:
+
+1. **Fill the open doorway (`peran-kepala-sekolah`).** The opening shows the page colour. In `principal()` paint the room
+   behind the frame first: a back plane in chalk-white right tone `#D9D1BF` with a sage dado (optionally a desk edge).
+   Check at 1100 px on `#000000`: no page-colour pixel inside the frame.
+2. **The wave reads (`parts/kepala-guru-b-wave.svg`).** Raise the near forearm so the hand is above the top of his hair
+   (about z 12.3) and out to the side of his head, upper arm angled away. Check at 450 px: wall visible between hand and
+   face.
+3. **Bu Made in front of the class (`jenjang-sd-hero`).** Place `guru-c-menunjuk` at about (20.5, 5.5) facing kiri,
+   move the whiteboard along the back wall beside her (about x 19–22), move the plant out of her way, add her contact
+   shadow. Check: her x is greater than every desk's, no desk covers her, all four pupils face her.
+4. **No seam above the MI window (`jenjang-mi-hero`).** Paint the left segment, the under-sill box, the lintel box, then the
+   right segment (or one wall solid with the opening cut out). Check: 8× zoom of (660, 250)–(750, 330) shows one wall face.
+5. **Let the mushola show (`jenjang-mi-hero`).** Move `rak-buku` off the window (onto the left wall facing kanan, or far
+   enough right to clear the frame). Check: the mushola's roof, white wall and door are all visible in the window.
+6. **Subject larger (D-525, shared rule).** On the 25×23 slab the front half is empty floor and people are about 30–75 px tall at the
+   450 px hero size; the operator's lanyard is a few pixels. Size the slab to the subject instead: the subject (people and the
+   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
+   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
+   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
+reason; "Nothing." only when that is true.
+Commit message: `fix(ai): doorway, wave, teacher placement, MI window and larger scenes in the role and level heroes (009)`.
 
 ---
 
@@ -434,8 +577,8 @@ Fixes: —
 
 ## J-10 — Section scenes of the role pages
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** fix
+- **Pull request:** `art/codex-20261207-site-role-sections` (#108)
 - **Batch:** `site-role-sections` · **Brief:** [`prompts/012-bagian-peran.md`](prompts/012-bagian-peran.md) ·
   **Needs:** J-02
 - **Script:** `ai/generated/src/site-role-sections/build.py`
@@ -459,14 +602,41 @@ without error and changes no file.
 
 Commit and pull request title: `feat(ai): deliver the isometric section scenes of the role pages (012)`
 
-Fixes: —
+Fixes (review of #108, 2026-12-07). The shared constants and `write_scene()` at the top of `build.py`, the axes and tones, the cast, one accent each, the
+`pengawas-binaan` and `guru-nilai` scenes and the padlock and checklist-binder parts are right; keep them. Fix only
+these:
+
+1. **Subject larger (D-525, shared rule).** In every scene the subject sits in the back half of the 20×17 slab with a large empty floor in
+   front; at 560 px a standing adult is about 75 px tall. Size the slab to the subject instead: the subject (people and the
+   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
+   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
+   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
+   Do it once in the shared constants (`SLAB_SIZE`, `SCENE_ORIGIN`, `SCENE_SCALE`) so J-11 and J-12 take the same values.
+2. **Pupils face the teacher (`guru-di-kelas`).** The class has its back to `GURU-A` and the board. Lay the room out as the
+   kit's `write_sample()` and your `kepsek-mengajar`: pupils, chairs and the two `meja-murid` `kanan` (facing +x),
+   `GURU-A` on the +x side beside the board; four pupils and one empty chair at a pair desk. Check: every pupil faces her.
+3. **Desks apart (`kepsek-mengajar`).** Move `meja-guru` (with `KEPSEK` and the folder) about +1.5 in x, or paint the
+   pupils' desk first. Check at 4×: no leg drawn over the other desk's drawers.
+4. **`pengawas-pkks`.** Move the plant to free floor (or remove it); keep at least 0.3 units between binder and laptop; make
+   the accent tab about 0.9 × 0.6 units standing up from the page edge. Check at 560 px: the blue tab is clearly visible.
+5. **Fill and centre `kepsek-data`.** Move the cabinet, plant and `KEPSEK` about 3 units towards the centre, lengthen the
+   wall to end at least 1 unit past the cabinet, add one wall item (`jendela-nako` or `papan-gabus`) or a second closed
+   cabinet; the padlock stays the only accent.
+6. **Window on the wall (`guru-nilai`).** Move `jendela-nako` at least 0.6 units to +x, or start the wall 1 unit earlier.
+7. Under "Not done or different", name that the kit's poses face the viewer, so `KEPSEK` cannot point at the board.
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
+reason; "Nothing." only when that is true.
+Commit message: `fix(ai): larger scenes, classroom facing, desk spacing and office corner in the role section scenes (012)`.
 
 ---
 
 ## J-11 — Section scenes of the level pages
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** fix
+- **Pull request:** `art/codex-20261207-site-level-sections` (#109)
 - **Batch:** `site-level-sections` · **Brief:** [`prompts/013-bagian-jenjang.md`](prompts/013-bagian-jenjang.md) ·
   **Needs:** J-02
 - **Script:** `ai/generated/src/site-level-sections/build.py`
@@ -490,14 +660,39 @@ without error and changes no file.
 
 Commit and pull request title: `feat(ai): deliver the isometric section scenes of the level pages (013)`
 
-Fixes: —
+Fixes (review of #109, 2026-12-07). The scope, the build, one accent per scene, the cast and respect rules (no religious symbol, book or script; abstract
+boards), the new parts and the demo page are right; keep them. Do J-10's fixes first, then fix only these:
+
+1. **Same constants as J-10.** Copy `SLAB_SIZE`, `SCENE_ORIGIN`, `SCENE_SCALE` from J-10's fixed `build.py` (branch
+   `art/codex-20261207-site-role-sections`); import them from there once J-10 is merged. Rebuild and check every scene
+   still fits the `viewBox` with the subject at least 55 % of the width or height (D-525).
+2. **`sd-agama`: walls above the doors.** In `religion_classes.py` build one continuous corridor wall at least 0.8 unit
+   taller than the door frame, at least 1.5 units of wall on each side of each door, a lintel over each, the sage dado
+   along the whole wall. Also carry the accent `tas-sekolah` by its handle in MURID-3's free hand (or on her back with
+   straps). Check at 1600 px: no door frame above the wall, no gap between bag and pupil.
+3. **`mi-wali-kelas`: door inside the wall.** One wall height from x 6.7 to 19.62, at least 0.8 unit above the door frame,
+   the door set in with a lintel; the cork board stays.
+4. **`sd-kurikulum` and `mi-kurikulum`: the teacher takes a binder.** Place the teacher at the open side of the shelf in
+   the `menunjuk` pose with one binder half out into the hand; change the `wood-brown` binder to a colour that stands
+   out from the shelf; in `mi-kurikulum` lay the prayer mat on top of the binders (z 6.94) or on the shelf top.
+5. **`sd-muatan-lokal`: the card shows.** Put the card on the calendar face at her raised hand, painted after the figure.
+6. **`sd-guru`: ball under his arm.** Tuck it against GURU-B's side at hip height, off the board; the pointing hand free.
+7. **`mi-agama`.** Face GURU-D `kanan` with his pointing hand over the board; move the `pensil` fully onto the desk.
+8. **`mi-kbc`.** Put the can's handle in MURID-4's hand at his depth, spout over the bed; move him in front of the trunk
+   or paint the tree after him.
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
+reason; "Nothing." only when that is true.
+Commit message: `fix(ai): walls, props in hand, pointing poses and larger scenes in the level section scenes (013)`.
 
 ---
 
 ## J-12 — Section scenes of the About and AI policy pages
 
 - **Status:** delivered
-- **Pull request:** `art/codex-20261207-site-about-sections`
+- **Pull request:** `art/codex-20261207-site-about-sections` (#110)
 - **Batch:** `site-about-sections` · **Brief:** [`prompts/014-bagian-tentang.md`](prompts/014-bagian-tentang.md) ·
   **Needs:** J-02
 - **Script:** `ai/generated/src/site-about-sections/build.py`
@@ -518,4 +713,24 @@ without error and changes no file.
 
 Commit and pull request title: `feat(ai): deliver the isometric section scenes of the About and AI policy pages (014)`
 
-Fixes: —
+Fixes (review of #110, 2026-12-07). The match with J-10's grid and light, no AI cliché, the tied paper stack, `ai-murid`, the plain key in `ai-kunci` and
+the ideas of `ai-guru` and `tentang-kebijakan` are right; keep them. Do J-10's fixes first, then fix only these:
+
+1. **Same constants as J-10.** Copy `SLAB_SIZE`, `SCENE_ORIGIN`, `SCENE_SCALE` from J-10's fixed `build.py` (branch
+   `art/codex-20261207-site-role-sections`); import them once J-10 is merged. Rebuild and check every scene still fits
+   with the subject at least 55 % of the width or height (D-525).
+2. **`tentang-misi`: the phone is in use.** Build a seated phone pose (as J-10's `guru-scan-pose`) so GURU-B holds it at
+   chest height, or lay it flat in front of him with the abstract form on its top face and his hand on it.
+3. **`tentang-kebijakan`.** Move `GURU-C` at least 0.8 units in front of the bookcase (outside its footprint); fill the
+   shelves with upright binders in neat rows (sand, terracotta, sage spines), one binder in the accent. Check at 560 px:
+   at least 80 % of the bookcase front visible.
+4. **`ai-kunci`.** Place the laptop `kanan` (side-on, as in `ai-murid`); move the pencil cup to the left end of the desk,
+   clear of her torso.
+5. **`ai-guru`.** Repaint the whole near arm (sleeve, forearm, hand) after the draft and pencil; shift the closed laptop
+   0.2 units in +x off the draft. Check at 4×: the arm is continuous from shoulder to pencil.
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
+reason; "Nothing." only when that is true.
+Commit message: `fix(ai): larger scenes, phone in use, bookcase and desk props in the About and AI policy scenes (014)`.
