@@ -1,0 +1,313 @@
+# Codex jobs
+
+The work list for **Codex**. Every run does **one job** from this file, exactly as written. Claude writes and orders
+the jobs, reviews each pull request and updates the statuses; the owner only starts Codex with the prompt in
+[`README.md`](README.md).
+
+## How to run a job (read every time)
+
+1. **Read the rules:** [`../AGENTS.md`](../AGENTS.md), [`CODEX.md`](CODEX.md) and the whole
+   [`style-guide.md`](style-guide.md). They win over anything a job or brief says.
+2. **Pick the job:** the first job below with `Status: fix`; if there is none, the first with `Status: ready`. Never
+   take a job that is `waiting`, `delivered` or `done`. If no job is `fix` or `ready`, stop: change nothing and
+   answer "No Codex job is ready in ai/JOBS.md."
+3. **Branch:**
+   - `ready`: a new branch `art/codex-<YYYYMMDD>-<batch>` from the latest `main` (`<batch>` from the job).
+   - `fix`: check out the branch named in the job's **Pull request** line, merge the latest `main` into it, and work
+     there; push to the same branch so the same pull request updates. Do only what the job's **Fixes** list asks.
+4. **Make it:** follow the job's steps in order. Read the brief(s) it names in full first. Put every script you write
+   in `ai/generated/src/<batch>/` (the job says which), so the files can be rebuilt by running it.
+5. **Check:** run every command under the job's **Checks** and fix every failure. Then look at the demo page in a
+   headless browser (Chromium/Playwright if you have it) on all four backgrounds and fix anything that does not read.
+6. **Status lines** (only these lines outside `ai/generated/`):
+   - the job's `Status:` line here → `delivered`, and its `Pull request:` line → the branch name;
+   - `status:` in the front matter of each brief the job names → `generated`;
+   - the Status column of those briefs in the queue of [`README.md`](README.md) → `generated`.
+7. **Commit** as `Arumi Studios <arumiforge@gmail.com>` with the message the job gives (Conventional Commits, no AI
+   attribution anywhere).
+8. **Pull request** into `main` with the title the job gives and this body (English, no attribution, no links to any
+   AI tool):
+
+   ```
+   Job J-NN · batch <batch> · brief(s) NNN
+
+   ## Files
+   - <path> — <size> — <one line: what it is>
+
+   ## Checks
+   <the output of every check command, last lines>
+
+   ## Not done or different from the brief
+   <each point with the reason, or "Nothing.">
+   ```
+
+9. **Stop.** One job per run. Never merge.
+
+Statuses: `waiting` (needs the job named in **Needs** merged first) · `ready` · `delivered` (pull request open,
+Claude reviewing) · `fix` (Claude listed fixes; do them on the same branch) · `done` (merged and installed).
+
+## Shared rules for the illustration jobs (J-04 to J-08)
+
+- Build every image from the merged kit (`ai/generated/kit/`, brief 010) with a script
+  `ai/generated/src/<batch>/build.py` that imports `ai/generated/kit/iso.py`, places kit parts and writes the files.
+  Draw new parts only when the kit has none; put them in `ai/generated/src/<batch>/parts/` with the kit's rules.
+- One grid unit = 16 SVG units for the whole image; choose the slab size so the scene fills the brief's `viewBox` with
+  the empty area the brief asks for.
+- The **accent blue** goes on exactly the one object the brief names: recolour that part's tones to the `accent`
+  tones of `palette.json`. Nothing else is blue except soft ink blue.
+- Every image gets a matching entry on `ai/generated/demo/index.html` (or a page linked from it) on `#FFFFFF`,
+  `#F2F2F7`, `#000000` and `#1C1C1E`, at its real size at 360 px and at 1280 px.
+- Optimise each SVG (coordinates at one decimal, no editor metadata, no unused `defs`); stay within the brief's
+  budget.
+
+---
+
+## J-01 — Logo, final set (direction C, lower case)
+
+- **Status:** ready
+- **Pull request:** —
+- **Batch:** `brand-logo` · **Brief:** [`prompts/004-logo.md`](prompts/004-logo.md) (round 2) · **Needs:** —
+- **Script:** `ai/generated/src/brand-logo/build.py`
+
+Steps:
+
+1. Read brief 004 from the top: the **Round 2** section wins over the rest. Open the six reference files in
+   `ai/prompts/ref/004-arah-c/`.
+2. In `build.py`, read the mark paths from `ref/004-arah-c/sigrak-tanda.svg` and the wordmark paths from
+   `ref/004-arah-c/sigrak-tulisan-kecil.svg`. Do not redraw them: the front face and the wordmark are these paths.
+3. Build the 3D mark (brief 004, Round 2 table):
+   - Flatten each stroke outline to a polygon (at least 8 points per curve segment; `svgpathtools` and `shapely`
+     are fine, or write the Bézier flattening yourself).
+   - Depth vector `v = d · (cos 30°, −sin 30°)` in SVG coordinates (up and to the right), with `d` = 20 % of the short
+     stroke's width.
+   - For every outline edge `p0→p1`, the side face is the quad `p0, p1, p1+v, p0+v`. Keep only the quads on the
+     visible side (the edge's outward normal points away from the front face's interior in the direction of `v`).
+     Give a quad the "up or left" tone when its outward normal points up or left, else the "down or right" tone.
+   - Union the quads per tone, subtract the front face, simplify to 0.5 units and write: side faces first (back),
+     front face last (front). Grow the `viewBox` by the extrusion.
+4. Lockups: take `ref/004-arah-c/sigrak-logo-kecil.svg` and `sigrak-logo-tumpuk-kecil.svg`, keep the wordmark and
+   spacing exactly, put the 3D mark where the flat mark was (same front-face size and position).
+5. Write the 20 SVGs: the 4 layouts (`sigrak-tanda`, `sigrak-logo-kecil`, `sigrak-logo-tumpuk-kecil`,
+   `sigrak-tulisan-kecil`) × the 5 colourways (`""`, `-gelap`, `-hitam`, `-putih`, `-app`) to
+   `ai/generated/install/img/logo/`. Colours exactly as the Round 2 table; `-app` with `currentColor`, the mark in
+   `<g class="logo__mark">`, the word in `<g class="logo__word">`. No strokes, no `<text>`, ≤ 8 KB each.
+6. `favicon.svg`: start from `ref/004-arah-c/sigrak-favicon.svg` (flat, white on the `#0068DB` tile), keep it flat,
+   snap to the 16-unit grid, ≤ 2 KB. `favicon.ico` with 16, 32 and 48 px from it (Pillow:
+   `img.save("favicon.ico", sizes=[(16,16),(32,32),(48,48)])`), into `ai/generated/install/`.
+7. App icons from the 3D mark in the `-putih` tones on `#0068DB`: `apple-touch-icon.png` 180×180 full-bleed opaque;
+   `ikon-192.png`, `ikon-512.png` on a rounded square (radius 20 %), transparent outside; `ikon-maskable-192.png`,
+   `ikon-maskable-512.png` full-bleed opaque, the mark inside a centred box of about 65 % of the side.
+8. PNG exports into `ai/generated/install/img/logo/png/` at the widths of brief 004 ("Files (round 2)") for the
+   colourways `""`, `-gelap`, `-hitam`, `-putih`, transparent background, exact widths in the file names. Render SVG
+   to PNG with `cairosvg`, `rsvg-convert` or headless Chromium; optimise losslessly (≤ 60 KB up to 640 px wide).
+9. `ai/generated/logo/final/lembar.png` (2400×1600, the sheet of brief 004 for this one logo) and the usage page
+   `ai/generated/demo/logo.html` (clear space, minimum sizes, the five colourways on their backgrounds, the 3D mark
+   next to the flat favicon at 16, 24 and 32 px, what not to do), linked from `ai/generated/demo/index.html`.
+10. Do the Codex hand checks of brief 004.
+
+Checks: `python3 ai/tools/check_assets.py 004` · `python3 ai/generated/src/brand-logo/build.py` runs again without
+error and changes no file.
+
+Commit and pull request title: `feat(ai): deliver the final logo set, direction C (004)`
+
+Fixes: —
+
+---
+
+## J-02 — Isometric kit (grid helper, palette, cast, props)
+
+- **Status:** ready
+- **Pull request:** —
+- **Batch:** `iso-kit` · **Brief:** [`prompts/010-kit-isometrik.md`](prompts/010-kit-isometrik.md) · **Needs:** —
+- **Script:** `ai/generated/kit/iso.py` (the kit's own helper) and `ai/generated/src/iso-kit/build.py` (draws the parts)
+
+Steps:
+
+1. Read brief 010 and style guide §3, §5–§7 again; the kit fixes how every later image looks.
+2. Write `ai/generated/kit/palette.json` from style guide §5 exactly, then `ai/generated/kit/iso.py` with the
+   functions of brief 010 (standard library only). `python3 ai/generated/kit/iso.py` without arguments writes the
+   sample diorama `ai/generated/kit/sample.svg`.
+3. In `src/iso-kit/build.py`, draw every prop of brief 010 from `box()` and simple paths, both facings where the prop
+   is not symmetric, anchor at the floor point under its middle, into `ai/generated/kit/props/`.
+4. Draw the people: start with one adult (`guru-a`) and one pupil (`murid-2`) in all poses and both facings, check
+   them on the demo page, then make the others from the same body templates (change head covering, hair, skin tone,
+   clothes only), into `ai/generated/kit/cast/`. Uniform and clothing colours as separate paths.
+5. Write `ai/generated/kit/README.md` (units, axes, names, how a build script places parts and recolours the accent).
+6. Demo page `ai/generated/demo/kit.html`, linked from `ai/generated/demo/index.html` (brief 010, "Demo").
+
+Checks: `python3 ai/tools/check_assets.py 010` · `python3 ai/generated/kit/iso.py`
+
+Commit and pull request title: `feat(ai): add the shared isometric kit (010)`
+
+Fixes: —
+
+---
+
+## J-03 — Loaders
+
+- **Status:** ready
+- **Pull request:** —
+- **Batch:** `loaders` · **Brief:** [`prompts/003-memuat.md`](prompts/003-memuat.md) · **Needs:** —
+- **Script:** `ai/generated/src/loaders/build.py` (optional; the SVGs are small enough to write by hand)
+
+Steps:
+
+1. Read brief 003 (Design, Files, CSS contract) and style guide §9.
+2. `memuat-kecil.svg`: an isometric cube in a 20×20 `viewBox`, three face paths with the classes of the brief,
+   `fill="currentColor"` with `fill-opacity` 1 / 0.72 / 0.48.
+3. `memuat-halaman.svg`: the isometric open book on a low slab in a 96×96 `viewBox`, faces in `currentColor` with the
+   same opacities, the four part classes of the brief.
+4. `css/memuat.css` exactly to the CSS contract, including the reduced-motion block; no hard-coded colours.
+5. Demo page `ai/generated/demo/memuat.html`, linked from `ai/generated/demo/index.html`: inside a primary and a
+   secondary button, inline next to text, the page loader in a card, the skeleton; light and dark; a switch that
+   simulates reduced motion.
+
+Checks: `python3 ai/tools/check_assets.py 003`
+
+Commit and pull request title: `feat(ai): deliver the isometric loaders (003)`
+
+Fixes: —
+
+---
+
+## J-04 — Login page illustration
+
+- **Status:** waiting
+- **Pull request:** —
+- **Batch:** `pages-login` · **Brief:** [`prompts/001-masuk-kkg.md`](prompts/001-masuk-kkg.md) · **Needs:** J-02
+- **Script:** `ai/generated/src/pages-login/build.py`
+
+Steps:
+
+1. Read brief 001 and the shared rules above.
+2. A classroom corner on a slab (two walls: louvre window on the left wall, whiteboard on the right wall), two
+   `meja-murid` pushed together in the middle, `guru-a` (`menunjuk`), `guru-d` (`ponsel`, the phone recoloured to the
+   accent) and `guru-c` (`duduk`, writing) around them, the props of the brief on the desks.
+3. Keep the top quarter of the `viewBox` calm (wall tops only) and the three figures inside the middle 60 % of the
+   width (the 328 px crop of the brief).
+4. Write `ai/generated/install/img/hero/masuk-kkg.svg` and add it to the demo page.
+
+Checks: `python3 ai/tools/check_assets.py 001`
+
+Commit and pull request title: `feat(ai): deliver the isometric login illustration (001)`
+
+Fixes: —
+
+---
+
+## J-05 — Empty-state illustrations
+
+- **Status:** waiting
+- **Pull request:** —
+- **Batch:** `states-empty` · **Brief:** [`prompts/002-kosong.md`](prompts/002-kosong.md) · **Needs:** J-02
+- **Script:** `ai/generated/src/states-empty/build.py`
+
+Steps:
+
+1. Read brief 002 and the shared rules above.
+2. Six images on one small square slab each, same slab size and scale in all six, the subject filling about 70 % of
+   the square: `kosong-murid` (`murid-1` and `murid-4` `kursi-roda-jalan` seen from behind at an open `pintu`, empty
+   `meja-murid` inside; the bag on the wheelchair in the accent), `kosong-dokumen` (`meja-guru`, `map` in the accent,
+   `pensil`, `gelas-teh`), `kosong-bank-soal` (`kotak-kartu` with one divider card in the accent, `pensil`),
+   `kosong-jadwal` (`guru-e` pinning a blank sheet on `papan-gabus`, the pin in the accent), `kosong-pencarian`
+   (`kaca-pembesar` with the handle in the accent on `buku-terbuka`, `tanaman`), `kosong-notifikasi` (`lonceng` on two
+   `buku`, one spine in the accent).
+3. Write the six files to `ai/generated/install/img/state/` and show them side by side at 160 px on the demo page.
+
+Checks: `python3 ai/tools/check_assets.py 002`
+
+Commit and pull request title: `feat(ai): deliver the isometric empty-state illustrations (002)`
+
+Fixes: —
+
+---
+
+## J-06 — Share images
+
+- **Status:** waiting
+- **Pull request:** —
+- **Batch:** `site-share` · **Brief:** [`prompts/005-bagikan-situs.md`](prompts/005-bagikan-situs.md) · **Needs:** J-02
+- **Script:** `ai/generated/src/site-share/build.py`
+
+Steps:
+
+1. Read brief 005 and the shared rules above.
+2. Each SVG starts with one full-size `#F7F2EB` rectangle (the one exception to transparency); the left 40 % stays
+   empty paper; the subject on a small slab in the right part: `bagikan-beranda` (`guru-a` `duduk` at `meja-guru`
+   with the phone in the accent and `tumpukan-kertas`), `bagikan-fitur` (a closed workbook from `buku` with five tabs
+   in terracotta, sage, sand, wood brown and the accent), `bagikan-harga` (an open receipt book from `buku-terbuka`
+   with ruled abstract lines and `pensil` in the accent).
+3. Write the SVGs to `ai/generated/install/img/share/`, then render each to 1200×630 and save
+   `<name>.jpg` (quality about 85) and `<name>.webp` next to it, each ≤ 180 KB. Check that the subject still reads at
+   300×157 on the demo page.
+
+Checks: `python3 ai/tools/check_assets.py 005`
+
+Commit and pull request title: `feat(ai): deliver the isometric share images (005)`
+
+Fixes: —
+
+---
+
+## J-07 — Home page illustrations
+
+- **Status:** waiting
+- **Pull request:** —
+- **Batch:** `site-home` · **Briefs:** [`prompts/006-satu-hari.md`](prompts/006-satu-hari.md),
+  [`prompts/007-wizard-ponsel.md`](prompts/007-wizard-ponsel.md), [`prompts/008-jenjang.md`](prompts/008-jenjang.md)
+  · **Needs:** J-02
+- **Script:** `ai/generated/src/site-home/build.py`
+
+Steps:
+
+1. Read briefs 006, 007, 008 and the shared rules above.
+2. 006, four square slabs, `guru-c` in the same clothes in the first three: `hari-pagi` (at an open `pintu` with
+   `rak-sepatu`, `ponsel` pose, phone in the accent; `murid-1` and `murid-4` putting bags down), `hari-setelah-pelajaran`
+   (beside `papan-tulis`, `ponsel` pose, phone in the accent), `hari-sore` (at a simple home kitchen table, `duduk`,
+   phone in the accent, `gelas-teh`; plain walls, no temple gate or other religious building),
+   `hari-akhir-semester` (`tumpukan-kertas` tied with a ribbon in the accent on `meja-guru`, no person). Readable at
+   96 px.
+3. 007, `wizard-ponsel`: one large `ponsel` standing upright on a desk-edge slab, `guru-e`'s hand and olive sleeve
+   holding it; the screen exactly as brief 007 (four-step bar with two steps in the accent, heading bar, two lines,
+   three cards with the middle one in the accent), all abstract blocks.
+4. 008, two wide cut-away classrooms at 16:7: `jenjang-sd` (`guru-b` `berdiri` between rows of `meja-murid`, SD
+   pupils `murid-1`, `murid-2`, `murid-3`, `murid-5`, one `buku` in the accent) and `jenjang-mi` (`guru-d` at
+   `papan-tulis`, pupils `murid-2`, `murid-4` (wheelchair) and `murid-6` in the MI uniform recolour, `peci-murid` on
+   the boys,
+   `keran-wudu` seen through the open `pintu`, one `buku` in the accent).
+5. Write the files to `ai/generated/install/img/langkah/` and `ai/generated/install/img/section/` and add them to the
+   demo page.
+
+Checks: `python3 ai/tools/check_assets.py 006 007 008`
+
+Commit and pull request title: `feat(ai): deliver the isometric home-page illustrations (006–008)`
+
+Fixes: —
+
+---
+
+## J-08 — Role and level page heroes
+
+- **Status:** waiting
+- **Pull request:** —
+- **Batch:** `site-roles` · **Brief:** [`prompts/009-peran-jenjang.md`](prompts/009-peran-jenjang.md) · **Needs:** J-02
+- **Script:** `ai/generated/src/site-roles/build.py`
+
+Steps:
+
+1. Read brief 009 and the shared rules above.
+2. Six 4:3 dioramas with the same slab size, grid scale and light: `peran-guru` (`guru-a` `duduk` at `meja-guru`,
+   `map` in the accent, `gelas-teh`, abstract pupils' drawings on the wall), `peran-kepala-sekolah` (a corridor slab,
+   `kepsek` `ponsel` pose with the phone in the accent, `guru-b` at a classroom `pintu` waving), `peran-operator`
+   (`operator` `duduk` at `laptop` in an office with `lemari-arsip`, blank name cards; the lanyard is the accent),
+   `peran-pengawas` (`pengawas` and `kepsek` `duduk` at a table with a `laptop` showing abstract bars, a mug in the
+   accent, a laptop bag on a chair), `jenjang-sd-hero` (`guru-c` with `murid-1`, `murid-2`, `murid-3`, `murid-5` at
+   shared desks, a `buku` in the accent), `jenjang-mi-hero` (`guru-e` reading a printed lesson plan with MI pupils
+   `murid-2`, `murid-4`, `murid-6` (MI uniform recolour, `peci-murid` on the boys) round a table, `mushola` seen through the window, a `buku` in the accent).
+3. Write the six files to `ai/generated/install/img/hero/` and add them to the demo page.
+
+Checks: `python3 ai/tools/check_assets.py 009`
+
+Commit and pull request title: `feat(ai): deliver the isometric role and level heroes (009)`
+
+Fixes: —

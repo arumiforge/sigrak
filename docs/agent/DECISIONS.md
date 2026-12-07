@@ -2704,3 +2704,11 @@ Accepted · 2026-12-07 · owner's choice (2026-12-07) · refines D-390 and D-501
 - **Format:** SVG with a fixed palette and one accent object in `#0068DB` (the one place an asset carries the brand blue), one file for light and dark pages, budgets per area in `ai/style-guide.md` §6; share images add JPG and WebP exports for `og:image`. `ai/tools/check_assets.py` checks `kind: isometric`.
 - **The first deliveries** (gouache paintings, PRs #79, #81, #83, #84, #85; line loaders #80) were closed unmerged and their branches deleted; briefs 001–009 keep their content and only change style.
 Reason: the owner wants the whole visual identity in a modern 3D isometric look, consistent with D-501.
+
+### D-517 — Codex works from a job list in the repository; one fixed starter prompt
+Accepted · 2026-12-07 · owner's choice (2026-12-07) · refines D-390; SIGRAK change to F-011 (`docs/fondasi/visual-assets.md`)
+- **`ai/JOBS.md`** holds Codex's work, written out in full by Claude: one job per pull request, in order, each with its brief(s), steps, files, checks, commit message and pull request title, and a status (`waiting` with **Needs**, `ready`, `delivered`, `fix` with a **Fixes** list, `done`).
+- **One starter prompt** for every run (`ai/README.md`): it only tells Codex to read `AGENTS.md` and do the next job in `ai/JOBS.md`. Fixes are written into the job on `main`, so the same prompt makes Codex fix its open pull request.
+- **Shared isometric kit first:** brief 010 (`ai/generated/kit/`: grid helper, palette, the cast in every pose, props) is built before the illustration jobs, which compose their images from it with scripts kept in `ai/generated/src/<batch>/`.
+- `ai/tools/check_assets.py` also checks the kit (`kind: kit`) and the logo's round-2 set (`kind: logo`).
+Reason: the owner wants Codex's work prepared in detail in the repository so a run only needs a short prompt; a shared kit keeps the people and furniture the same in every isometric image (D-516).

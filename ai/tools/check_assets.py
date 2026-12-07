@@ -6,14 +6,15 @@ Usage (from the repository root):
     python3 ai/tools/check_assets.py 015 019    # only these brief IDs, whatever their status
     python3 ai/tools/check_assets.py --all      # every brief that is not "done"
 
-Kinds: "isometric" (SVG illustrations, D-516), "svg" (masks, loaders, CSS), "painting" (older WebP briefs, kept for
-reference), "logo" (checked by hand).
+Kinds: "isometric" (SVG illustrations, D-516), "kit" (the shared isometric kit, brief 010), "logo" (round 2 final
+set; round 1 is checked by hand), "svg" (masks, loaders, CSS), "painting" (older WebP briefs, kept for reference).
 Needs Python 3.9+ and Pillow (pip install pillow) for the WebP/JPEG checks.
 Exit code 1 when any check fails.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -280,6 +281,199 @@ def check_isometric(brief: str, fm: dict[str, str]) -> None:
         fail(brief, "missing ai/generated/demo/index.html")
 
 
+KIT = GEN / "kit"
+KIT_CAST = ["guru-a", "guru-b", "guru-c", "guru-d", "guru-e", "kepsek", "murid-1", "murid-2", "murid-3", "murid-4",
+            "murid-5", "murid-6", "operator", "pengawas"]
+KIT_POSES = ["berdiri", "duduk", "menunjuk", "ponsel"]
+KIT_POSES_WHEELCHAIR = ["kursi-roda", "kursi-roda-jalan", "ponsel"]
+KIT_PROPS = ["meja-murid", "meja-guru", "kursi", "papan-tulis", "jendela-nako", "pintu", "rak-buku", "lemari-arsip",
+             "tanaman", "kipas-angin", "papan-gabus", "rak-sepatu", "tas-sekolah", "buku", "buku-terbuka", "map",
+             "tumpukan-kertas", "ponsel", "laptop", "gelas-teh", "termos", "kotak-kue", "tempat-pensil",
+             "kaca-pembesar", "lonceng", "kotak-kartu", "pensil", "bendera", "keran-wudu", "mushola", "pohon",
+             "peci-murid", "kursi-roda"]
+KIT_PART_KB = 12
+
+
+def check_part_svg(brief: str, path: Path, budget_kb: float) -> None:
+    """Isometric SVG rules without the accent requirement (kit parts)."""
+    rel = path.relative_to(ROOT)
+    raw = path.read_text(encoding="utf-8")
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as e:
+        fail(brief, f"{rel} is not valid XML: {e}")
+        return
+    if root.get("viewBox") is None:
+        fail(brief, f"{rel} has no viewBox")
+    for el in root.iter():
+        tag = el.tag.split("}", 1)[-1]
+        if tag not in ISO_ALLOWED_TAGS:
+            fail(brief, f"{rel} contains <{tag}> (allowed: style guide §6)")
+        for key, value in el.attrib.items():
+            k = key.split("}", 1)[-1]
+            if k.lower().startswith("on"):
+                fail(brief, f"{rel} has an event handler '{k}'")
+            if k == "href" and not value.startswith("#"):
+                fail(brief, f"{rel} references an external resource '{value}'")
+            if k in {"filter", "mask"}:
+                fail(brief, f"{rel} uses '{k}'")
+    if re.search(r"@import|url\((?!#)", raw):
+        fail(brief, f"{rel} loads an external resource")
+    kb = path.stat().st_size / 1024
+    if kb > budget_kb:
+        fail(brief, f"{rel} is {kb:.1f} KB, budget {budget_kb:g} KB")
+    ok()
+
+
+def check_kit(brief: str, fm: dict[str, str]) -> None:
+    for f in ("iso.py", "palette.json", "README.md"):
+        if not (KIT / f).is_file():
+            fail(brief, f"missing ai/generated/kit/{f}")
+    pal = KIT / "palette.json"
+    if pal.is_file():
+        try:
+            data = json.loads(pal.read_text(encoding="utf-8"))
+            accent = [c.lower() for c in data.get("accent", [])]
+            if accent[:1] != [ACCENT]:
+                fail(brief, f"palette.json accent must start with {ACCENT.upper()} (style guide §5)")
+        except (ValueError, AttributeError) as e:
+            fail(brief, f"palette.json cannot be read: {e}")
+    for code in KIT_CAST:
+        poses = KIT_POSES_WHEELCHAIR if code == "murid-4" else KIT_POSES
+        for pose in poses:
+            for facing in ("kiri", "kanan"):
+                path = KIT / "cast" / f"{code}-{pose}-{facing}.svg"
+                if not path.is_file():
+                    fail(brief, f"missing {path.relative_to(ROOT)}")
+                else:
+                    check_part_svg(brief, path, KIT_PART_KB)
+    for name in KIT_PROPS:
+        found = sorted((KIT / "props").glob(f"{name}.svg")) + sorted((KIT / "props").glob(f"{name}-*.svg"))
+        found = [f for f in found if f.stem == name or f.stem[len(name) + 1:] in {"kiri", "kanan", "tutup", "tutup-kiri", "tutup-kanan"}]
+        if not found:
+            fail(brief, f"missing ai/generated/kit/props/{name}[-kiri|-kanan].svg")
+        for path in found:
+            check_part_svg(brief, path, KIT_PART_KB)
+    if not (GEN / "demo" / "kit.html").is_file():
+        fail(brief, "missing ai/generated/demo/kit.html")
+
+
+LOGO_SUFFIXES = ["", "-gelap", "-hitam", "-putih", "-app"]
+LOGO_PNG = {"tanda": [64, 256, 1024], "logo": [320, 640, 1280, 2560], "logo-tumpuk": [256, 512, 1024], "tulisan": [320, 1280]}
+
+
+def check_logo_svg(brief: str, path: Path, suffix: str, budget_kb: float) -> None:
+    rel = path.relative_to(ROOT)
+    raw = path.read_text(encoding="utf-8")
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as e:
+        fail(brief, f"{rel} is not valid XML: {e}")
+        return
+    if root.get("viewBox") is None:
+        fail(brief, f"{rel} has no viewBox")
+    for el in root.iter():
+        tag = el.tag.split("}", 1)[-1]
+        if tag in FORBIDDEN_SVG_TAGS or tag in {"style", "filter", "mask", "linearGradient", "radialGradient"}:
+            fail(brief, f"{rel} contains <{tag}>")
+        for key, value in el.attrib.items():
+            k = key.split("}", 1)[-1]
+            if k.lower().startswith("on"):
+                fail(brief, f"{rel} has an event handler '{k}'")
+            if k == "href" and not value.startswith("#"):
+                fail(brief, f"{rel} references an external resource '{value}'")
+            if k == "stroke" and value not in {"none"}:
+                fail(brief, f"{rel} uses a stroke (expand strokes to fills)")
+    if re.search(r"@import|@font-face|url\(", raw):
+        fail(brief, f"{rel} loads an external resource or a font")
+    colours = {c.lower() for c in re.findall(r"#[0-9a-fA-F]{3,6}\b", raw)}
+    allowed = {
+        "-app": set(),
+        "-hitam": {"#000", "#000000"},
+        "-putih": {"#fff", "#ffffff"},
+    }.get(suffix)
+    if allowed is not None and not colours <= allowed:
+        fail(brief, f"{rel} may only use {', '.join(sorted(allowed)) or 'currentColor'} (found {', '.join(sorted(colours - allowed))})")
+    if suffix == "-app" and "currentColor" not in raw:
+        fail(brief, f"{rel} must use currentColor")
+    kb = path.stat().st_size / 1024
+    if kb > budget_kb:
+        fail(brief, f"{rel} is {kb:.1f} KB, budget {budget_kb:g} KB")
+    ok()
+
+
+def check_png(brief: str, path: Path, size: tuple[int, int] | None, width: int | None, opaque: bool | None, budget_kb: float | None = None) -> None:
+    if not path.is_file():
+        fail(brief, f"missing {path.relative_to(ROOT)}")
+        return
+    try:
+        from PIL import Image
+    except ImportError:
+        fail(brief, "Pillow is not installed (pip install pillow)")
+        return
+    rel = path.relative_to(ROOT)
+    with Image.open(path) as img:
+        if size and img.size != size:
+            fail(brief, f"{rel} is {img.width}×{img.height}, expected {size[0]}×{size[1]}")
+        if width and img.width != width:
+            fail(brief, f"{rel} is {img.width} px wide, expected {width}")
+        has_alpha = "A" in img.getbands()
+        if opaque is True and has_alpha and img.getchannel("A").getextrema()[0] < 255:
+            fail(brief, f"{rel} must be fully opaque")
+        if opaque is False and not has_alpha:
+            fail(brief, f"{rel} must have a transparent background")
+    if budget_kb and path.stat().st_size / 1024 > budget_kb:
+        fail(brief, f"{rel} is {path.stat().st_size / 1024:.0f} KB, budget {budget_kb:g} KB")
+    ok()
+
+
+def check_logo(brief: str, fm: dict[str, str]) -> None:
+    if fm.get("round") != "2":
+        print(f"skip {brief}: logo round {fm.get('round')} is checked by hand")
+        return
+    case = fm.get("case", "")
+    if case not in {"kecil", "kapital"}:
+        fail(brief, f"case must be kecil or kapital, not '{case}'")
+        return
+    logo = INSTALL / "img" / "logo"
+    layouts = {"tanda": "sigrak-tanda", "logo": f"sigrak-logo-{case}", "logo-tumpuk": f"sigrak-logo-tumpuk-{case}", "tulisan": f"sigrak-tulisan-{case}"}
+    for key, base in layouts.items():
+        for suffix in LOGO_SUFFIXES:
+            path = logo / f"{base}{suffix}.svg"
+            if not path.is_file():
+                fail(brief, f"missing {path.relative_to(ROOT)}")
+            else:
+                check_logo_svg(brief, path, suffix, 8)
+        for suffix in LOGO_SUFFIXES[:4]:
+            for w in LOGO_PNG[key]:
+                check_png(brief, logo / "png" / f"{base}{suffix}-{w}.png", None, w, False, 60 if w <= 640 else None)
+    fav = logo / "favicon.svg"
+    if not fav.is_file():
+        fail(brief, f"missing {fav.relative_to(ROOT)}")
+    else:
+        check_logo_svg(brief, fav, "", 2)
+    ico = INSTALL / "favicon.ico"
+    if not ico.is_file():
+        fail(brief, "missing ai/generated/install/favicon.ico")
+    else:
+        try:
+            from PIL import Image
+            with Image.open(ico) as img:
+                sizes = set(img.info.get("sizes", set()))
+            if not {(16, 16), (32, 32), (48, 48)} <= sizes:
+                fail(brief, f"favicon.ico must hold 16, 32 and 48 px (has {sorted(sizes)})")
+            ok()
+        except ImportError:
+            fail(brief, "Pillow is not installed (pip install pillow)")
+    check_png(brief, logo / "apple-touch-icon.png", (180, 180), None, True)
+    for s in (192, 512):
+        check_png(brief, logo / f"ikon-{s}.png", (s, s), None, False)
+        check_png(brief, logo / f"ikon-maskable-{s}.png", (s, s), None, True)
+    for f in (GEN / "logo" / "final" / "lembar.png", GEN / "demo" / "logo.html"):
+        if not f.is_file():
+            fail(brief, f"missing {f.relative_to(ROOT)}")
+
+
 def main(argv: list[str]) -> int:
     ids = [a for a in argv if a.isdigit()]
     every = "--all" in argv
@@ -297,6 +491,10 @@ def main(argv: list[str]) -> int:
         checked += 1
         if kind == "isometric":
             check_isometric(bid, fm)
+        elif kind == "kit":
+            check_kit(bid, fm)
+        elif kind == "logo":
+            check_logo(bid, fm)
         elif kind == "painting":
             check_painting(bid, fm)
         elif kind == "svg":

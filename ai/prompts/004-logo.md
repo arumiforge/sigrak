@@ -20,11 +20,12 @@ status: requested
   [`ai/prompts/ref/004-arah-c/`](ref/004-arah-c/): `sigrak-tanda.svg` (the mark), `sigrak-logo-kecil.svg`,
   `sigrak-logo-tumpuk-kecil.svg`, `sigrak-tulisan-kecil.svg`, `sigrak-favicon.svg`, `sigrak-ikon-aplikasi.svg`.
   Keep the shape of the two strokes, their angle, taper and gap, and the wordmark as they are there.
-- **Isometric mark (D-516):** the mark becomes a **3D isometric solid** on the grid of `ai/style-guide.md` §6: the two
-  strokes of direction C lie on the top plane and are extruded downward as slabs, thickness about 20 % of the short
-  stroke's width, true isometric (30°), no perspective. Three flat tones, light from the upper left:
+- **Isometric mark (D-516):** the mark becomes a **3D solid**. Its **front face is the round-1 mark of C, unchanged**
+  (the exact paths of `ref/004-arah-c/sigrak-tanda.svg`), so the logo stays as readable as the flat one. The solid is
+  extruded backwards along the isometric depth axis of `ai/style-guide.md` §6 (towards the upper right, 30° above the
+  horizontal), depth about 20 % of the short stroke's width. No perspective, no bevel. Three flat tones:
 
-  | Colourway | Top | Left | Right | Wordmark |
+  | Colourway | Front face | Side faces facing up or left | Side faces facing down or right | Wordmark |
   | --- | --- | --- | --- | --- |
   | _(none)_ | `#0068DB` | `#0057B8` | `#004A9C` | `#1C1C1E` |
   | `-gelap` | `#409CFF` | `#2F86E8` | `#1F6CC4` | `#F2F2F7` |
@@ -32,10 +33,11 @@ status: requested
   | `-putih` | `#FFFFFF` | `#FFFFFF` at 0.82 | `#FFFFFF` at 0.64 | `#FFFFFF` |
   | `-app` | `currentColor` | `currentColor` at 0.72 | `currentColor` at 0.48 | `currentColor` |
 
-  Side faces are separate paths (`fill-opacity` for the single-colour ways), no gradients, outlines or shadows.
+  Side faces are separate paths (`fill-opacity` for the single-colour ways), no gradients, outlines or shadows. How to
+  build them is in `ai/JOBS.md`, job J-01.
 - **The wordmark stays flat:** lower case `sigrak` in Plus Jakarta Sans 700 outlines, as in the reference; it is not
-  extruded, so it stays readable at 16–24 px and in print. In the lockups the mark's top plane sits on the wordmark's
-  optical centre line.
+  extruded, so it stays readable at 16–24 px and in print. In the lockups the front face takes the place of the flat mark
+  of the reference lockup, same size and spacing; the extrusion goes into the clear space.
 - **Small sizes stay flat:** `favicon.svg`, `favicon.ico` and every mark shown below 24 px use only the top faces of
   the strokes (the flat silhouette of direction C), white on the `#0068DB` tile. The app icons (`apple-touch-icon`,
   `ikon-*`) use the isometric mark in white tones (`-putih`) on `#0068DB`.
@@ -243,12 +245,8 @@ Claude and the owner (review):
 - [ ] No gradient, shadow, mascot, batik, government emblem or look-alike of a known mark
 - [ ] Does not look like a generic AI or template logo
 - [ ] Round 2: all files in the table present with the exact names (`kecil` only); the usage page shows clear space and minimum sizes
-- [ ] Round 2: the isometric mark keeps direction C's stroke shape; the favicon and sizes below 24 px are flat and readable
+- [ ] Round 2: the front face of the 3D mark is direction C's mark unchanged; the favicon and sizes below 24 px are flat and readable
 
-## Codex starter prompt (this batch)
+## How Codex runs this brief
 
-The queue's general prompt takes the first requested batch; to run the logo first, paste this instead:
-
-```
-Work in the GitHub repository arumiforge/sigrak, starting from the latest main. Read AGENTS.md and ai/CODEX.md and follow them exactly; they point you to ai/style-guide.md and the briefs in ai/prompts/. Make the batch "brand-logo" from the brief ai/prompts/004-logo.md, in the round its front matter names (round 1: 3–5 logo directions; round 2: the final set of the direction in "pick" in the case in "case"; in round 1 make both wordmark cases, `kecil` and `kapital`, for every direction). Do the hand checks the brief lists, run python3 ai/tools/check_assets.py, and deliver only in ai/generated/ (plus the status lines) on a new branch art/codex-<YYYYMMDD>-brand-logo, with one pull request into main that names each direction and how it avoids look-alikes. Commit as Arumi Studios <arumiforge@gmail.com>. Do not change anything else, do not merge, and add no AI attribution anywhere.
-```
+As job J-01 in [`ai/JOBS.md`](../JOBS.md), with the general starter prompt of [`ai/README.md`](../README.md).
