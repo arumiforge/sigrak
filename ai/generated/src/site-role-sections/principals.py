@@ -9,8 +9,8 @@ PARTS = Path(__file__).with_name("parts")
 
 
 def classroom_wall():
-    return [*box(7.6, 4.5, 0, 12, 0.48, 8.2, "chalk-white"),
-            *box(7.6, 4.98, 0, 12, 0.12, 1.65, "sage")]
+    return [*box(8.55, 4.5, 0, 11.05, 0.48, 8.2, "chalk-white"),
+            *box(8.55, 4.98, 0, 11.05, 0.12, 1.65, "sage")]
 
 
 def teaching():
@@ -19,8 +19,6 @@ def teaching():
         place(KIT / "props/papan-tulis", 13.45, 5.15, 2.15),
         floor_shadow(7, 8.1, 11.8, 7.5),
         place(KIT / "cast/kepsek-menunjuk", 17.35, 7.4, 0),
-        place(KIT / "props/meja-guru", 16.15, 9.75, 0),
-        recolour(place(KIT / "props/map", 16.1, 10, 5), "terracotta", "accent"),
     ))
     for pupil, y in ((2, 10.65), (4, 14.8)):
         parts.extend((
@@ -30,6 +28,10 @@ def teaching():
     parts.append(place(KIT / "props/meja-murid", 10.3, 12.73, 0, "kanan"))
     for y in (10.55, 14.9):
         parts.append(place(KIT / "props/buku-terbuka", 10.4, y, 5, "kanan"))
+    parts.extend((
+        place(KIT / "props/meja-guru", 17.1, 9.75, 0),
+        recolour(place(KIT / "props/map", 17.05, 10, 5), "terracotta", "accent"),
+    ))
     return parts
 
 
@@ -63,13 +65,17 @@ def carried_folder(x, y, z):
 
 
 def school_data():
-    parts = classroom_wall()
+    parts = [*box(5.4, 4.5, 0, 13.6, 0.48, 8.45, "chalk-white"),
+             *box(5.4, 4.98, 0, 13.6, 0.12, 1.65, "sage")]
     parts.extend((
-        floor_shadow(10.1, 6.2, 8, 5.9),
-        place(KIT / "props/lemari-arsip", 13, 7.5, 0),
-        place(padlock(), 13.1, 8.66, 3.72),
-        place(KIT / "props/tanaman", 11.8, 10.1, 0),
-        place(KIT / "cast/kepsek-berdiri", 17.3, 9.1, 0),
-        carried_folder(17.75, 10.25, 6.2),
+        place(KIT / "props/papan-gabus", 14.55, 5.12, 3.1),
+        floor_shadow(7.5, 6.1, 5.4, 2.1),
+        floor_shadow(8.15, 9.1, 1.6, 1.5),
+        floor_shadow(13.75, 7.6, 1.7, 1.6),
+        place(KIT / "props/lemari-arsip", 10.2, 7.0, 0),
+        place(padlock(), 10.3, 8.16, 3.72),
+        place(KIT / "props/tanaman", 8.8, 9.6, 0),
+        place(KIT / "cast/kepsek-berdiri", 14.35, 8.4, 0),
+        carried_folder(14.8, 9.55, 6.2),
     ))
     return parts

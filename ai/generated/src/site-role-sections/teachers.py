@@ -47,29 +47,27 @@ def make_roll_call_pose():
 
 def roll_call():
     make_roll_call_pose()
-    parts = classroom_wall(5.6, 5.4, 14)
+    parts = classroom_wall(6.7, 3.4, 12.7)
     parts.extend((
-        prop("papan-tulis", 14.02, 6.1, 2.29),
-        shade(9.25, 8.27, 2.25, 1.96),
-        recolour(place(PARTS / "guru-roll-call", 10.3, 9.05, 0),
+        prop("papan-tulis", 14.1, 4.04, 2.29),
+        shade(16.25, 5.1, 1.95, 1.6),
+        recolour(place(PARTS / "guru-roll-call", 17.05, 5.8, 0),
                  "soft-ink-blue", "accent", "phone"),
-        shade(2.2, 11.45, 8.18, 5.0),
-        shade(10.58, 11.45, 8.42, 5.0),
     ))
     desks = (
-        (6.16, ((4.64, "murid-1"), (7.44, "murid-3"))),
-        (14.55, ((12.06, "murid-5"), (14.57, "murid-6"), (17.05, None))),
+        (8.7, ((7.8, "murid-1"), (11.75, "murid-3"))),
+        (14.85, ((6.6, "murid-5"), (9.8, "murid-6"), (12.85, None))),
     )
     for desk_x, seats in desks:
-        for pupil_x, pupil in seats:
-            parts.append(prop("kursi", pupil_x, 11.9))
+        parts.append(shade(desk_x - 3.15, 5.9, 4.6, 8.05))
+        for y, pupil in seats:
+            parts.append(prop("kursi", desk_x - 2.6, y, facing="kanan"))
             if pupil:
-                parts.append(place(KIT / "cast" / f"{pupil}-duduk", pupil_x, 11.9, 0))
-        parts.append(prop("meja-murid", desk_x, 15.16))
-        for pupil_x, pupil in seats:
+                parts.append(place(KIT / "cast" / f"{pupil}-duduk", desk_x - 2.6, y, 0, "kanan"))
+        parts.append(prop("meja-murid", desk_x, 9.75, facing="kanan"))
+        for y, pupil in seats:
             if pupil:
-                parts.append(prop("buku", pupil_x, 14.95, 5))
-                parts.append(prop("tas-sekolah", pupil_x + 0.63, 16.15))
+                parts.append(prop("buku", desk_x, y, 5, facing="kanan"))
     return parts
 
 
@@ -105,7 +103,7 @@ def scan_scores():
     x, y = 10.63, 8.05
     parts = classroom_wall(5.6, 5.4, 12.25)
     parts.extend((
-        prop("jendela-nako", 9.4, 6.14, 2.76),
+        prop("jendela-nako", 10.05, 6.14, 2.76),
         shade(15.3, 7.06, 2.4, 2.1),
         prop("tanaman", 16.45, 8.1),
         shade(6.83, 7.63, 8.6, 6.45),

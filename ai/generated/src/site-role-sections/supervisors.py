@@ -9,7 +9,7 @@ PARTS = Path(__file__).with_name("parts")
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT))
 
-from iso import box, iso, palette, place, polygon, tight_view_box, write_svg
+from iso import Part, box, coords, iso, palette, place, polygon, tight_view_box, write_svg
 
 
 def floor_panel(x, y, width, depth, fill, opacity=1):
@@ -71,7 +71,7 @@ def checklist_binder():
         *box(-2.45, -0.91, 0.36, 2.32, 1.83, 0.11, (paper, edge, spine)),
         *box(0.13, -0.91, 0.36, 2.32, 1.83, 0.11, (paper, edge, spine)),
         *box(-0.08, -0.94, 0.32, 0.16, 1.88, 0.17, "terracotta"),
-        *box(2.30, 0.26, 0.40, 0.51, 0.36, 0.10, "accent"),
+        *box(1.61, 0.83, 0.47, 0.90, 0.18, 0.60, "accent"),
     ]
     for page_x in (-2.0, 0.55):
         for index, y in enumerate((-0.62, -0.26, 0.10, 0.46)):
@@ -107,17 +107,20 @@ def school_gate():
 
 
 def checklist():
+    glass = place(KIT / "props/gelas-teh", 0, 0, 0)
+    dx, dy = iso(15.08, 12.18, 5)
+    left, top, right, bottom = glass.bounds
+    glass = Part(f'<g transform="translate({coords((dx, dy))}) scale(.55)">{glass.markup}</g>',
+                 (dx + .55 * left, dy + .55 * top, dx + .55 * right, dy + .55 * bottom))
     return [
         *box(8.9, 1.8, 0, 10.9, 0.45, 7.35, "chalk-white"),
         *box(8.9, 2.25, 0, 10.9, 0.07, 0.92, "sage"),
         place(KIT / "props/jendela-nako", 14.55, 2.32, 1.45),
         floor_panel(7.45, 7.25, 9.25, 6.32, "#000000", 0.11),
-        floor_panel(8.44, 4.55, 1.65, 1.32, "#000000", 0.10),
-        place(KIT / "props/tanaman", 8.9, 4.8, 0),
         place(KIT / "props/kursi", 11.92, 8.05, 0),
         place(KIT / "cast/pengawas-duduk", 11.92, 8.05, 0),
         place(KIT / "props/meja-guru", 12.45, 11.03, 0),
-        place(KIT / "props/laptop", 14.55, 10.65, 5, "kanan"),
-        place(checklist_binder(), 11.12, 11.40, 5),
-        place(KIT / "props/gelas-teh", 15.26, 12.13, 5),
+        place(KIT / "props/laptop", 15.10, 10.20, 5, "kanan"),
+        place(checklist_binder(), 11.15, 11.4, 5),
+        glass,
     ]
