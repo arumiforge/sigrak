@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="../install/img/logo/favicon.svg" type="image/svg+xml">
+  <title>Logo SIGRAK</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F2F2F7; color: #1C1C1E; font: 1rem/1.55 system-ui, sans-serif; }
+    main { max-width: 1160px; padding: 1.25rem; margin: auto; }
+    a { color: inherit; text-underline-offset: .2em; }
+    header { padding-block: 1.5rem 2.25rem; }
+    h1 { margin: .4rem 0; font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.1; }
+    h2 { margin: 0 0 .75rem; font-size: 1.45rem; }
+    h3 { margin: 0; font-size: 1rem; }
+    p { margin: .35rem 0 1rem; max-width: 62ch; }
+    main > section { margin-bottom: 2.75rem; }
+    nav { display: flex; gap: .5rem 1.2rem; flex-wrap: wrap; margin-top: 1.3rem; }
+    figure { margin: 0; }
+    figure img, figure svg { display: block; }
+    figcaption { font-size: .8rem; text-align: center; overflow-wrap: anywhere; }
+    .swatches, .examples, .icons, .masks, .exports { display: grid; gap: .75rem; }
+    .swatches { grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr)); }
+    .swatch, .panel, .export { padding: 1rem; border: 1px solid #C6C6C8; border-radius: .75rem; }
+    .swatch, .comparison { background: var(--surface); --primary: #0068DB; --foreground: #1C1C1E; }
+    .swatch.dark, .comparison.dark, .export.dark { color: #F2F2F7; border-color: #636366; --primary: #409CFF; --foreground: #F2F2F7; }
+    .swatch h3 span { font-size: .8rem; font-weight: 400; margin-left: .35rem; }
+    .logo__mark { color: var(--primary); }
+    .logo__word { color: var(--foreground); }
+    .layouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem .75rem; margin-top: 1rem; }
+    .layouts figure { display: grid; grid-template-rows: 4.2rem auto; justify-items: center; align-items: center; }
+    .layouts img, .layouts svg { width: 100%; max-height: 4.2rem; object-fit: contain; }
+    .layouts .sigrak-tanda :is(img, svg) { width: 48px; }
+    .layouts .sigrak-logo-kecil :is(img, svg) { width: min(112px, 100%); }
+    .layouts .sigrak-logo-tumpuk-kecil :is(img, svg) { width: 68px; }
+    .layouts .sigrak-tulisan-kecil :is(img, svg) { width: min(96px, 100%); }
+    .panel { background: #FFFFFF; }
+    .examples { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+    .clear-space { padding: calc(var(--sample-width) * var(--space-ratio)); width: fit-content; margin: .75rem auto 0; border: 1px dashed #636366; }
+    .clear-space img { width: var(--sample-width); height: auto; }
+    .horizontal-space { --sample-width: min(160px, 55vw); --space-ratio: $horizontal_space; }
+    .stacked-space { --sample-width: 84px; --space-ratio: $stacked_space; }
+    .comparison { margin-block: .75rem; padding: .75rem; border: 1px solid #C6C6C8; border-radius: .5rem; color: var(--foreground); }
+    .comparison table { width: 100%; border-collapse: collapse; text-align: left; }
+    .comparison th { font-size: .85rem; font-weight: 600; }
+    .comparison td, .comparison th { padding: .3rem .2rem; }
+    .comparison img { display: block; }
+    .ico-download { display: flex; align-items: center; gap: .5rem; }
+    .minimums { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: end; margin-block: 1rem; }
+    .minimums figure { display: grid; gap: .4rem; justify-items: center; }
+    .icons { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+    .icons figure, .masks figure { min-width: 0; display: grid; gap: .45rem; justify-items: center; }
+    .icons img, .masks img { width: 76px; height: 76px; }
+    .masks { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1rem; }
+    .circle img { border-radius: 50%; }
+    .squircle img { clip-path: polygon($squircle); }
+    .rounded img { border-radius: 20%; }
+    .exports { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); margin-top: 1rem; }
+    .export { min-width: 0; background: #FFFFFF; }
+    .export.dark { background: #1C1C1E; }
+    .export a { display: grid; grid-template-rows: 3.25rem auto; gap: .6rem; justify-items: center; align-items: center; font-size: .8rem; overflow-wrap: anywhere; }
+    .export img { max-width: 100%; max-height: 3.25rem; object-fit: contain; }
+    .sheet { width: 100%; height: auto; border: 1px solid #C6C6C8; border-radius: .5rem; }
+    @media (min-width: 980px) {
+      .layouts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .layouts figure { min-height: 5.4rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="index.html">Semua pratinjau</a>
+    <h1>Logo SIGRAK</h1>
+    <p>Dua goresan kapur pada tanda. Tulisan <i>sigrak</i> tetap datar agar mudah dibaca.</p>
+    <nav aria-label="Isi panduan">
+      <a href="#warna">Pilihan warna</a>
+      <a href="#ukuran">Jarak dan ukuran</a>
+      <a href="#ikon">Ikon</a>
+      <a href="#berkas">Berkas</a>
+    </nav>
+  </header>
+
+  <section id="warna">
+    <h2>Pilihan warna</h2>
+    <p>Gunakan versi hitam untuk cetak monokrom. Versi aplikasi mengikuti warna tema.</p>
+    <div class="swatches">
+      $swatches
+    </div>
+  </section>
+
+  <section id="ukuran">
+    <h2>Jarak dan ukuran</h2>
+    <div class="examples">
+      <article class="panel">
+        <h3>Ruang kosong</h3>
+        <p>Sisakan ruang setinggi huruf <i>s</i> di semua sisi logo.</p>
+        <figure class="clear-space horizontal-space"><img src="../install/img/logo/sigrak-logo-kecil.svg" alt="Logo mendatar SIGRAK dengan batas ruang kosong"></figure>
+        <figure class="clear-space stacked-space"><img src="../install/img/logo/sigrak-logo-tumpuk-kecil.svg" alt="Logo bertumpuk SIGRAK dengan batas ruang kosong"></figure>
+      </article>
+      <article class="panel">
+        <h3>Ukuran minimum</h3>
+        <p>Gunakan tanda isometrik mulai dari 24 piksel di layar atau 5 mm saat dicetak. Untuk ukuran layar di bawah 24 piksel, gunakan ikon tab datar. Ukuran minimum logo mendatar adalah 80 piksel di layar dan 25 mm saat dicetak.</p>
+        <div class="minimums">
+          <figure><img width="80" src="../install/img/logo/sigrak-logo-kecil.svg" alt="Logo SIGRAK"><figcaption>80 piksel</figcaption></figure>
+          <figure><img height="16" src="../install/img/logo/sigrak-tulisan-kecil.svg" alt="Tulisan sigrak"><figcaption>Tulisan 16 piksel</figcaption></figure>
+          <figure><img height="24" src="../install/img/logo/sigrak-tulisan-kecil.svg" alt="Tulisan sigrak"><figcaption>Tulisan 24 piksel</figcaption></figure>
+        </div>
+        <p>Pertahankan proporsi dan warna logo. Hindari garis tepi, bayangan, dan latar foto yang ramai.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="ikon">
+    <h2>Ikon</h2>
+    <div class="examples">
+      <article class="panel">
+        <h3>Tanda isometrik dan ikon tab</h3>
+        <p>Gunakan gambar datar untuk ukuran di bawah 24 piksel.</p>
+        <div class="comparison" style="--surface:#FFFFFF">
+          <table aria-label="Ikon dalam tema terang">
+            <thead><tr><th scope="col">Ukuran</th><th scope="col">Isometrik</th><th scope="col">Datar</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">16 piksel</th><td>—</td><td><img width="16" height="16" src="../install/img/logo/favicon.svg" alt="Ikon tab SIGRAK"></td></tr>
+              <tr><th scope="row">24 piksel</th><td><img width="24" height="24" src="../install/img/logo/sigrak-tanda.svg" alt="Tanda isometrik SIGRAK"></td><td><img width="24" height="24" src="../install/img/logo/favicon.svg" alt="Ikon tab SIGRAK"></td></tr>
+              <tr><th scope="row">32 piksel</th><td><img width="32" height="32" src="../install/img/logo/sigrak-tanda.svg" alt="Tanda isometrik SIGRAK"></td><td><img width="32" height="32" src="../install/img/logo/favicon.svg" alt="Ikon tab SIGRAK"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="comparison dark" style="--surface:#1C1C1E">
+          <table aria-label="Ikon dalam tema gelap">
+            <thead><tr><th scope="col">Ukuran</th><th scope="col">Isometrik</th><th scope="col">Datar</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">16 piksel</th><td>—</td><td><img width="16" height="16" src="../install/img/logo/favicon.svg" alt="Ikon tab SIGRAK"></td></tr>
+              <tr><th scope="row">24 piksel</th><td><img width="24" height="24" src="../install/img/logo/sigrak-tanda-gelap.svg" alt="Tanda isometrik SIGRAK"></td><td><img width="24" height="24" src="../install/img/logo/favicon.svg" alt="Ikon tab SIGRAK"></td></tr>
+              <tr><th scope="row">32 piksel</th><td><img width="32" height="32" src="../install/img/logo/sigrak-tanda-gelap.svg" alt="Tanda isometrik SIGRAK"></td><td><img width="32" height="32" src="../install/img/logo/favicon.svg" alt="Ikon tab SIGRAK"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <a class="ico-download" href="../install/favicon.ico" download>
+          <img src="../install/favicon.ico" width="32" height="32" alt="">Unduh ikon tab ICO (16, 32, 48 piksel)
+        </a>
+      </article>
+      <article class="panel">
+        <h3>Ikon aplikasi</h3>
+        <div class="icons">
+          $icons
+        </div>
+        <div class="masks" aria-label="Contoh bentuk ikon di perangkat">
+          <figure class="circle"><img src="../install/img/logo/ikon-maskable-512.png" alt="Ikon SIGRAK"><figcaption>Lingkaran</figcaption></figure>
+          <figure class="squircle"><img src="../install/img/logo/ikon-maskable-512.png" alt="Ikon SIGRAK"><figcaption>Persegi cembung</figcaption></figure>
+          <figure class="rounded"><img src="../install/img/logo/ikon-maskable-512.png" alt="Ikon SIGRAK"><figcaption>Persegi bersudut bulat</figcaption></figure>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="berkas">
+    <h2>Berkas</h2>
+    <p>Lembar menampilkan warna, ukuran kecil, bentuk ikon, contoh tajuk aplikasi, dan simulasi hasil cetak serta fotokopi.</p>
+    <a href="../logo/final/lembar.png"><img class="sheet" src="../logo/final/lembar.png" width="2400" height="1600" alt="Lembar contoh penggunaan logo SIGRAK"></a>
+    <details>
+      <summary>Lihat semua ekspor PNG</summary>
+      <div class="exports">
+        $exports
+      </div>
+    </details>
+  </section>
+</main>
+</body>
+</html>
