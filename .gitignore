@@ -35,3 +35,5 @@ dump.rdb
 
 # App files on the local disks (R3-08; servers use a named volume)
 /storage/
+
+__pycache__/
