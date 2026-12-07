@@ -18,8 +18,8 @@ Follow `docs/fondasi/visual-assets.md`, `ai/README.md`, `ai/CODEX.md` and `ai/st
 - Job (D-517): add a job to `ai/JOBS.md` for every brief or batch — steps in order, files, checks, commit message and
   PR title — with `Status: ready`, or `waiting` plus **Needs** when it depends on another job. Codex does only what
   the job says, so write it out in full.
-- Hand-off: give the owner the one starter prompt from `ai/README.md`; it never changes (Codex works only from the
-  repository and takes the next job).
+- Hand-off: give the owner the one starter prompt from `ai/README.md`; it stays the same between runs (Codex works only from the
+  repository and works through every `fix` and `ready` job, one pull request each, D-519).
 - Review Codex's PR: identity and respect rules, file names, budgets, SVG/CSS safety (`python3 ai/tools/check_assets.py`),
   no AI attribution in commits or the PR. Fixes go into the job's **Fixes** list with `Status: fix` (on `main`), so the
   same prompt makes Codex fix them on its branch; never merge unless the owner asks.

@@ -40,7 +40,11 @@ at the shown size.
 - `memuat-halaman`: an isometric open book lying on a low slab, at a 96×96 `viewBox`; a pencil draws a bar across the
   right page, then the right page turns over to the left. Parts with classes for CSS: `.loader-page__book`,
   `.loader-page__line`, `.loader-page__pencil`, `.loader-page__leaf`. Loop of about 2.4 s, calm easing, no bounce;
-  the page turn stays on the isometric axes (scale along the book's spine axis, not a flat `scaleX`).
+  the page turn stays on the isometric axes (scale along the book's spine axis, not a flat `scaleX`). The paper (both
+  pages and the turning leaf) may use one lighter tone than 1 so the bar and the pencil, drawn at full tone, stand out
+  (one colour cannot show a mark on a face of the same tone); the book block, spine, slab and pencil keep 1 / 0.72 /
+  0.48. The leaf reads as a solid sheet while it stands up, and the loop is seamless (last frame = first frame). The
+  bar and the pencil stay readable at 64 px.
 - Skeleton: `--border`-coloured blocks on `--card` or `--background` with a soft left-to-right shimmer, radius 6 px
   (flat, not isometric: it stands for the coming content).
 - Avoid: dots that bounce, rainbow or gradient faces, glow, perspective, text or letters in the SVG.

@@ -1,7 +1,8 @@
 # Codex jobs
 
-The work list for **Codex**. Every run does **one job** from this file, exactly as written. Claude writes and orders
-the jobs, reviews each pull request and updates the statuses; the owner only starts Codex with the prompt in
+The work list for **Codex**. Every run works through the jobs of this file in order, each exactly as written, with
+**one branch and one pull request per job**, until no job is left to do (D-519). Claude writes and orders the jobs,
+reviews each pull request and updates the statuses; the owner only starts Codex with the prompt in
 [`README.md`](README.md).
 
 ## How to run a job (read every time)
@@ -9,9 +10,12 @@ the jobs, reviews each pull request and updates the statuses; the owner only sta
 1. **Read the rules:** [`../AGENTS.md`](../AGENTS.md), [`CODEX.md`](CODEX.md) and the whole
    [`style-guide.md`](style-guide.md). They win over anything a job or brief says.
 2. **Pick the job:** the first job below with `Status: fix`; if there is none, the first with `Status: ready`. Never
-   take a job that is `waiting`, `delivered` or `done`. If no job is `fix` or `ready`, stop: change nothing and
-   answer "No Codex job is ready in ai/JOBS.md."
-3. **Branch:**
+   take a job that is `waiting`, `delivered` or `done`, and never take a job you already delivered or fixed in this
+   run (on `main` its status still reads `fix` or `ready` until Claude reviews it). A `waiting` job stays waiting
+   until its **Needs** are merged into `main`; a job you delivered in this run does not count as merged. If no job is
+   left, go to step 10.
+3. **Branch:** always start from the latest `main` (`git checkout main && git pull`), never from the branch of the job
+   before.
    - `ready`: a new branch `art/codex-<YYYYMMDD>-<batch>` from the latest `main` (`<batch>` from the job).
    - `fix`: check out the branch named in the job's **Pull request** line, merge the latest `main` into it, and work
      there; push to the same branch so the same pull request updates. Do only what the job's **Fixes** list asks.
@@ -41,12 +45,21 @@ the jobs, reviews each pull request and updates the statuses; the owner only sta
    <each point with the reason, or "Nothing.">
    ```
 
-9. **Stop.** One job per run. Never merge.
+9. **Next job.** Go back to step 2 and take the next job. Each job keeps its own branch and pull request; never put
+   two jobs in one pull request. Never merge.
+10. **End of the run.** When no job is left (or there was none at the start), change nothing more and answer with
+    the list of pull requests you opened or updated in this run, one line each (job, branch, pull request). With no
+    job at all, answer "No Codex job is ready in ai/JOBS.md."
+
+Several pull requests of one run are open at the same time and all touch `ai/JOBS.md`, `ai/README.md` and
+`ai/generated/demo/index.html`. When you merge `main` into a branch later and one of these files conflicts, take
+`main`'s version, then apply only your own lines again (your job's status lines, your briefs' queue rows, your demo
+link).
 
 Statuses: `waiting` (needs the job named in **Needs** merged first) · `ready` · `delivered` (pull request open,
 Claude reviewing) · `fix` (Claude listed fixes; do them on the same branch) · `done` (merged and installed).
 
-## Shared rules for the illustration jobs (J-04 to J-08)
+## Shared rules for the illustration jobs (J-04 to J-12)
 
 - Build every image from the merged kit (`ai/generated/kit/`, brief 010) with a script
   `ai/generated/src/<batch>/build.py` that imports `ai/generated/kit/iso.py`, places kit parts and writes the files.
@@ -193,8 +206,8 @@ job's `Status:` to `delivered`. Commit message: `fix(ai): skin tones, peci and m
 
 ## J-03 — Loaders
 
-- **Status:** delivered
-- **Pull request:** `art/codex-20261207-loaders`
+- **Status:** fix
+- **Pull request:** `art/codex-20261207-loaders` (#101)
 - **Batch:** `loaders` · **Brief:** [`prompts/003-memuat.md`](prompts/003-memuat.md) · **Needs:** —
 - **Script:** `ai/generated/src/loaders/build.py` (optional; the SVGs are small enough to write by hand)
 
@@ -214,7 +227,35 @@ Checks: `python3 ai/tools/check_assets.py 003`
 
 Commit and pull request title: `feat(ai): deliver the isometric loaders (003)`
 
-Fixes: —
+Fixes (review of #101, 2026-12-07). The cube, the skeleton, the CSS contract, the reduced-motion rules, the demo page
+and the page-turn geometry about the projected spine are right; keep them. Fix only these in `memuat-halaman.svg`,
+`css/memuat.css` and the demo page:
+
+1. **Report the page tones.** The pages (0.62 and 0.42) and the leaf (0.32) do not use the 1 / 0.72 / 0.48 tones the
+   job asked for, and the PR body said "Nothing." under "Not done or different". Brief 003 on `main` now allows one
+   lighter paper tone for the pages and the leaf, so the line and pencil can stand out; keep the book block, spine,
+   slab and pencil on 1 / 0.72 / 0.48 (the slab may keep one group opacity over those ratios). Name the paper tones
+   you use, and why, under "Not done or different" in the PR body.
+2. **The leaf must read as a solid sheet, not glass.** Halfway through the turn (about 0.6 s–1.4 s after it lifts) the
+   leaf is a faint see-through plane and the page under it shows through. While it stands up, give the leaf a
+   side-face tone (0.72 on its way up, 0.48 on its way down, or the reverse if that matches the light from the upper
+   left better) so it reads as a lit sheet of paper, then back to the paper tone when it lies flat on the left page.
+3. **No jump when the loop starts again.** At the end the leaf fades out on the left page, and at 0 % it is back on the
+   right page at full opacity in one frame, so the right page jumps from light to dark every 2.4 s. Make the loop
+   seamless: the first and the last frame look the same. For example, fade the leaf in on the right page over at least
+   0.2 s at the start of the loop (with the pencil's fade-in), or end the loop with the leaf already back in its
+   starting tone. Check by pausing the animations at 0 s and at 2.39 s in the demo: both screenshots must match.
+4. **Line and pencil readable at 64 px.** The drawn bar (10 × 3 units) and the pencil (about 5 units wide) almost
+   vanish at 64 px. Make the bar span about 70 % of the page width and 4 units thick, and the pencil about 1.3 times
+   its size (still on the isometric axes, tip on the start of the bar); the pencil follows the longer bar.
+5. **No bounce.** Remove the 0.7 px dip of `.loader-page__book` (`memuat-book`) when the leaf lands; the book stays
+   still (brief 003: calm easing, no bounce).
+6. **Demo at 64 px.** Show the page loader at 64 px as well as 96 px on each of the four backgrounds, so its
+   smallest size can be checked.
+
+When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
+take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
+link). Commit message: `fix(ai): solid leaf, seamless loop and larger strokes in the page loader (003)`.
 
 ---
 
@@ -357,5 +398,124 @@ Steps:
 Checks: `python3 ai/tools/check_assets.py 009`
 
 Commit and pull request title: `feat(ai): deliver the isometric role and level heroes (009)`
+
+Fixes: —
+
+---
+
+## J-09 — Share images of the role and level pages
+
+- **Status:** waiting
+- **Pull request:** —
+- **Batch:** `site-share-roles` · **Brief:** [`prompts/011-bagikan-peran.md`](prompts/011-bagikan-peran.md) ·
+  **Needs:** J-06, J-08
+- **Script:** `ai/generated/src/site-share-roles/build.py`
+
+Steps:
+
+1. Read brief 011, brief 005 (the layout to copy) and the shared rules above. Open the merged
+   `ai/generated/src/site-share/build.py` and `ai/generated/src/site-roles/build.py`.
+2. Reuse the share card of `site-share` (the `#F7F2EB` rectangle, the empty left 40 %, the slab size and position) and
+   the scene layouts of `site-roles`: import their functions or copy the placement data, do not redraw the people.
+3. For each of the six images, place the people and props the brief lists on the share slab, about 1.5 times their
+   size in the 009 hero, with the same accent object.
+4. Write the SVGs to `ai/generated/install/img/share/`, render each to 1200×630 and save `<name>.jpg` (quality about
+   85) and `<name>.webp`, each ≤ 180 KB. Add them to the demo page at 1200 px and at 300×157, next to the three images
+   of brief 005.
+
+Checks: `python3 ai/tools/check_assets.py 011` · `python3 ai/generated/src/site-share-roles/build.py` runs again without
+error and changes no file.
+
+Commit and pull request title: `feat(ai): deliver the share images of the role and level pages (011)`
+
+Fixes: —
+
+---
+
+## J-10 — Section scenes of the role pages
+
+- **Status:** ready
+- **Pull request:** —
+- **Batch:** `site-role-sections` · **Brief:** [`prompts/012-bagian-peran.md`](prompts/012-bagian-peran.md) ·
+  **Needs:** J-02
+- **Script:** `ai/generated/src/site-role-sections/build.py`
+
+Steps:
+
+1. Read brief 012 and the shared rules above.
+2. Choose one slab size and one scale for all six scenes so the diorama, with its wall and people, fills the
+   800×500 `viewBox` with about 6 % margin (the kit's units: a standing adult is 11 grid units of 16 SVG units; one
+   `scale()` on the scene group is allowed so the people stay readable at 560 px). Briefs 013 and 014 use the same
+   slab, scale and light: put them, and the helper that places a scene, at the top of `build.py` so J-11 and J-12
+   can import them.
+3. Draw the new parts of the brief (padlock, low gate with fence, checklist binder) from `box()` and simple paths into
+   `ai/generated/src/site-role-sections/parts/`, with the kit's rules (three tones, anchor at the floor point).
+4. Build the six scenes exactly as the brief's Composition, each with its one accent object.
+5. Write the six files to `ai/generated/install/img/section/` and show them on the demo page at 560 px wide inside a
+   16:10 rounded box with a soft surface background, on all four backgrounds.
+
+Checks: `python3 ai/tools/check_assets.py 012` · `python3 ai/generated/src/site-role-sections/build.py` runs again
+without error and changes no file.
+
+Commit and pull request title: `feat(ai): deliver the isometric section scenes of the role pages (012)`
+
+Fixes: —
+
+---
+
+## J-11 — Section scenes of the level pages
+
+- **Status:** ready
+- **Pull request:** —
+- **Batch:** `site-level-sections` · **Brief:** [`prompts/013-bagian-jenjang.md`](prompts/013-bagian-jenjang.md) ·
+  **Needs:** J-02
+- **Script:** `ai/generated/src/site-level-sections/build.py`
+
+Steps:
+
+1. Read brief 013 and the shared rules above, and briefs 008 and 009 for the uniforms and clothes.
+2. Use the slab size, scale and light of J-10 (brief 012): import them from
+   `ai/generated/src/site-role-sections/build.py` when J-10 is merged; if it is not, copy the same constants from your
+   own J-10 branch of this run into the top of this `build.py` (Claude aligns them after the merge).
+3. Draw the new parts of the brief (ball, wall calendar of blank squares, woven basket, watering can) into
+   `ai/generated/src/site-level-sections/parts/` with the kit's rules. `GURU-B`'s PJOK tracksuit is a recolour of his
+   clothes paths to the sage tones, nothing else changes.
+4. Build the ten scenes exactly as the brief's Composition. Check `sd-agama` and `mi-agama` against style guide §2
+   line by line before writing them.
+5. Write the ten files to `ai/generated/install/img/section/` and show them on the demo page at 560 px wide inside a
+   16:10 rounded box with a soft surface background, SD and MI in two rows, on all four backgrounds.
+
+Checks: `python3 ai/tools/check_assets.py 013` · `python3 ai/generated/src/site-level-sections/build.py` runs again
+without error and changes no file.
+
+Commit and pull request title: `feat(ai): deliver the isometric section scenes of the level pages (013)`
+
+Fixes: —
+
+---
+
+## J-12 — Section scenes of the About and AI policy pages
+
+- **Status:** ready
+- **Pull request:** —
+- **Batch:** `site-about-sections` · **Brief:** [`prompts/014-bagian-tentang.md`](prompts/014-bagian-tentang.md) ·
+  **Needs:** J-02
+- **Script:** `ai/generated/src/site-about-sections/build.py`
+
+Steps:
+
+1. Read brief 014 and the shared rules above.
+2. Use the slab size, scale and light of J-10 (brief 012), as J-11 step 2 says.
+3. Draw the new parts of the brief (a plain key on a ring, a blank login card, a string around `tumpukan-kertas` if
+   the kit has none) into `ai/generated/src/site-about-sections/parts/` with the kit's rules.
+4. Build the five scenes exactly as the brief's Composition. No AI cliché anywhere: no robot, sparkle, glow or chat
+   bubble.
+5. Write the five files to `ai/generated/install/img/section/` and show them on the demo page at 560 px wide inside a
+   16:10 rounded box with a soft surface background, on all four backgrounds.
+
+Checks: `python3 ai/tools/check_assets.py 014` · `python3 ai/generated/src/site-about-sections/build.py` runs again
+without error and changes no file.
+
+Commit and pull request title: `feat(ai): deliver the isometric section scenes of the About and AI policy pages (014)`
 
 Fixes: —

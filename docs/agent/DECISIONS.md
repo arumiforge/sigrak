@@ -2370,6 +2370,13 @@ Accepted · 2026-12-07 · owner's rule (2026-12-07) · refines D-516 (its "respe
 - Diversity in images stays: regions, skin tones, faces, religions and dress. Accessibility of the app itself (D-445, `docs/fondasi/ui.md`) is not affected.
 Reason: owner's rule for the repository: disability does not need to be shown in visuals.
 
+### D-519 — One Codex run works through every ready job; section scenes and role share images briefed
+Accepted · 2026-12-07 · owner's request (2026-12-07) · refines D-517
+- **Run:** a Codex run no longer stops after one job. It takes the first `fix` job, then every `ready` job in order, each from the latest `main` on its own branch with its own pull request, and skips jobs it already did in this run; it ends when none is left and lists the pull requests. `waiting` jobs wait until their **Needs** are merged. The starter prompt in `ai/README.md` says so; `ai/JOBS.md`, `ai/CODEX.md`, `AGENTS.md` and the `sigrak-visual` skill follow.
+- **New briefs and jobs:** 011 share images for the four role and two level pages (J-09, waits for J-06 and J-08), 012 six section scenes of the role pages (J-10), 013 ten section scenes of `/sd` and `/madrasah` (J-11), 014 five section scenes of `/tentang` and `/kebijakan-ai` (J-12). The section scenes replace the CSS stand-in `IconPanel` in `SplitBand` sections (16:10, area `section`, decorative).
+- **Loaders:** brief 003 allows one lighter paper tone for the pages of the page loader, since one colour cannot show a mark on a face of the same tone.
+Reason: the owner wants Codex to work without a new prompt after every job; Claude still reviews each pull request on its own.
+
 ---
 
 ## Removed IDs

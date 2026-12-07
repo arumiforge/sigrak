@@ -2,7 +2,8 @@
 
 All agent rules live in [`CLAUDE.md`](CLAUDE.md). Read it first; it applies to every AI agent and session working in this repository.
 
-**Codex** (visual assets): your work list is [`ai/JOBS.md`](ai/JOBS.md); do one job per run exactly as written there.
+**Codex** (visual assets): your work list is [`ai/JOBS.md`](ai/JOBS.md); work through its jobs in order, each exactly as written there,
+until none is left, with one branch and one pull request per job.
 Read [`ai/CODEX.md`](ai/CODEX.md) and [`ai/style-guide.md`](ai/style-guide.md) first. Your scope is `ai/generated/`
 plus the status lines named in `ai/JOBS.md` (your job, the briefs it names, the queue in `ai/README.md`). Never change application code, docs or anything else; never copy client logos or licensed template
 sources (such as Hugeicons Pro files) into an asset.
