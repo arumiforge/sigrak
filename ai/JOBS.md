@@ -496,8 +496,8 @@ Fixes: —
 
 ## J-12 — Section scenes of the About and AI policy pages
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** delivered
+- **Pull request:** `art/codex-20261207-site-about-sections`
 - **Batch:** `site-about-sections` · **Brief:** [`prompts/014-bagian-tentang.md`](prompts/014-bagian-tentang.md) ·
   **Needs:** J-02
 - **Script:** `ai/generated/src/site-about-sections/build.py`
