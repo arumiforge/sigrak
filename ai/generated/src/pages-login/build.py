@@ -52,14 +52,14 @@ def classroom():
     add("props/meja-murid", 9.20, 10.30)
 
     # Set the notebook in front of Bu Made and the worksheets under Bu Ratna's gesture.
-    add("props/buku-terbuka", 7.15, 6.80, 5)
+    add("props/buku-terbuka", 7.32, 6.93, 5)
     add("props/pensil", 7.85, 6.45, 5.12)
-    add("props/tumpukan-kertas", 12.25, 7.50, 5)
-    add("props/map", 9.90, 8.90, 5)
-    add("props/tempat-pensil", 6.10, 9.20, 5)
-    add("props/kotak-kue", 9.05, 10.15, 5)
-    add("props/termos", 11.75, 10.20, 5)
-    for x, y in ((8.30, 8.58), (6.00, 11.25), (12.10, 11.15)):
+    add("props/tumpukan-kertas", 11.64, 7.10, 5)
+    add("props/map", 10, 9.3, 5)
+    add("props/tempat-pensil", 5.95, 8.52, 5)
+    add("props/kotak-kue", 7.15, 10.01, 5)
+    add("props/termos", 12.46, 9.87, 5)
+    for x, y in ((7.82, 8.45), (5.7, 11.43), (11.8, 11.38)):
         add("props/gelas-teh", x, y, 5, scale=0.55)
     return parts
 
