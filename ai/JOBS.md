@@ -465,8 +465,8 @@ Fixes: —
 
 ## J-11 — Section scenes of the level pages
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** delivered
+- **Pull request:** `art/codex-20261207-site-level-sections`
 - **Batch:** `site-level-sections` · **Brief:** [`prompts/013-bagian-jenjang.md`](prompts/013-bagian-jenjang.md) ·
   **Needs:** J-02
 - **Script:** `ai/generated/src/site-level-sections/build.py`
