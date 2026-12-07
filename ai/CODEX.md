@@ -7,12 +7,14 @@ application code.
 
 ## 1. Scope (strict)
 
-- Add or change files **only inside `ai/generated/`**, plus the `status:` line of the briefs you delivered and the
-  Status column of the queue in `ai/README.md`.
+- Your work list is [`JOBS.md`](JOBS.md): one job per run, exactly as written there.
+- Add or change files **only inside `ai/generated/`** (assets, `kit/`, build scripts in `src/<batch>/`, `demo/`), plus
+  the `status:` line of the briefs you delivered, the Status column of the queue in `ai/README.md`, and the
+  `Status:` and `Pull request:` lines of your job in `ai/JOBS.md`.
 - Never change application code, `docs/`, other briefs or anything outside `ai/`. Never copy client logos, school
   logos or licensed sources (Hugeicons Pro files, template kits) into an asset.
-- Work on a new branch `art/codex-<YYYYMMDD>-<batch>` from the latest `main`; **one pull request into `main`** per
-  batch. **Never merge it.**
+- Work on a new branch `art/codex-<YYYYMMDD>-<batch>` from the latest `main` (a `fix` job: its existing branch);
+  **one pull request into `main`** per job. **Never merge it.**
 
 ## 2. Git identity and commit rules
 

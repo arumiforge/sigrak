@@ -7,6 +7,7 @@ installs it. Since D-516 every illustration, the logo mark and the loaders are *
 
 | File | For |
 | --- | --- |
+| [JOBS.md](JOBS.md) | Codex's work list: one job per run, in order |
 | [CODEX.md](CODEX.md) | Codex's instructions |
 | [style-guide.md](style-guide.md) | SIGRAK's identity and rules |
 | [prompts/](prompts/) | One brief per asset or set (`_template.md` isometric illustration, `_template-svg.md` SVG/CSS); `ref/` holds reference files a brief points to |
@@ -15,10 +16,14 @@ installs it. Since D-516 every illustration, the logo mark and the loaders are *
 
 Statuses: `requested` → `generated` (delivered by Codex) → `done` (installed in the app).
 
-## Codex starter prompt
+## Codex jobs and starter prompt
+
+Codex's work is written out in [JOBS.md](JOBS.md): one job per pull request, in order, each with its steps, files,
+checks, commit message and pull request title. Claude writes the jobs and sets their statuses (`waiting`, `ready`,
+`delivered`, `fix`, `done`); Codex takes the next one. The owner starts every Codex run with the same prompt:
 
 ```
-Work in the GitHub repository arumiforge/sigrak, starting from the latest main. Read AGENTS.md and ai/CODEX.md and follow them exactly; they point you to ai/style-guide.md and the briefs in ai/prompts/. Make the assets of ONE batch from the queue in ai/README.md (the first batch with status "requested"), check them with python3 ai/tools/check_assets.py, and deliver them only in ai/generated/ (plus the status lines) on a new branch art/codex-<YYYYMMDD>-<batch>, with one pull request into main. Commit as Arumi Studios <arumiforge@gmail.com>. Do not change anything else, do not merge, and add no AI attribution anywhere.
+Work in the GitHub repository arumiforge/sigrak, starting from the latest main. Read AGENTS.md, then open ai/JOBS.md and do the next job exactly as it says there: one job, one branch, one pull request into main. If no job is ready, change nothing and say so.
 ```
 
 ## Queue
@@ -36,6 +41,7 @@ All briefs were restyled to isometric on 2026-12-07 (D-516); the first deliverie
 | 007 | [wizard-ponsel](prompts/007-wizard-ponsel.md) — phone with the four-step wizard in abstract shapes (home) | site-home | requested |
 | 008 | [jenjang](prompts/008-jenjang.md) — SD and MI classroom pair (home `#jenjang`) | site-home | requested |
 | 009 | [peran-jenjang](prompts/009-peran-jenjang.md) — six hero scenes for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-roles | requested |
+| 010 | [kit-isometrik](prompts/010-kit-isometrik.md) — shared isometric kit: grid helper, palette, cast in every pose, props (the source of every illustration) | iso-kit | requested |
 
 ## Placeholders in the app until a brief is delivered
 

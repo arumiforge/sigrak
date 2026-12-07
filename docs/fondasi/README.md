@@ -75,4 +75,4 @@ Changes against the Fondasi originals at `fe88569`. Each is marked **SIGRAK:** w
 | `conventions.md`, `agent-workflow.md` | Agent files in `docs/agent/`; commit hook and workflow paths; Fondasi pointer replaced by SIGRAK's own copies; SIGRAK sessions do not propose Fondasi changes | D-148, D-421, D-490 |
 | `data.md` | No `fondasi-sync`/`fondasi.lock`; no Fondasi checkout on the server for the boundary converter | D-401, D-490 |
 | `school-data.md` | The `skema-siswa` link (a Fondasi data set) is plain text: not copied yet | D-401 |
-| `visual-assets.md`, `.claude/skills/sigrak-visual` | No paintings: illustrations, the logo mark and loaders are 3D isometric vector SVG | D-516 |
+| `visual-assets.md`, `.claude/skills/sigrak-visual` | No paintings: illustrations, the logo mark and loaders are 3D isometric vector SVG; Codex works from the job list `ai/JOBS.md` with one fixed starter prompt | D-516, D-517 |

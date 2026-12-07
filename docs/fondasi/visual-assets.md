@@ -26,7 +26,8 @@ ai/
 1. **Brief** (Claude): add `ai/prompts/NNN-<name>.md` from a template, a row in the queue with status `requested`,
    grouped into a named batch. Briefs are in English; any text visible in the image is avoided (the app adds
    Indonesian text in HTML) unless the brief says otherwise.
-2. **Make** (Codex): the user starts Codex with the starter prompt from `ai/README.md`. Codex makes one batch,
+2. **Make** (Codex): the user starts Codex with the starter prompt from `ai/README.md`. **SIGRAK:** the prompt only
+   points Codex to `ai/JOBS.md`, where Claude writes every job in full and keeps its status (D-517). Codex makes one batch,
    runs the checker, commits as Arumi Studios on `art/codex-<YYYYMMDD>-<batch>` and opens **one PR into `main`**
    touching only `ai/generated/` and the status lines. Codex never merges and adds no AI attribution.
 3. **Install** (Claude): review every file (identity, respect rules, sizes, budgets, safety of SVG/CSS), ask for
