@@ -9,11 +9,19 @@ KIT = GENERATED / "kit"
 PARTS = Path(__file__).resolve().parent / "parts"
 sys.path.insert(0, str(KIT))
 
-from iso import box, iso, palette, place, polygon, recolour, tight_view_box, write_svg
+from iso import Part, box, coords, iso, palette, place, polygon, recolour, tight_view_box, write_svg
 
 
-def prop(name, x, y, z=0, facing="kiri"):
-    return place(KIT / "props" / name, x, y, z, facing)
+def prop(name, x, y, z=0, facing="kiri", scale=1):
+    part = place(KIT / "props" / name, x, y, z, facing)
+    if scale == 1:
+        return part
+    anchor, content = part.markup.split(">", 1)
+    dx, dy = iso(x, y, z)
+    left, top, right, bottom = part.bounds
+    return Part(f'{anchor}><g transform="scale({coords((scale,))})">{content[:-4]}</g></g>',
+                (dx + scale * (left - dx), dy + scale * (top - dy),
+                 dx + scale * (right - dx), dy + scale * (bottom - dy)))
 
 
 def cast(name, x, y, facing="kiri"):
@@ -80,7 +88,7 @@ def teacher():
         prop("tumpukan-kertas", 13.6, 11.6, 5),
         place(PARTS / "guru-lesson-plan", 13.6, 11.6, 5.67),
         recolour(prop("map", 11.05, 12.92, 5), "terracotta", "accent"),
-        prop("gelas-teh", 15.36, 12.74, 5),
+        prop("gelas-teh", 14.9, 12.65, 5, scale=0.55),
     ))
     return parts
 
@@ -96,21 +104,24 @@ def make_wave():
     kit["arm"](drawing, teacher, shoulder, 1, far, -1)
     kit["torso"](drawing, teacher, hip, shoulder, 1, False)
     kit["head"](drawing, teacher, shoulder + 1.31, 1, f=-0.04)
-    kit["arm"](drawing, teacher, shoulder, 1, ((1.11, 1.36, 8.13), (1.2, 2.68, 10.7)), 1)
-    drawing.oval(drawing.point(1.2, 2.68, 10.78), 3.55, 4.8, palette["skin"][teacher.skin][0])
+    kit["arm"](drawing, teacher, shoulder, 1, ((1.52, 2.58, 9.9), (1.34, 3.62, 13.6)), 1)
+    drawing.oval(drawing.point(1.34, 3.62, 13.66), 3.55, 4.8, palette["skin"][teacher.skin][0])
     drawing.save(PARTS / "kepala-guru-b-wave.svg")
 
 
 def principal():
     make_wave()
     parts = []
+    for height, colour in ((13.25, palette["chalk-white"][2]), (1.75, palette["sage"][1])):
+        parts.append(polygon((iso(15.88, 3.21, 0), iso(21, 3.21, 0),
+                              iso(21, 3.21, height), iso(15.88, 3.21, height)), colour))
     grout = palette["paper-cream"][1]
     for x in (5.5, 10, 14.5, 19, 23.5):
         parts.append(polygon((iso(x, 3.5, 0), iso(x + 0.06, 3.5, 0),
-                              iso(x + 0.06, 19.45, 0), iso(x, 19.45, 0)), grout))
-    for y in (7.0, 11.0, 15.0, 19.4):
-        parts.append(polygon((iso(1.4, y, 0), iso(23.56, y, 0),
-                              iso(23.56, y + 0.06, 0), iso(1.4, y + 0.06, 0)), grout))
+                              iso(x + 0.06, 13.5, 0), iso(x, 13.5, 0)), grout))
+    for y in (7.0, 11.0, 13.4):
+        parts.append(polygon((iso(2.4, y, 0), iso(23.56, y, 0),
+                              iso(23.56, y + 0.06, 0), iso(2.4, y + 0.06, 0)), grout))
     parts.extend(wall(2.65, 3.15, 13.4, 12.8))
     parts.extend(wall(20.72, 3.15, 2.74, 12.8))
     parts.extend(box(16.05, 3.15, 12.63, 4.67, 0.49, 0.62, "chalk-white"))

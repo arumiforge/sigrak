@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT))
 
 from iso import box, iso, palette, place, polygon, recolour, tight_view_box, write_svg
+from teacher_principal import prop
 
 
 def shadow(x, y, width, depth):
@@ -71,9 +72,9 @@ def laptop_bag():
 
 def operator():
     return [
-        *back_wall(22, 11.5),
-        *box(0, 0.5, 0, 0.5, 15, 11.5, "chalk-white"),
-        *box(0.5, 0.5, 0, 0.09, 15, 1.0, "sage"),
+        *back_wall(19.3, 11.5),
+        *box(0, 0.5, 0, 0.5, 13.8, 11.5, "chalk-white"),
+        *box(0.5, 0.5, 0, 0.09, 13.8, 1.0, "sage"),
         place(KIT / "props/jendela-nako", 14.7, 0.63, 4.3),
         place(KIT / "props/papan-gabus", 0.61, 5.15, 5.9, "kanan"),
         shadow(1.6, 6.9, 2.4, 7.5),
@@ -92,11 +93,11 @@ def operator():
 
 
 def supervisor():
-    mug = place(KIT / "props/gelas-teh", 16.75, 12.45, 5)
+    mug = prop("gelas-teh", 16.75, 12.45, 5, scale=0.55)
     return [
-        *back_wall(22, 11.5),
-        *box(0, 0.5, 0, 0.5, 15, 11.5, "chalk-white"),
-        *box(0.5, 0.5, 0, 0.09, 15, 1.0, "sage"),
+        *back_wall(19.3, 11.5),
+        *box(0, 0.5, 0, 0.5, 13.8, 11.5, "chalk-white"),
+        *box(0.5, 0.5, 0, 0.09, 13.8, 1.0, "sage"),
         place(KIT / "props/jendela-nako", 0.64, 6.4, 4.3, "kanan"),
         place(KIT / "props/papan-gabus", 15.1, 0.63, 4.3),
         shadow(2.4, 2.6, 2.7, 2.4),
