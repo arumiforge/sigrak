@@ -12,14 +12,18 @@ sys.path.insert(0, str(KIT))
 from iso import Part, box, coords, iso, palette, place, polygon, recolour, slab, tight_view_box, write_svg
 
 
-SLAB_SIZE = 15
+SCENE_SCALE = 1.69
 CANVAS = 640
 WALL = 0.45
 PAPER_HEIGHT = 0.66
 
 
-def prop(name, x, y, z=0, facing="kiri"):
-    return place(KIT / "props" / name, x, y, z, facing)
+def prop(name, x, y, z=0, facing="kiri", scale=1):
+    part = place(KIT / "props" / name, 0, 0, 0, facing)
+    px, py = iso(x, y, z)
+    left, top, right, bottom = part.bounds
+    return Part(f'<g transform="translate({coords((px, py))}) scale({scale})">{part.markup}</g>',
+                (px + scale * left, py + scale * top, px + scale * right, py + scale * bottom))
 
 
 def cast(name, x, y, facing="kiri"):
@@ -39,11 +43,11 @@ def floor_shadow(x, y, w, d):
 
 
 def morning():
-    door_x, wall_y = -3.2, -4.7
-    parts = list(box(-6.8, wall_y, 0, 1.3, WALL, 12.8, "chalk-white"))
-    parts += box(-0.9, wall_y, 0, 7.2, WALL, 12.8, "chalk-white")
+    door_x, wall_y = -3.2, -3.6
+    parts = list(box(-6.8, wall_y, 0, 1.3, WALL, 10.8, "chalk-white"))
+    parts += box(-0.9, wall_y, 0, 7.2, WALL, 11.7, "chalk-white")
     parts += box(-0.9, wall_y + WALL, 0, 7.2, 0.1, 1.25, "sage")
-    parts.append(prop("pintu", door_x, wall_y + WALL))
+    parts.append(prop("pintu", door_x, wall_y + WALL, scale=0.90))
     parts += [
         floor_shadow(1.85, -3.9, 4.7, 1.65),
         prop("rak-sepatu", 3.9, -2.9),
@@ -65,7 +69,7 @@ def after_class():
     parts = list(box(-6.3, wall_y, 0, 12.6, WALL, 10.6, "chalk-white"))
     parts += box(-6.3, wall_y + WALL, 0, 12.6, 0.1, 1.25, "sage")
     parts += [
-        prop("papan-tulis", -0.65, wall_y + WALL + 0.28, 4.05),
+        prop("papan-tulis", -0.65, wall_y + WALL + 0.28, 4.05, scale=1.12),
         floor_shadow(-4.7, -2.8, 1.9, 1.75),
         prop("tanaman", -4.7, -2.8),
         floor_shadow(0.7, 0.7, 2.45, 1.9),
@@ -95,15 +99,15 @@ def afternoon():
                   cast("guru-c-duduk", 0.1, -2.1),
                   place(PARTS / "day-kitchen-table", 0.1, 1.47, 0),
                   prop("buku-terbuka", -1.45, 1.58, 5),
-                  prop("gelas-teh", 2.23, 1.98, 5),
+                  prop("gelas-teh", 2.23, 1.98, 5, scale=0.55),
                   recolour(prop("ponsel", 0.34, 0.81, 5), "soft-ink-blue", "accent")))
     return parts
 
 
 def make_ribbon():
-    width, front, top = 0.31, 0.96, PAPER_HEIGHT * 3
+    width, front, top = 0.5, 0.96, PAPER_HEIGHT * 3
     parts = list(box(-width / 2, -0.98, top, width, front + 0.98, 0.07, "accent"))
-    parts += box(-width / 2, front, 0.03, width, 0.055, top + 0.04, "accent")
+    parts += box(-width / 2, front, 0.03, width, 0.08, top + 0.04, "accent")
     tones = palette["accent"]
 
     def face(points, tone):
@@ -136,14 +140,15 @@ def end_of_semester():
 
 
 def write_scene(name, parts):
-    half = SLAB_SIZE / 2
-    scene = [*slab(-half, -half, 0, SLAB_SIZE, SLAB_SIZE), *parts]
-    x, y, width, height = tight_view_box(scene, 0)
-    dx = (CANVAS - width) / 2 - x
-    dy = (CANVAS - height) / 2 - y
+    depth = 9.4 if name == "pagi" else 9
+    scene = [*slab(-7, -4.9, 0, 15.1, depth), *parts]
+    left, top, width, height = tight_view_box(scene, 0)
+    dx = CANVAS / 2 - SCENE_SCALE * (left + width / 2)
+    dy = CANVAS / 2 - SCENE_SCALE * (top + height / 2)
     art = "".join(part.markup for part in scene)
-    group = Part(f'<g transform="translate({coords((dx, dy))})">{art}</g>',
-                 (x + dx, y + dy, x + dx + width, y + dy + height))
+    group = Part(f'<g transform="translate({coords((dx, dy))}) scale({SCENE_SCALE})">{art}</g>',
+                 (left * SCENE_SCALE + dx, top * SCENE_SCALE + dy,
+                  (left + width) * SCENE_SCALE + dx, (top + height) * SCENE_SCALE + dy))
     write_svg(OUTPUT / f"hari-{name}.svg", (0, 0, CANVAS, CANVAS), (group,))
 
 
