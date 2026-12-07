@@ -8,13 +8,13 @@ KIT = GENERATED / "kit"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT))
 
-from iso import Part, coords, iso, polygon, slab, write_svg
+from iso import Part, box, coords, iso, palette, polygon, slab, tight_view_box, write_svg
 
-# Placement matches the role-page section scenes in brief 012.
+# Keep the framing constants aligned with the role-page scenes in brief 012.
 VIEW_BOX = (0, 0, 800, 500)
-SLAB_SIZE = (20, 17)
-SCENE_ORIGIN = (373.6, 78)
-SCENE_SCALE = 1.27
+SLAB_SIZE = (17.8, 14.4)
+SCENE_ORIGIN = (400, 250)
+SCENE_SCALE = 1.38
 CONTACT_SHADOW = 0.10
 
 
@@ -23,11 +23,35 @@ def floor_shadow(x, y, width, depth):
                     iso(x, y + depth, 0)), "#000000", CONTACT_SHADOW)
 
 
-def write_scene(path, parts):
-    transform = f"translate({coords(SCENE_ORIGIN)}) scale({SCENE_SCALE:g})"
+def cutaway_floor(x, y, width, depth, thickness, corner):
+    colours = (palette["paper-cream"][0], *palette["sand"][1:])
+    if corner is None:
+        return box(x, y, -thickness, width, depth, thickness, colours)
+
+    right, front = x + width, y + depth
+    inner_x, inner_y = corner
+    outline = ((x, y), (right, y), (right, inner_y), (inner_x, inner_y),
+               (inner_x, front), (x, front))
+    parts = []
+    for start, end, colour in zip(outline[1:], outline[2:], (colours[2], colours[1], colours[2], colours[1])):
+        parts.append(polygon((iso(*start, 0), iso(*end, 0),
+                              iso(*end, -thickness), iso(*start, -thickness)), colour))
+    parts.append(polygon((iso(*point, 0) for point in outline), colours[0]))
+    return parts
+
+
+def write_scene(path, parts, floor_origin=(1.4, 1.2), floor_size=SLAB_SIZE, thickness=1, corner=None):
+    floor = (slab(*floor_origin, 0, *floor_size) if thickness == 1 and corner is None
+             else cutaway_floor(*floor_origin, *floor_size, thickness, corner))
+    scene_parts = [*floor, *parts]
+    left, top, width, height = tight_view_box(scene_parts, 0)
+    centre_x, centre_y = SCENE_ORIGIN
+    dx = centre_x - SCENE_SCALE * (left + width / 2)
+    dy = centre_y - SCENE_SCALE * (top + height / 2)
+    transform = f"translate({coords((dx, dy))}) scale({SCENE_SCALE:g})"
     scene = Part(f'<g transform="{transform}">' +
-                 "".join(part.markup for part in (*slab(0, 0, 0, *SLAB_SIZE), *parts)) +
-                 '</g>', (0, 0, *VIEW_BOX[2:]))
+                 "".join(part.markup for part in scene_parts) + '</g>',
+                 (0, 0, *VIEW_BOX[2:]))
     write_svg(path, VIEW_BOX, [scene])
 
 
@@ -38,13 +62,20 @@ def main():
     from sd_staff import sd_guru, sd_muatan_lokal
 
     scenes = (
-        ("sd-kurikulum", sd_curriculum), ("sd-agama", sd_agama), ("sd-guru", sd_guru),
-        ("sd-muatan-lokal", sd_muatan_lokal), ("sd-rapor", sd_report),
-        ("mi-kurikulum", mi_curriculum), ("mi-agama", mi_agama), ("mi-kbc", mi_kbc),
-        ("mi-wali-kelas", mi_wali_kelas), ("mi-rapor", mi_report),
+        ("sd-kurikulum", sd_curriculum, (7.35, 4.3), (12.9, 9.9)),
+        ("sd-agama", sd_agama, (11.75, 4.35), (7.6, 13.45), 0.45),
+        ("sd-guru", sd_guru, (4.35, 7.15), (15.35, 9.6)),
+        ("sd-muatan-lokal", sd_muatan_lokal, (4.35, 7.15), (15.35, 6.2)),
+        ("sd-rapor", sd_report, (7.35, 4.3), (12.9, 9.1)),
+        ("mi-kurikulum", mi_curriculum, (7.35, 4.3), (12.9, 9.9)),
+        ("mi-agama", mi_agama, (3.2, 5.1), (16.5, 10.2), 0.55),
+        ("mi-kbc", mi_kbc, (5.4, 5.7), (13.7, 8.45)),
+        ("mi-wali-kelas", mi_wali_kelas, (5.75, 6.9), (14.1, 7.25), 0.55, (15.5, 9.8)),
+        ("mi-rapor", mi_report, (7.35, 4.3), (12.9, 9.1)),
     )
-    for name, draw in scenes:
-        write_scene(GENERATED / f"install/img/section/{name}.svg", draw())
+    for name, draw, *floor in scenes:
+        write_scene(GENERATED / f"install/img/section/{name}.svg", draw(), *floor)
+
 
 
 if __name__ == "__main__":

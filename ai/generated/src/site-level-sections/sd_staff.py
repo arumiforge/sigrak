@@ -14,7 +14,11 @@ from iso import Part, box, iso, palette, place, polygon, recolour, tight_view_bo
 
 
 def prop(name, x, y, z=0, facing="kiri"):
-    return place(KIT / "props" / name, x, y, z, facing)
+    part = place(KIT / "props" / name, x, y, z, facing)
+    if name != "gelas-teh":
+        return part
+    anchor, contents = part.markup.split(">", 1)
+    return Part(f'{anchor}><g transform="scale(.55)">{contents[:-4]}</g></g>', part.bounds)
 
 
 def cast(name, x, y, facing="kiri"):
@@ -95,8 +99,8 @@ def sd_guru():
         prop("map", 11.15, 13.94, 5, "kanan"),
         prop("gelas-teh", 11.65, 10.45, 5, "kanan"),
         shadow(10.28, 7.73, 2.4, 2.24),
-        place(PARTS / "sd-guru-ball", 11.42, 7.2, 5.34),
         tracksuit_teacher(10.78, 8.19),
+        place(PARTS / "sd-guru-ball", 10.18, 9.0, 4.1),
     ))
     return parts
 
@@ -156,7 +160,7 @@ def sd_muatan_lokal():
         shadow(15.9, 10.15, 2.3, 2.06),
         prop("tanaman", 16.95, 11.12),
         shadow(10.55, 7.31, 2.3, 2.05),
-        place(PARTS / "sd-lokal-pinning-card", 12.93, 8.49, 6.58),
-        cast("guru-a-berdiri", 11.57, 7.88, "kanan"),
+        cast("guru-a-menunjuk", 10.7, 8.2, "kanan"),
+        place(PARTS / "sd-lokal-pinning-card", 13.2, 8.43, 6.51),
     ))
     return parts

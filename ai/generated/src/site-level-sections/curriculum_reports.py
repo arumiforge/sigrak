@@ -4,13 +4,17 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from build import KIT, floor_shadow
-from iso import Part, box, palette, place, recolour, tight_view_box, write_svg
+from iso import Part, box, coords, iso, palette, place, recolour, tight_view_box, write_svg
 
 PARTS = Path(__file__).with_name("parts")
 
 
-def prop(name, x, y, z=0, facing="kiri"):
-    return place(KIT / "props" / name, x, y, z, facing)
+def prop(name, x, y, z=0, facing="kiri", scale=1):
+    part = place(KIT / "props" / name, 0, 0, 0, facing)
+    dx, dy = iso(x, y, z)
+    left, top, right, bottom = part.bounds
+    return Part(f'<g transform="translate({coords((dx, dy))}) scale({scale})">{part.markup}</g>',
+                (dx + left * scale, dy + top * scale, dx + right * scale, dy + bottom * scale))
 
 
 def figure(name, x, y, facing="kiri"):
@@ -24,17 +28,17 @@ def back_wall():
 
 def curriculum_shelf(prayer_mat):
     """Reuse the shelf carcass and fill it with records for this scene."""
-    kit_shelf = prop("rak-buku", 0, 0, facing="kanan")
+    kit_shelf = place(KIT / "props/rak-buku", 0, 0, 0, "kanan")
     root = ET.fromstring(kit_shelf.markup)
     wood_fills = set(palette["wood-brown"])
     carcass = [element for element in root if element.get("fill") in wood_fills]
     root[:] = carcass
     parts = [Part(ET.tostring(root, encoding="unicode").replace(" />", "/>"), kit_shelf.bounds)]
 
-    colours = ("terracotta", "sage", "sand", "accent", "paper-cream", "wood-brown")
+    colours = ("terracotta", "sage", "sand", "accent", "paper-cream", "soft-ink-blue")
     for index, colour in enumerate(colours):
         y = -2.19 + index * 0.72
-        x = 0.12 if colour != "accent" or prayer_mat else 0.38
+        x = 0.12 if colour != "accent" else 0.76
         parts += box(x - 0.4, y, 5.22, 1.04, 0.59, 1.72, colour)
         parts += box(x + 0.64, y + 0.13, 6.4, 0.015, 0.32, 0.14, "chalk-white")
     for x, y, colour in ((0.03, -1.29, "sage"), (0.05, 0.76, "paper-cream")):
@@ -58,17 +62,17 @@ def curriculum(teacher, prayer_mat=False):
         floor_shadow(10, 7.1, 6.7, 5.8),
         place(curriculum_shelf(prayer_mat), x, y, 0),
         prop("tanaman", 10.45, 12.7),
-        figure(teacher, 15.36, 9.15),
+        figure(teacher, 13.45, 7.53),
     ))
     return parts
 
 
 def sd_curriculum():
-    return curriculum("guru-c-berdiri")
+    return curriculum("guru-c-menunjuk")
 
 
 def mi_curriculum():
-    return curriculum("guru-d-berdiri", prayer_mat=True)
+    return curriculum("guru-d-menunjuk", prayer_mat=True)
 
 
 def report(teacher, mi=False):
@@ -90,7 +94,7 @@ def report(teacher, mi=False):
         if index == 2:
             folder = recolour(folder, "terracotta", "accent")
         parts.append(folder)
-    parts.append(prop("gelas-teh", x - 2.62, y + 3.9, 5))
+    parts.append(prop("gelas-teh", x - 2.62, y + 3.9, 5, scale=0.55))
     if mi:
         parts.append(prop("termos", x + 2.95, y + 1.87, 5))
     return parts

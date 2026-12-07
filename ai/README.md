@@ -35,7 +35,7 @@ All briefs were restyled to isometric on 2026-12-07 (D-516); the first deliverie
 | --- | --- | --- | --- |
 | 001 | [masuk-kkg](prompts/001-masuk-kkg.md) — login page illustration: SD and MI teachers at a KKG meeting | pages-login | requested |
 | 002 | [kosong](prompts/002-kosong.md) — six empty-state illustrations (pupils, documents, question bank, timetable, search, notifications) | states-empty | requested |
-| 003 | [memuat](prompts/003-memuat.md) — small loader, page loader and skeleton shimmer (SVG + CSS) | loaders | requested |
+| 003 | [memuat](prompts/003-memuat.md) — small loader, page loader and skeleton shimmer (SVG + CSS) | loaders | generated |
 | 004 | [logo](prompts/004-logo.md) — SIGRAK logo, round 2: final set of direction C, lower case, isometric mark (D-515; own starter prompt in the brief) | brand-logo | done |
 | 005 | [bagikan-situs](prompts/005-bagikan-situs.md) — share images for `/`, `/fitur` and `/harga` (1200 × 630) | site-share | requested |
 | 006 | [satu-hari](prompts/006-satu-hari.md) — four small scenes of one teaching day (home `#satu-hari`) | site-home | requested |

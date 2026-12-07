@@ -74,7 +74,7 @@ def watering_can():
 def water_drops():
     drops = []
     muted_water = palette["soft-ink-blue"][0]
-    for x, y, z in ((12.62, 12.05, 4.42), (12.44, 12.25, 3.98),
+    for x, y, z in ((12.9, 12.10, 4.72), (12.65, 12.25, 4.13),
                     (12.41, 11.97, 3.64), (12.25, 12.14, 3.2),
                     (12.29, 12.43, 3.07), (12.15, 12.28, 2.65),
                     (12.1, 12.02, 2.34), (12.05, 12.45, 2.08), (11.9, 12.25, 1.66)):
@@ -105,11 +105,16 @@ def mi_kbc():
     parts.extend((
         floor_patch(5.69, 12.64, 1.54, 1.22, "#000000", 0.10),
         *pupil(6, "menunjuk", 6.22, 12.4, "kanan"),
-        floor_patch(14.56, 9.33, 1.4, 1.31, "#000000", 0.10),
-        *pupil(4, "menunjuk", 14.74, 9.09, "kiri", boy=True),
+        floor_patch(15.15, 9.55, 1.4, 1.31, "#000000", 0.10),
+        *pupil(4, "menunjuk", 15.7, 9.6, "kiri", boy=True),
         *water_drops(),
-        place(can, 14.69, 11.69, 3.62),
+        place(can, 14.87, 11.86, 3.98),
     ))
+    wrist_x, wrist_y = iso(16.25, 11.86, 5.12)
+    skin = palette["skin"][3][0]
+    parts.append(Part(f'<ellipse cx="{coords((wrist_x,))}" cy="{coords((wrist_y,))}" '
+                      f'rx="2.2" ry="2.2" fill="{skin}"/>',
+                      (wrist_x - 2.2, wrist_y - 2.2, wrist_x + 2.2, wrist_y + 2.2)))
     return parts
 
 
@@ -126,9 +131,10 @@ def tablet(x, y, z):
 
 def mi_wali_kelas():
     parts = [
-        *box(6.7, 7.15, 0, 7.4, 0.53, 8.1, "chalk-white"),
-        *box(6.7, 7.68, 0, 7.4, 0.11, 1.42, "sage"),
-        *box(18.97, 7.15, 0, 0.65, 0.53, 12.64, "chalk-white"),
+        *box(6.7, 7.15, 0, 7.37, 0.53, 13.82, "chalk-white"),
+        *box(6.7, 7.68, 0, 7.37, 0.11, 1.42, "sage"),
+        *box(14.07, 7.15, 13, 4.9, 0.53, 0.82, "chalk-white"),
+        *box(18.97, 7.15, 0, 0.65, 0.53, 13.82, "chalk-white"),
         *box(18.97, 7.68, 0, 0.65, 0.11, 1.42, "sage"),
         place(KIT / "props/pintu", 16.54, 7.46, 0),
         place(KIT / "props/papan-gabus", 9.74, 7.94, 3.63),

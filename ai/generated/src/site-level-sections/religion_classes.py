@@ -74,15 +74,18 @@ def walking_pupil(name, step):
 
 def sd_agama():
     parts = []
-    wall_x, wall_height = 13.24, 10.92
+    wall_x, wall_height = 13.24, 12.2
     near, far = 8.2, 14.05
-    half_door = 2.14
-    for start, end in ((5.65, near - half_door), (near + half_door, far - half_door),
-                       (far + half_door, 16.9)):
+    half_door, frame_top = 2.15, 11.31
+    spans = ((4.5, near - half_door), (near + half_door, far - half_door),
+             (far + half_door, 17.75))
+    for start, end in reversed(spans):
         parts.extend(box(wall_x, start, 0, 0.45, end - start, wall_height, "chalk-white"))
         parts.extend(box(wall_x + 0.45, start, 0, 0.06, end - start, 1.42, "sage"))
 
-    for y in (near, far):
+    for y in (far, near):
+        parts.extend(box(wall_x, y - half_door, frame_top, 0.45,
+                         2 * half_door, wall_height - frame_top, "chalk-white"))
         parts.append(floor_panel(13.3, y - 1.97, 4.6, 3.94, palette["paper-cream"][1], 0.44))
         parts.append(corridor_door(y))
 
@@ -90,7 +93,7 @@ def sd_agama():
     parts.append(floor_panel(15.02, 6.65, 1.35, 1.50, "#000000", 0.10))
     parts.append(place(KIT / "cast/guru-b-berdiri", 15.6, 7.03, 0))
     book = carried_book()
-    pupils = (("murid-1", 17.25, 9.0, "kiri"), ("murid-2", 18.65, 7.6, "kiri"),
+    pupils = (("murid-1", 17.25, 9.0, "kiri"), ("murid-2", 18.2, 7.6, "kiri"),
               ("murid-5", 15.0, 14.55, "kiri"), ("murid-3", 17.3, 13.35, "kiri"))
     walking = {"murid-2": walking_pupil("murid-2", 0.67),
                "murid-5": walking_pupil("murid-5", -0.64)}
@@ -98,9 +101,9 @@ def sd_agama():
         parts.append(floor_panel(x - 0.46, y - 0.27, 1.02, 0.72, "#000000", 0.10))
         source = walking.get(name, KIT / "cast" / f"{name}-berdiri")
         parts.append(place(source, x, y, 0, facing))
-        parts.append(place(book, x - 0.47, y + 0.48, 3.58))
+        parts.append(place(book, x - 0.67, y + 0.48, 3.58))
         if name == "murid-3":
-            bag = place(KIT / "props/tas-sekolah", x + 0.63, y - 0.22, 3.17)
+            bag = place(KIT / "props/tas-sekolah", x + 0.61, y + 1.08, 2.99)
             parts.append(recolour(bag, "soft-ink-blue", "accent"))
     return parts
 
@@ -143,8 +146,8 @@ def mi_agama():
         *box(3.45, 5.80, 0, 16.2, 0.08, 1.17, "sage"),
         place(KIT / "props/papan-tulis", 8.05, 5.99, 1.77),
         place(mushola_window(), 16.06, 5.92, 1.66),
-        floor_panel(9.3, 7.67, 1.72, 1.51, "#000000", 0.10),
-        place(KIT / "cast/guru-d-menunjuk", 10.06, 8.27, 0, "kiri"),
+        floor_panel(5.65, 6.95, 1.72, 1.51, "#000000", 0.10),
+        place(KIT / "cast/guru-d-menunjuk", 6.33, 7.32, 0, "kanan"),
         floor_panel(9.55, 9.98, 8.30, 5.47, "#000000", 0.10),
         *madrasah_pupil("murid-2", 12.15, 10.41),
         *madrasah_pupil("murid-4", 15.39, 10.41),
@@ -152,5 +155,5 @@ def mi_agama():
         place(KIT / "props/buku-terbuka", 12.25, 12.83, 5),
         place(KIT / "props/buku-terbuka", 15.42, 12.85, 5),
         recolour(book, "terracotta", "accent"),
-        place(KIT / "props/pensil", 16.62, 13.91, 5, "kanan"),
+        place(KIT / "props/pensil", 16.03, 13.2, 5, "kanan"),
     ]
