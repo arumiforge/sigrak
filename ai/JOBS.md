@@ -65,7 +65,7 @@ Claude reviewing) · `fix` (Claude listed fixes; do them on the same branch) · 
 ## J-01 — Logo, final set (direction C, lower case)
 
 - **Status:** delivered
-- **Pull request:** art/codex-20261207-brand-logo
+- **Pull request:** `art/codex-20261207-brand-logo` (#93)
 - **Batch:** `brand-logo` · **Brief:** [`prompts/004-logo.md`](prompts/004-logo.md) (round 2) · **Needs:** —
 - **Script:** `ai/generated/src/brand-logo/build.py`
 
@@ -110,7 +110,30 @@ error and changes no file.
 
 Commit and pull request title: `feat(ai): deliver the final logo set, direction C (004)`
 
-Fixes: —
+Fixes (review of #93, 2026-12-07). The wordmark, the front faces, the colours, file names, sizes, icons, CI and the
+usage page are right; keep them. Fix only these:
+
+1. **The back of the solid must be as smooth as the front.** In `sigrak-tanda.svg` and everything built from it, the
+   back outline of the side faces is a coarse polygon: at the rounded ends of both strokes (top of the long stroke,
+   right end of the short stroke) it shows straight facets, clearly visible at 1024 px and in the 2560 px lockups.
+   Build the side faces so that their back outline is the **front path translated by `v`, with the same Bézier
+   curves** (not a flattened polygon): per stroke, side face = (front path moved by `v`) plus the two connecting
+   quads at the silhouette tangent points, minus the front face. If you keep the polygon method, flatten with at
+   least 64 points per curve segment and simplify to at most 0.05 units, and stay within 8 KB per SVG.
+2. **No notches or slivers where faces meet.** At the lower-left end of each stroke a thin sliver of side face pokes
+   out under the front face, and the line between the light and the dark side tone has a small jog near the top of
+   the long stroke and the right end of the short stroke. Split the two side tones exactly at the tangent points
+   where the outline's normal turns from up/left to down/right, so each tone is one clean shape, and drop every
+   side-face piece on the hidden side (lower left).
+3. **Usage page wording.** `logo.html` says "Tanda 16 piksel di layar", while its icon table says the isometric
+   mark is not used below 24 px. Make it: the isometric mark from 24 px on screen (5 mm in print); below 24 px use
+   the flat favicon.
+4. Rebuild every file that comes from the mark (SVGs, PNGs, icons, `favicon.ico` stays flat, `lembar.png`, demo
+   pages) with `build.py`, and run the Checks again. Look at `png/sigrak-tanda-1024.png` and
+   `png/sigrak-logo-kecil-2560.png` zoomed in before pushing.
+
+When you merge `main` into the branch, `ai/JOBS.md` may conflict: take `main`'s version of the file, then set this
+job's `Status:` to `delivered`. Commit message: `fix(ai): smooth the logo mark's side faces (004)`.
 
 ---
 

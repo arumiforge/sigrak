@@ -12,11 +12,10 @@ from string import Template
 import xml.etree.ElementTree as ET
 
 from cairosvg import svg2png
+from numpy import roots
 from PIL import Image, ImageDraw, ImageFilter, ImageOps, PngImagePlugin
 from shapely.geometry import Polygon
-from shapely.geometry.polygon import orient
-from shapely.ops import unary_union
-from svgpathtools import parse_path
+from svgpathtools import Line, parse_path
 
 SOURCE = Path(__file__).resolve().parent
 GENERATED = SOURCE.parents[1]
@@ -102,67 +101,79 @@ def outlined_group(name, transform, fill, paths):
     )
 
 
-def flatten(path):
-    points = [segment.point(i / 32) for segment in path for i in range(32)]
-    return orient(Polygon([(point.real, point.imag) for point in points]), sign=1)
+def normal_crossings(segment, axis):
+    # These outlines have positive winding, so -i turns the derivative into
+    # the outward normal. The real part of the product is its dot with axis.
+    normal = -1j * segment.poly().deriv().coeffs
+    return [
+        float(t.real) for t in roots((normal * axis.conjugate()).real)
+        if abs(t.imag) < 1e-9 and 0 < t.real < 1
+    ]
 
 
-def ring_path(ring):
-    points = " ".join(f"{number(x)} {number(y)}" for x, y in list(ring.coords)[:-1])
-    return f"M{points}Z"
+def visible_arcs(curve, depth):
+    upper_left_axis = 1 + 1j
+    tones = ([], [])
+    for segment in curve:
+        boundaries = sorted({0, 1, *normal_crossings(segment, depth),
+                             *normal_crossings(segment, upper_left_axis)})
+        for start, end in zip(boundaries, boundaries[1:]):
+            normal = -1j * segment.derivative((start + end) / 2)
+            if (normal * depth.conjugate()).real > 0:
+                tone = 0 if (normal * upper_left_axis.conjugate()).real < 0 else 1
+                tones[tone].append(segment.cropped(start, end))
+    return tones
 
 
-def polygon_path(geometry):
-    if geometry.is_empty:
-        return ""
-    if geometry.geom_type != "Polygon":
-        return "".join(polygon_path(part) for part in geometry.geoms)
+def side_path(arc, depth):
+    def point(p):
+        return " ".join(f"{value:.4f}".rstrip("0").rstrip(".") for value in (p.real, p.imag))
 
-    polygon = orient(geometry, sign=1)
-    return ring_path(polygon.exterior) + "".join(ring_path(ring) for ring in polygon.interiors)
+    def draw(segment):
+        if isinstance(segment, Line):
+            return f"L{point(segment.end)}"
+        return f"C{point(segment.control1)} {point(segment.control2)} {point(segment.end)}"
+
+    # Trace the translated Béziers between the two exact normal crossings.
+    # The closing chord lies inside the front stroke, which is painted last.
+    # This avoids a hairline between antialiased fills at the front edge.
+    back = [segment.translated(depth) for segment in arc]
+    return (
+        f"M{point(arc[0].start)}L{point(back[0].start)}"
+        + "".join(map(draw, back)) + f"L{point(arc[-1].end)}Z"
+    )
 
 
 def extrusion(front_paths):
     curves = [parse_path(path) for path in front_paths]
-    strokes = [flatten(curve) for curve in curves]
-    corners = list(strokes[0].minimum_rotated_rectangle.exterior.coords)
+    # Sampling only measures the short stroke. The extrusion uses its curves.
+    points = [segment.point(i / 32) for segment in curves[0] for i in range(32)]
+    short_stroke = Polygon([(point.real, point.imag) for point in points])
+    corners = list(short_stroke.minimum_rotated_rectangle.exterior.coords)
     short_width = min(math.dist(a, b) for a, b in zip(corners, corners[1:]))
-    depth = short_width * 0.20
-    dx, dy = depth * math.cos(math.pi / 6), -depth * math.sin(math.pi / 6)
+    distance = short_width * 0.20
+    depth = distance * complex(math.cos(math.pi / 6), -math.sin(math.pi / 6))
 
-    faces = ([], [])
-    for stroke in strokes:
-        points = list(stroke.exterior.coords)
-        for (x0, y0), (x1, y1) in zip(points, points[1:]):
-            # Positive winding in SVG coordinates puts the interior to the
-            # left of an edge in the numeric plane. Its right normal is outward.
-            nx, ny = y1 - y0, x0 - x1
-            if nx * dx + ny * dy > 0:
-                tone = 0 if nx + ny < 0 else 1
-                faces[tone].append(Polygon([
-                    (x0, y0), (x1, y1), (x1 + dx, y1 + dy), (x0 + dx, y0 + dy),
-                ]))
-
-    front = unary_union(strokes)
-    seam = front.buffer(0.55)
-    sides = []
-    for quads in faces:
-        visible = unary_union(quads).difference(front)
-        # Simplify the outer profile, keeping the curved contact edge. A tiny
-        # underlap covered by the original front paths avoids antialiasing seams.
-        contact = visible.intersection(seam).union(visible.buffer(0.14).intersection(front))
-        sides.append(visible.simplify(0.5).union(contact).simplify(0.035))
-    upper, lower = sides
-    lower = lower.difference(upper)
-    return (polygon_path(upper), polygon_path(lower)), (dx, dy), curves
+    stroke_tones = [visible_arcs(curve, depth) for curve in curves]
+    base = "".join(side_path(upper + lower, depth) for upper, lower in stroke_tones)
+    highlight = "".join(side_path(upper, depth) for upper, _ in stroke_tones)
+    return (base, highlight), (depth.real, depth.imag), curves
 
 
 def draw_mark(transform, front_paths, sides, suffix):
-    front, upper, lower, _, opacities = COLOURS[suffix]
-    faces = []
-    for path, fill, opacity in zip(sides, (upper, lower), opacities):
-        alpha = f' fill-opacity="{opacity}"' if opacity < 1 else ""
-        faces.append(f'<path fill="{fill}"{alpha} d="{path}"/>')
+    front, upper, lower, _, (upper_alpha, lower_alpha) = COLOURS[suffix]
+    base, highlight = sides
+    base_alpha = highlight_alpha = ""
+    if lower_alpha < 1:
+        # Both tones share a base, so the exact split never exposes a seam.
+        # Source-over alpha for the upper tone is base + (1 - base) * overlay.
+        overlay = (upper_alpha - lower_alpha) / (1 - lower_alpha)
+        base_alpha = f' fill-opacity="{lower_alpha}"'
+        highlight_alpha = f' fill-opacity="{upper_alpha}" opacity="{overlay / upper_alpha:.8f}"'
+    faces = [
+        f'<path fill="{lower}"{base_alpha} d="{base}"/>',
+        f'<path fill="{upper}"{highlight_alpha} d="{highlight}"/>',
+    ]
     faces.extend(f'<path d="{path}"/>' for path in front_paths)
     return f'<g class="logo__mark" transform="{transform}" fill="{front}">{"".join(faces)}</g>'
 

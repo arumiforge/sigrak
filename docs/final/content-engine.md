@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-03
-- **Last updated:** 2026-11-30 (charts: Recharts, Typst plotting, ECharts for heavy charts, D-503); 2026-11-28 (KKA, D-452; earlier: R0-03: old-stack details removed, PDF engine per D-399; earlier: P4-24, D-210…D-371)
+- **Last updated:** 2026-11-30 (charts: Recharts, Typst plotting, ECharts for heavy charts, D-503); 2026-11-28 (KKA, D-452; earlier: R0-03: old-stack details removed, PDF engine per D-450; earlier: P4-24, D-210…D-371)
 - **Sources:** [`Konsep_Awal_Produk_SIGRAK.md`](../sources/Konsep_Awal_Produk_SIGRAK.md), [`Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md`](../sources/Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md), [`Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`](../sources/Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md)
 
 ## Purpose
@@ -263,10 +263,10 @@ SIGRAK's position is *Berpijak pada kebijakan, leluasa berinovasi*: national rul
 
 ## Export
 
-This is the single export engine from the developer notes. The formats are decided in D-028; the PDF engine in D-399:
+This is the single export engine from the developer notes. The formats and the PDF engine are decided in D-450:
 
 - **One document model** (the content JSON). Every format is rendered from it, never from a screenshot.
-- **PDF: Typst** if the R0-07 spike passes (in the browser for previews and on the server for downloads), with Gotenberg kept only as the fallback (D-399). Whichever engine renders, the PDF must meet these rules:
+- **PDF: Typst** only (in the browser for previews and on the server for downloads; no Gotenberg, D-450, D-478). The PDF must meet these rules:
   - Text-based PDFs with real tables whose rows never split across pages, A4 (default) and F4 (F-020), repeating header and footer with page numbers, and the letterhead image.
   - Formulas, charts, and three.js figures print exactly as on screen.
   - Arabic script is shaped correctly, right to left, which PAI and MI material needs.

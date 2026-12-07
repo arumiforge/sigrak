@@ -1,6 +1,6 @@
 # Konsep Produk SIGRAK
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 30 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 7 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-02; keputusan berikutnya diterapkan di P4-24 (D-210…D-371)
@@ -185,7 +185,7 @@ Konsol internal untuk Tim SIGRAK adalah panel terpisah dengan login sendiri. Kon
 - **Peran staf (D-314, D-338, D-339, D-343).** Sebelas peran, semuanya aktif: Pemilik, Admin, Validator, Penyusun Konten, Kurator Kurikulum, Support, Pemasaran, Penjualan, Koordinator Wilayah, Keuangan, Teknis. Wewenang ditetapkan di kode, dengan matriks yang hanya bisa dibaca di halaman *Peran* (D-481); admin hanya mengubah cakupan tiap orang (daerah, jenjang, bidang), dan perubahannya dicatat. Kode saat ini masih punya tiga peran (admin, support, content) sampai irisan konsol. Masuk dua langkah dengan aplikasi autentikator (TOTP) wajib untuk Pemilik dan Admin.
 - **Model AI (D-315, D-326).** Model aktif dan cadangannya per keperluan, diuji dengan kunci milik Tim SIGRAK. Adaptor yang kompatibel dengan OpenAI dan adaptor Anthropic melayani pekerjaan Tim SIGRAK sendiri; kunci guru tetap hanya Gemini.
 - **Kesehatan Sistem (D-316):** antrean, job gagal, disk, jumlah pembuatan, galat AI, cadangan terakhir.
-- **Kurikulum (D-317, D-305):** bandingkan, terbitkan, kembalikan ke versi sebelumnya, laporan dampak, audit JP; katalog aplikasi lama diimpor sekali setelah ditinjau.
+- **Kurikulum (D-317, D-367):** bandingkan, terbitkan, kembalikan ke versi sebelumnya, laporan dampak, audit JP; katalog aplikasi lama diimpor sekali setelah ditinjau.
 - **Retensi (D-318):** per jenis data, dengan batas bawah (rapor, leger, data kelulusan, dan buku induk tidak pernah dihapus otomatis; hasil supervisi dan PKKS disimpan paling sedikit 5 tahun).
 - **Kabar bersasaran (D-319)** per kabupaten, kecamatan, jenjang, dan peran; **status permintaan bantuan** Baru, Diproses, Selesai (D-320); **pengajuan sekolah binaan** disetujui atau ditolak (D-309).
 - **Pemetaan paket (D-211):** fitur mana yang inti dan mana yang tambahan diatur di sini, bukan di kode.
@@ -236,7 +236,7 @@ Paket dibayar per tahun ajaran (Juli–Juni) **hanya oleh guru dan sekolah**. Si
 
 | Paket | Untuk | Isi | Harga per tahun | Pembayar |
 |---|---|---|---|---|
-| Uji coba | Satu guru | Semua fitur selama 1 minggu (D-160). Setelah itu akun hanya bisa melihat dan mengunduh datanya sampai paket dibeli | Gratis | — |
+| Uji coba | Satu guru | Semua fitur selama masa uji coba, yaitu pengaturan yang bisa diperpanjang per pengguna atau per sekolah (D-459). Setelah itu akun hanya bisa melihat dan mengunduh datanya sampai paket dibeli | Gratis | — |
 | Sigrak Guru | Satu guru | Semua fitur guru | Rp60.000, atau Rp50.000 bila sekolah guru itu berlangganan Sigrak Sekolah | Guru |
 | Sigrak Sekolah | Satu sekolah | 2 akun, kepala sekolah dan operator, dengan portalnya: validasi, pengaturan cetak sekolah, undangan, data sekolah. Guru membeli Sigrak Guru sendiri | Rp100.000 | Sekolah (dana non-BOS) |
 | Fitur tambahan | Satu sekolah yang berlangganan Sigrak Sekolah | Satu fitur tambahan, diaktifkan sekolah untuk semua akunnya (D-158) | Rp50.000 per fitur | Sekolah (dana non-BOS) |
@@ -358,7 +358,7 @@ Sebelum irisan 2 (P5-04), pemversian aturan minimum dan Profil Jenjang sudah ada
 
 ## Pertanyaan terbuka
 
-- [x] Harga: uji coba 1 minggu (D-160), Sigrak Guru Rp60.000, Sigrak Sekolah Rp100.000, fitur tambahan Rp50.000 per fitur (D-157, D-158).
+- [x] Harga: masa uji coba berupa pengaturan (D-459), Sigrak Guru Rp60.000, Sigrak Sekolah Rp100.000, fitur tambahan Rp50.000 per fitur (D-157, D-158).
 - [x] Nama akhir: ditangani pengembang di luar repositori (D-446); semula: periksa "Sigrak" (dan cadangan "Kapur") di [PDKI](https://pdki-indonesia.dgip.go.id) kelas 9, 41, 42, lalu daftarkan domain .id dan .com bersamaan. Risiko nama lebih tinggi sekarang karena pasarnya nasional.
 - [x] Logo: dibuat Codex dari brief di `ai/` (berwarna, satu warna, negatif, minimal 16 px) (D-448).
 - [x] Modul kokurikuler masuk v1 sebagai varian templat RPM (D-014).

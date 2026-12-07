@@ -117,9 +117,9 @@ SK Dirjen Pendis No. 6077 Tahun 2025 sets the Panduan Kurikulum Berbasis Cinta a
 
 1. ~~**Verify the SD religion CP transcription**~~ Done in P2-01 (`verified: true`).
 2. **Cross-check PAI in SIGRAK-SD-2026-R1** against the decree's Islam CP (curation task P4-31, D-364).
-3. **Build topics, TP, ATP, fokus, and JP** — draft done in P2-09, now [`sigrak-sd-2026-r1-agama.json`](../data/curriculum/sigrak-sd-2026-r1-agama.json) (D-139…D-141, D-363). For Kristen, Katolik, Hindu, Buddha, and Khonghucu (grades 1–6, two semesters), in the same shape as the general SD subjects. AI may draft from the CP. **Tim Validasi SIGRAK reviews and signs off each set** (D-113), and the dataset records "Tim Validasi SIGRAK" and the review date (D-112). The same applies to the MI subjects and to the CP data.
+3. **Build topics, TP, ATP, fokus, and JP** — draft done in P2-09, now [`sigrak-sd-2026-r1-agama.json`](../data/curriculum/sigrak-sd-2026-r1-agama.json) (D-140, D-141, D-363). For Kristen, Katolik, Hindu, Buddha, and Khonghucu (grades 1–6, two semesters), in the same shape as the general SD subjects. AI may draft from the CP. **Tim Validasi SIGRAK reviews and signs off each set** (D-113), and the dataset records "Tim Validasi SIGRAK" and the review date (D-112). The same applies to the MI subjects and to the CP data.
 4. ~~**Structure the MI CP**~~ Done in P2-02 (element rows, Arabic retyped).
-5. **Build topics, TP, ATP, fokus, and JP** for the five MI subjects — draft done in P2-10, now [`sigrak-mi-2026-r1.json`](../data/curriculum/sigrak-mi-2026-r1.json) (D-145, D-146, D-363). Both sets have curation status `in_review` and wait for Tim Validasi SIGRAK review (D-364, task P4-31).
+5. **Build topics, TP, ATP, fokus, and JP** for the five MI subjects — draft done in P2-10, now [`sigrak-mi-2026-r1.json`](../data/curriculum/sigrak-mi-2026-r1.json) (D-146, D-363). Both sets have curation status `in_review` and wait for Tim Validasi SIGRAK review (D-364, task P4-31).
 6. **Transcribe the special-education CP** (Lampiran II of BKPDM 020/2026) for the six religions, in the same shape as the SD religion CP, for inclusive schools (D-155). The decree is a scanned copy without a text layer, so the text is typed and then checked by Tim Validasi SIGRAK (D-113).
 
 ## Open questions
