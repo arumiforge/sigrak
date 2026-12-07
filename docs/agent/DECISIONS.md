@@ -65,7 +65,7 @@ Attendance, journal, and student notes work offline and sync by `client_uuid`. E
 Reason: owner's choice. Keeps the PWA scope small.
 
 ### D-017 — Brand line
-Accepted · 2026-10-30 · pruned 2026-12-07: working-name-until-PDKI sentence removed (superseded by D-438, D-446)
+Superseded by D-527 · Accepted · 2026-10-30 · pruned 2026-12-07: working-name-until-PDKI sentence removed (superseded by D-438, D-446)
 Tagline "Kerja guru, lebih sigrak." Promise "Bahan ajar siap pakai dan administrasi beres, tanpa menulis prompt."
 Reason: the old promise covered administration only.
 
@@ -85,7 +85,7 @@ No Firebase migration of accounts, RPM, questions, or scores. Teachers are re-in
 Reason: owner's choice. A new stack and a new data model.
 
 ### D-021 — Teacher navigation
-Accepted · 2026-10-30 · pruned 2026-12-07: Buat bebas removed (superseded by D-024)
+Superseded by D-529 · Accepted · 2026-10-30 · pruned 2026-12-07: Buat bebas removed (superseded by D-024)
 Hari Ini · Di Kelas · Buat · Asesmen · Kelas Saya. "Rencana" becomes "Buat" (template gallery, Kurikulum, Kokurikuler). Dokumen Saya goes in the account menu.
 Reason: owner's choice. Keeps a 5-item bottom nav.
 
@@ -2418,6 +2418,66 @@ Reason: owner's answers.
 Accepted · 2026-12-07 · RS-44 · owner's choice · refines D-516, D-517
 Across the Codex illustration jobs (J-04 to J-12 and later), the subject (people and the objects of the story, without slab and shadows) fills at least 55 % of the image's width or height, the drawing is centred, and the slab is sized to the subject instead of filling the frame with empty floor. One scale per image; a standing adult stays 11 grid units of the kit. Contact shadows fit each object and fall down-right. The kit's tea glass is drawn at about 0.55 until the kit is fixed. Recorded in the shared rules of `ai/JOBS.md`.
 Reason: the first deliveries drew people 30–85 px tall at their real size, too small to read.
+
+### D-526 — Positioning: SIGRAK is a school working framework (Alur SIGRAK)
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · extends D-352; replaces the category in `product-concept.md`
+SIGRAK is positioned as a **kerangka kerja sekolah**: "Kerangka kerja guru dan sekolah: satu alur dari rencana, kelas, asesmen, sampai supervisi." It is a workflow layer on top of the national curriculum, never a replacement for it (D-352 stays: national policy fixes the what, the school and teacher choose the how). The public site may say "kerangka kerja" openly. The flow is called **Alur SIGRAK** (product name in capitals, D-469). No programming terms, framework names or software metaphors appear anywhere in the repository (UI, public site, guides, product and developer docs, HaKI material, decks); the owner's blueprint in `docs/sources/` is the only exception and stays as received. Scope stays SD/MI and SMP/MTs (D-520); the blueprint's PAUD–SMA/SMK mention does not apply.
+Reason: research shows SIGRAK's value is the hand-over between roles, not one module; AI content alone competes with free tools (`docs/sources/Konteks_SIGRAK_untuk_Agen.md`, bab 00–03).
+
+### D-527 — Brand line and the place of AI content
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · supersedes D-017; supersedes the "prompt" part of D-459 and the brand-line test exceptions of D-507
+- **Tagline:** "Alur kerja guru, dari kelas sampai laporan." **Promise:** "Administrasi lahir dari mengajar, bukan dari formulir."
+- **"Prompt":** removed from the public site and the app; the translation-test exception for the two brand-promise keys and the brand-line exemption go. AI is described as help that drafts, which the teacher checks.
+- **AI content** (RPM, Bank Soal, LKPD, Quiz Battle, Paket Soal TKA) is no longer a pillar of its own: it is the tool of the Perencanaan stage, and what it makes flows on to the class, evidence and journal. The rules of D-024 (one template per content type, no generic generator, teachers never write prompts) stay.
+- **Public site:** changed now, before launch, once the product docs are updated (RS-52).
+Reason: owner's choice; the promise names the flow, not the AI.
+
+### D-528 — Alur SIGRAK: four stages, principles, laws and guardrails
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · reorders the principles in `product-concept.md`
+- **Stages** (labels people see): Perencanaan · Pembelajaran di Kelas · Asesmen · Refleksi & Tindak Lanjut.
+- **Core principles:** administration is a by-product of teaching; collaboration rests on the same learning evidence for every role; people keep the final say over AI and automation.
+- **Three laws:** the teacher always has an official way out of the plan (D-530); the system never replaces the teacher's pedagogical judgement; once the teacher serves forms more than pupils, the feature has failed.
+- **Five guardrails:** no double entry; neither too rigid nor too abstract; principal and pengawas inside the loop; light on Monday's first lesson; people keep control over AI and the way out.
+- The laws and guardrails are a required checklist in every R5 design draft and every feature PR (PR template and `sigrak-ui` checklist, RS-50).
+Reason: owner's choice; one shared test for every feature.
+
+### D-529 — Teacher menu follows the stages; Hari Ini becomes the home page
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · supersedes D-021
+Menu: Rencana · Di Kelas · Asesmen · Refleksi · Kelas Saya (5-item bottom nav kept). "Rencana" holds what "Buat" held (template gallery, Kurikulum, Kokurikuler); Dokumen Saya stays in the account menu. Hari Ini (today's timetable, pending entries, Siapkan besok) is the home page after sign-in, not a menu item. Refleksi holds: Pusat Tindak Lanjut, the history of plan changes and the shifts the system made, the teacher's semester reflection with coaching notes from principal and pengawas, and Neraca JP with progress (TP not yet taught, remaining effective meetings).
+Reason: owner's choice; the menu shows the flow.
+
+### D-530 — "Ubah rencana": the teacher's official way out
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · extends D-267
+The teacher may leave the day's plan at once, without asking (a class conflict, a lively discussion, a power cut, missing prerequisites). Afterwards a button "Ubah rencana hari ini" records it in at most 60 seconds: one tag and a short note; it works offline and on paper. The meeting gets the status "Rencana diubah" (`meetings.status` adds `changed`; the journal keeps D-267's outcome); it is never counted as late, red or missing in any report. The system shifts the following meetings automatically and the teacher can undo the shift. Tags: a fixed SIGRAK list (Dinamika sosial-emosional, Eksplorasi bermakna, Kendala infrastruktur, Penguatan prasyarat, Kegiatan sekolah mendadak, Lainnya) plus tags a school adds; SIGRAK tags can be summed across schools. A pattern that repeats in one class, subject or school is shown to principal and pengawas as a need for support (facilities, prerequisites, counselling), never as a sanction.
+Reason: owner's choice; without an official way out the flow turns into a cage.
+
+### D-531 — What principal and pengawas see; audit of access to teacher data
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · extends D-309; departs from the research proposal "pengawas only with the school's permission"
+The principal and the pengawas see per-teacher figures (plans carried out, journal and evidence coverage) and each teacher's plan-change records. A pengawas sees only sekolah binaan approved by Tim SIGRAK (D-309); no further permission from the school is asked. Every opening of per-teacher data by a principal or pengawas is written to the audit log. Pupil data rules do not change: BK notes stay out of supervision and AI, groups under 5 show "<5" outside the school's own view (D-437), pengawas see no pupil-level data. No Dinas role for now; the principal can export a summary of facility needs for the dinas. Teacher performance data is personal data under UU PDP: the privacy policy and the school agreement must name this processing and its basis (RS-54).
+Reason: owner's choice.
+
+### D-532 — Learning evidence statuses and the understanding map
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · feeds P4-06 and P5-08
+Evidence per pupil per TP has the statuses Mandiri · Dengan bantuan · Perlu penguatan · Belum teramati, with absen kept apart. Empty is never zero, also in exports. "Mandiri konsisten" follows two comparable individual pieces of evidence on different days without help; the school may change this threshold. Only reviewed individual evidence sets a status; game scores and team scores are session summaries, never evidence. These statuses build the class's understanding map and the differentiation groups; numeric scores stay for the rapor.
+Reason: owner's choice; follows the research rules on evidence (bab 05, IFP catalogue).
+
+### D-533 — Supervision centres on evidence and coaching; Berkas Administrasi fills itself
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · feeds P4-08 and P5-09
+Berkas Administrasi stays but is filled from the flow (RPM, journal, evidence, assessment) without uploads or retyping. The supervision home of principal and pengawas shows learning evidence, plan-change records and coaching follow-up first; the file checklist is secondary.
+Reason: owner's choice; supervision reads the same evidence the teacher already recorded.
+
+### D-534 — Offline and multigrade classes in the first release; no foundation layer
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · refines D-392 scope; D-456 unchanged
+- **Offline:** Di Kelas, the journal and "Ubah rencana" work offline with a print version, syncing when a signal returns.
+- **Multigrade:** one timetable slot or session can cover several rombel; one RPM holds a TP per rombel; attendance, evidence and journal stay per rombel.
+- **Foundations (yayasan):** no layer or role of their own; a foundation's rules and content are entered as the school's rules (D-456 keeps national → region → school).
+- **Build order:** R5 keeps D-392's order (content core first).
+Reason: owner's choices.
+
+### D-535 — Recorded once: the flow is built on domain events
+Accepted · 2026-12-08 · RS-49 · developer's choice, from D-526 and D-528
+Each record the teacher makes once raises a domain event that the other roles' views read; nothing is typed twice. First events: `LessonCompleted`, `FormativeAssessmentRecorded`, `StudentSupportFlagged`, `PlanChanged`. Each event lists its readers (teacher workspace, principal, pengawas) and the access rules of D-531 and D-532. The catalogue is drafted in RS-51 and built from P5-04.
+Reason: makes "administrasi lahir dari mengajar" true in the code, not only in the copy.
 
 ---
 
