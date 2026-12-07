@@ -2363,6 +2363,13 @@ Accepted · 2026-12-07 · owner's choice (2026-12-07) · refines D-390; SIGRAK c
 - `ai/tools/check_assets.py` also checks the kit (`kind: kit`) and the logo's round-2 set (`kind: logo`).
 Reason: the owner wants Codex's work prepared in detail in the repository so a run only needs a short prompt; a shared kit keeps the people and furniture the same in every isometric image (D-516).
 
+### D-518 — No disabilities or assistive devices in illustrations
+Accepted · 2026-12-07 · owner's rule (2026-12-07) · refines D-516 (its "respect rules … disability" part); SIGRAK change to F-011 (`docs/fondasi/visual-assets.md`)
+- No image made for SIGRAK (illustrations, the isometric kit, share images, heroes) shows a disability or an assistive device: no wheelchairs, hearing aids, white canes, crutches or low-vision glasses. Reading glasses on a cord are an ordinary accessory.
+- The cast keeps six pupils in the four ordinary poses: `MURID-4` is a boy with short wavy hair, `MURID-5` a boy with a short crew cut (`ai/style-guide.md` §3, brief 010). Briefs 002, 006, 008 and 009 and the jobs in `ai/JOBS.md` no longer use a wheelchair or a hearing aid; `ai/tools/check_assets.py` rejects kit files for them.
+- Diversity in images stays: regions, skin tones, faces, religions and dress. Accessibility of the app itself (D-445, `docs/fondasi/ui.md`) is not affected.
+Reason: owner's rule for the repository: disability does not need to be shown in visuals.
+
 ---
 
 ## Removed IDs

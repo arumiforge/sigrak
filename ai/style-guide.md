@@ -13,7 +13,7 @@ cast and settings below (§1–§4) stay as they were.
   6–12 years old). Teachers are the main characters; pupils appear with them in class.
 - **Where**: public SD and MI (madrasah) all over Indonesia, in cities, small towns and villages; Java, Sumatra,
   Kalimantan, Sulawesi, Bali, Nusa Tenggara, Maluku and Papua.
-- **Values**: Bhinneka Tunggal Ika — different regions, skin tones, faces, religions, dress and abilities, side by side
+- **Values**: Bhinneka Tunggal Ika — different regions, skin tones, faces, religions and dress, side by side
   as ordinary classmates and colleagues. Diligent, warm, a little humour, never preachy.
 - **Feel**: real classrooms on a real school day, seen by someone who has taught there. Not a stock photo, not an
   advertisement, not a Western classroom.
@@ -45,9 +45,8 @@ cast and settings below (§1–§4) stay as they were.
 **People**
 - Bodies, faces and skin tones vary; Papuan, Batak, Javanese, Sundanese, Balinese, Bugis, Chinese-Indonesian, Dayak,
   Minang and other features without caricature. No lightened skin, no "beauty filter".
-- Disabilities appear naturally and taking part, never as pity or inspiration: a pupil in a wheelchair at a desk, a
-  pupil with a hearing aid, a pupil with a white cane or low-vision glasses, a pupil with Down syndrome. At most one per
-  scene unless the brief says otherwise, never the joke and never the only one left out.
+- No disabilities and no assistive devices in any image: no wheelchairs, hearing aids, white canes, crutches or
+  low-vision glasses (D-518). Reading glasses on a cord (`GURU-A`) are an ordinary accessory, not an aid.
 - Children are always fully clothed, safe and supervised; no child alone with an adult in a closed room; no
   physical punishment, no crying child as decoration, no dangerous play.
 - Adults and children are generic: never the likeness of a real person, official, celebrity or teacher.
@@ -67,7 +66,7 @@ cast and settings below (§1–§4) stay as they were.
 | `GURU-D` | Pak Hasan, MI teacher, about 45 | Sundanese features, black peci, light green shirt |
 | `GURU-E` | Bu Siti, MI teacher, about 28 | Bugis features, olive hijab, long tunic, uses a tablet |
 | `KEPSEK` | Bu Lina, principal, about 50 | Chinese-Indonesian features, short grey hair, no hijab, dark blazer over batik |
-| `MURID-1…6` | Pupils | Mixed: hijab and no hijab, boys and girls, one in a wheelchair (`MURID-4`), one with a hearing aid (`MURID-5`), different skin tones and hair |
+| `MURID-1…6` | Pupils | Mixed: hijab and no hijab, boys and girls, different skin tones and hair |
 
 A brief names the cast codes it uses; Codex keeps proportions, skin tone, hair, head covering and clothing
 consistent between images, so each person is recognised by silhouette and colours (§7).
@@ -148,7 +147,6 @@ not luxurious, not poor.
 - Uniforms follow §2 in the palette of §5: SD white shirt (chalk white) with red (terracotta) shorts, trousers or
   long skirt; MI uniform in sage or chalk white with long sleeves; khaki ASN uniform in sand; batik as a simple
   two-tone repeat of small shapes, no fine pattern.
-- Wheelchairs, hearing aids, white canes and glasses are drawn as clearly as the furniture.
 
 ## 8. Base style block (copy unchanged into every illustration brief)
 

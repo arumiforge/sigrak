@@ -175,8 +175,11 @@ rebuilds without changes, and the props, palette, sample and demo page are good;
    hairline, as wide as the head (not wider), about a third of the head's height, flat top, straight and black (top
    tone lighter, `#2E2824` family); only a little hair shows below it at the sides and back. `peci-murid` is the same
    shape at the pupils' head size, so a build script can put it on a pupil.
-3. **`murid-4-kursi-roda-jalan`** (both facings): the arms hang straight down and the hands are hidden. Bend the
-   arms so the rounded hands rest on the push rims at the top front of the two big wheels, clearly visible.
+3. **No disabilities or assistive devices in the kit (owner's rule, D-518).** Delete
+   `cast/murid-4-kursi-roda-*.svg`, `cast/murid-4-kursi-roda-jalan-*.svg` and `props/kursi-roda-*.svg`. Draw
+   `murid-4` as a boy with short wavy hair in all four poses (`berdiri`, `duduk`, `menunjuk`, `ponsel`, both
+   facings), from the same pupil body template. Remove the hearing aid from every `murid-5` file. Brief 010 and
+   `check_assets.py` on `main` already expect this; drop the wheelchair code from `build.py` and the demo page.
 4. **Sample diorama** (`sample.svg`): the two pupils face the same way as the teacher, with their backs to her. Lay
    it out so the pupils look towards the teacher: `meja-guru` with `guru-a` nearer the viewer on the side the pupils
    face, the pupils' desk behind it, the whiteboard on the wall behind the teacher if it fits.
@@ -184,7 +187,7 @@ rebuilds without changes, and the props, palette, sample and demo page are good;
    1280 px before pushing.
 
 When you merge `main` into the branch, `ai/JOBS.md` may conflict: take `main`'s version of the file, then set this
-job's `Status:` to `delivered`. Commit message: `fix(ai): skin tones, peci and wheelchair hands in the kit (010)`.
+job's `Status:` to `delivered`. Commit message: `fix(ai): skin tones, peci and murid-4 in the kit (010)`.
 
 ---
 
@@ -251,8 +254,8 @@ Steps:
 
 1. Read brief 002 and the shared rules above.
 2. Six images on one small square slab each, same slab size and scale in all six, the subject filling about 70 % of
-   the square: `kosong-murid` (`murid-1` and `murid-4` `kursi-roda-jalan` seen from behind at an open `pintu`, empty
-   `meja-murid` inside; the bag on the wheelchair in the accent), `kosong-dokumen` (`meja-guru`, `map` in the accent,
+   the square: `kosong-murid` (`murid-1` and `murid-2` `berdiri` seen from behind at an open `pintu`, empty
+   `meja-murid` inside; `murid-2`'s `tas-sekolah` in the accent), `kosong-dokumen` (`meja-guru`, `map` in the accent,
    `pensil`, `gelas-teh`), `kosong-bank-soal` (`kotak-kartu` with one divider card in the accent, `pensil`),
    `kosong-jadwal` (`guru-e` pinning a blank sheet on `papan-gabus`, the pin in the accent), `kosong-pencarian`
    (`kaca-pembesar` with the handle in the accent on `buku-terbuka`, `tanaman`), `kosong-notifikasi` (`lonceng` on two
@@ -307,7 +310,7 @@ Steps:
 
 1. Read briefs 006, 007, 008 and the shared rules above.
 2. 006, four square slabs, `guru-c` in the same clothes in the first three: `hari-pagi` (at an open `pintu` with
-   `rak-sepatu`, `ponsel` pose, phone in the accent; `murid-1` and `murid-4` putting bags down), `hari-setelah-pelajaran`
+   `rak-sepatu`, `ponsel` pose, phone in the accent; `murid-1` and `murid-2` putting bags down), `hari-setelah-pelajaran`
    (beside `papan-tulis`, `ponsel` pose, phone in the accent), `hari-sore` (at a simple home kitchen table, `duduk`,
    phone in the accent, `gelas-teh`; plain walls, no temple gate or other religious building),
    `hari-akhir-semester` (`tumpukan-kertas` tied with a ribbon in the accent on `meja-guru`, no person). Readable at
@@ -317,7 +320,7 @@ Steps:
    three cards with the middle one in the accent), all abstract blocks.
 4. 008, two wide cut-away classrooms at 16:7: `jenjang-sd` (`guru-b` `berdiri` between rows of `meja-murid`, SD
    pupils `murid-1`, `murid-2`, `murid-3`, `murid-5`, one `buku` in the accent) and `jenjang-mi` (`guru-d` at
-   `papan-tulis`, pupils `murid-2`, `murid-4` (wheelchair) and `murid-6` in the MI uniform recolour, `peci-murid` on
+   `papan-tulis`, pupils `murid-2`, `murid-4` and `murid-6` in the MI uniform recolour, `peci-murid` on
    the boys,
    `keran-wudu` seen through the open `pintu`, one `buku` in the accent).
 5. Write the files to `ai/generated/install/img/langkah/` and `ai/generated/install/img/section/` and add them to the

@@ -42,7 +42,7 @@ line of explanation and the next-step button, all in HTML. Shown at about 160 px
 
 ## Characters (cast in `ai/style-guide.md` §3)
 
-- `kosong-murid`: `MURID-4` (wheelchair) and `MURID-1` (white hijab) arriving at an empty classroom doorway, bags on
+- `kosong-murid`: `MURID-2` and `MURID-1` (white hijab) arriving at an empty classroom doorway, bags on
   their backs; seen from behind and the side.
 - `kosong-jadwal`: `GURU-E` Bu Siti (MI, olive hijab) pinning a blank timetable sheet on a cork board, seen from the side.
 - The other four: no people.
@@ -77,7 +77,7 @@ Use the same blocks for every file; only the last paragraph changes.
 <paragraph for the file, below>
 ```
 
-- `kosong-murid`: Small centred isometric scene: two Indonesian primary-school pupils seen from behind and the side, arriving at the open wooden doorway of an empty classroom. One girl in a white hijab and the red-and-white school uniform with a long skirt; one boy in a wheelchair in the same uniform with a blue school bag on the back of his chair. Inside the door, empty paired wooden desks. Simple, hopeful, a fresh start.
+- `kosong-murid`: Small centred isometric scene: two Indonesian primary-school pupils seen from behind and the side, arriving at the open wooden doorway of an empty classroom. One girl in a white hijab and the red-and-white school uniform with a long skirt; one boy in the same uniform with a blue school bag on his back. Inside the door, empty paired wooden desks. Simple, hopeful, a fresh start.
 - `kosong-dokumen`: Small centred isometric scene: an empty wooden teacher's desk seen from the front at a slight angle, with one neat closed blue folder, a pen and a glass of tea. Simple, calm, ready to begin.
 - `kosong-bank-soal`: Small centred isometric scene: an open wooden box of blank white index cards with one blue card divider, a pencil resting on top. Simple, tidy, ready to fill.
 - `kosong-jadwal`: Small centred isometric scene: an Indonesian woman teacher of about 28 in an olive hijab and long tunic, seen from the side, pinning a blank timetable sheet with an empty grid onto a cork board with a blue push pin. Simple, organised.
@@ -105,4 +105,4 @@ Decorative: `alt=""` and `aria-hidden="true"`; the empty-state title and text in
 - [ ] No text, letters, numbers or marks on any paper, card, board or book
 - [ ] Reads on `#FFFFFF`, `#000000` and `#1C1C1E` (demo page)
 - [ ] The six look like one set (grid, scale, tones) when shown side by side at 160 px
-- [ ] Respect rules (style guide §2): hijab covers hair, wheelchair shown as an ordinary part of the scene
+- [ ] Respect rules (style guide §2): hijab covers hair; no disabilities or assistive devices (D-518)

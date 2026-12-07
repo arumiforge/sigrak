@@ -34,7 +34,7 @@ one step of the timeline: a row of four on laptops (each shown at about 220 px),
 
 ## Characters (cast in `ai/style-guide.md` §3)
 
-- `GURU-C` (Bu Made) in the first three scenes, same clothes; `MURID-1`, `MURID-4` (wheelchair) in hari-pagi.
+- `GURU-C` (Bu Made) in the first three scenes, same clothes; `MURID-1`, `MURID-2` in hari-pagi.
 
 ## Setting and props
 
@@ -56,7 +56,7 @@ phone case in the first three scenes and the ribbon in the last.
 ```
 3D isometric vector illustration (SVG), true isometric projection with axes at 30°, no perspective. Flat fills only, three tones per solid (top lightest, left middle, right darkest, light from the upper left), no outlines, no textures, no noise, no blur, no glow. Warm natural palette from ai/style-guide.md §5 (chalk white, paper cream, sand, terracotta, sage, wood brown, soft ink blue) with exactly one accent object in #0068DB. An Indonesian primary school, everyday and real, built as a calm cut-away diorama on an isometric slab with visible thickness, transparent around it. Small isometric people about six heads tall with simple faces (two dot eyes, no mouth), busy with a task, never facing the viewer. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract bars and blocks.
 
-A set of four small square isometric dioramas in exactly the same style, featuring the same Balinese SD teacher with her hair in a low bun and a batik blouse: (1) morning, at the classroom door with shoes outside, tapping a phone in a clear blue case while pupils, one in a wheelchair, put their bags down; (2) after the lesson, beside a whiteboard with abstract shapes, ticking a short list on the same phone; (3) late afternoon at a simple kitchen table at home with the phone and a cup of tea; (4) a neat stack of printed school documents tied with a clear blue ribbon on a staff-room desk, no person.
+A set of four small square isometric dioramas in exactly the same style, featuring the same Balinese SD teacher with her hair in a low bun and a batik blouse: (1) morning, at the classroom door with shoes outside, tapping a phone in a clear blue case while pupils put their bags down; (2) after the lesson, beside a whiteboard with abstract shapes, ticking a short list on the same phone; (3) late afternoon at a simple kitchen table at home with the phone and a cup of tea; (4) a neat stack of printed school documents tied with a clear blue ribbon on a staff-room desk, no person.
 ```
 
 ## Files

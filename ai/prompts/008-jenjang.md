@@ -31,8 +31,8 @@ gradient bands drawn there today.
 
 ## Characters (cast in `ai/style-guide.md` §3)
 
-- jenjang-sd: `GURU-B` (Pak Yosef), `MURID-1…3`, `MURID-5` (hearing aid). jenjang-mi: `GURU-D` (Pak Hasan),
-  `MURID-2`, `MURID-4` (wheelchair), `MURID-6`.
+- jenjang-sd: `GURU-B` (Pak Yosef), `MURID-1…3`, `MURID-5`. jenjang-mi: `GURU-D` (Pak Hasan),
+  `MURID-2`, `MURID-4`, `MURID-6`.
 
 ## Setting and props
 
@@ -52,7 +52,7 @@ Same daylight in both; the one blue accent is a pupil's book cover in each scene
 ```
 3D isometric vector illustration (SVG), true isometric projection with axes at 30°, no perspective. Flat fills only, three tones per solid (top lightest, left middle, right darkest, light from the upper left), no outlines, no textures, no noise, no blur, no glow. Warm natural palette from ai/style-guide.md §5 (chalk white, paper cream, sand, terracotta, sage, wood brown, soft ink blue) with exactly one accent object in #0068DB. An Indonesian primary school, everyday and real, built as a calm cut-away diorama on an isometric slab with visible thickness, transparent around it. Small isometric people about six heads tall with simple faces (two dot eyes, no mouth), busy with a task, never facing the viewer. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract bars and blocks.
 
-Two matching wide, low classroom scenes in the same style: (SD) a public primary class in red-and-white uniforms at paired wooden desks while a young Papuan teacher in a batik shirt walks between the rows, one pupil with a hearing aid, one book with a clear blue cover; (MI) a madrasah primary class, girls in white hijab and boys in black peci, a Sundanese teacher in a black peci and light green shirt at the front by a board with abstract shapes, one pupil in a wheelchair, one book with a clear blue cover, a small wudu tap area hinted through the open door.
+Two matching wide, low classroom scenes in the same style: (SD) a public primary class in red-and-white uniforms at paired wooden desks while a young Papuan teacher in a batik shirt walks between the rows, one book with a clear blue cover; (MI) a madrasah primary class, girls in white hijab and boys in black peci, a Sundanese teacher in a black peci and light green shirt at the front by a board with abstract shapes, one book with a clear blue cover, a small wudu tap area hinted through the open door.
 ```
 
 ## Files

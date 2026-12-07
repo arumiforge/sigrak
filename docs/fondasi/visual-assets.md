@@ -51,6 +51,7 @@ Statuses: `requested` → `generated` → `done`.
 - Licensed template sources (e.g. Flowbite Pro) and client logos never go into an asset.
 - Restrictions a user decided for one app (SPMB D-089: no disability or assistive devices in illustrations) apply
   only there unless recorded here.
+- **SIGRAK:** the same restriction applies to SIGRAK: no disabilities or assistive devices in any image (D-518).
 
 ## Starter prompt (adapt `<repo>`)
 
