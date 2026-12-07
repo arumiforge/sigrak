@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link, usePage } from '@inertiajs/react'
+import { LogoLockup } from '~/components/brand/logo'
 import { Icon } from '~/components/icon'
 import { IconBox } from '~/components/patterns/icon_box'
 import { Button } from '~/components/ui/button'
@@ -83,15 +84,7 @@ export function SiteWordmark() {
       aria-label={t('marketing.site.home_label')}
       className="inline-flex min-h-11 items-center gap-2 rounded-md"
     >
-      <span
-        aria-hidden
-        className="inline-flex size-8 items-center justify-center rounded-lg bg-gradient-brand text-primary-foreground shadow-glow"
-      >
-        <Icon name="book" size={18} />
-      </span>
-      <span aria-hidden className="text-lg font-extrabold tracking-tight">
-        {t('publishing.public.site_name')}
-      </span>
+      <LogoLockup className="h-7 w-auto text-foreground" />
     </Link>
   )
 }

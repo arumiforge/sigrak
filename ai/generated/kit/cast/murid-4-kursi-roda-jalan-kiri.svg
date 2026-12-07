@@ -35,10 +35,10 @@
 <path fill="#4B5B70" d="M-3.2 -0.3 -11 4.2 -11 6.9 -3.2 2.4Z"/>
 <path fill="#7D8FA6" d="M-9.7 -4.1 -3.2 -0.3 -11 4.2 -17.5 0.4Z"/>
 <g data-part="bottoms"><path fill="#C0654A" d="M-6 -1.1 -4 -27.8 -12.3 -28.4 -14.3 -1.7Z"/><ellipse cx="-10.1" cy="-1.4" rx="4.2" ry="4.2" fill="#C0654A"/><ellipse cx="-8.2" cy="-28.1" rx="4.2" ry="4.2" fill="#C0654A"/><path fill="#C0654A" d="M-5 -24 10.8 -36.3 4.4 -44.5 -11.4 -32.2Z"/><ellipse cx="-8.2" cy="-28.1" rx="5.2" ry="5.2" fill="#C0654A"/><ellipse cx="7.6" cy="-40.4" rx="5.2" ry="5.2" fill="#C0654A"/></g>
-<g data-part="shirt"><path fill="#D9D1BF" d="M-11.6 -89.3 -18.7 -62.3 -12.6 -60.7 -5.5 -87.7Z"/><ellipse cx="-8.5" cy="-88.5" rx="3.2" ry="3.2" fill="#D9D1BF"/><ellipse cx="-15.7" cy="-61.5" rx="3.2" ry="3.2" fill="#D9D1BF"/><path fill="#D9D1BF" d="M-17.8 -60 -13.3 -53.6 -9 -56.6 -13.5 -63Z"/><ellipse cx="-15.7" cy="-61.5" rx="2.6" ry="2.6" fill="#D9D1BF"/><ellipse cx="-11.2" cy="-55.1" rx="2.6" ry="2.6" fill="#D9D1BF"/></g>
-<path fill="#80512F" d="M-13 -53.8 -11.7 -51.9 -8 -54.5 -9.3 -56.4Z"/>
-<ellipse cx="-11.2" cy="-55.1" rx="2.2" ry="2.2" fill="#80512F"/>
-<ellipse cx="-9.8" cy="-53.2" rx="2.2" ry="2.2" fill="#80512F"/>
+<g data-part="shirt"><path fill="#D9D1BF" d="M-11.7 -88.6 -12.3 -71 -6 -70.8 -5.4 -88.3Z"/><ellipse cx="-8.5" cy="-88.5" rx="3.2" ry="3.2" fill="#D9D1BF"/><ellipse cx="-9.1" cy="-70.9" rx="3.2" ry="3.2" fill="#D9D1BF"/><path fill="#D9D1BF" d="M-11.6 -71.7 -17.7 -53 -12.7 -51.4 -6.7 -70.1Z"/><ellipse cx="-9.1" cy="-70.9" rx="2.6" ry="2.6" fill="#D9D1BF"/><ellipse cx="-15.2" cy="-52.2" rx="2.6" ry="2.6" fill="#D9D1BF"/></g>
+<path fill="#80512F" d="M-17.4 -52.9 -19.2 -47.3 -14.9 -45.9 -13.1 -51.5Z"/>
+<ellipse cx="-15.2" cy="-52.2" rx="2.2" ry="2.2" fill="#80512F"/>
+<ellipse cx="-17" cy="-46.6" rx="2.2" ry="2.2" fill="#80512F"/>
 <g data-part="shirt"><path fill="#ECE6D8" d="M-15.5 -41 -1.3 -32.8 3.8 -76.4 1.3 -82.7 -10.4 -89.4 -12.8 -86Z"/><path fill="#D9D1BF" d="M-1.3 -32.8 11.6 -40.3 12.8 -81.7 10.4 -87.9 1.3 -82.7 3.8 -76.4Z"/><path fill="#FBF8F1" d="M-10.4 -89.4 1.3 -82.7 10.4 -87.9 -1.3 -94.6Z"/></g>
 <path fill="#80512F" d="M3.7 -89.6 3.7 -97 -2.6 -97 -2.6 -89.6Z"/>
 <ellipse cx="0.6" cy="-89.6" rx="3.2" ry="3.2" fill="#80512F"/>
@@ -54,10 +54,6 @@
 <ellipse cx="6.1" cy="-102.3" rx="1.9" ry="2.3" fill="#80512F"/>
 <ellipse cx="-7.2" cy="-104.3" rx="0.8" ry="0.8" fill="#3A3631"/>
 <ellipse cx="-3" cy="-102.8" rx="0.9" ry="0.9" fill="#3A3631"/>
-<g data-part="shirt"><path fill="#ECE6D8" d="M4.5 -78.9 6.3 -44.2 12.6 -44.5 10.9 -79.3Z"/><ellipse cx="7.7" cy="-79.1" rx="3.2" ry="3.2" fill="#ECE6D8"/><ellipse cx="9.4" cy="-44.3" rx="3.2" ry="3.2" fill="#ECE6D8"/><path fill="#ECE6D8" d="M6.8 -44.8 5 -34.1 10.2 -33.2 12 -43.9Z"/><ellipse cx="9.4" cy="-44.3" rx="2.6" ry="2.6" fill="#ECE6D8"/><ellipse cx="7.6" cy="-33.7" rx="2.6" ry="2.6" fill="#ECE6D8"/></g>
-<path fill="#9C6640" d="M5.4 -34 4.8 -30.9 9.3 -30.1 9.8 -33.3Z"/>
-<ellipse cx="7.6" cy="-33.7" rx="2.2" ry="2.2" fill="#9C6640"/>
-<ellipse cx="7.1" cy="-30.5" rx="2.2" ry="2.2" fill="#9C6640"/>
 <path fill="#7D8FA6" d="M21.3 -36.8 2.2 -25.7 3.1 -24 22.2 -35.1Z"/>
 <ellipse cx="21.8" cy="-35.9" rx="1" ry="1" fill="#7D8FA6"/>
 <ellipse cx="2.6" cy="-24.9" rx="1" ry="1" fill="#7D8FA6"/>
@@ -81,4 +77,8 @@
 <path fill="#7D8FA6" d="M-7.7 11C-7.7 8.5 -5.9 5.4 -3.7 4.2C-1.6 2.9 0.2 3.9 0.2 6.5C0.2 9 -1.6 12 -3.7 13.3C-5.9 14.5 -7.7 13.5 -7.7 11Z"/>
 <path fill="#D9D1BF" d="M-6.9 10.6C-6.9 8.5 -5.5 6 -3.7 5C-2 4 -0.5 4.8 -0.5 6.9C-0.5 8.9 -2 11.4 -3.7 12.4C-5.5 13.4 -6.9 12.6 -6.9 10.6Z"/>
 <ellipse cx="-3.7" cy="8.7" rx="2.2" ry="2.2" fill="#4B5B70"/>
+<g data-part="shirt"><path fill="#ECE6D8" d="M4.9 -77.6 18.7 -51.9 24.3 -54.9 10.5 -80.6Z"/><ellipse cx="7.7" cy="-79.1" rx="3.2" ry="3.2" fill="#ECE6D8"/><ellipse cx="21.5" cy="-53.4" rx="3.2" ry="3.2" fill="#ECE6D8"/><path fill="#ECE6D8" d="M19.1 -54.4 11 -36.4 15.8 -34.3 23.9 -52.3Z"/><ellipse cx="21.5" cy="-53.4" rx="2.6" ry="2.6" fill="#ECE6D8"/><ellipse cx="13.4" cy="-35.4" rx="2.6" ry="2.6" fill="#ECE6D8"/></g>
+<path fill="#9C6640" d="M11.3 -36.3 8.9 -30.9 13 -29.1 15.4 -34.4Z"/>
+<ellipse cx="13.4" cy="-35.4" rx="2.2" ry="2.2" fill="#9C6640"/>
+<ellipse cx="10.9" cy="-30" rx="2.2" ry="2.2" fill="#9C6640"/>
 </svg>

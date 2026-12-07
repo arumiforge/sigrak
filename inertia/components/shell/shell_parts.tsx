@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Link } from '@inertiajs/react'
 import { LayoutGroup, motion } from 'motion/react'
+import { LogoLockup, LogoMark } from '~/components/brand/logo'
 import { Icon } from '~/components/icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import { useT } from '~/lib/i18n'
@@ -10,9 +11,9 @@ import { cn } from '~/lib/utils'
 
 /**
  * Pieces every layout shares: the skip link, the wordmark and the
- * sidebar list. The logo waits for the owner's choice (D-462, D-473);
- * until then the mark is the first letter on the brand gradient and the
- * wordmark is the product name in text.
+ * sidebar list. The wordmark is the SIGRAK logo (D-515, D-516): the
+ * lockup for the product itself, the isometric mark beside the name for
+ * other areas (Simulasi TKA), the mark alone in the collapsed sidebar.
  */
 
 export function SkipLink() {
@@ -24,21 +25,6 @@ export function SkipLink() {
     >
       {t('nav.skip_to_content')}
     </a>
-  )
-}
-
-/** The square brand mark (first letter on the brand gradient). */
-export function BrandMark({ label, className }: { label: string; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-brand text-[15px] font-extrabold text-primary-foreground shadow-sm',
-        className
-      )}
-    >
-      {label.trim().charAt(0).toUpperCase()}
-    </span>
   )
 }
 
@@ -62,26 +48,37 @@ export function Wordmark({
   onDark?: boolean
   className?: string
 }) {
-  const content = (
-    <>
-      {showMark && <BrandMark label={label} />}
-      <span className={cn('flex min-w-0 flex-col leading-tight', hideText && 'sr-only')}>
-        <span
-          className={cn(
-            'truncate text-lg font-extrabold tracking-tight',
-            onDark ? 'text-sidebar-foreground' : 'text-primary'
-          )}
-        >
-          {label}
-        </span>
-        {badge && (
-          <span className="truncate text-[11px] font-semibold tracking-[0.06em] text-sidebar-accent-foreground uppercase">
-            {badge}
-          </span>
-        )}
-      </span>
-    </>
+  const t = useT()
+  const isProduct = label === t('common.app_name')
+  const wordColor = onDark ? 'text-sidebar-foreground' : 'text-foreground'
+  const badgeLine = badge && (
+    <span className="truncate text-[11px] font-semibold tracking-[0.06em] text-sidebar-accent-foreground uppercase">
+      {badge}
+    </span>
   )
+  const content =
+    isProduct && showMark && !hideText ? (
+      <span className="flex min-w-0 flex-col gap-1 leading-tight">
+        <LogoLockup className={cn('h-7 w-auto', wordColor)} />
+        <span className="sr-only">{label}</span>
+        {badgeLine}
+      </span>
+    ) : (
+      <>
+        {showMark && <LogoMark className="size-8" />}
+        <span className={cn('flex min-w-0 flex-col leading-tight', hideText && 'sr-only')}>
+          <span
+            className={cn(
+              'truncate text-lg font-extrabold tracking-tight',
+              onDark ? 'text-sidebar-foreground' : 'text-primary'
+            )}
+          >
+            {label}
+          </span>
+          {badgeLine}
+        </span>
+      </>
+    )
   const classes = cn('inline-flex min-h-11 min-w-0 items-center gap-2.5 rounded-md', className)
   return href ? (
     <Link href={href} className={classes}>

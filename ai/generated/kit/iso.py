@@ -136,24 +136,26 @@ def write_sample() -> Path:
         parts.append(place(KIT / name, x, y, z, facing))
 
     add("props/jendela-nako", -0.01, 6.4, 3.6, "kanan")
-    add("props/papan-tulis", 12, -0.04, 3.6)
-    for x, y, w, d in ((2, 2.6, 9, 4.5), (9, 8.7, 9, 4.1), (1, 11.5, 1.6, 1.6)):
+    add("props/papan-tulis", 14, -0.04, 3.6)
+    for x, y, w, d in ((3.6, 4.2, 4.8, 8.9), (10.9, 5.3, 7.5, 5.3),
+                       (1, 11.5, 1.6, 1.6)):
         parts.append(polygon((iso(x, y, 0), iso(x + w, y, 0), iso(x + w, y + d, 0),
                               iso(x, y + d, 0)), "#000000", 0.10))
     add("props/tanaman", 1.5, 12.1)
-    add("props/kursi", 6, 2.4)
-    add("cast/guru-a-duduk", 6, 2.4)
-    add("props/meja-guru", 6, 6)
-    add("props/map", 6, 5.7, 5)
-    add("props/gelas-teh", 8, 6.3, 5)
-    add("props/kursi", 11, 8.4)
-    add("cast/murid-1-duduk", 11, 8.4)
-    add("props/kursi", 15.2, 8.4)
-    add("cast/murid-2-duduk", 15.2, 8.4)
-    add("props/meja-murid", 13.1, 11.3)
-    add("props/buku-terbuka", 11.1, 11.2, 5)
-    book = place(KIT / "props/buku", 15.1, 11.2, 5)
+    # The pupils face the teacher's desk on the viewer's side of the room.
+    add("props/kursi", 4, 5.9, facing="kanan")
+    add("cast/murid-1-duduk", 4, 5.9, facing="kanan")
+    add("props/kursi", 4, 10.1, facing="kanan")
+    add("cast/murid-2-duduk", 4, 10.1, facing="kanan")
+    add("props/meja-murid", 6.9, 8, facing="kanan")
+    add("props/buku-terbuka", 6.8, 6, 5, "kanan")
+    book = place(KIT / "props/buku", 6.8, 10, 5, "kanan")
     parts.append(recolour(book, "terracotta", "accent", "book-spine"))
+    add("props/kursi", 14.1, 5.2)
+    add("cast/guru-a-duduk", 14.1, 5.2)
+    add("props/meja-guru", 14.1, 8.5)
+    add("props/map", 13.6, 8.2, 5)
+    add("props/gelas-teh", 16, 8.8, 5)
     path = KIT / "sample.svg"
     write_svg(path, tight_view_box(parts, 5), parts)
     return path

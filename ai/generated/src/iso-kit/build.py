@@ -459,11 +459,15 @@ def tree(d):
                rx * 0.83, ry * 0.72, palette[GREEN][0])
 
 
-def cap(d, s=0, f=0, z=0, scale=1):
-    tones = (DETAIL, HAIR, HAIR)
-    width = (0.88 if scale == 1 else 1.04) * scale
-    depth = (0.88 if scale == 1 else 0.72) * scale
-    d.block(s - width / 2, f - depth / 2, z, width, depth, 0.44 * scale, tones)
+def cap(d, f=0, z=0, scale=0.76):
+    """Oval peci with the anchor in the centre of the brim plane."""
+    center = d.point(0, f, z)
+    rx, ry, height = 11.4 * scale, 5.8 * scale, 8 * scale
+    d.curve(center, (
+        ("M", (-rx, -height)), ("L", (-rx, 0)), ("Q", (-rx, ry), (0, ry)),
+        ("Q", (rx, ry), (rx, 0)), ("L", (rx, -height)),
+    ), HAIR)
+    d.oval((center[0], center[1] - height), rx, ry, DETAIL)
 
 
 def wheel(d, s, f, z, radius):
@@ -488,7 +492,7 @@ def wheel(d, s, f, z, radius):
     d.oval(center, 2.2, 2.2, palette[INK][2])
 
 
-def wheelchair(d, occupant=None):
+def wheelchair(d, occupant=None, after_wheels=None):
     wheel(d, -0.97, -0.25, 1.41, 1.41)
     wheel(d, -0.76, 1.03, 0.35, 0.35)
     d.block(-0.81, -0.86, 2.36, 1.62, 0.29, 1.07, INK)
@@ -503,6 +507,8 @@ def wheelchair(d, occupant=None):
     d.block(0.77, -0.57, 2.65, 0.15, 0.99, 0.12, INK)
     wheel(d, 0.97, -0.25, 1.41, 1.41)
     wheel(d, 0.76, 1.03, 0.35, 0.35)
+    if after_wheels:
+        after_wheels()
 
 
 PROPS = {
@@ -565,7 +571,7 @@ CHAIR_POSES = ("kursi-roda", "kursi-roda-jalan", "ponsel")
 def head(d, person, z, scale, f=0):
     center = d.point(0, f, z)
     lit, shade = palette["skin"][person.skin]
-    near, far = (lit, shade) if d.left else (shade, lit)
+    side_tone = shade if d.left else lit
 
     def form(fill, *commands):
         scaled = [(command, *((x * scale, y * scale) for x, y in points))
@@ -588,14 +594,15 @@ def head(d, person, z, scale, f=0):
     else:
         d.tube((0, f, z - scale * 1.27), (0, f, z - scale * 0.66), 0.52 * scale, shade)
 
-    form(near,
+    form(lit,
          ("M", (-11, -8)), ("Q", (-14, 0), (-11, 8)), ("Q", (-9, 14), (-4, 15)),
          ("Q", (2, 15), (8, 8)), ("Q", (13, 2), (9, -7)),
          ("Q", (5, -13), (-1, -13)), ("Q", (-8, -13), (-11, -8)))
-    form(far,
-         ("M", (-4, 15)), ("Q", (4, 15), (9, 7)), ("Q", (13, 2), (9, -7)),
-         ("Q", (5, -13), (0, -13)), ("Q", (5, -6), (4, 2)),
-         ("Q", (3, 9), (-4, 15)))
+    if d.left:
+        form(shade,
+             ("M", (-4, 15)), ("Q", (4, 15), (9, 7)), ("Q", (13, 2), (9, -7)),
+             ("Q", (5, -13), (0, -13)), ("Q", (5, -6), (4, 2)),
+             ("Q", (3, 9), (-4, 15)))
 
     if hijab:
         top = palette[hood][0 if hood == WHITE else 1]
@@ -605,6 +612,12 @@ def head(d, person, z, scale, f=0):
              ("Q", (-10, 23), (-13, 20)), ("Q", (-3, 18), (1, 11)),
              ("Q", (5, 6), (4, -2)), ("Q", (4, -9), (0, -11)),
              ("Q", (-8, -13), (-13, -4)))
+    elif person.hair == "peci":
+        form(HAIR, ("M", (-10, -8)), ("Q", (-1, -13), (10, -9)),
+             ("Q", (14, -5), (10, 4)), ("L", (7, 7)),
+             ("Q", (8, 1), (5, -5)), ("Q", (-2, -6), (-10, -8)))
+        spot(7.3, 3.6, 2.45, 3, side_tone)
+        cap(d, f=f, z=z + 0.56 * scale, scale=scale)
     else:
         colour = palette["grey-hair"] if person.hair == "grey" else HAIR
         if person.hair in {"bun", "ponytail"}:
@@ -622,9 +635,7 @@ def head(d, person, z, scale, f=0):
              ("Q", (15, -8), (12, 1)), ("Q", (10, 6), (7, 7)),
              ("Q", (8, 1), (5, -5)), ("Q", (2, -9), (-2, -9)),
              ("Q", (-6, -6), (-12, -4)))
-        spot(7.3, 3.6, 2.45, 3.0, far)
-        if person.hair == "peci":
-            cap(d, f=f - 0.04 * scale, z=z + 0.63 * scale, scale=scale * 1.26)
+        spot(7.3, 3.6, 2.45, 3, side_tone)
 
     spot(-10.2, 0.9, 1, 1.05, DETAIL)
     spot(-4.7, 2.9, 1.2, 1.2, DETAIL)
@@ -746,8 +757,8 @@ def gesture(pose, shoulder, scale, pupil):
         return ((-1.01 * scale, 0.64, height - 0.35), (-0.61, 2.02, height)), (
             (1.01 * scale, 0.53, height - 0.33), (0.54, 2.04, height + 0.08))
     if pose == "kursi-roda-jalan":
-        return ((-1.05, 0.08, 3.36), (-1, -0.29, 2.68)), (
-            (1.07, 0.39, 3.5), (0.98, 0.47, 2.63))
+        return ((-1.14, -0.48, 3.62), (-1.02, 0.21, 2.51)), (
+            (1.12, -0.43, 3.68), (1.02, 0.23, 2.50))
     if pose == "ponsel":
         return ((-1.1 * scale, 0.69, height), (-0.19, 1.48, height + 0.72 * scale)), (
             (1.05 * scale, 0.76, height - 0.07), (0.22, 1.56, height + 0.59 * scale))
@@ -781,6 +792,10 @@ def figure(d, person, pose, uses_wheelchair):
     head_z = shoulder + 1.28 * scale + 0.03
     tablet = pose == "berdiri" and person.hair == "olive-hijab"
     far, near = gesture("ponsel" if tablet else pose, shoulder, scale, person.pupil)
+    pushing = pose == "kursi-roda-jalan"
+
+    def near_arm():
+        arm(d, person, shoulder, scale, near, 1)
 
     def body():
         legs(d, person, hip, seated, uses_wheelchair)
@@ -792,10 +807,11 @@ def figure(d, person, pose, uses_wheelchair):
         elif pose == "ponsel":
             with d.named("phone"):
                 phone(d, f=1.48, z=near[1][2] - 0.16, upright=True)
-        arm(d, person, shoulder, scale, near, 1)
+        if not pushing:
+            near_arm()
 
     if uses_wheelchair:
-        wheelchair(d, body)
+        wheelchair(d, body, near_arm if pushing else None)
     else:
         body()
 

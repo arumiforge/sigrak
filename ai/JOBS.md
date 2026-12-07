@@ -64,7 +64,7 @@ Claude reviewing) · `fix` (Claude listed fixes; do them on the same branch) · 
 
 ## J-01 — Logo, final set (direction C, lower case)
 
-- **Status:** delivered
+- **Status:** done
 - **Pull request:** `art/codex-20261207-brand-logo` (#93)
 - **Batch:** `brand-logo` · **Brief:** [`prompts/004-logo.md`](prompts/004-logo.md) (round 2) · **Needs:** —
 - **Script:** `ai/generated/src/brand-logo/build.py`
@@ -140,7 +140,7 @@ job's `Status:` to `delivered`. Commit message: `fix(ai): smooth the logo mark's
 ## J-02 — Isometric kit (grid helper, palette, cast, props)
 
 - **Status:** delivered
-- **Pull request:** `art/codex-20261207-iso-kit`
+- **Pull request:** `art/codex-20261207-iso-kit` (#97)
 - **Batch:** `iso-kit` · **Brief:** [`prompts/010-kit-isometrik.md`](prompts/010-kit-isometrik.md) · **Needs:** —
 - **Script:** `ai/generated/kit/iso.py` (the kit's own helper) and `ai/generated/src/iso-kit/build.py` (draws the parts)
 
@@ -162,7 +162,29 @@ Checks: `python3 ai/tools/check_assets.py 010` · `python3 ai/generated/kit/iso.
 
 Commit and pull request title: `feat(ai): add the shared isometric kit (010)`
 
-Fixes: —
+Fixes (review of #97, 2026-12-07). Everything is present (110 cast files, 34 props), the checks pass, `build.py`
+rebuilds without changes, and the props, palette, sample and demo page are good; keep them. Fix only these:
+
+1. **Same skin tone in both facings.** In every `-kanan` file the whole face is the shaded skin tone, so a person
+   looks darker-skinned than in `-kiri` (clearest on `guru-a`, `guru-e`, `murid-1`, `murid-3`, `murid-6`). Draw the
+   front of the face in the **lit** tone in both facings; use the shaded tone only for the side of the head turned
+   away from the light, the neck and the hands' shaded side. Each person must read as the same skin tone in every
+   pose and facing (style guide §3 and §5, "No lightened skin").
+2. **Peci.** On `guru-d`, `pengawas` and `props/peci-murid.svg` the peci is a large black cube, wider than the head
+   and sitting on top of the hair. Draw a real peci: an oval cap that sits **on** the head with its brim at the
+   hairline, as wide as the head (not wider), about a third of the head's height, flat top, straight and black (top
+   tone lighter, `#2E2824` family); only a little hair shows below it at the sides and back. `peci-murid` is the same
+   shape at the pupils' head size, so a build script can put it on a pupil.
+3. **`murid-4-kursi-roda-jalan`** (both facings): the arms hang straight down and the hands are hidden. Bend the
+   arms so the rounded hands rest on the push rims at the top front of the two big wheels, clearly visible.
+4. **Sample diorama** (`sample.svg`): the two pupils face the same way as the teacher, with their backs to her. Lay
+   it out so the pupils look towards the teacher: `meja-guru` with `guru-a` nearer the viewer on the side the pupils
+   face, the pupils' desk behind it, the whiteboard on the wall behind the teacher if it fits.
+5. Rebuild every changed part with `build.py` and `iso.py`, run the Checks again, and look at the demo page at
+   1280 px before pushing.
+
+When you merge `main` into the branch, `ai/JOBS.md` may conflict: take `main`'s version of the file, then set this
+job's `Status:` to `delivered`. Commit message: `fix(ai): skin tones, peci and wheelchair hands in the kit (010)`.
 
 ---
 

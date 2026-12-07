@@ -184,6 +184,10 @@
 
   /* The soft glow of the one primary call to action (elevation) */
   --shadow-glow: 0 8px 24px -8px color-mix(in oklch, var(--primary) 45%, transparent);
+  /* The logo's isometric mark (ai/prompts/004-logo.md, D-515, D-516): front face and the two side tones */
+  --logo-front: oklch(0.538 0.194 257.4); /* #0068DB */
+  --logo-side-up: oklch(0.474 0.169 257.2); /* #0057B8 */
+  --logo-side-down: oklch(0.422 0.148 256.7); /* #004A9C */
 
   color-scheme: light;
 }
@@ -255,6 +259,9 @@
     --shadow-lg: 0 10px 30px -4px oklch(0 0 0 / 0.5), 0 4px 8px -4px oklch(0 0 0 / 0.35);
     --shadow-xl: 0 20px 40px -8px oklch(0 0 0 / 0.55), 0 8px 16px -8px oklch(0 0 0 / 0.4);
     --shadow-2xl: 0 28px 56px -12px oklch(0 0 0 / 0.6);
+    --logo-front: oklch(0.685 0.17 253); /* #409CFF */
+    --logo-side-up: oklch(0.619 0.169 254.4); /* #2F86E8 */
+    --logo-side-down: oklch(0.534 0.155 255.1); /* #1F6CC4 */
     color-scheme: dark;
   }
 }
@@ -325,6 +332,9 @@
   --shadow-lg: 0 10px 30px -4px oklch(0 0 0 / 0.5), 0 4px 8px -4px oklch(0 0 0 / 0.35);
   --shadow-xl: 0 20px 40px -8px oklch(0 0 0 / 0.55), 0 8px 16px -8px oklch(0 0 0 / 0.4);
   --shadow-2xl: 0 28px 56px -12px oklch(0 0 0 / 0.6);
+  --logo-front: oklch(0.685 0.17 253); /* #409CFF */
+  --logo-side-up: oklch(0.619 0.169 254.4); /* #2F86E8 */
+  --logo-side-down: oklch(0.534 0.155 255.1); /* #1F6CC4 */
   color-scheme: dark;
 }
 
@@ -343,5 +353,8 @@
   --sidebar-accent-foreground: oklch(0.829 0.088 252.5); /* #9ECBFF */
   --sidebar-border: oklch(0.341 0.003 286.2); /* #38383A */
   --sidebar-ring: oklch(0.624 0.206 255.5); /* #0A84FF */
+  --logo-front: oklch(0.685 0.17 253); /* #409CFF */
+  --logo-side-up: oklch(0.619 0.169 254.4); /* #2F86E8 */
+  --logo-side-down: oklch(0.534 0.155 255.1); /* #1F6CC4 */
   color-scheme: dark;
 }
