@@ -7,7 +7,8 @@ application code.
 
 ## 1. Scope (strict)
 
-- Your work list is [`JOBS.md`](JOBS.md): one job per run, exactly as written there.
+- Your work list is [`JOBS.md`](JOBS.md): work through every `fix` and `ready` job in order, each exactly as written
+  there, until none is left (D-519).
 - Add or change files **only inside `ai/generated/`** (assets, `kit/`, build scripts in `src/<batch>/`, `demo/`), plus
   the `status:` line of the briefs you delivered, the Status column of the queue in `ai/README.md`, and the
   `Status:` and `Pull request:` lines of your job in `ai/JOBS.md`.

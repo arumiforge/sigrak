@@ -7,7 +7,7 @@ installs it. Since D-516 every illustration, the logo mark and the loaders are *
 
 | File | For |
 | --- | --- |
-| [JOBS.md](JOBS.md) | Codex's work list: one job per run, in order |
+| [JOBS.md](JOBS.md) | Codex's work list: every ready job in order, one pull request per job |
 | [CODEX.md](CODEX.md) | Codex's instructions |
 | [style-guide.md](style-guide.md) | SIGRAK's identity and rules |
 | [prompts/](prompts/) | One brief per asset or set (`_template.md` isometric illustration, `_template-svg.md` SVG/CSS); `ref/` holds reference files a brief points to |
@@ -20,10 +20,11 @@ Statuses: `requested` → `generated` (delivered by Codex) → `done` (installed
 
 Codex's work is written out in [JOBS.md](JOBS.md): one job per pull request, in order, each with its steps, files,
 checks, commit message and pull request title. Claude writes the jobs and sets their statuses (`waiting`, `ready`,
-`delivered`, `fix`, `done`); Codex takes the next one. The owner starts every Codex run with the same prompt:
+`delivered`, `fix`, `done`); one Codex run works through every `fix` and `ready` job until none is left, each on its
+own branch with its own pull request (D-519). The owner starts every Codex run with the same prompt:
 
 ```
-Work in the GitHub repository arumiforge/sigrak, starting from the latest main. Read AGENTS.md, then open ai/JOBS.md and do the next job exactly as it says there: one job, one branch, one pull request into main. If no job is ready, change nothing and say so.
+Work in the GitHub repository arumiforge/sigrak, starting from the latest main. Read AGENTS.md, then open ai/JOBS.md and work through the jobs exactly as it says there, one after another until none is left: one branch and one pull request into main per job. If no job is ready, change nothing and say so.
 ```
 
 ## Queue
@@ -42,6 +43,10 @@ All briefs were restyled to isometric on 2026-12-07 (D-516); the first deliverie
 | 008 | [jenjang](prompts/008-jenjang.md) — SD and MI classroom pair (home `#jenjang`) | site-home | requested |
 | 009 | [peran-jenjang](prompts/009-peran-jenjang.md) — six hero scenes for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-roles | requested |
 | 010 | [kit-isometrik](prompts/010-kit-isometrik.md) — shared isometric kit: grid helper, palette, cast in every pose, props (the source of every illustration) | iso-kit | done |
+| 011 | [bagikan-peran](prompts/011-bagikan-peran.md) — share images for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-share-roles | requested |
+| 012 | [bagian-peran](prompts/012-bagian-peran.md) — six section scenes of the role pages (16:10, in place of `IconPanel`) | site-role-sections | requested |
+| 013 | [bagian-jenjang](prompts/013-bagian-jenjang.md) — ten section scenes of `/sd` and `/madrasah` | site-level-sections | requested |
+| 014 | [bagian-tentang](prompts/014-bagian-tentang.md) — five section scenes of `/tentang` and `/kebijakan-ai` | site-about-sections | requested |
 
 ## Placeholders in the app until a brief is delivered
 
