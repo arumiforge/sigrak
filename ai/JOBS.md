@@ -377,8 +377,8 @@ Fixes: —
 
 ## J-08 — Role and level page heroes
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** delivered
+- **Pull request:** `art/codex-20261207-site-roles`
 - **Batch:** `site-roles` · **Brief:** [`prompts/009-peran-jenjang.md`](prompts/009-peran-jenjang.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-roles/build.py`
 
