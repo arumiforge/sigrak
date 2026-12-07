@@ -64,8 +64,8 @@ Claude reviewing) · `fix` (Claude listed fixes; do them on the same branch) · 
 
 ## J-01 — Logo, final set (direction C, lower case)
 
-- **Status:** ready
-- **Pull request:** —
+- **Status:** delivered
+- **Pull request:** art/codex-20261207-brand-logo
 - **Batch:** `brand-logo` · **Brief:** [`prompts/004-logo.md`](prompts/004-logo.md) (round 2) · **Needs:** —
 - **Script:** `ai/generated/src/brand-logo/build.py`
 
