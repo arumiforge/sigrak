@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ilustrasi beranda · SIGRAK</title>
+<style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F2F2F7; color: #1C1C1E; font: 1rem/1.5 system-ui, sans-serif; }
+    main { margin: 1.5rem auto; width: min(1200px, calc(100% - 2rem)); }
+    h1 { font-size: clamp(1.5rem, 4vw, 2.25rem); margin: 0.4em 0; }
+    h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
+    h3 { font-size: 1rem; }
+    code { font-weight: normal; }
+    a { color: #0068DB; }
+    .surface { padding: 1rem; border-radius: 0.9rem; border: 1px solid #dedee4; margin-bottom: 1rem; }
+    .white { background: #FFFFFF; --soft: #F2F2F7; }
+    .grey { background: #F2F2F7; --soft: #FFFFFF; }
+    .black { background: #000000; --soft: #1C1C1E; }
+    .charcoal { background: #1C1C1E; --soft: #2C2C2E; }
+    .black, .charcoal { color: #FFFFFF; border-color: #38383A; }
+    .assets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+    figure { margin: 0; min-width: 0; }
+    img { display: block; max-width: 100%; height: auto; }
+    figcaption { margin-top: 0.35rem; font-size: 0.875rem; }
+    @media (max-width: 440px) {
+      .surface { padding-inline: 0; }
+      .surface > h2, .surface > h3, .surface figcaption { padding-inline: 0.6rem; }
+      .surface { border-inline: 0; }
+    }
+    main { width: min(1260px, calc(100% - 1rem)); }
+    .assets.day { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+    .assets.wizard { grid-template-columns: minmax(0, 1fr); }
+    .assets.grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 640px) {
+      .assets.day, .assets.grade { grid-template-columns: minmax(0, 1fr); }
+      .day figure { display: flex; align-items: center; gap: 0.75rem; }
+      .day img { width: 96px; }
+      .wizard img { width: min(100%, 280px); }
+      .grade img { width: min(100%, 328px); }
+    }
+</style>
+<main>
+  <a href="index.html">Semua pratinjau</a>
+  <h1>Ilustrasi beranda</h1>
+  <section class="surface white">
+    <h2>Putih <code>#FFFFFF</code></h2>
+    <h3>Satu hari mengajar</h3><div class="assets day"><figure><div class="frame"><img src="../install/img/langkah/hari-pagi.svg" alt="" width="220"></div><figcaption>Pagi</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-setelah-pelajaran.svg" alt="" width="220"></div><figcaption>Setelah pelajaran</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-sore.svg" alt="" width="220"></div><figcaption>Sore</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-akhir-semester.svg" alt="" width="220"></div><figcaption>Akhir semester</figcaption></figure></div>
+    <h3>Pilihan di ponsel</h3><div class="assets wizard"><figure><div class="frame"><img src="../install/img/section/wizard-ponsel.svg" alt="Ponsel guru menampilkan pertanyaan dengan tiga pilihan jawaban." width="320"></div><figcaption>Pilihan jawaban</figcaption></figure></div>
+    <h3>SD dan madrasah</h3><div class="assets grade"><figure><div class="frame"><img src="../install/img/section/jenjang-sd.svg" alt="Kelas SD dengan murid berseragam merah putih dan guru yang berkeliling di antara meja." width="600"></div><figcaption>SD</figcaption></figure><figure><div class="frame"><img src="../install/img/section/jenjang-mi.svg" alt="Kelas madrasah ibtidaiyah dengan guru di depan kelas." width="600"></div><figcaption>Madrasah ibtidaiyah</figcaption></figure></div>
+  </section>
+<section class="surface grey">
+    <h2>Abu-abu muda <code>#F2F2F7</code></h2>
+    <h3>Satu hari mengajar</h3><div class="assets day"><figure><div class="frame"><img src="../install/img/langkah/hari-pagi.svg" alt="" width="220"></div><figcaption>Pagi</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-setelah-pelajaran.svg" alt="" width="220"></div><figcaption>Setelah pelajaran</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-sore.svg" alt="" width="220"></div><figcaption>Sore</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-akhir-semester.svg" alt="" width="220"></div><figcaption>Akhir semester</figcaption></figure></div>
+    <h3>Pilihan di ponsel</h3><div class="assets wizard"><figure><div class="frame"><img src="../install/img/section/wizard-ponsel.svg" alt="Ponsel guru menampilkan pertanyaan dengan tiga pilihan jawaban." width="320"></div><figcaption>Pilihan jawaban</figcaption></figure></div>
+    <h3>SD dan madrasah</h3><div class="assets grade"><figure><div class="frame"><img src="../install/img/section/jenjang-sd.svg" alt="Kelas SD dengan murid berseragam merah putih dan guru yang berkeliling di antara meja." width="600"></div><figcaption>SD</figcaption></figure><figure><div class="frame"><img src="../install/img/section/jenjang-mi.svg" alt="Kelas madrasah ibtidaiyah dengan guru di depan kelas." width="600"></div><figcaption>Madrasah ibtidaiyah</figcaption></figure></div>
+  </section>
+<section class="surface black">
+    <h2>Hitam <code>#000000</code></h2>
+    <h3>Satu hari mengajar</h3><div class="assets day"><figure><div class="frame"><img src="../install/img/langkah/hari-pagi.svg" alt="" width="220"></div><figcaption>Pagi</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-setelah-pelajaran.svg" alt="" width="220"></div><figcaption>Setelah pelajaran</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-sore.svg" alt="" width="220"></div><figcaption>Sore</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-akhir-semester.svg" alt="" width="220"></div><figcaption>Akhir semester</figcaption></figure></div>
+    <h3>Pilihan di ponsel</h3><div class="assets wizard"><figure><div class="frame"><img src="../install/img/section/wizard-ponsel.svg" alt="Ponsel guru menampilkan pertanyaan dengan tiga pilihan jawaban." width="320"></div><figcaption>Pilihan jawaban</figcaption></figure></div>
+    <h3>SD dan madrasah</h3><div class="assets grade"><figure><div class="frame"><img src="../install/img/section/jenjang-sd.svg" alt="Kelas SD dengan murid berseragam merah putih dan guru yang berkeliling di antara meja." width="600"></div><figcaption>SD</figcaption></figure><figure><div class="frame"><img src="../install/img/section/jenjang-mi.svg" alt="Kelas madrasah ibtidaiyah dengan guru di depan kelas." width="600"></div><figcaption>Madrasah ibtidaiyah</figcaption></figure></div>
+  </section>
+<section class="surface charcoal">
+    <h2>Abu-abu gelap <code>#1C1C1E</code></h2>
+    <h3>Satu hari mengajar</h3><div class="assets day"><figure><div class="frame"><img src="../install/img/langkah/hari-pagi.svg" alt="" width="220"></div><figcaption>Pagi</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-setelah-pelajaran.svg" alt="" width="220"></div><figcaption>Setelah pelajaran</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-sore.svg" alt="" width="220"></div><figcaption>Sore</figcaption></figure><figure><div class="frame"><img src="../install/img/langkah/hari-akhir-semester.svg" alt="" width="220"></div><figcaption>Akhir semester</figcaption></figure></div>
+    <h3>Pilihan di ponsel</h3><div class="assets wizard"><figure><div class="frame"><img src="../install/img/section/wizard-ponsel.svg" alt="Ponsel guru menampilkan pertanyaan dengan tiga pilihan jawaban." width="320"></div><figcaption>Pilihan jawaban</figcaption></figure></div>
+    <h3>SD dan madrasah</h3><div class="assets grade"><figure><div class="frame"><img src="../install/img/section/jenjang-sd.svg" alt="Kelas SD dengan murid berseragam merah putih dan guru yang berkeliling di antara meja." width="600"></div><figcaption>SD</figcaption></figure><figure><div class="frame"><img src="../install/img/section/jenjang-mi.svg" alt="Kelas madrasah ibtidaiyah dengan guru di depan kelas." width="600"></div><figcaption>Madrasah ibtidaiyah</figcaption></figure></div>
+  </section>
+</main>
+</html>
