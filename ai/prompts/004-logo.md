@@ -7,7 +7,7 @@ round: 2                                # 1 = directions for the owner to choose
 pick: C                                 # round 1 direction C, "goresan bertekanan" (D-515)
 case: kecil                             # lower case sigrak (D-515); Claude writes the chosen wordmark case (kecil or kapital) here before round 2 (D-462)
 files: favicon.ico, img/logo/          # round 2 only; full list under "Files"
-status: generated
+status: done
 ---
 
 # 004 — logo (SIGRAK logo: mark and wordmark in two cases)
