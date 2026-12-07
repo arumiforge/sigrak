@@ -235,3 +235,12 @@ Order confirmed by D-162. P5-01 and P5-02 run in parallel. Each slice gets its t
 | P5-08 | Slice 6 — Asesmen: plan, scores, analysis per TP, report cards | todo | — | P5-05 | App code |
 | P5-09 | Slice 7 — Portals: principal, operator, supervisor; validation and comments | todo | — | P5-03 | App code |
 | P5-10 | Slice 8 — Business: trial, subscriptions, add-ons, manual payment, Mode Contoh | todo | — | P5-03 | App code |
+
+## Done after the archive was made
+
+| ID | Task | Status | Owner | Depends on | Output |
+|---|---|---|---|---|---|
+| RS-01 | Decision-log pruning, D-001…D-150: tag `decisions-before-prune` first; delete superseded entries, rewrite partly superseded ones to what still applies; never reuse IDs (D-433) | done | nty/practical-brahmagupta-yofy1b | R0-14 merged | `DECISIONS.md` |
+| RS-02 | Decision-log pruning, D-151…D-330 (D-433) | done | nty/practical-brahmagupta-yofy1b | RS-01 (tag) | `DECISIONS.md` |
+| RS-03 | Decision-log pruning, D-331…D-440 (D-433) | done | nty/practical-brahmagupta-yofy1b | RS-01 (tag) | `DECISIONS.md` |
+| RS-04 | Fix references to removed IDs in `docs/final/`, task files and the handbook; move the Phase 0–5 tables of this file to `docs/agent/archive/` (keep open tasks reachable) (D-433) | done | nty/practical-brahmagupta-yofy1b | RS-01…RS-03 | `docs/final/`, `docs/agent/` |

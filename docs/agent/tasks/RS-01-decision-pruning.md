@@ -1,6 +1,6 @@
 # RS-01…RS-04 — Decision log pruning and context slimming (D-433)
 
-- **Status:** in-progress (branch `nty/practical-brahmagupta-yofy1b`, started 2026-12-07)
+- **Status:** done (branch `nty/practical-brahmagupta-yofy1b`, 2026-12-07)
 - **Owner's ask (2026-12-07):** prune the decision log first, and slim the other logs that load agents' context.
 
 ## Done
@@ -26,13 +26,22 @@ whole frozen log and decides per entry:
 Conservative: when unsure, keep. Never renumber, merge or reword what stays. Each sub-agent writes
 `part-<X>.md` (kept and rewritten entries in order) and `map-<X>.tsv` (`ID, action, successor IDs, reason`).
 
-## Remaining steps
+## Result
 
-1. Assemble `DECISIONS.md`: the header (append-only note, D-433 pruning note, commit `ff759d53`), parts A–D in
-   order, then a **Removed IDs** section: one line per deleted ID, `D-NNN → successor IDs (reason)`, so every
-   reference in code and docs stays traceable.
-2. RS-04: references in `docs/final/`, task files and `docs/handbook/` to removed IDs: where a removed ID has exactly
-   one successor and the text only cites it, replace it; otherwise leave it (the Removed IDs list resolves it). Code
-   comments keep their IDs.
-3. Check: every `### D-` ID appears once; no ID is both kept and removed; the map covers all 490 old entries.
-4. Update `PROGRESS.md` (RS-01…RS-04 rows → done, handoff note), commit, push, PR into `main`.
+- 490 entries → 420: 322 kept, 98 rewritten, 70 deleted (A 63/31/56, B 117/32/8, C 73/29/4, D 69/6/2);
+  309 KB → 288 KB. Validated: every old ID is kept, rewritten or listed under *Removed IDs* exactly once, in order.
+- RS-04: simple citations replaced in `CONTEXT.md`, `docs/final/` (ai-provider-engine, content-engine,
+  product-concept, religious-education), `docs/handbook/index.html` and `tests/unit/translations.spec.ts`.
+  Left as they are: done task files (history), `ai/prompts/004-logo.md` (Codex may be working on it; D-462 → D-515
+  resolves through the list), and `docs/final/developer-handbook.md` (72 citations plus old-stack wording: RS-43).
+
+## Doubtful cases for the owner or a later pass
+
+- D-010 keeps "every page needs login, no public pages"; later public pages (D-389, D-435, D-459) read as exceptions.
+- D-020 lost "only curriculum JSON (KM-SD-2026-R2) is imported" (D-363 refuses the legacy format).
+- D-097 lists the always-shared translation files as `common`, `nav`, `terms`, `enums`; R1-02 built `common`, `nav`,
+  `errors`, `palette`, `table`. D-099 cites `docs/data/ui-copy/key-map.csv`, which does not exist.
+- D-129 "minor alerts go by email only" may clash with D-426 (Better Stack); D-133 (tunnel e-mail alerts) kept.
+- D-144 still says the e-Rapor import format is deferred; D-218 times it right after the Asesmen slice.
+- D-164: `APP_HOST` vs `APP_DOMAIN` is not recorded in a decision. D-495 cites D-263, probably a typo.
+- D-387 deleted as superseded by D-410 (its own status line said so); D-383 stands alone.

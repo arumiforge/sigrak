@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-04
-- **Last updated:** 2026-11-27 (old stack removed, new stack named where it matters, D-388, D-407; chatbot pointer D-393, D-394; earlier: console model settings and adapters D-315, D-326; job uniqueness D-050; assessment privacy D-213, D-295, D-333, D-347, D-350, D-369, D-370)
+- **Last updated:** 2026-11-27 (old stack removed, new stack named where it matters, D-388, D-407; chatbot pointer D-393, D-394; earlier: console model settings and adapters D-315, D-326; job uniqueness D-451; assessment privacy D-213, D-295, D-333, D-347, D-350, D-369, D-370)
 - **Sources:** [`Konsep_Awal_Produk_SIGRAK.md`](../sources/Konsep_Awal_Produk_SIGRAK.md), [`Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`](../sources/Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md)
 - **Facts checked on 2026-10-30** against Google's [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting), [API errors](https://ai.google.dev/gemini-api/docs/api-errors), [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms), and [Google APIs Terms](https://developers.google.com/terms) pages.
 
@@ -183,7 +183,7 @@ Gemini's `generateContent` has no idempotency key. A call that times out on our 
 2. **On timeout, retry once on the same key before failing over.** Any duplicate cost stays on the same project, and the sticky selection holds.
 3. **Every attempt is logged** with its attempt number, so duplicates are visible in usage history.
 4. **A step's result is accepted exactly once.** `generation_steps` is unique on (`generation_id`, `step_key`) and moves `running → succeeded` with a compare-and-set, so a late duplicate cannot overwrite an accepted output.
-5. **No queue-level retries.** Every generation job runs with a single attempt and is unique per generation id: at most one job of a generation waits in the queue and at most one runs (D-050). Uniqueness ends when processing starts, because a uniqueness that lasts until the job finishes would stop a job from re-dispatching itself for the next step. Retries happen inside the gateway under the rules above. On resume, steps already marked `succeeded` are skipped.
+5. **No queue-level retries.** Every generation job runs with a single attempt and is unique per generation id: at most one job of a generation waits in the queue and at most one runs (D-451). Uniqueness ends when processing starts, because a uniqueness that lasts until the job finishes would stop a job from re-dispatching itself for the next step. Retries happen inside the gateway under the rules above. On resume, steps already marked `succeeded` are skipped.
 6. **Double clicks.** The *Buat* button sends a client token (UUID). `generations` is unique on (`user_id`, `client_token`), so a double submit creates one generation.
 7. **Crashed workers.** A scheduled sweeper finds steps stuck in `running` longer than timeout + margin, marks the attempt `unknown` in the log, and resumes the generation from that step. A possible duplicate cost is logged.
 

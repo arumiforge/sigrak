@@ -1,6 +1,6 @@
 # Kurikulum Pendidikan Agama (SD dan MI)
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/religious-education.md</code> pada 28 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/religious-education.md</code> pada 7 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-07
@@ -118,9 +118,9 @@ SK Dirjen Pendis No. 6077 Tahun 2025 menetapkan Panduan Kurikulum Berbasis Cinta
 
 1. ~~**Verifikasi transkripsi CP agama SD**~~ Selesai di P2-01 (`verified: true`).
 2. **Cocokkan PAI di SIGRAK-SD-2026-R1** dengan CP Islam di keputusan (tugas kurasi P4-31, D-364).
-3. **Susun topik, TP, ATP, fokus, dan JP** — draf selesai di P2-09, kini `sigrak-sd-2026-r1-agama.json` (D-139…D-141, D-363). Untuk Kristen, Katolik, Hindu, Buddha, dan Khonghucu (kelas 1–6, dua semester), dengan bentuk yang sama seperti mapel umum SD. AI boleh membuat draf dari CP. **Tim Validasi SIGRAK meninjau dan menyetujui setiap set** (D-113), dan dataset mencatat "Tim Validasi SIGRAK" serta tanggal tinjauan (D-112). Hal yang sama berlaku untuk mata pelajaran MI dan data CP.
+3. **Susun topik, TP, ATP, fokus, dan JP** — draf selesai di P2-09, kini `sigrak-sd-2026-r1-agama.json` (D-140, D-141, D-363). Untuk Kristen, Katolik, Hindu, Buddha, dan Khonghucu (kelas 1–6, dua semester), dengan bentuk yang sama seperti mapel umum SD. AI boleh membuat draf dari CP. **Tim Validasi SIGRAK meninjau dan menyetujui setiap set** (D-113), dan dataset mencatat "Tim Validasi SIGRAK" serta tanggal tinjauan (D-112). Hal yang sama berlaku untuk mata pelajaran MI dan data CP.
 4. ~~**Susun struktur CP MI**~~ Selesai di P2-02 (baris elemen, teks Arab diketik ulang).
-5. **Susun topik, TP, ATP, fokus, dan JP** untuk lima mata pelajaran MI — draf selesai di P2-10, kini `sigrak-mi-2026-r1.json` (D-145, D-146, D-363). Kedua set berstatus kurasi `in_review` dan menunggu tinjauan Tim Validasi SIGRAK (D-364, tugas P4-31).
+5. **Susun topik, TP, ATP, fokus, dan JP** untuk lima mata pelajaran MI — draf selesai di P2-10, kini `sigrak-mi-2026-r1.json` (D-146, D-363). Kedua set berstatus kurasi `in_review` dan menunggu tinjauan Tim Validasi SIGRAK (D-364, tugas P4-31).
 6. **Transkripsi CP pendidikan khusus** (Lampiran II BKPDM 020/2026) untuk enam agama, dengan bentuk yang sama seperti CP agama SD, untuk sekolah inklusi (D-155). Keputusan itu berupa salinan pindaian tanpa lapisan teks, jadi teksnya diketik lalu diperiksa Tim Validasi SIGRAK (D-113).
 
 ## Pertanyaan terbuka

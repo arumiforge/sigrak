@@ -298,7 +298,7 @@ label.step{cursor:pointer}
       <tr><td><strong>Server</strong></td><td>VPS 8 core AMD EPYC / 24 GB / 300 GB, satu IPv4 publik, Ubuntu 26.04, Docker, cloudflared</td><td>D-391, D-413, spesifikasi D-496 (diuji dengan <code>bench.sh</code>). Staging di VPS sendiri (D-497), VPS cadangan dingin</td></tr>
       <tr><td><strong>Reverse proxy</strong></td><td>nginx 1.30 stable</td><td>D-414. Dipilih setelah dibandingkan dengan Caddy, Traefik, HAProxy</td></tr>
       <tr><td><strong>Aturan versi</strong></td><td>Selalu LTS/stabil terbaru, dikunci persis, diperbarui lewat PR</td><td>D-412. Versi x.0 hanya untuk pengembangan; produksi minimal x.1</td></tr>
-      <tr><td><strong>File murid</strong></td><td>Di disk VPS Indonesia; R2 hanya file tanpa data pribadi dan backup terenkripsi</td><td>D-400</td></tr>
+      <tr><td><strong>File murid</strong></td><td>Di IDCloudHost Object Storage (Indonesia) bersama backup terenkripsi; R2 hanya file tanpa data pribadi dan salinan backup bulanan</td><td>D-484</td></tr>
       <tr><td><strong>Data referensi</strong></td><td>Salinan sendiri di repo, cek Fondasi bila diminta pengembang</td><td>D-401</td></tr>
       <tr><td><strong>Error</strong></td><td>GlitchTip di VPS sendiri</td><td>D-403</td></tr>
       <tr><td><strong>Backup</strong></td><td>7 hari lokal, 30 hari R2, bulanan ke disk pribadi + penyedia kedua</td><td>D-404, target pulih D-405</td></tr>
