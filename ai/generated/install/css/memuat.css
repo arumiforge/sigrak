@@ -45,10 +45,6 @@
     color: var(--primary);
   }
 
-  .loader-page__book {
-    animation: memuat-book 2.4s ease-in-out infinite;
-  }
-
   .loader-page__line {
     transform-origin: 0 0;
     animation: memuat-ink 2.4s ease-in-out infinite;
@@ -69,9 +65,14 @@
     animation: memuat-leaf 2.4s ease-in-out infinite;
   }
 
-  @keyframes memuat-book {
-    0%, 80%, 95%, 100% { transform: translateY(0); }
-    86% { transform: translateY(0.7px); }
+  .loader-page__paper {
+    animation: memuat-paper 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__leaf-backing {
+    /* Cover the book beneath the raised leaf without tinting the flat pages. */
+    fill: var(--loader-page-surface, var(--card, var(--background, Canvas)));
+    animation: memuat-leaf-backing 2.4s ease-in-out infinite;
   }
 
   @keyframes memuat-ink {
@@ -83,14 +84,26 @@
     0% { opacity: 0; transform: translateY(-4px); }
     7% { opacity: 1; }
     12% { opacity: 1; transform: translate(0, 0); }
-    47% { opacity: 1; transform: translate(8.7px, 5px); }
-    54%, 100% { opacity: 0; transform: translate(9.6px, 0); }
+    47% { opacity: 1; transform: translate(10.7px, 6.15px); }
+    54%, 100% { opacity: 0; transform: translate(12px, 0); }
   }
 
   @keyframes memuat-leaf {
-    0%, 54% { opacity: 1; --memuat-leaf-angle: 0deg; }
+    0% { opacity: 0; --memuat-leaf-angle: 0deg; }
+    10%, 54% { opacity: 1; --memuat-leaf-angle: 0deg; }
     85%, 89% { opacity: 1; --memuat-leaf-angle: 180deg; }
     96%, 100% { opacity: 0; --memuat-leaf-angle: 180deg; }
+  }
+
+  @keyframes memuat-paper {
+    0%, 54%, 85%, 100% { fill-opacity: 0.56; }
+    64%, 69% { fill-opacity: 0.72; }
+    73%, 79% { fill-opacity: 0.48; }
+  }
+
+  @keyframes memuat-leaf-backing {
+    0%, 54%, 85%, 100% { opacity: 0; }
+    60%, 80% { opacity: 1; }
   }
 
   .skeleton {
@@ -120,10 +133,11 @@
     .loader-sm__top,
     .loader-sm__left,
     .loader-sm__right,
-    .loader-page__book,
     .loader-page__line,
     .loader-page__pencil,
     .loader-page__leaf,
+    .loader-page__paper,
+    .loader-page__leaf-backing,
     .skeleton {
       animation: none;
     }

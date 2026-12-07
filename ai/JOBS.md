@@ -206,7 +206,7 @@ job's `Status:` to `delivered`. Commit message: `fix(ai): skin tones, peci and m
 
 ## J-03 — Loaders
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-loaders` (#101)
 - **Batch:** `loaders` · **Brief:** [`prompts/003-memuat.md`](prompts/003-memuat.md) · **Needs:** —
 - **Script:** `ai/generated/src/loaders/build.py` (optional; the SVGs are small enough to write by hand)
