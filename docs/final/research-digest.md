@@ -347,5 +347,6 @@ Versions checked 2026-10-30; monitoring tools 2026-10-31. Rows that only concern
 | Sigrak positioning dan kebijakan pendidikan | 2025–2026 standards check | `policy-innovation-layers.md` |
 | P4-23: Get and extract missing regulations (2026-11-10/11) | Download of six regulation PDFs, SD/MI extracts, KMA 512/2026 re-check | Fully: `docs/sources/`, `docs/data/regulations/`, `docs/agent/tasks/P4-23-missing-regulations.md` |
 | P4-32: Add the four remaining regulations (2026-11-11) | Owner-supplied PDFs of Permendikdasmen 1/2026 and 9/2026, Kepmendikdasmen 17/2026, base Permendikbudristek 12/2024; SD/MI extracts | Fully: `docs/sources/`, `docs/data/regulations/`, `docs/agent/tasks/P4-32-remaining-regulations.md` |
+| RS-49: Alur SIGRAK positioning (2026-12-08) | Owner's blueprint and the research digest from `arumiforge/risetsigrak` (market, competitors, binding rules, domain model, pilot design) | Sources in `docs/sources/`; decisions D-526…D-535; plan in `docs/drafts/alur-sigrak.md` |
 
 Earlier research (Oct 2026) is in the final docs themselves: TKA framework (`content-engine.md`, `kerangka-tka-sd.json`), religion sources (`religious-education.md`), Gemini terms (`ai-provider-engine.md`), and server versions (§14; stack docs come in R4).
