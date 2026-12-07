@@ -1,6 +1,6 @@
 # Visual assets made by Codex (F-011)
 
-> Copied from Fondasi `docs/visual-assets.md`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. No SIGRAK changes yet ([README.md](README.md)).
+> Copied from Fondasi `docs/visual-assets.md`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes are marked **SIGRAK:** and listed in [README.md](README.md).
 
 There is **no limit on decoration** in Fondasi (F-022): every app may be as rich as its identity wants, because all of
 it is made and maintained by Codex. Illustrations, paintings, patterns, dividers, special buttons, loaders, skeleton
@@ -45,6 +45,8 @@ Statuses: `requested` → `generated` → `done`.
   loaders use `currentColor`; paintings keep a swappable accent and get dark variants where the app has dark mode.
 - Formats: WebP for paintings (with size budgets), SVG for vectors (no scripts, no external references), CSS for
   buttons/animations (respect `prefers-reduced-motion`).
+  **SIGRAK:** no paintings; every illustration, the logo mark and the loaders are 3D isometric vector SVG with a
+  fixed palette and one accent blue, shown on light and dark pages without dark copies (D-516, `ai/style-guide.md`).
 - Licensed template sources (e.g. Flowbite Pro) and client logos never go into an asset.
 - Restrictions a user decided for one app (SPMB D-089: no disability or assistive devices in illustrations) apply
   only there unless recorded here.

@@ -1,16 +1,17 @@
 ---
 id: 005
 name: bagikan-beranda, bagikan-fitur, bagikan-harga
-kind: painting
+kind: isometric
 area: share
-generate: landscape 1536x1024
-background: opaque                      # share images cannot be transparent; paper cream F7F2EB
-variants: light
+ratio: 40:21
 batch: site-share
 status: requested
 ---
 
 # 005 — bagikan-beranda, bagikan-fitur, bagikan-harga
+
+> Restyled to 3D isometric vector illustration (SVG) on 2026-12-07 (D-516). The first delivery (gouache
+> paintings) was closed unmerged; only the style changed, the content of this brief stays.
 
 ## Purpose
 
@@ -29,7 +30,7 @@ image; previews show the page title beside the picture.
 - Subject in the right 55 % of the frame, readable as a silhouette at 300 px wide; left 40 % plain paper cream.
 - **bagikan-beranda:** a teacher at a desk after class with a phone in one hand and a printed lesson plan (abstract
   lines) on the desk.
-- **bagikan-fitur:** five hand-drawn chalk tabs on a workbook cover, each tab a different warm colour, no letters.
+- **bagikan-fitur:** five isometric tabs on a workbook cover, each tab a different warm colour, no letters.
 - **bagikan-harga:** an open school receipt book page with a ruled table of abstract marks and a pencil, no numbers.
 
 ## Characters (cast in `ai/style-guide.md` §3)
@@ -48,27 +49,27 @@ or the pencil (harga).
 ## Avoid
 
 - Laptops, screens with readable UI, money, coins, price tags, percentage signs
-- Everything in the style guide: §2 "Respect rules", §10 "Never" and §11 "Rules for every painting"
+- Everything in the style guide: §2 "Respect rules", §10 "Never" and §11 "Rules for every illustration"
 
-## Prompt
+## Drawing notes
 
 ```
-Hand-painted gouache and pencil illustration, warm natural palette (chalk white, paper cream, terracotta, sage, sand, soft ink blue, wood brown) with one small clear blue (#0068DB) accent, cleaner and brighter than the soft ink blue. Indonesian primary school, everyday and real, seen by a teacher who works there. Calm soft daylight, gentle visible brush texture, clear silhouettes, simple flat-ish shading. People are busy with a task, not posing or smiling at the camera. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract shapes.
+3D isometric vector illustration (SVG), true isometric projection with axes at 30°, no perspective. Flat fills only, three tones per solid (top lightest, left middle, right darkest, light from the upper left), no outlines, no textures, no noise, no blur, no glow. Warm natural palette from ai/style-guide.md §5 (chalk white, paper cream, sand, terracotta, sage, wood brown, soft ink blue) with exactly one accent object in #0068DB. An Indonesian primary school, everyday and real, built as a calm cut-away diorama on an isometric slab with visible thickness, transparent around it. Small isometric people about six heads tall with simple faces (two dot eyes, no mouth), busy with a task, never facing the viewer. Modest neat clothing. No text, letters, numbers, Arabic or other script, logos, emblems, flags with text or watermarks anywhere; boards, books and screens show only abstract bars and blocks.
 
-Wide share card on a plain paper-cream background (#F7F2EB), no frame, no glow. The left 40 percent of the frame is empty paper.
+Wide share card: the SVG starts with one full-size paper-cream rectangle (#F7F2EB) as the background (share images cannot be transparent; this is the one exception to style guide §6), no frame. The left 40 percent of the frame is empty paper. The subject stands on a small isometric slab or directly on the paper.
 
 (beranda) On the right, an Indonesian SD teacher in a white hijab and khaki uniform with reading glasses on a cord sits at a wooden desk after class, looking at a phone in a clear blue case, a printed lesson plan with abstract lines beside her, soft window light.
-(fitur) On the right, a closed school workbook seen from above with five hand-drawn chalk-texture tabs along its edge in terracotta, sage, sand, wood brown and one clear blue, no letters.
+(fitur) On the right, a closed school workbook seen from above with five isometric tabs along its edge in terracotta, sage, sand, wood brown and one clear blue, no letters.
 (harga) On the right, an open school receipt book page seen from above with a ruled table of abstract pencil marks and a clear blue pencil lying across it, no numbers.
 ```
 
 ## Files
 
-| Variant | Master | Installed (`ai/generated/install/img/…`) |
-| --- | --- | --- |
-| light | `ai/generated/bagikan-beranda.webp` | `share/bagikan-beranda.webp` (1200 × 630) |
-| light | `ai/generated/bagikan-fitur.webp` | `share/bagikan-fitur.webp` (1200 × 630) |
-| light | `ai/generated/bagikan-harga.webp` | `share/bagikan-harga.webp` (1200 × 630) |
+| File (`ai/generated/install/img/…`) | viewBox |
+| --- | --- |
+| `share/bagikan-beranda.svg`, plus `share/bagikan-beranda.jpg` and `share/bagikan-beranda.webp` (1200 × 630, ≤ 180 KB each) | `0 0 1200 630` |
+| `share/bagikan-fitur.svg`, plus `share/bagikan-fitur.jpg` and `share/bagikan-fitur.webp` (1200 × 630, ≤ 180 KB each) | `0 0 1200 630` |
+| `share/bagikan-harga.svg`, plus `share/bagikan-harga.jpg` and `share/bagikan-harga.webp` (1200 × 630, ≤ 180 KB each) | `0 0 1200 630` |
 
 ## Alt text (Indonesian, used in the view)
 
@@ -78,7 +79,7 @@ Wide share card on a plain paper-cream background (#F7F2EB), no frame, no glow. 
 
 ## Acceptance checks
 
-- [ ] `python3 ai/tools/check_assets.py 005` passes (1200 × 630, ≤ 180 KB each)
+- [ ] `python3 ai/tools/check_assets.py 005` passes (SVG ≤ 150 KB; JPG and WebP 1200 × 630, ≤ 180 KB each)
 - [ ] Left 40 % really empty; no text, letters, numbers or marks that look like prices anywhere
 - [ ] Subject still clear at 300 × 157
 - [ ] Respect rules (style guide §2) checked

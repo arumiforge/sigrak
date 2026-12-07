@@ -1,11 +1,9 @@
 ---
 id: NNN
 name: <kebab-name>                      # file base name, Indonesian kebab-case; a set lists several, comma separated
-kind: painting
+kind: isometric                         # 3D isometric vector illustration, SVG (style guide §6, D-516)
 area: hero | section | guide | state | share | ikon | langkah
-generate: landscape 1536x1024 | portrait 1024x1536 | square 1024x1024
-background: transparent                 # paintings are always transparent (style guide §6)
-variants: light                         # no dark copies (style guide §5)
+ratio: 4:3                              # viewBox width:height, e.g. 3:2, 4:3, 1:1, 16:7, 40:21 (share)
 batch: <batch-slug>                     # pull request group, e.g. pages-login
 status: requested                       # requested → generated (Codex) → done (Claude)
 ---
@@ -22,40 +20,38 @@ status: requested                       # requested → generated (Codex) → do
 
 ## Composition
 
-- <Where the subject sits, which area stays empty.>
+- <The diorama: room or ground cut-away, which walls, where the subject sits, which area stays empty.>
 
-## Characters (cast in `ai/style-guide.md` §3)
+## Characters (cast in `ai/style-guide.md` §3, drawn as in §7)
 
-- <Cast codes, clothing, pose, expression. "None." for object-only images.>
+- <Cast codes, clothing, pose. "None." for object-only images.>
 
 ## Setting and props
 
-- <Objects and background (style guide §4); screens and papers show only abstract shapes.>
+- <Objects (style guide §4); screens and papers show only abstract bars and blocks.>
 
-## Colour and light
+## Colour
 
-<Main colours and where the single blue accent (`#0068DB`) goes.>
+<Main palette colours (style guide §5) and which one object is the accent blue (`#0068DB`).>
 
 ## Avoid
 
 - <Things specific to this image>
-- Everything in the style guide: §2 "Respect rules", §10 "Never" and §11 "Rules for every painting"
+- Everything in the style guide: §2 "Respect rules", §10 "Never" and §11 "Rules for every illustration"
 
-## Prompt
+## Drawing notes
 
 ```
-<base style block, style guide §7, unchanged>
+<base style block, style guide §8, unchanged>
 
-<light-and-dark block, style guide §8, unchanged>
-
-<one self-contained paragraph: shape, background, composition, characters, setting, mood>
+<one self-contained paragraph per file: diorama, composition, characters, props, mood>
 ```
 
 ## Files
 
-| Variant | Master | Installed (`ai/generated/install/img/…`) |
-| --- | --- | --- |
-| light | `ai/generated/<name>.webp` | `<area>/<name>.webp` |
+| File (`ai/generated/install/img/…`) | viewBox |
+| --- | --- |
+| `<area>/<name>.svg` | `0 0 <w> <h>` |
 
 ## Alt text (Indonesian, used in the view)
 
@@ -64,7 +60,8 @@ status: requested                       # requested → generated (Codex) → do
 ## Acceptance checks
 
 - [ ] `python3 ai/tools/check_assets.py NNN` passes
+- [ ] True isometric grid (30°), three tones per solid, no outlines, no perspective
 - [ ] Empty area really empty; no text, letters, Arabic-like marks or emblems anywhere
-- [ ] Reads on `#FFFFFF`, `#000000` and `#1C1C1E`; no glow, halo or light rim
+- [ ] Reads on `#FFFFFF`, `#000000` and `#1C1C1E` (demo page)
 - [ ] Respect rules (style guide §2) checked: religion, dress, people, places
 - [ ] <brief-specific checks>

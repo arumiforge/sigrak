@@ -2,13 +2,14 @@
 
 Every illustration, pattern, divider, special button, loader and animation of SIGRAK is made by **Codex** from the
 briefs in this folder (`docs/fondasi/visual-assets.md`, D-390). Claude writes the briefs, reviews the delivery and
-installs it.
+installs it. Since D-516 every illustration, the logo mark and the loaders are **3D isometric vector (SVG)**
+(`style-guide.md` §5–§9).
 
 | File | For |
 | --- | --- |
 | [CODEX.md](CODEX.md) | Codex's instructions |
 | [style-guide.md](style-guide.md) | SIGRAK's identity and rules |
-| [prompts/](prompts/) | One brief per asset or set (`_template.md` painting, `_template-svg.md` SVG/CSS) |
+| [prompts/](prompts/) | One brief per asset or set (`_template.md` isometric illustration, `_template-svg.md` SVG/CSS); `ref/` holds reference files a brief points to |
 | [generated/](generated/) | Codex's deliveries (`install/` ready to copy) |
 | [tools/check_assets.py](tools/check_assets.py) | Checks deliveries against their briefs (Python 3.9+, Pillow) |
 
@@ -22,12 +23,14 @@ Work in the GitHub repository arumiforge/sigrak, starting from the latest main. 
 
 ## Queue
 
+All briefs were restyled to isometric on 2026-12-07 (D-516); the first deliveries (PRs #79–#85) were closed unmerged.
+
 | ID | Brief | Batch | Status |
 | --- | --- | --- | --- |
-| 001 | [masuk-kkg](prompts/001-masuk-kkg.md) — login page painting: SD and MI teachers at a KKG meeting | pages-login | requested |
-| 002 | [kosong](prompts/002-kosong.md) — six empty-state paintings (pupils, documents, question bank, timetable, search, notifications) | states-empty | requested |
+| 001 | [masuk-kkg](prompts/001-masuk-kkg.md) — login page illustration: SD and MI teachers at a KKG meeting | pages-login | requested |
+| 002 | [kosong](prompts/002-kosong.md) — six empty-state illustrations (pupils, documents, question bank, timetable, search, notifications) | states-empty | requested |
 | 003 | [memuat](prompts/003-memuat.md) — small loader, page loader and skeleton shimmer (SVG + CSS) | loaders | requested |
-| 004 | [logo](prompts/004-logo.md) — SIGRAK logo: mark and wordmark, 3–5 directions, then the final set (own starter prompt in the brief) | brand-logo | requested |
+| 004 | [logo](prompts/004-logo.md) — SIGRAK logo, round 2: final set of direction C, lower case, isometric mark (D-515; own starter prompt in the brief) | brand-logo | requested |
 | 005 | [bagikan-situs](prompts/005-bagikan-situs.md) — share images for `/`, `/fitur` and `/harga` (1200 × 630) | site-share | requested |
 | 006 | [satu-hari](prompts/006-satu-hari.md) — four small scenes of one teaching day (home `#satu-hari`) | site-home | requested |
 | 007 | [wizard-ponsel](prompts/007-wizard-ponsel.md) — phone with the four-step wizard in abstract shapes (home) | site-home | requested |

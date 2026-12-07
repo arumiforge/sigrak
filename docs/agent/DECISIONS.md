@@ -2689,3 +2689,18 @@ Accepted · 2026-12-02 · R3-10 · team decision from the first audit (index 60,
 - **Left on purpose** (they come back in every audit; the list with reasons is in `docs/server/jadwal-perawatan.md`): fail2ban (CrowdSec and closed SSH), SSH port and key-only root login, `MaxSessions 2` and `TCPKeepAlive no` (Bitvise opens terminal and SFTP on one connection), a GRUB password (it would block the VNC emergency path), password ageing and strength rules (key-only logins), separate partitions, extra apt helper packages, process accounting, a file-integrity tool and a malware scanner (auditd and Trivy cover the need), remote logging until `sigrak-ops`, and legal banners.
 - **Followed up at every audit:** warnings (the first one was PKGS-7392, vulnerable packages: `apt upgrade` at a quiet hour), KRNL-6000 and FILE-7524.
 Reason: the server takes no inbound traffic and SSH only comes through the tunnel (D-496, D-512), so many generic suggestions add nothing; writing the choices down keeps later audits short.
+
+### D-515 — Logo: direction C "goresan bertekanan", lower case wordmark
+Accepted · 2026-12-07 · RS-16 · owner's choice (2026-12-07) · settles D-448 and D-462
+- **Direction:** round 1 of Codex brief 004 delivered three directions (A centang kapur, B langkah bertingkat, C goresan bertekanan). The owner picked **C**: two chalk strokes, each heavier where the chalk lands and lighter where it lifts.
+- **Case:** the wordmark is lower case **sigrak** (Plus Jakarta Sans 700, outlined). The product name in running text stays "SIGRAK".
+- **Round 2** of brief 004 makes the final set from C in lower case, with the mark as an isometric solid (D-516); the round-1 files of C are kept in `ai/prompts/ref/004-arah-c/` as the reference. PR #82 (round 1) was closed after the pick.
+Reason: owner's pick from the round-1 sheet.
+
+### D-516 — Visual style: 3D isometric vector illustration (SVG) instead of gouache paintings
+Accepted · 2026-12-07 · owner's choice (2026-12-07) · refines D-390 and D-501; SIGRAK change to F-011 (`docs/fondasi/visual-assets.md`)
+- **Scope:** every Codex illustration (login, empty states, share images, home page, role and level pages), the logo mark and the loaders are drawn as **3D isometric vector illustrations**: true isometric (30°), flat fills in three tones per solid, no outlines, scenes as cut-away dioramas on a slab. The wordmark and the favicon below 24 px stay flat for legibility. The skeleton shimmer stays flat.
+- **People stay:** small isometric figures of the fixed cast (`ai/style-guide.md` §3, §7), simple faces; the respect rules on religion, dress, disability and places are unchanged.
+- **Format:** SVG with a fixed palette and one accent object in `#0068DB` (the one place an asset carries the brand blue), one file for light and dark pages, budgets per area in `ai/style-guide.md` §6; share images add JPG and WebP exports for `og:image`. `ai/tools/check_assets.py` checks `kind: isometric`.
+- **The first deliveries** (gouache paintings, PRs #79, #81, #83, #84, #85; line loaders #80) were closed unmerged and their branches deleted; briefs 001–009 keep their content and only change style.
+Reason: the owner wants the whole visual identity in a modern 3D isometric look, consistent with D-501.

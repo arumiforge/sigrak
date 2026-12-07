@@ -6,6 +6,8 @@ Usage (from the repository root):
     python3 ai/tools/check_assets.py 015 019    # only these brief IDs, whatever their status
     python3 ai/tools/check_assets.py --all      # every brief that is not "done"
 
+Kinds: "isometric" (SVG illustrations, D-516), "svg" (masks, loaders, CSS), "painting" (older WebP briefs, kept for
+reference), "logo" (checked by hand).
 Needs Python 3.9+ and Pillow (pip install pillow) for the WebP/JPEG checks.
 Exit code 1 when any check fails.
 """
@@ -36,6 +38,11 @@ SVG_BUDGET_KB = {"pola": 4, "pemisah": 3, "tombol": 6, "memuat": 4}
 SVG_DEFAULT_KB = 6
 # Paintings read on light and dark pages; no -dark copies (style guide §5, §6).
 SUFFIX = {"light": ""}
+# Isometric SVG illustrations: SVG budget (KB) per area; see ai/style-guide.md §6 (D-516).
+ISO_BUDGET_KB = {"hero": 150, "section": 100, "guide": 120, "state": 40, "langkah": 60, "ikon": 30, "share": 150}
+ISO_ALLOWED_TAGS = {"svg", "g", "path", "rect", "circle", "ellipse", "polygon", "polyline", "line", "defs",
+                    "linearGradient", "stop", "clipPath", "title", "desc"}
+ACCENT = "#0068db"
 FORBIDDEN_SVG_TAGS = {"text", "script", "foreignObject", "image", "style-import", "font", "tspan", "textPath"}
 
 failures: list[str] = []
@@ -155,7 +162,7 @@ def check_svg(brief: str, path: Path) -> None:
                 fail(brief, f"{rel} references an external resource '{value}'")
     if re.search(r"@import|url\((?!#)", raw):
         fail(brief, f"{rel} loads an external resource")
-    is_mask = path.parent.name in {"pola", "pemisah", "tombol"} or path.stem.startswith("memuat-kecil")
+    is_mask = path.parent.name in {"pola", "pemisah", "tombol"}
     if is_mask:
         colours = set(re.findall(r"#[0-9a-fA-F]{3,6}\b", raw)) - {"#000", "#000000"}
         if colours or "currentColor" in raw:
@@ -210,6 +217,69 @@ def check_svg_brief(brief: str, fm: dict[str, str]) -> None:
         fail(brief, "missing ai/generated/demo/index.html")
 
 
+def check_isometric_svg(brief: str, path: Path, budget_kb: int, ratio: str) -> None:
+    rel = path.relative_to(ROOT)
+    raw = path.read_text(encoding="utf-8")
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as e:
+        fail(brief, f"{rel} is not valid XML: {e}")
+        return
+    vb = (root.get("viewBox") or "").replace(",", " ").split()
+    if len(vb) != 4:
+        fail(brief, f"{rel} has no viewBox")
+    elif ratio:
+        try:
+            rw, rh = (float(x) for x in ratio.split(":"))
+            w, h = float(vb[2]), float(vb[3])
+            if abs((w / h) / (rw / rh) - 1) > 0.01:
+                fail(brief, f"{rel} viewBox is {w:g}×{h:g}, expected ratio {ratio}")
+        except (ValueError, ZeroDivisionError):
+            fail(brief, f"brief ratio '{ratio}' or {rel} viewBox cannot be read")
+    for el in root.iter():
+        tag = el.tag.split("}", 1)[-1]
+        if tag not in ISO_ALLOWED_TAGS:
+            fail(brief, f"{rel} contains <{tag}> (allowed: style guide §6)")
+        for key, value in el.attrib.items():
+            k = key.split("}", 1)[-1]
+            if k.lower().startswith("on"):
+                fail(brief, f"{rel} has an event handler '{k}'")
+            if k == "href" and not value.startswith("#"):
+                fail(brief, f"{rel} references an external resource '{value}'")
+            if k in {"filter", "mask"} or (k == "style" and re.search(r"filter|mask|url\((?!#)", value)):
+                fail(brief, f"{rel} uses '{k}' (no filters or masks in illustrations)")
+    if re.search(r"@import|url\((?!#)", raw):
+        fail(brief, f"{rel} loads an external resource")
+    if ACCENT not in raw.lower():
+        fail(brief, f"{rel} has no accent object in {ACCENT.upper()} (style guide §5)")
+    kb = path.stat().st_size / 1024
+    if kb > budget_kb:
+        fail(brief, f"{rel} is {kb:.0f} KB, budget {budget_kb} KB")
+    ok()
+
+
+def check_isometric(brief: str, fm: dict[str, str]) -> None:
+    names = [n.strip() for n in fm.get("name", "").split(",") if n.strip()]
+    area = fm.get("area", "")
+    if not names:
+        fail(brief, "brief has no name")
+        return
+    if area not in ISO_BUDGET_KB:
+        fail(brief, f"unknown area '{area}'")
+        return
+    for name in names:
+        path = INSTALL / "img" / area / f"{name}.svg"
+        if not path.is_file():
+            fail(brief, f"missing {path.relative_to(ROOT)}")
+            continue
+        check_isometric_svg(brief, path, ISO_BUDGET_KB[area], fm.get("ratio", ""))
+        if area == "share":
+            check_raster(brief, INSTALL / "img" / area / f"{name}.jpg", 1200, 180, False, 630)
+            check_raster(brief, INSTALL / "img" / area / f"{name}.webp", 1200, 180, False, 630)
+    if not (GEN / "demo" / "index.html").is_file():
+        fail(brief, "missing ai/generated/demo/index.html")
+
+
 def main(argv: list[str]) -> int:
     ids = [a for a in argv if a.isdigit()]
     every = "--all" in argv
@@ -225,7 +295,9 @@ def main(argv: list[str]) -> int:
             continue
         kind = fm.get("kind", "painting")
         checked += 1
-        if kind == "painting":
+        if kind == "isometric":
+            check_isometric(bid, fm)
+        elif kind == "painting":
             check_painting(bid, fm)
         elif kind == "svg":
             check_svg_brief(bid, fm)
