@@ -1535,7 +1535,7 @@ Stage 1: a static UMI QRIS from the owner's bank, amount with a unique code, man
 Reason: the owner is an individual business; cheapest and simplest start.
 
 ### D-396 — Domains: one app for all levels; SMP/MTs later
-Accepted · 2026-11-27 · R0 · owner's choice · extends D-069 · pruned 2026-12-07: `sigrak.com` as a separate Framer site (superseded by D-435)
+Accepted · 2026-11-27 · R0 · owner's choice · extends D-069 · pruned 2026-12-07: `sigrak.com` as a separate Framer site (superseded by D-435) · scope (SD/MI only, SMP/MTs later) superseded by D-520
 `app.sigrak.com` is one app for all levels; `ujian.` and `admin.` stay; no per-level subdomains. The first development scope is **SD/MI only**. SMP/MTs comes later with many different features; its scope is decided only after the SD/MI work is finished (owner, relayed by the discussion session, 2026-11-27). The multi-level design through Profil Jenjang (D-356) stays, but phase R plans no SMP-specific work.
 Reason: one codebase and one login for every level.
 
@@ -2223,7 +2223,7 @@ Three kinds of buyers: teachers (guru kelas/wali kelas and guru mapel), schools 
 - **School claims its workspace:** an operator or principal applies to claim it with the NPSN and proof (SK or letter of assignment); Admin or Penjualan verify. After the claim the operator manages every class and pupil list (Dapodik import matches by NISN or name). Existing teachers are told and stay; their Sigrak Guru stays valid and the school price applies at renewal.
 - **Only the school buys (Sigrak Sekolah):** principal and operator get their portals; invited teachers without Sigrak Guru get **free basic access** (sign in, see timetable, calendar, classes and announcements, be monitored by the principal); creating documents and AI need Sigrak Guru after the trial. Schools may later buy **collective teacher licences**; form and price are decided when subscriptions are built.
 - **Pengawas buys Sigrak Pengawas** at any time; it is free automatically while at least N of their supervised schools have Sigrak Sekolah (N set by Admin in the console, default 5). For supervised schools not on SIGRAK, the pengawas still fills supervision instruments and visit notes from the directory; they link to the school when it joins.
-- **SMP/MTs:** not supported yet (classes are grades 1–6, curriculum and Profil Jenjang cover SD/MI, D-396). A teacher or school from SMP/MTs is told plainly that SIGRAK for SMP/MTs is coming and is put on an SMP/MTs waiting list.
+- **SMP/MTs:** not supported until the joint launch of D-520 (classes are grades 1–6 until D-521). A teacher or school from SMP/MTs is told plainly that SIGRAK for SMP/MTs is coming and is put on an SMP/MTs waiting list.
 Reason: owner's answers on who buys and who owns pupil data when a school is not (yet) on SIGRAK.
 
 ### D-501 — UI/UX open for a full overhaul: modern first, no old-device exceptions
@@ -2376,6 +2376,48 @@ Accepted · 2026-12-07 · owner's request (2026-12-07) · refines D-517
 - **New briefs and jobs:** 011 share images for the four role and two level pages (J-09, waits for J-06 and J-08), 012 six section scenes of the role pages (J-10), 013 ten section scenes of `/sd` and `/madrasah` (J-11), 014 five section scenes of `/tentang` and `/kebijakan-ai` (J-12). The section scenes replace the CSS stand-in `IconPanel` in `SplitBand` sections (16:10, area `section`, decorative).
 - **Loaders:** brief 003 allows one lighter paper tone for the pages of the page loader, since one colour cannot show a mark on a face of the same tone.
 Reason: the owner wants Codex to work without a new prompt after every job; Claude still reviews each pull request on its own.
+
+### D-520 — SIGRAK covers SD/MI and SMP/MTs, built in parallel in one system
+Accepted · 2026-12-07 · RS-44 · owner's choice (interview 2026-12-07) · supersedes the scope part of D-396 and the SMP/MTs line of D-500; extends D-356
+- **Levels:** SIGRAK serves SD, MI, SMP and MTs. SMP and MTs come together, as SD and MI did: one core, one Profil Jenjang each (Kemendikdasmen and Kemenag lines, D-456). The upper bound is SMP/MTs: SMA, MA and SMK are not planned; the design does not close the door.
+- **Parallel, starting now:** every R5 slice (content core, templates, Di Kelas, assessment, portals, business, chatbot, TKA) is built for all four levels at once; there is no second code path or separate SMP phase. SMP/MTs curriculum data is prepared ahead of the slices (D-524).
+- **One release:** SD/MI v1 and SMP/MTs launch together; the SD/MI release waits for SMP/MTs.
+- **One system, one database, one brand:** `app.sigrak.com` for every level (D-396 stays for domains); one PostgreSQL with the tenancy of R1-01. Levels differ only through the Profil Jenjang, the console's core/add-on mapping (D-211) and school settings; code never branches on the level (D-356). High-volume tables (attendance scans) are partitioned and sensitive data (face embeddings, counselling) sits in its own tables with stricter access, not in another database.
+- **Public site:** `sigrak.com` adds `/smp` and `/mts` next to `/sd` and `/madrasah` (MI); no new domain or sub-brand.
+- **Waiting list:** the SMP/MTs waiting list of D-500 stays until launch; SMP/MTs schools are not turned away from it.
+Reason: the owner wants SIGRAK's direction clear now, not only SD/MI; one system keeps one codebase, one login and shared reference data.
+
+### D-521 — Level-neutral schema and code now, before production data
+Accepted · 2026-12-07 · RS-44 · owner's choice · implements D-520; task RS-45
+Before real users, the schema and code stop assuming SD/MI: a `school_levels` reference (codes `sd`, `mi`, `smp`, `mts`, read with the Profil Jenjang) replaces the `IN ('sd','mi')` checks and the two-letter `level` columns; `both` becomes a list of levels wherever it appears (subjects, layers, staff scopes, announcements, problem bank); grade range, promotion and graduation, and phases (A–C for SD/MI, D for SMP/MTs) come from the Profil Jenjang instead of `1–6`, `grade < 6` and `A/B/C`; one `SchoolLevel` type is shared by server and browser. No SMP/MTs feature comes with this change.
+Reason: migrations are forward-only (D-085), so the change is cheapest before production data.
+
+### D-522 — Level features in the first SMP/MTs release, open to every level
+Accepted · 2026-12-07 · RS-44 · owner's choice · extends D-029, D-211, D-356
+- **In the first release:** Kehadiran by QR (signed QR on the pupil card, scanned by a school device, offline-first and sent in batches like D-016), Kehadiran per lesson next to the daily record of D-029, poin tata tertib (violations and recognition, linked to Budaya Sekolah Aman, K8, and to BK), Bimbingan Konseling, and face attendance (D-523).
+- **Every level:** the features are general; the SMP/MTs profiles switch them on by default, and SD/MI schools may switch them on through school settings or add-ons (D-211). UI words follow D-382 (kehadiran, not absensi).
+- **BK access:** a Guru BK role (from the Profil Jenjang). Counselling records are read by the responsible Guru BK and the principal only; the homeroom teacher or other teachers see only a summary the Guru BK shares for that case. Every read is in the audit log. Pengawas and SIGRAK staff never see the content (counts and status at most). Counselling data never goes into an AI prompt (D-036).
+Reason: SMP/MTs schools expect these features; keeping them general avoids level checks in code.
+
+### D-523 — Face attendance: on-device matching with strict safeguards
+Accepted · 2026-12-07 · RS-44 · owner's choice (against the proposal to defer it) · extends D-522, D-484
+Face attendance ships in the first SMP/MTs release. Pupils' face data is biometric data of children, specific personal data under UU PDP (UU 27/2022), so:
+- **On the device:** a school's gate tablet or phone matches faces in the browser; only the pupil id and time go to the server. The server stores encrypted embeddings per school, never photos, with its own key; liveness detection is required.
+- **Before any school can switch it on:** a DPIA is done before release (checked offline by the developer, D-444); explicit parental consent per pupil (pupils without consent are not enrolled); QR or the duty teacher is always available as the alternative; embeddings are deleted automatically when a pupil leaves, graduates or consent is withdrawn.
+- Data stays in Indonesia (D-484) and never reaches an AI provider.
+Reason: the owner wants the feature at launch; these rules keep the risk within UU PDP.
+
+### D-524 — SMP/MTs: prices, curriculum data and TKA
+Accepted · 2026-12-07 · RS-44 · owner's choice · refines D-157; extends D-363, D-364, D-447
+- **Prices:** the plan structure stays (Sigrak Guru, Sigrak Sekolah, Sigrak Pengawas, add-ons); SMP/MTs plans cost more than SD/MI. The amounts are decided when subscriptions are built (P5-10).
+- **Curriculum data:** agents start now on SMP/MTs data (CP phase D, structure and JP, TP/ATP in the SIGRAK format, MTs Kemenag subjects) from official sources, `status: draft`, with the D-447 pre-check and Tim Validasi review; only curated subjects are active for teachers (D-364).
+- **TKA:** the Simulasi TKA add-on (P5-06) covers SD/MI and SMP/MTs at once, from the frameworks of Perka BSKAP 047/H/AN/2025.
+Reason: owner's answers.
+
+### D-525 — Illustrations: size the slab to the subject
+Accepted · 2026-12-07 · RS-44 · owner's choice · refines D-516, D-517
+Across the Codex illustration jobs (J-04 to J-12 and later), the subject (people and the objects of the story, without slab and shadows) fills at least 55 % of the image's width or height, the drawing is centred, and the slab is sized to the subject instead of filling the frame with empty floor. One scale per image; a standing adult stays 11 grid units of the kit. Contact shadows fit each object and fall down-right. The kit's tea glass is drawn at about 0.55 until the kit is fixed. Recorded in the shared rules of `ai/JOBS.md`.
+Reason: the first deliveries drew people 30–85 px tall at their real size, too small to read.
 
 ---
 
