@@ -15,6 +15,7 @@ import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { hoverLift, variants } from '~/lib/motion'
 import { cn } from '~/lib/utils'
+import { LoaderSmall } from '~/components/ui/loader'
 
 type Field = 'name' | 'role' | 'school' | 'contact' | 'topic' | 'message'
 type Problem = Field | 'turnstile'
@@ -558,7 +559,7 @@ function ContactForm({
           >
             {state === 'sending' ? (
               <>
-                <Icon name="loading" className="motion-safe:animate-spin" />
+                <LoaderSmall />
                 {t('marketing_tools.contact.sending')}
               </>
             ) : (

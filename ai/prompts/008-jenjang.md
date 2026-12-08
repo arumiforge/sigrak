@@ -5,7 +5,7 @@ kind: isometric
 area: section
 ratio: 16:7
 batch: site-home
-status: generated
+status: done
 ---
 
 # 008 — jenjang-sd, jenjang-mi

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 import { Icon } from '~/components/icon'
 import { useIsDesktop } from '~/lib/media'
+import { LoaderSmall } from '~/components/ui/loader'
 
 /**
  * shadcn/studio Pro toaster (`radix`, D-494) on the SIGRAK tokens. Studio
@@ -34,7 +35,7 @@ const Toaster = (props: ToasterProps) => {
         info: <Icon name="info" size={18} className="text-info" />,
         warning: <Icon name="warning" size={18} className="text-warning" />,
         error: <Icon name="error" size={18} className="text-destructive" />,
-        loading: <Icon name="loading" size={18} className="text-muted-foreground" />,
+        loading: <LoaderSmall size={18} className="text-muted-foreground" />,
         close: <Icon name="close" size={16} />,
       }}
       toastOptions={{

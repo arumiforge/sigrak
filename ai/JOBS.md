@@ -211,7 +211,7 @@ job's `Status:` to `delivered`. Commit message: `fix(ai): skin tones, peci and m
 
 ## J-03 — Loaders
 
-- **Status:** delivered (review passed and merged 2026-12-07; Claude installs it, then `done`)
+- **Status:** done (merged 2026-12-07, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-loaders` (#101)
 - **Batch:** `loaders` · **Brief:** [`prompts/003-memuat.md`](prompts/003-memuat.md) · **Needs:** —
 - **Script:** `ai/generated/src/loaders/build.py` (optional; the SVGs are small enough to write by hand)
@@ -266,7 +266,7 @@ link). Commit message: `fix(ai): solid leaf, seamless loop and larger strokes in
 
 ## J-04 — Login page illustration
 
-- **Status:** delivered (review passed and merged 2026-12-08; Claude installs it, then `done`)
+- **Status:** done (merged 2026-12-08, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-pages-login` (#103)
 - **Batch:** `pages-login` · **Brief:** [`prompts/001-masuk-kkg.md`](prompts/001-masuk-kkg.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/pages-login/build.py`
@@ -394,7 +394,7 @@ Commit message: `fix(ai): centre the home share image (005)`.
 
 ## J-07 — Home page illustrations
 
-- **Status:** delivered (review passed and merged 2026-12-08; Claude installs it, then `done`)
+- **Status:** done (merged 2026-12-08, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-site-home` (#106)
 - **Batch:** `site-home` · **Briefs:** [`prompts/006-satu-hari.md`](prompts/006-satu-hari.md),
   [`prompts/007-wizard-ponsel.md`](prompts/007-wizard-ponsel.md), [`prompts/008-jenjang.md`](prompts/008-jenjang.md)
@@ -464,7 +464,7 @@ Commit message: `fix(ai): hand scale, teacher at the board and fuller framing in
 
 ## J-08 — Role and level page heroes
 
-- **Status:** delivered (review passed and merged 2026-12-08; Claude installs it, then `done`)
+- **Status:** done (merged 2026-12-08, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-site-roles` (#107)
 - **Batch:** `site-roles` · **Brief:** [`prompts/009-peran-jenjang.md`](prompts/009-peran-jenjang.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-roles/build.py`
@@ -651,7 +651,7 @@ Commit message: `fix(ai): margins, shadows, ball and teacher placement in the le
 
 ## J-12 — Section scenes of the About and AI policy pages
 
-- **Status:** delivered (review passed and merged 2026-12-08; Claude installs it, then `done`)
+- **Status:** done (merged 2026-12-08, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-site-about-sections` (#110)
 - **Batch:** `site-about-sections` · **Brief:** [`prompts/014-bagian-tentang.md`](prompts/014-bagian-tentang.md) ·
   **Needs:** J-02

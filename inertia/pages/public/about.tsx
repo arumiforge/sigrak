@@ -13,6 +13,8 @@ import {
   Ticks,
   TrialButton,
 } from '~/components/marketing/sections'
+import tentangKebijakan from '~/images/section/tentang-kebijakan.svg?url'
+import tentangMisi from '~/images/section/tentang-misi.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.about.${key}`
@@ -57,7 +59,7 @@ export default function About() {
         id="yang-kami-kerjakan"
         title={t(k('mission.headline'))}
         muted
-        aside={<IconPanel icon="done" category={1} />}
+        aside={<IconPanel icon="done" category={1} scene={tentangMisi} />}
       >
         <Ticks items={missions.map((key) => t(k(`mission.${key}`)))} />
       </SplitBand>
@@ -86,7 +88,7 @@ export default function About() {
         title={t(k('position.headline'))}
         reverse
         muted
-        aside={<IconPanel icon="legal" category={3} />}
+        aside={<IconPanel icon="legal" category={3} scene={tentangKebijakan} />}
       >
         <p>{t(k('position.body'))}</p>
         <p>{t(k('position.body_2'))}</p>

@@ -5,7 +5,7 @@ kind: isometric
 area: langkah
 ratio: 1:1
 batch: site-home
-status: generated
+status: done
 ---
 
 # 006 — satu hari mengajar (four scenes)

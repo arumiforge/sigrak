@@ -136,7 +136,8 @@
       "three": "SIGRAK menyusun isinya dengan kunci AI Anda. Anda boleh pindah ke halaman lain dan akan diberi tahu saat selesai.",
       "four": "Periksa dan ubah sesuka Anda. Perbaiki satu bagian saja tanpa mengulang semuanya, lalu unduh PDF atau Word.",
       "closing": "Anda tetap penulisnya. Semua hasil bisa diubah sebelum dipakai.",
-      "step": "Langkah {number}"
+      "step": "Langkah {number}",
+      "phone_alt": "Ponsel guru menampilkan pertanyaan dengan tiga pilihan jawaban."
     },
     "make": {
       "headline": "Yang bisa Anda buat",
@@ -174,7 +175,9 @@
       "sd": "SD",
       "sd_body": "Struktur kurikulum dan JP mengikuti aturan SD terbaru. Enam mapel agama tersedia.",
       "mi": "Madrasah",
-      "mi_body": "Mapel agama Kemenag dan Kurikulum Berbasis Cinta sudah ada di RPM."
+      "mi_body": "Mapel agama Kemenag dan Kurikulum Berbasis Cinta sudah ada di RPM.",
+      "sd_alt": "Kelas SD dengan murid berseragam merah putih dan guru yang berkeliling di antara meja.",
+      "mi_alt": "Kelas madrasah ibtidaiyah dengan guru di depan kelas."
     },
     "prices": {
       "headline": "Harga per tahun ajaran",
@@ -431,6 +434,7 @@
       "eyebrow": "Untuk guru",
       "headline": "Siapkan pelajaran besok dalam satu sore",
       "lead": "SIGRAK menyiapkan RPM, soal, dan LKPD dari jawaban Anda, lalu menjaga administrasi kelas tetap rapi. Anda kembali punya waktu untuk murid dan keluarga.",
+      "hero_alt": "Guru kelas di mejanya sepulang sekolah, dengan RPM tercetak dan secangkir teh.",
       "pricing_link": "Lihat harga untuk guru",
       "who": {
         "headline": "Untuk guru kelas, wali kelas, dan guru mapel",
@@ -486,6 +490,7 @@
       "eyebrow": "Untuk kepala sekolah",
       "headline": "Lihat kelengkapan guru tanpa mengumpulkan berkas",
       "lead": "Guru mengisi SIGRAK setiap hari. Anda melihat hasilnya dari data yang sama, kapan saja, tanpa menunggu map dikumpulkan.",
+      "hero_alt": "Kepala sekolah berjalan di lorong sekolah sambil menyapa guru di pintu kelas.",
       "pricing_link": "Lihat harga SIGRAK Sekolah",
       "routine": {
         "headline": "Cukup beberapa menit setiap minggu",
@@ -546,6 +551,7 @@
       "eyebrow": "Untuk operator",
       "headline": "Awal tahun ajaran, beres dalam empat langkah",
       "lead": "Atur tahun ajaran dan kelas, undang guru, isi jadwal, lalu tetapkan kalender pendidikan. Setelah itu guru bisa langsung bekerja.",
+      "hero_alt": "Operator sekolah menyiapkan awal tahun ajaran di depan laptop.",
       "start": {
         "headline": "Empat langkah awal tahun",
         "year": "Atur tahun ajaran dan kelas. Tahun ajaran yang sudah ditutup tersimpan di Arsip Tahun Ajaran dan tetap bisa dilihat serta diunduh.",
@@ -577,6 +583,7 @@
       "eyebrow": "Untuk pengawas",
       "headline": "Pantau sekolah binaan dari data yang sama dengan guru",
       "lead": "Tidak perlu meminta sekolah menyiapkan berkas sebelum kunjungan. Anda melihat total per sekolah, langsung dari pekerjaan sehari-hari guru.",
+      "hero_alt": "Pengawas dan kepala sekolah memeriksa laptop bersama.",
       "pricing_link": "Lihat harga SIGRAK Pengawas",
       "visit": {
         "headline": "Satu kunjungan, empat langkah",
@@ -617,6 +624,7 @@
       "eyebrow": "Jenjang SD",
       "headline": "Dibuat untuk cara kerja SD",
       "lead": "Kurikulum, JP, dan format dokumen sudah mengikuti aturan SD terbaru. Anda tidak mulai dari nol.",
+      "hero_alt": "Guru SD di kelas bersama murid berseragam merah putih.",
       "structure": {
         "headline": "Kurikulum SD sudah terpasang",
         "body": "Struktur kurikulum dan alokasi JP mengikuti Permendikdasmen Nomor 13 Tahun 2025. CP, TP, ATP, Prota, dan Promes bawaan siap dipakai, dan sekolah boleh mengubahnya.",
@@ -649,6 +657,7 @@
       "eyebrow": "Jenjang MI",
       "headline": "Untuk madrasah ibtidaiyah, sejak awal",
       "lead": "Mapel Kemenag, Kurikulum Berbasis Cinta, dan format rapor madrasah sudah ada di SIGRAK. Ini bukan salinan SD: semuanya disiapkan untuk madrasah.",
+      "hero_alt": "Guru MI membaca RPM bersama murid madrasah di sekeliling meja.",
       "structure": {
         "headline": "Struktur kurikulum madrasah",
         "body": "Struktur dan JP mengikuti KMA Nomor 1503 Tahun 2025. CP, TP, ATP, Prota, dan Promes bawaan siap dipakai, dan madrasah boleh mengubahnya."
