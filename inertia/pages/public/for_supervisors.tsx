@@ -13,6 +13,7 @@ import {
   Steps,
   StoryHero,
 } from '~/components/marketing/sections'
+import peranPengawas from '~/images/hero/peran-pengawas.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.supervisor.${key}`
@@ -43,6 +44,7 @@ export default function ForSupervisors() {
         lead={t(k('lead'))}
         icon="access"
         category={4}
+        scene={{ src: peranPengawas, alt: t(k('hero_alt')) }}
         soon="supervisor"
         actions={
           <>

@@ -1,0 +1,206 @@
+/*
+ * Loaders (ai/prompts/003-memuat.md, Codex job J-03): the isometric cube
+ * inside buttons and next to inline text, the isometric book in a panel
+ * while the AI writes. Delivered as ai/generated/install/css/memuat.css;
+ * SIGRAK changes: the skeleton classes are left out (ui/skeleton.tsx is
+ * the skeleton) and reduced motion follows the *Animasi* switch.
+ * Components: inertia/components/ui/loader.tsx.
+ */
+@layer components {
+  @property --memuat-leaf-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  .loader-sm {
+    display: inline-block;
+    width: 1.25em;
+    height: 1.25em;
+    color: currentColor;
+  }
+
+  .loader-sm > svg,
+  .loader-page > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .loader-sm__top,
+  .loader-sm__left,
+  .loader-sm__right {
+    animation: memuat-cube-face 0.9s ease-in-out infinite;
+  }
+
+  .loader-sm__left {
+    animation-delay: -0.3s;
+  }
+
+  .loader-sm__right {
+    animation-delay: -0.6s;
+  }
+
+  @keyframes memuat-cube-face {
+    0%,
+    100% {
+      fill-opacity: 1;
+    }
+    33.333% {
+      fill-opacity: 0.72;
+    }
+    66.667% {
+      fill-opacity: 0.48;
+    }
+  }
+
+  .loader-page {
+    display: inline-block;
+    width: 6rem;
+    color: var(--primary);
+  }
+
+  .loader-page__line {
+    transform-origin: 0 0;
+    animation: memuat-ink 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__pencil {
+    animation: memuat-pencil 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__leaf {
+    /* Keep the projected spine fixed as the page turns around it. */
+    transform-origin: 0 0;
+    transform: matrix(
+      calc(0.866 * cos(var(--memuat-leaf-angle))),
+      calc(0.5 * cos(var(--memuat-leaf-angle)) - sin(var(--memuat-leaf-angle))),
+      -0.866,
+      0.5,
+      0,
+      0
+    );
+    animation: memuat-leaf 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__paper {
+    animation: memuat-paper 2.4s ease-in-out infinite;
+  }
+
+  .loader-page__leaf-backing {
+    /* Cover the book beneath the raised leaf without tinting the flat pages. */
+    fill: var(--loader-page-surface, var(--card, var(--background, Canvas)));
+    animation: memuat-leaf-backing 2.4s ease-in-out infinite;
+  }
+
+  @keyframes memuat-ink {
+    0%,
+    12% {
+      transform: scaleX(0);
+    }
+    47%,
+    100% {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes memuat-pencil {
+    0% {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    7% {
+      opacity: 1;
+    }
+    12% {
+      opacity: 1;
+      transform: translate(0, 0);
+    }
+    47% {
+      opacity: 1;
+      transform: translate(10.7px, 6.15px);
+    }
+    54%,
+    100% {
+      opacity: 0;
+      transform: translate(12px, 0);
+    }
+  }
+
+  @keyframes memuat-leaf {
+    0% {
+      opacity: 0;
+      --memuat-leaf-angle: 0deg;
+    }
+    10%,
+    54% {
+      opacity: 1;
+      --memuat-leaf-angle: 0deg;
+    }
+    85%,
+    89% {
+      opacity: 1;
+      --memuat-leaf-angle: 180deg;
+    }
+    96%,
+    100% {
+      opacity: 0;
+      --memuat-leaf-angle: 180deg;
+    }
+  }
+
+  @keyframes memuat-paper {
+    0%,
+    54%,
+    85%,
+    100% {
+      fill-opacity: 0.56;
+    }
+    64%,
+    69% {
+      fill-opacity: 0.72;
+    }
+    73%,
+    79% {
+      fill-opacity: 0.48;
+    }
+  }
+
+  @keyframes memuat-leaf-backing {
+    0%,
+    54%,
+    85%,
+    100% {
+      opacity: 0;
+    }
+    60%,
+    80% {
+      opacity: 1;
+    }
+  }
+
+  /* Reduced motion follows the *Animasi* switch (app.css, D-503): a still cube and an open book. */
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .loader-sm__top,
+    :root:not([data-motion='full']) .loader-sm__left,
+    :root:not([data-motion='full']) .loader-sm__right,
+    :root:not([data-motion='full']) .loader-page__line,
+    :root:not([data-motion='full']) .loader-page__pencil,
+    :root:not([data-motion='full']) .loader-page__leaf,
+    :root:not([data-motion='full']) .loader-page__paper,
+    :root:not([data-motion='full']) .loader-page__leaf-backing {
+      animation: none;
+    }
+  }
+
+  [data-motion='reduce'] .loader-sm__top,
+  [data-motion='reduce'] .loader-sm__left,
+  [data-motion='reduce'] .loader-sm__right,
+  [data-motion='reduce'] .loader-page__line,
+  [data-motion='reduce'] .loader-page__pencil,
+  [data-motion='reduce'] .loader-page__leaf,
+  [data-motion='reduce'] .loader-page__paper,
+  [data-motion='reduce'] .loader-page__leaf-backing {
+    animation: none;
+  }
+}

@@ -17,6 +17,13 @@ import { PublicHead } from '~/components/marketing/public_head'
 import { shipped, type ShippedFeature } from '~/components/marketing/ship_status'
 import { primaryCtaKey, useSite } from '~/components/marketing/site'
 import { siteLinks } from '~/components/marketing/site_links'
+import hariPagi from '~/images/langkah/hari-pagi.svg?url'
+import hariSetelahPelajaran from '~/images/langkah/hari-setelah-pelajaran.svg?url'
+import hariSore from '~/images/langkah/hari-sore.svg?url'
+import hariAkhirSemester from '~/images/langkah/hari-akhir-semester.svg?url'
+import jenjangSd from '~/images/section/jenjang-sd.svg?url'
+import jenjangMi from '~/images/section/jenjang-mi.svg?url'
+import wizardPonsel from '~/images/section/wizard-ponsel.svg?url'
 import { useT } from '~/lib/i18n'
 
 const loadGlobe = () => import('~/components/marketing/hero_globe')
@@ -31,22 +38,22 @@ function GlobePoster() {
   )
 }
 
-const day: { time: string; body: string; icon: IconName }[] = [
-  { time: 'marketing.home.day.morning', body: 'marketing.home.day.morning_body', icon: 'morning' },
+const day: { time: string; body: string; scene: string }[] = [
+  { time: 'marketing.home.day.morning', body: 'marketing.home.day.morning_body', scene: hariPagi },
   {
     time: 'marketing.home.day.after_class',
     body: 'marketing.home.day.after_class_body',
-    icon: 'done',
+    scene: hariSetelahPelajaran,
   },
   {
     time: 'marketing.home.day.afternoon',
     body: 'marketing.home.day.afternoon_body',
-    icon: 'afternoon',
+    scene: hariSore,
   },
   {
     time: 'marketing.home.day.semester_end',
     body: 'marketing.home.day.semester_end_body',
-    icon: 'graduation',
+    scene: hariAkhirSemester,
   },
 ]
 
@@ -218,15 +225,20 @@ export default function Home() {
         <div className="mx-auto max-w-7xl">
           <SectionHeading id="satu-hari-judul" title={t('marketing.home.day.headline')} />
           <div className="relative mt-10">
-            <div
-              aria-hidden
-              className="absolute top-6 right-[12%] left-[12%] hidden h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent md:block"
-            />
             <ol className="relative grid gap-6 md:grid-cols-4">
               {day.map((moment, index) => (
                 <Reveal key={moment.time} as="li" index={index} className="relative">
-                  <div className="flex gap-4 md:flex-col">
-                    <IconBox icon={moment.icon} size="lg" tone="brand" className="relative z-10" />
+                  <div className="flex items-start gap-4 md:flex-col">
+                    {/* Codex scenes, ai/prompts/006-satu-hari.md (J-07): the text says it all. */}
+                    <img
+                      src={moment.scene}
+                      alt=""
+                      width={640}
+                      height={640}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-24 shrink-0 md:size-auto md:w-full md:max-w-[220px]"
+                    />
                     <div className="space-y-1.5">
                       <h3 className="text-lg font-bold">{t(moment.time)}</h3>
                       <p className="text-pretty text-muted-foreground">{t(moment.body)}</p>
@@ -384,33 +396,35 @@ export default function Home() {
                   'sd',
                   'marketing.home.levels.sd',
                   'marketing.home.levels.sd_body',
-                  1,
+                  jenjangSd,
+                  'marketing.home.levels.sd_alt',
                   siteLinks.levelSd,
                 ],
                 [
                   'mi',
                   'marketing.home.levels.mi',
                   'marketing.home.levels.mi_body',
-                  5,
+                  jenjangMi,
+                  'marketing.home.levels.mi_alt',
                   siteLinks.levelMadrasah,
                 ],
               ] as const
-            ).map(([key, name, body, category, page], index) => (
+            ).map(([key, name, body, scene, alt, page], index) => (
               <Reveal
                 key={key}
                 index={index}
                 className="group relative overflow-hidden rounded-2xl border bg-card shadow-xs transition-[box-shadow,translate] duration-(--duration-base) hover:shadow-md motion-safe:hover:-translate-y-0.5"
               >
-                {/* Placeholder until the Codex pair arrives (ai/prompts/008-jenjang.md). */}
-                <div
-                  aria-hidden
-                  className="relative aspect-[16/7] bg-gradient-surface"
-                  style={{
-                    backgroundImage: `radial-gradient(circle at 30% 40%, color-mix(in oklch, var(--category-${category}) 22%, transparent), transparent 60%), var(--gradient-surface)`,
-                  }}
-                >
-                  <div className="absolute inset-0 bg-dots-fade opacity-60" />
-                </div>
+                {/* Codex pair, ai/prompts/008-jenjang.md (J-07). */}
+                <img
+                  src={scene}
+                  alt={t(alt)}
+                  width={800}
+                  height={350}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[16/7] w-full bg-gradient-surface object-cover"
+                />
                 <div className="space-y-1.5 p-6">
                   <h3 className="text-xl font-bold">
                     <Link href={page.href} className="after:absolute after:inset-0">
@@ -469,57 +483,24 @@ export default function Home() {
 }
 
 /**
- * A phone with the four-step wizard drawn in abstract lines: a CSS
- * stand-in for the Codex visual (ai/prompts/007-wizard-ponsel.md),
- * never readable words or real data.
+ * A teacher's phone with one question of the wizard, drawn by Codex
+ * (ai/prompts/007-wizard-ponsel.md, J-07): abstract lines, never readable
+ * words or real data.
  */
 function WizardMock() {
+  const t = useT()
   return (
-    <Reveal className="relative mx-auto w-full max-w-xs">
+    <Reveal className="relative mx-auto w-full max-w-[280px] lg:max-w-xs">
       <div aria-hidden className="absolute -inset-10 -z-10 bg-gradient-spotlight blur-2xl" />
-      <div
-        aria-hidden
-        className="rounded-[2.5rem] border-8 border-foreground/85 bg-card p-4 shadow-2xl"
-      >
-        <div className="mx-auto mb-4 h-1.5 w-16 rounded-full bg-muted" />
-        <div className="mb-4 flex gap-1.5">
-          {[0, 1, 2, 3].map((step) => (
-            <span
-              key={step}
-              className={
-                step < 2
-                  ? 'h-1.5 flex-1 rounded-full bg-primary'
-                  : 'h-1.5 flex-1 rounded-full bg-muted'
-              }
-            />
-          ))}
-        </div>
-        <div className="space-y-3">
-          <div className="h-4 w-2/3 rounded bg-foreground/80" />
-          <div className="h-3 w-full rounded bg-muted" />
-          <div className="h-3 w-5/6 rounded bg-muted" />
-          {[0, 1, 2].map((choice) => (
-            <div
-              key={choice}
-              className={
-                choice === 1
-                  ? 'flex items-center gap-3 rounded-xl border-2 border-primary bg-accent p-3'
-                  : 'flex items-center gap-3 rounded-xl border p-3'
-              }
-            >
-              <span
-                className={
-                  choice === 1
-                    ? 'size-4 rounded-full border-4 border-primary'
-                    : 'size-4 rounded-full border-2 border-input'
-                }
-              />
-              <span className="h-3 flex-1 rounded bg-muted" />
-            </div>
-          ))}
-          <div className="mt-4 h-11 rounded-md bg-primary" />
-        </div>
-      </div>
+      <img
+        src={wizardPonsel}
+        alt={t('marketing.home.how.phone_alt')}
+        width={600}
+        height={900}
+        loading="lazy"
+        decoding="async"
+        className="w-full"
+      />
     </Reveal>
   )
 }

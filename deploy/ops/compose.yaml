@@ -1,6 +1,6 @@
 # sigrak-ops: error tracking and monitoring, one project per VPS (D-403, D-415, D-425, D-426,
 # D-429, D-430). It runs on sigrak-1 and watches production only: staging has its own VPS and
-# no sigrak-ops (D-497, D-508). Memory: about 3.8 GiB of limits (budget in
+# no sigrak-ops (D-497, D-508). Memory: about 3.6 GiB of limits (budget in
 # docs/server/compose-and-processes.md, "Memori"); no reservations, so under memory pressure
 # the kernel takes memory back from these before the app's services.
 #
@@ -36,6 +36,9 @@ x-glitchtip-env: &glitchtip-env
     # The public hostname (through the tunnel), the in-network name the app's SDK uses
     # (sigrak-ops-ingest), and loopback for the healthcheck.
     ALLOWED_HOSTS: ${GLITCHTIP_HOSTNAME},glitchtip,glitchtip-web,localhost,127.0.0.1
+    # X-Forwarded-For is read only from these peers. cloudflared and the app's containers reach
+    # GlitchTip from Docker's private networks, so the client address is the one Cloudflare saw.
+    TRUSTED_PROXIES: private
     CSRF_TRUSTED_ORIGINS: https://${GLITCHTIP_HOSTNAME}
     DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-}
     EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
@@ -54,7 +57,7 @@ x-glitchtip-env: &glitchtip-env
     TZ: Asia/Jakarta
 
 services:
-    # --- GlitchTip (D-403): web, worker, its own PostgreSQL and Valkey-compatible Redis -------
+    # --- GlitchTip (D-403): one web+worker process, its own PostgreSQL and Valkey-compatible Redis
     glitchtip-postgres:
         <<: *service
         image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
@@ -105,7 +108,7 @@ services:
 
     glitchtip-migrate:
         <<: *service
-        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+        image: glitchtip/glitchtip:7.0.1@sha256:21e73ff06844268d9410c5bf3585fe125452608d1ff88f98d9a0405b9d9d2876
         restart: 'no'
         command: ['./bin/run-migrate.sh']
         environment: *glitchtip-env
@@ -121,11 +124,13 @@ services:
 
     glitchtip-web:
         <<: *service
-        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+        image: glitchtip/glitchtip:7.0.1@sha256:21e73ff06844268d9410c5bf3585fe125452608d1ff88f98d9a0405b9d9d2876
         environment:
             <<: *glitchtip-env
-            SERVER_ROLE: web
+            # Since 7.0 one process serves HTTP and runs the task worker and scheduler; there
+            # is no separate worker service. glitchtip-migrate has already run the migrations.
             GRANIAN_WORKERS: '2'
+            SKIP_INIT: 'true'
         depends_on:
             glitchtip-migrate: { condition: service_completed_successfully }
         ports:
@@ -144,39 +149,14 @@ services:
             start_period: 60s
         deploy:
             resources:
-                # Two Granian workers: about 300 MB when idle (rehearsal, RS-39).
-                limits: { cpus: '1.0', memory: 768M }
+                # Two Granian workers, each also running background tasks: about 300 MB when
+                # idle (rehearsal, RS-39, before 7.0); the limit adds the old worker's headroom.
+                limits: { cpus: '1.5', memory: 1024M }
         networks:
             ops: {}
             # The app's containers send errors to http://glitchtip:8000 (deploy/ops/app-compose.snippet.yaml).
             ingest:
                 aliases: [glitchtip]
-
-    glitchtip-worker:
-        <<: *service
-        image: glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
-        environment:
-            <<: *glitchtip-env
-            SERVER_ROLE: worker
-        depends_on:
-            glitchtip-migrate: { condition: service_completed_successfully }
-        healthcheck:
-            # The worker has no port; it is healthy while its database answers.
-            test:
-                [
-                    'CMD',
-                    'python3',
-                    '-c',
-                    "import socket; socket.create_connection(('glitchtip-postgres', 5432), 3)",
-                ]
-            interval: 30s
-            timeout: 5s
-            retries: 3
-            start_period: 60s
-        deploy:
-            resources:
-                limits: { cpus: '1.0', memory: 512M }
-        networks: [ops]
 
     # --- Read-only Docker API for container names and states (Netdata, Uptime Kuma) -----------
     # Only GET on /containers, /info, /version, /events, /_ping; never POST, exec or images.

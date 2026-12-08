@@ -22,8 +22,8 @@ sys.path.insert(0, str(KIT))
 from iso import Part, box, coords, iso, palette, place, polygon, recolour, slab, write_svg
 
 VIEW_BOX = (0, 0, 1200, 630)
-SLAB_SIZE = (9.3, 9.6)
-ORIGIN = (852, 276)
+HOME_FLOOR = (0.35, 1.65, 8.3, 6.9)
+HOME_ORIGIN = (852, 250)
 PAPER = "#F7F2EB"
 
 
@@ -128,7 +128,7 @@ def harga():
     return parts
 
 
-def write_card(path, parts, origin=ORIGIN, scale=2.12, floor=(0, 0, *SLAB_SIZE)):
+def write_card(path, parts, origin=HOME_ORIGIN, scale=2.12, floor=HOME_FLOOR):
     x, y, w, d = floor
     scene = Part(f'<g transform="translate({coords(origin)}) scale({scale})">' +
                  "".join(part.markup for part in [*slab(x, y, 0, w, d), *parts]) +
@@ -155,7 +155,7 @@ def main():
     if inkscape is None:
         print("Inkscape is unavailable. JPEG and WebP exports skipped; SVGs rebuilt.", file=sys.stderr)
     cards = (
-        ("beranda", beranda, ORIGIN, 2.12, (0, 0, *SLAB_SIZE)),
+        ("beranda", beranda, HOME_ORIGIN, 2.12, HOME_FLOOR),
         ("fitur", fitur, (854, 320), 1.52, (-8.1, -5.25, 16.2, 12.2)),
         ("harga", harga, (850, 328), 1.52, (-8.5, -5.8, 17, 11.6)),
     )
