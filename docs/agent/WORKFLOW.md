@@ -22,7 +22,7 @@ How phased, parallel work is done so agents stay consistent, save tokens, and ca
 
 1. **Claim:** in `PROGRESS.md`, set the task to `in-progress` with your owner label. Commit and push this first, so others see the claim.
 2. **Work:** read only what the task file lists under *Read first*. Write drafts in `docs/drafts/` (docs) or the code paths listed in the task.
-3. **Decide:** a new or changed decision goes in `DECISIONS.md`. If it changes the stack or a convention, update `CONTEXT.md` too.
+3. **Decide:** a new or changed decision goes in `DECISIONS.md`; a changed one is rewritten in place and anything it replaces is deleted, with no history note (D-433). If it changes the stack or a convention, update `CONTEXT.md` too.
 4. **Finish:** set status to `review` (needs owner approval) or `done`; fill *Result* in the task file; add a short handoff note in `PROGRESS.md`. After the work is merged into `main`, delete the task branch on the remote and locally.
 5. **Blocked:** set `blocked`, write the reason and what is needed in the task file and the handoff notes.
 
@@ -40,5 +40,6 @@ PDF generation: translate the final markdown into Indonesian in `docs/pdf/src/<n
 
 - Read only the files a task needs. Don't scan the whole repo to "get context" — `CONTEXT.md` is the context.
 - Link to existing docs instead of repeating them.
-- Keep agent files short. Trim stale handoff notes; move finished phases to `docs/agent/archive/`.
+- Keep agent files short. Delete stale handoff notes, done task rows and superseded decisions; nothing is archived, git history keeps it (D-433).
+- Sessions auto-compact at 350K tokens of context (`autoCompactWindow` in `.claude/settings.json`). Hand off (`sigrak-session` End) before a long task would run past it.
 - Give sub-agents a task file path, not a long prompt.
