@@ -1,0 +1,353 @@
+{
+  "dataset": "digital_ai_guideline",
+  "version_code": "AI-SKB-7-MENTERI-2026",
+  "status": "draft",
+  "level": "SD/MI, SMP/MTs",
+  "phases": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "note": "Joint decree of seven ministers (Mendagri, Menag, Mendikdasmen, Mendiktisaintek, Menkomdigi, Mendukbangga/Kepala BKKBN, Men PPPA) setting the national guideline for using and teaching digital technology and artificial intelligence in formal, nonformal and informal education. It binds madrasah too (Menag signs). Rows kept: what every formal school must do (Diktum KETIGA a), the human-centred values and general principles (Lampiran Bab II), content limits, and the parts of Bab VI for SD/MI and SMP/MTs that touch teachers' use of AI for planning, task rules (Zona Merah/Kuning/Hijau), pupil protection and the age rules for accounts. Matters for SIGRAK's AI drafting (D-024, D-527) and chatbot (D-393, D-394).",
+  "source": {
+    "file": "docs/sources/SKB_7_Menteri_2026_Pedoman_Pemanfaatan_dan_Pembelajaran_Teknologi_Digital_dan_Kecerdasan_Artifisial.pdf",
+    "sha256": "02fd20e7c39c7f1a76a31fc4fc28f2bc0b49a88b98bd3bbecea681427ba30e6d",
+    "regulation_code": "SKB-TEKNOLOGI-DIGITAL-KA-2026",
+    "title": "Keputusan Bersama Menteri Dalam Negeri, Menteri Agama, Menteri Pendidikan Dasar dan Menengah, Menteri Pendidikan Tinggi, Sains, dan Teknologi, Menteri Komunikasi dan Digital, Menteri Kependudukan dan Pembangunan Keluarga/Kepala Badan Kependudukan dan Keluarga Berencana Nasional, dan Menteri Pemberdayaan Perempuan dan Perlindungan Anak tentang Pedoman Pemanfaatan dan Pembelajaran Teknologi Digital dan Kecerdasan Artifisial di Jalur Pendidikan Formal, Nonformal, dan Informal",
+    "number": "400.1-492 Tahun 2026; 211 Tahun 2026; 2/KB/2026; 1/M/KB/2026; 117 Tahun 2026; 4/SKB/F1/2026; 2 Tahun 2026 (one number per minister, in the order of the title; the 2/KB/2026 line is assumed to be Mendikdasmen's from that order, flag F1)",
+    "issued_by": "Seven ministers (see title)",
+    "issued_on": "2026-03-12",
+    "effective_on": "2026-03-12",
+    "downloaded_from": "https://www.kemendikdasmen.go.id/download/file/1697 (linked from https://www.kemendikdasmen.go.id/pengumuman/14932-skb-pedoman-pemanfaatan-dan-pembelajaran-teknologi-digital-dan-ka)",
+    "downloaded_on": "2026-12-08",
+    "served_as": "SKB Pedoman Pemanfaatan Kecerdasan Artisial Satuan Pendidikan_2026__1.pdf",
+    "copy_type": "Scan of the signed decree (ScanSnap, iLovePDF) with an OCR text layer; no electronic signature; no salinan note.",
+    "verification": "official_copy",
+    "verification_note": "Published by the ministry on www.kemendikdasmen.go.id (announcement page). Press release 207/sipers/A6/III/2026 (12 Mar 2026) reports the decree.",
+    "pages_total": 54,
+    "pages_note": "PDF page = printed page (the printed page number sits at the top of each page). Text from the OCR layer; tables read from the text layer and page 35 checked for the zone table."
+  },
+  "extraction": {
+    "date": "2026-12-08",
+    "structured": true,
+    "verified": false,
+    "verify_by": "Tim Validasi SIGRAK reviews the rows against the cited pages before any import or UI quote (D-113, D-447).",
+    "method": "pdftotext -layout per page; items copied per section; OCR slips fixed only where the reading is certain.",
+    "skipped": [
+      "Konsiderans and Mengingat (pp. 1-3)",
+      "Diktum KEEMPAT-KEENAM: duties of central and regional government and reporting to the Menko PMK (pp. 5-8)",
+      "Lampiran Bab I background figures (pp. 10-13)",
+      "Bab III family role, Bab IV ministry roles (pp. 18-25)",
+      "Bab V PAUD (pp. 26-31)",
+      "Bab VI SMA/MA/SMK rows (p. 33) and parents' rules beyond age limits (pp. 40-42)",
+      "Bab VII higher education (pp. 43-47)",
+      "Bab VIII nonformal (pp. 48-54)"
+    ],
+    "conventions": [
+      "Keys are English snake_case; text values quote the Indonesian source as printed (OCR slips fixed, light whitespace cleanup only).",
+      "summary fields are English notes for developers, not source text.",
+      "Every item has pages with PDF page numbers.",
+      "strength follows D-353 and is the extractor's proposal for Tim Validasi; precheck flags follow D-447."
+    ]
+  },
+  "school_duties": {
+    "pages": [
+      3,
+      4
+    ],
+    "summary": "Diktum KETIGA huruf a: what every formal school (sekolah/madrasah) is to do.",
+    "items": [
+      {
+        "no": 1,
+        "text": "melakukan identifikasi kesiapan sumber daya manusia, infrastruktur, dan tata kelola pemanfaatan dan pembelajaran teknologi digital dan kecerdasan artifisial di lingkungannya, antara lain pengelolaan data, etika akademik, etika kecerdasan artifisial, serta literasi digital pendidik dan tenaga kependidikan",
+        "strength": "mandatory"
+      },
+      {
+        "no": 2,
+        "text": "menerapkan pedoman pemanfaatan dan pembelajaran teknologi digital dan kecerdasan artifisial yang ditetapkan dalam Lampiran Keputusan Bersama ini",
+        "strength": "mandatory"
+      },
+      {
+        "no": 3,
+        "text": "melaksanakan upaya perlindungan anak dalam pemanfaatan dan pembelajaran teknologi digital dan kecerdasan artifisial dari berbagai ancaman ruang digital, diantaranya seperti perundungan daring, eksploitasi seksual daring, pornografi, kekerasan berbasis daring, kecanduan terhadap teknologi, dan pelanggaran privasi",
+        "strength": "mandatory"
+      },
+      {
+        "no": 4,
+        "text": "mengembangkan dan menyelenggarakan kegiatan kurikuler, kokurikuler, dan/atau ekstrakurikuler yang mendorong keseimbangan aktivitas digital dan nondigital",
+        "strength": "mandatory"
+      },
+      {
+        "no": 5,
+        "text": "memfasilitasi komunikasi, edukasi, dan kolaborasi aktif dengan orang tua/wali peserta didik dan mitra masyarakat sipil melalui komite sekolah/madrasah atau forum lain yang relevan",
+        "strength": "mandatory"
+      },
+      {
+        "no": 6,
+        "text": "melaksanakan pengawasan dan evaluasi internal secara berkala terhadap pelaksanaan dan dampak dari Keputusan Bersama ini",
+        "strength": "mandatory"
+      },
+      {
+        "no": 7,
+        "text": "melaporkan hasil pengawasan dan evaluasi sebagaimana dimaksud dalam angka 6 kepada pemerintah pusat atau pemerintah daerah sesuai dengan kewenangannya, serta menyampaikannya kepada pemangku kepentingan, termasuk orang tua/wali peserta didik",
+        "strength": "mandatory"
+      }
+    ],
+    "no_extra_burden": {
+      "pages": [
+        8,
+        9
+      ],
+      "text": "diselenggarakan secara efisien tanpa menambah beban administratif bagi pendidik dan tenaga kependidikan di luar dari kewajiban penilaian, penyusunan kebijakan teknis, pengawasan, dan pelaporan sebagaimana diatur dalam Diktum KEEMPAT; dan tidak dijadikan dasar untuk melakukan pungutan kepada peserta didik atau orang tua/wali peserta didik",
+      "summary": "Diktum KETUJUH."
+    }
+  },
+  "human_centred_values": {
+    "pages": [
+      14
+    ],
+    "items": [
+      {
+        "key": "human_in_control",
+        "label": "Manusia sebagai Pengendali Utama",
+        "text": "Teknologi digital dan kecerdasan artifisial berfungsi sebagai asisten untuk stimulasi ide awal dan hasilnya harus dianalisis serta dievaluasi oleh manusia. Keputusan akhir dan tanggung jawab tetap berada pada pengguna."
+      },
+      {
+        "key": "healthy_scepticism",
+        "label": "Skeptisisme Sehat",
+        "text": "Wajib waspada dan memverifikasi setiap informasi, sumber, dan alur penalaran dari teknologi digital dan kecerdasan artifisial."
+      },
+      {
+        "key": "self_development",
+        "label": "Pengembangan Diri",
+        "text": "Teknologi digital dan kecerdasan artifisial harus digunakan sebagai alat untuk melatih dan mempertajam kemampuan kognitif pengguna, bukan sebagai jalan pintas yang menghambat proses pembelajaran autentik."
+      },
+      {
+        "key": "pancasila",
+        "label": "Berlandaskan Pancasila dan Nilai-nilai Luhur Bangsa Indonesia",
+        "summary": "Use grounded in Pancasila; no misuse that harms people or spreads disinformation."
+      }
+    ]
+  },
+  "general_principles": {
+    "pages": [
+      14,
+      15,
+      16
+    ],
+    "items": [
+      {
+        "key": "ethical",
+        "label": "Beretika",
+        "pages": [
+          14
+        ]
+      },
+      {
+        "key": "inclusive",
+        "label": "Inklusif",
+        "pages": [
+          15
+        ],
+        "summary": "Involve parents; feedback loop from users."
+      },
+      {
+        "key": "equal",
+        "label": "Kesetaraan",
+        "pages": [
+          15
+        ],
+        "summary": "Accessible to pupils with disabilities and in 3T areas; consider algorithmic bias."
+      },
+      {
+        "key": "beneficial",
+        "label": "Bermanfaat",
+        "pages": [
+          15
+        ],
+        "text": "teknologi digital dan kecerdasan artifisial digunakan untuk meringankan beban administratif pendidik dan tenaga kependidikan"
+      },
+      {
+        "key": "accountable",
+        "label": "Akuntabel",
+        "pages": [
+          15
+        ],
+        "text": "teknologi digital dan kecerdasan artifisial digunakan sebagai alat bantu dalam kegiatan pembelajaran sehingga pengambilan keputusan tetap berada di tangan manusia; pengguna bertanggung jawab atas keputusan yang diambil berdasarkan rekomendasi dari teknologi digital dan kecerdasan artifisial"
+      },
+      {
+        "key": "privacy",
+        "label": "Pelindungan privasi dan data pribadi",
+        "pages": [
+          16
+        ],
+        "text": "teknologi digital dan kecerdasan artifisial harus dipastikan keamanannya sebelum digunakan dalam kegiatan pembelajaran; ... diupayakan agar meminimalisasi pengumpulan dan pemrosesan data pribadi peserta didik; dan ... yang melibatkan pemrosesan data pribadi harus mendapatkan izin dari subjek data pribadi",
+        "strength": "mandatory"
+      }
+    ]
+  },
+  "content_limits": {
+    "pages": [
+      16,
+      17
+    ],
+    "summary": "Content used with digital tech and AI may not carry violence, pornography or sexual exploitation, hate speech (SARA, gender, disability), gambling, hoaxes or disinformation, discriminatory bias and stereotypes, promotion of addictive behaviour, and more (list continues on p. 17, not copied).",
+    "strength": "mandatory"
+  },
+  "levels": {
+    "pages": [
+      32,
+      33
+    ],
+    "items": [
+      {
+        "level": "SD/MI",
+        "focus": "Berpikir Komputasional dan Etika Interaksi Sosial; Pengenalan Sejarah dan Dasar Teknologi Digital dan Kecerdasan Artifisial",
+        "examples": "pemecahan teka-teki sederhana; pemecahan masalah melalui langkah-langkah berurutan; pengenalan konsep privasi secara sederhana; penanaman nilai empati dalam keseharian; penjelasan mengenai penemu teknologi digital dan kecerdasan artifisial serta kegunaannya"
+      },
+      {
+        "level": "SMP/MTs",
+        "focus": "Penggunaan Literasi Digital dan Etika Teknologi; Penemuan Teknologi Digital dan Kecerdasan Artifisial",
+        "examples": "identifikasi ciri-ciri berita palsu (hoaks); pengenalan cyberbullying dan dampaknya; pengenalan konsep jejak digital dan keamanan digital; identifikasi penemuan dan pemanfaatan teknologi digital dan kecerdasan artifisial secara bertahap"
+      }
+    ],
+    "strength": "recommended",
+    "summary": "Focus per level for teaching about digital tech and AI; examples only. Integrated STEM appears only in the SMA/MA/SMK row."
+  },
+  "teacher_use": {
+    "pages": [
+      33,
+      34,
+      35
+    ],
+    "items": [
+      {
+        "key": "learning_aid",
+        "pages": [
+          33
+        ],
+        "text": "Teknologi digital dan kecerdasan artifisial dapat mendukung pendalaman materi, membuat ringkasan, menyusun latihan soal, dan merancang bahan ajar. Pemanfaatannya bersifat komplementer, bukan pengganti kerja intelektual peserta didik dan pendidik. Pendidik tetap bertanggung jawab atas kualitas, relevansi, dan kesesuaian materi dengan tujuan pembelajaran.",
+        "strength": "mandatory"
+      },
+      {
+        "key": "planning_assistant",
+        "pages": [
+          34,
+          35
+        ],
+        "text": "Pendidik dapat memanfaatkan teknologi digital dan kecerdasan artifisial untuk menghasilkan ide-ide pembelajaran inovatif, menyusun kerangka Rencana Pelaksanaan Pembelajaran (RPP), membuat variasi soal latihan, atau menyederhanakan konsep kompleks menjadi bahasa yang lebih mudah dipahami peserta didik. Namun, pendidik wajib memverifikasi, menyesuaikan, dan memastikan bahwa luaran dari teknologi digital dan kecerdasan artifisial selaras dengan tujuan pembelajaran, karakteristik peserta didik, dan konteks budaya lokal.",
+        "strength": "mandatory",
+        "summary": "Matches D-024 and D-527: AI drafts, the teacher checks."
+      },
+      {
+        "key": "personalisation",
+        "pages": [
+          35
+        ],
+        "summary": "AI may help prepare materials at varied difficulty (simplified texts, enrichment items).",
+        "strength": "free"
+      },
+      {
+        "key": "task_ai_policy",
+        "pages": [
+          35
+        ],
+        "text": "pendidik wajib mengomunikasikan secara eksplisit kebijakan pemanfaatan teknologi digital dan kecerdasan artifisial dalam setiap jenis tugas atau penilaian di awal tahun ajaran atau di awal setiap unit pembelajaran",
+        "strength": "mandatory"
+      },
+      {
+        "key": "teach_ai_limits",
+        "pages": [
+          36
+        ],
+        "text": "pendidik juga wajib secara eksplisit mengajarkan bahwa kecerdasan artifisial dapat menghasilkan informasi yang tidak akurat, bias, atau menyesatkan (halusinasi)",
+        "strength": "mandatory"
+      }
+    ]
+  },
+  "task_zones": {
+    "pages": [
+      35
+    ],
+    "strength": "example",
+    "summary": "Model the teacher 'can adopt' (\"Pendekatan yang dapat diadopsi\"); the duty is to state a policy per task, the zone model is an example.",
+    "items": [
+      {
+        "zone": "Zona Merah (Terlarang)",
+        "meaning": "Pemanfaatan teknologi digital dan kecerdasan artifisial dilarang sepenuhnya. Peserta didik harus mengerjakan secara mandiri tanpa bantuan teknologi digital dan kecerdasan artifisial.",
+        "examples": "Ujian harian, ujian tengah semester, ujian akhir semester, dan tugas yang mengukur pemahaman konseptual fundamental."
+      },
+      {
+        "zone": "Zona Kuning (Terbatas dengan Aturan)",
+        "meaning": "Peserta didik diperbolehkan menggunakan teknologi digital dan kecerdasan artifisial untuk tahap-tahap tertentu dengan ketentuan yang jelas. Hasil akhir harus merupakan karya orisinal peserta didik.",
+        "examples": "Tugas menulis esai (kecerdasan artifisial boleh digunakan untuk brainstorming ide dan membuat kerangka, tetapi tidak untuk menulis paragraf). Peserta didik wajib mencantumkan keterangan pemanfaatan kecerdasan artifisial dan melampirkan surat pernyataan integritas."
+      },
+      {
+        "zone": "Zona Hijau (Dianjurkan dengan Refleksi)",
+        "meaning": "Pemanfaatan teknologi digital dan kecerdasan artifisial dianjurkan untuk melatih kolaborasi manusia-mesin dan kemampuan berpikir kritis.",
+        "examples": "Tugas menganalisis luaran kecerdasan artifisial, membandingkan luaran dari berbagai platform kecerdasan artifisial, atau menyusun presentasi dengan bantuan teknologi digital dan kecerdasan artifisial untuk mencari data dan membuat visualisasi."
+      }
+    ],
+    "sanctions_pages": [
+      36
+    ],
+    "sanctions_summary": "Schools may apply graded sanctions for breaches (warning, lower or zero score for the task, calling parents, other academic sanctions)."
+  },
+  "pupil_protection": {
+    "pages": [
+      34
+    ],
+    "text": "Setiap satuan pendidikan wajib menerapkan protokol keamanan digital yang komprehensif, meliputi pelindungan data pribadi peserta didik, pencegahan perundungan daring (cyberbullying), dan penggunaan filter konten untuk memblokir akses ke konten berbahaya dan berisiko. Satuan pendidikan harus memiliki Standard Operating Procedure (SOP) penanganan insiden keamanan digital, yang mencakup kanal pelaporan yang aman, rahasia, dan ramah anak, penunjukan petugas yang terlatih dan bertanggungjawab, alur penanganan yang jelas, efektif, dan tepat waktu, serta layanan dukungan psikososial bagi korban.",
+    "strength": "mandatory"
+  },
+  "account_age_rules": {
+    "pages": [
+      40,
+      41
+    ],
+    "strength": "recommended",
+    "summary": "Stated as example rules for parents at home (\"contoh aturan\"), not as school duties. SIGRAK has no pupil accounts (students are records), so these matter only for the exam site and any future pupil-facing feature.",
+    "items": [
+      {
+        "age": "under 13",
+        "text": "Anak yang berusia di bawah 13 (tiga belas) tahun dapat memiliki akun pada produk, layanan, dan fitur digital dan kecerdasan artifisial yang secara khusus dirancang untuk anak dan memiliki tingkat risiko rendah dengan persetujuan orang tua."
+      },
+      {
+        "age": "13 to under 16",
+        "text": "Anak yang berusia 13 (tiga belas) tahun hingga belum berusia 16 (enam belas) tahun dapat memiliki akun pada produk, layanan, dan fitur digital dan kecerdasan artifisial yang memiliki tingkat risiko rendah dengan persetujuan orang tua."
+      },
+      {
+        "age": "16 to under 18",
+        "text": "Anak yang berusia 16 (enam belas) tahun hingga belum berusia 18 (delapan belas) tahun dapat memiliki akun pada produk, layanan, dan fitur digital dan kecerdasan artifisial dengan persetujuan orang tua."
+      }
+    ]
+  },
+  "precheck_flags": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "item": "source.number",
+      "reason": "The decree page lists seven numbers without naming the minister for each; the mapping 2/KB/2026 = Mendikdasmen follows the order of the title and secondary reports only.",
+      "where": "p. 1"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "item": "whole file",
+      "reason": "Scanned copy with OCR; quotes may carry OCR slips (e.g. 'MENTER!' for 'MENTERI', 'basil' for 'hasil'). Check quotes against the page image before any UI use.",
+      "where": "all pages"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "item": "content_limits",
+      "reason": "List continues on p. 17 and was not copied in full.",
+      "where": "pp. 16-17"
+    }
+  ],
+  "open_points": [
+    "Does SIGRAK's AI drafting need a visible note that the teacher checked the draft (the decree says the teacher 'wajib memverifikasi')? Owner question in docs/drafts/policy-scan-2026-12.md.",
+    "Whether assessment plans should carry a per-task AI policy (zone) field is an owner question, not decided here."
+  ]
+}

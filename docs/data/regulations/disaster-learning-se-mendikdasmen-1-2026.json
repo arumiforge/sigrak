@@ -1,0 +1,161 @@
+{
+  "dataset": "disaster_learning_circular",
+  "version_code": "SE-MENDIKDASMEN-1-2026",
+  "status": "draft",
+  "level": "SD/MI, SMP/MTs",
+  "phases": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "note": "Surat Edaran Mendikdasmen 1/2026 on learning in schools hit by a disaster. Eight points: national curriculum still applies or the school adapts it on its own; a minimum essential curriculum (psychosocial support, health and safety, disaster mitigation, literacy, numeracy); adaptive methods; assessment focused on attendance, safety and comfort with simple, flexible instruments; the school need not complete all CP for promotion or graduation; the school sets the criteria and its own exam form; report results may come from earlier assessments. Addressed to Kemendikdasmen schools; madrasah follow Kemenag (open point).",
+  "source": {
+    "file": "docs/sources/SE_Mendikdasmen_No_1_Tahun_2026_Pembelajaran_pada_Satuan_Pendidikan_Terdampak_Bencana.pdf",
+    "sha256": "c9242e5d138ffcc8b7c6c7c8b30bea0bebc127cce7495e03239640f80e00a381",
+    "regulation_code": "SE-MENDIKDASMEN-1-2026",
+    "title": "Surat Edaran Menteri Pendidikan Dasar dan Menengah Republik Indonesia Nomor 1 Tahun 2026 tentang Penyelenggaraan Pembelajaran pada Satuan Pendidikan Terdampak Bencana",
+    "number": "1 Tahun 2026",
+    "issued_by": "Menteri Pendidikan Dasar dan Menengah (Abdul Mu'ti)",
+    "issued_on": "2026-01-02",
+    "effective_on": "2026-01-02",
+    "effective_note": "BKPDM publication says it applies from the date it was set.",
+    "downloaded_from": "https://www.kemendikdasmen.go.id/download/file/1555 (linked from https://www.kemendikdasmen.go.id/pengumuman/14475-se-mendikdasmen-no1-tahun-2026-tentang-penyelenggaraan-pembelajaran-pada-satuan-terdampak-bencana)",
+    "downloaded_on": "2026-12-08",
+    "served_as": "SE_No 1_2026_Terdampak Bencana_.pdf",
+    "copy_type": "Scan of the signed and stamped circular, no text layer, no electronic signature.",
+    "verification": "official_copy",
+    "pages_total": 2,
+    "pages_note": "PDF page = printed page."
+  },
+  "extraction": {
+    "date": "2026-12-08",
+    "structured": true,
+    "verified": false,
+    "verify_by": "Tim Validasi SIGRAK (D-113, D-447).",
+    "method": "No text layer: read from page images (pdftoppm, 80 dpi) and typed.",
+    "checked_against_images": [
+      1,
+      2
+    ],
+    "skipped": [
+      "Addressees (p. 1)"
+    ],
+    "conventions": [
+      "Keys are English snake_case; text values quote the Indonesian source as printed (OCR slips fixed, light whitespace cleanup only).",
+      "summary fields are English notes for developers, not source text.",
+      "Every item has pages with PDF page numbers.",
+      "strength follows D-353 and is the extractor's proposal for Tim Validasi; precheck flags follow D-447."
+    ]
+  },
+  "legal_basis": {
+    "pages": [
+      1,
+      2
+    ],
+    "items": [
+      "PP 17/2010 as amended by PP 66/2010",
+      "Permendikbud 33/2019 (Satuan Pendidikan Aman Bencana)",
+      "Permendikbudristek 16/2022 (Standar Proses)",
+      "Permendikbudristek 21/2022 (Standar Penilaian)",
+      "Permendikbudristek 12/2024 as amended by Permendikdasmen 13/2025 (Kurikulum)",
+      "Permendikdasmen 10/2025 (SKL)",
+      "Permendikdasmen 12/2025 (Standar Isi)",
+      "Permendikdasmen 26/2025 (Standar Pengelolaan)"
+    ]
+  },
+  "points": [
+    {
+      "no": 1,
+      "pages": [
+        2
+      ],
+      "text": "Satuan pendidikan tetap mengacu pada kurikulum nasional yang berlaku atau dapat melakukan penyesuaian kurikulum secara mandiri.",
+      "strength": "school_discretion"
+    },
+    {
+      "no": 2,
+      "pages": [
+        2
+      ],
+      "text": "Penyesuaian kurikulum minimum yang esensial dilakukan dengan memprioritaskan materi terkait dukungan psikososial, kesehatan dan keselamatan diri, informasi mitigasi bencana, literasi, dan numerasi.",
+      "strength": "recommended"
+    },
+    {
+      "no": 3,
+      "pages": [
+        2
+      ],
+      "text": "Pembelajaran dapat diselenggarakan menggunakan metode yang adaptif seperti tatap muka terbatas atau pembelajaran mandiri sesuai dengan kondisi murid dan satuan pendidikan.",
+      "strength": "school_discretion"
+    },
+    {
+      "no": 4,
+      "pages": [
+        2
+      ],
+      "text": "Satuan pendidikan dapat mengoptimalkan bahan belajar sesuai dengan kondisi pasca bencana dan ketersediaan sarana prasarana.",
+      "strength": "school_discretion"
+    },
+    {
+      "no": 5,
+      "pages": [
+        2
+      ],
+      "text": "Penilaian atau asesmen difokuskan pada kehadiran, keamanan, dan kenyamanan murid serta dilakukan dengan teknik dan instrumen yang sederhana dan fleksibel, baik pada asesmen formatif maupun sumatif.",
+      "strength": "recommended"
+    },
+    {
+      "no": 6,
+      "pages": [
+        2
+      ],
+      "text": "Satuan pendidikan tidak diwajibkan untuk menuntaskan seluruh capaian pembelajaran yang telah ditetapkan untuk kenaikan kelas atau kelulusan.",
+      "strength": "school_discretion",
+      "summary": "Relaxes CP completion; affects Cek Keselarasan warnings for ATP/JP coverage."
+    },
+    {
+      "no": 7,
+      "pages": [
+        2
+      ],
+      "text": "Kriteria kenaikan kelas dan kelulusan ditentukan oleh satuan pendidikan. Ujian yang diselenggarakan oleh satuan pendidikan sebagai dasar penentuan kelulusan ditentukan oleh satuan pendidikan. Bentuk ujian yang diselenggarakan oleh satuan pendidikan dapat berupa portofolio, penugasan, tes tertulis, dan/atau bentuk kegiatan lain yang ditetapkan satuan pendidikan sesuai dengan kompetensi yang diukur berdasarkan Standar Nasional Pendidikan. Penilaian atau asesmen untuk laporan hasil belajar dapat diperoleh dari hasil asesmen pada pembelajaran sebelumnya, tidak diwajibkan untuk menyelenggarakan ujian khusus.",
+      "strength": "school_discretion"
+    },
+    {
+      "no": 8,
+      "pages": [
+        2
+      ],
+      "text": "Ketentuan lebih lanjut terkait penyelenggaraan pembelajaran pada satuan pendidikan terdampak bencana dapat mengacu pada petunjuk teknis penyelenggaraan pembelajaran pada satuan pendidikan terdampak bencana.",
+      "strength": "recommended",
+      "summary": "The juknis itself is not in the repo (press release 14828 reports a Panduan Pendidikan Kebencanaan and a juknis)."
+    }
+  ],
+  "precheck_flags": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "item": "legal_basis",
+      "reason": "Cites Permendikbudristek 16/2022 (Standar Proses), which Permendikdasmen 1/2026 revoked from 5 Jan 2026, three days after this circular. The points do not depend on it, but a quote of the basis should note this.",
+      "where": "p. 1"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "item": "scope",
+      "reason": "Addressed to governors, regents, education offices and school heads; madrasah are not named. Whether Kemenag issued a matching rule for MI/MTs was not found.",
+      "where": "p. 1"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "item": "duration",
+      "reason": "No end date and no rule for who declares a school 'terdampak bencana'.",
+      "where": "p. 2"
+    }
+  ],
+  "open_points": [
+    "The technical guide named in point 8 is not in the repo; find it (press release 14828) before modelling a disaster mode."
+  ]
+}

@@ -9,8 +9,8 @@ PARTS = Path(__file__).with_name("parts")
 
 
 def classroom_wall():
-    return [*box(8.55, 4.5, 0, 11.05, 0.48, 8.2, "chalk-white"),
-            *box(8.55, 4.98, 0, 11.05, 0.12, 1.65, "sage")]
+    return [*box(8.55, 4.5, 0, 9.9, 0.48, 7.55, "chalk-white"),
+            *box(8.55, 4.98, 0, 9.9, 0.12, 1.65, "sage")]
 
 
 def teaching():
@@ -29,8 +29,8 @@ def teaching():
     for y in (10.55, 14.9):
         parts.append(place(KIT / "props/buku-terbuka", 10.4, y, 5, "kanan"))
     parts.extend((
-        place(KIT / "props/meja-guru", 17.1, 9.75, 0),
-        recolour(place(KIT / "props/map", 17.05, 10, 5), "terracotta", "accent"),
+        place(KIT / "props/meja-guru", 16.3, 9.75, 0),
+        recolour(place(KIT / "props/map", 16.25, 10, 5), "terracotta", "accent"),
     ))
     return parts
 
@@ -69,11 +69,11 @@ def school_data():
              *box(5.4, 4.98, 0, 13.6, 0.12, 1.65, "sage")]
     parts.extend((
         place(KIT / "props/papan-gabus", 14.55, 5.12, 3.1),
-        floor_shadow(7.5, 6.1, 5.4, 2.1),
+        floor_shadow(8.47, 5.3, 3.68, 1.85),
         floor_shadow(8.15, 9.1, 1.6, 1.5),
         floor_shadow(13.75, 7.6, 1.7, 1.6),
-        place(KIT / "props/lemari-arsip", 10.2, 7.0, 0),
-        place(padlock(), 10.3, 8.16, 3.72),
+        place(KIT / "props/lemari-arsip", 10.2, 5.96, 0),
+        place(padlock(), 10.3, 7.12, 3.72),
         place(KIT / "props/tanaman", 8.8, 9.6, 0),
         place(KIT / "cast/kepsek-berdiri", 14.35, 8.4, 0),
         carried_folder(14.8, 9.55, 6.2),

@@ -42,9 +42,9 @@ def main():
     from teachers import roll_call, scan_scores
 
     scenes = (
-        ("guru-di-kelas", roll_call, (2.7, 3.15), (16.9, 12.6)),
+        ("guru-di-kelas", roll_call, (2.7, 3.15), (16.4, 11.1)),
         ("guru-nilai", scan_scores, (5.35, 5.15), (12.9, 9.1)),
-        ("kepsek-mengajar", teaching, (5.5, 4.3), (15.7, 12)),
+        ("kepsek-mengajar", teaching, (5.5, 4.3), (14.9, 11.75)),
         ("kepsek-data", school_data, (5.2, 4.2), (13.9, 8.25)),
         ("pengawas-binaan", school_gate, (1.15, 1.5), SLAB_SIZE),
         ("pengawas-pkks", checklist, (7.5, 1.55), (12.65, 12.3)),

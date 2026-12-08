@@ -22,8 +22,8 @@ def shade(x, y, width, depth, z=0):
                    "#000000", 0.10)
 
 
-def classroom_wall(x, y, width):
-    return [*box(x, y, 0, width, 0.45, 7.8, "chalk-white"),
+def classroom_wall(x, y, width, height=7.8):
+    return [*box(x, y, 0, width, 0.45, height, "chalk-white"),
             *box(x, y + 0.45, 0, width, 0.11, 1.35, "sage")]
 
 
@@ -47,7 +47,7 @@ def make_roll_call_pose():
 
 def roll_call():
     make_roll_call_pose()
-    parts = classroom_wall(6.7, 3.4, 12.7)
+    parts = classroom_wall(6.7, 3.4, 12.3, height=7.67)
     parts.extend((
         prop("papan-tulis", 14.1, 4.04, 2.29),
         shade(16.25, 5.1, 1.95, 1.6),

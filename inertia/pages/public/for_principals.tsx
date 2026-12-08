@@ -14,6 +14,7 @@ import {
   type Term,
 } from '~/components/marketing/sections'
 import { siteLinks } from '~/components/marketing/site_links'
+import peranKepalaSekolah from '~/images/hero/peran-kepala-sekolah.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.principal.${key}`
@@ -55,6 +56,7 @@ export default function ForPrincipals() {
         lead={t(k('lead'))}
         icon="school-view"
         category={2}
+        scene={{ src: peranKepalaSekolah, alt: t(k('hero_alt')) }}
         soon="principal"
         actions={
           <>

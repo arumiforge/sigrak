@@ -5,7 +5,7 @@ kind: isometric
 area: section
 ratio: 2:3
 batch: site-home
-status: requested
+status: done
 ---
 
 # 007 — wizard-ponsel

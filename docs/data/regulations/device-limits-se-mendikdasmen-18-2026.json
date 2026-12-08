@@ -1,0 +1,124 @@
+{
+  "dataset": "device_limit_circular",
+  "version_code": "SE-MENDIKDASMEN-18-2026",
+  "status": "draft",
+  "level": "SD/MI, SMP/MTs",
+  "phases": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "note": "Surat Edaran Mendikdasmen 18/2026 on limiting pupils' devices at school: limiting, not banning; school heads are encouraged to adjust the tata tertib (Permendikdasmen 6/2026) with exceptions and an SOP for collecting, storing and returning devices; teachers decide device use in lessons; reporting to the dinas. Devices provided by the school for learning are outside the rule.",
+  "source": {
+    "file": "docs/sources/SE_Mendikdasmen_No_18_Tahun_2026_Pembatasan_Penggunaan_Gawai_di_Satuan_Pendidikan.pdf",
+    "sha256": "b4688afde6b30ce5422bb13d59e8ab4393db376fe58478ca459067de7068a25d",
+    "regulation_code": "SE-MENDIKDASMEN-18-2026",
+    "title": "Surat Edaran Menteri Pendidikan Dasar dan Menengah Republik Indonesia Nomor 18 Tahun 2026 tentang Pembatasan Penggunaan Gawai di Satuan Pendidikan",
+    "number": "18 Tahun 2026",
+    "issued_by": "Menteri Pendidikan Dasar dan Menengah",
+    "issued_on": "2026-07-10",
+    "downloaded_from": "https://www.kemendikdasmen.go.id/download/file/1978 (linked from https://www.kemendikdasmen.go.id/pengumuman/15755-se-mendikdasmen-tentang-pembatasan-penggunaan-gawai-di-satuan-pendidikan)",
+    "downloaded_on": "2026-12-08",
+    "served_as": "SE MENDIKDASMEN NOMOR 18 TAHUN 2026 CAP (1).pdf",
+    "copy_type": "Scan of the signed and stamped circular with an OCR text layer; no electronic signature.",
+    "verification": "official_copy",
+    "pages_total": 4,
+    "pages_note": "PDF page = printed page."
+  },
+  "extraction": {
+    "date": "2026-12-08",
+    "structured": true,
+    "verified": false,
+    "verify_by": "Tim Validasi SIGRAK (D-113, D-447).",
+    "method": "pdftotext -layout (OCR layer); OCR slips fixed.",
+    "skipped": [
+      "Addressees and purpose list (pp. 1-2)",
+      "Legal basis list (p. 2): UU 20/2003, UU 35/2014, UU 27/2022, PP 17/2025, Permendikdasmen 6/2026, Kepmendikdasmen 126/P/2025 and 127/P/2025"
+    ],
+    "conventions": [
+      "Keys are English snake_case; text values quote the Indonesian source as printed (OCR slips fixed, light whitespace cleanup only).",
+      "summary fields are English notes for developers, not source text.",
+      "Every item has pages with PDF page numbers.",
+      "strength follows D-353 and is the extractor's proposal for Tim Validasi; precheck flags follow D-447."
+    ]
+  },
+  "principles": {
+    "pages": [
+      2,
+      3
+    ],
+    "items": [
+      "Pembatasan penggunaan, bukan pelarangan",
+      "Perlindungan anak sebagai dasar",
+      "Penguatan literasi digital",
+      "Partisipasi dan kolaborasi",
+      "Evaluasi berkala",
+      "Kejelasan tata kelola"
+    ]
+  },
+  "school_head": {
+    "pages": [
+      3,
+      4
+    ],
+    "rule": {
+      "text": "Kepala satuan pendidikan didorong untuk melakukan penyesuaian tata tertib satuan pendidikan mengenai kebijakan pembatasan penggunaan gawai di satuan pendidikan sesuai dengan karakteristik, kebutuhan, dan kondisi masing-masing satuan pendidikan dengan mengacu pada Surat Edaran ini.",
+      "strength": "recommended"
+    },
+    "teacher_judgement": {
+      "text": "penggunaan gawai dalam kegiatan pembelajaran hanya dilakukan berdasarkan pertimbangan profesional pendidik serta disesuaikan dengan kebutuhan, tujuan, dan karakteristik pembelajaran",
+      "strength": "teacher_discretion"
+    },
+    "school_devices_excluded": {
+      "text": "pengaturan tersebut tidak berlaku terhadap perangkat teknologi informasi dan komunikasi yang disediakan oleh satuan pendidikan untuk kepentingan pembelajaran"
+    },
+    "exceptions": [
+      "kegiatan pembelajaran atas arahan pendidik",
+      "keadaan darurat",
+      "kebutuhan aksesibilitas bagi murid penyandang disabilitas atau kebutuhan khusus lainnya",
+      "kebutuhan medis",
+      "kebutuhan transportasi",
+      "alasan lain yang dapat dipertanggungjawabkan"
+    ],
+    "sop_contents": [
+      "mekanisme pengumpulan gawai",
+      "mekanisme penyimpanan gawai yang aman",
+      "mekanisme penggunaan terbatas untuk kepentingan pembelajaran",
+      "mekanisme pemberian pengecualian",
+      "mekanisme pengembalian gawai kepada murid"
+    ],
+    "other_duties": [
+      "sosialisasi kepada murid, pendidik, tenaga kependidikan, orang tua/wali, dan komite sekolah",
+      "kesepahaman dengan orang tua/wali",
+      "kegiatan yang menyeimbangkan aktivitas digital dan nondigital",
+      "pembinaan, pengawasan, dan evaluasi",
+      "melaporkan pelaksanaan dan dampak pembatasan penggunaan gawai kepada dinas pendidikan"
+    ]
+  },
+  "teachers": {
+    "pages": [
+      4
+    ],
+    "text": "Pendidik dan tenaga kependidikan selama berada di satuan pendidikan agar menjadi teladan dalam penggunaan teknologi digital yang bijaksana, aman, dan bertanggung jawab."
+  },
+  "precheck_flags": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "item": "school_head.sop_contents",
+      "reason": "The circular says 'kepala satuan pendidikan dapat' for the SOP: optional content, not a duty. Strength 'school_discretion' proposed for the SOP itself.",
+      "where": "p. 3"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "item": "scope",
+      "reason": "Addressed to Kemendikdasmen schools via regional government; madrasah not named. No Kemenag counterpart found.",
+      "where": "p. 1"
+    }
+  ],
+  "open_points": [
+    "Teachers using SIGRAK on their own phone in class (Di Kelas) is not a pupil device and is outside this circular; no rule found on teachers' devices."
+  ]
+}
