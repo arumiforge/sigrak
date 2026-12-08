@@ -266,7 +266,7 @@ link). Commit message: `fix(ai): solid leaf, seamless loop and larger strokes in
 
 ## J-04 — Login page illustration
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-pages-login` (#103)
 - **Batch:** `pages-login` · **Brief:** [`prompts/001-masuk-kkg.md`](prompts/001-masuk-kkg.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/pages-login/build.py`
