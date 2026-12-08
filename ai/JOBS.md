@@ -266,7 +266,7 @@ link). Commit message: `fix(ai): solid leaf, seamless loop and larger strokes in
 
 ## J-04 — Login page illustration
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-pages-login` (#103)
 - **Batch:** `pages-login` · **Brief:** [`prompts/001-masuk-kkg.md`](prompts/001-masuk-kkg.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/pages-login/build.py`
@@ -423,7 +423,7 @@ Commit message: `fix(ai): larger scenes, held phone, tabs and table in the share
 
 ## J-07 — Home page illustrations
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-home` (#106)
 - **Batch:** `site-home` · **Briefs:** [`prompts/006-satu-hari.md`](prompts/006-satu-hari.md),
   [`prompts/007-wizard-ponsel.md`](prompts/007-wizard-ponsel.md), [`prompts/008-jenjang.md`](prompts/008-jenjang.md)
@@ -691,7 +691,7 @@ Commit message: `fix(ai): walls, props in hand, pointing poses and larger scenes
 
 ## J-12 — Section scenes of the About and AI policy pages
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-about-sections` (#110)
 - **Batch:** `site-about-sections` · **Brief:** [`prompts/014-bagian-tentang.md`](prompts/014-bagian-tentang.md) ·
   **Needs:** J-02
