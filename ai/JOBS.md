@@ -423,7 +423,7 @@ Commit message: `fix(ai): larger scenes, held phone, tabs and table in the share
 
 ## J-07 — Home page illustrations
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-home` (#106)
 - **Batch:** `site-home` · **Briefs:** [`prompts/006-satu-hari.md`](prompts/006-satu-hari.md),
   [`prompts/007-wizard-ponsel.md`](prompts/007-wizard-ponsel.md), [`prompts/008-jenjang.md`](prompts/008-jenjang.md)
