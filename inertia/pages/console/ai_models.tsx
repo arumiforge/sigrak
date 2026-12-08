@@ -12,6 +12,7 @@ import { actionText } from '~/components/staff/action_label'
 import { Button } from '~/components/ui/button'
 import { formatDateTime } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { LoaderSmall } from '~/components/ui/loader'
 
 type Purpose = {
   purpose: string
@@ -117,7 +118,7 @@ export default function ConsoleAiModels({
                               aria-label={t('integrations.models.test_label', { model })}
                               disabled={processing || testKeys === 0}
                             >
-                              {processing && <Icon name="loading" size={16} />}
+                              {processing && <LoaderSmall size={16} />}
                               {t('integrations.models.test')}
                             </Button>
                           </>

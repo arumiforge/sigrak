@@ -8,6 +8,7 @@ import {
   StoryHero,
   TrialButton,
 } from '~/components/marketing/sections'
+import jenjangSdHero from '~/images/hero/jenjang-sd-hero.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.level_pages.sd.${key}`
@@ -30,6 +31,7 @@ export default function LevelSd() {
         lead={t(k('lead'))}
         icon="school"
         category={1}
+        scene={{ src: jenjangSdHero, alt: t(k('hero_alt')) }}
         actions={<TrialButton />}
       />
 

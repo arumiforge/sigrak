@@ -8,6 +8,7 @@ import { formatNumber, formatTime } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { useChannel, type LiveStatus } from '~/lib/transmit'
 import { cn } from '~/lib/utils'
+import { LoaderSmall, PageLoader } from '~/components/ui/loader'
 
 type GenerationStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
 type StepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -163,7 +164,7 @@ export default function AiDemoPage({
                 className="w-full"
                 data-testid="start-generation"
               >
-                {form.processing && <Icon name="loading" />}
+                {form.processing && <LoaderSmall />}
                 {form.processing ? t('ai_demo.start.submitting') : t('ai_demo.start.submit')}
               </Button>
             </form>
@@ -301,6 +302,8 @@ function GenerationView({ generation }: { generation: Generation }) {
           </span>
         )}
       </div>
+
+      {active && <PageLoader label={t(`ai_demo.status.${generation.status}`)} className="py-2" />}
 
       <ol aria-label={t('ai_demo.progress.steps_label')} className="space-y-3">
         {generation.steps.map((step) => {

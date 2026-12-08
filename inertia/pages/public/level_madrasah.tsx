@@ -8,6 +8,7 @@ import {
   StoryHero,
   TrialButton,
 } from '~/components/marketing/sections'
+import jenjangMiHero from '~/images/hero/jenjang-mi-hero.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.level_pages.madrasah.${key}`
@@ -36,6 +37,7 @@ export default function LevelMadrasah() {
         lead={t(k('lead'))}
         icon="story"
         category={5}
+        scene={{ src: jenjangMiHero, alt: t(k('hero_alt')) }}
         actions={<TrialButton />}
       />
 
