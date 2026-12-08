@@ -493,7 +493,7 @@ Commit message: `fix(ai): hand scale, teacher at the board and fuller framing in
 
 ## J-08 — Role and level page heroes
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-roles` (#107)
 - **Batch:** `site-roles` · **Brief:** [`prompts/009-peran-jenjang.md`](prompts/009-peran-jenjang.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-roles/build.py`
