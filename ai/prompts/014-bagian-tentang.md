@@ -5,7 +5,7 @@ kind: isometric
 area: section
 ratio: 16:10
 batch: site-about-sections
-status: requested
+status: generated
 ---
 
 # 014 — section scenes of `/tentang` and `/kebijakan-ai`

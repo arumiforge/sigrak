@@ -691,7 +691,7 @@ Commit message: `fix(ai): walls, props in hand, pointing poses and larger scenes
 
 ## J-12 — Section scenes of the About and AI policy pages
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-about-sections` (#110)
 - **Batch:** `site-about-sections` · **Brief:** [`prompts/014-bagian-tentang.md`](prompts/014-bagian-tentang.md) ·
   **Needs:** J-02
