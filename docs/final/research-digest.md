@@ -1,7 +1,7 @@
 # Research Digest
 
 - **Status:** final (owner request 2026-11-09, D-362)
-- **Last updated:** 2026-11-28 (KKA and kepanduan, D-452; earlier: Bahasa Inggris rule D-410; findings that only concerned the previous stack removed, D-407)
+- **Last updated:** 2026-12-08 (policy scan RS-55: 2026 corrections in §2 and §6, new gaps in §16; earlier: KKA and kepanduan, D-452; Bahasa Inggris rule D-410; findings that only concerned the previous stack removed, D-407)
 - **Purpose:** one place that summarises every piece of research done for SIGRAK so far: official regulations, journal and field studies, app benchmarks, and technical research. It is a digest with pointers, not a copy. Details stay in the linked repo documents.
 - **Indonesian PDF:** `docs/pdf/research-digest.pdf`
 
@@ -42,7 +42,7 @@ Checked 2026-10-30 to 2026-11-11. On 2026-11-08 and 2026-11-09 the official JDIH
 | Permendikbudristek 58/2024 (ijazah) | about Oct 2024 (date unverified) | Ijazah signed by the principal; e-ijazah printed by the school from 2025 (secondary) | official PDF linked | same |
 | Permendikdasmen 9/2025 (TKA) and 9/2026 (AN) | 2025; 9/2026 set 11 Feb, in force 12 Feb 2026 (BN 2026/98), amends Permendikbudristek 17/2021 | TKA optional for grade 6. **AN participants: murid in the final grade (SD/MI kelas VI), every pendidik, and the principal** (9/2026 Pasal 5(3)); AKM, survei karakter on the 8 dimensi profil lulusan, survei lingkungan belajar (Pasal 3); registration through the ministry database (Pasal 6); literacy and numeracy may be folded into academic-achievement measurement (Pasal 9A); guide set by the Minister, now Kepmendikdasmen 56/2026 (Pasal 12) | official (9/2026), mirror (9/2025) | `national-assessment-permendikdasmen-9-2026.json` (P4-32), `administration-features.md` §1, §6 below |
 | Permendikdasmen 8/2026 (BOSP) | set 5 Feb 2026; revokes 8/2025 | RKAS in the ministry system (ARKAS in practice); report deadlines 31 Jul (Tahap I), 31 Jan (annual), 25 Jun (previous year); honor for non-ASN at most 20% (negeri) or 40% (swasta) | official PDF linked | `administration-features.md`; deadlines **(session)** |
-| Permendikdasmen 14/2026 (BAN-PDM) | around 17 Jun 2026 (secondary); replaces Permendikbudristek 38/2023 | Accreditation body; instrument IA 2024 (Kepmendikbudristek 246/O/2024), guide version 2025 | secondary | `administration-features.md` §1; 246/O **(session)** |
+| Permendikdasmen 14/2026 (Badan Standar dan Akreditasi Nasional Pendidikan, BSANP; corrected in RS-55, earlier listed as BAN-PDM) | around 17 Jun 2026 (secondary); replaces Permendikbudristek 38/2023 | Standards and accreditation body (members sworn in July 2026, ministry press release 15698); instrument IA 2024 (Kepmendikbudristek 246/O/2024), guide version 2025 | secondary | `administration-features.md` §1; 246/O **(session)** |
 | Permendikbudristek 22/2023 (sarpras) | in force 10 Mar 2023 | Required rooms incl. library and UKS | official PDF linked | `administration-features.md` |
 | Perpusnas 4/2024 | 2024 | Standar Nasional Perpustakaan Sekolah/Madrasah (Lampiran I for SD/MI) | official PDF linked | same |
 | Permendikbud 75/2016 (Komite) | 30 Dec 2016 | Komite may raise donations, not levies; no replacement found | official (setkab) | same |
@@ -52,7 +52,7 @@ Checked 2026-10-30 to 2026-11-11. On 2026-11-08 and 2026-11-09 the official JDIH
 | Permendikdasmen 11/2026 (PIP) | 2026, date unverified | Schools propose PIP recipients in SIPINTAR from Dapodik data; madrasah use SIPMA | secondary | **(session)** P4-04 rules report |
 | Permendikdasmen 2/2026 (Tata Naskah Dinas) | 2026 | Binds the ministry only, not schools; negeri schools follow their Pemda rules | secondary | **(session)** same |
 | SE Sesjen Kemendikdasmen 14/2025 | 2025 | Optimising Gerakan 7 KAIH in schools (copy found was labelled "DRAFT") | secondary | `administration-features.md` |
-| Permendikdasmen 23/2026 | 2026 | Listed as a source; content not summarised in the repo | secondary | `administration-features.md` Sources |
+| Permendikdasmen 23/2026 (Standar Tenaga Kependidikan; replaces Permendikdasmen 21/2025) | 11 Sep 2026 (mirror lists, RS-55) | Qualifications of principals and school staff; not summarised further | mirror | `administration-features.md` Sources |
 | BGN SE 5/2025 (MBG) | 2025 | Schools name 1–3 PIC teachers for free meals, reported incentive Rp100k per day; not counted as JTM (unverified) | secondary | `administration-features.md` |
 
 Guides from BSKAP (all **official**, PDFs in `docs/sources/`, extracted to `docs/data/regulations/`, D-203):
@@ -123,7 +123,7 @@ No newer amendment of SK 9941/2025 or KMA 1503/2025 was found on 2026-10-30.
 | AN is a system survey, not a student score | Assessment landscape review, 2026-11-09 | — | AKM-style tags and stimuli only, no AN simulator; read Rapor Pendidikan instead (D-344…D-351, [`assessment-landscape.md`](../drafts/assessment-landscape.md)) |
 | Rapor minimum content and formative rules | Panduan Pembelajaran dan Asesmen 2025 | official | D-205, D-290 |
 | e-Rapor SD 2025.1 adds kokurikuler assessment with dimension rubrics; reported bug with kokurikuler stuck at "belum dikerjakan"; grades re-typed from other tools | blogs (kiakrikil, imrantululi), 2026-11-07 | secondary | e-Rapor export after Asesmen (D-218); official 2026 spec still needed |
-| AKMI (madrasah competency assessment) status for MI in 2026 | — | unverified | Gap, §16 |
+| AKMI (madrasah competency assessment) stopped in 2025; madrasah take AN and TKA | Direktur KSKK statement of 6 Sep 2025 via news, checked 2026-12-08 (RS-55) | secondary | No AKMI path; [`policy-scan-2026-12.md`](../drafts/policy-scan-2026-12.md) M4 |
 | IRT/Rasch per school is not sound: one class has 10–30 children | Assessment landscape review | analysis | Class and school aggregates only |
 
 ## 7. LKPD and classroom studies
@@ -322,7 +322,7 @@ Versions checked 2026-10-30; monitoring tools 2026-10-31. Rows that only concern
 |---|---|---|
 | Every regulation PDF listed in `policy-innovation-layers.md` §11 is now in the repo (P4-23, P4-32, 2026-11-11). Mirror copies to swap for JDIH files: Permendikdasmen 26/2025, Permendikbudristek 21/2022, Kepmendikdasmen 17/2026. The base Permendikbudristek 17/2021 (AN), amended by 9/2026, is not in the repo | Article numbers read on a mirror need a check against the JDIH file; 17/2021 matters only if SIGRAK quotes its unamended AN articles | P4-23, P4-32 follow-up |
 | TKA category limits, item count, and PGK partial credit in an official text | Scoring of the practice exam | `kerangka-tka-sd.json` |
-| AKMI for MI in 2026; official e-Rapor SD and RDM 2026 import specs | Exports (D-218) | P4-10, `policy-innovation-layers.md` §11 |
+| Official e-Rapor SD and RDM 2026 import specs (RDM v4.0 merges kokurikuler into the rapor; directorate letter B-558/Dt.I.I/PP.00/11/2025 on RDM use seen only on secondary sites) | Exports (D-218) | P4-10, `policy-innovation-layers.md` §11, `policy-scan-2026-12.md` M1 |
 | Who sets the KKTP at article level (21/2022 only says the teacher picks or develops instruments, Pasal 5, and compares against kriteria ketercapaian tujuan pembelajaran, Pasal 9(8); the rest is in the BSKAP guide) | Asesmen rules | same |
 | 2026 Ruang GTK wording of the 8 observation focuses and behaviour rubrics; any Kemenag 2025–2026 PKG instrument (wali kelas duties: answered in §2; in SD the guru kelas under 6/2026, "Guru Kelas atau Wali Kelas" in the guide 17/2026) | Supervision instruments | P4-08 |
 | Dapodik 2026 export column layout (anonymised samples from the owner) | Buku Induk import | `buku-induk-dapodik.md` |
@@ -334,6 +334,13 @@ Versions checked 2026-10-30; monitoring tools 2026-10-31. Rows that only concern
 | Legal retention periods for rapor, ijazah data, supervision results | Console retention settings (D-318) | P4-13 S6 open question |
 | PKKS sample from Kudus pengawas | PKKS instrument match (D-324) | owner |
 | Field evidence: escape-room, board-game, lapbook, kokurikuler, and special-needs LKPD; retention or replication studies | LKPD patterns rest on practice, not trials | `lkpd-exploration.md` §8.2 |
+| Official texts of Permendikdasmen 22/2026 (muatan lokal), 21/2026 (quality assurance), 12/2026 (MPLS), 20/2026 (learning acceleration), 28/2026 (teacher and pengawas posts) and Kepmendikdasmen 198/2026 and 63/2026; known only from mirrors, secondary sites or press releases (RS-55) | Muatan lokal layer (D-456, RS-18), Refleksi, calendar, supervision | `policy-scan-2026-12.md` §4.1, Q13 |
+| Panduan Pembelajaran STEM (BSKAP 2025) text and the BSKAP disaster guide and juknis (2026); repositori.kemendikdasmen.go.id did not answer | STEM examples in planning; disaster periods | `policy-scan-2026-12.md` §5, C3 |
+| "No automatic promotion" from 2027/2028: announced, no regulation yet | Promotion and rapor (P4-06) | `policy-scan-2026-12.md` P1, Q7 |
+| New BK regulation replacing Permendikbud 111/2014 (being reworked, Sep 2026) | Bimbingan Konseling (RS-47) | `policy-scan-2026-12.md` P3 |
+| Number and date of the Perpres renaming BSKAP to BKPDM (6/2026 per news) | Issuer names in the registry | `policy-scan-2026-12.md` K15 |
+| Which circular is the 7 KAIH "SE 14/2025": the Mendikdasmen series 14/2025 is a holiday circular (official copy in `docs/sources/`) | Citation in §2 and the 7 KAIH journal | `policy-scan-2026-12.md` C9 |
+| Official Kemenag copies: KMA 737/2026, RDM letter B-558/2025, Kepdirjen 4860/2026 (4261 in one blog), OMI decree (6843 or 4657/2026); Kemenag counterparts of SE Mendikdasmen 1/2026 and 18/2026 (jdih.kemenag.go.id and pendis.kemenag.go.id did not answer) | Madrasah line of D-456; pembagian tugas | `policy-scan-2026-12.md` §4.3 |
 | PDKI trademark check | Brand | `product-concept.md` |
 
 ## 17. Where the raw research lives
@@ -348,5 +355,6 @@ Versions checked 2026-10-30; monitoring tools 2026-10-31. Rows that only concern
 | P4-23: Get and extract missing regulations (2026-11-10/11) | Download of six regulation PDFs, SD/MI extracts, KMA 512/2026 re-check | Fully: `docs/sources/`, `docs/data/regulations/`, `docs/agent/tasks/P4-23-missing-regulations.md` |
 | P4-32: Add the four remaining regulations (2026-11-11) | Owner-supplied PDFs of Permendikdasmen 1/2026 and 9/2026, Kepmendikdasmen 17/2026, base Permendikbudristek 12/2024; SD/MI extracts | Fully: `docs/sources/`, `docs/data/regulations/`, `docs/agent/tasks/P4-32-remaining-regulations.md` |
 | RS-49: Alur SIGRAK positioning (2026-12-08) | Owner's blueprint and the research digest from `arumiforge/risetsigrak` (market, competitors, binding rules, domain model, pilot design) | Sources in `docs/sources/`; decisions D-526…D-535; plan in `docs/drafts/alur-sigrak.md` |
+| RS-55: Policy scan 2026, STEM and uncovered policies (2026-12-08) | Ministry press releases and announcements mid-2025 to Dec 2026, mirror lists of 2026 regulations, Kemenag findings, STEM 2026 status | Draft [`policy-scan-2026-12.md`](../drafts/policy-scan-2026-12.md) (gap tables, sources S1…S37); nine official circulars and the SKB in `docs/sources/`; three draft extracts in `docs/data/regulations/` |
 
 Earlier research (Oct 2026) is in the final docs themselves: TKA framework (`content-engine.md`, `kerangka-tka-sd.json`), religion sources (`religious-education.md`), Gemini terms (`ai-provider-engine.md`), and server versions (§14; stack docs come in R4).
