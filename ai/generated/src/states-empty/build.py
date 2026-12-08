@@ -87,7 +87,7 @@ def pupils():
 
 
 def documents():
-    return [shadow(3.45, 1.85, 5.1, 8.3), prop("meja-guru", 5.8, 5.8, size=1.2),
+    return [shadow(2.0, 4.2, 8.1, 3.7), prop("meja-guru", 5.8, 5.8, size=1.2),
             prop("map", 4.7, 5.9, 6, size=1.42, accent=("terracotta", "")),
             prop("pensil", 7.35, 6.5, 6, facing="kanan", size=1.55),
             prop("gelas-teh", 7.75, 4.6, 6, size=0.66)]
@@ -151,14 +151,14 @@ def schedule():
 def search():
     return [shadow(8.05, 2.4, 1.8, 1.8),
             prop("tanaman", 8.7, 3.05, size=1.55),
-            shadow(2, 2.45, 5.8, 8.8),
+            shadow(0.6, 3.9, 8.6, 5.7),
             prop("buku-terbuka", 4.65, 6.5, size=3.25),
             prop("kaca-pembesar", 5.05, 6.2, 1.02, size=2.65,
                  accent=("wood-brown", "handle"))]
 
 
 def notifications():
-    return [shadow(3.4, 1.85, 5.3, 8.2),
+    return [shadow(1.85, 2.65, 8.4, 6.8),
             prop("buku", 5.8, 5.8, facing="kiri", size=4.45, accent=("terracotta", "book-spine")),
             prop("buku", 5.8, 5.8, 1.69, size=4.15),
             prop("lonceng", 5.8, 5.8, 3.27, size=3.65)]

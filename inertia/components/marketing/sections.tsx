@@ -103,12 +103,42 @@ export function MoreLink({
   )
 }
 
+/** A Codex illustration (`?url` import) and its Indonesian alt text. */
+export type Scene = { src: string; alt: string }
+
 /**
- * A still scene beside the hero: soft gradients in the page's category
- * hue, a dotted field and the page's icon. A CSS placeholder for the
- * Codex painting of ai/prompts/009-peran-jenjang.md; decorative.
+ * The picture beside the hero. With a `scene` it is the page's Codex
+ * illustration (ai/prompts/009-peran-jenjang.md, J-08: 4:3, about 450 px);
+ * without one, a still CSS scene: soft gradients in the page's category
+ * hue, a dotted field and the page's icon (decorative).
  */
-export function HeroScene({ icon, category }: { icon: IconName; category: number }) {
+export function HeroScene({
+  icon,
+  category,
+  scene,
+}: {
+  icon: IconName
+  category: number
+  scene?: Scene
+}) {
+  if (scene) {
+    return (
+      <div className="relative mx-auto w-full max-w-md">
+        <div
+          aria-hidden
+          className="absolute -inset-8 -z-10 rounded-full bg-gradient-spotlight blur-2xl"
+        />
+        <img
+          src={scene.src}
+          alt={scene.alt}
+          width={1100}
+          height={825}
+          fetchPriority="high"
+          className="aspect-[4/3] w-full"
+        />
+      </div>
+    )
+  }
   return (
     <div aria-hidden className="relative mx-auto w-full max-w-md">
       <div className="absolute -inset-8 -z-10 rounded-full bg-gradient-spotlight blur-2xl" />
@@ -145,6 +175,7 @@ export function StoryHero({
   lead,
   icon,
   category,
+  scene,
   soon,
   actions,
 }: {
@@ -153,6 +184,7 @@ export function StoryHero({
   lead: string
   icon: IconName
   category: number
+  scene?: Scene
   soon?: ShippedFeature
   actions?: ReactNode
 }) {
@@ -176,7 +208,7 @@ export function StoryHero({
           )}
         </div>
         <div className="hidden lg:block">
-          <HeroScene icon={icon} category={category} />
+          <HeroScene icon={icon} category={category} scene={scene} />
         </div>
       </div>
     </section>
@@ -268,19 +300,41 @@ export function SplitBand({
 
 /**
  * A soft panel with a large icon and a short list: the visual side of a
- * SplitBand (a CSS stand-in until Codex scenes exist for these sections).
+ * SplitBand. Without a list it is only a picture: a Codex `scene` where
+ * one exists (ai/prompts/012-014, J-10 to J-12), else a CSS stand-in.
  */
 export function IconPanel({
   icon,
   category,
+  scene,
   children,
 }: {
   icon: IconName
   category: number
+  /** A decorative Codex scene (`?url` import), 16:10. */
+  scene?: string
   children?: ReactNode
 }) {
   // Without text the panel is only a picture: a 16:10 scene on laptops,
   // left out on phones, where it would push the text down for nothing.
+  if (!children && scene) {
+    return (
+      <div
+        aria-hidden
+        className="relative hidden overflow-hidden rounded-3xl border bg-gradient-surface shadow-xs lg:block"
+      >
+        <img
+          src={scene}
+          alt=""
+          width={800}
+          height={500}
+          loading="lazy"
+          decoding="async"
+          className="aspect-[16/10] w-full"
+        />
+      </div>
+    )
+  }
   if (!children) {
     return (
       <div

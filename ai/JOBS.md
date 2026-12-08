@@ -211,7 +211,7 @@ job's `Status:` to `delivered`. Commit message: `fix(ai): skin tones, peci and m
 
 ## J-03 — Loaders
 
-- **Status:** delivered (review passed and merged 2026-12-07; Claude installs it, then `done`)
+- **Status:** done (merged 2026-12-07, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-loaders` (#101)
 - **Batch:** `loaders` · **Brief:** [`prompts/003-memuat.md`](prompts/003-memuat.md) · **Needs:** —
 - **Script:** `ai/generated/src/loaders/build.py` (optional; the SVGs are small enough to write by hand)
@@ -266,7 +266,7 @@ link). Commit message: `fix(ai): solid leaf, seamless loop and larger strokes in
 
 ## J-04 — Login page illustration
 
-- **Status:** fix
+- **Status:** done (merged 2026-12-08, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-pages-login` (#103)
 - **Batch:** `pages-login` · **Brief:** [`prompts/001-masuk-kkg.md`](prompts/001-masuk-kkg.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/pages-login/build.py`
@@ -334,33 +334,21 @@ Checks: `python3 ai/tools/check_assets.py 002`
 
 Commit and pull request title: `feat(ai): deliver the isometric empty-state illustrations (002)`
 
-Fixes (review of #104, 2026-12-07). The set reads as one family, the accents sit on the named objects, the rear-view pupils
-(`parts/murid-1-belakang.svg`, `parts/murid-2-belakang.svg`) and the build are right; keep them. Fix only these:
+Fixes (review of #104, round 2, 2026-12-08). The round-1 fixes 1–4 are done (larger subjects, pencil, rear-view pinning pose, pupils in front of the doorway) and the plant, pupil and `kosong-bank-soal` shadows fit; keep them. Fix only these:
 
-1. **Subject larger (D-525, shared rule).** The subject spans only 32–45 % of the width and the vignettes sit low (for example
-   `kosong-dokumen` content y 130–393 of 480). Size the slab to the subject instead: the subject (people and the
-   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
-   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
-   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
-2. **The pencil in `kosong-bank-soal` is buried.** It is drawn at scale 2.1 inside a box at 3.4, so only its terracotta
-   end shows as a floating cube. Draw it at the box's scale and lay it across the tops of the cards, fully visible from
-   tip to end. Check: at 160 px it reads as a pencil.
-3. **Bu Siti pins the sheet (`kosong-jadwal`).** She faces the viewer with the board behind her shoulder. Draw a rear or
-   side view of GURU-E facing the board as `parts/guru-e-belakang.svg` (the way you drew the rear pupils: olive hijab
-   covering hair and neck, long tunic, same skin), her hand on the blue pin, about 1 grid unit from the board. Make the
-   pin at least 12 SVG units across. Check: no eyes visible, her hand touches the pin, the pin is at least 4 px at 160 px.
-4. **Pupils in the doorway (`kosong-murid`).** They stand inside the swing of the open leaf. Move both in front of the
-   opening between the frame posts, clear of the leaf; the boy in front, the girl a step behind, the empty desk seen
-   through the opening. Check: in plan no pupil's footprint touches the leaf.
-5. **Contact shadows fitted to their objects.** `shadow()` draws one fixed rectangle per image (it sticks out up-right in
-   `kosong-pencarian` and runs under the wall in `kosong-murid`). Fit each shadow to its object's footprint, offset only
-   down-right (+x/+y), never across a wall. Check at 960 px.
+1. **Fit the three main shadows (round-1 fix 5).** In `documents()`, `search()` and `notifications()` the `shadow()`
+   width and depth are swapped against the object (x is the long side of the desk, the open book and the book stack),
+   so each shadow sticks out 2–4 units to the lower left and leaves the right half of its object bare. Use about
+   `shadow(2.0, 4.2, 8.1, 3.7)` in `kosong-dokumen`, `shadow(0.6, 3.9, 8.6, 5.7)` for the book in `kosong-pencarian`
+   and `shadow(1.85, 2.65, 8.4, 6.8)` in `kosong-notifikasi`: the object's footprint, offset +0.2 to +0.35 in x and y.
+   Check: with the shadows painted red at 960 px, each sits under its object and shows only at the lower right or
+   straight below, never past the object's lower-left edge.
 
 When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
 take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
 link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
 reason; "Nothing." only when that is true.
-Commit message: `fix(ai): larger subjects, pencil, pinning pose, doorway and shadows in the empty states (002)`.
+Commit message: `fix(ai): fitted contact shadows in the empty states (002)`.
 
 ---
 
@@ -387,43 +375,26 @@ Checks: `python3 ai/tools/check_assets.py 005`
 
 Commit and pull request title: `feat(ai): deliver the isometric share images (005)`
 
-Fixes (review of #105, 2026-12-07). The paper-cream background, the empty left 40 %, one accent per card, no text, Bu Ratna's dress, the receipt book idea
-and the small faithful exports are right; keep them. Fix only these:
+Fixes (review of #105, round 2, 2026-12-08). `bagikan-fitur` and `bagikan-harga`, the held phone, the tea glass, the tabs, the table, the named Inkscape dependency and the exports are right; keep them. Fix only these:
 
-1. **Subject larger (D-525, shared rule).** The subject spans 12–22 % of the width and 24–35 % of the height, and sits low (y 254–560 of
-   630); at 300×157 Bu Ratna is about 12 px wide. Size the slab to the subject instead: the subject (people and the
-   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
-   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
-   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
-   For these cards: the scene fills about x 560–1150 (nothing left of x 500), the subject is at least 350 px high, and
-   its centre is at y 315 ± 30. Check at 300×157: the teacher, phone and papers, the five tab colours, the pencil and
-   the table can all be told apart.
-2. **The phone floats (`bagikan-beranda`).** Draw a seated GURU-A holding the phone as `parts/guru-a-duduk-ponsel.svg`:
-   forearm raised at chest height, the hand round the lower half of the phone, the accent case towards the viewer, head
-   bent slightly to it; kit skin, hijab, uniform and cord. Check at 400 %: no gap between hand and phone.
-3. **Tea glass to real size (`bagikan-beranda`).** Place `gelas-teh` at about 0.55 at its bottom anchor; its rim well
-   below her shoulders (under half her seated torso height).
-4. **Tabs read as tabs (`bagikan-fitur`).** Let all five tabs stick out of the page edge past the cover by at least 1 grid
-   unit, evenly spaced on one edge, each a three-tone solid with a gap; the terracotta tab stands against the pages or
-   slab, not the cover (change the cover colour if it still merges). Check at 300×157: five separate tab colours, no
-   stray flap at the cover corner.
-5. **No bars through the table (`bagikan-harga`).** Remove or cover the kit's sand bars on the right page; put at most one
-   short abstract mark inside each cell, none crossing a line; table lines in soft ink blue or graphite.
-6. **Name the Inkscape dependency.** `export_card()` calls `inkscape`: name it (version) and Pillow in the script's
-   docstring, and print a clear message and skip the exports when Inkscape is missing. Name the WebP setting (lossless)
-   in the PR body.
+1. **Centre `bagikan-beranda` and keep the slab inside the frame (D-525, round-1 fix 1).** The drawing runs from
+   y 82 to 630 and the slab's front corner (y 630.5) is cut by the bottom edge. Trim the slab to about 0.5 grid unit
+   beyond the shadows and the chair (roughly 8.7 × 8.6 instead of 9.3 × 9.6, no empty strip behind the chair), then
+   move the scene up so the top and bottom margins are within one grid unit (34 px) of each other; lower the scale a
+   little only if needed. Check: nothing touches the frame, the subject is still at least 350 px high and centred at
+   y 315 ± 30, nothing lies left of x 500. Export the JPG and WebP again.
 
 When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
 take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
 link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
 reason; "Nothing." only when that is true.
-Commit message: `fix(ai): larger scenes, held phone, tabs and table in the share images (005)`.
+Commit message: `fix(ai): centre the home share image (005)`.
 
 ---
 
 ## J-07 — Home page illustrations
 
-- **Status:** fix
+- **Status:** done (merged 2026-12-08, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-site-home` (#106)
 - **Batch:** `site-home` · **Briefs:** [`prompts/006-satu-hari.md`](prompts/006-satu-hari.md),
   [`prompts/007-wizard-ponsel.md`](prompts/007-wizard-ponsel.md), [`prompts/008-jenjang.md`](prompts/008-jenjang.md)
@@ -493,7 +464,7 @@ Commit message: `fix(ai): hand scale, teacher at the board and fuller framing in
 
 ## J-08 — Role and level page heroes
 
-- **Status:** fix
+- **Status:** done (merged 2026-12-08, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-site-roles` (#107)
 - **Batch:** `site-roles` · **Brief:** [`prompts/009-peran-jenjang.md`](prompts/009-peran-jenjang.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-roles/build.py`
@@ -602,34 +573,25 @@ without error and changes no file.
 
 Commit and pull request title: `feat(ai): deliver the isometric section scenes of the role pages (012)`
 
-Fixes (review of #108, 2026-12-07). The shared constants and `write_scene()` at the top of `build.py`, the axes and tones, the cast, one accent each, the
-`pengawas-binaan` and `guru-nilai` scenes and the padlock and checklist-binder parts are right; keep them. Fix only
-these:
+Fixes (review of #108, round 2, 2026-12-08). The larger scenes, the constants (`SLAB_SIZE`, `SCENE_ORIGIN`, `SCENE_SCALE` 1.38), the class facing the teacher, the desks apart, `pengawas-pkks`, the window in `guru-nilai` and the PR note are right; keep them (J-11 and J-12 use the same constants). Fix only these:
 
-1. **Subject larger (D-525, shared rule).** In every scene the subject sits in the back half of the 20×17 slab with a large empty floor in
-   front; at 560 px a standing adult is about 75 px tall. Size the slab to the subject instead: the subject (people and the
-   objects of the story, without slab and shadows) fills at least 55 % of the `viewBox` width or height, the drawing
-   is centred (margins on opposite sides within one grid unit of each other) and the front floor is no deeper than
-   the scene needs. Check: render with the slab and shadow paths removed and measure the alpha bounding box.
-   Do it once in the shared constants (`SLAB_SIZE`, `SCENE_ORIGIN`, `SCENE_SCALE`) so J-11 and J-12 take the same values.
-2. **Pupils face the teacher (`guru-di-kelas`).** The class has its back to `GURU-A` and the board. Lay the room out as the
-   kit's `write_sample()` and your `kepsek-mengajar`: pupils, chairs and the two `meja-murid` `kanan` (facing +x),
-   `GURU-A` on the +x side beside the board; four pupils and one empty chair at a pair desk. Check: every pupil faces her.
-3. **Desks apart (`kepsek-mengajar`).** Move `meja-guru` (with `KEPSEK` and the folder) about +1.5 in x, or paint the
-   pupils' desk first. Check at 4×: no leg drawn over the other desk's drawers.
-4. **`pengawas-pkks`.** Move the plant to free floor (or remove it); keep at least 0.3 units between binder and laptop; make
-   the accent tab about 0.9 × 0.6 units standing up from the page edge. Check at 560 px: the blue tab is clearly visible.
-5. **Fill and centre `kepsek-data`.** Move the cabinet, plant and `KEPSEK` about 3 units towards the centre, lengthen the
-   wall to end at least 1 unit past the cabinet, add one wall item (`jendela-nako` or `papan-gabus`) or a second closed
-   cabinet; the padlock stays the only accent.
-6. **Window on the wall (`guru-nilai`).** Move `jendela-nako` at least 0.6 units to +x, or start the wall 1 unit earlier.
-7. Under "Not done or different", name that the kit's poses face the viewer, so `KEPSEK` cannot point at the board.
+1. **`kepsek-data`: cabinet against the wall (round-1 fix 5).** The cabinet stands 1 unit in front of the wall, so the
+   end of the green wall strip pokes out beside the middle drawer, next to the padlock, like a drawer pulled out, and
+   its shadow runs about 1 unit to −x. Move `lemari-arsip` and the padlock about −1 in y so the cabinet's back
+   touches the wall strip (anchor y ≈ 6.0), move the plant with them if needed, and start the cabinet's contact shadow
+   at its −x edge (x ≈ 8.5). Check at 560 px: about 1 unit of wall shows left of the cabinet, no green sliver by the
+   drawers.
+2. **Margins in `guru-di-kelas` and `kepsek-mengajar`.** Both leave only 13 units at the top and bottom of the
+   500-unit height (the other four 26–34). Keep at least 25 units (5 %) top and bottom: trim the slab's front floor and
+   the wall's end to about 0.5 unit beyond the nearest object, and lower the wall to about 0.5 unit above the board if
+   needed. Do not change `SCENE_SCALE`. Check: the alpha bounding box of the whole drawing leaves at least 25 units at
+   the top and bottom.
 
 When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
 take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
 link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
 reason; "Nothing." only when that is true.
-Commit message: `fix(ai): larger scenes, classroom facing, desk spacing and office corner in the role section scenes (012)`.
+Commit message: `fix(ai): cabinet against the wall and margins in the role section scenes (012)`.
 
 ---
 
@@ -660,38 +622,36 @@ without error and changes no file.
 
 Commit and pull request title: `feat(ai): deliver the isometric section scenes of the level pages (013)`
 
-Fixes (review of #109, 2026-12-07). The scope, the build, one accent per scene, the cast and respect rules (no religious symbol, book or script; abstract
-boards), the new parts and the demo page are right; keep them. Do J-10's fixes first, then fix only these:
+Fixes (review of #109, round 2, 2026-12-08). The shared constants, the walls above the doors in `sd-agama`, the door inside the wall in `mi-wali-kelas`, the binder in hand in both kurikulum scenes, the card in `sd-muatan-lokal`, `mi-kbc` and the respect rules are right; keep them. Fix only these:
 
-1. **Same constants as J-10.** Copy `SLAB_SIZE`, `SCENE_ORIGIN`, `SCENE_SCALE` from J-10's fixed `build.py` (branch
-   `art/codex-20261207-site-role-sections`); import them from there once J-10 is merged. Rebuild and check every scene
-   still fits the `viewBox` with the subject at least 55 % of the width or height (D-525).
-2. **`sd-agama`: walls above the doors.** In `religion_classes.py` build one continuous corridor wall at least 0.8 unit
-   taller than the door frame, at least 1.5 units of wall on each side of each door, a lintel over each, the sage dado
-   along the whole wall. Also carry the accent `tas-sekolah` by its handle in MURID-3's free hand (or on her back with
-   straps). Check at 1600 px: no door frame above the wall, no gap between bag and pupil.
-3. **`mi-wali-kelas`: door inside the wall.** One wall height from x 6.7 to 19.62, at least 0.8 unit above the door frame,
-   the door set in with a lintel; the cork board stays.
-4. **`sd-kurikulum` and `mi-kurikulum`: the teacher takes a binder.** Place the teacher at the open side of the shelf in
-   the `menunjuk` pose with one binder half out into the hand; change the `wood-brown` binder to a colour that stands
-   out from the shelf; in `mi-kurikulum` lay the prayer mat on top of the binders (z 6.94) or on the shelf top.
-5. **`sd-muatan-lokal`: the card shows.** Put the card on the calendar face at her raised hand, painted after the figure.
-6. **`sd-guru`: ball under his arm.** Tuck it against GURU-B's side at hip height, off the board; the pointing hand free.
-7. **`mi-agama`.** Face GURU-D `kanan` with his pointing hand over the board; move the `pensil` fully onto the desk.
-8. **`mi-kbc`.** Put the can's handle in MURID-4's hand at his depth, spout over the bed; move him in front of the trunk
-   or paint the tree after him.
+1. **Margins.** `sd-agama` (3 units), `mi-agama` (2) and `mi-wali-kelas` (4) touch the top and bottom of the
+   500-unit height; at 560 px the wall top and GURU-D's peci touch the box edge. Keep at least 25 units (5 %) on every
+   side, as J-10 now does: for example the 0.87 door with a 12.2 wall in `mi-wali-kelas`, and a shorter front floor.
+   Do not change `SCENE_SCALE`; if a scene cannot fit, say so under "Not done or different".
+2. **Shadows on the floor.** The trimmed slabs leave contact shadows hanging past the floor (`mi-wali-kelas` ends at
+   y 15.0 against a floor edge at 14.15, so a grey band floats below the slab; `sd-rapor` and `mi-rapor` lay a band
+   across the slab's side face; `mi-agama` goes slightly over). Trim each to the floor: the `mi-wali-kelas`
+   `floor_patch`, the `report()` floor shadow and the `mi-agama` desk shadow. Check: no grey outside the slab top.
+3. **`sd-guru`: ball under his arm (round-1 fix 6).** The ball at (10.18, 9.0, 4.1) is inside the `meja-guru` outline
+   (x 9.68–13.18, y 8.96–16.16) just under the top, so it reads as resting on the tea glass, and GURU-B's legs are drawn
+   over the desk end. Put the ball outside the desk outline, against his hanging arm at hip height, painted after him;
+   then paint the desk, map and glass after GURU-B or move him clear of the desk. Check at 4×: the ball touches his
+   arm, not the desk or the glass, and no leg is drawn over the desk.
+4. **`mi-agama`: the teacher on the floor (round-1 fix 7).** At (6.33, 7.32) his feet sit just behind the desk top, so
+   he looks as if he stands on the desk. Move GURU-D so his shoes show on the floor, clear of the desk outline, his
+   pointing hand still over the board. Check at 560 px.
 
 When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
 take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
 link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
 reason; "Nothing." only when that is true.
-Commit message: `fix(ai): walls, props in hand, pointing poses and larger scenes in the level section scenes (013)`.
+Commit message: `fix(ai): margins, shadows, ball and teacher placement in the level section scenes (013)`.
 
 ---
 
 ## J-12 — Section scenes of the About and AI policy pages
 
-- **Status:** fix
+- **Status:** done (merged 2026-12-08, installed 2026-12-08)
 - **Pull request:** `art/codex-20261207-site-about-sections` (#110)
 - **Batch:** `site-about-sections` · **Brief:** [`prompts/014-bagian-tentang.md`](prompts/014-bagian-tentang.md) ·
   **Needs:** J-02

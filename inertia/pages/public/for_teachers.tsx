@@ -15,6 +15,7 @@ import {
   TrialButton,
 } from '~/components/marketing/sections'
 import { siteLinks } from '~/components/marketing/site_links'
+import peranGuru from '~/images/hero/peran-guru.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.teacher.${key}`
@@ -42,6 +43,7 @@ export default function ForTeachers() {
         lead={t(k('lead'))}
         icon="teachers"
         category={1}
+        scene={{ src: peranGuru, alt: t(k('hero_alt')) }}
         actions={
           <>
             <TrialButton />

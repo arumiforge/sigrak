@@ -36,6 +36,7 @@ import { useT } from '~/lib/i18n'
 import { duration, ease, spring, variants } from '~/lib/motion'
 import { useReducedMotionPreference } from '~/lib/motion_preference'
 import { cn } from '~/lib/utils'
+import { LoaderSmall } from '~/components/ui/loader'
 
 type Answers = {
   when: 'next' | 'free'
@@ -645,7 +646,7 @@ function BuildStep({ onDone }: { onDone: () => void }) {
                       <Icon name="success" className="text-success" />
                     </motion.span>
                   ) : state === 'working' ? (
-                    <Icon name="loading" className="text-primary motion-safe:animate-spin" />
+                    <LoaderSmall className="text-primary" />
                   ) : (
                     <span className="size-2 rounded-full bg-muted-foreground/40" />
                   )}
@@ -996,7 +997,7 @@ function FixControls({
   if (state === 'fixing') {
     return (
       <span role="status" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-        <Icon name="loading" size={16} className="motion-safe:animate-spin" />
+        <LoaderSmall size={16} />
         {t('marketing_tools.demo.review.fixing')}
       </span>
     )
