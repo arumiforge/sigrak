@@ -353,7 +353,7 @@ const ABBREVIATIONS = new Set([
 ])
 
 /** Keys that hold a sentence even inside a group of labels. */
-const SENTENCE_KEY = /(^|_)(hint|intro|body|description|note|help)$/
+const SENTENCE_KEY = /(^|_)(hint|intro|body|description|note|help|alt)$/
 
 /** Files whose every value is a label: the menus (nav.json). */
 const LABEL_FILES = new Set(['nav'])

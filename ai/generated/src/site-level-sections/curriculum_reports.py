@@ -83,7 +83,7 @@ def report(teacher, mi=False):
         parts.append(prop("jendela-nako", 12.55, 5.19, 2.2))
     x, y = 12.75, 8.2
     parts.extend((
-        floor_shadow(x - 3.9, y - 0.3, 8.4, 5.8),
+        floor_shadow(x - 3.9, y - 0.3, 8.4, 5.3),
         prop("kursi", x, y),
         figure(teacher, x, y),
         prop("meja-guru", x, y + 2.87),

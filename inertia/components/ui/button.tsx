@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Slot } from 'radix-ui'
-import { Icon } from '~/components/icon'
+import { LoaderSmall } from '~/components/ui/loader'
 import { cn } from '~/lib/utils'
 
 /**
@@ -113,7 +113,7 @@ function Button({
         children
       ) : (
         <>
-          {loading && <Icon name="loading" />}
+          {loading && <LoaderSmall />}
           {children}
         </>
       )}

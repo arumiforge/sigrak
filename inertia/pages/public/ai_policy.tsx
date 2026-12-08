@@ -10,6 +10,9 @@ import {
   StoryHero,
 } from '~/components/marketing/sections'
 import { siteLinks } from '~/components/marketing/site_links'
+import aiGuru from '~/images/section/ai-guru.svg?url'
+import aiKunci from '~/images/section/ai-kunci.svg?url'
+import aiMurid from '~/images/section/ai-murid.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.ai_policy.${key}`
@@ -42,7 +45,7 @@ export default function AiPolicy() {
       <SplitBand
         id="kunci-ai"
         title={t(k('keys.headline'))}
-        aside={<IconPanel icon="key" category={3} />}
+        aside={<IconPanel icon="key" category={3} scene={aiKunci} />}
       >
         <p>{t(k('keys.body'))}</p>
         <p>{t(k('keys.body_2'))}</p>
@@ -78,7 +81,7 @@ export default function AiPolicy() {
         id="murid"
         title={t(k('pupils.headline'))}
         reverse
-        aside={<IconPanel icon="users" category={5} />}
+        aside={<IconPanel icon="users" category={5} scene={aiMurid} />}
       >
         <p>{t(k('pupils.body'))}</p>
       </SplitBand>
@@ -87,7 +90,7 @@ export default function AiPolicy() {
         id="guru"
         title={t(k('teacher.headline'))}
         muted
-        aside={<IconPanel icon="write" category={1} />}
+        aside={<IconPanel icon="write" category={1} scene={aiGuru} />}
       >
         <p>{t(k('teacher.body'))}</p>
       </SplitBand>

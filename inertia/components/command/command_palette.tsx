@@ -22,7 +22,7 @@ import {
   MIN_SEARCH_LENGTH,
   sequenceKeys,
 } from '~/components/command/palette_logic'
-import { Icon, iconNames } from '~/components/icon'
+import { iconNames } from '~/components/icon'
 import { IconBox } from '~/components/patterns/icon_box'
 import {
   Command,
@@ -43,6 +43,7 @@ import { variants } from '~/lib/motion'
 import type { NavItem, SchoolRole } from '~/lib/navigation'
 import { extraNavTargets, navShortcut } from '~/lib/nav_shortcuts'
 import { filterOptions } from '~/lib/option_filter'
+import { LoaderSmall } from '~/components/ui/loader'
 
 /**
  * The command palette (interaction-patterns.md, Command palette; UX-04,
@@ -378,7 +379,7 @@ function PaletteBody({
         trailing={
           <>
             <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-              {searchPending && <Icon name="loading" size={16} />}
+              {searchPending && <LoaderSmall size={16} />}
             </span>
             {!desktop && (
               <Button

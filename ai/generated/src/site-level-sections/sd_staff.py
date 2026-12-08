@@ -92,15 +92,15 @@ def sd_guru():
     parts.extend((
         blank_corkboard(board_x, board_y, board_z),
         place(PARTS / "sd-guru-blank-cards", board_x, board_y, board_z),
+        shadow(12.6, 7.95, 1.7, 1.6),
+        tracksuit_teacher(13.1, 8.35),
+        place(PARTS / "sd-guru-ball", 14.96, 8.48, 6),
         shadow(7.41, 9.65, 5.64, 6.73),
         prop("kursi", 8.19, 12.56, facing="kanan"),
         cast("guru-c-duduk", 8.19, 12.56, "kanan"),
         prop("meja-guru", 11.43, 12.56, facing="kanan"),
         prop("map", 11.15, 13.94, 5, "kanan"),
         prop("gelas-teh", 11.65, 10.45, 5, "kanan"),
-        shadow(10.28, 7.73, 2.4, 2.24),
-        tracksuit_teacher(10.78, 8.19),
-        place(PARTS / "sd-guru-ball", 10.18, 9.0, 4.1),
     ))
     return parts
 

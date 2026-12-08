@@ -10,6 +10,7 @@ import {
   StoryHero,
   TermGrid,
 } from '~/components/marketing/sections'
+import peranOperator from '~/images/hero/peran-operator.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.operator.${key}`
@@ -37,6 +38,7 @@ export default function ForOperators() {
         lead={t(k('lead'))}
         icon="settings"
         category={3}
+        scene={{ src: peranOperator, alt: t(k('hero_alt')) }}
         actions={
           <>
             <ContactButton />

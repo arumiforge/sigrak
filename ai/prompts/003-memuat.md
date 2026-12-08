@@ -4,7 +4,7 @@ name: memuat
 kind: svg
 batch: loaders
 files: img/memuat/memuat-kecil.svg, img/memuat/memuat-halaman.svg, css/memuat.css
-status: generated
+status: done
 ---
 
 # 003 — memuat (loaders)

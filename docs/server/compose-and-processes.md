@@ -202,10 +202,10 @@ Batas memori disetel untuk `sigrak-1` (8 core, 24 GB, D-496) di RS-39 (D-508). K
 | nginx | 1 | 256 MB | 64 MB | — | 256 MB |
 | PgBouncer | 1 | 128 MB | 32 MB | — | 128 MB |
 | **Produksi** | | | **5,1 GiB** | | **16,2 GiB** |
-| `sigrak-ops`: GlitchTip (4 layanan) 1,9 GB, Netdata 512 MB, Uptime Kuma, PgHero, Backrest masing-masing 384 MB, Portainer 256 MB, docker-proxy 64 MB | | | — | | 3,8 GiB |
+| `sigrak-ops`: GlitchTip (3 layanan) 1,7 GB, Netdata 512 MB, Uptime Kuma, PgHero, Backrest masing-masing 384 MB, Portainer 256 MB, docker-proxy 64 MB | | | — | | 3,6 GiB |
 | CrowdSec | 1 | 512 MB | — | — | 0,5 GiB |
-| **Jumlah di `sigrak-1`** | | | | | **20,5 GiB** |
-| Sistem, Docker, `cloudflared`, cache disk | | | | | sisanya, sekitar 2,5 GiB |
+| **Jumlah di `sigrak-1`** | | | | | **20,3 GiB** |
+| Sistem, Docker, `cloudflared`, cache disk | | | | | sisanya, sekitar 2,7 GiB |
 
 Cara membaca tabel:
 

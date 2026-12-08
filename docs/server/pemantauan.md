@@ -17,7 +17,7 @@ File-nya ada di repo: `deploy/ops/compose.yaml`, contoh pengaturan `deploy/ops/s
 
 Better Stack (di luar VPS) memeriksa situs dari luar, menjalankan halaman status, dan menerima heartbeat backup; peringatannya ke Slack ([halaman-status.md](halaman-status.md)). Bila Better Stack berbunyi tetapi Uptime Kuma dan Netdata diam, kemungkinan besar VPS atau tunnelnya yang mati ([runbook-insiden.md](runbook-insiden.md)).
 
-Pemakaian sumber daya: semua alat ini memakai sekitar 1–1,5 GB RAM dalam keadaan biasa (GlitchTip sendiri sekitar 500 MB), dengan batas atas sekitar 3,8 GiB, tanpa cadangan memori ([compose-and-processes.md](compose-and-processes.md#memori-di-sigrak-1-24-gb)). Netdata menyimpan data paling banyak sekitar 1,4 GB di disk.
+Pemakaian sumber daya: semua alat ini memakai sekitar 1–1,5 GB RAM dalam keadaan biasa (GlitchTip sendiri sekitar 500 MB), dengan batas atas sekitar 3,6 GiB, tanpa cadangan memori ([compose-and-processes.md](compose-and-processes.md#memori-di-sigrak-1-24-gb)). Netdata menyimpan data paling banyak sekitar 1,4 GB di disk.
 
 ## 1. Menyalakan pertama kali
 
@@ -171,7 +171,7 @@ ops --profile backup up -d --wait backrest
 ## 9. Perawatan
 
 - **Setiap hari**: baca peringatan di Slack dan Telegram, lihat error baru di GlitchTip ([jadwal-perawatan.md](jadwal-perawatan.md)).
-- **Pembaruan**: image di `deploy/ops/compose.yaml` dipatok ke versi dan digest tertentu; Renovate membuka PR saat ada versi baru. Setelah PR digabung: `git -C /opt/apps/sigrak/src pull`, lalu `ops pull && ops up -d --wait`. Portainer selalu ikut versi stabil terbaru (D-425).
+- **Pembaruan**: image di `deploy/ops/compose.yaml` dipatok ke versi dan digest tertentu; Renovate membuka PR saat ada versi baru. Setelah PR digabung: `git -C /opt/apps/sigrak/src pull`, lalu `ops pull && ops up -d --wait --remove-orphans`. `--remove-orphans` menghentikan kontainer layanan yang sudah dihapus dari `compose.yaml` (misalnya `glitchtip-worker`, yang sejak GlitchTip 7 digabung ke `glitchtip-web`). Portainer selalu ikut versi stabil terbaru (D-425).
 - **Tiga bulan sekali**: kirim notifikasi uji dari setiap alat (Uptime Kuma **Test**, perintah uji Netdata di atas, aturan uji di GlitchTip) dan pastikan sampai.
 - **Data GlitchTip** ada di volume `sigrak-ops_glitchtip-postgres`. Data ini bisa dibuat ulang dari nol (error baru akan masuk lagi), jadi tidak ikut backup harian; DSN berubah bila GlitchTip dipasang ulang.
 
@@ -180,7 +180,7 @@ ops --profile backup up -d --wait backrest
 | Gejala | Periksa | Tindakan |
 |---|---|---|
 | Panel menjawab 502 lewat Cloudflare | `ops ps`, lalu `curl -sI http://127.0.0.1:<port>/` | Restart layanannya (`ops restart <layanan>`); pastikan port di tunnel sama dengan `/opt/apps/PORTS` |
-| GlitchTip tidak menerima error baru | `ops logs --tail=100 glitchtip-web glitchtip-worker`; `SENTRY_DSN` di `stack.env` aplikasi memakai host `glitchtip:8000` | Kontainer aplikasi harus ada di jaringan `sigrak-ops-ingest` (`docker network inspect sigrak-ops-ingest`) |
+| GlitchTip tidak menerima error baru | `ops logs --tail=100 glitchtip-web`; `SENTRY_DSN` di `stack.env` aplikasi memakai host `glitchtip:8000` | Kontainer aplikasi harus ada di jaringan `sigrak-ops-ingest` (`docker network inspect sigrak-ops-ingest`) |
 | Netdata tidak menampilkan PostgreSQL atau Redis | `ops logs netdata \| grep -i -E "postgres\|redis"` | Peran `sigrak_monitor` dan kata sandinya; kontainer database ada di `sigrak-ops-probe` |
 | Peringatan Telegram tidak datang | Perintah uji Netdata; tombol **Test** di Uptime Kuma | Token dan chat ID di `stack.env`, bot masih anggota grup |
 | `docker compose up` gagal: `network sigrak-ops-ingest not found` | — | Jalankan `networks.sh` lagi |

@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT))
 
 from iso import Part, box, coords, iso, palette, place, polygon, recolour, tight_view_box, write_svg
+from religion_classes import door_at
 
 
 def pupil(name, pose, x, y, facing, *, boy=False):
@@ -131,20 +132,20 @@ def tablet(x, y, z):
 
 def mi_wali_kelas():
     parts = [
-        *box(6.7, 7.15, 0, 7.37, 0.53, 13.82, "chalk-white"),
-        *box(6.7, 7.68, 0, 7.37, 0.11, 1.42, "sage"),
-        *box(14.07, 7.15, 13, 4.9, 0.53, 0.82, "chalk-white"),
-        *box(18.97, 7.15, 0, 0.65, 0.53, 13.82, "chalk-white"),
-        *box(18.97, 7.68, 0, 0.65, 0.11, 1.42, "sage"),
-        place(KIT / "props/pintu", 16.54, 7.46, 0),
+        *box(6.7, 7.15, 0, 7.69, 0.53, 12.2, "chalk-white"),
+        *box(6.7, 7.68, 0, 7.69, 0.11, 1.42, "sage"),
+        *box(14.39, 7.15, 11.31, 4.3, 0.53, 0.89, "chalk-white"),
+        *box(18.69, 7.15, 0, 0.93, 0.53, 12.2, "chalk-white"),
+        *box(18.69, 7.68, 0, 0.93, 0.11, 1.42, "sage"),
+        door_at(16.54, 7.46, 0.87),
         place(KIT / "props/papan-gabus", 9.74, 7.94, 3.63),
-        floor_patch(6.05, 9.15, 9.35, 5.85, "#000000", 0.10),
-        place(KIT / "props/kursi", 11.6, 9.14, 0),
-        place(KIT / "cast/guru-e-duduk", 11.6, 9.14, 0),
-        *pupil(2, "berdiri", 6.53, 12.16, "kanan", boy=True),
-        place(KIT / "props/buku", 7.72, 12.7, 4.83, "kanan"),
-        place(KIT / "props/meja-guru", 11.6, 12.18, 0),
-        tablet(11.65, 11.69, 5),
-        place(KIT / "props/pensil", 12.47, 13.25, 5),
+        floor_patch(6.05, 8.75, 9.2, 4.8, "#000000", 0.10),
+        place(KIT / "props/kursi", 11.6, 8.74, 0),
+        place(KIT / "cast/guru-e-duduk", 11.6, 8.74, 0),
+        *pupil(2, "berdiri", 6.53, 11.76, "kanan", boy=True),
+        place(KIT / "props/buku", 7.72, 12.3, 4.83, "kanan"),
+        place(KIT / "props/meja-guru", 11.6, 11.78, 0),
+        tablet(11.65, 11.29, 5),
+        place(KIT / "props/pensil", 12.47, 12.85, 5),
     ]
     return parts

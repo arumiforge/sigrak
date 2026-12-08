@@ -29,10 +29,9 @@ def write_part(name, parts):
     return target
 
 
-def corridor_door(y):
-    # Fit the cut-away wall using a slightly shorter copy of the kit doorway.
-    door = sized_part(place(KIT / "props/pintu", 0, 0, 0, "kanan"), 0.87)
-    x_shift, y_shift = iso(13.46, y, 0)
+def door_at(x, y, scale, facing="kiri"):
+    door = sized_part(place(KIT / "props/pintu", 0, 0, 0, facing), scale)
+    x_shift, y_shift = iso(x, y, 0)
     offsets = (x_shift, y_shift) * 2
     part = Part(f'<g transform="translate({coords((x_shift, y_shift))})">{door.markup}</g>',
                 tuple(value + offset for value, offset in zip(door.bounds, offsets)))
@@ -74,11 +73,11 @@ def walking_pupil(name, step):
 
 def sd_agama():
     parts = []
-    wall_x, wall_height = 13.24, 12.2
-    near, far = 8.2, 14.05
-    half_door, frame_top = 2.15, 11.31
-    spans = ((4.5, near - half_door), (near + half_door, far - half_door),
-             (far + half_door, 17.75))
+    wall_x, wall_height = 13.24, 11.55
+    near, far = 8.95, 13.4
+    half_door, frame_top = 2.075, 10.92
+    spans = ((5.55, near - half_door), (near + half_door, far - half_door),
+             (far + half_door, 16.2))
     for start, end in reversed(spans):
         parts.extend(box(wall_x, start, 0, 0.45, end - start, wall_height, "chalk-white"))
         parts.extend(box(wall_x + 0.45, start, 0, 0.06, end - start, 1.42, "sage"))
@@ -87,7 +86,7 @@ def sd_agama():
         parts.extend(box(wall_x, y - half_door, frame_top, 0.45,
                          2 * half_door, wall_height - frame_top, "chalk-white"))
         parts.append(floor_panel(13.3, y - 1.97, 4.6, 3.94, palette["paper-cream"][1], 0.44))
-        parts.append(corridor_door(y))
+        parts.append(door_at(13.46, y, 0.84, "kanan"))
 
     parts.append(place(KIT / "props/tanaman", 11.8, 12.8, 0, "kanan"))
     parts.append(floor_panel(15.02, 6.65, 1.35, 1.50, "#000000", 0.10))
@@ -140,20 +139,20 @@ def madrasah_pupil(name, x, y):
 
 
 def mi_agama():
-    book = place(KIT / "props/buku", 11.02, 13.25, 5)
+    book = place(KIT / "props/buku", 12.22, 13.25, 5)
     return [
-        *box(3.45, 5.32, 0, 16.2, 0.48, 7.45, "chalk-white"),
-        *box(3.45, 5.80, 0, 16.2, 0.08, 1.17, "sage"),
-        place(KIT / "props/papan-tulis", 8.05, 5.99, 1.77),
+        *box(3.45, 5.32, 0, 15.6, 0.48, 7.15, "chalk-white"),
+        *box(3.45, 5.80, 0, 15.6, 0.08, 1.17, "sage"),
+        place(KIT / "props/papan-tulis", 8.05, 5.99, 1.37),
         place(mushola_window(), 16.06, 5.92, 1.66),
-        floor_panel(5.65, 6.95, 1.72, 1.51, "#000000", 0.10),
-        place(KIT / "cast/guru-d-menunjuk", 6.33, 7.32, 0, "kanan"),
-        floor_panel(9.55, 9.98, 8.30, 5.47, "#000000", 0.10),
-        *madrasah_pupil("murid-2", 12.15, 10.41),
-        *madrasah_pupil("murid-4", 15.39, 10.41),
-        place(KIT / "props/meja-murid", 13.63, 13.22, 0),
-        place(KIT / "props/buku-terbuka", 12.25, 12.83, 5),
-        place(KIT / "props/buku-terbuka", 15.42, 12.85, 5),
+        floor_panel(5.65, 10.7, 1.72, 1.51, "#000000", 0.10),
+        place(KIT / "cast/guru-d-menunjuk", 6.33, 11.07, 0, "kanan"),
+        floor_panel(10.75, 9.98, 8.30, 4.62, "#000000", 0.10),
+        *madrasah_pupil("murid-2", 13.35, 10.41),
+        *madrasah_pupil("murid-4", 16.59, 10.41),
+        place(KIT / "props/meja-murid", 14.83, 13.22, 0),
+        place(KIT / "props/buku-terbuka", 13.45, 12.83, 5),
+        place(KIT / "props/buku-terbuka", 16.62, 12.85, 5),
         recolour(book, "terracotta", "accent"),
-        place(KIT / "props/pensil", 16.03, 13.2, 5, "kanan"),
+        place(KIT / "props/pensil", 17.23, 13.2, 5, "kanan"),
     ]

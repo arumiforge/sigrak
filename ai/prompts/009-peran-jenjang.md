@@ -5,7 +5,7 @@ kind: isometric
 area: hero
 ratio: 4:3
 batch: site-roles
-status: requested
+status: done
 ---
 
 # 009 — peran-guru, peran-kepala-sekolah, peran-operator, peran-pengawas, jenjang-sd-hero, jenjang-mi-hero
