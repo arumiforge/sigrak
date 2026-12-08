@@ -68,3 +68,5 @@ The copies are SIGRAK's own and may be adapted to SIGRAK (marked **SIGRAK:** and
 - Claim a task in `PROGRESS.md` before starting; update it when done. Follow `docs/agent/WORKFLOW.md`.
 - Docs flow: `docs/drafts/` (in progress, English) → `docs/final/` (approved, English) → `docs/pdf/` (generated, Indonesian).
 - Save tokens: read only what the task needs, keep agent files concise, link instead of repeating.
+- Sessions auto-compact at 350K tokens of context (`autoCompactWindow` in `.claude/settings.json`); hand off before a long task runs past it.
+- No history in agent files: a changed decision is rewritten in place and the old text deleted; old handoff notes and done rows are deleted, not archived. Git history is the record (D-433).
