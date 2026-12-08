@@ -24,8 +24,11 @@ Follows SIGRAK's copy of Fondasi's agent workflow (`docs/fondasi/agent-workflow.
    to confirm it (D-441).
 
 ## During
+- Context window: sessions auto-compact at 350K tokens (`autoCompactWindow` in `.claude/settings.json`). When a task
+  will not fit, finish a clean step, hand off (End) and let a new session continue.
 - Task list for multi-step work; decisions recorded in `DECISIONS.md` as they happen (and `CONTEXT.md` if the stack or a
-  convention changes); ask the owner for choices that are theirs.
+  convention changes); a changed decision is rewritten in place and what it replaces is deleted, with no history note
+  (D-433); ask the owner for choices that are theirs.
 - Two tasks never edit the same file; shared agent files get small line-level edits.
 - Cloud session: run independent commands as parallel tool calls or in the background, and independent parts of the
   task as parallel sub-agents in one message; one test run at a time against `sigrak_test` (D-442).
@@ -35,5 +38,5 @@ Follows SIGRAK's copy of Fondasi's agent workflow (`docs/fondasi/agent-workflow.
 
 ## End
 Fill *Result* in the task file and set its status (`review` or `done`); add a short handoff note in `PROGRESS.md`
-(trim stale notes); commit, push, open or update the PR. After the merge, delete the task branch on the remote and
-locally (D-148). No emails, names, IPs or tokens in the repository.
+(at most five; delete older ones, no archive); commit, push, open or update the PR. After the merge, delete the task
+branch on the remote and locally (D-148). No emails, names, IPs or tokens in the repository.

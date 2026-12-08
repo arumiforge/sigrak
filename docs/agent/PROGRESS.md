@@ -1,6 +1,6 @@
 # Progress
 
-Single source of truth for what is happening. Keep it short: move finished phases to `archive/` when they stop being useful.
+Single source of truth for what is happening. Keep it short: delete finished rows and old notes instead of archiving them (D-433); git history keeps them.
 
 Status values: `todo` · `in-progress` · `blocked` · `review` · `done`.
 Owner = branch name or session label of whoever claimed the task.
@@ -12,9 +12,8 @@ Owner = branch name or session label of whoever claimed the task.
 - **Done:** R0 (spikes, setup, decisions), R1 foundation, R2 staff console, most of R3 (`sigrak-1` live since 2026-12-02), UX-01…UX-05, UX-12b, UX-12c. Phases 0–3 (product docs) were done on 2026-11-01; Phase 4 designs are on hold.
 - **Running:** R3-10 (ops stack, load test, items in the 2026-12-02 handoff note); Codex jobs in `ai/JOBS.md` (D-517).
 - **Next:** RS-45 (level-neutral schema) and RS-46 (SMP/MTs data), then R4 (new-stack docs with PDFs) and R5 (Phase 5 slices for SD/MI and SMP/MTs, starting with P5-04 content core).
-- **Decisions:** `DECISIONS.md` holds only what applies now (pruned 2026-12-07, D-433); removed IDs are listed at its end with what replaced them; the full log before pruning is at commit `ff759d53`.
+- **Decisions:** `DECISIONS.md` holds only what applies now, with no history notes (D-433); removed IDs are mapped to their successors at its end. Search it by ID or keyword.
 - **Repository:** private `arumiforge/sigrak` with a clean history since 2026-11-27 (D-423); PR numbers below #94 in older task files refer to the previous repository. Server guides: `docs/server/`. Owner's handbook: `docs/handbook/index.html` (update it with every decision that changes it).
-- **History:** the full phase tables are in `archive/progress-phases-2026-12-07.md`; older handoff notes in `archive/`.
 
 ## Open decisions blocking work
 
@@ -22,7 +21,7 @@ Owner = branch name or session label of whoever claimed the task.
 
 ## Open tasks
 
-Every task that is not done, grouped by the phase it came from. Done rows are in `archive/progress-phases-2026-12-07.md`; add new tasks here.
+Every task that is not done, grouped by the phase it came from; delete a row once it is done (its task file keeps the result). Add new tasks here.
 
 ### Phase 2 — data and technical docs · done
 
@@ -121,10 +120,10 @@ Every task that is not done, grouped by the phase it came from. Done rows are in
 
 ## Handoff notes
 
-Short notes for the next agent (newest first, at most five notes; move older ones to `archive/`). Older notes: `archive/handoff-notes-2026-10-30-to-11-01.md`, `archive/handoff-notes-2026-11-03-to-11-11.md`, `archive/handoff-notes-2026-11-27-to-12-01.md`, `archive/handoff-notes-2026-12-02.md`, `archive/handoff-notes-2026-12-07.md`.
+Short notes for the next agent (newest first, at most five notes; delete older ones, D-433).
 
 - 2026-12-08 (RS-55, policy scan 2026) — Draft `docs/drafts/policy-scan-2026-12.md`: STEM 2026 is a BSKAP guide (Sep 2025), a national STEM program launched in Kudus (Sep 2026) and training, not a rule; CP, structure and JP unchanged. Main new rule: SKB of seven ministers on digital technology and AI (12 Mar 2026, binding; teachers verify AI drafts, per-task AI policy). Ten official files in `docs/sources/` (SKB and nine circulars, none overwritten), three draft extracts (SKB, SE 1/2026, SE 18/2026), digest §2/§6 corrections and new §16 gaps. Owner questions Q1…Q13 in the draft §9; Q13 asks the owner to fetch the JDIH PDFs the work environment could not reach (22/2026 muatan lokal first, before RS-18).
+- 2026-12-08 (session limits, D-433) — Sessions auto-compact at a 350K-token context window (`autoCompactWindow` in `.claude/settings.json`). `DECISIONS.md` now carries no history: "pruned" notes stripped, D-017 and D-021 (superseded by D-527, D-529) deleted, *Removed IDs* cut to a bare ID → successor map; `docs/agent/archive/` deleted. From now on, change a decision in place and delete what no longer applies (D-433).
 - 2026-12-08 (RS-49, Alur SIGRAK) — Owner interview on the blueprint and the research digest (both in `docs/sources/`): SIGRAK is now a kerangka kerja sekolah with Alur SIGRAK (Perencanaan · Pembelajaran di Kelas · Asesmen · Refleksi & Tindak Lanjut); new tagline and promise replace D-017; AI content is the Perencanaan tool; menu Rencana · Di Kelas · Asesmen · Refleksi · Kelas Saya with Hari Ini as home (D-529); "Ubah rencana" (D-530); per-teacher visibility with access log (D-531); evidence statuses (D-532); no programming terms anywhere (D-526). Plan in `docs/drafts/alur-sigrak.md`. **Claude next:** RS-50 and RS-51 in parallel, then RS-52…RS-54.
 - 2026-12-07 (RS-44, SMP/MTs and Codex review) — Owner interview: SIGRAK now covers SD/MI and SMP/MTs, built in parallel in every R5 slice with one joint launch, one system and database, pages `/smp` and `/mts` (D-520); schema made level-neutral first (D-521, RS-45); QR and per-lesson attendance, poin tata tertib, BK and face attendance in the first release for every level (D-522, D-523: on-device matching, DPIA, parental consent); SMP/MTs priced higher, data drafted by agents now, TKA for both (D-524); illustrations sized to the subject (D-525). Codex: #101 (J-03) merged; J-04…J-08 and J-10…J-12 set to `fix` with lists in `ai/JOBS.md`. **Owner:** delete the remote branch `art/codex-20261207-loaders`; start a Codex run for the `fix` jobs. **Claude next:** install the loaders (J-03 → `done`), review the fix PRs, then RS-45.
 - 2026-12-07 (J-03 review, D-519) — Codex's loaders (#101) reviewed: cube, skeleton, CSS contract and reduced motion pass; J-03 set to `fix` with six fixes to the page loader (see-through leaf, loop jump, small bar and pencil, 0.7 px dip, undeclared paper tones, 64 px demo); brief 003 now allows one lighter paper tone. A Codex run now works through every `fix` and `ready` job, one PR each (D-519, new starter prompt in `ai/README.md`). New briefs 011–014 and jobs J-09 (role share images, waits for J-06 and J-08), J-10…J-12 (16:10 section scenes in place of `IconPanel` on the role, level, About and AI policy pages). **Claude next:** review each Codex PR on its own; after merges, install and wire the scenes (`IconPanel` → image, `alt=""`) and the share images (`PublicHead` `image`).
-- 2026-12-07 (J-01 logo) — Codex's final logo set merged (#93, after one fix round) and installed: `public/favicon.svg`, `favicon.ico`, `icons/` (apple-touch, 192, 512, maskable 192 and 512; the 16 and 32 px PNGs are gone), `site.webmanifest`; inline SVG components `inertia/components/brand/logo.tsx` (`LogoLockup`, `LogoMark`, colours from the new `--logo-*` tokens) in the shell `Wordmark` and the public site header; the placeholder share image now carries the white lockup (`scripts/brand/placeholder-assets.mjs` makes only that image until brief 005). J-01 is `done`; next Codex jobs: J-02 (kit), J-03 (loaders).
