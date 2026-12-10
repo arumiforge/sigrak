@@ -548,7 +548,7 @@ Fixes: —
 
 ## J-10 — Section scenes of the role pages
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-role-sections` (#108)
 - **Batch:** `site-role-sections` · **Brief:** [`prompts/012-bagian-peran.md`](prompts/012-bagian-peran.md) ·
   **Needs:** J-02

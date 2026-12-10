@@ -44,7 +44,7 @@ All briefs were restyled to isometric on 2026-12-07 (D-516); the first deliverie
 | 009 | [peran-jenjang](prompts/009-peran-jenjang.md) — six hero scenes for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-roles | done |
 | 010 | [kit-isometrik](prompts/010-kit-isometrik.md) — shared isometric kit: grid helper, palette, cast in every pose, props (the source of every illustration) | iso-kit | done |
 | 011 | [bagikan-peran](prompts/011-bagikan-peran.md) — share images for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-share-roles | requested |
-| 012 | [bagian-peran](prompts/012-bagian-peran.md) — six section scenes of the role pages (16:10, in place of `IconPanel`) | site-role-sections | requested |
+| 012 | [bagian-peran](prompts/012-bagian-peran.md) — six section scenes of the role pages (16:10, in place of `IconPanel`) | site-role-sections | generated |
 | 013 | [bagian-jenjang](prompts/013-bagian-jenjang.md) — ten section scenes of `/sd` and `/madrasah` | site-level-sections | requested |
 | 014 | [bagian-tentang](prompts/014-bagian-tentang.md) — five section scenes of `/tentang` and `/kebijakan-ai` | site-about-sections | done |
 
