@@ -313,7 +313,7 @@ Commit message: `fix(ai): larger group, prop spacing and plant shadow in the log
 
 ## J-05 — Empty-state illustrations
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-states-empty` (#104)
 - **Batch:** `states-empty` · **Brief:** [`prompts/002-kosong.md`](prompts/002-kosong.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/states-empty/build.py`
@@ -354,7 +354,7 @@ Commit message: `fix(ai): fitted contact shadows in the empty states (002)`.
 
 ## J-06 — Share images
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-share` (#105)
 - **Batch:** `site-share` · **Brief:** [`prompts/005-bagikan-situs.md`](prompts/005-bagikan-situs.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-share/build.py`
