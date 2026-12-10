@@ -313,7 +313,7 @@ Commit message: `fix(ai): larger group, prop spacing and plant shadow in the log
 
 ## J-05 — Empty-state illustrations
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-states-empty` (#104)
 - **Batch:** `states-empty` · **Brief:** [`prompts/002-kosong.md`](prompts/002-kosong.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/states-empty/build.py`
