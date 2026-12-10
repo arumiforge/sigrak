@@ -5,7 +5,7 @@ kind: isometric
 area: share
 ratio: 40:21
 batch: site-share-roles
-status: requested
+status: generated
 ---
 
 # 011 — bagikan-guru, bagikan-kepala-sekolah, bagikan-operator, bagikan-pengawas, bagikan-sd, bagikan-madrasah
