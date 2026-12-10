@@ -14,7 +14,7 @@ How phased, parallel work is done so agents stay consistent, save tokens, and ca
 - **Parallel sessions**: each session works on its own short-lived branch, named `<phase>/<task-id>-<slug>` (e.g. `p1/p1-02-architecture`) unless the session was given a branch. Only `main` stays: delete the branch once it is merged (D-148).
 - Two tasks must not edit the same file. If they would, mark one as depending on the other, or split the file.
 - Shared files (`PROGRESS.md`, `DECISIONS.md`, `CONTEXT.md`) get small, line-level edits only, to keep merges easy.
-- PR bodies carry no AI footer; `commit-policy` fails the PR until it is clean. A cloud session's proxy appends the footer on every PR write, so tell the owner to delete it on GitHub; a local session reads the saved body back (`CLAUDE.md`).
+- PR bodies carry no AI footer; `commit-policy` fails the PR until it is clean. A cloud session's proxy appends the footer on every PR write and the `pr-footer` workflow removes it; read the saved body back after that run (`CLAUDE.md`).
 - Repository visibility is never checked and the owner is never asked to confirm it (D-441).
 - In Claude cloud sessions, use the container's full capacity: independent commands as parallel tool calls or in the background, independent parts of a task as parallel sub-agents started in one message (D-442, limits there).
 
