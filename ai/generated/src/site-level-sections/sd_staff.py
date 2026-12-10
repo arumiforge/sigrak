@@ -31,8 +31,8 @@ def shadow(x, y, width, depth):
                    "#000000", 0.10)
 
 
-def corridor_wall():
-    return [*box(4.6, 7.4, 0, 14.9, 0.48, 8.45, "chalk-white"),
+def corridor_wall(height=8.45):
+    return [*box(4.6, 7.4, 0, 14.9, 0.48, height, "chalk-white"),
             *box(4.6, 7.88, 0, 14.9, 0.11, 1.3, "sage")]
 
 
@@ -88,14 +88,14 @@ def sd_guru():
     make_ball()
     make_staff_cards()
     board_x, board_y, board_z = 14.7, 8.04, 3.28
-    parts = corridor_wall()
+    parts = corridor_wall(7.4)
     parts.extend((
         blank_corkboard(board_x, board_y, board_z),
         place(PARTS / "sd-guru-blank-cards", board_x, board_y, board_z),
         shadow(12.6, 7.95, 1.7, 1.6),
         tracksuit_teacher(13.1, 8.35),
         place(PARTS / "sd-guru-ball", 14.96, 8.48, 6),
-        shadow(7.41, 9.65, 5.64, 6.73),
+        shadow(7.41, 9.65, 5.64, 6.45),
         prop("kursi", 8.19, 12.56, facing="kanan"),
         cast("guru-c-duduk", 8.19, 12.56, "kanan"),
         prop("meja-guru", 11.43, 12.56, facing="kanan"),

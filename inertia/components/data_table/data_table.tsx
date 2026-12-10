@@ -581,6 +581,7 @@ export function DataTable<Row extends RowData>({
     body = (
       <EmptyState
         icon="filter"
+        illustration="pencarian"
         title={t('table.states.no_match')}
         description={t('table.states.no_match_hint')}
         action={

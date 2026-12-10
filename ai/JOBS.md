@@ -313,7 +313,7 @@ Commit message: `fix(ai): larger group, prop spacing and plant shadow in the log
 
 ## J-05 — Empty-state illustrations
 
-- **Status:** delivered
+- **Status:** done (merged 2026-12-10, installed 2026-12-10)
 - **Pull request:** `art/codex-20261207-states-empty` (#104)
 - **Batch:** `states-empty` · **Brief:** [`prompts/002-kosong.md`](prompts/002-kosong.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/states-empty/build.py`
@@ -334,27 +334,11 @@ Checks: `python3 ai/tools/check_assets.py 002`
 
 Commit and pull request title: `feat(ai): deliver the isometric empty-state illustrations (002)`
 
-Fixes (review of #104, round 2, 2026-12-08). The round-1 fixes 1–4 are done (larger subjects, pencil, rear-view pinning pose, pupils in front of the doorway) and the plant, pupil and `kosong-bank-soal` shadows fit; keep them. Fix only these:
-
-1. **Fit the three main shadows (round-1 fix 5).** In `documents()`, `search()` and `notifications()` the `shadow()`
-   width and depth are swapped against the object (x is the long side of the desk, the open book and the book stack),
-   so each shadow sticks out 2–4 units to the lower left and leaves the right half of its object bare. Use about
-   `shadow(2.0, 4.2, 8.1, 3.7)` in `kosong-dokumen`, `shadow(0.6, 3.9, 8.6, 5.7)` for the book in `kosong-pencarian`
-   and `shadow(1.85, 2.65, 8.4, 6.8)` in `kosong-notifikasi`: the object's footprint, offset +0.2 to +0.35 in x and y.
-   Check: with the shadows painted red at 960 px, each sits under its object and shows only at the lower right or
-   straight below, never past the object's lower-left edge.
-
-When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
-take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
-link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
-reason; "Nothing." only when that is true.
-Commit message: `fix(ai): fitted contact shadows in the empty states (002)`.
-
 ---
 
 ## J-06 — Share images
 
-- **Status:** delivered
+- **Status:** done (merged 2026-12-10, installed 2026-12-10)
 - **Pull request:** `art/codex-20261207-site-share` (#105)
 - **Batch:** `site-share` · **Brief:** [`prompts/005-bagikan-situs.md`](prompts/005-bagikan-situs.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-share/build.py`
@@ -374,21 +358,6 @@ Steps:
 Checks: `python3 ai/tools/check_assets.py 005`
 
 Commit and pull request title: `feat(ai): deliver the isometric share images (005)`
-
-Fixes (review of #105, round 2, 2026-12-08). `bagikan-fitur` and `bagikan-harga`, the held phone, the tea glass, the tabs, the table, the named Inkscape dependency and the exports are right; keep them. Fix only these:
-
-1. **Centre `bagikan-beranda` and keep the slab inside the frame (D-525, round-1 fix 1).** The drawing runs from
-   y 82 to 630 and the slab's front corner (y 630.5) is cut by the bottom edge. Trim the slab to about 0.5 grid unit
-   beyond the shadows and the chair (roughly 8.7 × 8.6 instead of 9.3 × 9.6, no empty strip behind the chair), then
-   move the scene up so the top and bottom margins are within one grid unit (34 px) of each other; lower the scale a
-   little only if needed. Check: nothing touches the frame, the subject is still at least 350 px high and centred at
-   y 315 ± 30, nothing lies left of x 500. Export the JPG and WebP again.
-
-When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
-take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
-link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
-reason; "Nothing." only when that is true.
-Commit message: `fix(ai): centre the home share image (005)`.
 
 ---
 
@@ -519,7 +488,7 @@ Commit message: `fix(ai): doorway, wave, teacher placement, MI window and larger
 
 ## J-09 — Share images of the role and level pages
 
-- **Status:** waiting
+- **Status:** ready
 - **Pull request:** —
 - **Batch:** `site-share-roles` · **Brief:** [`prompts/011-bagikan-peran.md`](prompts/011-bagikan-peran.md) ·
   **Needs:** J-06, J-08
@@ -548,7 +517,7 @@ Fixes: —
 
 ## J-10 — Section scenes of the role pages
 
-- **Status:** delivered
+- **Status:** done (merged 2026-12-10, installed 2026-12-10)
 - **Pull request:** `art/codex-20261207-site-role-sections` (#108)
 - **Batch:** `site-role-sections` · **Brief:** [`prompts/012-bagian-peran.md`](prompts/012-bagian-peran.md) ·
   **Needs:** J-02
@@ -573,31 +542,11 @@ without error and changes no file.
 
 Commit and pull request title: `feat(ai): deliver the isometric section scenes of the role pages (012)`
 
-Fixes (review of #108, round 2, 2026-12-08). The larger scenes, the constants (`SLAB_SIZE`, `SCENE_ORIGIN`, `SCENE_SCALE` 1.38), the class facing the teacher, the desks apart, `pengawas-pkks`, the window in `guru-nilai` and the PR note are right; keep them (J-11 and J-12 use the same constants). Fix only these:
-
-1. **`kepsek-data`: cabinet against the wall (round-1 fix 5).** The cabinet stands 1 unit in front of the wall, so the
-   end of the green wall strip pokes out beside the middle drawer, next to the padlock, like a drawer pulled out, and
-   its shadow runs about 1 unit to −x. Move `lemari-arsip` and the padlock about −1 in y so the cabinet's back
-   touches the wall strip (anchor y ≈ 6.0), move the plant with them if needed, and start the cabinet's contact shadow
-   at its −x edge (x ≈ 8.5). Check at 560 px: about 1 unit of wall shows left of the cabinet, no green sliver by the
-   drawers.
-2. **Margins in `guru-di-kelas` and `kepsek-mengajar`.** Both leave only 13 units at the top and bottom of the
-   500-unit height (the other four 26–34). Keep at least 25 units (5 %) top and bottom: trim the slab's front floor and
-   the wall's end to about 0.5 unit beyond the nearest object, and lower the wall to about 0.5 unit above the board if
-   needed. Do not change `SCENE_SCALE`. Check: the alpha bounding box of the whole drawing leaves at least 25 units at
-   the top and bottom.
-
-When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
-take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
-link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
-reason; "Nothing." only when that is true.
-Commit message: `fix(ai): cabinet against the wall and margins in the role section scenes (012)`.
-
 ---
 
 ## J-11 — Section scenes of the level pages
 
-- **Status:** delivered
+- **Status:** done (merged 2026-12-10, installed 2026-12-10)
 - **Pull request:** `art/codex-20261207-site-level-sections` (#109)
 - **Batch:** `site-level-sections` · **Brief:** [`prompts/013-bagian-jenjang.md`](prompts/013-bagian-jenjang.md) ·
   **Needs:** J-02
@@ -621,31 +570,6 @@ Checks: `python3 ai/tools/check_assets.py 013` · `python3 ai/generated/src/site
 without error and changes no file.
 
 Commit and pull request title: `feat(ai): deliver the isometric section scenes of the level pages (013)`
-
-Fixes (review of #109, round 2, 2026-12-08). The shared constants, the walls above the doors in `sd-agama`, the door inside the wall in `mi-wali-kelas`, the binder in hand in both kurikulum scenes, the card in `sd-muatan-lokal`, `mi-kbc` and the respect rules are right; keep them. Fix only these:
-
-1. **Margins.** `sd-agama` (3 units), `mi-agama` (2) and `mi-wali-kelas` (4) touch the top and bottom of the
-   500-unit height; at 560 px the wall top and GURU-D's peci touch the box edge. Keep at least 25 units (5 %) on every
-   side, as J-10 now does: for example the 0.87 door with a 12.2 wall in `mi-wali-kelas`, and a shorter front floor.
-   Do not change `SCENE_SCALE`; if a scene cannot fit, say so under "Not done or different".
-2. **Shadows on the floor.** The trimmed slabs leave contact shadows hanging past the floor (`mi-wali-kelas` ends at
-   y 15.0 against a floor edge at 14.15, so a grey band floats below the slab; `sd-rapor` and `mi-rapor` lay a band
-   across the slab's side face; `mi-agama` goes slightly over). Trim each to the floor: the `mi-wali-kelas`
-   `floor_patch`, the `report()` floor shadow and the `mi-agama` desk shadow. Check: no grey outside the slab top.
-3. **`sd-guru`: ball under his arm (round-1 fix 6).** The ball at (10.18, 9.0, 4.1) is inside the `meja-guru` outline
-   (x 9.68–13.18, y 8.96–16.16) just under the top, so it reads as resting on the tea glass, and GURU-B's legs are drawn
-   over the desk end. Put the ball outside the desk outline, against his hanging arm at hip height, painted after him;
-   then paint the desk, map and glass after GURU-B or move him clear of the desk. Check at 4×: the ball touches his
-   arm, not the desk or the glass, and no leg is drawn over the desk.
-4. **`mi-agama`: the teacher on the floor (round-1 fix 7).** At (6.33, 7.32) his feet sit just behind the desk top, so
-   he looks as if he stands on the desk. Move GURU-D so his shoes show on the floor, clear of the desk outline, his
-   pointing hand still over the board. Check at 560 px.
-
-When you merge `main` into the branch, `ai/JOBS.md`, `ai/README.md` or `ai/generated/demo/index.html` may conflict:
-take `main`'s version of the file, then set this job's `Status:` to `delivered` (and put back your queue row and demo
-link). Under "Not done or different" in the PR body, name every point below you could not do as written, with the
-reason; "Nothing." only when that is true.
-Commit message: `fix(ai): margins, shadows, ball and teacher placement in the level section scenes (013)`.
 
 ---
 

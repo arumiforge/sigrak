@@ -584,7 +584,9 @@ function MonthList(props: Props & { month: string }) {
 function YearList(props: Props & { entries: Entry[] }) {
   const t = useT()
   if (props.entries.length === 0)
-    return <EmptyState icon="calendar" description={t('calendar.empty_year')} />
+    return (
+      <EmptyState icon="calendar" illustration="jadwal" description={t('calendar.empty_year')} />
+    )
   const months = [...new Set(props.entries.map((entry) => monthKeyOf(entry.startsOn)))]
   return (
     <div className="space-y-6">

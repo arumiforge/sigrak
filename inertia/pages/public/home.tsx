@@ -163,6 +163,8 @@ export default function Home() {
         title={t('marketing.home.meta_title')}
         description={t('marketing.home.meta_description')}
         path="/"
+        image="/og/bagikan-beranda.jpg"
+        imageAlt={t('marketing.site.share_alt_home')}
       />
 
       {/* Hero: text first and painted at once; the globe arrives after. */}
