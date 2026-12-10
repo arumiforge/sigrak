@@ -168,6 +168,8 @@ export default function Features() {
         title={t('marketing.features.meta_title')}
         description={t('marketing.features.meta_description')}
         path="/fitur"
+        image="/og/bagikan-fitur.jpg"
+        imageAlt={t('marketing.site.share_alt_features')}
       />
       <PageHero title={t('marketing.features.headline')} intro={t('marketing.features.intro')}>
         {/* Phones and tablets: the index as a chip row (works without JavaScript). */}

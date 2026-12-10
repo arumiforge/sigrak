@@ -10,12 +10,11 @@ sys.path.insert(0, str(KIT))
 
 from iso import Part, box, coords, iso, palette, polygon, slab, tight_view_box, write_svg
 
-# Keep the framing constants aligned with the role-page scenes in brief 012.
-VIEW_BOX = (0, 0, 800, 500)
-SLAB_SIZE = (17.8, 14.4)
-SCENE_ORIGIN = (400, 250)
-SCENE_SCALE = 1.38
-CONTACT_SHADOW = 0.10
+# The framing constants come from the role-page scenes of brief 012 (J-10), so all section scenes match.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "site-role-sections"))
+from build import CONTACT_SHADOW, SCENE_ORIGIN, SCENE_SCALE, SLAB_SIZE, VIEW_BOX  # noqa: E402
+sys.path.pop(0)
+sys.modules.pop("build", None)
 
 
 def floor_shadow(x, y, width, depth):
@@ -64,7 +63,7 @@ def main():
     scenes = (
         ("sd-kurikulum", sd_curriculum, (7.35, 4.3), (12.9, 9.9)),
         ("sd-agama", sd_agama, (11.3, 5.4), (7.85, 10.95), 0.45),
-        ("sd-guru", sd_guru, (4.35, 7.15), (15.35, 9.6)),
+        ("sd-guru", sd_guru, (4.35, 7.15), (15.35, 9.1)),
         ("sd-muatan-lokal", sd_muatan_lokal, (4.35, 7.15), (15.35, 6.2)),
         ("sd-rapor", sd_report, (7.35, 4.3), (12.9, 9.1)),
         ("mi-kurikulum", mi_curriculum, (7.35, 4.3), (12.9, 9.9)),

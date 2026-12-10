@@ -8,10 +8,11 @@ import { useT } from '~/lib/i18n'
  * Title, description, canonical URL and share preview tags of a public
  * page (docs/fondasi/web-baseline.md §10, sitemap.md "Share previews"),
  * rendered on the server so link previews in WhatsApp and search
- * results read them. `og:image` is one placeholder share image for every
- * page (public/og/sigrak.jpg, scripts/brand/placeholder-assets.mjs) until
- * the Codex images of ai/prompts/005-bagikan-situs.md are installed; a
- * page may pass its own `image` (a path on sigrak.com) then.
+ * results read them. `og:image` is the placeholder share image
+ * (public/og/sigrak.jpg, scripts/brand/placeholder-assets.mjs) unless a
+ * page passes its own `image` and `imageAlt`: the home, Fitur and Harga
+ * pages use the Codex images of ai/prompts/005-bagikan-situs.md
+ * (public/og/bagikan-*.jpg).
  */
 export function PublicHead({
   title,
@@ -19,6 +20,7 @@ export function PublicHead({
   path,
   type = 'website',
   image = '/og/sigrak.jpg',
+  imageAlt,
 }: {
   title: string
   description: string
@@ -27,6 +29,8 @@ export function PublicHead({
   type?: 'website' | 'article'
   /** 1200 × 630 share image, a path on sigrak.com. */
   image?: string
+  /** Description of `image`; the general share text when left out. */
+  imageAlt?: string
 }) {
   const site = useSite()
   const t = useT()
@@ -49,7 +53,7 @@ export function PublicHead({
       <meta
         head-key="og:image:alt"
         property="og:image:alt"
-        content={t('marketing.site.share_alt')}
+        content={imageAlt ?? t('marketing.site.share_alt')}
       />
       <meta head-key="twitter:card" name="twitter:card" content="summary_large_image" />
       <meta head-key="twitter:image" name="twitter:image" content={`${site.origin}${image}`} />

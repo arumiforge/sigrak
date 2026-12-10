@@ -10,12 +10,11 @@ sys.path.insert(0, str(KIT))
 
 from iso import Part, coords, iso, polygon, slab, tight_view_box, write_svg
 
-# Keep the framing constants aligned with the role-page scenes in brief 012.
-VIEW_BOX = (0, 0, 800, 500)
-SLAB_SIZE = (17.8, 14.4)
-SCENE_ORIGIN = (400, 250)
-SCENE_SCALE = 1.38
-CONTACT_SHADOW = 0.10
+# The framing constants come from the role-page scenes of brief 012 (J-10), so all section scenes match.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "site-role-sections"))
+from build import CONTACT_SHADOW, SCENE_ORIGIN, SCENE_SCALE, SLAB_SIZE, VIEW_BOX  # noqa: E402
+sys.path.pop(0)
+sys.modules.pop("build", None)
 
 
 def floor_shadow(x, y, width, depth):

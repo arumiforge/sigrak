@@ -15,6 +15,8 @@ import {
 } from '~/components/marketing/sections'
 import { siteLinks } from '~/components/marketing/site_links'
 import peranKepalaSekolah from '~/images/hero/peran-kepala-sekolah.svg?url'
+import kepsekData from '~/images/section/kepsek-data.svg?url'
+import kepsekMengajar from '~/images/section/kepsek-mengajar.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.principal.${key}`
@@ -90,7 +92,7 @@ export default function ForPrincipals() {
       <SplitBand
         id="masih-mengajar"
         title={t(k('teaching.headline'))}
-        aside={<IconPanel icon="switch" category={1} />}
+        aside={<IconPanel icon="switch" category={1} scene={kepsekMengajar} />}
       >
         <p>{t(k('teaching.body'))}</p>
       </SplitBand>
@@ -100,7 +102,7 @@ export default function ForPrincipals() {
         title={t(k('data.headline'))}
         reverse
         muted
-        aside={<IconPanel icon="lock" category={6} />}
+        aside={<IconPanel icon="lock" category={6} scene={kepsekData} />}
       >
         <p>{t(k('data.body'))}</p>
         <MoreLink href={siteLinks.studentData.href}>{t(k('data.link'))}</MoreLink>

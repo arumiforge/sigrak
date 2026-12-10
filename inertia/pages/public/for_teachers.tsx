@@ -16,6 +16,8 @@ import {
 } from '~/components/marketing/sections'
 import { siteLinks } from '~/components/marketing/site_links'
 import peranGuru from '~/images/hero/peran-guru.svg?url'
+import guruDiKelas from '~/images/section/guru-di-kelas.svg?url'
+import guruNilai from '~/images/section/guru-nilai.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.teacher.${key}`
@@ -104,7 +106,7 @@ export default function ForTeachers() {
         title={t(k('classroom.headline'))}
         soon="attendance"
         reverse
-        aside={<IconPanel icon="offline" category={4} />}
+        aside={<IconPanel icon="offline" category={4} scene={guruDiKelas} />}
       >
         <p>{t(k('classroom.body'))}</p>
         <p>{t(k('classroom.body_2'))}</p>
@@ -115,7 +117,7 @@ export default function ForTeachers() {
         title={t(k('scores.headline'))}
         soon="scores"
         muted
-        aside={<IconPanel icon="chart" category={5} />}
+        aside={<IconPanel icon="chart" category={5} scene={guruNilai} />}
       >
         <p>{t(k('scores.body'))}</p>
         <p>

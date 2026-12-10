@@ -51,6 +51,8 @@ export default function Pricing() {
         title={t('marketing.pricing.meta_title')}
         description={t('marketing.pricing.meta_description')}
         path="/harga"
+        image="/og/bagikan-harga.jpg"
+        imageAlt={t('marketing.site.share_alt_pricing')}
       />
       <PageHero title={t('marketing.pricing.headline')} intro={t('marketing.pricing.intro')}>
         {site.earlyAccess && (

@@ -106,7 +106,11 @@ export default function TimetableIndex({ years, year, classes }: Props) {
       />
 
       {year === null ? (
-        <EmptyState icon="school-years" description={t('timetable.no_year')} />
+        <EmptyState
+          icon="school-years"
+          illustration="jadwal"
+          description={t('timetable.no_year')}
+        />
       ) : (
         <>
           <YearChips

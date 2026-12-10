@@ -9,6 +9,11 @@ import {
   TrialButton,
 } from '~/components/marketing/sections'
 import jenjangSdHero from '~/images/hero/jenjang-sd-hero.svg?url'
+import sdAgama from '~/images/section/sd-agama.svg?url'
+import sdGuru from '~/images/section/sd-guru.svg?url'
+import sdKurikulum from '~/images/section/sd-kurikulum.svg?url'
+import sdMuatanLokal from '~/images/section/sd-muatan-lokal.svg?url'
+import sdRapor from '~/images/section/sd-rapor.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.level_pages.sd.${key}`
@@ -39,7 +44,7 @@ export default function LevelSd() {
         id="kurikulum"
         title={t(k('structure.headline'))}
         soon="curriculum"
-        aside={<IconPanel icon="curriculum" category={1} />}
+        aside={<IconPanel icon="curriculum" category={1} scene={sdKurikulum} />}
       >
         <p>{t(k('structure.body'))}</p>
         <p>{t(k('structure.body_2'))}</p>
@@ -51,7 +56,7 @@ export default function LevelSd() {
         soon="curriculum"
         reverse
         muted
-        aside={<IconPanel icon="book" category={2} />}
+        aside={<IconPanel icon="book" category={2} scene={sdAgama} />}
       >
         <p>{t(k('religion.body'))}</p>
       </SplitBand>
@@ -60,7 +65,7 @@ export default function LevelSd() {
         id="guru"
         title={t(k('teachers.headline'))}
         soon="timetable"
-        aside={<IconPanel icon="teachers" category={3} />}
+        aside={<IconPanel icon="teachers" category={3} scene={sdGuru} />}
       >
         <p>{t(k('teachers.body'))}</p>
       </SplitBand>
@@ -70,7 +75,7 @@ export default function LevelSd() {
         title={t(k('local.headline'))}
         reverse
         muted
-        aside={<IconPanel icon="region" category={4} />}
+        aside={<IconPanel icon="region" category={4} scene={sdMuatanLokal} />}
       >
         <p>{t(k('local.body'))}</p>
       </SplitBand>
@@ -79,7 +84,7 @@ export default function LevelSd() {
         id="rapor"
         title={t(k('report.headline'))}
         soon="report"
-        aside={<IconPanel icon="graduation" category={5} />}
+        aside={<IconPanel icon="graduation" category={5} scene={sdRapor} />}
       >
         <p>
           {t(k('report.body'))} <Tag tone="info">{t('marketing.site.add_on')}</Tag>

@@ -5,7 +5,7 @@ kind: isometric
 area: section
 ratio: 16:10
 batch: site-role-sections
-status: generated
+status: done
 ---
 
 # 012 — section scenes of the role pages

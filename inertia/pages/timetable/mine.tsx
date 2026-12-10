@@ -33,7 +33,11 @@ export default function MyTimetable({ year, lessons, totalJp, homerooms }: Props
         description={year ? t('timetable.mine.intro', { year: year.name }) : undefined}
       />
       {year === null ? (
-        <EmptyState icon="timetable" description={t('timetable.no_year_teacher')} />
+        <EmptyState
+          icon="timetable"
+          illustration="jadwal"
+          description={t('timetable.no_year_teacher')}
+        />
       ) : (
         <>
           <Section title={t('timetable.mine.total', { count: totalJp })}>

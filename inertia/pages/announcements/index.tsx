@@ -44,7 +44,7 @@ export default function Announcements({ announcements }: { announcements: Item[]
         }
       />
       {announcements.length === 0 ? (
-        <EmptyState icon="news" description={t('publishing.app.empty')} />
+        <EmptyState icon="news" illustration="notifikasi" description={t('publishing.app.empty')} />
       ) : (
         <ul className="space-y-3" aria-label={t('publishing.app.caption')}>
           {announcements.map((item) => (

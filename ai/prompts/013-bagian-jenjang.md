@@ -5,7 +5,7 @@ kind: isometric
 area: section
 ratio: 16:10
 batch: site-level-sections
-status: generated
+status: done
 ---
 
 # 013 — section scenes of the level pages (`/sd`, `/madrasah`)

@@ -14,6 +14,8 @@ import {
   StoryHero,
 } from '~/components/marketing/sections'
 import peranPengawas from '~/images/hero/peran-pengawas.svg?url'
+import pengawasBinaan from '~/images/section/pengawas-binaan.svg?url'
+import pengawasPkks from '~/images/section/pengawas-pkks.svg?url'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.supervisor.${key}`
@@ -89,7 +91,7 @@ export default function ForSupervisors() {
       <SplitBand
         id="sekolah-binaan"
         title={t(k('add.headline'))}
-        aside={<IconPanel icon="directory" category={7} />}
+        aside={<IconPanel icon="directory" category={7} scene={pengawasBinaan} />}
       >
         <p>{t(k('add.body'))}</p>
       </SplitBand>
@@ -99,7 +101,7 @@ export default function ForSupervisors() {
         title={t(k('pkks.headline'))}
         reverse
         muted
-        aside={<IconPanel icon="document" category={8} />}
+        aside={<IconPanel icon="document" category={8} scene={pengawasPkks} />}
       >
         <p>{t(k('pkks.body'))}</p>
       </SplitBand>
