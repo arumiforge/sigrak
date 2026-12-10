@@ -354,7 +354,7 @@ Commit message: `fix(ai): fitted contact shadows in the empty states (002)`.
 
 ## J-06 — Share images
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-share` (#105)
 - **Batch:** `site-share` · **Brief:** [`prompts/005-bagikan-situs.md`](prompts/005-bagikan-situs.md) · **Needs:** J-02
 - **Script:** `ai/generated/src/site-share/build.py`
