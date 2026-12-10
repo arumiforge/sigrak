@@ -31,6 +31,8 @@ export default function ForOperators() {
         title={t(k('meta_title'))}
         description={t(k('meta_description'))}
         path="/untuk-operator"
+        image="/og/bagikan-operator.jpg"
+        imageAlt={t('marketing.site.share_alt_operators')}
       />
       <StoryHero
         eyebrow={t(k('eyebrow'))}

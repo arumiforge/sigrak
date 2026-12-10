@@ -39,6 +39,8 @@ export default function ForSupervisors() {
         title={t(k('meta_title'))}
         description={t(k('meta_description'))}
         path="/untuk-pengawas"
+        image="/og/bagikan-pengawas.jpg"
+        imageAlt={t('marketing.site.share_alt_supervisors')}
       />
       <StoryHero
         eyebrow={t(k('eyebrow'))}

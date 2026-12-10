@@ -12,7 +12,13 @@
     "share_alt": "SIGRAK: bahan ajar dan administrasi guru SD dan MI",
     "share_alt_home": "Guru SD membaca ponsel di meja kelas setelah pelajaran, di samping RPM yang sudah dicetak.",
     "share_alt_features": "Buku kerja guru dengan lima pembatas warna-warni.",
-    "share_alt_pricing": "Buku kuitansi sekolah yang terbuka dengan pensil biru."
+    "share_alt_pricing": "Buku kuitansi sekolah yang terbuka dengan pensil biru.",
+    "share_alt_teachers": "Guru kelas di mejanya sepulang sekolah.",
+    "share_alt_principals": "Kepala sekolah menyapa guru di pintu kelas.",
+    "share_alt_operators": "Operator sekolah bekerja di depan laptop.",
+    "share_alt_supervisors": "Pengawas dan kepala sekolah memeriksa laptop bersama.",
+    "share_alt_sd": "Guru SD bersama murid berseragam merah putih.",
+    "share_alt_madrasah": "Guru MI bersama murid madrasah di sekeliling meja."
   },
   "nav": {
     "label": "Menu utama",
