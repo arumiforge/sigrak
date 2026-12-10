@@ -6,3 +6,6 @@
 
 /.github export-ignore
 CHANGELOG.md export-ignore
+
+# Owner-supplied text extracts of regulations: keep the received bytes (CRLF) so the recorded SHA-256 matches.
+/docs/sources/*.txt -text
