@@ -10,6 +10,7 @@ import {
   CpuTaskInterruptedError,
   closeCpuPool,
   cpuPool,
+  openCpuPool,
 } from '#services/cpu_pool/main'
 import { cancellation } from '#services/generation/cancellation'
 import { GenerationRunner } from '#services/generation/generation_runner'
@@ -124,6 +125,10 @@ export async function startWorker(
     return run(job, token, signal)
   }
 
+  if (name === 'exports' || name === 'default') {
+    // A pool closed by an earlier worker in this process may start again.
+    openCpuPool()
+  }
   if (name === 'exports') {
     // Start the threads now, not on the first job.
     cpuPool()
