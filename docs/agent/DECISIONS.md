@@ -2422,6 +2422,39 @@ Accepted · 2026-12-08 · RS-49 · developer's choice, from D-526 and D-528
 Each record the teacher makes once raises a domain event that the other roles' views read; nothing is typed twice. First events: `LessonCompleted`, `FormativeAssessmentRecorded`, `StudentSupportFlagged`, `PlanChanged`. Each event lists its readers (teacher workspace, principal, pengawas) and the access rules of D-531 and D-532. The catalogue is drafted in RS-51 and built from P5-04.
 Reason: makes "administrasi lahir dari mengajar" true in the code, not only in the copy.
 
+### D-536 — AI drafts: the teacher confirms the check; optional AI rule per task
+Accepted · 2026-12-10 · RS-55 · owner's choice (Q1, Q2 of `docs/drafts/policy-scan-2026-12.md`) · from the SKB of seven ministers on digital technology and AI (12 Mar 2026); extends D-527
+- An AI draft (RPM, Bank Soal, LKPD, Quiz Battle) becomes a final document only after the teacher ticks "Sudah saya periksa". The tick and its time are stored with the document.
+- Assessment plans and LKPD may carry an optional "Aturan AI" label (Zona Merah, Kuning, Hijau), marked "Contoh" and naming the SKB as its source; it is never required.
+Reason: the SKB says teachers "wajib memverifikasi" AI output and must state an AI policy for each task; the zone model is only an example there.
+
+### D-537 — STEM is an optional plan, not a subject
+Accepted · 2026-12-10 · RS-55 · owner's choice (Q3, Q4) · from Panduan Pembelajaran STEM (BSKAP 2025); strength `example` (D-353)
+- RPM and kokurikuler plans offer an optional "Rencana STEM" with the guide's extra fields: Topik Proyek STEM, Konten Masalah, Kriteria, Batasan, Integrasi Komponen STEM (tujuan pembelajaran from each related subject). It is labelled "Contoh" and names the guide. One STEM plan can stand for the plans of the subjects it covers; in SD/MI the class teacher assesses it as a whole.
+- SIGRAK offers no STEM subject: the guide keeps that for well-equipped schools, and a muatan lokal may not repeat compulsory subject content (Permendikdasmen 22/2026 Pasal 4 ayat 2, D-538).
+- The pilot plan asks the Kudus education office whether the pilot schools are also STEM pilot schools, so the measures are not mixed.
+Reason: the guide is written as inspiration, not a rule; the national STEM program started in Kudus.
+
+### D-538 — Muatan lokal follows Permendikdasmen 22/2026
+Accepted · 2026-12-10 · RS-55 · owner's choice (Q5, Q14) · refines D-456, D-466 for muatan lokal; D-231, D-232 and D-458 stand
+- An official muatan lokal is set by the kepala daerah (Pasal 5, 9), so it lives in the province or kabupaten/kota layer with the regional decision as evidence. A school does not set official muatan lokal.
+- Each muatan lokal item records its form (own subject, integrated into other subjects, integrated into kokurikuler; Pasal 4 ayat 3), the subjects or kokurikuler it is mapped into when integrated (Pasal 10), and the four curriculum parts: tujuan, isi, strategi dan metode, evaluasi (Pasal 6).
+- SIGRAK's defaults Keterampilan Tata Boga and Seni Suara Daerah stay switchable by the school, with a note that an official muatan lokal needs a regional decision.
+- The JP cap of 13/2025 stays a warning (Pasal 13, D-232). MI/MTs follow Kemenag rules.
+- RS-18 designs the muatan lokal domain from this text; extract `docs/data/regulations/local-content-permendikdasmen-22-2026.json`.
+Reason: the regulation puts the decision with the region; the owner keeps SIGRAK's own defaults usable.
+
+### D-539 — Policy scan 2026 follow-ups
+Accepted · 2026-12-10 · RS-55 · owner's choice (Q6–Q12) · uses D-353 strengths
+- **Disaster periods (SE 1/2026):** a school may mark a period as "terdampak bencana"; Cek Keselarasan then softens CP and JP coverage warnings for it. Optional, low priority.
+- **Promotion 2027/2028:** promotion criteria stay fully school-set in P4-06 until the announced Permendikdasmen is issued.
+- **SPMI (Permendikdasmen 21/2026 Pasal 8):** the principal's Refleksi & Tindak Lanjut follows the six steps menetapkan, memetakan, merencanakan, melaksanakan, mengevaluasi, mengendalikan, at least once a year.
+- **Rapor Pendidikan (Kepmendikdasmen 63/2026, SE Sekjen 6/2026):** Refleksi shows the new indicators D.18 Kesiapsiagaan Bencana dan Perubahan Iklim, D.19 Tujuh Kebiasaan Anak Indonesia Hebat and E.6 Ketersediaan Buku Pendidikan next to SIGRAK's own evidence, read only; the 7 KAIH journal is the evidence for D.19.
+- **RDM export (P4-10):** waits for the RDM v4 format, where kokurikuler is part of the main rapor.
+- **Teacher–subject fit (Kepmendikdasmen 222/O/2025, KMA 737/2026, 22/2026 Pasal 8):** pembagian tugas warns when a subject is outside the teacher's certificate and still saves.
+- **Registry:** the new instruments go into `regulations.json` after Tim Validasi closes P4-22.
+Reason: owner accepted the recommendations of the policy scan.
+
 ---
 
 ## Removed IDs

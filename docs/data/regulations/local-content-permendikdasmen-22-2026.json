@@ -1,0 +1,303 @@
+{
+  "dataset": "local_content_guideline",
+  "version_code": "PERMENDIKDASMEN-22-2026",
+  "status": "draft",
+  "level": "SD/MI, SMP/MTs",
+  "phases": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "note": "Permendikdasmen 22/2026 on how muatan lokal is set: the regional government (kepala daerah) composes, sets and staffs muatan lokal through a curriculum team; muatan lokal takes one of three forms (its own subject, integrated into other subjects, integrated into kokurikuler); content of compulsory or elective subjects cannot be muatan lokal. No JP figures: the structure and JP cap of 12/2024 as amended by 13/2025 stay (Pasal 13). Replaces Permendikbud 79/2014.",
+  "source": {
+    "file": "docs/sources/Permendikdasmen_No_22_Tahun_2026_Pedoman_Penetapan_Muatan_Lokal.pdf",
+    "sha256": "acb58d8394540c878e91030c635b1f334fc69ebdd5466c7bc9487d14f73a35f5",
+    "regulation_code": "PERMENDIKDASMEN-22-2026",
+    "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Republik Indonesia Nomor 22 Tahun 2026 tentang Pedoman Penetapan Muatan Lokal pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+    "number": "22 Tahun 2026",
+    "issued_by": "Menteri Pendidikan Dasar dan Menengah",
+    "issued_on": "2026-09-03",
+    "promulgated_on": "2026-09-08",
+    "promulgation_note": "Promulgation date and Berita Negara number (2026/620) are stamped as images; the text layer leaves them blank. Values as recorded in docs/sources/README.md.",
+    "in_force_from": "2026-09-08",
+    "received": "Supplied by the owner on 2026-12-10",
+    "verification": "official_copy",
+    "pages_total": 7,
+    "pages_note": "PDF page = printed page."
+  },
+  "extraction": {
+    "date": "2026-12-10",
+    "structured": true,
+    "verified": false,
+    "verify_by": "Tim Validasi SIGRAK (D-113, D-447).",
+    "method": "pdftotext -layout (born-digital text layer).",
+    "skipped": [
+      "Considerations and legal basis (pp. 1-2)",
+      "Definitions of Satuan Pendidikan, Kurikulum, Intrakurikuler, Murid, Pendidik, Pemerintah Daerah, Kementerian (Pasal 1, pp. 2-3); Muatan Lokal and Kokurikuler are kept below",
+      "PAUD and SMA/SMK apply too; nothing in the text differs per level"
+    ],
+    "conventions": [
+      "Keys are English snake_case; text values quote the Indonesian source as printed (light whitespace cleanup only).",
+      "summary fields are English notes for developers, not source text.",
+      "Every item has pages with PDF page numbers.",
+      "strength follows D-353 and is the extractor's proposal for Tim Validasi; precheck flags follow D-447."
+    ]
+  },
+  "definitions": {
+    "pages": [
+      2,
+      3
+    ],
+    "muatan_lokal": "Muatan Lokal adalah bahan kajian atau mata pelajaran pada Satuan Pendidikan yang berisi muatan dan proses pembelajaran tentang potensi dan keunikan lokal.",
+    "kokurikuler": "Kokurikuler adalah kegiatan pembelajaran yang dilaksanakan untuk penguatan, pendalaman, dan/atau pengayaan kegiatan Intrakurikuler dalam rangka pengembangan karakter dan kompetensi murid."
+  },
+  "purpose": {
+    "article": "Pasal 2",
+    "pages": [
+      3
+    ],
+    "items": [
+      "mengenal dan mencintai lingkungan alam, sosial, serta budaya di daerahnya",
+      "melestarikan dan mengembangkan keunggulan dan kearifan lokal daerah yang berguna bagi diri dan lingkungannya dalam rangka menunjang pembangunan nasional"
+    ]
+  },
+  "principles": {
+    "article": "Pasal 3",
+    "pages": [
+      3
+    ],
+    "items": [
+      "pemberdayaan keragaman potensi sumber daya lokal",
+      "kesesuaian dengan perkembangan Murid",
+      "keutuhan kompetensi",
+      "fleksibilitas jenis, bentuk, dan pengaturan waktu penyelenggaraan",
+      "kebermanfaatan untuk kepentingan nasional dan menghadapi tantangan global"
+    ]
+  },
+  "content_kinds": {
+    "article": "Pasal 4 ayat (1)",
+    "pages": [
+      3,
+      4
+    ],
+    "strength": "example",
+    "summary": "'dapat berupa': an open list; h lets the region add any kind that fits its potential.",
+    "items": [
+      {
+        "key": "arts_culture",
+        "text": "seni budaya"
+      },
+      {
+        "key": "crafts",
+        "text": "prakarya"
+      },
+      {
+        "key": "physical_education_health",
+        "text": "pendidikan jasmani, olahraga, dan kesehatan"
+      },
+      {
+        "key": "language_literature",
+        "text": "bahasa dan/atau sastra"
+      },
+      {
+        "key": "technology",
+        "text": "teknologi"
+      },
+      {
+        "key": "entrepreneurship",
+        "text": "kewirausahaan"
+      },
+      {
+        "key": "environment",
+        "text": "pelestarian lingkungan alam"
+      },
+      {
+        "key": "other_regional",
+        "text": "materi lain yang sesuai dengan potensi dan keunggulan daerah"
+      }
+    ]
+  },
+  "not_from_national_subjects": {
+    "article": "Pasal 4 ayat (2)",
+    "pages": [
+      4
+    ],
+    "text": "Muatan pembelajaran pada mata pelajaran wajib atau pilihan pada struktur Kurikulum tidak dapat dijadikan Muatan Lokal.",
+    "strength": "mandatory",
+    "summary": "A muatan lokal may not repeat the content of a compulsory or elective subject of the structure (for example Bahasa Inggris, Matematika, IPA/IPAS, KKA)."
+  },
+  "forms": {
+    "article": "Pasal 4 ayat (3)",
+    "pages": [
+      4
+    ],
+    "strength": "mandatory",
+    "summary": "Every muatan lokal takes one or more of these forms; the integrated forms need a map of where the content goes (Pasal 10 ayat (2)).",
+    "items": [
+      {
+        "key": "subject",
+        "text": "mata pelajaran"
+      },
+      {
+        "key": "integrated_in_subjects",
+        "text": "muatan pembelajaran yang terintegrasi ke dalam selain mata pelajaran Muatan Lokal"
+      },
+      {
+        "key": "integrated_in_cocurricular",
+        "text": "muatan pembelajaran yang terintegrasi ke dalam Kokurikuler"
+      }
+    ]
+  },
+  "regional_government_duties": {
+    "article": "Pasal 5",
+    "pages": [
+      4
+    ],
+    "strength": "mandatory",
+    "summary": "Duties of the regional government, not of the school.",
+    "items": [
+      "menyusun dan menetapkan Muatan Lokal",
+      "menetapkan Pendidik pengampu Muatan Lokal",
+      "mengembangkan perangkat ajar Muatan Lokal",
+      "memenuhi kebutuhan sumber daya pendidikan",
+      "menyusun panduan implementasi Muatan Lokal",
+      "mengembangkan kapasitas Pendidik pengampu Muatan Lokal"
+    ]
+  },
+  "composition_steps": {
+    "article": "Pasal 6 ayat (1)",
+    "pages": [
+      4
+    ],
+    "items": [
+      "analisis konteks lingkungan alam, sosial, dan/atau budaya",
+      "identifikasi Muatan Lokal",
+      "penyusunan Kurikulum Muatan Lokal",
+      "perancangan Muatan Lokal sebagaimana dimaksud dalam Pasal 4 ayat (3)"
+    ]
+  },
+  "local_curriculum_parts": {
+    "article": "Pasal 6 ayat (2)-(6)",
+    "pages": [
+      4
+    ],
+    "strength": "mandatory",
+    "summary": "Minimum parts of a Kurikulum Muatan Lokal; candidate fields of a muatan lokal item in the layer model (RS-18).",
+    "items": [
+      {
+        "key": "goal",
+        "name": "tujuan",
+        "text": "memuat rumusan arah yang ingin dicapai dengan ditetapkannya Kurikulum Muatan Lokal"
+      },
+      {
+        "key": "content",
+        "name": "isi",
+        "text": "memuat rumusan kompetensi yang ingin dicapai dan ruang lingkup materi"
+      },
+      {
+        "key": "strategy_method",
+        "name": "strategi dan metode",
+        "text": "memuat cara merencanakan dan melaksanaaan Kurikulum Muatan Lokal"
+      },
+      {
+        "key": "evaluation",
+        "name": "evaluasi",
+        "text": "memuat mekanisme evaluasi Kurikulum Muatan Lokal"
+      }
+    ]
+  },
+  "curriculum_team": {
+    "article": "Pasal 7",
+    "pages": [
+      5
+    ],
+    "text": "Penyusunan Kurikulum Muatan Lokal ... dilakukan oleh tim pengembang Kurikulum yang ditetapkan oleh kepala daerah.",
+    "members_minimum": [
+      "dinas pendidikan",
+      "Pendidik",
+      "praktisi yang memiliki kompetensi yang relevan dengan Muatan Lokal"
+    ]
+  },
+  "teacher_assignment": {
+    "article": "Pasal 8",
+    "pages": [
+      5
+    ],
+    "text": "Penetapan Pendidik pengampu Muatan Lokal ... paling sedikit memuat nama mata pelajaran Muatan Lokal serta kualifikasi akademik dan/atau kompetensi Pendidik yang mengampu.",
+    "summary": "The region names the subject and the qualification or competence of its teachers; relevant to the teacher-subject fit warning (D-539)."
+  },
+  "set_by": {
+    "article": "Pasal 9",
+    "pages": [
+      5
+    ],
+    "text": "Muatan Lokal sebagaimana dimaksud dalam Pasal 6, Pasal 7, dan Pasal 8 ditetapkan oleh kepala daerah.",
+    "strength": "mandatory"
+  },
+  "delivery": {
+    "article": "Pasal 10",
+    "pages": [
+      5
+    ],
+    "as_subject": "Dalam hal Muatan Lokal dilaksanakan sebagai mata pelajaran, Pemerintah Daerah wajib menyusun dan/atau menilai kelayakan buku teks Muatan Lokal.",
+    "integrated": "Dalam hal Muatan Lokal dilaksanakan secara terintegrasi, Pemerintah Daerah memetakan isi Muatan Lokal ke dalam mata pelajaran dan/atau Kokurikuler yang relevan."
+  },
+  "guidance": {
+    "articles": "Pasal 11, Pasal 12",
+    "pages": [
+      5,
+      6
+    ],
+    "ministry_to_region": "pemantauan dan evaluasi; sosialisasi dan bimbingan teknis; pendampingan; dan/atau fasilitasi; paling sedikit 1 (satu) kali dalam 1 (satu) tahun",
+    "region_to_school": "pemantauan dan evaluasi; bimbingan teknis; dan/atau pendampingan; paling sedikit 1 (satu) kali dalam 1 (satu) tahun; hasilnya digunakan untuk pengembangan Kurikulum Muatan Lokal"
+  },
+  "transition": {
+    "pages": [
+      6
+    ],
+    "curriculum_rules_stay": {
+      "article": "Pasal 13",
+      "text": "ketentuan mengenai Muatan Lokal sebagaimana diatur dalam Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 12 Tahun 2024 ... sebagaimana telah diubah dengan Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 13 Tahun 2025 ..., tetap berlaku sepanjang tidak bertentangan dengan Peraturan Menteri ini.",
+      "summary": "The muatan lokal row, JP and cap of 13/2025 stay (D-232)."
+    },
+    "revokes": {
+      "article": "Pasal 14",
+      "text": "Peraturan Menteri Pendidikan dan Kebudayaan Nomor 79 Tahun 2014 tentang Muatan Lokal Kurikulum 2013 ... dicabut dan dinyatakan tidak berlaku."
+    },
+    "in_force": {
+      "article": "Pasal 15",
+      "text": "Peraturan Menteri ini mulai berlaku pada tanggal diundangkan."
+    }
+  },
+  "precheck_flags": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "item": "scope",
+      "reason": "Kemendikdasmen regulation; madrasah (MI/MTs) are not named. Madrasah muatan lokal follows Kemenag rules (KMA 1503/2025 allocation).",
+      "where": "whole text"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "item": "source.promulgated_on",
+      "reason": "Promulgation date and BN number are images in the PDF; read from the stamp, not the text layer.",
+      "where": "p. 7"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "item": "local_curriculum_parts.strategy_method",
+      "reason": "Source typo 'melaksanaaan' kept as printed.",
+      "where": "p. 4"
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "item": "set_by",
+      "reason": "SIGRAK defaults Keterampilan Tata Boga and Seni Suara Daerah are switched on by the school; under Pasal 9 an official muatan lokal needs a regional decision. D-538 keeps them switchable with a note.",
+      "where": "p. 5"
+    }
+  ]
+}
