@@ -597,7 +597,7 @@ Commit message: `fix(ai): cabinet against the wall and margins in the role secti
 
 ## J-11 — Section scenes of the level pages
 
-- **Status:** fix
+- **Status:** delivered
 - **Pull request:** `art/codex-20261207-site-level-sections` (#109)
 - **Batch:** `site-level-sections` · **Brief:** [`prompts/013-bagian-jenjang.md`](prompts/013-bagian-jenjang.md) ·
   **Needs:** J-02
