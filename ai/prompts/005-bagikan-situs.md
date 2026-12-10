@@ -5,7 +5,7 @@ kind: isometric
 area: share
 ratio: 40:21
 batch: site-share
-status: requested
+status: generated
 ---
 
 # 005 — bagikan-beranda, bagikan-fitur, bagikan-harga
