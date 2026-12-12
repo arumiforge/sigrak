@@ -17,27 +17,36 @@ Follows SIGRAK's copy of Fondasi's agent workflow (`docs/fondasi/agent-workflow.
    `.claude/skills/sigrak-*`, D-490); the Fondasi repository is opened only for an update check on request
    (`docs/agent/fondasi-check.md`).
 4. Read `CLAUDE.md` → `docs/agent/CONTEXT.md` → `docs/agent/PROGRESS.md` → your task file in `docs/agent/tasks/`.
-   Read `docs/agent/DECISIONS.md` only when a choice touches an earlier decision, and then search it by ID or keyword instead of reading it whole.
-5. Claim the task in `PROGRESS.md` (`in-progress`, owner label), on a branch `<phase>/<task-id>-<slug>` unless you were
-   given one; never use another session's branch. Commit and push the claim first.
-6. Tell the user where things stand and what you will do. Never check repository visibility or ask the owner
+   Decisions live in `docs/agent/decisions/<area>.md` (`docs/agent/DECISIONS.md` is the guide): open only the area a
+   choice touches and search it by ID or keyword instead of reading it whole (D-545). `BACKLOG.md` only when picking a task.
+5. List the open PRs: `gh api 'repos/arumiforge/sigrak/pulls?state=open' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'`.
+   A task with an open PR is claimed by another session, even if `PROGRESS.md` on `main` does not show it (D-544).
+6. Claim the task with an early PR: on a branch `<phase>/<task-id>-<slug>` unless you were given one (never another
+   session's branch), move its row from `BACKLOG.md` to `PROGRESS.md` (`in-progress`, owner label), and create or update
+   the task file from `docs/templates/TASK.md` with tier (D-542), agents and skills (D-540), approving human by role
+   (D-541) and approving PR. Commit, push and open the PR into `main` at once; that PR is the claim.
+7. Tell the user where things stand and what you will do. Never check repository visibility or ask the owner
    to confirm it (D-441).
 
 ## During
 - Context window: sessions auto-compact at 350K tokens (`autoCompactWindow` in `.claude/settings.json`). When a task
   will not fit, finish a clean step, hand off (End) and let a new session continue.
-- Task list for multi-step work; decisions recorded in `DECISIONS.md` as they happen (and `CONTEXT.md` if the stack or a
-  convention changes); a changed decision is rewritten in place and what it replaces is deleted, with no history note
+- Task list for multi-step work; decisions recorded in their area file in `docs/agent/decisions/` as they happen (next
+  free ID across all area files and *Removed IDs*; `CONTEXT.md` too if the stack or a convention changes); a changed decision is rewritten in place and what it replaces is deleted, with no history note
   (D-433); ask the owner for choices that are theirs.
 - Two tasks never edit the same file; shared agent files get small line-level edits.
 - Cloud session: run independent commands as parallel tool calls or in the background, and independent parts of the
   task as parallel sub-agents in one message; one test run at a time against `sigrak_test` (D-442).
 - Conventional Commits, small and often, pushed often; no AI attribution anywhere. Verify (tests, lint, build,
   screenshots at 360 and 1280 px for UI) before claiming done. PRs into `main`; never merge unless the owner asks.
+- Review by tier (D-542): medium and high get a reviewer run as a separate agent on the diff only, never this session;
+  its report goes in the PR body. High also needs `security` and the human of the area in the PR (D-541).
 - PR bodies carry no AI footer. A cloud session's proxy appends one on every PR write and the `pr-footer` workflow
   removes it; read the saved body back after that run (`CLAUDE.md`).
 
 ## End
-Fill *Result* in the task file and set its status (`review` or `done`); add a short handoff note in `PROGRESS.md`
-(at most five; delete older ones, no archive); commit, push, open or update the PR. After the merge, delete the task
-branch on the remote and locally (D-148). No emails, names, IPs or tokens in the repository.
+In the task's PR: set the task file to `done` and fill *Result* (including the approving PR), delete the row from
+`PROGRESS.md`, add a short handoff note there (at most five, a few lines each; delete older ones, no archive). The
+owner's merge approves it (D-544); `review` only for work merged while it waits for a separate owner decision. Commit,
+push, update the PR. After the merge, delete the task branch on the remote and locally (D-148). No emails, names, IPs
+or tokens in the repository.
