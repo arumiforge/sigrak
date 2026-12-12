@@ -288,7 +288,7 @@ How pengawas/korwil accounts are created is decided and built with the superviso
 Reason: invitations always name a school role; a supervisor has none, and the portal defines what the account needs.
 
 ### D-211 — New administration features are core; plan mapping set in the console
-Accepted · 2026-11-08 · P4-04 · owner's choice
+Accepted · 2026-12-13 · P4-04, RS-71 · owner's choice
 Every feature accepted in P4-04 starts as a core feature. Which features are core and which are add-ons is not fixed in code: Tim SIGRAK sets it per feature in the internal console (admin role, approved by Pemilik, D-561), and the app reads that mapping. The D-158 add-on list becomes the starting configuration, changeable the same way.
 Reason: the owner wants to decide packaging later, from real use, without a release.
 
@@ -886,8 +886,8 @@ Parents use the same **public chatbot** as visitors to the public pages. It only
 Reason: parents need directions, not generated answers; no AI cost and no data sent to providers for people outside the school's staff.
 
 ### D-445 — Later decisions win; design-system defaults confirmed
-Accepted · 2026-11-27 · R0 · owner's choice (interview 2026-11-27)
-The docs' reading stands: D-339 wins over D-315 (the owner, not an admin, sets AI models); D-216 wins over D-161 (ekstrakurikuler in v1). The design-system values are confirmed as written: Pengingat Terkirim (grey), Dibaca (info), Ditindaklanjuti (ok); help requests Baru (grey), Diproses (info), Selesai (ok); "Disahkan" (ok) and "Berubah setelah disahkan" (warn); margin profiles of D-283 by template: Buku administrasi for book-type documents and Berkas, Dokumen ajar for RPM, LKPD and question sets, Lembar tunggal for letters and single sheets.
+Accepted · 2026-12-13 · R0, RS-71 · owner's choice (interview 2026-11-27)
+The docs' reading stands: D-216 wins over D-161 (ekstrakurikuler in v1). The design-system values are confirmed as written: Pengingat Terkirim (grey), Dibaca (info), Ditindaklanjuti (ok); help requests Baru (grey), Diproses (info), Selesai (ok); "Disahkan" (ok) and "Berubah setelah disahkan" (warn); margin profiles of D-283 by template: Buku administrasi for book-type documents and Berkas, Dokumen ajar for RPM, LKPD and question sets, Lembar tunggal for letters and single sheets.
 Reason: the owner accepted the defaults the final docs already use.
 
 ### D-448 — Logo made by Codex from a brief
@@ -1301,7 +1301,7 @@ Reason: with almost everything configurable (D-557), mistakes must be visible be
 
 ### D-561 — Pemilik approves every staff change
 Accepted · 2026-12-13 · RS-71 · owner's choice (interview) · extends D-482
-Every configuration change made in the console by staff other than Pemilik (settings, switches, texts, templates, limits, roles, powers and scopes, integrations and AI models) is a proposal that takes effect only when Pemilik approves it; Pemilik is the highest approver. Pemilik's own changes take effect at once after the change summary and a fresh 2FA code. There is no emergency exception (D-559). Flows with their own review keep it as a first step (curriculum publishing D-317, data review D-547, payments D-340); layer proposals (D-456, D-466, D-486) are approved by the area staff first and then wait for Pemilik's final approval before they apply. In a school, the principal approves the operator's important changes (D-558).
+Every configuration change made in the console by staff other than Pemilik (settings, switches, texts, templates, limits, roles, powers and scopes, integrations and AI models) is a proposal that takes effect only when Pemilik approves it; Pemilik is the highest approver. Pemilik's own changes take effect at once after the change summary and a fresh 2FA code. There is no emergency exception (D-559). Flows with their own approval keep them (curriculum publishing D-317, data review D-547, payments D-340); layer proposals (D-456, D-466, D-486) are approved by the area staff first and then wait for Pemilik's final approval before they apply. In a school, the principal approves the operator's important changes (D-558).
 Reason: the owner wants one final approver for everything staff change.
 
 ### D-562 — Schools see their own settings log

@@ -419,7 +419,7 @@ Accepted · 2026-11-28 · owner's choice (discussion 2026-11-28) · extends D-35
 - **National stays:** what is set nationally is never changed or removed by a lower layer, and nobody proposes removing it. A lower layer may add its own items and may choose not to use a national item that is not mandatory (hide it for its region or school). Mandatory national items (for example the official CP text, national holidays, TKA and AN dates, at least one kepanduan) always apply.
 - **Lower layers store only their differences** (additions and items not used), so changes in a higher layer flow down.
 - **Official regional rules** (a province or kabupaten calendar, a regional decree) apply automatically to the schools in that region. **Local agreements** (for example a kecamatan agreement) are opt-in per school.
-- **Proposals:** school users propose for their school (the operator approves, D-380). The team proposes additions or changes for kecamatan, kabupaten/kota and province; the regional lead (Koordinator Wilayah) or a validator approves, with evidence attached for official rules.
+- **Proposals:** school users propose for their school (the operator approves, D-380). The team proposes additions or changes for kecamatan, kabupaten/kota and province; the regional lead (Koordinator Wilayah) or a validator approves, with evidence attached for official rules, then Pemilik gives the final approval (D-561).
 - A school's region comes from its NPSN/Dapodik data; users do not pick a region freely, they pick the optional local packages they follow.
 - Every value shown names its source and layer.
 Reason: rules in the field differ by province, kabupaten/kota, kecamatan and school; national rules must stay intact while regions and schools add what they need.
@@ -439,7 +439,7 @@ Accepted · 2026-11-28 · owner's choice (interview 2026-11-28) · follows D-458
 Reason: rescaling belongs to curation; schools that teach dance or theatre should not wait for SIGRAK's topics.
 
 ### D-466 — Layer model details from the RS-18 draft
-Accepted · 2026-11-28 · RS-18 · owner's choice (interview 2026-11-28) · refines D-456 · from the defaults in `docs/drafts/regional-layers.md`
+Accepted · 2026-12-13 · RS-18, RS-71 · owner's choice (interviews 2026-11-28, 2026-12-13) · refines D-456 · from the defaults in `docs/drafts/regional-layers.md`
 - **Calendars:** official regional changes apply once approved (area staff, then Pemilik, D-561); the operator gets an impact notice and teachers get the D-274 shift preview. Official regional calendar dates are mandatory for the region's schools, except the school's own STS/SAS. A school may hide only non-mandatory items of an official provincial or kabupaten package. The Jawa Tengah calendar also applies to MI (line `all`) until a Kanwil Kemenag calendar exists; a Kemenag package then wins for MI.
 - **Regions:** keyed by Kemendagri codes, with the Kemendikdasmen/Dapodik codes stored alongside. A region change from a directory re-import applies after staff accept it, from the next day or the next school year (staff choose).
 - **Kecamatan** has only local agreements, never official rules. A local agreement needs a document (photo or PDF) checked by the approver.
