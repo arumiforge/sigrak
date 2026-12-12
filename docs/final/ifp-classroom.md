@@ -289,7 +289,7 @@ Ideas the two sites do not have and that fit SIGRAK's strengths:
 
 ## Decisions
 
-Recorded in `docs/agent/DECISIONS.md` after the owner interview on 2026-11-04.
+Recorded in the decision log (`docs/agent/decisions/`) after the owner interview on 2026-11-04.
 
 | ID | Decision |
 |---|---|

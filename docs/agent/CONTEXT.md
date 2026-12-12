@@ -35,6 +35,6 @@ Production VPS `sigrak-1` behind Cloudflare Tunnel, Docker for everything, nginx
 - Exports and generated PDFs use Indonesian labels through translation keys (`export.columns.created_at` → "Tanggal Dibuat"); imports read them back (D-150).
 - EYD V for every Indonesian text, checked in the translation tests (D-471).
 - Indonesian formats (`d/m/Y`, `1.234.567,89`, `Rp`); timezone `Asia/Jakarta` for storage and display (D-165).
-- Maps: MapLibre + PMTiles; pupils at desa level at most, counts under 5 shown as "<5" (D-437).
+- Maps: MapLibre + PMTiles; pupils at desa level at most, counts under 5 shown as "<5" outside the school's own view (D-437).
 - Tests in Japa, run by GitHub Actions on every PR (D-084). Migrations are forward-only (D-085).
 - No AI attribution anywhere (`CLAUDE.md`). Commits are authored by the owner; only `main` stays (D-148).

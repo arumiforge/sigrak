@@ -5,7 +5,7 @@ Entry point for every agent and session. Keep this file short; details live in `
 ## Start of every session (read in this order, nothing more unless the task needs it)
 
 1. `docs/agent/CONTEXT.md` — product, stack and conventions summary.
-2. `docs/agent/PROGRESS.md` — active work and who holds it; also list the open PRs (`gh api repos/arumiforge/sigrak/pulls`), since a claim is an open PR (D-544).
+2. `docs/agent/PROGRESS.md` — active work and who holds it; also list the open PRs (`gh api 'repos/arumiforge/sigrak/pulls?state=open' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'`), since a claim is an open PR (D-544).
 3. The task file you are assigned in `docs/agent/tasks/` (if any).
 
 The `sigrak-session` skill (`.claude/skills/sigrak-session/`) runs this start and the handoff at the end. Read `docs/agent/WORKFLOW.md` when starting, claiming, splitting, or finishing a task. Decisions live in `docs/agent/decisions/<area>.md`; `docs/agent/DECISIONS.md` says which file holds what. Open only the area a choice touches and search it by ID or keyword (D-545).
@@ -50,7 +50,7 @@ UI copy is plain and user-friendly, on desktop and mobile. All Indonesian text f
 
 ## Fondasi and skills
 
-SIGRAK keeps its own copies of Fondasi's docs, server scripts, data and skills (D-408, D-490; `docs/fondasi/README.md`). Copies may be adapted (marked **SIGRAK:**); `docs/fondasi/decisions.md` stays as received, and an `F-…` rule there applies unless a `D-…` decision differs. Fondasi is never changed from here and is opened only for an update check on request (`docs/agent/fondasi-check.md`). Follow the matching skill when the work touches it: `sigrak-server`, `sigrak-data`, `sigrak-web`, `sigrak-ui`, `sigrak-feedback`, `sigrak-guides`, `sigrak-ai`, `sigrak-visual`, `bahasa-indonesia-plain`. Visual assets: `ai/` (Codex briefs, `AGENTS.md`).
+SIGRAK keeps its own copies of Fondasi's docs, server scripts, data and skills (D-408, D-490; `docs/fondasi/README.md`). Copies may be adapted (marked **SIGRAK:**); `docs/fondasi/decisions.md` stays as received, and an `F-…` rule there applies unless a `D-…` decision differs. Fondasi is never changed from here and is opened only for an update check on request (`docs/agent/fondasi-check.md`). Follow the matching skill: server, deploys, storage or integration settings `sigrak-server`; reference data `sigrak-data`; security, personal data and web baselines `sigrak-web`; UI design `sigrak-ui`; user feedback `sigrak-feedback`; guides `sigrak-guides`; the chatbot `sigrak-ai`; visual assets for Codex `sigrak-visual`; Indonesian user-facing text `bahasa-indonesia-plain`. Visual assets: `ai/` (Codex briefs, `AGENTS.md`).
 
 ## Working style
 

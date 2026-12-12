@@ -32,4 +32,4 @@ Exact files to create or edit, e.g.:
 
 ## Result
 
-Filled in by the agent on finish: what was done, open questions, follow-ups.
+Filled in by the agent on finish: what was done, the approving PR, open questions, follow-ups.

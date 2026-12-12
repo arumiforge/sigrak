@@ -7,7 +7,7 @@
 
 ## Purpose
 
-This document defines what SIGRAK is, who uses it, and what v1 contains. It is the product reference for every later design and build task. Two companion drafts cover the technical side: [`content-engine.md`](content-engine.md) and [`ai-provider-engine.md`](ai-provider-engine.md). Decisions are logged in [`../agent/DECISIONS.md`](../agent/DECISIONS.md) (D-007 to D-037 for the first version; later rows cite their own IDs).
+This document defines what SIGRAK is, who uses it, and what v1 contains. It is the product reference for every later design and build task. Two companion drafts cover the technical side: [`content-engine.md`](content-engine.md) and [`ai-provider-engine.md`](ai-provider-engine.md). Decisions are logged in the area files of [`../agent/decisions/`](../agent/decisions/), with [`../agent/DECISIONS.md`](../agent/DECISIONS.md) as the guide (D-007 to D-037 for the first version; later rows cite their own IDs).
 
 ## Summary
 
