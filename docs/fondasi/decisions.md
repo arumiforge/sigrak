@@ -1,6 +1,6 @@
 # Decisions (Fondasi)
 
-> Copied from Fondasi `docs/decisions.md`@`b68fd7f` (D-490), as received: the record of what Fondasi decided. In SIGRAK it is a reference (D-548): a rule applies because SIGRAK adopted it, and a `D-…` decision ([`docs/agent/DECISIONS.md`](../agent/DECISIONS.md)) wins where it differs. Paths in it (`server/…`, `/opt/apps/_fondasi`, `tools/fondasi-sync`) name Fondasi's own repository; SIGRAK's copies are listed in [README.md](README.md).
+> Copied from Fondasi `docs/decisions.md`@`b68fd7f` (D-490), as received except that competitor names are replaced (D-551): the record of what Fondasi decided. In SIGRAK it is a reference (D-548): a rule applies because SIGRAK adopted it, and a `D-…` decision ([`docs/agent/DECISIONS.md`](../agent/DECISIONS.md)) wins where it differs. Paths in it (`server/…`, `/opt/apps/_fondasi`, `tools/fondasi-sync`) name Fondasi's own repository; SIGRAK's copies are listed in [README.md](README.md).
 
 IDs `F-001`… are Fondasi's own; apps keep their own logs (SPMB: `D-…`). Newest last.
 
@@ -208,7 +208,7 @@ own option lists; mapping them to Dapodik is decided in each app.
 ## F-040 — School administration feature catalog (2026-11-28)
 Status: accepted (user, 2026-11-28: "nah ini maksud saya sebagai katalog fitur administrasi")
 Context: Arumi Studios will build apps for school administration. The user wants a map of the administration that
-already runs in schools, built from three sources: online services offered to schools (situntas.id first, public
+already runs in schools, built from three sources: online services offered to schools (an online school administration platform first, public
 feature pages only, never the inside of the app or its data), field observation, and the official documents that
 set the standard ("kita memetakan kebutuhan administrasi yang sudah ada dan berjalan di lapangan").
 Decision: `docs/school-admin.md` is the catalog: 38 features (`ADM-01`…) in six groups (data induk, kurikulum dan
@@ -300,7 +300,7 @@ their invented pupil names as printed (fictional, not personal data). Version = 
 
 ## F-046 — Typing practice module: levels by skill, presentation by age (2026-11-29)
 Status: accepted (user, 2026-11-29: "setuju, tulis spesifikasinya")
-Context: The user wants a module in the school apps that adapts an online typing tutor (typing.com): learning to
+Context: The user wants a module in the school apps that adapts an online typing tutor: learning to
 type, practice, grouping by age, a profile per student and progress tracking, without games. Interview answers: PC
 lab and laptops with a physical keyboard; SD/MI kelas 1–6 and SMP/MTs first; teachers give assignments, targets and
 grades; "chart bukan chat" (charts, no chat). The user then pointed out that grouping by class fails in some regions,

@@ -1,6 +1,6 @@
 # Guidance, counselling and safe-school modules (F-048, F-050)
 
-> Copied from Fondasi `docs/counselling.md`@`b68fd7f` (D-549). SIGRAK's own copy and a reference (D-548) for RS-47; nothing in it is adopted until RS-47 records a `D-…` decision, and SIGRAK's `D-…` decisions win where they differ. Names such as `struktur-layanan.json` refer to Fondasi data sets; SIGRAK takes them as drafts under RS-69.
+> Copied from Fondasi `docs/counselling.md`@`b68fd7f` (D-549). SIGRAK's own copy and a reference (D-548) for RS-47; nothing in it is adopted until RS-47 records a `D-…` decision, and SIGRAK's `D-…` decisions win where they differ. Names such as `struktur-layanan.json` refer to Fondasi data sets; SIGRAK takes them as drafts under RS-69. Competitor names are replaced by neutral labels and the `PR-…` tags that named them are renamed (D-551).
 
 Rules for three catalog features of every Arumi Studios school app (`school-admin.md`):
 
@@ -26,10 +26,10 @@ and `bahasa-indonesia-plain` for every word pupils and parents read.
   health flags are specific personal data of a child: encrypted at rest, excluded from exports and parent views unless
   a rule below allows it, every read logged in the audit log (`school-data.md`). [PN-09, IN-023, IN-043, IN-044]
 - **G-02** Access follows the role matrix in section 2. Nobody gets a case because they are an admin; the kepala
-  sekolah sees aggregates and the safety cases they own, not counselling notes. [PR-appso-bk, PR-riliv, PN-13]
+  sekolah sees aggregates and the safety cases they own, not counselling notes. [PR-ai-bk, PR-riliv, PN-13]
 - **G-03** Records hold observed facts and agreed steps, never diagnoses or labels ("rawan", "belum mandiri",
   "fixed mindset", "identitas gagal", "abnormal"). Flags produced by data are shown as *perlu perhatian* to the
-  responsible teacher only. [RE-BSAN-KM17-2026, IN-002, IN-013, IN-025, IN-028, IN-044, PR-appso-bk]
+  responsible teacher only. [RE-BSAN-KM17-2026, IN-002, IN-013, IN-025, IN-028, IN-044, PR-ai-bk]
 - **G-04** Printed or PDF case documents show the pupil's initials by default; the full name only when the guru BK
   chooses. Reports for the kepala sekolah, dinas, Pokja or KPAI carry counts and topics, never names.
   [IN-004, IN-010, IN-012, RE-BSAN-KM17-2026]
@@ -37,10 +37,10 @@ and `bahasa-indonesia-plain` for every word pupils and parents read.
   guru BK's summary stays); other records follow the retention table in `school-data.md` after the pupil leaves.
   [IN-013, IN-043]
 - **G-06** A pupil's BK history goes to another school or unit only with guardian consent, as a minimal summary, never
-  the notes. [PR-appso-bk, PN-02]
+  the notes. [PR-ai-bk, PN-02]
 - **G-07** Evidence uploads (photos, screenshots, letters) go to private storage with signed, short-lived URLs
   (`storage.md`). Sexual images of a child are never uploaded or stored: record that evidence exists and where it was
-  reported (aduankonten.id, the platform, SAPA 129). [PR-buataplikasi-bk, PR-aduankonten-komdigi]
+  reported (aduankonten.id, the platform, SAPA 129). [PR-al-bk, PR-aduankonten-komdigi]
 
 ### Children's accounts and consent
 
@@ -48,22 +48,22 @@ and `bahasa-indonesia-plain` for every word pupils and parents read.
   children's data protection impact assessment; compliance is due by 27 March 2027. [RE-PPTUNAS-PP17-2025]
 - **G-09** Keep pupil accounts low-risk: no pupil-to-pupil messaging, no contact with unknown adults, no profiling,
   no ads or ad SDKs anywhere in the product, no engagement mechanics. A pupil can only reach school staff.
-  [RE-PPTUNAS-PP17-2025, PR-sibk-mkreatif]
+  [RE-PPTUNAS-PP17-2025, PR-ak-bk]
 - **G-10** Parental consent is recorded for pupil accounts of children under 16 and for any direct digital
   counselling feature for children under 18; the age band is stored and decides which features are on. The parent
   supervision view never shows confidential counselling content; the school records its policy for that.
   [RE-PPTUNAS-PP17-2025, PN-11, PR-akupintar]
 - **G-11** NISN or any guessable value is never a password; no default accounts; BK roles use 2FA (`web-baseline.md`).
-  [PR-guruinovatif-ela, PR-github-bk-oss]
+  [PR-n-ela, PR-am-bk-oss]
 
 ### Messages, AI and external services
 
 - **G-12** WhatsApp or e-mail notices say only that something needs attention and link to the app after login; no
-  case, point or counselling detail ever leaves the app by message. [PR-sikawan-mtsn1lumajang, PR-sapa129, PR-sipandai]
+  case, point or counselling detail ever leaves the app by message. [PR-sikawan-mtsn1lumajang, PR-sapa129, PR-aj-bk]
 - **G-13** AI may help the guru BK draft, summarise or suggest topics; it never talks to pupils about personal
   problems, never receives identifiable counselling data (mask per `ai-assistant.md`), can be switched off by the
   school, is described in the guide pages, and leaves an audit trail when its output enters a record.
-  [PN-11, PR-situntas-epoin, PR-sibk-mkreatif]
+  [PN-11, PR-a-poin, PR-ak-bk]
 - **G-14** Hotlines, complaint channels, referral services and test providers live in a settings table with a
   "last checked" date and a yearly check, never hard-coded; services close and numbers change. [PR-rencanamu, PR-sapa129]
 - **G-15** The app does not call the guru BK a *psikolog* or school instruments *psikotes*. [PR-himpsi-cari-psikolog]
@@ -134,7 +134,7 @@ and `bahasa-indonesia-plain` for every word pupils and parents read.
   [IN-004, IN-010, PN-17]
 - **K-07** Each case and each note has a confidentiality level (*biasa*, *terbatas*, *rahasia*); self-harm, sexual
   violence and violence at home are *rahasia* by default. Early support notes by guru kelas, wali kelas or guru wali
-  are separate from the guru BK's confidential notes. [PR-appso-bk, WB-04]
+  are separate from the guru BK's confidential notes. [PR-ai-bk, WB-04]
 - **K-08** Internal referral ("ajukan pendampingan") is one step for any teacher, the guru wali, UKS staff, trained
   pupil first aiders or parents: reason category and observed facts; the referrer sees only the status
   (diterima, ditangani, selesai). Each handover is timestamped. [PN-13, PN-07, PB-06, WB-06]
@@ -206,7 +206,7 @@ and `bahasa-indonesia-plain` for every word pupils and parents read.
   admission. The national talent identification (Permendikdasmen 25/2025, SIMT) is the Ministry's: the app stores the
   returned result and links to it, and labels its own tools as school counselling assessments; achievements are
   recorded in a SIMT-compatible structure. [PN-12, IN-011, IN-021, PB-03, RE-MTM-P25-2025, PR-simt-talenta,
-  PR-guruinovatif-ela, PR-akupintar, WB-07]
+  PR-n-ela, PR-akupintar, WB-07]
 - **K-18** Inclusion: a special-needs flag from the inclusion team links to BK planning for those who need it; group
   sessions record adaptations; the GPK can be a collaborator; SD behaviour support plans (target, strategy, visual
   schedule, review date) are visible to the teachers involved. Class acceptance activities are classical guidance.
@@ -289,7 +289,7 @@ which keeps a school team.
   reversed with reason and author, never deleted), thresholds that **propose** an action (teguran, pembinaan BK, SP,
   panggilan orang tua) for a person to decide, letters as drafts for review; pupils see their own points and the
   rulebook. A BK conversation is never listed as a sanction and counselling notes never feed points. Points are off by
-  default in SD/MI. [PR-situntas-epoin, PR-sipandai, PR-mysch-bkpoin, F-047 FS-26]
+  default in SD/MI. [PR-a-poin, PR-aj-bk, PR-ah-bkpoin, F-047 FS-26]
 - **S-14** Work queue for the head and handlers: overdue and no-progress cases (*lewat tenggat*, *perlu tindak
   lanjut*), response times; indicators are reports received, time to first response, cases closed with a recovery
   step and repeat incidents, not a single percentage. [PR-riliv, PN-07, WB-01]
@@ -311,7 +311,7 @@ which keeps a school team.
   [RE-BEBANKERJA-KM221-2025, PN-13, WB-05, WB-06]
 - **W-04** An early-warning view per pupil for the guru wali and wali kelas: grade trend, unexplained absences, points,
   teacher observations, shown as *perlu perhatian* with editable thresholds; one step to refer to the guru BK (K-08); the
-  guru wali sees what the guru BK shares back, never counselling notes. [WB-06, PR-appso-bk, PN-13, RE-BEBANKERJA-KM221-2025]
+  guru wali sees what the guru BK shares back, never counselling notes. [WB-06, PR-ai-bk, PN-13, RE-BEBANKERJA-KM221-2025]
 
 ## 6. Instruments (F-048)
 

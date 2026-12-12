@@ -36,7 +36,7 @@ cloud environment, data requests and audits.
 
 | File | What it holds | `F-…` |
 | --- | --- | --- |
-| [decisions.md](decisions.md) | Fondasi's decision log, as received | all |
+| [decisions.md](decisions.md) | Fondasi's decision log, as received except competitor names (D-551) | all |
 | [app-contract.md](app-contract.md) | Rules for every app on a VPS: folder, ports, compose, backups, check adapter | F-002 |
 | [server-playbook.md](server-playbook.md) | `check.sh` states S0…S9 and the first-server flow | F-002 |
 | [servers.md](servers.md) | Several VPS: labels, one tunnel each, inventory without secrets | F-008 |
@@ -63,6 +63,7 @@ Changes against the Fondasi originals at the commit the table above names. Each 
 | File | Change | Why |
 | --- | --- | --- |
 | all docs except `decisions.md` | A header naming the source and pointing here | D-490 |
+| `decisions.md`, `school-admin.md`, `counselling.md` | Names of competing products replaced by neutral labels (the research archive's labels, new ones from AG on); `PR-…` tags that named them renamed | D-551 |
 | `conventions.md`, `agent-workflow.md` | The owner's email address replaced by a pointer to `CLAUDE.md` | No emails in copied docs (R3-13) |
 | `app-contract.md` | Paths to `check.sh` and the templates point to `deploy/server/base/`; backups 7 days locally with pgBackRest; off-site to IDCloudHost, R2 and B2 | D-490, D-404, D-430, D-484 |
 | `server-playbook.md` | Step 5: no Fondasi checkout on the server, only SIGRAK's at `/opt/apps/sigrak/src`; check path; SIGRAK's flow linked. Step 4: with a public IPv4 the SSH port is closed from outside once Tunnel SSH works | D-490, D-416, D-496 |

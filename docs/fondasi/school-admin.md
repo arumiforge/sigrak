@@ -1,6 +1,6 @@
 # School administration feature catalog (F-040)
 
-> Copied from Fondasi `docs/school-admin.md`@`b68fd7f` (D-490). SIGRAK's own copy: SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. No SIGRAK changes yet ([README.md](README.md)).
+> Copied from Fondasi `docs/school-admin.md`@`b68fd7f` (D-490). SIGRAK's own copy: SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: competitor names replaced by neutral labels (D-551; [README.md](README.md)).
 
 A map of the administration work that schools already do, and that can be done digitally, for every Arumi Studios
 app that serves schools. Apps pick features from it. For each feature, the catalog says who uses it, how sensitive
@@ -209,9 +209,9 @@ How to record what a school does today, so observations can be compared:
 
 | ID | Service | Read | Pages read | Taken |
 | --- | --- | --- | --- | --- |
-| P-01 | SiTuntas (situntas.id), web app for school administration | 2026-11-28 | home, harga, syarat-ketentuan, tentang | Public list of modules and their purpose |
-| P-02 | Typing.com, online typing tutor with a teacher portal | 2026-11-29 | home, teachers (the student lessons page shows no content without signing in) | Schools use typing tutors with classes, assigned lessons and tests, speed and accuracy minimums, practice-time goals, automatic grading thresholds and reports. Its lessons are grouped by grade; ADM-39 groups them by skill level instead (F-046) |
-| P-03 | 35 BK-related services: 9 school BK apps (MySCH, APPSO, Sipandai, SiTuntas e-Poin, SiBK and others), 11 online counselling services, 7 official complaint channels, 8 interest and career tests (`data/bimbingan-konseling/aplikasi.json`) | 2026-11-29 | home, features, pricing, FAQ, terms, privacy | All 9 school apps centre on violation points with escalating sanctions; few have need assessment, home visits or confidentiality levels; no commercial counselling service is designed for children alone (F-047) |
+| P-01 | Platform administrasi sekolah A, web app for school administration | 2026-11-28 | home, harga, syarat-ketentuan, tentang | Public list of modules and their purpose |
+| P-02 | Layanan latihan mengetik AG, online typing tutor with a teacher portal | 2026-11-29 | home, teachers (the student lessons page shows no content without signing in) | Schools use typing tutors with classes, assigned lessons and tests, speed and accuracy minimums, practice-time goals, automatic grading thresholds and reports. Its lessons are grouped by grade; ADM-39 groups them by skill level instead (F-046) |
+| P-03 | 35 BK-related services: 9 school BK apps (Aplikasi BK sekolah AH, AI, AJ and AK, the points module of Platform administrasi sekolah A, and others), 11 online counselling services, 7 official complaint channels, 8 interest and career tests (`data/bimbingan-konseling/aplikasi.json`) | 2026-11-29 | home, features, pricing, FAQ, terms, privacy | All 9 school apps centre on violation points with escalating sanctions; few have need assessment, home visits or confidentiality levels; no commercial counselling service is designed for children alone (F-047) |
 
 Add other services the same way (public pages only, date read). Comparing several services shows which tasks are
 common and which are one vendor's idea.
