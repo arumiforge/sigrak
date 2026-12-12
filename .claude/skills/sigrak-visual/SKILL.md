@@ -6,8 +6,8 @@ description: Request visual assets (isometric illustrations, patterns, dividers,
 # Visual assets through Codex
 
 > Copied from Fondasi `.claude/skills/fondasi-visual`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
-> SIGRAK changes: SIGRAK paths; the "new repository" setup step dropped (SIGRAK's `ai/` exists). SIGRAK's `D-…`
-> decisions win over `F-…` rules where they differ.
+> SIGRAK changes: SIGRAK paths; the "new repository" setup step dropped (SIGRAK's `ai/` exists). Fondasi is a reference
+> (D-548); SIGRAK's `D-…` decisions win.
 
 Follow `docs/fondasi/visual-assets.md`, `ai/README.md`, `ai/CODEX.md` and `ai/style-guide.md` (D-390, F-011, F-022).
 

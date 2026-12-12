@@ -6,7 +6,7 @@ description: Build or review SIGRAK's AI chatbot (system Q&A and the school chat
 # AI assistant
 
 > Copied from Fondasi `.claude/skills/fondasi-ai`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
-> SIGRAK changes: SIGRAK paths and decisions. SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
+> SIGRAK changes: SIGRAK paths and decisions. Fondasi is a reference (D-548); SIGRAK's `D-…` decisions win.
 
 Follow `docs/fondasi/ai-assistant.md` with SIGRAK's decisions: two chatbot modes on the owner's keys (D-393), the
 school chatbot on school data under the agreement with masking (D-394, D-446), parents on the public chatbot without

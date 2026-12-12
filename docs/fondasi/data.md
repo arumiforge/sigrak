@@ -1,6 +1,6 @@
 # Shared data: how it works (F-003)
 
-> Copied from Fondasi `docs/data.md`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: marked **SIGRAK:** in the text and listed in [README.md](README.md).
+> Copied from Fondasi `docs/data.md`@`b68fd7f` (D-490, D-549). SIGRAK's own copy and a reference (D-548): SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: marked **SIGRAK:** in the text and listed in [README.md](README.md).
 
 ## Layout of a set
 
@@ -39,7 +39,10 @@ FONDASI_DIR=/path/to/fondasi /path/to/fondasi/tools/fondasi-sync wilayah     # c
 
 The app gets `data/fondasi/<set>/` and a line in `fondasi.lock` (`<set> <version> <commit>`), commits both and
 imports the files with its own importer, keyed on the manifest version (re-import only when it changes; SPMB's
-`referensi:import --bawaan` is the model). In a Claude cloud session, attach Fondasi first
+`referensi:import --bawaan` is the model). A set is a reference too (F-052): an agent copies it only after an
+interview with the user (which set, which version, what the app uses of it) and records a `D-…` decision; it checks
+for newer versions only when the user asks, by comparing `fondasi.lock` with the manifests here. **SIGRAK:** SIGRAK
+records the version in each set's source block instead of `fondasi.lock` (`sigrak-data`, D-548). In a Claude cloud session, attach Fondasi first
 (`add_repo`, cloned at `/home/user/fondasi`); `fondasi-sync` finds it there.
 
 ## Full-precision boundaries on a server (`batas-wilayah`, F-035)

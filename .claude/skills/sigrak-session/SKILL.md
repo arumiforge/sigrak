@@ -14,7 +14,8 @@ Follows SIGRAK's copy of Fondasi's agent workflow (`docs/fondasi/agent-workflow.
    `git config --local core.hooksPath .githooks`
 3. Environment: Node 26 for the app at the repository root (cloud sessions: `.claude/cloud/setup.sh`, `docs/agent/cloud-environment.md`);
    `scripts/docs-pdf/` only for developer PDFs. Fondasi rules, docs and skills are SIGRAK's own copies (`docs/fondasi/`,
-   `.claude/skills/sigrak-*`, D-490); the Fondasi repository is opened only for an update check on request
+   `.claude/skills/sigrak-*`, D-490); Fondasi is a reference (D-548): nothing new from it comes in without an owner
+   interview (`sigrak-interview`), and the Fondasi repository is opened only for an update check on request
    (`docs/agent/fondasi-check.md`).
 4. Read `CLAUDE.md` → `docs/agent/CONTEXT.md` → `docs/agent/PROGRESS.md` → your task file in `docs/agent/tasks/`.
    Decisions live in `docs/agent/decisions/<area>.md` (`docs/agent/DECISIONS.md` is the guide): open only the area a
@@ -29,8 +30,11 @@ Follows SIGRAK's copy of Fondasi's agent workflow (`docs/fondasi/agent-workflow.
    to confirm it (D-441).
 
 ## During
-- Context window: sessions auto-compact at 350K tokens (`autoCompactWindow` in `.claude/settings.json`). When a task
-  will not fit, finish a clean step, hand off (End) and let a new session continue.
+- Context budget (D-556): auto-compact at 250K (`autoCompactWindow` in `.claude/settings.json`); no task needs more
+  than 300K in one session. Check the task's *Context budget*; split a large task or give its heavy reading to
+  sub-agents or a workflow. An interview comes first and is committed before the rest. At about 200K with more than a
+  small step left: commit, push, write *Next session* in the task file and give the owner the starter prompt from
+  `docs/agent/session-prompt.md`.
 - Task list for multi-step work; decisions recorded in their area file in `docs/agent/decisions/` as they happen (next
   free ID across all area files and *Removed IDs*; `CONTEXT.md` too if the stack or a convention changes); a changed decision is rewritten in place and what it replaces is deleted, with no history note
   (D-433); ask the owner for choices that are theirs.

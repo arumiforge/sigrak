@@ -2,7 +2,7 @@
 
 What SIGRAK takes from `arumiforge/fondasi` and what the owner decides. SIGRAK keeps its own copies and adjustments; changes come in on a developer's request through [`docs/agent/fondasi-check.md`](../agent/fondasi-check.md) (D-401, D-490). Audit of the repository: [`docs/fondasi-audit.md`](../fondasi-audit.md).
 
-**Last checked:** 2026-11-29, Fondasi `fe88569` (F-001…F-040). New since `bc9e391`: F-035 boundaries (`batas-wilayah`), F-036 school coordinates, F-037 athletics records, F-038/F-039 Dapodik exports and reference lists, F-040 school administration catalog (copied as `docs/fondasi/school-admin.md`).
+**Last checked:** 2026-12-13, Fondasi `b68fd7f` (F-001…F-052; RS-64). New since `fe88569` (45 commits): F-041…F-045 five catalog data sets, F-046 typing practice, F-047…F-051 counselling (BK), safe school and the Kemenag profile for madrasah, F-052 Fondasi is a reference, not binding. Nothing in `server/` changed; the skills changed only by an F-052 banner. Taken after the owner interview (D-548, D-549): `docs/fondasi/decisions.md` (as received), `school-admin.md`, the new `counselling.md`, and the F-052 wording in `app-contract.md`, `server-playbook.md`, `ui.md` and `data.md`. Outcomes per item below.
 
 ## Copied into SIGRAK (R3-13, D-490)
 
@@ -16,7 +16,7 @@ At `fe88569`, as SIGRAK's own copies (index and SIGRAK changes: [`docs/fondasi/R
 
 ## Take from Fondasi
 
-### Rules (apply in the rewrite; D-408)
+### Rules (adopted copies; D-408, D-548)
 
 | Fondasi | What SIGRAK does | Phase |
 |---|---|---|
@@ -48,11 +48,29 @@ At `fe88569`, as SIGRAK's own copies (index and SIGRAK changes: [`docs/fondasi/R
 | `mapel` (2025-09-22) | `docs/data/regulations/curriculum-structure-permendikdasmen-13-2025.json`, `docs/data/curriculum/mi-allocation-kma-1503-2025.json` | Bahasa Inggris transition applied (D-410, R0-04); F-031 errata still to check |
 | `capaian-pembelajaran` (2026-06-11) | `docs/data/curriculum/cp-*.json` | SD religion A–C identical; Fondasi adds special-education religion CP (D-155 can take it) |
 | `kerangka-tka` (2026-03-06) | `docs/data/tka/kerangka-tka-sd.json` | Fondasi adds sample questions with attribution (F-033, F-034) and 2026 category limits marked secondary; candidate for the TKA add-on |
-| `sekolah` (2026-11-26) | `docs/data/schools/{pati,kudus,jepara}.json` | subset; SIGRAK has coordinates Fondasi lacks (R-17 planned) |
+| `sekolah` (2026-11-27) | `docs/data/schools/{pati,kudus,jepara}.json` | subset; since 2026-11-27 Fondasi has coordinates for every unit, checked against boundaries (F-036); candidate cross-check of SIGRAK's Pati, Kudus and Jepara coordinates |
 | `batas-wilayah` (2026-06-15) | `docs/data/boundaries/` (whole set, unchanged; check tool copied to `scripts/data/boundaries/check.py`) | copied 2026-11-29 from Fondasi `fe88569` (RS-20, D-437, D-490); `manifest.json` SHA-256 `373863d996258397b6e92eae6ea1f67a23b494a7205649d7263d5709532adce8`; converter copied to `scripts/data/boundaries/convert.py` with `rebuild.sh` and a monthly `boundaries.yml` rebuild check (owner, 2026-11-29); rebuild matched byte for byte |
 | `wilayah` (2026-02-13), `kodepos` (2025-06-30) | `docs/data/wilayah/`, `docs/data/kodepos/` (whole sets, unchanged) | copied 2026-11-29 from Fondasi `fe88569` (RS-20, RS-21, D-490); `wilayah.json.gz` SHA-256 `af015d8d5da70d733a041a20e8e6c332d38fd6a241199513395cabc5cb3b1b1e`; imported into `regions` down to villages with postal codes (D-492, RS-21); also the code list of the boundary check and converter (RS-20) |
 | `tahun-ajaran` (2026-11-25) | none | candidate for academic-year rules |
 | `skema-siswa` (2026-11-25) | none | candidate for Buku Induk (P4-01) |
+
+### New in Fondasi since `fe88569` (RS-64, 2026-12-13)
+
+Decided in the owner interview of 2026-12-13 (RS-64). Each row names the decision.
+
+| Fondasi | What it is | Outcome | Decision |
+|---|---|---|---|
+| F-052 | Fondasi is a reference, not binding; each app adopts by its own `D-…` after an interview; only the commit rule is fixed | Adopted; what D-408/D-490 copied counts as adopted; D-408, `CLAUDE.md`, `docs/fondasi/README.md`, the `decisions.md` header, the `sigrak-*` skill headers and `fondasi-check.md` reworded | D-548, D-408 |
+| F-052 wording in `ui.md`, `app-contract.md`, `server-playbook.md`, `data.md` | "must" → "should", "reference, interview first" | Applied to the four copies (now at `b68fd7f`) | D-548 |
+| `counselling.md` (F-048, F-050, F-051) | Rules for BK (ADM-21), Budaya sekolah aman (ADM-40, replaces TPPK) and guru wali (ADM-41); SD mode; Kemenag profile for MI/MTs | Copied as [`docs/fondasi/counselling.md`](../fondasi/counselling.md), reference for RS-47; the conflicts with D-522, D-010/D-027/D-225, D-217 and D-215 are settled in RS-47 and RS-67 | D-549, D-554 |
+| `bimbingan-konseling` data (F-047) | BK research map: 16 regulations, 29 studies, 35 apps, 37 instruments, 27 candidate features | `struktur-layanan` and the SKKPD lists taken as drafts (RS-69); the rest is input to RS-47 | D-549 |
+| `angket-kebutuhan-bk` (F-049) | BK need-assessment questionnaire, 3 versions, not calibrated | Decided in RS-47; a questionnaire filled by pupils is a feature candidate | D-549, D-555 |
+| `kebiasaan-anak-hebat` (F-044) | 7 KAIH monitoring rules: journal forms, paraf, 2/3 rule, sleep and screen time, errata, parent tips | Taken as a draft keyed to the existing `habits_7kaih` codes (RS-69) | D-549 |
+| `asesmen-rapor` (F-045) | Assessment and rapor rules, 12 minimum rapor components, 5 errata, recomputed examples, SMP SKL | Taken as a draft for the RS-61 cross-check and RS-46 (RS-69) | D-549 |
+| `klasifikasi-arsip` (F-043) | Archive codes: Permendagri 83/2022, KMA 44/2010 | Taken as a draft for letter numbers (RS-69) | D-549 |
+| `skema-ptk` (F-041) | Staff schema on the Dapodik PTK form | Waits for P4-01 | D-549 |
+| `typing-practice.md` (F-046, ADM-39) | Typing practice module | Feature candidate for Tim Kurikulum & Riset | D-555 |
+| `komponen-bosp` (F-042) | BOSP components, ARKAS rows | Feature candidate (BOSP/ARKAS); reopens D-219 if continued | D-555 |
 
 ## Owner must decide
 

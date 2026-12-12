@@ -1,6 +1,6 @@
 # Decisions (Fondasi)
 
-> Copied from Fondasi `docs/decisions.md`@`fe88569` (D-490), as received: the record of what Fondasi decided. In SIGRAK an `F-…` rule applies unless a `D-…` decision in [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md) differs; then the `D-…` decision wins. Paths in it (`server/…`, `/opt/apps/_fondasi`, `tools/fondasi-sync`) name Fondasi's own repository; SIGRAK's copies are listed in [README.md](README.md).
+> Copied from Fondasi `docs/decisions.md`@`b68fd7f` (D-490), as received except that competitor names are replaced (D-551): the record of what Fondasi decided. In SIGRAK it is a reference (D-548): a rule applies because SIGRAK adopted it, and a `D-…` decision ([`docs/agent/DECISIONS.md`](../agent/DECISIONS.md)) wins where it differs. Paths in it (`server/…`, `/opt/apps/_fondasi`, `tools/fondasi-sync`) name Fondasi's own repository; SIGRAK's copies are listed in [README.md](README.md).
 
 IDs `F-001`… are Fondasi's own; apps keep their own logs (SPMB: `D-…`). Newest last.
 
@@ -208,7 +208,7 @@ own option lists; mapping them to Dapodik is decided in each app.
 ## F-040 — School administration feature catalog (2026-11-28)
 Status: accepted (user, 2026-11-28: "nah ini maksud saya sebagai katalog fitur administrasi")
 Context: Arumi Studios will build apps for school administration. The user wants a map of the administration that
-already runs in schools, built from three sources: online services offered to schools (situntas.id first, public
+already runs in schools, built from three sources: online services offered to schools (an online school administration platform first, public
 feature pages only, never the inside of the app or its data), field observation, and the official documents that
 set the standard ("kita memetakan kebutuhan administrasi yang sudah ada dan berjalan di lapangan").
 Decision: `docs/school-admin.md` is the catalog: 38 features (`ADM-01`…) in six groups (data induk, kurikulum dan
@@ -222,3 +222,241 @@ Dapodik, money, notifications. Fondasi holds the catalog and the rules; features
 each app records in its own `D-…` which ones it builds. IDs stay stable. Gaps become data or schema work in Fondasi
 from official sources only: `skema-ptk`, BOSP components, archive classification codes, the 7 Kebiasaan Anak
 Indonesia Hebat, assessment and report rules.
+
+## F-041 — `skema-ptk`: staff schema on the Dapodik PTK form, mapped and checked, lists pending until R-07 (2026-11-29)
+Status: accepted (user, 2026-11-29: "mulai skema-ptk")
+Context: ADM-02 and ADM-25 (F-040) need a staff record like `skema-siswa`. Fondasi holds the structure of the Dapodik
+2027 PTK form and exports (F-038) and the option labels, GTK categories and web service fields (F-039), but not the
+labels of most staff option lists.
+Decision: `skema-ptk` is a schema written by Arumi Studios in the `skema-siswa` format (text source, generated JSON,
+version = authoring date; basis versions in `basis`). Each field records the PTK form field, export column and getGtk
+field it maps to, and each detail table its GTK category; the converter refuses to build unless every item of the
+form, the exports, getGtk and the GTK categories is mapped or listed as not mapped with a reason. Every field has a
+sensitivity (R/P/S, `docs/school-admin.md`); groups are the need-to-know permission units of `docs/school-data.md`
+(F-023). Option lists are written only where generic and already shared (jenis kelamin, ya/tidak, semester), are
+referenced in `referensi-dapodik` where labels exist (codes null), and otherwise stay empty and pending until their
+official labels and codes are in Fondasi (R-07, web service `*_id_str`); pangkat/golongan comes later from BKN.
+Apps never invent official-looking values or codes. Form conditions ("Jika PNS"…) become `hide_if` when those lists
+are filled. App-only fields (titles, WhatsApp, teaching year and semester, document archive) have no Dapodik mapping.
+Open: a doubled "Pangkat Golongan" column in RIWAYAT KEPANGKATAN (kept as `kolom_z`, unresolved erratum).
+
+## F-042 — `komponen-bosp`: the juknis in force, one version per guideline, no invented codes (2026-11-29)
+Status: accepted (user, 2026-11-29: "Data rujukan administrasi"; details chosen conservatively by the session)
+Context: ADM-29 (F-040) classifies BOSP spending and produces the reports. The guideline in force is Permendikdasmen
+8/2026 (set 2026-02-05; revokes 8/2025; no amendment found on 2026-11-29). It names components by letter but prints
+no account codes; ARKAS keeps its own lists. The ministry's own copy (ditsd, JDIH) does not answer from the cloud.
+Decision: `komponen-bosp` stores one guideline per version (the date the regulation was set). A component is
+identified by its set key and printed letter; apps store that pair and the guideline version on each spending entry
+and show the version on reports. When a new juknis appears, a new version is built and existing entries keep the
+version they were recorded under. Account codes enter only from an official published list, as a separate field or
+set, never derived from component names. The source copy is the Biro Hukum SALINAN ("sesuai dengan aslinya") that
+Dinas Pendidikan Kabupaten Lebak publishes, cross-checked against the ministry's Buku Saku BOP PAUD 2026; a byte
+comparison with the ministry's copy and the ARKAS code lists are requested in R-19. Printing errors are kept as
+printed (F-031). Tahap I/II payment shares are in PMK 119/2025 and not in this set.
+
+## F-043 — `klasifikasi-arsip`: which classification each school uses (2026-11-29)
+Status: accepted (user, 2026-11-29: "Data rujukan administrasi"; details chosen conservatively by the session)
+Context: ADM-24 (F-040) numbers letters with an archive classification code. Public schools are units of the
+regional government's education office (UU 23/2014), madrasah negeri are units of Kemenag, and Kemendikdasmen's own
+archive rules (Permendikdasmen 7/2026) cover only the ministry's work units.
+Decision: Apps choose the scheme from `sekolah` (status and form). Public SD, SMP, SMA, SMK, SLB, TK and SKB use
+Permendagri 83/2022 Lampiran B (education under 400.3), or their region's Perkada where it re-issues or adds codes.
+Madrasah negeri (RA, MI, MTs, MA, MAK) use KMA 44/2010 until a newer KMA is found (R-20). Private schools and
+madrasah are not regulated: they default to the scheme of their supervising office and may keep their own codes.
+Printed code errors that break the printed hierarchy are stored as the code the structure requires, with the
+printed one kept in `printed_code` and the reason in `errata` (a resolved erratum, F-031); labels stay as printed.
+Section A (Kemendagri itself) is kept for completeness. Letter-number layout (tata naskah dinas) and retention
+schedules (JRA) are separate follow-ups.
+
+## F-044 — `kebiasaan-anak-hebat`: every printed variant kept; the guides' 2/3 rule by default (2026-11-29)
+Status: accepted (user, 2026-11-29: "Data rujukan administrasi"; details chosen conservatively by the session)
+Context: ADM-17 (F-040) records the 7 habits. The SEB and the six guides name two habits Beribadah and
+Bermasyarakat; the recap forms and the ministry's RCHK workbook print Taat Beribadah and Aktif Bermasyarakat.
+Definitions differ slightly between guides. The guides call a month "sudah terbiasa" at ≥ 2/3 of its days; RCHK uses
+three categories (> 20, 11–20, < 11 days).
+Decision: The set stores every printed variant with its documents and picks none. Apps show `label` and the
+definition of the child's level (the parents' guide on parent screens) and use `label_recap` in recap exports.
+Monthly conclusions use the guides' rule (two categories, ≥ 2/3 of the days of that month) by default; the RCHK
+categories are used only for export to the RCHK workbook. Journals are personal data about a child
+(`docs/school-data.md`). Version = the SEB's date (2025-01-16), since the guides are dated only "Maret 2025". The
+guides are large, so they are pinned by SHA-256 and fetched by the converter instead of kept. Per-habit tips for
+teachers and parents are left for a later version.
+
+## F-045 — `asesmen-rapor`: regulations are rules, the guide's options are school defaults (2026-11-29)
+Status: accepted (user, 2026-11-29: "Data rujukan administrasi"; details chosen conservatively by the session)
+Context: ADM-11 (F-040) needs the official report structure and grading rules. The binding rules are
+Permendikbudristek 21/2022 (Standar Penilaian, not replaced as of 2026-11-29), Permendikdasmen 10/2025 (SKL) and
+13/2025, and KMA 1503/2025 for madrasah. The details are in BSKAP's Panduan Pembelajaran dan Asesmen (Juli 2025), a
+guide that leaves most choices to the school.
+Decision: Apps follow the regulations as rules and treat the guide's format and processing options as defaults the
+school can change (`school_decides`): achievement criteria (KKTP) and intervals, the final-grade method (pembobotan,
+persentase, rata-rata or another), Fase A with or without numbers, attendance limits, promotion and graduation
+criteria, the ijazah grade. Formatif results never enter the final grade. No national predicate is shown, because
+none exists. The report carries at least the 12 components (SD–SMK) or 8 (PAUD), and the app shows the set version
+it follows. Madrasah apps use the same structure until the Ditjen Pendis guideline is in (R-22). The SKL copy comes
+from JDIH Kota Surabaya because the ministry's Ruang GTK entry links the wrong file. The guide's worked examples keep
+their invented pupil names as printed (fictional, not personal data). Version = the newest dated source (KMA
+1503/2025), as in `mapel`.
+
+## F-046 — Typing practice module: levels by skill, presentation by age (2026-11-29)
+Status: accepted (user, 2026-11-29: "setuju, tulis spesifikasinya")
+Context: The user wants a module in the school apps that adapts an online typing tutor: learning to
+type, practice, grouping by age, a profile per student and progress tracking, without games. Interview answers: PC
+lab and laptops with a physical keyboard; SD/MI kelas 1–6 and SMP/MTs first; teachers give assignments, targets and
+grades; "chart bukan chat" (charts, no chat). The user then pointed out that grouping by class fails in some regions,
+where SMP students still need the level of SD kelas 1–3 or 4–6.
+Decision: `docs/typing-practice.md` specifies the module (catalog `ADM-39`). What a student practises is set by a
+**level** (Tingkat 1–8, keys and skills) from a placement test, passing levels and the teacher, never by class. The
+class only sets the **age group** (SD awal, SD atas, SMP; SMA/SMK later), which decides presentation, vocabulary,
+session length and the speed needed to pass. Accuracy needed is the same for all. Students never see a class equivalent
+("setara kelas …") or rankings. Measurement is shared by every app (5 characters per word, corrected errors still count,
+pauses over 15 s excluded, paste rejected). The server checks summaries and only flags implausible ones. Keystroke logs
+exist only for graded tests and are deleted after recompute and lock (≤ 30 days). Grades default to each student's own
+level target: nilai = 100 × (0.6 × accuracy part + 0.4 × speed part), tuntas at the school's KKTP, exported to ADM-11.
+Lab computers use a teacher-started lab session with a class code and a 4-digit PIN (pictures for SD awal); this
+exception to the password rules holds only inside such a session, for one class, at most 2 hours, for this module
+only. Pass criteria are starting values to calibrate after a pilot. Lessons and word banks are written in Indonesian
+by Arumi Studios, nothing copied from other tutors, and become the planned Fondasi content set `latihan-mengetik`.
+Apps build the module (F-015).
+
+## F-047 — `bimbingan-konseling`: a draft research map first, the decision on what becomes Fondasi later (2026-11-30)
+Status: accepted (user, 2026-11-29: map everything 2024–2026 on BK for SD/MI and SMP/MTs, make it data in Fondasi,
+then review whether it should become Fondasi "karena kaitannya dengan implementasi di sistem"; interview answers:
+everything as data sets; all four kinds of online services; copy instrument items when the owner publishes them;
+fewer items read in depth)
+Context: ADM-21 (F-040) was `usulan` with no source. BK changed a lot in 2025–2026: Permendikdasmen 11/2025 (guru
+BK workload, guru wali from SMP up), the 7 Jurus BK Hebat programme (Kepdirjen GTKPG 17/B/HK.03.01/2025), and
+Permendikdasmen 6/2026, which ended TPPK and Satgas on 9 January 2026 and moved serious cases to regional Pokja.
+Permendikbud 111/2014 is still the base and is being reconceptualised.
+Decision: `data/bimbingan-konseling` holds the map as a **draft** set: the official structure of BK services with
+every quote checked against pinned documents (`struktur-layanan.json`), curated research notes per kind (regulations
+and programmes, studies, good practices, apps and online services from public pages only, webinars, instruments) and
+27 candidate features with their basis (`fitur-sistem.json`); `docs/bimbingan-konseling.md` summarises it with the
+questions for the review. Nothing in it binds an app yet: ADM-21 stays the catalog entry until the user decides which
+parts become rules or reference data. Instrument items are stored only when the owner publishes them openly
+(government modules); copyrighted instruments are references only. No personal data: officials by role, researchers
+as published authors, official hotline numbers only. Version = the read date (2026-11-29), since the set mixes many
+sources; each item keeps its own dates.
+
+## F-048 — BK review: structure, safe-school workflow and roles become Fondasi; ADM-21 splits in three (2026-11-30)
+Status: accepted (user, 2026-11-30, review of F-047, four questions answered in turn)
+Context: F-047 put the BK research map in as a draft and asked four questions.
+Decision:
+1. **What becomes Fondasi.** (A) `struktur-layanan.json` and the SKKPD lists (`instrumen.json` IN-001, IN-002) are
+   reference data apps follow. (B) The safe-school case workflow that replaces TPPK (Permendikdasmen 6/2026,
+   Kepmendikdasmen 17/2026) and (C) the roles per level with their access become shared rules. (D) The research notes
+   become rules only through the `system_implications` of high- and medium-confidence items, filtered, merged and
+   rewritten with their ids; low-confidence items stay notes. All of it is written in `docs/counselling.md`, which is
+   binding for apps that build these features; the data set stays as the evidence behind it.
+2. **Catalog.** ADM-21 splits in three: ADM-21 Bimbingan konseling (guru BK; guru kelas in SD/MI), ADM-40 Budaya
+   sekolah aman (owner kepala sekolah, Inti, a legal duty since January 2026), ADM-41 Pendampingan guru wali (SMP/MTs
+   and up).
+3. **Madrasah.** MI/MTs use the Kemendikdasmen workflows as good practice, with a visible note on the legal basis;
+   Kemenag's channel AMAN is added; guru wali in MTs is available but off by default; brief R-23 looks for Kemenag rules
+   and the section is revised when found.
+4. **Instruments.** Apps build only openly published government instruments; Arumi Studios writes its own
+   need-assessment questionnaire by the four bidang and SKKPD, piloted and calibrated, as the planned content set
+   `angket-kebutuhan-bk`; copyrighted instruments are not built (a licensed school imports its own items or uploads
+   results); no clinical screening in school apps (CKG belongs to the health system).
+
+## F-049 — `angket-kebutuhan-bk`: need statements, three versions, a safety block only in named mode (2026-11-30)
+Status: accepted (user, 2026-11-30: "susun angket-kebutuhan-bk sekarang"; interview answers: need statements on a
+4-point scale, the safety items as a separate optional block, versions SD awal, SD atas and SMP)
+Context: F-048 (I-02) asked Arumi Studios to write its own need-assessment questionnaire, because the official guides
+print only the instrument types and a tabulation example, and AUM, DCM and ITP are owned by others.
+Decision: The content set `angket-kebutuhan-bk` holds the questionnaire written by Arumi Studios: every item is a need
+statement starting with "Aku ingin" (a skill or knowledge to gain, never a problem or label), answered *Tidak perlu,
+Sedikit perlu, Perlu, Sangat perlu*; SD/MI kelas 1–3 use three options with pictures, read aloud by the teacher or a
+parent while the child chooses (12 items), SD/MI kelas 4–6 have 24 items, SMP/MTs 40, equal per bidang, every SKKPD
+aspect covered in the two upper versions. Results are class and grade profiles (percent "needed", mean per bidang,
+item ranking, at least 5 answers); in named mode the penanggung jawab BK sees each pupil's "Sangat perlu" items as
+suggestions, with no total score and no ranking. The safety block ("Kalau kamu ingin bicara": being hurt, unsafe at
+home, unwanted touching, persistent sadness for SMP, wanting to talk now) appears only in named mode in SD kelas 4–6
+and SMP, only when the school confirms follow-up within one school day; each "Ya" is a private task routed to ADM-21's
+high-risk protocol or ADM-40, never a class statistic. No safety block for kelas 1–3. Every version ends with the help
+lines (SAPA 129, Healing119 for SMP, 112). Status `uji-coba` until the calibration steps in the set are done
+(read-through with pupils, pilot of at least 150 pupils per version, item-total r ≥ 0.30, alpha ≥ 0.70 per bidang);
+until then it plans classical and group guidance only.
+
+## F-050 — Madrasah follow a Kemenag profile; CKG Sekolah stays with the puskesmas (R-23, 2026-11-30)
+Status: accepted (user, 2026-11-30, interview after brief R-23: "Profil Kemenag", guru wali in MTs on by default,
+KMA 736/943 used now with a note on the source)
+Context: F-048 let MI/MTs use the Kemendikdasmen workflows as practice until brief R-23 found Kemenag rules. R-23
+(three research sub-agents) found that Kemenag did not adopt Permendikdasmen 6/2026: KMA 736/2026 (19 May 2026,
+teacher workload) and KMA 943/2026 (27 July 2026, its amendment) still credit a *tim pencegahan dan penanganan
+kekerasan* in every madrasah, sized by pupil numbers; PMA 73/2022 sets the sexual-violence procedure (report to the
+kepala madrasah, clarification within 1×24 hours, police report when confirmed, another route when the head is
+reported); complaints escalate to Kemenag's Satgas Anti Kekerasan through AMAN; KMA 736 also gives guru wali to
+MTs/MA/MAK and counts guru BK work in rombel (at least 3 per year). The KMA texts were read from signed scans on Google
+Drive linked from teacher blogs, not from kemenag.go.id. R-23 also found the CKG Sekolah juknis (Kepmenkes
+HK.01.07/MENKES/770/2025) and the Kemenkes pocket book of October 2026 that prints the MMYS V.1 screening items under a
+reproduction ban, and the PSKP report on the on-the-job phase of 7 Jurus BK Hebat (PN-20).
+Decision:
+1. `counselling.md` §7 is rewritten as the **Kemenag profile** (M-01 … M-09): guru BK workload in rombel; ADM-40 in
+   madrasah keeps the school team with the KMA 736 size table and jtm credit; PMA 73/2022 steps for sexual violence
+   with the 1×24-hour legal deadline and the route when the head is reported; for other violence the ADM-40 school
+   track as practice, escalation to the Kemenag Satgas through AMAN instead of the Pokja; AMAN next to SAPA 129;
+   Kemenag's words (murid, kepala madrasah, Matamuda). The TPPK closing rule applies only to Kemendikdasmen schools.
+2. Guru wali (ADM-41) is **on by default in MTs**, as in SMP; MI has none (M-06, W-01).
+3. The KMA 736/943 scans are used as the basis now, recorded as secondary sources; the narrowed brief R-23b looks for
+   the official copies, KMA 83/2023 and a Satgas decree, and §7 is revised when they differ (M-09).
+4. CKG: K-15 is kept and sharpened: the app never hosts a screening questionnaire or scorer, never imports results;
+   teachers who help the puskesmas use its forms and keep no copy; K-15a lists the follow-up schools do give
+   (education packages, accompaniment after the puskesmas hands a case back). MMYS V.1 is recorded as IN-060 without
+   items (official and openly published, but not openly licensed; F-048 point 4).
+
+## F-051 — Madrasah sexual-violence intake follows KMA 83/2023; the report form is the madrasah's own channel (R-23b, 2026-11-30)
+Status: accepted (user, 2026-11-30, interview after the R-23b intake: optional receiver, own form with AMAN as
+escalation, and all four additions)
+Context: R-23b brought the official JDIH Kemenag copies of KMA 736/2026, KMA 943/2026, KMA 83/2023 and SE Sekjen
+19/2026, the KemenPPPA Satuan Pendidikan Ramah Anak guideline (2021) and the official Berita Negara copy of
+Permendikbud 111/2014. KMA 736/943 match the scans F-050 relied on (BK workload, team table row j, guru wali row s
+unchanged), so M-01, M-02 and M-06 stand. KMA 83/2023, the handling guideline of PMA 73/2022, lets a madrasah appoint
+an officer or unit that receives and records reports and passes them to the kepala and wakil kepala madrasah, expects
+electronic reports through the madrasah's own official channel, ends clarification in a signed Berita Acara, and sends
+reports up to a ministry-level Satgas PPKS. No Satgas Anti Kekerasan decree, no Kemenag BK guideline and no KSKK
+Madrasah Ramah Anak juknis exist on JDIH Kemenag. The official 111/2014 differs from the SALINAN mirror only in
+wording details (Pasal 1 angka 5 without the LB schools; the Lampiran still names SDLB and SMPLB).
+Decision:
+1. **M-03**: the madrasah may designate a receiver (an officer or its KMA 736/943 team) as the KMA 83 *petugas atau
+   unit*; with none set, reports go straight to the kepala madrasah. The 1×24-hour clarification deadline of PMA 73
+   stays; the clarification ends in a *Berita Acara Klarifikasi* signed by the head, the reporter and the reported
+   person; outside partners (police, KPAI, LPSK, UPTD PPA) when the madrasah lacks the means; reports go up Kankemenag →
+   Kanwil → Ditjen Pendis, coordinated by the ministry's Satgas PPKS.
+2. **M-05**: the app's report form is the madrasah's *saluran pengaduan resmi* and always collects the report; AMAN and
+   SAPA 129 are external channels and the escalation route. The option to hand reports to AMAN instead is dropped.
+3. **M-02 and S-12**: madrasah phone rules cite SE Sekjen 19/2026, and the violence prevention team joins monitoring of
+   the phone policy (SE E.1.l).
+4. **SRA**: KemenPPPA's 2021 guideline is good practice only (tata tertib wording, complaint flow page for M-04 and
+   S-12); no SRA profile per school.
+5. Permendikbud 111/2014: quotes stay checked against the SALINAN mirror (the 43 MB official scan is not kept and its
+   host does not answer the cloud); the differences are recorded in the converter's `DOCS` and in `SOURCE.txt`, and
+   `struktur-layanan.json` is unchanged. K-15 and IN-060 are unchanged: the Kemenkes MMYS letter is on no `*.go.id` host.
+
+## F-052 — Fondasi is a reference, not binding; every adoption goes through an interview (2026-11-30)
+Status: accepted (user, 2026-11-30: "semua aturan di fondasi tidak mengikat, dan hanya sebagai rujukan, perlu
+penyesuaian lagi sesuai kondisi masing-masing repo"; interview: only the commit rule stays mandatory everywhere, an
+interview every time content is taken, update checks only on request, all existing wording changed)
+Context: CLAUDE.md, the app pointer, the repository templates and some pages (F-048 for `counselling.md`) described
+Fondasi's rules as rules apps follow or as binding. Each app has its own users, stack and constraints, so a rule that
+fits one repository may not fit another, and Fondasi keeps changing as newer data arrives.
+Decision:
+1. **Reference only.** Every rule, standard, skill, template and data set in Fondasi is a reference for other
+   repositories, not an obligation. A repository adopts what fits, adapted to its own conditions, and records the
+   result as its own decision (`D-…`). Fondasi's decisions (`F-…`) bind only work inside Fondasi itself. Where a page
+   says "binding", "must" or "apps follow", read it as the recommended default for an app that adopts it. This
+   replaces the binding status of `counselling.md` in F-048 point 1 and the pointer line "Its decisions (F-…) apply
+   here unless this repo records an exception".
+2. **One exception:** the commit rule stays mandatory in every Arumi Studios repository: author and committer
+   `Arumi Studios <arumiforge@gmail.com>`, no AI attribution anywhere (commits, PR titles, bodies, comments). Legal
+   duties (personal data, child protection) still bind apps by law; Fondasi only describes ways to meet them.
+3. **Interview every time.** Before an agent in another repository turns anything from Fondasi into new content there
+   (a rule, a feature, a data set, a template, a skill), it opens an interview: what it wants to take, from which
+   Fondasi page or set and version, what it would change for this repository and why, and what it would leave out. It
+   writes nothing until the user answers, then records the answer as a `D-…` decision with the Fondasi source.
+4. **Updates on request.** Fondasi is updated continually. An agent in another repository checks Fondasi for newer
+   data or rules only when the user asks (for example "cek Fondasi"): it compares the repository's `fondasi.lock` and
+   the `D-…` decisions that cite Fondasi with Fondasi's current versions and decisions, reports what is new and what it
+   would mean, and takes nothing without the interview of point 3.
+5. Wording: `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/app-pointer.md`, `docs/adopting.md`, `docs/data.md`, the
+   repository templates, the `fondasi-*` skills and pages that said "binding" are rewritten to match.

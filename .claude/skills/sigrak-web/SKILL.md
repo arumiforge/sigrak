@@ -6,7 +6,7 @@ description: Baseline rules for SIGRAK as a web app — security headers, cookie
 # Web baseline
 
 > Copied from Fondasi `.claude/skills/fondasi-web`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
-> SIGRAK changes: SIGRAK paths and decisions; a modern-device performance baseline instead of low-end phones (D-501). SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
+> SIGRAK changes: SIGRAK paths and decisions; a modern-device performance baseline instead of low-end phones (D-501). Fondasi is a reference (D-548); SIGRAK's `D-…` decisions win.
 
 Read `docs/fondasi/web-baseline.md` (sections 1–12, incl. rich pages that work before decoration loads with skeletons,
 printing on A4/F4, unique QR designs, visitor statistics; detailed student data: `docs/fondasi/school-data.md`;

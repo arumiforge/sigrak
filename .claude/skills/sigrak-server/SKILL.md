@@ -7,7 +7,7 @@ description: Prepare, check and change SIGRAK's VPS (sigrak-1 main, sigrak-2 sta
 
 > Copied from Fondasi `.claude/skills/fondasi-server`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
 > SIGRAK changes: SIGRAK paths and decisions; no Fondasi checkout on the server; rules for changing Fondasi
-> dropped. SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
+> dropped. Fondasi is a reference (D-548); SIGRAK's `D-…` decisions win.
 
 1. **Ask for the state first.** Get the output of `sudo bash /opt/apps/sigrak/src/deploy/server/base/check.sh`
    (alias `check`; on a new server the uploaded `check.sh`) and `sudo /opt/apps/sigrak/check-app`. Their

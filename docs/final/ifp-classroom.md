@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-11-08); owner interview done 2026-11-04, decisions D-171…D-181 and D-233 recorded (not in v1 scope yet); later decisions D-210, D-267, D-286, D-298, D-331, D-332, D-369 applied 2026-11-10
 - **Task:** P4-02
-- **Last updated:** 2026-11-30 (Diagram Data on Recharts, D-503); 2026-11-10
+- **Last updated:** 2026-12-13 (D-172 follows D-532: the class summary is session information, never evidence; *Ambil bukti* step; third-party ideas under D-550; title count 83); 2026-11-30 (Diagram Data on Recharts, D-503); 2026-11-10
 - **UI name:** *Game kelas*. The existing add-on (D-158) keeps its name and grows into this IFP mode (D-171)
 - **Scope:** SD and MI, grades 1–6 (Fase A–C). PAUD, SMP, and SMA are out of scope.
 
@@ -12,13 +12,13 @@ Most schools now have an Interactive Flat Panel (IFP, also called *Papan Interak
 
 Free sites such as [papaninteraktif.com](https://papaninteraktif.com/) and [game.digitaleducation.id](https://game.digitaleducation.id/) show that teachers want ready-to-play IFP activities. They are popular, but they are game catalogues: a teacher picks a game, plays it, and nothing connects to the lesson plan, the learning objective (TP), or the class's results.
 
-This document maps how those two sites use the IFP, finds what they lack, and proposes a SIGRAK feature where **every activity on the panel starts from a TP, sits in a step of the RPM, and feeds back into assessment and the next lesson**. Play is the delivery, not the goal.
+This document maps how those two sites use the IFP, finds what they lack, and proposes a SIGRAK feature where **every activity on the panel starts from a TP, sits in a step of the RPM, and feeds back into the next lesson**. Assessment uses only individual evidence that the teacher reviews (D-532). Play is the delivery, not the goal.
 
 The owner's answers from the 2026-11-04 interview are recorded as D-171…D-181 and listed under [Decisions](#decisions); the Kode Tayang path followed on 2026-11-08 (D-233).
 
 ## 1. Benchmark: what the two sites do
 
-Both sites were reviewed on 2026-11-04. They are **reference only**: SIGRAK builds its own templates and mechanics, never copies of their games, names, art, or levels.
+Both sites were reviewed on 2026-11-04. SIGRAK may use the ideas, mechanics, and flows of these and other platforms, but the form is always new (D-550): SIGRAK rewrites the text, makes its own names, art, and assets, and writes its own items. The team keeps a note of each source; users never see it.
 
 ### 1.1 Papan Interaktif (MANDAI)
 
@@ -35,7 +35,7 @@ A free portal by an individual teacher-developer ("Media Anak Nusantara Digital 
 
 ### 1.2 Game DigiEd (game.digitaleducation.id)
 
-Part of a commercial education platform (PT Digital Education Indonesia), offered free and without login. About 70 titles, filterable by level (PAUD, grades 1–2, 3–4, 5–6, SMP, SMA), subject, and game type.
+Part of a commercial education platform (PT Digital Education Indonesia), offered free and without login. 83 titles, filterable by level (PAUD, grades 1–2, 3–4, 5–6, SMP, SMA), subject, and game type.
 
 | Aspect | What it offers |
 |---|---|
@@ -103,11 +103,13 @@ Game kelas playlist for today
   2. Cek awal               (2–3 quick items, prior knowledge)
   3. Alat peraga / simulasi (manipulative for the core concept)
   4. Latihan tim            (game template, items from Bank Soal or AI)
+     Ambil bukti            (offered after a team game, see §5)
   5. Tiket keluar           (3 items, exit ticket)
   6. Refleksi               (prompt from the RPM)
         │
         ▼
-Class summary (per item, per TP) → Jurnal (D-016) and Asesmen
+Class summary (per item, team, TP) → Jurnal (D-016), "Perlu diulang"
+Reviewed individual evidence     → Asesmen (D-532)
 ```
 
 **Lanjutan (D-267).** When the previous meeting's journal says *terlaksana sebagian* (`partial`), its unfinished experiences (memahami, mengaplikasi, merefleksi) open the playlist as a "Lanjutan" block, before *Tujuan hari ini*, just as they head the next meeting in the RPM.
@@ -116,7 +118,7 @@ The teacher can still open a single game from *Buat*; the playlist is the recomm
 
 ### 3.2 Activity templates (catalogue for SD/MI; build order in D-176)
 
-All templates follow the hybrid rule: the runtime owns structure, AI fills content and allowed config only (D-015). Names are working names. Mechanics are generic classroom formats, not copies of the benchmark titles.
+All templates follow the hybrid rule: the runtime owns structure, AI fills content and allowed config only (D-015). Names are working names. Mechanics may follow ideas from other platforms; names, text, art, and items are SIGRAK's own (D-550).
 
 **Practice and check (reuse Bank Soal items):**
 
@@ -185,14 +187,14 @@ Content always comes from SIGRAK's curriculum data (`docs/data/curriculum/`) and
 | **Paket Soal TKA** | Pemanasan TKA reuses items of a package without starting a CBT session |
 | **Hari Ini** | Today's lessons show a "Buka Game kelas" button next to the RPM meeting |
 | **Di Kelas → Jurnal** | After the session, the journal entry is pre-filled: activities run, time used, class result summary (D-016 offline sync applies to the journal, not to the game). A meeting the journal marks `partial` feeds the Lanjutan block of the next playlist (D-267) |
-| **Asesmen** | The class summary per TP is a formative record. It can be attached to the assessment plan as *asesmen formatif* evidence; per-student scores only when the teacher uses the response method in §6.2 |
+| **Asesmen** | The class summary is session information, never assessment evidence (D-172, D-532). Asesmen receives only reviewed individual evidence: an *Ambil bukti* entry after a team game (§5) or Kartu Jawab answers (§6.2) once the teacher reviews them |
 | **Dokumen Saya** | Activities and playlists are documents with validation status and comments, like other content |
 | **Portal Kepala Sekolah / Pengawas** | Usage report for both principal and supervisor (D-178): how often Game kelas runs per class and subject, and which TPs were practised. Useful for supervision and for reporting the school's IFP use |
 | **Business (D-158, D-159, D-175)** | The IFP mode is the content of the **Game kelas** add-on. Manipulatives and classroom helpers are in Sigrak Guru. The 7-day teacher trial still applies |
 
 ## 5. Learning loop: from play to evidence
 
-A game alone shows nothing to the teacher once the screen closes. Game kelas **always keeps** a small, **class-level** summary on the teacher's session (D-172); the teacher can delete it:
+A game alone shows nothing to the teacher once the screen closes. Game kelas **always keeps** a small, **class-level** summary on the teacher's session (D-172); the teacher can delete it. The summary is session information: it guides the next lesson but is never assessment evidence, and game and team scores never set a student's evidence status (D-532).
 
 | Data kept | Granularity | Student data? |
 |---|---|---|
@@ -207,7 +209,15 @@ From this summary SIGRAK shows, after the lesson:
 2. **Saran tindak lanjut** (AI, from TP and the wrong-answer pattern only, no student data): a short remedial activity for the next meeting, which the teacher can drop into the next RPM meeting with one tap.
 3. **Jurnal** text, pre-filled.
 
-This respects the present-mode rule that scores live in the teacher's session and no student data is stored (D-011): the summary is about items and teams. Per-student capture comes only from Kartu Jawab (§6.2, D-174), in a later step.
+This respects the present-mode rule that scores live in the teacher's session and no student data is stored (D-011): the summary is about items and teams.
+
+**Ambil bukti (D-172, D-532).** After a team game the playlist offers a step to collect individual evidence, in one of three ways:
+
+- an observed individual turn, where one student answers or shows the work alone
+- a paper card that each student fills in
+- a quick rubric entry for the students the teacher watched
+
+The teacher records it on the phone; names never show on the IFP. Only this evidence, once reviewed, sets a status (Mandiri, Dengan bantuan, Perlu penguatan, Belum teramati) in Asesmen. Inside the game, per-student capture comes only from Kartu Jawab (§6.2, D-174), in a later step.
 
 ## 6. IFP-specific design requirements
 
@@ -230,7 +240,7 @@ The IFP is a shared screen in front of the class. Typing the teacher's password 
 
 - **Kode Tayang (D-173).** The teacher opens the `/pid` page on the app host (D-233) on the IFP, which shows a 6-digit code or QR. The teacher confirms it on their phone. The IFP then gets a **present-only** session: it can play today's Game kelas items and the interactive LKPD steps of today's lesson (D-331) and nothing else (no student list, no documents, no settings). It ends when the teacher taps *Selesai* on the phone or after a time limit.
 - **Phone as remote (D-173).** The paired phone shows next/previous, reveal answer, the answer key, and the run sheet. The teacher can walk around the class, and the key never appears on the big screen.
-- **Kartu Jawab (D-174, last step).** Per-student responses without student devices. Each student holds a printed card with a number and four sides (A–D). The teacher scans the raised cards with the phone camera. It reuses the camera and roster-mapping code of Pindai LJK (D-286), which reads answer sheets in the teacher's browser with a JavaScript OMR library and sends only answers and confidence to the server, never photos (D-369). The app maps card numbers to the roster on the teacher's phone, so the exit ticket gives per-student results without any student touching a device or logging in. Names never show on the IFP. This is the only path from a game to per-student scores (§5), so it comes after the class-level loop is proven.
+- **Kartu Jawab (D-174, last step).** Per-student responses without student devices. Each student holds a printed card with a number and four sides (A–D). The teacher scans the raised cards with the phone camera. It reuses the camera and roster-mapping code of Pindai LJK (D-286), which reads answer sheets in the teacher's browser with a JavaScript OMR library and sends only answers and confidence to the server, never photos (D-369). The app maps card numbers to the roster on the teacher's phone, so the exit ticket gives per-student results without any student touching a device or logging in. Names never show on the IFP. This is the only path from a game to per-student scores (§5), so it comes after the class-level loop is proven. Its answers count as individual evidence once the teacher reviews them (D-532).
 - On the IFP, only team names and team scores are shown; no public ranking of individual students.
 - **Piket on the idle screen (D-298).** When the school switches it on (off by default), the Game kelas idle screen shows today's piket group and tasks, with first or short names only.
 - UI copy on the panel and the phone says "murid", not "siswa" (D-210).
@@ -258,10 +268,10 @@ Every Game kelas activity must pass these checks before it can be saved (templat
 Ideas the two sites do not have and that fit SIGRAK's strengths:
 
 1. **Start from the RPM, not the catalogue.** The "Buka Game kelas" button on today's lesson removes the decision "which game?" and keeps the activity on the TP. This is SIGRAK's clearest difference.
-2. **One question set, many formats** (as DigiEd's Excel quiz), but fed from Bank Soal with `kode_tp`, so practice results line up with assessment.
+2. **One question set, many formats** (as DigiEd's Excel quiz), but fed from Bank Soal with `kode_tp`, so practice and assessment work on the same TPs.
 3. **Misconception-aware distractors.** When AI writes options, each wrong option names the misconception it tests, and the class summary reports misconceptions, not just scores.
 4. **Kode Tayang + phone remote** (§6.2). Solves the shared-screen login problem that free sites avoid only by having no accounts.
-5. **Kartu Jawab** (§6.2). Per-student formative data in classes where students have no devices, which is most SD/MI classes.
+5. **Kartu Jawab** (§6.2). Per-student answers in classes where students have no devices, which is most SD/MI classes; once the teacher reviews them they count as individual evidence (D-532).
 6. **Paket mingguan offline (D-181, with the core).** Download all of next week's Game kelas activities as one offline bundle (one HTML per activity, or one launcher page) for a USB drive.
 7. **MI and religion packs from curriculum data.** Hijaiyah, tajwid basics, doa harian, wudu and salat steps, SKI timelines, mufradat; and equivalent packs for Kristen, Katolik, Hindu, Buddha, Khonghucu in SD. Neither benchmark serves these well.
 8. **Bahasa Jawa and aksara Jawa** for the pilot region (Kudus, Jepara, Pati).
@@ -281,7 +291,7 @@ Ideas the two sites do not have and that fit SIGRAK's strengths:
 | 2 | Three new templates (D-176): Lomba Tim, Pilah & Kelompokkan, Pasangkan | Step 1 |
 | 3 | Kode Tayang and phone remote | Step 1, security review |
 | 4 | Manipulatives for Matematika Fase A–B (Blok Puluhan, Garis Bilangan, Pita Pecahan, Jam Analog, Uang Rupiah) | Step 1 |
-| 5 | Asesmen link, "Perlu diulang" and AI follow-up suggestions; principal usage report | P5-08, P5-09 |
+| 5 | *Ambil bukti* step into Asesmen (D-532), "Perlu diulang" and AI follow-up suggestions; principal usage report | P5-08, P5-09 |
 | 6 | Content packs, first MI (Al-Qur'an Hadis, Bahasa Arab, Fikih, Akidah Akhlak, SKI) and Bahasa Jawa with aksara Jawa (D-177); then the six SD religions. Also Pemanasan TKA, Urutkan, Papan Petak, Kotak Kejutan | Steps 2–5, curriculum data sign-off (D-113) |
 | 7 | Kartu Jawab (D-174), reusing the Pindai LJK camera and roster-mapping code (D-286); camera activities tied to a TP (D-180) | Steps 1–6, Pindai LJK (P5-08) |
 
@@ -294,7 +304,7 @@ Recorded in the decision log (`docs/agent/decisions/`) after the owner interview
 | ID | Decision |
 |---|---|
 | D-171 | The add-on keeps the name **Game kelas** and becomes the IFP learning mode described here |
-| D-172 | The class-level, item-level result summary (no student data) is always kept and feeds Jurnal and Asesmen; the teacher can delete it |
+| D-172 | The class-level, item-level result summary (no student data) is always kept as session information: it feeds "Perlu diulang", AI follow-up ideas, and Jurnal, never Asesmen; after a team game the playlist offers *Ambil bukti*; the teacher can delete the summary |
 | D-173 | Kode Tayang present-only session on the IFP, plus the phone as remote |
 | D-174 | Kartu Jawab per-student responses, in the last step |
 | D-175 | Manipulatives and classroom helpers are in Sigrak Guru; game templates stay in the add-on |
@@ -312,6 +322,8 @@ Recorded in the decision log (`docs/agent/decisions/`) after the owner interview
 | D-331 | Interactive LKPD steps run online in the teacher's app and the IFP present session; student session later |
 | D-332 | Kotak Terkunci code can be checked on the IFP (online) |
 | D-369 | Pindai LJK reads answer sheets in the teacher's browser; only answers and confidence reach the server |
+| D-532 | Only reviewed individual evidence sets a student's status per TP; game and team scores are session summaries, never evidence |
+| D-550 | Ideas, mechanics, and flows from other platforms may be used; text, names, art, assets, and items are SIGRAK's own; the source note stays with the team |
 
 ## Open questions
 

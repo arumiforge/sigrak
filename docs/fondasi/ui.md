@@ -1,8 +1,8 @@
 # UI and UX rules: specific, not generic (F-010)
 
-> Copied from Fondasi `docs/ui.md`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: marked **SIGRAK:** in the text and listed in [README.md](README.md).
+> Copied from Fondasi `docs/ui.md`@`b68fd7f` (D-490, D-549). SIGRAK's own copy and a reference (D-548): SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: marked **SIGRAK:** in the text and listed in [README.md](README.md).
 
-Every app must look designed for its users (Indonesian schools, parents, coaches, athletes), not like a default
+Every app should look designed for its users (Indonesian schools, parents, coaches, athletes), not like a default
 AI-generated template. These rules apply to every stack; apps add their own components and identity
 (SPMB: `spmb-ui`, D-070; SIGRAK: [`docs/final/design-system.md`](../final/design-system.md)).
 

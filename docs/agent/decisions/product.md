@@ -43,9 +43,9 @@ Accepted · 2026-10-30
 Attendance, journal, student notes, and observation and rubric results are entered offline in Di Kelas and sync by `client_uuid`. The Di Kelas cache also holds read-only RPM meetings and the Pindai LJK queue (D-289). Everything else needs a connection.
 Reason: owner's choice. Keeps the PWA scope small; practice and observation often happen without signal.
 
-### D-018 — Market: SD/MI, not limited to Kudus
-Accepted · 2026-10-30
-SD/MI grades 1–6 anywhere in Indonesia. Local content and the school calendar are configurable per region and per school. Kudus is the pilot and supplies the defaults. SMP/MTs come later, once curriculum data exists.
+### D-018 — Market: SD/MI and SMP/MTs, not limited to Kudus
+Accepted · 2026-12-13 · RS-64 · owner's choice; level scope per D-520
+SD/MI and SMP/MTs anywhere in Indonesia, built in parallel for one joint launch (D-520…D-524). Local content and the school calendar are configurable per region and per school. Kudus is the pilot and supplies the defaults.
 Reason: owner's choice. Supersedes "Kudus only" in the rebranding notes.
 
 ### D-019 — Validation flow
@@ -83,10 +83,10 @@ Accepted · 2026-10-30 · exception to D-010
 Students take the practice exam on a separate exam site (own subdomain and guard) with a per-session exam card (username + password) and a rotating proctor token (TOTP-style, 15 min). Credentials expire when the session closes. The exam site never calls the AI and links nowhere into the app. Students remain records, not users.
 Reason: owner's choice. Also keeps Gemini's under-18 restriction away from the student-facing part.
 
-### D-029 — Attendance is daily
-Accepted · 2026-10-30
-One attendance record per student per day, taken by the homeroom teacher. Per-lesson attendance comes later.
-Reason: owner's decision.
+### D-029 — Attendance: daily record, per lesson and QR from the first SMP/MTs release
+Accepted · 2026-12-13 · RS-64 · owner's decision; per-lesson and QR attendance per D-522, face attendance per D-523
+One daily attendance record per student, taken by the homeroom teacher. Per-lesson attendance next to the daily record and QR attendance ship in the first SMP/MTs release, open to every level (D-522). The detailed design (events, "belum diperiksa", late flag, corrections with approver, duty view) is RS-47's.
+Reason: owner's decision; D-522 brought per-lesson attendance forward.
 
 ### D-031 — Letterhead is an uploaded image
 Accepted · 2026-10-30
@@ -222,10 +222,10 @@ Accepted · 2026-11-04 · P4-02 · owner's choice · extends D-011, D-158
 The Game kelas add-on keeps its name. It grows from Quiz Battle, Tayangkan, and Unduh game into a fullscreen IFP mode that plays a lesson sequence from an RPM meeting (goal, prior-knowledge check, manipulative, team practice, exit ticket, reflection). Design: `docs/final/ifp-classroom.md`.
 Reason: free IFP game sites are catalogues with no link to TP, RPM, or results; tying play to the lesson is SIGRAK's difference.
 
-### D-172 — Class-level results from Game kelas are kept
-Accepted · 2026-11-04 · P4-02 · owner's choice · refines D-011
-Every Game kelas session keeps a summary per item, per team, and per TP (correct share, most chosen wrong option, time), with no student data. It feeds "Perlu diulang", AI follow-up suggestions (from TP and wrong-answer pattern only), the Jurnal entry, and Asesmen as formative evidence. The teacher can delete it.
-Reason: owner's choice; the teacher needs evidence after the screen closes, and item-level data holds no personal data.
+### D-172 — Game kelas keeps a class-level session summary; evidence comes from individuals
+Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · refines D-011, follows D-532
+Every Game kelas session keeps a summary per item, per team, and per TP (correct share, most chosen wrong option, time), with no student data. It feeds "Perlu diulang", AI follow-up suggestions (from TP and wrong-answer pattern only) and the Jurnal entry. It is session information, never assessment evidence (D-532). After a team activity the playlist offers an **Ambil bukti** step: an observed individual turn, a paper card, or a quick rubric entry; Kartu Jawab answers (D-174) count as individual evidence once the teacher reviews them. The teacher can delete the summary.
+Reason: owner's choice; the teacher needs the class picture after the screen closes, while game and team scores do not show what each pupil can do (research pack, D-532).
 
 ### D-173 — Kode Tayang and phone remote
 Accepted · 2026-11-04 · P4-02 · owner's choice
@@ -342,10 +342,10 @@ Accepted · 2026-11-08 · P4-12 · owner's choice
 The supervision module ships all 18 instruments of `docs/drafts/teacher-supervision-instruments.md` (S-00…S-17, with the PJOK, religion/MI, Bahasa Inggris, and kelas rangkap variants of S-08) together, as editable templates (D-221). The MI version is a first draft and gets a revised version later.
 Reason: owner's choice; schools are supervised on the whole set.
 
-### D-224 — Only the principal observes; supervisors see school totals
-Accepted · 2026-11-08 · P4-12 · owner's choice
-Only the principal fills observation and review instruments for a teacher; no tim kinerja or appointed teachers. Peer reflection (S-13) stays as a discussion record without scores. The pengawas sees school-level recaps (S-16) only, never teacher-level results.
-Reason: owner's choice; keeps supervision results between the teacher and the principal.
+### D-224 — Only the principal observes; instrument scores stay with the principal
+Accepted · 2026-12-13 · RS-64 · owner's choice; per-teacher figures per D-531
+Only the principal fills observation and review instruments for a teacher; no tim kinerja or appointed teachers. Peer reflection (S-13) stays as a discussion record without scores. The pengawas sees school-level recaps of the supervision instruments (S-16), not the principal's per-teacher scores; per-teacher activity figures (plans carried out, journal and evidence coverage) and plan-change records follow D-531.
+Reason: owner's choice; observation scores stay between the teacher and the principal, while D-531 opens activity figures to the pengawas.
 
 ### D-225 — Murid feedback as class totals
 Accepted · 2026-11-08 · P4-12 · owner's choice
@@ -575,12 +575,12 @@ Reason: the school decides what goes on the shared screen.
 ### D-299 — Class-cash report may be shared by hand; no money reminders
 Accepted · 2026-11-09 · P5-07 · owner's choice, applies D-215 (H6)
 The wali kelas may share a class-cash transparency report (income including voluntary contributions, expenses, balance) as `wa.me` text or a print, sent by hand from their own WhatsApp whenever they choose; the app never schedules or reminds. There is no collection template and no per-student money message to parents. The shared report shows totals by default; the wali kelas may choose to include per-student detail.
-Reason: transparency to the paguyuban without pressure to pay.
+Reason: transparency to the paguyuban without pressure to pay. Per-student detail kept by the owner on 2026-12-13 (RS-64) against the research advice of totals only.
 
 ### D-300 — Voluntary class contributions (sumbangan sukarela)
 Accepted · 2026-11-09 · P5-07 · owner's choice (usulan-01 W-4), within D-158 and D-211
 Kelas Saya > Keuangan gets *Sumbangan sukarela*: kinds (`class_contribution_kinds`: name, purpose, optional agreed amount per student, period, optional link to meeting minutes) and receipts per student (`class_contributions`), each receipt automatically one `class_finance_entries` income row. The recap shows the total received, the number of contributors, and "sisa dari kesepakatan" only when an agreed amount is set. The words "tunggakan", "kurang bayar", and "belum lunas" are never used in UI, prints, or `lang/id` (tested). It follows the school's Keuangan switch, and switching it on shows a note that mandatory fees are not allowed in public schools.
-Reason: matches how classes collect money, in rule-compliant language, with one cash source.
+Reason: matches how classes collect money, in rule-compliant language, with one cash source. Kept by the owner on 2026-12-13 (RS-64) although the research advises no amount per child and totals only in shared reports (Permendikbud 75/2016 Ps 12, Ombudsman); the banned words stay banned.
 
 ### D-301 — Student savings follow the student; handover on leaving
 Accepted · 2026-11-09 · P5-07, P5-08 · owner's choice, details D-219
@@ -1181,6 +1181,7 @@ Face attendance ships in the first SMP/MTs release. Pupils' face data is biometr
 - **On the device:** a school's gate tablet or phone matches faces in the browser; only the pupil id and time go to the server. The server stores encrypted embeddings per school, never photos, with its own key; liveness detection is required.
 - **Before any school can switch it on:** a DPIA is done before release (checked offline by the developer, D-444); explicit parental consent per pupil (pupils without consent are not enrolled); QR or the duty teacher is always available as the alternative; embeddings are deleted automatically when a pupil leaves, graduates or consent is withdrawn.
 - Data stays in Indonesia (D-484) and never reaches an AI provider.
+- **Also (RS-64, 2026-12-13):** the teacher confirms or corrects a face the device rejects; cheap non-biometric paths sit next to QR: a USB scanner that types into the web page and 1D barcodes on existing OSIS/OSIM cards. This departs from the research order (web list → card → RFID → face last), by the owner's choice.
 Reason: the owner wants the feature at launch; these rules keep the risk within UU PDP.
 
 ### D-525 — Illustrations: size the slab to the subject
@@ -1243,3 +1244,37 @@ Accepted · 2026-12-10 · RS-55 · owner's choice (Q1, Q2 of `docs/drafts/policy
 - An AI draft (RPM, Bank Soal, LKPD, Quiz Battle) becomes a final document only after the teacher ticks "Sudah saya periksa". The tick and its time are stored with the document.
 - Assessment plans and LKPD may carry an optional "Aturan AI" label (Zona Merah, Kuning, Hijau), marked "Contoh" and naming the SKB as its source; it is never required.
 Reason: the SKB says teachers "wajib memverifikasi" AI output and must state an AI policy for each task; the zone model is only an example there.
+
+### D-550 — Ideas from other platforms, in SIGRAK's own form, without references
+Accepted · 2026-12-13 · RS-64 · owner's choice (interview)
+Research on other learning platforms and competing products is idea research: what already exists is adapted and improved by SIGRAK and becomes SIGRAK's own idea. Ideas, mechanics and flows may be used; text is rewritten, names, art and assets are made new, items are written by SIGRAK, nothing is copied as is. SIGRAK's docs, data and features record no references to those platforms: no product names, no links, no source trail. Market notes describe what is common in the market, price ranges and the gaps SIGRAK fills, without naming products (RS-10).
+Reason: the owner wants the best ideas in SIGRAK as SIGRAK's ideas; references to competitors no longer need to be kept.
+
+### D-552 — Follow-ups from the research pack
+Accepted · 2026-12-13 · RS-64 · owner's choice (interview)
+- **Class handover when a teacher is absent** (research pilot job 3): a design task with an owner interview, tied to the timetable and the journal, also covering a teacher who accompanies pupils to a competition (RS-65).
+- **School pilot plan:** a written plan for the 90-day pilot (Kudus; SD/MI and SMP/MTs; per-role time, thresholds that unlock marketing claims, the evidence pilot, the V-01 interview) (RS-66).
+- **Later candidates** under D-555: competitions and activities (POPDA, MAPSI, OMI), family invitations and permissions, private non-academic development notes (using D-532 statuses), and collaborative content across schools with credits, licences and an AI-use log.
+- D-531 (pengawas sees per-teacher figures) and D-523 stay, by the owner's choice against the research proposals.
+Reason: owner's answers in the RS-64 interview.
+
+### D-553 — Drawing boards and Peta konsep
+Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · extends D-175; evaluation in `docs/drafts/excalidraw-evaluation.md`
+- **Blank board (D-175, Sigrak Guru):** on the IFP a board built by SIGRAK (large buttons, 2–4 team zones, grid and lined backgrounds, light); on the teacher's laptop the board uses Excalidraw.
+- **Peta konsep** (ideas joined by labelled arrows, for the *Merefleksi* step in class and on the teacher's laptop) is a new feature in the Game kelas add-on, built on Excalidraw in R5 together with or after the Game kelas core.
+- **Excalidraw** (MIT) is installed only from the first patch release (x.1) of its next stable version (D-412), after a test on the Kemendikdasmen IFP unit at a pilot school; pinned, fonts self-hosted, embeds, library, text-to-diagram and collaboration switched off. No live drawing together; one board belongs to one teacher.
+- **Saving:** on the IFP nothing is kept when the session ends unless the teacher taps "Simpan ke pertemuan hari ini" on the paired phone; on the laptop a Peta konsep is saved with its meeting.
+- **Photos** may be placed on a board: they pass the safe-upload rules, are stored in Indonesia (IDCloudHost, D-484) and are deleted at the end of the school year; the drawing itself stays.
+- **Print:** a saved board goes into the meeting's journal attachment PDF as a PNG with an Indonesian caption (D-450).
+- **Language:** SIGRAK completes Excalidraw's Indonesian strings to EYD V and sends the fixes upstream.
+Reason: owner's answers in the RS-64 interview.
+
+### D-554 — Pupil and parent accounts when a feature needs them
+Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · opens a review of D-010, D-027, D-225
+SIGRAK may give pupils and their parents access when a feature needs it, to make SIGRAK more useful. Pupil and parents form one role, **Murid & orang tua**: one account per pupil, made by the school and used together by the pupil and the parents; for a child, the parent's consent comes first (UU PDP). Until the review task (RS-67) has checked security, UU PDP and PP 17/2025 on children's accounts and the designs that rely on D-010, D-027 and D-225, those decisions stay in force and no feature uses the new role.
+Reason: the owner wants features that need pupils and parents to be possible.
+
+### D-555 — Open feature intake; Tim Kurikulum & Riset decides what continues
+Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · extends D-439, D-220
+SIGRAK is open to any feature idea. Ideas go into a candidate list; Tim Kurikulum & Riset (D-439) assesses each candidate and decides whether it continues to design. Candidates on 2026-12-13: typing practice (Fondasi ADM-39), the BK need questionnaire filled by pupils, pupil and parent channels for BK and Budaya sekolah aman, BOSP/ARKAS components (reopens D-219 if continued), and the D-552 research candidates. A candidate that touches pupil or parent accounts waits for RS-67 (D-554).
+Reason: the owner wants an open product with a separate team that filters.

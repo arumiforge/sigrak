@@ -7,7 +7,7 @@ description: Build or review any page or component in SIGRAK as a modern, rich w
 
 > Copied from Fondasi `.claude/skills/fondasi-ui`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
 > SIGRAK changes: SIGRAK paths, skills and decisions; SIGRAK tokens and look (D-495); the full overhaul direction of
-> D-501 (this whole skill). SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
+> D-501 (this whole skill). Fondasi is a reference (D-548); SIGRAK's `D-…` decisions win.
 
 ## Direction (D-501)
 

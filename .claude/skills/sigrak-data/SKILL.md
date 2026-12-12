@@ -7,7 +7,7 @@ description: Add, update or use public reference data in SIGRAK (regions, school
 
 > Copied from Fondasi `.claude/skills/fondasi-data`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
 > SIGRAK changes: no `fondasi-sync` and no `fondasi.lock` (D-401); SIGRAK's own copies in `docs/data/`; Fondasi is
-> opened only for an update check. SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
+> opened only for an update check. Fondasi is a reference (D-548); SIGRAK's `D-…` decisions win.
 
 - Where things are: `docs/data/` (curriculum, calendar, regulations, taxonomy, catalogs, schools, TKA; see
   `docs/agent/CONTEXT.md`). What came from Fondasi and in which version: `docs/drafts/fondasi-uptake.md`. How

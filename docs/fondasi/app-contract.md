@@ -1,8 +1,9 @@
 # App contract
 
-> Copied from Fondasi `docs/app-contract.md`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: marked **SIGRAK:** in the text and listed in [README.md](README.md).
+> Copied from Fondasi `docs/app-contract.md`@`b68fd7f` (D-490, D-549). SIGRAK's own copy and a reference (D-548): SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: marked **SIGRAK:** in the text and listed in [README.md](README.md).
 
-Every app on an Arumi Studios VPS follows these rules, whatever its stack (PHP, Node, Python, Go…).
+The recommended rules for every app on an Arumi Studios VPS, whatever its stack (PHP, Node, Python, Go…); a
+reference, not binding (F-052): each app adopts and adapts them after an interview with the user.
 With them, a new app never re-decides the server, and `check.sh` can watch every app the same way.
 
 ## Layout and ports
