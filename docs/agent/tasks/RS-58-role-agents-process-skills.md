@@ -6,7 +6,7 @@
 - **Owner:** igi/affectionate-sagan-yph5fv
 - **Agents and skills:** none yet (this task creates them); `sigrak-session`; reviewer: the new `qa` agent on this PR's diff
 - **Approver:** owner (process and docs, D-541)
-- **Approving PR:** this task's PR
+- **Approving PR:** #129
 - **Depends on:** RS-56, RS-57
 - **Can run in parallel with:** RS-61 (no shared files); RS-59 waits for this task
 
@@ -46,7 +46,7 @@ Thirteen role agents, the write-scope hook and the skills `sigrak-review` and `s
 
 | Question | Finding |
 |---|---|
-| Agent file format | Markdown with YAML frontmatter; `name` and `description` required (parse error otherwise). Used here: `tools` (allowlist), `skills` (preloads the skill text into the agent: verified), `hooks`. Also parsed: `disallowedTools`, `model`, `permissionMode`, `isolation`, `background`, `effort`. New or changed agent files load only in a new session, not in a running one. |
+| Agent file format | Markdown with YAML frontmatter; `name` and `description` required (parse error otherwise). Used here: `tools` (allowlist), `skills` (preloads the skill text into the agent: verified), `hooks`. Also parsed: `disallowedTools`, `model`, `permissionMode`, `isolation`, `background`, `effort`. A running session does not see a new agent file at once (the Agent tool answered "not found" right after the file was written); this session listed the agents later, after its worker restarted, so start a new session or expect a delay. |
 | `tools` | Limits the tool set (an agent with `Read, Bash` had exactly those). `Agent(<name>, …)` limits which agents it may start (verified: other names refused). `Write(docs/**)` in `tools` does **not** limit paths: the write to `app/` went through. |
 | Orchestrator as main session | `claude --agent orchestrator`, or `"agent": "orchestrator"` in settings (verified with `--settings`). The agent's `tools` and `hooks` then apply to the main session. The orchestrator has no `tools` line so it keeps Skill, AskUserQuestion and MCP tools; `Agent(<roles>)` would also drop those. |
 | Per-agent path limits | **Yes, through `hooks` in the agent's frontmatter:** a `PreToolUse` hook on `Write|Edit` refused writes outside the scope, for the agent as subagent, as main session and inside a workflow. The hook input carries `agent_type`, so RS-59 could also use one hook in `.claude/settings.json`. Two limits: (1) Claude Code runs agent hooks only when the folder is trusted; in an untrusted folder it skips them with an error in the debug log (seen for a `claude -p` child in this container's checkout, which is not in the trust list). In a git worktree, Claude Code checks trust on the main repository folder, not on the worktree. Permission rules in `.claude/settings.json` applied without trust. (2) Bash can still write: writer roles are limited on Write/Edit only; `qa` and `security` get a Bash guard by pattern (redirections, `rm`, `mv`, `sed -i`, git writes, GitHub writes, installs), a guardrail rather than a wall. `permissionMode: plan` on a subagent did not stop a Bash write. |
