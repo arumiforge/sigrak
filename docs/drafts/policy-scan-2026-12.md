@@ -5,7 +5,7 @@
 - **Scope:** Kemendikdasmen and Kemenag (MI/MTs) instruments issued or in force from mid-2025 to December 2026, for SD/MI and SMP/MTs only (D-520). SMA/MA/SMK items are named only where they explain an SD/SMP item.
 - **Related:** [`research-digest.md`](../final/research-digest.md) §2, §4, §16, §17 · [`policy-innovation-layers.md`](policy-innovation-layers.md) §11 · registry [`regulations.json`](../data/taxonomy/regulations.json) · extracts [`docs/data/regulations/`](../data/regulations/README.md) · [`alur-sigrak.md`](alur-sigrak.md)
 
-Nothing here is a decision. Proposed rule strengths follow D-353 and are for Tim Validasi; owner choices are listed as questions in §9.
+Nothing here is a decision. Proposed rule strengths follow D-353 and are for Tim Validasi; owner choices are listed as questions in §9. The owner answered Q1–Q12 and Q14 on 2026-12-10 (D-536…D-539, §9).
 
 ## 1. Summary
 
@@ -168,12 +168,13 @@ The national STEM program was launched in Kudus, and the Kudus education office 
 | [`digital-ai-guideline-skb-2026.json`](../data/regulations/digital-ai-guideline-skb-2026.json) | SKB of seven ministers, 12 Mar 2026 (`docs/sources/SKB_7_Menteri_2026_…pdf`, official_copy) | number-to-minister mapping; OCR slips; content list cut at p. 17 |
 | [`disaster-learning-se-mendikdasmen-1-2026.json`](../data/regulations/disaster-learning-se-mendikdasmen-1-2026.json) | SE Mendikdasmen 1/2026 (official_copy, scan read from page images) | cites the revoked Standar Proses 16/2022; madrasah scope; no end date |
 | [`device-limits-se-mendikdasmen-18-2026.json`](../data/regulations/device-limits-se-mendikdasmen-18-2026.json) | SE Mendikdasmen 18/2026 (official_copy) | SOP is optional wording; madrasah scope |
+| [`local-content-permendikdasmen-22-2026.json`](../data/regulations/local-content-permendikdasmen-22-2026.json) | Permendikdasmen 22/2026, 3 Sep 2026 (`docs/sources/Permendikdasmen_No_22_Tahun_2026_…pdf`, official_copy; extracted 2026-12-10) | madrasah scope; promulgation stamp read from the image; source typo; school-switched defaults (D-538) |
 
 **Also saved to `docs/sources/` without an extract** (official copies, for reference): SE Mendikdasmen 14/2025 (holiday activities), 2/2026 (Pagi Ceria), 6/2026 (BOSP honor relaxation), 17/2026 (MPLS for PAUD and nonformal; names 12/2026 and 198/2026), 20/2026 (forest-fire haze), 22/2026 (SMA/SMK retest). SE 20/2026 is a candidate extract if the owner wants the disaster period of Q6 to cover haze.
 
 **Proposed next** (since 2026-12-10 the texts of items 1–5 are in `docs/sources/`; 198/2026, the STEM guide and 63/2026 as text only):
 
-1. Permendikdasmen 22/2026 (muatan lokal), before RS-18 designs the mulok domain.
+1. Permendikdasmen 22/2026 (muatan lokal), before RS-18 designs the mulok domain. **Done 2026-12-10** (see the table above, D-538).
 2. Permendikdasmen 21/2026 (SPMI cycle), for the principal portal and Refleksi.
 3. Permendikdasmen 12/2026 and Kepmendikdasmen 198/2026 (MPLS), for the calendar.
 4. Panduan Pembelajaran STEM (BSKAP 2025), only as a guide extract with `example` strength, if the owner wants STEM examples (Q3).
@@ -194,7 +195,9 @@ The national STEM program was launched in Kudus, and the Kudus education office 
 
 The digest rows for 14/2026 and 23/2026 and the AKMI line were corrected in this task; the open ones are listed in §16 of the digest.
 
-## 9. Owner questions (not decisions)
+## 9. Owner questions
+
+**Answered 2026-12-10:** the owner accepted the recommendations: Q1, Q2 → D-536; Q3 (after reading the STEM guide), Q4 → D-537; Q5 and Q14 → D-538; Q6–Q12 (Q8 checked against 21/2026 Pasal 8, Q9 against 63/2026) → D-539. Q13 stays open for the items it names.
 
 1. **Q1, AI drafts.** The SKB says teachers "wajib memverifikasi" AI output. SIGRAK already keeps AI as a draft (D-024, D-527). Should the teacher confirm "sudah saya periksa" before an AI draft becomes a final document, or is the current review step enough?
 2. **Q2, AI policy per task.** Teachers must tell pupils the AI policy for each task or assessment. Should assessment plans and LKPD carry an optional "aturan AI" label (Zona Merah / Kuning / Hijau, marked "Contoh"), or stay out of it?
@@ -209,6 +212,7 @@ The digest rows for 14/2026 and 23/2026 and the AKMI line were corrected in this
 11. **Q11, teacher–subject fit.** Should pembagian tugas warn when a teacher is assigned a subject outside their certificate (Kepmendikdasmen 222/O/2025, KMA 737/2026), or only show it?
 12. **Q12, registry.** Add the new instruments to `regulations.json` now as `draft`, or after Tim Validasi closes P4-22?
 13. **Q13, downloads.** Partly answered on 2026-12-10: the owner supplied Permendikdasmen 12/2026, 20/2026, 21/2026 and 22/2026 as PDFs, and 28/2026, Kepmendikdasmen 198/2026 and 63/2026 and the Panduan Pembelajaran STEM as text extracts (`docs/sources/`). Can the owner still fetch, from an Indonesian connection, the PDFs of those four text extracts and the disaster juknis? JDIH, peraturan.go.id and the ministry repository did not answer from the work environment.
+14. **Q14, school-switched muatan lokal.** Under 22/2026 Pasal 9 an official muatan lokal is set by the kepala daerah. Should Keterampilan Tata Boga and Seni Suara Daerah (D-231, D-458) stay switchable by the school? Answer: yes, with a note that an official muatan lokal needs a regional decision (D-538).
 
 ## 10. Sources
 
