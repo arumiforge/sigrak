@@ -327,13 +327,13 @@ The Paket Soal TKA wizard offers the AN literasi membaca competencies (Bahasa In
 Reason: owner's decision; practice should cover what students meet (D-089).
 
 ### D-112 — Reviewer recorded as Tim Validasi SIGRAK
-Accepted · 2026-10-31 · refines D-037 (3)
-Curriculum datasets record the reviewer as "Tim Validasi SIGRAK", with the review date, instead of individual teacher names and schools.
+Accepted · 2026-12-12 · refines D-037 (3)
+Curriculum datasets record the reviewer as "Tim Validasi SIGRAK", with the review date, instead of individual teacher names and schools. A set the owner signed off before the Tim Validasi re-check records "Pemilik SIGRAK" (D-547).
 Reason: owner's decision.
 
 ### D-113 — Tim Validasi SIGRAK reviews religion data
-Accepted · 2026-10-31
-Tim Validasi SIGRAK reviews and signs off the religion and MI curriculum data. A teacher of the same religion or subject is not required. The dataset records "Tim Validasi SIGRAK" and the review date (D-112).
+Accepted · 2026-12-12
+Tim Validasi SIGRAK reviews and signs off the religion and MI curriculum data. A teacher of the same religion or subject is not required. The dataset records "Tim Validasi SIGRAK" and the review date (D-112). Until the console Validator exists the owner signs off instead, and Tim Validasi re-checks there (D-547).
 Reason: owner's decision.
 
 ### D-115 — CP source errors
@@ -2454,6 +2454,75 @@ Accepted · 2026-12-10 · RS-55 · owner's choice (Q6–Q12) · uses D-353 stren
 - **Teacher–subject fit (Kepmendikdasmen 222/O/2025, KMA 737/2026, 22/2026 Pasal 8):** pembagian tugas warns when a subject is outside the teacher's certificate and still saves.
 - **Registry:** the new instruments go into `regulations.json` after Tim Validasi closes P4-22.
 Reason: owner accepted the recommendations of the policy scan.
+
+### D-540 — Role agents and process skills
+Accepted · 2026-12-12 · RS-56 · owner's choice (interview R1–R8) · refines D-006, D-442, D-517
+- **Thirteen role agents** in `.claude/agents/`, each a short file: `orchestrator`, `product-manager`, `business-analyst`, `system-analyst`, `architect`, `ui-ux`, `frontend`, `backend`, `database`, `qa`, `security`, `devops`, `technical-writer`. The orchestrator runs the session: it reads the task, calls only the roles the task needs (in parallel where they touch different files, D-442) and writes the handoff. RS-58 checks how the installed Claude Code loads the orchestrator file.
+- **Strict write scope per role:** each agent's `tools` and the permission rules (D-543) limit what it may change; `qa` and `security` read and run checks but do not edit. RS-58 sets the exact paths.
+- **Reviewer functions sit inside the roles:** `qa` reviews code for the medium and high tiers, `security` reviews privacy and security for the high tier, `business-analyst` runs the data pre-check (D-447).
+- **Two process skills** next to the domain skills: `sigrak-review` (the tier checklist and the PR review section) and `sigrak-interview` (owner interviews in Indonesian, recorded as D-… entries and a task file).
+- Only Claude Code builds SIGRAK; several Claude accounts share this repository. Codex makes visual assets only (D-517).
+- The owner's *Master Agent Development Specification v1.1* stays outside the repository; D-540…D-547 hold what SIGRAK took from it. Its English-only rule does not override D-002, D-156 or D-419.
+Reason: the owner wants a clear role split, narrow write rights and independent review without leaving Claude Code.
+
+### D-541 — Who approves and who merges
+Accepted · 2026-12-12 · RS-56 · owner's choice · refines D-113, D-148
+- **Approval by area:**
+  - Owner: product, business analysis, UI/UX, docs and guides, release.
+  - Developer: architecture, frontend, backend, database, DevOps, security.
+  - Tim Validasi SIGRAK: curriculum data and academic rules, through the console Validator (D-547).
+- **Only the owner merges.** Merging a PR approves its exact head commit. Agents never merge.
+- **Developer approval** is a line in the PR's review section with the role and the commit (`Developer: approved at <sha>`). The developer works under the owner's GitHub account, so GitHub cannot tell the two apart; CODEOWNERS with required review comes once the developer has an own account.
+- **Trace:** a decision cites its task, and the task's Result names the PR that approved it.
+Reason: the person who knows an area approves it; one merger keeps `main` coherent.
+
+### D-542 — Four risk tiers
+Accepted · 2026-12-12 · RS-56 · owner's choice
+Every task file and PR states its tier; when in doubt, the higher tier applies.
+- **Low** (wording, typos, docs, dependency bumps): CI only.
+- **Medium** (a feature or fix inside existing decisions): task file, CI and a `qa` report in the PR.
+- **High** (personal data, permissions and RLS, sign-in, migrations of existing data, curriculum data and academic rules, AI output shown to users, payments, deletion): a D-… entry before code, `qa` and `security` reports, and the human of the area (D-541) confirms in the PR before the owner merges.
+- **Production** (live servers, secrets, DNS, backups): the owner runs it (D-485). Agents prepare scripts and guides and hold no production credentials.
+- No session reviews its own change: the reviewer role runs as a separate agent that gets only the diff, the task file and the decisions it cites.
+Reason: review effort follows risk, so low-risk work stays fast.
+
+### D-543 — Controls enforced by tools
+Accepted · 2026-12-12 · RS-56 · owner's choice · refines D-001, D-148
+- **GitHub ruleset on `main`**, set by the owner from RS-59's guide: pull request required, CI and `commit-policy` checks required, force push and deletion blocked.
+- **Claude Code permission rules** in `.claude/settings.json`: deny pushes to `main` and force pushes; ask before any write under `docs/sources/`; plus the role write scopes (D-540).
+- **PR template** `.github/pull_request_template.md`: tier, task, decisions, checks run, review section (D-541, D-542) and screenshots for UI changes. RS-50 adds the D-528 laws and guardrails.
+- **CI tier check** after the pilot (RS-63): a high-tier PR without the review section and both reports fails.
+Reason: rules that live only in prose get skipped.
+
+### D-544 — Task state stays in Markdown
+Accepted · 2026-12-12 · RS-56 · owner's choice (after comparing Markdown, GitHub Issues and Plane) · refines D-006, D-433
+- **Files:** `PROGRESS.md` lists only active work (in progress, review, blocked and the next few); the rest moves to `docs/agent/BACKLOG.md`. Each task keeps its file in `docs/agent/tasks/`.
+- **New task file fields:** tier (D-542), agents and skills, approving human by role, approving PR.
+- **Claim:** open the task's PR early, with the claimed row in it. Every session lists the open PRs at start, so a claim made from another Claude account is visible before it merges.
+- **Status:** a PR sets its task to `done` in its own diff, and the merge is the approval. `review` is kept only for work merged as a draft that still waits for a separate owner decision.
+- RS-57 updates `WORKFLOW.md`, the `sigrak-session` skill and `docs/templates/TASK.md` to match.
+Reason: Markdown costs the fewest tokens and needs no extra login or service; every Claude account reads the same files.
+
+### D-545 — Lighter session start; decision log split by area
+Accepted · 2026-12-12 · RS-56 · owner's choice · refines D-433
+- **Session start** reads about 21 KB instead of about 43 KB: `CLAUDE.md`, `docs/agent/CONTEXT.md` and `PROGRESS.md` are trimmed and details move behind links.
+- **Decision log by area** in `docs/agent/decisions/`: `product.md`, `domain.md`, `stack.md`, `operations.md`, `process.md`. IDs do not change. `DECISIONS.md` becomes a short guide to the files and keeps *Removed IDs*.
+- D-433 applies to every file of the log.
+Reason: the single log is near 300 KB and keeps growing; agents should load only the area they need.
+
+### D-546 — Feature inventory
+Accepted · 2026-12-12 · RS-56 · owner's choice
+- `docs/agent/feature-inventory.md` (English, no PDF) lists every feature with three statuses, its decisions and its code paths: implementation (`planned`, `partial`, `built`), verification (`none`, `tests`, `staging`) and requirement (`open`, `draft`, `decided`). RS-60 may refine the values.
+- Every R5 slice updates it. The developer handbook links to it instead of claiming build status itself; RS-43 is folded into RS-60.
+Reason: the handbook's "Built" labels still point at the removed Laravel build; a feature's real state needs one place.
+
+### D-547 — Pending reviews: the owner decides now, Tim Validasi re-checks later
+Accepted · 2026-12-12 · RS-56 · owner's choice · refines D-112, D-113, D-447
+- **Data:** the owner reviews the flagged items of P2-09, P2-10, P4-22 and the RS-15 flags, one PR per data set, so the sets can move to `active` and their subjects to `curated` (D-364). The set records the reviewer as `Pemilik SIGRAK` (no personal name) with the date.
+- **Tim Validasi SIGRAK** re-checks later through the console Validator role, built at the start of R5 before P5-04 (RS-62), and then records `Tim Validasi SIGRAK` with its date (D-112).
+- **Other items in `review`** (RS-06, RS-07, RS-09, RS-16, RS-42, RS-55) are decided by the owner in the same round (RS-61).
+- Production holds no real school data yet (owner, 2026-12-12), so owner-checked data may go live before the re-check.
+Reason: ten items waited in `review` for one person; the validation team checks curriculum data best inside the app.
 
 ---
 
