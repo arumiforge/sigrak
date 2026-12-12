@@ -289,3 +289,8 @@ Accepted · 2026-12-02 · R3-10 · team decision from the first audit (index 60,
 - **Left on purpose** (they come back in every audit; the list with reasons is in `docs/server/jadwal-perawatan.md`): fail2ban (CrowdSec and closed SSH), SSH port and key-only root login, `MaxSessions 2` and `TCPKeepAlive no` (Bitvise opens terminal and SFTP on one connection), a GRUB password (it would block the VNC emergency path), password ageing and strength rules (key-only logins), separate partitions, extra apt helper packages, process accounting, a file-integrity tool and a malware scanner (auditd and Trivy cover the need), remote logging until `sigrak-ops`, and legal banners.
 - **Followed up at every audit:** warnings (the first one was PKGS-7392, vulnerable packages: `apt upgrade` at a quiet hour), KRNL-6000 and FILE-7524.
 Reason: the server takes no inbound traffic and SSH only comes through the tunnel (D-496, D-512), so many generic suggestions add nothing; writing the choices down keeps later audits short.
+
+### D-567 — Settings per environment, moved as a package
+Accepted · 2026-12-13 · RS-71 · owner's choice (interview) · extends D-431
+Staging and production keep their own settings. Settings tried on staging can be exported as a package and imported into production, through the change summary and Pemilik's approval (D-560, D-561); secrets never travel in the package. A coloured bar marks the staging console.
+Reason: changes are tried safely before they reach schools.
