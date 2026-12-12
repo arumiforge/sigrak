@@ -488,8 +488,8 @@ Commit message: `fix(ai): doorway, wave, teacher placement, MI window and larger
 
 ## J-09 — Share images of the role and level pages
 
-- **Status:** delivered
-- **Pull request:** `art/codex-20261210-site-share-roles`
+- **Status:** done (merged 2026-12-10, installed 2026-12-10)
+- **Pull request:** `art/codex-20261210-site-share-roles` (#120)
 - **Batch:** `site-share-roles` · **Brief:** [`prompts/011-bagikan-peran.md`](prompts/011-bagikan-peran.md) ·
   **Needs:** J-06, J-08
 - **Script:** `ai/generated/src/site-share-roles/build.py`

@@ -29,7 +29,13 @@ export default function LevelSd() {
 
   return (
     <>
-      <PublicHead title={t(k('meta_title'))} description={t(k('meta_description'))} path="/sd" />
+      <PublicHead
+        title={t(k('meta_title'))}
+        description={t(k('meta_description'))}
+        path="/sd"
+        image="/og/bagikan-sd.jpg"
+        imageAlt={t('marketing.site.share_alt_sd')}
+      />
       <StoryHero
         eyebrow={t(k('eyebrow'))}
         title={t(k('headline'))}
