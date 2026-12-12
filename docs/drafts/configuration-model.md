@@ -1,0 +1,353 @@
+# Configuration Model: Registry, Levels, Change Safety
+
+- **Status:** draft (RS-71 part b, step 1); approver: developer (configuration architecture), owner for product points
+- **Decisions:** D-557…D-567, with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
+- **Sibling:** `docs/drafts/admin-panel.md` (screens, navigation, states). This draft owns the rules and the data; the sibling owns how they look.
+- **Proposed defaults** fill gaps the decisions leave open; each is marked *proposed default, owner to confirm* and listed again in §19.
+
+## 1. Shared names
+
+| Name (UI, Indonesian) | Meaning (code, English) |
+|---|---|
+| Registry entry | One code-defined setting (`SettingDefinition`), §3 |
+| Global / Wilayah / Sekolah / Pengguna | The four levels, `global`, `region` (province, regency, district), `school`, `user`, §4 |
+| Usulan perubahan | Change request, table `setting_change_requests`, §7 |
+| Persetujuan | Approval inbox (Pemilik; principal for a school), §7 |
+| Ringkasan perubahan | Summary shown before save, §8 |
+| Riwayat versi | Version history and restore, §9 |
+| Jadwalkan | Scheduled start, §10 |
+| Paket pengaturan | Staging → production package, §12 |
+| Saklar fitur | Feature switch, §6 |
+| Peran & wewenang | Editable power matrix, §13 |
+| Teks & istilah | Text and term overrides, §14 |
+| Templat | Editable templates, §15 |
+
+## 2. What is configurable, what stays locked
+
+Configuration first (D-557): every value a person might want to change without a release is a registry entry.
+
+| Configurable in the panel | Locked in code or env |
+|---|---|
+| Feature switches (D-559) and the core/add-on mapping (D-211) | Encryption and its keys (`APP_KEY`, backup keys) |
+| Limits and numbers: upload sizes, AI quotas, sign-in limits, trial length, retention (D-318) | Server secrets of D-431: database, Redis, `APP_KEY`, backup credentials |
+| UI text and marked terms (D-563) | Server tuning kept in env: queue concurrency (R1-10), process counts |
+| Message, document and AI content templates (D-564) | Import and export templates and headings (D-150, D-564) |
+| Staff role powers and scopes (D-314, D-338) | The list of powers itself and the code that checks them |
+| Integrations and AI models per purpose (D-431, D-482) | The safeguards of §13.3 and the locked rules in §4.4 |
+| Legal floors and security safeguards, **Pemilik only** (D-557, D-318, D-343, D-561) | Type validity of every value |
+
+Rules:
+- No business min–max ranges (D-557). Only **type validity** is checked: a number stays a number, an enum one of its values, a list a list. Current ranges in `app/accounts/settings.ts` (`TRIAL_DAYS_RANGE`, `SIGN_IN_LIMITS.min/max`) and the `ai_purpose_models` cardinality CHECK go away when they fold in (§5).
+- Types may carry structural facts that are not business ranges: `count` = whole number ≥ 0, `positive_count` = whole number ≥ 1, `duration_days`, `percent` (0–100), `non_empty_list`. *Proposed default, owner to confirm:* sign-in limits and model lists use `positive_count` and `non_empty_list`, because 0 or an empty list breaks sign-in or AI rather than tuning it.
+- Env wins where both exist (D-431, `docs/fondasi/settings.md`): the panel shows the env value read-only, labelled "Diatur oleh server", and refuses usulan on it.
+- A new feature names its settings in the registry instead of fixed values; RS-72 lists the existing fixed values.
+
+## 3. The registry
+
+Code holds every entry (D-557): type, default, levels, rights. The database holds only values, never definitions. One file per service group under `app/configuration/registry/` exports entries; a boot check refuses duplicate keys and invalid defaults.
+
+### 3.1 Entry fields
+
+| Field | Type | Meaning |
+|---|---|---|
+| `key` | string | Dotted, English, stable: `trial.default_days`, `limits.sign_in_per_ip`, `ai.purpose.long_document.models` |
+| `type` | enum + params | `boolean`, `count`, `positive_count`, `percent`, `duration_days`, `text`, `enum(values)`, `list(type)`, `non_empty_list(type)`, `object(schema)`, `secret` |
+| `default` | value | Code default, used when no level sets a value; the "Bawaan SIGRAK" value |
+| `levels` | subset of `global`, `region`, `school`, `user` | Where a value may be set (D-558); `region` covers province, regency, district |
+| `lockable` | boolean | A higher level may lock the value so lower levels cannot override it (§4.3) |
+| `changeBy` | power per level | Staff power needed at global and region level (for example `settings.manage`); school level names `operator`, and `principal` where the principal may change it too |
+| `ownerOnly` | boolean | Only Pemilik proposes and applies (legal floors, security safeguards, D-557) |
+| `schoolApproval` | `none` \| `principal` | "Important" school change: the operator's change waits for the principal (D-558, D-561) |
+| `preview` | `none` \| `screen` \| `document` \| `message` | Whether and how a preview is shown (D-560) |
+| `labelKey` | lang key | Name and help text in `resources/lang/id` (`settings.<key>.label`, `.help`) |
+| `group` | service group | For the sidebar, "Semua layanan" and the palette (D-565): `schools_users`, `content_curriculum`, `business`, `settings`, `system` |
+| `env` | env var name \| null | When set and non-empty, env wins (§4.4) |
+| `secret` | boolean | Never shown in the panel after save (only `••••` + last 4), never in audit, history or packages |
+| `affects` | function | Counts who is affected for the Ringkasan perubahan (§8), for example schools in scope |
+| `cacheTtl` | `request` \| seconds | How long a process may keep the value (§16); default 30 s |
+
+Every value is validated against `type` on propose, on approve and on apply (a code release may change a type in between).
+
+### 3.2 Example entries
+
+| Key | Type | Default | Levels | Lockable | Who | Approval |
+|---|---|---|---|---|---|---|
+| `trial.default_days` | `duration_days` | 7 (D-160) | global | no | `trials.manage` | Pemilik (D-561) |
+| `limits.sign_in_per_ip` | `positive_count` | 600 (D-479) | global | no | `settings.manage` | Pemilik |
+| `retention.usage_logs_days` | `duration_days` | 30 (D-118) | global | no | `settings.manage` | Pemilik |
+| `retention.floor.rapor` | `enum(never_delete, years)` | `never_delete` (D-318) | global | yes | `ownerOnly` | — |
+| `security.two_factor_roles` | `list(role)` | `[owner, admin]` (D-343) | global | yes | `ownerOnly` | — |
+| `approvals.staff_changes_need_owner` | `boolean` | true (D-561) | global | yes | `ownerOnly` | — |
+| `ai.quota.per_teacher_month` | `count` | from RS-72 | global, region, school | yes | `settings.manage`; operator | principal |
+| `evidence.mandiri_threshold` | `positive_count` | 2 (D-532) | global, school | yes | `settings.manage`; operator | principal |
+| `display.motion` | `enum(device, reduce, full)` | `device` | user | no | the person | — |
+
+## 4. Levels and resolution
+
+### 4.1 Four levels on the layer chain
+
+| Level (UI) | Code level | Scope column | Rides on |
+|---|---|---|---|
+| Global | `global` | — | layer `national`; labelled "Bawaan SIGRAK" when it is the code default (D-466) |
+| Wilayah | `region` | `region_id` + `region_layer` (`province`, `regency`, `district`) | layers `province`, `regency`, `district` (D-456) |
+| Sekolah | `school` | `school_id` | layer `school` |
+| Pengguna | `user` | `user_id` or `staff_user_id` | — (below the layer model) |
+
+The chain comes from `app/layers/` (`RegionChain` from the school's NPSN/Dapodik region, D-456): a school never picks its region. Settings do **not** reuse `layer_packages` and `layer_items`: those carry lines, school years, evidence and list items. Settings reuse the resolver's rule and its chain and stamps, in a small `settings` resolver beside `resolve_core.ts`.
+
+*Proposed default, owner to confirm:* a Wilayah value is an operational setting by Tim SIGRAK, not an official rule or a local agreement, so it applies to every school in the area at all three region layers, including a kecamatan (D-466's "kecamatan only has local agreements" covers layered field rules, not settings).
+
+### 4.2 Resolution
+
+For key `k` and context (school, chain, user):
+
+1. Entry has `env` and env is non-empty → env value, `source = env`, read-only.
+2. Walk from the top: `global` → `province` → `regency` → `district` → `school` → `user`, keeping only levels in `levels`.
+3. A value at a level replaces the one above it, unless a level above set `locked = true`; then the walk stops there.
+4. Nothing set → code `default`, `source = default`.
+
+The result carries its source (`env`, `default`, level, area name, scope id), like every layered value (D-456): the panel shows "Diatur oleh server", "Bawaan SIGRAK", "Wilayah: Kabupaten Kudus", "Sekolah ini".
+
+### 4.3 Locks
+
+- `locked` is set on a value at global or region level, only for `lockable` entries, by whoever may change that level (Pemilik-only for `ownerOnly`).
+- A lock makes lower values inert, not deleted: they show as "Tidak berlaku, dikunci oleh {level}" and apply again if the lock is lifted. Matches D-456 "hides become void" without destroying data.
+- A lower level cannot propose a value under a lock: "Nilai ini ditetapkan {level} dan tidak bisa diganti" (same copy as `regional-layers.md` §3.4).
+
+### 4.4 Locked rules in code (not settings)
+
+- Env wins (D-431).
+- The Pemilik role always requires 2FA, because D-561's fresh code depends on it; `security.two_factor_roles` covers the other roles. *Proposed default, owner to confirm* (conflict: D-557 makes the 2FA requirement a Pemilik-only setting, D-561 needs Pemilik's 2FA).
+- Type validity, secret handling, RLS, the §13.3 safeguards.
+
+## 5. Folding the existing tables in
+
+Forward-only (D-085): new migrations copy data; old tables stay read-only for one release, then a later migration drops them. Each step is idempotent and runs in the app (it needs the app key to re-encrypt).
+
+| Today | Becomes | Migration path |
+|---|---|---|
+| `app_settings` (`trial.default_days`, `trial.extend_max_days`, `limits.*`) | Global rows in `setting_values`; ranges removed from the typed readers | Copy `key`, `value`; readers (`defaultTrialDays`, `signInLimit`) call `settings.get()`; the 30 s cache moves into §16 |
+| `integration_settings` (`mail`, `chatbot`, `storage`, `ai_team_key`, `turnstile`; one encrypted payload each) | One entry per field (`mail.host`, `mail.password` with `secret`); grouped in the panel as before | Decrypt each payload, write one row per field; secret fields go to `value_encrypted`; `env` names from `docs/fondasi/settings.md` |
+| `ai_purpose_models` (`models[1]` active, fallbacks) | `ai.purpose.<purpose>.models`, `non_empty_list(model_name)`, global | Copy; missing rows keep the code default in `config/ai.ts`; the 1–5 CHECK goes (*proposed default, owner to confirm*: drop the max of 5) |
+| `user_settings` (`motion`, `keyboard_shortcuts`, `sidebar_collapsed`) | User-level rows in `setting_values` | Copy non-default values only; absence = default, as today |
+| `staff_activity_logs` | Stays the staff audit log; new subject types `feature`, `text`, `template`, `role_power`, `change_request`, `package` | New migration replaces the `subject_type` CHECK |
+| `app/staff/powers.ts` `POWERS` | Starting matrix and reset target; live matrix in `role_powers` (§13) | Seed `role_powers` from `POWERS` once |
+
+`writeSetting`, `writeIntegration`, `setPurposeModels` become thin callers of the change flow (§7), so every write path is the same.
+
+## 6. Feature switches (Saklar fitur)
+
+Each feature is a registry entry of kind `feature` (`feature.<key>`) with extra targeting (D-559). Targets: Global (on/off, the emergency switch-off is Global off), plan (D-211 mapping), level (`sd`, `mi`, `smp`, `mts`, D-520), Wilayah, single schools, gradual rollout (percent).
+
+### 6.1 Evaluation order
+
+For feature `f`, school `s` (or a teacher without a school):
+
+1. Env hard-off for the area (for example `AI_ENABLED=false`) → **off**, read-only.
+2. Global off → **off** (a Global off is always a lock).
+3. Plan: an add-on feature not in the school's plan or add-ons (D-211 mapping) → **off**. Plan targeting cannot turn on what the plan does not include.
+4. Explicit targets, most specific first: school → kecamatan → kabupaten/kota → province → level. The first explicit on/off wins, unless a higher target is locked.
+5. Gradual rollout: when a percent is set and no explicit target decided, `bucket(f, s) < percent` → on, else off.
+6. Global default (on/off) from the stored Global value or the code default.
+
+*Proposed default, owner to confirm:* this order (explicit school or region beats level, rollout only fills what no target decided).
+
+### 6.2 Stable rollout hash
+
+`bucket = uint32(sha256("<feature_key>:school:<school_id>")[0..4]) mod 100`. Stable across processes and releases; raising the percent keeps every school already in. A teacher without a school hashes on `user:<id>`. The hash is per school, not per user, so one school never sees half a feature (*proposed default, owner to confirm*).
+
+### 6.3 Rules
+
+- Every switch change is an usulan perubahan: no emergency exception (D-559, D-561). The Ringkasan perubahan shows how many schools and users change state.
+- Code asks `features.enabled('f', ctx)` once per request; routes, jobs, menus and the palette all read the same answer (D-565: the palette filters by switches too).
+- Turning a feature off hides entry points and refuses new actions; data stays. Running jobs finish (*proposed default, owner to confirm*).
+
+## 7. Usulan perubahan and Persetujuan
+
+Every change in the console and in "Pengaturan sekolah" is an usulan perubahan with one or more items, applied in one transaction (D-560, D-561).
+
+### 7.1 Routes
+
+| Who | What | Route |
+|---|---|---|
+| Pemilik | Anything staff can change | Ringkasan perubahan → fresh 2FA code → applies at once or at the scheduled start |
+| Other staff with the power | Global, Wilayah or a school's values, switches, texts, templates, powers and scopes, integrations, AI models | → `pending_owner` → Pemilik approves or rejects in Persetujuan |
+| Anyone but Pemilik | `ownerOnly` entries | Refused: only Pemilik may change them |
+| Area staff (Koordinator Wilayah, Validator) | Layer proposals (`layer_proposals`, D-456, D-466) | Area approval as today → `pending_owner` → Pemilik's final approval applies |
+| School operator | School value with `schoolApproval = principal` | → `pending_principal` → principal approves in the school's Persetujuan → applies |
+| School operator | Other school values | Ringkasan perubahan → applies |
+| Principal | Any school value | Ringkasan perubahan → applies (*proposed default, owner to confirm*) |
+| User | Own preferences | Applies at once; no history beyond the current value (D-560 covers console and school settings) |
+
+Flows with their own approval keep it and do not enter this queue: curriculum publishing (D-317), data review (D-547), payments (D-340).
+
+Staff changing a school's value go through `pending_owner` only; the principal is not asked, and the change shows in the school's log (§11.2) (*proposed default, owner to confirm*).
+
+### 7.2 States
+
+`pending_principal` → `pending_owner` → `approved` → `scheduled` → `applied`; side exits `rejected` (with a reason), `withdrawn` (by the proposer before a decision), `stale` (§7.4), `failed` (apply error, nothing written).
+
+### 7.3 Fresh 2FA for Pemilik
+
+- The TOTP code is entered on the confirm step itself; one code confirms the one usulan (or one batch of approvals selected together in Persetujuan). A code's time step is never accepted twice.
+- Wrong codes count per account as in D-482. No "remember for 10 minutes".
+- *Proposed default, owner to confirm:* approving someone else's usulan also asks a fresh code (D-561 states it only for Pemilik's own changes).
+
+### 7.4 Conflicts and waiting
+
+- Each item records the version it was proposed against (`base_version`). If the current version moved before approval, the request becomes `stale`; Persetujuan shows the new current value and the proposer re-proposes.
+- Requests never apply themselves and do not expire. With `approvals.staff_changes_need_owner` on, nothing staff propose applies while Pemilik is away; that is the owner's choice (D-561).
+- A school with no active principal account: the operator's important change waits, shown as "Menunggu kepala sekolah" (*proposed default, owner to confirm*).
+
+## 8. Ringkasan perubahan and preview
+
+Before every save (D-560): each item as old → new (secrets as "diganti", never the value), the level and scope, the source it overrides, who is affected (`affects`: number of schools, users, open documents), the scheduled start if any, and the route (applies now / waits for Pemilik / waits for principal).
+
+Preview (`preview` field): `screen` renders the real page with the draft value for the previewer only (a short-lived preview token, no write); `document` renders the PDF from the draft template; `message` renders the message with sample fields. Preview reads go through the same resolver with the draft layered on top.
+
+## 9. Riwayat versi and restore
+
+- Every applied item writes an append-only row to `config_versions`: subject, scope, version number, value (secrets excluded), lock flag, actor, approver, change request.
+- Any earlier version can be restored (D-560). **Restore is an usulan perubahan** (`origin = restore`) through the same route, summary and approval; it creates a new version, never rewrites history.
+- Secrets are not versioned. Restoring an integration restores its non-secret fields and keeps the current secret (*proposed default, owner to confirm*).
+- Restore of a value whose entry no longer exists or whose type changed is refused with a plain message.
+
+## 10. Jadwalkan
+
+- An usulan may carry `starts_at` (date and time, shown in WIB; stored in UTC). Approved earlier → `scheduled`; a minute job (`ApplyScheduledChanges`, `default` queue) applies it at `starts_at`.
+- Approved after `starts_at` → applies on approval. A scheduled request can be withdrawn by the proposer or Pemilik until it applies; that is logged.
+- Two scheduled requests on the same key and scope: the later `starts_at` is checked against the earlier at apply time (§7.4 `base_version`), so the second turns `stale` unless it was proposed on top of the first.
+- Typical use: semester start (D-560), a feature rollout date.
+
+## 11. Audit and the school's log
+
+### 11.1 Staff audit
+
+`staff_activity_logs` gets one row per proposal, approval, rejection, withdrawal, application and restore: actor, subject, `changes` as `{field: [old, new]}`. Secrets appear only as `{"secret": "replaced"}` (D-431, D-560). School-side changes write the same shape to `config_versions` (actor is a school user).
+
+### 11.2 School settings log (D-562)
+
+- The operator and the principal see, under "Pengaturan sekolah", every applied change to their school's values: who (person or "Tim SIGRAK"), what, when, old → new; also Wilayah or Global changes that changed a value their school uses (*proposed default, owner to confirm*: shown as "Perubahan dari Tim SIGRAK untuk wilayah Anda").
+- It reads `config_versions` with RLS on `school_id` (D-429). Staff names show as "Tim SIGRAK" plus role (*proposed default, owner to confirm*).
+- The support session log of D-341 is a different table and never shown to schools.
+
+## 12. Paket pengaturan (D-567)
+
+- Staging and production have separate databases and settings; there is no environment column.
+- **Export** on staging: Pemilik or staff with `config_packages.export` choose entries, switches, texts, templates or powers; the package is a signed JSON file (`format_version`, source environment, created at, items with key, scope by stable codes such as NPSN and Kemendagri region codes, value, base version). Secrets and `env`-backed values are never included.
+- **Import** on production: upload → validation (types, keys known to this release, scopes found) → a Ringkasan perubahan against production's current values → one usulan perubahan (`origin = package`) → Pemilik approval (or Pemilik's own 2FA confirm).
+- Unknown keys or scopes are listed and skipped, never guessed. The staging console shows a coloured bar (D-567; colour in `admin-panel.md`).
+
+## 13. Peran & wewenang
+
+### 13.1 Model
+
+- Powers (`StaffAbility`) stay a code list; every console feature names the powers it needs (D-314).
+- Which role holds which power is data: `role_powers`, seeded from `POWERS`. Staff scopes stay in `staff_role_assignments` (D-338).
+- Pemilik and Admin edit the matrix and scopes (new power `access.manage`); Admin's edits are usulan for Pemilik (D-561). "Kembalikan ke matriks awal" proposes the code matrix.
+
+### 13.2 New powers (proposed)
+
+`access.manage`, `features.view`, `features.manage`, `texts.manage`, `message_templates.manage`, `document_templates.manage`, `config_packages.export`, `config_packages.import`. Existing `settings.view`/`settings.manage`, `integrations.*`, `ai_models.*` and `templates.*` (AI content, D-013) stay. Deciding in Persetujuan is not a power: it is Pemilik's, in code.
+
+### 13.3 Safeguards (code, not editable)
+
+- Admin never changes their own roles, powers or scopes, nor the Pemilik role or a Pemilik's assignments (D-314).
+- At least one active Pemilik with 2FA always remains; the Pemilik role always keeps `access.manage`, `settings.manage`, `staff.manage_high` (*proposed default, owner to confirm*: a lock-out floor).
+- Separation of duties stays a check, not a cell: the person who records a payment does not confirm it (D-340); a validator never signs off their own work (D-339).
+- Pemilik-only items (legal floors, security safeguards) are `ownerOnly` entries, not powers, so no matrix edit can hand them out (D-557).
+
+## 14. Teks & istilah (D-563)
+
+- `resources/lang/id` stays the default. Overrides sit on top: **school term override → global override → lang file**.
+- Tim SIGRAK (`texts.manage`) may override any key globally. Schools may override only keys marked `term` in the registry (for example `common.terms.homeroom_teacher.*`, activity names); terms are passed as parameters already (`app/services/i18n/level_terms.ts`), so a school term changes every sentence that uses it.
+- **Checks on save:** the EYD V and plain-copy rules of `tests/unit/eyd.spec.ts` and `translations.spec.ts` move into one module (`app/services/i18n/copy_checks.ts`) that both the tests and the save path call; a failing text is refused with the rule's message. The `{placeholders}` must match the default's set exactly (type validity).
+- Preview on the real screen (§8) and "Kembalikan ke bawaan" (reset = usulan that removes the override).
+- When a release changes or removes a key's default, its overrides are flagged "Teks bawaan berubah" or "Tidak dipakai lagi" for review; they are never applied to a removed key (*proposed default, owner to confirm*).
+
+## 15. Templat (D-564)
+
+| Kind | Who edits | Level | Notes |
+|---|---|---|---|
+| Message (email, WhatsApp text, Kabar) | Tim SIGRAK | Global, Wilayah (*proposed default*) | Automatic fields from a code whitelist per template (`{nama_sekolah}`, `{tanggal}`); unknown fields refused |
+| Document and PDF: letterhead, signatures | School (operator; principal approves, `schoolApproval = principal`) | Sekolah | Images and names; Typst compiles on save |
+| Document and PDF: layout parts, fixed text | Tim SIGRAK | Global | Typst parts in code; the panel edits the declared editable parts only |
+| AI content templates | Tim SIGRAK only (`templates.*`) | Global | D-013 prompt-instruction overrides, already immutable versions; teachers write no prompts; one template per content type (D-024) |
+| Import and export templates | — | code | Stay in code: imports read the same headings back (D-150) |
+
+- Every save creates an immutable version (`template_versions`); the active pointer per scope changes through an usulan. Fixed text runs the §14 checks.
+- A generated document stores the template version it was made with, as documents store `layer_stamp` (`regional-layers.md` §2.3), so it never changes silently.
+
+## 16. Caching and invalidation
+
+- `config_stamps (scope_key, stamp)`: scope keys `global`, `province:<code>`, `regency:<code>`, `district:<code>`, `school:<id>`, `user:<id>`, and `features`, `texts`, `templates`, `powers`. Bumped in the same transaction as every apply; an after-commit hook writes Redis (`SharedCache`, D-480), as layers do (`regional-layers.md` §5.4).
+- Read path: one `MGET` of the chain's stamps per request (memoized for the request), then an in-process LRU keyed by `scope chain + stamp hash`; 24 h TTL, no fan-out delete.
+- Redis down: fall back to the in-process value for `cacheTtl` (default 30 s, as `signInLimit` today), then the database; a database error keeps the last value or the code default (current behaviour of `signInLimit`).
+- Texts: the Inertia shared props carry `textsStamp`; the browser refetches the override bundle (global + school terms, cacheable by stamp) only when it changes.
+- Powers: a staff member's resolved powers are cached per session with the `powers` stamp; a matrix change applies on the next request.
+
+## 17. Data model (sketch, not a migration)
+
+RLS (D-398, D-429) on every table with `school_id`: the school connection reads its own school rows and the global and region rows it needs, and writes only its school's rows through the change service. Staff go through `staffTransaction()`.
+
+| Table | Key columns |
+|---|---|
+| `setting_values` | `id`, `key`, `level` (`global`, `province`, `regency`, `district`, `school`, `user`), `region_id`, `school_id`, `user_id`, `staff_user_id`, `value` jsonb, `value_encrypted` text (secrets), `locked`, `version`, `updated_by_*`, `change_request_id`; unique (`key`, `level`, scope); CHECK exactly the scope columns of its level |
+| `feature_targets` | `id`, `feature_key`, `target_kind` (`global`, `plan`, `level`, `region`, `school`, `rollout`), `target_ref` (plan code, level code, region id, school id), `state` (`on`, `off`), `percent`, `locked`, `version`, `change_request_id` |
+| `setting_change_requests` | `id`, `status`, `origin` (`console`, `school`, `restore`, `package`, `layer`), `proposed_by_staff_id` \| `proposed_by_user_id`, `school_id` (null for staff-wide), `reason`, `summary` jsonb (affected counts), `starts_at`, `principal_decided_by`, `principal_decided_at`, `owner_decided_by`, `owner_decided_at`, `owner_totp_at`, `decision_note`, `applied_at`, `package_id`, `restore_of_version_id`, timestamps |
+| `setting_change_items` | `id`, `change_request_id`, `subject_kind` (`setting`, `feature`, `text`, `template`, `role_power`, `staff_scope`), `subject_key`, scope columns, `base_version`, `old_value`, `new_value` (secrets as a marker; the new secret encrypted in `new_value_encrypted`, wiped after apply or rejection), `locked` |
+| `config_versions` | `id`, `subject_kind`, `subject_key`, scope columns, `version`, `value` (no secrets), `locked`, `actor_staff_id` \| `actor_user_id`, `approved_by_staff_id`, `change_request_id`, `created_at`; append-only (no UPDATE/DELETE grant) |
+| `config_stamps` | `scope_key`, `stamp` bigint |
+| `role_powers` | `role`, `ability`, `version`; primary key (`role`, `ability`) |
+| `text_overrides` | `id`, `lang_key`, `school_id` (null = global), `value`, `default_hash` (detects a changed default), `version` |
+| `template_versions` | `id`, `template_kind`, `template_key`, `part`, `school_id`, `region_id`, `version`, `body` jsonb, `status` (`draft`, `active`, `retired`), `created_by_*`, `change_request_id` |
+| `setting_packages` | `id`, `direction` (`export`, `import`), `format_version`, `source_env`, `checksum`, `items` jsonb, `summary` jsonb, `change_request_id`, `created_by_staff_id`, `created_at` |
+
+Existing tables changed: `staff_activity_logs` (subject types), later drops of `app_settings`, `integration_settings`, `ai_purpose_models`, `user_settings` (§5).
+
+## 18. Tests to require
+
+- **Registry:** boot check (unique keys, default valid for its type, `labelKey` present in `resources/lang/id`, `secret` entries have no default value shown); every `env` name listed in `start/env.ts`.
+- **Resolver (pure, like `resolve_core`):** nearest level wins; lock stops the walk; lower value inert under a lock and back after unlock; env wins; default when empty; levels not in `levels` ignored; property test over random chains.
+- **Switches:** each step of §6.1 in order; Global off beats every target; plan cannot enable a missing add-on; rollout bucket stable across runs and monotonic when the percent rises.
+- **Change flow:** each route of §7.1; non-Pemilik staff never apply directly (also with a forged request); `ownerOnly` refused for Admin; Pemilik without a fresh code refused; a reused TOTP step refused; `stale` on a moved base version; principal route; layer proposals reach `pending_owner` after area approval.
+- **Safety:** summary counts; restore creates a new version through the same route; scheduled apply at `starts_at` and on late approval; withdrawn scheduled request never applies.
+- **Secrets:** never in `staff_activity_logs`, `config_versions`, packages, Inertia props or logs (scan for a planted secret).
+- **RLS:** a school reads only its own rows and its log; cannot write another school's values or global rows (D-429 test pattern).
+- **Powers:** Admin cannot edit own assignments or the Pemilik role; the last Pemilik cannot lose 2FA or `access.manage`; D-340 and D-339 checks hold under any matrix.
+- **Texts:** the shared checker refuses the cases the EYD tests refuse; placeholder mismatch refused; reset restores the file text; orphaned override flagged.
+- **Packages:** round trip staging → production without secrets; unknown keys skipped and listed; import needs approval.
+- **Cache:** an apply bumps the stamp and the next request sees the value; Redis down falls back without error.
+
+## 19. Gaps and proposed defaults (owner to confirm)
+
+1. Wilayah settings apply at all three region layers, kecamatan included (§4.1).
+2. Pemilik's own 2FA is a code rule; `security.two_factor_roles` covers other roles (§4.4; D-557 vs D-561).
+3. Structural types `positive_count` and `non_empty_list` for sign-in limits and model lists; the AI model max of 5 is dropped (§2, §5).
+4. Switch evaluation order and per-school rollout hash (§6.1, §6.2); switch-off keeps data and lets running jobs finish (§6.3).
+5. Principal's own school changes apply after the summary; staff changes to a school skip the principal; a school without a principal waits (§7.1, §7.4).
+6. Fresh 2FA also when Pemilik approves others' usulan (§7.3).
+7. Requests never expire or apply themselves (§7.4).
+8. Secrets not versioned; restore keeps the current secret (§9).
+9. The school log also shows Wilayah/Global changes that reach the school, with staff shown as "Tim SIGRAK" plus role (§11.2).
+10. Lock-out floor for the Pemilik role; D-340 and D-339 stay code checks (§13.3).
+11. Overrides of changed or removed lang keys are flagged, not applied (§14).
+12. Message templates may vary by Wilayah (§15).
+
+## 20. Follow-up tasks
+
+| Section | Task |
+|---|---|
+| §2, §3.2 (full entry list), §5 (which fixed values become entries) | RS-72 hardcode inventory |
+| §3, §4, §5, §7–§12, §16, §17 (`setting_values`, change requests, versions, stamps, packages), tests for those | RS-73 configuration core |
+| §6, §13, `feature_targets`, `role_powers` | RS-74 switches and editable roles |
+| §14, `text_overrides`, shared copy checker | RS-75 text and term overrides |
+| §15, `template_versions` | RS-76 editable templates |
+| Screens for §7 Persetujuan, §8, §9, §11 logs, §12, context picker on §4 levels | RS-77 console structure and school settings (with `admin-panel.md`) |
+
+## 21. Docs to sync
+
+- `docs/drafts/internal-roles.md`, `docs/final/product-concept.md`, `docs/final/data-model.md`, `docs/final/developer-handbook.md` and their `docs/pdf/src/` copies: powers editable (§13), new tables (§17) (RS-71 step 3 or RS-72).
+- `docs/drafts/regional-layers.md` §6: layer proposals end in `pending_owner` (D-561) and §13 here for settings on the same chain.
+- `app/staff/powers.ts` and the `staff_role_assignments` migration comment still say "fixed in code"; RS-74 updates the comment with the code.
+- Levels `smp` and `mts` are missing from `SCOPE_LEVELS`, `LEVEL_SCOPES` and `SchoolLevel` (D-520); switches by level need them (RS-74 or the SMP/MTs work).
