@@ -18,7 +18,6 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
 | R3-10 | First server trial on the production VPS (owner, D-485) | in-progress (`sigrak-1` live at S9; ops stack and load test remain; GlitchTip 7 from #116 not tried on `sigrak-1` yet) | igi/vigilant-heisenberg-0zayzd | R3-09 | `tasks/R3-00-*.md` |
-| RS-70 | Remove competitor names and links from the other docs (D-550, D-551) with the archive labels; repo-wide grep clean | in-progress | rs/rs-70-competitor-names | RS-64 | `tasks/RS-70-competitor-names.md` |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
 
 ## Review and blocked
@@ -50,8 +49,8 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 Newest first, at most five, a few lines each; details go in the task file (D-433).
 
+- 2026-12-13 (RS-70, PR #132) — Competitor names outside the research archive replaced with the archive labels (new ones from AN) and competitor links removed (D-550, D-551); research digest and IFP PDFs rebuilt. Exceptions (generic device term, general tools, a verbatim BSKAP quote) are listed in the task file.
 - 2026-12-13 (RS-64, PR #130) — Research pack (`risetsigrak` `41f31f9`) checked, Excalidraw reviewed, Fondasi taken to `b68fd7f`; the owner interview is recorded in the task file. New: D-548 (Fondasi is a reference), D-549 (uptake), D-550/D-551 (ideas from other platforms without references; archive in `docs/sources/risetsigrak-41f31f9/` with names removed), D-552 (follow-ups), D-553 (boards, Peta konsep), D-554 ("Murid & orang tua" accounts; review in RS-67), D-555 (open feature intake). Follow-ups RS-65…RS-69 in `BACKLOG.md`.
 - 2026-12-13 (RS-58, PR #129) — 13 role agents in `.claude/agents/` with write scopes enforced by a frontmatter hook (`.claude/hooks/agent-scope.py`), skills `sigrak-review` and `sigrak-interview`; findings on agent loading, `--agent orchestrator`, trust and workflows in the task file. **Next:** RS-59 (permission rules; agent hooks only run in a trusted folder).
 - 2026-12-12 (RS-57, PR #127) — Start reading cut from 46,239 to 19,818 bytes; inactive rows in `BACKLOG.md`; decision log split into `docs/agent/decisions/<area>.md` with `DECISIONS.md` as the guide (D-433 rewritten); `WORKFLOW.md`, `sigrak-session` and the task template carry the D-544 fields, the open-PR check and the early-PR claim. **Next:** RS-58 and RS-61 in parallel.
 - 2026-12-12 (RS-56) — Owner settled the agent operating model in eight interview rounds (D-540…D-547); follow-ups RS-57…RS-63, RS-45 is pilot 2 (`tasks/RS-56-agent-operating-model.md`). **Owner:** run the review round (RS-61) and set the GitHub ruleset once RS-59 lands.
-- 2026-12-10 (RS-55 owner answers) — D-536…D-539 recorded; extract `docs/data/regulations/local-content-permendikdasmen-22-2026.json` (draft). RS-18 can start from Permendikdasmen 22/2026 when the owner gives the go.

@@ -270,7 +270,7 @@ Halaman vendor dicek 2026-11-09 (P4-16). Rincian: `lkpd-exploration.md` §9. Kep
 | Aplikasi matematika dinamis AF | Gratis hanya untuk pemakaian nonkomersial; produk berbayar butuh lisensi | resmi; lisensi perlu dipastikan |
 | Aplikasi AR edukasi AN | Guru belajar.id mendapat kuota gratis (10 Edu Kit per hari, unggahan 2025-05-02); harga rupiah, paket embed, dan akses murid tanpa login belum terverifikasi | sekunder / belum terverifikasi |
 | Aplikasi aktivitas kelas J, Aplikasi kuis K | Murid bergabung tanpa akun; paket gratisnya kecil (paket dasar Aplikasi aktivitas kelas J: 3 aktivitas) | resmi |
-| 8th Wall | Platform hosting ditutup 2026-02-28; proyek dihapus setelah 2027-02-28 | resmi |
+| Platform WebAR CD | Platform hosting ditutup 2026-02-28; proyek dihapus setelah 2027-02-28 | resmi |
 | Aplikasi tur VR BJ | Mati sejak 2021 | resmi |
 | Web NFC; suara bicara `id-ID` | NFC hanya di Chrome Android dan masih eksperimen; suara bergantung pada perangkat | resmi |
 | SIBI (Buku Kemendikdasmen) | Bisa ditautkan per buku dan halaman; lisensi SIBI menutup kemungkinan draf AI dari Buku Guru (buku hanya rujukan) | resmi; D-317 |

@@ -240,7 +240,7 @@ Web scan of 2025–2026 vendor pages, checked 2026-11-09. Prices and plan limits
 - **Platform WebAR CD:** the hosted platform closed on 2026-02-28, and hosted projects are deleted after 2027-02-28.
 - Small free plans or plans that need accounts: Platform WebAR CE (free plan), Platform AR CF, Platform AR CG, Aplikasi presentasi 3D CH (free plan), Alat AR kubus AQ, Aplikasi gambar interaktif CI, Platform ruang VR CJ, Aplikasi ruang 3D AS.
 - For students: Aplikasi LKPD interaktif AO free plan (ads), Aplikasi papan kolaborasi AP (user posts), Aplikasi pembuat buku digital AT and Canva (student accounts).
-- Aplikasi tur VR CK has been dead since 2021.
+- Aplikasi tur VR BJ has been dead since 2021.
 
 **Government content:**
 - Rumah Belajar became **Rumah Pendidikan / Ruang Murid** in January 2025. It has no embed API and its URLs may change, so use link or QR only.
@@ -259,7 +259,7 @@ Web scan of 2025–2026 vendor pages, checked 2026-11-09. Prices and plan limits
 
 ### 9.4 Main risks
 
-- **Link rot:** Aplikasi tur VR CK, Platform WebAR CD, the move of Pustaka model 3D AB to a new marketplace, and ministry rebrands. Mitigations: our own redirect, a scheduled link checker, a stored title and description, and a printed fallback task.
+- **Link rot:** Aplikasi tur VR BJ, Platform WebAR CD, the move of Pustaka model 3D AB to a new marketplace, and ministry rebrands. Mitigations: our own redirect, a scheduled link checker, a stored title and description, and a printed fallback task.
 - **Accounts and child privacy:** support no-login targets only.
 - **Ads**, for example on YouTube and the Aplikasi LKPD interaktif AO free plan.
 - **Licence or price changes:** Aplikasi matematika dinamis AF, Pustaka simulasi sains AE, Aplikasi aktivitas kelas J, Aplikasi AR edukasi AN.

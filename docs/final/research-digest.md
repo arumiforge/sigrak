@@ -268,7 +268,7 @@ Vendor pages checked 2026-11-09 (P4-16). Detail: `lkpd-exploration.md` §9. Deci
 | Aplikasi matematika dinamis AF | Free only for non-commercial use; a paid product needs a licence | official; licence to confirm |
 | Aplikasi AR edukasi AN | belajar.id teachers get a free quota (10 Edu Kits a day, post of 2025-05-02); rupiah prices, embed plan, and student no-login access unverified | secondary / unverified |
 | Aplikasi aktivitas kelas J, Aplikasi kuis K | Students join without an account; free tiers small (Aplikasi aktivitas kelas J basic tier: 3 activities) | official |
-| 8th Wall | Hosted platform closed 2026-02-28; projects deleted after 2027-02-28 | official |
+| Platform WebAR CD | Hosted platform closed 2026-02-28; projects deleted after 2027-02-28 | official |
 | Aplikasi tur VR BJ | Dead since 2021 | official |
 | Web NFC; `id-ID` speech voice | NFC is Chrome-on-Android only and experimental; voice depends on the device | official |
 | SIBI (Buku Kemendikdasmen) | Can be linked by book and page; the SIBI licence ruled out an AI draft from Buku Guru (books are references only) | official; D-317 |
