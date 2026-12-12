@@ -12,7 +12,7 @@
 
 Sebagian besar sekolah kini punya Interactive Flat Panel (IFP, disebut juga *Papan Interaktif Digital* atau PID) dari program digitalisasi Kemendikdasmen. Kementerian menargetkan pengiriman ke lebih dari 288.000 sekolah paling lambat Desember 2025, dan daerah percontohan Kudus sudah menerima unitnya ([ANTARA, 2025-10-07](https://www.antaranews.com/berita/5159673/mendikdasmen-pengiriman-papan-interaktif-ditargetkan-selesai-desember)). Unitnya berupa panel Android all-in-one 75 inci dengan layar 4K UHD, multi-sentuh, speaker, dan mikrofon, dikirim bersama laptop dan hard disk eksternal berisi konten pembelajaran ([BBPMP Jatim](https://bbpmpjatim.kemendikdasmen.go.id/main/syarat-syarat-sekolah-penerima-ifp-dan-tipe-tipe-wilayahnya), [PAUDPEDIA](https://paudpedia.kemendikdasmen.go.id/), [detikEdu, 2025-10-23](https://www.detik.com/edu/sekolah/d-8174445/program-digitalisasi-pendidikan-berlanjut-dalam-5-tahun-sekolah-bakal-punya-6-ifp)). Pada 2025 setiap sekolah mendapat satu unit (149.268 dari sekolah sasaran adalah SD); kementerian menargetkan tiga unit per sekolah pada 2026, jadi satu panel masih dipakai bergantian oleh beberapa kelas. Dalam praktiknya panel sering dipakai sebagai TV besar untuk menayangkan slide.
 
-Situs gratis seperti [papaninteraktif.com](https://papaninteraktif.com/) dan [game.digitaleducation.id](https://game.digitaleducation.id/) menunjukkan bahwa guru menginginkan aktivitas IFP yang siap dimainkan. Situs-situs itu populer, tetapi isinya katalog game: guru memilih game, memainkannya, dan tidak ada yang terhubung ke rencana pembelajaran, tujuan pembelajaran (TP), atau hasil kelas.
+Situs gratis seperti Penyedia konten IFP D dan Platform game IFP C menunjukkan bahwa guru menginginkan aktivitas IFP yang siap dimainkan. Situs-situs itu populer, tetapi isinya katalog game: guru memilih game, memainkannya, dan tidak ada yang terhubung ke rencana pembelajaran, tujuan pembelajaran (TP), atau hasil kelas.
 
 Dokumen ini memetakan cara kedua situs itu memakai IFP, menemukan apa yang kurang, dan mengusulkan fitur SIGRAK di mana **setiap aktivitas di panel berawal dari TP, berada di salah satu langkah RPM, dan memberi umpan balik ke pertemuan berikutnya**. Asesmen hanya memakai bukti perorangan yang sudah ditinjau guru (D-532). Bermain adalah cara menyampaikan, bukan tujuannya.
 
@@ -22,9 +22,9 @@ Jawaban pemilik dari wawancara 2026-11-04 dicatat sebagai D-171…D-181 dan dica
 
 Kedua situs ditinjau pada 2026-11-04. SIGRAK boleh memakai ide, mekanik, dan alur dari kedua situs ini dan platform lain, tetapi bentuknya selalu baru (D-550): SIGRAK menulis ulang teksnya, membuat sendiri nama, gambar, dan asetnya, serta menulis soalnya sendiri. Tim menyimpan catatan sumber masing-masing; pengguna tidak pernah melihatnya.
 
-### 1.1 Papan Interaktif (MANDAI)
+### 1.1 Penyedia konten IFP D
 
-Portal gratis buatan seorang guru-pengembang perorangan ("Media Anak Nusantara Digital Aktif Inspiratif"). Portal ini mengklaim punya 42+ media, menjangkau 20.000+ sekolah, dan 4.000+ guru.
+Portal gratis buatan seorang guru-pengembang perorangan. Portal ini mengklaim punya 42+ media, menjangkau 20.000+ sekolah, dan 4.000+ guru.
 
 | Aspek | Yang ditawarkan |
 |---|---|
@@ -32,12 +32,12 @@ Portal gratis buatan seorang guru-pengembang perorangan ("Media Anak Nusantara D
 | Kategori | Numerasi, Literasi, Bahasa Inggris, Logika, Ice Breaking, Agama, Olahraga |
 | Contoh judul | Bidik-dan-tembak jawaban, latihan matriks dan pembagian (*porogapit*), domino matematika, garis bilangan, game pecahan, timbangan, arena bahasa Inggris, memancing kata, pasukan geometri, eksplorasi ruang 3D, game bertema Al-Qur'an, *Lomba 17an* |
 | Ide khas IFP | Aktivitas berbasis kamera (basket AI dengan gerakan tubuh, gambar-dan-tebak dengan AI), unggah foto sendiri sebagai puzzle, papan mind mapping |
-| Sisi guru | Tanpa login, tanpa pengaturan. Dinding komunitas ("Ruang Sapa Guru"), saluran WhatsApp, tautan jurnal guru |
+| Sisi guru | Tanpa login, tanpa pengaturan. Dinding komunitas, saluran WhatsApp, tautan jurnal guru |
 | Kerangka pembelajaran | Diposisikan terutama sebagai **ice breaking** dan "belajar sambil bermain". Tanpa TP, tanpa peta kurikulum, tanpa hasil |
 
-### 1.2 Game DigiEd (game.digitaleducation.id)
+### 1.2 Platform game IFP C
 
-Bagian dari platform pendidikan komersial (PT Digital Education Indonesia), ditawarkan gratis dan tanpa login. Ada 83 judul, bisa disaring menurut jenjang (PAUD, kelas 1–2, 3–4, 5–6, SMP, SMA), mata pelajaran, dan jenis game.
+Bagian dari platform pendidikan komersial (Penyedia belajar daring C), ditawarkan gratis dan tanpa login. Ada 83 judul, bisa disaring menurut jenjang (PAUD, kelas 1–2, 3–4, 5–6, SMP, SMA), mata pelajaran, dan jenis game.
 
 | Aspek | Yang ditawarkan |
 |---|---|
@@ -68,7 +68,7 @@ Bagian dari platform pendidikan komersial (PT Digital Education Indonesia), dita
 | Bingkai "ice breaking" | Kepala sekolah dan pengawas melihat bermain, bukan belajar | Setiap aktivitas menyatakan fungsi belajarnya dan fase pembelajarannya |
 | Cakupan agama dan MI lemah (hanya Islam, kebanyakan topik SMP/SMA) | Murid MI dan murid non-Muslim di SD tertinggal | Konten dari data kurikulum SIGRAK: enam agama di SD dan lima mata pelajaran MI Kemenag |
 | Tidak ada konten lokal | Bahasa Jawa (muatan lokal di daerah percontohan) tidak ada | Templat yang menerima konten Bahasa Jawa dan *aksara Jawa* |
-| Hanya daring (DigiEd) | Gagal saat sinyal sekolah putus | *Unduh game* berupa HTML luring, bisa dimainkan dari browser IFP atau flashdisk (D-011) |
+| Hanya daring (Platform game IFP C) | Gagal saat sinyal sekolah putus | *Unduh game* berupa HTML luring, bisa dimainkan dari browser IFP atau flashdisk (D-011) |
 | Tidak terhubung ke TKA | Latihan kelas 6 terpisah dari game kelas | Game yang memakai bentuk soal TKA (PG, PGK MCMA, PGK Kategori) sebagai pemanasan |
 | Tidak ada panduan menjalankan aktivitas | Guru mengulang game yang sama; murid pendiam tidak pernah menyentuh papan | Lembar panduan bawaan: durasi, peran, giliran, pertanyaan diskusi |
 
@@ -272,7 +272,7 @@ Setiap aktivitas Game kelas harus lolos pengecekan berikut sebelum bisa disimpan
 Ide yang tidak dimiliki kedua situs dan cocok dengan kekuatan SIGRAK:
 
 1. **Mulai dari RPM, bukan dari katalog.** Tombol "Buka Game kelas" pada pelajaran hari ini menghilangkan keputusan "game yang mana?" dan menjaga aktivitas tetap pada TP. Ini pembeda SIGRAK yang paling jelas.
-2. **Satu set soal, banyak format** (seperti kuis Excel DigiEd), tetapi diambil dari Bank Soal dengan `kode_tp`, sehingga latihan dan asesmen memakai TP yang sama.
+2. **Satu set soal, banyak format** (seperti kuis Excel Platform game IFP C), tetapi diambil dari Bank Soal dengan `kode_tp`, sehingga latihan dan asesmen memakai TP yang sama.
 3. **Pengecoh yang sadar miskonsepsi.** Saat AI menulis pilihan jawaban, setiap pilihan salah menyebut miskonsepsi yang diujinya, dan ringkasan kelas melaporkan miskonsepsi, bukan hanya skor.
 4. **Kode Tayang + ponsel sebagai remote** (§6.2). Menyelesaikan masalah login di layar bersama yang dihindari situs gratis hanya dengan tidak punya akun.
 5. **Kartu Jawab** (§6.2). Jawaban per murid di kelas yang muridnya tidak punya perangkat, yaitu sebagian besar kelas SD/MI; setelah ditinjau guru, jawaban ini dihitung sebagai bukti perorangan (D-532).
@@ -284,7 +284,7 @@ Ide yang tidak dimiliki kedua situs dan cocok dengan kekuatan SIGRAK:
 11. **Laporan penggunaan untuk kepala sekolah** (§4). Menunjukkan bahwa sekolah memakai IFP-nya untuk pembelajaran, yang membantu supervisi dan pelaporan program.
 12. **Lembar panduan guru di setiap templat.** Panduan 5 baris (tujuan, peran, waktu, cara menggilir, pertanyaan pembahasan) yang tampil di ponsel, agar aktivitas berjalan baik sejak pertama kali.
 13. **Berbagi di dalam sekolah atau KKG.** Guru bisa membagikan aktivitas Game kelas kepada rekan di sekolah yang sama (tanpa tautan publik, aturan D-010 tetap berlaku).
-14. **Aktivitas kamera dan gerak di tahap akhir (D-180).** Papan Interaktif menunjukkan bahwa game gerak tubuh membuat murid antusias, tetapi butuh izin kamera dan pemrosesan yang lebih berat. Aktivitas ini datang paling akhir, dan hanya jika gerakannya bagian dari pembelajaran dan terikat pada TP (PJOK, menghitung lompatan), tidak pernah sebagai hiasan.
+14. **Aktivitas kamera dan gerak di tahap akhir (D-180).** Penyedia konten IFP D menunjukkan bahwa game gerak tubuh membuat murid antusias, tetapi butuh izin kamera dan pemrosesan yang lebih berat. Aktivitas ini datang paling akhir, dan hanya jika gerakannya bagian dari pembelajaran dan terikat pada TP (PJOK, menghitung lompatan), tidak pernah sebagai hiasan.
 
 ## 9. Pentahapan
 

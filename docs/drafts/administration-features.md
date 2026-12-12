@@ -37,9 +37,9 @@ Status of each number: checked against regulation text (peraturan.go.id or the p
 | Group | Examples | What they do | Gap for SD/MI |
 |---|---|---|---|
 | Government | Rumah Pendidikan / Ruang GTK, e-Rapor SD, Dapodik, ARKAS, Rapor Pendidikan; Kemenag EMIS 4.0, RDM, e-RKAM | Data of record, rapor, finance, training, performance | Each stands alone. Teachers re-type grades into e-Rapor/RDM. No daily class workflow |
-| School suites | Gredu, SmartSchool/MySCH, Sigma Guru | Attendance, grade book, rapor, parent app, SPP, CBT, sometimes library/inventory/letters | Built for SMP/SMA per-subject schedules; many modules immature; no curriculum link |
-| Teacher apps | AIO Class | Attendance, journal with photos, grades, broadcasts, conduct points | No AI, no curriculum |
-| AI generators | GuruInovatif Modul Generator, Canva, Genspark, BRIN Asisten Guru (prototype), Edura (claims Prota/Promes/ATP) | One-shot modul ajar, soal | Not tied to journal, scores, or rapor |
+| School suites | Platform sekolah digital AV, Aplikasi BK sekolah AH, Aplikasi administrasi guru BA | Attendance, grade book, rapor, parent app, SPP, CBT, sometimes library/inventory/letters | Built for SMP/SMA per-subject schedules; many modules immature; no curriculum link |
+| Teacher apps | Aplikasi kelas guru BV | Attendance, journal with photos, grades, broadcasts, conduct points | No AI, no curriculum |
+| AI generators | Generator modul ajar N, Canva, Genspark, BRIN Asisten Guru (prototype), Generator perangkat ajar BW (claims Prota/Promes/ATP) | One-shot modul ajar, soal | Not tied to journal, scores, or rapor |
 
 **Table stakes:** attendance with export, grade book to rapor, announcements, student data. **Nobody covers well:** one chain from CP → TP → Prota/Promes → RPM → jurnal → asesmen → remedial → rapor and kokurikuler descriptions; the SD guru kelas shape; MI subjects and RDM; offline phone use; evidence for supervision and Ruang GTK performance. That chain is SIGRAK's sales story, and the strongest candidates below extend it.
 
@@ -269,11 +269,8 @@ Benchmark:
 - e-Rapor SD 2025: https://www.imrantululi.net/read/365/aplikasi-rapor-elektronik-e-rapor-tahun-2025-jenjang-sd-smp-sma-smk-slb
 - RDM study: https://new-conference.unisma.ac.id/index.php/KNPI/article/view/2083
 - e-RKAM: https://nu.or.id/nasional/mengenal-fitur-fitur-di-aplikasi-e-rkam-akun-tingkat-madrasah-kK6Ru
-- Gredu: https://gizmologi.id/news/gredu-solusi-digitalisasi-sekolah/
-- MySCH/SmartSchool (2021): https://mysch.id/blog/detail/107/aplikasi-administrasi-sekolah
-- AIO Class: https://apps.apple.com/us/app/aio-class-class-management/id6737825197
-- Sigma Guru: https://apps.apple.com/us/app/id6478269542
-- GuruInovatif Modul Generator: https://guruinovatif.id/modul-generator
+- Platform sekolah digital AV: news report, 2026
+- Aplikasi BK sekolah AH, Aplikasi kelas guru BV, Aplikasi administrasi guru BA, Generator modul ajar N: product and app store pages
 - BRIN Asisten Guru AI: https://www.detik.com/edu/sekolah/d-8256523/brin-buat-aplikasi-ai-khusus-buat-guru-ada-fitur-pembelajaran-mendalam
-- Kelas Pintar: https://selular.id/2026/06/kelas-pintar-jadi-best-edutech-app-with-ai-di-selular-award-2026/
-- Edura School (claims, page blocked): https://rmol.id/nusantara/read/2026/06/16/710905/edura-school-jawab-tantangan-guru-di-era-digital
+- Platform bimbel daring AW: news report, June 2026
+- Generator perangkat ajar BW (claims, page blocked): news report, June 2026
