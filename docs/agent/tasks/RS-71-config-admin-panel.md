@@ -1,7 +1,7 @@
 # RS-71 — Configuration without hardcoding and admin panel design
 
 - **Phase:** R (side task)
-- **Status:** in-progress (part a)
+- **Status:** in-progress (part b next)
 - **Tier:** medium (D-542)
 - **Owner:** rs/rs-71-config-admin-panel
 - **Agents and skills:** orchestrator (main session), Explore for the decision search; skills `sigrak-session`, `sigrak-interview`; part b adds `architect`, `ui-ux`, `system-analyst` and the skills `sigrak-ui`, `sigrak-web`, `sigrak-feedback`, `bahasa-indonesia-plain`
@@ -36,7 +36,7 @@ The owner wants SIGRAK to be configurable from an admin panel with as little har
 Found by the decision search; not asked again.
 
 - **Env vs panel:** `docs/fondasi/settings.md`, adopted by D-431: env wins and shows read-only in the panel, else the panel value, else off; core secrets stay in env; AI providers panel-only (D-393); queue tuning stays in env (R1-10).
-- **Console:** separate staff console and guard on `admin.` (D-010, D-388), same shell with a dark sidebar (D-505); 11 staff roles with scopes (D-339); powers fixed in code, only scopes editable (D-314, D-338, D-481); TOTP for Pemilik and Admin (D-343, D-482); no "log in as", only the read-only support view (D-341).
+- **Console:** separate staff console and guard on `admin.` (D-010, D-388), same shell with a dark sidebar (D-505); 11 staff roles with scopes (D-339); powers fixed in code, only scopes editable (D-314, D-338, D-481; state before the interview, changed in round 2); TOTP for Pemilik and Admin (D-343, D-482); no "log in as", only the read-only support view (D-341).
 - **Built:** `app_settings` (typed keys with ranges, `/pengaturan` tabs Umum, Integrasi, Model AI), `integration_settings`, `ai_purpose_models`, `user_settings`; every staff change in `staff_activity_logs`; command palette (UX-04, D-506), data table with saved views (UX-05, D-510).
 - **Layers:** national → province → kab/kota → kecamatan → school; lower layers add or hide, never change national items; single-value settings: nearest layer wins unless a higher one made it mandatory (D-456, D-466, `docs/drafts/regional-layers.md`). Levels differ only through Profil Jenjang, the core/add-on mapping and school settings (D-520).
 - **UI text:** files in `resources/lang/id`, one `t()` helper, EYD V and plain-copy tests (D-080, D-097, D-471, D-472); console-edited content only for Kabar, legal pages, Acara, Cerita Sekolah (R2-05).
@@ -74,6 +74,8 @@ Open before the interview: a general feature-switch mechanism, a settings regist
 | 6 | Activity log | Central log plus a tab per resource, old → new with restore | D-565 |
 | 6 | School settings | In the app as "Pengaturan sekolah", same patterns | D-565 |
 | 6 | Staging and production | Separate, moved as a package with summary and Pemilik approval; coloured staging bar | D-567 |
+| 7 | Layer proposals (after the qa review) | Area staff approve first, then Pemilik's final approval | D-561, D-466, D-482 |
+| 7 | Who changes security safeguards (2FA rule, approval rule) | Pemilik only | D-557 |
 
 ## Plan
 

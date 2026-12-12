@@ -289,7 +289,7 @@ Reason: invitations always name a school role; a supervisor has none, and the po
 
 ### D-211 — New administration features are core; plan mapping set in the console
 Accepted · 2026-11-08 · P4-04 · owner's choice
-Every feature accepted in P4-04 starts as a core feature. Which features are core and which are add-ons is not fixed in code: Tim SIGRAK sets it per feature in the internal console (admin role), and the app reads that mapping. The D-158 add-on list becomes the starting configuration, changeable the same way.
+Every feature accepted in P4-04 starts as a core feature. Which features are core and which are add-ons is not fixed in code: Tim SIGRAK sets it per feature in the internal console (admin role, approved by Pemilik, D-561), and the app reads that mapping. The D-158 add-on list becomes the starting configuration, changeable the same way.
 Reason: the owner wants to decide packaging later, from real use, without a release.
 
 ### D-213 — AI drafts the catatan wali kelas
@@ -658,7 +658,7 @@ One page shows queue sizes and failed jobs, free disk, generations per day, AI e
 Reason: one place for staff to see the system's state.
 
 ### D-318 — Read-only Arsip Tahun Ajaran; retention set in the console
-Accepted · 2026-11-09 · console, school app · owner's choice
+Accepted · 2026-12-13 · console, school app, RS-71 · owner's choice
 A closed academic year becomes read-only: it can be viewed and downloaded but not changed. Retention per data type is set by an admin in the console, starting from the current values (D-118 usage logs 1 month, D-153 last 5 revisions); every change is logged and waits for Pemilik's approval (D-561). Starting floors: rapor, leger, graduation data, and buku induk are never deleted automatically, and supervision and PKKS results are kept at least 5 years. The floors themselves are settings too, changed by Pemilik only (D-557), for example when a regulation changes.
 Reason: older years stay available for accreditation.
 
@@ -887,7 +887,7 @@ Reason: parents need directions, not generated answers; no AI cost and no data s
 
 ### D-445 — Later decisions win; design-system defaults confirmed
 Accepted · 2026-11-27 · R0 · owner's choice (interview 2026-11-27)
-The docs' reading stands: D-339 wins over D-314 (eleven staff roles, not three) and over D-315 (the owner, not an admin, sets AI models); D-216 wins over D-161 (ekstrakurikuler in v1). The design-system values are confirmed as written: Pengingat Terkirim (grey), Dibaca (info), Ditindaklanjuti (ok); help requests Baru (grey), Diproses (info), Selesai (ok); "Disahkan" (ok) and "Berubah setelah disahkan" (warn); margin profiles of D-283 by template: Buku administrasi for book-type documents and Berkas, Dokumen ajar for RPM, LKPD and question sets, Lembar tunggal for letters and single sheets.
+The docs' reading stands: D-339 wins over D-315 (the owner, not an admin, sets AI models); D-216 wins over D-161 (ekstrakurikuler in v1). The design-system values are confirmed as written: Pengingat Terkirim (grey), Dibaca (info), Ditindaklanjuti (ok); help requests Baru (grey), Diproses (info), Selesai (ok); "Disahkan" (ok) and "Berubah setelah disahkan" (warn); margin profiles of D-283 by template: Buku administrasi for book-type documents and Berkas, Dokumen ajar for RPM, LKPD and question sets, Lembar tunggal for letters and single sheets.
 Reason: the owner accepted the defaults the final docs already use.
 
 ### D-448 — Logo made by Codex from a brief
@@ -993,26 +993,26 @@ Accepted · 2026-11-28 · R2-00 · owner's choice (interview 2026-11-28) · refi
 Reason: owner's choices; each part is built where it can be tested end to end.
 
 ### D-481 — R2-01 answers: trial extension limit, fields, "Peran" page
-Accepted · 2026-11-28 · R2-01 · owner's choice · refines D-338
-- Penjualan and Koordinator wilayah may extend a school's trial by at most 14 days per action; an admin can change this limit in the console settings (an `app_settings` value, logged), with no deploy.
+Accepted · 2026-12-13 · R2-01, RS-71 · owner's choice · refines D-338
+- Penjualan and Koordinator wilayah may extend a school's trial by at most 14 days per action; an admin can change this limit in the console settings (an `app_settings` value, logged), with no deploy, approved by Pemilik (D-561).
 - The field (bidang) list of R2-01 stands: the internal-roles §2 list plus Pendidikan Pancasila, Seni dan Budaya and PJOK.
 - The role matrix page is called "Peran" (path `/peran`), not "Hak akses"; it is editable under D-314.
 Reason: owner's answers.
 
 ### D-482 — R2 owner answers
-Accepted · 2026-11-28 · R2 review · owner's choice (interview 2026-11-28) · refines D-341, D-343, D-315, D-326, D-317, D-319, D-435, D-439, D-479, D-466
+Accepted · 2026-12-13 · R2 review, RS-71 · owner's choice (interviews 2026-11-28, 2026-12-13) · refines D-341, D-343, D-315, D-326, D-317, D-319, D-435, D-439, D-479, D-466
 - **R2 screenshots** reviewed; R2 is done once these answers are applied (task R2-11).
 - **Problems (D-439):** Penjualan, Pemasaran and Koordinator wilayah see every problem, not only their area's. When the forum decides "Tidak dilanjutkan", every reporter is told, with the reason. The forum decides only problems that are already analysed.
 - **Staff 2FA (D-343):** wrong codes are counted per account. Resetting someone's 2FA also signs them out of every open session. The enrolment page may name example apps (Google Authenticator, Microsoft Authenticator, 2FAS).
-- **Integrations and AI (D-431, D-315, D-326):** admin may change integration settings and AI models, as well as the owner. The purpose names stay (Coba AI, Dokumen panjang, Dokumen pendek, Isi permainan, Perbaikan hasil). Tim SIGRAK keeps several test keys per provider (Gemini, OpenAI-compatible, Anthropic); only providers with an adapter can be tested.
+- **Integrations and AI (D-431, D-315, D-326):** admin may change integration settings and AI models, as well as the owner; an admin's change waits for Pemilik's approval (D-561). The purpose names stay (Coba AI, Dokumen panjang, Dokumen pendek, Isi permainan, Perbaikan hasil). Tim SIGRAK keeps several test keys per provider (Gemini, OpenAI-compatible, Anthropic); only providers with an adapter can be tested.
 - **Curriculum (D-317):** the seven imported curriculum versions are signed off and published now, on the owner's decision. A rolled-back version goes back to draft and needs a new sign-off.
 - **Role label:** the console calls the role "Support", not "Dukungan".
-- **Schools behind one IP (D-479):** the sign-in limits (600 per minute per IP on the app, 900 per exam session) stay as starting values but become admin settings in the console, logged. The Cloudflare rate-limit rule uses a Managed Challenge, not a block. Support, Teknis and Admin add a school's IP to the CrowdSec allowlist from the console (logged, with an end date); the server applies the list automatically.
+- **Schools behind one IP (D-479):** the sign-in limits (600 per minute per IP on the app, 900 per exam session) stay as starting values but become admin settings in the console, logged, approved by Pemilik (D-561). The Cloudflare rate-limit rule uses a Managed Challenge, not a block. Support, Teknis and Admin add a school's IP to the CrowdSec allowlist from the console (logged, with an end date, approved by Pemilik, D-561); the server applies the list automatically.
 - **Kabar (D-319, D-435):** Support, Pemasaran, Penjualan and Koordinator wilayah write general and event Kabar only. A Kabar's end date applies in the app; on sigrak.com it stays in the public archive.
 - **Legal pages (D-435):** the app shows the version and "berlaku sejak" only and records no acceptance; agreements are handled offline by the developer with the parties concerned.
 - **Help requests (D-320, D-341):** the categories stay; a reply email is chosen by staff per reply; the owner may open a school's read-only view directly, without the Support role.
 - **Kesehatan sistem:** daily charts cover 30 days; free disk is amber below 20 % and red below 10 %.
-- **Layer approvals (D-466):** Koordinator wilayah and Validator with an area scope approve only proposals in their area; admin and owner approve any.
+- **Layer approvals (D-466):** Koordinator wilayah and Validator with an area scope approve only proposals in their area; admin and owner approve any; every staff approval then waits for Pemilik's final approval (D-561).
 - **Console account menu:** non-modal, as built.
 Reason: owner's answers on the open questions of R2-01…R2-10.
 
@@ -1281,7 +1281,7 @@ Reason: the owner wants an open product with a separate team that filters.
 
 ### D-557 — Configuration first: almost nothing hardcoded
 Accepted · 2026-12-13 · RS-71 · owner's choice (interview) · extends D-431, D-211
-SIGRAK is configured from the admin panel, with as little hardcoding as possible: feature switches, on-screen text, limits and numbers, templates, roles and other settings. Only encryption and the server secrets of D-431 stay locked in code and env; legal floors (for example UU PDP retention, D-318, and consent rules) are settings that only Pemilik changes. Code holds the default of every setting and its type; one registry lists each setting with its key, type, default, allowed levels (D-558), who may change it and whether it shows a preview. Limits and numbers (upload sizes, AI quotas per teacher or school, sign-in attempts, trial length and the like) are all in the panel without business min–max ranges; only type validity is checked (a number stays a number). A new feature names its settings in the registry instead of fixed values.
+SIGRAK is configured from the admin panel, with as little hardcoding as possible: feature switches, on-screen text, limits and numbers, templates, roles and other settings. Only encryption, the server secrets of D-431 and the server tuning that stays in env (for example queue concurrency, R1-10) stay locked in code and env; env still wins over the panel where both exist (D-431). Legal floors (for example UU PDP retention, D-318, and consent rules) and security safeguards (the 2FA requirement for Pemilik and Admin, D-343, and the approval rule of D-561) are settings that only Pemilik changes. Code holds the default of every setting and its type; one registry lists each setting with its key, type, default, allowed levels (D-558), who may change it and whether it shows a preview. Limits and numbers (upload sizes, AI quotas per teacher or school, sign-in attempts, trial length and the like) are all in the panel without business min–max ranges; only type validity is checked (a number stays a number). A new feature names its settings in the registry instead of fixed values.
 Reason: the owner wants SIGRAK very flexible without releases.
 
 ### D-558 — Who changes settings, and at which level
@@ -1301,7 +1301,7 @@ Reason: with almost everything configurable (D-557), mistakes must be visible be
 
 ### D-561 — Pemilik approves every staff change
 Accepted · 2026-12-13 · RS-71 · owner's choice (interview) · extends D-482
-Every configuration change made in the console by staff other than Pemilik (settings, switches, texts, templates, limits, roles, powers and scopes, integrations and AI models) is a proposal that takes effect only when Pemilik approves it; Pemilik is the highest approver. Pemilik's own changes take effect at once after the change summary and a fresh 2FA code. There is no emergency exception (D-559). Flows with their own approval keep them (curriculum publishing D-317, data review D-547, payments D-340). In a school, the principal approves the operator's important changes (D-558).
+Every configuration change made in the console by staff other than Pemilik (settings, switches, texts, templates, limits, roles, powers and scopes, integrations and AI models) is a proposal that takes effect only when Pemilik approves it; Pemilik is the highest approver. Pemilik's own changes take effect at once after the change summary and a fresh 2FA code. There is no emergency exception (D-559). Flows with their own review keep it as a first step (curriculum publishing D-317, data review D-547, payments D-340); layer proposals (D-456, D-466, D-486) are approved by the area staff first and then wait for Pemilik's final approval before they apply. In a school, the principal approves the operator's important changes (D-558).
 Reason: the owner wants one final approver for everything staff change.
 
 ### D-562 — Schools see their own settings log

@@ -440,7 +440,7 @@ Reason: rescaling belongs to curation; schools that teach dance or theatre shoul
 
 ### D-466 — Layer model details from the RS-18 draft
 Accepted · 2026-11-28 · RS-18 · owner's choice (interview 2026-11-28) · refines D-456 · from the defaults in `docs/drafts/regional-layers.md`
-- **Calendars:** official regional changes apply directly; the operator gets an impact notice and teachers get the D-274 shift preview. Official regional calendar dates are mandatory for the region's schools, except the school's own STS/SAS. A school may hide only non-mandatory items of an official provincial or kabupaten package. The Jawa Tengah calendar also applies to MI (line `all`) until a Kanwil Kemenag calendar exists; a Kemenag package then wins for MI.
+- **Calendars:** official regional changes apply once approved (area staff, then Pemilik, D-561); the operator gets an impact notice and teachers get the D-274 shift preview. Official regional calendar dates are mandatory for the region's schools, except the school's own STS/SAS. A school may hide only non-mandatory items of an official provincial or kabupaten package. The Jawa Tengah calendar also applies to MI (line `all`) until a Kanwil Kemenag calendar exists; a Kemenag package then wins for MI.
 - **Regions:** keyed by Kemendagri codes, with the Kemendikdasmen/Dapodik codes stored alongside. A region change from a directory re-import applies after staff accept it, from the next day or the next school year (staff choose).
 - **Kecamatan** has only local agreements, never official rules. A local agreement needs a document (photo or PDF) checked by the approver.
 - **Labels:** SIGRAK's own defaults are labelled "Bawaan SIGRAK", not "Nasional".
