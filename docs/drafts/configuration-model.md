@@ -148,7 +148,7 @@ For feature `f`, school `s` (or a teacher without a school):
 3. School: an explicit on/off for the school wins.
 4. Region (Wilayah), most specific first: kecamatan → kabupaten/kota → province. The first explicit on/off wins, unless a higher target is locked.
 5. Level (`sd`, `mi`, `smp`, `mts`).
-6. Plan (D-211 mapping). The plan is also a cap applied after steps 3–8: whatever a target decides, an add-on feature not in the school's plan or add-ons stays off; plan targeting cannot turn on what the plan does not include.
+6. Plan (D-211 mapping). The plan is also a cap applied after the other steps: whatever a target decides, an add-on feature not in the school's plan or add-ons stays off; plan targeting cannot turn on what the plan does not include.
 7. Gradual rollout: when a percent is set and no target above decided, `bucket(f, s) < percent` (stable hash per school, §6.2) → on, else off.
 8. Global default (on/off) from the stored Global value or the code default.
 
