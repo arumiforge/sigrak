@@ -10,7 +10,7 @@
 
 Most schools now have an Interactive Flat Panel (IFP, also called *Papan Interaktif Digital* or PID) from the Kemendikdasmen digitalisation programme. The ministry targeted delivery to more than 288,000 schools by December 2025, and the pilot region Kudus already received units ([ANTARA, 2025-10-07](https://www.antaranews.com/berita/5159673/mendikdasmen-pengiriman-papan-interaktif-ditargetkan-selesai-desember)). The units are 75-inch, all-in-one Android panels with 4K UHD, multi-touch, a speaker and a microphone, delivered with a laptop and an external drive of learning content ([BBPMP Jatim](https://bbpmpjatim.kemendikdasmen.go.id/main/syarat-syarat-sekolah-penerima-ifp-dan-tipe-tipe-wilayahnya), [PAUDPEDIA](https://paudpedia.kemendikdasmen.go.id/), [detikEdu, 2025-10-23](https://www.detik.com/edu/sekolah/d-8174445/program-digitalisasi-pendidikan-berlanjut-dalam-5-tahun-sekolah-bakal-punya-6-ifp)). In 2025 each school got one unit (149,268 of the target schools are SD); the ministry aims for three per school in 2026, so one panel is still shared by several classes. In practice the panel is often used as a big TV for slides.
 
-Free sites such as [papaninteraktif.com](https://papaninteraktif.com/) and [game.digitaleducation.id](https://game.digitaleducation.id/) show that teachers want ready-to-play IFP activities. They are popular, but they are game catalogues: a teacher picks a game, plays it, and nothing connects to the lesson plan, the learning objective (TP), or the class's results.
+Free sites such as Penyedia konten IFP D and Platform game IFP C show that teachers want ready-to-play IFP activities. They are popular, but they are game catalogues: a teacher picks a game, plays it, and nothing connects to the lesson plan, the learning objective (TP), or the class's results.
 
 This document maps how those two sites use the IFP, finds what they lack, and proposes a SIGRAK feature where **every activity on the panel starts from a TP, sits in a step of the RPM, and feeds back into the next lesson**. Assessment uses only individual evidence that the teacher reviews (D-532). Play is the delivery, not the goal.
 
@@ -20,9 +20,9 @@ The owner's answers from the 2026-11-04 interview are recorded as D-171…D-181 
 
 Both sites were reviewed on 2026-11-04. SIGRAK may use the ideas, mechanics, and flows of these and other platforms, but the form is always new (D-550): SIGRAK rewrites the text, makes its own names, art, and assets, and writes its own items. The team keeps a note of each source; users never see it.
 
-### 1.1 Papan Interaktif (MANDAI)
+### 1.1 Penyedia konten IFP D
 
-A free portal by an individual teacher-developer ("Media Anak Nusantara Digital Aktif Inspiratif"). It claims 42+ media, 20,000+ schools reached, and 4,000+ teachers.
+A free portal by an individual teacher-developer. It claims 42+ media, 20,000+ schools reached, and 4,000+ teachers.
 
 | Aspect | What it offers |
 |---|---|
@@ -30,12 +30,12 @@ A free portal by an individual teacher-developer ("Media Anak Nusantara Digital 
 | Categories | Numerasi, Literasi, Bahasa Inggris, Logika, Ice Breaking, Religion, Sport |
 | Example titles | Aim-and-shoot answers, matrix and division (*porogapit*) drills, math domino, number line, fraction game, balance scale, English arena, word fishing, geometry squad, 3D space exploration, Qur'an themed game, *Lomba 17an* |
 | IFP-specific ideas | Camera-based activities (AI basketball with body movement, draw-and-guess with AI), upload your own photo as a puzzle, a mind-mapping board |
-| Teacher side | No login, no setup. A community wall ("Ruang Sapa Guru"), a WhatsApp channel, a teacher journal link |
+| Teacher side | No login, no setup. A community wall, a WhatsApp channel, a teacher journal link |
 | Learning frame | Positioned mainly as **ice breaking** and "belajar sambil bermain". No TP, no curriculum map, no results |
 
-### 1.2 Game DigiEd (game.digitaleducation.id)
+### 1.2 Platform game IFP C
 
-Part of a commercial education platform (PT Digital Education Indonesia), offered free and without login. 83 titles, filterable by level (PAUD, grades 1–2, 3–4, 5–6, SMP, SMA), subject, and game type.
+Part of a commercial education platform (Penyedia belajar daring C), offered free and without login. 83 titles, filterable by level (PAUD, grades 1–2, 3–4, 5–6, SMP, SMA), subject, and game type.
 
 | Aspect | What it offers |
 |---|---|
@@ -66,7 +66,7 @@ Part of a commercial education platform (PT Digital Education Indonesia), offere
 | "Ice breaking" framing | Principals and supervisors see play, not learning | Each activity states its learning function and phase of the lesson |
 | Weak religious and MI coverage (Islam only, mostly SMP/SMA topics) | MI and non-Muslim students in SD are left out | Content from SIGRAK's curriculum data: six SD religions and the five MI Kemenag subjects |
 | No local content | Bahasa Jawa (muatan lokal in the pilot region) missing | Templates that accept Bahasa Jawa and *aksara Jawa* content |
-| Online only (DigiEd) | Fails when the school's signal drops | *Unduh game* offline HTML, playable from the IFP browser or a USB drive (D-011) |
+| Online only (Platform game IFP C) | Fails when the school's signal drops | *Unduh game* offline HTML, playable from the IFP browser or a USB drive (D-011) |
 | No TKA link | Grade 6 practice is separate from class games | Games that use the TKA item forms (PG, PGK MCMA, PGK Kategori) as warm-ups |
 | No guidance on running the activity | Teachers repeat the same game; quiet students never touch the board | Built-in run sheet: duration, roles, turn rotation, discussion prompts |
 
@@ -268,7 +268,7 @@ Every Game kelas activity must pass these checks before it can be saved (templat
 Ideas the two sites do not have and that fit SIGRAK's strengths:
 
 1. **Start from the RPM, not the catalogue.** The "Buka Game kelas" button on today's lesson removes the decision "which game?" and keeps the activity on the TP. This is SIGRAK's clearest difference.
-2. **One question set, many formats** (as DigiEd's Excel quiz), but fed from Bank Soal with `kode_tp`, so practice and assessment work on the same TPs.
+2. **One question set, many formats** (as the Excel quiz of Platform game IFP C), but fed from Bank Soal with `kode_tp`, so practice and assessment work on the same TPs.
 3. **Misconception-aware distractors.** When AI writes options, each wrong option names the misconception it tests, and the class summary reports misconceptions, not just scores.
 4. **Kode Tayang + phone remote** (§6.2). Solves the shared-screen login problem that free sites avoid only by having no accounts.
 5. **Kartu Jawab** (§6.2). Per-student answers in classes where students have no devices, which is most SD/MI classes; once the teacher reviews them they count as individual evidence (D-532).
@@ -280,7 +280,7 @@ Ideas the two sites do not have and that fit SIGRAK's strengths:
 11. **Principal usage report** (§4). Shows the school uses its IFP for learning, which helps supervision and programme reporting.
 12. **Teacher run sheet in every template.** A 5-line guide (goal, roles, time, how to rotate turns, debrief question) shown on the phone, so the activity is run well the first time.
 13. **Sharing inside the school or KKG.** A teacher can share a Game kelas activity with colleagues in the same school (no public links, D-010 rules stay).
-14. **Camera and movement activities later (D-180).** Papan Interaktif shows that body-movement games excite students, but they need camera permission and heavier processing. They come last, and only where the movement is part of the learning and tied to a TP (PJOK, counting jumps), never as decoration.
+14. **Camera and movement activities later (D-180).** Penyedia konten IFP D shows that body-movement games excite students, but they need camera permission and heavier processing. They come last, and only where the movement is part of the learning and tied to a TP (PJOK, counting jumps), never as decoration.
 
 ## 9. Phasing
 
