@@ -64,8 +64,8 @@ Waktu aktif, waktu tunggu, perpindahan alat, dan pengisian ulang per peran sampa
 | Skala pasar | SD negeri 129.029 dan SD swasta 20.123 (Kemendikdasmen 2025). MI negeri 1.717 dan MI swasta 25.109 (BPS/EMIS 2025/2026). Total sekitar 176 ribu satuan. Kudus memiliki 570 SD/sederajat di 9 kecamatan. sumber |
 | --- | --- |
 | Harga draf | Guru Rp60.000 per tahun ajaran, atau Rp50.000 bila sekolahnya berlangganan. Paket sekolah Rp100.000 per tahun ajaran, sudah termasuk akun kepala sekolah dan operator. Add-on Rp50.000 per fitur per sekolah per tahun ajaran. Portal pengawas gratis setelah ≥5 sekolah binaan berlangganan. Guru memakai kunci Gemini sendiri (BYOK). rancangan |
-| Pesaing terdekat | e-Jurnal SiTuntas gratis, paket Dasar 220 murid Rp462.000/tahun. kuguru Pro Rp199.000/tahun. Paket SD/MI Seqolah Rp1.290.000/semester. Jurnale, GuruInovatif, Ruang GTK. Ditambah cara kerja guru sendiri (buku, Excel, WhatsApp). sumber |
-| Pustaka IFP | 120 konsep, 1.447 rujukan unik dari 7 platform (794 di antaranya lembar kerja), dan 83 profil game DigiEd. sumber |
+| Pesaing terdekat | Modul jurnal Platform administrasi sekolah A gratis, paket Dasar 220 murid Rp462.000/tahun. Aplikasi jurnal guru L (paket Pro) Rp199.000/tahun. Paket SD/MI Platform AI guru M Rp1.290.000/semester. Aplikasi jurnal guru B, Generator modul ajar N, Ruang GTK. Ditambah cara kerja guru sendiri (buku, Excel, WhatsApp). sumber |
+| Pustaka IFP | 120 konsep, 1.447 rujukan unik dari 7 platform (794 di antaranya lembar kerja), dan 83 profil game platform C. sumber |
 | Praktik KOSP | 38 praktik dari 23 provinsi (SD 8, MI 11, SMP 19). Indeks 37 dokumen resmi. praktik |
 | Panduan web | 40 halaman, 120 halaman rincian IFP, 13.704 referensi HTML yang diperiksa, dan 1.050 entri pencarian. Disajikan oleh Worker Cloudflare dengan login. |
 
@@ -166,7 +166,7 @@ Bila agen menemukan perbedaan antara halaman ini dan repo aplikasi `arumiforge/s
 ### Belum terbukti
 
 - Kesediaan membayar guru, sekolah, dan pengawas, serta konversi, retensi, dan biaya dukungan.
-- Penghematan waktu nyata dibandingkan SiTuntas gratis dan cara kerja guru sendiri.
+- Penghematan waktu nyata dibandingkan Platform administrasi sekolah A gratis dan cara kerja guru sendiri.
 - Versi format, kolom, dan penerimaan e-Rapor SD dan RDM di sekolah pilot.
 - KMA 512/2026 (KBC), Kepdirjen Pendis 9941/2025, kalender MI Kudus, dan aturan karya wisata Kudus.
 - Kebutuhan jam tiba, jenis kode pada kartu yang sudah ada, kinerja pengenalan wajah pada anak, kelayakan pos BOS, dan tarif pesan.
@@ -235,7 +235,7 @@ Semua bab bertanggal 28 November 2026. Produk dibaca dari snapshot repo `arumifo
 **Tujuan:** merangkum keputusan riset yang disarankan dan implikasi komersialnya.
 
 - Titik mulai rancangan: guru yang tahu topik besok tetapi belum tahu cara mengajarkannya. Uji apakah saran **satu kegiatan + alasan + bahan tersedia + cara melihat pemahaman murid** mempercepat kesiapan dan benar-benar diterapkan. Pengamatan berlanjut sampai jurnal di HP lengkap dan kepsek/pengawas memakai bukti itu (memilih, menyiapkan, mengajar, merekap).
-- sumber SiTuntas sudah memberi e-Jurnal gratis yang tersambung ke jadwal dan rekap. Digital Education mengubah soal guru menjadi gim tanpa login. Jurnale mendokumentasikan supervisi via ponsel. SIGRAK harus membuktikan penghematan **tambahan** saat pekerjaan berpindah perangkat, alat, atau penanggung jawab.
+- sumber Platform administrasi sekolah A sudah memberi modul jurnal gratis yang tersambung ke jadwal dan rekap. Penyedia belajar daring C mengubah soal guru menjadi gim tanpa login. Aplikasi jurnal guru B mendokumentasikan supervisi via ponsel. SIGRAK harus membuktikan penghematan **tambahan** saat pekerjaan berpindah perangkat, alat, atau penanggung jawab.
 - Harga terpisah menghasilkan tiga keputusan beli perlu validasi: guru bisa suka meski sekolah belum beli; kepsek butuh beberapa guru aktif agar rekap bernilai; pengawas butuh cukup sekolah binaan aktif.
 - **Keputusan:** uji dua model pengawas, yaitu gratis setelah 5 sekolah berlangganan dan paket berbayar pengawas (detail di bab 03).
 - **Implikasi:** alur inti end-to-end rencana → kelas → jurnal HP → bukti dipakai pimpinan. Instrumentasikan waktu siap mengajar, pengisian ulang, dan pemakaian bukti oleh pimpinan.
@@ -249,7 +249,7 @@ Semua bab bertanggal 28 November 2026. Produk dibaca dari snapshot repo `arumifo
 - rancangan SD/MI, pilot Kudus. Guru: RPM, bank soal, LKPD, gim kelas, latihan TKA kelas VI. Sekolah: kehadiran, jurnal, asesmen, rapor, validasi, supervisi. Sebagian bisa luring. Perombakan teknis sedang berjalan.
 - Peran: **Guru** (HP saat mengajar, laptop saat menyiapkan; mau bayar sendiri? hasil apa yang membuat perpanjang?). **Kepsek/kepala madrasah** (periksa bukti, minta perbaikan, terima revisi, selesaikan rekap; siapa menyetujui pembelian, ada anggaran?). **Pengawas** (banyak sekolah binaan, kunjungan, tindak lanjut; bedakan pemakai, perekomendasi, penyetuju, pembayar; apa yang berguna saat baru satu sekolah). **Operator** (data sekolah, format, rekap, bantuan; waktunya wajib dihitung karena penghematan guru bisa menambah kerja operator).
 - **Harga draf rancangan:** guru Rp60.000/tahun ajaran, Rp50.000 bila sekolahnya berlangganan. Paket sekolah Rp100.000/tahun ajaran termasuk akun kepsek dan operator. Fitur tambahan Rp50.000/fitur/sekolah/tahun ajaran. Portal pengawas gratis setelah ≥5 sekolah binaan berlangganan paket sekolah. Guru memasok kunci Gemini sendiri.
-- Contoh: 1 sekolah, 10 guru = Rp600.000/tahun ajaran (Rp100.000 + 10 × Rp50.000). 10 sekolah ≈ Rp6 juta kotor (ilustratif). Pembanding sumber Seqolah paket SD/MI 10 guru + 1 admin Rp1.290.000/semester (≈Rp2.580.000/tahun) termasuk kuota AI bersama. Isi, pendampingan, dan penyiapan AI berbeda, sehingga selisih harga belum menunjukkan pilihan pembeli.
+- Contoh: 1 sekolah, 10 guru = Rp600.000/tahun ajaran (Rp100.000 + 10 × Rp50.000). 10 sekolah ≈ Rp6 juta kotor (ilustratif). Pembanding sumber Platform AI guru M paket SD/MI 10 guru + 1 admin Rp1.290.000/semester (≈Rp2.580.000/tahun) termasuk kuota AI bersama. Isi, pendampingan, dan penyiapan AI berbeda, sehingga selisih harga belum menunjukkan pilihan pembeli.
 - **Terbuka:** konversi, biaya dukungan per sekolah, penanganan akun, penagihan, biaya akuisisi, retensi, dan apakah pendampingan turun setelah minggu pertama.
 - **Implikasi:** peran guru/kepsek/operator/pengawas dengan hak akses berbeda; langganan dua lapis (guru perorangan dan sekolah) dengan diskon guru bila sekolah aktif; add-on per fitur per sekolah; aturan buka portal pengawas dari jumlah sekolah binaan berlangganan; penyimpanan kunci Gemini milik guru (BYOK); periode tagihan per tahun ajaran; telemetri dukungan dan retensi.
 
@@ -259,19 +259,19 @@ Semua bab bertanggal 28 November 2026. Produk dibaca dari snapshot repo `arumifo
 
 - **Skala sumber:** SD negeri 129.029, SD swasta 20.123 (Kemendikdasmen 2025). MI negeri 1.717, MI swasta 25.109 (≈94% dari 26.826; BPS dari EMIS ganjil 2025/2026, per 31 Des 2025). Gabungan ≈176 ribu satuan dengan tanggal acuan berbeda. Kudus: 570 SD/sederajat di 9 kecamatan (Gebog 81, Dawe 81, Undaan 46). Omzet butuh data guru yang mau bayar, sekolah terjangkau, dan perpanjangan perlu validasi. SD swasta: siapa penyetuju, kepsek atau yayasan. MI: uji alur persetujuan sendiri dan wawancarai guru mapel agama.
 - **Pesaing sumber; mutu, kemudahan, dan sinkronisasi belum diuji:**
-- SiTuntas e-Jurnal: sesi dari jadwal, kehadiran dari absensi mapel, satu catatan menjadi agenda, jurnal kelas, rekap pimpinan; HP/laptop. e-Jurnal gratis; paket Dasar untuk 220 murid Rp462.000/tahun. Pembanding terdekat untuk janji mengurangi ketik ulang.
-- Jurnale PRO: jurnal, presensi, penilaian, catatan siswa, supervisi kepsek; aplikasi + PWA; konfigurasi awal oleh admin; harga belum diverifikasi.
-- kuguru: jurnal, absensi, kalender, pusat penilaian; Pro menambah impor/ekspor Excel dan analisis remedial. Basic gratis; Pro Rp19.900/bulan atau Rp199.000/tahun (Rp149.000 dengan surel pendidik tertentu). Pesaing langsung untuk pembeli guru perorangan.
-- Guru Digi AI (Seqolah): perangkat ajar dan asesmen, supervisi kepsek, kuota AI institusi. Guru Rp99.000/semester, kepsek Rp199.000/semester, paket SD/MI Rp1.290.000/semester.
-- GuruInovatif: generator modul satu pertemuan + LKPD + rubrik, ekspor Word/PDF; gratis setelah login, ada batas harian.
+- Platform administrasi sekolah A (modul jurnal): sesi dari jadwal, kehadiran dari absensi mapel, satu catatan menjadi agenda, jurnal kelas, rekap pimpinan; HP/laptop. Modul jurnal gratis; paket Dasar untuk 220 murid Rp462.000/tahun. Pembanding terdekat untuk janji mengurangi ketik ulang.
+- Aplikasi jurnal guru B (paket PRO): jurnal, presensi, penilaian, catatan siswa, supervisi kepsek; aplikasi + PWA; konfigurasi awal oleh admin; harga belum diverifikasi.
+- Aplikasi jurnal guru L: jurnal, absensi, kalender, pusat penilaian; Pro menambah impor/ekspor Excel dan analisis remedial. Basic gratis; Pro Rp19.900/bulan atau Rp199.000/tahun (Rp149.000 dengan surel pendidik tertentu). Pesaing langsung untuk pembeli guru perorangan.
+- Platform AI guru M: perangkat ajar dan asesmen, supervisi kepsek, kuota AI institusi. Guru Rp99.000/semester, kepsek Rp199.000/semester, paket SD/MI Rp1.290.000/semester.
+- Generator modul ajar N: generator modul satu pertemuan + LKPD + rubrik, ekspor Word/PDF; gratis setelah login, ada batas harian.
 - Ruang GTK (pemerintah): perangkat ajar, CP/ATP, rekomendasi asesmen per fase dan mapel; Asesmen Murid perlu login; panduan September 2026 mencatat penutupan AKM Kelas.
 - e-Rapor SD (terhubung Dapodik) dan RDM (Rapor Digital Madrasah): tujuan akhir nilai.
 - e-Supervisi AKSI BANTEN (BPMP Banten): pengawas menyupervisi kepsek; hanya pembanding, instrumen pengawas Kudus perlu ditelusuri.
 - Ayo Coba TKA (Pusmendik): simulasi TKA gratis.
-- Digital Education (templat Excel soal → 3 gim, tanpa login), Papan Interaktif, Wordwall (templat, ganti jenis aktivitas, cetak, tugas; Basic gratis 3 aktivitas).
+- Penyedia belajar daring C (templat Excel soal → 3 gim, tanpa login), Penyedia konten IFP D, Aplikasi aktivitas kelas J (templat, ganti jenis aktivitas, cetak, tugas; Basic gratis 3 aktivitas).
 - Pesaing terkuat perlu validasi: cara kerja guru sendiri (buku kelas, berkas lama, Excel, WhatsApp) dan biaya pindahnya.
 - **Kesimpulan:** pasar tidak kosong. Ruang uji = berapa langkah hilang pada pekerjaan tertentu, siapa merasakan manfaat, siapa mau membayar. Tidak ada dasar peringkat pangsa pasar atau klaim "paling praktis".
-- **Implikasi:** jurnal terikat jadwal dan absensi tanpa ketik ulang (paritas dengan SiTuntas gratis); ekspor kompatibel e-Rapor/Dapodik dan RDM; impor soal Excel ke gim; nilai jual pada alur lintas peran; harga guru bersaing dengan kuguru Rp199.000/tahun.
+- **Implikasi:** jurnal terikat jadwal dan absensi tanpa ketik ulang (paritas dengan Platform administrasi sekolah A gratis); ekspor kompatibel e-Rapor/Dapodik dan RDM; impor soal Excel ke gim; nilai jual pada alur lintas peran; harga guru bersaing dengan Aplikasi jurnal guru L Rp199.000/tahun.
 
 ### 03-celah-inovasi-dan-pengujian
 
@@ -290,7 +290,7 @@ Semua bab bertanggal 28 November 2026. Produk dibaca dari snapshot repo `arumifo
 
 - Masalah praktik, klaim pemilik; frekuensi perlu validasi: guru harus memilih strategi, alat, dan kegiatan sebelum menyusun rencana, sehingga waktu habis sebelum kegiatan dicoba.
 - Peluang rancangan: dari jadwal besok, bantu guru menjawab tiga hal: apa yang harus bisa dilakukan murid, bagian mana yang sulit pada percobaan terakhir, kegiatan apa yang masuk akal dengan waktu dan bahan. Guru yang belum bisa merumuskan tujuan mulai dari topik atau kesulitan murid, lalu memilih tujuan yang disarankan. Urutan tujuan → bukti → kegiatan sesuai Panduan Pembelajaran dan Asesmen 2025 Kemendikdasmen sumber.
-- rancangan RPM SIGRAK mengambil kelas, tujuan, alokasi waktu dari data; guru memilih model atau **"Biarkan otomatis"**. Pembeda terhadap GuruInovatif/Ruang GTK: guru tahu kenapa strategi cocok, apa yang disiapkan, cara mulai, dan apa yang dilakukan bila murid belum paham.
+- rancangan RPM SIGRAK mengambil kelas, tujuan, alokasi waktu dari data; guru memilih model atau **"Biarkan otomatis"**. Pembeda terhadap Generator modul ajar N/Ruang GTK: guru tahu kenapa strategi cocok, apa yang disiapkan, cara mulai, dan apa yang dilakukan bila murid belum paham.
 - Contoh rekaan: kelas III pecahan 35 menit, kertas bekas, miskonsepsi "dua potong = setengah". Kartu bantuan HP: tujuan terukur, satu kegiatan (lipat-tumpuk berpasangan) + persiapan, alternatif bila bahan terbatas, pertanyaan pembuka siap ucap, urutan 5/12/10/8 menit, langkah bila belum paham, catatan pasca-kelas untuk jurnal dan diskusi kepsek. Keterlibatan dinilai dari kesediaan mencoba/menjelaskan, pemahaman dari alasan tiap anak, bukan keramaian atau jumlah klik.
 - **Eksperimen rancangan:** tiga cara bergantian (cara sendiri, "Biarkan otomatis", kartu satu strategi + alasan + bahan + langkah pertama + satu alternatif). Ukur waktu sampai siap (bisa menjelaskan langkah pertama, bahan siap, cara cek pemahaman), beban memilih, rencana yang terlaksana pada hari tujuan (pisahkan perubahan jadwal dari batal karena berat), respons murid (anonim), pemakaian bukti untuk langkah berikut dan jurnal.
 - **Keputusan:** bila "Biarkan otomatis" sudah jelas dan dijalankan, pertahankan sederhana. Bila tidak, telusuri titik terakhir guru kehilangan waktu.
@@ -306,7 +306,7 @@ Semua bab bertanggal 28 November 2026. Produk dibaca dari snapshot repo `arumifo
 - Pola bantuan siap ucap: **minta prediksi → beri kesempatan mencoba → minta alasan → cek dengan contoh baru**; penjelasan metode bisa dibuka bila perlu.
 - Horizon rancangan, perlu validasi: hari ini (yang dibawa ke besok); semester (tujuan belum diajarkan, perlu latihan ulang, sisa pertemuan efektif; bandingkan rencana, pelaksanaan, bukti per tujuan, alokasi waktu); tahun ajaran (target lanjutan, bukti dua semester, serah terima; target tambahan sekolah/guru dengan penanggung jawab, waktu tinjau, contoh bukti).
 - Status per tujuan bisa jamak: **sudah diajarkan**, **n anak perlu latihan**, **n anak belum punya bukti**. Jurnal lengkap ≠ cakupan materi ≠ kemajuan anak.
-- Sudah dirancang rancangan: **Hari Ini** (jadwal, isian tertunda, progres mingguan), **Di Kelas** (kehadiran, jurnal dari RPM, observasi, catatan murid, luring terbatas), **Pusat Tindak Lanjut** (dari catatan, tampilan per peran), penilaian per tujuan, remedial/pengayaan, mesin konten (model otomatis, bank soal, sisa JP semester). Peta tahunan masih usulan. Pembanding: SiTuntas, kuguru Pro (analisis remedial).
+- Sudah dirancang rancangan: **Hari Ini** (jadwal, isian tertunda, progres mingguan), **Di Kelas** (kehadiran, jurnal dari RPM, observasi, catatan murid, luring terbatas), **Pusat Tindak Lanjut** (dari catatan, tampilan per peran), penilaian per tujuan, remedial/pengayaan, mesin konten (model otomatis, bank soal, sisa JP semester). Peta tahunan masih usulan. Pembanding: Platform administrasi sekolah A, Aplikasi jurnal guru L (paket Pro) (analisis remedial).
 - Kejadian lain: jawaban keliru seragam → representasi berbeda; absen berulang → kesempatan pengganti; kegiatan terpotong → tandai pelaksanaan sebagian, lanjutkan, tinjau target semester; masalah pribadi/perilaku → catat fakta seperlunya, jalur pendampingan sekolah. Aturan rancangan: catatan BK dibatasi aksesnya, dikecualikan dari bahan supervisi dan pemrosesan AI.
 - **Uji rancangan:** cari bukti terakhir satu tujuan sebelum kelas; hitung frekuensi dan lama guru berpaling dari murid; ukur waktu salin sampai jurnal dan rekap; cek pertemuan berikutnya apakah latihan dipakai. Kriteria: waktu dan pindah alat berkurang, alasan tindakan tetap jelas, absen/belum diamati terbedakan dari butuh bantuan. Jika HP membuat guru lebih lama menatap layar, hapus, pakai ulang, atau tunda isian.
 - **Implikasi:** entitas Bukti Belajar per murid per tujuan (tanggal, sumber, observasi/jawaban, bantuan dicoba) dengan status terpisah absen / belum diamati / perlu latihan / tercapai; pelaksanaan kegiatan bisa "sebagian"; jurnal diprefill dari RPM sehingga guru cukup konfirmasi; panel kelas minim ketukan; agregasi semester (sisa pertemuan, tujuan belum diajarkan) dan tahunan (serah terima, target tambahan); kontrol akses per peran; BK dikecualikan.
@@ -327,7 +327,7 @@ Label: sumber studi/regulasi terbit · praktik praktik sekolah yang dilaporkan �
 
 **Tujuan:** 11 studi lokal (10 SD/MI, 1 MTs) tentang pekerjaan sekolah yang bisa diadaptasi. Kajian terarah, tanpa prevalensi atau efek gabungan. Adaptasi untuk SIGRAK = perlu validasi.
 
-**Temuan sumber/praktik → adaptasi:** 1. KKG Gugus Nusantara, Muara Tembesi (Corin dkk. 2025; 30 guru fase A + 10 wawancara): guru sulit menghubungkan CP→ATP, asesmen, diferensiasi, kolaborasi. → Contoh terisi lengkap yang bisa diubah per bagian; mengganti tujuan menandai soal yang perlu ditinjau. Ukur: guru bisa menjelaskan hubungan tujuan–soal tanpa pendamping. 2. SDN Karangasem IV Surakarta (Wulandari dkk. 2024; PTK 2 siklus, 25 murid kelas II, pecahan): ketuntasan 40%→64%→92%, tanpa pembanding sehingga tidak boleh dijanjikan. → Beberapa variasi soal per tujuan, catat dasar pemilihan latihan, coba lagi, naik tingkat berdasarkan bukti baru. 3. Dua gugus KKG Barambai, Barito Kuala (tesis Musmulyadi 2012): perencanaan baik, pelaksanaan dan refleksi sedang; kendala jarak, waktu, beban guru model. → Satu pertemuan KKG = 1 rencana bersama + 1 jadwal mencoba + 2 pertanyaan refleksi. Metrik: rencana yang kembali dengan catatan. 4. SDN 58 Lubuklinggau (Widaswari & Andita 2026; 15 guru, EvalBee kamera HP): pemahaman 45,33%→97,33%, akurasi baca tidak diukur. → Uji lembar yang diperiksa dua guru (samar, ganda, terhapus): salah baca per butir, waktu memeriksa pengecualian, waktu sampai nilai siap. Uraian/lisan memakai rubrik yang bisa diubah dan disahkan guru. 5. SD Intan Al-Sali Bandung (Epistemic 2025; 2 bulan, 10 guru, 3 TU): nilai lebih tertata, tetapi jaringan lokal bermasalah dan kerja hilang bila belum disimpan. → Draf rekap yang bisa dilanjutkan, cek nilai kosong, serah ke operator, format versi resmi sekolah pilot. 6. MIN Bawan Barabai (skripsi Fitria Nur Syafa 2016; VI B, 22 murid): buku penghubung keagamaan/belajar. → Satu kebiasaan disepakati, tanggapan singkat keluarga; uji kertas dan balasan pribadi sebelum minta instal aplikasi. 7. SDN Kompleks IKIP Makassar (Ikhsan dkk. 2019): paguyuban di bawah komite; masalah kesibukan, miskomunikasi, kesan pungutan. → Undangan dengan satu tindakan jelas, ringkasan keputusan, kontak PJ; status terpisah *dibagikan / tanggapan diterima / izin diberikan*. Jumlah pesan terkirim tidak mengukur pemahaman. 8. SDN 03 Taman Pemalang (Ekowati 2023): pramuka (tujuan, anggaran, peran pembina, evaluasi). → Perluasan ke HUT, pentas seni, PGRI: salin agenda lama, tinjau PJ, catat perubahan jam belajar, simpan evaluasi. 9. MTs Nurul Jadid (Honainah dkk. 2021): e-Piket untuk jam kosong; waktu tunggu pengganti tidak diukur. → Paket serah terima (kelas, waktu, pendamping, instruksi, bahan, cara lapor). Ukur menit sampai pengganti menerima dan % tugas terlaksana. Guru kelas SD ≠ guru mapel. 10. SDN Longkek 1 Bangkalan (skripsi Moh. Basori Alwi 2025): tabungan web, fungsi 100%, kegunaan 88%; izin, pembatalan, kepercayaan tidak diuji. → Cocokkan bukti setoran–saldo, koreksi tanpa hapus riwayat, hak pengembalian saat batal. 11. SD Islam Assalam (Setiadi & Rachmatika): alumni di Word/Excel. → Mulai dari konfirmasi sekolah lanjutan, tanggal pembaruan, siapa boleh memperbaiki; uji 1 angkatan dengan kategori "belum ada konfirmasi". Direktori publik belum terbukti diinginkan.
+**Temuan sumber/praktik → adaptasi:** 1. KKG Gugus Nusantara, Muara Tembesi (Corin dkk. 2025; 30 guru fase A + 10 wawancara): guru sulit menghubungkan CP→ATP, asesmen, diferensiasi, kolaborasi. → Contoh terisi lengkap yang bisa diubah per bagian; mengganti tujuan menandai soal yang perlu ditinjau. Ukur: guru bisa menjelaskan hubungan tujuan–soal tanpa pendamping. 2. SDN Karangasem IV Surakarta (Wulandari dkk. 2024; PTK 2 siklus, 25 murid kelas II, pecahan): ketuntasan 40%→64%→92%, tanpa pembanding sehingga tidak boleh dijanjikan. → Beberapa variasi soal per tujuan, catat dasar pemilihan latihan, coba lagi, naik tingkat berdasarkan bukti baru. 3. Dua gugus KKG Barambai, Barito Kuala (tesis Musmulyadi 2012): perencanaan baik, pelaksanaan dan refleksi sedang; kendala jarak, waktu, beban guru model. → Satu pertemuan KKG = 1 rencana bersama + 1 jadwal mencoba + 2 pertanyaan refleksi. Metrik: rencana yang kembali dengan catatan. 4. SDN 58 Lubuklinggau (Widaswari & Andita 2026; 15 guru, aplikasi pemindai LJK di kamera HP): pemahaman 45,33%→97,33%, akurasi baca tidak diukur. → Uji lembar yang diperiksa dua guru (samar, ganda, terhapus): salah baca per butir, waktu memeriksa pengecualian, waktu sampai nilai siap. Uraian/lisan memakai rubrik yang bisa diubah dan disahkan guru. 5. SD Intan Al-Sali Bandung (Epistemic 2025; 2 bulan, 10 guru, 3 TU): nilai lebih tertata, tetapi jaringan lokal bermasalah dan kerja hilang bila belum disimpan. → Draf rekap yang bisa dilanjutkan, cek nilai kosong, serah ke operator, format versi resmi sekolah pilot. 6. MIN Bawan Barabai (skripsi Fitria Nur Syafa 2016; VI B, 22 murid): buku penghubung keagamaan/belajar. → Satu kebiasaan disepakati, tanggapan singkat keluarga; uji kertas dan balasan pribadi sebelum minta instal aplikasi. 7. SDN Kompleks IKIP Makassar (Ikhsan dkk. 2019): paguyuban di bawah komite; masalah kesibukan, miskomunikasi, kesan pungutan. → Undangan dengan satu tindakan jelas, ringkasan keputusan, kontak PJ; status terpisah *dibagikan / tanggapan diterima / izin diberikan*. Jumlah pesan terkirim tidak mengukur pemahaman. 8. SDN 03 Taman Pemalang (Ekowati 2023): pramuka (tujuan, anggaran, peran pembina, evaluasi). → Perluasan ke HUT, pentas seni, PGRI: salin agenda lama, tinjau PJ, catat perubahan jam belajar, simpan evaluasi. 9. MTs Nurul Jadid (Honainah dkk. 2021): aplikasi piket elektronik untuk jam kosong; waktu tunggu pengganti tidak diukur. → Paket serah terima (kelas, waktu, pendamping, instruksi, bahan, cara lapor). Ukur menit sampai pengganti menerima dan % tugas terlaksana. Guru kelas SD ≠ guru mapel. 10. SDN Longkek 1 Bangkalan (skripsi Moh. Basori Alwi 2025): tabungan web, fungsi 100%, kegunaan 88%; izin, pembatalan, kepercayaan tidak diuji. → Cocokkan bukti setoran–saldo, koreksi tanpa hapus riwayat, hak pengembalian saat batal. 11. SD Islam Assalam (Setiadi & Rachmatika): alumni di Word/Excel. → Mulai dari konfirmasi sekolah lanjutan, tanggal pembaruan, siapa boleh memperbaiki; uji 1 angkatan dengan kategori "belum ada konfirmasi". Direktori publik belum terbukti diinginkan.
 
 **Keputusan:** prioritas pilot adalah hasil kerja yang dipakai ulang: modul untuk mengajar, koreksi yang bisa diperiksa, berkas rapor yang diterima operator. Tabungan, alumni, dan acara hanya bila frekuensi, PJ, aturan setempat, dan cara lama yang ditinggalkan jelas. **Implikasi:** Templat/Rencana (tujuan↔soal terhubung, revisi per bagian), variasi latihan per tujuan, Sesi koreksi (pengecualian: samar/ganda/terhapus/absen/susulan), draf rekap autosave, Paket serah terima, Undangan dengan 3 status, Agenda yang bisa disalin, Tabungan append-only.
 
@@ -359,7 +359,7 @@ Label: sumber studi/regulasi terbit · praktik praktik sekolah yang dilaporkan �
 
 **Tujuan:** kegiatan literasi, numerasi, dan budaya dengan bahan sederhana, ditambah alur kolaborasi isi. Ponsel dipakai guru sebelum dan sesudah kelas; ketertarikan anak dilihat dari memilih, mencoba, bertanya, menjelaskan, bukan jumlah layar.
 
-**Temuan:** - SDN Bangka 3 Bogor (151 murid): minat baca 85/100, tetapi motivasi meminjam bawa pulang rendah sumber. Minat, kunjungan, pinjaman, dan pemahaman diukur terpisah. - Satu buku, tiga keputusan rancangan: memilih (katalog kecil: rak, bahasa, bentuk, ketersediaan, 1 contoh pertanyaan); dialog (2 pertanyaan beda tingkat dukungan; anak boleh menunjuk/lisan); membaca ulang (pinjam/kembali/perpanjang; membaca di tempat dihitung). Modul perpustakaan ada di daftar pengembangan lanjutan konsep SIGRAK sumber; kartu bacaan kelas bisa diuji lebih awal. - Engklek (doi 10.51574/kognitif.v4i3.1943): geometri, membilang, refleksi sumber, belum terbukti menaikkan nilai. Versi lokal dicatat asalnya dengan izin; kecocokan Kudus perlu validasi. Sesi 25': 5 amati/ceritakan aturan, 10 pasangan menyusun ulang dan membuktikan cara hitung, 5 gambar susunan lain berjumlah sama, 5 tiap anak menjelaskan strategi. Peran alternatif: perancang, versi meja, pencerita. - Pembanding sumber: Pratham/TaRL (J-PAL; pengelompokan sementara, pendampingan guru); StoryWeaver (multibahasa, lisensi terbuka dengan atribusi); Kolibri (luring, perangkat lokal). Dampak tidak otomatis berpindah. - Integrasi rancangan: WhatsApp (SIGRAK menyiapkan teks, guru mengirim dari HP-nya, status tanggapan terpisah; cadangan cetak/bacakan); Google Classroom/Sheets (impor CSV dengan pratinjau, pemetaan tugas, pencocokan murid, baris ganda); Canva/Word/PDF (ekspor; lembar monokrom 1 halaman).
+**Temuan:** - SDN Bangka 3 Bogor (151 murid): minat baca 85/100, tetapi motivasi meminjam bawa pulang rendah sumber. Minat, kunjungan, pinjaman, dan pemahaman diukur terpisah. - Satu buku, tiga keputusan rancangan: memilih (katalog kecil: rak, bahasa, bentuk, ketersediaan, 1 contoh pertanyaan); dialog (2 pertanyaan beda tingkat dukungan; anak boleh menunjuk/lisan); membaca ulang (pinjam/kembali/perpanjang; membaca di tempat dihitung). Modul perpustakaan ada di daftar pengembangan lanjutan konsep SIGRAK sumber; kartu bacaan kelas bisa diuji lebih awal. - Engklek (doi 10.51574/kognitif.v4i3.1943): geometri, membilang, refleksi sumber, belum terbukti menaikkan nilai. Versi lokal dicatat asalnya dengan izin; kecocokan Kudus perlu validasi. Sesi 25': 5 amati/ceritakan aturan, 10 pasangan menyusun ulang dan membuktikan cara hitung, 5 gambar susunan lain berjumlah sama, 5 tiap anak menjelaskan strategi. Peran alternatif: perancang, versi meja, pencerita. - Pembanding sumber: Pratham/TaRL (J-PAL; pengelompokan sementara, pendampingan guru); Platform cerita anak S (multibahasa, lisensi terbuka dengan atribusi); Platform belajar luring T (luring, perangkat lokal). Dampak tidak otomatis berpindah. - Integrasi rancangan: WhatsApp (SIGRAK menyiapkan teks, guru mengirim dari HP-nya, status tanggapan terpisah; cadangan cetak/bacakan); Platform kelas daring R/Sheets (impor CSV dengan pratinjau, pemetaan tugas, pencocokan murid, baris ganda); Canva/Word/PDF (ekspor; lembar monokrom 1 halaman).
 
 **Kolaborasi isi rancangan:** kebutuhan guru → templat penulis → aset dan kredit ilustrator → salinan/usulan guru lain → telaah pedagogi dan budaya → uji kelas → terbit versi dengan catatan perubahan. Versi yang dipakai sekolah dapat dilacak; usulan yang diperdebatkan menjadi dua variasi berlabel konteks; kekeliruan ditandai pada versi terdampak. Peran: guru/pelaku budaya (asal, batas berbagi), ilustrator/penerjemah (sumber, kredit, alt text, izin, pratinjau warna dan hitam putih), AI+editor (AI mengusulkan; editor mencatat pemakaian AI dan memeriksa fakta, umur, bahasa, budaya, hak), penelaah/sekolah pencoba (diff per bagian, laporan tanpa data anak), pengelola koleksi (riwayat, lisensi per aset; izin ragu → ganti sebelum terbit). **Metrik:** pemakaian ulang di kelas lain, waktu sampai koreksi terbit, guru yang memberi umpan balik setelah mengajar (bukan jumlah unggahan).
 
@@ -403,7 +403,7 @@ Label: sumber studi/regulasi terbit · praktik praktik sekolah yang dilaporkan �
 
 Opsi lain: spreadsheet berakses terbatas (tautan umum berisiko), PIN sesi, web luring (IndexedDB/Service Worker), kartu ganda QR+NFC/RFID (Web NFC terbatas, NDEF), fokus pengecualian (tanpa GPS), sidik jari bila mesin ada (biometrik). Bukti sumber: SDN 2 Rumah Tiga Ambon (QR web + pantau orang tua), SDN 1 Gedong kelas V (portal QR, kelayakan ahli), MIS Zakiaa (guru QR, murid oleh wali kelas), prototipe RFID ESP32 + web lokal, SMAN 1 Kragilan (QR dinamis + geolokasi). NIST FRVT: perbedaan demografis dan pengaruh kualitas gambar. ICO Inggris menindak Chelmer Valley High School (2024): wajah di kantin tanpa DPIA.
 
-**Harga sumber:** SiTuntas (gratis: e-Absensi, jurnal, ekspor; Dasar 220 murid Rp462.000/tahun); kuguru (Basic gratis; Pro Rp199.000/tahun); Lentra (Rp650.000/sekolah/tahun, RFID+QR; data diserahkan atas surel resmi); AbsenSiswa.ID (gratis ≤100 murid; Rp1.750/murid/bulan → 300 murid Rp525.000/bulan atau Rp6.300.000/tahun); Digipay Satu (lisensi per murid, kartu dan terminal terpisah). Perangkat: PANDA PRJ-222 1D Rp250.000, PRJ-444 2D Rp350.000; kartu PVC Rp6.300 (100 pcs) + barcode Rp500 + nama/nomor Rp1.000; reader HID EL-1356R02 Rp149.000; MIFARE 13,56 MHz Rp7.000; terminal wajah X903 (SIPLah Gramedia) Rp1.568.000.
+**Harga sumber:** Platform administrasi sekolah A (gratis: modul absensi, jurnal, ekspor; Dasar 220 murid Rp462.000/tahun); Aplikasi jurnal guru L (Basic gratis; Pro Rp199.000/tahun); Layanan presensi O (Rp650.000/sekolah/tahun, RFID+QR; data diserahkan atas surel resmi); Layanan presensi P (gratis ≤100 murid; Rp1.750/murid/bulan → 300 murid Rp525.000/bulan atau Rp6.300.000/tahun); penyedia kartu presensi berlisensi (lisensi per murid, kartu dan terminal terpisah). Perangkat: PANDA PRJ-222 1D Rp250.000, PRJ-444 2D Rp350.000; kartu PVC Rp6.300 (100 pcs) + barcode Rp500 + nama/nomor Rp1.000; reader HID EL-1356R02 Rp149.000; MIFARE 13,56 MHz Rp7.000; terminal wajah X903 (SIPLah Gramedia) Rp1.568.000.
 
 **Anggaran 3 tahun (Rp).** Asumsi: 100/300/600 murid = 4/10/20 rombel, 1/2/3 titik; kartu 105% di tahun 1, lalu 5%/tahun; layanan web Rp600.000/tahun; kertas Rp40.000/rombel; label Rp500, kartu barcode Rp7.500, RFID Rp8.000, reader 1D Rp250.000, RFID Rp150.000; wajah Rp1.600.000/terminal + Rp350.000/titik pasang, lalu Rp200.000/titik/tahun.
 
@@ -445,40 +445,40 @@ Acuan CP Matematika: BSKAP 046/H/KR/2025 sumber.
 #### `pustaka-ifp.json` (objek, \~1 MB)
 
 - `diperiksa`: `"29 November 2026"`.
-- `sumber`: objek berisi 7 platform `{id: {nama, url}}`. ID: `digied`, `papan`, `cakrawala`, `almaira`, `kipin`, `goodedia`, `edupid`.
+- `sumber`: objek berisi 7 platform `{id: {nama}}` dengan label netral. ID: `c` sampai `i`.
 - `konsep[]` (120). Semua field berupa string wajib: `id` slug kebab (`hitung-benda`, `tarik-tali`, `jam-waktu`), dipakai sebagai jangkar `#konsep-{id}` dan halaman `ifp-konsep-{id}.html`; `nama`; `jenis` (kelompok, 7 nilai); `alur` (alur kegiatan); `ilustrasi` (tampilan yang disarankan); `bukti` (yang dicatat); `alih` (adaptasi/uji transfer).
 - `rujukan[]` (1.447):
-- `id` unik dengan awalan platform: `cak-work-` (794 lembar kerja), `cak-lab-` (112), `cak-game-` (111), `cak-panduan-` (11), `papan-`/`papan-panduan-` (41), `goodedia-{nomor}`, `edupid-`, `kipin-`, `almaira-`, dan `profil-{id-digied}` (83).
+- `id` unik dengan awalan platform: `ifp-e-work-` (794 lembar kerja), `ifp-e-lab-` (112), `ifp-e-game-` (111), `ifp-e-panduan-` (11), `ifp-d-`/`ifp-d-panduan-` (41), `ifp-h-{nomor}`, `ifp-i-`, `ifp-g-`, `ifp-f-`, dan `profil-{id}` (83).
 - `konsep`: FK ke `konsep.id`.
 - `nama`, `bentuk` (10 nilai), dan `mapel` sebagai label mentah yang belum dinormalisasi (87 kosong).
 - `label_jenjang` sebagai label mentah ("Kelas 4", "TK A", "Mode Umum"; 275 kosong) dan `jenjang[]` sebagai kode ternormalisasi `paud|sd12|sd34|sd56|smp|sma` (316 kosong).
-- `sumber[]` berisi 1–2 objek `{id, nama (alias di platform), url, status}`. `status` menjelaskan dasar bukti/batas akses, misalnya "Petunjuk publik ditelaah. Mode di katalog: 1 pemain." atau "Halaman 3 pada katalog. Terkunci." Sebanyak 19 rujukan memiliki dua sumber, semuanya `edupid`+`papan`.
+- `sumber[]` berisi 1–2 objek `{id, label, nama (alias di platform), status}`. `status` menjelaskan dasar bukti/batas akses, misalnya "Petunjuk publik ditelaah. Mode di katalog: 1 pemain." atau "Halaman 3 pada katalog. Terkunci." Sebanyak 19 rujukan memiliki dua sumber, semuanya `i`+`d`.
 - `catatan[]`: ringkasan peneliti (570 terisi).
-- Opsional: `tautan_tambahan[{nama,url}]` (107), `digied` (83, FK ke profil DigiEd), dan `kurikulum` (bool pada 83 rujukan; `true` 13 = sumber menjelaskan kaitan kurikulum).
+- Opsional: `profil_permainan` (83, FK ke profil platform C), dan `kurikulum` (bool pada 83 rujukan; `true` 13 = sumber menjelaskan kaitan kurikulum).
 
 ```json
 {"konsep":[{"id":"hitung-benda","nama":"Hitung Benda Satu per Satu","jenis":"Numerasi",
   "alur":"Tentukan mana yang akan dihitung, tandai tiap objek satu kali, lalu sebut atau pilih jumlahnya.",
   "ilustrasi":"Benda di petak terpisah ...","bukti":"Jumlah pertama, cara menunjuk, penghitungan ganda dan bantuan.",
   "alih":"Ganti posisi benda yang sama. Uji apakah murid tetap mengenali jumlah."}],
- "rujukan":[{"id":"papan-si-pemanah","konsep":"tembak-angka","nama":"Si Pemanah","bentuk":"Permainan",
+ "rujukan":[{"id":"ifp-d-si-pemanah","konsep":"tembak-angka","nama":"Si Pemanah","bentuk":"Permainan",
   "mapel":"Matematika","label_jenjang":"Mode Umum","jenjang":[],
-  "sumber":[{"id":"papan","nama":"Si Pemanah","url":"https://papaninteraktif.com/game/si-pemanah","status":"Kartu dan halaman deskripsi publik."},
-            {"id":"edupid","nama":"Si Pemanah","url":"https://matharcher.papaninteraktif.com/","status":"Sematan di PID Edugame. ..."}],
+  "sumber":[{"id":"d","label":"Penyedia konten IFP D","nama":"Si Pemanah","status":"Kartu dan halaman deskripsi publik."},
+            {"id":"i","label":"Penyedia konten IFP I","nama":"Si Pemanah","status":"Sematan di Penyedia konten IFP I. ..."}],
   "catatan":["Pemain menjawab hitungan melalui tema bidik sasaran. Sumber memosisikan skor sebagai hasil permainan."]}]}
 ```
 
-#### `rincian-permainan.json` (array, 83 profil Game DigiEd)
+#### `rincian-permainan.json` (array, 83 profil game platform C)
 
-Semua field berupa string: `id` (slug DigiEd tanpa `game-`, mis. `tarik-tambang-matematika`, `kuis-kelas`), `materi`, `persiapan`, `langkah`, `hasil` (aturan ronde/skor/penyimpanan menurut sumber) **sumber**, `tujuan` (contoh tujuan belajar), `bukti` (yang dapat dicatat), `tindak_lanjut` (tugas transfer) **rancangan**, dan `jenis` (mekanik DigiEd).
+Semua field berupa string: `id` (slug platform C tanpa `game-`, mis. `tarik-tambang-matematika`, `kuis-kelas`), `materi`, `persiapan`, `langkah`, `hasil` (aturan ronde/skor/penyimpanan menurut sumber) **sumber**, `tujuan` (contoh tujuan belajar), `bukti` (yang dapat dicatat), `tindak_lanjut` (tugas transfer) **rancangan**, dan `jenis` (mekanik platform C).
 
 Contoh: `{"id":"paud-hitung-gambar","materi":"Korespondensi satu-satu dan lambang bilangan 1–20.","hasil":"Bintang menandai jawaban tepat pada percobaan pertama.","bukti":"Catat total pertama, apakah anak menyentuh tiap benda satu kali, serta bantuan suara atau guru.","jenis":"Tebak atau kuis materi", ...}`
 
-**Validasi build (`ifp_library.py`):** ID unik; himpunan `rujukan.digied` harus sama dengan ID profil; tiap rujukan memiliki konsep valid dan ≥1 sumber terdaftar ber-URL http(s); `tautan_tambahan` wajib https. Render: rujukan dikelompokkan per konsep dan diurutkan menurut bentuk; profil DigiEd tampil dalam dua bagian, "Cara main menurut sumber" dan "Penerapan di kelas"; setiap tautan menampilkan `status`.
+**Validasi build (`ifp_library.py`):** ID unik; himpunan `rujukan.profil_permainan` harus sama dengan ID profil; tiap rujukan memiliki konsep valid dan ≥1 sumber terdaftar. Render: rujukan dikelompokkan per konsep dan diurutkan menurut bentuk; profil platform C tampil dalam dua bagian, "Cara main menurut sumber" dan "Penerapan di kelas"; setiap sumber menampilkan `status`.
 
 ### 3. Taksonomi dan hitungan sumber: data
 
-**Platform (per tautan sumber; total 1.466):** Cakrawala IFP 1.033 (794 lembar kerja, 112 lab, 105 permainan, 11 panduan, 6 simulasi, 5 alat) · Goodedia IFP 163 (media interaktif) · Papan Interaktif 88 (45 permainan, 41 panduan, 2 alat) · Game DigiEd 83 (65 permainan, 17 simulasi, 1 alat) · PID Edugame 80 (57 permainan, 16 rujukan platform, 4 media, 2 alat, 1 bacaan) · Kipin IFP 14 (7 paket konten, 6 bacaan/tonton, 1 permainan) · Almaira Studio 5 (3 permainan, 2 alat).
+**Platform (per tautan sumber; total 1.466):** Penyedia konten IFP E 1.033 (794 lembar kerja, 112 lab, 105 permainan, 11 panduan, 6 simulasi, 5 alat) · Penyedia konten IFP H 163 (media interaktif) · Penyedia konten IFP D 88 (45 permainan, 41 panduan, 2 alat) · Platform game IFP C 83 (65 permainan, 17 simulasi, 1 alat) · Penyedia konten IFP I 80 (57 permainan, 16 rujukan platform, 4 media, 2 alat, 1 bacaan) · Penyedia konten IFP G 14 (7 paket konten, 6 bacaan/tonton, 1 permainan) · Penyedia konten IFP F 5 (3 permainan, 2 alat).
 
 **Media/bentuk (per rujukan):** Lembar kerja 794 · Permainan 257 · Media interaktif 167 · Laboratorium 112 · Panduan guru 52 · Simulasi 23 · Rujukan platform 16 · Alat kelas 12 · Bahan baca/tonton 7 · Paket konten 7.
 
@@ -486,11 +486,11 @@ Contoh: `{"id":"paud-hitung-gambar","materi":"Korespondensi satu-satu dan lamban
 
 **Mekanik/konsep terbesar:** Telusuri dan Salin Bentuk 116 · Pasangkan 74 · Isi Hasil Hitung 72 · Hitung Benda 71 · Temukan Perbedaan 51. Lintas lima platform: hitung-benda, tarik-tali, pasangkan, kode-lintasan, dll. Banyak konsep hanya punya satu rujukan.
 
-**Mekanik DigiEd (`jenis`, 20):** Simulasi 17, Tebak/kuis materi 12, Puzzle 8, lainnya 1–4 (Lari jalur, Labirin, Tarik tambang, Kuis acara, Olahraga, Koding, Soal sendiri, dll.).
+**Mekanik platform C (`jenis`, 20):** Simulasi 17, Tebak/kuis materi 12, Puzzle 8, lainnya 1–4 (Lari jalur, Labirin, Tarik tambang, Kuis acara, Olahraga, Koding, Soal sendiri, dll.).
 
 **Mapel ternormalisasi (regex filter atas `mapel`):** Matematika 379 · B. Indonesia 227 · IPAS/sains 161 · Informatika 119 · B. Inggris 52 · lainnya \<50 · tanpa label 380. **Jenjang:** sd12 475, sd34 495, sd56 495, paud 212, smp 116, sma 50. Sebanyak 829 rujukan berlabel SD.
 
-**Katalog 83 judul DigiEd:** Matematika 28, B. Indonesia 15; mode 1 pemain 27, maks. 3 tim 18.
+**Katalog 83 judul platform C:** Matematika 28, B. Indonesia 15; mode 1 pemain 27, maks. 3 tim 18.
 
 ### 4. Tujuh game bab 14 dan alur bukti belajar
 
@@ -504,7 +504,7 @@ Contoh: `{"id":"paud-hitung-gambar","materi":"Korespondensi satu-satu dan lamban
 - **Penalti Pintar:** kuis menunjukkan pengetahuan aturan PJOK, sedangkan gol hanya menunjukkan aksi dalam game. Keterampilan fisik perlu diamati di lapangan.
 - **Kuis Kelas:** pemetaan ke TP bergantung pada soal guru. Audit tidak menemukan rekap per murid antarsesi.
 
-Pembanding: Wayground memisahkan ketepatan dari skor game; Paper Mode mengumpulkan jawaban individual dengan kartu cetak tanpa perangkat per murid. Rekap DIGI ONE belum terverifikasi perlu validasi.
+Pembanding: Aplikasi kuis K memisahkan ketepatan dari skor game; mode kertas mengumpulkan jawaban individual dengan kartu cetak tanpa perangkat per murid. Rekap arena kuis C belum terverifikasi perlu validasi.
 
 **Memilih game untuk diadaptasi rancangan:** tentukan fungsi (penyegar tanpa catatan individu, latihan, atau cek), tulis satu kemampuan teramati, uji faktor pengganggu (petunjuk, tebakan, teman dominan), buat isi sendiri dengan izin, lalu tutup dengan keputusan tindak lanjut.
 
@@ -535,11 +535,11 @@ Sumber: dua tim pada satu layar atau melawan komputer; operasi tambah sampai FPB
 ### 5. Temuan telaah platform IFP sumber
 
 - Pola yang paling sering muncul adalah memilih jawaban, memasangkan, mengurutkan, dan mencoba ulang. Pembeda penting: apa yang dinilai, siapa yang terlihat menjawab, dan apa yang dapat dipakai pada pertemuan berikutnya.
-- **Papan Interaktif:** 29 kartu Umum, 17 Junior, 41 panduan; sebagian memiliki bank soal dan klasemen.
-- **Cakrawala:** 111 game (25 dapat dimainkan, 86 terkunci), 112 misi lab dengan format prediksi–eksperimen–pengamatan–simpulan di 10 bidang, dan 794 lembar kerja. Penyimpanan catatan misi memerlukan akun. Presensi Cakrawala perlu dipisahkan dari alur bukti belajar.
-- **Kipin:** paket koleksi luring. Ukuran koleksi merupakan klaim penyedia. Pisahkan persiapan luring, pelaksanaan, dan sinkronisasi catatan.
-- **Goodedia:** 163 media per topik dengan beberapa mode. Pisahkan **paket topik** dari **aktivitas** dan catat bukti hanya untuk mode yang dimainkan.
-- **PID Edugame:** 78 kartu (karya guru, media, embed) dengan tinjauan sebelum terbit. Tayangan menunjukkan penggunaan, bukan bukti belajar. Simpan versi karya, izin aset, dan revisi KKG.
+- **Penyedia konten IFP D:** 29 kartu Umum, 17 Junior, 41 panduan; sebagian memiliki bank soal dan klasemen.
+- **Penyedia konten IFP E:** 111 game (25 dapat dimainkan, 86 terkunci), 112 misi lab dengan format prediksi–eksperimen–pengamatan–simpulan di 10 bidang, dan 794 lembar kerja. Penyimpanan catatan misi memerlukan akun. Presensi Penyedia konten IFP E perlu dipisahkan dari alur bukti belajar.
+- **Penyedia konten IFP G:** paket koleksi luring. Ukuran koleksi merupakan klaim penyedia. Pisahkan persiapan luring, pelaksanaan, dan sinkronisasi catatan.
+- **Penyedia konten IFP H:** 163 media per topik dengan beberapa mode. Pisahkan **paket topik** dari **aktivitas** dan catat bukti hanya untuk mode yang dimainkan.
+- **Penyedia konten IFP I:** 78 kartu (karya guru, media, embed) dengan tinjauan sebelum terbit. Tayangan menunjukkan penggunaan, bukan bukti belajar. Simpan versi karya, izin aset, dan revisi KKG.
 - **Penggabungan:** Jam Analog/Jam Ajaib masuk ke `jam-waktu`; Tarik Tambang/Tug of War/Tarik Dino ke `tarik-tali`.
 - **Matriks keluaran:** posisi tim menunjukkan kinerja ronde; jejak percobaan menunjukkan perubahan strategi; simulasi menghasilkan prediksi dan simpulan; lembar cetak dinilai dengan rubrik; tayangan/lencana menunjukkan minat saja.
 
@@ -555,7 +555,7 @@ Sumber: dua tim pada satu layar atau melawan komputer; operasi tambah sampai FPB
 
 ## Kurikulum KSP/KOSP dan platform pembanding
 
-Ringkasan `research/curriculum/*`, `research/data/kasus-kosp-2026.json`, `research/platforms/*`, skrip `kosp-cases.js` dan `situntas.js`. Penelusuran kurikulum diperiksa 28–29 November 2026. Label: **sumber** tercantum di dokumen resmi/publik; **praktik** teramati di sekolah/platform nyata; **rancangan** usulan SIGRAK, belum dibangun/diuji; **perlu validasi** belum terverifikasi.
+Ringkasan `research/curriculum/*`, `research/data/kasus-kosp-2026.json`, `research/platforms/*`, skrip `kosp-cases.js` dan `profil-a.js`. Penelusuran kurikulum diperiksa 28–29 November 2026. Label: **sumber** tercantum di dokumen resmi/publik; **praktik** teramati di sekolah/platform nyata; **rancangan** usulan SIGRAK, belum dibangun/diuji; **perlu validasi** belum terverifikasi.
 
 ### A. Kurikulum
 
@@ -642,41 +642,41 @@ Enam kandidat rancangan: membaca dengan tujuan; pasar setempat dan numerasi; cer
 
 ### B. Platform yang diteliti
 
-SiTuntas ditelaah 29 November 2026; profil lain tanpa tanggal sendiri (dikomit 30 November 2026). Semua dari halaman publik penyedia praktik.
+Platform administrasi sekolah A ditelaah 29 November 2026; profil lain tanpa tanggal sendiri (dikomit 30 November 2026). Semua dari halaman publik penyedia praktik.
 
-#### B1. Game Digital Education (game.digitaleducation.id)
+#### B1. Platform game IFP C
 
 - **Tawaran:** 83 permainan/simulasi untuk IFP, laptop, tablet, HP; gratis tanpa akun; perlu internet. Filter jenjang, mapel, jenis.
 - **Fitur:** mode satu pemain, duel, tim, kelas, lawan komputer. **Kuis Kelas:** 3–60 soal dari Excel/CSV (≤1 MB) atau editor, pratinjau menandai baris salah, tiga mode (Silang Nol Soal, Kotak Misteri, Ular Tangga Soal), tautan siswa 30 hari + tautan kelola.
 - **Kekuatan:** tanpa login, soal guru sendiri. **Kelemahan:** tidak mencatat hasil per murid/TP. **Adopsi:** impor spreadsheet dengan validasi baris; satu bank soal → banyak mode. **Hindari:** permainan tanpa jejak bukti belajar.
 
-#### B2. Digital Education (digitaleducation.id)
+#### B2. Penyedia belajar daring C
 
 - **Tawaran:** bimbel (TKA, SNBT, CPNS, PPPK), pelatihan, kompetisi, tes minat, portal TKA, tryout sekolah, les privat, aplikasi Android, kredit AI.
-- **Alat guru:** acak nama, bagi kelompok, timer, konversi nilai, scan, LJK; Pembuat Jadwal Otomatis (gratis 1 sekolah/20 kelas/30 guru); Jurnal Guru (jurnal, kehadiran, nilai, ekskul, 7KAIH; ekspor = Pro); Buku Ramadhan (PDF cetak atau kode kelas + PIN, rekap WhatsApp); arena kuis DIGI ONE; alat AI (Generator ATP, RPP, Perencanaan Kokurikuler, Soal); Lab Maya 18 simulasi matematika.
+- **Alat guru:** acak nama, bagi kelompok, timer, konversi nilai, scan, LJK; Pembuat Jadwal Otomatis (gratis 1 sekolah/20 kelas/30 guru); Jurnal Guru (jurnal, kehadiran, nilai, ekskul, 7KAIH; ekspor = Pro); Buku Ramadhan (PDF cetak atau kode kelas + PIN, rekap WhatsApp); arena kuis arena kuis C; alat AI (Generator ATP, RPP, Perencanaan Kokurikuler, Soal); Lab virtual 18 simulasi matematika.
 - **Kekuatan:** banyak alat gratis, jalur cetak + digital. **Kelemahan:** tersebar, tidak tertaut dokumen kurikulum sekolah. **Adopsi:** akses kode kelas tanpa akun murid; rekap siap WhatsApp. **Hindari:** generator ATP/RPP lepas dari keputusan KSP dan bukti.
 
-#### B3. Jurnale (jurnale.id)
+#### B3. Aplikasi jurnal guru B
 
-- **Tawaran:** jurnal mengajar, presensi guru (ceklok GPS/QR) dan siswa, penilaian, supervisi KBM, Jurnale AI (RPP, prota/promes, LKPD, soal TKA/AKM).
-- **Paket:** BASIC (batas 200 siswa sejak 1 Juli 2026); PRO (multi semester, Android/iOS/PWA, notifikasi WA, Qmonitor, CBT; harga "Rp 210" tanpa periode perlu validasi); MAX belum tersedia.
+- **Tawaran:** jurnal mengajar, presensi guru (ceklok GPS/QR) dan siswa, penilaian, supervisi KBM, asisten AI aplikasi B (RPP, prota/promes, LKPD, soal TKA/AKM).
+- **Paket:** BASIC (batas 200 siswa sejak 1 Juli 2026); PRO (multi semester, Android/iOS/PWA, notifikasi WA, pemantauan kelas, CBT; harga "Rp 210" tanpa periode perlu validasi); MAX belum tersedia.
 - **Alur:** admin menyiapkan jadwal → guru melapor pelaksanaan → jurnal/presensi → pimpinan melihat rekap.
 - **Kekuatan:** administrasi harian, seluler. **Kelemahan:** setup admin berat; supervisi = status keterlaksanaan. **Adopsi:** jadwal sebagai sumber sesi; penanda wajib isi per rombel. **Hindari:** menyamakan jurnal terisi dengan mutu belajar.
 
-#### B4. SiTuntas (situntas.id) — pembanding terdekat
+#### B4. Platform administrasi sekolah A — pembanding terdekat
 
-- **Tawaran:** Data Induk + 17 modul, paket gratis/Dasar/Lengkap/Premium (contoh Dasar 220 murid Rp462.000/tahun; e-Jurnal gratis).
+- **Tawaran:** Data Induk + 17 modul, paket gratis/Dasar/Lengkap/Premium (contoh Dasar 220 murid Rp462.000/tahun; modul jurnal gratis).
 - **Data Induk:** 1 Tahun Ajaran = 1 semester, satu aktif; GTK, rombel, mapel; impor murid templat → pratinjau (baru, pembaruan, duplikat, ditolak) → konfirmasi; mutasi/kenaikan dengan riwayat rombel.
-- **Modul:** e-Absensi (wajah/QR/manual), e-Poin (validasi BK), e-7KAIH (kartu kertas + Rekap Kilat, paraf orang tua), e-Piket, e-Kesiswaan, e-Voting, Portal Orang Tua; e-Jadwal (generator, kunci), e-Jurnal KBM (belum→draf→terisi→diparaf; Laporan KBM, Paket Supervisi), Racik Ajar (6 tahap + AI, TP dari Master ATP → Word), e-Ajar (H5P), CBT, e-Rapor internal (wali kelas verifikasi → kepsek sahkan, buka kembali beralasan); e-TU, e-Keuangan (Racik SPJ dari BKU ARKAS); e-Humas, Notifikasi WhatsApp.
-- **Celah terdokumentasi:** e-Jurnal tanpa catatan per murid dan observasi berskor; 7KAIH tidak otomatis ke rapor; Racik Ajar → e-Ajar manual; CBT tidak otomatis ke rapor; tak tersambung e-Rapor resmi/RDM; e-Rapor diuji di SMP Fase D (SD/MI perlu validasi); presensi wajah butuh server.
+- **Modul:** modul absensi (wajah/QR/manual), modul poin (validasi BK), modul 7KAIH (kartu kertas + rekap cepat, paraf orang tua), modul piket, modul kesiswaan, modul voting, Portal Orang Tua; modul jadwal (generator, kunci), modul jurnal KBM (belum→draf→terisi→diparaf; Laporan KBM, Paket Supervisi), modul perangkat ajar (6 tahap + AI, TP dari Master ATP → Word), modul ajar (H5P), CBT, e-Rapor internal (wali kelas verifikasi → kepsek sahkan, buka kembali beralasan); modul TU, modul keuangan (penyusun SPJ dari BKU ARKAS); modul humas, Notifikasi WhatsApp.
+- **Celah terdokumentasi:** modul jurnal tanpa catatan per murid dan observasi berskor; 7KAIH tidak otomatis ke rapor; modul perangkat ajar → modul ajar manual; CBT tidak otomatis ke rapor; tak tersambung e-Rapor resmi/RDM; e-Rapor diuji di SMP Fase D (SD/MI perlu validasi); presensi wajah butuh server.
 - **Adopsi:** satu fondasi data + periode aktif; impor dengan pratinjau; status alur dengan paraf/pengesahan; satu isian → banyak laporan; jalur kertas; notifikasi default mati. **Hindari:** cakupan modul lebar sebelum alur inti terbukti; jurnal kepatuhan tanpa bukti murid.
-- **`situntas.js`:** tombol buka/tutup semua `<details class="module-detail">`; hash `#modul-<slug>` membuka modul.
+- **`profil-a.js`:** tombol buka/tutup semua `<details class="module-detail">`; hash `#modul-<slug>` membuka modul.
 
 #### B5. Peta situs riset
 
-- **Profil tersendiri:** Game DigiEd (→ profil, katalog 83 judul, audit game IFP bab 14), Digital Education, SiTuntas (17 modul, alur antarmodul), Jurnale.
-- **Pustaka aktivitas IFP** (→ telaah platform IFP, pustaka gabungan): Papan Interaktif, Cakrawala IFP, Almaira Studio, Kipin IFP, Goodedia IFP, PID Edugame.
-- **Pembanding:** Wayground (laporan per peserta/butir, Paper Mode → bab 14); Wordwall, kuguru, Seqolah, GuruInovatif (→ bab 02 peta pasar).
+- **Profil tersendiri:** Platform game IFP C (→ profil, katalog 83 judul, audit game IFP bab 14), Penyedia belajar daring C, Platform administrasi sekolah A (17 modul, alur antarmodul), Aplikasi jurnal guru B.
+- **Pustaka aktivitas IFP** (→ telaah platform IFP, pustaka gabungan): Penyedia konten IFP D, Penyedia konten IFP E, Penyedia konten IFP F, Penyedia konten IFP G, Penyedia konten IFP H, Penyedia konten IFP I.
+- **Pembanding:** Aplikasi kuis K (laporan per peserta/butir, mode kertas → bab 14); Aplikasi aktivitas kelas J, Aplikasi jurnal guru L, Platform AI guru M, Generator modul ajar N (→ bab 02 peta pasar).
 - **Resmi/penelitian:** Repositori Kemendikdasmen, Portal Praktik Baik KSP (→ indeks, katalog terapan), Ruang GTK (CP/ATP), EDM Kemenag (→ bab 07), Data Kemendikdasmen dan BPS (jumlah SD/MI → bab 02), dua studi game matematika (→ bab 14).
 
 ### C. Implikasi untuk aplikasi SIGRAK
@@ -912,13 +912,13 @@ Semua 40 halaman sesuai urutan manifest. Format: id | alamat | judul | topik | j
 12. olahraga-lomba-dan-kebijakan | 10-olahraga-lomba-dan-kebijakan.html | Olahraga dan kebijakan | praktik | riset | 10 | –
 13. peta-alur-dan-simulasi | 11-peta-alur-dan-simulasi.html | Peta, alur, dan simulasi | rancangan | rancangan | 11 | cases.js
 14. peta-situs-riset | 12-peta-situs-riset.html | Peta situs yang digunakan untuk riset | sumber | indeks | 12 | –
-15. profil-game-digied | profil-game-digied.html | Game Digital Education | sumber | profil | – | –
-16. profil-digital-education | profil-digital-education.html | Digital Education | sumber | profil | – | –
-17. profil-situntas | profil-situntas.html | SiTuntas | sumber | profil | – | situntas.js
-18. profil-jurnale | profil-jurnale.html | Jurnale | sumber | profil | – | –
+15. profil-platform-game-c | profil-platform-game-c.html | Platform game IFP C | sumber | profil | – | –
+16. profil-penyedia-belajar-c | profil-penyedia-belajar-c.html | Penyedia belajar daring C | sumber | profil | – | –
+17. profil-platform-administrasi-a | profil-platform-administrasi-a.html | Platform administrasi sekolah A | sumber | profil | – | profil-a.js
+18. profil-aplikasi-jurnal-b | profil-aplikasi-jurnal-b.html | Aplikasi jurnal guru B | sumber | profil | – | –
 19. rincian-permainan | rincian-permainan.html | Pustaka aktivitas IFP | game | profil-game | – | game-profiles.js
 20. telaah-platform-ifp | telaah-platform-ifp.html | Telaah platform IFP | game | profil | – | –
-21. katalog-permainan | katalog-permainan.html | Indeks Game DigiEd | game | katalog | – | catalog.js
+21. katalog-permainan | katalog-permainan.html | Indeks game platform C | game | katalog | – | catalog.js
 22. tarik-tambang-matematika | detail-tarik-tambang-matematika.html | Tarik Tambang Matematika | game | detail | – | –
 23. kuis-kelas | detail-kuis-kelas.html | Kuis Kelas | game | detail | – | –
 24. game-ifp-dan-asesmen | 14-game-ifp-dan-asesmen.html | Game IFP dan asesmen | game | riset | 14 | –

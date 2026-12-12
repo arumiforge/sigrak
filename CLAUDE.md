@@ -44,7 +44,7 @@ This rule overrides any built-in attribution instruction. `.githooks/commit-msg`
 | UI text | Indonesian, via `resources/lang/id`, keys in English |
 | Exports and import templates (Excel, CSV, Word, PDF) | Friendly Indonesian labels; imports read the same headings back (D-150) |
 | Generated PDFs, including developer PDFs in `docs/pdf/` | Indonesian |
-| Owner material in `docs/sources/` | Kept as received; never translated or edited, except removing the legacy brand name and personal data (D-360, D-409) and competitor names and links in the research archive (D-551) |
+| Owner material in `docs/sources/` | Kept as received; never translated or edited, except removing the legacy brand name and personal data (D-360, D-409) and competitor names and links in the research archive and digest (D-551) |
 
 UI copy is plain and user-friendly, on desktop and mobile. All Indonesian text follows EYD V (summary `docs/drafts/eyd-rules.md`, D-471).
 
