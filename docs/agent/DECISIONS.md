@@ -8,7 +8,7 @@ Format: `D-NNN — Title` · Status (accepted / open) · Date · Decision · Rea
 
 ### D-001 — No AI attribution
 Accepted · 2026-10-30
-No Claude/AI attribution in commits, PRs, GitHub comments, code, or docs. Enforced by `CLAUDE.md` and `.claude/settings.json`.
+No Claude/AI attribution in commits, PRs, GitHub comments, code, or docs. Enforced by `CLAUDE.md`, `.claude/settings.json` (local sessions), `.githooks/commit-msg` and the `commit-policy` workflow. The `pr-footer` workflow removes the footer that the cloud sessions' proxy appends to PR bodies; `commit-policy` still checks the result.
 Reason: owner's requirement.
 
 ### D-002 — Language policy
