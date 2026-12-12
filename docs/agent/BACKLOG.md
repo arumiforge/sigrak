@@ -44,7 +44,7 @@ Open tasks that are not active (D-544). [`PROGRESS.md`](PROGRESS.md) lists the a
 | RS-53 | Fold D-529…D-534 into the deferred designs P4-06 (evidence, understanding map), P4-07 (offline, multigrade, Ubah rencana), P4-08 (supervision on evidence and coaching, Berkas from the flow) | todo | — | RS-51 | P4-06, P4-07, P4-08 drafts |
 | RS-54 | Privacy and school agreement text for per-teacher figures and plan-change notes seen by principal and pengawas, and the access log (D-531, UU PDP basis); add to the RS-06 legal drafts | todo | — | RS-49 | legal drafts |
 | RS-62 | Console Validator role and data review flow for Tim Validasi SIGRAK (D-547), high tier; at the start of R5, before P5-04 | todo | — | RS-45, RS-58, RS-59 | migrations, `app/`, `inertia/`, tests |
-| RS-63 | Pilot review (D-540…D-545): the measures in `tasks/RS-56-agent-operating-model.md`, adjustments to agents and rules, CI tier check for high-tier PRs (D-543) | todo | — | RS-60, RS-45 | agents, rules, `.github/workflows/` |
+| RS-63 | Pilot review (D-540…D-545): the measures in `tasks/RS-56-agent-operating-model.md`, adjustments to agents and rules, CI tier check for high-tier PRs (D-543), workflow against normal session and a D-… entry on when to use dynamic workflows | todo | — | RS-60, RS-45 | agents, rules, `.github/workflows/` |
 | RS-18 | Layer model design (D-456): `docs/drafts/regional-layers.md` — data shape for layers, lines, additions and hidden items, resolver order, proposal and approval flow, region from NPSN, UI showing source and layer; first domains: calendar, catalogs, muatan lokal (from Permendikdasmen 22/2026, D-538), supervision instruments, document formats | todo | — | — | `docs/drafts/regional-layers.md` |
 
 ## Phase 5 — v1 build · paused (D-406; rebuilt as R5)

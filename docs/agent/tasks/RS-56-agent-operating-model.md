@@ -82,14 +82,16 @@ Each phase is one or more tasks in `PROGRESS.md`; tasks in the same phase run in
 1. **Record** (this task): D-540…D-547 and this plan.
 2. **Groundwork:**
    - RS-57 (lighter start, decision log split, workflow and template fields). It moves many `PROGRESS.md` rows, so it should merge before the other PRs touch that file again.
-   - RS-58 (13 agents and 2 skills).
+   - RS-58 (13 agents and 2 skills; also checks whether a dynamic workflow can run the role agents from `.claude/agents/` and keeps their `tools` limits and the permission rules).
    - RS-61 (owner review round).
    - RS-59 (permission rules, PR template, ruleset guide) after RS-58, because both change `.claude/settings.json`.
 3. **Pilots:**
-   - Pilot 1, medium tier: RS-60, the feature inventory.
+   - Pilot 1, medium tier: RS-60, the feature inventory, run as a dynamic workflow (its prompt asks for one with the word `ultracode`), after RS-59 where possible.
    - Pilot 2, high tier: RS-45, the level-neutral schema. Both need RS-58. If RS-45 must start earlier, it follows D-542's high tier by hand.
-4. **Pilot review** (RS-63): measures below, adjustments to agents and rules, CI tier check (D-543).
+4. **Pilot review** (RS-63): measures below, adjustments to agents and rules, CI tier check (D-543), and a D-… entry on when to use dynamic workflows.
 5. **Console Validator** (RS-62) at the start of R5, before P5-04; then Tim Validasi re-checks the owner-checked data.
+
+**Dynamic workflows until RS-63** (owner, 2026-12-12): ultracode is not turned on for whole sessions, because it runs every request as a workflow and uses far more tokens. A task made of many independent items (inventories, data checks against sources, review sheets) asks for a workflow in its own prompt. Design work and code that must stay in one line of reasoning (RS-58, RS-59, RS-45) run as normal sessions. Workflow agents follow the permission rules, so RS-59 should land before heavy use.
 
 ## Pilot measures (RS-63)
 
@@ -100,6 +102,7 @@ Each phase is one or more tasks in `PROGRESS.md`; tasks in the same phase run in
 - Merge conflicts in `PROGRESS.md`.
 - Write-scope blocks that stopped a legitimate change.
 - Sessions per task, and tokens where the client shows them.
+- Workflow against a normal session: tokens, time and findings of RS-60 (workflow) next to a comparable task without one; whether the workflow used the role agents and kept their limits (RS-58's finding).
 - The owner's estimate of review time per PR.
 
 ## Result
