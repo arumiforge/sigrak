@@ -38,8 +38,8 @@ Status of each number: checked against regulation text (peraturan.go.id or the p
 |---|---|---|---|
 | Government | Rumah Pendidikan / Ruang GTK, e-Rapor SD, Dapodik, ARKAS, Rapor Pendidikan; Kemenag EMIS 4.0, RDM, e-RKAM | Data of record, rapor, finance, training, performance | Each stands alone. Teachers re-type grades into e-Rapor/RDM. No daily class workflow |
 | School suites | Platform sekolah digital AV, Aplikasi BK sekolah AH, Aplikasi administrasi guru BA | Attendance, grade book, rapor, parent app, SPP, CBT, sometimes library/inventory/letters | Built for SMP/SMA per-subject schedules; many modules immature; no curriculum link |
-| Teacher apps | Aplikasi kelas guru BV | Attendance, journal with photos, grades, broadcasts, conduct points | No AI, no curriculum |
-| AI generators | Generator modul ajar N, Canva, Genspark, BRIN Asisten Guru (prototype), Generator perangkat ajar BW (claims Prota/Promes/ATP) | One-shot modul ajar, soal | Not tied to journal, scores, or rapor |
+| Teacher apps | Aplikasi administrasi guru BF | Attendance, journal with photos, grades, broadcasts, conduct points | No AI, no curriculum |
+| AI generators | Generator modul ajar N, Canva, Genspark, BRIN Asisten Guru (prototype), Platform kurikulum AI BG (claims Prota/Promes/ATP) | One-shot modul ajar, soal | Not tied to journal, scores, or rapor |
 
 **Table stakes:** attendance with export, grade book to rapor, announcements, student data. **Nobody covers well:** one chain from CP → TP → Prota/Promes → RPM → jurnal → asesmen → remedial → rapor and kokurikuler descriptions; the SD guru kelas shape; MI subjects and RDM; offline phone use; evidence for supervision and Ruang GTK performance. That chain is SIGRAK's sales story, and the strongest candidates below extend it.
 
@@ -270,7 +270,7 @@ Benchmark:
 - RDM study: https://new-conference.unisma.ac.id/index.php/KNPI/article/view/2083
 - e-RKAM: https://nu.or.id/nasional/mengenal-fitur-fitur-di-aplikasi-e-rkam-akun-tingkat-madrasah-kK6Ru
 - Platform sekolah digital AV: news report, 2026
-- Aplikasi BK sekolah AH, Aplikasi kelas guru BV, Aplikasi administrasi guru BA, Generator modul ajar N: product and app store pages
+- Aplikasi BK sekolah AH, Aplikasi administrasi guru BF, Aplikasi administrasi guru BA, Generator modul ajar N: product and app store pages
 - BRIN Asisten Guru AI: https://www.detik.com/edu/sekolah/d-8256523/brin-buat-aplikasi-ai-khusus-buat-guru-ada-fitur-pembelajaran-mendalam
 - Platform bimbel daring AW: news report, June 2026
-- Generator perangkat ajar BW (claims, page blocked): news report, June 2026
+- Platform kurikulum AI BG (claims, page blocked): news report, June 2026

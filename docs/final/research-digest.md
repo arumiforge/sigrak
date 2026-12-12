@@ -138,10 +138,10 @@ Literature scan on 2026-11-09 (task P4-16): Indonesian journal articles from 202
 | Unplugged computational thinking | **Strong**: one controlled study plus a review | Fahrudin et al. 2026 (NG 0.63 vs 0.34); Meyrena et al. 2025 review (13 studies) |
 | Learning-model presets (PBL, PjBL, RADEC, TaRL, STEM, CTL) | Good, mostly one-group | Nuwair et al. 2026 RADEC (NG 0.64 vs 0.25) |
 | Deep-learning steps | Moderate, NG 0.41–0.61 | Rosyada & Rezania 2026; Isnaeni & Indrawati 2026 |
-| Instant feedback (Liveworksheets-style) | Moderate; may be novelty | Inanta et al. 2026 (NG 0.78) |
+| Instant feedback (in the style of Aplikasi LKPD interaktif AO) | Moderate; may be novelty | Inanta et al. 2026 (NG 0.78) |
 | QR hybrid print | Moderate | Nugroho et al. 2025 (NG 0.76); Afifah & Hasyim 2026 review |
 | Differentiated paths | Moderate, small samples | Agustina et al. 2026 TaRL (n = 16) |
-| AR | Weak: validity or post-test only | Nanda et al. 2026 (Assemblr EDU) |
+| AR | Weak: validity or post-test only | Nanda et al. 2026 (Aplikasi AR edukasi AN) |
 | Escape room, treasure hunt, board game, lapbook, kokurikuler/P5 LKPD, special-needs LKPD | **No tested study for SD found** | — |
 
 Needs data: 70% of grade V students were bored by monotonous LKPD and 65% found non-contextual LKPD hard (Sutriono et al. 2026). Teachers asked for pictures, simple instructions, short video, instant feedback, step-by-step work, and phone access (Putri, Wiguna & Suardipa 2026). Teachers already use AI most to plan modul ajar and LKPD, with dependency and misinformation risks (Putri, Dwiani et al. 2026).
@@ -154,12 +154,12 @@ From the P4-16 research report (2026-11-09). All are **abstract-verified** unles
 |---|---|---|---|
 | Ningsih & Rigianti 2026, *CJPE* 9(2), [link](https://e-journal.my.id/cjpe/article/download/8367/5356/41407) | Numeracy, deep learning | Validity and practicality only | — |
 | Istianah, Muktadir et al. 2026, *Pendas* 11(3), [link](https://journal.unpas.ac.id/index.php/pendas/article/download/59273/34938) | Gamified Think Talk Write, history narrative, V, n = 40 | 100% mastery, no control | Writing |
-| Malasari et al. 2025, *Pendas* 10(3), [link](https://www.journal.unpas.ac.id/index.php/pendas/article/download/28327/17049/123537) | Wordwall LKPD, IV, n = 27 | Mastery 80–88% vs KKM 75 | Game |
-| Sari & Setya 2025, *Pendas* 10(4), [link](https://journal.unpas.ac.id/index.php/pendas/article/view/38767) | Liveworksheets math, V | NG 0.49 | Digital |
-| Zajirah et al. 2026, *PENDIKDAS* 7(1), [link](https://jurnal.habi.ac.id/index.php/Pendikdas/article/download/1078/606) | Liveworksheets IPAS, V, n = 24 | NG 0.70 | Digital |
-| Aulia et al. 2026, JPPSD 6(2), [link](https://ojs.unm.ac.id/jppsd/article/download/90238/37979) | Wizer.me, Pendidikan Pancasila, V | NG 0.75 | Digital |
+| Malasari et al. 2025, *Pendas* 10(3), [link](https://www.journal.unpas.ac.id/index.php/pendas/article/download/28327/17049/123537) | Aplikasi aktivitas kelas J LKPD, IV, n = 27 | Mastery 80–88% vs KKM 75 | Game |
+| Sari & Setya 2025, *Pendas* 10(4), [link](https://journal.unpas.ac.id/index.php/pendas/article/view/38767) | Aplikasi LKPD interaktif AO math, V | NG 0.49 | Digital |
+| Zajirah et al. 2026, *PENDIKDAS* 7(1), [link](https://jurnal.habi.ac.id/index.php/Pendikdas/article/download/1078/606) | Aplikasi LKPD interaktif AO IPAS, V, n = 24 | NG 0.70 | Digital |
+| Aulia et al. 2026, JPPSD 6(2), [link](https://ojs.unm.ac.id/jppsd/article/download/90238/37979) | Aplikasi LKPD interaktif AZ, Pendidikan Pancasila, V | NG 0.75 | Digital |
 | Dhiba et al. 2026, JPPSD 6(1), [link](https://ojs.unm.ac.id/jppsd/article/download/87289/37291) | e-LKPD "Buria", IPAS, V | NG 0.76 | Digital |
-| Liana et al. 2026, Unimed JGK 10(4), [doi](https://doi.org/10.24114/jgk.v10i4.76570) | PBL (Canva + Liveworksheets), V, n = 11 | NG 0.585, p = 0.000 | Authors ask for a control group |
+| Liana et al. 2026, Unimed JGK 10(4), [doi](https://doi.org/10.24114/jgk.v10i4.76570) | PBL (Canva + Aplikasi LKPD interaktif AO), V, n = 11 | NG 0.585, p = 0.000 | Authors ask for a control group |
 | Amisa et al. 2026, *Pendas* 11(3), [link](https://journal.unpas.ac.id/index.php/pendas/article/download/58809/34481) | Suku Insana (NTT), IPAS, IV | NG 0.72 | Local context |
 | Nurcahyani & Puspita 2025, JPPGSD 13(7), [doi](https://doi.org/10.26740/jppgsd.v13i7.70521) | "Jelajah Surabaya", cultural diversity, V | NG 0.58–0.63 | Local context |
 | Siska & Julianto 2026, JPPGSD 14(3), [doi](https://doi.org/10.26740/jppgsd.v14i3.77223) | Ethnoscience, states of matter, n = 25 | NG 0.71, p = 0.000 | Local context |
@@ -216,8 +216,8 @@ Reviewed 2026-11-04 (P4-02). Detail: [`ifp-classroom.md`](ifp-classroom.md). Dec
 |---|---|---|
 | Ministry IFP programme targeted 288,000+ schools by Dec 2025; 75-inch Android all-in-one panels, 4K, multi-touch, with a laptop and content drive; one unit per school in 2025 (149,268 of the targets are SD), three per school aimed for 2026; often used as a big TV | [ANTARA 2025-10-07](https://www.antaranews.com/berita/5159673/mendikdasmen-pengiriman-papan-interaktif-ditargetkan-selesai-desember), [BBPMP Jatim](https://bbpmpjatim.kemendikdasmen.go.id/main/syarat-syarat-sekolah-penerima-ifp-dan-tipe-tipe-wilayahnya), [detikEdu 2025-10-23](https://www.detik.com/edu/sekolah/d-8174445/program-digitalisasi-pendidikan-berlanjut-dalam-5-tahun-sekolah-bakal-punya-6-ifp) | official + secondary |
 | The panel's Android and WebView versions are not published | — | unverified; test on a real unit (D-179) |
-| Papan Interaktif (MANDAI): free, no login, 42+ media, claims 20,000+ schools; framed as ice breaking; no TP, no results | [papaninteraktif.com](https://papaninteraktif.com/) | official (site) |
-| Game DigiEd: about 70 free titles by level and subject; explanation after each answer; Kuis Kelas from an Excel template plays as three games; online only; no results kept | [game.digitaleducation.id](https://game.digitaleducation.id/) | official (site) |
+| Penyedia konten IFP D: free, no login, 42+ media, claims 20,000+ schools; framed as ice breaking; no TP, no results | product page | official (site) |
+| Platform game IFP C: about 70 free titles by level and subject; explanation after each answer; Kuis Kelas from an Excel template plays as three games; online only; no results kept | product page | official (site) |
 
 **Gap SIGRAK fills:** link to TP and the RPM step, class results per item and TP, MI and six-religion packs, Bahasa Jawa, offline, TKA item forms, and a run sheet.
 
@@ -239,18 +239,18 @@ Benchmark of 2026-11-07 (P4-04). Most vendors publish no feature matrix or price
 
 | Product | Finding | Level |
 |---|---|---|
-| Kelas Pintar | Learning-first; Mar 2026 update added automated assessment for teachers; Best Edutech App with AI (Selular Award, Jun 2026); claims 1M+ students | secondary |
-| Gredu | School suite with teacher, parent, student apps; 2026 status unclear (CB Insights lists "Acquired", unverified) | secondary |
-| SmartSchool / MySCH.id | LMS, e-Rapor, CBT, PPDB; 24-module plan "not final" in 2021; reportedly from Rp 2,000 per student per month | secondary (stale) |
-| Sigma Guru (iOS) | Classes, grades, attendance, messaging, quizzes, online rapor, SPP; no AI or curriculum planning | official (store page) |
-| AIO Class | Attendance with Excel, journal with photos, CBT, conduct points, savings; freemium about US$1.99 per month or US$6.99–24.99 per year per teacher; no AI. Closest analogue to a teacher's own admin app | official (store page) **(session)** prices |
-| InfraDigital | SPP collection, incl. payment at Tokopedia partner shops | secondary **(session)** |
-| Edura School | Claims an "Automated Curriculum Generator" for ATP, Modul Ajar, Prota, Promes; page blocked | unverified |
-| GuruInovatif Modul Generator | Free AI modul ajar for 1–4 JP with LKPD, rubric, remedial; daily limit; no link to grades or journal | official (site) |
+| Platform bimbel daring AW | Learning-first; Mar 2026 update added automated assessment for teachers; Best Edutech App with AI (Selular Award, Jun 2026); claims 1M+ students | secondary |
+| Platform sekolah digital AV | School suite with teacher, parent, student apps; 2026 status unclear (CB Insights lists "Acquired", unverified) | secondary |
+| Aplikasi BK sekolah AH | LMS, e-Rapor, CBT, PPDB; 24-module plan "not final" in 2021; reportedly from Rp 2,000 per student per month | secondary (stale) |
+| Aplikasi administrasi guru BA (iOS) | Classes, grades, attendance, messaging, quizzes, online rapor, SPP; no AI or curriculum planning | official (store page) |
+| Aplikasi administrasi guru BF | Attendance with Excel, journal with photos, CBT, conduct points, savings; freemium about US$1.99 per month or US$6.99–24.99 per year per teacher; no AI. Closest analogue to a teacher's own admin app | official (store page) **(session)** prices |
+| Layanan pembayaran sekolah AY | SPP collection, incl. payment at Tokopedia partner shops | secondary **(session)** |
+| Platform kurikulum AI BG | Claims an "Automated Curriculum Generator" for ATP, Modul Ajar, Prota, Promes; page blocked | unverified |
+| Generator modul ajar N | Free AI modul ajar for 1–4 JP with LKPD, rubric, remedial; daily limit; no link to grades or journal | official (site) |
 | BRIN "Asisten Guru AI Kontekstual" (Dec 2025) | Prompt library, includes "Kurikulum Cinta" and pembelajaran mendalam; research prototype | secondary (detik) |
-| Generic AI (Canva, Genspark, MagicSchool, Teachy, others) | One-shot lesson-plan generators; teachers paste CP/TP themselves | secondary |
+| Generic AI (Canva, Genspark, Generator rencana ajar AI BH, Generator rencana ajar AI BI, others) | One-shot lesson-plan generators; teachers paste CP/TP themselves | secondary |
 
-Not found or not verifiable: Sekolah.mu, Jurnal Sekolah, Educa Studio, Kipin, Schoolmedia, Mapel.id, and "Administrasi Guru SD" Android apps. Free Excel admin packs are widely shared on blogs and work offline.
+Not found or not verifiable: Platform belajar daring AX, Aplikasi jurnal sekolah BB, Penyedia media ajar BC, Penyedia konten IFP G, Platform sekolah digital BD, Platform belajar daring BE, and "Administrasi Guru SD" Android apps. Free Excel admin packs are widely shared on blogs and work offline.
 
 ### 11.3 Gaps and price points
 
@@ -264,12 +264,12 @@ Vendor pages checked 2026-11-09 (P4-16). Detail: `lkpd-exploration.md` §9. Deci
 |---|---|---|
 | H5P via `h5p-standalone` (MIT) | Self-hostable player; H5P's server-side library is GPL, so use only the standalone player | official |
 | Google `<model-viewer>` (Apache-2.0) | 3D and phone AR without an app; iOS needs USDZ; Android needs Play Services for AR | official |
-| PhET | Free, Indonesian translations; commercial use of CC-BY sims needs a separate licence | official; licence to confirm |
-| GeoGebra | Free only for non-commercial use; a paid product needs a licence | official; licence to confirm |
-| Assemblr EDU | belajar.id teachers get a free quota (10 Edu Kits a day, post of 2025-05-02); rupiah prices, embed plan, and student no-login access unverified | secondary / unverified |
-| Wordwall, Wayground (ex-Quizizz) | Students join without an account; free tiers small (Wordwall Basic: 3 activities) | official |
+| Pustaka simulasi sains AE | Free, Indonesian translations; commercial use of CC-BY sims needs a separate licence | official; licence to confirm |
+| Aplikasi matematika dinamis AF | Free only for non-commercial use; a paid product needs a licence | official; licence to confirm |
+| Aplikasi AR edukasi AN | belajar.id teachers get a free quota (10 Edu Kits a day, post of 2025-05-02); rupiah prices, embed plan, and student no-login access unverified | secondary / unverified |
+| Aplikasi aktivitas kelas J, Aplikasi kuis K | Students join without an account; free tiers small (Aplikasi aktivitas kelas J basic tier: 3 activities) | official |
 | 8th Wall | Hosted platform closed 2026-02-28; projects deleted after 2027-02-28 | official |
-| Google Expeditions | Dead since 2021 | official |
+| Aplikasi tur VR BJ | Dead since 2021 | official |
 | Web NFC; `id-ID` speech voice | NFC is Chrome-on-Android only and experimental; voice depends on the device | official |
 | SIBI (Buku Kemendikdasmen) | Can be linked by book and page; the SIBI licence ruled out an AI draft from Buku Guru (books are references only) | official; D-317 |
 
@@ -328,8 +328,8 @@ Versions checked 2026-10-30; monitoring tools 2026-10-31. Rows that only concern
 | Dapodik 2026 export column layout (anonymised samples from the owner) | Buku Induk import | `buku-induk-dapodik.md` |
 | SKB 3 Menteri holiday dates and the 2027 SKB number | Effective days | D-254 |
 | Kemendikdasmen IFP Android and WebView versions | Game kelas | D-179 |
-| "Platform AI Guru" (ministry) existence; Edura School claims | Competition | §11 |
-| PhET and GeoGebra commercial licences; Assemblr EDU prices and no-login access | LKPD embeds (D-337) | `lkpd-exploration.md` §9 |
+| "Platform AI Guru" (ministry) existence; Platform kurikulum AI BG claims | Competition | §11 |
+| Pustaka simulasi sains AE and Aplikasi matematika dinamis AF commercial licences; Aplikasi AR edukasi AN prices and no-login access | LKPD embeds (D-337) | `lkpd-exploration.md` §9 |
 | Gemini 429 detail fields | Key rotation | `ai-provider-engine.md` |
 | Legal retention periods for rapor, ijazah data, supervision results | Console retention settings (D-318) | P4-13 S6 open question |
 | PKKS sample from Kudus pengawas | PKKS instrument match (D-324) | owner |

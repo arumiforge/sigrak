@@ -724,8 +724,8 @@ Reason: owner's choice; the LKPD is a daily teacher tool.
 
 ### D-337 — Third-party embeds only where the licence clearly allows it
 Accepted · 2026-11-09 · P4-16 · owner's choice (Q9)
-A third-party tool (PhET, GeoGebra, Assemblr EDU, others) is embedded only when its licence clearly allows use inside a paid product like SIGRAK. Otherwise SIGRAK shows a link or QR only (D-330). The licence check is recorded in the embed allowlist.
-Reason: PhET and GeoGebra restrict commercial use; Assemblr EDU terms are unverified.
+A third-party tool (Pustaka simulasi sains AE, Aplikasi matematika dinamis AF, Aplikasi AR edukasi AN, others) is embedded only when its licence clearly allows use inside a paid product like SIGRAK. Otherwise SIGRAK shows a link or QR only (D-330). The licence check is recorded in the embed allowlist.
+Reason: Pustaka simulasi sains AE and Aplikasi matematika dinamis AF restrict commercial use; Aplikasi AR edukasi AN terms are unverified.
 
 ### D-338 — Staff powers fixed in code, scopes editable
 Accepted · 2026-11-09 · P4-17 · owner's choice (RQ1), keeps D-314

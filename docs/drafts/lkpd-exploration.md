@@ -146,8 +146,8 @@ Literature scan on 2026-11-09 of Indonesian journal articles from 2025–2026 on
 | Game | Kalyana et al. 2026, JPPGSD 14(5), [doi](https://doi.org/10.26740/jppgsd.v14i5.77872) | V, game e-LKPD with levels, ecosystems, n = 24 | NG 0.65 | G1 |
 | Game | Alawiah et al. 2026, *CJPE* 9(2), [link](https://e-journal.my.id/cjpe/article/view/8819) | IV, traditional game "Simar", mixed operations, two schools | Validity only | G3, G5, local context |
 | Game (review) | Isti'ana et al. 2026, *Pendas* 11(2), [link](https://journal.unpas.ac.id/index.php/pendas/article/download/52771/31855) | SLR, 23 studies on gamified e-LKPD | Moderate–high NG; points and instant feedback raise motivation | G1, G2 |
-| Digital | Inanta et al. 2026, *Pendas* 11(2), [link](https://journal.unpas.ac.id/index.php/pendas/article/download/52516/30338) | V, Liveworksheets guided inquiry | NG 0.78 | Offline HTML self-check |
-| Digital | Noor et al. 2025, *J. Educ. Sciences* 9(4), [link](https://jes.ejournal.unri.ac.id/index.php/JES/article/download/581/424) | IV, Liveworksheets, Pendidikan Pancasila, three schools | Mann–Whitney p = 0.000 | Instant feedback |
+| Digital | Inanta et al. 2026, *Pendas* 11(2), [link](https://journal.unpas.ac.id/index.php/pendas/article/download/52516/30338) | V, Aplikasi LKPD interaktif AO, guided inquiry | NG 0.78 | Offline HTML self-check |
+| Digital | Noor et al. 2025, *J. Educ. Sciences* 9(4), [link](https://jes.ejournal.unri.ac.id/index.php/JES/article/download/581/424) | IV, Aplikasi LKPD interaktif AO, Pendidikan Pancasila, three schools | Mann–Whitney p = 0.000 | Instant feedback |
 | Digital | Rahma et al. 2025, *Paedagogi* 11(2), [link](https://jurnal.unimed.ac.id/2012/index.php/PAEDAGOGI/article/view/66767/28877) | V, IPAS "Daerahku Kebanggaanku" | NG 0.79 | Local context |
 | Hybrid | Nugroho et al. 2025, *JPIM* 2(1), [link](https://ojs.ruangpublikasi.com/index.php/jpim/article/view/611) | IV, printed IPS LKPD with QR codes | NG 0.76 | `qr_link` |
 | Hybrid (review) | Afifah & Hasyim 2026, *Pendas* 11(3), [link](https://journal.unpas.ac.id/index.php/pendas/article/view/59844) | SLR, 20 studies on QR e-LKPD | Positive on motivation; narrative only | `qr_link` |
@@ -163,7 +163,7 @@ Literature scan on 2026-11-09 of Indonesian journal articles from 2025–2026 on
 | Model | Nuwair et al. 2026, *Pendas* 11(3), [link](https://journal.unpas.ac.id/index.php/pendas/article/download/59498/33316) | RADEC with LKPD, 24 vs 24 students | NG 0.64 vs 0.25, p = 0.000 | Model presets |
 | Model | Agustina et al. 2026, *SSA* 4(1), [link](https://ejournal.insuriponorogo.ac.id/index.php/ssa/article/view/9546) | IV, TaRL LKPD, n = 16 | NG 0.62 | D1 |
 | Model | Apriliana et al. 2025, *JPMS* 13, [doi](https://doi.org/10.21831/jpms.v13iSpecial_issue.89002) | V, STEM, quasi-experiment, n = 47 | Effect size 0.63 | S1, S3 |
-| AR | Nanda et al. 2026, *Elementary* 6(2), [doi](https://doi.org/10.51878/elementary.v6i2.10013) | IV, LKPD with Assemblr EDU, plant parts, n = 37 | Val 88–100%, response 93% | §9 Assemblr |
+| AR | Nanda et al. 2026, *Elementary* 6(2), [doi](https://doi.org/10.51878/elementary.v6i2.10013) | IV, LKPD with Aplikasi AR edukasi AN, plant parts, n = 37 | Val 88–100%, response 93% | §9 Aplikasi AR edukasi AN |
 | AR | Anggraini et al. 2026, *Pendas* 11(3), [link](https://journal.unpas.ac.id/index.php/pendas/article/download/57274/32244) | V, AR LKPD, volume of cubes and cuboids | Post-test effectiveness 90% | `model-viewer` |
 | Unplugged CT | Fahrudin et al. 2026, *JUDIKDAS* 5(2), [doi](https://doi.org/10.51574/judikdas.v5i2.5688) | IPAS, grid maps and instruction cards, 60 students with a control class | NG 0.63 vs 0.34 | S5 (strongest design found) |
 | Unplugged CT (review) | Meyrena et al. 2025, *Pendas* 10(4), [link](https://journal.unpas.ac.id/index.php/pendas/article/download/36104/25242/164534) | SLR, 13 studies | Consistently effective; suits low-tech schools | S5, D-208 |
@@ -180,7 +180,7 @@ Literature scan on 2026-11-09 of Indonesian journal articles from 2025–2026 on
 | Unplugged CT (S5) | **Strong:** a controlled study plus a review |
 | Learning-model presets (PBL, PjBL, RADEC, TaRL, STEM) | Good: many one-group studies, a few with control classes |
 | Deep-learning steps | Moderate: one-group studies, NG 0.41–0.61 |
-| Digital self-check / instant feedback | Moderate: many Liveworksheets studies; the effect may partly be novelty |
+| Digital self-check / instant feedback | Moderate: many studies with Aplikasi LKPD interaktif AO; the effect may partly be novelty |
 | QR hybrid | Moderate: one trial plus a narrative review |
 | Differentiated paths (D1) | Moderate: TaRL and slow-learner studies, small samples |
 | AR | Weak: validity and practicality only, or post-test only |
@@ -227,20 +227,20 @@ Web scan of 2025–2026 vendor pages, checked 2026-11-09. Prices and plan limits
 |---|---|---|---|---|
 | 1 | **H5P, self-hosted** through `h5p-standalone` (MIT) | Interactive drag, sort, fill, and interactive-book steps in the app, on the IFP, and offline | Content and data stay on our server, no student account, can be cached | Authoring through the free Lumi desktop app or our own blocks. The full H5P server library is GPL, so use only the standalone player |
 | 2 | **Google `<model-viewer>`** (Apache-2.0), self-hosted | 3D model in the app; "Lihat di ruangan" AR on phones without installing an app | The answer to "AR without our own engine". No third party at view time | We need a curated library of CC-BY GLB models (solids, organs, planets, rumah adat). iOS needs USDZ. Android needs Google Play Services for AR, otherwise it falls back to 3D |
-| 3 | **PhET** | IPAS simulations as iframe or QR | Free, Indonesian translations, no student data, downloadable HTML | Commercial use of CC-BY sims needs a separate licence from PhET; confirm, since SIGRAK is paid |
-| 4 | **GeoGebra** | Math applets as iframe or QR | Indonesian UI, no account to use | Free only for non-commercial use; a paid product needs a licence (office@geogebra.org) |
+| 3 | **Pustaka simulasi sains AE** | IPAS simulations as iframe or QR | Free, Indonesian translations, no student data, downloadable HTML | Commercial use of CC-BY sims needs a separate licence from the provider; confirm, since SIGRAK is paid |
+| 4 | **Aplikasi matematika dinamis AF** | Math applets as iframe or QR | Indonesian UI, no account to use | Free only for non-commercial use; a paid product needs a licence from the provider |
 | 5 | **YouTube** (incl. 360°) | Short video or 360° tour, using the `youtube-nocookie.com` domain | Everyone has it; no account to watch | Ads and recommendations; heavy on bandwidth; 360° in mobile embeds is uneven |
-| 6 | **Assemblr EDU** (Indonesian) | AR/3D as link or QR, embed for 3D view | Local company, Indonesian UI, used in many SD IPAS studies. belajar.id teachers get a free quota (10 Edu Kits a day, 1000+ objects; post dated 2025-05-02) | *Unverified:* rupiah prices, whether embeds need a paid plan, whether students can open a shared link without login. Test before promising |
-| 7 | **Wordwall**, **Wayground** (ex-Quizizz) | Link or QR to a teacher's own activity | Popular with Indonesian teachers; students join without an account | Free tiers are small (Wordwall Basic: 3 activities) and change often |
-| 8 | **Scratch**, **Code.org** | KKA links for kokurikuler (D-208) | Free, Indonesian UI, no sign-in needed to try | Progress tracking needs accounts; link only |
+| 6 | **Aplikasi AR edukasi AN** (Indonesian) | AR/3D as link or QR, embed for 3D view | Local company, Indonesian UI, used in many SD IPAS studies. belajar.id teachers get a free quota (10 Edu Kits a day, 1000+ objects; post dated 2025-05-02) | *Unverified:* rupiah prices, whether embeds need a paid plan, whether students can open a shared link without login. Test before promising |
+| 7 | **Aplikasi aktivitas kelas J**, **Aplikasi kuis K** | Link or QR to a teacher's own activity | Popular with Indonesian teachers; students join without an account | Free tiers are small (Aplikasi aktivitas kelas J, basic plan: 3 activities) and change often |
+| 8 | **Aplikasi koding blok Y**, **Platform belajar koding AU** | KKA links for kokurikuler (D-208) | Free, Indonesian UI, no sign-in needed to try | Progress tracking needs accounts; link only |
 
 **Generic fallback:** a "tautan apa saja → QR + link" block for any https URL, with embeds limited to an allowlist of domains.
 
 **Avoid:**
-- **8th Wall:** the hosted platform closed on 2026-02-28, and hosted projects are deleted after 2027-02-28.
-- Small free plans or plans that need accounts: MyWebAR free, ZapWorks, Blippar, JigSpace free, Merge Cube, ThingLink, Frame VR, Delightex/CoSpaces.
-- For students: Liveworksheets free (ads), Padlet (user posts), Book Creator and Canva (student accounts).
-- Google Expeditions has been dead since 2021.
+- **Platform WebAR CD:** the hosted platform closed on 2026-02-28, and hosted projects are deleted after 2027-02-28.
+- Small free plans or plans that need accounts: Platform WebAR CE (free plan), Platform AR CF, Platform AR CG, Aplikasi presentasi 3D CH (free plan), Alat AR kubus AQ, Aplikasi gambar interaktif CI, Platform ruang VR CJ, Aplikasi ruang 3D AS.
+- For students: Aplikasi LKPD interaktif AO free plan (ads), Aplikasi papan kolaborasi AP (user posts), Aplikasi pembuat buku digital AT and Canva (student accounts).
+- Aplikasi tur VR CK has been dead since 2021.
 
 **Government content:**
 - Rumah Belajar became **Rumah Pendidikan / Ruang Murid** in January 2025. It has no embed API and its URLs may change, so use link or QR only.
@@ -259,11 +259,11 @@ Web scan of 2025–2026 vendor pages, checked 2026-11-09. Prices and plan limits
 
 ### 9.4 Main risks
 
-- **Link rot:** Expeditions, 8th Wall, the move from Sketchfab to Fab, and ministry rebrands. Mitigations: our own redirect, a scheduled link checker, a stored title and description, and a printed fallback task.
+- **Link rot:** Aplikasi tur VR CK, Platform WebAR CD, the move of Pustaka model 3D AB to a new marketplace, and ministry rebrands. Mitigations: our own redirect, a scheduled link checker, a stored title and description, and a printed fallback task.
 - **Accounts and child privacy:** support no-login targets only.
-- **Ads**, for example on YouTube and the Liveworksheets free plan.
-- **Licence or price changes:** GeoGebra, PhET, Wordwall, Assemblr.
-- **Bandwidth:** 360° video and large 3D files. Show the size, add a "perlu internet" label, and prefer content that can be cached (H5P, model-viewer, PhET HTML).
+- **Ads**, for example on YouTube and the Aplikasi LKPD interaktif AO free plan.
+- **Licence or price changes:** Aplikasi matematika dinamis AF, Pustaka simulasi sains AE, Aplikasi aktivitas kelas J, Aplikasi AR edukasi AN.
+- **Bandwidth:** 360° video and large 3D files. Show the size, add a "perlu internet" label, and prefer content that can be cached (H5P, model-viewer, Pustaka simulasi sains AE HTML).
 
 ## 10. Clash check against existing decisions
 
@@ -334,7 +334,7 @@ Web scan of 2025–2026 vendor pages, checked 2026-11-09. Prices and plan limits
 | **v1 (P5-05, unchanged)** | LKPD as decided + D-296 blocks for grades 1–3. Add only the `pattern` field to the output schema so later waves need no migration | Current plan |
 | **Wave 1 (v1.x)** | Decided (D-332): the 7 print-first patterns below plus Kotak Terkunci (G2) and Pikir Komputasional (S5). Originally proposed: 7 print-first patterns with low prep and the best evidence (§8.2): Detektif Teks (L1), Peta Cerita (L2), Data Kelasku (N3), Etnomatematika (N5), Misi Petualangan (G1), Tiga Jalur (D1), Tiket Keluar (D2). Learning-model presets reuse the RPM model. Numeracy and literacy blocks. Local context profile + Kudus/Jepara/Pati seed lists. Wizard suggests patterns from the RPM model | Literacy and numeracy first; cheapest to build |
 | **Wave 2** | Kotak Terkunci (G2) with the offline HTML self-check, Pasar Numerasi (N1), Lab Mini (S1), Jurnal Proyek (S2) linked to the kokurikuler variant, Pikir Komputasional (S5, strong evidence, D-208). `qr_link` block with an allowlist. `ifp_step` to Game kelas. School presets | Hybrid and kokurikuler |
-| **Wave 3** | Self-hosted H5P player and `model-viewer` 3D/AR with a curated model library; embeds of PhET, GeoGebra, YouTube nocookie, and Assemblr after its terms are checked; remaining patterns; more regions' seed lists | New technology |
+| **Wave 3** | Self-hosted H5P player and `model-viewer` 3D/AR with a curated model library; embeds of Pustaka simulasi sains AE, Aplikasi matematika dinamis AF, YouTube nocookie, and Aplikasi AR edukasi AN after its terms are checked; remaining patterns; more regions' seed lists | New technology |
 | **Later / needs decision** | Student answers from a device, a public QR redirect, a cross-school preset marketplace, TTS audio | C1, C9, C15 |
 
 ## 13. Owner questions
@@ -351,4 +351,4 @@ Answered on 2026-11-09: **Q1** yes, v1 unchanged (D-329). **Q4** straight to the
 | Q6 | Self-host H5P and `model-viewer` with our own model library (Wave 3)? | Yes / Third-party links only |
 | Q7 | School presets: inside one school only, or shared across schools later? | One school / Across schools later (moderation needed) |
 | Q8 | Is LKPD part of Sigrak Guru core, with the IFP and embed parts in the Game kelas add-on (D-158, D-175)? | Core + add-on split / All core |
-| Q9 | Check PhET and GeoGebra commercial licences, and Assemblr EDU terms, before Wave 3? | Yes / Link-only use, no embed |
+| Q9 | Check Pustaka simulasi sains AE and Aplikasi matematika dinamis AF commercial licences, and Aplikasi AR edukasi AN terms, before Wave 3? | Yes / Link-only use, no embed |
