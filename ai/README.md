@@ -43,7 +43,7 @@ All briefs were restyled to isometric on 2026-12-07 (D-516); the first deliverie
 | 008 | [jenjang](prompts/008-jenjang.md) — SD and MI classroom pair (home `#jenjang`) | site-home | done |
 | 009 | [peran-jenjang](prompts/009-peran-jenjang.md) — six hero scenes for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-roles | done |
 | 010 | [kit-isometrik](prompts/010-kit-isometrik.md) — shared isometric kit: grid helper, palette, cast in every pose, props (the source of every illustration) | iso-kit | done |
-| 011 | [bagikan-peran](prompts/011-bagikan-peran.md) — share images for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-share-roles | generated |
+| 011 | [bagikan-peran](prompts/011-bagikan-peran.md) — share images for the role and level pages (`/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`) | site-share-roles | done |
 | 012 | [bagian-peran](prompts/012-bagian-peran.md) — six section scenes of the role pages (16:10, in place of `IconPanel`) | site-role-sections | done |
 | 013 | [bagian-jenjang](prompts/013-bagian-jenjang.md) — ten section scenes of `/sd` and `/madrasah` | site-level-sections | done |
 | 014 | [bagian-tentang](prompts/014-bagian-tentang.md) — five section scenes of `/tentang` and `/kebijakan-ai` | site-about-sections | done |
@@ -52,5 +52,5 @@ All briefs were restyled to isometric on 2026-12-07 (D-516); the first deliverie
 
 - **Share image** of the pages without their own (`og:image`): `public/og/sigrak.jpg`, 1200 × 630, the brand gradient
   with the white logo lockup and brand line, made by `scripts/brand/placeholder-assets.mjs` (UX-12b). `/`, `/fitur` and
-  `/harga` use the brief 005 images (`public/og/bagikan-*.jpg`); the role and level pages get theirs from brief 011.
+  `/harga` use the brief 005 images and the role and level pages the brief 011 images (`public/og/bagikan-*.jpg`).
   The heroes of `/bantuan`, `/keamanan`, `/tentang` and `/kebijakan-ai` keep the CSS `HeroScene` (no brief).

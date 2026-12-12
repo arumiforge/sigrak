@@ -35,6 +35,8 @@ export default function LevelMadrasah() {
         title={t(k('meta_title'))}
         description={t(k('meta_description'))}
         path="/madrasah"
+        image="/og/bagikan-madrasah.jpg"
+        imageAlt={t('marketing.site.share_alt_madrasah')}
       />
       <StoryHero
         eyebrow={t(k('eyebrow'))}

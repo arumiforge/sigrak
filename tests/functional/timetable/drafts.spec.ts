@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import type School from '#models/school'
 import { defaultJobFor } from '#jobs/default_registry'
-import { closeCpuPool } from '#services/cpu_pool/main'
+import { closeCpuPool, openCpuPool } from '#services/cpu_pool/main'
 import { queue } from '#services/queue/queues'
 import { createSchool, visit } from '#tests/helpers'
 import { assertRlsHides, assertSchoolCannotRead, asSchool } from '#tests/tenancy'
@@ -91,6 +91,8 @@ async function requestDraft(client: Client, operator: Session, year: AcademicYea
 
 test.group('Timetable | Susun Jadwal and drafts', (group) => {
   useCurriculum(group)
+  // The tests run draft jobs in this process, as a worker would.
+  group.setup(() => openCpuPool())
   group.teardown(async () => {
     await closeCpuPool(2_000)
     await queue('default').obliterate({ force: true })

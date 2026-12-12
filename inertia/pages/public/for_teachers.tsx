@@ -38,6 +38,8 @@ export default function ForTeachers() {
         title={t(k('meta_title'))}
         description={t(k('meta_description'))}
         path="/untuk-guru"
+        image="/og/bagikan-guru.jpg"
+        imageAlt={t('marketing.site.share_alt_teachers')}
       />
       <StoryHero
         eyebrow={t(k('eyebrow'))}

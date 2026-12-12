@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { createHash } from 'node:crypto'
 import { threadId } from 'node:worker_threads'
+import { cpuSample } from '#jobs/cpu_sample'
 import { queue, queueSettings } from '#services/queue/queues'
 import { queueNames } from '#services/queue/wait_metrics'
 import { startWorker, type WorkerHandle } from '#services/queue/worker'
@@ -137,6 +138,39 @@ test.group('Queue runtime: worker-exports, CPU pool, queue wait', (group) => {
     worker = undefined
     assert.isBelow(Date.now() - started, 5_000)
     // The worker's close also closed this process's producers; look the job up again.
+    assert.equal(await queue('exports').getJobState(job.id!), 'waiting')
+  }).timeout(15_000)
+
+  test('a job that reaches the pool after shutdown began goes back to the queue', async ({
+    assert,
+    cleanup,
+  }) => {
+    // The job is active before its handler asks for the pool; shutdown
+    // starts in between. It must not start a new pool and keep the worker.
+    const handle = cpuSample.handle
+    cleanup(() => {
+      cpuSample.handle = handle
+    })
+    let entered!: () => void
+    let release!: () => void
+    const inHandler = new Promise<void>((resolve) => (entered = resolve))
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    cpuSample.handle = async (job, signal) => {
+      entered()
+      await gate
+      return handle(job, signal)
+    }
+
+    worker = await startWorker('exports')
+    const job = await queue('exports').add('cpu-sample', { seed: 'late', rounds: 100_000_000 })
+    await inHandler
+
+    const started = Date.now()
+    const closing = worker.close(200)
+    worker = undefined
+    release()
+    await closing
+    assert.isBelow(Date.now() - started, 5_000)
     assert.equal(await queue('exports').getJobState(job.id!), 'waiting')
   }).timeout(15_000)
 })

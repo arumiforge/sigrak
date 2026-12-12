@@ -11,7 +11,8 @@ import { useT } from '~/lib/i18n'
  * results read them. `og:image` is the placeholder share image
  * (public/og/sigrak.jpg, scripts/brand/placeholder-assets.mjs) unless a
  * page passes its own `image` and `imageAlt`: the home, Fitur and Harga
- * pages use the Codex images of ai/prompts/005-bagikan-situs.md
+ * pages use the Codex images of ai/prompts/005-bagikan-situs.md, the
+ * role and level pages those of ai/prompts/011-bagikan-peran.md
  * (public/og/bagikan-*.jpg).
  */
 export function PublicHead({

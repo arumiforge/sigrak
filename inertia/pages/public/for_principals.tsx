@@ -51,6 +51,8 @@ export default function ForPrincipals() {
         title={t(k('meta_title'))}
         description={t(k('meta_description'))}
         path="/untuk-kepala-sekolah"
+        image="/og/bagikan-kepala-sekolah.jpg"
+        imageAlt={t('marketing.site.share_alt_principals')}
       />
       <StoryHero
         eyebrow={t(k('eyebrow'))}
