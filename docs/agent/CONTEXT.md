@@ -36,5 +36,6 @@ Production VPS `sigrak-1` behind Cloudflare Tunnel, Docker for everything, nginx
 - EYD V for every Indonesian text, checked in the translation tests (D-471).
 - Indonesian formats (`d/m/Y`, `1.234.567,89`, `Rp`); timezone `Asia/Jakarta` for storage and display (D-165).
 - Maps: MapLibre + PMTiles; pupils at desa level at most, counts under 5 shown as "<5" outside the school's own view (D-437).
+- Configuration first: values, texts, limits, switches and templates are settings in the registry with a code default, never hardcoded; only encryption and server secrets stay locked (D-557…D-566).
 - Tests in Japa, run by GitHub Actions on every PR (D-084). Migrations are forward-only (D-085).
 - No AI attribution anywhere (`CLAUDE.md`). Commits are authored by the owner; only `main` stays (D-148).

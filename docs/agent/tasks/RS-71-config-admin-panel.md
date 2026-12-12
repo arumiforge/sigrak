@@ -28,7 +28,7 @@ The owner wants SIGRAK to be configurable from an admin panel with as little har
 
 ## Done when
 
-- [ ] Part a: every interview topic answered and recorded as a decision; follow-ups in `BACKLOG.md`
+- [x] Part a: every interview topic answered and recorded as a decision; follow-ups in `BACKLOG.md`
 - [ ] Part b: both drafts written and reviewed (medium tier: `qa` given only the diff, this file and the cited decisions)
 
 ## Settled before the interview
@@ -50,17 +50,43 @@ Open before the interview: a general feature-switch mechanism, a settings regist
 
 | Round | Question | Answer | Decision |
 |---|---|---|---|
-| 1 | What stays locked in code | Almost everything is configurable; only encryption and server secrets stay locked | pending |
-| 1 | Who may change settings | Tiered by scope: Tim SIGRAK global and regional (per role and scope), operator the school, principal approves important school changes, teachers personal preferences | pending |
-| 1 | Setting levels | Global, region, school, user, following the layer model (D-456); each setting names its allowed levels | pending |
-| 1 | Feature switch targets | All: global with an emergency switch; per plan, level, region; per school; gradual rollout | pending |
-| 2 | Role powers editable in the panel | Yes, by Pemilik and Admin (rewrites D-314, D-338) | pending |
-| 2 | Legal floors (UU PDP retention, consent) editable | Yes, the floor too, by Pemilik only | pending |
-| 2 | Change safety | Summary before save, version history with restore, preview, scheduled start | pending |
-| 2 | Second-person approval | Owner asked what it means and how Pemilik and Admin differ; asked again in round 3 | pending |
+| 1 | What stays locked in code | Almost everything is configurable; only encryption and server secrets stay locked | D-557 |
+| 1 | Who may change settings | Tiered by scope: Tim SIGRAK global and regional, operator the school, principal approves important school changes, users their preferences | D-558 |
+| 1 | Setting levels | Global, region, school, user, on the layer model | D-558 |
+| 1 | Feature switch targets | All: global with emergency switch-off, plan, level, region, school, gradual rollout | D-559 |
+| 2 | Role powers editable in the panel | Yes, by Pemilik and Admin | D-314, D-338 rewritten |
+| 2 | Legal floors editable | Yes, the floor too, by Pemilik only | D-557, D-318 rewritten |
+| 2 | Change safety | Summary before save, version history and restore, preview, scheduled start | D-560 |
+| 2 | Second-person approval | Owner asked for an explanation (meaning, Pemilik vs Admin); asked again in round 3 | — |
+| 3 | What needs approval | Every staff change; Pemilik is the highest approver | D-561 |
+| 3 | Pemilik's own changes | Take effect at once after the summary and a fresh 2FA code | D-561 |
+| 3 | Safeguard on Admin | Admin never changes their own roles or Pemilik's; Admin changes wait for Pemilik | D-314 |
+| 3 | School-side log | Operator and principal see their school's settings log | D-562 |
+| 4 | Emergency switch-off | No exception: waits for Pemilik too | D-559, D-561 |
+| 4 | UI text | Tim SIGRAK replaces any text with automatic EYD V checks, preview, reset; schools replace marked terms | D-563 |
+| 4 | Editable templates | Messages, document and PDF, AI content; not import/export | D-564 |
+| 4 | Limits and numbers | All in the panel, without min–max ranges | D-557 |
+| 5 | Navigation | Service groups, "Semua layanan", favourites, breadcrumbs | D-565 |
+| 5 | Palette search | Pages, data, settings and actions, by power | D-565 |
+| 5 | Context picker | Top bar, coloured, Global / region / school | D-565 |
+| 5 | Timing | Everything before R5 | D-566 |
+| 6 | Resource pages | Table, then a detail page with tabs Ringkasan, Pengaturan, Aktivitas, Riwayat versi | D-565 |
+| 6 | Activity log | Central log plus a tab per resource, old → new with restore | D-565 |
+| 6 | School settings | In the app as "Pengaturan sekolah", same patterns | D-565 |
+| 6 | Staging and production | Separate, moved as a package with summary and Pemilik approval; coloured staging bar | D-567 |
 
 ## Plan
 
+Part b (next session, `ui-ux`, `architect`, `system-analyst` as sub-agents for the reading):
+1. `docs/drafts/configuration-model.md`: the registry fields, the four levels on the layer resolver (`app/layers/`), how `app_settings`, `integration_settings`, `ai_purpose_models` and `user_settings` fold into it, history and restore, scheduling, the Pemilik approval queue with the 2FA step, staging packages, the editable power matrix and its safeguards, text overrides with the EYD checker on save, template versions.
+2. `docs/drafts/admin-panel.md`: navigation groups and the "Semua layanan" menu, palette sources, context picker, resource list and detail tabs, change summary, approval inbox for Pemilik, activity logs, the school's "Pengaturan sekolah"; screen states for desktop and phone (`sigrak-ui`, `sigrak-feedback`).
+3. Sync the docs that still describe fixed powers (D-314, D-338): `docs/drafts/internal-roles.md`, `docs/final/product-concept.md`, `docs/final/data-model.md`, `docs/final/developer-handbook.md` and their `docs/pdf/src/` copies, or hand that to RS-72.
+4. `qa` review (medium tier) and owner approval.
+
+Follow-up tasks (all before R5, D-566), in `BACKLOG.md`: RS-72 hardcode inventory, RS-73 configuration core, RS-74 switches and editable roles, RS-75 text and term overrides, RS-76 editable templates, RS-77 console structure and school settings.
+
 ## Next session
+
+Part a is done in PR #131. Start part b with the starter prompt in `docs/agent/session-prompt.md`, task RS-71 part b; read this file and D-557…D-567, then the files named in the plan.
 
 ## Result
