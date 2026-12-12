@@ -12,7 +12,7 @@ SIGRAK is proprietary software of Arumi Studios ([`LICENSE`](LICENSE)). It inclu
 
 ## Material from Arumi Studios' Fondasi
 
-Copied from Fondasi at commit `fe88569` (D-490): docs in `docs/fondasi/`, the server scripts and templates in `deploy/server/base/`, and the skills in `.claude/skills/` (`sigrak-*` and `bahasa-indonesia-plain`). Fondasi has the same owner and the same proprietary licence (`LicenseRef-ArumiStudios-Proprietary`), so this material is covered by SIGRAK's [`LICENSE`](LICENSE) and is not a third-party component. Index and SIGRAK's changes: [`docs/fondasi/README.md`](docs/fondasi/README.md).
+Copied from Fondasi at commit `fe88569`, with `docs/fondasi/decisions.md` and `school-admin.md` refreshed from `b68fd7f` (D-490, RS-64): docs in `docs/fondasi/`, the server scripts and templates in `deploy/server/base/`, and the skills in `.claude/skills/` (`sigrak-*` and `bahasa-indonesia-plain`). Fondasi has the same owner and the same proprietary licence (`LicenseRef-ArumiStudios-Proprietary`), so this material is covered by SIGRAK's [`LICENSE`](LICENSE) and is not a third-party component. Index and SIGRAK's changes: [`docs/fondasi/README.md`](docs/fondasi/README.md).
 
 ## Used under the owner's commercial licence
 

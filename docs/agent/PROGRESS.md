@@ -18,7 +18,6 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
 | R3-10 | First server trial on the production VPS (owner, D-485) | in-progress (`sigrak-1` live at S9; ops stack and load test remain; GlitchTip 7 from #116 not tried on `sigrak-1` yet) | igi/vigilant-heisenberg-0zayzd | R3-09 | `tasks/R3-00-*.md` |
-| RS-64 | Research pack check (`risetsigrak` `41f31f9` + summaries of 2026-12-12), Excalidraw review, Fondasi uptake since `fe88569` | in-progress | igi/nifty-allen-wt0045 | RS-49 | `tasks/RS-64-research-pack-excalidraw-fondasi.md` |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
 
 ## Review and blocked
@@ -35,6 +34,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 | RS-15 | Agent pre-check of draft data against official sources: CP, taxonomy and regulation registry, regulation extracts, calendars; flag doubtful items with reason and source location (D-447) | review (82 flags, 9 high; `docs/drafts/data-precheck/README.md`) | igi/dazzling-franklin-5i1w8n | — | flag list per data set |
 | RS-16 | Logo brief for Codex in `ai/`: full colour, single colour, negative, 16 px (D-448); both wordmark cases (D-462); round 1 picked: C, lower case (D-515); round 2 requested in isometric (D-516) | review | igi/dazzling-franklin-5i1w8n | — | `ai/` brief |
 | RS-55 | Policy scan 2026 (STEM, uncovered Kemendikdasmen/Kemenag policies); owner answered all but Q13 (D-536…D-539) | review | claude/project-thread-e7ss69 | — | `tasks/RS-55-policy-scan-2026.md` |
+| RS-64 | Research pack check (`risetsigrak` `41f31f9`), Excalidraw review, Fondasi uptake to `b68fd7f` | review (owner interview pending) | igi/nifty-allen-wt0045 | RS-49 | `docs/drafts/research-pack-adoption.md`, `excalidraw-evaluation.md`, `fondasi-uptake.md` |
 | P4-01 | Buku Induk and Dapodik sync design | blocked (upcoming, D-161) | main | D-157, D-158 | `docs/drafts/buku-induk-dapodik.md` |
 
 ## Next
@@ -50,8 +50,8 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 Newest first, at most five, a few lines each; details go in the task file (D-433).
 
+- 2026-12-13 (RS-64, PR #130) — Research pack (`risetsigrak` `41f31f9`) is in SIGRAK at source and decision level, not in specs or data; D-172 still contradicts D-532. Excalidraw: later, for a Peta konsep board only; own board for the IFP. Fondasi checked to `b68fd7f`: `decisions.md` and `school-admin.md` refreshed, F-052 and seven data sets wait for the owner. **Owner:** one interview on the open items in the three drafts.
 - 2026-12-13 (RS-58, PR #129) — 13 role agents in `.claude/agents/` with write scopes enforced by a frontmatter hook (`.claude/hooks/agent-scope.py`), skills `sigrak-review` and `sigrak-interview`; findings on agent loading, `--agent orchestrator`, trust and workflows in the task file. **Next:** RS-59 (permission rules; agent hooks only run in a trusted folder).
 - 2026-12-12 (RS-57, PR #127) — Start reading cut from 46,239 to 19,818 bytes; inactive rows in `BACKLOG.md`; decision log split into `docs/agent/decisions/<area>.md` with `DECISIONS.md` as the guide (D-433 rewritten); `WORKFLOW.md`, `sigrak-session` and the task template carry the D-544 fields, the open-PR check and the early-PR claim. **Next:** RS-58 and RS-61 in parallel.
 - 2026-12-12 (RS-56) — Owner settled the agent operating model in eight interview rounds (D-540…D-547); follow-ups RS-57…RS-63, RS-45 is pilot 2 (`tasks/RS-56-agent-operating-model.md`). **Owner:** run the review round (RS-61) and set the GitHub ruleset once RS-59 lands.
 - 2026-12-10 (RS-55 owner answers) — D-536…D-539 recorded; extract `docs/data/regulations/local-content-permendikdasmen-22-2026.json` (draft). RS-18 can start from Permendikdasmen 22/2026 when the owner gives the go.
-- 2026-12-10 (regulation sources) — Owner copies of Permendikdasmen 12, 20, 21 and 22/2026 and text extracts of 28/2026, Kepmendikdasmen 198/2026 and 63/2026, the BSKAP STEM guide and SE Sekjen 6/2026 added to `docs/sources/` (rows and SHA-256 in its README); `policy-scan-2026-12.md` updated; no extracts yet.

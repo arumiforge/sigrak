@@ -2,7 +2,8 @@
 
 SIGRAK started from Fondasi, Arumi Studios' shared foundation repository (D-408). Since D-490 SIGRAK keeps its own
 copies of what it uses: nothing in this repository needs the Fondasi repository to work. The files in this folder
-were copied from Fondasi at commit `fe88569` (2026-11-29). They are SIGRAK's own: SIGRAK may adapt them to its
+were copied from Fondasi at commit `fe88569` (2026-11-29); `decisions.md` and `school-admin.md` were refreshed from
+`b68fd7f` (2026-12-13, RS-64). They are SIGRAK's own: SIGRAK may adapt them to its
 conditions, and Fondasi itself is never changed from here.
 
 - **Which rule wins:** an `F-…` rule applies in SIGRAK unless a `D-…` decision in the
@@ -16,7 +17,7 @@ conditions, and Fondasi itself is never changed from here.
 
 ## What SIGRAK copied
 
-| SIGRAK copy | Fondasi source (`fe88569`) |
+| SIGRAK copy | Fondasi source (`fe88569`; `decisions.md`, `school-admin.md` at `b68fd7f`) |
 | --- | --- |
 | `docs/fondasi/*.md` (this folder) | `docs/<same name>` |
 | [`deploy/server/base/setup.sh`](../../deploy/server/base/setup.sh), [`check.sh`](../../deploy/server/base/check.sh) | `server/setup.sh`, `server/check.sh` |
@@ -49,7 +50,7 @@ cloud environment, data requests and audits.
 | [assets.md](assets.md) | Minified served copies, versioned assets | F-018 |
 | [data.md](data.md) | How Fondasi data sets are built; boundaries in apps | F-003, F-035 |
 | [school-data.md](school-data.md) | Detailed student data in internal school apps | F-023 |
-| [school-admin.md](school-admin.md) | School administration feature catalog | F-040 |
+| [school-admin.md](school-admin.md) | School administration feature catalog (41 features; ADM-21 split into ADM-21, ADM-40, ADM-41; ADM-39) | F-040, F-048 |
 | [agent-workflow.md](agent-workflow.md) | How agents work in every repository | F-017 |
 
 ## SIGRAK changes
