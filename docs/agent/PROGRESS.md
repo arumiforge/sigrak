@@ -9,7 +9,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 **Phase R — total overhaul** (since 2026-11-27, D-388…D-411): SIGRAK is rebuilt on AdonisJS 7 + Inertia React 19 + PostgreSQL 18, with its own copies of the Fondasi material (D-490); feature freeze, the Phase 5 slices are rebuilt as R5 (D-406); scope SD/MI and SMP/MTs, built in parallel with one joint launch (D-520…D-524).
 
 - **Done:** R0, R1 foundation, R2 staff console, most of R3 (`sigrak-1` live since 2026-12-02), UX-01…UX-05, UX-12b, UX-12c; product docs (phases 0–3).
-- **Now:** R3-10; the agent operating model (D-540…D-547): RS-58 and RS-61 in parallel, then RS-59 and the pilots RS-60 and RS-45. No Codex job open (`ai/JOBS.md`, D-517).
+- **Now:** R3-10; the agent operating model (D-540…D-547): RS-61, then RS-59 and the pilots RS-60 and RS-45 (RS-58 done). No Codex job open (`ai/JOBS.md`, D-517).
 - **After:** RS-46 (SMP/MTs data), R4 (new-stack docs with PDFs), R5 (Phase 5 slices, starting with the console Validator RS-62 and P5-04 content core).
 - Repository `arumiforge/sigrak`, clean history since 2026-11-27 (D-423); PR numbers below #94 in older task files refer to the previous repository. Owner's handbook: `docs/handbook/index.html` (update it with every decision that changes it).
 
@@ -40,7 +40,6 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
-| RS-58 | Thirteen role agents in `.claude/agents/` with strict write scopes, and the skills `sigrak-review` and `sigrak-interview` (D-540); check how the installed Claude Code loads the orchestrator and scopes writes per agent, and whether a dynamic workflow (ultracode) can run the role agents and keep their limits | todo | — | RS-56 | `.claude/agents/`, `.claude/skills/` |
 | RS-61 | Owner review round (D-547): a short review sheet per item for P2-09, P2-10, P4-22 and the RS-15 flags (one PR per data set; reviewer `Pemilik SIGRAK`, sets to `active`, subjects `curated`), and RS-06, RS-07, RS-09, RS-16, RS-42, RS-55 | todo | — | RS-56 | data sets in `docs/data/`, the task files |
 | RS-59 | Enforcement (D-543): permission rules in `.claude/settings.json` (deny push to `main` and force push, ask before writes under `docs/sources/`, role scopes); `.github/pull_request_template.md` with tier, task, decisions, checks, review section and screenshots (RS-50 adds its lines); owner guide for the GitHub ruleset on `main` | todo | — | RS-58 | `.claude/settings.json`, `.github/`, owner guide |
 | RS-60 | Feature inventory (D-546), pilot 1 (medium tier), run as a dynamic workflow (RS-56 plan): `docs/agent/feature-inventory.md` with implementation, verification and requirement status per feature; absorbs RS-43 (the handbook's 72 citations of removed IDs, resolved with *Removed IDs* in `DECISIONS.md`, and old-stack wording: VPS-disk storage, 7-day trial, Typst "after the spike"; the handbook links to the inventory) | todo | — | RS-58 | `docs/agent/feature-inventory.md`, `docs/final/developer-handbook.md`, `docs/pdf/src/` |
@@ -50,8 +49,8 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 Newest first, at most five, a few lines each; details go in the task file (D-433).
 
+- 2026-12-13 (RS-58, PR #129) — 13 role agents in `.claude/agents/` with write scopes enforced by a frontmatter hook (`.claude/hooks/agent-scope.py`), skills `sigrak-review` and `sigrak-interview`; findings on agent loading, `--agent orchestrator`, trust and workflows in the task file. **Next:** RS-59 (permission rules; agent hooks only run in a trusted folder).
 - 2026-12-12 (RS-57, PR #127) — Start reading cut from 46,239 to 19,818 bytes; inactive rows in `BACKLOG.md`; decision log split into `docs/agent/decisions/<area>.md` with `DECISIONS.md` as the guide (D-433 rewritten); `WORKFLOW.md`, `sigrak-session` and the task template carry the D-544 fields, the open-PR check and the early-PR claim. **Next:** RS-58 and RS-61 in parallel.
 - 2026-12-12 (RS-56) — Owner settled the agent operating model in eight interview rounds (D-540…D-547); follow-ups RS-57…RS-63, RS-45 is pilot 2 (`tasks/RS-56-agent-operating-model.md`). **Owner:** run the review round (RS-61) and set the GitHub ruleset once RS-59 lands.
 - 2026-12-10 (RS-55 owner answers) — D-536…D-539 recorded; extract `docs/data/regulations/local-content-permendikdasmen-22-2026.json` (draft). RS-18 can start from Permendikdasmen 22/2026 when the owner gives the go.
 - 2026-12-10 (regulation sources) — Owner copies of Permendikdasmen 12, 20, 21 and 22/2026 and text extracts of 28/2026, Kepmendikdasmen 198/2026 and 63/2026, the BSKAP STEM guide and SE Sekjen 6/2026 added to `docs/sources/` (rows and SHA-256 in its README); `policy-scan-2026-12.md` updated; no extracts yet.
-- 2026-12-10 (Codex round 3) — J-05, J-06, J-09, J-10 and J-11 merged and installed (`done`, `ai/JOBS.md`). **Owner:** delete the merged branch `art/codex-20261210-site-share-roles` on GitHub.
