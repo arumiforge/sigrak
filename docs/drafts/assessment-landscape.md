@@ -149,7 +149,7 @@ The MAP codes stay as section references, which saves writing and keeps one sour
 | Innovation | Value for SD/MI | SIGRAK fit | When |
 |---|---|---|---|
 | Game-based assessment | Engagement, process data | Class level now (Game kelas, D-172); per student with the student session | Now / Nanti |
-| Scenario and simulation tasks | Real-life literacy and numeracy | LKPD patterns + Pustaka simulasi sains AE/Aplikasi matematika dinamis AF embeds (P4-16) | Wave 2–3 |
+| Scenario and simulation tasks | Real-life literacy and numeracy | LKPD patterns + PhET/GeoGebra embeds (P4-16) | Wave 2–3 |
 | Confidence marks | Metacognition | Paper "yakin/ragu" column, read by Pindai LJK | Baru |
 | Error / misconception analysis | Targeted remedial | Distractor tags (§4) | Baru |
 | Multimodal evidence (photo, audio, video) | Skills, reading aloud, ibadah practice | Photos now (A10); audio and short video need disk limits (D-114) | Photo now, audio later |

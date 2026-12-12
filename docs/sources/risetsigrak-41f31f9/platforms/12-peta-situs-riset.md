@@ -29,8 +29,8 @@ Temukan situs asal, bagian yang dipelajari, dan bab yang memakai temuan tersebut
 
 | Situs sumber | Bagian yang dipelajari | Temuan di panduan |
 |---|---|---|
-| Aplikasi kuis K | Laporan per peserta dan butir, ketepatan jawaban, dan mode kertas. | [Pembanding asesmen dari game](../catalog/14-game-ifp-dan-asesmen.md#pembanding-yang-menunjukkan-cara-lain) |
-| Aplikasi aktivitas kelas J | Templat dan aktivitas yang bisa dicetak atau diberikan sebagai tugas. | [Pembanding pasar](../chapters/02-peta-pasar-dan-pesaing.md#produk-yang-sudah-dapat-dipilih-sekolah) |
+| Wayground (Quizizz) | Laporan per peserta dan butir, ketepatan jawaban, dan mode kertas. | [Pembanding asesmen dari game](../catalog/14-game-ifp-dan-asesmen.md#pembanding-yang-menunjukkan-cara-lain) |
+| Wordwall | Templat dan aktivitas yang bisa dicetak atau diberikan sebagai tugas. | [Pembanding pasar](../chapters/02-peta-pasar-dan-pesaing.md#produk-yang-sudah-dapat-dipilih-sekolah) |
 | Aplikasi jurnal guru L | Jurnal, presensi, pusat penilaian, dan paket untuk guru. | [Pembanding pasar](../chapters/02-peta-pasar-dan-pesaing.md#produk-yang-sudah-dapat-dipilih-sekolah) |
 | Platform AI guru M | Paket perangkat ajar dan asesmen guru serta supervisi kepala sekolah. | [Pembanding pasar](../chapters/02-peta-pasar-dan-pesaing.md#produk-yang-sudah-dapat-dipilih-sekolah) |
 | Generator modul ajar N | Generator modul, lembar kerja, dan rubrik untuk satu pertemuan. | [Pembanding pasar](../chapters/02-peta-pasar-dan-pesaing.md#produk-yang-sudah-dapat-dipilih-sekolah) |

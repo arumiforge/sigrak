@@ -13,7 +13,7 @@
 
 ## Goal
 
-Apply D-550 and D-551 to the docs outside the research archive: competitor product names become the neutral labels used in `docs/sources/risetsigrak-41f31f9/`, and links to competitor sites are removed. Names of government programs and portals, schools, researchers and general tools stay, as do official, academic and journal links.
+Apply D-550 and D-551 (rewritten in this task to the owner's middle line) across the repository: direct competitors of SIGRAK (school administration and attendance, teacher journals, counselling apps, school suites, IFP content and game portals, AI lesson and module generators) carry the neutral labels of `docs/sources/risetsigrak-41f31f9/` and lose their links. General teacher tools keep their names, also in the archive, the Konteks digest and the Fondasi copies that RS-64 had labelled. Names of government programs and portals, schools and researchers stay, as do official, academic and journal links.
 
 ## Read first
 
@@ -24,7 +24,7 @@ Apply D-550 and D-551 to the docs outside the research archive: competitor produ
 
 - `docs/final/research-digest.md`, `docs/final/ifp-classroom.md` and their `docs/pdf/src/` copies; the rebuilt PDFs
 - `docs/drafts/administration-features.md`, `docs/drafts/lkpd-exploration.md`, `docs/drafts/assessment-landscape.md`
-- `docs/agent/tasks/P4-16-lkpd-exploration.md`, `docs/agent/tasks/P4-02-ifp-classroom.md`, `docs/agent/decisions/product.md` (D-… on embedded third-party tools, edited in place), `docs/data/regulations/coding-ai-learning-bskap-2025.json` (agent note only)
+- `docs/agent/tasks/P4-02-ifp-classroom.md`, `docs/agent/decisions/product.md` (D-550) and `domain.md` (D-551) rewritten in place; `docs/fondasi/README.md`, `docs/fondasi/school-admin.md`; the archive files, `README.md` and `SHA256SUMS`; `docs/sources/Konteks_SIGRAK_untuk_Agen.md`
 
 The list that maps names to labels is not kept in the repository.
 
@@ -38,7 +38,9 @@ The list that maps names to labels is not kept in the repository.
 
 Done in PR #132 (approving PR).
 
-- Competitor names in the files above now carry the labels of `docs/sources/risetsigrak-41f31f9/`; products not in the archive got new labels from AN onward. Links to product sites, app store pages and news URLs whose path names a product were removed; the fact stays without the name. Official, academic, journal and other news links stay.
-- `docs/pdf/research-digest.pdf` and `docs/pdf/ifp-classroom.pdf` rebuilt; `check.cjs` reports no English prose; `pdftotext` of both finds no names.
-- Kept on purpose (the repo-wide grep still matches these): the generic device term "papan interaktif" / *Papan Interaktif Digital*; general tools (Canva, H5P and its desktop editor, Genspark, open-source libraries); government apps and programs; the verbatim quote of the BSKAP coding guide in `coding-ai-learning-bskap-2025.json` (`text`, "Scratch dan Python"), since it is official text; government documents in `docs/sources/*.txt` kept as received; ordinary words that contain a name ("from scratch", "prosedural", `skipInliningFonts`) and `vendor/`.
+- Direct competitors in the files above carry the archive labels; products not in the archive got new labels from AN onward. Their product, app store and news links whose path names them were removed; the fact stays without the name.
+- General teacher tools (quiz, activity, simulation, coding, 3D, AR and VR, class platforms, reading and offline libraries, typing, answer-sheet scanning) were given their names back everywhere, archive JSON included. Their links removed by RS-64 in the archive are not restored: the originals live only in the source repository.
+- Borderline calls: EvalBee and Assemblr EDU count as general tools; Kelas Pintar, Sekolah.mu, MagicSchool and Teachy as direct competitors. The owner may move one; the label and name swap is a find and replace.
+- `docs/pdf/research-digest.pdf` and `docs/pdf/ifp-classroom.pdf` rebuilt; `check.cjs` reports no English prose; `pdftotext` of both finds no direct-competitor names. Archive `SHA256SUMS` regenerated.
+- Kept on purpose: the generic device term "papan interaktif" / *Papan Interaktif Digital*; government apps and programs; government documents in `docs/sources/*.txt`, kept as received.
 - No follow-ups.

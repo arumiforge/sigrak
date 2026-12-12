@@ -140,10 +140,10 @@ Penelusuran literatur pada 2026-11-09 (tugas P4-16): artikel jurnal Indonesia 20
 | Berpikir komputasional tanpa komputer (unplugged) | **Kuat**: satu studi terkontrol ditambah satu kajian | Fahrudin dkk. 2026 (NG 0,63 lawan 0,34); kajian Meyrena dkk. 2025 (13 studi) |
 | Preset model pembelajaran (PBL, PjBL, RADEC, TaRL, STEM, CTL) | Baik, kebanyakan satu kelompok | Nuwair dkk. 2026 RADEC (NG 0,64 lawan 0,25) |
 | Langkah pembelajaran mendalam | Sedang, NG 0,41–0,61 | Rosyada & Rezania 2026; Isnaeni & Indrawati 2026 |
-| Umpan balik langsung (gaya Aplikasi LKPD interaktif AO) | Sedang; mungkin efek kebaruan | Inanta dkk. 2026 (NG 0,78) |
+| Umpan balik langsung (gaya Liveworksheets) | Sedang; mungkin efek kebaruan | Inanta dkk. 2026 (NG 0,78) |
 | Cetak hybrid dengan QR | Sedang | Nugroho dkk. 2025 (NG 0,76); kajian Afifah & Hasyim 2026 |
 | Jalur berdiferensiasi | Sedang, sampel kecil | Agustina dkk. 2026 TaRL (n = 16) |
-| AR | Lemah: hanya validitas atau post-test | Nanda dkk. 2026 (Aplikasi AR edukasi AN) |
+| AR | Lemah: hanya validitas atau post-test | Nanda dkk. 2026 (Assemblr EDU) |
 | Escape room, perburuan harta karun, permainan papan, lapbook, LKPD kokurikuler/P5, LKPD ABK | **Tidak ditemukan studi teruji untuk SD** | — |
 
 Data kebutuhan: 70% murid kelas V bosan dengan LKPD yang monoton dan 65% merasa LKPD yang tidak kontekstual sulit (Sutriono dkk. 2026). Guru meminta gambar, petunjuk sederhana, video pendek, umpan balik langsung, pengerjaan bertahap, dan akses lewat HP (Putri, Wiguna & Suardipa 2026). Guru sudah paling banyak memakai AI untuk merencanakan modul ajar dan LKPD, dengan risiko ketergantungan dan informasi keliru (Putri, Dwiani dkk. 2026).
@@ -156,12 +156,12 @@ Dari laporan riset P4-16 (2026-11-09). Semuanya **terverifikasi dari abstrak** k
 |---|---|---|---|
 | Ningsih & Rigianti 2026, *CJPE* 9(2), [tautan](https://e-journal.my.id/cjpe/article/download/8367/5356/41407) | Numerasi, pembelajaran mendalam | Hanya validitas dan kepraktisan | — |
 | Istianah, Muktadir dkk. 2026, *Pendas* 11(3), [tautan](https://journal.unpas.ac.id/index.php/pendas/article/download/59273/34938) | Think Talk Write bergamifikasi, narasi sejarah, V, n = 40 | 100% tuntas, tanpa kontrol | Menulis |
-| Malasari dkk. 2025, *Pendas* 10(3), [tautan](https://www.journal.unpas.ac.id/index.php/pendas/article/download/28327/17049/123537) | LKPD Aplikasi aktivitas kelas J, IV, n = 27 | Ketuntasan 80–88% terhadap KKM 75 | Game |
-| Sari & Setya 2025, *Pendas* 10(4), [tautan](https://journal.unpas.ac.id/index.php/pendas/article/view/38767) | Aplikasi LKPD interaktif AO matematika, V | NG 0,49 | Digital |
-| Zajirah dkk. 2026, *PENDIKDAS* 7(1), [tautan](https://jurnal.habi.ac.id/index.php/Pendikdas/article/download/1078/606) | Aplikasi LKPD interaktif AO IPAS, V, n = 24 | NG 0,70 | Digital |
-| Aulia dkk. 2026, JPPSD 6(2), [tautan](https://ojs.unm.ac.id/jppsd/article/download/90238/37979) | Aplikasi LKPD interaktif AZ, Pendidikan Pancasila, V | NG 0,75 | Digital |
+| Malasari dkk. 2025, *Pendas* 10(3), [tautan](https://www.journal.unpas.ac.id/index.php/pendas/article/download/28327/17049/123537) | LKPD Wordwall, IV, n = 27 | Ketuntasan 80–88% terhadap KKM 75 | Game |
+| Sari & Setya 2025, *Pendas* 10(4), [tautan](https://journal.unpas.ac.id/index.php/pendas/article/view/38767) | Liveworksheets matematika, V | NG 0,49 | Digital |
+| Zajirah dkk. 2026, *PENDIKDAS* 7(1), [tautan](https://jurnal.habi.ac.id/index.php/Pendikdas/article/download/1078/606) | Liveworksheets IPAS, V, n = 24 | NG 0,70 | Digital |
+| Aulia dkk. 2026, JPPSD 6(2), [tautan](https://ojs.unm.ac.id/jppsd/article/download/90238/37979) | Wizer.me, Pendidikan Pancasila, V | NG 0,75 | Digital |
 | Dhiba dkk. 2026, JPPSD 6(1), [tautan](https://ojs.unm.ac.id/jppsd/article/download/87289/37291) | e-LKPD "Buria", IPAS, V | NG 0,76 | Digital |
-| Liana dkk. 2026, Unimed JGK 10(4), [doi](https://doi.org/10.24114/jgk.v10i4.76570) | PBL (Canva + Aplikasi LKPD interaktif AO), V, n = 11 | NG 0,585, p = 0,000 | Penulis meminta kelas kontrol |
+| Liana dkk. 2026, Unimed JGK 10(4), [doi](https://doi.org/10.24114/jgk.v10i4.76570) | PBL (Canva + Liveworksheets), V, n = 11 | NG 0,585, p = 0,000 | Penulis meminta kelas kontrol |
 | Amisa dkk. 2026, *Pendas* 11(3), [tautan](https://journal.unpas.ac.id/index.php/pendas/article/download/58809/34481) | Suku Insana (NTT), IPAS, IV | NG 0,72 | Konteks lokal |
 | Nurcahyani & Puspita 2025, JPPGSD 13(7), [doi](https://doi.org/10.26740/jppgsd.v13i7.70521) | "Jelajah Surabaya", keragaman budaya, V | NG 0,58–0,63 | Konteks lokal |
 | Siska & Julianto 2026, JPPGSD 14(3), [doi](https://doi.org/10.26740/jppgsd.v14i3.77223) | Etnosains, wujud zat, n = 25 | NG 0,71, p = 0,000 | Konteks lokal |
@@ -266,12 +266,12 @@ Halaman vendor dicek 2026-11-09 (P4-16). Rincian: `lkpd-exploration.md` §9. Kep
 |---|---|---|
 | H5P lewat `h5p-standalone` (MIT) | Pemutar yang bisa di-host sendiri; pustaka sisi server H5P berlisensi GPL, jadi pakai pemutar standalone saja | resmi |
 | Google `<model-viewer>` (Apache-2.0) | 3D dan AR di HP tanpa aplikasi; iOS butuh USDZ; Android butuh Google Play Services for AR | resmi |
-| Pustaka simulasi sains AE | Gratis, ada terjemahan Indonesia; pemakaian komersial simulasi CC-BY butuh lisensi terpisah | resmi; lisensi perlu dipastikan |
-| Aplikasi matematika dinamis AF | Gratis hanya untuk pemakaian nonkomersial; produk berbayar butuh lisensi | resmi; lisensi perlu dipastikan |
-| Aplikasi AR edukasi AN | Guru belajar.id mendapat kuota gratis (10 Edu Kit per hari, unggahan 2025-05-02); harga rupiah, paket embed, dan akses murid tanpa login belum terverifikasi | sekunder / belum terverifikasi |
-| Aplikasi aktivitas kelas J, Aplikasi kuis K | Murid bergabung tanpa akun; paket gratisnya kecil (paket dasar Aplikasi aktivitas kelas J: 3 aktivitas) | resmi |
-| Platform WebAR CD | Platform hosting ditutup 2026-02-28; proyek dihapus setelah 2027-02-28 | resmi |
-| Aplikasi tur VR BJ | Mati sejak 2021 | resmi |
+| PhET | Gratis, ada terjemahan Indonesia; pemakaian komersial simulasi CC-BY butuh lisensi terpisah | resmi; lisensi perlu dipastikan |
+| GeoGebra | Gratis hanya untuk pemakaian nonkomersial; produk berbayar butuh lisensi | resmi; lisensi perlu dipastikan |
+| Assemblr EDU | Guru belajar.id mendapat kuota gratis (10 Edu Kit per hari, unggahan 2025-05-02); harga rupiah, paket embed, dan akses murid tanpa login belum terverifikasi | sekunder / belum terverifikasi |
+| Wordwall, Wayground (dulu Quizizz) | Murid bergabung tanpa akun; paket gratisnya kecil (Wordwall Basic: 3 aktivitas) | resmi |
+| 8th Wall | Platform hosting ditutup 2026-02-28; proyek dihapus setelah 2027-02-28 | resmi |
+| Google Expeditions | Mati sejak 2021 | resmi |
 | Web NFC; suara bicara `id-ID` | NFC hanya di Chrome Android dan masih eksperimen; suara bergantung pada perangkat | resmi |
 | SIBI (Buku Kemendikdasmen) | Bisa ditautkan per buku dan halaman; lisensi SIBI menutup kemungkinan draf AI dari Buku Guru (buku hanya rujukan) | resmi; D-317 |
 
@@ -331,7 +331,7 @@ Versi dicek 2026-10-30; alat pemantauan 2026-10-31. Baris yang hanya menyangkut 
 | Tanggal libur SKB 3 Menteri dan nomor SKB 2027 | Hari efektif | D-254 |
 | Versi Android dan WebView IFP Kemendikdasmen | Game kelas | D-179 |
 | Keberadaan "Platform AI Guru" kementerian; klaim Platform kurikulum AI BG | Persaingan | §11 |
-| Lisensi komersial Pustaka simulasi sains AE dan Aplikasi matematika dinamis AF; harga dan akses tanpa login Aplikasi AR edukasi AN | Embed LKPD (D-337) | `lkpd-exploration.md` §9 |
+| Lisensi komersial PhET dan GeoGebra; harga dan akses tanpa login Assemblr EDU | Embed LKPD (D-337) | `lkpd-exploration.md` §9 |
 | Kolom rincian galat 429 Gemini | Rotasi kunci | `ai-provider-engine.md` |
 | Masa simpan wajib menurut hukum untuk rapor, data ijazah, hasil supervisi | Pengaturan retensi di konsol (D-318) | pertanyaan terbuka P4-13 S6 |
 | Contoh PKKS dari pengawas Kudus | Pencocokan instrumen PKKS (D-324) | pemilik |

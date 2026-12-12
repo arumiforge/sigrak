@@ -724,8 +724,8 @@ Reason: owner's choice; the LKPD is a daily teacher tool.
 
 ### D-337 — Third-party embeds only where the licence clearly allows it
 Accepted · 2026-11-09 · P4-16 · owner's choice (Q9)
-A third-party tool (Pustaka simulasi sains AE, Aplikasi matematika dinamis AF, Aplikasi AR edukasi AN, others) is embedded only when its licence clearly allows use inside a paid product like SIGRAK. Otherwise SIGRAK shows a link or QR only (D-330). The licence check is recorded in the embed allowlist.
-Reason: Pustaka simulasi sains AE and Aplikasi matematika dinamis AF restrict commercial use; Aplikasi AR edukasi AN terms are unverified.
+A third-party tool (PhET, GeoGebra, Assemblr EDU, others) is embedded only when its licence clearly allows use inside a paid product like SIGRAK. Otherwise SIGRAK shows a link or QR only (D-330). The licence check is recorded in the embed allowlist.
+Reason: PhET and GeoGebra restrict commercial use; Assemblr EDU terms are unverified.
 
 ### D-338 — Staff powers fixed in code, scopes editable
 Accepted · 2026-11-09 · P4-17 · owner's choice (RQ1), keeps D-314
@@ -1247,8 +1247,8 @@ Reason: the SKB says teachers "wajib memverifikasi" AI output and must state an 
 
 ### D-550 — Ideas from other platforms, in SIGRAK's own form, without references
 Accepted · 2026-12-13 · RS-64 · owner's choice (interview)
-Research on other learning platforms and competing products is idea research: what already exists is adapted and improved by SIGRAK and becomes SIGRAK's own idea. Ideas, mechanics and flows may be used; text is rewritten, names, art and assets are made new, items are written by SIGRAK, nothing is copied as is. SIGRAK's docs, data and features record no references to those platforms: no product names, no links, no source trail. Market notes describe what is common in the market, price ranges and the gaps SIGRAK fills, without naming products (RS-10).
-Reason: the owner wants the best ideas in SIGRAK as SIGRAK's ideas; references to competitors no longer need to be kept.
+Research on other learning platforms and competing products is idea research: what already exists is adapted and improved by SIGRAK and becomes SIGRAK's own idea. Ideas, mechanics and flows may be used; text is rewritten, names, art and assets are made new, items are written by SIGRAK, nothing is copied as is. SIGRAK's docs, data and features record no references to direct competitors, products that do what SIGRAK does (school administration and attendance, teacher journals, counselling apps, school suites, IFP content and game portals, AI lesson and module generators): no names, no links, no source trail; where one must be told apart, it gets a neutral label (kind plus letter, as in the research archive). General tools teachers use (quiz, activity, simulation, coding, 3D, AR and VR, class platforms, reading and offline libraries, typing, answer-sheet scanning) keep their names and official links. Market notes describe what is common in the market, price ranges and the gaps SIGRAK fills, without naming direct competitors (RS-10).
+Reason: the owner wants the best ideas in SIGRAK as SIGRAK's ideas and no references to competitors; naming the general tools teachers already know keeps the docs clear.
 
 ### D-552 — Follow-ups from the research pack
 Accepted · 2026-12-13 · RS-64 · owner's choice (interview)

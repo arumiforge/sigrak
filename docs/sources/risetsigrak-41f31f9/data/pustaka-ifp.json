@@ -4971,7 +4971,7 @@
     {
       "id": "ifp-i-aplikasi-koding-blok-y-versi-anak",
       "konsep": "simulasi-kode",
-      "nama": "Aplikasi koding blok Y versi anak",
+      "nama": "Scratch versi anak",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -4980,7 +4980,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi koding blok Y versi anak",
+          "nama": "Scratch versi anak",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -4992,7 +4992,7 @@
     {
       "id": "ifp-i-aplikasi-koding-blok-y",
       "konsep": "simulasi-kode",
-      "nama": "Aplikasi koding blok Y",
+      "nama": "Scratch",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5001,7 +5001,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi koding blok Y",
+          "nama": "Scratch",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5012,7 +5012,7 @@
     {
       "id": "ifp-i-aplikasi-koding-z",
       "konsep": "simulasi-kode",
-      "nama": "Aplikasi koding Z",
+      "nama": "CodeMonkey",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5021,7 +5021,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi koding Z",
+          "nama": "CodeMonkey",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5258,7 +5258,7 @@
     {
       "id": "ifp-i-aplikasi-aktivitas-kelas-x",
       "konsep": "editor-game",
-      "nama": "Aplikasi aktivitas kelas X",
+      "nama": "Educaplay",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5267,7 +5267,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi aktivitas kelas X",
+          "nama": "Educaplay",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5279,7 +5279,7 @@
     {
       "id": "ifp-i-aplikasi-kuis-u",
       "konsep": "kuis-papan",
-      "nama": "Aplikasi kuis U",
+      "nama": "Kahoot!",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5288,7 +5288,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi kuis U",
+          "nama": "Kahoot!",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5300,7 +5300,7 @@
     {
       "id": "ifp-i-aplikasi-kuis-w",
       "konsep": "kuis-papan",
-      "nama": "Aplikasi kuis W",
+      "nama": "Baamboozle",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5309,7 +5309,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi kuis W",
+          "nama": "Baamboozle",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5321,7 +5321,7 @@
     {
       "id": "ifp-i-aplikasi-kuis-v",
       "konsep": "kuis-papan",
-      "nama": "Aplikasi kuis V",
+      "nama": "Blooket",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5330,7 +5330,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi kuis V",
+          "nama": "Blooket",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5342,7 +5342,7 @@
     {
       "id": "ifp-i-pustaka-model-3d-ab",
       "konsep": "bangun-ruang",
-      "nama": "Pustaka model 3D AB",
+      "nama": "Sketchfab",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5351,7 +5351,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Pustaka model 3D AB",
+          "nama": "Sketchfab",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5363,7 +5363,7 @@
     {
       "id": "ifp-i-aplikasi-anatomi-3d-ac",
       "konsep": "organ-tubuh",
-      "nama": "Aplikasi anatomi 3D AC",
+      "nama": "BioDigital",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5372,7 +5372,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi anatomi 3D AC",
+          "nama": "BioDigital",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5384,7 +5384,7 @@
     {
       "id": "ifp-i-situs-permainan-belajar-ad",
       "konsep": "editor-game",
-      "nama": "Situs permainan belajar AD",
+      "nama": "Topmarks",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5393,7 +5393,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Situs permainan belajar AD",
+          "nama": "Topmarks",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5404,7 +5404,7 @@
     {
       "id": "ifp-i-pustaka-simulasi-sains-ae",
       "konsep": "refleksi-inquiry",
-      "nama": "Pustaka simulasi sains AE",
+      "nama": "PhET",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5413,7 +5413,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Pustaka simulasi sains AE",
+          "nama": "PhET",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5446,7 +5446,7 @@
     {
       "id": "ifp-i-aplikasi-matematika-dinamis-af",
       "konsep": "simetri-transformasi",
-      "nama": "Aplikasi matematika dinamis AF",
+      "nama": "GeoGebra",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5455,7 +5455,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi matematika dinamis AF",
+          "nama": "GeoGebra",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5466,7 +5466,7 @@
     {
       "id": "ifp-i-aplikasi-kuis-k",
       "konsep": "kuis-papan",
-      "nama": "Aplikasi kuis K",
+      "nama": "Wayground (Quizizz)",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5475,7 +5475,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi kuis K",
+          "nama": "Wayground (Quizizz)",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5486,7 +5486,7 @@
     {
       "id": "ifp-i-aplikasi-aktivitas-kelas-j",
       "konsep": "editor-game",
-      "nama": "Aplikasi aktivitas kelas J",
+      "nama": "Wordwall",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5495,7 +5495,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi aktivitas kelas J",
+          "nama": "Wordwall",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],
@@ -5625,7 +5625,7 @@
     {
       "id": "ifp-i-aplikasi-koding-aa",
       "konsep": "kode-lintasan",
-      "nama": "Aplikasi koding AA",
+      "nama": "Blockly Games",
       "bentuk": "Rujukan platform",
       "mapel": "Umum",
       "label_jenjang": "Semua Kelas",
@@ -5634,7 +5634,7 @@
         {
           "id": "i",
           "label": "Penyedia konten IFP I",
-          "nama": "Aplikasi koding AA",
+          "nama": "Blockly Games",
           "status": "Kartu pada katalog publik. Cari judul untuk memilihnya di portal."
         }
       ],

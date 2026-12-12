@@ -63,7 +63,7 @@ Changes against the Fondasi originals at the commit the table above names. Each 
 | File | Change | Why |
 | --- | --- | --- |
 | all docs except `decisions.md` | A header naming the source and pointing here | D-490 |
-| `decisions.md`, `school-admin.md`, `counselling.md` | Names of competing products replaced by neutral labels (the research archive's labels, new ones from AG on); `PR-…` tags that named them renamed | D-551 |
+| `decisions.md`, `school-admin.md`, `counselling.md` | Names of directly competing products replaced by neutral labels (the research archive's labels); general teacher tools keep their names; `PR-…` tags that named them renamed | D-551 |
 | `conventions.md`, `agent-workflow.md` | The owner's email address replaced by a pointer to `CLAUDE.md` | No emails in copied docs (R3-13) |
 | `app-contract.md` | Paths to `check.sh` and the templates point to `deploy/server/base/`; backups 7 days locally with pgBackRest; off-site to IDCloudHost, R2 and B2 | D-490, D-404, D-430, D-484 |
 | `server-playbook.md` | Step 5: no Fondasi checkout on the server, only SIGRAK's at `/opt/apps/sigrak/src`; check path; SIGRAK's flow linked. Step 4: with a public IPv4 the SSH port is closed from outside once Tunnel SSH works | D-490, D-416, D-496 |
