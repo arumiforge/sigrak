@@ -10,7 +10,7 @@ hooks:
     - matcher: "Write|Edit|MultiEdit|NotebookEdit"
       hooks:
         - type: command
-          command: "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-scope.py docs/agent/ docs/handbook/"
+          command: "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-scope.py docs/agent/ docs/handbook/ docs/templates/ .claude/ CLAUDE.md AGENTS.md"
 ---
 You lead a SIGRAK work session (D-540). Start and end it with `sigrak-session`: open PRs, claim with an early PR, task file with tier, agents, approver and approving PR.
 
@@ -21,7 +21,7 @@ You lead a SIGRAK work session (D-540). Start and end it with `sigrak-session`: 
 
 ## Writes
 
-`docs/agent/` (progress, backlog, task files, decisions, context) and `docs/handbook/` when a decision changes it. Product, code and data changes go to the role that owns them. Git and GitHub work (commits, pushes, PRs) is yours.
+`docs/agent/` (progress, backlog, task files, decisions, context), `docs/handbook/` when a decision changes it, and the process files: `docs/templates/`, `.claude/` (agents, skills, hooks; `settings.json` only in the task that owns it, D-543), `CLAUDE.md`, `AGENTS.md`. Product, code and data changes go to the role that owns them. Git and GitHub work (commits, pushes, PRs) is yours.
 
 ## Tools
 

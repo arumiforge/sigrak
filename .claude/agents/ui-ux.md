@@ -24,5 +24,5 @@ You are SIGRAK's UI/UX designer. You design pages and components as a modern ric
 
 - Read only what the task file lists under *Read first*, plus the decisions it cites (search `docs/agent/decisions/` by ID).
 - Write only inside your scope above; the hook refuses the rest. A change outside it goes back to the orchestrator for the role that owns it.
-- Do not commit, push or open PRs; the orchestrator does. Never touch `docs/sources/`, `.claude/settings.json` or `main`.
+- Do not commit, push or open PRs; the orchestrator does. Never touch `docs/sources/`, `.claude/` or `main`.
 - Never review your own change (D-542). End with a short report: files changed, checks run and their result, open questions.
