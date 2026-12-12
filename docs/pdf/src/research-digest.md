@@ -218,8 +218,8 @@ Ditinjau 2026-11-04 (P4-02). Rincian: `docs/final/ifp-classroom.md`. Keputusan D
 |---|---|---|
 | Program IFP kementerian menargetkan 288.000+ sekolah paling lambat Des 2025; panel Android all-in-one 75 inci, 4K, multi-sentuh, dengan laptop dan hard disk konten; satu unit per sekolah pada 2025 (149.268 dari sasaran adalah SD), tiga per sekolah ditargetkan pada 2026; sering dipakai sebagai TV besar | [ANTARA 2025-10-07](https://www.antaranews.com/berita/5159673/mendikdasmen-pengiriman-papan-interaktif-ditargetkan-selesai-desember), [BBPMP Jatim](https://bbpmpjatim.kemendikdasmen.go.id/main/syarat-syarat-sekolah-penerima-ifp-dan-tipe-tipe-wilayahnya), [detikEdu 2025-10-23](https://www.detik.com/edu/sekolah/d-8174445/program-digitalisasi-pendidikan-berlanjut-dalam-5-tahun-sekolah-bakal-punya-6-ifp) | resmi + sekunder |
 | Versi Android dan WebView panel tidak dipublikasikan | — | belum terverifikasi; uji di unit nyata (D-179) |
-| Papan Interaktif (MANDAI): gratis, tanpa login, 42+ media, mengklaim 20.000+ sekolah; dibingkai sebagai ice breaking; tanpa TP, tanpa hasil | [papaninteraktif.com](https://papaninteraktif.com/) | resmi (situsnya) |
-| Game DigiEd: sekitar 70 judul gratis per jenjang dan mata pelajaran; penjelasan setelah tiap jawaban; Kuis Kelas dari templat Excel dimainkan sebagai tiga game; hanya daring; hasil tidak disimpan | [game.digitaleducation.id](https://game.digitaleducation.id/) | resmi (situsnya) |
+| Penyedia konten IFP D: gratis, tanpa login, 42+ media, mengklaim 20.000+ sekolah; dibingkai sebagai ice breaking; tanpa TP, tanpa hasil | halaman produk | resmi (situsnya) |
+| Platform game IFP C: sekitar 70 judul gratis per jenjang dan mata pelajaran; penjelasan setelah tiap jawaban; Kuis Kelas dari templat Excel dimainkan sebagai tiga game; hanya daring; hasil tidak disimpan | halaman produk | resmi (situsnya) |
 
 **Celah yang diisi SIGRAK:** keterkaitan dengan TP dan langkah RPM, hasil kelas per butir dan per TP, paket MI dan enam agama, Bahasa Jawa, luring, bentuk soal TKA, dan lembar panduan menjalankan aktivitas.
 
@@ -241,18 +241,18 @@ Pembanding per 2026-11-07 (P4-04). Kebanyakan vendor tidak memublikasikan daftar
 
 | Produk | Temuan | Tingkat |
 |---|---|---|
-| Kelas Pintar | Berfokus pada belajar; pembaruan Mar 2026 menambah asesmen otomatis untuk guru; Best Edutech App with AI (Selular Award, Jun 2026); mengklaim 1 juta+ murid | sekunder |
-| Gredu | Paket sekolah dengan aplikasi guru, orang tua, murid; status 2026 tidak jelas (CB Insights mencantumkan "Acquired", belum terverifikasi) | sekunder |
-| SmartSchool / MySCH.id | LMS, e-Rapor, CBT, PPDB; rencana 24 modul "belum final" pada 2021; kabarnya mulai Rp 2.000 per murid per bulan | sekunder (usang) |
-| Sigma Guru (iOS) | Kelas, nilai, presensi, pesan, kuis, rapor daring, SPP; tanpa AI atau perencanaan kurikulum | resmi (halaman toko) |
-| AIO Class | Presensi dengan Excel, jurnal dengan foto, CBT, poin perilaku, tabungan; freemium sekitar US$1,99 per bulan atau US$6,99–24,99 per tahun per guru; tanpa AI. Paling mirip dengan aplikasi administrasi pribadi guru | resmi (halaman toko), harga **(sesi)** |
-| InfraDigital | Penagihan SPP, termasuk pembayaran di warung mitra Tokopedia | sekunder **(sesi)** |
-| Edura School | Mengklaim "Automated Curriculum Generator" untuk ATP, Modul Ajar, Prota, Promes; halamannya diblokir | belum terverifikasi |
-| GuruInovatif Modul Generator | Modul ajar AI gratis untuk 1–4 JP dengan LKPD, rubrik, remedial; ada batas harian; tidak terhubung ke nilai atau jurnal | resmi (situsnya) |
+| Platform bimbel daring AW | Berfokus pada belajar; pembaruan Mar 2026 menambah asesmen otomatis untuk guru; Best Edutech App with AI (Selular Award, Jun 2026); mengklaim 1 juta+ murid | sekunder |
+| Platform sekolah digital AV | Paket sekolah dengan aplikasi guru, orang tua, murid; status 2026 tidak jelas (CB Insights mencantumkan "Acquired", belum terverifikasi) | sekunder |
+| Aplikasi BK sekolah AH | LMS, e-Rapor, CBT, PPDB; rencana 24 modul "belum final" pada 2021; kabarnya mulai Rp 2.000 per murid per bulan | sekunder (usang) |
+| Aplikasi administrasi guru BA (iOS) | Kelas, nilai, presensi, pesan, kuis, rapor daring, SPP; tanpa AI atau perencanaan kurikulum | resmi (halaman toko) |
+| Aplikasi administrasi guru BF | Presensi dengan Excel, jurnal dengan foto, CBT, poin perilaku, tabungan; freemium sekitar US$1,99 per bulan atau US$6,99–24,99 per tahun per guru; tanpa AI. Paling mirip dengan aplikasi administrasi pribadi guru | resmi (halaman toko), harga **(sesi)** |
+| Layanan pembayaran sekolah AY | Penagihan SPP, termasuk pembayaran di warung mitra Tokopedia | sekunder **(sesi)** |
+| Platform kurikulum AI BG | Mengklaim "Automated Curriculum Generator" untuk ATP, Modul Ajar, Prota, Promes; halamannya diblokir | belum terverifikasi |
+| Generator modul ajar N | Modul ajar AI gratis untuk 1–4 JP dengan LKPD, rubrik, remedial; ada batas harian; tidak terhubung ke nilai atau jurnal | resmi (situsnya) |
 | "Asisten Guru AI Kontekstual" BRIN (Des 2025) | Pustaka prompt, termasuk "Kurikulum Cinta" dan pembelajaran mendalam; prototipe riset | sekunder (detik) |
-| AI umum (Canva, Genspark, MagicSchool, Teachy, dan lainnya) | Pembuat rencana pembelajaran sekali jadi; guru menempelkan CP/TP sendiri | sekunder |
+| AI umum (Canva, Genspark, Generator rencana ajar AI BH, Generator rencana ajar AI BI, dan lainnya) | Pembuat rencana pembelajaran sekali jadi; guru menempelkan CP/TP sendiri | sekunder |
 
-Tidak ditemukan atau tidak bisa diverifikasi: Sekolah.mu, Jurnal Sekolah, Educa Studio, Kipin, Schoolmedia, Mapel.id, dan aplikasi Android "Administrasi Guru SD". Paket administrasi Excel gratis banyak dibagikan di blog dan bisa dipakai luring.
+Tidak ditemukan atau tidak bisa diverifikasi: Platform belajar daring AX, Aplikasi jurnal sekolah BB, Penyedia media ajar BC, Penyedia konten IFP G, Platform sekolah digital BD, Platform belajar daring BE, dan aplikasi Android "Administrasi Guru SD". Paket administrasi Excel gratis banyak dibagikan di blog dan bisa dipakai luring.
 
 ### 11.3 Celah dan kisaran harga
 
@@ -330,7 +330,7 @@ Versi dicek 2026-10-30; alat pemantauan 2026-10-31. Baris yang hanya menyangkut 
 | Tata letak kolom ekspor Dapodik 2026 (contoh anonim dari pemilik) | Impor Buku Induk | `buku-induk-dapodik.md` |
 | Tanggal libur SKB 3 Menteri dan nomor SKB 2027 | Hari efektif | D-254 |
 | Versi Android dan WebView IFP Kemendikdasmen | Game kelas | D-179 |
-| Keberadaan "Platform AI Guru" kementerian; klaim Edura School | Persaingan | §11 |
+| Keberadaan "Platform AI Guru" kementerian; klaim Platform kurikulum AI BG | Persaingan | §11 |
 | Lisensi komersial PhET dan GeoGebra; harga dan akses tanpa login Assemblr EDU | Embed LKPD (D-337) | `lkpd-exploration.md` §9 |
 | Kolom rincian galat 429 Gemini | Rotasi kunci | `ai-provider-engine.md` |
 | Masa simpan wajib menurut hukum untuk rapor, data ijazah, hasil supervisi | Pengaturan retensi di konsol (D-318) | pertanyaan terbuka P4-13 S6 |

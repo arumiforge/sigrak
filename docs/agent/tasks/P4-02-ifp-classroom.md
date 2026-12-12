@@ -8,7 +8,7 @@
 
 ## Goal
 
-Map how papaninteraktif.com and game.digitaleducation.id use the Interactive Flat Panel (IFP), and propose a SIGRAK feature for SD/MI that is tied to TP, RPM, and assessment instead of play alone.
+Map how two IFP content portals (Penyedia konten IFP D and Platform game IFP C) use the Interactive Flat Panel (IFP), and propose a SIGRAK feature for SD/MI that is tied to TP, RPM, and assessment instead of play alone.
 
 ## Read first
 
