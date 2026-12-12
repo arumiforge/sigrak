@@ -3,7 +3,7 @@
 - **Status:** draft · decisions accepted 2026-11-09 (D-252…D-328); P4-13 closed (D-372); §4 applied to `docs/final/` and the drafts 2026-11-10 (P4-24)
 - **Task:** P4-13
 - **Last updated:** 2026-11-10
-- **Read with:** [`usulan-01`](../sources/usulan-01/usulan-01-peta-fitur-aplikasi-lama-ke-sigrak.md) (owner source, Indonesian), [`legacy-overlap-adjustments.md`](legacy-overlap-adjustments.md) (Part B), [`legacy-coordination.md`](legacy-coordination.md) (conflicts, gaps, sessions), [`DECISIONS.md`](../agent/DECISIONS.md#d-252--calendar-work-is-p5-03i-draft-timetable-is-p5-03j)
+- **Read with:** [`usulan-01`](../sources/usulan-01/usulan-01-peta-fitur-aplikasi-lama-ke-sigrak.md) (owner source, Indonesian), [`legacy-overlap-adjustments.md`](legacy-overlap-adjustments.md) (Part B), [`legacy-coordination.md`](legacy-coordination.md) (conflicts, gaps, sessions), [`DECISIONS.md`](../agent/DECISIONS.md#removed-ids) (D-252 removed)
 
 ## Purpose
 
@@ -14,7 +14,7 @@ SIGRAK is the next generation of the legacy app, not a copy. Two proposals cover
 
 The walk-through of the legacy app portals also raised ideas that neither proposal carried (G-1…G-24). Six parallel sessions interviewed the owner on 2026-11-09, and this session merged their results. This draft is the single English record of the outcome. It is the input for P4-14 (update `docs/final/` and the PDFs) and for the build slices.
 
-Each decision text lives in `DECISIONS.md`. This file only maps each item to its D-number and lists what each doc and task still needs.
+Each decision text lives in the decision log (`docs/agent/decisions/`, guide `docs/agent/DECISIONS.md`). This file only maps each item to its D-number and lists what each doc and task still needs.
 
 ## 1. Guiding differences from the legacy app
 

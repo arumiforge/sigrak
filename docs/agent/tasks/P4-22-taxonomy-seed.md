@@ -13,7 +13,7 @@ Seed `docs/data/taxonomy/` with the master taxonomy (facets A–H, stable codes,
 ## Read first
 
 - `docs/drafts/policy-innovation-layers.md` §2.1, §6, §8, §9
-- `docs/agent/DECISIONS.md` D-344…D-367
+- Decision log (`docs/agent/decisions/`, most in `domain.md`): D-344…D-367
 - `docs/data/catalogs/README.md`, `docs/data/regulations/README.md`, `docs/drafts/assessment-landscape.md`
 
 ## Output

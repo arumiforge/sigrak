@@ -30,7 +30,7 @@ Draft topics (materi pokok/ATP), TP, fokus materi, and JP for Al-Qur'an Hadis, A
 ## Coordination rules (parallel sessions)
 
 - Edit only this file, the output file, and this task's row in `PROGRESS.md`. Do not touch `docs/drafts/*` or `docs/final/*` while P3-01 runs.
-- Do not edit `DECISIONS.md` or `CONTEXT.md`; list decisions under "Decisions to record" in Result.
+- Do not edit the decision log (`docs/agent/decisions/`, `DECISIONS.md`) or `CONTEXT.md`; list decisions under "Decisions to record" in Result.
 
 ## Result
 

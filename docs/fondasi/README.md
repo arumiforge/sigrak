@@ -5,8 +5,8 @@ copies of what it uses: nothing in this repository needs the Fondasi repository 
 were copied from Fondasi at commit `fe88569` (2026-11-29). They are SIGRAK's own: SIGRAK may adapt them to its
 conditions, and Fondasi itself is never changed from here.
 
-- **Which rule wins:** an `F-…` rule applies in SIGRAK unless a `D-…` decision in
-  [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md) differs; then the `D-…` decision wins. Where a copy already
+- **Which rule wins:** an `F-…` rule applies in SIGRAK unless a `D-…` decision in the
+  decision log ([`docs/agent/decisions/`](../agent/decisions/), guide [`DECISIONS.md`](../agent/DECISIONS.md)) differs; then the `D-…` decision wins. Where a copy already
   conflicted with a SIGRAK decision, the copy was adapted (marked **SIGRAK:** in the text and listed below).
 - **Changing a copy:** edit it in a normal PR, mark the change **SIGRAK:** in the text, add a line to the table
   below, and record a `D-…` decision when the meaning of a rule changes.
@@ -72,7 +72,7 @@ Changes against the Fondasi originals at `fe88569`. Each is marked **SIGRAK:** w
 | `feedback.md` | Hugeicons Pro instead of Lucide; skill name `sigrak-feedback`; undo button "Urungkan"; tier mapping for optimistic changes, rollbacks, autosave, conflicts and undo by `Mod+Z` | D-402, D-490, D-501 |
 | `ai-assistant.md` | Two chatbot modes; the school chatbot may use school data under the agreement; parents without AI; content generation on teachers' keys | D-393, D-394, D-443, D-446, D-347 |
 | `guides.md`, `conventions.md` | The staff console is the `admin.` host, not `/admin` | D-010, D-388 |
-| `conventions.md`, `agent-workflow.md` | Agent files in `docs/agent/`; commit hook and workflow paths; Fondasi pointer replaced by SIGRAK's own copies; SIGRAK sessions do not propose Fondasi changes | D-148, D-421, D-490 |
+| `conventions.md`, `agent-workflow.md` | Agent files in `docs/agent/` (`PROGRESS.md`, `BACKLOG.md`, decision log in `decisions/<area>.md` with the guide `DECISIONS.md`); commit hook and workflow paths; Fondasi pointer replaced by SIGRAK's own copies; SIGRAK sessions do not propose Fondasi changes | D-148, D-421, D-490, D-544, D-545 |
 | `data.md` | No `fondasi-sync`/`fondasi.lock`; no Fondasi checkout on the server for the boundary converter | D-401, D-490 |
 | `school-data.md` | The `skema-siswa` link (a Fondasi data set) is plain text: not copied yet | D-401 |
 | `visual-assets.md`, `.claude/skills/sigrak-visual` | No paintings: illustrations, the logo mark and loaders are 3D isometric vector SVG; Codex works from the job list `ai/JOBS.md` with one fixed starter prompt, every ready job in one run; no disabilities or assistive devices in images | D-516, D-517, D-518, D-519 |

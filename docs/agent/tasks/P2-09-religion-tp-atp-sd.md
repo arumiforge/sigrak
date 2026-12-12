@@ -31,7 +31,7 @@ Draft topics (materi pokok/ATP), TP, fokus materi, and JP for Pendidikan Agama K
 ## Coordination rules (parallel sessions)
 
 - Edit only this file, the output file, and this task's row in `PROGRESS.md`.
-- Do not edit `DECISIONS.md` or `CONTEXT.md`; list decisions under "Decisions to record" in Result.
+- Do not edit the decision log (`docs/agent/decisions/`, `DECISIONS.md`) or `CONTEXT.md`; list decisions under "Decisions to record" in Result.
 
 ## Result
 

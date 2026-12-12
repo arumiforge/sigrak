@@ -1,6 +1,6 @@
 # Usulan peningkatan server dan alat tambahan
 
-Daftar usulan yang sudah dibahas pemilik pada 27 November 2026. Kolom "Keputusan" berisi hasilnya: ✅ dipakai, ✗ tidak atau ditunda, ⏳ nanti, ☐ belum dibahas. Keputusan resminya ada di `docs/agent/DECISIONS.md` (D-424…D-432) dan dikerjakan di R3. Yang sudah diputuskan (nginx, Docker Compose, PostgreSQL 19 + pgBackRest, Redis 8 (dua kontainer: state dan cache, D-480), GlitchTip, tmux, Cloudflare Tunnel dan Access, backup R2 + disk pribadi + penyedia kedua) tidak diulang di sini.
+Daftar usulan yang sudah dibahas pemilik pada 27 November 2026. Kolom "Keputusan" berisi hasilnya: ✅ dipakai, ✗ tidak atau ditunda, ⏳ nanti, ☐ belum dibahas. Keputusan resminya ada di `docs/agent/decisions/operations.md` (D-424…D-432) dan dikerjakan di R3. Yang sudah diputuskan (nginx, Docker Compose, PostgreSQL 19 + pgBackRest, Redis 8 (dua kontainer: state dan cache, D-480), GlitchTip, tmux, Cloudflare Tunnel dan Access, backup R2 + disk pribadi + penyedia kedua) tidak diulang di sini.
 
 Arti prioritas:
 
@@ -115,4 +115,4 @@ Kecil, aman, memudahkan kerja harian. Bisa dipasang sekaligus oleh `sigrak-setup
    - pg_stat_statements + PgHero, penyedia email transaksional.
 3. **Nanti, bila perlu**: Prometheus + Grafana, Loki, AIDE, AppArmor, cosign/SBOM, replika baca, lingkungan pratinjau.
 
-Urutan di atas ditulis sebelum keputusan 27 November 2026. Yang berubah: Healthchecks.io diganti heartbeat Better Stack, Dozzle dan lazydocker diganti Portainer, branch protection ditunda. Usulan yang masih ☐ bisa dibahas kapan saja; keputusannya dicatat di `DECISIONS.md` lalu kolom ini diperbarui.
+Urutan di atas ditulis sebelum keputusan 27 November 2026. Yang berubah: Healthchecks.io diganti heartbeat Better Stack, Dozzle dan lazydocker diganti Portainer, branch protection ditunda. Usulan yang masih ☐ bisa dibahas kapan saja; keputusannya dicatat di log keputusan (`docs/agent/decisions/operations.md`) lalu kolom ini diperbarui.
