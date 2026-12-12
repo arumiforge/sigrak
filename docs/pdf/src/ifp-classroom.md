@@ -1,10 +1,10 @@
 # Game kelas: Pembelajaran dengan Interactive Flat Panel (IFP) untuk SD/MI
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/ifp-classroom.md</code> pada 30 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/ifp-classroom.md</code> pada 13 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-11-08); wawancara pemilik selesai 2026-11-04, keputusan D-171…D-181 dan D-233 sudah dicatat (belum masuk cakupan v1); keputusan berikutnya D-210, D-267, D-286, D-298, D-331, D-332, D-369 diterapkan 2026-11-10
 - **Tugas:** P4-02
-- **Terakhir diperbarui:** 2026-11-30 (Diagram Data memakai Recharts, D-503); 2026-11-10
+- **Terakhir diperbarui:** 2026-12-13 (D-172 mengikuti D-532: ringkasan kelas adalah informasi sesi, tidak pernah menjadi bukti; langkah *Ambil bukti*; ide dari pihak lain mengikuti D-550; jumlah judul 83); 2026-11-30 (Diagram Data memakai Recharts, D-503); 2026-11-10
 - **Nama di UI:** *Game kelas*. Add-on yang sudah ada (D-158) tetap memakai namanya dan berkembang menjadi mode IFP ini (D-171)
 - **Cakupan:** SD dan MI, kelas 1–6 (Fase A–C). PAUD, SMP, dan SMA di luar cakupan.
 
@@ -14,13 +14,13 @@ Sebagian besar sekolah kini punya Interactive Flat Panel (IFP, disebut juga *Pap
 
 Situs gratis seperti [papaninteraktif.com](https://papaninteraktif.com/) dan [game.digitaleducation.id](https://game.digitaleducation.id/) menunjukkan bahwa guru menginginkan aktivitas IFP yang siap dimainkan. Situs-situs itu populer, tetapi isinya katalog game: guru memilih game, memainkannya, dan tidak ada yang terhubung ke rencana pembelajaran, tujuan pembelajaran (TP), atau hasil kelas.
 
-Dokumen ini memetakan cara kedua situs itu memakai IFP, menemukan apa yang kurang, dan mengusulkan fitur SIGRAK di mana **setiap aktivitas di panel berawal dari TP, berada di salah satu langkah RPM, dan memberi umpan balik ke asesmen dan pertemuan berikutnya**. Bermain adalah cara menyampaikan, bukan tujuannya.
+Dokumen ini memetakan cara kedua situs itu memakai IFP, menemukan apa yang kurang, dan mengusulkan fitur SIGRAK di mana **setiap aktivitas di panel berawal dari TP, berada di salah satu langkah RPM, dan memberi umpan balik ke pertemuan berikutnya**. Asesmen hanya memakai bukti perorangan yang sudah ditinjau guru (D-532). Bermain adalah cara menyampaikan, bukan tujuannya.
 
 Jawaban pemilik dari wawancara 2026-11-04 dicatat sebagai D-171…D-181 dan dicantumkan di bagian [Keputusan](#keputusan); jalur halaman Kode Tayang menyusul pada 2026-11-08 (D-233).
 
 ## 1. Pembanding: apa yang dilakukan kedua situs
 
-Kedua situs ditinjau pada 2026-11-04. Keduanya **hanya rujukan**: SIGRAK membangun templat dan mekaniknya sendiri, tidak pernah menyalin game, nama, gambar, atau level mereka.
+Kedua situs ditinjau pada 2026-11-04. SIGRAK boleh memakai ide, mekanik, dan alur dari kedua situs ini dan platform lain, tetapi bentuknya selalu baru (D-550): SIGRAK menulis ulang teksnya, membuat sendiri nama, gambar, dan asetnya, serta menulis soalnya sendiri. Tim menyimpan catatan sumber masing-masing; pengguna tidak pernah melihatnya.
 
 ### 1.1 Papan Interaktif (MANDAI)
 
@@ -37,7 +37,7 @@ Portal gratis buatan seorang guru-pengembang perorangan ("Media Anak Nusantara D
 
 ### 1.2 Game DigiEd (game.digitaleducation.id)
 
-Bagian dari platform pendidikan komersial (PT Digital Education Indonesia), ditawarkan gratis dan tanpa login. Sekitar 70 judul, bisa disaring menurut jenjang (PAUD, kelas 1–2, 3–4, 5–6, SMP, SMA), mata pelajaran, dan jenis game.
+Bagian dari platform pendidikan komersial (PT Digital Education Indonesia), ditawarkan gratis dan tanpa login. Ada 83 judul, bisa disaring menurut jenjang (PAUD, kelas 1–2, 3–4, 5–6, SMP, SMA), mata pelajaran, dan jenis game.
 
 | Aspek | Yang ditawarkan |
 |---|---|
@@ -105,14 +105,16 @@ Game kelas playlist for today
   2. Cek awal               (2–3 quick items, prior knowledge)
   3. Alat peraga / simulasi (manipulative for the core concept)
   4. Latihan tim            (game template, items from Bank Soal or AI)
+     Ambil bukti            (offered after a team game, see §5)
   5. Tiket keluar           (3 items, exit ticket)
   6. Refleksi               (prompt from the RPM)
         │
         ▼
-Class summary (per item, per TP) → Jurnal (D-016) and Asesmen
+Class summary (per item, team, TP) → Jurnal (D-016), "Perlu diulang"
+Reviewed individual evidence     → Asesmen (D-532)
 ```
 
-Ringkasan diagram: dari pertemuan RPM, guru mengetuk "Buka Game kelas" dan mendapat daftar putar hari itu (tujuan dari TP, cek awal 2–3 soal, alat peraga, latihan tim dengan templat game, tiket keluar 3 soal, refleksi dari RPM). Hasilnya menjadi ringkasan kelas per soal dan per TP yang masuk ke Jurnal (D-016) dan Asesmen.
+Ringkasan diagram: dari pertemuan RPM, guru mengetuk "Buka Game kelas" dan mendapat daftar putar hari itu (tujuan dari TP, cek awal 2–3 soal, alat peraga, latihan tim dengan templat game, tiket keluar 3 soal, refleksi dari RPM). Setelah latihan tim, daftar putar menawarkan langkah *Ambil bukti*. Hasilnya menjadi ringkasan kelas per soal, per tim, dan per TP yang masuk ke Jurnal (D-016) dan "Perlu diulang". Hanya bukti perorangan yang sudah ditinjau guru yang masuk ke Asesmen (D-532).
 
 **Lanjutan (D-267).** Bila jurnal pertemuan sebelumnya menyatakan *terlaksana sebagian* (`partial`), pengalaman belajar yang belum selesai (memahami, mengaplikasi, merefleksi) membuka daftar putar sebagai blok "Lanjutan", sebelum *Tujuan hari ini*, sama seperti blok itu mengawali pertemuan berikutnya di RPM.
 
@@ -120,7 +122,7 @@ Guru tetap bisa membuka satu game saja dari *Buat*; daftar putar adalah jalur ya
 
 ### 3.2 Templat aktivitas (katalog untuk SD/MI; urutan pembuatan di D-176)
 
-Semua templat mengikuti aturan hibrida: runtime memegang struktur, AI hanya mengisi konten dan konfigurasi yang diizinkan (D-015). Nama-nama di sini adalah nama kerja. Mekaniknya adalah format kelas yang umum, bukan salinan judul pembanding.
+Semua templat mengikuti aturan hibrida: runtime memegang struktur, AI hanya mengisi konten dan konfigurasi yang diizinkan (D-015). Nama-nama di sini adalah nama kerja. Mekaniknya boleh mengikuti ide dari platform lain; nama, teks, gambar, dan soalnya milik SIGRAK sendiri (D-550).
 
 **Latihan dan pengecekan (memakai ulang soal Bank Soal):**
 
@@ -189,14 +191,14 @@ Konten selalu berasal dari data kurikulum SIGRAK (`docs/data/curriculum/`) dan T
 | **Paket Soal TKA** | Pemanasan TKA memakai ulang soal dari sebuah paket tanpa memulai sesi CBT |
 | **Hari Ini** | Pelajaran hari ini menampilkan tombol "Buka Game kelas" di samping pertemuan RPM |
 | **Di Kelas → Jurnal** | Setelah sesi, entri jurnal terisi otomatis: aktivitas yang dijalankan, waktu yang dipakai, ringkasan hasil kelas (sinkronisasi luring D-016 berlaku untuk jurnal, bukan untuk game). Pertemuan yang ditandai `partial` di jurnal mengisi blok Lanjutan pada daftar putar berikutnya (D-267) |
-| **Asesmen** | Ringkasan kelas per TP adalah catatan formatif. Ringkasan ini bisa dilampirkan ke rencana asesmen sebagai bukti *asesmen formatif*; nilai per murid hanya ada jika guru memakai cara merespons di §6.2 |
+| **Asesmen** | Ringkasan kelas adalah informasi sesi, tidak pernah menjadi bukti asesmen (D-172, D-532). Asesmen hanya menerima bukti perorangan yang sudah ditinjau: catatan *Ambil bukti* setelah game tim (§5) atau jawaban Kartu Jawab (§6.2) setelah guru meninjaunya |
 | **Dokumen Saya** | Aktivitas dan daftar putar adalah dokumen dengan status validasi dan komentar, sama seperti konten lain |
 | **Portal Kepala Sekolah / Pengawas** | Laporan penggunaan untuk kepala sekolah dan pengawas (D-178): seberapa sering Game kelas dijalankan per kelas dan mata pelajaran, dan TP mana yang dilatih. Berguna untuk supervisi dan untuk melaporkan pemakaian IFP sekolah |
 | **Bisnis (D-158, D-159, D-175)** | Mode IFP adalah isi add-on **Game kelas**. Alat peraga dan alat bantu kelas ada di Sigrak Guru. Uji coba guru 7 hari tetap berlaku |
 
 ## 5. Siklus belajar: dari bermain ke bukti
 
-Game saja tidak menunjukkan apa pun kepada guru begitu layar ditutup. Game kelas **selalu menyimpan** ringkasan kecil **tingkat kelas** di sesi guru (D-172); guru bisa menghapusnya:
+Game saja tidak menunjukkan apa pun kepada guru begitu layar ditutup. Game kelas **selalu menyimpan** ringkasan kecil **tingkat kelas** di sesi guru (D-172); guru bisa menghapusnya. Ringkasan ini adalah informasi sesi: ringkasan ini memandu pelajaran berikutnya, tetapi tidak pernah menjadi bukti asesmen, dan skor game maupun skor tim tidak pernah menentukan status bukti murid (D-532).
 
 | Data yang disimpan | Tingkat rincian | Data murid? |
 |---|---|---|
@@ -211,7 +213,15 @@ Dari ringkasan ini SIGRAK menampilkan, setelah pelajaran:
 2. **Saran tindak lanjut** (AI, hanya dari TP dan pola jawaban salah, tanpa data murid): aktivitas remedial singkat untuk pertemuan berikutnya, yang bisa dimasukkan guru ke pertemuan RPM berikutnya dengan satu ketukan.
 3. Teks **Jurnal**, terisi otomatis.
 
-Ini menghormati aturan mode tayang bahwa nilai tinggal di sesi guru dan tidak ada data murid yang disimpan (D-011): ringkasannya tentang soal dan tim. Data per murid hanya didapat dari Kartu Jawab (§6.2, D-174), pada tahap selanjutnya.
+Ini menghormati aturan mode tayang bahwa nilai tinggal di sesi guru dan tidak ada data murid yang disimpan (D-011): ringkasannya tentang soal dan tim.
+
+**Ambil bukti (D-172, D-532).** Setelah game tim, daftar putar menawarkan langkah untuk mengambil bukti perorangan dengan salah satu dari tiga cara:
+
+- giliran perorangan yang diamati, saat satu murid menjawab atau menunjukkan pekerjaannya sendiri
+- kartu kertas yang diisi setiap murid
+- isian rubrik cepat untuk murid yang diamati guru
+
+Guru mencatatnya di ponsel; nama tidak pernah tampil di IFP. Hanya bukti ini, setelah ditinjau, yang menentukan status (Mandiri, Dengan bantuan, Perlu penguatan, Belum teramati) di Asesmen. Di dalam game, data per murid hanya didapat dari Kartu Jawab (§6.2, D-174), pada tahap selanjutnya.
 
 ## 6. Persyaratan desain khusus IFP
 
@@ -234,7 +244,7 @@ IFP adalah layar bersama di depan kelas. Mengetik kata sandi guru di layar itu b
 
 - **Kode Tayang (D-173).** Guru membuka halaman `/pid` di host aplikasi (D-233) pada IFP, yang menampilkan kode 6 digit atau QR. Guru mengonfirmasinya di ponselnya. IFP lalu mendapat sesi **khusus tayang**: hanya bisa memutar soal Game kelas hari ini dan langkah LKPD interaktif pelajaran hari ini (D-331) dan tidak lebih (tanpa daftar murid, tanpa dokumen, tanpa pengaturan). Sesi berakhir saat guru mengetuk *Selesai* di ponsel atau setelah batas waktu.
 - **Ponsel sebagai remote (D-173).** Ponsel yang dipasangkan menampilkan tombol berikutnya/sebelumnya, buka jawaban, kunci jawaban, dan lembar panduan. Guru bisa berkeliling kelas, dan kunci jawaban tidak pernah muncul di layar besar.
-- **Kartu Jawab (D-174, tahap terakhir).** Respons per murid tanpa perangkat murid. Setiap murid memegang kartu cetak dengan nomor dan empat sisi (A–D). Guru memindai kartu yang diangkat dengan kamera ponsel. Fitur ini memakai ulang kode kamera dan pencocokan daftar murid dari Pindai LJK (D-286), yang membaca lembar jawaban di browser guru dengan pustaka OMR JavaScript dan hanya mengirim jawaban serta tingkat keyakinannya ke server, tidak pernah foto (D-369). Aplikasi mencocokkan nomor kartu dengan daftar murid di ponsel guru, sehingga tiket keluar memberi hasil per murid tanpa ada murid yang menyentuh perangkat atau masuk akun. Nama tidak pernah tampil di IFP. Ini satu-satunya jalur dari game ke nilai per murid (§5), jadi dikerjakan setelah siklus tingkat kelas terbukti.
+- **Kartu Jawab (D-174, tahap terakhir).** Respons per murid tanpa perangkat murid. Setiap murid memegang kartu cetak dengan nomor dan empat sisi (A–D). Guru memindai kartu yang diangkat dengan kamera ponsel. Fitur ini memakai ulang kode kamera dan pencocokan daftar murid dari Pindai LJK (D-286), yang membaca lembar jawaban di browser guru dengan pustaka OMR JavaScript dan hanya mengirim jawaban serta tingkat keyakinannya ke server, tidak pernah foto (D-369). Aplikasi mencocokkan nomor kartu dengan daftar murid di ponsel guru, sehingga tiket keluar memberi hasil per murid tanpa ada murid yang menyentuh perangkat atau masuk akun. Nama tidak pernah tampil di IFP. Ini satu-satunya jalur dari game ke nilai per murid (§5), jadi dikerjakan setelah siklus tingkat kelas terbukti. Jawabannya dihitung sebagai bukti perorangan setelah guru meninjaunya (D-532).
 - Di IFP, hanya nama tim dan skor tim yang ditampilkan; tidak ada peringkat publik untuk murid perorangan.
 - **Piket di layar siaga (D-298).** Bila sekolah menyalakannya (bawaannya mati), layar siaga Game kelas menampilkan kelompok dan tugas piket hari ini, hanya dengan nama depan atau nama pendek.
 - Teks UI di panel dan ponsel memakai kata "murid", bukan "siswa" (D-210).
@@ -262,10 +272,10 @@ Setiap aktivitas Game kelas harus lolos pengecekan berikut sebelum bisa disimpan
 Ide yang tidak dimiliki kedua situs dan cocok dengan kekuatan SIGRAK:
 
 1. **Mulai dari RPM, bukan dari katalog.** Tombol "Buka Game kelas" pada pelajaran hari ini menghilangkan keputusan "game yang mana?" dan menjaga aktivitas tetap pada TP. Ini pembeda SIGRAK yang paling jelas.
-2. **Satu set soal, banyak format** (seperti kuis Excel DigiEd), tetapi diambil dari Bank Soal dengan `kode_tp`, sehingga hasil latihan selaras dengan asesmen.
+2. **Satu set soal, banyak format** (seperti kuis Excel DigiEd), tetapi diambil dari Bank Soal dengan `kode_tp`, sehingga latihan dan asesmen memakai TP yang sama.
 3. **Pengecoh yang sadar miskonsepsi.** Saat AI menulis pilihan jawaban, setiap pilihan salah menyebut miskonsepsi yang diujinya, dan ringkasan kelas melaporkan miskonsepsi, bukan hanya skor.
 4. **Kode Tayang + ponsel sebagai remote** (§6.2). Menyelesaikan masalah login di layar bersama yang dihindari situs gratis hanya dengan tidak punya akun.
-5. **Kartu Jawab** (§6.2). Data formatif per murid di kelas yang muridnya tidak punya perangkat, yaitu sebagian besar kelas SD/MI.
+5. **Kartu Jawab** (§6.2). Jawaban per murid di kelas yang muridnya tidak punya perangkat, yaitu sebagian besar kelas SD/MI; setelah ditinjau guru, jawaban ini dihitung sebagai bukti perorangan (D-532).
 6. **Paket mingguan offline (D-181, bersama inti).** Unduh semua aktivitas Game kelas minggu depan sebagai satu paket luring (satu HTML per aktivitas, atau satu halaman peluncur) untuk flashdisk.
 7. **Paket MI dan agama dari data kurikulum.** Hijaiyah, dasar tajwid, doa harian, langkah wudu dan salat, garis waktu SKI, mufradat; serta paket setara untuk Kristen, Katolik, Hindu, Buddha, Khonghucu di SD. Kedua pembanding belum melayani ini dengan baik.
 8. **Bahasa Jawa dan aksara Jawa** untuk daerah percontohan (Kudus, Jepara, Pati).
@@ -285,7 +295,7 @@ Ide yang tidak dimiliki kedua situs dan cocok dengan kekuatan SIGRAK:
 | 2 | Tiga templat baru (D-176): Lomba Tim, Pilah & Kelompokkan, Pasangkan | Tahap 1 |
 | 3 | Kode Tayang dan ponsel sebagai remote | Tahap 1, tinjauan keamanan |
 | 4 | Alat peraga Matematika Fase A–B (Blok Puluhan, Garis Bilangan, Pita Pecahan, Jam Analog, Uang Rupiah) | Tahap 1 |
-| 5 | Keterhubungan dengan Asesmen, "Perlu diulang" dan saran tindak lanjut AI; laporan penggunaan untuk kepala sekolah | P5-08, P5-09 |
+| 5 | Langkah *Ambil bukti* ke Asesmen (D-532), "Perlu diulang" dan saran tindak lanjut AI; laporan penggunaan untuk kepala sekolah | P5-08, P5-09 |
 | 6 | Paket konten, pertama MI (Al-Qur'an Hadis, Bahasa Arab, Fikih, Akidah Akhlak, SKI) dan Bahasa Jawa dengan aksara Jawa (D-177); lalu enam agama di SD. Juga Pemanasan TKA, Urutkan, Papan Petak, Kotak Kejutan | Tahap 2–5, persetujuan data kurikulum (D-113) |
 | 7 | Kartu Jawab (D-174), memakai ulang kode kamera dan pencocokan daftar murid dari Pindai LJK (D-286); aktivitas kamera yang terikat pada TP (D-180) | Tahap 1–6, Pindai LJK (P5-08) |
 
@@ -298,7 +308,7 @@ Dicatat di log keputusan (`docs/agent/decisions/`) setelah wawancara pemilik pad
 | ID | Keputusan |
 |---|---|
 | D-171 | Add-on tetap bernama **Game kelas** dan menjadi mode pembelajaran IFP yang dijelaskan di sini |
-| D-172 | Ringkasan hasil tingkat kelas dan tingkat soal (tanpa data murid) selalu disimpan dan mengisi Jurnal dan Asesmen; guru bisa menghapusnya |
+| D-172 | Ringkasan hasil tingkat kelas dan tingkat soal (tanpa data murid) selalu disimpan sebagai informasi sesi: mengisi "Perlu diulang", ide tindak lanjut AI, dan Jurnal, tidak pernah Asesmen; setelah game tim, daftar putar menawarkan *Ambil bukti*; guru bisa menghapus ringkasannya |
 | D-173 | Sesi khusus tayang Kode Tayang di IFP, ditambah ponsel sebagai remote |
 | D-174 | Respons per murid lewat Kartu Jawab, pada tahap terakhir |
 | D-175 | Alat peraga dan alat bantu kelas ada di Sigrak Guru; templat game tetap di add-on |
@@ -316,6 +326,8 @@ Dicatat di log keputusan (`docs/agent/decisions/`) setelah wawancara pemilik pad
 | D-331 | Langkah LKPD interaktif berjalan daring di aplikasi guru dan sesi tayang IFP; sesi murid menyusul |
 | D-332 | Kode Kotak Terkunci bisa dicek di IFP (daring) |
 | D-369 | Pindai LJK membaca lembar jawaban di browser guru; hanya jawaban dan tingkat keyakinannya yang sampai ke server |
+| D-532 | Hanya bukti perorangan yang sudah ditinjau yang menentukan status murid per TP; skor game dan skor tim adalah ringkasan sesi, tidak pernah menjadi bukti |
+| D-550 | Ide, mekanik, dan alur dari platform lain boleh dipakai; teks, nama, gambar, aset, dan soal dibuat sendiri oleh SIGRAK; catatan sumber hanya untuk tim |
 
 ## Pertanyaan terbuka
 

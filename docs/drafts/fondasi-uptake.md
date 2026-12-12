@@ -2,7 +2,7 @@
 
 What SIGRAK takes from `arumiforge/fondasi` and what the owner decides. SIGRAK keeps its own copies and adjustments; changes come in on a developer's request through [`docs/agent/fondasi-check.md`](../agent/fondasi-check.md) (D-401, D-490). Audit of the repository: [`docs/fondasi-audit.md`](../fondasi-audit.md).
 
-**Last checked:** 2026-12-13, Fondasi `b68fd7f` (F-001…F-052; RS-64). New since `fe88569` (45 commits): F-041…F-045 five catalog data sets, F-046 typing practice, F-047…F-051 counselling (BK), safe school and the Kemenag profile for madrasah, F-052 Fondasi is a reference, not binding. Nothing in `server/` changed; the skills changed only by an F-052 banner. Taken: `docs/fondasi/decisions.md` (as received) and `school-admin.md` (no SIGRAK changes). Everything else waits for the owner (below).
+**Last checked:** 2026-12-13, Fondasi `b68fd7f` (F-001…F-052; RS-64). New since `fe88569` (45 commits): F-041…F-045 five catalog data sets, F-046 typing practice, F-047…F-051 counselling (BK), safe school and the Kemenag profile for madrasah, F-052 Fondasi is a reference, not binding. Nothing in `server/` changed; the skills changed only by an F-052 banner. Taken after the owner interview (D-548, D-549): `docs/fondasi/decisions.md` (as received), `school-admin.md`, the new `counselling.md`, and the F-052 wording in `app-contract.md`, `server-playbook.md`, `ui.md` and `data.md`. Outcomes per item below.
 
 ## Copied into SIGRAK (R3-13, D-490)
 
@@ -16,7 +16,7 @@ At `fe88569`, as SIGRAK's own copies (index and SIGRAK changes: [`docs/fondasi/R
 
 ## Take from Fondasi
 
-### Rules (apply in the rewrite; D-408)
+### Rules (adopted copies; D-408, D-548)
 
 | Fondasi | What SIGRAK does | Phase |
 |---|---|---|
@@ -56,21 +56,21 @@ At `fe88569`, as SIGRAK's own copies (index and SIGRAK changes: [`docs/fondasi/R
 
 ### New in Fondasi since `fe88569` (RS-64, 2026-12-13)
 
-Proposals; nothing here is taken until the owner answers (F-052 asks for an interview, D-401 copies only on request).
+Decided in the owner interview of 2026-12-13 (RS-64). Each row names the decision.
 
-| Fondasi | What it is | Proposal for SIGRAK | Conflicts |
+| Fondasi | What it is | Outcome | Decision |
 |---|---|---|---|
-| F-052 | Fondasi is a reference, not binding; each app adopts by its own `D-…` after an interview; only the commit rule is fixed | Adopt as a `D-…` in `process.md`; treat what D-408/D-490 already copied as adopted; reword D-408, D-490, `CLAUDE.md` "Fondasi and skills", `docs/fondasi/README.md` "Which rule wins", the `decisions.md` header, the `sigrak-*` skill headers and `fondasi-check.md` (interview step) | D-408, D-490 ("F-… applies unless") |
-| F-052 wording in `ui.md`, `app-contract.md`, `server-playbook.md`, `data.md` | "must" → "should", "reference, interview first" | Apply together with the F-052 decision, not before | same |
-| `counselling.md` (F-048, F-050, F-051) | Rules for BK (ADM-21), Budaya sekolah aman (ADM-40, replaces TPPK) and guru wali (ADM-41); SD mode; Kemenag profile for MI/MTs | Copy as `docs/fondasi/counselling.md`, the reference for RS-47 (BK, D-522) and K8; owner picks parts | D-522 (principal reads records vs G-02 aggregates; no AI vs G-13), D-010/D-027/D-225 (no pupil or parent users vs G-08…G-10, S-02), D-217 K8 (no public channel vs S-02, M-05), D-215 (wa.me text vs G-12 links); guru wali has no `D-…` |
-| `bimbingan-konseling` data (F-047) | BK research map: 16 regulations, 29 studies, 35 apps, 37 instruments, 27 candidate features | Reference input to RS-47; at most `struktur-layanan` and the SKKPD lists as a SIGRAK catalog | as above |
-| `angket-kebutuhan-bk` (F-049) | BK need-assessment questionnaire, 3 versions, not calibrated | Decide in RS-47; pupils answer on paper or through the teacher (D-010) | D-010, D-522 |
-| `kebiasaan-anak-hebat` (F-044) | 7 KAIH monitoring rules: journal forms, paraf, 2/3 rule, sleep and screen time, errata, parent tips | Monitoring rules for the A6 tracker (D-214) and D.19 evidence (D-539), keyed to SIGRAK's existing `habits_7kaih` codes in `docs/data/catalogs/cocurricular-themes.json`; no second habit list | none (labels match D-207) |
-| `asesmen-rapor` (F-045) | Assessment and rapor rules, 12 minimum rapor components, 5 errata, recomputed examples, SMP SKL | Cross-check SIGRAK's draft extracts before the owner review (RS-61); SMP SKL for RS-46 | none |
-| `klasifikasi-arsip` (F-043) | Archive codes: Permendagri 83/2022, KMA 44/2010 | Letter number of the K4 SK pembagian tugas (the SIGRAK sample already uses 400.3.5) | D-220, D-328 (no letter module) |
-| `skema-ptk` (F-041) | Staff schema on the Dapodik PTK form | Only when P4-01 restarts; weigh against its data minimisation | D-161 |
-| `typing-practice.md` (F-046, ADM-39) | Typing practice module | Not now | D-010, D-027 (pupils are not users); not in scope |
-| `komponen-bosp` (F-042) | BOSP components, ARKAS rows | Not taken | D-219 |
+| F-052 | Fondasi is a reference, not binding; each app adopts by its own `D-…` after an interview; only the commit rule is fixed | Adopted; what D-408/D-490 copied counts as adopted; D-408, `CLAUDE.md`, `docs/fondasi/README.md`, the `decisions.md` header, the `sigrak-*` skill headers and `fondasi-check.md` reworded | D-548, D-408 |
+| F-052 wording in `ui.md`, `app-contract.md`, `server-playbook.md`, `data.md` | "must" → "should", "reference, interview first" | Applied to the four copies (now at `b68fd7f`) | D-548 |
+| `counselling.md` (F-048, F-050, F-051) | Rules for BK (ADM-21), Budaya sekolah aman (ADM-40, replaces TPPK) and guru wali (ADM-41); SD mode; Kemenag profile for MI/MTs | Copied as [`docs/fondasi/counselling.md`](../fondasi/counselling.md), reference for RS-47; the conflicts with D-522, D-010/D-027/D-225, D-217 and D-215 are settled in RS-47 and RS-67 | D-549, D-554 |
+| `bimbingan-konseling` data (F-047) | BK research map: 16 regulations, 29 studies, 35 apps, 37 instruments, 27 candidate features | `struktur-layanan` and the SKKPD lists taken as drafts (RS-69); the rest is input to RS-47 | D-549 |
+| `angket-kebutuhan-bk` (F-049) | BK need-assessment questionnaire, 3 versions, not calibrated | Decided in RS-47; a questionnaire filled by pupils is a feature candidate | D-549, D-555 |
+| `kebiasaan-anak-hebat` (F-044) | 7 KAIH monitoring rules: journal forms, paraf, 2/3 rule, sleep and screen time, errata, parent tips | Taken as a draft keyed to the existing `habits_7kaih` codes (RS-69) | D-549 |
+| `asesmen-rapor` (F-045) | Assessment and rapor rules, 12 minimum rapor components, 5 errata, recomputed examples, SMP SKL | Taken as a draft for the RS-61 cross-check and RS-46 (RS-69) | D-549 |
+| `klasifikasi-arsip` (F-043) | Archive codes: Permendagri 83/2022, KMA 44/2010 | Taken as a draft for letter numbers (RS-69) | D-549 |
+| `skema-ptk` (F-041) | Staff schema on the Dapodik PTK form | Waits for P4-01 | D-549 |
+| `typing-practice.md` (F-046, ADM-39) | Typing practice module | Feature candidate for Tim Kurikulum & Riset | D-555 |
+| `komponen-bosp` (F-042) | BOSP components, ARKAS rows | Feature candidate (BOSP/ARKAS); reopens D-219 if continued | D-555 |
 
 ## Owner must decide
 

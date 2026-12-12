@@ -3,11 +3,13 @@
 SIGRAK started from Fondasi, Arumi Studios' shared foundation repository (D-408). Since D-490 SIGRAK keeps its own
 copies of what it uses: nothing in this repository needs the Fondasi repository to work. The files in this folder
 were copied from Fondasi at commit `fe88569` (2026-11-29); `decisions.md` and `school-admin.md` were refreshed from
-`b68fd7f` (2026-12-13, RS-64). They are SIGRAK's own: SIGRAK may adapt them to its
+`b68fd7f` (2026-12-13, RS-64), `counselling.md` was added and the F-052 wording was taken into `app-contract.md`,
+`server-playbook.md`, `ui.md` and `data.md` at the same commit (D-548, D-549). They are SIGRAK's own: SIGRAK may adapt them to its
 conditions, and Fondasi itself is never changed from here.
 
-- **Which rule wins:** an `F-…` rule applies in SIGRAK unless a `D-…` decision in the
-  decision log ([`docs/agent/decisions/`](../agent/decisions/), guide [`DECISIONS.md`](../agent/DECISIONS.md)) differs; then the `D-…` decision wins. Where a copy already
+- **Which rule wins:** Fondasi is a reference (F-052, adopted by D-548). What SIGRAK copied here is adopted; a
+  `D-…` decision in the decision log ([`docs/agent/decisions/`](../agent/decisions/), guide [`DECISIONS.md`](../agent/DECISIONS.md)) wins where it differs, and
+  anything new from Fondasi comes in only after an owner interview and a `D-…` decision. Where a copy already
   conflicted with a SIGRAK decision, the copy was adapted (marked **SIGRAK:** in the text and listed below).
 - **Changing a copy:** edit it in a normal PR, mark the change **SIGRAK:** in the text, add a line to the table
   below, and record a `D-…` decision when the meaning of a rule changes.
@@ -17,7 +19,7 @@ conditions, and Fondasi itself is never changed from here.
 
 ## What SIGRAK copied
 
-| SIGRAK copy | Fondasi source (`fe88569`; `decisions.md`, `school-admin.md` at `b68fd7f`) |
+| SIGRAK copy | Fondasi source (`fe88569`; `decisions.md`, `school-admin.md`, `counselling.md`, `app-contract.md`, `server-playbook.md`, `ui.md`, `data.md` at `b68fd7f`) |
 | --- | --- |
 | `docs/fondasi/*.md` (this folder) | `docs/<same name>` |
 | [`deploy/server/base/setup.sh`](../../deploy/server/base/setup.sh), [`check.sh`](../../deploy/server/base/check.sh) | `server/setup.sh`, `server/check.sh` |
@@ -51,11 +53,12 @@ cloud environment, data requests and audits.
 | [data.md](data.md) | How Fondasi data sets are built; boundaries in apps | F-003, F-035 |
 | [school-data.md](school-data.md) | Detailed student data in internal school apps | F-023 |
 | [school-admin.md](school-admin.md) | School administration feature catalog (41 features; ADM-21 split into ADM-21, ADM-40, ADM-41; ADM-39) | F-040, F-048 |
+| [counselling.md](counselling.md) | Guidance, counselling and safe-school modules (ADM-21, ADM-40, ADM-41); reference for RS-47 | F-047, F-048, F-050 |
 | [agent-workflow.md](agent-workflow.md) | How agents work in every repository | F-017 |
 
 ## SIGRAK changes
 
-Changes against the Fondasi originals at `fe88569`. Each is marked **SIGRAK:** where it sits in the text.
+Changes against the Fondasi originals at the commit the table above names. Each is marked **SIGRAK:** where it sits in the text.
 
 | File | Change | Why |
 | --- | --- | --- |
@@ -74,6 +77,6 @@ Changes against the Fondasi originals at `fe88569`. Each is marked **SIGRAK:** w
 | `ai-assistant.md` | Two chatbot modes; the school chatbot may use school data under the agreement; parents without AI; content generation on teachers' keys | D-393, D-394, D-443, D-446, D-347 |
 | `guides.md`, `conventions.md` | The staff console is the `admin.` host, not `/admin` | D-010, D-388 |
 | `conventions.md`, `agent-workflow.md` | Agent files in `docs/agent/` (`PROGRESS.md`, `BACKLOG.md`, decision log in `decisions/<area>.md` with the guide `DECISIONS.md`); commit hook and workflow paths; Fondasi pointer replaced by SIGRAK's own copies; SIGRAK sessions do not propose Fondasi changes | D-148, D-421, D-490, D-544, D-545 |
-| `data.md` | No `fondasi-sync`/`fondasi.lock`; no Fondasi checkout on the server for the boundary converter | D-401, D-490 |
+| `data.md` | No `fondasi-sync`/`fondasi.lock` (versions live in each set's source block); no Fondasi checkout on the server for the boundary converter | D-401, D-490 |
 | `school-data.md` | The `skema-siswa` link (a Fondasi data set) is plain text: not copied yet | D-401 |
 | `visual-assets.md`, `.claude/skills/sigrak-visual` | No paintings: illustrations, the logo mark and loaders are 3D isometric vector SVG; Codex works from the job list `ai/JOBS.md` with one fixed starter prompt, every ready job in one run; no disabilities or assistive devices in images | D-516, D-517, D-518, D-519 |

@@ -1,5 +1,5 @@
 {
-  "autoCompactWindow": 350000,
+  "autoCompactWindow": 250000,
   "attribution": {
     "commit": "",
     "pr": ""

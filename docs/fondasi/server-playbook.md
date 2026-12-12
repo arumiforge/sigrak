@@ -1,10 +1,10 @@
 # Server playbook
 
-> Copied from Fondasi `docs/server-playbook.md`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: marked **SIGRAK:** in the text and listed in [README.md](README.md).
+> Copied from Fondasi `docs/server-playbook.md`@`b68fd7f` (D-490, D-549). SIGRAK's own copy and a reference (D-548): SIGRAK may adapt it, and SIGRAK's `D-…` decisions win where they differ. SIGRAK changes: marked **SIGRAK:** in the text and listed in [README.md](README.md).
 
 One flow for every VPS, from "I just got SSH access" to "the apps answer" (F-002). Every command is
 idempotent, so the flow can restart at any point. App-specific steps live in each app's own docs
-(SIGRAK: [`docs/server/server-setup-flow.md`](../server/server-setup-flow.md)); what every app must follow is in
+(SIGRAK: [`docs/server/server-setup-flow.md`](../server/server-setup-flow.md)); the recommended contract for apps (a reference, F-052) is
 [app-contract.md](app-contract.md).
 
 ## Always start here: the check

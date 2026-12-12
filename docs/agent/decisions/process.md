@@ -59,8 +59,8 @@ From 2026-11-27, for about 8–12 weeks, no new features. Phase R replaces Phase
 Reason: avoid building twice.
 
 ### D-408 — Adopt Fondasi
-Accepted · 2026-11-27 · R0 · owner's choice · Fondasi F-016 at commit bc9e391
-SIGRAK adopts Fondasi through `fondasi-adopt`: audit in `docs/fondasi-audit.md`, base setup (pointer block in `CLAUDE.md`, `AGENTS.md`, commit-msg hook, commit-policy workflow, `ai/`) in R0-02. Fondasi decisions apply unless this log records an exception (D-394, D-401, D-402, D-404).
+Accepted · 2026-12-13 · R0, RS-64 · owner's choice · Fondasi F-016 at commit bc9e391; F-052 per D-548
+SIGRAK adopted Fondasi through `fondasi-adopt`: audit in `docs/fondasi-audit.md`, base setup (pointer block in `CLAUDE.md`, `AGENTS.md`, commit-msg hook, commit-policy workflow, `ai/`) in R0-02. Fondasi is a reference (D-548): what SIGRAK copied before 2026-12-13 is adopted, with the exceptions in this log (D-394, D-401, D-402, D-404, D-491); anything new from Fondasi comes in only through an owner interview and a `D-…` decision.
 Reason: shared rules for server, storage, UI, feedback and AI across Arumi Studios apps.
 
 ### D-409 — Repositories private; the SK sample anonymised in place
@@ -223,3 +223,32 @@ Accepted · 2026-12-12 · RS-56 · owner's choice · refines D-112, D-113, D-447
 - **Other items in `review`** (RS-06, RS-07, RS-09, RS-16, RS-42, RS-55) are decided by the owner in the same round (RS-61).
 - Production holds no real school data yet (owner, 2026-12-12), so owner-checked data may go live before the re-check.
 Reason: ten items waited in `review` for one person; the validation team checks curriculum data best inside the app.
+
+### D-548 — Fondasi is a reference, not binding (F-052)
+Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · adopts Fondasi F-052; refines D-408, D-490
+- Everything in Fondasi is a reference for SIGRAK. `F-…` decisions bind only work inside Fondasi; in SIGRAK a rule applies because a `D-…` decision adopts it.
+- What SIGRAK copied through D-408 and D-490 (the docs in `docs/fondasi/`, `deploy/server/base/`, the `sigrak-*` skills and `bahasa-indonesia-plain`, the data in `docs/data/`) counts as adopted; its SIGRAK changes and exceptions stay.
+- Anything new from Fondasi (a rule, doc, skill or data set) comes in only after an owner interview (`sigrak-interview`), recorded as a `D-…` that names the Fondasi source and commit. Fondasi is checked for updates only on request (`docs/agent/fondasi-check.md`).
+- Fixed everywhere: the commit rule (Arumi Studios identity, no AI attribution) and duties set by law.
+- The F-052 wording is applied to SIGRAK's copies of `ui.md`, `app-contract.md`, `server-playbook.md` and `data.md`.
+Reason: Fondasi itself says it is a reference; SIGRAK already keeps its own copies and checks only on request (D-401, D-490).
+
+### D-549 — Fondasi uptake of 2026-12-13 (`fe88569` → `b68fd7f`)
+Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · under D-548, D-401
+- **Copies refreshed:** `docs/fondasi/decisions.md` (as received, F-041…F-052) and `docs/fondasi/school-admin.md` (41 features).
+- **Copied as a reference:** `counselling.md` (BK, Budaya sekolah aman, guru wali, Kemenag profile for madrasah) into `docs/fondasi/`, for RS-47; which parts SIGRAK adopts is decided per part there, and SIGRAK's decisions win where they differ.
+- **Data sets taken as SIGRAK drafts** (owner review per D-547): `kebiasaan-anak-hebat` (7 KAIH monitoring rules for the A6 tracker and D.19 evidence, keyed to the existing `habits_7kaih` codes, no second habit list), `asesmen-rapor` (cross-check of SIGRAK's assessment extracts, SMP SKL for RS-46), `klasifikasi-arsip` (letter number of the K4 SK pembagian tugas) and the `bimbingan-konseling` service structure with the SKKPD lists (for RS-47). Work in RS-69.
+- **Decided elsewhere or later:** `angket-kebutuhan-bk` in RS-47; `skema-ptk` when P4-01 restarts; typing practice and `komponen-bosp` are candidates under D-555.
+- **School coordinates:** SIGRAK's Pati, Kudus and Jepara coordinates are compared with Fondasi `sekolah` 2026-11-27 and differences go to the owner; nothing is replaced (RS-69).
+Reason: owner's answers in the RS-64 interview.
+
+### D-556 — Context budget: every task fits one session under 300K
+Accepted · 2026-12-13 · RS-64 · owner's choice (owner's request)
+The owner caps each session's context (400K now, 300K later). SIGRAK works so that no task needs more than 300K in one session:
+- **Auto-compact** at 250K (`autoCompactWindow` in `.claude/settings.json`), below the cap with room to finish a step.
+- **Budget per task:** each task file states a *Context budget*: small (under 100K), medium (100–200K) or large. A large task is split before it is claimed into parts that each fit (`RS-67a`, `RS-67b`, one PR each, or one PR with one session per part), or its heavy reading and checking goes to sub-agents or a workflow, which return only conclusions.
+- **Interviews:** a task that needs the owner opens with the interview (`sigrak-interview`); the answers are recorded and committed before other work starts, so a new session can carry on from the task file.
+- **Hand-off at about 200K:** once the main context passes about 200K and more than a small step remains, commit and push, write a *Next session* section in the task file (done, left, files to read), and give the owner the starter prompt from [`docs/agent/session-prompt.md`](../session-prompt.md) filled in for the task.
+- The main session reads files by excerpt (`grep -n`, line ranges), never whole large files or PDFs, and keeps tool output short.
+Reason: the owner keeps sessions in the model's best working range and wants long work spread over sub-agents, parallel work and new sessions.
+

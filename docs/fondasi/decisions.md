@@ -1,6 +1,6 @@
 # Decisions (Fondasi)
 
-> Copied from Fondasi `docs/decisions.md`@`b68fd7f` (D-490), as received: the record of what Fondasi decided. In SIGRAK an `F-…` rule applies unless a `D-…` decision in [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md) differs; then the `D-…` decision wins. Paths in it (`server/…`, `/opt/apps/_fondasi`, `tools/fondasi-sync`) name Fondasi's own repository; SIGRAK's copies are listed in [README.md](README.md).
+> Copied from Fondasi `docs/decisions.md`@`b68fd7f` (D-490), as received: the record of what Fondasi decided. In SIGRAK it is a reference (D-548): a rule applies because SIGRAK adopted it, and a `D-…` decision ([`docs/agent/DECISIONS.md`](../agent/DECISIONS.md)) wins where it differs. Paths in it (`server/…`, `/opt/apps/_fondasi`, `tools/fondasi-sync`) name Fondasi's own repository; SIGRAK's copies are listed in [README.md](README.md).
 
 IDs `F-001`… are Fondasi's own; apps keep their own logs (SPMB: `D-…`). Newest last.
 

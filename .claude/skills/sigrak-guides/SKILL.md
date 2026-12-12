@@ -6,7 +6,7 @@ description: Write or build SIGRAK's in-app guide pages (Panduan) in the GitHub-
 # Guide pages
 
 > Copied from Fondasi `.claude/skills/fondasi-guides`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
-> SIGRAK changes: SIGRAK paths and skills. SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
+> SIGRAK changes: SIGRAK paths and skills. Fondasi is a reference (D-548); SIGRAK's `D-…` decisions win.
 
 Follow `docs/fondasi/guides.md`, with `bahasa-indonesia-plain` and EYD V (D-471) for the text and `docs/fondasi/ui.md`
 (`sigrak-ui`) for design. Staff guides live on the `admin.` host (D-010, D-388). Decoration (hero, category art,

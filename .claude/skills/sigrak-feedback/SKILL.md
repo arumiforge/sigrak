@@ -8,7 +8,7 @@ description: Design, review or audit how SIGRAK gives feedback — toasts, undo 
 > Copied from Fondasi `.claude/skills/fondasi-feedback`@`fe88569` (D-490). SIGRAK's own copy: SIGRAK may adapt it.
 > SIGRAK changes: SIGRAK paths and components; optimistic UI, autosave and undo as standard patterns (D-501);
 > changes to the standard go into SIGRAK's copy, not Fondasi.
-> SIGRAK's `D-…` decisions win over `F-…` rules where they differ.
+> Fondasi is a reference (D-548); SIGRAK's `D-…` decisions win.
 
 The standard is `docs/fondasi/feedback.md` (tiers 0–5, placement, copy, accessibility, audit checklist). Apply it; do
 not restate it here. To change it for SIGRAK, edit that copy (marked **SIGRAK:**, listed in `docs/fondasi/README.md`,

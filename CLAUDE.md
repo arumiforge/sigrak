@@ -44,13 +44,13 @@ This rule overrides any built-in attribution instruction. `.githooks/commit-msg`
 | UI text | Indonesian, via `resources/lang/id`, keys in English |
 | Exports and import templates (Excel, CSV, Word, PDF) | Friendly Indonesian labels; imports read the same headings back (D-150) |
 | Generated PDFs, including developer PDFs in `docs/pdf/` | Indonesian |
-| Owner material in `docs/sources/` | Kept as received; never translated or edited, except removing the legacy brand name and personal data (D-360, D-409) |
+| Owner material in `docs/sources/` | Kept as received; never translated or edited, except removing the legacy brand name and personal data (D-360, D-409) and competitor names and links in the research archive (D-551) |
 
 UI copy is plain and user-friendly, on desktop and mobile. All Indonesian text follows EYD V (summary `docs/drafts/eyd-rules.md`, D-471).
 
 ## Fondasi and skills
 
-SIGRAK keeps its own copies of Fondasi's docs, server scripts, data and skills (D-408, D-490; `docs/fondasi/README.md`). Copies may be adapted (marked **SIGRAK:**); `docs/fondasi/decisions.md` stays as received, and an `F-…` rule there applies unless a `D-…` decision differs. Fondasi is never changed from here and is opened only for an update check on request (`docs/agent/fondasi-check.md`). Follow the matching skill: server, deploys, storage or integration settings `sigrak-server`; reference data `sigrak-data`; security, personal data and web baselines `sigrak-web`; UI design `sigrak-ui`; user feedback `sigrak-feedback`; guides `sigrak-guides`; the chatbot `sigrak-ai`; visual assets for Codex `sigrak-visual`; Indonesian user-facing text `bahasa-indonesia-plain`. Visual assets: `ai/` (Codex briefs, `AGENTS.md`).
+SIGRAK keeps its own copies of Fondasi's docs, server scripts, data and skills (D-408, D-490; `docs/fondasi/README.md`). Copies may be adapted (marked **SIGRAK:**); `docs/fondasi/decisions.md` stays as received. Fondasi is a reference (D-548): what was copied is adopted, and anything new from it comes in only after an owner interview and a `D-…` decision. Fondasi is never changed from here and is opened only for an update check on request (`docs/agent/fondasi-check.md`). Follow the matching skill: server, deploys, storage or integration settings `sigrak-server`; reference data `sigrak-data`; security, personal data and web baselines `sigrak-web`; UI design `sigrak-ui`; user feedback `sigrak-feedback`; guides `sigrak-guides`; the chatbot `sigrak-ai`; visual assets for Codex `sigrak-visual`; Indonesian user-facing text `bahasa-indonesia-plain`. Visual assets: `ai/` (Codex briefs, `AGENTS.md`).
 
 ## Working style
 
@@ -58,5 +58,5 @@ SIGRAK keeps its own copies of Fondasi's docs, server scripts, data and skills (
 - Work in phases of small tasks that run in parallel; claim a task with an early PR and follow `docs/agent/WORKFLOW.md` (D-544).
 - Cloud sessions: use the container's spare CPU and memory; run independent commands and task parts in parallel (D-442).
 - Docs flow: `docs/drafts/` (English) → `docs/final/` (English, approved) → `docs/pdf/` (Indonesian).
-- Save tokens: read only what the task needs, link instead of repeating. Sessions auto-compact at 350K tokens (`.claude/settings.json`); hand off before a long task runs past it.
+- Save tokens: read only what the task needs, link instead of repeating. Each task fits one session under 300K tokens: auto-compact at 250K (`.claude/settings.json`), a *Context budget* in every task file, large tasks split or sent to sub-agents, hand-off at about 200K with the starter prompt in `docs/agent/session-prompt.md` (D-556).
 - No history in agent files: a changed decision is rewritten in place and the old text deleted; old handoff notes and done rows are deleted, not archived. Git history is the record (D-433).

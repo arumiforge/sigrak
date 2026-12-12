@@ -44,5 +44,8 @@ PDF generation: translate the final markdown into Indonesian in `docs/pdf/src/<n
 - Decisions: open only the area file in `docs/agent/decisions/` that a choice touches, and search it by ID or keyword (`grep -n '^### D-123 ' docs/agent/decisions/*.md`) instead of reading it whole (D-545).
 - Link to existing docs instead of repeating them.
 - Keep agent files short. Delete stale handoff notes, done task rows and superseded decisions; nothing is archived, git history keeps it (D-433).
-- Sessions auto-compact at 350K tokens of context (`autoCompactWindow` in `.claude/settings.json`). Hand off (`sigrak-session` End) before a long task would run past it.
+- Context budget (D-556): no task needs more than 300K in one session. Sessions auto-compact at 250K (`autoCompactWindow` in `.claude/settings.json`). Every task file states a *Context budget* (small under 100K, medium 100–200K, large); split a large task into parts before claiming it, or send its heavy reading and checks to sub-agents or a workflow that return only conclusions.
+- Interviews come first in a task and are committed before the rest of the work.
+- At about 200K, if more than a small step remains: commit, push, write *Next session* in the task file and give the owner the starter prompt from [`session-prompt.md`](session-prompt.md).
+- Read by excerpt (`grep -n`, line ranges); never read large files or PDFs whole in the main session.
 - Give sub-agents a task file path, not a long prompt.

@@ -9,6 +9,7 @@
 - **Approving PR:** — (the PR whose merge approves the task, D-544)
 - **Depends on:** —
 - **Can run in parallel with:** —
+- **Context budget:** small (under 100K) / medium (100–200K); a large task is split into parts or uses sub-agents (D-556)
 
 ## Goal
 
