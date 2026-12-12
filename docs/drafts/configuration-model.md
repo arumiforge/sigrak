@@ -18,8 +18,8 @@
 | Jadwalkan | Scheduled start, §10 |
 | Paket pengaturan | Staging → production package, §12 |
 | Saklar fitur | Feature switch, §6 |
-| Peran & wewenang | Editable power matrix, §13 |
-| Teks & istilah | Text and term overrides, §14 |
+| Peran dan wewenang | Editable power matrix, §13 |
+| Teks dan istilah | Text and term overrides, §14 |
 | Templat | Editable templates, §15 |
 
 ## 2. What is configurable, what stays locked
@@ -238,7 +238,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - **Import** on production: upload → validation (types, keys known to this release, scopes found) → a Ringkasan perubahan against production's current values → one usulan perubahan (`origin = package`) → Pemilik approval (or Pemilik's own 2FA confirm).
 - Unknown keys or scopes are listed and skipped, never guessed. The staging console shows a coloured bar (D-567; colour in `admin-panel.md`).
 
-## 13. Peran & wewenang
+## 13. Peran dan wewenang
 
 ### 13.1 Model
 
@@ -257,7 +257,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - Separation of duties stays a check, not a cell: the person who records a payment does not confirm it (D-340); a validator never signs off their own work (D-339).
 - Pemilik-only items (legal floors, security safeguards) are `ownerOnly` entries, not powers, so no matrix edit can hand them out (D-557).
 
-## 14. Teks & istilah (D-563)
+## 14. Teks dan istilah (D-563)
 
 - `resources/lang/id` stays the default. Overrides sit on top: **school term override → global override → lang file**.
 - Tim SIGRAK (`texts.manage`) may override any key globally. Schools may override only keys marked `term` in the registry (for example `common.terms.homeroom_teacher.*`, activity names); terms are passed as parameters already (`app/services/i18n/level_terms.ts`), so a school term changes every sentence that uses it.
@@ -319,7 +319,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 - **Packages:** round trip staging → production without secrets; unknown keys skipped and listed; import needs approval.
 - **Cache:** an apply bumps the stamp and the next request sees the value; Redis down falls back without error.
 
-## 19. Gaps and proposed defaults (owner to confirm)
+## 19. Gaps and proposed defaults (owner to confirm, D-568)
 
 1. Wilayah settings apply at all three region layers, kecamatan included (§4.1).
 2. Pemilik's own 2FA is a code rule; `security.two_factor_roles` covers other roles (§4.4; D-557 vs D-561).
