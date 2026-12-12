@@ -1,7 +1,7 @@
 # RS-64 — Research pack check, Excalidraw review, Fondasi uptake
 
 - **Phase:** R (side task)
-- **Status:** review
+- **Status:** done
 - **Tier:** low (docs only; no code, no data import)
 - **Owner:** igi/nifty-allen-wt0045
 - **Agents and skills:** dynamic workflow (readers per research group, Excalidraw review, Fondasi docs and data readers, one adversarial verifier per track); `sigrak-data` for the uptake

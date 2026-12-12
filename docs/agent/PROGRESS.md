@@ -34,7 +34,6 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 | RS-15 | Agent pre-check of draft data against official sources: CP, taxonomy and regulation registry, regulation extracts, calendars; flag doubtful items with reason and source location (D-447) | review (82 flags, 9 high; `docs/drafts/data-precheck/README.md`) | igi/dazzling-franklin-5i1w8n | — | flag list per data set |
 | RS-16 | Logo brief for Codex in `ai/`: full colour, single colour, negative, 16 px (D-448); both wordmark cases (D-462); round 1 picked: C, lower case (D-515); round 2 requested in isometric (D-516) | review | igi/dazzling-franklin-5i1w8n | — | `ai/` brief |
 | RS-55 | Policy scan 2026 (STEM, uncovered Kemendikdasmen/Kemenag policies); owner answered all but Q13 (D-536…D-539) | review | claude/project-thread-e7ss69 | — | `tasks/RS-55-policy-scan-2026.md` |
-| RS-64 | Research pack check (`risetsigrak` `41f31f9`), Excalidraw review, Fondasi uptake to `b68fd7f` | review (owner merges) | igi/nifty-allen-wt0045 | RS-49 | `docs/drafts/research-pack-adoption.md`, `excalidraw-evaluation.md`, `fondasi-uptake.md` |
 | P4-01 | Buku Induk and Dapodik sync design | blocked (upcoming, D-161) | main | D-157, D-158 | `docs/drafts/buku-induk-dapodik.md` |
 
 ## Next
