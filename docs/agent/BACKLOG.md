@@ -58,6 +58,13 @@ Open tasks that are not active (D-544). [`PROGRESS.md`](PROGRESS.md) lists the a
 | RS-76 | Editable templates (D-564): message templates (email, WhatsApp, Kabar), document and PDF templates (Typst parts, school letterhead and signatures), AI content templates (D-013) with preview, history and checks; high tier; budget large, one part per template kind | todo | — | RS-73, RS-75 | `app/`, `inertia/`, Typst templates, tests |
 | RS-77 | Console structure and school settings (D-565): service groups, "Semua layanan", favourites, breadcrumbs, context picker, palette over settings and actions, resource detail tabs, central and per-resource logs, approval inbox for Pemilik; "Pengaturan sekolah" in the app with the same patterns; medium tier; budget large | todo | — | RS-71 part b, RS-73 | `inertia/`, `app/`, tests |
 
+## Spensada attendance (RS-78)
+
+RS-78 itself is active in `PROGRESS.md`; its build tasks RS-90… follow here once the owner interview is recorded (`tasks/RS-78-spensada-attendance.md`).
+
+| ID | Task | Status | Owner | Depends on | Output |
+|---|---|---|---|---|---|
+
 ## Phase 5 — v1 build · paused (D-406; rebuilt as R5)
 
 | ID | Task | Status | Owner | Depends on | Output |
