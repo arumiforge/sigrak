@@ -6,7 +6,7 @@ Claude sessions (and Codex) work across several accounts that share nothing but 
 any session in any repository start, work and hand off the same way. Each repository plants them as its own session
 skill from `templates/repo/.claude/skills/app-session/SKILL.md` in Fondasi
 (renamed `<app>-session`, e.g. SPMB's `spmb-session`), adapted with the user. **SIGRAK:** the `sigrak-session` skill and
-[`docs/agent/WORKFLOW.md`](../agent/WORKFLOW.md); the files below live in `docs/agent/` (`PROGRESS.md`, `DECISIONS.md`).
+[`docs/agent/WORKFLOW.md`](../agent/WORKFLOW.md); the files below live in `docs/agent/` (`PROGRESS.md` and `BACKLOG.md`; the decisions in `decisions/<area>.md` with the guide `DECISIONS.md`).
 
 ## The repository is the memory
 

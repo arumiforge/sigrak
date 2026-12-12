@@ -230,10 +230,10 @@ No decision needed for B-01, B-07, B-08, B-09, B-11, B-12; they follow existing 
 | P5-09 Portals | B-01 (portal side), B-12, B-13 (inventaris), B-14 |
 | Later | B-06 scanning (with Kartu Jawab, D-174; Q5) |
 
-Docs to update once decided: `data-model.md` (`meetings.status` and `journals.status` gain `partial`; `question_items`; inventory ownership; transfer rules), `content-engine.md` (scheduler preview and undo, Bank Soal reuse, LKPD blocks), `product-concept.md` (feature status rows for the shared features), and D-016 (Q9 accepted: Di Kelas also caches today's and tomorrow's RPM meetings, read-only). Each accepted answer gets a D-number in `DECISIONS.md`.
+Docs to update once decided: `data-model.md` (`meetings.status` and `journals.status` gain `partial`; `question_items`; inventory ownership; transfer rules), `content-engine.md` (scheduler preview and undo, Bank Soal reuse, LKPD blocks), `product-concept.md` (feature status rows for the shared features), and D-016 (Q9 accepted: Di Kelas also caches today's and tomorrow's RPM meetings, read-only). Each accepted answer gets a D-number in the decision log (`docs/agent/decisions/`).
 
 ## Open questions
 
-- All of Q1…Q10 are answered. Next: give each answer a D-number in `DECISIONS.md` and update the docs listed in §5.
+- All of Q1…Q10 are answered. Next: give each answer a D-number in the decision log (`docs/agent/decisions/`) and update the docs listed in §5.
 - B-06: which answer-sheet layout do Kudus schools already use (if any), so the printed sheet looks familiar?
 - B-10: the order of parts in a teacher's semester binder differs by region; ask the pilot schools for the Kudus order before fixing the default.

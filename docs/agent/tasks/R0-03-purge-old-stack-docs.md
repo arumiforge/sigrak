@@ -12,13 +12,13 @@ The owner asked to remove everything about Laravel and the old stack (D-407). Cl
 
 ## Read first
 
-- `docs/agent/CONTEXT.md`, D-388…D-410 in `docs/agent/DECISIONS.md`
+- `docs/agent/CONTEXT.md`, D-388…D-410 in the decision log (`docs/agent/decisions/`)
 
 ## Output
 
 - `docs/final/{product-concept,content-engine,data-model,ai-provider-engine,design-system,developer-handbook,research-digest,religious-education,ifp-classroom}.md` and their `docs/pdf/src/*.md` + rebuilt `docs/pdf/*.pdf` (`node scripts/docs-pdf/build.cjs <name>`)
-- Drafts and READMEs with old-stack references (`grep -ril "laravel\|filament\|svelte\|php\|mysql\|pest\|gotenberg\|tailadmin\|artisan\|eloquent" docs --exclude=DECISIONS.md --exclude-dir=archive --exclude-dir=sources`); links to the deleted docs are removed or pointed at the R4 replacements
-- Finished task files and `DECISIONS.md` stay as history
+- Drafts and READMEs with old-stack references (`grep -ril "laravel\|filament\|svelte\|php\|mysql\|pest\|gotenberg\|tailadmin\|artisan\|eloquent" docs --exclude=DECISIONS.md --exclude-dir=decisions --exclude-dir=archive --exclude-dir=sources`); links to the deleted docs are removed or pointed at the R4 replacements
+- Finished task files and the decision log (`docs/agent/decisions/`) stay as history
 
 ## Done when
 

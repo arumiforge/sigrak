@@ -7,7 +7,7 @@
 
 ## How to read this handbook
 
-This handbook tells the whole SIGRAK story in one place: what the product is, who uses it, which national rules it stands on, how a school year flows through the app from the first invitation to the last report card, how the code is put together, how AI is kept safe, how exports and the server work, and how the team and its agents work. It is a narrative. It does **not** replace the detailed documents. Each chapter ends with, or points to, the detailed doc and the decision IDs (`D-NNN` in [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md)) that hold the exact rules.
+This handbook tells the whole SIGRAK story in one place: what the product is, who uses it, which national rules it stands on, how a school year flows through the app from the first invitation to the last report card, how the code is put together, how AI is kept safe, how exports and the server work, and how the team and its agents work. It is a narrative. It does **not** replace the detailed documents. Each chapter ends with, or points to, the detailed doc and the decision IDs (`D-NNN` in the decision log; [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md) says which area file holds each) that hold the exact rules.
 
 Three build-status labels appear throughout:
 
@@ -967,12 +967,12 @@ Work is split into **phases** (`P0`, `P1`, …) and each phase into **tasks** (`
 
 ### 10.2 The agent files
 
-- The repository rules file at the root is the entry point and holds the hard rules. `docs/agent/CONTEXT.md` is the stack and convention summary. Read these two, then `PROGRESS.md`, then your task file.
-- `docs/agent/PROGRESS.md` is the single source of truth for what is happening: phases, task status (`todo`, `in-progress`, `blocked`, `review`, `done`), owners, and short handoff notes, newest first.
-- `docs/agent/DECISIONS.md` is an append-only log, one entry per decision (`D-NNN`, status, date, decision, reason). A changed decision is a new entry that supersedes the old one. Read it when a choice touches an earlier decision.
+- The repository rules file at the root is the entry point and holds the hard rules. `docs/agent/CONTEXT.md` is the stack and convention summary, with the long form in `context-details.md`. Read these two, then `PROGRESS.md`, then your task file.
+- `docs/agent/PROGRESS.md` lists active work only: the current phase, tasks in progress, in review, blocked and the next few, owners, and up to five short handoff notes, newest first. Every other open task is in `docs/agent/BACKLOG.md`.
+- The decision log is five area files in `docs/agent/decisions/` (product, domain, stack, operations, process), one entry per decision (`D-NNN`, status, date, decision, reason). It holds only what applies now: a changed decision is rewritten in place or replaced, with no history notes (D-433). `docs/agent/DECISIONS.md` is the guide to the files and maps removed IDs to their successors. Open only the area a choice touches and search it by ID or keyword (D-545).
 - `docs/agent/WORKFLOW.md` describes claiming, splitting, and finishing tasks.
 
-**Task lifecycle.** Claim in `PROGRESS.md` (set `in-progress` with your owner label) → work, reading only what the task lists → record new decisions in `DECISIONS.md` (and `CONTEXT.md` if the stack or a convention changes) → finish with `review` or `done`, fill the task file's Result, add a handoff note → after the merge, delete the task branch. A blocked task is marked `blocked` with the reason. Shared files get small, line-level edits only.
+**Task lifecycle.** List the open PRs (an open PR is a claim) → claim with an early PR that moves the task's row to `PROGRESS.md` as `in-progress` with your owner label → work, reading only what the task lists → record new decisions in their area file (and `CONTEXT.md` if the stack or a convention changes) → review by risk tier (D-542) → in the same PR set the task to `done`, fill the task file's Result, delete its row, add a handoff note; the owner's merge approves it (D-544) → after the merge, delete the task branch. A blocked task is marked `blocked` with the reason. Shared files get small, line-level edits only.
 
 ### 10.3 Docs pipeline
 
@@ -1089,7 +1089,7 @@ Read more: [`docs/agent/PROGRESS.md`](../agent/PROGRESS.md), [`docs/agent/tasks/
 
 ## 12. Decision map
 
-Decisions live in [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md). The ranges below group them by topic. D-185…D-202 are unused and D-235…D-239 are reserved.
+Decisions live in the area files of [`docs/agent/decisions/`](../agent/decisions/); [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md) says which file holds what. The ranges below group them by topic. D-185…D-202 are unused and D-235…D-239 are reserved.
 
 | Range | Topic | In one line |
 |---|---|---|
@@ -1242,4 +1242,4 @@ The stack docs (architecture, server setup, coding standards, export and localiz
 
 **Data:** [`docs/data/curriculum/README.md`](../data/curriculum/README.md) (curriculum files and provenance), [`docs/data/regulations/README.md`](../data/regulations/README.md) (official 2025 rules as data), [`docs/data/catalogs/README.md`](../data/catalogs/README.md) (SIGRAK catalogs, D-367), `docs/data/schools/` (school directory), `docs/data/tka/` (TKA framework). Planned: `docs/data/taxonomy/`, `docs/data/assessment/`, `docs/data/catalogs/`.
 
-**Agent files:** [`CONTEXT.md`](../agent/CONTEXT.md), [`PROGRESS.md`](../agent/PROGRESS.md), [`DECISIONS.md`](../agent/DECISIONS.md), [`WORKFLOW.md`](../agent/WORKFLOW.md), and the task files in [`docs/agent/tasks/`](../agent/tasks/).
+**Agent files:** [`CONTEXT.md`](../agent/CONTEXT.md), [`PROGRESS.md`](../agent/PROGRESS.md), [`BACKLOG.md`](../agent/BACKLOG.md), [`DECISIONS.md`](../agent/DECISIONS.md) with [`decisions/`](../agent/decisions/), [`WORKFLOW.md`](../agent/WORKFLOW.md), and the task files in [`docs/agent/tasks/`](../agent/tasks/).

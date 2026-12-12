@@ -9,7 +9,7 @@
 
 ## Tujuan
 
-Dokumen ini menetapkan apa itu SIGRAK, siapa penggunanya, dan apa isi v1. Dokumen ini menjadi rujukan produk untuk setiap tugas rancangan dan pembangunan berikutnya. Dua dokumen pendamping membahas sisi teknis: `content-engine.md` dan `ai-provider-engine.md`. Keputusan dicatat di `docs/agent/DECISIONS.md` (D-007 sampai D-037 untuk versi pertama; baris yang lebih baru menyebut nomornya sendiri).
+Dokumen ini menetapkan apa itu SIGRAK, siapa penggunanya, dan apa isi v1. Dokumen ini menjadi rujukan produk untuk setiap tugas rancangan dan pembangunan berikutnya. Dua dokumen pendamping membahas sisi teknis: `content-engine.md` dan `ai-provider-engine.md`. Keputusan dicatat di file bidang dalam `docs/agent/decisions/`, dengan `docs/agent/DECISIONS.md` sebagai panduan (D-007 sampai D-037 untuk versi pertama; baris yang lebih baru menyebut nomornya sendiri).
 
 ## Ringkasan
 

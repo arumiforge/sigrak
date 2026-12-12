@@ -1,0 +1,1245 @@
+# Decisions — Product
+
+What SIGRAK is and does for its users: scope, users and roles, features and their behaviour, plans and prices, positioning and brand, UI/UX, copy and spelling, the public site, maps, chatbot and Plane integration choices.
+
+Part of the decision log; [`DECISIONS.md`](../DECISIONS.md) is the guide to the area files and keeps *Removed IDs*. Entries in ID order, newest at the bottom; only what applies now, no history notes (D-433).
+
+Format: `D-NNN — Title` · Status (accepted / open) · Date · Decision · Reason.
+
+---
+
+### D-009 — Product scope: content creation + administration from v1
+Accepted · 2026-10-30
+SIGRAK (working name) is an AI-assisted platform for making teaching content (Guided Generator, Template Engine, AI Provider Engine) and keeps the legacy app's school administration features. Both ship in v1. See `docs/final/product-concept.md`.
+Reason: owner's concept message and interview.
+
+### D-010 — Users and access
+Accepted · 2026-10-30
+Roles: teacher (class/subject), principal, school operator, supervisor (read-only over supervised schools), internal staff (separate console and guard). Students are records, never users. Every page needs login; only login, invitation acceptance, and password reset are reachable without a session. No public pages or share links.
+Reason: owner's concept message and interview.
+
+### D-011 — How games reach students
+Accepted · 2026-10-30
+Present mode inside the teacher's session, plus a standalone offline HTML download (no login, no network calls, teaching content only).
+Reason: students are not users and there are no public pages (D-010), but students still need to play.
+
+### D-012 — AI keys are teacher-owned, several per teacher
+Accepted · 2026-10-30
+Each teacher adds one or more Gemini keys from Google projects they own. Round robin + failover run only within that teacher's keys. No school or platform key. Principals need no key. AI cost is never a SIGRAK cost. Supersedes the optional school fallback key in the legacy app notes.
+Reason: owner's concept message and interview. Gemini quota is per project.
+
+### D-014 — v1 templates
+Accepted · 2026-10-30
+RPM (incl. kokurikuler variant), Bank Soal, LKPD, and Quiz Battle.
+Reason: owner's choice. Quiz Battle reuses Bank Soal, so the document-to-game path is proven early.
+
+### D-015 — No AI-generated code in v1
+Accepted · 2026-10-30
+Games are built only from template runtimes. AI supplies content and allowed config values. Teachers' requests for missing features are logged for the team.
+Reason: quality, consistency, and security.
+
+### D-016 — Offline: Di Kelas only
+Accepted · 2026-10-30
+Attendance, journal, student notes, and observation and rubric results are entered offline in Di Kelas and sync by `client_uuid`. The Di Kelas cache also holds read-only RPM meetings and the Pindai LJK queue (D-289). Everything else needs a connection.
+Reason: owner's choice. Keeps the PWA scope small; practice and observation often happen without signal.
+
+### D-018 — Market: SD/MI, not limited to Kudus
+Accepted · 2026-10-30
+SD/MI grades 1–6 anywhere in Indonesia. Local content and the school calendar are configurable per region and per school. Kudus is the pilot and supplies the defaults. SMP/MTs come later, once curriculum data exists.
+Reason: owner's choice. Supersedes "Kudus only" in the rebranding notes.
+
+### D-019 — Validation flow
+Accepted · 2026-10-30
+Generated content is usable at once. Principal and supervisor can view and comment. Only school-changed or school-added curriculum goes through teacher → principal → supervisor.
+Reason: owner kept the legacy app rule.
+
+### D-020 — Fresh build
+Accepted · 2026-10-30
+No Firebase migration of accounts, RPM, questions, or scores. Teachers are re-invited. Supersedes the staged migration plan in the legacy app notes.
+Reason: owner's choice. A new stack and a new data model.
+
+### D-023 — AI keys: Gemini free tier only
+Accepted · 2026-10-30 · refines D-012
+Teachers' keys are Google Gemini only (Tim SIGRAK's console keys: D-326), and the design targets the free tier: few calls per generation, stable models only, no background pings. Multi-key rotation stays, at the teacher's own risk. Google's API terms forbid circumventing limits, so the second and later keys need explicit consent. No student personal data goes into prompts, because free-tier prompts may be read by Google's reviewers. AI users are adults (teachers) only.
+Reason: owner's decision; Gemini API Additional Terms and Google APIs Terms checked 2026-10-30.
+
+### D-024 — No generic generator; one job per content type
+Accepted · 2026-10-30
+Every content type has its own template, wizard, and queued job (`GenerateRpm`, `GenerateBankSoal`, `GenerateLkpd`, `GenerateQuizBattle`, `GenerateTkaPackage`, plus `ReviseSection`). They share only the runner, the AI gateway, the editor shell, and export. There is no "make anything" generator.
+Reason: owner — a generic generator is something teachers can already do in Gemini directly.
+
+### D-025 — Subscriptions are paid outside BOS
+Accepted · 2026-10-30
+Subscriptions are paid from funds other than BOS. Sales material never presents BOS as a payment source.
+Reason: owner's decision.
+
+### D-026 — Exams: Mode Ujian inactive, TKA practice CBT in v1
+Accepted · 2026-10-30
+The general Bank Soal "Mode Ujian" is switched off for now. v1 adds a TKA practice exam (CBT) for grade 6, modelled on the national TKA SD/MI (Bahasa Indonesia and Matematika, 75 minutes each, the forms PG / PGK MCMA / PGK Kategori, scores 0–100 with the TKA categories). Questions come from a dedicated "Paket Soal TKA" template that follows the Kerangka Asesmen TKA (Perka BSKAP 047/H/AN/2025).
+Reason: owner's decision. Timed to be ready before TKA 2027 practice.
+
+### D-027 — TKA exam access: exam cards + proctor token on a separate exam site
+Accepted · 2026-10-30 · exception to D-010
+Students take the practice exam on a separate exam site (own subdomain and guard) with a per-session exam card (username + password) and a rotating proctor token (TOTP-style, 15 min). Credentials expire when the session closes. The exam site never calls the AI and links nowhere into the app. Students remain records, not users.
+Reason: owner's choice. Also keeps Gemini's under-18 restriction away from the student-facing part.
+
+### D-029 — Attendance is daily
+Accepted · 2026-10-30
+One attendance record per student per day, taken by the homeroom teacher. Per-lesson attendance comes later.
+Reason: owner's decision.
+
+### D-031 — Letterhead is an uploaded image
+Accepted · 2026-10-30
+The school uploads a default letterhead image, and a teacher may upload their own, which replaces it on their documents. The layout and logo live in the image. Rules: PNG/JPG, ≥ 2,000 px wide, ratio 4:1–8:1, ≤ 2 MB, printed height ≤ 4 cm, previewed on A4/F4. Word-to-PDF conversion is not needed: a document is one view → one PDF (Berkas Administrasi joins per-part PDFs, D-280), and DOCX is built from SIGRAK's own layouts. A school without an image can make one from its profile (D-284).
+Reason: owner — simpler for teachers. Removes per-field letterhead settings.
+
+### D-036 — Student religion is sensitive data
+Accepted · 2026-10-30
+`students.religion` exists only to group religion classes. It is visible to the class's teachers, the operator, and the principal. It is hidden from supervisors, never sent to the AI, and never shown on the exam site.
+Reason: religious belief is sensitive personal data. This follows the privacy rules in D-023.
+
+### D-090 — Mode Contoh is a seeded demo school
+Accepted · 2026-10-31
+Mode Contoh is a seeded demo school tenant with fictional data only. AI calls are allowed, using the salesperson's own Gemini key under the same key rules as teachers (D-012, D-023).
+Reason: owner's decision; a demo shows real generation.
+
+### D-091 — Manual payment, no payment gateway
+Accepted · 2026-10-31 · refines D-025
+Subscriptions are paid outside the app, for example by bank transfer, and confirmed manually by an admin or the marketing team in the staff console, which then activates the tier. v1 has no automatic payment gateway.
+Reason: owner's decision.
+
+### D-092 — Exam capacity target
+Accepted · 2026-10-31
+One TKA practice session holds one grade 6 class of 10–25 participants. Several schools may run sessions at the same time.
+Reason: owner's decision.
+
+### D-093 — The school app is installable
+Accepted · 2026-10-31
+The school app is a PWA (manifest, icons, service worker) that teachers can install on phone and desktop. What works offline is set by D-016. The exam site is not installable.
+Reason: owner's decision.
+
+### D-099 — Spreadsheet tracking file
+Accepted · 2026-10-31 · P2-07
+`docs/data/ui-copy/key-map.csv` records, per row of the paraphrase spreadsheet, its key or why the row was dropped. It is filled in screen by screen.
+Reason: every source string is traceable.
+
+### D-107 — Per-student export file names
+Accepted · 2026-10-31 · P2-07 · follows D-023, D-036
+Per-student export files are named by class and roster number, never by student name or NISN.
+Reason: no personal data in file names.
+
+### D-108 — When to show "WIB"
+Accepted · 2026-10-31 · P2-07
+"WIB" is shown only for times tied to outside events or other time zones, such as the quota reset and exam windows.
+Reason: less noise; all school times are local.
+
+### D-119 — Backup ("cadangan") keys
+Accepted · 2026-10-31
+A teacher can mark a key as *cadangan*. Backup keys are skipped by round robin and are used only when every normal key is on cooldown, invalid, or has an open circuit. Adding one follows the same consent rule as any extra key (D-023).
+Reason: owner's decision.
+
+### D-121 — Exam client font size
+Accepted · 2026-10-31
+The exam client uses the standard default font size, not a larger one. The A−/A/A+ control stays.
+Reason: owner's decision.
+
+### D-124 — Students only receive finished AI content
+Accepted · 2026-10-31 · P2-04
+AI runs only in teachers' sessions, before an exam or lesson, to prepare questions and material. A TKA package is frozen into `exam_items` before the session. The exam site serves that teacher-checked content and never generates or changes anything with AI while students take the exam. The same holds for downloaded games and *Tayangkan*. This is SIGRAK's answer to Gemini's under-18 clause: students never use or trigger the AI.
+Reason: owner's decision.
+
+### D-125 — Two print fonts, chosen by the school
+Accepted · 2026-10-31
+A school chooses its print font in its print settings: Arial (default) or Times New Roman. They render as the metric-compatible Liberation Sans and Liberation Serif. No other print fonts are offered. Arabic always uses Noto Naskh Arabic. `school_print_settings.font` ∈ {`arial`, `times_new_roman`} is kept. F4 stays 215 × 330 mm.
+Reason: owner's decision ("font A").
+
+### D-142 — KBC fields are optional and pre-filled
+Accepted · 2026-11-01 · refines D-126
+*Tema KBC* and *Materi Insersi* in the MI RPM wizard are optional. The AI pre-fills a suggestion from the CP and the material: one or more Panca Cinta themes plus the values to insert. The teacher may change or clear both fields, and an RPM can be generated without them.
+Reason: owner's decision.
+
+### D-149 — Indonesian URLs
+Accepted · 2026-11-01
+URL paths people see are plain, friendly Indonesian in kebab-case: `/masuk`, `/lupa-kata-sandi`, `/dokumen/{document}/ubah`, `/kunci-ai/{credential}`. Route names, route parameters, controllers, and all other identifiers stay English (`login`, `documents.edit`). Resource verbs are `buat` and `ubah`. Technical paths nobody reads (`/up`, webhooks, built assets) may stay English.
+Reason: owner's requirement — users read the address bar, so it should be in their language.
+
+### D-151 — "Templat" in UI copy
+Accepted · 2026-11-01
+UI copy uses the KBBI spelling "Templat", never "template". Code identifiers stay English (`template_key`, `templates.php`).
+Reason: owner's decision; consistent with the other Indonesian terms ("Unduh", "Kunci AI").
+
+### D-152 — Kabar notice when a generation finishes
+Accepted · 2026-11-01
+When an AI generation finishes, the teacher gets a database notification in *Kabar*, in addition to the live status on the generation page.
+Reason: owner's decision; teachers often leave the page before a long generation is done.
+
+### D-153 — Keep the last 5 document revisions, and every approved one
+Accepted · 2026-11-01
+`document_revisions` keeps the last 5 revisions per document; the daily prune job removes older ones, but never a revision linked to an `approved` `document_approvals` row.
+Reason: owner's decision; a verification code must stay checkable after later edits.
+
+### D-154 — Game runtime palette by a designer
+Accepted · 2026-11-01
+The game runtime palette is a designer task, briefed together with the logo. Until then, games use the design-system tokens.
+Reason: owner's decision.
+
+### D-157 — Plans and prices
+Accepted · 2026-11-01 · keeps D-025
+Students and parents are never part of any payment. Prices are per academic year:
+- **Uji coba:** with every feature. Afterwards an unpaid account can only view and download its data. There is no permanent free plan and no watermark.
+- **Sigrak Guru:** Rp60.000; Rp50.000 when the teacher's school has Sigrak Sekolah.
+- **Sigrak Sekolah:** Rp100.000 for 2 accounts, principal and operator, with their portals. Teachers buy Sigrak Guru themselves; a teacher's paid time stays with the teacher.
+Reason: owner's decision.
+
+### D-158 — Add-on features
+Accepted · 2026-11-01
+Features outside the core are add-ons at Rp50.000 per year each, switched on by a school that has Sigrak Sekolah: Simulasi TKA, Buku Induk and Dapodik sync (import of the Dapodik Excel export: students, rombel, ekstrakurikuler, staff gaji berkala and kepangkatan), Keuangan and Inventaris kelas, Buku Sekolah, Game kelas (Quiz Battle, Tayangkan, Unduh game), and Rapor. More may follow. This list is the starting configuration; Tim SIGRAK sets which features are core or add-ons in the console (D-211).
+Reason: owner's decision.
+
+### D-159 — Game kelas trial for teachers
+Accepted · 2026-11-01 · exception to D-158
+A teacher may try Game kelas (Quiz Battle, Tayangkan, Unduh game) for 7 days, once per teacher, even when the school has not switched the add-on on. Every other add-on needs the school. After the trial, an unpaid teacher can still only view and download (D-157).
+Reason: owner's decision; lets teachers see games in class before asking the school to buy the add-on.
+
+### D-161 — Buku Induk and Dapodik sync held as upcoming
+Accepted · 2026-11-01
+Buku Induk, Dapodik sync, and KGB and kepangkatan history are not in v1. The app may show them as upcoming. The design draft `docs/drafts/buku-induk-dapodik.md` (P4-01) is kept on hold, with its open questions, until the owner restarts it.
+Reason: owner's decision.
+
+### D-162 — v1 build order
+Accepted · 2026-11-01
+The v1 slices are built in the proposed order: foundation, content core, more templates, Di Kelas, Asesmen, portals, business. TKA targets the 2028 TKA season.
+Reason: owner's decision.
+
+### D-170 — Jepara and Pati in the directory; school map for marketing
+Accepted · 2026-11-03 · P5-03f · owner's choice · extends D-169
+The school directory also holds Kabupaten Jepara (772 schools) and Kabupaten Pati (825). The staff console has a read-only page, Sebaran sekolah (`/sebaran-sekolah`), for admin and support. It lists the directory grouped by district (or regency, or level), shows the number of schools and of customers per group, and filters customers or not-yet-customers. For now a customer is a directory school whose NPSN matches a school created in the console; it moves to "has an active subscription" when billing exists (P5-10).
+The page also has: a switch to one summary row per group; an Excel download of the rows as filtered on screen; and a link to Peta sekolah (`/peta-sekolah`), a map of schools with a location from the reference site, coloured by customer or not. The Sekolah list shows whether each school matches the directory (Cocok, NPSN kosong, Tidak ada di data referensi), and Sebaran sekolah says how many customers lack an NPSN and so are not counted.
+Reason: the team wants to see where SIGRAK is already used around Kudus and which schools to approach next.
+
+### D-171 — Game kelas becomes the IFP learning mode
+Accepted · 2026-11-04 · P4-02 · owner's choice · extends D-011, D-158
+The Game kelas add-on keeps its name. It grows from Quiz Battle, Tayangkan, and Unduh game into a fullscreen IFP mode that plays a lesson sequence from an RPM meeting (goal, prior-knowledge check, manipulative, team practice, exit ticket, reflection). Design: `docs/final/ifp-classroom.md`.
+Reason: free IFP game sites are catalogues with no link to TP, RPM, or results; tying play to the lesson is SIGRAK's difference.
+
+### D-172 — Class-level results from Game kelas are kept
+Accepted · 2026-11-04 · P4-02 · owner's choice · refines D-011
+Every Game kelas session keeps a summary per item, per team, and per TP (correct share, most chosen wrong option, time), with no student data. It feeds "Perlu diulang", AI follow-up suggestions (from TP and wrong-answer pattern only), the Jurnal entry, and Asesmen as formative evidence. The teacher can delete it.
+Reason: owner's choice; the teacher needs evidence after the screen closes, and item-level data holds no personal data.
+
+### D-173 — Kode Tayang and phone remote
+Accepted · 2026-11-04 · P4-02 · owner's choice
+On the shared IFP the teacher does not type a password. The IFP shows a 6-digit code or QR, the teacher confirms it on their phone, and the IFP gets a present-only session (today's Game kelas items only; no students, documents, or settings) that ends from the phone or after a time limit. The paired phone is the remote and the only place the answer key shows.
+Reason: one panel is shared by several classes; a teacher session left open on it is a risk.
+
+### D-174 — Kartu Jawab, last step
+Accepted · 2026-11-04 · P4-02 · owner's choice · reuses the Pindai LJK camera code (D-286)
+Per-student responses come only from Kartu Jawab: printed numbered cards with sides A–D, scanned with the teacher's phone camera and mapped to the roster on the phone. Names never show on the IFP. It is built after the class-level loop (D-172) is in use.
+Reason: owner's choice; most SD/MI classes have no student devices.
+
+### D-175 — Manipulatives and classroom helpers in Sigrak Guru
+Accepted · 2026-11-04 · P4-02 · owner's choice · exception to D-158
+IFP manipulatives (blok puluhan, garis bilangan, pita pecahan, jam analog, uang rupiah, bangun datar, diagram data, peta, huruf, hijaiyah, aksara Jawa) and classroom helpers (timer, group maker, turn rotation, name picker, blank board) use no AI and are part of Sigrak Guru. Game templates, the playlist, and the learning loop stay in the Game kelas add-on.
+Reason: shows the IFP value to every paying teacher, which helps sell the add-on to schools.
+
+### D-176 — Game template roadmap by learning function
+Accepted · 2026-11-04 · P4-02 · owner's choice
+Later game templates are chosen by learning function: Lomba Tim, Pilah & Kelompokkan, Pasangkan, Urutkan, Papan Petak, Kotak Kejutan, Tiket Keluar, Pemanasan TKA. After Quiz Battle is IFP-ready, the first three are Lomba Tim, Pilah & Kelompokkan, and Pasangkan.
+Reason: every template must state what it teaches, not only how it plays.
+
+### D-177 — First Game kelas content packs
+Accepted · 2026-11-04 · P4-02 · owner's choice
+The first content packs are MI (Al-Qur'an Hadis and Bahasa Arab; Fikih, Akidah Akhlak, and SKI) and Bahasa Jawa with aksara Jawa. The six SD religion packs follow. All are reviewed by Tim Validasi SIGRAK (D-113).
+Reason: the benchmarks barely cover MI and local content, and the pilot region is Kudus, Jepara, and Pati.
+
+### D-178 — Game kelas usage report for principal and supervisor
+Accepted · 2026-11-04 · P4-02 · owner's choice
+The principal and supervisor portals show how often Game kelas runs per class and subject and which TPs were practised. No student data.
+Reason: supports supervision and the school's reporting of IFP use.
+
+### D-179 — Reference IFP is the Kemendikdasmen unit
+Accepted · 2026-11-04 · P4-02 · owner's choice
+Game kelas targets the 75-inch Android 4K multi-touch panel from the Kemendikdasmen digitalisation programme, using its built-in browser. Its Android and WebView versions are checked on a real unit in a pilot school before building.
+Reason: almost every SD/MI got this unit in 2025; the exact software version is not published.
+
+### D-180 — Camera and movement activities only when tied to a TP
+Accepted · 2026-11-04 · P4-02 · owner's choice
+Camera-based and body-movement activities come last and only where the movement is part of the learning and tied to a TP (for example PJOK).
+Reason: camera permission and heavy processing are costly; movement as decoration adds no learning.
+
+### D-181 — Weekly offline bundle with the Game kelas core
+Accepted · 2026-11-04 · P4-02 · owner's choice · extends D-011
+A teacher can download all Game kelas activities for a week as one offline bundle for a USB drive. It ships with the Game kelas core (playlist step), with the same rules as Unduh game: teaching content only, no network calls.
+Reason: school connections drop, and the IFP can run without internet.
+
+### D-182 — Invitation links and who invites whom
+Accepted · 2026-11-07 · P5-03b · exception to TEN-2
+The `invitations` table stores only a SHA-256 hash of the mailed token. A link is valid for 7 days. Sending an invitation again to the same school, email, and role renews the open one with a new token instead of adding a row. In the school app, only the operator invites, and only teachers. Tim SIGRAK invites any role from the staff console, usually the first operator or principal. The data model has no staff inviter, so `invited_by` (users) is nullable and `invited_by_staff_id` (staff_users) records console invitations. The token, compared in constant time, is what authorizes it. An unknown, used, or expired link shows one neutral page. `school_memberships` gets a `public_id`, so the role switch never puts a bigint id in props (DB-11).
+Reason: no default passwords (D-010), no stored usable tokens, and a link that reveals nothing about other schools.
+
+### D-183 — School account password and email rules
+Accepted · 2026-11-07 · P5-03b
+School account passwords need at least 8 characters with letters and numbers. (Staff keep 12 characters, from P5-03a.) Failed sign-ins are counted per email and IP: after 5 failures there is a 1-minute wait. A reset request gets the same answer whether or not the email exists. The email shown on Akun is read-only, and changing it goes through Tim SIGRAK for now. Accepting an invitation marks the email as verified.
+Reason: the email is both the sign-in name and the invitation address, so changing it needs a verified flow that v1 does not have yet.
+
+### D-184 — Supervisor accounts come with the supervisor portal
+Accepted · 2026-11-07 · P5-03b · owner's choice
+How pengawas/korwil accounts are created is decided and built with the supervisor portal (P5-09). Until then, Penugasan pengawas in the staff console assigns existing user accounts only.
+Reason: invitations always name a school role; a supervisor has none, and the portal defines what the account needs.
+
+### D-211 — New administration features are core; plan mapping set in the console
+Accepted · 2026-11-08 · P4-04 · owner's choice
+Every feature accepted in P4-04 starts as a core feature. Which features are core and which are add-ons is not fixed in code: Tim SIGRAK sets it per feature in the internal console (admin role), and the app reads that mapping. The D-158 add-on list becomes the starting configuration, changeable the same way.
+Reason: the owner wants to decide packaging later, from real use, without a release.
+
+### D-213 — AI drafts the catatan wali kelas
+Accepted · 2026-11-08 · P4-04 · owner's choice
+The rapor's catatan wali kelas may be drafted by AI from attendance counts, note types, and per-TP results, under the existing rule that no student name or personal data goes into a prompt (`PromptDataGuard`, D-036). The homeroom teacher edits and approves the draft.
+Reason: saves the homeroom teacher time on 20–30 notes per semester, without exposing student data.
+
+### D-214 — Teacher assessment and class features accepted
+Accepted · 2026-11-08 · P4-04 · owner's choice
+In scope: full 12-component rapor with a Fase A "without numbers" option (H1), kokurikuler assessment per dimensi profil lulusan (A5), remedial and enrichment from per-TP analysis (A1), KKTP per TP (A3), start-of-year diagnostic assessment (A2), semester teacher reflection pre-filled from journals and scores (A4), 7 KAIH tracker with a printable home sheet (A6), item analysis (A7), class agreement and positive-discipline notes (A8), student work portfolio with photos (A10), and effective weeks printed with Prota/Promes (A11).
+Reason: these extend the CP → RPM → jurnal → asesmen → rapor chain no competitor covers.
+
+### D-215 — Homeroom features accepted; parent messages as plain WhatsApp links
+Accepted · 2026-11-08 · P4-04 · owner's choice
+In scope: early absence warning (H2), kenaikan kelas meeting sheet and berita acara (H3), grade 6 graduation with SKL and ijazah data (H4), home visits and light health data (H7, H8), and messages to parents (H6). Parent messages are ready text opened in the teacher's own WhatsApp through a plain `wa.me` link: no WhatsApp API, no links into SIGRAK, and a contact log. A fuller parent channel is later. Health data is sensitive: never sent to AI, visible to the class's teachers, operator, and principal only.
+Reason: owner's choice; keeps D-010 (no parent accounts, no public links).
+
+### D-216 — Ekstrakurikuler and Pramuka early in v1
+Accepted · 2026-11-08 · P4-04 · owner's choice
+Ekstrakurikuler records (activities, pembina, members, attendance, rapor description), with Pramuka offered by default, are built early in v1 rather than held with Buku Induk. The Dapodik import of ekstrakurikuler members stays with P4-01 (D-161).
+Reason: Permendikdasmen 13/2025 makes kepanduan mandatory to offer, and the rapor needs it.
+
+### D-217 — Principal, operator, and supervisor features
+Accepted · 2026-11-08 · P4-04 · owner's choice
+In scope: supervisi akademik for Pembelajaran Mendalam (K2), bukti dukung kinerja download for Ruang GTK (K3), pembagian tugas with JTM and an SK (K4), budaya sekolah aman with tata tertib, SOP, and an internal incident log but no public channel (K8), complete student transfers with the 14-working-day Dapodik reminder (O2), school inventory (O4), cross-school recap (P2) and Pembelajaran Mendalam mentoring for supervisors (P1). Penyusun KSP and evaluasi KSP (K1, K6) come after v1 and build on the starter template (D-209). Not needed now: teacher and staff attendance (K9), since schools already have it from staffing systems.
+Reason: owner's choice.
+
+### D-218 — e-Rapor SD and RDM export after the Asesmen slice
+Accepted · 2026-11-08 · P4-04 · owner's choice
+The export in the import layout of e-Rapor SD and RDM (Rapor Digital Madrasah) is built right after slice 6 (Asesmen), not left as an open later item.
+Reason: removes double entry, the strongest argument for MI.
+
+### D-219 — No BOS/RKAS reports; student savings recap in scope
+Accepted · 2026-11-08 · P4-04 · owner's choice
+Reports tied to BOS or RKAS are not in the app. A student savings (tabungan) ledger and recap per class and per school is in scope, next to Keuangan kelas: integer rupiah, deposits and withdrawals per student, printable recap.
+Reason: ARKAS and e-RKAM own BOS reporting (see also D-025); savings are common in SD/MI and kept by hand today.
+
+### D-220 — Upcoming and later features
+Accepted · 2026-11-08 · P4-04 · owner's choice
+Shown as upcoming (future features): parent portal, SPP, MBG log, perpustakaan. Later candidates, not shown: kartu pelajar, persuratan, monthly school report (laporan bulanan), accreditation readiness.
+Reason: owner's choice; the parent portal would reopen D-010 when it starts.
+
+### D-221 — Owner samples as starting formats for SK and supervision
+Accepted · 2026-11-08 · P4-04 · owner's choice
+The SK pembagian tugas lampiran and the supervision instrument start from samples the owner supplies (one SD's SK lampiran and the owner's instrument). They are first drafts: the school or Tim SIGRAK adjusts them as rules change, so they are kept as editable templates, not hard-coded.
+Reason: matches what schools already use, while staying adjustable.
+
+### D-222 — All 18 teacher supervision instruments in one go
+Accepted · 2026-11-08 · P4-12 · owner's choice
+The supervision module ships all 18 instruments of `docs/drafts/teacher-supervision-instruments.md` (S-00…S-17, with the PJOK, religion/MI, Bahasa Inggris, and kelas rangkap variants of S-08) together, as editable templates (D-221). The MI version is a first draft and gets a revised version later.
+Reason: owner's choice; schools are supervised on the whole set.
+
+### D-224 — Only the principal observes; supervisors see school totals
+Accepted · 2026-11-08 · P4-12 · owner's choice
+Only the principal fills observation and review instruments for a teacher; no tim kinerja or appointed teachers. Peer reflection (S-13) stays as a discussion record without scores. The pengawas sees school-level recaps (S-16) only, never teacher-level results.
+Reason: owner's choice; keeps supervision results between the teacher and the principal.
+
+### D-225 — Murid feedback as class totals
+Accepted · 2026-11-08 · P4-12 · owner's choice
+Murid feedback (S-12) is gathered in class on paper or cards, and the teacher enters only the count per answer for the class. No per-murid answers are stored, since murid are not users (D-010).
+Reason: Permendikdasmen 1/2026 asks for murid reflection each semester; class totals meet it without student data.
+
+### D-233 — Kode Tayang lives at `/pid` on the app host
+Accepted · 2026-11-08 · P4-02 · owner's choice
+The Kode Tayang page for Game kelas is at the path `/pid` on the app host (`APP_HOST`), not on a `papan.` subdomain and not at `/papan`. The IFP opens it, shows the code or QR, and runs the present-only session there.
+Reason: owner's choice; one hostname less to set up and route.
+
+### D-240 — Teaching assignments: no row means no teacher yet
+Accepted · 2026-11-09 · P5-03d · implements D-032 and the data model's `teaching_assignments`
+`teaching_assignments.teacher_id` stays `NOT NULL`: a class subject without a row has no teacher yet, and the Kelas page lists every subject from `SubjectsForGrade` (D-230) with its row, if any. When a class gets a homeroom teacher, each class-teacher subject without a row goes to that teacher; guru mapel subjects wait for the operator. A new homeroom teacher takes over the rows the previous one held in that class, and rows the operator gave to others stay; removing the homeroom teacher removes the rows they held. Changing a class's grade drops the rows for subjects the new grade does not take. A row for a subject the school later switches off is kept and shown as "Tidak diajarkan lagi" until the operator clears it. Teachers are picked by their teacher membership's `public_id` (DB-11, D-182) and must be active teachers of the school.
+Reason: the data model's "the rest wait for the operator" without a nullable teacher column, and no silent loss of the operator's choices.
+
+### D-241 — Academic years and classes in the operator portal
+Accepted · 2026-11-09 · P5-03d · applies DB-11 and D-149
+`academic_years` and `classes` get a `public_id` (UUIDv7) for URLs: `/tahun-ajaran/{academicYear}/ubah`, `/kelas/{class}`, `/kelas/{class}/guru-mapel`. A year's name follows its start date (`2026/2027`) and is not typed; a year lasts at most 12 months and does not overlap another year of the school; the form suggests the year after the latest one (1 July to 30 June, semester 2 from 1 January). The "current" year is the one that includes today, else the next one, else the latest. A year with classes cannot be deleted; deleting a class removes its assignments. Class names are free text up to 20 characters, unique per year. Only the operator uses these pages for now; principals and teachers get their views with P5-09 and Kelas Saya.
+Reason: DB-11 needs public ids for rows in URLs; deriving the name keeps it in step with the dates.
+
+### D-242 — Copy classes into a new academic year
+Accepted · 2026-11-09 · P5-03h · owner's choice
+When a new academic year is created, the operator can copy the classes of the previous year. Each class name is copied with the grade moved up one (4A becomes 5A). Homeroom teachers and subject teachers are left empty so they are filled in again. Students move later through Kenaikan in the student slice.
+Reason: schools keep the same class set from year to year; teachers change, so assignments are chosen again.
+
+### D-243 — Copy classes: grade 6 is not copied
+Accepted · 2026-11-09 · P5-03h · owner's choice, applies D-242
+Grade 6 classes are not copied (they graduate). Grade 6 in the new year comes from last year's grade 5.
+Reason: there is no grade 7 in SD/MI.
+
+### D-244 — Copy classes: optional new grade 1 classes
+Accepted · 2026-11-09 · P5-03h · owner's choice, applies D-242
+The copy dialog has a checkbox, on by default, to recreate last year's grade 1 classes with the same names (1A, 1B) for the new intake.
+Reason: after the move-up there is no grade 1 left, and most schools open the same grade 1 classes each year.
+
+### D-245 — Copy classes: names without a leading grade number
+Accepted · 2026-11-09 · P5-03h · owner's choice, applies D-242
+Only a name that starts with the class's grade number gets the new number (`4A`, `4 B`, `4-Umar` → `5A`, `5 B`, `5-Umar`). Other names (`Kelas Merah`) keep their name and move up a grade; the operator can rename them. If two copied names would clash in the new year, the later one gets the new grade added (`Kelas Merah 5`), cut to the 20-character limit (D-241).
+Reason: free names carry no grade to change; a clash must not stop the whole copy.
+
+### D-246 — Copy classes only into an empty year
+Accepted · 2026-11-09 · P5-03h · owner's choice, applies D-242
+Copying works only when the target year has no classes; otherwise it is refused and the copy button is hidden. The source is the school's latest year that starts before the target year.
+Reason: a second copy would duplicate or mix classes; refusing keeps it safe to retry.
+
+### D-247 — Timetable: breaks and non-lesson rows are recorded
+Accepted · 2026-11-09 · P5-03e · owner's choice, refines the data model's `timetable_slots`
+A class timetable has lesson rows and non-lesson rows: Istirahat, Upacara, and Kegiatan (with an optional label such as "Senam" or "Literasi"). `timetable_slots` gets `kind` ∈ {`lesson`,`break`,`ceremony`,`activity`} and `label` (nullable); `subject_id` is set only for lessons and `jp` is 0 for other rows (CHECKs). The operator types the start and end time of each row, so a shorter Friday or Saturday is just other times; `period_no` is the row's place in the day, recomputed from the start times, and never typed.
+Reason: the owner wants breaks and ceremonies visible in the timetable.
+
+### D-248 — Timetable: teacher clashes are refused
+Accepted · 2026-11-09 · P5-03e · owner's choice
+Saving a lesson row is refused when its teacher already has a lesson in another class that overlaps it on the same day; the message names the class and the time. Rows of one class may not overlap either. Picking a guru mapel on the Kelas page is refused the same way when it would make a clash. A clash that comes from a homeroom change is shown as a warning on the Jadwal page until the operator fixes it.
+Reason: the teacher's timetable feeds RPM scheduling and Jurnal, so it must be right.
+
+### D-249 — Timetable: the teacher follows the class's teaching assignments
+Accepted · 2026-11-09 · P5-03e · owner's choice, refines the data model's `timetable_slots.teacher_id`
+A lesson row's teacher is the teacher of that subject in that class (`teaching_assignments`, D-240). The table has no `teacher_id` column: the teacher is read through the assignment, so changing a teacher on the Kelas page changes the timetable with it. A subject without a teacher cannot be put on the timetable; a row whose assignment is cleared later stays and shows "Belum ada guru".
+Reason: one place to set teachers; a copied column could drift from the assignments.
+
+### D-250 — Timetable: lesson hours must match the allocation
+Accepted · 2026-11-09 · P5-03e · owner's choice
+A subject's JP per week on the timetable must equal its allocation for the class (`SubjectsForGrade`, D-230). A row that would put a subject over its allocation is refused; the Jadwal page lists each subject's scheduled and allocated JP and calls the timetable complete only when every allocated subject matches. Subjects without an allocation (optional content) have no cap. 1 JP = 35 minutes (data model); the JP of a row is suggested from its length and the operator may change it (1–4).
+Reason: the curriculum allocation is binding; the timetable is filled row by row, so "under" can only be shown, not refused.
+
+### D-251 — Timetable: religion lessons run in parallel
+Accepted · 2026-11-09 · P5-03e · owner's choice, refines D-248 and D-250
+Lessons of different religion subjects (the six Pendidikan Agama subjects) may share the same time in a class, since students split by religion; any other overlap in a class is still refused, and every teacher is still checked for clashes. A religion subject counts towards "complete" only when it has a teacher in that class; a religion without a teacher is shown as not counted.
+Reason: all six religions are in the structure at 3 JP, but a class only teaches the religions of its students, at the same hour.
+
+### D-260 — One conflict checker, rules added per slice
+Accepted · 2026-11-09 · P5-03i · owner's choice
+`app/Calendar/ConflictChecker` checks every dated item with the same messages. P5-03i covers calendar events and the timetable; supervision schedules and Agenda & Rapat add their rules in P5-09. Refused: an assessment (STS/SAS) on a national holiday or an active joint-leave day. Warning only: an event on a Sunday or outside the class's school days, an event at the same time as a meeting (rapat), supervision on a non-effective day.
+Reason: one place for clash rules without holding the calendar back until P5-09.
+
+### D-261 — Calendar change impact preview
+Accepted · 2026-11-09 · P5-03i, P5-04 · owner's choice
+When the operator saves an event and the change would move RPM meetings, they first see the impact ("12 pertemuan RPM di 6 kelas akan bergeser") and confirm. Nothing is shown when there is no impact. Afterwards teachers get the shift preview with Batalkan (D-274). There is no draft calendar table.
+Reason: keeps the legacy app's kaldik calon idea without a second calendar.
+
+### D-262 — Draft timetable generator
+Accepted · 2026-11-09 · P5-03j · owner's choice
+"Susun draf jadwal" for one class or all classes uses the operator's day frame, the JP allocation (D-230), the teaching assignments, and locked slots. Hard limits (D-248…D-251, locked slots untouched) cannot be changed. Soft preferences are on/off switches per school, without numeric weights: at most 2 consecutive JP per subject per day (3 for PJOK), PJOK before 10.00, Matematika and Bahasa Indonesia early, spread over the week, no split across a break. The output is always a draft with a comparison screen and the reasons for JP that could not be placed; every save passes the D-248…D-251 validator. It runs as a `default` queue job (about 10 s per school), with Acak ulang.
+Reason: P5-03e (manual) is done; switches are simpler for operators than weights.
+
+### D-264 — Completeness windows
+Accepted · 2026-11-09 · P5-07, P5-09 · owner's choice
+Windows: Hari ini, Minggu ini, Semester ini. Hari Ini opens on Minggu ini, Pantau Guru on Semester ini. The principal and the supervisor may also pick a free date range for prints and reports; teachers get the fixed windows only.
+Reason: a simple teacher view, while leaders still get report periods.
+
+### D-266 — "Siapkan besok"
+Accepted · 2026-11-09 · P5-07 · owner's choice
+On Hari Ini, tomorrow's slots without an RPM meeting show one button that opens the RPM wizard with class, subject, date, and the next ATP topic filled in. Every missing row links to the screen that fixes it.
+Reason: turns the completeness list into the next action.
+
+### D-267 — The journal records a meeting's outcome; "terlaksana sebagian"
+Accepted · 2026-11-09 · P5-04, P5-07 · owner's choice, refines the data model's `meetings` and `journals`
+`journals.status` ∈ {`done`,`partial`,`not_done`} with `not_done_reason`, `not_done_note`, and `unfinished_experiences` (a subset of memahami, mengaplikasi, merefleksi, for `partial`). `meetings.status` ∈ {`planned`,`done`,`partial`,`not_done`} is derived from the meeting's journal and stores no reason. `not_done` shifts later meetings (D-274). `partial` does not shift: the unfinished experiences become a "Lanjutan" block at the top of the next meeting and in Game kelas, and 3 partials in a row for one class and subject trigger the JP balance (D-269). For completeness, `done` and `partial` count as RPM and journal present; `not_done` with a reason counts as a journal and removes the slot from the RPM target.
+Reason: one place records the outcome, so nothing is duplicated, and a partial lesson neither repeats the meeting nor hides the gap.
+
+### D-268 — Not-done reasons are required; lost JP recap
+Accepted · 2026-11-09 · P5-07, P5-09 · owner's choice
+Marking a journal `not_done` needs a reason: Kegiatan sekolah (`school_event`), Guru bertugas di luar (`teacher_duty`), Murid tidak hadir (`students_absent`), Bencana/cuaca (`disaster_or_weather`), Lainnya (`other`, note required). Pantau Guru shows JP lost per reason ("Bulan ini 12 JP hilang karena kegiatan sekolah").
+Reason: the recap feeds the review of the calendar and school programme.
+
+### D-269 — One JP balance before SAS (Neraca JP)
+Accepted · 2026-11-09 · P5-04, P5-07 · owner's choice, merges U-02 item 3, U-12 item 2, and B-02 item 2
+One calculation per class and subject: remaining ATP JP against available slot JP up to the semester's SAS (the calendar's SAS exam event), recomputed after every shift (journal, calendar, timetable, change of the semester-2 start) and after 3 partials in a row. Results: Pas, Kurang n JP, Ada n JP cadangan. When short, one warning with three actions: padatkan or merge meetings (AI section revision), move the topic to the next semester, or accept with a note that appears in the teacher's semester reflection (A4). With a surplus, the app suggests remedial or pengayaan (A1).
+Reason: one warning instead of three for the same problem.
+
+### D-270 — RPM readiness per subject
+Accepted · 2026-11-09 · P5-04, P5-07 · owner's choice
+`app/Content/Readiness/RpmReadiness` per class and subject: Siap (all slots in the next 10 effective days have a meeting), Segera habis (meetings run out within 4–10), Perlu RPM (an empty slot within 3 effective days, or a past slot without RPM, naming the first empty date), and grey Tidak ada jadwal / Belum ada ATP. Shown in Buat (subject card with ATP progress), Hari Ini (yellow and red only), and Pantau Guru (counts). The defaults 10 and 3 are set by Tim SIGRAK in the console; a school operator may override them for the school, not per teacher.
+Reason: central defaults, with room for schools with a different rhythm.
+
+### D-271 — Readiness and JP balance Kabar go to teachers only
+Accepted · 2026-11-09 · P5-07 · owner's choice
+Teachers get a Monday 06.00 WIB summary ("2 mapel perlu RPM, 1 mapel kurang JP") and an immediate Kabar when a subject turns Perlu RPM or its balance turns Kurang, at most once per subject per day, each with an action button. The principal gets no Kabar for these and sees per-teacher counts in Pantau Guru only.
+Reason: nudges the teacher without flooding the principal.
+
+### D-272 — Semester-2 RPMs may be drafted early
+Accepted · 2026-11-09 · P5-04 · owner's choice, clarifies `content-engine.md` scheduling
+Teachers may create semester-2 RPMs at any time. Their meetings are placed only from `academic_years.even_semester_starts_on`, and Buat shows "Dijadwalkan mulai [tanggal]". When the operator changes that date, semester-2 meetings are rescheduled with the D-274 preview, a Kabar, and a `meeting_schedule_history` version.
+Reason: teachers plan in the December break without breaking the data rule.
+
+### D-273 — "Pasang ke jadwal" for RPM lepas jadwal
+Accepted · 2026-11-09 · P5-04 · owner's choice
+An RPM lepas jadwal (`planned_on` NULL) can be placed on one class's timetable from a start date, with the same preview as a shift. From then on it counts in ATP progress, readiness, the JP balance, and completeness.
+Reason: a stand-alone RPM can still join the plan later.
+
+### D-274 — RPM shifts are automatic, shown, and undoable; Promes shows plan vs actual
+Accepted · 2026-11-09 · P5-04 · owner's choice (Part B Q1)
+Every shift (journal, calendar, timetable change) applies automatically and shows "2 pertemuan bergeser: Pertemuan 3 → Kamis 13/11, …" with Batalkan, which restores the previous `meeting_schedule_history` version. The Promes print gets a second view, Realisasi, built from journals: planned week against actual week per topic.
+Reason: the reflow stays, but the teacher sees what moved and can undo it.
+
+### D-275 — RPM copy for a parallel class, without AI
+Accepted · 2026-11-09 · P5-04 · owner's choice (Part B Q3)
+"Pakai untuk kelas lain" copies an RPM to a parallel class of the same grade and subject with no AI call; its meetings are placed on the target class's timetable. Each copy then lives on its own (edits, journals, shifts).
+Reason: a guru mapel teaches the same topic to several classes; this saves quota.
+
+### D-276 — Restore curriculum defaults
+Accepted · 2026-11-09 · P5-04 · owner's choice
+Kurikulum gets "Pulihkan bawaan" per topic and "Reset semua penyesuaian". Only the principal or operator can use them, with confirmation and an audit log. Old `school_topic_changes` stay as history (marked reverted) and are never deleted. Existing RPMs do not change.
+Reason: a safe way back without losing history.
+
+### D-278 — Berkas Administrasi: one semester bundle
+Accepted · 2026-11-09 · P5-07 (teacher), P5-09 (principal) · owner's choice, merges usulan-01 U-03 and Part B B-10 (Q6)
+The feature is named **Berkas Administrasi** ("Paket" stays for Paket Soal TKA and XP-6 packages). Its home is Dokumen Saya; the principal opens it for one teacher from Pantau Guru; Hari Ini shows a shortcut only near the end of a semester. Profiles: Standar SIGRAK (default; S-01 order, plus S-15 for a wali kelas), Format Kudus (24 components for guru kelas, 18 for guru mapel), and a K3 preset on the same builder. Range: current semester, school year, or free dates, for teachers too. Contents: cover, completeness summary sheet (D-263), contents page, a title page per part, and a NIHIL page for an empty part; BK notes are never included. Output: one merged PDF by default, a ZIP of separate PDFs as an option, no DOCX. Files are kept 7 days, then deleted, and reused while the data is unchanged.
+Reason: "Berkas" does not clash with Paket Soal TKA, and one builder serves the teacher, the principal, and K3.
+
+### D-279 — Principal downloads a whole school's Berkas
+Accepted · 2026-11-09 · P5-09 · owner's choice
+The principal can download every teacher's Berkas Administrasi for a semester as one ZIP with one PDF per teacher, built as a job on the `exports` queue.
+Reason: one PDF per teacher avoids a single thousand-page file.
+
+### D-281 — Document approval (pengesahan) with a verification code
+Accepted · 2026-11-09 · P5-09 · owner's choice (usulan-01 W-2), keeps D-010
+RPM, Prota, Promes, rencana asesmen, and Berkas Administrasi can be sent with **Ajukan pengesahan**; the principal approves or returns them with a note in the Validasi queue (apart from the D-019 curriculum flow). Approval stores a SHA-256 `content_hash` of the canonical revision text and a 10-character code. Prints carry QR, code, and "Disahkan melalui SIGRAK, [tanggal]" only while the active revision equals the approved one; otherwise the status is "Berubah setelah disahkan". For a Berkas the one QR sits in the principal's signature column on the summary sheet. `/verifikasi/{code}` and "Periksa kode pengesahan" work only after login, for that school's members and its assigned supervisor; anyone else gets "Kode tidak ditemukan atau Anda tidak berwenang". Only a principal of that school can revoke an approval. The term is "pengesahan dokumen", never "tanda tangan elektronik".
+Reason: internal school proof without a public page and without a legal e-signature claim.
+
+### D-283 — Print rules: cover, margin profiles, landscape, NIHIL
+Accepted · 2026-11-09 · P5-04 · owner's choice, refines XP-7 and D-031
+A shared black-and-white cover for book-type documents and Berkas: no page number; document year by semester (semester 1 = first year of the school year, semester 2 = second year, annual = current year); optional school logo upload, no bundled government logos; the letterhead goes on the first content page after the cover. `school_print_settings.margin_profiles` holds three school-editable profiles in mm: Buku administrasi 15/12/15/25, Dokumen ajar 20/20/20/20, Lembar tunggal 15/15/15/15, plus a duplex option that mirrors left and right margins on even pages. Tables with 9 or more columns print landscape unless the template says otherwise. An empty table gets one full-width "NIHIL" row.
+Reason: owner accepted the four usulan-01 U-15 rules and their defaults.
+
+### D-284 — Automatic letterhead from the school profile
+Accepted · 2026-11-09 · P5-04 · owner's choice, extends D-031
+A school without a letterhead image can press "Buat kop otomatis": SIGRAK composes a PNG from the logo, name, address, and contact in the school profile and saves it as an ordinary, replaceable letterhead. The letterhead stays an image.
+Reason: helps schools with no designed kop while keeping the one-image model.
+
+### D-285 — Completion sound and screen notification
+Accepted · 2026-11-09 · P5-04 · owner's choice
+When an AI generation finishes or fails, an export or Berkas is ready, or an answer-sheet sync finishes, there is always a toast and a Kabar entry; sound only adds to that. Sound is on by default with the Lembut pattern (three Web Audio patterns: Lembut, Lonceng, Tegas; failure sounds different) and plays only while the tab is visible. A screen notification shows only while the tab is hidden; permission is asked at the first generation. Settings live in Akun > Tampilan and are stored on the server per user.
+Reason: information never depends on sound alone, and settings follow the user across devices.
+
+### D-286 — Answer-sheet scanning (Pindai LJK) is core in P5-08
+Accepted · 2026-11-09 · P5-08 · owner's choice (usulan-01 W-3)
+Pindai LJK is built in the Asesmen slice as its own task. Kartu Jawab (D-174) later reuses its camera and roster-mapping code. The fast score grid (grid cepat) also stays in P5-08.
+Reason: summative scores should not wait for the last Game kelas step.
+
+### D-287 — Answer-sheet content and scanned forms
+Accepted · 2026-11-09 · P5-08 · owner's choice
+The QR holds only the sheet's random `public_id`; the server maps sheet → assessment → student → `layout_version`. Scanned forms: PG (A–D or A–E), PG Kompleks (MCMA), Benar-Salah and PGK Kategori (one B/S row per statement), and Menjodohkan (one bubble row per pair). Isian and Uraian are entered by hand. Scanning runs on the device, and sheet images are never uploaded.
+Reason: no guessable student data on paper, and every auto-gradable Bank Soal form is covered.
+
+### D-288 — Answer sheet as paper backup for Simulasi TKA, later
+Accepted · 2026-11-09 · after P5-08 · owner's choice
+The same answer sheet becomes the paper fallback for Simulasi TKA when a school lacks devices, added after Pindai LJK exists. It is not part of P5-06.
+Reason: keeps the slice order.
+
+### D-289 — Offline: read-only RPM meetings and the scan queue
+Accepted · 2026-11-09 · P5-07, P5-08 · owner's choice (Part B Q9)
+Besides attendance, journal, and student notes, two things work offline. (1) The Di Kelas cache holds today's and tomorrow's RPM meetings, read-only, text only. (2) Pindai LJK: the assessment data (key, roster, sheet map) is downloaded when the scan page opens online; scan results (answers read and confidence, no images) queue on the phone with `client_uuid`; the teacher can review and confirm offline. Confirmed results reach `scores` only after sync, and a Kabar reports sync done or a conflict. Editing, AI, and everything else stay online-only.
+Reason: classrooms often lack signal; the PWA scope otherwise stays small.
+
+### D-293 — Bank Soal output: per-item data, six derived prints
+Accepted · 2026-11-09 · P5-05 · owner's choice
+The AI fills only per-item data (type, stem, options, key, explanation, indicator, `kode_tp`, cognitive level, difficulty). Kisi-kisi, naskah, kunci, pembahasan, indikator, and kartu soal are rendered from that data with no extra AI call and follow item edits.
+Reason: always consistent, and cheaper on quota.
+
+### D-294 — Item library across Bank Soal documents
+Accepted · 2026-11-09 · P5-05, P5-08 · owner's choice (Part B Q4)
+`question_items` indexes every Bank Soal item (document, position, type, `kode_tp`, cognitive level, difficulty, last use, stats) and stays in sync with the document content, which remains the source for rendering. The wizard's "Ambil dari soal saya dulu" fills the composition from matching items and asks the AI only for the gap; recently used items are not skipped but marked "pernah dipakai" with date and class. After an assessment, item analysis (A7) writes real difficulty and discrimination back to the item.
+Reason: SD item pools are small; a hard skip would force more AI calls.
+
+### D-295 — Daya serap print and Kelompok belajar
+Accepted · 2026-11-09 · P5-08 · owner's choice
+"Analisis Daya Serap" is a print layout and search alias of Analisis per TP, not a separate page. Kelompok belajar per TP (perlu bimbingan, cukup, siap pengayaan) can be adjusted by the teacher; the next RPM wizard for that subject offers the group counts as kondisi murid, counts only, never names (PromptDataGuard).
+Reason: the familiar print stays, and the result feeds the next lesson.
+
+### D-296 — LKPD blocks for grades 1–3
+Accepted · 2026-11-09 · P5-05 · owner's choice (Part B Q10)
+A fixed set of LKPD blocks drawn by the renderer, as with TKA figures (D-030, no AI images): `trace` (letters, numbers, Arabic letters for MI), `match_lines`, `cut_and_stick`, `colour_by_rule`, `count_pictures` (bundled pictograms), `fill_table`, `short_answer`. The AI picks blocks and fills text and data; the wizard suggests blocks by phase, Fase A first.
+Reason: lower-grade worksheets are mostly visual.
+
+### D-297 — Piket: generated groups with rotation, tasks, and absence marks
+Accepted · 2026-11-09 · P5-07 · owner's choice, merges usulan-01 U-07 and Part B B-13.1
+*Bagi otomatis* splits the class's active students over its school days (5 or 6), balanced by count and by gender (each difference at most 1); optional rotation every 1, 2, or 4 weeks; optional per-student tasks rotating inside the group, with a list the wali kelas can edit. The result is a draft, editable by drag and drop, then saved and printable. Mutasi keluar removes a student from the group; a new student joins the smallest group and the wali kelas gets a Kabar. A student recorded absent today is only marked "tidak hadir" on today's list, and their task passes to another member of the same group: no substitute from another group, no "owed" duty.
+Reason: keeps the roster correct without punishing absence.
+
+### D-298 — Piket on the Game kelas idle screen, school's choice
+Accepted · 2026-11-09 · P5-07 · owner's choice
+Today's piket group and tasks may show on the Game kelas idle screen when the school switches it on (off by default), with first or short names only.
+Reason: the school decides what goes on the shared screen.
+
+### D-299 — Class-cash report may be shared by hand; no money reminders
+Accepted · 2026-11-09 · P5-07 · owner's choice, applies D-215 (H6)
+The wali kelas may share a class-cash transparency report (income including voluntary contributions, expenses, balance) as `wa.me` text or a print, sent by hand from their own WhatsApp whenever they choose; the app never schedules or reminds. There is no collection template and no per-student money message to parents. The shared report shows totals by default; the wali kelas may choose to include per-student detail.
+Reason: transparency to the paguyuban without pressure to pay.
+
+### D-300 — Voluntary class contributions (sumbangan sukarela)
+Accepted · 2026-11-09 · P5-07 · owner's choice (usulan-01 W-4), within D-158 and D-211
+Kelas Saya > Keuangan gets *Sumbangan sukarela*: kinds (`class_contribution_kinds`: name, purpose, optional agreed amount per student, period, optional link to meeting minutes) and receipts per student (`class_contributions`), each receipt automatically one `class_finance_entries` income row. The recap shows the total received, the number of contributors, and "sisa dari kesepakatan" only when an agreed amount is set. The words "tunggakan", "kurang bayar", and "belum lunas" are never used in UI, prints, or `lang/id` (tested). It follows the school's Keuangan switch, and switching it on shows a note that mandatory fees are not allowed in public schools.
+Reason: matches how classes collect money, in rule-compliant language, with one cash source.
+
+### D-301 — Student savings follow the student; handover on leaving
+Accepted · 2026-11-09 · P5-07, P5-08 · owner's choice, details D-219
+The savings book belongs to the student: `savings_entries` (`school_id`, `student_id`, `class_id` at transaction time, `kind` ∈ {`deposit`,`withdrawal`,`closing_withdrawal`}, `amount` bigint > 0, `occurred_on`, `recorded_by`); balance = sum per student per school. When kenaikan is set, the balance moves with the student without a transfer entry, and the old class recap closes with "Saldo dibawa ke kelas [x]". On graduation or mutasi keluar with a balance above 0, the app prepares a berita acara penyerahan tabungan (signed by wali kelas, parent or guardian, and principal) and a closing withdrawal, recorded in `handover_records` (`student_id`, `amount`, `reason` ∈ {`graduation`,`transfer_out`}, `handed_over_on`, `document_id`). Graduation or transfer is not blocked; "Tabungan belum diserahkan" stays in the wali kelas's Kabar until closed. The kenaikan screen shows balance per student and the class total.
+Reason: a balance never stays behind in an old class, and handover leaves a paper trail.
+
+### D-302 — Menu name "Kehadiran"
+Accepted · 2026-11-09 · P5-07 · owner's choice, changes the `product-concept.md` menu
+Di Kelas > Absensi is renamed *Kehadiran* in UI and prints; help search still finds "absensi". Table names stay (`attendance_records`); the URL path follows D-149 (`/kehadiran`).
+Reason: matches the rapor term (ketidakhadiran) and the 2025 assessment guide.
+
+### D-303 — Attendance recap per period and early warning
+Accepted · 2026-11-09 · P5-07 · owner's choice, details D-215 (H2)
+Kehadiran has a recap per week, month, and semester (print and Excel, D-150). The early warning has two triggers, both changeable or switchable off by the school: days without explanation (tanpa keterangan) bring attendance below 90% in a calendar month (sakit and izin are not counted), and 3 consecutive school days absent without explanation. A flag shows on the wali kelas's Hari Ini and to the principal, with a suggested action (call via H6, home visit H7).
+Reason: a percentage rule as the owner prefers, plus a consecutive-days rule that catches a sudden drop.
+
+### D-304 — Kenaikan and mutasi are drafts until set
+Accepted · 2026-11-09 · P5-08 (kenaikan), P5-09 (mutasi) · owner's choice
+Kenaikan (naik, tinggal, lulus) and mutasi (masuk, keluar, pindah rombel) are saved as drafts that can be edited and printed; the kenaikan draft feeds the H3 meeting sheet. Nothing changes (enrolments, piket, savings) until *Tetapkan*. "Tandai semua naik/lulus" works on the draft.
+Reason: the decision comes from the dewan guru meeting; a draft avoids moving students by mistake.
+
+### D-306 — Class inventory is the room view of school inventory
+Accepted · 2026-11-09 · P5-09 · owner's choice (Part B Q7), refines D-217 (O4)
+An inventory item belongs to the school and sits in a room; the wali kelas edits condition and count for their own room. One record, two views. Tim SIGRAK sets in the console whether the room view needs the class add-on (D-158).
+Reason: the same item is not typed twice.
+
+### D-307 — Teacher transfer: what moves and what stays
+Accepted · 2026-11-09 · P5-09 · owner's choice (Part B Q8)
+On Pindah Sekolah the old school keeps attendance, journals, scores, notes, rapor, and a read-only copy of the teacher's documents. The teacher takes copies of their own documents (RPM, Bank Soal, LKPD, games), their AI keys, and their plan. School-specific parts inside a document (letterhead, school name) are replaced on the first export at the new school.
+Reason: school data belongs to the school; the teacher's own work goes with them.
+
+### D-308 — Principal supervision (PKKS / supervisi manajerial) in v1
+Accepted · 2026-11-09 · P4-08, P5-09 · owner's choice, extends D-221…D-224
+The pengawas supervises the principal in v1: a PKKS / supervisi manajerial instrument set filled by the pengawas, plus a Kinerja Kepala Sekolah evidence download (K3 extended to the principal, for Ruang GTK). The instruments are drafted from current rules (principal performance management, Permendikdasmen 26/2025, IA 2024), checked against a local sample if the owner supplies one, and kept as editable templates (D-221). Only the assessed principal and that pengawas see a PKKS result. D-224 still holds for teachers.
+Reason: the pengawas portal needs its own supervision duty, and principals need Ruang GTK evidence too.
+
+### D-309 — Pengawas requests sekolah binaan; Tim SIGRAK approves
+Accepted · 2026-11-09 · P5-09 · owner's choice, extends D-168 and D-184
+A pengawas picks a school (from the NPSN directory or the school list) and requests it as sekolah binaan. Tim SIGRAK approves or rejects in the console, and the principal is notified. Staff can still assign and revoke directly. School data opens only after approval.
+Reason: cross-school access stays under Tim SIGRAK's control.
+
+### D-310 — Pusat Tindak Lanjut
+Accepted · 2026-11-09 · P5-09 · owner's choice
+One follow-up list per role that reads existing records, with no new table: RTL from S-09/S-10, the S-17 programme, pengawas visit follow-ups (P1), PKKS follow-ups, and returned validations, each with status and due date. Teachers see their own, the principal the school's, the pengawas school-level and PKKS items only (D-224).
+Reason: follow-ups spread across modules get lost.
+
+### D-311 — Pengingat with read and acted-on status; never "teguran"
+Accepted · 2026-11-09 · P5-09 · owner's choice
+The word "teguran" is not used. A Pengingat from the principal to a teacher moves Terkirim → Dibaca → Ditindaklanjuti; the teacher marks the last step. The pengawas sends pengingat to the principal, never to teachers. The B-12 limit of one Ingatkan per item per teacher per week applies.
+Reason: a supportive tone, while the sender still sees the result.
+
+### D-312 — Suggested scores for S-01 and S-15
+Accepted · 2026-11-09 · P5-09 · owner's choice, refines D-222 and D-223
+For the S-01 and S-15 checklists, SIGRAK suggests 0 when the data is missing and 1 ("ada, belum diperiksa") when it exists, taken from the completeness service (D-263). The principal raises an item to 2 ("sesuai") or changes it; an item counts toward the total only after the principal confirms it.
+Reason: saves the principal's time while the judgment stays with them.
+
+### D-313 — Findings bank per supervision item
+Accepted · 2026-11-09 · P5-09 · owner's choice
+Each instrument item has ready phrases for strengths, priorities, and RTL, seeded by Tim SIGRAK as editable template data (D-221); a school can add its own. The principal picks a phrase and edits it. No AI.
+Reason: faster, more consistent feedback.
+
+### D-314 — Console access stays role-based, with a read-only matrix
+Accepted · 2026-11-09 · console · owner's choice, keeps D-339
+Staff roles stay fixed in code. Every new console feature names the roles that may use it, and a read-only page shows the matrix. An editable permission matrix is rejected.
+Reason: a small team; fixed roles are testable and safe.
+
+### D-315 — AI model per purpose set in the console
+Accepted · 2026-11-09 · console, with P5-04 · owner's choice
+An admin sets the active model and an ordered fallback list per purpose (not per template) in the console. Every change is logged. A test button calls the model with a Tim SIGRAK key, never a teacher's key.
+Reason: model names change often; switching should not need a deploy.
+
+### D-316 — Kesehatan Sistem page
+Accepted · 2026-11-09 · console, with P5-04 · owner's choice
+One page shows queue sizes and failed jobs, free disk, generations per day, AI errors per day, and the last backup time. Alerts stay with the server monitoring.
+Reason: one place for staff to see the system's state.
+
+### D-318 — Read-only Arsip Tahun Ajaran; retention set in the console
+Accepted · 2026-11-09 · console, school app · owner's choice
+A closed academic year becomes read-only: it can be viewed and downloaded but not changed. Retention per data type is set by an admin in the console, starting from the current values (D-118 usage logs 1 month, D-153 last 5 revisions); every change is logged. Floors the console enforces: rapor, leger, graduation data, and buku induk are never deleted automatically, and supervision and PKKS results are kept at least 5 years.
+Reason: older years stay available for accreditation.
+
+### D-319 — Targeted Kabar from Tim SIGRAK; kecamatan on schools
+Accepted · 2026-11-09 · console · owner's choice, extends D-169
+A Kabar from Tim SIGRAK targets all schools, a kabupaten, a kecamatan, a level (SD/MI), and/or roles, with a start and end date. `schools` gets a district (kecamatan) column filled from the NPSN directory, so console lists of schools and users filter and group by kabupaten and kecamatan.
+Reason: regional notices reach only the people they concern.
+
+### D-320 — Help-request status
+Accepted · 2026-11-09 · console · owner's choice
+Minta Bantuan requests have the statuses Baru, Diproses, Selesai, visible to the sender. Staff change the status in the console, and the sender gets a Kabar.
+Reason: users see that their request is handled.
+
+### D-321 — "Versi baru tersedia" banner
+Accepted · 2026-11-09 · P5-07 · owner's choice
+After a new release, the app (PWA, including offline Di Kelas) shows "Versi baru tersedia, muat ulang". The offline queue is synced before the reload.
+Reason: prevents stale assets and lost offline data after a deploy.
+
+### D-322 — Legacy app features not carried over
+Accepted · 2026-11-09 · P4-13 · from the usulan-01 walk-through, consistent with earlier decisions
+Not re-adopted from the legacy app: the free generator and Bahan Tayang, SMP–SMA levels, a mandatory AI key at activation, default passwords, browser-screenshot PDFs (html2canvas/html2pdf), the 15-minute idle logout, exam mode (D-026), public verification pages (D-010, D-281), and the terms siswa, P5, taraf serap, and teguran. Deferred to a later proposal (usulan-02): an AI draft score for S-04 Telaah RPM and "Cocokkan berkas" (comparing an uploaded PDF with an approval).
+Reason: these either conflict with existing decisions or the 2025–2026 rules, or need more testing first.
+
+### D-325 — Answer-sheet layout follows the schools' own format
+Accepted · 2026-11-09 · P5-08 · owner's choice, refines D-287
+The printed LJK looks like the sheet schools already use: a header with Mata Pelajaran, Kelas, Nama, and Nomor; PG items in two columns of letter boxes (A–D, or A–E when used) that the student crosses out; numbered lines for Isian Singkat and Uraian. SIGRAK adds four corner markers and the QR (D-287). The scanner accepts a cross or a filled box; two marks or a scribbled correction are marked yellow for the teacher to check. The other scanned forms (PG Kompleks, Benar-Salah, Menjodohkan) use the same letter-box style. Isian and Uraian take a per-item score that can be above 1 (partial credit), entered in the score grid.
+Reason: students and teachers already know this sheet; SD students need no training for bubbles.
+
+### D-329 — LKPD v1 unchanged; patterns come in waves
+Accepted · 2026-11-09 · P4-16 · owner's choice (Q1)
+The v1 LKPD template (P5-05) stays as decided: the current output plus the D-296 blocks. Its output schema gains only a `pattern` field, so the pattern library (*Bentuk LKPD*) in `docs/drafts/lkpd-exploration.md` can arrive in later waves without a migration.
+Reason: keeps v1 on schedule; the patterns need their own schemas, layouts, and seed data.
+
+### D-330 — LKPD QR codes point straight to the third-party URL
+Accepted · 2026-11-09 · P4-16 · owner's choice (Q4), keeps D-010
+A `qr_link` block encodes the allowlisted third-party URL itself. There is no public SIGRAK redirect route. A dead link on paper is handled by the stored title and description and the printed no-device fallback task, and by a link checker that warns the teacher in the app.
+Reason: no new public route; D-010 stays whole.
+
+### D-331 — Interactive LKPD runs online; a student session is planned
+Accepted · 2026-11-09 · P4-16 · owner's choice (Q5), opens a later exception to D-010
+Interactive LKPD steps (embeds, H5P, self-check) run online, in the teacher's app and in the IFP present session. A student session for working on a device comes later, with its own design task. It is session-scoped like the exam site (D-027): no student accounts, a code or card per session, no student data beyond the session, and no AI facing students (Gemini terms bar users under 18). Until then, answers come back through paper (Pindai LJK, D-286; Kartu Jawab, D-174) or the teacher's checklist.
+Reason: owner's choice; the exam site already shows how a session-scoped student access can stay inside the privacy rules.
+
+### D-332 — LKPD Wave 1: nine patterns
+Accepted · 2026-11-09 · P4-16 · owner's choice (Q2)
+The first patterns after v1 are Detektif Teks, Peta Cerita, Data Kelasku, Etnomatematika, Misi Petualangan, Tiga Jalur, Tiket Keluar, Kotak Terkunci, and Pikir Komputasional Tanpa Komputer. The Kotak Terkunci code is checked on the teacher's sheet, in the app, or on the IFP (online, D-331).
+Reason: owner's choice; adds the escape-room pattern and unplugged computational thinking (strong evidence, KKA through kokurikuler, D-452).
+
+### D-333 — Local context profile per school, seed lists first for Kudus, Jepara, Pati
+Accepted · 2026-11-09 · P4-16 · owner's choice (Q3)
+A school sets a *Konteks Daerah* profile: local language, foods, crafts, places, festivals, occupations, stories, and themes to avoid. Seed lists start with Kudus, Jepara, and Pati and are reviewed by Tim Validasi SIGRAK (D-113). The AI uses only items from the profile and the seed list, and the teacher confirms them. Items unsuitable for children (for example tobacco) are excluded in the seed data.
+Reason: local context has the most consistent research support; the AI must not invent local facts.
+
+### D-335 — LKPD school presets stay inside one school
+Accepted · 2026-11-09 · P4-16 · owner's choice (Q7)
+A teacher can offer an adapted LKPD to the school library; other teachers of the same school start from it without AI. Sharing across schools is not planned.
+Reason: no moderation or licence questions across schools.
+
+### D-336 — All LKPD features are core
+Accepted · 2026-11-09 · P4-16 · owner's choice (Q8), under D-211
+Every LKPD feature (patterns, blocks, local context, school presets, QR, embeds, interactive steps, and the step that continues in Game kelas) starts as a core Sigrak Guru feature. Game kelas templates stay in the Game kelas add-on (D-158, D-175). The console mapping can still change this (D-211).
+Reason: owner's choice; the LKPD is a daily teacher tool.
+
+### D-337 — Third-party embeds only where the licence clearly allows it
+Accepted · 2026-11-09 · P4-16 · owner's choice (Q9)
+A third-party tool (PhET, GeoGebra, Assemblr EDU, others) is embedded only when its licence clearly allows use inside a paid product like SIGRAK. Otherwise SIGRAK shows a link or QR only (D-330). The licence check is recorded in the embed allowlist.
+Reason: PhET and GeoGebra restrict commercial use; Assemblr EDU terms are unverified.
+
+### D-338 — Staff powers fixed in code, scopes editable
+Accepted · 2026-11-09 · P4-17 · owner's choice (RQ1), keeps D-314
+What each staff role may do stays in code. The admin edits only each staff member's scope: region (province, kabupaten, kecamatan) or a named school list, level (SD/MI), and field (subject group or religion). Scope changes are logged.
+Reason: fixed powers are testable and safe; scopes change with the team.
+
+### D-339 — Eleven staff roles, all active
+Accepted · 2026-11-09 · P4-17 · owner's choice (RQ2)
+Staff roles: Pemilik (`owner`), Admin (`admin`), Validator (`validator`), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), Teknis (`engineer`). All are available from the start. A person may hold several roles, each with its own scope (`staff_role_assignments` replaces `staff_users.role`). Prices move from admin to owner. Powers per role: `docs/drafts/internal-roles.md`. A validator never signs off their own work.
+Reason: more content, curated data, and a regional sales network need clear, limited powers.
+
+### D-340 — Payments are confirmed by Keuangan or the owner
+Accepted · 2026-11-09 · P4-17 · owner's choice (RQ3)
+Penjualan records a payment claim; Keuangan confirms it, or the owner while no one holds the Keuangan role.
+Reason: the person who records a payment is not the one who confirms it.
+
+### D-341 — Support may view school data under the school MoU
+Accepted · 2026-11-09 · P4-17 · owner's choice (RQ4, refined the same day)
+Support can open a school's view read-only without a separate grant, because the MoU signed with each school says Tim SIGRAK support helps the school, including viewing its accounts and data. Religion and health data stay hidden (D-036, D-215). No access log is shown to schools. Tim SIGRAK keeps one internal row per support session (staff member, school, start and end time), not per page view.
+Reason: many schools will ask for help; the MoU covers access, and a per-session row is small enough to keep.
+
+### D-342 — Partner programme: teacher communities and resellers
+Accepted · 2026-11-09 · P4-17 · owner's choice (RQ5)
+Partners (*Mitra*) are teacher communities, including KKG and KKM, and resellers. They get a referral code and a partner report, not a console account. Terms and rewards are designed in a later task.
+Reason: owner's choice; partners reach schools in their region.
+
+### D-343 — 2FA with an authenticator app (TOTP)
+Accepted · 2026-11-09 · P4-17 · owner's choice (RQ6, refined the same day)
+Two-factor sign-in uses a 6-digit code from an authenticator app (TOTP, for example 482 913), built with a mature library, not our own engine. It is required for the Pemilik and Admin roles now and optional for other staff. It can later be offered to every account, teachers included, since teachers already know this flow. There are no recovery codes: a user who loses access asks a SIGRAK admin, who resets the 2FA so the user can enrol the authenticator again. Every reset is logged.
+Reason: familiar to teachers, standard, and simple to support.
+
+### D-347 — Assessment AI without student data; names read on the device
+Accepted · 2026-11-09 · P4-18 · owner's choice (AQ4, refined the same day), keeps D-023
+Teacher-side AI makes instruments, tags misconceptions, and drafts feedback from class patterns. Student names on paper are read by text recognition on the teacher's device and matched to the roster there, so the teacher need not check names by hand. The text of an essay answer, without any student data, may be sent to Google AI for scoring help, and the teacher decides the score. Reading handwriting and voice with AI comes later. No student personal data goes to an AI provider (D-023).
+Reason: saves teachers' checking time while staying inside the Gemini terms and UU PDP.
+
+### D-348 — GPK is a teacher assignment
+Accepted · 2026-11-09 · P4-18 · owner's choice (AQ5)
+A guru pendamping khusus is a teacher assigned to certain students, not a new school role. School roles stay teacher, principal, operator, supervisor.
+Reason: keeps school roles simple.
+
+### D-350 — Sensitive assessment results follow the health-data rule
+Accepted · 2026-11-09 · P4-18 · owner's choice (AQ7), applies D-215
+Social-emotional, special-needs, and interest-or-talent results are visible to the class's teachers (and the assigned GPK), the operator, and the principal only, never sent to AI, and never shown as permanent labels or diagnoses. Supervisors see class or school totals only.
+Reason: children's sensitive data and the risk of labelling.
+
+### D-351 — Assessment Wave A scope
+Accepted · 2026-11-09 · P4-18 · owner's choice (AQ8)
+Wave A: Peta Asesmen data v1 (literacy, numeracy, DPL, readiness domains; purposes; methods), tags on Bank Soal and LKPD, Rubrik Kinerja, Observasi DPL with phone entry, Cek Kesiapan Awal, and misconception tags on distractors. P5-08 (Asesmen v1) is unchanged.
+Reason: paper-first, low risk, builds on v1.
+
+### D-352 — SIGRAK's position: grounded in policy, free to innovate
+Accepted · 2026-11-09 · P4-21 · owner's choice (PQ1)
+SIGRAK's position is *Berpijak pada kebijakan, leluasa berinovasi*. National standards fix the what and the limits (outcomes, structure, minimum document content, child protection). The school and the teacher choose the how. SIGRAK gives them tools for new ways of learning, and every innovation can show which national element it serves (`docs/drafts/policy-innovation-layers.md` §1–§3).
+Reason: the 2025–2026 rules lock outcomes and structure, not methods; aligning with them makes innovation applicable and accountable.
+
+### D-358 — Dasar Kebijakan panel and Cek Keselarasan
+Accepted · 2026-11-09 · P4-21 · owner's choice (PQ7)
+Every document shows a short Dasar Kebijakan panel (CP, TP, DPL, principles, regulation and rule-set version), read from its taxonomy tags. One checker, Cek Keselarasan, returns block, warning, and hint lines by rule strength (D-353) on save and in principal and supervisor review; it never rewrites the teacher's work. Both start with the RPM in P5-04 and grow with each slice.
+Reason: makes innovation accountable without slowing teachers.
+
+### D-370 — Reading essay and handwritten answers on the phone
+Accepted · 2026-11-10 · owner's choice, extends D-347; built after Pindai LJK in P5-08
+The teacher's phone reads handwritten answers (Uraian, Isian) into text. The teacher sees the photo and the text side by side and corrects misread text; the photo never leaves the phone. Only the answer text, without the student's name, goes to the AI with the key or rubric, tagged with a code of **nomor absen + nomor soal** (e.g. `12-3`). The AI suggests a score and feedback; the teacher decides the score (D-347). SIGRAK maps the code back to the student in that class, so the teacher knows whose answer it is when checking again. The absence number is printed on the sheet. Built as a follow-up task after Pindai LJK, once the text-recognition engine has been tested on samples of SD handwriting.
+Reason: saves teachers' checking time while keeping photos and names of children off AI services.
+
+### D-380 — One school calendar, kept by the operator; others propose changes
+Accepted · 2026-11-11 · P5-03i · owner's choice
+Each school has one calendar of its own. Only the operator changes it directly. Wali kelas, guru mapel, and the principal propose a new event, a change, or a deletion (with an optional reason); the operator approves or rejects with an optional note. A proposal is checked by the same rules when sent and again when approved (ConflictChecker, the school year, the class); the D-261 impact preview runs at approval. Class events (`calendar_events.class_id`, D-258) stay.
+Reason: one owner keeps the calendar consistent; teachers still bring their class plans in.
+
+### D-381 — Saving a draft timetable replaces the unlocked rows
+Accepted · 2026-11-11 · P5-03j · owner's confirmation of D-262
+Saving a draft replaces every unlocked row of each class in the draft, after a confirm dialog; locked rows stay.
+Reason: as built in P5-03j; the owner confirmed it.
+
+### D-382 — Standard words instead of "absensi"
+Accepted · 2026-11-11 · owner's choice, extends D-302 and LOC-35
+UI text never uses "absensi". It uses standard Indonesian words such as kehadiran, ketidakhadiran, and hadir. The banned-words test covers it; help search may still find the old word.
+Reason: the owner prefers standard spelling (ejaan baku).
+
+### D-383 — SD says "guru kelas", MI says "wali kelas"
+Accepted · 2026-11-11 · owner's choice · follows Permendikdasmen 6/2026 Pasal 18(3)
+The teacher who holds one class is called *guru kelas* in SD and *wali kelas* in MI, in the UI, prints, and help. The term comes from the Profil Jenjang (`homeroom_teacher_term`, D-356), so code never checks the level. Code, tables, and roles keep the English `homeroom` names; the JTM default of D-212 is unchanged. Docs and decisions written before this keep "wali kelas" as the general term; for SD read it as "guru kelas".
+Reason: Permendikdasmen 6/2026 Pasal 18(3) gives SD class duties to the guru kelas and names wali kelas only for SMP/SMA/SMK; madrasah practice keeps wali kelas.
+
+### D-384 — File names in the principal's school-wide Berkas ZIP
+Accepted · 2026-11-11 · owner's choice
+Each PDF in the ZIP is named by a running number and the teacher's assignment, never the teacher's name: `03-guru-kelas-4a.pdf`, `07-guru-mapel-pjok.pdf` (the D-383 term for the level). The ZIP holds `daftar-isi.pdf`, which lists number, assignment, and teacher name. XP-33 stays without exception.
+Reason: the principal can tell the files apart without teacher names in file names.
+
+### D-385 — Pusat Tindak Lanjut for teachers sits in Hari Ini
+Accepted · 2026-11-11 · owner's choice
+The teacher's own Pusat Tindak Lanjut is in the Hari Ini menu, next to Siapkan besok.
+Reason: follow-ups are daily work, seen every time the app opens.
+
+### D-386 — Ekstrakurikuler and Tabungan in Kelas Saya, Arsip Tahun Ajaran in Tahun Ajaran
+Accepted · 2026-11-11 · owner's choice
+Ekstrakurikuler and Tabungan stay in Kelas Saya (Tabungan inside Keuangan, which a school may turn off). Arsip Tahun Ajaran stays inside the operator's Tahun Ajaran menu.
+Reason: the owner accepted the placements written in the final docs.
+
+### D-392 — Priorities: teachers, principals, supervisors; TKA is a low-priority add-on
+Accepted · 2026-11-27 · R0 · owner's choice · refines D-162
+Teachers, principals and supervisors are fully integrated first: learning, modul ajar/RPM, Bank Soal, LKPD. The TKA exam is a low-priority add-on, not active in every school (D-158). Users have high-end phones; bundle size is not a concern. No native app; installable PWA, Di Kelas offline stays (D-093).
+Reason: where schools get daily value.
+
+### D-393 — Chatbot: two modes on the owner's OpenAI-compatible keys
+Accepted · 2026-11-27 · R0 · owner's choice · Fondasi F-019 with one exception (D-394)
+The chatbot runs on the owner's OpenAI-compatible API keys (rotation with failover, F-019) and has **two modes**: (1) **system Q&A** for every user: how to use the app, curriculum and regulations (RAG with citations), and short in-page suggestions on content pages; (2) the **school chatbot** of D-394. Quick choices and the app's own Q&A come first, AI last. On content pages the assistant gives **short suggestions only**; full documents stay with the teacher's Gemini keys (D-023). Quotas differ **per subscription plan**, with a monthly budget cap; when a limit is hit the chatbot falls back to quick answers and Q&A. Personal data is masked before matching, sending or storing.
+Reason: help without shifting content-generation cost to SIGRAK.
+
+### D-394 — School chatbot under the school–parent agreement
+Accepted · 2026-11-27 · R0 · owner's choice · app exception to F-019 ("app content only"), follows F-023
+A second chatbot mode answers from the school's own data (for example attendance, scores, follow-ups) for school staff, the principal and the supervisor, inside the logged-in app and only where the school holds the agreement with pupils and parents (F-023, `school-data.md`): agreement version stored, permissions per field group, every answer limited to what the asking role may already see, sensitive views audited. Supervisors see aggregates of their schools.
+Reason: the owner wants school data reachable through the chatbot under the existing agreement.
+
+### D-395 — Payments: static micro-business QRIS first
+Accepted · 2026-11-27 · R0 · owner's choice · keeps D-091, D-340
+Stage 1: a static UMI QRIS from the owner's bank, amount with a unique code, manual confirmation by Keuangan or the owner. Stage 2: dynamic QRIS through an aggregator that accepts individual (NIB) merchants.
+Reason: the owner is an individual business; cheapest and simplest start.
+
+### D-435 — Public marketing site on the VPS
+Accepted · 2026-11-27 · R0-14 · owner's choice · extends D-389 public pages
+`sigrak.com` is served by the same app, server-rendered (D-389). grafana.com is a **structure** reference only (mega menu, solution pages, resources, company and legal footer); its design is never copied. Sitemap, Indonesian paths (D-149):
+- product: `/`, `/fitur`, `/untuk-guru`, `/untuk-kepala-sekolah`, `/untuk-operator`, `/untuk-pengawas`, `/sd`, `/madrasah`, `/harga`;
+- resources: `/kabar`, `/acara`, `/cerita-sekolah`, `/praktik-baik`, `/apa-yang-baru`;
+- company: `/tentang`, `/mitra`, `/karier`, `/kontak`, `/bantuan`;
+- trust: `/keamanan`, `/kebijakan-ai`, and a link to the Better Stack status page (D-426);
+- legal: `/syarat-penggunaan`, `/kebijakan-privasi`, `/perlindungan-data-murid` (a data-processing agreement for schools under UU PDP).
+Kabar, Acara, Cerita Sekolah and the legal pages are edited from the admin panel; legal pages carry a version and a "berlaku sejak" date. Product pages live in code with Codex visuals (D-390). Legal drafts need a lawyer's review before launch.
+Reason: one codebase and one deploy; no extra vendor for the public site.
+
+### D-437 — Maps with free tools, coarse locations only
+Accepted · 2026-11-27 · R0-14 · owner's choice
+- Free tools only: MapLibre with Protomaps PMTiles on R2, or a similar free option.
+- Pupils are shown at village (desa) level at most; schools at district (kecamatan) level at least. No home points unless formal consent is added later. Data is used under MoUs with schools, dinas and pengawas.
+- Outside the school's own view, counts under 5 show as "<5".
+- Uses: principals see pupils' home villages; Tim SIGRAK sees usage by school location; SMP teachers' maps wait for the SMP scope (D-396).
+Reason: useful pictures for leaders without exposing where a child lives.
+
+### D-438 — HaKI: materials now, filing after the PT exists
+Accepted · 2026-11-27 · R0-14 · owner's choice · follows D-360
+A PT will be founded, and the SIGRAK trademark has been checked as usable. Creators are people; the PT holds the rights. The history is written without the legacy app's brand (D-360). Materials (philosophy, history, background, guidebook) are prepared now and filed after the PT exists.
+Reason: protect the name and the work under the company that will run it.
+
+### D-439 — Problem-to-solution system: three teams and a fortnightly forum
+Accepted · 2026-11-27 · R0-14 · owner's choice · extends the internal roles (D-338…D-343)
+Three teams for now, open to more:
+- **Tim Lapangan** (support, sales, regional lead, marketing) collects and triages feedback into a **Bank Masalah**.
+- **Tim Kurikulum & Riset** (validator, content, curriculum curator, plus a new console role **Peneliti**) does root-cause analysis, checks regulations, and keeps a **Bank Praktik Baik** of good practice, student research (PTK, skripsi), seminars and webinars. Researchers are credited (F-034).
+- **Tim Produk** (the owner plus the engineer role) prioritises, designs, builds, runs trials and measures.
+The teams meet every two weeks in a **Forum Masalah→Solusi**, where the owner decides. The reporter is told when their issue ships.
+Reason: every problem from the field has an owner, a cause and an answer back to the person who raised it.
+
+### D-443 — Parents use the public chatbot, which has no AI model
+Accepted · 2026-11-27 · R0 · owner's choice ("orang tua masuk chatbot umum … tidak ada lapisan api model untuk menjawab itu")
+Parents use the same **public chatbot** as visitors to the public pages. It only points people to the right place: quick choices, guide pages (Panduan) and the frequently asked questions, matched without an AI model. No provider is called, so no question or personal data leaves SIGRAK and nothing counts against an AI budget. Parents get no school chatbot (D-394) and no answers from school data. The AI modes of D-393 (system Q&A with RAG, the school chatbot) stay for signed-in staff only.
+Reason: parents need directions, not generated answers; no AI cost and no data sent to providers for people outside the school's staff.
+
+### D-445 — Later decisions win; design-system defaults confirmed
+Accepted · 2026-11-27 · R0 · owner's choice (interview 2026-11-27)
+The docs' reading stands: D-339 wins over D-314 (eleven staff roles, not three) and over D-315 (the owner, not an admin, sets AI models); D-216 wins over D-161 (ekstrakurikuler in v1). The design-system values are confirmed as written: Pengingat Terkirim (grey), Dibaca (info), Ditindaklanjuti (ok); help requests Baru (grey), Diproses (info), Selesai (ok); "Disahkan" (ok) and "Berubah setelah disahkan" (warn); margin profiles of D-283 by template: Buku administrasi for book-type documents and Berkas, Dokumen ajar for RPM, LKPD and question sets, Lembar tunggal for letters and single sheets.
+Reason: the owner accepted the defaults the final docs already use.
+
+### D-448 — Logo made by Codex from a brief
+Accepted · 2026-11-27 · R0 · owner's choice · follows D-390 and Fondasi `visual-assets.md`
+The SIGRAK logo (full colour, single colour, negative, readable at 16 px) is made by Codex from a brief in `ai/`; the owner picks from the results.
+Reason: the same visual-asset path as the rest of the app.
+
+### D-453 — Plane integration choices
+Accepted · 2026-11-28 · RS-07 · owner's choice (interview 2026-11-28) · refines D-439, D-440; design in `docs/drafts/plane-integration.md`
+- Problems sent to Plane carry kabupaten/kota and kecamatan, always (the school name too, D-454), besides the masked text, role and admin link.
+- The board gets a tenth column "Tidak dilanjutkan"; the reporter is told when a problem is not pursued, with a reason.
+- Triage staff send a problem to the board with "Kirim ke papan" after seeing the masked preview; nothing goes automatically.
+- Users have two entries: Minta Bantuan and a separate "Kirim Masukan" for ideas.
+- The reporter is told at each stage change they can see, not only at a few key stages.
+- If Plane CE refuses webhook URLs on the internal network, SIGRAK polls Plane every 2 minutes and has no inbound endpoint.
+- The integration is off on staging by default.
+- Nothing from Plane comments comes back into SIGRAK; release notes are written in the SIGRAK console.
+Reason: the owner wants fuller regional detail for the teams, an explicit send step, a separate channel for ideas, and steady updates for reporters.
+
+### D-454 — What a problem sent to Plane may carry
+Accepted · 2026-11-28 · RS-07 · owner's choice ("sudah ada kesepakatan di luar repo, nama sekolah bisa dikirim, dan penyamaran teks bisa longgar"; "yang tidak dikirim NIK, nomor telepon; NISN dan nama lengkap bisa") · refines D-453 for Plane only
+- A problem sent to Plane may carry the school name, besides kabupaten/kota and kecamatan.
+- Before sending, only NIK and phone numbers are removed; pupils' full names and NISN may be sent. The agreement covering this is held outside the repository (D-444, D-446). Other channels keep the D-393 masking.
+Reason: the teams need to identify the pupil and school to follow up; NIK and phone numbers are not needed for that.
+
+### D-457 — Plane masking also removes KK and NUPTK; UU PDP handling stays offline
+Accepted · 2026-11-28 · RS-07 · owner's choice · refines D-454, extends D-444
+- KK and NUPTK numbers are removed before sending to Plane, like NIK; NIP is enough to identify staff. This matches the 16-digit rule in the draft.
+- UU PDP handling for the Plane board and its data (retention limits, backups, exports, notices) is set by the developer outside the repository under the existing agreement and rules; the repository does not track it.
+Reason: the teams do not need KK or NUPTK; data-protection terms are already agreed offline.
+
+### D-459 — Marketing site: sign-up, trial, contact, public wording
+Accepted · 2026-11-28 · RS-06 · owner's choice (interview 2026-11-28) · refines D-435
+- **Sign-up and trial:** the public CTA goes to `app.sigrak.com/daftar`; a teacher signs up alone (Sigrak Guru). When the school's operator later invites the same email, the account joins the school without losing documents. The trial length is a setting: can be extended when it ends, and can be changed per user or per school (applies to all of the school's teachers). Buttons say "Coba gratis", not "Coba 7 hari".
+- **Contact and events:** WhatsApp plus on-site forms (contact for principals and pengawas, Acara registration), protected by Turnstile and rate limits; the privacy policy lists the form data.
+- **Public wording:** name Google Gemini so teachers know which key they need; BOS is not mentioned on public pages or in the terms (D-025); the site stays region-neutral (Kudus is not named as the pilot).
+- **Panduan** lives on `sigrak.com/panduan`; the Fondasi §12 visitor counter is on and shown in the footer.
+Reason: owner's choices for the public site.
+
+### D-460 — Marketing site: legal points offline, parent notice template, chatbot log retention
+Accepted · 2026-11-28 · RS-06 · owner's choice (interview 2026-11-28) · extends D-444, D-443
+- **Handled offline by the developer (D-444):** the operator named before the PT exists (Q7), the controller for teacher-only schools (Q11), mid-year purchases, refunds and tax (Q13), consent for Cerita Sekolah and Praktik Baik (Q15) and the breach-notice hours (Q16). Their placeholders stay in the legal drafts; agents do not track them.
+- **Parent notice template:** SIGRAK gives schools a template notice and agreement for parents for the school chatbot (F-023, D-394).
+- **Public chatbot log:** visitors' typed questions are kept for 30 days to improve answers, then deleted; numbers such as NIK and phone numbers are masked before storage (default until the owner says otherwise).
+Reason: legal and commercial terms are settled offline; the template and a short log serve schools and answer quality.
+
+### D-461 — Plane integration: remaining small choices
+Accepted · 2026-11-28 · RS-07 · owner's choice (interview 2026-11-28) · refines D-453, D-454; design in `docs/drafts/plane-integration.md`
+- **Pengawas reports:** the pengawas picks the related Sekolah Binaan (optional, one or more); the school name then goes to Plane with its kecamatan and kabupaten/kota. Without a pick, the kecamatan where most of their Sekolah Binaan are is sent, without a school name.
+- **Visible stages:** reporters see all eight stages, including "Menunggu giliran" and "Diuji coba", and are notified at each (D-453).
+- **Notifications:** the 10-minute settle window, the single "Kami pelajari lagi" notice when a card leaves Tidak dilanjutkan, and the held not-pursued notice with a daily "Perlu alasan" reminder to the team stay as drafted.
+- **Kirim Masukan limits:** idea 20–2,000 characters, benefit up to 1,000, as drafted.
+- **Deleted accounts:** when a reporter's account is deleted, the user link is cleared but the school name stays on the Plane card and in later pushes (it belongs to the school, not to the person).
+Reason: owner's choices on the points left open after D-453.
+
+### D-469 — R1 owner answers: sign-up confirmation, trial extension, MI subjects, formats, support access, region codes, CPU pool, queue thresholds
+Accepted · 2026-11-28 · R1 · owner's choice (interview 2026-11-28) · refines D-459, D-463, D-467
+- **Sign-up confirmation:** a self sign-up gets a confirmation mail; the teacher can use the app meanwhile, with a reminder until the email is confirmed (an invitation or reset link also confirms it).
+- **Trial extension:** a school-wide extension reopens every teacher's trial counted from today, also for trials that ended long ago.
+- **MI subjects:** the MI profile also lists the general SD curriculum (`SIGRAK-SD-2026-R1`) for the general subjects; PAI and Bahasa Arab come from the MI curriculum (KMA 1503/2025).
+- **Formats:** money is written `Rp1.234.567` (no space, PUEBI); running text writes the product name "SIGRAK" (D-515).
+- **Support access:** support staff (D-341) get a read-only staff database role; changes go through admin.
+- **Region codes:** the kecamatan list moves to `docs/data/regions/` as `draft` with its source; agents check it against the current Kepmendagri (D-447) and the owner reviews the flagged items.
+- **CPU pool:** use Piscina for the `worker_threads` pool (D-463), pinned exactly and vetted under D-422.
+- **Queue-wait alert:** 60 s for the exports queue, 10 s for the others.
+Reason: owner's choices on the R1 wave 1–2 questions.
+
+### D-471 — EYD V is the spelling standard for all Indonesian text
+Accepted · 2026-11-28 · owner's choice ("masukan https://eyd.netlify.app/ untuk aturan eyd") · extends D-150, D-382 and the design system's UI writing rules
+- All Indonesian text SIGRAK produces follows *Ejaan Bahasa Indonesia yang Disempurnakan* Edisi Kelima (EYD V, Badan Pengembangan dan Pembinaan Bahasa): UI copy in `resources/lang/id`, exports and import templates, generated PDFs and documents, AI templates' fixed text, the public site and the Indonesian guides in `docs/server/`.
+- Working reference: https://eyd.netlify.app/ (community copy, CC BY-SA 4.0). Where it differs from Badan Bahasa's official publication, the official text wins. A rule summary for SIGRAK lives in `docs/drafts/eyd-rules.md`; mechanical checks run in the translation tests.
+- House choices that EYD leaves open stay as decided: money in UI without decimals `Rp1.234.567` (D-469); formal documents and receipts use `Rp1.234.567,00` and the amount in words where EYD requires it; times `14.30` with "WIB" where it matters.
+- Owner-supplied material in `docs/sources/` is never corrected (CLAUDE.md).
+Reason: one spelling standard for every Indonesian text, checked automatically where possible.
+
+### D-472 — Writing choices next to EYD; local agreements carry over
+Accepted · 2026-11-28 · owner's choice (interview 2026-11-28) · refines D-471, D-165, D-466
+- **Numeric dates** stay `25/11/2026` in the app and exports (D-165); letters and official documents write the date in full (`25 November 2026`).
+- **Terms:** "email" stays (written plainly, not in italics, in the UI); "berkas" replaces "file".
+- **Capitals in UI:** menu labels, page titles and buttons are capitalised on the first word only ("Hari ini", "Pengaturan sekolah", "Simpan perubahan"); names of SIGRAK features stay capitalised (Bank Soal, Dokumen Saya).
+- **Local agreements:** a school's chosen local agreements are copied into the new school year when it is created; the operator is notified and can stop following them.
+Reason: owner's choices.
+
+### D-473 — One UI shell for every page
+Accepted · 2026-11-28 · owner's choice ("ya, tambahkan R1-12 kerangka UI") · follows D-389, D-390, D-402, D-434
+Every page uses one UI shell (persistent layouts and navigation per area, bottom navigation on phones and sidebar on desktop, Hugeicons Pro mapping, design tokens from the design system, shared patterns, the SPA behaviour of D-389). New pages build on the same patterns.
+Reason: one shared shell keeps pages consistent.
+
+### D-474 — UI shell choices from R1-12
+Accepted · 2026-11-28 · R1-12 · owner's choice (interview 2026-11-28) · refines D-473
+- "Coba AI" (the R0 test page) is not in any menu; it stays reachable by URL for the team.
+- Operator's phone bar: Kalender, Kelas, Guru, Jadwal, Lainnya (Tahun ajaran moves under Lainnya).
+- Dark mode follows the device for now; a light/dark setting comes later with the sound settings.
+- Accepted as built: grouped sidebar headings on desktop, the icon picks (desk for Kelas, medal for Ekstrakurikuler, map pin for Paket daerah, note-edit for Usulan, clock-calendar for Jadwal), input borders darker than card lines for 3:1 contrast, invitation chips "Menunggu" (grey) and "Lewat 7 hari" (warn).
+Reason: owner's choices on the R1-12 visual questions.
+
+### D-477 — R2 scope choices
+Accepted · 2026-11-28 · R2-00 · owner's choice (interview 2026-11-28) · refines D-340, D-309, D-439, D-319, D-435
+- **Payments:** R2 only sets up the Penjualan and Keuangan roles and their scopes; recording payment claims, confirming them (D-340), invoices, receipts, and the sales pipeline are built with prices and plans in the R5 business slice.
+- **Sekolah binaan:** the pengawas request and its approval in the console (D-309) are built with the pengawas portal in R5.
+- **Bank Masalah:** problems come in two ways: support turns a Minta Bantuan request into a problem with one action, and Tim Lapangan records problems from visits, chats or webinars by hand. The reporter is told when the solution ships.
+- **Kabar:** one editor; each Kabar is shown in the app (with the D-319 targets), on `sigrak.com/kabar`, or both.
+Reason: owner's choices; each part is built where it can be tested end to end.
+
+### D-481 — R2-01 answers: trial extension limit, fields, "Peran" page
+Accepted · 2026-11-28 · R2-01 · owner's choice · refines D-338, D-314
+- Penjualan and Koordinator wilayah may extend a school's trial by at most 14 days per action; an admin can change this limit in the console settings (an `app_settings` value, logged), with no deploy.
+- The field (bidang) list of R2-01 stands: the internal-roles §2 list plus Pendidikan Pancasila, Seni dan Budaya and PJOK.
+- The read-only role matrix page is called "Peran" (path `/peran`), not "Hak akses"; D-314's rule (fixed roles, read-only matrix) is unchanged.
+Reason: owner's answers.
+
+### D-482 — R2 owner answers
+Accepted · 2026-11-28 · R2 review · owner's choice (interview 2026-11-28) · refines D-341, D-343, D-315, D-326, D-317, D-319, D-435, D-439, D-479, D-466
+- **R2 screenshots** reviewed; R2 is done once these answers are applied (task R2-11).
+- **Problems (D-439):** Penjualan, Pemasaran and Koordinator wilayah see every problem, not only their area's. When the forum decides "Tidak dilanjutkan", every reporter is told, with the reason. The forum decides only problems that are already analysed.
+- **Staff 2FA (D-343):** wrong codes are counted per account. Resetting someone's 2FA also signs them out of every open session. The enrolment page may name example apps (Google Authenticator, Microsoft Authenticator, 2FAS).
+- **Integrations and AI (D-431, D-315, D-326):** admin may change integration settings and AI models, as well as the owner. The purpose names stay (Coba AI, Dokumen panjang, Dokumen pendek, Isi permainan, Perbaikan hasil). Tim SIGRAK keeps several test keys per provider (Gemini, OpenAI-compatible, Anthropic); only providers with an adapter can be tested.
+- **Curriculum (D-317):** the seven imported curriculum versions are signed off and published now, on the owner's decision. A rolled-back version goes back to draft and needs a new sign-off.
+- **Role label:** the console calls the role "Support", not "Dukungan".
+- **Schools behind one IP (D-479):** the sign-in limits (600 per minute per IP on the app, 900 per exam session) stay as starting values but become admin settings in the console, logged. The Cloudflare rate-limit rule uses a Managed Challenge, not a block. Support, Teknis and Admin add a school's IP to the CrowdSec allowlist from the console (logged, with an end date); the server applies the list automatically.
+- **Kabar (D-319, D-435):** Support, Pemasaran, Penjualan and Koordinator wilayah write general and event Kabar only. A Kabar's end date applies in the app; on sigrak.com it stays in the public archive.
+- **Legal pages (D-435):** the app shows the version and "berlaku sejak" only and records no acceptance; agreements are handled offline by the developer with the parties concerned.
+- **Help requests (D-320, D-341):** the categories stay; a reply email is chosen by staff per reply; the owner may open a school's read-only view directly, without the Support role.
+- **Kesehatan sistem:** daily charts cover 30 days; free disk is amber below 20 % and red below 10 %.
+- **Layer approvals (D-466):** Koordinator wilayah and Validator with an area scope approve only proposals in their area; admin and owner approve any.
+- **Console account menu:** non-modal, as built.
+Reason: owner's answers on the open questions of R2-01…R2-10.
+
+### D-486 — Staff limited to a school list approve no area proposals
+Accepted · 2026-11-28 · R3-00 · owner's choice (interview 2026-11-28)
+Penjualan and Koordinator wilayah whose scope is only a named list of schools (no region) cannot approve, return, reject or activate area proposals. A school-list scope is for viewing and helping those schools.
+Reason: area changes need a staff member responsible for the area.
+
+### D-493 — Map choices after the RS-14 spike
+Accepted · 2026-11-29 · RS-22 · owner's choice (interview 2026-11-29) · refines D-437, D-492
+- **Basemap** off by default; the Jawa Tengah OpenStreetMap extract stays a switch.
+- **Map files** are served from the public R2 bucket through `peta.sigrak.com` (`MAPS_PUBLIC_BASE_URL`), limited to `maps/`, with long immutable cache headers, CORS for `app.` and `admin.`, and Range. The app route stays for development and as a fallback.
+- **Zoom levels:** close up, villages; zoomed out, district and regency boundaries; zoomed out further, regency boundaries only.
+- **District totals** stay visible even when one of their villages shows "<5" (the subtraction risk is accepted).
+- **Pengawas** see only the masked totals per village ("<5" applies), never pupil-level data.
+- **Other provinces:** the owner builds their map files. The console only shows a notice when schools exist in a province that has no map files yet, so the owner knows which archive to build.
+Reason: owner's answers to the six open questions of `docs/drafts/maps-spike.md`.
+
+### D-495 — Design tokens follow the shadcn/studio contract, Apple system colours, modern minimal
+Accepted · 2026-11-29 · RS-25 · owner's choice (interview 2026-11-29) · keeps D-445, D-494
+- **Structure:** the tokens use the shadcn/studio contract (`--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent`, `--destructive`, `--border`, `--input`, `--ring`, `--chart-1…5`, `--sidebar-*`, `--radius`) in OKLCH, plus SIGRAK's status tokens (success, warning, info and their tints). Studio blocks work without class changes. The old names (`--brand`, `--surface`, `--text-muted`, …) are migrated, not kept as aliases.
+- **Colours:** taken from Apple's system colour palette (Human Interface Guidelines): system blue as primary, system green/orange/red for status, the system grey scale and label colours for text and surfaces, with Apple's dark variants for dark mode. Where an Apple value fails WCAG AA for its use (for example system blue as small text on white), the nearest passing shade is used and the deviation is listed in `docs/final/design-system.md`. Only the colour values are used, no Apple logos, names or assets.
+- **Direction:** modern minimal in the shadcn/studio style: clean surfaces, subtle shadows on cards allowed, studio radius. Status colours stay status-only (D-445).
+- **Font:** Plus Jakarta Sans stays.
+Reason: one token contract with the studio files (D-494) and a fresher look before real use in January 2027.
+
+### D-498 — Early access: beta testers on production, one free month, sign-up with approval or invitation
+Accepted · 2026-11-30 · RS-32 · owner's choice (interview 2026-11-30) · refines D-459 (sign-up and trial), D-481 (trial settings)
+- **Early access:** production (`sigrak.com`) opens as early access; its users are beta testers.
+- **Who:** schools (the operator registers the school; its teachers join through the operator's invitations) and individual teachers (Sigrak Guru), who can later join their school as today (D-459).
+- **How to join:** a public beta sign-up puts the applicant on a waiting list; Admin or Penjualan (within their scope) approve or decline in the console. A special invitation link made by Admin or Penjualan skips the waiting list (single use, expires after 14 days by default).
+- **Quota:** a beta quota for schools and for individual teachers, changed in the console settings without a deploy (`app_settings`, logged); defaults 20 schools and 100 teachers. When full, new applicants wait.
+- **Free month:** beta access is free with every feature for one full month counted from approval or from accepting the invitation; Tim SIGRAK can extend it like a trial. Afterwards the normal trial (D-459 setting) starts, then the paid plans.
+- Applicants and decisions are logged; declined applicants get a plain message and may apply again later.
+Reason: owner's plan to open production to a limited group of beta testers first.
+
+### D-500 — Buyers, unclaimed school workspaces, claims and access by plan
+Accepted · 2026-11-30 · RS-33 · owner's choice (interview 2026-11-30) · refines D-157 (plans), D-459 and D-469 (sign-up and joining), D-168
+Three kinds of buyers: teachers (guru kelas/wali kelas and guru mapel), schools (principal and operator) and pengawas.
+- **Teacher buys, school not on SIGRAK:** the teacher picks the school from the directory (NPSN); SIGRAK creates an **unclaimed school workspace** (no operator) and the teacher is its first member. Classes and pupils belong to the workspace, so nothing moves when the school joins; the teacher's documents stay personal and private (D-469).
+- **Inside an unclaimed workspace:** every teacher sees only the classes they created or were invited into by that class's creator, so a stranger claiming to teach there sees no pupils. Both guru kelas and guru mapel may create a class they teach and its pupil list.
+- **Guru kelas joins later:** they ask to become the class's guru kelas; once the class creator (or, after a claim, the operator) agrees, the guru kelas owns the pupil list and the guru mapel keeps teaching and using it. Duplicate classes are merged by the operator with a merge tool.
+- **School claims its workspace:** an operator or principal applies to claim it with the NPSN and proof (SK or letter of assignment); Admin or Penjualan verify. After the claim the operator manages every class and pupil list (Dapodik import matches by NISN or name). Existing teachers are told and stay; their Sigrak Guru stays valid and the school price applies at renewal.
+- **Only the school buys (Sigrak Sekolah):** principal and operator get their portals; invited teachers without Sigrak Guru get **free basic access** (sign in, see timetable, calendar, classes and announcements, be monitored by the principal); creating documents and AI need Sigrak Guru after the trial. Schools may later buy **collective teacher licences**; form and price are decided when subscriptions are built.
+- **Pengawas buys Sigrak Pengawas** at any time; it is free automatically while at least N of their supervised schools have Sigrak Sekolah (N set by Admin in the console, default 5). For supervised schools not on SIGRAK, the pengawas still fills supervision instruments and visit notes from the directory; they link to the school when it joins.
+- **SMP/MTs:** not supported until the joint launch of D-520 (classes are grades 1–6 until D-521). A teacher or school from SMP/MTs is told plainly that SIGRAK for SMP/MTs is coming and is put on an SMP/MTs waiting list.
+Reason: owner's answers on who buys and who owns pupil data when a school is not (yet) on SIGRAK.
+
+### D-501 — UI/UX open for a full overhaul: modern first, no old-device exceptions
+Accepted · 2026-11-30 · RS-33 · owner's choice (interview 2026-11-30) · keeps D-495 tokens
+- The old UI and UX rules are open for a **full overhaul with no limits and no exceptions**. SIGRAK is a modern web app on modern technology; nothing is held back "for old devices". Users move to current devices; SIGRAK is meant as the turning point for teachers as the spearhead of digital education.
+- **Use React and shadcn/studio to the full:** maximum motion (page transitions, layout animations, counting numbers, staggered lists, animated studio components and animated backgrounds), command palette and keyboard shortcuts, optimistic UI and autosave with undo, advanced data tables (column filters, sorting, multi-select with bulk actions, saved views, column settings, virtualisation), drag and drop and in-place editing.
+- **Allowed now:** icons in soft boxes or circles, soft gradients, glass and blur, eyebrows and badges above headings.
+- **Laptops first for complex work:** large-screen work (timetables, tables, documents, planning) is designed for laptops first; phones get a complete experience for what people do on them.
+- **Still required (not "old device" limits):** honour `prefers-reduced-motion`, WCAG 2.2 AA contrast, visible focus and keyboard use, plain Indonesian (EYD V), every screen's loading/empty/error/success states, and no information by colour alone.
+Reason: owner's direction to maximise the sophistication of the UI with React and shadcn/studio.
+
+### D-502 — Early access refinements: quota, regional invitations, teachers pick a school, Turnstile, WhatsApp, retention
+Accepted · 2026-11-30 · RS-32 · owner's choice (2026-11-30) · refines D-498
+- **Quota and invitations:** by default an invitation cannot go over the quota; a console setting lets invitations bypass the quota or not.
+- **Regional invitations:** an invitation link is limited to a region. Admin may make a link valid for all regions or for one region; Penjualan and Koordinator wilayah only for regions in their scope.
+- **Individual teachers pick their school:** the beta application of an individual teacher requires the school (NPSN from the directory); the region comes from the school, so Penjualan of that region can approve and extend the teacher's free month. This matches D-500 (the teacher joins the school's unclaimed workspace).
+- **Turnstile:** keys and the on/off switch are set in the console (integration settings, secret stored encrypted); Turnstile also protects the sign-in page.
+- **WhatsApp:** the application asks for a WhatsApp number (personal data, consent, masked in lists). SIGRAK community links (a main SIGRAK channel and WhatsApp groups per region, role or other audience) are managed in the console as a flexible list (label, URL, audience, region) and shown only to approved users whose region and role match.
+- **Retention:** data of approved applicants (customers) is kept at most 5 years after the account stops being active; declined applicants are deleted 90 days after the decision.
+Reason: owner's answers to the RS-32 open questions.
+
+### D-503 — Charts, public pages, motion and shortcut switches, category colours
+Accepted · 2026-11-30 · RS-35 · owner's choice (interview 2026-11-30) · refines D-501
+- **Charts:** Recharts is the standard for every app dashboard and for charts in teaching content (the shadcn Chart component, themed from `--chart-*`, as the studio blocks use). Apache ECharts is added only for heavy charts Recharts does not cover well (calendar heatmaps, sankey, gauges, thousands of points), loaded only on the pages that need it. Charts in PDFs are drawn by Typst's own plotting. ApexCharts is not used. three.js, react-three-fiber and cobe stay for 3D and globes; MapLibre stays for maps.
+- **Public pages:** built in React on Inertia with server-side rendering (for search engines, first paint and share previews), with the most interactive modern techniques: page transitions, scroll animation, 3D hero, an interactive SIGRAK demo on sample data, a price calculator and the command palette.
+- **User switches** in Akun → Tampilan: *Animasi* (Ikuti perangkat / Kurangi / Penuh) and *Pintasan keyboard* (on/off, with the list, also opened with `?`).
+- **Category colours:** categories (template types, subjects, menu groups) use a fixed palette of 8 category hues from the Apple system colours (light and dark, AA for text); each category keeps the same hue everywhere. With more than 8 categories, the first 7 keep their hue and the rest are neutral, grouped as "Lainnya"; Admin may choose which categories get a hue. Labels always show in headings, legends and filters; in dense lists the label becomes a tooltip and screen-reader text. Every category also has its own Hugeicons icon, which with the label is the main cue; colour reinforces it (never colour alone).
+- **Tooltip, popover, hover card:** a tooltip (Radix Tooltip) holds only a short, non-essential hint on hover or keyboard focus (icon-only buttons, shortcuts shown as `kbd`); it never holds controls or the only copy of information, because touch screens do not show it. A popover opens on click or tap for interactive or longer content (small forms, filters, details) and becomes a bottom sheet on phones when wider than about 320 px. A hover card gives rich previews on laptops only (a person, a school, a document) and opens as a popover or sheet on tap.
+- **Client-only isolation:** 3D (three.js, react-three-fiber, cobe), MapLibre and canvas charts (ECharts) never render on the server. Under Inertia SSR they sit in a `ClientOnly` wrapper: the server and the first paint show a fixed-size poster (a still image or skeleton of the same aspect ratio, so no layout shift); after hydration the heavy chunk is imported lazily when the block is near the viewport and WebGL is available; reduced motion shows a still frame; an error boundary falls back to the poster; offscreen scenes stop rendering and release GPU resources on unmount. These libraries stay out of the SSR bundle.
+Reason: owner's answers on the RS-34 open questions.
+
+### D-504 — Early access answers: Turnstile on instant sign-up, community links by region, WhatsApp on invitations, home-school region
+Accepted · 2026-11-30 · RS-36 · owner's choice (2026-11-30) · refines D-502
+- **Turnstile on instant sign-up:** wherever a person signs up at once without review, the Turnstile check configured in the console applies as on `/masuk` and the beta application: `/daftar` while early access is off, and the school invitation link (`/undangan/:token`) when it makes an account or signs one in (the early-access invitation already had it). Same setting, same server-side check (before the password), same Indonesian messages.
+- **Community links by region:** Admin (and Owner) manage every link: the main channel, links valid everywhere and every region. A Koordinator wilayah manages only the WhatsApp group links (`https://chat.whatsapp.com/…`) of regions inside their scope; others are not found for them, and a scope that is only a school list reaches none. New ability `community_links.manage` (Owner, Admin, Koordinator wilayah) replaces `settings.view`/`settings.manage` on the page; changes are logged as before; the page shows only what the user may edit.
+- **WhatsApp on invitations:** the early-access invitation form asks for the invitee's WhatsApp number (required) with the application's field, validation, normalisation (`+628…`), masking and consent text; the console create form takes the number optionally (masked in the list), and the invitee's own number replaces it. Stored on `early_access_invitations.whatsapp`, never logged; cleared 90 days after an unused link was revoked or expired, and for a used link after the approved-applicant period (5 years after the account stops being active). School invitations (D-182, D-459) are unchanged.
+- **Home school keeps its original region:** a teacher's home school (`teacher_home_schools`) keeps its original region after the teacher joins a school ("sekolah asal tetap wilayah awal"); joining never changes it, so Penjualan of that region keep reaching the teacher.
+Reason: owner's answers on the RS-32 refinement questions.
+
+### D-505 — App shell choices: collapsible sidebar, one notification bell, full-width glass bottom bar, dark console sidebar
+Accepted · 2026-11-30 · UX-03 · owner's choice (2026-11-30) · refines D-473, D-474, D-501
+- **Sidebar (≥ 1024 px):** can be collapsed to an icon rail (names as tooltips) with a button and `Mod+B`; the choice is stored per person in `user_settings.sidebar_collapsed` (app. and admin.), so it follows the person across devices.
+- **Notifications:** one bell in the header of app. with a dropdown that lists unread Kabar and Minta Bantuan requests with unread replies, with "Lihat semua" links to `/kabar` and `/bantuan-saya`. Other kinds join when a notifications table exists (R5); no table now.
+- **Bottom navigation (phones):** a full-width glass bar fixed to the bottom edge (safe area kept), solid active icon with a moving indicator; not a floating pill.
+- **Console (`admin.`):** same shell structure and components as app., but the console sidebar is always dark (primary colour unchanged) so staff see at once that they are in the console.
+Reason: owner's answers on the UX-03 shell questions.
+
+### D-506 — Command palette: recent items, G sequences, console search, Bantuan group
+Accepted · 2026-11-30 · UX-04 · owner's choice (interview 2026-11-30) · refines `interaction-patterns.md` (Command palette, Keyboard shortcuts)
+- **Terakhir dibuka:** every page and record a person opens counts, from the palette or from normal navigation; the server keeps only the last 8 per person (per school on app.) in `recent_items`, and the person can clear the list.
+- **`G` sequences now:** `G` then a letter opens the menus that exist today, per role on app. and per ability on admin., all listed in the `?` sheet. The letters H, D, B, A and K stay reserved on app. for the teacher's five menus (Hari Ini, Di Kelas, Buat, Asesmen, Kelas Saya) when they arrive in R5.
+- **Console:** admin. gets the palette too: Pergi ke (menus by ability) and server search over Sekolah, Pengguna, Staf and Permintaan bantuan, each only with the staff member's view ability.
+- **Bantuan group:** for now "Minta bantuan" (the query goes into the form) and "Pintasan keyboard"; Panduan articles and "Tanya asisten" join automatically when their features are built (no "Segera hadir" rows).
+Reason: owner's answers on the UX-04 open points.
+
+### D-507 — UX-12 owner answers: pricing conditions as open/close rows, plan names, crawlers allowed on sigrak.com
+Accepted · 2026-11-30 · UX-12 follow-ups · owner's choice (2026-11-30) · refines D-435, D-469, D-500, D-503
+- **Pricing page:** the "Uji coba dan sesudahnya" conditions keep the FAQ-style open/close rows (question-shaped summaries, every answer in the HTML), although `harga.md` asked for no FAQ block.
+- **Plan names:** "SIGRAK Guru", "SIGRAK Sekolah" and "SIGRAK Pengawas" on the site, in the app and in documents.
+- **Crawlers:** search engines may index the public site on `sigrak.com` now, with `sitemap.xml`; `app.`, `admin.`, `ujian.` and every staging host keep `Disallow: /` and `noindex`.
+Reason: owner's answers on the UX-12 open points.
+
+### D-509 — Public-site answers: contact inbox readers and retention, contact details hidden, no /mitra or /karier yet, placeholder icons
+Accepted · 2026-12-01 · UX-12b, UX-12c · owner's choice (2026-12-01) · refines D-435, D-503, D-507
+- **Contact inbox:** messages from `/kontak` are read in the console ("Pesan kontak") by staff with `help_requests.manage` (Owner, Admin, Support); Penjualan gets no access for now. A message is deleted 180 days after it is marked answered, or 365 days after it arrived when never marked.
+- **Contact details:** Tim SIGRAK's WhatsApp number, email and service hours stay hidden on the footer, `/kontak` and `/tentang` until the owner supplies them; they are then set as console settings, never in the repository.
+- **Pages without content:** `/mitra` and `/karier` stay hidden (no link, no page) until the partner programme and openings exist.
+- **Placeholders:** the generated favicon set and `og:image` (brand gradient with a lowercase "s") are used until Codex briefs 004 and 005 are delivered.
+Reason: owner's answers on the UX-12b and UX-12c open points.
+
+### D-510 — Data table answers: Arsipkan with Urungkan on Acara and Cerita Sekolah, in-place editing waits for R5, phones pick saved views only
+Accepted · 2026-12-01 · UX-05 · owner's choice (2026-12-01) · refines `interaction-patterns.md` (Data tables, In-place editing) and D-501
+- **Arsip instead of deleting:** the console lists of Acara and Cerita Sekolah get a bulk **"Arsipkan"** action with one **"Urungkan"** toast (tier 2) instead of permanent deletion. Archived items leave the console list and sigrak.com (list and detail pages) and keep their status; "Urungkan", or the **Arsip** view (`/acara/arsip`, `/cerita-sekolah/arsip`) with **"Pulihkan"**, brings them back as they were. Stored as `archived_at` and `archived_by_staff_id` on `events` and `stories`; archive and restore are all or nothing, need `events.manage` / `stories.manage`, are logged per item and count against a per-account limit for bulk actions. Kabar keeps "Hapus draf".
+- **In-place cell editing** is built with the first R5 page that has single-value fields (grades, attendance), not before.
+- **Saved views on phones:** people choose saved table views on phones but do not save new ones; saving stays on laptops.
+Reason: owner's answers to the UX-05 open questions.
+
+### D-515 — Logo: direction C "goresan bertekanan", lower case wordmark
+Accepted · 2026-12-07 · RS-16 · owner's choice (2026-12-07)
+- **Direction:** round 1 of Codex brief 004 delivered three directions (A centang kapur, B langkah bertingkat, C goresan bertekanan). The owner picked **C**: two chalk strokes, each heavier where the chalk lands and lighter where it lifts.
+- **Case:** the wordmark is lower case **sigrak** (Plus Jakarta Sans 700, outlined). The product name in running text stays "SIGRAK".
+- **Round 2** of brief 004 makes the final set from C in lower case, with the mark as an isometric solid (D-516); the round-1 files of C are kept in `ai/prompts/ref/004-arah-c/` as the reference.
+Reason: owner's pick from the round-1 sheet.
+
+### D-516 — Visual style: 3D isometric vector illustration (SVG) instead of gouache paintings
+Accepted · 2026-12-07 · owner's choice (2026-12-07) · refines D-390 and D-501; SIGRAK change to F-011 (`docs/fondasi/visual-assets.md`)
+- **Scope:** every Codex illustration (login, empty states, share images, home page, role and level pages), the logo mark and the loaders are drawn as **3D isometric vector illustrations**: true isometric (30°), flat fills in three tones per solid, no outlines, scenes as cut-away dioramas on a slab. The wordmark and the favicon below 24 px stay flat for legibility. The skeleton shimmer stays flat.
+- **People stay:** small isometric figures of the fixed cast (`ai/style-guide.md` §3, §7), simple faces; the respect rules on religion, dress, disability and places are unchanged.
+- **Format:** SVG with a fixed palette and one accent object in `#0068DB` (the one place an asset carries the brand blue), one file for light and dark pages, budgets per area in `ai/style-guide.md` §6; share images add JPG and WebP exports for `og:image`. `ai/tools/check_assets.py` checks `kind: isometric`.
+- **The first deliveries** (gouache paintings, PRs #79, #81, #83, #84, #85; line loaders #80) were closed unmerged and their branches deleted; briefs 001–009 keep their content and only change style.
+Reason: the owner wants the whole visual identity in a modern 3D isometric look, consistent with D-501.
+
+### D-518 — No disabilities or assistive devices in illustrations
+Accepted · 2026-12-07 · owner's rule (2026-12-07) · refines D-516 (its "respect rules … disability" part); SIGRAK change to F-011 (`docs/fondasi/visual-assets.md`)
+- No image made for SIGRAK (illustrations, the isometric kit, share images, heroes) shows a disability or an assistive device: no wheelchairs, hearing aids, white canes, crutches or low-vision glasses. Reading glasses on a cord are an ordinary accessory.
+- The cast keeps six pupils in the four ordinary poses: `MURID-4` is a boy with short wavy hair, `MURID-5` a boy with a short crew cut (`ai/style-guide.md` §3, brief 010). Briefs 002, 006, 008 and 009 and the jobs in `ai/JOBS.md` no longer use a wheelchair or a hearing aid; `ai/tools/check_assets.py` rejects kit files for them.
+- Diversity in images stays: regions, skin tones, faces, religions and dress. Accessibility of the app itself (D-445, `docs/fondasi/ui.md`) is not affected.
+Reason: owner's rule for the repository: disability does not need to be shown in visuals.
+
+### D-520 — SIGRAK covers SD/MI and SMP/MTs, built in parallel in one system
+Accepted · 2026-12-07 · RS-44 · owner's choice (interview 2026-12-07) · extends D-356
+- **Levels:** SIGRAK serves SD, MI, SMP and MTs. SMP and MTs come together, as SD and MI did: one core, one Profil Jenjang each (Kemendikdasmen and Kemenag lines, D-456). The upper bound is SMP/MTs: SMA, MA and SMK are not planned; the design does not close the door.
+- **Parallel, starting now:** every R5 slice (content core, templates, Di Kelas, assessment, portals, business, chatbot, TKA) is built for all four levels at once; there is no second code path or separate SMP phase. SMP/MTs curriculum data is prepared ahead of the slices (D-524).
+- **One release:** SD/MI v1 and SMP/MTs launch together; the SD/MI release waits for SMP/MTs.
+- **One system, one database, one brand:** `app.sigrak.com` for every level (D-396 stays for domains); one PostgreSQL with the tenancy of R1-01. Levels differ only through the Profil Jenjang, the console's core/add-on mapping (D-211) and school settings; code never branches on the level (D-356). High-volume tables (attendance scans) are partitioned and sensitive data (face embeddings, counselling) sits in its own tables with stricter access, not in another database.
+- **Public site:** `sigrak.com` adds `/smp` and `/mts` next to `/sd` and `/madrasah` (MI); no new domain or sub-brand.
+- **Waiting list:** the SMP/MTs waiting list of D-500 stays until launch; SMP/MTs schools are not turned away from it.
+Reason: the owner wants SIGRAK's direction clear now, not only SD/MI; one system keeps one codebase, one login and shared reference data.
+
+### D-522 — Level features in the first SMP/MTs release, open to every level
+Accepted · 2026-12-07 · RS-44 · owner's choice · extends D-029, D-211, D-356
+- **In the first release:** Kehadiran by QR (signed QR on the pupil card, scanned by a school device, offline-first and sent in batches like D-016), Kehadiran per lesson next to the daily record of D-029, poin tata tertib (violations and recognition, linked to Budaya Sekolah Aman, K8, and to BK), Bimbingan Konseling, and face attendance (D-523).
+- **Every level:** the features are general; the SMP/MTs profiles switch them on by default, and SD/MI schools may switch them on through school settings or add-ons (D-211). UI words follow D-382 (kehadiran, not absensi).
+- **BK access:** a Guru BK role (from the Profil Jenjang). Counselling records are read by the responsible Guru BK and the principal only; the homeroom teacher or other teachers see only a summary the Guru BK shares for that case. Every read is in the audit log. Pengawas and SIGRAK staff never see the content (counts and status at most). Counselling data never goes into an AI prompt (D-036).
+Reason: SMP/MTs schools expect these features; keeping them general avoids level checks in code.
+
+### D-523 — Face attendance: on-device matching with strict safeguards
+Accepted · 2026-12-07 · RS-44 · owner's choice (against the proposal to defer it) · extends D-522, D-484
+Face attendance ships in the first SMP/MTs release. Pupils' face data is biometric data of children, specific personal data under UU PDP (UU 27/2022), so:
+- **On the device:** a school's gate tablet or phone matches faces in the browser; only the pupil id and time go to the server. The server stores encrypted embeddings per school, never photos, with its own key; liveness detection is required.
+- **Before any school can switch it on:** a DPIA is done before release (checked offline by the developer, D-444); explicit parental consent per pupil (pupils without consent are not enrolled); QR or the duty teacher is always available as the alternative; embeddings are deleted automatically when a pupil leaves, graduates or consent is withdrawn.
+- Data stays in Indonesia (D-484) and never reaches an AI provider.
+Reason: the owner wants the feature at launch; these rules keep the risk within UU PDP.
+
+### D-525 — Illustrations: size the slab to the subject
+Accepted · 2026-12-07 · RS-44 · owner's choice · refines D-516, D-517
+Across the Codex illustration jobs (J-04 to J-12 and later), the subject (people and the objects of the story, without slab and shadows) fills at least 55 % of the image's width or height, the drawing is centred, and the slab is sized to the subject instead of filling the frame with empty floor. One scale per image; a standing adult stays 11 grid units of the kit. Contact shadows fit each object and fall down-right. The kit's tea glass is drawn at about 0.55 until the kit is fixed. Recorded in the shared rules of `ai/JOBS.md`.
+Reason: the first deliveries drew people 30–85 px tall at their real size, too small to read.
+
+### D-526 — Positioning: SIGRAK is a school working framework (Alur SIGRAK)
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · extends D-352
+SIGRAK is positioned as a **kerangka kerja sekolah**: "Kerangka kerja guru dan sekolah: satu alur dari rencana, kelas, asesmen, sampai supervisi." It is a workflow layer on top of the national curriculum, never a replacement for it (D-352 stays: national policy fixes the what, the school and teacher choose the how). The public site may say "kerangka kerja" openly. The flow is called **Alur SIGRAK** (product name in capitals, D-469). No programming terms, framework names or software metaphors appear anywhere in the repository (UI, public site, guides, product and developer docs, HaKI material, decks); the owner's blueprint in `docs/sources/` is the only exception and stays as received. Scope stays SD/MI and SMP/MTs (D-520); the blueprint's PAUD–SMA/SMK mention does not apply.
+Reason: research shows SIGRAK's value is the hand-over between roles, not one module; AI content alone competes with free tools (`docs/sources/Konteks_SIGRAK_untuk_Agen.md`, bab 00–03).
+
+### D-527 — Brand line and the place of AI content
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08)
+- **Tagline:** "Alur kerja guru, dari kelas sampai laporan." **Promise:** "Administrasi lahir dari mengajar, bukan dari formulir."
+- **"Prompt":** not used on the public site or in the app; the translation test has no exception for it. AI is described as help that drafts, which the teacher checks.
+- **AI content** (RPM, Bank Soal, LKPD, Quiz Battle, Paket Soal TKA) is not a pillar of its own: it is the tool of the Perencanaan stage, and what it makes flows on to the class, evidence and journal. The rules of D-024 (one template per content type, no generic generator, teachers never write prompts) stay.
+- **Public site:** changed now, before launch, once the product docs are updated (RS-52).
+Reason: owner's choice; the promise names the flow, not the AI.
+
+### D-528 — Alur SIGRAK: four stages, principles, laws and guardrails
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · reorders the principles in `product-concept.md`
+- **Stages** (labels people see): Perencanaan · Pembelajaran di Kelas · Asesmen · Refleksi & Tindak Lanjut.
+- **Core principles:** administration is a by-product of teaching; collaboration rests on the same learning evidence for every role; people keep the final say over AI and automation.
+- **Three laws:** the teacher always has an official way out of the plan (D-530); the system never replaces the teacher's pedagogical judgement; once the teacher serves forms more than pupils, the feature has failed.
+- **Five guardrails:** no double entry; neither too rigid nor too abstract; principal and pengawas inside the loop; light on Monday's first lesson; people keep control over AI and the way out.
+- The laws and guardrails are a required checklist in every R5 design draft and every feature PR (PR template and `sigrak-ui` checklist, RS-50).
+Reason: owner's choice; one shared test for every feature.
+
+### D-529 — Teacher menu follows the stages; Hari Ini becomes the home page
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08)
+Menu: Rencana · Di Kelas · Asesmen · Refleksi · Kelas Saya (5-item bottom nav kept). "Rencana" holds the template gallery, Kurikulum and Kokurikuler; Dokumen Saya stays in the account menu. Hari Ini (today's timetable, pending entries, Siapkan besok) is the home page after sign-in, not a menu item. Refleksi holds: Pusat Tindak Lanjut, the history of plan changes and the shifts the system made, the teacher's semester reflection with coaching notes from principal and pengawas, and Neraca JP with progress (TP not yet taught, remaining effective meetings).
+Reason: owner's choice; the menu shows the flow.
+
+### D-530 — "Ubah rencana": the teacher's official way out
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · extends D-267
+The teacher may leave the day's plan at once, without asking (a class conflict, a lively discussion, a power cut, missing prerequisites). Afterwards a button "Ubah rencana hari ini" records it in at most 60 seconds: one tag and a short note; it works offline and on paper. The meeting gets the status "Rencana diubah" (`meetings.status` adds `changed`; the journal keeps D-267's outcome); it is never counted as late, red or missing in any report. The system shifts the following meetings automatically and the teacher can undo the shift. Tags: a fixed SIGRAK list (Dinamika sosial-emosional, Eksplorasi bermakna, Kendala infrastruktur, Penguatan prasyarat, Kegiatan sekolah mendadak, Lainnya) plus tags a school adds; SIGRAK tags can be summed across schools. A pattern that repeats in one class, subject or school is shown to principal and pengawas as a need for support (facilities, prerequisites, counselling), never as a sanction.
+Reason: owner's choice; without an official way out the flow turns into a cage.
+
+### D-531 — What principal and pengawas see; audit of access to teacher data
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · extends D-309; departs from the research proposal "pengawas only with the school's permission"
+The principal and the pengawas see per-teacher figures (plans carried out, journal and evidence coverage) and each teacher's plan-change records. A pengawas sees only sekolah binaan approved by Tim SIGRAK (D-309); no further permission from the school is asked. Every opening of per-teacher data by a principal or pengawas is written to the audit log. Pupil data rules do not change: BK notes stay out of supervision and AI, groups under 5 show "<5" outside the school's own view (D-437), pengawas see no pupil-level data. No Dinas role for now; the principal can export a summary of facility needs for the dinas. Teacher performance data is personal data under UU PDP: the privacy policy and the school agreement must name this processing and its basis (RS-54).
+Reason: owner's choice.
+
+### D-533 — Supervision centres on evidence and coaching; Berkas Administrasi fills itself
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · feeds P4-08 and P5-09
+Berkas Administrasi stays but is filled from the flow (RPM, journal, evidence, assessment) without uploads or retyping. The supervision home of principal and pengawas shows learning evidence, plan-change records and coaching follow-up first; the file checklist is secondary.
+Reason: owner's choice; supervision reads the same evidence the teacher already recorded.
+
+### D-534 — Offline and multigrade classes in the first release; no foundation layer
+Accepted · 2026-12-08 · RS-49 · owner's choice (interview 2026-12-08) · refines D-392 scope; D-456 unchanged
+- **Offline:** Di Kelas, the journal and "Ubah rencana" work offline with a print version, syncing when a signal returns.
+- **Multigrade:** one timetable slot or session can cover several rombel; one RPM holds a TP per rombel; attendance, evidence and journal stay per rombel.
+- **Foundations (yayasan):** no layer or role of their own; a foundation's rules and content are entered as the school's rules (D-456 keeps national → region → school).
+- **Build order:** R5 keeps D-392's order (content core first).
+Reason: owner's choices.
+
+### D-536 — AI drafts: the teacher confirms the check; optional AI rule per task
+Accepted · 2026-12-10 · RS-55 · owner's choice (Q1, Q2 of `docs/drafts/policy-scan-2026-12.md`) · from the SKB of seven ministers on digital technology and AI (12 Mar 2026); extends D-527
+- An AI draft (RPM, Bank Soal, LKPD, Quiz Battle) becomes a final document only after the teacher ticks "Sudah saya periksa". The tick and its time are stored with the document.
+- Assessment plans and LKPD may carry an optional "Aturan AI" label (Zona Merah, Kuning, Hijau), marked "Contoh" and naming the SKB as its source; it is never required.
+Reason: the SKB says teachers "wajib memverifikasi" AI output and must state an AI policy for each task; the zone model is only an example there.

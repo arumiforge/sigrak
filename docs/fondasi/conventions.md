@@ -69,4 +69,4 @@ audit-log descriptions shown to admins, status and enum labels (`Diterima`, not 
 | `CLAUDE.md` | Claude: project guide + the Fondasi pointer block (**SIGRAK:** a short Fondasi section that points to SIGRAK's own copies, D-490) |
 | `AGENTS.md` | Codex (and other agents): scope and git rules; template `templates/repo/AGENTS.md` |
 | `ai/` | Codex briefs for visual assets ([visual-assets.md](visual-assets.md)); template `templates/ai/` |
-| `docs/progress.md` | Shared memory between sessions and accounts (**SIGRAK:** `docs/agent/PROGRESS.md`, `docs/agent/DECISIONS.md`) |
+| `docs/progress.md` | Shared memory between sessions and accounts (**SIGRAK:** `docs/agent/PROGRESS.md`, `docs/agent/BACKLOG.md`, `docs/agent/decisions/` with the guide `docs/agent/DECISIONS.md`) |

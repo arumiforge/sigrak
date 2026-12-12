@@ -198,7 +198,7 @@ sudo ausearch -k sigrak-root-cmd --start this-month -i | tail -50   # also: sigr
 2. **Domain dan langganan**: perpanjangan `sigrak.com`, paket Better Stack, Ubuntu Pro masih terpasang di kedua VPS (`sudo pro status`).
 3. **Target pemulihan** (D-404, D-405): apakah 7 hari lokal, 30 hari luar server (IDCloudHost), RPO 5 menit, dan RTO 1 jam masih cocok dengan ukuran data dan kebutuhan sekolah.
 4. **Kunci yang berumur panjang**: pertimbangkan mengganti token GHCR dan deploy key mengikuti tabel di [runbook-insiden.md](runbook-insiden.md) bagian "Kunci bocor", di luar musim sibuk sekolah.
-5. **Jadwal ini**: apa yang tidak pernah menemukan masalah, apa yang kurang. Perubahan dicatat di `docs/agent/DECISIONS.md` bila mengubah keputusan.
+5. **Jadwal ini**: apa yang tidak pernah menemukan masalah, apa yang kurang. Perubahan dicatat di `docs/agent/decisions/operations.md` bila mengubah keputusan.
 
 ## Nilai yang belum ditentukan
 

@@ -6,7 +6,7 @@
 
 ## Purpose
 
-One list of every unresolved open question from the drafts, task files, and PRs, so the owner can answer them in one pass. Each draft keeps its own *Open questions* list; this file only collects them. When a question is answered, record the decision in `DECISIONS.md`, tick it in the source draft, and remove it here.
+One list of every unresolved open question from the drafts, task files, and PRs, so the owner can answer them in one pass. Each draft keeps its own *Open questions* list; this file only collects them. When a question is answered, record the decision in its area file in `docs/agent/decisions/`, tick it in the source draft, and remove it here.
 
 **Tim Validasi** rows: agents pre-check each data set against its official source first and flag doubtful items; people review only the flagged items (D-447, task RS-15).
 

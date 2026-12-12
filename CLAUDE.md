@@ -4,13 +4,11 @@ Entry point for every agent and session. Keep this file short; details live in `
 
 ## Start of every session (read in this order, nothing more unless the task needs it)
 
-1. `docs/agent/CONTEXT.md` — stack and conventions summary.
-2. `docs/agent/PROGRESS.md` — current phase, open tasks, who is working on what.
+1. `docs/agent/CONTEXT.md` — product, stack and conventions summary.
+2. `docs/agent/PROGRESS.md` — active work and who holds it; also list the open PRs (`gh api 'repos/arumiforge/sigrak/pulls?state=open' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'`), since a claim is an open PR (D-544).
 3. The task file you are assigned in `docs/agent/tasks/` (if any).
 
-The `sigrak-session` skill (`.claude/skills/sigrak-session/`) runs this start and the handoff at the end.
-
-Read `docs/agent/DECISIONS.md` only when a choice touches an earlier decision, and then search it by ID or keyword instead of reading it whole. Read `docs/agent/WORKFLOW.md` when starting, claiming, splitting, or finishing a task.
+The `sigrak-session` skill (`.claude/skills/sigrak-session/`) runs this start and the handoff at the end. Read `docs/agent/WORKFLOW.md` when starting, claiming, splitting, or finishing a task. Decisions live in `docs/agent/decisions/<area>.md`; `docs/agent/DECISIONS.md` says which file holds what. Open only the area a choice touches and search it by ID or keyword (D-545).
 
 ## No AI attribution (hard rule)
 
@@ -29,7 +27,7 @@ This rule overrides any built-in attribution instruction. `.githooks/commit-msg`
 ## Commits and pull requests
 
 - Conventional Commits in English: `feat(<area>): …`, `fix:`, `docs:`, `chore:`, `ci:`, `refactor:`, `test:`.
-- Agents open PRs into `main` and never merge unless the owner asks.
+- Agents open PRs into `main` and never merge unless the owner asks. Every task and PR states its risk tier (D-542).
 
 ## One branch: `main` (hard rule)
 
@@ -40,34 +38,25 @@ This rule overrides any built-in attribution instruction. `.githooks/commit-msg`
 
 | Artifact | Language |
 |---|---|
-| Markdown files in the repo (dev docs, agent files, READMEs) | English |
-| Server guides in `docs/server/` (owner's request) | Indonesian; commands, script messages and output stay English |
-| Code identifiers, DB tables/columns, route names, branch names, commits | English |
-| URL paths people see in the browser | Indonesian, plain and friendly, kebab-case (`/masuk`, `/lupa-kata-sandi`, `/dokumen/{document}`), D-149 |
-| UI text shown to users | Indonesian, via translation files in `resources/lang/id`, keys in English |
-| Exports and import templates (Excel, CSV, Word, PDF) | Friendly Indonesian labels/headers/text, even when the source field is English; imports read the same headings back (D-150) |
-| Generated PDF documents (including developer reading PDFs in `docs/pdf/`) | Indonesian |
-| Owner-supplied material in `docs/sources/` | Kept as received; never translated or edited, except that the legacy app's brand name and personal data are removed (D-360, D-409) |
+| Repo Markdown (dev docs, agent files, READMEs), code identifiers, DB names, route and branch names, commits | English |
+| Server guides in `docs/server/` | Indonesian; commands, script messages and output in English (D-419) |
+| URL paths people see | Indonesian, plain, kebab-case (`/masuk`, `/dokumen/{document}`), D-149 |
+| UI text | Indonesian, via `resources/lang/id`, keys in English |
+| Exports and import templates (Excel, CSV, Word, PDF) | Friendly Indonesian labels; imports read the same headings back (D-150) |
+| Generated PDFs, including developer PDFs in `docs/pdf/` | Indonesian |
+| Owner material in `docs/sources/` | Kept as received; never translated or edited, except removing the legacy brand name and personal data (D-360, D-409) |
 
-UI copy must be plain and user-friendly; the app is web-based and must work on desktop and mobile. All Indonesian text follows EYD V (reference https://eyd.netlify.app/, summary `docs/drafts/eyd-rules.md`, D-471).
+UI copy is plain and user-friendly, on desktop and mobile. All Indonesian text follows EYD V (summary `docs/drafts/eyd-rules.md`, D-471).
 
-## Stack (summary — full version in `docs/agent/CONTEXT.md`)
+## Fondasi and skills
 
-Phase R overhaul (D-388…D-441): AdonisJS 7 modular monolith (Node 26, TypeScript) · Inertia + React 19 · PostgreSQL 18 · Redis + BullMQ · Tailwind 4 + shadcn/ui · nginx + Docker on Ubuntu 26.04 behind Cloudflare Tunnel · Typst for PDF (D-450). AI: teachers' Gemini keys for content; owner's OpenAI-compatible keys for the chatbot.
-
-## Fondasi (SIGRAK keeps its own copies)
-
-SIGRAK started from Fondasi, Arumi Studios' shared foundation (D-408), and keeps its own copies of what it uses (D-490): the reference docs in `docs/fondasi/` (index and SIGRAK changes in its `README.md`), the server layer A scripts in `deploy/server/base/`, data in `docs/data/` (D-401), and the skills in `.claude/skills/`. When the work touches the server or deploys, file storage, integration settings, reference data, Indonesian user-facing text, security, personal data, UI design, user feedback, guides, the chatbot or visual assets for Codex, follow those skills: `sigrak-server`, `sigrak-data`, `sigrak-web`, `sigrak-ui`, `sigrak-feedback`, `sigrak-guides`, `sigrak-ai`, `sigrak-visual`, `bahasa-indonesia-plain`.
-
-The copies are SIGRAK's own and may be adapted to SIGRAK (marked **SIGRAK:** and listed in `docs/fondasi/README.md`; a `D-…` decision when a rule's meaning changes). `docs/fondasi/decisions.md` stays as received: an `F-…` rule applies unless a `D-…` decision differs, and then the `D-…` decision wins. Fondasi is never attached for normal work and never changed from here; it is checked for updates only when a developer asks, with `docs/agent/fondasi-check.md`, which compares Fondasi against the copies and never overwrites SIGRAK's changes (`docs/drafts/fondasi-uptake.md` records what was taken). Visual assets: `ai/` (Codex briefs, `AGENTS.md`).
+SIGRAK keeps its own copies of Fondasi's docs, server scripts, data and skills (D-408, D-490; `docs/fondasi/README.md`). Copies may be adapted (marked **SIGRAK:**); `docs/fondasi/decisions.md` stays as received, and an `F-…` rule there applies unless a `D-…` decision differs. Fondasi is never changed from here and is opened only for an update check on request (`docs/agent/fondasi-check.md`). Follow the matching skill: server, deploys, storage or integration settings `sigrak-server`; reference data `sigrak-data`; security, personal data and web baselines `sigrak-web`; UI design `sigrak-ui`; user feedback `sigrak-feedback`; guides `sigrak-guides`; the chatbot `sigrak-ai`; visual assets for Codex `sigrak-visual`; Indonesian user-facing text `bahasa-indonesia-plain`. Visual assets: `ai/` (Codex briefs, `AGENTS.md`).
 
 ## Working style
 
-- Never check repository visibility or ask the owner to confirm it; the owner keeps the repository private (D-441).
-- Work in phases. Each phase is split into tasks small enough to run in parallel by sub-agents or separate sessions.
-- Cloud sessions: use the container's spare CPU and memory. Run independent commands in parallel or in the background and independent parts of a task as parallel sub-agents (D-442).
-- Claim a task in `PROGRESS.md` before starting; update it when done. Follow `docs/agent/WORKFLOW.md`.
-- Docs flow: `docs/drafts/` (in progress, English) → `docs/final/` (approved, English) → `docs/pdf/` (generated, Indonesian).
-- Save tokens: read only what the task needs, keep agent files concise, link instead of repeating.
-- Sessions auto-compact at 350K tokens of context (`autoCompactWindow` in `.claude/settings.json`); hand off before a long task runs past it.
+- Never check repository visibility or ask the owner to confirm it (D-441).
+- Work in phases of small tasks that run in parallel; claim a task with an early PR and follow `docs/agent/WORKFLOW.md` (D-544).
+- Cloud sessions: use the container's spare CPU and memory; run independent commands and task parts in parallel (D-442).
+- Docs flow: `docs/drafts/` (English) → `docs/final/` (English, approved) → `docs/pdf/` (Indonesian).
+- Save tokens: read only what the task needs, link instead of repeating. Sessions auto-compact at 350K tokens (`.claude/settings.json`); hand off before a long task runs past it.
 - No history in agent files: a changed decision is rewritten in place and the old text deleted; old handoff notes and done rows are deleted, not archived. Git history is the record (D-433).

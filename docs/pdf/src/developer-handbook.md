@@ -9,7 +9,7 @@
 
 ## Cara membaca buku panduan ini
 
-Buku panduan ini menceritakan seluruh SIGRAK di satu tempat: apa produknya, siapa penggunanya, aturan nasional mana yang menjadi pijakannya, bagaimana satu tahun ajaran mengalir di aplikasi dari undangan pertama sampai rapor terakhir, bagaimana kodenya disusun, bagaimana AI dijaga tetap aman, bagaimana ekspor dan server bekerja, dan bagaimana tim serta agennya bekerja. Bentuknya cerita. Buku ini **tidak** menggantikan dokumen rinci. Setiap bab diakhiri dengan, atau menunjuk ke, dokumen rinci dan ID keputusan (`D-NNN` di `docs/agent/DECISIONS.md`) yang memuat aturan persisnya.
+Buku panduan ini menceritakan seluruh SIGRAK di satu tempat: apa produknya, siapa penggunanya, aturan nasional mana yang menjadi pijakannya, bagaimana satu tahun ajaran mengalir di aplikasi dari undangan pertama sampai rapor terakhir, bagaimana kodenya disusun, bagaimana AI dijaga tetap aman, bagaimana ekspor dan server bekerja, dan bagaimana tim serta agennya bekerja. Bentuknya cerita. Buku ini **tidak** menggantikan dokumen rinci. Setiap bab diakhiri dengan, atau menunjuk ke, dokumen rinci dan ID keputusan (`D-NNN` di log keputusan; `docs/agent/DECISIONS.md` menunjukkan file bidang yang memuat setiap ID) yang memuat aturan persisnya.
 
 Tiga label status pembangunan dipakai di seluruh buku:
 
@@ -979,12 +979,12 @@ Pekerjaan dibagi menjadi **fase** (`P0`, `P1`, …) dan setiap fase dibagi menja
 
 ### 10.2 File agen
 
-- File aturan repositori di akar adalah titik masuk dan memuat aturan keras. `docs/agent/CONTEXT.md` adalah ringkasan stack dan konvensi. Baca keduanya, lalu `PROGRESS.md`, lalu file tugas Anda.
-- `docs/agent/PROGRESS.md` adalah satu-satunya sumber kebenaran tentang apa yang sedang terjadi: fase, status tugas (`todo`, `in-progress`, `blocked`, `review`, `done`), pemilik, dan catatan serah terima singkat, yang terbaru di atas.
-- `docs/agent/DECISIONS.md` adalah log yang hanya ditambah, satu entri per keputusan (`D-NNN`, status, tanggal, keputusan, alasan). Keputusan yang berubah ditulis sebagai entri baru yang menggantikan entri lama. Baca file ini bila sebuah pilihan menyentuh keputusan sebelumnya.
+- File aturan repositori di akar adalah titik masuk dan memuat aturan keras. `docs/agent/CONTEXT.md` adalah ringkasan stack dan konvensi, dengan versi lengkapnya di `context-details.md`. Baca keduanya, lalu `PROGRESS.md`, lalu file tugas Anda.
+- `docs/agent/PROGRESS.md` hanya memuat pekerjaan aktif: fase saat ini, tugas yang sedang dikerjakan, ditinjau, terhambat, dan beberapa tugas berikutnya, pemiliknya, serta paling banyak lima catatan serah terima singkat, yang terbaru di atas. Tugas terbuka lainnya ada di `docs/agent/BACKLOG.md`.
+- Log keputusan terdiri atas lima file bidang di `docs/agent/decisions/` (produk, domain, stack, operasional, proses), satu entri per keputusan (`D-NNN`, status, tanggal, keputusan, alasan). Log ini hanya memuat yang berlaku sekarang: keputusan yang berubah ditulis ulang di tempatnya atau diganti, tanpa catatan riwayat (D-433). `docs/agent/DECISIONS.md` menjadi panduan ke file-file itu dan memetakan ID yang dihapus ke penggantinya. Buka hanya bidang yang disentuh sebuah pilihan, lalu cari berdasarkan ID atau kata kunci (D-545).
 - `docs/agent/WORKFLOW.md` menjelaskan cara mengklaim, memecah, dan menyelesaikan tugas.
 
-**Siklus tugas.** Klaim di `PROGRESS.md` (ubah menjadi `in-progress` dengan label pemilik Anda) → kerjakan, dengan hanya membaca yang dicantumkan tugas → catat keputusan baru di `DECISIONS.md` (dan `CONTEXT.md` bila stack atau konvensi berubah) → selesaikan dengan `review` atau `done`, isi bagian Result di file tugas, tambahkan catatan serah terima → setelah merge, hapus branch tugas. Tugas yang terhambat ditandai `blocked` beserta alasannya. File bersama hanya diubah sedikit, per baris.
+**Siklus tugas.** Lihat daftar PR yang terbuka (PR terbuka berarti tugas sudah diklaim) → klaim dengan PR awal yang memindahkan baris tugas ke `PROGRESS.md` sebagai `in-progress` dengan label pemilik Anda → kerjakan, dengan hanya membaca yang dicantumkan tugas → catat keputusan baru di file bidangnya (dan `CONTEXT.md` bila stack atau konvensi berubah) → tinjau sesuai tingkat risiko (D-542) → di PR yang sama, ubah tugas menjadi `done`, isi bagian Result di file tugas, hapus barisnya, tambahkan catatan serah terima; merge oleh pemilik menjadi persetujuannya (D-544) → setelah merge, hapus branch tugas. Tugas yang terhambat ditandai `blocked` beserta alasannya. File bersama hanya diubah sedikit, per baris.
 
 ### 10.3 Alur dokumen
 
@@ -1103,7 +1103,7 @@ Bacaan lanjutan: `docs/agent/PROGRESS.md`, `docs/agent/tasks/P5-03-foundation.md
 
 ## 12. Peta keputusan
 
-Keputusan disimpan di `docs/agent/DECISIONS.md`. Rentang di bawah mengelompokkannya menurut topik. D-185…D-202 tidak dipakai dan D-235…D-239 dicadangkan.
+Keputusan disimpan di file bidang dalam `docs/agent/decisions/`; `docs/agent/DECISIONS.md` menunjukkan file mana memuat apa. Rentang di bawah mengelompokkannya menurut topik. D-185…D-202 tidak dipakai dan D-235…D-239 dicadangkan.
 
 | Rentang | Topik | Dalam satu baris |
 |---|---|---|
@@ -1256,4 +1256,4 @@ Dokumen stack (arsitektur, penyiapan server, standar kode, ekspor dan lokalisasi
 
 **Data:** `docs/data/curriculum/README.md` (file kurikulum dan asal-usulnya), `docs/data/regulations/README.md` (aturan resmi 2025 sebagai data), `docs/data/catalogs/README.md` (katalog SIGRAK, D-367), `docs/data/schools/` (direktori sekolah), `docs/data/tka/` (kerangka TKA). Direncanakan: `docs/data/taxonomy/`, `docs/data/assessment/`, `docs/data/catalogs/`.
 
-**File agen:** `docs/agent/CONTEXT.md`, `docs/agent/PROGRESS.md`, `docs/agent/DECISIONS.md`, `docs/agent/WORKFLOW.md`, dan file tugas di `docs/agent/tasks/`.
+**File agen:** `docs/agent/CONTEXT.md`, `docs/agent/PROGRESS.md`, `docs/agent/BACKLOG.md`, `docs/agent/DECISIONS.md` dengan `docs/agent/decisions/`, `docs/agent/WORKFLOW.md`, dan file tugas di `docs/agent/tasks/`.

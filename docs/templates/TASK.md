@@ -2,7 +2,11 @@
 
 - **Phase:** <P1>
 - **Status:** todo
-- **Owner:** —
+- **Tier:** low / medium / high / production (D-542; when in doubt, the higher one)
+- **Owner:** — (branch or session label)
+- **Agents and skills:** — (role agents and skills the task uses, D-540)
+- **Approver:** — (the human per area: owner, developer or Tim Validasi SIGRAK, D-541)
+- **Approving PR:** — (the PR whose merge approves the task, D-544)
 - **Depends on:** —
 - **Can run in parallel with:** —
 
@@ -14,6 +18,7 @@ One or two sentences.
 
 Only the files needed for this task, e.g.:
 - `docs/agent/CONTEXT.md`
+- `docs/agent/decisions/<area>.md`: D-…
 
 ## Output
 
@@ -27,4 +32,4 @@ Exact files to create or edit, e.g.:
 
 ## Result
 
-Filled in by the agent on finish: what was done, open questions, follow-ups.
+Filled in by the agent on finish: what was done, the approving PR, open questions, follow-ups.

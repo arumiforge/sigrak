@@ -293,7 +293,7 @@ Ide yang tidak dimiliki kedua situs dan cocok dengan kekuatan SIGRAK:
 
 ## Keputusan
 
-Dicatat di `docs/agent/DECISIONS.md` setelah wawancara pemilik pada 2026-11-04.
+Dicatat di log keputusan (`docs/agent/decisions/`) setelah wawancara pemilik pada 2026-11-04.
 
 | ID | Keputusan |
 |---|---|
