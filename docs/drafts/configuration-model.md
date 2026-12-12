@@ -17,7 +17,7 @@
 | Riwayat versi | Version history and restore, §9 |
 | Jadwalkan | Scheduled start, §10 |
 | Paket pengaturan | Staging → production package, §12 |
-| Saklar fitur | Feature switch, §6 |
+| Sakelar fitur | Feature switch, §6 |
 | Peran dan wewenang | Editable power matrix, §13 |
 | Teks dan istilah | Text and term overrides, §14 |
 | Templat | Editable templates, §15 |
@@ -72,7 +72,7 @@ Every value is validated against `type` on propose, on approve and on apply (a c
 
 | Key | Type | Default | Levels | Lockable | Who | Approval |
 |---|---|---|---|---|---|---|
-| `trial.default_days` | `duration_days` | 7 (D-160) | global | no | `trials.manage` | Pemilik (D-561) |
+| `trial.default_days` | `duration_days` | 7 (D-459) | global | no | `trials.manage` | Pemilik (D-561) |
 | `limits.sign_in_per_ip` | `positive_count` | 600 (D-479) | global | no | `settings.manage` | Pemilik |
 | `retention.usage_logs_days` | `duration_days` | 30 (D-118) | global | no | `settings.manage` | Pemilik |
 | `retention.floor.rapor` | `enum(never_delete, years)` | `never_delete` (D-318) | global | yes | `ownerOnly` | — |
@@ -135,7 +135,7 @@ Forward-only (D-085): new migrations copy data; old tables stay read-only for on
 
 `writeSetting`, `writeIntegration`, `setPurposeModels` become thin callers of the change flow (§7), so every write path is the same.
 
-## 6. Feature switches (Saklar fitur)
+## 6. Feature switches (Sakelar fitur)
 
 Each feature is a registry entry of kind `feature` (`feature.<key>`) with extra targeting (D-559). Targets: Global (on/off, the emergency switch-off is Global off), plan (D-211 mapping), level (`sd`, `mi`, `smp`, `mts`, D-520), Wilayah, single schools, gradual rollout (percent).
 
@@ -144,13 +144,15 @@ Each feature is a registry entry of kind `feature` (`feature.<key>`) with extra 
 For feature `f`, school `s` (or a teacher without a school):
 
 1. Env hard-off for the area (for example `AI_ENABLED=false`) → **off**, read-only.
-2. Global off → **off** (a Global off is always a lock).
-3. Plan: an add-on feature not in the school's plan or add-ons (D-211 mapping) → **off**. Plan targeting cannot turn on what the plan does not include.
-4. Explicit targets, most specific first: school → kecamatan → kabupaten/kota → province → level. The first explicit on/off wins, unless a higher target is locked.
-5. Gradual rollout: when a percent is set and no explicit target decided, `bucket(f, s) < percent` → on, else off.
-6. Global default (on/off) from the stored Global value or the code default.
+2. Emergency Global off → **off** (a Global off is always a lock).
+3. School: an explicit on/off for the school wins.
+4. Region (Wilayah), most specific first: kecamatan → kabupaten/kota → province. The first explicit on/off wins, unless a higher target is locked.
+5. Level (`sd`, `mi`, `smp`, `mts`).
+6. Plan (D-211 mapping). An add-on feature not in the school's plan or add-ons is never turned on by any target; plan targeting cannot turn on what the plan does not include.
+7. Gradual rollout: when a percent is set and no target above decided, `bucket(f, s) < percent` (stable hash per school, §6.2) → on, else off.
+8. Global default (on/off) from the stored Global value or the code default.
 
-*Proposed default, owner to confirm:* this order (explicit school or region beats level, rollout only fills what no target decided).
+*Proposed default, owner to confirm (D-568):* this order (emergency Global off, then school, region, level, plan, rollout; rollout only fills what no target decided).
 
 ### 6.2 Stable rollout hash
 
@@ -185,7 +187,7 @@ Staff changing a school's value go through `pending_owner` only; the principal i
 
 ### 7.2 States
 
-`pending_principal` → `pending_owner` → `approved` → `scheduled` → `applied`; side exits `rejected` (with a reason), `withdrawn` (by the proposer before a decision), `stale` (§7.4), `failed` (apply error, nothing written).
+`pending_principal` → `pending_owner` → `approved` → `scheduled` → `applied`; side exits `rejected` (with a reason), `withdrawn` (by the proposer before a decision), `stale` (§7.4), `superseded` ("Diganti oleh Pemilik": Pemilik's own change to the same setting and target closed it, §7.4), `failed` (apply error, nothing written).
 
 ### 7.3 Fresh 2FA for Pemilik
 
@@ -196,6 +198,7 @@ Staff changing a school's value go through `pending_owner` only; the principal i
 ### 7.4 Conflicts and waiting
 
 - Each item records the version it was proposed against (`base_version`). If the current version moved before approval, the request becomes `stale`; Persetujuan shows the new current value and the proposer re-proposes.
+- One open usulan per setting and target; Pemilik's own change closes a waiting one as `superseded` (*proposed default, owner to confirm*, D-568).
 - Requests never apply themselves and do not expire. With `approvals.staff_changes_need_owner` on, nothing staff propose applies while Pemilik is away; that is the owner's choice (D-561).
 - A school with no active principal account: the operator's important change waits, shown as "Menunggu kepala sekolah" (*proposed default, owner to confirm*).
 
@@ -203,7 +206,7 @@ Staff changing a school's value go through `pending_owner` only; the principal i
 
 Before every save (D-560): each item as old → new (secrets as "diganti", never the value), the level and scope, the source it overrides, who is affected (`affects`: number of schools, users, open documents), the scheduled start if any, and the route (applies now / waits for Pemilik / waits for principal).
 
-Preview (`preview` field): `screen` renders the real page with the draft value for the previewer only (a short-lived preview token, no write); `document` renders the PDF from the draft template; `message` renders the message with sample fields. Preview reads go through the same resolver with the draft layered on top.
+Preview (`preview` field): `screen` renders the real page with the draft value for the previewer only (a short-lived preview token, no write); `document` renders the PDF from the draft template; `message` renders the message for a real record the staff member may view. Previews always use a real record the staff member may view (picked in "Pratinjau untuk"); with none, field names show as chips, never invented data (*proposed default, owner to confirm*, as `admin-panel.md` §14). Preview reads go through the same resolver with the draft layered on top.
 
 ## 9. Riwayat versi and restore
 
@@ -253,7 +256,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 ### 13.3 Safeguards (code, not editable)
 
 - Admin never changes their own roles, powers or scopes, nor the Pemilik role or a Pemilik's assignments (D-314).
-- At least one active Pemilik with 2FA always remains; the Pemilik role always keeps `access.manage`, `settings.manage`, `staff.manage_high` (*proposed default, owner to confirm*: a lock-out floor).
+- At least one active Pemilik with 2FA always remains; the Pemilik role always holds every power and nobody edits its column (*proposed default, owner to confirm*: a lock-out floor, as `admin-panel.md` §12).
 - Separation of duties stays a check, not a cell: the person who records a payment does not confirm it (D-340); a validator never signs off their own work (D-339).
 - Pemilik-only items (legal floors, security safeguards) are `ownerOnly` entries, not powers, so no matrix edit can hand them out (D-557).
 
@@ -294,7 +297,7 @@ RLS (D-398, D-429) on every table with `school_id`: the school connection reads 
 |---|---|
 | `setting_values` | `id`, `key`, `level` (`global`, `province`, `regency`, `district`, `school`, `user`), `region_id`, `school_id`, `user_id`, `staff_user_id`, `value` jsonb, `value_encrypted` text (secrets), `locked`, `version`, `updated_by_*`, `change_request_id`; unique (`key`, `level`, scope); CHECK exactly the scope columns of its level |
 | `feature_targets` | `id`, `feature_key`, `target_kind` (`global`, `plan`, `level`, `region`, `school`, `rollout`), `target_ref` (plan code, level code, region id, school id), `state` (`on`, `off`), `percent`, `locked`, `version`, `change_request_id` |
-| `setting_change_requests` | `id`, `status`, `origin` (`console`, `school`, `restore`, `package`, `layer`), `proposed_by_staff_id` \| `proposed_by_user_id`, `school_id` (null for staff-wide), `reason`, `summary` jsonb (affected counts), `starts_at`, `principal_decided_by`, `principal_decided_at`, `owner_decided_by`, `owner_decided_at`, `owner_totp_at`, `decision_note`, `applied_at`, `package_id`, `restore_of_version_id`, timestamps |
+| `setting_change_requests` | `id`, `status`, `origin` (`console`, `school`, `restore`, `package`, `layer`), `proposed_by_staff_id` \| `proposed_by_user_id`, `school_id` (null for staff-wide), `reason`, `urgent` boolean ("Darurat"; only an urgent usulan emails Pemilik), `summary` jsonb (affected counts), `starts_at`, `principal_decided_by`, `principal_decided_at`, `owner_decided_by`, `owner_decided_at`, `owner_totp_at`, `decision_note`, `applied_at`, `package_id`, `restore_of_version_id`, timestamps |
 | `setting_change_items` | `id`, `change_request_id`, `subject_kind` (`setting`, `feature`, `text`, `template`, `role_power`, `staff_scope`), `subject_key`, scope columns, `base_version`, `old_value`, `new_value` (secrets as a marker; the new secret encrypted in `new_value_encrypted`, wiped after apply or rejection), `locked` |
 | `config_versions` | `id`, `subject_kind`, `subject_key`, scope columns, `version`, `value` (no secrets), `locked`, `actor_staff_id` \| `actor_user_id`, `approved_by_staff_id`, `change_request_id`, `created_at`; append-only (no UPDATE/DELETE grant) |
 | `config_stamps` | `scope_key`, `stamp` bigint |
@@ -314,7 +317,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 - **Safety:** summary counts; restore creates a new version through the same route; scheduled apply at `starts_at` and on late approval; withdrawn scheduled request never applies.
 - **Secrets:** never in `staff_activity_logs`, `config_versions`, packages, Inertia props or logs (scan for a planted secret).
 - **RLS:** a school reads only its own rows and its log; cannot write another school's values or global rows (D-429 test pattern).
-- **Powers:** Admin cannot edit own assignments or the Pemilik role; the last Pemilik cannot lose 2FA or `access.manage`; D-340 and D-339 checks hold under any matrix.
+- **Powers:** Admin cannot edit own assignments or the Pemilik role; the last Pemilik cannot lose 2FA; the Pemilik column holds every power and refuses any edit (also a forged request); D-340 and D-339 checks hold under any matrix.
 - **Texts:** the shared checker refuses the cases the EYD tests refuse; placeholder mismatch refused; reset restores the file text; orphaned override flagged.
 - **Packages:** round trip staging → production without secrets; unknown keys skipped and listed; import needs approval.
 - **Cache:** an apply bumps the stamp and the next request sees the value; Redis down falls back without error.
@@ -327,12 +330,14 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 4. Switch evaluation order and per-school rollout hash (§6.1, §6.2); switch-off keeps data and lets running jobs finish (§6.3).
 5. Principal's own school changes apply after the summary; staff changes to a school skip the principal; a school without a principal waits (§7.1, §7.4).
 6. Fresh 2FA also when Pemilik approves others' usulan (§7.3).
-7. Requests never expire or apply themselves (§7.4).
-8. Secrets not versioned; restore keeps the current secret (§9).
-9. The school log also shows Wilayah/Global changes that reach the school, with staff shown as "Tim SIGRAK" plus role (§11.2).
-10. Lock-out floor for the Pemilik role; D-340 and D-339 stay code checks (§13.3).
-11. Overrides of changed or removed lang keys are flagged, not applied (§14).
-12. Message templates may vary by Wilayah (§15).
+7. Requests never expire or apply themselves; one open usulan per setting and target, and Pemilik's own change closes a waiting one as `superseded` ("Diganti oleh Pemilik") (§7.2, §7.4).
+8. An `urgent` flag ("Darurat") on usulan; Pemilik gets an email only for urgent ones (§17).
+9. Previews use a real record the staff member may view, never invented data (§8).
+10. Secrets not versioned; restore keeps the current secret (§9).
+11. The school log also shows Wilayah/Global changes that reach the school, with staff shown as "Tim SIGRAK" plus role (§11.2).
+12. Lock-out floor: the Pemilik role always holds every power and nobody edits its column; D-340 and D-339 stay code checks (§13.3).
+13. Overrides of changed or removed lang keys are flagged, not applied (§14).
+14. Message templates may vary by Wilayah (§15).
 
 ## 20. Follow-up tasks
 
@@ -347,7 +352,10 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 
 ## 21. Docs to sync
 
-- `docs/drafts/internal-roles.md`, `docs/final/product-concept.md`, `docs/final/data-model.md`, `docs/final/developer-handbook.md` and their `docs/pdf/src/` copies: powers editable (§13), new tables (§17) (RS-71 step 3 or RS-72).
-- `docs/drafts/regional-layers.md` §6: layer proposals end in `pending_owner` (D-561) and §13 here for settings on the same chain.
+- `docs/drafts/internal-roles.md`, `docs/final/product-concept.md`, `docs/final/data-model.md`, `docs/final/developer-handbook.md` and their `docs/pdf/src/` copies: powers editable (§13), new tables (§17).
+- `docs/drafts/regional-layers.md` §6: layer proposals end in `pending_owner` with Pemilik's final approval (D-561) and §13 here for settings on the same chain.
+- `docs/final/design-system.md`: the `--env-staging` token; `docs/final/interaction-patterns.md`: the palette sources and "Semua layanan" (`admin-panel.md` §2, §4).
+
+All of these doc syncs (plan step 3) are owned by RS-72 (docs).
 - `app/staff/powers.ts` and the `staff_role_assignments` migration comment still say "fixed in code"; RS-74 updates the comment with the code.
 - Levels `smp` and `mts` are missing from `SCOPE_LEVELS`, `LEVEL_SCOPES` and `SchoolLevel` (D-520); switches by level need them (RS-74 or the SMP/MTs work).

@@ -23,10 +23,10 @@ The concept names match the sibling draft. The translation tests reject `&` in U
 | Riwayat versi | "Riwayat versi" | tab `?tab=riwayat-versi` |
 | Jadwalkan | "Jadwalkan" | — |
 | Paket pengaturan | "Paket pengaturan" | `/paket-pengaturan` |
-| Saklar fitur | "Saklar fitur" | `/saklar-fitur` |
-| Teks & istilah | "Teks dan istilah" | `/teks-istilah` |
+| Sakelar fitur | "Sakelar fitur" | `/sakelar-fitur` |
+| Teks dan istilah | "Teks dan istilah" | `/teks-istilah` |
 | Templat | "Templat" | `/templat` |
-| Peran & wewenang | "Peran dan wewenang" | `/peran` (kept) |
+| Peran dan wewenang | "Peran dan wewenang" | `/peran` (kept) |
 | Pengaturan sekolah (app.) | "Pengaturan sekolah" | `app.` `/pengaturan-sekolah` |
 
 ## 2. Console shell
@@ -38,11 +38,11 @@ favourites, Persetujuan count.
 ```
 1280 px
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ ▨▨ STAGING · Perubahan di sini tidak sampai ke sekolah.   [Paket pengaturan] │ ← staging only
+│ ▨▨ Staging. Perubahan di sini tidak sampai ke sekolah.    [Paket pengaturan] │ ← staging only
 ├────────────┬─────────────────────────────────────────────────────────────────┤
 │ sigrak     │ [● Global ▾]   [Cari atau ketik perintah…  Ctrl K]  [✓ 3] [Akun]│ ← top bar (glass)
 │ Konsol tim │─────────────────────────────────────────────────────────────────│ ← 3 px line in context colour
-│ [▦ Semua   │ Pengaturan › Saklar fitur › Tanya asisten › Pengaturan          │ ← breadcrumbs
+│ [▦ Semua   │ Pengaturan › Sakelar fitur › Tanya asisten › Pengaturan          │ ← breadcrumbs
 │  layanan]  │                                                                 │
 │ Ringkasan  │  page                                                           │
 │ Persetujuan│                                                                 │
@@ -58,8 +58,8 @@ favourites, Persetujuan count.
 |---|---|---|
 | Sidebar | Always dark (D-505), collapsible to an icon rail; groups collapsible, open state per person | Menu button opens the same list in a dark bottom sheet (exists) |
 | Top bar | Context picker, palette field, Persetujuan button with count, account menu | Row 1: menu, wordmark, palette icon, Persetujuan icon with count, account. Row 2: the context chip full width |
-| Staging bar (D-567) | Full-width bar above everything, never dismissible, striped background plus the word "Staging" (not colour alone) | Same bar, one line: "Staging, tidak sampai ke sekolah" |
-| Breadcrumbs | `crumbsFor` extended: group › service › record › tab | Only the parent link ("‹ Saklar fitur") |
+| Staging bar (D-567) | Full-width bar above everything, never dismissible, striped background plus the word "Staging" (not colour alone) | Same bar and sentence: "Staging. Perubahan di sini tidak sampai ke sekolah." |
+| Breadcrumbs | `crumbsFor` extended: group › service › record › tab | Only the parent link ("‹ Sakelar fitur") |
 
 - **Staging colour:** *proposed default, owner to confirm:* a new token `--env-staging` (amber family, AA for its text
   in light and dark) with a diagonal stripe, kept apart from the status colours (D-445) and the 8 category hues. The
@@ -79,7 +79,7 @@ sections, which stay as their own groups. Planned pages appear only when built (
 | Konten dan kurikulum | Kabar, Acara, Cerita Sekolah, Halaman legal, Kurikulum, Bank Praktik Baik | — |
 | Bantuan | Permintaan bantuan, Pesan kontak, Sesi bantuan, Bank Masalah, Forum Masalah→Solusi | — |
 | Bisnis | — | Paket dan harga (D-157, D-158, D-500), Fitur paket (core/add-on, D-211), Pembayaran (D-340), Mitra (D-342) |
-| Pengaturan | Pengaturan (Umum becomes the full editor), Integrasi, Model AI, Tautan komunitas | Saklar fitur, Teks dan istilah, Templat, Paket pengaturan |
+| Pengaturan | Pengaturan (Umum becomes the full editor), Integrasi, Model AI, Tautan komunitas | Sakelar fitur, Teks dan istilah, Templat, Paket pengaturan |
 | Tim dan akses | Staf, Peran (renamed "Peran dan wewenang"), Log aktivitas | — |
 | Sistem | Kesehatan sistem, Peta uji coba | — |
 
@@ -180,7 +180,7 @@ Used by `/pengaturan` (all registry entries), every Pengaturan tab and "Pengatur
 Pengaturan                                         ● Global ▾
 [Cari pengaturan…          ] [Grup ▾] [Sumber ▾] [Hanya yang diubah ☐]
 ┌ Grup: Akses awal ──────────────┐ ┌ Masa uji coba (hari)        Ikut Global ┐
-│ Uji coba                    ●  │ │ [ 30 ]   Bawaan SIGRAK: 30               │
+│ Uji coba                    ●  │ │ [ 14 ]   Bawaan SIGRAK: 7                │
 │ Batas masuk                    │ │ Lama uji coba untuk sekolah baru.        │
 │ Kuota                          │ │ ↺ Kembalikan ke nilai turunan            │
 └────────────────────────────────┘ └──────────────────────────────────────────┘
@@ -205,11 +205,11 @@ A side sheet on desktop (560 px), a full-height bottom sheet on phones. Title "R
 |---|---|
 | What | Setting label and group |
 | Where | Level and target ("Wilayah: Kabupaten Kudus") |
-| Old → new | "14 hari → 30 hari"; long text as a diff; secrets as "diganti" |
+| Old → new | "7 hari → 14 hari"; long text as a diff; secrets as "diganti" |
 | Who is affected | "Berlaku untuk 128 sekolah dan 2.310 pengguna" |
 | When | "Langsung" or "Jadwalkan": date and time picker ("Mulai 13 Juli 2027, 00.00 WIB") |
 
-- Optional note field "Catatan untuk Pemilik" (staff) or "Catatan" (Pemilik); *proposed default: optional*.
+- Optional note field "Catatan untuk Pemilik" (staff) or "Catatan" (Pemilik); *proposed default: optional* (D-569).
 - **Pemilik:** button "Terapkan" (or "Jadwalkan" when a date is set), then a 6-digit TOTP field in the same sheet
   (D-343, D-561): "Masukkan kode dari aplikasi autentikator". Wrong code: tier 3 inline, input kept. *Proposed default,
   owner to confirm:* every apply or approval asks a new code; one code covers one bulk action; no grace period.
@@ -234,7 +234,7 @@ A side sheet on desktop (560 px), a full-height bottom sheet on phones. Title "R
 | Selesai | Diterapkan, Ditolak, Ditarik, Diganti oleh Pemilik |
 | Usulan saya | The person's own usulan with status and the rejection reason |
 
-- **List:** data table: type (icon + label: Pengaturan, Saklar fitur, Teks, Templat, Peran, Paket, Usulan wilayah),
+- **List:** data table: type (icon + label: Pengaturan, Sakelar fitur, Teks, Templat, Peran, Paket, Usulan wilayah),
   summary, context, author, sent, start date, earlier approval (layer proposals: "Disetujui staf wilayah: …").
 - **Detail (side sheet on desktop, page on phone):** the Ringkasan perubahan rows, the note, the author, previews.
   Buttons "Setujui" and "Tolak". "Tolak" asks a reason (*proposed default: required*): "Tulis alasan agar pengusul
@@ -244,7 +244,7 @@ A side sheet on desktop (560 px), a full-height bottom sheet on phones. Title "R
   row (tier 0 error style).
 - **Stale usulan:** when the current value changed after the usulan was sent, a tier-5 banner in the detail shows
   three values: "Saat diusulkan", "Sekarang", "Usulan"; approving needs the explicit button "Setujui dengan nilai
-  sekarang berubah" (*proposed default*).
+  sekarang berubah" (*proposed default*, D-569).
 - **Notice to Pemilik:** the count in the top bar and sidebar. *Proposed default, owner to confirm:* an email to
   Pemilik for "Darurat" usulan, since console notifications wait for R5 (D-505).
 - **Phone:** fully usable, since approving is a phone task: card list, detail page, TOTP in a bottom sheet with
@@ -262,15 +262,16 @@ A side sheet on desktop (560 px), a full-height bottom sheet on phones. Title "R
 - **Riwayat versi tab:** numbered versions of the resource's whole configuration (version, date, who, approver,
   change count). "Bandingkan" picks two versions (side-by-side on desktop, stacked on phone); "Pulihkan versi ini"
   restores the whole set through the summary. *Proposed default:* the log restores one value, Riwayat versi a whole
-  version.
+  version (D-569).
 
-## 11. Saklar fitur (D-559)
+## 11. Sakelar fitur (D-559)
 
 - **List:** feature, group, status summary as text and chip ("Aktif untuk semua", "Bertahap 25% sekolah", "Mati
   darurat", "Aktif di 3 wilayah"), plan mapping, last change, waiting chip.
 - **Detail, Pengaturan tab:** "Siapa yang mendapat fitur ini" with target blocks: Semua (on/off), Paket (SIGRAK Guru,
   SIGRAK Sekolah, SIGRAK Pengawas; core or add-on, D-211), Jenjang (SD, MI, SMP, MTs), Wilayah, Sekolah (list),
-  Bertahap (percentage of schools, slider plus number field). Resolution between targets follows the sibling draft;
+  Bertahap (percentage of schools, slider plus number field). Resolution between targets follows the sibling draft
+  (§6.1): emergency Global off, then school, region, level, plan, rollout (stable hash per school), D-568;
   the block shows the result live: "Aktif untuk 412 dari 1.650 sekolah".
 - **Emergency:** top-right destructive button "Matikan darurat". Tier 4 dialog, "Batal" focused, Enter does not
   confirm: "Matikan Tanya asisten untuk semua sekolah?". For staff the body adds "Fitur baru mati setelah Pemilik
@@ -353,7 +354,7 @@ standard 403 page with "Minta akses ke Admin" text; offline is the tier-5 banner
 | Persetujuan | "Tidak ada usulan yang menunggu." | Row-level reason on failed approval | — | Stale banner (§9) |
 | Log aktivitas, Aktivitas | "Belum ada perubahan." / filtered: "Tidak ada aktivitas dengan filter ini." + "Hapus filter" | Panel + "Coba lagi" | Rows of usulan show "Menunggu" | — |
 | Riwayat versi | "Baru ada satu versi." | Panel + "Coba lagi" | Waiting version marked "Belum berlaku" | Restore blocked while an usulan waits: "Ada usulan untuk pengaturan ini. Selesaikan dulu." |
-| Saklar fitur | "Belum ada fitur dengan saklar." | Panel + "Coba lagi" | Chip "Menunggu", target view shows current and proposed | Banner, edit disabled |
+| Sakelar fitur | "Belum ada fitur dengan sakelar." | Panel + "Coba lagi" | Chip "Menunggu", target view shows current and proposed | Banner, edit disabled |
 | Peran dan wewenang | — (always has roles) | Panel + "Coba lagi" | Changed cells outlined with "Menunggu" label | Banner on the matrix |
 | Teks dan istilah | "Tidak ada teks yang cocok." | EYD check failed: tier 3 list | Chip at the row | Banner in the editor |
 | Templat | "Belum ada templat jenis ini." | Preview failed: in the preview pane, "Pratinjau belum bisa dibuat." | Chip "Versi menunggu" | Banner in the editor |

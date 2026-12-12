@@ -1,7 +1,7 @@
 # RS-71 — Configuration without hardcoding and admin panel design
 
 - **Phase:** R (side task)
-- **Status:** in-progress (part b)
+- **Status:** done
 - **Tier:** medium (D-542)
 - **Owner:** rs/rs-71b-config-drafts (part b); part a rs/rs-71-config-admin-panel
 - **Agents and skills:** orchestrator (main session), Explore for the decision search; skills `sigrak-session`, `sigrak-interview`; part b adds `architect`, `ui-ux`, `system-analyst` and the skills `sigrak-ui`, `sigrak-web`, `sigrak-feedback`, `bahasa-indonesia-plain`
@@ -29,7 +29,7 @@ The owner wants SIGRAK to be configurable from an admin panel with as little har
 ## Done when
 
 - [x] Part a: every interview topic answered and recorded as a decision; follow-ups in `BACKLOG.md`
-- [ ] Part b: both drafts written and reviewed (medium tier: `qa` given only the diff, this file and the cited decisions)
+- [x] Part b: both drafts written and reviewed (medium tier: `qa` given only the diff, this file and the cited decisions)
 
 ## Settled before the interview
 
@@ -87,8 +87,9 @@ Part b (next session, `ui-ux`, `architect`, `system-analyst` as sub-agents for t
 
 Follow-up tasks (all before R5, D-566), in `BACKLOG.md`: RS-72 hardcode inventory, RS-73 configuration core, RS-74 switches and editable roles, RS-75 text and term overrides, RS-76 editable templates, RS-77 console structure and school settings.
 
-## Next session
-
-Part a is done in PR #131. Start part b with the starter prompt in `docs/agent/session-prompt.md`, task RS-71 part b; read this file and D-557…D-567, then the files named in the plan.
-
 ## Result
+
+- **Part a** (PR #131): interview and D-557…D-567.
+- **Part b** (PR #134): `docs/drafts/configuration-model.md` (architect) and `docs/drafts/admin-panel.md` (ui-ux); the gaps the interview left are defaults in force for the owner to confirm: D-568 (configuration model) and D-569 (admin panel); D-557 refined (Pemilik always has 2FA) and D-565's example labels use "dan". Review: `qa`, see the PR body.
+- **Deferred to RS-72** (plan step 3): syncing the docs that still describe fixed powers (`internal-roles.md`, `product-concept.md`, `data-model.md`, `developer-handbook.md` and their PDF sources), the final Pemilik approval in `regional-layers.md` §6, the `--env-staging` token in `design-system.md`, "Semua layanan" and the new palette groups in `interaction-patterns.md`; `smp` and `mts` missing from the level lists in code go to RS-45.
+- **Approving PR:** #134 (part b).
