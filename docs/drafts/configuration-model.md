@@ -148,7 +148,7 @@ For feature `f`, school `s` (or a teacher without a school):
 3. School: an explicit on/off for the school wins.
 4. Region (Wilayah), most specific first: kecamatan → kabupaten/kota → province. The first explicit on/off wins, unless a higher target is locked.
 5. Level (`sd`, `mi`, `smp`, `mts`).
-6. Plan (D-211 mapping). An add-on feature not in the school's plan or add-ons is never turned on by any target; plan targeting cannot turn on what the plan does not include.
+6. Plan (D-211 mapping). The plan is also a cap applied after steps 3–8: whatever a target decides, an add-on feature not in the school's plan or add-ons stays off; plan targeting cannot turn on what the plan does not include.
 7. Gradual rollout: when a percent is set and no target above decided, `bucket(f, s) < percent` (stable hash per school, §6.2) → on, else off.
 8. Global default (on/off) from the stored Global value or the code default.
 
@@ -356,6 +356,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 - `docs/drafts/regional-layers.md` §6: layer proposals end in `pending_owner` with Pemilik's final approval (D-561) and §13 here for settings on the same chain.
 - `docs/final/design-system.md`: the `--env-staging` token; `docs/final/interaction-patterns.md`: the palette sources and "Semua layanan" (`admin-panel.md` §2, §4).
 
-All of these doc syncs (plan step 3) are owned by RS-72 (docs).
+The three doc syncs above (plan step 3) are owned by RS-72. Code notes:
+
 - `app/staff/powers.ts` and the `staff_role_assignments` migration comment still say "fixed in code"; RS-74 updates the comment with the code.
-- Levels `smp` and `mts` are missing from `SCOPE_LEVELS`, `LEVEL_SCOPES` and `SchoolLevel` (D-520); switches by level need them (RS-74 or the SMP/MTs work).
+- Levels `smp` and `mts` are missing from `SCOPE_LEVELS`, `LEVEL_SCOPES` and `SchoolLevel` (D-520); switches by level need them (RS-45).

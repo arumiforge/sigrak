@@ -209,7 +209,7 @@ A side sheet on desktop (560 px), a full-height bottom sheet on phones. Title "R
 | Who is affected | "Berlaku untuk 128 sekolah dan 2.310 pengguna" |
 | When | "Langsung" or "Jadwalkan": date and time picker ("Mulai 13 Juli 2027, 00.00 WIB") |
 
-- Optional note field "Catatan untuk Pemilik" (staff) or "Catatan" (Pemilik); *proposed default: optional* (D-569).
+- Optional note field "Catatan untuk Pemilik" (staff) or "Catatan" (Pemilik); *proposed default: optional* (D-568).
 - **Pemilik:** button "Terapkan" (or "Jadwalkan" when a date is set), then a 6-digit TOTP field in the same sheet
   (D-343, D-561): "Masukkan kode dari aplikasi autentikator". Wrong code: tier 3 inline, input kept. *Proposed default,
   owner to confirm:* every apply or approval asks a new code; one code covers one bulk action; no grace period.
@@ -244,7 +244,7 @@ A side sheet on desktop (560 px), a full-height bottom sheet on phones. Title "R
   row (tier 0 error style).
 - **Stale usulan:** when the current value changed after the usulan was sent, a tier-5 banner in the detail shows
   three values: "Saat diusulkan", "Sekarang", "Usulan"; approving needs the explicit button "Setujui dengan nilai
-  sekarang berubah" (*proposed default*, D-569).
+  sekarang berubah" (*proposed default*, D-568).
 - **Notice to Pemilik:** the count in the top bar and sidebar. *Proposed default, owner to confirm:* an email to
   Pemilik for "Darurat" usulan, since console notifications wait for R5 (D-505).
 - **Phone:** fully usable, since approving is a phone task: card list, detail page, TOTP in a bottom sheet with
@@ -262,7 +262,7 @@ A side sheet on desktop (560 px), a full-height bottom sheet on phones. Title "R
 - **Riwayat versi tab:** numbered versions of the resource's whole configuration (version, date, who, approver,
   change count). "Bandingkan" picks two versions (side-by-side on desktop, stacked on phone); "Pulihkan versi ini"
   restores the whole set through the summary. *Proposed default:* the log restores one value, Riwayat versi a whole
-  version (D-569).
+  version (D-568).
 
 ## 11. Sakelar fitur (D-559)
 
