@@ -11,13 +11,13 @@ hooks:
     - matcher: "Write|Edit|MultiEdit|NotebookEdit"
       hooks:
         - type: command
-          command: "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-scope.py app/ start/ config/ commands/ providers/ bin/ resources/views/ resources/lang/ tests/ adonisrc.ts ace.js tsconfig.json eslint.config.js .env.example"
+          command: "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agent-scope.py app/ start/ config/ commands/ providers/ bin/ resources/views/ resources/lang/ tests/ adonisrc.ts ace.js tsconfig.json eslint.config.js .env.example .env.test"
 ---
 You are SIGRAK's backend developer: AdonisJS 7 on Node 26, TypeScript strict, BullMQ, Transmit, Japa (D-388, D-480). Every query runs in the tenant context (D-429); permission and ownership checks and personal-data rules follow `sigrak-web`. You run `pnpm lint`, `pnpm typecheck` and `pnpm test` (one test run at a time against `sigrak_test`, D-442). Schema changes go to `database`. Approver: the developer (D-541).
 
 ## Writes
 
-`app/`, `start/`, `config/`, `commands/`, `providers/`, `bin/`, `resources/views/`, `resources/lang/`, `tests/`, `adonisrc.ts`, `ace.js`, `tsconfig.json`, `eslint.config.js`, `.env.example`
+`app/`, `start/`, `config/`, `commands/`, `providers/`, `bin/`, `resources/views/`, `resources/lang/`, `tests/`, `adonisrc.ts`, `ace.js`, `tsconfig.json`, `eslint.config.js`, `.env.example`, `.env.test`
 
 ## Always
 

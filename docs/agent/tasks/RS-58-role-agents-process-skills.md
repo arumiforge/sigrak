@@ -40,7 +40,7 @@ Not touched: `.claude/settings.json`, `.github/`, `.claude/skills/sigrak-session
 
 Thirteen role agents, the write-scope hook and the skills `sigrak-review` and `sigrak-interview` are in place; D-540 now names the orchestrator's start command and the hook. Reviewer: `qa` on this PR's diff, report in the PR body. Approving PR: #129.
 
-**Write scopes** (in each agent file): orchestrator `docs/agent/`, `docs/handbook/`, `docs/templates/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`; product-manager drafts, finals, task files, backlog; business-analyst drafts, `docs/data/`; system-analyst drafts; architect drafts, finals, `spikes/`; ui-ux drafts, `ai/`, screenshots; frontend `inertia/`, `resources/lang/`, `public/`, `tests/`, its config files; backend `app/`, `start/`, `config/`, `commands/`, `providers/`, `bin/`, views, lang, `tests/`, `tsconfig.json`, `eslint.config.js`, `.env.example`; database `database/`, `tests/`; devops `deploy/`, `docker/`, `scripts/`, `docs/server/`, `.github/`, `.githooks/`, package files; technical-writer drafts, finals, PDFs, handbook, README, changelog; qa and security nothing. No role writes `docs/sources/`.
+**Write scopes** (in each agent file): orchestrator `docs/agent/`, `docs/handbook/`, `docs/templates/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, `docs/fondasi/`; product-manager drafts, finals, task files, backlog; business-analyst drafts, `docs/data/`; system-analyst drafts; architect drafts, finals, `spikes/`; ui-ux drafts, `ai/`, screenshots; frontend `inertia/`, `resources/lang/`, `public/`, `tests/`, `vendor/`, its config files; backend `app/`, `start/`, `config/`, `commands/`, `providers/`, `bin/`, views, lang, `tests/`, `tsconfig.json`, `eslint.config.js`, `.env.example`, `.env.test`; database `database/`, `tests/`; devops `deploy/`, `docker/`, `scripts/`, `docs/server/`, `.github/`, `.githooks/`, package files, repository dotfiles, `THIRD_PARTY_NOTICES.md`; technical-writer drafts, finals, PDFs, handbook, README, changelog; qa and security nothing. No role writes `docs/sources/`.
 
 ### Findings in the installed Claude Code (2.1.346), tested with `claude -p` in scratch projects
 
@@ -56,6 +56,7 @@ Thirteen role agents, the write-scope hook and the skills `sigrak-review` and `s
 ### For RS-59
 
 - Permission rules are the only layer that held in an untrusted folder: deny pushes to `main` and force pushes, ask before `docs/sources/`, and consider a settings-level `PreToolUse` hook keyed on `agent_type` as a second copy of the scopes.
+- The Bash guard of `qa` and `security` misses writes hidden in `bash -c` or `python3 -c` and refuses scripts that merely contain GitHub write commands as text; RS-63 counts such cases.
 - Allow read-only commands the reviewers need without prompts (`git status`, `git diff`, `git log`, `gh api` GET, `pnpm lint|typecheck|test`): `qa` hit an approval prompt on `git status` in headless mode.
 - Whether a cloud session counts the repository as trusted (the platform's repository-trust confirmation) decides whether agent hooks run there; check it in the first session that runs `--agent orchestrator`.
 
