@@ -1,9 +1,9 @@
 # RS-71 — Configuration without hardcoding and admin panel design
 
 - **Phase:** R (side task)
-- **Status:** in-progress (part b next)
+- **Status:** in-progress (part b)
 - **Tier:** medium (D-542)
-- **Owner:** rs/rs-71-config-admin-panel
+- **Owner:** rs/rs-71b-config-drafts (part b); part a rs/rs-71-config-admin-panel
 - **Agents and skills:** orchestrator (main session), Explore for the decision search; skills `sigrak-session`, `sigrak-interview`; part b adds `architect`, `ui-ux`, `system-analyst` and the skills `sigrak-ui`, `sigrak-web`, `sigrak-feedback`, `bahasa-indonesia-plain`
 - **Approver:** owner (product, UI/UX, D-541); developer for the configuration architecture in part b
 - **Approving PR:** this task's PR (part a); part b its own PR
