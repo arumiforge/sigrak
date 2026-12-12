@@ -262,7 +262,7 @@ label.step{cursor:pointer}
 <body>
 <header class="hero">
   <div class="in">
-    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 27 Nov 2026 · versi 5</div>
+    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 12 Des 2026 · versi 6</div>
     <h1>Handbook SIGRAK: stack dan server</h1>
     <p class="lede">Ringkasan semua keputusan perombakan total: stack baru, server, akses, backup, AI, dan rencana kerja. Untuk dibaca dan diputuskan pemilik. Isi pendidikan SIGRAK (kurikulum, fitur guru) menyusul di bagian lain nanti.</p>
     <div class="specs">
@@ -488,7 +488,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 </div></section>
 
 <section class="sec" id="produk"><div class="in">
-  <div class="sec-head"><div><div class="eb">14</div><h2>Situs publik, tim, dan alat kerja</h2><p>Keputusan 27 November 2026 (D-433…D-440). Masing-masing dikerjakan di sesi tersendiri (RS-01…RS-14 di <code>PROGRESS.md</code>).</p></div></div>
+  <div class="sec-head"><div><div class="eb">14</div><h2>Situs publik, tim, dan alat kerja</h2><p>Keputusan 27 November 2026 (D-433…D-440) dan 12 Desember 2026 (D-540…D-547). Masing-masing dikerjakan di sesi tersendiri (RS-01…RS-14 dan RS-56…RS-63 di <code>PROGRESS.md</code>).</p></div></div>
   <div class="g2">
     <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Situs <code>sigrak.com</code></h3><ul class="clean small">
       <li><strong>Produk:</strong> <code>/</code>, <code>/fitur</code>, <code>/untuk-guru</code>, <code>/untuk-kepala-sekolah</code>, <code>/untuk-operator</code>, <code>/untuk-pengawas</code>, <code>/sd</code>, <code>/madrasah</code>, <code>/harga</code>.</li>
@@ -501,6 +501,18 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li><strong>Tim Kurikulum &amp; Riset</strong> (termasuk peran baru Peneliti) mencari akar masalah, mengecek regulasi, dan mengisi Bank Praktik Baik.</li>
       <li><strong>Tim Produk</strong> memprioritaskan, merancang, membangun, menguji, mengukur.</li>
       <li>Forum Masalah→Solusi tiap dua minggu; pemilik memutuskan. Papan Plane: Masuk → Ditelaah → Akar masalah → Antre prioritas → Dirancang → Dibangun → Uji coba → Rilis → Dievaluasi.</li></ul></div>
+  </div>
+  <div class="g2" style="margin-top:14px">
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Cara kerja tim dan agen</h3><ul class="clean small">
+      <li><strong>Agen:</strong> 13 agen peran di Claude Code (orkestrator, produk, analis bisnis, analis sistem, arsitek, UI/UX, frontend, backend, database, QA, keamanan, DevOps, penulis teknis). Tiap agen hanya boleh mengubah berkas di bidangnya (D-540).</li>
+      <li><strong>Persetujuan per bidang:</strong> pemilik untuk produk, UI/UX, dokumen, dan rilis; pengembang untuk arsitektur, kode, database, server, dan keamanan; Tim Validasi untuk data kurikulum dan aturan akademik (D-541).</li>
+      <li><strong>Hanya pemilik yang menggabungkan (merge) PR.</strong> Merge berarti setuju pada versi yang digabung.</li>
+      <li><strong>Empat tingkat risiko:</strong> rendah (cek otomatis saja), sedang (ditambah laporan QA), tinggi (ditambah keputusan D-… lebih dulu, laporan keamanan, dan persetujuan orang yang membidangi), produksi (dijalankan pemilik) (D-542).</li></ul></div>
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Tugas pemilik dari wawancara 12 Desember</h3><ul class="clean small">
+      <li>Pasang aturan (ruleset) untuk cabang <code>main</code> di GitHub setelah panduan RS-59 selesai (D-543).</li>
+      <li>Periksa data yang ditandai (P2-09, P2-10, P4-22, temuan RS-15) dan putuskan enam butir lain yang menunggu (RS-61, D-547). Data yang sudah Anda periksa boleh aktif; Tim Validasi memeriksa ulang di konsol Validator pada awal R5.</li>
+      <li>Selama pengembang masih memakai akun GitHub pemilik, persetujuannya ditulis di bagian tinjauan PR (D-541).</li>
+      <li>Spesifikasi Master v1.1 tetap di luar repo; bagian yang dipakai tercatat di D-540…D-547.</li></ul></div>
   </div>
 </div></section>
 
@@ -517,6 +529,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 <section class="sec" id="riwayat"><div class="in">
   <div class="sec-head"><div><div class="eb">16</div><h2>Riwayat handbook</h2></div></div>
   <ul class="clean small">
+    <li><strong>v6 · 12 Des 2026:</strong> cara kerja tim dan agen dari wawancara RS-56 (D-540…D-547): 13 agen peran, persetujuan per bidang, empat tingkat risiko, tugas pemilik; bagian 14 bertambah.</li>
     <li><strong>v5 · 27 Nov 2026:</strong> pindah ke repo privat <code>arumiforge/sigrak</code> (D-423); keputusan D-424…D-441: Ubuntu Pro, Portainer, pemantauan, keamanan, database, backup, email, situs pemasaran di VPS, situs catatan, peta, HaKI, alur masalah→solusi, Plane; bagian 12 berisi keputusan, bagian 14 baru.</li>
     <li><strong>v4 · 27 Nov 2026:</strong> pnpm menggantikan npm (D-422): versi dikunci, skrip instalasi hanya untuk paket yang diizinkan, versi baru menunggu satu hari.</li>
     <li><strong>v3 · 27 Nov 2026:</strong> keputusan D-412…D-421 dicatat (versi, Ubuntu 26.04, nginx, Compose, akses server, tmux, bahasa panduan, Fondasi); versi aplikasi diputuskan CalVer; kerangka R0-05 selesai.</li>
