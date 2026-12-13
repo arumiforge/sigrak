@@ -22,18 +22,18 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 |---|---|---|---|---|
 | Platform and foundation | 5 | 0 | 0 | 5 |
 | Accounts and access | 4 | 2 | 1 | 7 |
-| Internal console | 6 | 5 | 1 | 12 |
+| Internal console | 6 | 6 | 1 | 13 |
 | Configuration system | 1 | 2 | 3 | 6 |
 | Public site, trial and billing | 2 | 2 | 2 | 6 |
 | Policy foundation | 1 | 3 | 6 | 10 |
 | School year and curriculum | 9 | 5 | 4 | 18 |
-| AI content | 2 | 2 | 9 | 13 |
+| AI content | 2 | 2 | 10 | 14 |
 | In class | 0 | 0 | 5 | 5 |
 | Attendance | 0 | 0 | 2 | 2 |
 | Assessment and reports | 0 | 1 | 7 | 8 |
 | TKA exam | 0 | 1 | 1 | 2 |
-| Portals | 0 | 1 | 5 | 6 |
-| Total | 30 | 24 | 46 | 100 |
+| Portals | 0 | 1 | 6 | 7 |
+| Total | 30 | 25 | 48 | 103 |
 
 ## Platform and foundation
 
@@ -73,6 +73,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Saved table views | built | tests | decided | D-510 | `app/table_views`, `start/routes/table_views.ts` | handbook §8.2 | `tests/functional/table_views` |
 | Console structure and school settings (service groups, favourites, logs, approval inbox, Pengaturan sekolah) | partial | tests | decided | D-565, D-569 | `app/staff/console_home.ts`, `app/controllers/staff/home_controller.ts` | handbook §5.9; RS-77 | console home only (console_pass.spec.ts); rest in RS-77 |
 | Console Validator for Tim Validasi | planned | none | decided | D-547 | — | BACKLOG RS-62 | RS-62, start of R5 |
+| Retention per data type set in the console | partial | tests | decided | D-318 | `app/jobs/early_access_prune.ts`, `app/jobs/contact_messages_prune.ts` | handbook §4.10, §5.7 | only fixed prune jobs for early access and contact messages; the console retention settings are not built |
 
 ## Configuration system
 
@@ -94,7 +95,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Trial (flexible length, school extension, beta month) | built | tests | decided | D-459, D-469, D-481, D-498 | `app/accounts/trial.ts`, `database/migrations/1764330000002_add_account_and_trial_columns.ts`, `1764390000002_add_school_trial_extension.ts` | handbook §4.10 | accounts/trial.spec.ts |
 | Subscriptions, add-ons, plan mapping, manual payment (QRIS) and Mode Contoh | planned | none | decided | D-157, D-091, D-340, D-395, D-500 | — | handbook §4.10; BACKLOG P5-10, P4-09 | P5-10 (R5); plan mapping design P4-09 todo |
 | Partner programme (referral codes, partner reports) | planned | none | open | D-342 | — | handbook §2.3, §4.10 | terms and rewards wait for a later task |
-| Chatbot (public without AI, school chatbot on owner keys) | partial | none | decided | D-393, D-394, D-443, D-460 | `app/integrations/chatbot.ts` | `sigrak-ai` skill; BACKLOG R5 | only provider settings and keys; the chatbot comes with its R5 slice |
+| Chatbot (public without AI, school chatbot on owner keys) | partial | tests | decided | D-393, D-394, D-443, D-460 | `app/integrations/chatbot.ts` | `sigrak-ai` skill; BACKLOG R5 | provider settings and keys only, tested in `tests/functional/integrations/integrations.spec.ts`; the chatbot comes with its R5 slice |
 
 ## Policy foundation
 
@@ -151,6 +152,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Game kelas (IFP mode, Kode Tayang, Kartu Jawab) | planned | none | decided | D-171, D-172, D-173, D-174, D-176 | — | handbook §4.4; `docs/final/ifp-classroom.md` | add-on after v1; IFP WebView check on a real unit pending (D-179) |
 | Paket Soal TKA template | planned | none | decided | D-030, D-045, D-111 | — | handbook §4.4; P5-06 | SMP/MTs framework with RS-46 |
 | PDF engine (Typst) and DOCX and Excel exports | planned | none | decided | D-450, D-478, D-150, D-280 | `app/jobs/export_registry.ts` | handbook §4.4, §5.5, §8.5; R0-07; P5-04 | only an exports queue with a sample job; Typst spike in `spikes/typst/`, not the app |
+| Prota and Promes | planned | none | decided | D-263, D-153 | — | handbook §4.4, §4.9; P5-04 | sent for pengesahan like RPM |
 
 ## In class
 
@@ -199,6 +201,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Pengawas accounts, assignments and portal (sekolah binaan requests, Sekolah Binaan, Pantau, Laporan Kepengawasan) | partial | tests | decided | D-122, D-168, D-184, D-309, D-217, D-224, D-019 | `app/models/supervisor_assignment.ts`, `database/migrations/1764300000003_create_supervisor_assignments_table.ts`, `app/publishing/announcement_feed.ts` | handbook §2.1, §4.1 step 8, §4.9; P5-09 | only the assignments table (school scope and RLS specs in `tests/functional/tenancy`) and its read in the Kabar feed; no Penugasan pengawas page, accounts or pengawas pages |
 | Other principal and operator administration (pembagian tugas SK, budaya sekolah aman, Arsip Tahun Ajaran) | planned | none | draft | D-217, D-212, D-318 | — | handbook §4.9; P4-08, P5-09 | P4-08 design todo |
 | Buku Induk and Dapodik sync | planned | none | draft | D-161 | — | `docs/drafts/buku-induk-dapodik.md`; P4-01 | upcoming, not in v1; P4-01 blocked until the owner restarts it |
+| Principal menu: Program Sekolah, Agenda & Rapat, Buku Sekolah | planned | none | decided | D-158 | — | handbook §4.9, §1.2; `docs/final/product-concept.md` | sections named in the product concept; Buku Sekolah is an add-on (D-158); P5-09 |
 
 ## Updating
 
