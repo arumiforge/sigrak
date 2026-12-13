@@ -39,8 +39,8 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 ## Done when (part a)
 
 - [x] Review sheets written and the owner's answers recorded (2026-12-13, D-622)
-- [ ] P2-09 data PR: changes applied, qa and security reports, owner confirms
-- [ ] P2-10 data PR: same
+- [x] P2-09 data PR #149: changes applied, qa and security reports in the PR body; owner confirms by merging
+- [x] P2-10 data PR #150: same
 - [ ] P2-09 and P2-10 rows removed from `PROGRESS.md` once approved
 
 ## Interview (part a)
@@ -58,8 +58,18 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 
 ## Next session
 
-—
+Part a is complete once the owner merges, in this order: #146 (D-622), #149, then #150 (rebase it on main and resolve the README conflict: keep both sha rows, list all ten subjects as curated). After #150 merges, remove the P2-09 and P2-10 rows from `PROGRESS.md`. Then start part b (P4-22) in a new session:
+
+```text
+Run the sigrak-session skill and take task RS-61 part b (docs/agent/tasks/RS-61-owner-review-round.md): the owner review of P4-22.
+Context budget (D-556): stay under 300K; part b only.
+Heavy reading and checks go to sub-agents or a workflow that return only conclusions; read files by excerpt.
+Open with the owner interview (sigrak-interview) on the open choices for P4-22; record and commit the answers before anything else.
+Carry on from "Next session" in the task file; do not re-read what it marks as done.
+At about 200K: commit, push, write "Next session" in the task file and give me the starter prompt for the next session.
+Reply to me in Indonesian.
+```
 
 ## Result
 
-—
+Part a: the owner signed off P2-09 (five SD religion sets) and P2-10 (five MI Kemenag sets and the MI CP) on 2026-12-13. Rule recorded as D-622. Data PRs: #149 (SD agama, `active`, PAKR PAKT PAH PAB PAKH `curated`) and #150 (MI, QH AA FIK SKI BAR `curated`, CP verified). qa: approve with notes; security: pass with notes; the notes were fixed in both PRs. Parts b–d are open.
