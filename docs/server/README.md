@@ -26,6 +26,7 @@ Bahasa: panduan di folder ini memakai bahasa Indonesia (permintaan pemilik). Per
 | [runbook-insiden.md](runbook-insiden.md) | Ada gangguan: situs mati, disk penuh, database lambat, kunci atau rahasia bocor, backup atau WAL terlambat |
 | [jadwal-perawatan.md](jadwal-perawatan.md) | Perawatan rutin harian, mingguan, bulanan, tiga bulanan, dan tahunan: update, backup dan latihan pemulihan, sertifikat, disk, log, pemantauan, tinjauan akses |
 | [halaman-status.md](halaman-status.md) | Memberi tahu sekolah lewat halaman status `status.sigrak.com`: kapan menulis laporan, caranya, dan contoh teks |
+| [aturan-cabang-main.md](aturan-cabang-main.md) | Memasang aturan wajib (ruleset) di cabang `main` GitHub: PR wajib, pemeriksaan CI wajib hijau, force push dan hapus diblokir; belum dipasang sampai paket GitHub dinaikkan (D-620) |
 
 Urutan untuk server baru: ssh-key → first-ssh-access → (bitvise) → uji-kekuatan-server → server-setup-flow (dengan `ADMIN_USER`, lihat akun-admin), yang mengarahkan ke cloudflare-access di langkah tunnel → terminal-zsh-neovim.
 
