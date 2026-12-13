@@ -144,7 +144,7 @@ export default class extends BaseSchema {
     `)
     this.schema.raw(`ALTER TABLE layer_packages RENAME COLUMN level_scope TO levels`)
 
-    // Open package proposals (submitted, or returned and still editable)
+    // Open package proposals (draft, submitted, or returned and still editable)
     // carry the package fields in their payload; approval re-validates them,
     // so `level_scope` becomes `levels` there too. Decided proposals keep
     // what was proposed. The proposal guard only checks the region.
@@ -155,7 +155,7 @@ export default class extends BaseSchema {
                  WHEN 'both' THEN '["sd", "mi"]'::jsonb
                  ELSE jsonb_build_array(payload->>'level_scope') END)
        WHERE action = 'create_package'
-         AND status IN ('submitted', 'returned')
+         AND status IN ('draft', 'submitted', 'returned')
          AND jsonb_typeof(payload -> 'level_scope') = 'string'
     `)
 
