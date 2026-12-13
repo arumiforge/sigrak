@@ -164,8 +164,10 @@ test.group('Levels | reference', (group) => {
       ]
       assert.deepEqual(await levelsOf('subjects'), expected)
       assert.deepEqual(await levelsOf('layer_packages'), [
-        ...expected,
+        expected[0],
+        expected[1],
         { code: 'SCHOOL', levels: ['sd', 'mi', 'smp', 'mts'] },
+        expected[2],
       ])
 
       const payloads = await trx
