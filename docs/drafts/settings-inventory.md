@@ -31,6 +31,7 @@ Types added to §3.1 (R1). Names are exact; `duration_ms` and similar variants a
 | `time_of_day` | `HH:MM`, read in `locale.timezone` | `jobs.schedule.*`, `timetable.pjok_latest_end` |
 | `weekday` | 1–7, Monday = 1 | `timetable.weekdays` |
 | `month_day` | `MM-DD` | `school_year.default_start` |
+| `date` | A calendar date, read in `locale.timezone` | `attendance.start_date` |
 | `size_mb` | Megabytes | `uploads.max_mb.letterhead` |
 | `money_idr` | Whole rupiah | `prices.*` |
 | `score` | 0–100, two decimals | `assessment.remedial_cap_score` |
@@ -361,11 +362,10 @@ Settings R5 slices must register instead of hardcoding (D-557). "Now" cites the 
 
 #### Attendance and homeroom
 
+Kehadiran harian (gate and wali kelas record, D-600…D-617): its 34 entries and 7 feature switches, including `attendance.default_all_present`, the early warning values, `features.attendance_daily`, `features.attendance_qr` and `features.attendance_face`, are listed once in [attendance-design.md §12](attendance-design.md#12-settings-d-557) with these columns (its "Source" column is "Now" here). The parent message texts stay in `templates.message.parent.<kind>` under Messages.
+
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
-| `attendance.warning.monthly_min_percent` | D-303, 90% (unexplained absence only) | percent | 90 | global, school | no | `settings.manage`; operator | Pemilik; — | | R5 (P5-07), D-303 |
-| `attendance.warning.consecutive_days` | D-303, 3 school days | positive_count | 3 | global, school | no | `settings.manage`; operator | Pemilik; — | | R5 (P5-07), D-303 |
-| `attendance.default_all_present` | product-concept.md:270 | boolean | true | global, school | no | `settings.manage`; operator | Pemilik; — | D-029 | R5 (P5-07) |
 | `ekskul.default_kepanduan` | product-concept.md:316, Pramuka | text | Pramuka | global, school | no | `settings.manage`; operator | Pemilik; — | D-216, D-452 | R5 (P5-07) |
 
 ### content_curriculum
@@ -444,7 +444,7 @@ Settings R5 slices must register instead of hardcoding (D-557). "Now" cites the 
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
 | `templates.message.<event>.{email,whatsapp,kabar}` | not built | object(subject, body with fields) | code text | global, region | no | `message_templates.manage` | Pemilik | D-564, D-568; fields checked on save | R5, RS-76 |
-| `templates.message.parent.<kind>` | D-215, ready text via `wa.me` | text | code text | global, school | no | `message_templates.manage`; operator | Pemilik; principal | | R5 (P5-07), RS-76 |
+| `templates.message.parent.<kind>` | D-215, ready text via `wa.me` | text | code text | global, school | no | `message_templates.manage`; operator | Pemilik; principal | Includes the attendance kinds of `attendance.wa.list_kinds` (D-608) | R5 (P5-07), RS-76 |
 | `notifications.rpm_readiness.weekly_at` | D-271, Monday 06.00 | object(weekday, time_of_day) | Monday 06:00 | global | no | `settings.manage` | Pemilik | | R5 (P5-04), D-271 |
 | `notifications.rpm_readiness.max_per_subject_per_day` | D-271, 1 | positive_count | 1 | global | no | `settings.manage` | Pemilik | | R5 (P5-04), D-271 |
 | `notifications.sound` | D-285, Lembut, on | enum(off, lembut, lonceng, tegas) | lembut | global, user | no | `settings.manage`; the person | Pemilik; — | Toast and Kabar always (code) | R5 (P5-04), D-285 |
@@ -489,8 +489,7 @@ Settings R5 slices must register instead of hardcoding (D-557). "Now" cites the 
 | `features.lkpd_pattern.<pattern>` | content-engine.md:167, nine Wave 1 patterns | boolean | Wave 1 on | global | no | `features.manage` | Pemilik | D-329, D-332 | R5 (P5-05) |
 | `features.exam_answer_sheet_backup` | D-288 later | boolean | false | global | yes | `features.manage` | Pemilik | | R5 (P5-06) |
 | `features.attendance_warning` | D-303, switchable by the school | boolean | true | global, school | no | `features.manage`; operator | Pemilik; — | D-215 H2 | R5 (P5-07) |
-| `features.attendance_per_lesson`, `features.attendance_qr` | D-029, D-522 | boolean | on for SMP/MTs, off for SD/MI | global, region, school | no | `features.manage`; operator | Pemilik; principal | | R5 (P5-07) |
-| `features.attendance_face` | D-523 | boolean | false | global, school | yes | ownerOnly; principal | —; — | R16: biometric data (UU PDP) | R5 (P5-07) |
+| `features.attendance_per_lesson` | D-029, D-522 | boolean | on for SMP/MTs, off for SD/MI | global, region, school | no | `features.manage`; operator | Pemilik; principal | | R5 (P5-07) |
 | `features.chatbot_system_qa` | D-393 mode 1 | boolean | true | global, region, school | yes | `features.manage`; operator | Pemilik; — | | R5 chatbot |
 | `features.chatbot_school` | D-394 | boolean | false | global, school | yes | `features.manage`; principal | Pemilik; — | Only with the parent agreement (F-023) | R5 chatbot |
 
@@ -619,4 +618,4 @@ These ship with "no cap" (null) or the code value at build (R15).
 
 ## Totals
 
-Inventory rows: schools_users 42, content_curriculum 21, business 19, settings 28, system 42, feature switches 4; total 156. Planned R5 rows: schools_users 4, content_curriculum 34, business 6, settings 6, system 16, feature switches 11; total 77. A row with a `<placeholder>` or `{a,b}` key stands for several entries.
+Inventory rows: schools_users 42, content_curriculum 21, business 19, settings 28, system 42, feature switches 4; total 156. Planned R5 rows: schools_users 1, content_curriculum 34, business 6, settings 6, system 16, feature switches 10; total 73, plus 41 attendance rows in `attendance-design.md` §12. A row with a `<placeholder>` or `{a,b}` key stands for several entries.
