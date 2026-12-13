@@ -236,7 +236,7 @@ Code state in short: SIGRAK has no attendance, pupil, enrolment, kiosk or device
 | §2.10-4 (docs/14 §14) | R2 order exports → flyer → WhatsApp; R3 public/announcements → timetable → cards | FITS | Order inside the slice; WhatsApp and public page depend on §2.1-4 and §2.8-4. | — |
 | §3 D-01 | Windows + Laragon + MySQL hosting | ALREADY DECIDED (different) | D-391, D-496 VPS; PostgreSQL. | — |
 | §3 D-02 | Bootstrap 5 and app CSS | ALREADY DECIDED (different) | D-390, D-434, D-495. | — |
-| §3 D-03 | mPDF, PhpSpreadsheet | ALREADY DECIDED (different) | Typst PDF (D-399), handbook §8.5. Only output behaviour carries over. | — |
+| §3 D-03 | mPDF, PhpSpreadsheet | ALREADY DECIDED (different) | Typst PDF (D-450, D-478), handbook §8.5. Only output behaviour carries over. | — |
 | §3 D-04 | Branch per phase; no CI; release tags | ALREADY DECIDED (different) | D-148 one branch, D-541/D-542 reviews and risk tiers, CI workflows. | — |
 | §3 D-05 | English code, Indonesian UI and slugs | ALREADY DECIDED (same) | CLAUDE.md language policy, D-149. | — |
 | §3 D-06 | No AI attribution | ALREADY DECIDED (same) | D-001. | — |
