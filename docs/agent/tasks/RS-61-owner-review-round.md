@@ -1,0 +1,57 @@
+# RS-61 — Owner review round
+
+- **Phase:** RS
+- **Status:** in-progress (part a)
+- **Tier:** per PR (D-542): curriculum data status changes are high; docs-only items are low
+- **Owner:** rs/rs-61a-owner-review (part a)
+- **Agents and skills:** `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review`; `business-analyst` (pre-check, D-447), `qa` and `security` (high-tier PRs)
+- **Approver:** owner (`Pemilik SIGRAK`, D-547); Tim Validasi SIGRAK re-checks the data later in the console Validator (RS-62)
+- **Approving PR:** one per part; see *Parts*
+- **Depends on:** RS-56
+- **Can run in parallel with:** RS-73, RS-46, RS-59 (no shared files)
+- **Context budget:** large as a whole, so split into parts of under 200K each (D-556). Part a about 150K: two data sets, pre-check already done, the review sheets and two data PRs; heavy checks go to sub-agents.
+
+## Goal
+
+The owner decides every item waiting in `review` (D-547): the data sets move to `active` with their subjects `curated` and the reviewer `Pemilik SIGRAK`; the other items are closed or sent back with the owner's answer.
+
+## Parts
+
+| Part | Items | Status | PRs |
+|---|---|---|---|
+| a | P2-09 (SD religions, `sigrak-sd-2026-r1-agama.json`), P2-10 (MI, `sigrak-mi-2026-r1.json`) | in-progress | claim and sheets: this branch; one data PR per set |
+| b | P4-22 (taxonomy and regulation registry) | todo | — |
+| c | RS-15 flags on the other sets (SD general CP and topics, calendars, regulations, catalogs) | todo | — |
+| d | RS-06, RS-07, RS-09, RS-16, RS-42, RS-55 | todo | — |
+
+## Read first
+
+- `docs/agent/decisions/process.md`: D-542, D-547; `docs/agent/decisions/domain.md`: D-112, D-113, D-127, D-364, D-447, D-452
+- `docs/drafts/data-precheck/religion-mi-cp.md` (D-447 pre-check of both sets; its seven flags are fixed in the data)
+- `docs/agent/tasks/P2-09-religion-tp-atp-sd.md`, `docs/agent/tasks/P2-10-mi-tp-atp.md` (open points for the reviewer)
+
+## Output (part a)
+
+- `docs/drafts/owner-review/P2-09.md`, `docs/drafts/owner-review/P2-10.md`: short review sheets in Indonesian for the owner
+- Interview answers below; `D-…` entries only where a rule changes
+- Data PRs: status `active`, subjects `curated`, `authoring.review` and `curation.reviewed_by` = `Pemilik SIGRAK` with the date
+
+## Done when (part a)
+
+- [ ] Review sheets written and the owner's answers recorded
+- [ ] P2-09 data PR: changes applied, qa and security reports, owner confirms
+- [ ] P2-10 data PR: same
+- [ ] P2-09 and P2-10 rows removed from `PROGRESS.md` once approved
+
+## Interview (part a)
+
+| # | Question | Answer | Recorded in |
+|---|---|---|---|
+
+## Next session
+
+—
+
+## Result
+
+—
