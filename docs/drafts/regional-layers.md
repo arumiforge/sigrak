@@ -359,7 +359,7 @@ The calendar's `calendar_change_requests` (D-380) becomes `layer_proposals` rows
 ```
 draft ──send──▶ submitted ──approve──▶ approved ──(publish job)──▶ item active from its dates
                     │  │                    ▲
-                    │  └─area approve──▶ pending_owner ──Pemilik approves──┘ (Pemilik may also reject)
+                    │  ├─area approve──▶ pending_owner ──Pemilik approves──┘ (Pemilik may also reject)
                     │  └──return (area only)──▶ returned ──send──▶ submitted
                     ├──reject──▶ rejected
                     └──withdraw (proposer)──▶ withdrawn

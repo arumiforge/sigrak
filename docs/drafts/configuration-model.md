@@ -76,7 +76,7 @@ Every value is validated against `type` on propose, on approve and on apply (a c
 | `limits.sign_in_per_ip` | `positive_count` | 600 (D-479) | global | no | `settings.manage` | Pemilik |
 | `retention.usage_logs_days` | `duration_days` | 30 (D-118) | global | no | `settings.manage` | Pemilik |
 | `retention.floor.rapor` | `enum(never_delete, years)` | `never_delete` (D-318) | global | yes | `ownerOnly` | — |
-| `security.two_factor_roles` | `list(role)` | `[owner, admin]` (D-343) | global | yes | `ownerOnly` | — |
+| `security.two_factor_roles` | `list(role)` | `[admin]` (D-343; Pemilik always, D-568) | global | yes | `ownerOnly` | — |
 | `approvals.staff_changes_need_owner` | `boolean` | true (D-561) | global | yes | `ownerOnly` | — |
 | `ai.quota.per_teacher_month` | `count` | no cap (D-570, `settings-inventory.md`) | global, region, school | yes | `settings.manage`; operator | principal |
 | `evidence.mandiri_threshold` | `positive_count` | 2 (D-532) | global, school | yes | `settings.manage`; operator | principal |

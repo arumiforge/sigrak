@@ -71,18 +71,18 @@ Fields added to §3.1:
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
 | `limits.sign_in_per_ip` | start/limiter.ts:27; app/accounts/settings.ts:70-72 fallback 600, `app_settings` row | positive_count | 600 | global | no | `settings.manage` | Pemilik | D-479, D-482; folds the `app_settings` row (§5) | RS-73 |
-| `limits.exam_sign_in_per_session` | app/accounts/settings.ts:71-75 fallback 900, `app_settings` row | positive_count | 900 | global | no | `settings.manage` | Pemilik | D-479, D-482 | RS-73 |
+| `limits.exam_sign_in_per_session` | app/accounts/settings.ts:73-77 fallback 900, `app_settings` row | positive_count | 900 | global | no | `settings.manage` | Pemilik | D-479, D-482 | RS-73 |
 | `limits.exam_unknown_card_per_ip` | app/services/exam_sign_in_limits.ts:25, 300 | positive_count | 300 | global | no | `settings.manage` | Pemilik | D-479 | RS-73 |
 | `limits.sign_in_failures` | app/services/login_attempts.ts:11, 5 per 1 min, block 5 min (area + IP + account) | object(failures: positive_count, window: duration_minutes, block: duration_minutes) | 5 / 1 / 5 | global | yes | ownerOnly | — | Security safeguard (web baseline §1) | RS-73 |
 | `limits.staff_two_factor_failures` | app/staff/two_factor.ts:36-38, 5 per 5 min, block 15 min | object(failures: positive_count, window: duration_minutes, block: duration_minutes) | 5 / 5 / 15 | global | yes | ownerOnly | — | D-343 | RS-73 |
-| `limits.reset_link_per_ip` | app/accounts/throttles.ts:24, 30 | positive_count | 30 | global | no | `settings.manage` | Pemilik | D-183, raised by D-479 | RS-73 |
-| `limits.reset_password_per_ip` | app/accounts/throttles.ts:27, 60 | positive_count | 60 | global | no | `settings.manage` | Pemilik | D-479 | RS-73 |
+| `limits.reset_link_per_ip` | app/accounts/throttles.ts:23, 30 | positive_count | 30 | global | no | `settings.manage` | Pemilik | D-183, raised by D-479 | RS-73 |
+| `limits.reset_password_per_ip` | app/accounts/throttles.ts:26, 60 | positive_count | 60 | global | no | `settings.manage` | Pemilik | D-479 | RS-73 |
 | `limits.reset_mails_per_account` | app/accounts/password_reset.ts:26, 3 per 15 min | object(requests: positive_count, window: duration_minutes) | 3 / 15 | global | yes | ownerOnly | — | Mailbox flood safeguard | RS-73 |
-| `limits.sign_up_per_ip` | app/accounts/throttles.ts:34, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | D-479; also early-access apply | RS-73 |
-| `limits.invitation_accept_per_ip` | app/accounts/throttles.ts:37, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | D-479 | RS-73 |
-| `limits.npsn_lookup_per_ip` | app/accounts/throttles.ts:40, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | RS-32 | RS-73 |
-| `limits.early_access_invitation_per_ip` | app/accounts/throttles.ts:43, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | RS-32 | RS-73 |
-| `limits.confirm_email_per_ip` | app/accounts/throttles.ts:46, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | D-469 | RS-73 |
+| `limits.sign_up_per_ip` | app/accounts/throttles.ts:33, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | D-479; also early-access apply | RS-73 |
+| `limits.invitation_accept_per_ip` | app/accounts/throttles.ts:36, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | D-479 | RS-73 |
+| `limits.npsn_lookup_per_ip` | app/accounts/throttles.ts:39, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | RS-32 | RS-73 |
+| `limits.early_access_invitation_per_ip` | app/accounts/throttles.ts:42, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | RS-32 | RS-73 |
+| `limits.confirm_email_per_ip` | app/accounts/throttles.ts:45, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | D-469 | RS-73 |
 | `limits.resend_confirmation_per_account` | app/accounts/throttles.ts:52-56, 3 per 10 min | object(requests: positive_count, window: duration_minutes) | 3 / 10 | global | no | `settings.manage` | Pemilik | D-469 | RS-73 |
 | `limits.early_access_applications_per_email` | app/early_access/applications.ts:58, 3 per hour | object(requests: positive_count, window: duration_minutes) | 3 / 60 | global | no | `settings.manage` | Pemilik | Anti-enumeration brake (D-479) | RS-73 |
 | `limits.palette_search_per_account` | start/limiter.ts:57, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | | RS-73 |
@@ -315,9 +315,9 @@ Help categories stay in code (R5, see "Moved elsewhere"); the help switch is `fe
 
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
-| `jobs.schedule.regions_apply_changes` | app/jobs/schedule.ts:28 `'5 0 * * *'` | time_of_day | 00:05 | global | no | `system_health.manage` | Pemilik | D-466 | RS-73 |
-| `jobs.schedule.early_access_prune` | app/jobs/schedule.ts:36 `'20 1 * * *'` | time_of_day | 01:20 | global | no | `system_health.manage` | Pemilik | | RS-73 |
-| `jobs.schedule.contact_messages_prune` | app/jobs/schedule.ts:44 `'35 1 * * *'` | time_of_day | 01:35 | global | no | `system_health.manage` | Pemilik | UX-12c | RS-73 |
+| `jobs.schedule.regions_apply_changes` | app/jobs/schedule.ts:27 `'5 0 * * *'` | time_of_day | 00:05 | global | no | `system_health.manage` | Pemilik | D-466 | RS-73 |
+| `jobs.schedule.early_access_prune` | app/jobs/schedule.ts:35 `'20 1 * * *'` | time_of_day | 01:20 | global | no | `system_health.manage` | Pemilik | | RS-73 |
+| `jobs.schedule.contact_messages_prune` | app/jobs/schedule.ts:43 `'35 1 * * *'` | time_of_day | 01:35 | global | no | `system_health.manage` | Pemilik | UX-12c | RS-73 |
 | `jobs.not_retryable_queues` | app/system_health/failed_jobs.ts:27 `['ai']` | list(queue) | [ai] | global | no | `system_health.manage` | Pemilik | AI retries cost quota | RS-73 |
 | `system_health.disk_low_percent` | app/system_health/disk.ts:24, 20 | percent | 20 | global | no | `system_health.manage` | Pemilik | D-482 | RS-73 |
 | `system_health.disk_critical_percent` | app/system_health/disk.ts:25, 10 | percent | 10 | global | no | `system_health.manage` | Pemilik | D-482 | RS-73 |
@@ -524,7 +524,7 @@ Business min–max ranges go (D-557, D-568, R3). Only structural types stay.
 | Help categories (7) | app/help/catalog.ts:8-16 | Code list; labels via text overrides (RS-75) | R5, D-320 DB CHECK |
 | Good-practice types (5) | app/problems/catalog.ts:72-78 | Code list; labels via text overrides (RS-75) | Same pattern as R5; D-439 |
 | Lesson minutes (JP 35) | app/timetable/types.ts:24; time.ts:35; inertia/pages/timetable/class.tsx:66,78 | Profil Jenjang, per level and version | R11, D-250 |
-| Homeroom JTM default (SD 2, MI 6) | app/curriculum/policy/level_profiles.ts:38 `homeroom_jtm_default`; product-concept.md:90 (R5 P5-09) | Profil Jenjang | R11, D-212 |
+| Homeroom JTM default (SD 2, MI 6) | app/curriculum/policy/level_profiles.ts:39 `homeroom_jtm_default`; product-concept.md:90 (R5 P5-09) | Profil Jenjang | R11, D-212 |
 | Role powers | app/staff/powers.ts:111 `POWERS` | Power matrix `role_powers` (RS-74) | §13, D-314 |
 | Role scopes | app/staff/roles.ts:42 `ROLE_SCOPES` | Power matrix scopes (RS-74) | §13, D-338 |
 | Early-access unscoped roles | app/early_access/access.ts:27 | Role scopes (RS-74) | Same pattern as R12 |
