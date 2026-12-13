@@ -7,7 +7,8 @@ import {
   addAllowlistEntry,
   AllowlistRefusedException,
   displayCidr,
-  MAX_DAYS,
+  allowlistMaxDays,
+  allowlistMinPrefix,
   removeAllowlistEntry,
   todayWib,
 } from '#staff/ip_allowlist'
@@ -89,7 +90,7 @@ export default class IpAllowlistController {
       active: active.map(present),
       ended: ended.map(present),
       today,
-      maxDays: MAX_DAYS,
+      maxDays: await allowlistMaxDays(),
     })
   }
 
@@ -113,7 +114,10 @@ export default class IpAllowlistController {
         ctx,
         PAGE,
         error.reason.startsWith('ends_on') ? 'ends_on' : 'address',
-        ctx.i18n.t(`console.ip_allowlist.errors.${error.reason}`, { days: MAX_DAYS })
+        ctx.i18n.t(`console.ip_allowlist.errors.${error.reason}`, {
+          days: await allowlistMaxDays(),
+          ...(await allowlistMinPrefix()),
+        })
       )
     }
     return ctx.response.redirect().toPath(PAGE)

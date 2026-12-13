@@ -64,7 +64,9 @@ const bodyParserConfig = defineConfig({
     processManually: [],
 
     /**
-     * Maximum accepted payload size for multipart requests.
+     * Maximum accepted payload size for multipart requests: replaced
+     * when the web server starts by the setting `uploads.request_max_mb`
+     * (providers/request_body_limit_provider.ts); this is its default.
      */
     limit: '20mb',
 

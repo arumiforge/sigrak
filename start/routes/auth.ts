@@ -36,6 +36,7 @@ const AccountController = () => import('#controllers/school/account_controller')
 const RoleSwitchController = () => import('#controllers/school/role_switch_controller')
 const TeachersController = () => import('#controllers/school/teachers_controller')
 const SchoolApprovalsController = () => import('#controllers/school/approvals_controller')
+const SchoolSettingsController = () => import('#controllers/school/school_settings_controller')
 const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
 
 const token = { match: TOKEN_PATTERN }
@@ -175,6 +176,34 @@ router
           .where('request', router.matchers.number())
       })
       .as('school_approvals')
+      .use([
+        middleware.auth({ guard: 'web' }),
+        middleware.school(),
+        middleware.translations(['accounts', 'configuration', 'settings', 'staff']),
+      ])
+
+    /*
+    | Operator and principal: Pengaturan sekolah, propose, withdraw, cancel a schedule (RS-73 part e).
+    */
+    router
+      .group(() => {
+        router.get('/pengaturan-sekolah', [SchoolSettingsController, 'index']).as('index')
+        router.post('/pengaturan-sekolah/ubah', [SchoolSettingsController, 'draft']).as('draft')
+        router
+          .get('/pengaturan-sekolah/ringkasan', [SchoolSettingsController, 'summary'])
+          .as('summary')
+        router
+          .post('/pengaturan-sekolah/ringkasan', [SchoolSettingsController, 'confirm'])
+          .as('confirm')
+        router
+          .post('/pengaturan-sekolah/ringkasan/batal', [SchoolSettingsController, 'cancel'])
+          .as('cancel')
+        router
+          .post('/pengaturan-sekolah/usulan/:request/tarik', [SchoolSettingsController, 'withdraw'])
+          .as('withdraw')
+          .where('request', router.matchers.number())
+      })
+      .as('school_settings')
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),

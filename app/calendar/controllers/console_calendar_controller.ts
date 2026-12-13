@@ -22,6 +22,7 @@ import {
   type RegionFile,
 } from '../data_files.js'
 import { toIsoDate } from '../dates.js'
+import { officialSourceHosts } from '../defaults.js'
 import { consoleImportValidator } from '../validators.js'
 
 const PATH = '/kalender'
@@ -106,10 +107,14 @@ export default class ConsoleCalendarController {
       }
     })
 
-    const [holidayPaths, regionPaths] = await Promise.all([holidayFiles(), regionFiles()])
+    const [holidayPaths, regionPaths, hosts] = await Promise.all([
+      holidayFiles(),
+      regionFiles(),
+      officialSourceHosts(),
+    ])
     const files = await Promise.all([
       ...holidayPaths.map(async (path) => {
-        const check = checkHolidayFile(await readJson<HolidayFile>(path))
+        const check = checkHolidayFile(await readJson<HolidayFile>(path), hosts)
         return {
           file: basename(path),
           kind: 'holidays' as const,

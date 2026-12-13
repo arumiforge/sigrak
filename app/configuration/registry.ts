@@ -1,39 +1,52 @@
 import app from '@adonisjs/core/services/app'
 import { aiEntries } from './registry/ai.js'
+import { appearanceEntries } from './registry/appearance.js'
 import { businessEntries } from './registry/business.js'
+import { contentCurriculumEntries } from './registry/content_curriculum.js'
 import { integrationEntries } from './registry/integrations.js'
+import { schoolsUsersEntries } from './registry/schools_users.js'
 import { settingsEntries } from './registry/settings.js'
 import { systemEntries } from './registry/system.js'
 import {
   GROUPS,
   LEVELS,
   defaultOf,
+  hasColour,
   hasSecret,
+  isColourPath,
   isEmptySecret,
   isValidValue,
   type SettingEntry,
 } from './types.js'
 
 /**
- * The registry: every setting, one file per service group (§3, D-557).
- * The database holds values only. `checkRegistry` runs when this module
- * loads, so a duplicate key or a default that does not fit its type
- * stops the app at boot instead of misbehaving later.
+ * The registry: every setting, one file per area under `registry/`
+ * (§3, D-557), named here by its file name. Each file has its own lang
+ * file for labels, `resources/lang/id/setting_labels/<file>.json`
+ * (types.ts `labelKey`). The database holds values only.
+ * `checkRegistry` runs when this module loads, so a duplicate key or a
+ * default that does not fit its type stops the app at boot instead of
+ * misbehaving later.
  */
-export const ENTRY_LISTS: readonly SettingEntry[][] = [
-  businessEntries,
-  settingsEntries,
-  systemEntries,
-  integrationEntries,
-  aiEntries,
-]
+export const REGISTRY_FILES: Readonly<Record<string, readonly SettingEntry[]>> = {
+  schools_users: schoolsUsersEntries,
+  content_curriculum: contentCurriculumEntries,
+  business: businessEntries,
+  settings: settingsEntries,
+  appearance: appearanceEntries,
+  system: systemEntries,
+  integrations: integrationEntries,
+  ai: aiEntries,
+}
+
+export const ENTRY_LISTS: readonly (readonly SettingEntry[])[] = Object.values(REGISTRY_FILES)
 
 const KEY = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/
 
 export class RegistryError extends Error {}
 
 /** Throws on the first broken entry; returns the entries by key. */
-export function checkRegistry(lists: readonly SettingEntry[][]) {
+export function checkRegistry(lists: readonly (readonly SettingEntry[])[]) {
   const byKey = new Map<string, SettingEntry>()
   for (const entry of lists.flat()) {
     const where = `Setting "${entry.key}"`
@@ -57,6 +70,21 @@ export function checkRegistry(lists: readonly SettingEntry[][]) {
     }
     if (!secret && !isValidValue(entry.type, defaultOf(entry))) {
       throw new RegistryError(`${where}: the default does not fit the type ${entry.type.kind}`)
+    }
+    if (entry.allowed && !entry.allowed(defaultOf(entry))) {
+      throw new RegistryError(`${where}: the default breaks the entry's safety rule`)
+    }
+    // Inventory "Contrast check": every colour entry names the pairs checked on save.
+    if (hasColour(entry.type) && !entry.contrastPairs?.length) {
+      throw new RegistryError(`${where}: an entry holding a colour needs contrastPairs`)
+    }
+    for (const pair of entry.contrastPairs ?? []) {
+      if (
+        !isColourPath(entry.type, pair.foreground) ||
+        !isColourPath(entry.type, pair.background)
+      ) {
+        throw new RegistryError(`${where}: a contrast pair names no colour of the value`)
+      }
     }
     if (
       entry.cacheTtl !== undefined &&

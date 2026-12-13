@@ -8,6 +8,7 @@ import { AIGateway, AIGatewayError } from '#services/ai/ai_gateway'
 import { FakeProvider, type FakeOutcome } from '#services/ai/fake_provider'
 import { keyHealth } from '#services/ai/key_selector'
 import { createAiKeys, createSchool, createTeacher, overrideConfig } from '#tests/helpers'
+import { setGlobalSetting } from '#tests/settings'
 
 const MODEL = 'fake-flash'
 
@@ -54,9 +55,9 @@ test.group('AI gateway', (group) => {
   group.each.setup(async () => {
     await redis.connection('ai').flushdb()
   })
+  group.each.setup(() => setGlobalSetting('ai.purpose.demo.timeout_seconds', 0.1))
   group.each.setup(() =>
     overrideConfig({
-      'ai.purposes.demo.timeoutMs': 100,
       'ai.gateway.transientBackoffMs': [5, 10],
       'ai.gateway.jitterMs': 0,
     })
@@ -232,6 +233,40 @@ test.group('AI gateway', (group) => {
 
     assert.equal(provider.calls[0].credentialId, keys[1].id)
     assert.equal(result.credentialId, keys[0].id)
+  })
+
+  test('the attempts per step come from the setting', async ({ assert }) => {
+    await setGlobalSetting('ai.gateway.max_attempts_per_step', 1)
+    const { call } = await setup()
+    const transient: FakeOutcome = { kind: 'error', errorClass: 'transient', httpStatus: 503 }
+
+    const error = await new AIGateway(FakeProvider.sequence([transient]))
+      .run(call)
+      .catch((caught) => caught)
+
+    assert.instanceOf(error, AIGatewayError)
+    assert.equal(error.attempts, 1)
+  })
+
+  test('a key over its daily limit from the setting is skipped', async ({ assert }) => {
+    await setGlobalSetting('ai.daily_limit_per_key', [{ model: MODEL, limit: 1 }])
+    const { keys, call } = await setup(2)
+    await keyHealth.countRequest(keys[0].id, MODEL)
+
+    const result = await new AIGateway(FakeProvider.sequence([])).run(call)
+
+    assert.equal(result.credentialId, keys[1].id)
+  })
+
+  test('the circuit opens after the threshold of the setting', async ({ assert }) => {
+    await setGlobalSetting('ai.circuit_breaker.failure_threshold', 1)
+    await setGlobalSetting('ai.circuit_breaker.open_minutes', 30)
+    const { keys } = await setup(1)
+
+    await keyHealth.recordFailure(keys[0].id)
+
+    const key = await AiCredential.findOrFail(keys[0].id)
+    assert.isAbove(key.circuitOpenUntil!.diffNow().as('minutes'), 25)
   })
 
   test('a user without keys gets no_keys', async ({ assert }) => {

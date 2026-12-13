@@ -31,7 +31,7 @@ export default class TwoFactorController {
       account: { name: staff.name, email: staff.email, roles },
       twoFactor: {
         enabled: twoFactorEnabled(staff),
-        required: twoFactorRequired(staff),
+        required: await twoFactorRequired(staff),
         since: staff.twoFactorConfirmedAt?.toISO() ?? null,
       },
     })
@@ -43,7 +43,7 @@ export default class TwoFactorController {
     const enrolment = await enrolmentFor(staff)
     return ctx.inertia.render('console/two_factor_setup', {
       ...enrolment,
-      required: twoFactorRequired(staff),
+      required: await twoFactorRequired(staff),
     })
   }
 

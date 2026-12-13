@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import { SETTING_LABELS_DIR } from '#configuration/labels'
 
 /**
  * Mechanical EYD V checks over resources/lang/id (D-471). The rules and
@@ -21,9 +22,18 @@ function flatten(value: unknown, prefix: string, into: Messages) {
   }
 }
 
+/** Every lang file, the setting labels (`setting_labels/*.json`) included. */
 function loadLang() {
   const messages: Messages = {}
   for (const file of readdirSync(LANG_DIR).sort()) {
+    if (file === SETTING_LABELS_DIR) {
+      for (const labels of readdirSync(join(LANG_DIR, file)).sort()) {
+        if (!labels.endsWith('.json')) continue
+        const parsed: unknown = JSON.parse(readFileSync(join(LANG_DIR, file, labels), 'utf8'))
+        flatten(parsed, `${file}.${labels.replace(/\.json$/, '')}`, messages)
+      }
+      continue
+    }
     if (!file.endsWith('.json')) continue
     const parsed: unknown = JSON.parse(readFileSync(join(LANG_DIR, file), 'utf8'))
     flatten(parsed, file.replace(/\.json$/, ''), messages)

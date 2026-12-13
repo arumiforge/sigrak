@@ -1,0 +1,92 @@
+{
+  "ai": {
+    "purpose": {
+      "demo": {
+        "models": {
+          "label": "Model AI: Coba AI",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        },
+        "timeout_seconds": {
+          "label": "Batas waktu satu panggilan: Coba AI",
+          "help": "Berapa detik SIGRAK menunggu jawaban model AI sebelum mencoba lagi atau beralih ke kunci lain."
+        }
+      },
+      "document_long": {
+        "models": {
+          "label": "Model AI: dokumen panjang",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        },
+        "timeout_seconds": {
+          "label": "Batas waktu satu panggilan: dokumen panjang",
+          "help": "Berapa detik SIGRAK menunggu jawaban model AI sebelum mencoba lagi atau beralih ke kunci lain."
+        }
+      },
+      "document_short": {
+        "models": {
+          "label": "Model AI: dokumen pendek",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        },
+        "timeout_seconds": {
+          "label": "Batas waktu satu panggilan: dokumen pendek",
+          "help": "Berapa detik SIGRAK menunggu jawaban model AI sebelum mencoba lagi atau beralih ke kunci lain."
+        }
+      },
+      "game_content": {
+        "models": {
+          "label": "Model AI: isi permainan",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        },
+        "timeout_seconds": {
+          "label": "Batas waktu satu panggilan: isi permainan",
+          "help": "Berapa detik SIGRAK menunggu jawaban model AI sebelum mencoba lagi atau beralih ke kunci lain."
+        }
+      },
+      "repair": {
+        "models": {
+          "label": "Model AI: perbaikan hasil",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        },
+        "timeout_seconds": {
+          "label": "Batas waktu satu panggilan: perbaikan hasil",
+          "help": "Berapa detik SIGRAK menunggu jawaban model AI sebelum mencoba lagi atau beralih ke kunci lain."
+        }
+      }
+    },
+    "gateway": {
+      "max_attempts_per_step": {
+        "label": "Percobaan paling banyak per langkah",
+        "help": "Jumlah panggilan ke model AI untuk satu langkah, dihitung dari semua kunci guru. Setelah itu langkah dinyatakan belum berhasil."
+      },
+      "step_budget_minutes": {
+        "label": "Waktu paling lama per langkah",
+        "help": "Berapa menit satu langkah boleh berjalan, termasuk semua percobaan ulang."
+      },
+      "same_key_retry_max_delay_seconds": {
+        "label": "Jeda paling lama untuk mencoba kunci yang sama",
+        "help": "Jika penyedia AI meminta menunggu tidak lebih dari sekian detik, SIGRAK menunggu lalu mencoba sekali lagi dengan kunci yang sama. Jika lebih lama, SIGRAK beralih ke kunci lain."
+      },
+      "default_cooldown_seconds": {
+        "label": "Jeda istirahat kunci",
+        "help": "Berapa detik kunci tidak dipakai untuk satu model setelah penyedia AI menolak karena terlalu banyak permintaan tanpa menyebut lama jedanya."
+      }
+    },
+    "circuit_breaker": {
+      "failure_threshold": {
+        "label": "Belum berhasil berturut-turut sebelum kunci diistirahatkan",
+        "help": "Setelah sekian kali belum berhasil atau melewati batas waktu berturut-turut, kunci tidak dipakai untuk sementara."
+      },
+      "open_minutes": {
+        "label": "Lama kunci diistirahatkan",
+        "help": "Berapa menit kunci tidak dipakai setelah belum berhasil berturut-turut. Setelah itu kunci dicoba lagi."
+      }
+    },
+    "daily_limit_per_key": {
+      "label": "Batas permintaan harian per kunci",
+      "help": "Jumlah permintaan per kunci untuk tiap model dalam sehari (dihitung ulang tengah malam waktu Pasifik). Model yang tidak tercantum tidak dibatasi."
+    },
+    "max_active_generations_per_user": {
+      "label": "Pembuatan AI berjalan bersamaan per guru",
+      "help": "Jumlah pembuatan konten AI yang boleh antre atau berjalan sekaligus untuk satu guru."
+    }
+  }
+}

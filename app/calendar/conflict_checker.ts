@@ -11,7 +11,8 @@ import type { CalendarValue, EventKind, ExamType } from './types.js'
  * supervision, Agenda & Rapat) join here.
  *
  * Refused: an event outside the school year; an STS or SAS on a
- * national holiday or an active joint-leave day.
+ * national holiday or an active joint-leave day (a warning instead when
+ * `calendar.exam_on_national_holiday` says `warning`, RS-73).
  * Warning only: an event that starts or ends on a day without lessons
  * (Sunday, or Saturday in a 5-day week).
  */
@@ -40,7 +41,13 @@ const DAY_NAMES = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu
 export const ConflictChecker = {
   checkEvent(
     event: CheckedEvent,
-    context: { frame: CalendarFrame; items: ResolvedItem<CalendarValue>[]; weekdays?: Set<number> }
+    context: {
+      frame: CalendarFrame
+      items: ResolvedItem<CalendarValue>[]
+      weekdays?: Set<number>
+      /** `calendar.exam_on_national_holiday`; default `error`. */
+      examOnHoliday?: 'error' | 'warning'
+    }
   ): ConflictResult {
     const { frame } = context
     const errors: ConflictIssue[] = []
@@ -65,10 +72,12 @@ export const ConflictChecker = {
       const clash = offDays.sort((a, b) => (a.value.startsOn! < b.value.startsOn! ? -1 : 1))[0]
       if (clash) {
         const date = clash.value.startsOn! < event.startsOn ? event.startsOn : clash.value.startsOn!
-        errors.push({
-          key: 'calendar.errors.exam_on_holiday',
-          values: { date: shortDate(date), name: clash.value.title },
-        })
+        const values = { date: shortDate(date), name: clash.value.title }
+        if (context.examOnHoliday === 'warning') {
+          warnings.push({ key: 'calendar.warnings.exam_on_holiday', values })
+        } else {
+          errors.push({ key: 'calendar.errors.exam_on_holiday', values })
+        }
       }
     }
 

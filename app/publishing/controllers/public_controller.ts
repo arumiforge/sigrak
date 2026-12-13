@@ -4,7 +4,7 @@ import Announcement from '#models/announcement'
 import Event from '#models/event'
 import Story from '#models/story'
 import type LegalDocument from '#models/legal_document'
-import { publicHeaders, siteProps } from '../site.js'
+import { publicCacheSeconds, publicHeaders, siteProps } from '../site.js'
 import { visiblePublicly } from '../announcement_feed.js'
 import {
   LEGAL_PATHS,
@@ -100,7 +100,8 @@ export default class PublicController {
   /** sitemap.xml: every public page from the route list (D-507). */
   async sitemap({ response }: HttpContext) {
     response.header('Content-Type', 'application/xml; charset=utf-8')
-    response.header('Cache-Control', 'public, max-age=3600')
+    const { sitemap } = await publicCacheSeconds()
+    response.header('Cache-Control', `public, max-age=${sitemap}`)
     return sitemapXml()
   }
 
@@ -343,7 +344,7 @@ export default class PublicController {
    * Cloudflare.
    */
   async #render(ctx: HttpContext, page: PublicPage, props: Record<string, unknown>, cache = true) {
-    publicHeaders(ctx, { cache })
+    await publicHeaders(ctx, { cache })
     return ctx.inertia.render(page, { ...props, site: await siteProps() } as never)
   }
 }

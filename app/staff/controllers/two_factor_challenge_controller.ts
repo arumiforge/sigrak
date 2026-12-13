@@ -47,7 +47,7 @@ export default class TwoFactorChallengeController {
 
   /** The staff member waiting for a code, when they still may sign in with one. */
   async #pending(ctx: HttpContext) {
-    const id = pendingStaffId(ctx)
+    const id = await pendingStaffId(ctx)
     if (id === null) return null
     const staff = await StaffUser.find(id)
     if (!staff || staff.disabledAt || !twoFactorEnabled(staff)) {

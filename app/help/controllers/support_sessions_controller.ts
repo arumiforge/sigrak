@@ -1,16 +1,15 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { authorizeStaff } from '#staff/access'
-import { SUPPORT_SESSION_HOURS } from '../catalog.js'
 import {
   endSupportSession,
   listSupportSessions,
   openSupportSessionOf,
   readSchoolView,
   startSupportSession,
+  supportSessionHours,
 } from '../support_sessions.js'
 import { supportSessionListValidator } from '../validators.js'
-
-const PER_PAGE = 50
+import { pageSizeFor } from '#configuration/shared/display'
 
 /** A date or timestamp column as an ISO string (dates stay YYYY-MM-DD). */
 function iso(value: unknown): string | null {
@@ -35,7 +34,7 @@ function isoDate(value: unknown): string | null {
  * Konsol: support sessions (R2-06, D-341, D-469). "Lihat sekolah ini"
  * (`support_sessions.start`, within the area scope) opens a session and
  * the read-only school view at /lihat-sekolah; "Akhiri" closes it; a
- * session times out after two hours. The internal list of sessions is
+ * session times out after `support_session.duration_hours`. The internal list of sessions is
  * `support_sessions.view` (owner, admin). Nothing here is shown to the
  * school.
  */
@@ -63,7 +62,7 @@ export default class SupportSessionsController {
         id: session.id,
         startedAt: session.startedAt.toISO()!,
         expiresAt: session.expiresAt.toISO()!,
-        hours: SUPPORT_SESSION_HOURS,
+        hours: await supportSessionHours(),
       },
       school: {
         id: Number(view.school.id),
@@ -115,13 +114,14 @@ export default class SupportSessionsController {
   }
 
   async index(ctx: HttpContext) {
-    await authorizeStaff(ctx, 'support_sessions.view')
+    const staff = await authorizeStaff(ctx, 'support_sessions.view')
     const { halaman } = await supportSessionListValidator.validate(ctx.request.qs())
     const page = halaman ?? 1
-    const { total, rows } = await listSupportSessions(page, PER_PAGE)
+    const perPage = await pageSizeFor(staff)
+    const { total, rows } = await listSupportSessions(page, perPage)
     return ctx.inertia.render('console/support_sessions', {
       page,
-      lastPage: Math.max(1, Math.ceil(total / PER_PAGE)),
+      lastPage: Math.max(1, Math.ceil(total / perPage)),
       total,
       sessions: rows.map((row) => ({
         id: Number(row.id),

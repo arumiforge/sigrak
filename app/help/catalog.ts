@@ -32,5 +32,8 @@ export const MESSAGE_MAX = 2000
 export const NOTE_MAX = 4000
 export const PAGE_URL_MAX = 500
 
-/** A support session closes by itself after this long (R2-06). */
-export const SUPPORT_SESSION_HOURS = 2
+/**
+ * A support session closes by itself after `support_session.duration_hours`
+ * (2 by default, R2-06; read with `supportSessionHours` in
+ * support_sessions.ts).
+ */

@@ -3,6 +3,7 @@ import { errors } from '@adonisjs/limiter'
 import type { HttpContext } from '@adonisjs/core/http'
 import ExamParticipant from '#models/exam_participant'
 import { signInLimit } from '#accounts/settings'
+import { settings } from '#configuration/settings'
 
 /**
  * Flood brakes on ujian. sign-in, keyed on the exam session and not on
@@ -18,11 +19,11 @@ import { signInLimit } from '#accounts/settings'
  * times, D-479).
  */
 
-/**
+/*
  * Attempts with a card that belongs to no open session have no session
- * to key on; they are braked per IP, loosely, since pupils mistype.
+ * to key on; they are braked per IP, loosely, since pupils mistype
+ * (`limits.exam_unknown_card_per_ip`, 300 per minute by default).
  */
-export const UNKNOWN_CARD_PER_IP_PER_MINUTE = 300
 
 /**
  * The open exam session a card name belongs to (the lowest id when the
@@ -43,7 +44,10 @@ export async function brakeExamSignIn(ctx: HttpContext, username: string) {
   const sessionId = await openSessionOf(username)
   const [key, requests] =
     sessionId === null
-      ? [`exam_unknown_card_${ctx.request.ip()}`, UNKNOWN_CARD_PER_IP_PER_MINUTE]
+      ? [
+          `exam_unknown_card_${ctx.request.ip()}`,
+          await settings.get<number>('limits.exam_unknown_card_per_ip'),
+        ]
       : [`exam_session_${sessionId}`, await signInLimit('exam_sign_in_per_session')]
   try {
     await limiter.use({ requests, duration: '1 minute' }).consume(key)

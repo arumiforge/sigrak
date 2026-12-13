@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import app from '@adonisjs/core/services/app'
 import { CONTACT_LIMITS, readContactForm } from '#publishing/contact'
 import { maskEmail } from '#publishing/controllers/console_contact_messages_controller'
+import { registry } from '#configuration/registry'
+import { defaultOf } from '#configuration/types'
 
 /**
  * UX-12c: the contact form's reading rules, the price calculator's
@@ -29,15 +31,46 @@ type Quote =
   | { priced: false }
 
 const pricePath = '../../inertia/components/public_tools/price_quote.ts'
-const prices = (await import(pricePath)) as {
-  PRICES: { teacher: number; teacherAtSchool: number; school: number; addOn: number }
-  ADD_ONS: readonly AddOn[]
-  MAX_TEACHERS: number
-  DEFAULT_STATE: State
-  quote: (state: State) => Quote
-  parseState: (search: string) => State
-  serializeState: (state: State) => string
+type Prices = {
+  teacher: number | null
+  teacherAtSchool: number | null
+  school: number | null
+  addOn: number
+  addOns: readonly AddOn[]
+  defaultPayer: State['payer']
 }
+type TierPrice = Partial<Record<'sd_mi' | 'smp_mts', number>>
+const prices = (await import(pricePath)) as {
+  MAX_TEACHERS: number
+  tierPrices: (
+    site: {
+      teacher: TierPrice
+      teacherWithSchool: TierPrice
+      school: TierPrice
+      addOn: number
+      addOns: AddOn[]
+      defaultPayer: State['payer']
+    },
+    tier?: 'sd_mi' | 'smp_mts'
+  ) => Prices
+  defaultState: (prices: Prices) => State
+  quote: (state: State, prices: Prices) => Quote
+  parseState: (search: string, prices: Prices) => State
+  serializeState: (state: State, prices: Prices) => string
+}
+
+/** The `prices.*` registry defaults, as `siteProps` sends them with no console value. */
+const value = (key: string) => defaultOf(registry.get(key)) as never
+const SITE_PRICES = {
+  teacher: value('prices.teacher'),
+  teacherWithSchool: value('prices.teacher_with_school'),
+  school: value('prices.school'),
+  addOn: value('prices.add_on'),
+  addOns: value('prices.add_ons'),
+  defaultPayer: value('prices.calculator.default_payer'),
+}
+const PRICES = prices.tierPrices(SITE_PRICES)
+const DEFAULT_STATE = prices.defaultState(PRICES)
 
 const demoPath = '../../inertia/components/public_tools/demo_data.ts'
 const demo = (await import(demoPath)) as {
@@ -181,34 +214,77 @@ test.group('Public tools | contact form', () => {
 })
 
 test.group('Public tools | price calculator', () => {
-  test('only the decided prices, as on the pricing page (D-157, D-158)', ({ assert }) => {
-    assert.deepEqual(prices.PRICES, {
+  test('only the decided prices, from the prices.* settings (D-157, D-158, D-524)', ({
+    assert,
+  }) => {
+    assert.deepInclude(PRICES, {
       teacher: 60_000,
       teacherAtSchool: 50_000,
       school: 100_000,
       addOn: 50_000,
+      defaultPayer: 'teacher',
     })
-    const pricing = JSON.stringify(lang('marketing.json'))
-    for (const amount of ['Rp60.000', 'Rp50.000', 'Rp100.000']) {
-      assert.include(pricing, amount, `${amount} on /harga`)
+    assert.lengthOf(PRICES.addOns, 6)
+    // SMP/MTs has no decided price yet.
+    assert.deepInclude(prices.tierPrices(SITE_PRICES, 'smp_mts'), {
+      teacher: null,
+      teacherAtSchool: null,
+      school: null,
+    })
+    // The copy names no amount: every price is a placeholder filled from the settings.
+    const copy = JSON.stringify([lang('marketing.json'), lang('marketing_tools.json')])
+    assert.notMatch(copy, /Rp\s?\d/)
+    assert.include(copy, '{teacher}')
+    assert.include(copy, '{school}')
+  })
+
+  test('changed prices, add-ons and default payer are what the calculator uses', ({ assert }) => {
+    const changed = prices.tierPrices({
+      ...SITE_PRICES,
+      teacher: { sd_mi: 70_000 },
+      school: { sd_mi: 120_000 },
+      addOn: 40_000,
+      addOns: ['report', 'tka'],
+      defaultPayer: 'school',
+    })
+    const start = prices.defaultState(changed)
+    assert.equal(start.payer, 'school')
+    assert.equal(prices.serializeState(start, changed), '')
+    const alone = prices.quote({ ...start, payer: 'teacher' }, changed)
+    assert.isTrue(alone.priced && alone.total === 70_000)
+    const school = prices.quote({ ...start, addOns: ['tka', 'games', 'report'] }, changed)
+    assert.isTrue(school.priced && school.schoolTotal === 200_000)
+    if (school.priced) {
+      assert.deepEqual(
+        school.lines.map((line) => line.key),
+        ['school', 'add_on.report', 'add_on.tka']
+      )
     }
-    assert.lengthOf(prices.ADD_ONS, 6)
+    assert.deepEqual(prices.parseState('?tambahan=simulasi-tka,game-kelas', changed).addOns, [
+      'tka',
+    ])
+    // A tier without a price has no quote.
+    const undecided = prices.tierPrices(SITE_PRICES, 'smp_mts')
+    assert.deepEqual(prices.quote({ ...start, payer: 'teacher' }, undecided), { priced: false })
   })
 
   test('a teacher pays the teacher price, less when the school subscribes', ({ assert }) => {
-    const alone = prices.quote({ ...prices.DEFAULT_STATE, payer: 'teacher' })
-    const atSchool = prices.quote({ ...prices.DEFAULT_STATE, schoolSubscribed: true })
+    const alone = prices.quote({ ...DEFAULT_STATE, payer: 'teacher' }, PRICES)
+    const atSchool = prices.quote({ ...DEFAULT_STATE, schoolSubscribed: true }, PRICES)
     assert.isTrue(alone.priced && alone.total === 60_000)
     assert.isTrue(atSchool.priced && atSchool.total === 50_000)
   })
 
   test('a school pays its plan and add-ons; teachers pay their own', ({ assert }) => {
-    const result = prices.quote({
-      payer: 'school',
-      schoolSubscribed: false,
-      teachers: 12,
-      addOns: ['report', 'tka', 'games'],
-    })
+    const result = prices.quote(
+      {
+        payer: 'school',
+        schoolSubscribed: false,
+        teachers: 12,
+        addOns: ['report', 'tka', 'games'],
+      },
+      PRICES
+    )
     assert.isTrue(result.priced)
     if (!result.priced) return
     assert.equal(result.schoolTotal, 250_000)
@@ -220,12 +296,12 @@ test.group('Public tools | price calculator', () => {
       ['school', 'add_on.tka', 'add_on.games', 'add_on.report', 'teachers']
     )
 
-    const capped = prices.quote({ ...prices.DEFAULT_STATE, payer: 'school', teachers: 5000 })
+    const capped = prices.quote({ ...DEFAULT_STATE, payer: 'school', teachers: 5000 }, PRICES)
     assert.isTrue(capped.priced && capped.teachersTotal === prices.MAX_TEACHERS * 50_000)
   })
 
   test('SIGRAK Pengawas has no price yet (D-500)', ({ assert }) => {
-    assert.deepEqual(prices.quote({ ...prices.DEFAULT_STATE, payer: 'supervisor' }), {
+    assert.deepEqual(prices.quote({ ...DEFAULT_STATE, payer: 'supervisor' }, PRICES), {
       priced: false,
     })
   })
@@ -237,25 +313,31 @@ test.group('Public tools | price calculator', () => {
       teachers: 12,
       addOns: ['tka', 'report'],
     }
-    const query = prices.serializeState(state)
+    const query = prices.serializeState(state, PRICES)
     assert.equal(query, 'untuk=sekolah&guru=12&tambahan=simulasi-tka,rapor')
-    assert.deepEqual(prices.parseState(`?${query}`), state)
-    assert.equal(prices.serializeState(prices.DEFAULT_STATE), '')
+    assert.deepEqual(prices.parseState(`?${query}`, PRICES), state)
+    assert.equal(prices.serializeState(DEFAULT_STATE, PRICES), '')
     assert.equal(
-      prices.serializeState({ ...prices.DEFAULT_STATE, schoolSubscribed: true }),
+      prices.serializeState({ ...DEFAULT_STATE, schoolSubscribed: true }, PRICES),
       'berlangganan=ya'
     )
     // Unknown or broken values fall back to the defaults.
-    assert.deepEqual(prices.parseState('?untuk=kepala&guru=-4&tambahan=rapor,lainnya,<script>'), {
-      ...prices.DEFAULT_STATE,
-      addOns: ['report'],
-    })
-    assert.equal(prices.parseState('?untuk=sekolah&guru=99999').teachers, prices.MAX_TEACHERS)
+    assert.deepEqual(
+      prices.parseState('?untuk=kepala&guru=-4&tambahan=rapor,lainnya,<script>', PRICES),
+      {
+        ...DEFAULT_STATE,
+        addOns: ['report'],
+      }
+    )
+    assert.equal(
+      prices.parseState('?untuk=sekolah&guru=99999', PRICES).teachers,
+      prices.MAX_TEACHERS
+    )
   })
 
   test('every payer, add-on and line has its copy', ({ assert }) => {
     const copy = lang('marketing_tools.json')
-    for (const addOn of prices.ADD_ONS) {
+    for (const addOn of PRICES.addOns) {
       assert.isString(at(copy, `calculator.add_ons.${addOn}`))
       assert.isString(at(copy, `calculator.add_on_details.${addOn}`))
     }

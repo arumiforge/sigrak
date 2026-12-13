@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import SchoolClass from '../../school_year/models/school_class.js'
 import { operatorContext, withRules } from '../../school_year/http.js'
+import { timetableFormDefaults } from '../defaults.js'
 import { describeViolation } from '../messages.js'
 import TimetableSlot from '../models/timetable_slot.js'
 import { classRows } from '../presenters.js'
@@ -57,6 +58,7 @@ export default class ClassTimetableController {
       const state = await loadYearState(deps, year)
       const summary = classSummary(state, schoolClass.id)
       const classState = state.classes.get(schoolClass.id)!
+      const formDefaults = await timetableFormDefaults()
       return {
         schoolClass: {
           publicId: schoolClass.publicId,
@@ -65,6 +67,8 @@ export default class ClassTimetableController {
         },
         year: { publicId: year.publicId, name: year.name, closed: year.isClosed },
         rows: classRows(state, schoolClass.id),
+        // Weekdays shown (`timetable.weekdays`, RS-73).
+        weekdays: formDefaults.weekdays,
         summary,
         subjectOptions: classState.subjects.map((subject) => ({
           code: subject.code,

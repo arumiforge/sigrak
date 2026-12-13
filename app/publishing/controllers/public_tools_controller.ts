@@ -74,8 +74,15 @@ export default class PublicToolsController {
       TURNSTILE_FIELD,
     ]) as Record<string, unknown>
 
-    if (!(await allowFromIp(request.ip()))) {
-      return this.#refuse(ctx, wantsJson, 429, t('marketing_tools.contact.form_errors.busy'), raw)
+    const fromIp = await allowFromIp(request.ip())
+    if (!fromIp.allowed) {
+      return this.#refuse(
+        ctx,
+        wantsJson,
+        429,
+        t('marketing_tools.contact.form_errors.busy', { minutes: fromIp.minutes }),
+        raw
+      )
     }
 
     // A filled honeypot is a bot: it is told "sent", and nothing is stored.
@@ -111,12 +118,16 @@ export default class PublicToolsController {
     }
 
     const address = form.value.email ?? form.value.whatsapp!
-    if (!(await allowForAddress(address))) {
+    const forAddress = await allowForAddress(address)
+    if (!forAddress.allowed) {
       return this.#refuse(
         ctx,
         wantsJson,
         429,
-        t('marketing_tools.contact.form_errors.address_limit'),
+        t('marketing_tools.contact.form_errors.address_limit', {
+          requests: forAddress.requests,
+          minutes: forAddress.minutes,
+        }),
         raw
       )
     }
@@ -126,12 +137,12 @@ export default class PublicToolsController {
   }
 
   async demo(ctx: HttpContext) {
-    publicHeaders(ctx)
+    await publicHeaders(ctx)
     return ctx.inertia.render('public/demo', { site: await siteProps() } as never)
   }
 
   async pricingCalculator(ctx: HttpContext) {
-    publicHeaders(ctx)
+    await publicHeaders(ctx)
     return ctx.inertia.render('public/pricing_calculator', { site: await siteProps() } as never)
   }
 
@@ -195,7 +206,7 @@ export default class PublicToolsController {
   }
 
   async #contactPage(ctx: HttpContext, props: ContactPageProps, cache = true) {
-    publicHeaders(ctx, { cache })
+    await publicHeaders(ctx, { cache })
     return ctx.inertia.render('public/contact', {
       site: await siteProps(),
       turnstile: await Turnstile.widget(),

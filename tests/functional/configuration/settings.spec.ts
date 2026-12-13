@@ -65,6 +65,68 @@ test.group('Configuration | settings service', (group) => {
     assert.equal(await motion(), 'reduce')
   })
 
+  test('getMany reads the stamps of several keys with one query (display settings)', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    await writeRaw({ key: 'display.motion', level: 'user', user_id: a.user.id, value: 'full' })
+    await writeRaw({ key: 'display.keyboard_shortcuts', level: 'global', value: false })
+    const keys = ['display.motion', 'display.keyboard_shortcuts', 'display.sidebar_collapsed']
+
+    await SchoolContext.run({ schoolId: null, userId: a.user.id }, () =>
+      tenantTransaction(async (trx) => {
+        const tables: string[] = []
+        const counting = new Proxy(trx, {
+          get(target, property) {
+            if (property === 'from') {
+              return (table: string) => {
+                tables.push(table)
+                return target.from(table)
+              }
+            }
+            const value = Reflect.get(target, property, target)
+            return typeof value === 'function' ? value.bind(target) : value
+          },
+        }) as TransactionClientContract
+        const count = (table: string) => tables.filter((name) => name === table).length
+
+        const values = await settings.getMany(keys, { userId: a.user.id, client: counting })
+        assert.deepEqual(values, {
+          'display.motion': 'full',
+          'display.keyboard_shortcuts': false,
+          'display.sidebar_collapsed': false,
+        })
+        assert.equal(count('config_stamps'), 1, 'one stamps query for three keys')
+        assert.equal(count('setting_values'), 1, 'one rows query for three keys')
+
+        // Warm: the stamps are compared once more (cacheTtl 0), no rows are read.
+        tables.length = 0
+        await settings.getMany(keys, { userId: a.user.id, client: counting })
+        assert.equal(count('config_stamps'), 1)
+        assert.equal(count('setting_values'), 0)
+      })
+    )
+
+    // The display settings reader asks for the three keys in one call.
+    const getMany = settings.getMany
+    let calls = 0
+    settings.getMany = function (this: typeof settings, ...args: Parameters<typeof getMany>) {
+      calls += 1
+      return getMany.apply(this, args)
+    } as typeof getMany
+    try {
+      const display = await displaySettingsOf(a.user)
+      assert.deepEqual(display, {
+        motion: 'full',
+        keyboardShortcuts: false,
+        sidebarCollapsed: false,
+      })
+      assert.equal(calls, 1)
+    } finally {
+      settings.getMany = getMany
+    }
+  })
+
   test('within the cache time a value is reused; after it the stamps bring the change', async ({
     assert,
   }) => {

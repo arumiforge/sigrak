@@ -1,9 +1,9 @@
 # RS-73 — Configuration core
 
 - **Phase:** R (side task, before R5, D-566)
-- **Status:** in-progress (part e next)
+- **Status:** in-progress (part f next)
 - **Tier:** high (D-542): new tables with row-level security, the change and approval path for every setting, Pemilik's 2FA step, secrets
-- **Owner:** next session (part e)
+- **Owner:** — (part f next)
 - **Agents and skills:** orchestrator (main session); `database` (migrations, RLS), `backend` (services, readers, tests), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-web` (permissions, secrets, audit), `sigrak-review`
 - **Approver:** developer (code, D-541); owner for the defaults marked "owner to confirm"
 - **Approving PR:** one per part (below)
@@ -32,8 +32,8 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 | b | **Change flow and Persetujuan:** `setting_change_requests`, `setting_change_items`, `config_versions`; the routes of §7.1 (Pemilik with a fresh TOTP that is never accepted twice, `pending_owner`, `ownerOnly`, operator and principal), states and conflicts of §7.2 and §7.4, Ringkasan perubahan data (§8, `affects`); audit rows with old → new (§11.1, new subject types); today's console writes (`writeSetting` callers, `settings.setGlobal`) go through the flow; a minimal Persetujuan page for Pemilik and the principal's approval. The business ranges in validators and forms (`TRIAL_INPUT_RANGE`, `TRIAL_DAYS_RANGE`, the 365-day cap, `QUOTA_RANGE`, `SIGN_IN_LIMITS` min/max) go; only the type checks of §3.1 stay (D-559); `schools.trial_days` becomes the school level of `trial.default_days`. The part a cache-key point is covered: a school's values are cached only when read in their own school transaction. Moved on: the operator's propose and withdraw screens to part e (no school-changeable entries exist yet), logging a principal's rejection in the school log to part d, item names and types in Persetujuan to RS-77 | done | #138 |
 | c | **Integrations and AI models folded in:** `integration_settings` per field with `secret` entries (`value_encrypted`, `••••` + last 4, never in audit or history) and `ai_purpose_models` as `ai.purpose.<purpose>.models` (§5); their console pages through the flow; env wins as today. From the part a review: mask `from`/`to` of secret entries in `staff_activity_logs`; revoke column SELECT on `setting_values.value_encrypted` from `sigrak_app` and `sigrak_staff_readonly` | done | #142 |
 | d | **History, restore, schedule, school log, layer proposals:** Riwayat versi and restore as an usulan (§9), `starts_at` with the `ApplyScheduledChanges` job (§10), the school's log under RLS (§11.2), layer proposals to `pending_owner` after the area approval (§7.1). From part b: a principal's rejection in the school log | done | #143 |
-| e | **Inventory wired in:** the remaining entries of `settings-inventory.md` whose build task is RS-73 added to the registry per area and their hard-coded readers switched to `settings.get`, one sub-agent per area in parallel; each area keeps its tests green. From the part a review: read the stamps once for several keys of one scope (the three display keys today) | todo | — |
-| f | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built | todo | — |
+| e | **Inventory wired in:** the remaining entries of `settings-inventory.md` whose build task is RS-73 added to the registry per area and their hard-coded readers switched to `settings.get`, one sub-agent per area in parallel; each area keeps its tests green. From the part a review: read the stamps once for several keys of one scope (the three display keys today) | done | #152 |
+| f | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built. From part e: `theme.tokens` written into `resources/views/inertia_layout.edge` with the theme class set before the page draws (D-574) | todo | — |
 
 ## Output
 
@@ -45,7 +45,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 - [x] Part b: change flow, Persetujuan and audit; tests of §18 for the change flow.
 - [x] Part c: integrations and AI models folded in; secrets never shown or logged.
 - [x] Part d: history, restore, schedule, school log, layer proposals.
-- [ ] Part e: inventory entries in the registry and their readers switched.
+- [x] Part e: inventory entries in the registry and their readers switched.
 - [ ] Part f: packages, secret scan, doc sync.
 
 ## Result
@@ -87,3 +87,12 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 - Review (commit `eabd0528`): qa and security approve with fixes; fixes in `5e46c1cd`…`28ba800d` (re-check at apply, per-request errors, 12-month cap, translated layer notes, lock order, history key filter). Accepted in D-573: the RLS policy is wider than the log (filter in the app); a restore refusal confirms that a version ID exists. Re-check at `6c9fb326`: qa approve, security pass with notes; fixes in the next commit (a change Pemilik approved fails if that account is no longer an active Pemilik; a layer withdraw racing Pemilik's decision is refused instead of risking a deadlock).
 - Deferred: cancelling a school-origin scheduled change, and a `max` on the start-time field; the school re-check reads memberships only (a disabled school account is assumed to end them) (school proposals cannot set a start yet; part e with the operator screens). Screenshots at 360 and 1280 px not taken.
 - Approving PR: #143.
+
+### Part e
+
+- Registry files per area (`schools_users`, `content_curriculum`, `appearance`, `business`, `integrations`, `system`, `settings`, `ai`) with labels per registry file in `resources/lang/id/setting_labels/<file>.json` (served as `settings.<key>.label`); about 130 inventory entries added, their readers switched to `settings.get` or `settings.getMany` (one stamps query for several keys; the display reader uses it). New types `date` and `map`; `ref` checks codes; `colour` entries carry `contrastPairs` (boot check plus a `low_contrast` refusal).
+- Areas: sign-in, 2FA, session, password and IP allowlist values; limits; calendar, timetable, Tahun Ajaran and region change fallbacks; public cache; prices, early access and site menus; navigation menus and `G` letters; display, toasts, page size and theme; AI gateway, circuit breaker and limits; job times, system health, retention, download links and the upload limit (a provider at start).
+- Pengaturan sekolah (`/pengaturan-sekolah`): operators propose through Ringkasan (applies, goes to the principal, or waits as Terjadwal), withdraw their own; the principal cancels any scheduled school change ("Batalkan jadwal", also on Persetujuan); a school proposal on a key locked above is refused; the staff Ringkasan start time has a 12-month `max`. D-574 (default, owner to confirm).
+- Review (commit `cdd2cff6`): qa changes needed (props no page read, readers missing, map legend ignoring the small-count limit); security changes needed (the Gemini address could send teachers' keys to any host). Fixes: an `allowed` rule on the Gemini address (https on googleapis.com, Pemilik only, a bad stored value falls back) and no redirects on Gemini calls; `locked_above` refused on summary, write and apply; `ip_allowlist.max_days` Pemilik only; the timetable, Tahun Ajaran, invite role and map legend props read on their pages. Re-check at `98b07cc4`: qa approve (two notes, fixed: hidden days with an opening row, shared-view legend labels), security approve. Full suite 1100 passed.
+- Deferred (D-574): `storage.private.s3.*` and the storage drivers; `display.category_hues`, `maps.count_colours`; `staff.scope_*` (RS-74); `theme.tokens` into the page template and the theme class before first paint (part f); the other `locale.timezone` readers; `currentSchoolYear()` with a configurable start; list sizes other than 50 (RS-77); "Pulihkan" for schools; copy that says "satu bulan" instead of following `early_access.beta_length_months`; `trial.*` changed with `settings.manage` where the inventory says `trials.manage`; a Tampilan screen for the new per-person choices; option names for choice settings shown to schools. Screenshots at 360 and 1280 px not taken.
+- Approving PR: #152.

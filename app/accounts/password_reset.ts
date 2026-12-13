@@ -9,21 +9,27 @@ import PasswordResetMail from '#mails/password_reset_mail'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import { normalizeEmail } from '#accounts/invitations'
 import { spendConfirmationLinks } from '#accounts/email_confirmation'
+import { settings } from '#configuration/settings'
 
 /**
  * "Lupa kata sandi" for school users (D-183). The request gets the same
  * answer whether or not the email has an account. A link works once,
- * for 60 minutes; asking again replaces the open link. Using a link
+ * for 60 minutes by default (`accounts.password_reset_valid_minutes`);
+ * asking again replaces the open link. Using a link
  * also marks the email as verified, since only its reader has it.
  */
-export const RESET_VALID_MINUTES = 60
-
 /**
  * Reset mails per account: the per-IP limit is loose because schools
  * share one IP (D-479), so a mailbox is protected here. Requests over
- * the limit get the same neutral answer and send nothing.
+ * the limit get the same neutral answer and send nothing. 3 per 15
+ * minutes by default (`limits.reset_mails_per_account`, Pemilik only).
  */
-const resetMails = () => limiter.use({ requests: 3, duration: '15 minutes' })
+async function resetMails() {
+  const { requests, window } = await settings.get<{ requests: number; window: number }>(
+    'limits.reset_mails_per_account'
+  )
+  return limiter.use({ requests, duration: `${window} minutes` })
+}
 
 export async function requestPasswordReset(email: string) {
   const user = await User.query()
@@ -31,12 +37,14 @@ export async function requestPasswordReset(email: string) {
     .first()
   if (!user) return
 
-  await resetMails().attempt(`reset_mail_${user.id}`, () => sendResetLink(user))
+  const limit = await resetMails()
+  await limit.attempt(`reset_mail_${user.id}`, () => sendResetLink(user))
 }
 
 async function sendResetLink(user: User) {
   const { token, hash } = newToken()
-  const expiresAt = DateTime.now().plus({ minutes: RESET_VALID_MINUTES })
+  const minutes = await settings.get<number>('accounts.password_reset_valid_minutes')
+  const expiresAt = DateTime.now().plus({ minutes })
   await db.transaction(async (trx) => {
     await PasswordResetToken.query({ client: trx }).where('user_id', user.id).delete()
     await PasswordResetToken.create(

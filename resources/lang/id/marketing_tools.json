@@ -65,8 +65,8 @@
     },
     "form_errors": {
       "origin": "Pesan belum terkirim karena dikirim dari luar situs SIGRAK. Buka sigrak.com/kontak, lalu kirim lagi dari sana.",
-      "busy": "Banyak pesan dikirim dari jaringan ini dalam beberapa menit terakhir. Coba kirim lagi 10 menit lagi.",
-      "address_limit": "Anda sudah mengirim 3 pesan dalam satu jam terakhir. Kami akan membalasnya. Bila ada tambahan, kirim lagi 1 jam lagi.",
+      "busy": "Banyak pesan dikirim dari jaringan ini dalam beberapa menit terakhir. Coba kirim lagi {minutes} menit lagi.",
+      "address_limit": "Anda sudah mengirim {requests} pesan dalam {minutes} menit terakhir. Kami akan membalasnya. Bila ada tambahan, kirim lagi {minutes} menit lagi.",
       "network": "Pesan belum terkirim. Periksa sambungan internet, lalu kirim lagi. Isi formulir tetap ada di halaman ini.",
       "unknown": "Pesan belum terkirim karena ada gangguan di sisi kami. Coba kirim lagi beberapa menit lagi."
     },

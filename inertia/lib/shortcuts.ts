@@ -64,9 +64,6 @@ export type TargetLike = {
   closest?: (selector: string) => unknown
 }
 
-/** Time between `G` and the second letter. */
-export const SEQUENCE_TIMEOUT = 1200
-
 const DEV = (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true
 
 const KEY_ALIASES: Record<string, string> = {
@@ -249,6 +246,8 @@ export type DispatchContext = {
   /** The first press of a sequence, if one is waiting. */
   pending: Pending
   now: number
+  /** Time allowed between `G` and the second letter, in ms (`display.shortcut_sequence_seconds`). */
+  sequenceMs: number
 }
 
 export type DispatchResult = { def: ShortcutDef | null; pending: Pending }
@@ -279,7 +278,9 @@ export function resolveKeydown(
   const parsed = candidates.map((def) => ({ def, combos: parseKeys(def.keys) }))
 
   const pending =
-    context.pending && context.now - context.pending.at <= SEQUENCE_TIMEOUT ? context.pending : null
+    context.pending && context.now - context.pending.at <= context.sequenceMs
+      ? context.pending
+      : null
   if (pending) {
     const done = parsed.find(
       ({ combos }) =>
@@ -405,7 +406,13 @@ export function handleKeydown(
   {
     singleKeyEnabled,
     commandLayerOpen = false,
-  }: { singleKeyEnabled: boolean; commandLayerOpen?: boolean }
+    sequenceMs,
+  }: {
+    singleKeyEnabled: boolean
+    commandLayerOpen?: boolean
+    /** `display.shortcut_sequence_seconds` in ms (shared `preferences` prop). */
+    sequenceMs: number
+  }
 ): boolean {
   const target = (event.composedPath?.()[0] ?? event.target) as TargetLike | null
   const result = resolveKeydown(entries, event, {
@@ -415,6 +422,7 @@ export function handleKeydown(
     foreignLayerOpen: openLayerCount() > (commandLayerOpen ? 1 : 0),
     pending,
     now: Date.now(),
+    sequenceMs,
   })
   pending = result.pending
   if (!result.def) return false

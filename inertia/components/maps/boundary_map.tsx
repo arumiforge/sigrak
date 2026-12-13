@@ -14,7 +14,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { Protocol } from 'pmtiles'
-import { COUNT_BREAKS, COUNT_COLORS, type CountLevel } from '~/components/maps/count_steps'
+import { fillSteps, type CountLevel, type CountSteps } from '~/components/maps/count_steps'
 import { useReducedMotionPreference } from '~/lib/motion_preference'
 
 /**
@@ -61,6 +61,8 @@ type Props = {
   basemapUrl: string | null
   basemap: boolean
   counts: MapCounts | null
+  /** Colour steps from the settings (RS-73); the defaults when absent. */
+  countSteps?: CountSteps
   selection: MapSelection | null
   credit: string
   osmCredit: string
@@ -87,18 +89,10 @@ const VILLAGE_ZOOM = 10
 const LINE_ZOOM = 10
 
 /** No colour without a count; "<5" (0) and 1–4 share the first step. */
-function fillColor(level: CountLevel): ExpressionSpecification {
-  return [
-    'case',
-    ['==', ['feature-state', 'count'], null],
-    'rgba(0, 0, 0, 0)',
-    [
-      'step',
-      ['feature-state', 'count'],
-      COUNT_COLORS[0],
-      ...COUNT_BREAKS[level].flatMap((from, index) => [from, COUNT_COLORS[index + 1]] as const),
-    ],
-  ]
+function fillColor(level: CountLevel, steps?: CountSteps): ExpressionSpecification {
+  const [first, ...rest] = fillSteps(level, steps)
+  const step: ExpressionSpecification = ['step', ['feature-state', 'count'], first, ...rest]
+  return ['case', ['==', ['feature-state', 'count'], null], 'rgba(0, 0, 0, 0)', step]
 }
 
 const definitive: FilterSpecification = ['==', ['get', 'status'], DEFINITIVE]
@@ -197,7 +191,7 @@ function buildStyle(props: Props): StyleSpecification {
       'source': SOURCE,
       'source-layer': 'kabupaten',
       'paint': {
-        'fill-color': fillColor('regency'),
+        'fill-color': fillColor('regency', props.countSteps),
         'fill-opacity': ['step', ['zoom'], 0.8, DISTRICT_ZOOM, 0],
       },
     },
@@ -207,7 +201,7 @@ function buildStyle(props: Props): StyleSpecification {
       'source': SOURCE,
       'source-layer': 'kecamatan',
       'paint': {
-        'fill-color': fillColor('district'),
+        'fill-color': fillColor('district', props.countSteps),
         'fill-opacity': ['step', ['zoom'], 0, DISTRICT_ZOOM, 0.8, VILLAGE_ZOOM, 0],
       },
     },
@@ -217,7 +211,7 @@ function buildStyle(props: Props): StyleSpecification {
       'source': SOURCE,
       'source-layer': 'desa',
       'minzoom': VILLAGE_ZOOM,
-      'paint': { 'fill-color': fillColor('village'), 'fill-opacity': 0.75 },
+      'paint': { 'fill-color': fillColor('village', props.countSteps), 'fill-opacity': 0.75 },
     },
     // Zoomed out: district lines (not when zoomed out furthest) and
     // regency lines, dashed (their status is mixed).

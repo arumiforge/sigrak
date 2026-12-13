@@ -11,7 +11,8 @@ import { unreadCount } from '#publishing/announcement_feed'
 import { helpUnreadProp, supportSessionProp } from '#help/shared_props'
 import { betaUntilFor } from '#early_access/beta'
 import { touchLastActive } from '#accounts/last_active'
-import { displaySettingsFor } from '#accounts/display_settings'
+import { interfaceSettingsFor } from '#configuration/shared/display'
+import { navigationSettingsFor } from '#configuration/shared/navigation'
 
 /**
  * Who is signed in, in the shape every layout needs. Only the guard of
@@ -41,7 +42,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     const betaUntil = appUser ? await betaUntilFor(appUser, ctx.membership?.schoolId ?? null) : null
     // The account is in use (retention of approved applications, D-502).
     if (appUser) await touchLastActive(appUser)
-    const display = await displaySettingsFor(auth?.user)
+    const { display, preferences } = await interfaceSettingsFor(auth?.user)
 
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
@@ -86,9 +87,13 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
        * *Pintasan keyboard* switch is read by the shortcuts (UX-04).
        */
       display: ctx.inertia.always(display),
+      /** Theme, table density, `G` gap and toast times (settings `display.*`, `feedback.*`). */
+      preferences: ctx.inertia.always(preferences),
       /** app.: requests with unread replies (R2-06, D-320); admin.: the open support session (D-341). */
       helpUnread: () => helpUnreadProp(auth?.user),
       supportSession: () => supportSessionProp(auth?.user),
+      /** The area's menus and `G` letters (settings `nav.*`, RS-73). */
+      navigation: () => navigationSettingsFor(areaForHost(request?.hostname()) ?? null),
       messages: messagesFor(locale, [...SHARED_NAMESPACES, ...(ctx.translationNamespaces ?? [])]),
     }
   }

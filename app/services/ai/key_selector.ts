@@ -1,12 +1,21 @@
 import { DateTime } from 'luxon'
-import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import redis from '@adonisjs/redis/services/main'
-import type { AiConfig } from '#config/ai'
+import {
+  AI_CIRCUIT_BREAKER_KEYS,
+  AI_DAILY_LIMIT_KEY,
+  type DailyLimit,
+} from '#configuration/registry/ai'
+import { settings } from '#configuration/settings'
 import AiCredential from '#models/ai_credential'
 
 const store = () => redis.connection('ai')
-const settings = () => app.config.get<AiConfig>('ai')
+
+/** The daily limit of a model (`ai.daily_limit_per_key`); undefined when it is not counted. */
+async function dailyLimitOf(model: string): Promise<number | undefined> {
+  const limits = await settings.get<DailyLimit[]>(AI_DAILY_LIMIT_KEY)
+  return limits.find((row) => row.model === model)?.limit
+}
 
 /** Google resets daily quotas at midnight Pacific time. */
 const PACIFIC = 'America/Los_Angeles'
@@ -74,21 +83,23 @@ export const keyHealth = {
   },
 
   /**
-   * A transient failure or timeout. After `threshold` in a row the
-   * circuit opens; when it ends, the key gets calls again and the next
+   * A transient failure or timeout. After `ai.circuit_breaker.failure_threshold`
+   * in a row the circuit opens for `ai.circuit_breaker.open_minutes`; when it ends, the key gets calls again and the next
    * failure reopens it at once (one probe).
    */
   async recordFailure(credentialId: number) {
-    const { threshold, openMs } = settings().circuitBreaker
+    const values = await settings.getMany(Object.values(AI_CIRCUIT_BREAKER_KEYS))
+    const threshold = values[AI_CIRCUIT_BREAKER_KEYS.failureThreshold] as number
+    const openMinutes = values[AI_CIRCUIT_BREAKER_KEYS.openMinutes] as number
     await db.rawQuery(
       `UPDATE ai_credentials
           SET consecutive_failures = consecutive_failures + 1,
               circuit_open_until = CASE
-                WHEN consecutive_failures + 1 >= ? THEN now() + (? * interval '1 millisecond')
+                WHEN consecutive_failures + 1 >= ? THEN now() + (? * interval '1 minute')
                 ELSE circuit_open_until END,
               updated_at = now()
         WHERE id = ?`,
-      [threshold, openMs, credentialId]
+      [threshold, openMinutes, credentialId]
     )
   },
 
@@ -119,7 +130,7 @@ export class KeySelector {
     }
 
     const now = DateTime.now()
-    const limit = settings().dailyLimits[model]
+    const limit = await dailyLimitOf(model)
     const usable: AiCredential[] = []
     let availableAt: DateTime | null = null
     const later = (time: DateTime) => {

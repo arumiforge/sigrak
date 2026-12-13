@@ -4,6 +4,11 @@ import ts from 'typescript'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import i18nManager from '@adonisjs/i18n/services/main'
+import {
+  SETTING_LABELS_DIR,
+  SETTING_LABELS_NAMESPACE,
+  aliasSettingLabels,
+} from '#configuration/labels'
 
 /**
  * Checks that keep resources/lang/id complete and plain (design system,
@@ -29,11 +34,37 @@ function flatten(value: unknown, prefix: string, into: Messages, problems: strin
   problems.push(`${prefix}: value must be a string or an object`)
 }
 
+/**
+ * Every lang file as the app loads it: top-level files by name, the
+ * setting labels of `setting_labels/<registry file>.json` served under
+ * `settings.` (app/configuration/labels.ts).
+ */
 function loadLang() {
   const messages: Messages = {}
   const problems: string[] = []
   const namespaces: string[] = []
-  for (const file of readdirSync(LANG_DIR).sort()) {
+  for (const entry of readdirSync(LANG_DIR, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  )) {
+    if (entry.isDirectory() && entry.name === SETTING_LABELS_DIR) {
+      const labels: Messages = {}
+      for (const file of readdirSync(join(LANG_DIR, entry.name)).sort()) {
+        if (!file.endsWith('.json')) {
+          problems.push(`${entry.name}/${file}: only .json files belong in ${entry.name}`)
+          continue
+        }
+        const parsed: unknown = JSON.parse(readFileSync(join(LANG_DIR, entry.name, file), 'utf8'))
+        flatten(parsed, `${entry.name}.${file.replace(/\.json$/, '')}`, labels, problems)
+      }
+      try {
+        Object.assign(messages, aliasSettingLabels({ id: labels }).id)
+      } catch (error) {
+        problems.push((error as Error).message)
+      }
+      namespaces.push(SETTING_LABELS_NAMESPACE)
+      continue
+    }
+    const file = entry.name
     if (!file.endsWith('.json')) {
       problems.push(`${file}: only .json files belong in resources/lang/id`)
       continue
@@ -43,7 +74,7 @@ function loadLang() {
     const parsed: unknown = JSON.parse(readFileSync(join(LANG_DIR, file), 'utf8'))
     flatten(parsed, namespace, messages, problems)
   }
-  return { messages, namespaces, problems }
+  return { messages, namespaces: [...new Set(namespaces)], problems }
 }
 
 function walk(dir: string, extensions: string[]): string[] {

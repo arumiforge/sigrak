@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Form, Link, router } from '@inertiajs/react'
 import { RequestCard, type ChangeRequest } from '~/components/configuration/change_list'
 import { Icon } from '~/components/icon'
+import { ConfirmDialog } from '~/components/patterns/confirm_dialog'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { FormField } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
@@ -29,6 +30,23 @@ export default function SchoolApprovals({ waiting, scheduled, decided }: Props) 
   const [rejecting, setRejecting] = useState<number | null>(null)
   const [note, setNote] = useState('')
   const [processing, setProcessing] = useState(false)
+  const [cancelling, setCancelling] = useState<number | null>(null)
+
+  /** "Batalkan jadwal" (part e): the change never applies; back to this page. */
+  function cancelSchedule(id: number) {
+    router.post(
+      `/pengaturan-sekolah/usulan/${id}/tarik`,
+      { back: 'approvals' },
+      {
+        preserveScroll: true,
+        onStart: () => setProcessing(true),
+        onFinish: () => {
+          setProcessing(false)
+          setCancelling(null)
+        },
+      }
+    )
+  }
 
   function reject(id: number) {
     router.post(
@@ -128,7 +146,21 @@ export default function SchoolApprovals({ waiting, scheduled, decided }: Props) 
             <ul className="space-y-3">
               {scheduled.map((request) => (
                 <li key={request.id}>
-                  <RequestCard request={request} />
+                  <RequestCard
+                    request={request}
+                    actions={
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive-outline"
+                        onClick={() => setCancelling(request.id)}
+                        data-testid={`cancel-schedule-${request.id}`}
+                      >
+                        <Icon name="calendar" size={16} />
+                        {t('configuration.approvals.withdraw_scheduled')}
+                      </Button>
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -152,6 +184,17 @@ export default function SchoolApprovals({ waiting, scheduled, decided }: Props) 
           )}
         </section>
       </div>
+
+      <ConfirmDialog
+        open={cancelling !== null}
+        onOpenChange={(open) => !open && setCancelling(null)}
+        title={t('configuration.school_settings.cancel_schedule_title')}
+        description={t('configuration.school_settings.cancel_schedule_description')}
+        confirmLabel={t('configuration.approvals.withdraw_scheduled')}
+        destructive
+        processing={processing}
+        onConfirm={() => cancelling !== null && cancelSchedule(cancelling)}
+      />
 
       <ResponsiveDialog
         open={rejecting !== null}

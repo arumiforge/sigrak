@@ -12,7 +12,7 @@ import { Select } from '~/components/school_year/fields'
 import {
   DayGroups,
   StatusLine,
-  WEEKDAYS,
+  shownWeekdays,
   minutesOf,
   rowTitle,
   type Row,
@@ -43,6 +43,8 @@ type Props = {
   }
   subjectOptions: { code: string; name: string; hasTeacher: boolean }[]
   warnings: string[]
+  /** The school's `timetable.weekdays`; Monday to Saturday when absent. */
+  weekdays?: number[]
 }
 
 const STATUS_TONE: Record<SubjectStatus, StatusTone> = {
@@ -100,11 +102,14 @@ export default function ClassTimetable({
   summary,
   subjectOptions,
   warnings,
+  weekdays,
 }: Props) {
   const t = useT()
   const readOnly = year.closed
   const [editing, setEditing] = useState<string | null>(null)
   const editRow = rows.find((row) => row.publicId === editing)
+  // Days a row can be put on: the setting's days (`timetable.weekdays`).
+  const formDays = shownWeekdays(weekdays)
 
   return (
     <>
@@ -156,6 +161,7 @@ export default function ClassTimetable({
           >
             <DayGroups
               rows={rows}
+              weekdays={weekdays}
               dense
               renderActions={
                 readOnly
@@ -177,8 +183,9 @@ export default function ClassTimetable({
             <Section title={t('timetable.class.add_title')}>
               <SlotForm
                 key="new"
-                row={newRowDefaults(rows, 1)}
+                row={newRowDefaults(rows, formDays[0])}
                 rows={rows}
+                weekdays={formDays}
                 action={`/kelas/${schoolClass.publicId}/jadwal`}
                 subjectOptions={subjectOptions}
                 editing={false}
@@ -200,6 +207,7 @@ export default function ClassTimetable({
                   key={editRow.publicId}
                   row={editRow}
                   rows={rows}
+                  weekdays={formDays}
                   action={`/kelas/${schoolClass.publicId}/jadwal/${editRow.publicId}/ubah`}
                   subjectOptions={subjectOptions}
                   editing
@@ -329,6 +337,7 @@ function RowActions({ row, classId, onEdit }: { row: Row; classId: string; onEdi
 function SlotForm({
   row,
   rows,
+  weekdays,
   action,
   subjectOptions,
   editing,
@@ -336,6 +345,7 @@ function SlotForm({
 }: {
   row: Row
   rows: Row[]
+  weekdays: number[]
   action: string
   subjectOptions: Props['subjectOptions']
   editing: boolean
@@ -379,7 +389,7 @@ function SlotForm({
             name="weekday"
             value={weekday}
             onChange={changeDay}
-            options={WEEKDAYS.map((day) => ({
+            options={shownWeekdays(weekdays, [row.weekday]).map((day) => ({
               value: String(day),
               label: dayName(t, day),
             }))}

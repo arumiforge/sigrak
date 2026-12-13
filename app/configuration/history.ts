@@ -36,7 +36,8 @@ import { hasSecret, type RowLevel, type SettingValue } from './types.js'
  * - The school's log reads under RLS: its own school's versions and the
  *   Global and Wilayah versions on its chain for entries a school can
  *   hold (never secret or Pemilik-only ones), plus the operator changes
- *   the principal rejected. Staff show as "Tim SIGRAK" with their role,
+ *   the principal rejected and the scheduled changes cancelled before
+ *   their start (part e). Staff show as "Tim SIGRAK" with their role,
  *   never by name (D-568).
  */
 
@@ -243,8 +244,12 @@ export async function restoreInputs(
  * -------------------------------------------------------------------- */
 
 export interface SchoolLogEntry {
-  /** `applied`: a version; `rejected`: an operator change the principal turned down. */
-  kind: 'applied' | 'rejected'
+  /**
+   * `applied`: a version; `rejected`: an operator change the principal
+   * turned down; `cancelled`: a scheduled school change cancelled before
+   * its start ("Batalkan jadwal", D-573).
+   */
+  kind: 'applied' | 'rejected' | 'cancelled'
   key: string
   /** Where the change was made: the school itself, its region or Global. */
   scope: 'school' | 'region' | 'global'
@@ -256,6 +261,8 @@ export interface SchoolLogEntry {
   at: string
   /** The principal's note on a rejection. */
   note: string | null
+  /** A cancelled schedule: the start time it had. */
+  startsAt?: string | null
 }
 
 /** Keys a school's log may show: entries a school can hold, never secret or Pemilik-only. */
@@ -342,6 +349,39 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
         principal_name: string | null
       }[]
 
+      // Scheduled school changes cancelled before their start (withdraw keeps who and when).
+      const cancelled = (await client
+        .from('setting_change_requests as r')
+        .join('setting_change_items as i', 'i.change_request_id', 'r.id')
+        .joinRaw(`LEFT JOIN users u ON u.id = (r.summary #>> '{withdrawn,by,user_id}')::bigint`)
+        .where('r.school_id', schoolId)
+        .where('r.status', 'withdrawn')
+        .whereRaw(`r.summary #>> '{withdrawn,was}' = 'scheduled'`)
+        .whereIn('i.subject_key', keys)
+        .orderBy('r.updated_at', 'desc')
+        .limit(limit)
+        .select(
+          'i.subject_key',
+          'i.old_value',
+          'i.new_value',
+          'i.clears',
+          'r.starts_at',
+          'r.updated_at',
+          'r.summary',
+          'u.name as user_name'
+        )) as {
+        subject_key: string
+        old_value: SettingValue | null
+        new_value: SettingValue | null
+        clears: boolean
+        starts_at: Date | string | null
+        updated_at: Date | string
+        summary: {
+          withdrawn?: { at?: string; by?: { kind?: string; role?: string | null } }
+        } | null
+        user_name: string | null
+      }[]
+
       const entries: SchoolLogEntry[] = [
         ...versions.map((row): SchoolLogEntry => ({
           kind: 'applied',
@@ -367,6 +407,24 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
           at: iso(row.principal_decided_at),
           note: row.decision_note,
         })),
+        ...cancelled.map((row): SchoolLogEntry => {
+          const by = row.summary?.withdrawn?.by
+          return {
+            kind: 'cancelled',
+            key: row.subject_key,
+            scope: 'school',
+            actor:
+              by?.kind === 'staff'
+                ? { kind: 'staff', role: by.role ?? null }
+                : { kind: 'school', name: row.user_name },
+            old: row.old_value,
+            next: row.clears ? null : row.new_value,
+            cleared: row.clears,
+            at: iso(row.summary?.withdrawn?.at ?? row.updated_at),
+            note: null,
+            startsAt: row.starts_at ? iso(row.starts_at) : null,
+          }
+        }),
       ]
       return entries.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)
     },

@@ -12,6 +12,8 @@ import { seedRegionList } from '#regions/region_list'
 import { EarlyAccessApprovedMail, EarlyAccessDeclinedMail } from '#mails/early_access_mails'
 import { trialOf } from '#accounts/trial'
 import { pruneApplications } from '#early_access/retention'
+import { settings } from '#configuration/settings'
+import { setGlobalSetting } from '#tests/settings'
 import { createSchool, createTeacher, testRegions } from '#tests/helpers'
 import {
   cookieOf,
@@ -149,6 +151,37 @@ test.group('Early access | approve and decline', (group) => {
     assert.equal(home.schoolName, 'SD Negeri Uji 3')
     assert.equal(home.regionId, application.regionId)
     assert.equal(home.source, 'early_access_application')
+  })
+
+  test('the free period and the set-password link follow their settings', async ({
+    client,
+    assert,
+  }) => {
+    const { fake } = fakeMail()
+    await setGlobalSetting('early_access.beta_length_months', 2)
+    await setGlobalSetting('early_access.setup_link_valid_days', 3)
+    const application = await pendingApplication('teacher')
+    const { session } = await adminSession(client)
+    await postForm(
+      client,
+      session,
+      `/akses-awal/${application.publicId}/setujui`,
+      {},
+      `/akses-awal/${application.publicId}`
+    )
+    const user = await User.findByOrFail('email', 'guru.mandiri@uji.test')
+    assert.closeTo(user.betaEndsAt!.diff(DateTime.now().plus({ months: 2 }), 'hours').hours, 0, 1)
+    const mail = fake.mails.queued(
+      (queued) => queued instanceof EarlyAccessApprovedMail
+    )[0] as EarlyAccessApprovedMail
+    assert.isDefined(mail)
+    const token = (await db
+      .connection('owner')
+      .from('password_reset_tokens')
+      .where('user_id', user.id)
+      .first()) as { expires_at: Date }
+    const days = DateTime.fromJSDate(token.expires_at).diff(DateTime.now(), 'days').days
+    assert.closeTo(days, 3, 0.01)
   })
 
   test('the WhatsApp number is masked in the list and full on the detail page for deciders', async ({
@@ -364,6 +397,20 @@ test.group('Early access | approve and decline', (group) => {
       await kept.refresh()
       assert.isNotNull(kept.email)
       assert.isNotNull(kept.whatsapp)
+    }
+
+    // A shorter period from the settings (R10) takes the recent one too.
+    try {
+      await setGlobalSetting('retention.early_access.declined_days', 5)
+      assert.deepEqual(await pruneApplications(), {
+        deleted: 1,
+        anonymised: 0,
+        invitationsCleared: 0,
+      })
+      assert.isNull(await EarlyAccessApplication.find(recent.id))
+      assert.isNotNull(await EarlyAccessApplication.find(waiting.id))
+    } finally {
+      settings.clearCache()
     }
   })
 })

@@ -1,0 +1,32 @@
+{
+  "nav": {
+    "app": {
+      "menus": {
+        "label": "Menu aplikasi sekolah per peran",
+        "help": "Menu yang tampil untuk operator, kepala sekolah, guru, dan pengguna tanpa sekolah, sesuai urutannya. Empat atau lima menu pertama mengisi menu bawah di ponsel. Setiap orang tetap hanya melihat menu yang boleh dibuka perannya."
+      }
+    },
+    "console": {
+      "sections": {
+        "label": "Menu konsol per kelompok",
+        "help": "Menu yang tampil di setiap kelompok konsol, sesuai urutannya. Menu yang tidak dicantumkan tidak tampil. Staf tetap hanya melihat menu yang boleh mereka buka."
+      }
+    },
+    "shortcut_letters": {
+      "label": "Huruf pintasan menu",
+      "help": "Huruf setelah G untuk membuka menu, misalnya G lalu L untuk Kalender. Satu huruf per menu di aplikasi sekolah dan di konsol."
+    }
+  },
+  "brand": {
+    "share_image": {
+      "label": "Gambar saat tautan dibagikan",
+      "help": "Gambar yang muncul saat tautan sigrak.com dibagikan di WhatsApp atau media sosial. Ukuran 1200 × 630 piksel. Halaman tertentu bisa memakai gambarnya sendiri."
+    }
+  },
+  "theme": {
+    "tokens": {
+      "label": "Warna dan sudut tema",
+      "help": "Warna utama, warna status, dan kelengkungan sudut untuk mode terang dan gelap. Setiap pasangan warna harus tetap mudah dibaca."
+    }
+  }
+}

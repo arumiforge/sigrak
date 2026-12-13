@@ -7,13 +7,13 @@ import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { Checkbox, Select } from '~/components/school_year/fields'
+import { StatusLine, YearChips, type YearChoice, dayName } from '~/components/timetable/parts'
 import {
-  StatusLine,
-  WEEKDAYS,
-  YearChips,
-  type YearChoice,
-  dayName,
-} from '~/components/timetable/parts'
+  type TimetableFormDefaults,
+  defaultDraftTarget,
+  openingMinutesOf,
+  shownWeekdays,
+} from '~/components/timetable/form_defaults'
 import { formatDateTime } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 
@@ -42,6 +42,8 @@ type Props = {
   settingsSaved: boolean
   classes: { publicId: string; name: string }[]
   drafts: DraftSummary[]
+  /** Weekdays, opening minutes and draft scope from the settings (RS-73). */
+  formDefaults?: TimetableFormDefaults
 }
 
 const DRAFT_TONE: Record<DraftSummary['status'], StatusTone> = {
@@ -74,6 +76,7 @@ export default function ComposeTimetable({
   settingsSaved,
   classes,
   drafts,
+  formDefaults,
 }: Props) {
   const t = useT()
   return (
@@ -96,7 +99,12 @@ export default function ComposeTimetable({
       )}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
-        <SettingsForm frame={frame} preferences={preferences} saved={settingsSaved} />
+        <SettingsForm
+          frame={frame}
+          preferences={preferences}
+          saved={settingsSaved}
+          formDefaults={formDefaults}
+        />
 
         <div className="min-w-0 space-y-4 self-start">
           <Section title={t('timetable.compose.generate_title')}>
@@ -116,7 +124,7 @@ export default function ComposeTimetable({
                     <Select
                       label={t('timetable.compose.target_label')}
                       name="target"
-                      defaultValue="all"
+                      defaultValue={defaultDraftTarget(formDefaults?.draftScope, classes)}
                       options={[
                         {
                           value: 'all',
@@ -176,12 +184,21 @@ function SettingsForm({
   frame,
   preferences,
   saved,
+  formDefaults,
 }: {
   frame: Props['frame']
   preferences: Props['preferences']
   saved: boolean
+  formDefaults: Props['formDefaults']
 }) {
   const t = useT()
+  // The setting's days, plus a saved day that still holds data (lessons or
+  // an opening row), so saving never drops it silently.
+  const days = shownWeekdays(
+    formDefaults?.weekdays,
+    frame.days.filter((day) => day.lessons > 0 || day.opening !== null).map((day) => day.weekday)
+  )
+  const openingMinutes = openingMinutesOf(formDefaults)
   const [switches, setSwitches] = useState(preferences)
   const breakRows = [0, 1, 2].map((index) => frame.breaks[index] ?? null)
 
@@ -208,7 +225,7 @@ function SettingsForm({
                 </div>
               )}
               <div className="space-y-4">
-                {WEEKDAYS.map((weekday, index) => (
+                {days.map((weekday, index) => (
                   <DayFields
                     key={weekday}
                     index={index}
@@ -220,6 +237,7 @@ function SettingsForm({
                         opening: null,
                       }
                     }
+                    openingMinutes={openingMinutes}
                     error={error}
                   />
                 ))}
@@ -287,10 +305,12 @@ function SettingsForm({
 function DayFields({
   index,
   day,
+  openingMinutes,
   error,
 }: {
   index: number
   day: FrameDay
+  openingMinutes: number
   error: (field: string) => string | undefined
 }) {
   const t = useT()
@@ -340,7 +360,7 @@ function DayFields({
             min={5}
             max={120}
             required
-            defaultValue={day.opening?.minutes ?? 30}
+            defaultValue={day.opening?.minutes ?? openingMinutes}
             error={error(`days.${index}.opening_minutes`)}
           />
           {opening === 'activity' && (

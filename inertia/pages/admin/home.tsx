@@ -83,8 +83,10 @@ function Attention({ items }: { items: AttentionItem[] }) {
  */
 export default function AdminHome({ attention }: Props) {
   const t = useT()
-  const { viewer, staffAbilities } = usePage().props
-  const groups = groupBySection(consoleNav(staffAbilities).filter((item) => item.href !== '/'))
+  const { viewer, staffAbilities, navigation } = usePage().props
+  const groups = groupBySection(
+    consoleNav(staffAbilities, navigation?.consoleSections).filter((item) => item.href !== '/')
+  )
 
   return (
     <>

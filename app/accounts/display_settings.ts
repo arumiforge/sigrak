@@ -1,4 +1,4 @@
-import User from '#models/user'
+import type User from '#models/user'
 import StaffUser from '#models/staff_user'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { settings, type SettingOwner } from '#configuration/settings'
@@ -66,31 +66,28 @@ function asOwner<T>(owner: SettingsOwner, work: (client: QueryClientContract) =>
   )
 }
 
-export async function displaySettingsOf(owner: SettingsOwner): Promise<DisplaySettings> {
-  return asOwner(owner, async (client) => {
-    const context = { ...ownerOf(owner), client }
-    const motion = await settings.get<MotionMode>(KEYS.motion, context)
-    const keyboardShortcuts = await settings.get<boolean>(KEYS.keyboardShortcuts, context)
-    const sidebarCollapsed = await settings.get<boolean>(KEYS.sidebarCollapsed, context)
-    return { motion, keyboardShortcuts, sidebarCollapsed }
-  })
+/**
+ * The person's values in force of several keys, read with one stamps
+ * query where RLS shows their own rows (`asOwner`).
+ */
+export function ownSettingsOf<K extends string>(owner: SettingsOwner, keys: readonly K[]) {
+  return asOwner(owner, (client) => settings.getMany(keys, { ...ownerOf(owner), client }))
 }
 
-/**
- * The display settings for the shared Inertia props: the signed-in
- * person's on app. and admin., the defaults for guests and pupils. A
- * failed read gives the defaults too: a display choice never breaks a
- * page (error pages render through the same props).
- */
-export async function displaySettingsFor(viewer: unknown): Promise<DisplaySettings> {
-  if (!(viewer instanceof User) && !(viewer instanceof StaffUser)) {
-    return { ...DEFAULT_DISPLAY_SETTINGS }
+export const DISPLAY_KEYS: readonly string[] = Object.values(KEYS)
+
+/** The display settings out of values read by key (`ownSettingsOf`, `settings.getMany`). */
+export function displaySettingsFrom(values: Record<string, unknown>): DisplaySettings {
+  return {
+    motion: values[KEYS.motion] as MotionMode,
+    keyboardShortcuts: values[KEYS.keyboardShortcuts] as boolean,
+    sidebarCollapsed: values[KEYS.sidebarCollapsed] as boolean,
   }
-  try {
-    return await displaySettingsOf(viewer)
-  } catch {
-    return { ...DEFAULT_DISPLAY_SETTINGS }
-  }
+}
+
+export async function displaySettingsOf(owner: SettingsOwner): Promise<DisplaySettings> {
+  // One stamps query for the three keys (they are compared on every read).
+  return displaySettingsFrom(await ownSettingsOf(owner, DISPLAY_KEYS))
 }
 
 /**

@@ -92,8 +92,11 @@ export function PaletteTrigger({ className }: { className?: string }) {
  * (the same items the sidebar shows). Nothing for guests.
  */
 export function PaletteMount() {
-  const { viewer, area, role, staffAbilities } = usePage().props
+  const { viewer, area, role, staffAbilities, navigation } = usePage().props
   if (!viewer) return null
-  const items = area === 'admin' ? consoleNav(staffAbilities) : appNavFor(role)
+  const items =
+    area === 'admin'
+      ? consoleNav(staffAbilities, navigation?.consoleSections)
+      : appNavFor(role, navigation?.appMenus)
   return <CommandCenter items={items} />
 }

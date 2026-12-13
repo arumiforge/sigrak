@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import type { SettingEntry, SettingType, SettingValue } from '../types.js'
 
 /**
@@ -6,26 +7,34 @@ import type { SettingEntry, SettingType, SettingValue } from '../types.js'
  * "Integrations"). One entry per field, global only; the secrets and
  * the key lists that hold one are stored encrypted (`hasSecret`).
  *
- * No entry names an `env` var: env decides here as before, per
- * integration and not per field, in the readers of
- * `app/integrations/` (mail only while MAIL_MAILER is empty, Turnstile
- * when any TURNSTILE_* is set, the public bucket only while
- * STORAGE_PUBLIC_DRIVER is empty). Changed with `integrations.manage`,
- * the power the integration routes check.
+ * Env decides here as before, per integration and not per field, in
+ * the readers of `app/integrations/` (mail only while MAIL_MAILER is
+ * empty, Turnstile when any TURNSTILE_* is set, the public bucket only
+ * while STORAGE_PUBLIC_DRIVER is empty); only a single value that env
+ * set on its own before names its `env` var (the Gemini base URL).
+ * Changed with `integrations.manage`, the power the integration routes
+ * check.
  */
 
 const text: SettingType = { kind: 'text' }
 const secret: SettingType = { kind: 'secret' }
 
-function integration(key: string, type: SettingType, value: SettingValue): SettingEntry {
+function integration(
+  key: string,
+  type: SettingType,
+  value: SettingValue,
+  envName?: string,
+  extra: Pick<SettingEntry, 'ownerOnly' | 'allowed'> = { ownerOnly: false }
+): SettingEntry {
   return {
+    ...(envName ? { env: envName } : {}),
     key,
     type,
     default: value,
     levels: ['global'],
     lockable: false,
     changeBy: { staff: 'integrations.manage' },
-    ownerOnly: false,
+    ...extra,
     schoolApproval: 'none',
     preview: 'none',
     group: 'system',
@@ -52,6 +61,29 @@ export const AI_TEST_KEY_TYPE: SettingType = {
   },
 }
 
+/** Google's API domain: teachers' Gemini keys go only there. */
+const GEMINI_DOMAIN = 'googleapis.com'
+
+/**
+ * Whether a Gemini base URL may receive teachers' keys: https, a host
+ * equal to or under googleapis.com, no IP literal, no user or password
+ * in the URL. Checked on save and on read (`allowed`); env is the
+ * server's own setting and is not checked.
+ */
+export function isGeminiBaseUrl(value: SettingValue): boolean {
+  if (typeof value !== 'string') return false
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return false
+  }
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return false
+  const host = url.hostname.toLowerCase()
+  if (isIP(host.replace(/^\[|\]$/g, '')) !== 0) return false
+  return host === GEMINI_DOMAIN || host.endsWith(`.${GEMINI_DOMAIN}`)
+}
+
 export const integrationEntries: SettingEntry[] = [
   // SMTP for transactional mail, used while MAIL_MAILER is empty in env.
   integration('mail.smtp.host', text, ''),
@@ -73,6 +105,20 @@ export const integrationEntries: SettingEntry[] = [
   integration('storage.public.s3.bucket', text, ''),
   integration('storage.public.s3.access_key_id', secret, ''),
   integration('storage.public.s3.secret_access_key', secret, ''),
+  // R2, B2, IDCloudHost and MinIO all answer path-style requests (D-484).
+  integration('storage.public.s3.path_style', { kind: 'boolean' }, true),
+  // Keys straight under the bucket root, as before.
+  integration('storage.public.s3.prefix', text, ''),
+
+  // Gemini's REST endpoint for teachers' generations (D-116, D-023); env wins.
+  // Teachers' keys go there: Pemilik only, and only a googleapis.com URL.
+  integration(
+    'integrations.gemini.base_url',
+    text,
+    'https://generativelanguage.googleapis.com/v1beta',
+    'AI_GEMINI_BASE_URL',
+    { ownerOnly: true, allowed: isGeminiBaseUrl }
+  ),
 
   // Tim SIGRAK's AI test keys, several per provider (D-482).
   integration('ai.team_keys', { kind: 'list', of: AI_TEST_KEY_TYPE }, []),

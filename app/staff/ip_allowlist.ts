@@ -6,6 +6,7 @@ import { DateTime } from 'luxon'
 import { logStaffActivity } from '#accounts/activity_log'
 import type StaffUser from '#models/staff_user'
 import { APP_TIMEZONE } from '#services/i18n/format'
+import { settings } from '#configuration/settings'
 import { staffCan, StaffForbiddenException } from './access.js'
 
 /**
@@ -18,11 +19,23 @@ import { staffCan, StaffForbiddenException } from './access.js'
  * sekolah-satu-ip.md).
  */
 
-/** Ranges narrower than these only: a /16 would cover a whole provider. */
-export const MIN_PREFIX = { 4: 24, 6: 48 } as const
+/**
+ * The widest prefix per family, `ip_allowlist.min_prefix` (Pemilik
+ * only): a /16 would cover a whole provider. The default is /24 and /48.
+ */
+export type MinPrefix = { v4: number; v6: number }
 
-/** An entry lasts at most a year; it is added again when still needed. */
-export const MAX_DAYS = 366
+export async function allowlistMinPrefix() {
+  return settings.get<MinPrefix>('ip_allowlist.min_prefix')
+}
+
+/**
+ * Days an entry lasts at most, `ip_allowlist.max_days` (a year by
+ * default); it is added again when still needed.
+ */
+export async function allowlistMaxDays() {
+  return settings.get<number>('ip_allowlist.max_days')
+}
 
 export type AllowlistRefusal =
   | 'invalid_address'
@@ -86,10 +99,14 @@ function privateV6(address: string) {
 }
 
 /**
- * Checks what staff typed ("203.0.113.10" or "203.0.113.0/24") and
- * returns the address and prefix; the database normalises it.
+ * Checks what staff typed ("203.0.113.10" or "203.0.113.0/24") against
+ * the widest prefix allowed and returns the address and prefix; the
+ * database normalises it.
  */
-export function parseAddress(input: string): { address: string; prefix: number; family: 4 | 6 } {
+export function parseAddress(
+  input: string,
+  minPrefix: MinPrefix
+): { address: string; prefix: number; family: 4 | 6 } {
   const [address, prefixText, ...rest] = input.trim().split('/')
   const family = isIP(address)
   if (rest.length > 0 || (family !== 4 && family !== 6)) {
@@ -101,7 +118,9 @@ export function parseAddress(input: string): { address: string; prefix: number; 
   }
   const prefix = prefixText === undefined ? full : Number(prefixText)
   if (prefix > full) throw new AllowlistRefusedException('invalid_address')
-  if (prefix < MIN_PREFIX[family]) throw new AllowlistRefusedException('too_wide')
+  if (prefix < (family === 4 ? minPrefix.v4 : minPrefix.v6)) {
+    throw new AllowlistRefusedException('too_wide')
+  }
   if (family === 4 ? privateV4(address) : privateV6(address)) {
     throw new AllowlistRefusedException('private_address')
   }
@@ -130,10 +149,12 @@ export async function addAllowlistEntry(
   input: { address: string; schoolName: string; reason: string; endsOn: string }
 ) {
   requireManage(staff)
-  const { address, prefix } = parseAddress(input.address)
+  const { address, prefix } = parseAddress(input.address, await allowlistMinPrefix())
   const today = todayWib()
   if (input.endsOn < today) throw new AllowlistRefusedException('ends_on_past')
-  const latest = DateTime.fromISO(today).plus({ days: MAX_DAYS }).toISODate()!
+  const latest = DateTime.fromISO(today)
+    .plus({ days: await allowlistMaxDays() })
+    .toISODate()!
   if (input.endsOn > latest) throw new AllowlistRefusedException('ends_on_far')
 
   return db.transaction(async (trx) => {

@@ -1,6 +1,9 @@
 import { test } from '@japa/runner'
 import { demoCount } from '#maps/demo_counts'
-import { countLabel, maskCounts, showCount, SMALL_COUNT_LIMIT } from '#maps/small_counts'
+import { countLabel, maskCounts, showCount } from '#maps/small_counts'
+
+/** The default of `privacy.small_count_limit` (D-437). */
+const LIMIT = 5
 import { parseRange } from '#maps/tile_archives'
 
 /**
@@ -11,29 +14,28 @@ import { parseRange } from '#maps/tile_archives'
 
 test.group('Maps | the "<5" rule', () => {
   test('shared view: 0 none, 1–4 "<5", 5 and more exact', ({ assert }) => {
-    assert.deepEqual(showCount(0, 'shared'), { kind: 'none' })
+    assert.deepEqual(showCount(0, 'shared', LIMIT), { kind: 'none' })
     for (const count of [1, 2, 3, 4]) {
-      assert.deepEqual(showCount(count, 'shared'), { kind: 'small' }, String(count))
-      assert.equal(countLabel(showCount(count, 'shared')), '<5')
+      assert.deepEqual(showCount(count, 'shared', LIMIT), { kind: 'small' }, String(count))
+      assert.equal(countLabel(showCount(count, 'shared', LIMIT), LIMIT), '<5')
     }
-    assert.deepEqual(showCount(5, 'shared'), { kind: 'exact', value: 5 })
-    assert.equal(countLabel(showCount(1234, 'shared')), '1.234')
-    assert.equal(countLabel(showCount(0, 'shared')), '')
-    assert.equal(SMALL_COUNT_LIMIT, 5)
+    assert.deepEqual(showCount(5, 'shared', LIMIT), { kind: 'exact', value: 5 })
+    assert.equal(countLabel(showCount(1234, 'shared', LIMIT), LIMIT), '1.234')
+    assert.equal(countLabel(showCount(0, 'shared', LIMIT), LIMIT), '')
   })
 
   test("the school's own view shows every count except zero", ({ assert }) => {
-    assert.deepEqual(showCount(0, 'own'), { kind: 'none' })
+    assert.deepEqual(showCount(0, 'own', LIMIT), { kind: 'none' })
     for (const count of [1, 2, 3, 4, 5, 40]) {
-      assert.deepEqual(showCount(count, 'own'), { kind: 'exact', value: count })
+      assert.deepEqual(showCount(count, 'own', LIMIT), { kind: 'exact', value: count })
     }
-    assert.equal(countLabel(showCount(3, 'own')), '3')
+    assert.equal(countLabel(showCount(3, 'own', LIMIT), LIMIT), '3')
   })
 
   test('a broken count is refused, not shown', ({ assert }) => {
-    assert.throws(() => showCount(-1, 'shared'))
-    assert.throws(() => showCount(2.5, 'shared'))
-    assert.throws(() => showCount(Number.NaN, 'own'))
+    assert.throws(() => showCount(-1, 'shared', LIMIT))
+    assert.throws(() => showCount(2.5, 'shared', LIMIT))
+    assert.throws(() => showCount(Number.NaN, 'own', LIMIT))
   })
 
   test('the map payload never carries 1–4 outside the own view', ({ assert }) => {
@@ -44,7 +46,7 @@ test.group('Maps | the "<5" rule', () => {
       ['33.19.02.1004', 5],
       ['33.19.02.1005', 27],
     ])
-    const shared = maskCounts(counts, 'shared')
+    const shared = maskCounts(counts, 'shared', LIMIT)
     assert.deepEqual(shared, {
       '33.19.02.1002': 0,
       '33.19.02.1003': 0,
@@ -52,7 +54,7 @@ test.group('Maps | the "<5" rule', () => {
       '33.19.02.1005': 27,
     })
     for (const value of Object.values(shared)) assert.isFalse(value >= 1 && value <= 4)
-    assert.deepEqual(maskCounts(counts, 'own'), {
+    assert.deepEqual(maskCounts(counts, 'own', LIMIT), {
       '33.19.02.1002': 1,
       '33.19.02.1003': 4,
       '33.19.02.1004': 5,
@@ -60,11 +62,17 @@ test.group('Maps | the "<5" rule', () => {
     })
   })
 
+  test('the limit is a setting: a higher one withholds more', ({ assert }) => {
+    assert.deepEqual(showCount(7, 'shared', 10), { kind: 'small' })
+    assert.equal(countLabel(showCount(7, 'shared', 10), 10), '<10')
+    assert.deepEqual(showCount(7, 'own', 10), { kind: 'exact', value: 7 })
+  })
+
   test('sums are masked after adding the exact counts', ({ assert }) => {
     const villages = [2, 2, 3]
     const district = villages.reduce((sum, count) => sum + count, 0)
-    assert.deepEqual(showCount(district, 'shared'), { kind: 'exact', value: 7 })
-    assert.deepEqual(showCount(1 + 2, 'shared'), { kind: 'small' })
+    assert.deepEqual(showCount(district, 'shared', LIMIT), { kind: 'exact', value: 7 })
+    assert.deepEqual(showCount(1 + 2, 'shared', LIMIT), { kind: 'small' })
   })
 
   test('the synthetic counts are stable and cover none, small and large', ({ assert }) => {

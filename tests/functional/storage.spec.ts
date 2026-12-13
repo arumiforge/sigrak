@@ -14,7 +14,7 @@ import {
   storagePurposes,
   type StoragePurpose,
 } from '#services/storage/purposes'
-import { storageSettingsSeams } from '#services/storage/settings'
+import { publicLocation, storageSettingsSeams } from '#services/storage/settings'
 import {
   deleteFile,
   diskFor,
@@ -166,6 +166,23 @@ test.group('Storage | disks by purpose', (group) => {
     assert.equal(publicDisk.prefix, 'staging/umum/')
   })
 
+  test('the console bucket reads its path style and folder from the settings', async ({
+    assert,
+  }) => {
+    storageSettingsSeams.env('public', undefined)
+    await consoleBucket()
+    let target = await diskFor('announcement_image')
+    assert.equal(target.prefix, '')
+
+    await setGlobalSetting('storage.public.s3.prefix', '/umum/')
+    await setGlobalSetting('storage.public.s3.path_style', false)
+    target = await diskFor('announcement_image')
+    assert.equal(target.source, 'console')
+    assert.equal(target.prefix, 'umum/')
+    const location = await publicLocation()
+    assert.isTrue(location.kind === 's3' && location.s3.pathStyle === false)
+  })
+
   test('the private disk refuses R2, the public bucket and missing keys', async ({ assert }) => {
     storageSettingsSeams.env('public', 's3', R2_BUCKET)
 
@@ -256,7 +273,7 @@ test.group('Storage | private downloads', (group) => {
 
   test('the signed link opens for its user only', async ({ client, assert }) => {
     const { user, session } = await teacherSession(client)
-    const url = downloadUrl(
+    const url = await downloadUrl(
       file,
       { area: 'app', userId: user.id },
       { fileName: 'Bukti Kelas 4.txt' }
@@ -284,7 +301,7 @@ test.group('Storage | private downloads', (group) => {
 
   test('a changed, unsigned or expired link is refused', async ({ client, assert }) => {
     const { user, session } = await teacherSession(client)
-    const url = downloadUrl(file, { area: 'app', userId: user.id })
+    const url = await downloadUrl(file, { area: 'app', userId: user.id })
     const other = await putFile('evidence', 'berkas lain', { extension: 'txt' })
 
     const swapped = url.replace(encodeURIComponent(file.key), encodeURIComponent(other.key))
@@ -294,16 +311,26 @@ test.group('Storage | private downloads', (group) => {
     const unsigned = url.replace(/&?signature=[^&]+/, '')
     assert.equal(await statusOf(open(client, 'app', unsigned, session)), 403)
 
-    const short = downloadUrl(file, { area: 'app', userId: user.id }, { expiresInSeconds: 1 })
+    const short = await downloadUrl(file, { area: 'app', userId: user.id }, { expiresInSeconds: 1 })
     await sleep(1_100)
     assert.equal(await statusOf(open(client, 'app', short, session)), 403)
 
     // Asking for longer than five minutes still gives five at most.
     const long = new URL(
-      downloadUrl(file, { area: 'app', userId: user.id }, { expiresInSeconds: 86_400 })
+      await downloadUrl(file, { area: 'app', userId: user.id }, { expiresInSeconds: 86_400 })
     )
     assert.isTrue(long.searchParams.has('signature'))
     await deleteFile(other)
+  })
+
+  test('links live as long as Pemilik set', async ({ client, assert }) => {
+    const { user, session } = await teacherSession(client)
+    await setGlobalSetting('security.download_link_seconds', 1)
+    // Asking for longer gives the setting's length at most.
+    const url = await downloadUrl(file, { area: 'app', userId: user.id }, { expiresInSeconds: 300 })
+    assert.equal(await statusOf(open(client, 'app', url, session)), 200)
+    await sleep(1_100)
+    assert.equal(await statusOf(open(client, 'app', url, session)), 403)
   })
 
   test('an app link does not open on admin for a staff user with the same id', async ({
@@ -312,10 +339,10 @@ test.group('Storage | private downloads', (group) => {
   }) => {
     const staff = await createStaff(['owner'])
     const session = await signIn(client, 'admin', staff.email)
-    const appUrl = downloadUrl(file, { area: 'app', userId: staff.id })
+    const appUrl = await downloadUrl(file, { area: 'app', userId: staff.id })
     assert.equal(await statusOf(open(client, 'admin', appUrl, session)), 403)
 
-    const adminUrl = downloadUrl(file, { area: 'admin', userId: staff.id })
+    const adminUrl = await downloadUrl(file, { area: 'admin', userId: staff.id })
     const ok = await open(client, 'admin', adminUrl, session)
     ok.assertStatus(200)
     assert.equal(ok.text(), 'bukti penilaian')

@@ -17,6 +17,9 @@ import { defaultOf } from '#configuration/types'
  * - `early_access.invitations_bypass_quota` (D-502): whether an
  *   invitation may go over the quota. Off by default: a link of a full
  *   kind cannot be made and is refused when used.
+ * - `early_access.beta_length_months`, `early_access.invitation_valid_days`,
+ *   `early_access.setup_link_valid_days`: the free period and how long
+ *   the invitation and "Atur kata sandi" links stay valid.
  */
 const ENABLED_KEY = 'features.early_access'
 const BYPASS_KEY = 'early_access.invitations_bypass_quota'
@@ -28,14 +31,20 @@ export const QUOTA_KEYS: Record<EarlyAccessKind, string> = {
 
 export const DEFAULT_QUOTAS: Record<EarlyAccessKind, number> = { school: 20, teacher: 100 }
 
-/** How long the free month is (D-498: one full month). */
-export const BETA_MONTHS = 1
+/** How long the free beta period is, in months (D-498: one full month). */
+export async function betaLengthMonths(): Promise<number> {
+  return settings.get<number>('early_access.beta_length_months')
+}
 
 /** Days an early-access invitation stays valid unless revoked (D-498). */
-export const INVITATION_VALID_DAYS = 14
+export async function invitationValidDays(): Promise<number> {
+  return settings.get<number>('early_access.invitation_valid_days')
+}
 
 /** Days the "Atur kata sandi" link of an approval mail stays valid. */
-export const SETUP_LINK_VALID_DAYS = 7
+export async function setupLinkValidDays(): Promise<number> {
+  return settings.get<number>('early_access.setup_link_valid_days')
+}
 
 /** The value in force while no console value and no env exist. */
 export function earlyAccessDefault(): boolean {

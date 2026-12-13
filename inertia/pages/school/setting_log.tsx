@@ -12,7 +12,7 @@ import { useT } from '~/lib/i18n'
 
 /** `SchoolLogEntry` of app/configuration/history.ts, as the controller shows it. */
 type Entry = {
-  kind: 'applied' | 'rejected'
+  kind: 'applied' | 'rejected' | 'cancelled'
   key: string
   /** The setting's name, already translated. */
   label: string
@@ -25,6 +25,8 @@ type Entry = {
   cleared: boolean
   at: string
   note: string | null
+  /** A cancelled schedule: the start time it had. */
+  startsAt?: string | null
 }
 
 type Row = Entry & { rowId: string }
@@ -61,6 +63,8 @@ export default function SchoolSettingLog({ entries }: Props) {
           <StatusChip tone="destructive" icon>
             {t('configuration.log.rejected')}
           </StatusChip>
+        ) : entry.kind === 'cancelled' ? (
+          <StatusChip tone="neutral">{t('configuration.log.cancelled')}</StatusChip>
         ) : (
           <StatusChip tone="success" icon>
             {t('configuration.log.applied')}
@@ -89,6 +93,11 @@ export default function SchoolSettingLog({ entries }: Props) {
               {entry.cleared ? t('configuration.log.cleared') : format(entry.next)}
             </span>
           </p>
+          {entry.kind === 'cancelled' && entry.startsAt && (
+            <p className="text-sm text-muted-foreground" data-testid="cancelled-starts-at">
+              {t('configuration.log.cancelled_starts_at', { when: when(entry.startsAt) })}
+            </p>
+          )}
           {entry.note && (
             <p className="text-sm break-words text-muted-foreground">
               {t('configuration.log.note', { note: entry.note })}

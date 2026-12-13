@@ -10,9 +10,13 @@ import type { IconName } from '~/components/icon'
  * hidden everywhere, so the site never shows a link to a page that does
  * not exist yet; flip it to `true` in the PR that builds the page. The
  * status page is outside the app (`external: 'status'`, the URL comes
- * from the `site` prop).
+ * from the `site` prop). Which links each menu and footer column shows,
+ * and in what order, is the `site.menus` setting (RS-73), sent in the
+ * `site` prop; `navMenus` and `footerGroups` turn it into links.
  */
 export type SiteLink = {
+  /** The copy key (`marketing.nav.<key>`), the name `site.menus` uses. */
+  key: string
   route: string
   href: string
   label: string
@@ -34,6 +38,7 @@ const link = (
   ready = true,
   hint = true
 ): SiteLink => ({
+  key,
   route,
   href,
   label: `marketing.nav.${key}`,
@@ -94,68 +99,50 @@ export const siteLinks = {
   ),
 } satisfies Record<string, SiteLink>
 
-const l = siteLinks
+/** The links by their copy key (`marketing.nav.<key>`), the name `site.menus` uses. */
+const linksByKey = new Map<string, SiteLink>(
+  Object.values(siteLinks).map((entry) => [entry.key, entry])
+)
 
-/** Desktop mega menus and the phone sheet's groups; Harga is a plain link between them. */
-export const siteMenus: SiteMenu[] = [
-  {
-    label: 'marketing.nav.product',
-    groups: [
-      {
-        label: 'marketing.nav.for_whom',
-        links: [l.forTeachers, l.forPrincipals, l.forOperators, l.forSupervisors],
-      },
-      { label: 'marketing.nav.levels', links: [l.levelSd, l.levelMadrasah] },
-      { label: 'marketing.nav.see_all', links: [l.features, l.demo] },
-    ],
-  },
-  {
-    label: 'marketing.nav.resources',
-    groups: [
-      { label: 'marketing.nav.read', links: [l.announcements, l.stories, l.goodPractice] },
-      { label: 'marketing.nav.follow', links: [l.events, l.whatsNew] },
-      { label: 'marketing.nav.learn', links: [l.guides] },
-    ],
-  },
-  {
-    label: 'marketing.nav.company',
-    groups: [
-      { label: 'marketing.nav.about_us', links: [l.about, l.partners, l.careers] },
-      { label: 'marketing.nav.need_help', links: [l.help, l.contact, l.status] },
-    ],
-  },
-]
+export function linkByKey(key: string): SiteLink | undefined {
+  return linksByKey.get(key)
+}
+
+type MenuGroupValue = { group: string; links: string[] }
+
+/** The `site.menus` value: link keys by group for each mega menu and the footer. */
+export type SiteMenusValue = {
+  product: MenuGroupValue[]
+  resources: MenuGroupValue[]
+  company: MenuGroupValue[]
+  footer: MenuGroupValue[]
+}
+
+/** The three mega menus, in navbar order; Harga is a plain link between them. */
+export const NAV_MENUS = ['product', 'resources', 'company'] as const
+
+function groupsOf(groups: MenuGroupValue[], label: (group: string) => string): SiteLinkGroup[] {
+  return groups.map((group) => ({
+    label: label(group.group),
+    links: group.links.flatMap((key) => {
+      const entry = linksByKey.get(key)
+      return entry ? [entry] : []
+    }),
+  }))
+}
+
+/** Desktop mega menus and the phone sheet's groups (sitemap.md "Navigation"). */
+export function navMenus(menus: SiteMenusValue): SiteMenu[] {
+  return NAV_MENUS.map((menu) => ({
+    label: `marketing.nav.${menu}`,
+    groups: groupsOf(menus[menu], (group) => `marketing.nav.${group}`),
+  }))
+}
 
 /** Footer columns (sitemap.md "Footer"). */
-export const footerColumns: SiteLinkGroup[] = [
-  {
-    label: 'marketing.footer.product',
-    links: [
-      l.features,
-      l.forTeachers,
-      l.forPrincipals,
-      l.forOperators,
-      l.forSupervisors,
-      l.levelSd,
-      l.levelMadrasah,
-      l.pricing,
-      l.pricingCalculator,
-      l.demo,
-    ],
-  },
-  {
-    label: 'marketing.footer.resources',
-    links: [l.announcements, l.events, l.stories, l.goodPractice, l.whatsNew, l.guides],
-  },
-  {
-    label: 'marketing.footer.company',
-    links: [l.about, l.partners, l.careers, l.contact, l.help],
-  },
-  {
-    label: 'marketing.footer.trust',
-    links: [l.security, l.aiPolicy, l.status, l.terms, l.privacy, l.studentData],
-  },
-]
+export function footerGroups(menus: SiteMenusValue): SiteLinkGroup[] {
+  return groupsOf(menus.footer, (group) => `marketing.footer.${group}`)
+}
 
 /** Only the links whose page exists. */
 export function readyLinks(links: SiteLink[]) {

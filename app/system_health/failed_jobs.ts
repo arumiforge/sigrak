@@ -3,6 +3,7 @@ import type { Job, Queue } from 'bullmq'
 import type { QueueName } from '#config/queue'
 import type StaffUser from '#models/staff_user'
 import { logStaffActivity } from '#accounts/activity_log'
+import { settings } from '#configuration/settings'
 import { queue } from '#services/queue/queues'
 import { queueNames } from '#services/queue/wait_metrics'
 import type { QueueOpener } from './queues.js'
@@ -17,14 +18,17 @@ import type { QueueOpener } from './queues.js'
  * name, the first line of the failure reason with e-mail addresses
  * masked, the attempts and the times.
  *
- * Jobs on the `ai` queue are generation steps: when one fails, its
- * generation is already marked failed and the teacher starts again
- * with their own "Coba lagi", so a retry here cannot help. Those jobs
- * can only be removed (R2-09).
+ * Jobs on the queues of `jobs.not_retryable_queues` can only be
+ * removed (R2-09). By default that is the `ai` queue: its jobs are
+ * generation steps; when one fails, its generation is already marked
+ * failed and the teacher starts again with their own "Coba lagi", so a
+ * retry here cannot help and would cost quota.
  */
 
-/** Queues whose failed jobs are not offered "Coba lagi". */
-export const NOT_RETRYABLE_QUEUES: readonly QueueName[] = ['ai']
+/** Queues whose failed jobs are not offered "Coba lagi" (the setting). */
+export async function notRetryableQueues(): Promise<readonly QueueName[]> {
+  return settings.get<QueueName[]>('jobs.not_retryable_queues')
+}
 
 export type FailedJobSource = Pick<Queue, 'getFailed' | 'getJob'>
 
@@ -46,7 +50,7 @@ export type FailedJob = {
   attempts: number
   queuedAt: string
   failedAt: string | null
-  /** False on queues where a retry cannot help (see NOT_RETRYABLE_QUEUES). */
+  /** False on queues where a retry cannot help (see notRetryableQueues). */
   retryable: boolean
 }
 
@@ -74,7 +78,11 @@ export function summarizeReason(reason: string | undefined | null) {
     : firstLine
 }
 
-export function toFailedJob(name: QueueName, job: FailedJobLike): FailedJob {
+export function toFailedJob(
+  name: QueueName,
+  job: FailedJobLike,
+  notRetryable: readonly QueueName[]
+): FailedJob {
   return {
     queue: name,
     id: String(job.id),
@@ -83,7 +91,7 @@ export function toFailedJob(name: QueueName, job: FailedJobLike): FailedJob {
     attempts: job.attemptsMade ?? 0,
     queuedAt: new Date(job.timestamp).toISOString(),
     failedAt: job.finishedOn ? new Date(job.finishedOn).toISOString() : null,
-    retryable: !NOT_RETRYABLE_QUEUES.includes(name),
+    retryable: !notRetryable.includes(name),
   }
 }
 
@@ -101,11 +109,12 @@ export async function listFailedJobs(
   const open = options.open ?? queue
   const names = options.names ?? queueNames
   const perQueue = options.perQueue ?? 25
+  const notRetryable = await notRetryableQueues()
 
   const lists = await Promise.all(
     names.map(async (name) => {
       const jobs = (await open(name).getFailed(0, perQueue - 1)) as FailedJobLike[]
-      return jobs.filter(Boolean).map((job) => toFailedJob(name, job))
+      return jobs.filter(Boolean).map((job) => toFailedJob(name, job, notRetryable))
     })
   )
   return lists
@@ -136,10 +145,11 @@ export async function retryFailedJob(
   id: string,
   options: { open?: QueueOpener<FailedJobSource> } = {}
 ) {
-  if (NOT_RETRYABLE_QUEUES.includes(name)) throw new FailedJobNotRetryableException()
+  const notRetryable = await notRetryableQueues()
+  if (notRetryable.includes(name)) throw new FailedJobNotRetryableException()
   const job = await failedJob(options.open ?? queue, name, id)
   // Read before the retry, which clears the failure reason on the job.
-  const before = toFailedJob(name, job)
+  const before = toFailedJob(name, job, notRetryable)
   await job.retry('failed')
   await logStaffActivity(staff, 'job.retry', 'job', `${name}:${before.id}`, logged(before))
   return before
@@ -153,7 +163,7 @@ export async function removeFailedJob(
   options: { open?: QueueOpener<FailedJobSource> } = {}
 ) {
   const job = await failedJob(options.open ?? queue, name, id)
-  const before = toFailedJob(name, job)
+  const before = toFailedJob(name, job, await notRetryableQueues())
   await job.remove()
   await logStaffActivity(staff, 'job.remove', 'job', `${name}:${before.id}`, logged(before))
   return before

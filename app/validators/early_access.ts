@@ -2,6 +2,7 @@ import vine from '@vinejs/vine'
 import { DAYS_TECHNICAL_MAX } from '#accounts/settings'
 import { normalizeWhatsApp } from '#accounts/phone'
 import { offeredLevels } from '#levels/level_service'
+import { newPasswordField } from '#validators/password_policy'
 
 /**
  * Forms of early access (RS-32, D-498). Names follow the sign-up form;
@@ -47,15 +48,8 @@ const schoolFields = {
   regency: vine.number().withoutDecimals().positive().optional(),
 }
 
-/** Same password rule as the sign-up (D-183). */
-const newPassword = () =>
-  vine
-    .string()
-    .minLength(8)
-    .maxLength(200)
-    .regex(/\p{L}/u)
-    .regex(/\p{N}/u)
-    .confirmed({ confirmationField: 'password_confirmation' })
+/** Same password rule as the sign-up (D-183, `security.password.*`). */
+const newPassword = () => newPasswordField('user')
 
 /**
  * /daftar while early access is on: a school (its operator) or a

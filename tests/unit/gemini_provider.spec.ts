@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { test } from '@japa/runner'
 import { AIError, type ProviderCall } from '#services/ai/contracts'
 import { GeminiProvider, classifyGeminiError } from '#services/ai/gemini_provider'
@@ -72,6 +74,7 @@ test.group('Gemini provider', () => {
       (requests[0].init.headers as Record<string, string>)['x-goog-api-key'],
       'AIza-test-secret'
     )
+    assert.equal(requests[0].init.redirect, 'error')
     const body = JSON.parse(requests[0].init.body as string)
     assert.notProperty(body.generationConfig, 'temperature')
     assert.equal(body.generationConfig.responseMimeType, 'application/json')
@@ -120,6 +123,35 @@ test.group('Gemini provider', () => {
       candidates: [{ content: { parts: [] }, finishReason: 'MAX_TOKENS' }],
     })
     assert.equal(error.errorClass, 'empty_reply')
+  })
+
+  test('a redirect is a provider error and the key is never resent', async ({ assert }) => {
+    // Real fetch against two local servers: the first answers 307 to the second.
+    const hits: (string | undefined)[] = []
+    const target = createServer((request, response) => {
+      hits.push(request.headers['x-goog-api-key'] as string | undefined)
+      response.end('{}')
+    })
+    await new Promise<void>((resolve) => target.listen(0, '127.0.0.1', resolve))
+    const targetPort = (target.address() as AddressInfo).port
+    const origin = createServer((_request, response) => {
+      response.writeHead(307, { location: `http://127.0.0.1:${targetPort}/v1beta` }).end()
+    })
+    await new Promise<void>((resolve) => origin.listen(0, '127.0.0.1', resolve))
+    const originPort = (origin.address() as AddressInfo).port
+
+    try {
+      const provider = new GeminiProvider(`http://127.0.0.1:${originPort}/v1beta`)
+      const error = await provider.generate(call).catch((caught) => caught)
+      assert.instanceOf(error, AIError)
+      assert.equal((error as AIError).errorClass, 'transient')
+      assert.lengthOf(hits, 0)
+    } finally {
+      await Promise.all([
+        new Promise((resolve) => origin.close(resolve)),
+        new Promise((resolve) => target.close(resolve)),
+      ])
+    }
   })
 
   test('invalid JSON for a schema is malformed output', async ({ assert }) => {

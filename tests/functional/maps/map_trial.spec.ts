@@ -11,6 +11,8 @@ import { demoCount } from '#maps/demo_counts'
 import { storagePaths } from '#config/drive'
 import { sessionCookieNames } from '#config/session'
 import { resetTileIndex } from '#maps/tile_archives'
+import { setGlobalSetting } from '#tests/settings'
+import { settings } from '#configuration/settings'
 import { createSchool, testRegions, visit } from '#tests/helpers'
 import {
   createStaffWithRole,
@@ -315,6 +317,30 @@ test.group('Maps | Peta uji coba', (group) => {
     page.assertStatus(200)
     assert.equal(page.inertiaProps.tiles.basemap, `/peta-uji-coba/ubin/${BASEMAP}`)
     assert.isFalse(page.inertiaProps.tiles.basemapOn)
+  })
+
+  test('the legend steps come from the settings (limit and breaks per level)', async ({
+    client,
+    assert,
+  }) => {
+    settings.clearCache()
+    const session = await staffSession(client, 'engineer')
+    const page = await inertiaPage(client, session, PAGE)
+    assert.deepEqual(page.inertiaProps.countSteps, {
+      limit: 5,
+      breaks: {
+        village: [5, 10, 25, 50],
+        district: [5, 100, 200, 300],
+        regency: [5, 1000, 2000, 4000],
+      },
+    })
+
+    const breaks = { village: [3, 8, 20, 40], district: [3, 50, 90, 150], regency: [3, 500] }
+    await setGlobalSetting('privacy.small_count_limit', 3)
+    await setGlobalSetting('maps.count_breaks', breaks)
+    const changed = await inertiaPage(client, session, PAGE)
+    assert.deepEqual(changed.inertiaProps.countSteps, { limit: 3, breaks })
+    settings.clearCache()
   })
 
   test('no notice while every province with schools has a map file', async ({ client, assert }) => {

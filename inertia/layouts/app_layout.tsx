@@ -23,7 +23,7 @@ import { cn } from '~/lib/utils'
  * sticky glass header with the breadcrumb, the command palette mount
  * point (UX-04), the notification bell, the role switch and the account
  * menu. The menu comes from lib/navigation.ts for the role the request
- * runs as. Inertia keeps this layout mounted between pages, so only the
+ * runs as, in the order of the settings (shared prop `navigation`). Inertia keeps this layout mounted between pages, so only the
  * page content changes (and slides, lib/page_transitions.ts).
  */
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -39,10 +39,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 function AppShell({ children }: { children: ReactNode }) {
   const t = useT()
   const {
-    props: { viewer, role, kabarUnread, helpUnread },
+    props: { viewer, role, kabarUnread, helpUnread, navigation },
     url,
   } = usePage()
-  const items = appNavFor(role)
+  const items = appNavFor(role, navigation?.appMenus)
   const { collapsed, toggle } = useSidebarCollapse()
   const pageTitle = useCurrentPageTitle()
   const crumbs = crumbsFor(items, url, pageTitle, t)

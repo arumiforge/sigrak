@@ -6,7 +6,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import { sessionCookieNames } from '#config/session'
 import type StaffUser from '#models/staff_user'
 import StaffActivityLog from '#models/staff_activity_log'
-import { resetTwoFactorFromServer, WRONG_CODE_LIMIT } from '#staff/two_factor'
+import { resetTwoFactorFromServer } from '#staff/two_factor'
 import {
   PASSWORD,
   createStaff,
@@ -17,6 +17,9 @@ import {
   visit,
 } from '#tests/helpers'
 import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
+
+/** The default of `limits.staff_two_factor_failures` (D-343). */
+const WRONG_CODE_LIMIT = 5
 
 /**
  * Staff 2FA (R2-02, D-343): enrolment with a QR code or key, the code

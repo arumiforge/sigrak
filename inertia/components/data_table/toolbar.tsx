@@ -20,6 +20,7 @@ import { Input, InputGroup, controlClass } from '~/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio_group'
 import { useT } from '~/lib/i18n'
+import { usePreferences } from '~/lib/preferences'
 import { ColumnSettings } from './column_settings'
 import { FilterEditor } from './filters'
 import { DENSITIES, type Density, type FilterValue, type ViewState } from './table_state'
@@ -148,7 +149,8 @@ export function Toolbar<Row>({
   const [sheetOpen, setSheetOpen] = useState(false)
   const state = api.state
   const hasFilters = columns.some((column) => column.filter)
-  const density = state.density ?? 'standard'
+  const preferences = usePreferences()
+  const density = state.density ?? preferences.tableDensity
 
   const setFilter = (id: string, value: FilterValue | undefined) =>
     api.setState((current) => {

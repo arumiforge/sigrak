@@ -10,7 +10,7 @@ import { normalizeEmail } from '#accounts/invitations'
 import { newToken } from '#accounts/tokens'
 import { EmailTakenError } from '#accounts/errors'
 import { newSchoolTransaction } from '#tenancy/tenant_transaction'
-import { BETA_MONTHS, earlyAccessQuota, SETUP_LINK_VALID_DAYS } from '#early_access/settings'
+import { betaLengthMonths, earlyAccessQuota, setupLinkValidDays } from '#early_access/settings'
 import { NpsnTakenError, QuotaFullError } from '#early_access/errors'
 import { saveHomeSchool, type SchoolChoice } from '#early_access/home_school'
 import type { HomeSchoolSource } from '#models/teacher_home_school'
@@ -26,9 +26,9 @@ import type { HomeSchoolSource } from '#models/teacher_home_school'
  *   free month on itself.
  *
  * An account made without a password (approval) gets a random one and
- * a 7-day "Atur kata sandi" link, which also confirms the email. The
- * quota is checked under one advisory lock, so two approvals at once
- * never pass the limit together.
+ * an "Atur kata sandi" link (`early_access.setup_link_valid_days`),
+ * which also confirms the email. The quota is checked under one
+ * advisory lock, so two approvals at once never pass the limit together.
  */
 export type SchoolInput = {
   name: string
@@ -112,7 +112,8 @@ async function accountFor(
   trx: TransactionClientContract,
   person: PersonInput,
   allowExisting: boolean,
-  now: DateTime
+  now: DateTime,
+  setupDays: number
 ) {
   const email = normalizeEmail(person.email)
   const existing = await User.query({ client: trx })
@@ -146,7 +147,7 @@ async function accountFor(
   let setup: Provisioned['setup'] = null
   if (person.password === null) {
     const { token, hash } = newToken()
-    const expiresAt = now.plus({ days: SETUP_LINK_VALID_DAYS })
+    const expiresAt = now.plus({ days: setupDays })
     await PasswordResetToken.query({ client: trx }).where('user_id', user.id).delete()
     await PasswordResetToken.create(
       { userId: user.id, tokenHash: hash, expiresAt },
@@ -162,7 +163,8 @@ export async function provisionSchool(
   hooks: Hooks
 ): Promise<Provisioned> {
   const now = DateTime.now()
-  const betaEndsAt = now.plus({ months: BETA_MONTHS })
+  const [months, setupDays] = await Promise.all([betaLengthMonths(), setupLinkValidDays()])
+  const betaEndsAt = now.plus({ months })
 
   return newSchoolTransaction(
     async (trx) => {
@@ -174,7 +176,13 @@ export async function provisionSchool(
         const taken = await trx.from('schools').where('npsn', input.school.npsn).first()
         if (taken) throw new NpsnTakenError()
       }
-      const account = await accountFor(trx, input.person, hooks.allowExistingAccount, now)
+      const account = await accountFor(
+        trx,
+        input.person,
+        hooks.allowExistingAccount,
+        now,
+        setupDays
+      )
       await account.user.save()
 
       let school: School
@@ -235,14 +243,15 @@ export async function provisionTeacher(
   hooks: Hooks
 ) {
   const now = DateTime.now()
-  const betaEndsAt = now.plus({ months: BETA_MONTHS })
+  const [months, setupDays] = await Promise.all([betaLengthMonths(), setupLinkValidDays()])
+  const betaEndsAt = now.plus({ months })
 
   return db.transaction(async (trx) => {
     await hooks.before?.(trx)
     if (hooks.enforceQuota) await checkQuota(trx, 'teacher')
     else await trx.rawQuery(QUOTA_LOCK)
 
-    const account = await accountFor(trx, input.person, hooks.allowExistingAccount, now)
+    const account = await accountFor(trx, input.person, hooks.allowExistingAccount, now, setupDays)
     // A second beta period never shortens the first.
     if (!account.user.betaEndsAt || account.user.betaEndsAt < betaEndsAt) {
       account.user.betaStartedAt = account.user.betaStartedAt ?? now

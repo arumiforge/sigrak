@@ -3,6 +3,7 @@ import { Exception } from '@adonisjs/core/exceptions'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import RegionChangeReview, { type RegionChangeApplyFrom } from '#models/region_change_review'
 import type StaffUser from '#models/staff_user'
+import { settings } from '#configuration/settings'
 import { staffTransaction } from '#tenancy/tenant_transaction'
 import { effectiveOn, todayInJakarta } from './effective_dates.js'
 
@@ -159,6 +160,11 @@ export const RegionChangeQueue = {
   ): Promise<RegionChangeReview> {
     return staffTransaction(async (trx) => {
       const review = await lockPending(publicId)
+      // The school's own area decides when its next school year starts.
+      const yearStart = await settings.get<string>('school_year.default_start', {
+        schoolId: review.schoolId,
+        client: trx,
+      })
       const now = new Date()
       await trx
         .from('region_change_reviews')
@@ -170,7 +176,7 @@ export const RegionChangeQueue = {
       review.merge({
         status: 'accepted',
         applyFrom,
-        effectiveOn: DateTime.fromISO(effectiveOn(applyFrom, today)),
+        effectiveOn: DateTime.fromISO(effectiveOn(applyFrom, today, yearStart)),
         decidedByStaffId: staff.id,
         decidedAt: DateTime.now(),
       })

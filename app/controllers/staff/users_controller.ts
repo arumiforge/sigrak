@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import User from '#models/user'
 import { authorizeTrialChange, changeUserTrial } from '#accounts/console'
-import { trialExtendMaxDays } from '#accounts/settings'
+import { extendDefaultDays, trialExtendMaxDays } from '#accounts/settings'
 import { trialOf } from '#accounts/trial'
 import { applyUserScope, authorizeStaff, schoolScopeOf, staffCan } from '#staff/access'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
@@ -67,6 +67,7 @@ export default class UsersController {
         extendTrials: staffCan(staff, 'trials.extend'),
       },
       trialExtendMaxDays: await trialExtendMaxDays(),
+      extendDefaultDays: await extendDefaultDays(),
     })
   }
 

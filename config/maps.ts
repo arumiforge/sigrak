@@ -24,11 +24,6 @@ const mapsConfig = {
   folder: 'maps',
   /** Seconds `maps/index.json` is kept in memory. */
   indexCacheSeconds: 60,
-  /**
-   * The OpenStreetMap basemap starts switched off (D-493): boundaries
-   * over a plain background; the basemap stays a switch.
-   */
-  basemapByDefault: false,
   /** Cache-Control of the archives on the bucket: names are content-hashed, never changed. */
   archiveCacheControl: 'public, max-age=31536000, immutable',
   /** Cache-Control of `maps/index.json`, the one file replaced in place. */

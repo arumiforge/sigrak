@@ -28,6 +28,24 @@ function sourceKey(source: Source) {
   return source.kind === 'value' ? source.level : source.kind
 }
 
+/** `YYYY-MM-DDTHH:mm` in WIB, the value of a `datetime-local` field. */
+function wibInput(date: Date) {
+  return new Date(date.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 16)
+}
+
+/**
+ * Bounds of the start time: now to 12 months ahead (part d, §10; the
+ * server refuses later ones). Set when the field gets focus, so the
+ * server render and the first client render agree.
+ */
+function setScheduleBounds(input: HTMLInputElement) {
+  const now = new Date()
+  const latest = new Date(now)
+  latest.setMonth(latest.getMonth() + 12)
+  input.min = wibInput(now)
+  input.max = wibInput(latest)
+}
+
 type Item = {
   key: string
   /** The audit key (`trial.default_days @ global`); the page shows `settings.<key>.label`. */
@@ -161,6 +179,7 @@ export default function SettingChangeSummary({
                   hint={t('configuration.summary_schedule.help')}
                   name="starts_at"
                   type="datetime-local"
+                  onFocus={(event) => setScheduleBounds(event.currentTarget)}
                   className="max-w-64"
                   error={errors.starts_at}
                   data-testid="starts-at"

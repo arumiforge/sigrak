@@ -1,15 +1,15 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
+import { settings } from '#configuration/settings'
 
 /**
  * The step between the password and the code at sign-in (R2-02): a
  * staff member whose password was right but who has not typed a code
- * yet is only remembered in the session, for five minutes, and is not
- * signed in. Nothing is remembered beyond the session (no "trust this
+ * yet is only remembered in the session, for five minutes by default
+ * (`security.two_factor_pending_minutes`), and is not signed in. Nothing is remembered beyond the session (no "trust this
  * device").
  */
 const PENDING_KEY = 'staff_two_factor_pending'
-export const PENDING_MINUTES = 5
 
 export const TWO_FACTOR_CHALLENGE_PATH = '/masuk/kode'
 export const TWO_FACTOR_ENROL_PATH = '/akun/verifikasi-dua-langkah'
@@ -22,10 +22,11 @@ export function rememberPending(ctx: HttpContext, staffId: number) {
 }
 
 /** The staff id waiting for a code, or null when there is none or it expired. */
-export function pendingStaffId(ctx: HttpContext): number | null {
+export async function pendingStaffId(ctx: HttpContext): Promise<number | null> {
   const pending = ctx.session.get(PENDING_KEY) as Pending | undefined
   if (!pending || typeof pending.id !== 'number' || typeof pending.at !== 'number') return null
-  if (Date.now() - pending.at > PENDING_MINUTES * 60_000) {
+  const minutes = await settings.get<number>('security.two_factor_pending_minutes')
+  if (Date.now() - pending.at > minutes * 60_000) {
     forgetPending(ctx)
     return null
   }

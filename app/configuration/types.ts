@@ -41,17 +41,44 @@ type Simple =
   | 'time_of_day'
   | 'weekday'
   | 'month_day'
+  | 'date'
   | 'colour'
   | 'text'
   | 'file'
   | 'secret'
 
+/** What a `ref` points at: a Kemendagri region code or a curriculum subject code. */
+export type RefTarget = 'region' | 'subject'
+
 export type SettingType =
   | { kind: Simple }
+  /** Seconds with a sub-second step (`display.shortcut_sequence_seconds` 1.2); above 0. */
+  | { kind: 'duration_seconds'; fractional: true }
+  /** A choice of strings, or of whole numbers (`enum(5, 6)`). */
   | { kind: 'enum'; values: readonly (string | number)[] }
-  | { kind: 'ref'; to: 'region' | 'subject' }
+  | { kind: 'ref'; to: RefTarget }
   | { kind: 'list' | 'non_empty_list'; of: SettingType }
   | { kind: 'object'; fields: Readonly<Record<string, SettingType>> }
+  /**
+   * An object whose keys come from a code list and whose values share
+   * one type, e.g. `object(ref(subject) → positive_count)` for the
+   * timetable's limits per subject. Keys missing from the value use
+   * the feature's own fallback.
+   */
+  | {
+      kind: 'map'
+      key: { kind: 'ref'; to: RefTarget } | { kind: 'enum'; values: readonly string[] }
+      of: SettingType
+    }
+
+/**
+ * A colour pair that must stay readable (WCAG AA, inventory "Contrast
+ * check"). Each side is a path into the value (`''` the value itself,
+ * dotted field names, `*` for every item of a list or map) or a fixed
+ * `#rrggbb`. `large` is for large text and UI parts (3:1), else text
+ * (4.5:1). With `*` on both sides every pair of the two sets counts.
+ */
+export type ContrastPair = { foreground: string; background: string; large?: boolean }
 
 /** The value as typed in `value` (secrets as plain text, before encryption). */
 export type SettingValue =
@@ -77,10 +104,23 @@ export interface SettingEntry<V extends SettingValue = SettingValue> {
   /** Read only at server start ("Berlaku setelah server dimulai ulang", D-570). */
   appliesOn?: 'restart'
   /**
+   * Required on every entry whose type holds a `colour` (boot check):
+   * the pairs checked on propose, approve and apply (`contrastProblems`).
+   */
+  contrastPairs?: readonly ContrastPair[]
+  /**
    * How long a process may reuse its value without comparing stamps:
    * seconds, or 0 to compare on every read (§16). Default 30 s.
    */
   cacheTtl?: number
+  /**
+   * A safety rule on top of the type, never a business range (D-559):
+   * where a value may send data (the Gemini base URL takes teachers'
+   * keys). Checked on propose and apply (`invalid_value`) and on read:
+   * a stored value that fails it is skipped like one that no longer
+   * fits the type. Env is not checked (the server's own setting).
+   */
+  allowed?: (value: SettingValue) => boolean
 }
 
 /**
@@ -97,6 +137,7 @@ export function hasSecret(type: SettingType): boolean {
       return true
     case 'list':
     case 'non_empty_list':
+    case 'map':
       return hasSecret(type.of)
     case 'object':
       return Object.values(type.fields).some((field) => hasSecret(field))
@@ -225,7 +266,15 @@ export function isEmptySecret(value: unknown) {
   return value === '' || value === null || (Array.isArray(value) && value.length === 0)
 }
 
-/** `settings.<key>.label` and `.help` in `resources/lang/id/settings.json`. */
+/**
+ * The lookup key of an entry's label: `settings.<key>.label` (and
+ * `.help`). The text lives in the lang file of the entry's registry
+ * file: an entry of `app/configuration/registry/<file>.ts` goes in
+ * `resources/lang/id/setting_labels/<file>.json`, nested by its key
+ * (`{ "trial": { "default_days": { "label": "…", "help": "…" } } }`).
+ * The loader serves those files under `settings.` (see
+ * `app/configuration/labels.ts`); never put entry labels anywhere else.
+ */
 export function labelKey(entry: Pick<SettingEntry, 'key'>) {
   return `settings.${entry.key}.label`
 }
@@ -248,6 +297,34 @@ const wholeFrom =
 
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
 const COLOUR = /^#[0-9a-f]{6}$/i
+const MONTH_DAY = /^(\d{2})-(\d{2})$/
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
+/** Kemendagri codes: province `33`, regency `33.01`, district `33.01.01`, village `33.01.01.2001`. */
+const REGION_CODE = /^\d{2}(\.\d{2}(\.\d{2}(\.\d{4})?)?)?$/
+/** Curriculum subject codes (`MTK`, `BIN-E1`), at most 20 characters like `subjects.code`. */
+const SUBJECT_CODE = /^[A-Z][A-Z0-9-]{0,19}$/
+
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+function isMonthDay(value: unknown) {
+  const match = typeof value === 'string' ? MONTH_DAY.exec(value) : null
+  if (!match) return false
+  const [month, day] = [Number(match[1]), Number(match[2])]
+  return month >= 1 && month <= 12 && day >= 1 && day <= DAYS_IN_MONTH[month - 1]
+}
+
+function isDate(value: unknown) {
+  const match = typeof value === 'string' ? DATE.exec(value) : null
+  if (!match) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+/** At most two decimals (scores). */
+const twoDecimals = (value: number) => Math.abs(Math.round(value * 100) - value * 100) < 1e-9
+
+const isRef = (to: RefTarget, value: unknown) =>
+  typeof value === 'string' && (to === 'region' ? REGION_CODE : SUBJECT_CODE).test(value)
 
 const SIMPLE: Record<Simple, (value: unknown) => boolean> = {
   boolean: (value) => typeof value === 'boolean',
@@ -255,7 +332,7 @@ const SIMPLE: Record<Simple, (value: unknown) => boolean> = {
   positive_count: wholeFrom(1),
   // Structural bounds only: a percent or a score outside 0–100 is not one.
   percent: (value) => typeof value === 'number' && value >= 0 && value <= 100,
-  score: (value) => typeof value === 'number' && value >= 0 && value <= 100,
+  score: (value) => typeof value === 'number' && value >= 0 && value <= 100 && twoDecimals(value),
   duration_seconds: wholeFrom(1),
   duration_minutes: wholeFrom(1),
   duration_hours: wholeFrom(1),
@@ -267,10 +344,14 @@ const SIMPLE: Record<Simple, (value: unknown) => boolean> = {
   time_of_day: (value) => typeof value === 'string' && TIME_OF_DAY.test(value),
   // ISO weekday, Monday 1 to Sunday 7.
   weekday: wholeFrom(1, 7),
-  month_day: wholeFrom(1, 31),
+  // `MM-DD`; 02-29 is allowed (the feature decides for a non-leap year).
+  month_day: isMonthDay,
+  // `YYYY-MM-DD`, a real calendar date.
+  date: isDate,
   colour: (value) => typeof value === 'string' && COLOUR.test(value),
   text: (value) => typeof value === 'string',
-  file: (value) => typeof value === 'string' && value.length > 0,
+  // The storage reference of an uploaded file; '' means none uploaded.
+  file: (value) => typeof value === 'string' && value.length <= 500,
   secret: (value) => typeof value === 'string',
 }
 
@@ -280,7 +361,13 @@ export function isValidValue(type: SettingType, value: unknown): value is Settin
     case 'enum':
       return type.values.includes(value as string | number)
     case 'ref':
-      return wholeFrom(1)(value)
+      return isRef(type.to, value)
+    case 'map': {
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+      return Object.entries(value).every(
+        ([key, item]) => isValidValue(type.key, key) && isValidValue(type.of, item)
+      )
+    }
     case 'list':
     case 'non_empty_list':
       return (
@@ -297,10 +384,27 @@ export function isValidValue(type: SettingType, value: unknown): value is Settin
         fields.every((field) => isValidValue(type.fields[field], record[field]))
       )
     }
+    case 'duration_seconds':
+      if ('fractional' in type) {
+        return typeof value === 'number' && Number.isFinite(value) && value > 0
+      }
+      return SIMPLE.duration_seconds(value)
     default:
       return SIMPLE[type.kind](value)
   }
 }
+
+/** Kinds whose env value stays text (never read as a number). */
+const TEXT_KINDS = new Set<SettingType['kind']>([
+  'text',
+  'secret',
+  'ref',
+  'colour',
+  'file',
+  'time_of_day',
+  'month_day',
+  'date',
+])
 
 /**
  * Reads an env value as the entry's type: `on`/`off` and `true`/`false`
@@ -311,8 +415,90 @@ export function parseEnv(type: SettingType, raw: string): SettingValue | undefin
   let value: unknown = raw
   if (type.kind === 'boolean') {
     value = raw === 'on' || raw === 'true' ? true : raw === 'off' || raw === 'false' ? false : raw
-  } else if (/^-?\d+(\.\d+)?$/.test(raw) && type.kind !== 'text' && type.kind !== 'secret') {
+  } else if (/^-?\d+(\.\d+)?$/.test(raw) && !TEXT_KINDS.has(type.kind)) {
     value = Number(raw)
   }
   return isValidValue(type, value) ? (value as SettingValue) : undefined
+}
+
+/** Whether a value of this type holds a colour (then the entry needs `contrastPairs`). */
+export function hasColour(type: SettingType): boolean {
+  switch (type.kind) {
+    case 'colour':
+      return true
+    case 'list':
+    case 'non_empty_list':
+    case 'map':
+      return hasColour(type.of)
+    case 'object':
+      return Object.values(type.fields).some((field) => hasColour(field))
+    default:
+      return false
+  }
+}
+
+/** The colours at `path` in `value` (see `ContrastPair`), or the fixed colour. */
+function coloursAt(value: unknown, path: string): string[] {
+  if (COLOUR.test(path)) return [path]
+  let found: unknown[] = [value]
+  for (const segment of path === '' ? [] : path.split('.')) {
+    found = found.flatMap((item) => {
+      if (item === null || typeof item !== 'object') return []
+      if (segment === '*') return Object.values(item)
+      return segment in item ? [(item as Record<string, unknown>)[segment]] : []
+    })
+  }
+  return found.filter((item): item is string => typeof item === 'string' && COLOUR.test(item))
+}
+
+/** Whether `path` names a colour in `type` (or is a fixed colour); for the boot check. */
+export function isColourPath(type: SettingType, path: string): boolean {
+  if (COLOUR.test(path)) return true
+  let current: SettingType | undefined = type
+  for (const segment of path === '' ? [] : path.split('.')) {
+    if (!current) return false
+    if (segment === '*') {
+      current = 'of' in current ? current.of : undefined
+    } else {
+      current = current.kind === 'object' ? current.fields[segment] : undefined
+    }
+  }
+  return current?.kind === 'colour'
+}
+
+function luminance(hex: string) {
+  const channel = (offset: number) => {
+    const c = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
+}
+
+/** The WCAG contrast ratio of two `#rrggbb` colours, 1 to 21. */
+export function contrastRatio(first: string, second: string) {
+  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+/**
+ * The pairs of the entry that miss WCAG AA for `value` (4.5:1 text,
+ * 3:1 large text and UI parts). Empty when every pair passes or the
+ * entry has no pairs. A save check (propose, approve, apply), not part
+ * of the type check: a stored value is never refused on read.
+ */
+export function contrastProblems(
+  entry: Pick<SettingEntry, 'contrastPairs'>,
+  value: unknown
+): { pair: ContrastPair; foreground: string; background: string; ratio: number }[] {
+  const problems = []
+  for (const pair of entry.contrastPairs ?? []) {
+    const minimum = pair.large ? 3 : 4.5
+    for (const foreground of coloursAt(value, pair.foreground)) {
+      for (const background of coloursAt(value, pair.background)) {
+        const ratio = contrastRatio(foreground, background)
+        if (ratio < minimum) problems.push({ pair, foreground, background, ratio })
+      }
+    }
+  }
+  return problems
 }

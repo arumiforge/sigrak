@@ -1,0 +1,110 @@
+{
+  "mail": {
+    "smtp": {
+      "host": {
+        "label": "Server SMTP",
+        "help": "Alamat server pengirim email, misalnya smtp.gmail.com. Dipakai jika server tidak mengatur pengiriman email sendiri."
+      },
+      "port": {
+        "label": "Port SMTP",
+        "help": "Biasanya 587 untuk STARTTLS atau 465 untuk TLS."
+      },
+      "security": {
+        "label": "Keamanan SMTP",
+        "help": "Cara sambungan ke server SMTP diamankan: STARTTLS atau TLS."
+      },
+      "username": {
+        "label": "Nama pengguna SMTP",
+        "help": "Nama pengguna untuk masuk ke server SMTP, biasanya alamat email."
+      },
+      "password": {
+        "label": "Kata sandi SMTP",
+        "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+      }
+    },
+    "from_address": {
+      "label": "Alamat pengirim",
+      "help": "Alamat email yang tampil sebagai pengirim."
+    },
+    "from_name": {
+      "label": "Nama pengirim",
+      "help": "Nama yang tampil sebagai pengirim email."
+    }
+  },
+  "chatbot": {
+    "base_url": {
+      "label": "Alamat layanan chatbot",
+      "help": "Alamat dasar layanan yang kompatibel dengan OpenAI, diawali https://."
+    },
+    "model": {
+      "label": "Model chatbot",
+      "help": "Nama model yang dipakai chatbot."
+    },
+    "keys": {
+      "label": "Kunci chatbot",
+      "help": "Kunci API pemilik, dicoba berurutan. Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+    }
+  },
+  "storage": {
+    "public": {
+      "s3": {
+        "endpoint": {
+          "label": "Alamat penyimpanan",
+          "help": "Alamat layanan penyimpanan yang kompatibel dengan S3, diawali https://. Hanya untuk berkas tanpa data pribadi."
+        },
+        "region": {
+          "label": "Region penyimpanan",
+          "help": "Region bucket, misalnya auto untuk Cloudflare R2."
+        },
+        "bucket": {
+          "label": "Nama bucket",
+          "help": "Bucket tempat berkas umum disimpan."
+        },
+        "access_key_id": {
+          "label": "ID kunci akses",
+          "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+        },
+        "secret_access_key": {
+          "label": "Kunci akses rahasia",
+          "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+        },
+        "path_style": {
+          "label": "Alamat bucket gaya path",
+          "help": "Nyalakan jika layanan penyimpanan memakai alamat berbentuk alamat-layanan/nama-bucket. Cloudflare R2, Backblaze B2, IDCloudHost, dan MinIO mendukungnya."
+        },
+        "prefix": {
+          "label": "Folder awal di bucket",
+          "help": "Folder tempat semua berkas disimpan di dalam bucket. Kosongkan untuk menyimpan langsung di akar bucket."
+        }
+      }
+    }
+  },
+  "ai": {
+    "team_keys": {
+      "label": "Kunci uji AI Tim SIGRAK",
+      "help": "Kunci milik Tim SIGRAK untuk tombol uji di konsol, tidak pernah dipakai untuk pembuatan konten guru. Disimpan terenkripsi."
+    }
+  },
+  "turnstile": {
+    "enabled": {
+      "label": "Cloudflare Turnstile",
+      "help": "Jika aktif, formulir umum dan halaman masuk memakai pemeriksaan Turnstile. Berlaku jika kunci situs dan kunci rahasia sudah diisi."
+    },
+    "site_key": {
+      "label": "Kunci situs Turnstile",
+      "help": "Kunci publik yang tampil di halaman."
+    },
+    "secret_key": {
+      "label": "Kunci rahasia Turnstile",
+      "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+    }
+  },
+  "integrations": {
+    "gemini": {
+      "base_url": {
+        "label": "Alamat layanan Gemini",
+        "help": "Alamat dasar API Gemini untuk pembuatan konten guru, diawali https://. Jika server mengatur alamat ini sendiri, pengaturan server yang dipakai."
+      }
+    }
+  }
+}

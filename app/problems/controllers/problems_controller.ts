@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import type StaffUser from '#models/staff_user'
 import { authorizeStaff, staffCan } from '#staff/access'
+import { pageSizeFor } from '#configuration/shared/display'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { staffReaches } from '#help/help_requests'
 import { errors as vineErrors } from '@vinejs/vine'
@@ -38,8 +39,6 @@ import {
 import type { SchoolLevel } from '#levels/school_levels'
 import { offeredLevels } from '#levels/level_service'
 
-const PER_PAGE = 50
-
 const iso = (value: Date | string | null) => (value ? new Date(value).toISOString() : null)
 
 /** Query string without empty values (an empty select means "all"). */
@@ -65,6 +64,7 @@ export default class ProblemsController {
     const staff = await authorizeStaff(ctx, 'problems.view')
     const filters = await problemFilterValidator.validate(cleanQs(ctx.request.qs()))
     const page = filters.halaman ?? 1
+    const perPage = await pageSizeFor(staff)
     const search = filters.cari?.trim() ?? ''
     const number = /^(?:bm-?)?0*(\d{1,9})$/i.exec(search)?.[1]
 
@@ -99,8 +99,8 @@ export default class ProblemsController {
         )
         .orderBy('p.updated_at', 'desc')
         .orderBy('p.id', 'desc')
-        .limit(PER_PAGE)
-        .offset((page - 1) * PER_PAGE)
+        .limit(perPage)
+        .offset((page - 1) * perPage)
         .select(
           'p.id',
           'p.title',
@@ -133,7 +133,7 @@ export default class ProblemsController {
         search,
       },
       page,
-      lastPage: Math.max(1, Math.ceil(data.total / PER_PAGE)),
+      lastPage: Math.max(1, Math.ceil(data.total / perPage)),
       total: data.total,
       counts: Object.fromEntries(data.counts.map((row) => [row.status, Number(row.count)])),
       problems: data.rows.map((row) => ({

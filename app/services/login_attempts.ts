@@ -1,14 +1,26 @@
 import limiter from '@adonisjs/limiter/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { Area } from '#config/hosts'
+import { settings } from '#configuration/settings'
 
 /**
  * Failed sign-ins per area, account and IP (docs/fondasi/web-baseline.md §1):
  * five failures in a minute block that account from that IP for five
- * minutes. Successful sign-ins are not counted.
+ * minutes by default (`limits.sign_in_failures`, a Pemilik-only
+ * safeguard). Successful sign-ins are not counted.
  */
-const failedLogins = () =>
-  limiter.use({ requests: 5, duration: '1 minute', blockDuration: '5 minutes' })
+async function failedLogins() {
+  const { failures, window, block } = await settings.get<{
+    failures: number
+    window: number
+    block: number
+  }>('limits.sign_in_failures')
+  return limiter.use({
+    requests: failures,
+    duration: `${window} minutes`,
+    blockDuration: `${block} minutes`,
+  })
+}
 
 export type LoginResult<T> =
   { ok: true; account: T } | { ok: false; field: string; message: string }
@@ -23,7 +35,8 @@ export async function attemptLogin<T>(
 ): Promise<LoginResult<T>> {
   const key = `login_${area}_${ctx.request.ip()}_${identifier.toLowerCase()}`
 
-  const [blocked, account] = await failedLogins()
+  const failures = await failedLogins()
+  const [blocked, account] = await failures
     .penalize(key, async () => {
       const found = await verify()
       if (!found) {

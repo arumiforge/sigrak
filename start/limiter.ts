@@ -18,6 +18,7 @@
 
 import limiter from '@adonisjs/limiter/services/main'
 import { signInLimit } from '#accounts/settings'
+import { settings } from '#configuration/settings'
 
 /**
  * Every POST /masuk on app. and admin. from one IP, whatever the account.
@@ -35,17 +36,18 @@ export const loginIpThrottle = limiter.define('login_ip', async (ctx) => {
 /**
  * The command palette's JSON endpoints (UX-04, D-506): per account, so
  * a whole school behind one IP never shares a budget (D-479). Search
- * and Terakhir dibuka count apart; 120 a minute each is far above a
- * person typing with the palette's debounce or opening pages. A
+ * and Terakhir dibuka count apart; 120 a minute each by default is far
+ * above a person typing with the palette's debounce or opening pages. A
  * limited request asked for JSON, so it gets a JSON 429 (the error
- * handler leaves those to the limiter).
+ * handler leaves those to the limiter). Each count is a setting
+ * (`limits.*_per_account`, RS-73).
  */
-function perAccount(name: string, requests: number) {
-  return limiter.define(name, (ctx) => {
+function perAccount(name: string, settingKey: string) {
+  return limiter.define(name, async (ctx) => {
     const user = ctx.auth.user as { id: number } | undefined
     const who = user ? `${ctx.auth.authenticatedViaGuard}_${user.id}` : `ip_${ctx.request.ip()}`
     return limiter
-      .allowRequests(requests)
+      .allowRequests(await settings.get<number>(settingKey))
       .every('1 minute')
       .usingKey(`${name}_${who}`)
       .limitExceeded((error) => {
@@ -54,8 +56,11 @@ function perAccount(name: string, requests: number) {
   })
 }
 
-export const paletteSearchThrottle = perAccount('palette_search', 120)
+export const paletteSearchThrottle = perAccount(
+  'palette_search',
+  'limits.palette_search_per_account'
+)
 
-export const recentItemsThrottle = perAccount('recent_items', 120)
+export const recentItemsThrottle = perAccount('recent_items', 'limits.recent_items_per_account')
 
-export const tableViewsThrottle = perAccount('table_views', 60)
+export const tableViewsThrottle = perAccount('table_views', 'limits.table_views_per_account')

@@ -8,7 +8,8 @@ import { PageHero } from '~/components/marketing/page_hero'
 import { MoreLink } from '~/components/marketing/sections'
 import { siteLinks } from '~/components/marketing/site_links'
 import { PublicHead } from '~/components/marketing/public_head'
-import { primaryCtaKey, useSite } from '~/components/marketing/site'
+import { primaryCtaKey, usePriceParams, usePrices, useSite } from '~/components/marketing/site'
+import type { AddOn } from '~/components/public_tools/price_quote'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
 
@@ -28,7 +29,15 @@ const plans: Plan[] = [
   { id: 'sigrak-pengawas', key: 'supervisor', icon: 'access', priced: false },
 ]
 
-const addOns = ['tka', 'games', 'report', 'finance', 'school_book', 'student_book'] as const
+/** Each add-on keeps its icon and hue wherever `prices.add_ons` puts it. */
+const ADD_ON_LOOK: Record<AddOn, { icon: IconName; hue: number }> = {
+  tka: { icon: 'practice', hue: 0 },
+  games: { icon: 'game', hue: 1 },
+  report: { icon: 'chart', hue: 2 },
+  finance: { icon: 'packages', hue: 3 },
+  school_book: { icon: 'book', hue: 4 },
+  student_book: { icon: 'directory', hue: 5 },
+}
 
 const conditions = ['extend', 'join', 'ends', 'games', 'ai'] as const
 
@@ -44,12 +53,14 @@ const conditions = ['extend', 'join', 'ends', 'games', 'ai'] as const
 export default function Pricing() {
   const t = useT()
   const site = useSite()
+  const { addOns } = usePrices()
+  const prices = usePriceParams(t)
 
   return (
     <>
       <PublicHead
         title={t('marketing.pricing.meta_title')}
-        description={t('marketing.pricing.meta_description')}
+        description={t('marketing.pricing.meta_description', prices)}
         path="/harga"
         image="/og/bagikan-harga.jpg"
         imageAlt={t('marketing.site.share_alt_pricing')}
@@ -94,7 +105,7 @@ export default function Pricing() {
                       plan.priced ? 'text-4xl' : 'text-2xl text-balance'
                     )}
                   >
-                    {t(`marketing.pricing.plans.${plan.key}.price`)}
+                    {t(`marketing.pricing.plans.${plan.key}.price`, prices)}
                   </span>
                   {plan.priced && (
                     <span className="text-sm text-muted-foreground">
@@ -124,7 +135,7 @@ export default function Pricing() {
                 </dl>
                 {plan.key !== 'trial' && (
                   <p className="mt-4 rounded-xl bg-muted p-3 text-sm text-pretty">
-                    {t(`marketing.pricing.plans.${plan.key}.price_note`)}
+                    {t(`marketing.pricing.plans.${plan.key}.price_note`, prices)}
                   </p>
                 )}
                 {(plan.key === 'trial' || plan.key === 'teacher') && (
@@ -141,7 +152,7 @@ export default function Pricing() {
           ))}
         </ul>
         <p className="mx-auto mt-6 max-w-7xl text-pretty text-muted-foreground">
-          {t('marketing.pricing.school_note')}
+          {t('marketing.pricing.school_note', prices)}
         </p>
         {siteLinks.pricingCalculator.ready && (
           <div className="mx-auto mt-2 max-w-7xl">
@@ -162,7 +173,7 @@ export default function Pricing() {
           <SectionHeading
             id="fitur-tambahan-judul"
             title={t('marketing.pricing.add_ons.headline')}
-            intro={t('marketing.pricing.add_ons.intro')}
+            intro={t('marketing.pricing.add_ons.intro', prices)}
           />
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {addOns.map((key, index) => (
@@ -172,12 +183,7 @@ export default function Pricing() {
                 index={index}
                 className="flex gap-4 rounded-2xl border bg-card p-5 shadow-xs"
               >
-                <IconBox
-                  icon={
-                    (['practice', 'game', 'chart', 'packages', 'book', 'directory'] as const)[index]
-                  }
-                  tone={categoryTone(index)}
-                />
+                <IconBox icon={ADD_ON_LOOK[key].icon} tone={categoryTone(ADD_ON_LOOK[key].hue)} />
                 <div className="space-y-1">
                   <h3 className="flex flex-wrap items-center gap-2 font-bold">
                     {t(`marketing.pricing.add_ons.names.${key}`)}

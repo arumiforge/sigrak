@@ -15,7 +15,7 @@ import { IconBox } from '~/components/patterns/icon_box'
 import { categoryTone } from '~/components/patterns/icon_box_tones'
 import { PublicHead } from '~/components/marketing/public_head'
 import { shipped, type ShippedFeature } from '~/components/marketing/ship_status'
-import { primaryCtaKey, useSite } from '~/components/marketing/site'
+import { primaryCtaKey, usePriceParams, useSite } from '~/components/marketing/site'
 import { siteLinks } from '~/components/marketing/site_links'
 import hariPagi from '~/images/langkah/hari-pagi.svg?url'
 import hariSetelahPelajaran from '~/images/langkah/hari-setelah-pelajaran.svg?url'
@@ -156,6 +156,7 @@ const people: { name: string; body: string; icon: IconName; href: string }[] = [
 export default function Home() {
   const t = useT()
   const site = useSite()
+  const prices = usePriceParams(t)
 
   return (
     <>
@@ -461,9 +462,9 @@ export default function Home() {
                 </dt>
                 <dd className="mt-2 space-y-1">
                   <span className="block text-3xl font-extrabold tracking-tight tabular-nums">
-                    {t(`marketing.${plan}.price`)}
+                    {t(`marketing.${plan}.price`, prices)}
                   </span>
-                  <span className="block text-pretty text-muted-foreground">{t(body)}</span>
+                  <span className="block text-pretty text-muted-foreground">{t(body, prices)}</span>
                 </dd>
               </Reveal>
             ))}

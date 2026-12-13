@@ -167,6 +167,18 @@ test.group('Early access | invitations', (group) => {
     assert.isNull(await User.findBy('email', 'lagi@uji.test'))
   })
 
+  test('a link stays valid as long as early_access.invitation_valid_days says', async ({
+    client,
+    assert,
+  }) => {
+    await setGlobalSetting('early_access.invitation_valid_days', 30)
+    const { session } = await adminSession(client)
+    const { page } = await makeLink(client, session, 'teacher')
+    assert.equal(page.inertiaProps.validDays, 30)
+    const [row] = await EarlyAccessInvitation.all()
+    assert.closeTo(row.expiresAt.diff(DateTime.now(), 'days').days, 30, 0.01)
+  })
+
   test('a school link makes the school and its operator', async ({ client, assert }) => {
     const school = await directorySchool()
     const { session } = await adminSession(client)

@@ -1,0 +1,176 @@
+{
+  "accounts": {
+    "email_confirmation_valid_hours": {
+      "label": "Masa berlaku tautan konfirmasi email",
+      "help": "Berapa jam tautan konfirmasi email setelah daftar bisa dipakai."
+    },
+    "invitation_valid_days": {
+      "label": "Masa berlaku undangan sekolah",
+      "help": "Berapa hari tautan undangan bergabung ke sekolah bisa dipakai."
+    },
+    "password_reset_valid_minutes": {
+      "label": "Masa berlaku tautan atur ulang kata sandi",
+      "help": "Berapa menit tautan dari Lupa kata sandi bisa dipakai."
+    }
+  },
+  "security": {
+    "password": {
+      "min_length": {
+        "user": {
+          "label": "Panjang minimal kata sandi akun sekolah",
+          "help": "Jumlah karakter paling sedikit untuk kata sandi guru, operator, dan kepala sekolah."
+        },
+        "staff": {
+          "label": "Panjang minimal kata sandi Tim SIGRAK",
+          "help": "Jumlah karakter paling sedikit untuk kata sandi akun konsol."
+        }
+      },
+      "require_letter_and_digit": {
+        "label": "Kata sandi wajib memuat huruf dan angka",
+        "help": "Jika aktif, kata sandi baru harus memuat paling sedikit satu huruf dan satu angka."
+      }
+    },
+    "session_minutes": {
+      "app": {
+        "label": "Lama sesi aplikasi sekolah",
+        "help": "Berapa menit sesi masuk di aplikasi sekolah bertahan tanpa aktivitas."
+      },
+      "admin": {
+        "label": "Lama sesi konsol",
+        "help": "Berapa menit sesi masuk Tim SIGRAK di konsol bertahan tanpa aktivitas."
+      },
+      "exam": {
+        "label": "Lama sesi situs ujian",
+        "help": "Berapa menit sesi murid di situs ujian bertahan. Harus lebih lama dari sesi ujian terpanjang."
+      }
+    },
+    "two_factor_roles": {
+      "label": "Peran yang wajib verifikasi dua langkah",
+      "help": "Peran Tim SIGRAK yang harus memakai kode dari aplikasi autentikator. Pemilik selalu wajib."
+    },
+    "two_factor_pending_minutes": {
+      "label": "Waktu untuk mengisi kode verifikasi",
+      "help": "Berapa menit kode boleh diisi setelah kata sandi benar saat masuk ke konsol."
+    }
+  },
+  "staff": {
+    "setup_link_valid_days": {
+      "label": "Masa berlaku tautan kata sandi Tim SIGRAK",
+      "help": "Berapa hari tautan untuk membuat kata sandi akun konsol bisa dipakai."
+    }
+  },
+  "console": {
+    "school": {
+      "invite_default_role": {
+        "label": "Peran awal di formulir undangan sekolah",
+        "help": "Peran yang sudah terpilih saat Tim SIGRAK mengundang orang ke sekolah."
+      }
+    }
+  },
+  "limits": {
+    "exam_unknown_card_per_ip": {
+      "label": "Batas masuk ujian dengan kartu tidak dikenal",
+      "help": "Jumlah percobaan masuk per menit dari satu alamat IP dengan kartu yang tidak ada di sesi ujian yang dibuka."
+    },
+    "sign_in_failures": {
+      "label": "Batas salah masuk per akun",
+      "help": "Berapa kali salah masuk dalam rentang menit tertentu sebelum akun itu dari alamat IP yang sama ditahan, dan berapa menit ditahan."
+    },
+    "staff_two_factor_failures": {
+      "label": "Batas salah kode verifikasi",
+      "help": "Berapa kali kode verifikasi salah dalam rentang menit tertentu sebelum kode akun itu ditahan, dan berapa menit ditahan."
+    },
+    "reset_link_per_ip": {
+      "label": "Batas permintaan atur ulang kata sandi per alamat IP",
+      "help": "Jumlah permintaan Lupa kata sandi per menit dari satu alamat IP."
+    },
+    "reset_password_per_ip": {
+      "label": "Batas simpan kata sandi baru per alamat IP",
+      "help": "Jumlah percobaan menyimpan kata sandi baru per menit dari satu alamat IP."
+    },
+    "reset_mails_per_account": {
+      "label": "Batas email atur ulang kata sandi per akun",
+      "help": "Berapa email atur ulang kata sandi yang dikirim ke satu akun dalam rentang menit tertentu."
+    },
+    "sign_up_per_ip": {
+      "label": "Batas pendaftaran per alamat IP",
+      "help": "Jumlah pendaftaran per menit dari satu alamat IP, termasuk pengajuan akses awal."
+    },
+    "invitation_accept_per_ip": {
+      "label": "Batas menerima undangan per alamat IP",
+      "help": "Jumlah percobaan menerima undangan sekolah per menit dari satu alamat IP."
+    },
+    "npsn_lookup_per_ip": {
+      "label": "Batas cek NPSN per alamat IP",
+      "help": "Jumlah pencarian NPSN per menit dari satu alamat IP."
+    },
+    "early_access_invitation_per_ip": {
+      "label": "Batas memakai undangan akses awal per alamat IP",
+      "help": "Jumlah percobaan memakai undangan akses awal per menit dari satu alamat IP."
+    },
+    "confirm_email_per_ip": {
+      "label": "Batas konfirmasi email per alamat IP",
+      "help": "Jumlah tautan konfirmasi email yang dibuka per menit dari satu alamat IP."
+    },
+    "resend_confirmation_per_account": {
+      "label": "Batas kirim ulang konfirmasi email",
+      "help": "Berapa kali satu akun bisa meminta tautan konfirmasi baru dalam rentang menit tertentu."
+    },
+    "early_access_applications_per_email": {
+      "label": "Batas pengajuan akses awal per email",
+      "help": "Berapa pengajuan akses awal yang diterima dari satu email dalam rentang menit tertentu."
+    },
+    "palette_search_per_account": {
+      "label": "Batas pencarian palet perintah",
+      "help": "Jumlah pencarian di palet perintah per menit untuk satu akun."
+    },
+    "recent_items_per_account": {
+      "label": "Batas daftar terakhir dibuka",
+      "help": "Jumlah permintaan daftar Terakhir dibuka per menit untuk satu akun."
+    },
+    "table_views_per_account": {
+      "label": "Batas simpan tampilan tabel",
+      "help": "Jumlah permintaan tampilan tabel tersimpan per menit untuk satu akun."
+    },
+    "error_relay_per_ip": {
+      "label": "Batas laporan galat peramban per alamat IP",
+      "help": "Jumlah laporan galat dari peramban per menit dari satu alamat IP."
+    }
+  },
+  "ip_allowlist": {
+    "min_prefix": {
+      "label": "Rentang IP paling lebar",
+      "help": "Prefiks paling kecil yang boleh dimasukkan ke daftar IP sekolah, untuk IPv4 dan IPv6."
+    },
+    "max_days": {
+      "label": "Masa berlaku paling lama daftar IP sekolah",
+      "help": "Berapa hari paling lama satu alamat IP sekolah bisa ada di daftar sebelum harus ditambahkan lagi."
+    }
+  },
+  "support_session": {
+    "duration_hours": {
+      "label": "Lama sesi bantuan",
+      "help": "Berapa jam sesi bantuan Tim SIGRAK di sekolah bertahan sebelum tertutup sendiri."
+    }
+  },
+  "privacy": {
+    "small_count_limit": {
+      "label": "Batas angka kecil yang disamarkan",
+      "help": "Angka di bawah batas ini ditampilkan sebagai kurang dari batas di peta dan tabel, kecuali di tampilan sekolah sendiri."
+    }
+  },
+  "maps": {
+    "provinces_shown": {
+      "label": "Provinsi yang tampil di peta",
+      "help": "Kode provinsi yang petanya ditampilkan. Setiap provinsi juga perlu berkas petanya."
+    },
+    "basemap_by_default": {
+      "label": "Peta dasar langsung tampil",
+      "help": "Jika aktif, peta dasar OpenStreetMap langsung tampil di bawah batas wilayah."
+    },
+    "count_breaks": {
+      "label": "Batas tingkat warna peta",
+      "help": "Angka awal setiap tingkat warna setelah tingkat pertama, untuk desa, kecamatan, dan kabupaten/kota."
+    }
+  }
+}

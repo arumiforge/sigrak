@@ -36,8 +36,8 @@ export default class AuthMiddleware {
       }
       await loadStaffAccess(user)
       if (
-        twoFactorRequired(user) &&
         !twoFactorEnabled(user) &&
+        (await twoFactorRequired(user)) &&
         !ENROLMENT_ROUTES.has(ctx.route?.name ?? '')
       ) {
         return ctx.response.redirect().toPath(TWO_FACTOR_ENROL_PATH)

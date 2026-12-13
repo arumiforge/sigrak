@@ -22,9 +22,37 @@ export function currentSchoolYear(now: DateTime = DateTime.now()) {
   return schoolYearOf(todayIso(now))
 }
 
-export function schoolYearBounds(schoolYear: string) {
-  const start = schoolYearStart(schoolYear)
-  return { startsOn: `${start}-07-01`, endsOn: `${start + 1}-06-30` }
+/**
+ * `MM-DD` in `year` as an ISO date; 29 February in a non-leap year
+ * becomes 28 February.
+ */
+export function dayInYear(year: number, monthDay: string) {
+  const [month, day] = monthDay.split('-').map(Number)
+  const first = DateTime.fromObject({ year, month, day: 1 }, { zone: ZONE })
+  return first.set({ day: Math.min(day, first.daysInMonth ?? day) }).toISODate()!
+}
+
+/**
+ * First and last day of a school year. `start` is the first day as
+ * `MM-DD` (`school_year.default_start`, read by the caller; the layer
+ * model keeps 1 July); the year ends the day before the next start.
+ */
+export function schoolYearBounds(schoolYear: string, start = '07-01') {
+  const year = schoolYearStart(schoolYear)
+  const startsOn = dayInYear(year, start)
+  const endsOn = DateTime.fromISO(dayInYear(year + 1, start), { zone: ZONE })
+    .minus({ days: 1 })
+    .toISODate()!
+  return { startsOn, endsOn }
+}
+
+/**
+ * First day of semester 2 in a school year: the first `evenStart`
+ * (`MM-DD`) after the year's first day.
+ */
+export function evenSemesterStart(schoolYear: string, start = '07-01', evenStart = '01-01') {
+  const year = schoolYearStart(schoolYear)
+  return evenStart > start ? dayInYear(year, evenStart) : dayInYear(year + 1, evenStart)
 }
 
 /**

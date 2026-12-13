@@ -148,9 +148,11 @@ test.group('System health | failed jobs', () => {
 
 test.group('System health | disk', () => {
   const stats = (free: number): StatFsResult => ({ bsize: 4096, blocks: 1000, bavail: free })
+  // The defaults of `system_health.disk_low_percent` and `.disk_critical_percent`.
+  const DEFAULTS = { lowPercent: 20, criticalPercent: 10 }
 
   test('free space, share and tone', async ({ assert }) => {
-    const ok = await collectDisk('/data', async () => stats(500))
+    const ok = await collectDisk('/data', DEFAULTS, async () => stats(500))
     assert.deepEqual(ok, {
       path: '/data',
       totalBytes: 4_096_000,
@@ -159,7 +161,7 @@ test.group('System health | disk', () => {
       status: 'ok',
     })
     const statusAt = async (free: number) => {
-      const summary = await collectDisk('/data', async () => stats(free))
+      const summary = await collectDisk('/data', DEFAULTS, async () => stats(free))
       return summary.status
     }
     // D-482: amber below 20 %, red below 10 %.
@@ -167,11 +169,18 @@ test.group('System health | disk', () => {
     assert.equal(await statusAt(100), 'low')
     assert.equal(await statusAt(99), 'critical')
     assert.equal(await statusAt(200), 'ok')
+
+    // Other shares from the settings.
+    const strict = { lowPercent: 60, criticalPercent: 55 }
+    const half = await collectDisk('/data', strict, async () => stats(500))
+    assert.equal(half.status, 'critical')
+    const more = await collectDisk('/data', strict, async () => stats(580))
+    assert.equal(more.status, 'low')
   })
 
   test('a folder that does not exist yet is measured at its nearest parent', async ({ assert }) => {
     const tried: string[] = []
-    const summary = await collectDisk('/data/sigrak/storage', async (path) => {
+    const summary = await collectDisk('/data/sigrak/storage', DEFAULTS, async (path) => {
       tried.push(path)
       if (path !== '/data') {
         throw Object.assign(new Error('missing'), { code: 'ENOENT' })
@@ -186,7 +195,7 @@ test.group('System health | disk', () => {
   test('other errors are not hidden', async ({ assert }) => {
     await assert.rejects(
       () =>
-        collectDisk('/data', async () => {
+        collectDisk('/data', DEFAULTS, async () => {
           throw Object.assign(new Error('denied'), { code: 'EACCES' })
         }),
       'denied'
@@ -194,7 +203,7 @@ test.group('System health | disk', () => {
   })
 
   test('the real volume of the app can be measured', async ({ assert }) => {
-    const summary = await collectDisk(process.cwd())
+    const summary = await collectDisk(process.cwd(), DEFAULTS)
     assert.isAbove(summary.totalBytes, 0)
     assert.isAtLeast(summary.freePercent, 0)
   })

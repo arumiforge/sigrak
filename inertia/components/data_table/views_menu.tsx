@@ -18,6 +18,7 @@ import {
 import { Input } from '~/components/ui/input'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
+import { bulkUndoMs } from '~/lib/preferences'
 import { ALL_VIEW, type TableStateApi } from './use_table_state'
 import { ViewRequestError } from './views_api'
 import type { BuiltInView } from './types'
@@ -76,7 +77,7 @@ export function ViewsMenu({
     try {
       await api.remove(view.id)
       toast.success(t('table.saved_views.deleted', { name: view.name }), {
-        duration: 10_000,
+        duration: bulkUndoMs(),
         action: {
           label: t('table.bulk.undo'),
           onClick: () => {

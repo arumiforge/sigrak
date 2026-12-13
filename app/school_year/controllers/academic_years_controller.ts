@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { settings } from '#configuration/settings'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import AcademicYear from '../models/academic_year.js'
 import SchoolClass from '../models/school_class.js'
@@ -47,7 +48,7 @@ function findYear(ctx: HttpContext) {
  */
 export default class AcademicYearsController {
   async index(ctx: HttpContext) {
-    const { deps } = await operatorContext(ctx)
+    const { deps, membership } = await operatorContext(ctx)
     const grades = copyGradesOf(deps.school.level)
 
     const props = await tenantTransaction(async () => {
@@ -81,7 +82,19 @@ export default class AcademicYearsController {
         })
       }
 
-      const suggestion = suggestedDates(latest)
+      // The school's own value (operator) or its area's wins (RS-73).
+      const defaults = await settings.getMany(
+        [
+          'school_year.default_start',
+          'school_year.even_semester_default_start',
+          'school_year.copy_classes_default',
+        ],
+        { schoolId: membership.schoolId }
+      )
+      const suggestion = suggestedDates(latest, undefined, {
+        yearStart: defaults['school_year.default_start'] as string,
+        evenSemesterStart: defaults['school_year.even_semester_default_start'] as string,
+      })
       return {
         years: list,
         suggestion: {
@@ -91,6 +104,8 @@ export default class AcademicYearsController {
           endsOn: isoDate(suggestion.endsOn),
         },
         createCopy: await copyPreview(latest, grades),
+        // Whether "Salin kelas" starts ticked (`school_year.copy_classes_default`).
+        copyByDefault: defaults['school_year.copy_classes_default'] === true,
         // Intake and final grade of the school's level for the copy hints (D-618).
         copyGrades: grades,
         levelTerms: levelTermsOf(

@@ -136,6 +136,7 @@ export function ChangeRow({
   clears,
   locked,
   notes,
+  formatValue,
 }: {
   settingKey: string
   target: Target
@@ -146,9 +147,13 @@ export function ChangeRow({
   locked: boolean
   /** Extra lines under the change (source, warnings). */
   notes?: ReactNode
+  /** Value text by the full type (value_editor's useFormatSettingValue); else by `type`. */
+  formatValue?: (value: SettingValue) => string
 }) {
   const t = useT()
-  const format = useFormatValue()
+  const formatByKind = useFormatValue()
+  const format = (value: SettingValue | null, kind?: string) =>
+    formatValue ? formatValue(value) : formatByKind(value, kind)
   const label = useSettingLabel()
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0" data-testid={`change-${settingKey}`}>

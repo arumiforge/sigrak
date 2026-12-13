@@ -30,30 +30,45 @@ export function today(now: DateTime = DateTime.now()) {
   return now.setZone(ZONE).startOf('day')
 }
 
+/** `MM-DD` in `year`; 29 February in a non-leap year becomes 28 February. */
+function dayIn(year: number, monthDay: string) {
+  const [month, day] = monthDay.split('-').map(Number)
+  const first = DateTime.fromObject({ year, month, day: 1 }, { zone: ZONE })
+  return first.set({ day: Math.min(day, first.daysInMonth ?? day) })
+}
+
 /**
- * Dates the form suggests: the year after the latest one (1 July to
- * 30 June, semester 2 from 1 January); with no year yet, the school
- * year that holds today.
+ * Dates the form suggests: the year after the latest one, else the
+ * school year that holds today. The first day and the start of
+ * semester 2 come from `school_year.default_start` and
+ * `school_year.even_semester_default_start` (read by the caller; 1 July
+ * and 1 January by default); the year ends the day before the next
+ * start.
  */
-export function suggestedDates(latest: YearDates | null, now = today()): YearDates {
+export function suggestedDates(
+  latest: YearDates | null,
+  now = today(),
+  defaults: { yearStart: string; evenSemesterStart: string } = {
+    yearStart: '07-01',
+    evenSemesterStart: '01-01',
+  }
+): YearDates {
   let start: DateTime
   if (latest) {
-    start = DateTime.fromObject(
-      { year: latest.startsOn.year + 1, month: 7, day: 1 },
-      { zone: ZONE }
-    )
+    start = dayIn(latest.startsOn.year + 1, defaults.yearStart)
     if (start <= latest.endsOn) start = latest.endsOn.plus({ days: 1 })
   } else {
-    const year = now.month >= 7 ? now.year : now.year - 1
-    start = DateTime.fromObject({ year, month: 7, day: 1 }, { zone: ZONE })
+    const thisYear = dayIn(now.year, defaults.yearStart)
+    start = thisYear <= now ? thisYear : dayIn(now.year - 1, defaults.yearStart)
   }
+  let even = dayIn(start.year, defaults.evenSemesterStart)
+  if (even <= start) even = dayIn(start.year + 1, defaults.evenSemesterStart)
+  let next = dayIn(start.year + 1, defaults.yearStart)
+  if (next <= start) next = dayIn(start.year + 2, defaults.yearStart)
   return {
     startsOn: start,
-    evenSemesterStartsOn: DateTime.fromObject(
-      { year: start.year + 1, month: 1, day: 1 },
-      { zone: ZONE }
-    ),
-    endsOn: DateTime.fromObject({ year: start.year + 1, month: 6, day: 30 }, { zone: ZONE }),
+    evenSemesterStartsOn: even,
+    endsOn: next.minus({ days: 1 }),
   }
 }
 

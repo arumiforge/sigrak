@@ -37,10 +37,10 @@ function ConsoleShell({ children }: { children: ReactNode }) {
   const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
   const {
-    props: { viewer, staffAbilities },
+    props: { viewer, staffAbilities, navigation },
     url,
   } = usePage()
-  const items = consoleNav(staffAbilities)
+  const items = consoleNav(staffAbilities, navigation?.consoleSections)
   const { collapsed, toggle } = useSidebarCollapse()
   const pageTitle = useCurrentPageTitle()
   const crumbs = crumbsFor(items, url, pageTitle, t)

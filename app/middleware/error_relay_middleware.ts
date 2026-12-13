@@ -4,6 +4,7 @@ import logger from '@adonisjs/core/services/logger'
 import limiter from '@adonisjs/limiter/services/main'
 import errorReporting from '#error_reporting/main'
 import { forwardBrowserEnvelope } from '#error_reporting/browser_relay'
+import { settings as appSettings } from '#configuration/settings'
 
 /**
  * POST /galat on any host: the browser SDK's tunnel to GlitchTip
@@ -31,7 +32,10 @@ export default class ErrorRelayMiddleware {
     }
 
     const allowed = await limiter
-      .use({ requests: 120, duration: '1 minute' })
+      .use({
+        requests: await appSettings.get<number>('limits.error_relay_per_ip'),
+        duration: '1 minute',
+      })
       .attempt(`error_relay_${request.ip()}`, () => true)
     if (!allowed) {
       return response.status(429).send('')

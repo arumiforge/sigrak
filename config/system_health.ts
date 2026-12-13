@@ -22,12 +22,6 @@ const systemHealthConfig = {
    */
   backupMarkerPath: env.get('BACKUP_MARKER_PATH') || join(dataPath, 'backup', 'last-backup.json'),
 
-  /** Seconds between the page's automatic refreshes. */
-  refreshSeconds: 30,
-
-  /** Days of generations and AI attempts on the page, today included (D-482). */
-  activityDays: 30,
-
   /** Failed jobs listed per queue, newest first. */
   failedJobsPerQueue: 25,
 }

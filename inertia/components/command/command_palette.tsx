@@ -287,7 +287,7 @@ function PaletteBody({
       subtitle: item.section ? t(item.section) : undefined,
       icon: item.icon,
       keywords: keywordsFor(messages, area, item.key),
-      sequence: navShortcut(area, item.key),
+      sequence: navShortcut(props.navigation?.shortcutLetters ?? {}, item.key),
       href: item.href,
     }))
   )

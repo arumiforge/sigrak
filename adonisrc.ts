@@ -67,6 +67,10 @@ export default defineConfig({
     () => import('@adonisjs/mail/mail_provider'),
     () => import('#providers/error_reporting_provider'),
     () => import('@adonisjs/drive/drive_provider'),
+    {
+      file: () => import('#providers/request_body_limit_provider'),
+      environment: ['web'],
+    },
   ],
 
   /*

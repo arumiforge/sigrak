@@ -8,7 +8,12 @@ import { StatusChip } from '~/components/patterns/status_chip'
 import { Section } from '~/components/section'
 import { Button } from '~/components/ui/button'
 import type { MapRegion, MapSelection } from '~/components/maps/boundary_map'
-import { stepLabels, type CountLevel } from '~/components/maps/count_steps'
+import {
+  countLimit,
+  stepLabels,
+  type CountLevel,
+  type CountSteps,
+} from '~/components/maps/count_steps'
 import { OSM_CREDIT } from '~/components/maps/credits'
 import { MissingMapNotice, type MissingProvince } from '~/components/maps/missing_map_notice'
 import { formatNumber } from '~/lib/format'
@@ -46,6 +51,8 @@ type Props = {
   /** Provinces with schools but no map file yet (D-493). */
   missingProvinces: MissingProvince[]
   counts?: Counts
+  /** Small-count limit and colour steps per level from the settings (RS-73). */
+  countSteps?: CountSteps
 }
 
 function megabytes(bytes: number) {
@@ -64,6 +71,7 @@ export default function ConsoleMapTrial({
   tiles,
   missingProvinces,
   counts,
+  countSteps,
 }: Props) {
   const t = useT()
   const [basemap, setBasemap] = useState(tiles?.basemapOn ?? false)
@@ -130,6 +138,7 @@ export default function ConsoleMapTrial({
                     basemapUrl={tiles.basemap}
                     basemap={basemap}
                     counts={counts ?? null}
+                    countSteps={countSteps}
                     selection={selection}
                     credit={t('maps.trial.credit')}
                     osmCredit={OSM_CREDIT}
@@ -141,7 +150,7 @@ export default function ConsoleMapTrial({
                 </Suspense>
               )}
             </div>
-            <InfoCard region={hover} counts={counts} />
+            <InfoCard region={hover} counts={counts} limit={countLimit(countSteps)} />
             <p className="mt-2 text-xs text-muted-foreground">
               {t('maps.trial.credit')}
               {basemap && tiles.basemap ? ` · ${OSM_CREDIT}` : ''}
@@ -152,7 +161,11 @@ export default function ConsoleMapTrial({
             <div className="rounded-xl border bg-card shadow-xs p-4">
               <Toggle
                 label={t('maps.trial.view_label')}
-                hint={own ? t('maps.trial.view_hint_own') : t('maps.trial.view_hint_shared')}
+                hint={
+                  own
+                    ? t('maps.trial.view_hint_own')
+                    : t('maps.trial.view_hint_shared', { limit: countLimit(countSteps) })
+                }
                 checked={own}
                 onChange={switchView}
               />
@@ -176,7 +189,7 @@ export default function ConsoleMapTrial({
                 }}
               />
             )}
-            <Legend view={view} />
+            <Legend view={view} steps={countSteps} />
             <div className="rounded-xl border bg-card shadow-xs p-4 text-sm">
               <h2 className="font-bold">{t('maps.trial.sizes_title')}</h2>
               <ul className="mt-2 space-y-1 text-muted-foreground">
@@ -233,9 +246,10 @@ function Toggle({
   )
 }
 
-function countText(t: ReturnType<typeof useT>, value: number | undefined) {
+/** A withheld count arrives as 0 and reads "<5" (`privacy.small_count_limit`, D-437). */
+function countText(t: ReturnType<typeof useT>, value: number | undefined, limit: number) {
   if (value === undefined) return t('maps.trial.info_count_none')
-  return value === 0 ? '<5' : formatNumber(value)
+  return value === 0 ? `<${formatNumber(limit)}` : formatNumber(value)
 }
 
 const STATUS_KEYS: Record<string, string> = {
@@ -244,7 +258,15 @@ const STATUS_KEYS: Record<string, string> = {
   'Batas Indikatif': 'maps.trial.status_indicative',
 }
 
-function InfoCard({ region, counts }: { region: MapRegion | null; counts?: Counts }) {
+function InfoCard({
+  region,
+  counts,
+  limit,
+}: {
+  region: MapRegion | null
+  counts?: Counts
+  limit: number
+}) {
   const t = useT()
   const level = {
     regency: 'maps.trial.info_regency',
@@ -285,7 +307,7 @@ function InfoCard({ region, counts }: { region: MapRegion | null; counts?: Count
           )}
           {counts && (
             <p>
-              {t('maps.trial.info_count')}: <strong>{countText(t, count)}</strong>
+              {t('maps.trial.info_count')}: <strong>{countText(t, count, limit)}</strong>
             </p>
           )}
         </>
@@ -300,7 +322,7 @@ const LEGEND_LEVEL: Record<CountLevel, string> = {
   regency: 'maps.trial.legend_regencies',
 }
 
-function Legend({ view }: { view: 'own' | 'shared' }) {
+function Legend({ view, steps }: { view: 'own' | 'shared'; steps?: CountSteps }) {
   const t = useT()
   return (
     <div className="rounded-xl border bg-card shadow-xs p-4 text-sm">
@@ -334,7 +356,7 @@ function Legend({ view }: { view: 'own' | 'shared' }) {
         <div key={level} className="mt-2">
           <p className="text-xs text-muted-foreground">{t(LEGEND_LEVEL[level])}</p>
           <ul className="mt-1 grid grid-cols-5 gap-1">
-            {stepLabels(level, view === 'own').map((step) => (
+            {stepLabels(level, view === 'own', steps).map((step) => (
               <li key={step.color} className="text-center text-xs tabular-nums">
                 <span
                   aria-hidden

@@ -1,19 +1,13 @@
 import vine from '@vinejs/vine'
 import { DAYS_TECHNICAL_MAX } from '#accounts/settings'
 import { MOTION_MODES } from '#accounts/display_settings'
+import { newPasswordField } from '#validators/password_policy'
 
 /**
  * School account passwords: at least 8 characters with letters and
- * numbers (D-183).
+ * numbers by default (D-183, `security.password.*`).
  */
-const newPassword = () =>
-  vine
-    .string()
-    .minLength(8)
-    .maxLength(200)
-    .regex(/\p{L}/u)
-    .regex(/\p{N}/u)
-    .confirmed({ confirmationField: 'password_confirmation' })
+const newPassword = () => newPasswordField('user')
 
 const email = () => vine.string().trim().toLowerCase().email().maxLength(254)
 const personName = () => vine.string().trim().minLength(2).maxLength(150)

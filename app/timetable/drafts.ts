@@ -9,8 +9,10 @@ import {
   type BusyInterval,
   type GenClass,
   type GeneratorInput,
+  type GeneratorRules,
   type GeneratorResult,
 } from './draft_generator.js'
+import { keptDrafts } from './defaults.js'
 import { describeViolation } from './messages.js'
 import TimetableDraft from './models/timetable_draft.js'
 import TimetableSlot from './models/timetable_slot.js'
@@ -31,9 +33,6 @@ import {
  * database, and saving a draft over the unlocked rows of its classes.
  * Runs inside a tenant transaction of the school.
  */
-
-/** Drafts kept per school; older ones are removed when a new one is made. */
-export const KEPT_DRAFTS = 10
 
 export async function createDraft(
   year: AcademicYear,
@@ -57,7 +56,8 @@ export async function createDraft(
     .whereNot('status', 'running')
     .orderBy('created_at', 'desc')
     .orderBy('id', 'desc')
-    .offset(KEPT_DRAFTS)
+    // Drafts kept per school (`timetable.kept_drafts`); older ones go.
+    .offset(await keptDrafts())
   for (const row of old) await row.delete()
   return draft
 }
@@ -72,7 +72,8 @@ export function generatorInput(
   state: YearState,
   classIds: number[],
   settings: { frame: DayFrame; preferences: Preferences },
-  seed: number
+  seed: number,
+  rules?: GeneratorRules
 ): GeneratorInput {
   const inDraft = new Set(classIds.filter((id) => state.classes.has(id)))
   const classes: GenClass[] = [...inDraft].map((classId) => {
@@ -101,6 +102,7 @@ export function generatorInput(
     attempts: DEFAULT_ATTEMPTS,
     frame: settings.frame,
     preferences: settings.preferences,
+    ...(rules ? { rules } : {}),
     classes,
     busy,
   }

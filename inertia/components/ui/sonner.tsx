@@ -3,6 +3,7 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner'
 import { Icon } from '~/components/icon'
 import { useIsDesktop } from '~/lib/media'
 import { LoaderSmall } from '~/components/ui/loader'
+import { usePreferences } from '~/lib/preferences'
 
 /**
  * shadcn/studio Pro toaster (`radix`, D-494) on the SIGRAK tokens. Studio
@@ -15,21 +16,24 @@ import { LoaderSmall } from '~/components/ui/loader'
  * The solid and outline status toasts stay out.
  *
  * Placement per docs/fondasi/feedback.md: bottom-right on desktop,
- * top-centre on phones (clear of the bottom navigation); at most 3; a
- * close button inside the toast; at least 5 s. Neutral by default, the
- * status shown as an icon in the status colour.
+ * top-centre on phones (clear of the bottom navigation); how many show
+ * at once and how long they stay come from the settings
+ * (`feedback.visible_toasts`, `feedback.toast_seconds`); a close button
+ * inside the toast. The theme follows the *Tema* choice. Neutral by
+ * default, the status shown as an icon in the status colour.
  */
 const Toaster = (props: ToasterProps) => {
   const wide = useIsDesktop()
+  const preferences = usePreferences()
 
   return (
     <Sonner
-      theme="system"
+      theme={preferences.theme === 'device' ? 'system' : preferences.theme}
       className="toaster group"
       position={wide ? 'bottom-right' : 'top-center'}
-      visibleToasts={3}
+      visibleToasts={preferences.visibleToasts}
       closeButton
-      duration={6000}
+      duration={preferences.toastSeconds * 1000}
       icons={{
         success: <Icon name="success" size={18} className="text-success" />,
         info: <Icon name="info" size={18} className="text-info" />,

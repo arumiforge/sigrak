@@ -39,6 +39,22 @@ export async function trialExtendMaxDays(): Promise<number> {
   return settings.get<number>(TRIAL_EXTEND_MAX_KEY)
 }
 
+/**
+ * The days the console's "Tambah hari" forms start with: the trial form
+ * (`trial.extend_default_days`) and the beta period form
+ * (`early_access.extend_default_days`, D-498). One stamps query.
+ */
+export async function extendDefaultDays(): Promise<{ trial: number; beta: number }> {
+  const values = await settings.getMany([
+    'trial.extend_default_days',
+    'early_access.extend_default_days',
+  ])
+  return {
+    trial: values['trial.extend_default_days'] as number,
+    beta: values['early_access.extend_default_days'] as number,
+  }
+}
+
 /* ----------------------------------------------------------------------
  * Sign-in limits for schools behind one IP (D-479, D-482)
  * -------------------------------------------------------------------- */

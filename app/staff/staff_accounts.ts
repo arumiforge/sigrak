@@ -12,6 +12,7 @@ import StaffInvitationMail from '#mails/staff_invitation_mail'
 import { logStaffActivity } from '#accounts/activity_log'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import { byEmail } from '#models/email_lookup'
+import { settings } from '#configuration/settings'
 import { hasRole, loadStaffAccess, staffCan, StaffForbiddenException } from './access.js'
 import { HIGH_ROLES, ROLE_SCOPES, SCOPE_FIELDS, type ScopeField, type StaffRole } from './roles.js'
 import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
@@ -26,8 +27,6 @@ import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
  *   `admin`, or changes the roles or status of someone who holds one;
  * - the last active owner cannot lose the role or be disabled.
  */
-
-export const STAFF_LINK_VALID_DAYS = 7
 
 export type ScopeInput = {
   regionIds?: number[]
@@ -150,7 +149,9 @@ const scopeOf = (assignment: StaffRoleAssignment) => ({
  */
 async function issuePasswordLink(staff: StaffUser, trx: TransactionClientContract) {
   const { token, hash } = newToken()
-  const expiresAt = DateTime.now().plus({ days: STAFF_LINK_VALID_DAYS })
+  // 7 days by default (`staff.setup_link_valid_days`, Pemilik only).
+  const days = await settings.get<number>('staff.setup_link_valid_days', { client: trx })
+  const expiresAt = DateTime.now().plus({ days })
   await StaffPasswordToken.query({ client: trx }).where('staff_user_id', staff.id).delete()
   await StaffPasswordToken.create(
     { staffUserId: staff.id, tokenHash: hash, expiresAt },

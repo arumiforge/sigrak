@@ -15,6 +15,7 @@ import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
 import { settings } from './settings.js'
 import {
+  contrastProblems,
   hasSecret,
   isEmptySecret,
   isSecretMarker,
@@ -99,6 +100,7 @@ export const REFUSALS = [
   'unknown_setting',
   'level_not_allowed',
   'invalid_value',
+  'low_contrast',
   'no_power',
   'out_of_scope',
   'owner_only',
@@ -117,6 +119,7 @@ export const REFUSALS = [
   'not_scheduled_time',
   'schedule_too_far',
   'restore_unavailable',
+  'locked_above',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -225,6 +228,27 @@ async function ancestorsOf(client: QueryClientContract, regionId: number) {
   return result.rows as { id: number; level: string }[]
 }
 
+/** The province, regency and district a school sits in, top down. */
+async function regionScopesOfSchool(
+  client: QueryClientContract,
+  schoolId: number
+): Promise<ScopeColumns[]> {
+  const school = (await client
+    .from('schools as s')
+    .leftJoin('regions as r', 'r.id', 's.region_id')
+    .where('s.id', schoolId)
+    .select('s.region_id', 's.district_id', 'r.parent_id as province_id')
+    .first()) as
+    { region_id: number | null; district_id: number | null; province_id: number | null } | undefined
+  const scopes: ScopeColumns[] = []
+  if (school?.province_id)
+    scopes.push(columnsOf({ level: 'province', regionId: school.province_id }))
+  if (school?.region_id) scopes.push(columnsOf({ level: 'regency', regionId: school.region_id }))
+  if (school?.district_id)
+    scopes.push(columnsOf({ level: 'district', regionId: school.district_id }))
+  return scopes
+}
+
 /** The rows that decide the value in force at a target (the target and every level above). */
 async function chainRows(
   client: QueryClientContract,
@@ -233,19 +257,7 @@ async function chainRows(
 ): Promise<ValueRow[]> {
   const scopes: ScopeColumns[] = [columnsOf({ level: 'global' })]
   if (target.level === 'school') {
-    const school = (await client
-      .from('schools as s')
-      .leftJoin('regions as r', 'r.id', 's.region_id')
-      .where('s.id', target.schoolId)
-      .select('s.region_id', 's.district_id', 'r.parent_id as province_id')
-      .first()) as
-      | { region_id: number | null; district_id: number | null; province_id: number | null }
-      | undefined
-    if (school?.province_id)
-      scopes.push(columnsOf({ level: 'province', regionId: school.province_id }))
-    if (school?.region_id) scopes.push(columnsOf({ level: 'regency', regionId: school.region_id }))
-    if (school?.district_id)
-      scopes.push(columnsOf({ level: 'district', regionId: school.district_id }))
+    scopes.push(...(await regionScopesOfSchool(client, target.schoolId)))
   } else if (target.level !== 'global') {
     for (const region of await ancestorsOf(client, target.regionId)) {
       if (['province', 'regency', 'district'].includes(region.level)) {
@@ -357,8 +369,40 @@ export function structuralRefusal(
   const kind = level === 'global' || level === 'school' ? level : 'region'
   if (!entry.levels.includes(kind as (typeof entry.levels)[number])) return 'level_not_allowed'
   if (!item.clear && !isValidValue(entry.type, item.value)) return 'invalid_value'
+  if (!item.clear && entry.allowed && !entry.allowed(item.value as SettingValue)) {
+    return 'invalid_value'
+  }
+  // Colour pairs must stay readable (inventory "Contrast check", WCAG AA).
+  if (!item.clear && contrastProblems(entry, item.value).length > 0) return 'low_contrast'
   if (item.locked && (!entry.lockable || level === 'school')) return 'not_lockable'
   return null
+}
+
+/**
+ * A school's change under a lock set at Global or Wilayah (§4.3): the
+ * school value would stay inert, so it is refused (`locked_above`).
+ * Clearing the school's own inert value stays allowed. Checked on
+ * propose, again in the write, and when the change applies.
+ */
+async function isLockedAbove(
+  client: QueryClientContract,
+  entry: SettingEntry,
+  target: Target,
+  item: { clear?: boolean }
+) {
+  if (target.level !== 'school' || item.clear || !entry.lockable) return false
+  return resolveSetting(entry, await chainRows(client, entry, target)).lockedAt !== null
+}
+
+async function refuseLockedAbove(
+  client: QueryClientContract,
+  proposer: Proposer,
+  entry: SettingEntry,
+  input: ChangeInput
+) {
+  if (proposer.kind === 'school' && (await isLockedAbove(client, entry, input.target, input))) {
+    throw new ChangeRefusedException('locked_above', entry.key)
+  }
 }
 
 /** Type, level, lock and right of one item for this proposer (on propose and on approve). */
@@ -545,6 +589,7 @@ export async function summarize(proposer: Proposer, given: ChangeInput[]): Promi
   const items = await clientFor(proposer, async (client) => {
     const list: SummaryItem[] = []
     for (const [index, input] of inputs.entries()) {
+      await refuseLockedAbove(client, proposer, entries[index], input)
       list.push(await summaryItem(client, entries[index], input))
     }
     return list
@@ -671,6 +716,8 @@ export async function propose(
       if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
         await supersede(client, proposer.staff, input.key, columns, request.id)
       }
+      // A lock set above since the summary (§4.3).
+      await refuseLockedAbove(client, proposer, entryOf(input.key), input)
       try {
         await insertItem(client, request.id, input)
       } catch (error) {
@@ -920,8 +967,13 @@ async function applyRequest(
         clear: item.clears,
         locked: item.locked,
       }) !== null
-    if (fault) {
-      await closeRequest(client, requestId, 'failed', null)
+    // A school's change under a lock set above while it waited (§4.3).
+    const locked =
+      !fault &&
+      request.origin === 'school' &&
+      (await isLockedAbove(client, entry, targetOf(item), { clear: item.clears }))
+    if (fault || locked) {
+      await closeRequest(client, requestId, 'failed', locked ? failedNote('locked_above') : null)
       return 'failed'
     }
     const { version } = await versionOf(client, item.subject_key, item)
@@ -1071,7 +1123,7 @@ type ScheduledRow = RequestRow & {
 
 /** Why a scheduled request may no longer apply; the note key under `configuration.failed_note`. */
 type ScheduledRefusal =
-  'proposer_disabled' | 'proposer_refused' | 'approver_inactive' | 'owner_inactive'
+  'proposer_disabled' | 'proposer_refused' | 'approver_inactive' | 'owner_inactive' | 'locked_above'
 
 /** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
 function failedNote(key: ScheduledRefusal | 'error') {
@@ -1540,11 +1592,21 @@ export async function decideAsPrincipal(
 
 /**
  * The proposer takes back a request that waits (§7.2 `withdrawn`), or
- * a `scheduled` one before it applies (§10); Pemilik may also withdraw
- * any scheduled request. A layer request is withdrawn with its proposal
- * (`AreaProposals.withdraw`), not here.
+ * a `scheduled` one before it applies (§10, "Batalkan jadwal"); Pemilik
+ * may also cancel any scheduled request, and the school's active
+ * principal any scheduled request of their own school (D-573). A layer
+ * request is withdrawn with its proposal (`AreaProposals.withdraw`), not
+ * here.
+ *
+ * Who withdrew it and from which status is kept on the request
+ * (`summary.withdrawn`), so the school log shows a cancelled schedule
+ * (§11.2); staff withdrawals also write the staff audit row (§11.1).
+ * Returns the status the request had.
  */
-export async function withdraw(proposer: Proposer, requestId: number) {
+export async function withdraw(
+  proposer: Proposer,
+  requestId: number
+): Promise<{ was: 'pending_owner' | 'pending_principal' | 'scheduled' }> {
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   return clientFor(proposer, async (client) => {
     const request = (await client
@@ -1557,16 +1619,35 @@ export async function withdraw(proposer: Proposer, requestId: number) {
       (proposer.kind === 'staff'
         ? request.proposed_by_staff_id === proposer.staff.id
         : request.proposed_by_user_id === proposer.userId &&
-          request.school_id === proposer.schoolId)
+          Number(request.school_id) === proposer.schoolId)
     const ownerOnScheduled =
       request?.status === 'scheduled' && proposer.kind === 'staff' && isOwner(proposer.staff)
-    if (!request || request.origin === 'layer' || !(own || ownerOnScheduled)) {
+    const principalOnScheduled =
+      request?.status === 'scheduled' &&
+      request.origin === 'school' &&
+      proposer.kind === 'school' &&
+      proposer.role === 'principal' &&
+      Number(request.school_id) === proposer.schoolId
+    if (
+      !request ||
+      request.origin === 'layer' ||
+      !(own || ownerOnScheduled || principalOnScheduled)
+    ) {
       throw new ChangeRefusedException('not_allowed')
     }
     if (!['pending_owner', 'pending_principal', 'scheduled'].includes(request.status)) {
       throw new ChangeRefusedException('not_pending')
     }
+    const was = request.status as 'pending_owner' | 'pending_principal' | 'scheduled'
     await closeRequest(client, requestId, 'withdrawn', null)
+    const by =
+      proposer.kind === 'staff'
+        ? { kind: 'staff', role: await highestRoleOf(client, proposer.staff.id) }
+        : { kind: 'school', user_id: proposer.userId, role: proposer.role }
+    await client.rawQuery(
+      `UPDATE setting_change_requests SET summary = summary || ?::jsonb WHERE id = ?`,
+      [JSON.stringify({ withdrawn: { was, at: new Date().toISOString(), by } }), requestId]
+    )
     if (proposer.kind === 'staff') {
       await logStaffActivity(
         proposer.staff,
@@ -1577,6 +1658,7 @@ export async function withdraw(proposer: Proposer, requestId: number) {
         client
       )
     }
+    return { was }
   })
 }
 
@@ -1865,6 +1947,180 @@ export async function schoolRequests(schoolId: number, userId: number) {
       }
     },
     { schoolId, userId }
+  )
+}
+
+/* ----------------------------------------------------------------------
+ * Pengaturan sekolah (part e, §7.1)
+ * -------------------------------------------------------------------- */
+
+export interface SchoolMember {
+  schoolId: number
+  userId: number
+  role: MembershipRole
+}
+
+/**
+ * An entry the school can hold and change itself: a school level, a
+ * school role in `changeBy`, never Pemilik-only and never a secret.
+ */
+export function schoolChangeable(entry: SettingEntry) {
+  return (
+    entry.levels.includes('school') &&
+    Boolean(entry.changeBy.school) &&
+    !entry.ownerOnly &&
+    !hasSecret(entry.type)
+  )
+}
+
+/** Whether this member may propose a change to the entry (as `checkRight`). */
+export function memberMayChange(member: SchoolMember, entry: SettingEntry) {
+  if (!schoolChangeable(entry)) return false
+  return (
+    member.role === 'principal' ||
+    (member.role === 'operator' && entry.changeBy.school === 'operator')
+  )
+}
+
+export interface SchoolSettingView {
+  key: string
+  type: SettingEntry['type']
+  /** The value in force at the school now. */
+  current: SettingValue
+  /** Where it comes from (the school's own value, Wilayah, Global, default, server). */
+  source: Source
+  /** The school holds its own value (else it follows the level above). */
+  ownValue: boolean
+  /** A Global or Wilayah lock holds: a school value has no effect. */
+  lockedAbove: boolean
+  /** The server's env sets the value: a change is stored but has no effect while it does. */
+  envWins: boolean
+  /** Who in the school may change it: the operator (and the principal), or the principal only. */
+  changeBy: 'operator' | 'principal'
+  /** This member's change waits for the principal (`schoolApproval = principal`). */
+  needsPrincipal: boolean
+  /** This member may propose a change now (right, no lock above). */
+  canChange: boolean
+  /** The school's open request on this setting, if any (one at a time, §7.4). */
+  open: { requestId: number; status: string; startsAt: string | null; mine: boolean } | null
+}
+
+export type SchoolRequestView = RequestView & {
+  proposedByUserId: number | null
+  /** The proposer of a waiting or scheduled request, or the principal on a scheduled one. */
+  canWithdraw: boolean
+}
+
+/**
+ * The school's settings page: every school-changeable entry with its
+ * value in force and source, read under RLS in the member's school
+ * transaction, plus the school's open requests (waiting for the
+ * principal or scheduled) with who may withdraw or cancel each.
+ */
+export async function schoolSettings(member: SchoolMember) {
+  const entries = registry.all().filter(schoolChangeable)
+  return tenantTransaction(
+    async (client) => {
+      const scopes = [
+        columnsOf({ level: 'global' }),
+        ...(await regionScopesOfSchool(client, member.schoolId)),
+        columnsOf({ level: 'school', schoolId: member.schoolId }),
+      ]
+      const keys = entries.map((entry) => entry.key)
+      const rows = keys.length
+        ? ((await client
+            .from('setting_values')
+            .whereIn('key', keys)
+            .whereNotNull('value')
+            .where((query) => {
+              for (const scope of scopes) query.orWhere((q: any) => whereTarget(q, scope))
+            })
+            .select('key', 'level', 'value', 'locked', 'region_id', 'school_id')) as {
+            key: string
+            level: RowLevel
+            value: SettingValue
+            locked: boolean
+            region_id: number | null
+            school_id: number | null
+          }[])
+        : []
+      const openItems = keys.length
+        ? ((await client
+            .from('setting_change_items as i')
+            .join('setting_change_requests as r', 'r.id', 'i.change_request_id')
+            .where({ 'i.is_open': true, 'i.level': 'school', 'i.school_id': member.schoolId })
+            .whereIn('i.subject_key', keys)
+            .select(
+              'i.subject_key',
+              'r.id',
+              'r.status',
+              'r.starts_at',
+              'r.proposed_by_user_id'
+            )) as {
+            subject_key: string
+            id: number
+            status: string
+            starts_at: Date | string | null
+            proposed_by_user_id: number | null
+          }[])
+        : []
+
+      const settingsList: SchoolSettingView[] = entries.map((entry) => {
+        const own = rows.filter((row) => row.key === entry.key)
+        const valueRows: ValueRow[] = own.map((row) => ({
+          level: row.level,
+          value: row.value,
+          locked: row.locked,
+          scopeId: row.region_id ?? row.school_id ?? null,
+        }))
+        const resolved = resolveSetting(entry, valueRows, () => readEnvOf(entry))
+        const lockedAbove = resolveSetting(entry, valueRows).lockedAt !== null
+        const open = openItems.find((item) => item.subject_key === entry.key)
+        return {
+          key: entry.key,
+          type: entry.type,
+          current: resolved.value,
+          source: resolved.source,
+          ownValue: own.some((row) => row.level === 'school'),
+          lockedAbove,
+          envWins: resolved.source.kind === 'env',
+          changeBy: entry.changeBy.school as 'operator' | 'principal',
+          needsPrincipal: member.role === 'operator' && entry.schoolApproval === 'principal',
+          canChange: memberMayChange(member, entry) && !lockedAbove,
+          open: open
+            ? {
+                requestId: Number(open.id),
+                status: open.status,
+                startsAt: open.starts_at ? new Date(open.starts_at).toISOString() : null,
+                mine: Number(open.proposed_by_user_id) === member.userId,
+              }
+            : null,
+        }
+      })
+
+      const requests = await client
+        .from('setting_change_requests as r')
+        .leftJoin('users as u', 'u.id', 'r.proposed_by_user_id')
+        .where('r.school_id', member.schoolId)
+        .whereIn('r.status', ['pending_principal', 'scheduled'])
+        .orderByRaw('r.starts_at ASC NULLS FIRST')
+        .orderBy('r.created_at', 'asc')
+        .select('r.*', 'u.name as proposer_name')
+      const views = await viewsOf(client, requests, true)
+      const open: SchoolRequestView[] = views.map((view, index) => {
+        const proposedByUserId = requests[index].proposed_by_user_id
+          ? Number(requests[index].proposed_by_user_id)
+          : null
+        const mine = proposedByUserId === member.userId
+        return {
+          ...view,
+          proposedByUserId,
+          canWithdraw: mine || (view.status === 'scheduled' && member.role === 'principal'),
+        }
+      })
+      return { settings: settingsList, open }
+    },
+    { schoolId: member.schoolId, userId: member.userId }
   )
 }
 

@@ -4,8 +4,9 @@ import type { HiddenItem, ResolvedItem } from '../layers/resolver/resolve_core.j
 import { LayerResolver, type SchoolResolution } from '../layers/resolver/layer_resolver.js'
 import { schoolYearBounds } from '../layers/school_years.js'
 import { academicYearDates } from './domain.js'
+import { calendarDefaults } from './defaults.js'
 import { effectiveDays, nonEffectiveDays, type EffectiveDays } from './effective_days.js'
-import { frameOf, type CalendarFrame } from './frame.js'
+import { frameOf, type CalendarDefaults, type CalendarFrame } from './frame.js'
 import { CALENDAR_DOMAIN, type CalendarValue } from './types.js'
 
 /**
@@ -17,6 +18,8 @@ export interface CalendarView {
   schoolYear: string
   resolution: SchoolResolution<CalendarValue>
   frame: CalendarFrame
+  /** The console fallbacks in force for the school (RS-73). */
+  defaults: CalendarDefaults
   /** Dated items (events, holidays, notes) of the year, in display order. */
   items: ResolvedItem<CalendarValue>[]
   hidden: HiddenItem<CalendarValue>[]
@@ -41,18 +44,21 @@ export async function loadCalendar(
     schoolYear,
     { client }
   )
+  const defaults = await calendarDefaults({ schoolId, client })
   const frame = frameOf(
     resolution.items,
     await academicYearDates(client, schoolId, schoolYear),
-    schoolYear
+    schoolYear,
+    defaults
   )
-  const bounds = schoolYearBounds(schoolYear)
+  const bounds = schoolYearBounds(schoolYear, defaults.yearStart)
   const from = frame.startsOn < bounds.startsOn ? frame.startsOn : bounds.startsOn
   const to = frame.endsOn > bounds.endsOn ? frame.endsOn : bounds.endsOn
   return {
     schoolYear,
     resolution,
     frame,
+    defaults,
     items: resolution.items.filter((item) => overlaps(item, from, to)),
     hidden: resolution.hidden.filter((item) => overlaps(item, from, to)),
     ready: Object.keys(resolution.stamp).some((code) => !code.startsWith('SCHOOL-')),
