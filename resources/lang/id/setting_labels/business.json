@@ -1,0 +1,34 @@
+{
+  "trial": {
+    "default_days": {
+      "label": "Lama masa coba",
+      "help": "Jumlah hari masa coba untuk guru yang akun dan sekolahnya belum punya pengaturan sendiri."
+    },
+    "extend_max_days": {
+      "label": "Batas tambah hari",
+      "help": "Hari terbanyak yang bisa ditambahkan sekali oleh Penjualan atau Koordinator wilayah."
+    }
+  },
+  "early_access": {
+    "quota": {
+      "school": {
+        "label": "Kuota sekolah akses awal",
+        "help": "Jumlah sekolah yang bisa memegang tempat akses awal."
+      },
+      "teacher": {
+        "label": "Kuota guru akses awal",
+        "help": "Jumlah guru perorangan yang bisa memegang tempat akses awal."
+      }
+    },
+    "invitations_bypass_quota": {
+      "label": "Undangan boleh melewati kuota",
+      "help": "Jika aktif, undangan tetap bisa dibuat dan dipakai walaupun kuota sudah penuh."
+    }
+  },
+  "features": {
+    "early_access": {
+      "label": "Akses awal",
+      "help": "Pendaftaran umum lewat formulir akses awal."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "limits": {
+    "sign_in_per_ip": {
+      "label": "Batas masuk per alamat IP",
+      "help": "Jumlah percobaan masuk per menit dari satu alamat IP."
+    },
+    "exam_sign_in_per_session": {
+      "label": "Batas masuk per sesi ujian",
+      "help": "Jumlah percobaan masuk per menit untuk satu sesi ujian yang sedang dibuka."
+    }
+  }
+}

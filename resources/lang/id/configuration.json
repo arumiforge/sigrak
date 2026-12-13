@@ -128,6 +128,7 @@
     "unknown_setting": "Pengaturan ini tidak dikenal.",
     "level_not_allowed": "Pengaturan ini tidak bisa diatur pada tingkat itu.",
     "invalid_value": "Nilainya tidak sesuai. Periksa lagi isian Anda.",
+    "low_contrast": "Pasangan warna ini sulit dibaca. Pilih warna yang lebih kontras.",
     "no_power": "Anda tidak punya izin untuk mengubah pengaturan ini.",
     "out_of_scope": "Pengaturan ini di luar wilayah tugas Anda.",
     "owner_only": "Hanya pemilik yang bisa mengubah pengaturan ini.",

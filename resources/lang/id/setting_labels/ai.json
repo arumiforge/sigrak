@@ -1,0 +1,36 @@
+{
+  "ai": {
+    "purpose": {
+      "demo": {
+        "models": {
+          "label": "Model AI: Coba AI",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      },
+      "document_long": {
+        "models": {
+          "label": "Model AI: dokumen panjang",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      },
+      "document_short": {
+        "models": {
+          "label": "Model AI: dokumen pendek",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      },
+      "game_content": {
+        "models": {
+          "label": "Model AI: isi permainan",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      },
+      "repair": {
+        "models": {
+          "label": "Model AI: perbaikan hasil",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      }
+    }
+  }
+}

@@ -15,6 +15,7 @@ import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
 import { settings } from './settings.js'
 import {
+  contrastProblems,
   hasSecret,
   isEmptySecret,
   isSecretMarker,
@@ -99,6 +100,7 @@ export const REFUSALS = [
   'unknown_setting',
   'level_not_allowed',
   'invalid_value',
+  'low_contrast',
   'no_power',
   'out_of_scope',
   'owner_only',
@@ -357,6 +359,8 @@ export function structuralRefusal(
   const kind = level === 'global' || level === 'school' ? level : 'region'
   if (!entry.levels.includes(kind as (typeof entry.levels)[number])) return 'level_not_allowed'
   if (!item.clear && !isValidValue(entry.type, item.value)) return 'invalid_value'
+  // Colour pairs must stay readable (inventory "Contrast check", WCAG AA).
+  if (!item.clear && contrastProblems(entry, item.value).length > 0) return 'low_contrast'
   if (item.locked && (!entry.lockable || level === 'school')) return 'not_lockable'
   return null
 }

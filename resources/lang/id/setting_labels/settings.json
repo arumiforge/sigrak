@@ -1,0 +1,22 @@
+{
+  "display": {
+    "motion": {
+      "label": "Animasi",
+      "help": "Ikuti perangkat, kurangi, atau tampilkan penuh."
+    },
+    "keyboard_shortcuts": {
+      "label": "Pintasan keyboard",
+      "help": "Jika nonaktif, semua pintasan satu tombol tidak berlaku."
+    },
+    "sidebar_collapsed": {
+      "label": "Menu samping diperkecil",
+      "help": "Menu samping tampil sebagai deretan ikon di layar lebar."
+    }
+  },
+  "approvals": {
+    "staff_changes_need_owner": {
+      "label": "Perubahan tim perlu persetujuan pemilik",
+      "help": "Jika aktif, perubahan pengaturan dari anggota Tim SIGRAK lain baru berlaku setelah pemilik menyetujuinya."
+    }
+  }
+}

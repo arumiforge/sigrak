@@ -141,14 +141,20 @@ async function scopesOf(entry: SettingEntry, context: SettingContext, client: Qu
   return scopes
 }
 
+/** The stamps of the scopes by scope key (one query); a scope never written has none. */
 async function stampsOf(client: QueryClientContract, scopes: Scope[]) {
-  const keys = scopes.map((scope) => scope.key)
+  const keys = [...new Set(scopes.map((scope) => scope.key))]
   const rows = (await client
     .from('config_stamps')
     .whereIn('scope_key', keys)
     .select('scope_key', 'stamp')) as { scope_key: string; stamp: string | number }[]
-  const byKey = new Map(rows.map((row) => [row.scope_key, String(row.stamp)]))
-  return keys.map((key) => byKey.get(key) ?? '0').join(',')
+  return new Map(rows.map((row) => [row.scope_key, String(row.stamp)]))
+}
+
+/** The stamps of `scopes` as one comparable string, in scope order. */
+async function stampLineOf(client: QueryClientContract, scopes: Scope[]) {
+  const byKey = await stampsOf(client, scopes)
+  return scopes.map((scope) => byKey.get(scope.key) ?? '0').join(',')
 }
 
 interface StoredRow {
@@ -188,13 +194,42 @@ function valueRowOf(row: StoredRow): ValueRow {
   }
 }
 
-/** Plain rows; `value` is set exactly when `value_encrypted` is not (a CHECK). */
-async function rowsOf(client: QueryClientContract, key: string, scopes: Scope[]) {
-  const rows = (await whereScopes(
-    client.from('setting_values').where('key', key).whereNotNull('value'),
-    scopes
-  ).select('value', ...ROW_COLUMNS)) as StoredRow[]
-  return rows.map(valueRowOf)
+/** Whether a stored row belongs to one of the scopes. */
+function inScopes(row: StoredRow, scopes: Scope[]) {
+  const same = (id: number | null, scope: Scope) => id !== null && Number(id) === scope.id
+  return scopes.some((scope) => {
+    if (scope.level !== row.level) return false
+    if (scope.level === 'global') return true
+    if (scope.level === 'school') return same(row.school_id, scope)
+    if (scope.level === 'user') {
+      return same(scope.key.startsWith('staff:') ? row.staff_user_id : row.user_id, scope)
+    }
+    return same(row.region_id, scope)
+  })
+}
+
+/**
+ * Plain rows of several keys in one query over all their scopes; the
+ * returned function gives each key the rows of its own scopes. `value`
+ * is set exactly when `value_encrypted` is not (a CHECK).
+ */
+async function rowsOfMany(client: QueryClientContract, items: { key: string; scopes: Scope[] }[]) {
+  const scopes = [...new Map(items.flatMap((item) => item.scopes).map((s) => [s.key, s])).values()]
+  const rows =
+    scopes.length === 0
+      ? []
+      : ((await whereScopes(
+          client
+            .from('setting_values')
+            .whereIn(
+              'key',
+              items.map((item) => item.key)
+            )
+            .whereNotNull('value'),
+          scopes
+        ).select('key', 'value', ...ROW_COLUMNS)) as (StoredRow & { key: string })[])
+  return (item: { key: string; scopes: Scope[] }) =>
+    rows.filter((row) => row.key === item.key && inScopes(row, item.scopes)).map(valueRowOf)
 }
 
 /**
@@ -276,43 +311,104 @@ export const settings = {
     key: string,
     context: SettingContext = {}
   ): Promise<Resolved<V>> {
-    const entry = registry.get(key)
-    if (hasSecret(entry.type)) {
-      throw new Error(`Setting "${key}" holds a secret; read it with settings.getSecret`)
+    const resolved = await this.resolveMany([key], context)
+    return resolved[key] as Resolved<V>
+  },
+
+  /**
+   * The values in force of several keys for one context, with their
+   * sources: one `config_stamps` query for the scopes of all of them,
+   * and one `setting_values` query for those whose stamps moved (none
+   * when every key is fresh in the cache). Same cache, fallbacks and
+   * refusals as `resolve`, which is this for one key.
+   */
+  async resolveMany<K extends string>(
+    keys: readonly K[],
+    context: SettingContext = {}
+  ): Promise<Record<K, Resolved>> {
+    const out = {} as Record<K, Resolved>
+    type Pending = {
+      key: K
+      entry: SettingEntry
+      fromEnv: Resolved
+      scopes: Scope[]
+      cacheKey: string
+      hit?: CacheEntry
     }
-    const fromEnv = fallback<V>(entry)
-    if (fromEnv.source.kind === 'env') return fromEnv
+    const pending: Pending[] = []
+    for (const key of new Set(keys)) {
+      const entry = registry.get(key)
+      if (hasSecret(entry.type)) {
+        throw new Error(`Setting "${key}" holds a secret; read it with settings.getSecret`)
+      }
+      const fromEnv = fallback(entry)
+      if (fromEnv.source.kind === 'env') out[key] = fromEnv
+      else pending.push({ key, entry, fromEnv, scopes: [], cacheKey: key })
+    }
+    if (pending.length === 0) return out
 
     assertOwnContext(context)
     const client = clientOf(context)
-    let cacheKey = key
-    const cached = () => cache.get(cacheKey)
     try {
-      const scopes = await scopesOf(entry, context, client)
+      for (const item of pending) item.scopes = await scopesOf(item.entry, context, client)
       if (!cacheable(context, client)) {
-        return copy<V>(resolveSetting(entry, await rowsOf(client, key, scopes), readEnv))
+        const rows = await rowsOfMany(client, pending)
+        for (const item of pending) {
+          out[item.key] = copy(resolveSetting(item.entry, rows(item), readEnv))
+        }
+        return out
       }
-      cacheKey = `${key}|${scopes.map((scope) => scope.key).join(',')}`
-      const hit = context.fresh ? undefined : cached()
-      const ttl = (entry.cacheTtl ?? DEFAULT_CACHE_TTL_S) * 1000
-      if (hit && Date.now() - hit.checkedAt < ttl) return copy<V>(hit.resolved)
+      const due: Pending[] = []
+      for (const item of pending) {
+        item.cacheKey = `${item.key}|${item.scopes.map((scope) => scope.key).join(',')}`
+        item.hit = context.fresh ? undefined : cache.get(item.cacheKey)
+        const ttl = (item.entry.cacheTtl ?? DEFAULT_CACHE_TTL_S) * 1000
+        if (item.hit && Date.now() - item.hit.checkedAt < ttl)
+          out[item.key] = copy(item.hit.resolved)
+        else due.push(item)
+      }
+      if (due.length === 0) return out
 
       // Stamps before rows: a change committed in between only costs a reload.
-      const stamps = await stampsOf(client, scopes)
-      if (hit && hit.stamps === stamps) {
-        hit.checkedAt = Date.now()
-        return copy<V>(hit.resolved)
+      const stampMap = await stampsOf(
+        client,
+        due.flatMap((item) => item.scopes)
+      )
+      const stale: { item: Pending; stamps: string }[] = []
+      for (const item of due) {
+        const stamps = item.scopes.map((scope) => stampMap.get(scope.key) ?? '0').join(',')
+        if (item.hit && item.hit.stamps === stamps) {
+          item.hit.checkedAt = Date.now()
+          out[item.key] = copy(item.hit.resolved)
+        } else {
+          stale.push({ item, stamps })
+        }
       }
-      const resolved = resolveSetting(entry, await rowsOf(client, key, scopes), readEnv)
-      remember(cacheKey, stamps, resolved)
-      return copy<V>(resolved)
+      if (stale.length === 0) return out
+      const rows = await rowsOfMany(
+        client,
+        stale.map(({ item }) => item)
+      )
+      for (const { item, stamps } of stale) {
+        const resolved = resolveSetting(item.entry, rows(item), readEnv)
+        remember(item.cacheKey, stamps, resolved)
+        out[item.key] = copy(resolved)
+      }
+      return out
     } catch (error) {
       // Postgres has aborted an open transaction: the caller cannot go on, so it learns now.
       if (client.isTransaction || context.fresh) throw error
-      const hit = cached()
-      if (context.failClosed && !hit) throw error
-      logger.warn({ err: error, setting: key }, 'Setting read failed; last value or default used')
-      return hit ? copy<V>(hit.resolved) : fromEnv
+      for (const item of pending) {
+        if (item.key in out) continue
+        const hit = cache.get(item.cacheKey)
+        if (context.failClosed && !hit) throw error
+        logger.warn(
+          { err: error, setting: item.key },
+          'Setting read failed; last value or default used'
+        )
+        out[item.key] = hit ? copy(hit.resolved) : item.fromEnv
+      }
+      return out
     }
   },
 
@@ -341,7 +437,7 @@ export const settings = {
     const outer = openStaffClient(context)
     const read = async (client: QueryClientContract) => {
       const scopes = await scopesOf(entry, context, client)
-      const stamps = await stampsOf(client, scopes)
+      const stamps = await stampLineOf(client, scopes)
       if (hit && hit.stamps === stamps) {
         hit.checkedAt = Date.now()
         return copy<V>(hit.resolved)
@@ -369,6 +465,21 @@ export const settings = {
   async get<V extends SettingValue = SettingValue>(key: string, context: SettingContext = {}) {
     const resolved = await this.resolve<V>(key, context)
     return resolved.value
+  },
+
+  /**
+   * The values in force of several keys of one context, by key, read
+   * with one stamps query (`resolveMany`). Cast the result to the
+   * values' types: `(await settings.getMany(['a.b', 'c.d'], ctx))['a.b'] as number`.
+   */
+  async getMany<K extends string>(
+    keys: readonly K[],
+    context: SettingContext = {}
+  ): Promise<Record<K, SettingValue>> {
+    const resolved = await this.resolveMany(keys, context)
+    const values = {} as Record<K, SettingValue>
+    for (const key of Object.keys(resolved) as K[]) values[key] = resolved[key].value
+    return values
   },
 
   /**

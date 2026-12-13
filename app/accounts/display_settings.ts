@@ -68,11 +68,13 @@ function asOwner<T>(owner: SettingsOwner, work: (client: QueryClientContract) =>
 
 export async function displaySettingsOf(owner: SettingsOwner): Promise<DisplaySettings> {
   return asOwner(owner, async (client) => {
-    const context = { ...ownerOf(owner), client }
-    const motion = await settings.get<MotionMode>(KEYS.motion, context)
-    const keyboardShortcuts = await settings.get<boolean>(KEYS.keyboardShortcuts, context)
-    const sidebarCollapsed = await settings.get<boolean>(KEYS.sidebarCollapsed, context)
-    return { motion, keyboardShortcuts, sidebarCollapsed }
+    // One stamps query for the three keys (they are compared on every read).
+    const values = await settings.getMany(Object.values(KEYS), { ...ownerOf(owner), client })
+    return {
+      motion: values[KEYS.motion] as MotionMode,
+      keyboardShortcuts: values[KEYS.keyboardShortcuts] as boolean,
+      sidebarCollapsed: values[KEYS.sidebarCollapsed] as boolean,
+    }
   })
 }
 
