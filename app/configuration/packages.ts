@@ -32,7 +32,10 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
  * `checksum` is the hex SHA-256 of the canonical JSON of `items` (keys
  * sorted at every depth); `signature` the hex HMAC-SHA256 under
  * `CONFIG_PACKAGE_KEY` of the canonical `{ format_version, source_env,
- * created_at, checksum }`. Both are compared in constant time.
+ * created_at, checksum }`. Both are compared in constant time, the
+ * signature first: the items are hashed only for a file signed with
+ * this key, and only after a non-recursive check that they nest at most
+ * `MAX_PACKAGE_DEPTH` levels.
  *
  * Import: a file over 1 MB or 500 items, another format version, bad
  * JSON, a changed file or another key is refused as a whole. Each item
@@ -49,6 +52,11 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
 export const PACKAGE_FORMAT_VERSION = 1
 export const MAX_PACKAGE_BYTES = 1024 * 1024
 export const MAX_PACKAGE_ITEMS = 500
+/**
+ * The deepest nesting `items` may have, the items array counting as
+ * level 1 and each item as level 2 (a value may nest 30 levels).
+ */
+export const MAX_PACKAGE_DEPTH = 32
 /** A shorter `CONFIG_PACKAGE_KEY` is treated as none (D-575). */
 export const MIN_PACKAGE_KEY_LENGTH = 32
 
@@ -218,9 +226,34 @@ const hasExactly = (record: Record<string, unknown>, fields: string[]) =>
   canonicalJson(Object.keys(record).sort()) === canonicalJson(fields)
 
 /**
+ * The deepest nesting in `value`, counting `value` itself as level 1;
+ * stops as soon as it passes `limit`. Iterative, so a file nested
+ * hundreds of thousands of levels deep cannot overflow the stack.
+ */
+function depthExceeds(value: unknown, limit: number) {
+  const stack: [unknown, number][] = [[value, 1]]
+  while (stack.length > 0) {
+    const [current, depth] = stack.pop()!
+    if (current === null || typeof current !== 'object') continue
+    if (depth > limit) return true
+    const children = Array.isArray(current) ? current : Object.values(current)
+    for (const child of children) {
+      if (child !== null && typeof child === 'object') stack.push([child, depth + 1])
+    }
+  }
+  return false
+}
+
+/**
  * The verified package in `raw`, or a refusal: `too_large`, `bad_file`
- * (not JSON, not this shape), `wrong_format_version`, `too_many_items`,
- * `bad_signature` (a changed file or another key).
+ * (not JSON, not this shape, nested deeper than `MAX_PACKAGE_DEPTH`),
+ * `wrong_format_version`, `too_many_items`, `bad_signature` (a changed
+ * file or another key).
+ *
+ * Order matters: the shape and the nesting depth are checked first
+ * (both cheap and non-recursive), then the HMAC over the header (which
+ * holds the claimed checksum), and only a file signed with this key has
+ * its items hashed and compared with that checksum.
  */
 export function readPackage(raw: Buffer | string, key: string): PackageFile {
   const size = typeof raw === 'string' ? Buffer.byteLength(raw) : raw.length
@@ -255,11 +288,21 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
   ) {
     throw new PackageRefusedException('bad_file')
   }
+  // Before any recursive walk (canonicalJson): a deep file is refused, not a stack overflow.
+  if (depthExceeds(parsed.items, MAX_PACKAGE_DEPTH)) throw new PackageRefusedException('bad_file')
   const file = parsed as unknown as PackageFile
-  const expected = signatureOf(file, key)
-  if (!sameHex(checksumOf(file.items), checksum) || !sameHex(expected, signature)) {
+  // The signature covers the header with the claimed checksum: check it before hashing items.
+  if (!sameHex(signatureOf(file, key), signature)) {
     throw new PackageRefusedException('bad_signature')
   }
+  let actual: string
+  try {
+    actual = checksumOf(file.items)
+  } catch (error) {
+    if (error instanceof RangeError) throw new PackageRefusedException('bad_file')
+    throw error
+  }
+  if (!sameHex(actual, checksum)) throw new PackageRefusedException('bad_signature')
   // Signed by a server holding the key; still read strictly.
   const seen = new Set<string>()
   for (const item of file.items as unknown[]) {

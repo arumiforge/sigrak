@@ -4,6 +4,7 @@ import {
   canonicalJson,
   checksumOf,
   MAX_PACKAGE_BYTES,
+  MAX_PACKAGE_DEPTH,
   MAX_PACKAGE_ITEMS,
   packageKey,
   PackageRefusedException,
@@ -149,6 +150,36 @@ test.group('Configuration | setting packages, file format', () => {
         text.slice(0, 80)
       )
     }
+  })
+
+  test('a deeply nested file is refused as bad_file, never a stack overflow', ({ assert }) => {
+    // Unsigned (a made-up signature): refused before any recursive walk.
+    const levels = 200_000
+    const header = JSON.parse(fileText()) as Record<string, unknown>
+    const deep =
+      `{"format_version":1,"source_env":"staging","created_at":${JSON.stringify(header.created_at)},` +
+      `"checksum":"${'a'.repeat(64)}","signature":"${'b'.repeat(64)}","items":[{"key":"${ITEM.key}",` +
+      `"level":"global","scope":null,"locked":false,"base_version":1,"value":` +
+      `${'['.repeat(levels)}${']'.repeat(levels)}}]}`
+    assert.isBelow(Buffer.byteLength(deep), MAX_PACKAGE_BYTES)
+    assert.equal(
+      refusal(() => readPackage(deep, KEY)),
+      'bad_file'
+    )
+
+    // Signed with the key: the limit holds too. The items array is level 1, an item level 2.
+    const nested = (depth: number) => {
+      let value: unknown = true
+      for (let index = 0; index < depth; index++) value = [value]
+      return value as PackageItem['value']
+    }
+    const atLimit = { ...ITEM, value: nested(MAX_PACKAGE_DEPTH - 2) }
+    assert.deepEqual(readPackage(fileText(() => {}, [atLimit]), KEY).items, [atLimit])
+    const overLimit = { ...ITEM, value: nested(MAX_PACKAGE_DEPTH - 1) }
+    assert.equal(
+      refusal(() => readPackage(fileText(() => {}, [overLimit]), KEY)),
+      'bad_file'
+    )
   })
 
   test('another format version, too many items and too many bytes are refused', ({ assert }) => {
