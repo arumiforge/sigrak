@@ -1,9 +1,9 @@
 # RS-73 — Configuration core
 
 - **Phase:** R (side task, before R5, D-566)
-- **Status:** in-progress (part b)
+- **Status:** in-progress (part c next)
 - **Tier:** high (D-542): new tables with row-level security, the change and approval path for every setting, Pemilik's 2FA step, secrets
-- **Owner:** rs/rs-73b-change-flow (part b)
+- **Owner:** next session (part c)
 - **Agents and skills:** orchestrator (main session); `database` (migrations, RLS), `backend` (services, readers, tests), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-web` (permissions, secrets, audit), `sigrak-review`
 - **Approver:** developer (code, D-541); owner for the defaults marked "owner to confirm"
 - **Approving PR:** one per part (below)
@@ -29,7 +29,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 | Part | Scope | Status | PR |
 |---|---|---|---|
 | a | **Registry, values and resolver:** `app/configuration/` with the entry types (§3.1 plus the D-570 types), the registry per service group with the boot check, the pure resolver (§4.2, §4.3, env wins), tables `setting_values` and `config_stamps` with RLS (§17), the `settings` service with the cache of §16, the `app_settings` and `user_settings` values copied in and their readers switched (trial, sign-in limits, early access, display settings); labels in `resources/lang/id` | done | #136 |
-| b | **Change flow and Persetujuan:** `setting_change_requests`, `setting_change_items`, `config_versions`; the routes of §7.1 (Pemilik with a fresh TOTP that is never accepted twice, `pending_owner`, `ownerOnly`, operator and principal), states and conflicts of §7.2 and §7.4, Ringkasan perubahan data (§8, `affects`); audit rows with old → new (§11.1, new subject types); today's console writes (`writeSetting` callers, `settings.setGlobal`) go through the flow; a minimal Persetujuan page for Pemilik and the principal's approval. The business ranges in validators and forms (`TRIAL_INPUT_RANGE`, `TRIAL_DAYS_RANGE`, the 365-day cap, `QUOTA_RANGE`, `SIGN_IN_LIMITS` min/max) go; only the type checks of §3.1 stay (D-559); `schools.trial_days` becomes the school level of `trial.default_days`. From the part a review: the settings cache key ignores the connection for school scopes; key it by connection or skip the cache inside a foreign transaction | todo | — |
+| b | **Change flow and Persetujuan:** `setting_change_requests`, `setting_change_items`, `config_versions`; the routes of §7.1 (Pemilik with a fresh TOTP that is never accepted twice, `pending_owner`, `ownerOnly`, operator and principal), states and conflicts of §7.2 and §7.4, Ringkasan perubahan data (§8, `affects`); audit rows with old → new (§11.1, new subject types); today's console writes (`writeSetting` callers, `settings.setGlobal`) go through the flow; a minimal Persetujuan page for Pemilik and the principal's approval. The business ranges in validators and forms (`TRIAL_INPUT_RANGE`, `TRIAL_DAYS_RANGE`, the 365-day cap, `QUOTA_RANGE`, `SIGN_IN_LIMITS` min/max) go; only the type checks of §3.1 stay (D-559); `schools.trial_days` becomes the school level of `trial.default_days`. The part a cache-key point is covered: a school's values are cached only when read in their own school transaction. Moved on: the operator's propose and withdraw screens to part e (no school-changeable entries exist yet), logging a principal's rejection in the school log to part d, item names and types in Persetujuan to RS-77 | done | #138 |
 | c | **Integrations and AI models folded in:** `integration_settings` per field with `secret` entries (`value_encrypted`, `••••` + last 4, never in audit or history) and `ai_purpose_models` as `ai.purpose.<purpose>.models` (§5); their console pages through the flow; env wins as today. From the part a review: mask `from`/`to` of secret entries in `staff_activity_logs`; revoke column SELECT on `setting_values.value_encrypted` from `sigrak_app` and `sigrak_staff_readonly` | todo | — |
 | d | **History, restore, schedule, school log, layer proposals:** Riwayat versi and restore as an usulan (§9), `starts_at` with the `ApplyScheduledChanges` job (§10), the school's log under RLS (§11.2), layer proposals to `pending_owner` after the area approval (§7.1) | todo | — |
 | e | **Inventory wired in:** the remaining entries of `settings-inventory.md` whose build task is RS-73 added to the registry per area and their hard-coded readers switched to `settings.get`, one sub-agent per area in parallel; each area keeps its tests green. From the part a review: read the stamps once for several keys of one scope (the three display keys today) | todo | — |
@@ -42,7 +42,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 ## Done when
 
 - [x] Part a: registry with boot check, resolver, `setting_values`, `config_stamps`, settings service and cache; `app_settings` and `user_settings` values copied and read through the service; tests of §18 for registry, resolver, cache and RLS; review; CI green.
-- [ ] Part b: change flow, Persetujuan and audit; tests of §18 for the change flow.
+- [x] Part b: change flow, Persetujuan and audit; tests of §18 for the change flow.
 - [ ] Part c: integrations and AI models folded in; secrets never shown or logged.
 - [ ] Part d: history, restore, schedule, school log, layer proposals.
 - [ ] Part e: inventory entries in the registry and their readers switched.
@@ -57,3 +57,12 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 - Readers switched: trial, sign-in limits, early access, display settings. `EARLY_ACCESS` in the env now wins over the console, which shows the switch read-only. Draft §16 rewritten to the DB-stamp cache.
 - Review (commit `0bfb39d`): qa and security both approve with fixes; fixes in `b3b6a57`. Deferred: per-connection cache key (part b), secret masking and the `value_encrypted` column revoke (part c), one stamps query for the three display keys (part e). Not covered by an automated test: the data copy in the migration.
 - Approving PR: #136.
+
+### Part b (PR #138)
+
+- Migration `1765100000001`: `setting_change_requests`, `setting_change_items` (one open item per setting and target, partial unique index), `config_versions`, RLS; members read only their school's own `trial.default_days` row.
+- `app/configuration/changes.ts`: Ringkasan perubahan (summary, `affects`, unchanged items refused as `no_change`), routes of §7.1 (`owner_confirm`, `pending_owner`, `pending_principal`, `apply`), Pemilik's single-use TOTP per batch, base version and stale requests, Pemilik's change superseding a waiting request (logged), structural re-check against the current registry on apply (`failed`), lock, unlock and clear, server path `applyFromServer` for seeders and `applySchoolTrialDays` for the console's school trial.
+- Console writes (`writeSetting` callers, trial, sign-in limits, early access, school trial length) go through the flow; business ranges removed (D-559, ceiling in D-571). Pages: Ringkasan perubahan and a minimal Persetujuan for Pemilik and the principal (`/persetujuan`). Audit `setting_change.*` with old → new.
+- Review (commit `9061f452`): security approve with fixes, qa block; fixes in `a5818fee` (route and owner switch re-read in the transaction, narrowed member read policy, superseded audit row, structural re-check, school trial through the flow, lock and clear tests, flash after batch approval). Re-check: see PR #138.
+- Deferred: principal's rejection in the school log (part d), operator propose and withdraw screens (part e), Persetujuan item types and names (RS-77). Test gap: region-scope values in the change flow.
+- Approving PR: #138.

@@ -1375,7 +1375,7 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part b · fills
 - **Draft:** what a settings form sends is held in the session as a draft until Ringkasan perubahan is confirmed or cancelled; nothing is written before.
 - **Pemilik wins:** Pemilik's own change to a setting closes any waiting request on the same setting and target as superseded.
 - **Technical ceiling:** day counts (trial length, Tambah hari, beta extension) accept 1 to 100,000 days, a type limit that stops nonsense, not a business range (D-557).
-- **School values:** members of a school read their school's own setting values; a school's trial length moved from `schools.trial_days` to the school level of `trial.default_days`. Demo and staging seeders write through the change flow's server path, recorded in the version history.
+- **School values:** members of a school read only their school's own trial length (`trial.default_days` at school level, never secrets); a school's trial length moved from `schools.trial_days` to the school level of `trial.default_days`. Demo and staging seeders write through the change flow's server path, recorded in the version history.
 Reason: the change flow needs a safe rule for each point now; the owner can turn the switch off or change any of these later.
 
 ### D-600 — Kehadiran harian from Spensada: place, schedule, scope and plan
