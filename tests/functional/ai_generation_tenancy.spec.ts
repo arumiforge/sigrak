@@ -9,12 +9,16 @@ import GenerationStep from '#models/generation_step'
 import User from '#models/user'
 import { aiProviders } from '#services/ai/providers'
 import { GenerationRunner } from '#services/generation/generation_runner'
-import { generationService } from '#services/generation/generation_service'
+import {
+  TooManyActiveGenerationsError,
+  generationService,
+} from '#services/generation/generation_service'
 import { stepJobId, type StepJobData } from '#services/generation/plan'
 import { snapshotOf } from '#services/generation/snapshot'
 import { queue } from '#services/queue/queues'
 import { SchoolContext } from '#tenancy/school_context'
 import { PASSWORD, createAiKeys, createSchool, createTeacher, overrideConfig } from '#tests/helpers'
+import { setGlobalSetting } from '#tests/settings'
 
 /** Test reads as the table owner, past row-level security. */
 const OWNER = { connection: 'owner' }
@@ -64,12 +68,8 @@ test.group('AI generation | tenancy', (group) => {
     await redis.connection('ai').flushdb()
     await queue('ai').obliterate({ force: true })
   })
-  group.each.setup(() =>
-    overrideConfig({
-      'ai.fake.callDelayMs': 1,
-      'ai.purposes.demo.timeoutMs': 5_000,
-    })
-  )
+  group.each.setup(() => setGlobalSetting('ai.purpose.demo.timeout_seconds', 5))
+  group.each.setup(() => overrideConfig({ 'ai.fake.callDelayMs': 1 }))
   group.each.teardown(async () => {
     aiProviders.restore()
     await queue('ai').obliterate({ force: true })
@@ -88,6 +88,16 @@ test.group('AI generation | tenancy', (group) => {
       schoolId: school.id,
       userId: teacher.id,
     })
+  })
+
+  test('the active generations per teacher come from the setting', async ({ assert }) => {
+    await setGlobalSetting('ai.max_active_generations_per_user', 1)
+    const school = await createSchool('SD Uji A')
+    const teacher = await createTeacher(school)
+    const scope = { schoolId: school.id, userId: teacher.id }
+    await startFor(scope)
+
+    await assert.rejects(() => startFor(scope), TooManyActiveGenerationsError)
   })
 
   test('one school cannot read or change another school’s generation', async ({ assert }) => {

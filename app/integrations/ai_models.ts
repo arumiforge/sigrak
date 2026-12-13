@@ -5,7 +5,7 @@ import type { AiConfig, PurposeSettings } from '#config/ai'
 import type StaffUser from '#models/staff_user'
 import { logStaffActivity } from '#accounts/activity_log'
 import { applyFromServer, type ChangeInput } from '#configuration/changes'
-import { purposeModelsKey } from '#configuration/registry/ai'
+import { purposeModelsKey, purposeTimeoutKey } from '#configuration/registry/ai'
 import { settings as configuration } from '#configuration/settings'
 import { SchoolContext } from '#tenancy/school_context'
 import { AIError, type AIErrorClass } from '#services/ai/contracts'
@@ -66,11 +66,17 @@ export async function purposeModels(purpose: string): Promise<string[]> {
   return Array.isArray(models) && models.length > 0 ? [...models] : starting
 }
 
-/** The model list of a purpose for the gateway: models from the console, timeout from config. */
+/** The models and timeout of a purpose for the gateway, both from the settings. */
 export async function resolvePurpose(purpose: string): Promise<PurposeSettings | null> {
-  const found = purposeSettings()[purpose]
-  if (!found) return null
-  return { ...found, models: await purposeModels(purpose) }
+  if (!isPurpose(purpose)) return null
+  const modelsKey = purposeModelsKey(purpose)
+  const timeoutKey = purposeTimeoutKey(purpose)
+  const values = await configuration.getMany([modelsKey, timeoutKey])
+  const models = values[modelsKey] as string[]
+  return {
+    models: Array.isArray(models) && models.length > 0 ? [...models] : startingModels(purpose),
+    timeoutMs: Math.round((values[timeoutKey] as number) * 1000),
+  }
 }
 
 /** Trims, drops empty rows and repeats, keeping the first place of each model. */
@@ -158,7 +164,7 @@ export async function presentPurposes() {
         models: resolved.value.length > 0 ? [...resolved.value] : starting,
         starting,
         custom: resolved.source.kind === 'value',
-        timeoutSeconds: Math.round(purposeSettings()[purpose].timeoutMs / 1000),
+        timeoutSeconds: await configuration.get<number>(purposeTimeoutKey(purpose)),
         updatedAt: since.get(purposeModelsKey(purpose)) ?? null,
       }
     })

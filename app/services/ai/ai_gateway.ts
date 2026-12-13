@@ -3,6 +3,8 @@ import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import type { AiConfig } from '#config/ai'
 import AiUsageLog from '#models/ai_usage_log'
+import { AI_GATEWAY_KEYS } from '#configuration/registry/ai'
+import { settings } from '#configuration/settings'
 import { resolvePurpose } from '#integrations/ai_models'
 import {
   AICancelledError,
@@ -54,6 +56,24 @@ export class AIGatewayError extends Error {
   }
 }
 
+/**
+ * The gateway's budgets for one step: the settings `ai.gateway.*`
+ * (RS-73) and the transient backoff of config/ai.ts.
+ */
+async function gatewaySettings() {
+  const { transientBackoffMs, jitterMs } = app.config.get<AiConfig>('ai').gateway
+  const values = await settings.getMany(Object.values(AI_GATEWAY_KEYS))
+  const value = (key: keyof typeof AI_GATEWAY_KEYS) => values[AI_GATEWAY_KEYS[key]] as number
+  return {
+    maxAttemptsPerStep: value('maxAttemptsPerStep'),
+    stepBudgetMs: value('stepBudgetMinutes') * 60_000,
+    sameKeyRateLimitMaxDelayMs: value('sameKeyRetryMaxDelaySeconds') * 1000,
+    defaultCooldownMs: value('defaultCooldownSeconds') * 1000,
+    transientBackoffMs,
+    jitterMs,
+  }
+}
+
 /** Classes that never get better on another key. */
 const finalClasses: AIErrorClass[] = ['bad_request', 'blocked', 'malformed_output']
 
@@ -69,13 +89,12 @@ export class AIGateway {
   ) {}
 
   async run(call: GatewayCall): Promise<GatewayResult> {
-    const config = app.config.get<AiConfig>('ai')
-    // The console's model list for the purpose (D-315), timeout from config.
+    // The console's model list and timeout for the purpose (D-315).
     const purpose = await resolvePurpose(call.request.purpose)
     if (!purpose) {
       throw new Error(`Unknown AI purpose "${call.request.purpose}"`)
     }
-    const { gateway } = config
+    const gateway = await gatewaySettings()
     const deadline = Date.now() + gateway.stepBudgetMs
     const excluded = new Set<number>()
 

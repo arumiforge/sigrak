@@ -1,6 +1,6 @@
-import app from '@adonisjs/core/services/app'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import type { AiConfig } from '#config/ai'
+import { AI_MAX_ACTIVE_GENERATIONS_KEY } from '#configuration/registry/ai'
+import { settings } from '#configuration/settings'
 import Generation, { activeStatuses } from '#models/generation'
 import { cancellation } from '#services/generation/cancellation'
 import { dispatchStep } from '#services/generation/generation_runner'
@@ -23,7 +23,9 @@ export class TooManyActiveGenerationsError extends Error {
  * security hides those of another school).
  */
 async function assertBelowActiveLimit(trx: TransactionClientContract, userId: number) {
-  const { maxActiveGenerationsPerUser } = app.config.get<AiConfig>('ai')
+  const maxActiveGenerationsPerUser = await settings.get<number>(AI_MAX_ACTIVE_GENERATIONS_KEY, {
+    client: trx,
+  })
   const row = await trx
     .from('generations')
     .where('user_id', userId)

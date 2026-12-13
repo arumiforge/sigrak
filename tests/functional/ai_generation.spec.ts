@@ -27,6 +27,7 @@ import {
   login,
   overrideConfig,
 } from '#tests/helpers'
+import { setGlobalSetting } from '#tests/settings'
 
 /** Test reads as the table owner, past row-level security. */
 const OWNER = { connection: 'owner' }
@@ -156,10 +157,10 @@ test.group('AI generation job', (group) => {
   group.each.setup(async () => {
     await redis.connection('ai').flushdb()
   })
+  group.each.setup(() => setGlobalSetting('ai.purpose.demo.timeout_seconds', 5))
   group.each.setup(() =>
     overrideConfig({
       'ai.fake.callDelayMs': 20,
-      'ai.purposes.demo.timeoutMs': 5_000,
       'ai.gateway.transientBackoffMs': [5, 10],
       'ai.gateway.jitterMs': 0,
     })
@@ -248,7 +249,7 @@ test.group('AI generation job', (group) => {
   })
 
   test('a timeout and an empty reply recover inside the step', async ({ client, assert }) => {
-    overrideConfig({ 'ai.purposes.demo.timeoutMs': 200 })
+    await setGlobalSetting('ai.purpose.demo.timeout_seconds', 0.2)
     const session = await signedInTeacher(client)
 
     const slow = await startDemo(client, session, 'timeout')
