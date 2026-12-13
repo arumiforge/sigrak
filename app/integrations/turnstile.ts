@@ -2,7 +2,7 @@ import turnstileConfig from '#config/turnstile'
 import {
   hintOf,
   integrationChanges,
-  integrationValues,
+  currentIntegration,
   readIntegration,
   type TurnstileSettings,
 } from './store.js'
@@ -71,15 +71,23 @@ export async function activeTurnstile(): Promise<ActiveTurnstile> {
   }
 }
 
-/** What Konsol › Integrasi shows: the switch and site key, the secret only by its last four. */
+/**
+ * What Konsol › Integrasi shows: the switch and site key, the secret
+ * only by its last four; `secretUnreadable` when the stored secret no
+ * longer decrypts (or the read failed): forms are refused until it is
+ * saved again.
+ */
 export async function presentTurnstile() {
   const fromEnv = envSettings()
   const saved = await readIntegration('turnstile')
   const shown = fromEnv ?? saved?.value ?? null
-  const active = await activeTurnstile()
+  // An unreadable secret keeps forms refused; the page still opens, says
+  // so and lets the key be saved again.
+  const active = await activeTurnstile().catch(() => null)
   return {
-    source: active.source,
-    active: active.enabled,
+    source: active?.source ?? 'console',
+    active: active?.enabled ?? false,
+    secretUnreadable: active === null,
     saved: saved !== null,
     values: { enabled: shown?.enabled ?? false, siteKey: shown?.siteKey ?? '' },
     secretKey: hintOf(shown?.secretKey),
@@ -93,7 +101,7 @@ export type TurnstileInput = { enabled: boolean; siteKey: string; secretKey?: st
  * saved one. The change flow logs a secret only as replaced or cleared.
  */
 export async function turnstileChanges(input: TurnstileInput) {
-  const current = await integrationValues('turnstile')
+  const current = await currentIntegration('turnstile')
   const next: Partial<TurnstileSettings> = { enabled: input.enabled, siteKey: input.siteKey }
   if (input.secretKey) next.secretKey = input.secretKey
   return integrationChanges('turnstile', current, next)

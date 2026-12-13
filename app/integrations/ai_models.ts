@@ -14,6 +14,7 @@ import {
   AI_TEST_PROVIDERS,
   hintOf,
   integrationChanges,
+  currentIntegration,
   integrationValues,
   type AiTestKey,
   type AiTestProvider,
@@ -107,7 +108,8 @@ export async function purposeModelChanges(
     throw new InvalidModelListException()
   }
   const key = purposeModelsKey(purpose)
-  const resolved = await configuration.resolve<string[]>(key)
+  // Read past the cache: the change is built on the value in the database.
+  const resolved = await configuration.resolve<string[]>(key, { fresh: true })
   if (JSON.stringify(resolved.value) === JSON.stringify(models)) return []
   const target = { level: 'global' } as const
   if (JSON.stringify(models) === JSON.stringify(startingModels(purpose))) {
@@ -224,7 +226,7 @@ export async function teamKeyAdded(input: {
   secret: string
   baseUrl: string | null
 }): Promise<AddTeamKeyOutcome> {
-  const current = await integrationValues('ai_team_key')
+  const current = await currentIntegration('ai_team_key')
   const keys = current.keys
   if (keys.some((key) => key.secret === input.secret)) return { outcome: 'duplicate' }
   if (keys.filter((key) => key.provider === input.provider).length >= TEAM_KEYS_PER_PROVIDER) {
@@ -253,7 +255,7 @@ export async function addTeamKey(staff: StaffUser, input: Parameters<typeof team
 
 /** The change items that remove a test key (none for an unknown key). */
 export async function teamKeyRemoved(id: string) {
-  const current = await integrationValues('ai_team_key')
+  const current = await currentIntegration('ai_team_key')
   if (!current.keys.some((key) => key.id === id)) return []
   return integrationChanges('ai_team_key', current, {
     keys: current.keys.filter((key) => key.id !== id),

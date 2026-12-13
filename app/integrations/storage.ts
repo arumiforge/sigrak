@@ -2,6 +2,7 @@ import { envDriver, isCompleteStorage, publicLocation } from '#services/storage/
 import {
   hintOf,
   integrationChanges,
+  currentIntegration,
   integrationValues,
   readIntegration,
   type StorageSettings,
@@ -37,7 +38,7 @@ export type StorageInput = Omit<StorageSettings, 'accessKeyId' | 'secretAccessKe
 
 /** The change items for the storage values; an empty key field keeps the saved key. */
 export async function storageChanges(input: StorageInput) {
-  const current = await integrationValues('storage')
+  const current = await currentIntegration('storage')
   const next: Partial<StorageSettings> = {
     endpoint: input.endpoint,
     region: input.region,

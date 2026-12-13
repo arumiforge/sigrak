@@ -72,6 +72,14 @@ export interface SettingContext {
    * (Turnstile).
    */
   failClosed?: boolean
+  /**
+   * Read the database, never the process cache (which may be up to the
+   * TTL old, and another web process may have written since). For
+   * building a change: a value derived from a stale list would
+   * overwrite a newer one. Implies `failClosed` without the cached
+   * fallback: a failed or undecryptable read throws.
+   */
+  fresh?: boolean
 }
 
 export { SecretUnreadableError } from './secrets.js'
@@ -285,7 +293,7 @@ export const settings = {
         return copy<V>(resolveSetting(entry, await rowsOf(client, key, scopes), readEnv))
       }
       cacheKey = `${key}|${scopes.map((scope) => scope.key).join(',')}`
-      const hit = cached()
+      const hit = context.fresh ? undefined : cached()
       const ttl = (entry.cacheTtl ?? DEFAULT_CACHE_TTL_S) * 1000
       if (hit && Date.now() - hit.checkedAt < ttl) return copy<V>(hit.resolved)
 
@@ -300,7 +308,7 @@ export const settings = {
       return copy<V>(resolved)
     } catch (error) {
       // Postgres has aborted an open transaction: the caller cannot go on, so it learns now.
-      if (client.isTransaction) throw error
+      if (client.isTransaction || context.fresh) throw error
       const hit = cached()
       if (context.failClosed && !hit) throw error
       logger.warn({ err: error, setting: key }, 'Setting read failed; last value or default used')
@@ -326,7 +334,7 @@ export const settings = {
 
     assertOwnContext(context)
     const cacheKey = `${key}|${context.schoolId ?? ''}`
-    const hit = secretCache.get(cacheKey)
+    const hit = context.fresh ? undefined : secretCache.get(cacheKey)
     const ttl = (entry.cacheTtl ?? DEFAULT_CACHE_TTL_S) * 1000
     if (hit && Date.now() - hit.checkedAt < ttl) return copy<V>(hit.resolved)
 
@@ -339,7 +347,9 @@ export const settings = {
         return copy<V>(hit.resolved)
       }
       const found = await secretRowsOf(client, key, scopes)
-      if (found.unreadable > 0 && context.failClosed) throw new SecretUnreadableError(key)
+      if (found.unreadable > 0 && (context.failClosed || context.fresh)) {
+        throw new SecretUnreadableError(key)
+      }
       const resolved = resolveSetting(entry, found.rows, readEnv)
       // A result missing an unreadable row is never cached as good.
       if (found.unreadable === 0) remember(cacheKey, stamps, resolved, secretCache)
@@ -348,7 +358,7 @@ export const settings = {
     try {
       return outer ? await read(outer) : await staffTransaction(read)
     } catch (error) {
-      if (outer?.isTransaction) throw error
+      if (outer?.isTransaction || context.fresh) throw error
       if (context.failClosed && !hit) throw error
       logger.warn({ err: error, setting: key }, 'Secret setting read failed; last value used')
       return hit ? copy<V>(hit.resolved) : fromEnv

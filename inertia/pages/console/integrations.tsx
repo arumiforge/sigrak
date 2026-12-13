@@ -54,6 +54,7 @@ type Props = {
     saved: boolean
     values: { enabled: boolean; siteKey: string }
     secretKey: SecretHint
+    secretUnreadable?: boolean
   }
   staffEmail: string
   can: { manage: boolean }
@@ -494,6 +495,7 @@ function TurnstileSection({
       }
     >
       {fromEnv && <Note>{t('integrations.turnstile.env_note')}</Note>}
+      {settings.secretUnreadable && <Note>{t('integrations.turnstile.secret_unreadable')}</Note>}
       <Form
         action={`${BASE}/turnstile`}
         method="post"

@@ -105,10 +105,18 @@ export function hasSecret(type: SettingType): boolean {
   }
 }
 
+/** Secrets shorter than this never show their last four characters (too much of them). */
+export const LAST4_MIN_LENGTH = 12
+
+/** The last four characters of a secret of at least `LAST4_MIN_LENGTH`, else null. */
+export function lastFourOf(secret: unknown): string | null {
+  return typeof secret === 'string' && secret.length >= LAST4_MIN_LENGTH ? secret.slice(-4) : null
+}
+
 /**
  * One key of a key list (the chatbot keys, Tim SIGRAK's AI test keys)
  * as a marker names it: never the secret, only its last four
- * characters (null when it has four or fewer).
+ * characters (null below `LAST4_MIN_LENGTH`).
  */
 export type KeyListEntry = {
   id: string
@@ -170,7 +178,7 @@ function keyListEntries(type: SettingType, value: unknown) {
         id: item.id,
         label: typeof item.label === 'string' ? item.label : '',
         ...(typeof item.provider === 'string' ? { provider: item.provider } : {}),
-        last4: typeof secret === 'string' && secret.length > 4 ? secret.slice(-4) : null,
+        last4: lastFourOf(secret),
       },
       secret,
     })

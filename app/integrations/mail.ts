@@ -10,6 +10,7 @@ import { logStaffActivity } from '#accounts/activity_log'
 import {
   hintOf,
   integrationChanges,
+  currentIntegration,
   integrationValues,
   readIntegration,
   type MailSettings,
@@ -114,7 +115,7 @@ export type MailInput = Omit<MailSettings, 'password'> & { password?: string | n
  * Ringkasan perubahan); an empty password keeps the saved one.
  */
 export async function mailChanges(input: MailInput) {
-  const current = await integrationValues('mail')
+  const current = await currentIntegration('mail')
   const { password, ...plain } = input
   return integrationChanges('mail', current, password ? { ...plain, password } : plain)
 }

@@ -266,7 +266,10 @@ export function secretColumnGrants(): string[] {
  * Undoes `secretColumnGrants` (table-wide SELECT again). The stored
  * secrets go first: rows holding an encrypted value are deleted and
  * proposed encrypted values wiped, so no ciphertext becomes readable to
- * the app role (those settings fall back to their defaults).
+ * the app role. Rolling back therefore deletes every stored secret
+ * (SMTP password, chatbot and AI test keys, storage and Turnstile
+ * secrets); they must be entered again. Migrations are forward-only
+ * (D-085): this exists for a broken deploy, not a routine step.
  */
 export function secretColumnGrantsDown(): string[] {
   return [

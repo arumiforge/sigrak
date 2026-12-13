@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
 import type { ChangeInput } from '#configuration/changes'
-import { hintOf, integrationChanges, integrationValues, readIntegration } from './store.js'
+import {
+  hintOf,
+  integrationChanges,
+  currentIntegration,
+  integrationValues,
+  readIntegration,
+} from './store.js'
 
 /**
  * The chatbot's provider: the owner's OpenAI-compatible base URL, model
@@ -31,7 +37,7 @@ export async function presentChatbot() {
 }
 
 export async function chatbotProviderChanges(input: { baseUrl: string; model: string }) {
-  const current = await integrationValues('chatbot')
+  const current = await currentIntegration('chatbot')
   return integrationChanges('chatbot', current, { baseUrl: input.baseUrl, model: input.model })
 }
 
@@ -43,7 +49,7 @@ export async function chatbotKeyAdded(input: {
   label: string
   secret: string
 }): Promise<AddKeyOutcome> {
-  const current = await integrationValues('chatbot')
+  const current = await currentIntegration('chatbot')
   if (current.keys.some((key) => key.secret === input.secret)) return { outcome: 'duplicate' }
   if (current.keys.length >= CHATBOT_MAX_KEYS) return { outcome: 'full' }
   const key = {
@@ -60,7 +66,7 @@ export async function chatbotKeyAdded(input: {
 
 /** The change items that take a key out of the rotation (none for an unknown key). */
 export async function chatbotKeyRemoved(id: string) {
-  const current = await integrationValues('chatbot')
+  const current = await currentIntegration('chatbot')
   if (!current.keys.some((key) => key.id === id)) return []
   return integrationChanges('chatbot', current, {
     keys: current.keys.filter((key) => key.id !== id),

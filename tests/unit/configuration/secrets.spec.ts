@@ -7,10 +7,13 @@ import {
   legacyValues,
 } from '#configuration/legacy_integrations'
 import { secretValues } from '#configuration/secrets'
+import { hintOf } from '#integrations/store'
 import {
   hasSecret,
   isSecretMarker,
   isValidValue,
+  lastFourOf,
+  secretChangeMarker,
   secretMarker,
   type SettingEntry,
   type SettingType,
@@ -115,6 +118,28 @@ test.group('Configuration | secrets', () => {
     const draft = secretValues.sealDraft(7, 'rahasia-1234')
     assert.equal(secretValues.openDraft(7, 'mail.smtp.password', draft), 'rahasia-1234')
     assert.throws(() => secretValues.openDraft(8, 'mail.smtp.password', draft))
+  })
+
+  test('only a secret of twelve characters or more shows its last four', ({ assert }) => {
+    assert.isNull(lastFourOf('abcdefghijk'))
+    assert.equal(lastFourOf('abcdefgh1234'), '1234')
+    assert.deepEqual(hintOf('pendek-5678'), { set: true, last4: null })
+    assert.deepEqual(hintOf('cukup-panjang-5678'), { set: true, last4: '5678' })
+    assert.deepEqual(hintOf(''), { set: false, last4: null })
+    const keys = registry.get('chatbot.keys').type
+    const marker = secretChangeMarker(
+      keys,
+      [],
+      [
+        { id: 'a', label: 'Pendek', secret: 'sk-12345', addedAt: '' },
+        { id: 'b', label: 'Panjang', secret: 'sk-uji-panjang-9999', addedAt: '' },
+      ],
+      false
+    )
+    assert.deepEqual(marker.added, [
+      { id: 'a', label: 'Pendek', last4: null },
+      { id: 'b', label: 'Panjang', last4: '9999' },
+    ])
   })
 
   test('markers stand in for secrets', ({ assert }) => {

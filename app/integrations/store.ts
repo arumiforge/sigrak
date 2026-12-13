@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto'
 import type { ChangeInput } from '#configuration/changes'
 import { LEGACY_FIELDS } from '#configuration/legacy_integrations'
 import { registry } from '#configuration/registry'
-import { settings } from '#configuration/settings'
-import { defaultOf, hasSecret, type SettingValue } from '#configuration/types'
+import { SecretUnreadableError, settings } from '#configuration/settings'
+import { defaultOf, hasSecret, lastFourOf, type SettingValue } from '#configuration/types'
 
 /**
  * Integration settings set in the console instead of env (D-431,
@@ -106,7 +106,7 @@ export type SecretHint = { set: boolean; last4: string | null }
 
 export function hintOf(secret: string | null | undefined): SecretHint {
   if (!secret) return { set: false, last4: null }
-  return { set: true, last4: secret.length > 4 ? secret.slice(-4) : null }
+  return { set: true, last4: lastFourOf(secret) }
 }
 
 /** The registry key of each field, per integration. */
@@ -143,6 +143,9 @@ export interface SavedIntegration<K extends IntegrationKey> {
   stamp: string
 }
 
+/** `failClosed` and `fresh` of the settings service (`SettingContext`). */
+type ReadOptions = { failClosed?: boolean; fresh?: boolean }
+
 /**
  * The values of an integration, or null when the console holds none.
  * Secrets are decrypted (staff role); never hand the result to a page.
@@ -150,15 +153,32 @@ export interface SavedIntegration<K extends IntegrationKey> {
  */
 export async function readIntegration<K extends IntegrationKey>(
   key: K,
-  options: { failClosed?: boolean } = {}
+  options: ReadOptions = {}
 ): Promise<SavedIntegration<K> | null> {
   const value: Record<string, unknown> = {}
   const stored: string[] = []
   for (const [field, settingKey] of Object.entries(INTEGRATION_FIELDS[key])) {
     const entry = registry.get(settingKey as string)
-    const resolved = hasSecret(entry.type)
-      ? await settings.getSecret(entry.key, options)
-      : await settings.resolve(entry.key, options)
+    let resolved
+    try {
+      resolved = hasSecret(entry.type)
+        ? await settings.getSecret(entry.key, options)
+        : await settings.resolve(entry.key, options)
+    } catch (error) {
+      // Building a change: a single secret that no longer decrypts reads as
+      // empty but stored, so it can be saved again or cleared. A key list
+      // never does: a change built on part of it would drop the rest.
+      if (!(
+        options.fresh &&
+        error instanceof SecretUnreadableError &&
+        entry.type.kind === 'secret'
+      )) {
+        throw error
+      }
+      value[field] = fromStored(entry.key, defaultOf(entry))
+      stored.push(field)
+      continue
+    }
     value[field] = fromStored(entry.key, resolved.value)
     if (resolved.source.kind === 'value') stored.push(field)
   }
@@ -168,14 +188,27 @@ export async function readIntegration<K extends IntegrationKey>(
 }
 
 /** The values in force, defaults where none is stored. */
-export async function integrationValues<K extends IntegrationKey>(key: K) {
-  const saved = await readIntegration(key)
+export async function integrationValues<K extends IntegrationKey>(
+  key: K,
+  options: ReadOptions = {}
+) {
+  const saved = await readIntegration(key, options)
   if (saved) return saved.value
   const value: Record<string, unknown> = {}
   for (const [field, settingKey] of Object.entries(INTEGRATION_FIELDS[key])) {
     value[field] = fromStored(settingKey as string, defaultOf(registry.get(settingKey as string)))
   }
   return value as IntegrationPayloads[K]
+}
+
+/**
+ * The values in force read from the database, past the process cache,
+ * for building a change: a key list or payload taken from a cache
+ * another web process has outdated would overwrite the newer value.
+ * A failed or undecryptable read throws.
+ */
+export function currentIntegration<K extends IntegrationKey>(key: K) {
+  return integrationValues(key, { fresh: true })
 }
 
 /**
@@ -208,7 +241,7 @@ export function integrationChanges<K extends IntegrationKey>(
 
 /** "Hapus pengaturan": clear items for every stored field (env or the defaults apply again). */
 export async function clearIntegrationChanges(key: IntegrationKey): Promise<ChangeInput[]> {
-  const saved = await readIntegration(key)
+  const saved = await readIntegration(key, { fresh: true })
   if (!saved) return []
   const fields = INTEGRATION_FIELDS[key] as Record<string, string>
   return saved.stored.map((field) => ({ key: fields[field], target: GLOBAL, clear: true }))

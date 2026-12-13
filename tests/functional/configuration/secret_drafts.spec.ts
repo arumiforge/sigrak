@@ -242,4 +242,77 @@ test.group('Configuration | secret drafts and markers', (group) => {
     const saved = await readIntegration('turnstile')
     assert.equal(saved!.value.secretKey, '')
   })
+
+  test('a change is built on the stored value, not a stale process cache', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createStaff(['admin'])
+    await staffChangesApplyDirectly()
+    const session = await signIn(client, 'admin', admin.email)
+    assert.deepEqual(await teamKeys(), [], 'the empty list is cached')
+    assert.equal(await settings.get('turnstile.site_key'), '')
+
+    // Another web process writes; this one's cache does not know yet.
+    const other = [
+      { id: 'kunci-b', provider: 'gemini', label: 'Kunci B', secret: SECOND, baseUrl: '' },
+    ].map((key) => ({ ...key, addedAt: '2026-12-01T00:00:00.000Z' }))
+    const owner = db.connection('owner')
+    await owner.rawQuery(
+      `INSERT INTO setting_values (key, level, value_encrypted, created_at, updated_at)
+       VALUES ('ai.team_keys', 'global', ?, now(), now())`,
+      [secretValues.seal('ai.team_keys', { level: 'global' }, other)]
+    )
+    await owner.rawQuery(
+      `INSERT INTO setting_values (key, level, value, created_at, updated_at)
+       VALUES ('turnstile.site_key', 'global', '"site-key-lain"'::jsonb, now(), now())`
+    )
+    assert.deepEqual(await teamKeys(), [], 'still the cached list')
+    assert.equal(await settings.get('turnstile.site_key'), '')
+    assert.equal(await settings.get('turnstile.site_key', { fresh: true }), 'site-key-lain')
+
+    await postAndConfirm(client, session, `${PAGE}/kunci-ai`, {
+      provider: 'gemini',
+      label: 'Kunci A',
+      secret: FIRST,
+    })
+    settings.clearCache()
+    assert.deepEqual(await teamKeys(), ['Kunci B', 'Kunci A'], 'the key written elsewhere stays')
+  })
+
+  test('Konsol › Integrasi opens with an unreadable Turnstile secret and saves a new one', async ({
+    client,
+    assert,
+  }) => {
+    turnstileSeams.env(null)
+    const admin = await createStaff(['admin'])
+    await staffChangesApplyDirectly()
+    // Signed in first: with the secret unreadable, the sign-in form is refused too.
+    const session = await signIn(client, 'admin', admin.email)
+    await setGlobalSetting('turnstile.enabled', true)
+    await setGlobalSetting('turnstile.site_key', 'site-key-uji')
+    const foreign = secretValues.seal('mail.smtp.password', { level: 'global' }, 'rahasia-9999')
+    await db.connection('owner').rawQuery(
+      `INSERT INTO setting_values (key, level, value_encrypted, created_at, updated_at)
+       VALUES ('turnstile.secret_key', 'global', ?, now(), now())`,
+      [foreign]
+    )
+    settings.clearCache()
+
+    const page = await inertiaPage(client, session, PAGE)
+    assert.equal(page.status(), 200)
+    assert.isTrue(page.inertiaProps.turnstile.secretUnreadable)
+    assert.isFalse(page.inertiaProps.turnstile.active)
+    assert.deepEqual(page.inertiaProps.turnstile.secretKey, { set: false, last4: null })
+
+    await postAndConfirm(client, session, `${PAGE}/turnstile`, {
+      enabled: 'on',
+      site_key: 'site-key-uji',
+      secret_key: 'uji-uji-uji-uji-abcd',
+    })
+    const after = await inertiaPage(client, session, PAGE)
+    assert.isFalse(after.inertiaProps.turnstile.secretUnreadable)
+    assert.isTrue(after.inertiaProps.turnstile.active)
+    assert.deepEqual(after.inertiaProps.turnstile.secretKey, { set: true, last4: 'abcd' })
+  })
 })
