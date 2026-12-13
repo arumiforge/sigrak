@@ -42,7 +42,21 @@ export type ChangeRequest = {
   proposedByName: string | null
   createdAt: string
   appliedAt: string | null
+  /** Jadwalkan (§10): when the change applies, ISO. */
+  startsAt?: string | null
+  /** A restore (§9): the version it brings back. */
+  restoreOfVersionId?: number | null
   schools: number
+  /** An area-approved layer proposal waiting for Pemilik (§7.1); it has no items. */
+  layer?: {
+    publicId: string
+    domain: string
+    action: string
+    label: string | null
+    regionName: string | null
+    areaApproverName: string | null
+    proposalStatus: string
+  } | null
   items: {
     key: string
     target: Target
@@ -180,7 +194,9 @@ export function ChangeWarning({ children }: { children: ReactNode }) {
 
 /**
  * One usulan perubahan in Persetujuan: status, proposer, time, reason,
- * schools affected, every item old → next, and the decision note.
+ * schools affected, every item old → next, and the decision note. A
+ * scheduled change shows when it applies, a restore the version it
+ * brings back, and a layer request (no items) the area proposal.
  * `select` puts a checkbox in front (Pemilik's batch); `actions` sit
  * at the bottom.
  */
@@ -220,6 +236,21 @@ export function RequestCard({
             <RequestStatusChip status={request.status} />
           </header>
 
+          {request.startsAt && (
+            <p
+              className="flex items-center gap-1.5 text-sm font-semibold"
+              data-testid={`starts-at-${request.id}`}
+            >
+              <Icon name="calendar" size={16} className="shrink-0 text-muted-foreground" />
+              {t('configuration.approvals.starts_at', { when: when(request.startsAt) })}
+            </p>
+          )}
+          {request.restoreOfVersionId && (
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Icon name="undo" size={16} className="shrink-0" />
+              {t('configuration.approvals.restore_of', { id: request.restoreOfVersionId })}
+            </p>
+          )}
           {request.reason && (
             <p className="text-sm break-words">
               {t('configuration.approvals.reason', { reason: request.reason })}
@@ -232,6 +263,32 @@ export function RequestCard({
             </p>
           )}
 
+          {request.layer && (
+            <div
+              className="space-y-1 rounded-lg border bg-background px-3 py-3 text-sm"
+              data-testid={`layer-${request.id}`}
+            >
+              <p className="font-semibold break-words">
+                {t('configuration.approvals.layer_title', {
+                  label: request.layer.label ?? request.layer.publicId,
+                })}
+              </p>
+              {request.layer.regionName && (
+                <p className="text-muted-foreground break-words">
+                  {t('configuration.approvals.layer_region', { name: request.layer.regionName })}
+                </p>
+              )}
+              {request.layer.areaApproverName && (
+                <p className="text-muted-foreground break-words">
+                  {t('configuration.approvals.layer_area_approver', {
+                    name: request.layer.areaApproverName,
+                  })}
+                </p>
+              )}
+            </div>
+          )}
+
+          {request.items.length > 0 && (
           <ul className="divide-y rounded-lg border bg-background px-3 py-3">
             {request.items.map((item, index) => (
               <ChangeRow
@@ -250,6 +307,7 @@ export function RequestCard({
               />
             ))}
           </ul>
+          )}
 
           {request.decisionNote && (
             <p className="text-sm break-words text-muted-foreground">
