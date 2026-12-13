@@ -56,7 +56,7 @@ Extends `data-model.md` `students` (`public_id`, `school_id`, `name`, `nisn` nul
 
 - **A record, never an account** (D-607 until RS-67). NISN is a field, never a key: unique per school among non-null values, may be empty (signed QR does not need it, D-606). Correcting a NISN changes nothing else (DC l.203).
 - **No status column.** Whether a pupil is on the roll on a date comes from `enrollments` (DB §6.5).
-- **Custom columns** (D-614): `student_custom_fields` (`school_id`, `label`, `kind` ∈ {`text`,`number`,`date`,`choice`}, `choices` jsonb, `position`, `archived_at`) and `student_custom_values` (`student_id`, `field_id`, `value` text, unique per pair). The number of fields is capped by the school's setting (default on, at most 5). Sensitive data never goes into custom columns: the field editor offers no kind for it, and the label is checked against a list of sensitive words (NIK, agama, penyakit, …) with a plain message.
+- **Custom columns** (D-614): `student_custom_fields` (`school_id`, `label`, `kind` ∈ {`text`,`number`,`date`,`choice`}, `choices` jsonb, `position`, `archived_at`) and `student_custom_values` (`student_id`, `field_id`, `value` text, unique per pair). The number of fields is capped by the school's setting (default on, at most 5). Sensitive data never goes into custom columns: the field editor offers no kind for it, and (developer's choice) the label is checked against a list of sensitive words (NIK, agama, penyakit, …) with a plain message.
 - **Photos** (D-613): `student_photos` (`student_id` unique, `storage_key`, `uploaded_at`, `uploaded_by`) only when the photo switch is on. Metadata stripped on upload; deleted when the pupil leaves (the *Tetapkan* of mutasi keluar or lulus queues the deletion); never used for face matching, which lives in its own tables (D-520, RS-47).
 
 ### `enrollments` (dated)
@@ -67,17 +67,17 @@ Replaces the `data-model.md` row (no start date, no `school_id`) and the pack's 
 |---|---|
 | `school_id`, `student_id`, `class_id` | composite FKs to `students(id, school_id)` and `classes(id, school_id)` |
 | `started_on` | first day on the roll in this class |
-| `ended_on` | nullable = until the end of the class's school year; never in the future when set by leaving |
+| `ended_on` | NOT NULL: set to the last day of the class's school year when the enrolment is written, moved earlier when the pupil leaves or changes class; never in the future when set by leaving |
 | `end_reason` | nullable ∈ {`moved_class`, `promoted`, `retained`, `graduated`, `transferred_out`, `left`, `deceased`, `other`}, `end_note` |
 | `cancelled_at`, `cancelled_by` | "Salah input": the enrolment counts as never existing |
 | `movement_id` | the D-304 draft (kenaikan or mutasi) whose *Tetapkan* wrote it |
 
-- **Invariants:** both dates inside the class's school year; an exclusion constraint `EXCLUDE USING gist (student_id WITH =, daterange(started_on, coalesce(ended_on, 'infinity'), '[]') WITH &&) WHERE (cancelled_at IS NULL)`, the same pattern as `academic_years`. So a pupil is in at most one class on any date.
+- **Invariants:** both dates inside the class's school year; an exclusion constraint `EXCLUDE USING gist (student_id WITH =, daterange(started_on, ended_on, '[]') WITH &&) WHERE (cancelled_at IS NULL)`. Because `ended_on` always holds a real date, next year's enrolment never collides with last year's, the same pattern as `academic_years`. So a pupil is in at most one class on any date.
 - **On the roll on date T** = an uncancelled enrolment covers T. The class and grade on T come from it.
 - **Moving class:** the old enrolment ends the day before the new one starts; history in the old class stays (DB §6.7).
 - **Promotion:** a new enrolment in next year's class from its first day; last year's ends with the year. Last year's recap never changes (AC-MD-05-02).
 - **Leaving and entering** go through the D-304 draft; *Tetapkan* writes `ended_on`/`end_reason` or a new enrolment with the chosen effective date and queues a recount from that date (D-614). Re-entry is a new enrolment.
-- **"Salah input"** sets `cancelled_at` on every enrolment of the pupil, so no status rows exist and the pupil drops out of all recaps (D-304, D-614; the pack instead shows the pupil with 0 days, AC-MD-04-07).
+- **"Salah input"** sets `cancelled_at` on every enrolment of the pupil, so no status rows exist and the pupil drops out of all recaps (D-304, D-614; AC-MD-04-07: no status on any date).
 - **Backdated** enrolments are allowed and recount the dates they touch (FS-MD-05).
 - **Wali kelas history** (D-614): what a wali kelas sees is limited by the school setting; by default only the dates the pupil was in their class, read from `enrollments`. The status rows already carry the class of each date, so this is a filter, not a copy.
 
@@ -94,8 +94,8 @@ The school-day function for attendance is its own function on the same calendar 
 
 Tables:
 
-- **Grade scope on holidays:** `calendar_items` gains `grade smallint NULL` next to `class_id` (NULL both = whole school), and a `attendance_optional bool` on events for "Tidak wajib hadir". Grade checked against the Profil Jenjang range.
-- **`attendance_gate_patterns`** (`school_id`, `grade` NULL = all grades, `effective_from`, `created_by`) with **`attendance_gate_pattern_days`** (`pattern_id`, `weekday` 1–7, `is_school_day`, and the seven times of DC l.305: check-in opens, check-in late limit, check-in closes, check-out opens, check-out time, check-out closes, closing time). Versioned by `effective_from`: a new version never changes past days unless it starts in the past, and then it recounts. The pack's values are the defaults (part b lists them).
+- **Grade scope on holidays** (developer's choice for D-602's grade holidays): `calendar_items` gains `grade smallint NULL` next to `class_id` (NULL both = whole school), and a `attendance_optional bool` on events for "Tidak wajib hadir". Grade checked against the Profil Jenjang range.
+- **`attendance_gate_patterns`** (`school_id`, `grade` NULL = all grades, `effective_from`, `created_by`) with **`attendance_gate_pattern_days`** (`pattern_id`, `weekday` 1–7, `is_school_day`, and the pack's seven time fields, DC l.305: check-in opens, `jam masuk`, `toleransi` in minutes, check-in closes, check-out opens, `jam pulang`, check-out closes). The late limit is `jam masuk` + `toleransi` and is not stored. The check-in close is the closing time after which an empty gate day reads as Alpa; the check-out close is the one after which an unmarked wali kelas day reads as Hadir. Versioned by `effective_from`: a new version never changes past days unless it starts in the past, and then it recounts. The pack's values are the defaults (part b lists them).
 - **`attendance_special_schedules`** (`school_id`, `grade` NULL = whole school, `starts_on`, `ends_on`, the seven times, `makes_school_day` bool for a substitute school day, `reason`). No two overlap for the same scope; a grade schedule beats the school-wide one (D-602).
 - **`attendance_day_overrides`** (`school_id`, `date` = today only, `grade` NULL, the seven times, `reason` required, `created_by`, `restored_at`). Takes effect at once, logged, and the principal gets a notice (D-602).
 - **Rule order** for the times of T and grade G: today's override (G, then school) → special schedule (G, then school) → weekly pattern for G → pattern for all grades (DC l.307).
@@ -106,9 +106,9 @@ Tables:
 
 | Column | Set | Notes |
 |---|---|---|
-| `id` bigint, `school_id` | on receipt | RLS on every leaf |
+| `id` bigint, `school_id` | on receipt | primary key (`id`, `scanned_on`), since a partitioned table's keys include the partition key; references from other tables (`attendance_scan_reviews`, `attendance_days.check_in_ref`) carry both columns |
 | `client_uuid` | device | UUID made on the device |
-| `scanned_on` | on receipt | WIB date of `scanned_at`; the partition key |
+| `scanned_on` | derived from `scanned_at` | WIB date of the scan time; the partition key |
 | `scanned_at` | device | scan time = device time + offset |
 | `device_time`, `clock_offset_ms` | device | raw values kept for review |
 | `station_id` | on receipt | FK to `attendance_stations` |
@@ -121,9 +121,13 @@ Tables:
 | `result` | recomputed | ∈ {`used`, `duplicate`, `not_used`, `rejected`} |
 | `needs_review`, `result_at` | recomputed | |
 
-- **Partitioning** (D-520, D-615): `PARTITION BY RANGE (scanned_on)`, one partition per month. A scheduled job creates partitions three months ahead; an empty default partition catches a miss and raises an alert. Each leaf gets the three `schoolRls()` policies, because RLS on the parent does not cover a query on a partition; the RLS coverage test (`tests/functional/tenancy/rls_coverage.spec.ts`) learns about partitioned parents. Retention removes whole partitions (part b sets the period).
+- **Append-only content:** the columns the device sends and those set on receipt never change; only `kind`, `result`, `needs_review` and `result_at` are recomputed.
+- **Partitioning** (D-520, D-615): `PARTITION BY RANGE (scanned_on)`, one partition per month, no default partition. A scheduled job creates partitions three months ahead; it runs DDL, so it uses the owner connection, not the app login (D-489).
+- **Date window:** before insert the server checks `scanned_on` against a window: not after today (WIB) and not before the oldest retained month or the backdating limit, whichever is later. A scan outside it is not stored, is answered as rejected with a reason, and goes to the attendance log; the device keeps it for the guru piket to enter by hand if it was real. So a device with a wrong clock or a late sync into a dropped month never needs a partition that does not exist.
+- **RLS on partitions:** each leaf gets the three `schoolRls()` policies when the job creates it, and the parent gets them too, because RLS on the parent does not cover a query that names a partition. The RLS coverage test (`tests/functional/tenancy/rls_coverage.spec.ts`) changes in two ways: it checks partitioned parents (`relkind = 'p'`) as well as tables, and its static list match leaves out leaf partitions (`relispartition`), so a new month does not fail it.
+- **Retention** removes whole partitions (part b sets the period).
 - **Idempotency:** unique (`scanned_on`, `client_uuid`). The date comes from the device's scan time, so a resend lands on the same key and is answered as accepted without a second row (BR-SCN-05). Malformed scans are not stored and are answered with a reason; server-rejected scans go to the attendance log.
-- **Unique key per pupil, date and kind:** a partial unique index (`student_id`, `scanned_on`, `kind`) `WHERE result = 'used'`. It includes the partition key, so PostgreSQL enforces it per partition; the build task proves it with a migration test. Every scan is still kept; only one scan of each kind counts per day.
+- **Unique key per pupil, date and kind:** a partial unique index (`student_id`, `scanned_on`, `kind`) `WHERE result = 'used'`. It includes the partition key, so PostgreSQL enforces it per partition; the build task proves it with a migration test. Every scan is still kept; only one scan of each kind counts per day. A unique index cannot be deferred, so a recount that moves `used` to an earlier scan first sets the old row to `duplicate`, then the new one to `used`, in one transaction.
 - **Which scan counts** (BR-SCN-03, BR-SCN-04): per kind, the earliest scan of the day counts; later ones become `duplicate`. Across sources, the day has at most one check-in and one check-out: the earliest of the used scans and active manual entries of that kind.
 - **Blocked cards** (D-606): a scan whose card was blocked before `scanned_at` gets `not_used` and `needs_review` ("Perlu diperiksa" for the guru piket); a scan made before the block counts, even when it arrives late from an offline device.
 - **Review flags** (BR-SCN-08, 2-minute tolerance): clock ahead, offset changed, outside the rules of that date (not used until accepted), received later than the backdating limit. The outside-rules flag is re-evaluated when the date's rules change.
@@ -135,7 +139,7 @@ Tables:
 
 ### `attendance_homeroom_marks` (wali kelas record)
 
-For schools whose status source is the wali kelas record (D-601, D-029): `school_id`, `student_id`, `date`, `class_id`, `status` ∈ the six statuses, `recorded_by`, `recorded_at_device`, `client_uuid` (unique), unique (`student_id`, `date`). Works offline like Di Kelas (D-016). Choosing Izin, Sakit or Dispensasi writes a one-day leave record (source `homeroom`, approved) in the same transaction, so leave keeps one table and one priority (BR-KOR-07). A pupil without a mark at the closing time counts as Hadir (D-601; the existing setting `attendance.default_all_present`, default true). This replaces the `data-model.md` `attendance_records` row.
+For schools whose status source is the wali kelas record (D-601, D-029): `school_id`, `student_id`, `date`, `class_id`, `status` ∈ the six statuses, `recorded_by`, `recorded_at_device`, `client_uuid` (unique), unique (`student_id`, `date`). Works offline like Di Kelas (D-016). Choosing Izin, Sakit or Dispensasi writes a one-day leave record (source `homeroom`, approved) in the same transaction, so leave keeps one table and one priority (BR-KOR-07). A pupil without a mark at the closing time counts as Hadir (D-601). The settings inventory already has `attendance.default_all_present` (boolean, default true, school-editable); whether schools may still turn it off after D-601 is an open point for part b. This replaces the `data-model.md` `attendance_records` row.
 
 ### `attendance_corrections`
 
@@ -164,8 +168,8 @@ One row per pupil and school day up to today, unique (`student_id`, `date`) (DB 
 |---|---|
 | `school_id`, `student_id`, `date` | |
 | `class_id`, `grade` | the class and grade on that date, so recaps never look up enrolments |
-| `source_mode` | ∈ {`gate`, `homeroom`}: the status source in force on that date (D-601: a change applies from a chosen date; earlier rows keep theirs) |
-| `status` | NULL = no data yet; else one of the six. Alpa is stored only from a "Tidak hadir" correction; an empty row reads as Alpa (gate) or Hadir (homeroom) once the date is closed |
+| `source_mode` | ∈ {`gate`, `homeroom`}: the status source in force on that date. D-601 makes a change apply from a chosen date, so the source setting is a scheduled setting (D-560) whose value history gives the source for each date; part b names the key |
+| `status` | NULL = no data yet; else one of the six. Alpa is stored only from a "Tidak hadir" correction or a wali kelas mark; an empty row reads as Alpa (gate) or Hadir (wali kelas mode) once the date is closed |
 | `decided_by` | ∈ {`leave`, `correction`, `check_in`, `homeroom`, `emergency`, `none`} with `leave_id`, `correction_id` |
 | `check_in_at`, `check_in_source`, `check_in_ref` | source ∈ {`scan`, `manual`, `emergency`} |
 | `check_out_at`, `check_out_source`, `check_out_ref` | |
@@ -177,7 +181,7 @@ One row per pupil and school day up to today, unique (`student_id`, `date`) (DB 
 **Status, first match wins** (BR-STS-02, D-601):
 
 1. Approved leave covering the date → Izin, Sakit or Dispensasi.
-2. Approved active correction → Hadir, Terlambat or Alpa.
+2. Active correction that is not waiting or refused → Hadir, Terlambat or Alpa.
 3. Gate mode: the counting check-in (scan, manual or emergency mark) → Hadir up to the late limit, Terlambat after it (minute-inclusive, BR-JAM-04); an emergency mark uses the teacher's status. Wali kelas mode: the wali kelas's mark.
 4. Nothing: today and the check-in window open, or emergency mode on → "Belum hadir" (shown, not stored). Otherwise, once closed: Alpa in gate mode, Hadir in wali kelas mode.
 
