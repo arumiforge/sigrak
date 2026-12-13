@@ -2,8 +2,8 @@
 
 - **Status:** draft; owner decided 2026-11-09 (D-338…D-343, §8). Applied to `docs/final/` 2026-11-10 (P4-24); §4 and §7 are replaced by D-341 and D-339
 - **Task:** P4-17
-- **Last updated:** 2026-11-10
-- **Builds on:** D-167 (staff roles admin, support, content), D-314 (fixed roles, read-only matrix), D-113 (Tim Validasi), D-309 (pengawas requests), D-315…D-320 (console features), D-211 (plan mapping)
+- **Last updated:** 2026-12-13
+- **Builds on:** D-167 (staff roles admin, support, content), D-314 (role-based access, editable matrix), D-113 (Tim Validasi), D-309 (pengawas requests), D-315…D-320 (console features), D-211 (plan mapping)
 
 ## 1. Summary
 
@@ -11,8 +11,8 @@ School-side roles stay as they are: teacher, principal, operator, supervisor (D-
 
 The growth is on the **maker's side**. More templates, LKPD patterns, curated data, regional content, and a sales network need people with clear, limited powers, so SIGRAK stays credible. The proposal has four parts:
 
-1. **Role catalogue in code.** Grow the catalogue from 3 roles to 11, still fixed in code (keeps D-314).
-2. **Editable scope per person.** The admin sets each staff member's area: region (province, kabupaten, kecamatan), level (SD/MI), field (*bidang*: subject group or religion), and partner. Scope is data; powers stay in code.
+1. **Role catalogue and editable powers.** Grow the catalogue from 3 roles to 11. Code holds the list of powers and the starting matrix; Pemilik and Admin edit which role holds which power on the "Peran" page (D-314, D-481; `docs/drafts/configuration-model.md` §13).
+2. **Editable scope per person.** The admin sets each staff member's area: region (province, kabupaten, kecamatan), level (SD/MI), field (*bidang*: subject group or religion), and partner. Scope and the power matrix are data. Safeguards: an Admin never changes their own roles, powers or scopes, nor the Pemilik role; every change by anyone other than Pemilik is a proposal that Pemilik approves (D-561); every change is logged and can be restored (D-560).
 3. **Several roles per person.** A small team means one person holds several roles. `staff_users.role` becomes a list of role assignments, each with its own scope.
 4. **Four rules for every role:**
    - **Least access:** no role sees student data in the console by default.
@@ -91,7 +91,7 @@ The admin changes scopes in the console, and every change is logged. One school 
 | # | Idea | Existing rule | Clash? | Proposed way |
 |---|---|---|---|---|
 | K1 | More staff roles | D-167 names three roles | Changes it | New catalogue of 11 roles; `support` and `content` keep their meaning, `admin` loses prices and AI models to `owner` |
-| K2 | Editable matrix | D-314: fixed roles, read-only matrix, editable matrix rejected | **Yes, if powers become editable** | Recommended: powers stay in code, and only **scopes** become editable data. If the owner wants editable powers, D-314 must be superseded |
+| K2 | Editable matrix | D-314: role-based access, editable matrix | No | Powers and scopes are editable data with the D-314 safeguards and Pemilik's approval (D-561; `configuration-model.md` §13) |
 | K3 | Several roles per person | `staff_users.role` is one value (data model) | Schema change | Table `staff_role_assignments` (`staff_user_id`, `role`, `scope`); policies check any matching assignment |
 | K4 | Sales sees schools | Tenancy: the console bypasses school scope (architecture) | No | The console filters by the staff member's scope; schools outside it are hidden |
 | K5 | Support sees a teacher's work | Login-only, school data owned by the school (D-010) | Partial | Time-limited, school-granted, read-only, logged (§4) |
@@ -105,7 +105,7 @@ With a small team, start with **six roles**: Pemilik, Admin, Validator, Penyusun
 
 Answered on 2026-11-09:
 
-- **RQ1** powers in code, scopes editable (D-338).
+- **RQ1** powers and scopes both editable on "Peran", with the D-314 safeguards and Pemilik's approval (D-314, D-338, D-561).
 - **RQ2** all 11 roles active now (D-339), so §7 "start small" is replaced.
 - **RQ3** Keuangan or the owner confirms payments (D-340).
 - **RQ4** support may view school data under the school MoU: read-only, health and religion hidden, one internal row per support session, no log shown to schools (D-341). This replaces §4.
@@ -115,7 +115,7 @@ Answered on 2026-11-09:
 
 | # | Question | Options |
 |---|---|---|
-| RQ1 | Keep powers fixed in code with only scopes editable (keeps D-314)? | Yes (recommended) / Editable powers (supersedes D-314) |
+| RQ1 | Should powers be editable, or only scopes? | Answered: editable powers and scopes, with safeguards (D-314, D-338) |
 | RQ2 | Accept the 11-role catalogue, starting with six? | Yes / Change the list |
 | RQ3 | Should payment confirmation be separate from sales (Keuangan, or owner until hired)? | Yes (recommended) / Sales may confirm |
 | RQ4 | Should support access to a school be granted by the school, time-limited and logged (§4)? | Yes (recommended) / Support sees school data freely |

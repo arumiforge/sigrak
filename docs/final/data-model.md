@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-05; synced with later decisions in P4-14, P4-20, P4-24
-- **Last updated:** 2026-12-01 (UX-05: Arsip on `events` and `stories`, D-510); 2026-11-30 (UX-04: `recent_items`, the *Pintasan keyboard* switch live, D-506; UX-01: `user_settings` with the *Animasi* and *Pintasan keyboard* switches, D-503); 2026-11-28 (official CP per element, ringkasan SIGRAK, `outside_cp`, KKA, D-452; earlier: R0-03: PostgreSQL 18 types and row-level security, D-398, D-407; `subjects.transition`, D-410; earlier: P5-03i…l, calendar proposals D-380)
+- **Last updated:** 2026-12-13 (RS-72: editable staff powers, planned configuration tables, D-314, D-557); 2026-12-01 (UX-05: Arsip on `events` and `stories`, D-510); 2026-11-30 (UX-04: `recent_items`, the *Pintasan keyboard* switch live, D-506; UX-01: `user_settings` with the *Animasi* and *Pintasan keyboard* switches, D-503); 2026-11-28 (official CP per element, ringkasan SIGRAK, `outside_cp`, KKA, D-452; earlier: R0-03: PostgreSQL 18 types and row-level security, D-398, D-407; `subjects.transition`, D-410; earlier: P5-03i…l, calendar proposals D-380)
 - **Sources:** [`Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`](../sources/Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md), [`Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md`](../sources/Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md), [`Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf`](../sources/Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf)
 
 ## Purpose
@@ -49,7 +49,7 @@ This is the relational model for SIGRAK on PostgreSQL 18 (D-398), revised from t
 | `supervisor_assignments` | `user_id` FK, `school_id` FK, `started_on`, `ended_on` nullable, request status (requested, approved, rejected) | Read-only scope for pengawas/korwil. A pengawas requests a sekolah binaan and Tim SIGRAK approves or rejects; staff can still assign and revoke directly. School data opens only after approval (D-309) |
 | `invitations` | `public_id`, `school_id`, `email`, `role`, `token_hash` (SHA-256, unique), `expires_at` (7 days), `accepted_at` nullable, `invited_by` FK users nullable, `invited_by_staff_id` FK `staff_users` nullable (console invitations) | The only way into a school. No shared default passwords. Re-inviting the same school, email, and role renews the open row (D-182) |
 | `staff_users` | `name`, `email`, `password`, `role` ∈ {`admin`,`support`,`content`} (today), TOTP 2FA secret (encrypted) and confirmation time | Internal Tim SIGRAK accounts for the internal console, on a **separate guard and table**, so a school account can never become staff. `role` is replaced by `staff_role_assignments` (D-339); the code keeps three roles until the console slice. TOTP is required for `owner` and `admin`, optional for others; no recovery codes, an admin resets 2FA and every reset is logged (D-343) |
-| `staff_role_assignments` | `staff_user_id` FK CASCADE, `role` ∈ {`owner`,`admin`,`validator`,`content`,`curriculum`,`support`,`marketing`,`sales`,`regional_lead`,`finance`,`engineer`}, scope: region (province, kabupaten, kecamatan) or named schools, level (SD/MI), field (subject group or religion) | One row per role a person holds, each with its own scope (D-338, D-339). Powers per role are fixed in code (D-314); only scopes are edited, and every change is logged |
+| `staff_role_assignments` | `staff_user_id` FK CASCADE, `role` ∈ {`owner`,`admin`,`validator`,`content`,`curriculum`,`support`,`marketing`,`sales`,`regional_lead`,`finance`,`engineer`}, scope: region (province, kabupaten, kecamatan) or named schools, level (SD/MI), field (subject group or religion) | One row per role a person holds, each with its own scope (D-338, D-339). Pemilik and Admin edit scopes here; which role holds which power is stored as editable data in `role_powers` (planned, RS-74), seeded from the starting matrix in code (D-314). Admin's changes wait for Pemilik's approval (D-561); every change is logged and can be restored (D-560) |
 | Support sessions | `staff_user_id`, `school_id`, `started_at`, `ended_at` | One internal row per support session, not per page view; not shown to schools (D-341) |
 | `school_transfer_requests` | `user_id`, `from_school_id`, `to_school_id`, `status`, `decided_by` nullable | "Pindah Sekolah", approved by the target school. The old school keeps its records and a read-only copy of the teacher's documents; the teacher takes copies of their own documents, AI keys, and plan (D-307) |
 
@@ -214,6 +214,24 @@ Bank Soal items stay inside the document's `content` (one source for rendering).
 | Help requests | `user_id`, `school_id` nullable, body, `status` ∈ {`new`,`in_progress`,`done`} (Baru, Diproses, Selesai) | Visible to the sender; each status change sends a Kabar (D-320) |
 | Contact messages | `name`, `role`, `school` nullable, exactly one of `email` / `whatsapp` (`+628…`), `topic`, `message`, `status` ∈ {`new`,`answered`}, `answered_at`, `answered_by_staff_id` | From the sigrak.com/kontak form (UX-12c); no school, no RLS, no IP stored. Console inbox Pesan kontak (`help_requests.manage`). Deleted 180 days after answered, 365 days after arrival when never marked (`contact-messages-prune`) |
 | Retention settings | data type, retention period, change log | Set by an admin, starting from D-118 and D-153. Floors: rapor, leger, graduation data, and buku induk are never deleted automatically; supervision and PKKS results are kept at least 5 years (D-318) |
+
+### Configuration (planned, RS-73…RS-76)
+
+Configuration first (D-557…D-561): every setting has a type and a default in code and is listed in one registry; values, proposals and versions live in the tables below. This is a sketch, not a migration; full columns and rules are in [`configuration-model.md`](../drafts/configuration-model.md) §17. Tables with `school_id` get RLS (D-398).
+
+| Table | Purpose | Task |
+|---|---|---|
+| `setting_values` | One value per setting key and level (global, province, regency, district, school, user), with a lock flag and version; secrets encrypted (D-558) | RS-73 |
+| `setting_change_requests`, `setting_change_items` | A proposal (*usulan*) and its changed items, old → new; applied only after Pemilik's approval, and the principal's for important school changes (D-561) | RS-73 |
+| `config_versions` | Append-only history of every setting, switch, text, template and power, for restore (D-560) | RS-73 |
+| `config_stamps` | Change stamps per scope for cache invalidation | RS-73 |
+| `setting_packages` | Settings exported from one environment and imported into another (D-567) | RS-73 |
+| `feature_targets` | Feature switches by global, plan, level, region, school or gradual rollout (D-559) | RS-74 |
+| `role_powers` | Which staff role holds which power, editable on "Peran" (D-314) | RS-74 |
+| `text_overrides` | UI text and terms replaced globally or per school (D-563) | RS-75 |
+| `template_versions` | The AI content table above, widened to message and document templates, per school or region where allowed (D-564) | RS-76 |
+
+`app_settings`, `integration_settings`, `ai_purpose_models` and `user_settings` fold into `setting_values` later (`configuration-model.md` §5).
 
 ## TKA practice exam (CBT)
 
