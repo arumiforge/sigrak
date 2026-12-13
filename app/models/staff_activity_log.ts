@@ -35,6 +35,8 @@ export const ACTIVITY_SUBJECTS = [
   'community_link',
   // Contact form inbox (UX-12c, 1764950000001).
   'contact_message',
+  // Settings change flow (RS-73 part b, 1765100000001).
+  'setting_change',
 ] as const
 
 export type ActivitySubject = (typeof ACTIVITY_SUBJECTS)[number]

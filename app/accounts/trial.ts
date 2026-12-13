@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type User from '#models/user'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
-import { defaultTrialDays, TRIAL_DAYS_RANGE } from '#accounts/settings'
+import { DAYS_TECHNICAL_MAX, defaultTrialDays } from '#accounts/settings'
 
 /**
  * The flexible trial (D-459, replacing the fixed week of D-160; school
@@ -107,8 +107,13 @@ function latest(dates: (DateTime | null)[]) {
 async function schoolTrials(userId: number, client?: QueryClientContract) {
   const read = async (trx: QueryClientContract) => {
     const result = await trx.rawQuery(
-      `SELECT s.trial_days, s.trial_extended_until, s.beta_ends_at FROM school_memberships m
+      // The school level of `trial.default_days` (RS-73 part b): row-level security lets a
+      // member read the school values of their own active schools.
+      `SELECT (v.value #>> '{}')::int AS trial_days, s.trial_extended_until, s.beta_ends_at
+         FROM school_memberships m
          JOIN schools s ON s.id = m.school_id
+         LEFT JOIN setting_values v
+           ON v.key = 'trial.default_days' AND v.level = 'school' AND v.school_id = s.id
         WHERE m.user_id = ? AND m.status = 'active'`,
       [userId]
     )
@@ -168,9 +173,9 @@ export function extendedSchoolUntil(
   now = DateTime.now()
 ) {
   const from = current && current > now ? current : now
-  return from.plus({ days: Math.min(TRIAL_DAYS_RANGE.max, Math.max(1, Math.round(extraDays))) })
+  return from.plus({ days: Math.min(DAYS_TECHNICAL_MAX, Math.max(1, Math.round(extraDays))) })
 }
 
 export function clampDays(days: number) {
-  return Math.min(TRIAL_DAYS_RANGE.max, Math.max(TRIAL_DAYS_RANGE.min, Math.round(days)))
+  return Math.min(DAYS_TECHNICAL_MAX, Math.max(1, Math.round(days)))
 }

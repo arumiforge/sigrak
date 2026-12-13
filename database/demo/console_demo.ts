@@ -8,7 +8,7 @@ import StaffUser from '#models/staff_user'
 import Story from '#models/story'
 import type User from '#models/user'
 import type { StaffRole } from '#models/staff_user'
-import { setDefaultTrialDays } from '#accounts/settings'
+import { applyFromServer } from '#configuration/changes'
 import { replyToHelpRequest, sendHelpRequest } from '#help/help_requests'
 import { startSupportSession } from '#help/support_sessions'
 import { addTeamKey, setPurposeModels } from '#integrations/ai_models'
@@ -93,7 +93,9 @@ export async function seedConsoleDemo(input: {
     staff[colleague.key] = created
   }
 
-  await setDefaultTrialDays(owner, 14)
+  await applyFromServer(owner, [
+    { key: 'trial.default_days', target: { level: 'global' }, value: 14 },
+  ])
   await setPurposeModels(owner, 'document_short', ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])
 
   // Minta bantuan from the demo schools.

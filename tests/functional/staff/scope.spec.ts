@@ -12,6 +12,7 @@ import {
 } from '#accounts/settings'
 import { createSchool, createStaff, createTeacher, setStaffRoles } from '#tests/helpers'
 import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
+import { confirmChange, staffChangesApplyDirectly } from '#tests/settings'
 import { visit } from '#tests/helpers'
 import { sessionCookieNames } from '#config/session'
 
@@ -296,6 +297,7 @@ test.group('Staff | area scopes (D-338)', (group) => {
 
     const admin = await createStaff(['admin'], {})
     const adminSession = await signIn(client, 'admin', admin.email)
+    await staffChangesApplyDirectly()
     await postForm(
       client,
       adminSession,
@@ -303,15 +305,18 @@ test.group('Staff | area scopes (D-338)', (group) => {
       { days: 30 },
       '/pengaturan'
     )
+    await confirmChange(client, adminSession)
     assert.equal(await trialExtendMaxDays(), 30)
     const settingsProps = await propsOf(client, adminSession, '/pengaturan')
     assert.equal(settingsProps.trialExtendMaxDays, 30)
     const log = await db
       .connection('owner')
       .from('staff_activity_logs')
-      .where({ subject_type: 'setting', subject_id: 'trial.extend_max_days' })
+      .where({ subject_type: 'setting_change', action: 'setting_change.applied' })
       .firstOrFail()
-    assert.deepEqual(log.changes, { from: TRIAL_EXTEND_MAX_DAYS, to: 30 })
+    assert.deepEqual(log.changes.changes, {
+      'trial.extend_max_days @ global': [TRIAL_EXTEND_MAX_DAYS, 30],
+    })
 
     const schoolProps = await propsOf(client, salesSession, page)
     assert.equal(schoolProps.trialExtendMaxDays, 30)

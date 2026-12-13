@@ -7,6 +7,7 @@ import User from '#models/user'
 import { trialOf, trialStatus } from '#accounts/trial'
 import { createSchool, createTeacher, testRegions } from '#tests/helpers'
 import { createStaffWithRole, inertiaPage, postForm, signIn } from '#tests/accounts'
+import { confirmChange, staffChangesApplyDirectly } from '#tests/settings'
 import { earlyAccessGroup, otherRegency, settingValue } from './fixtures.js'
 
 /**
@@ -237,7 +238,9 @@ test.group('Early access | settings', (group) => {
     assert.isFalse(page.inertiaProps.earlyAccess.enabled)
     assert.deepEqual(page.inertiaProps.earlyAccess.quotas, { school: 20, teacher: 100 })
 
+    await staffChangesApplyDirectly()
     await postForm(client, session, '/pengaturan/akses-awal', { enabled: 'on' }, '/pengaturan')
+    await confirmChange(client, session)
     await postForm(
       client,
       session,
@@ -245,15 +248,18 @@ test.group('Early access | settings', (group) => {
       { applicant_kind: 'school', quota: 25 },
       '/pengaturan'
     )
+    await confirmChange(client, session)
     assert.isTrue(await settingValue('features.early_access'))
     assert.equal(await settingValue('early_access.quota.school'), 25)
 
-    const logs = await StaffActivityLog.query().where('action', 'setting.updated').orderBy('id')
+    const logs = await StaffActivityLog.query()
+      .where('action', 'setting_change.applied')
+      .orderBy('id')
     assert.deepEqual(
-      logs.map((log) => [log.subjectId, log.changes]),
+      logs.map((log) => (log.changes as { changes: unknown }).changes),
       [
-        ['features.early_access', { from: false, to: true }],
-        ['early_access.quota.school', { from: 20, to: 25 }],
+        { 'features.early_access @ global': [false, true] },
+        { 'early_access.quota.school @ global': [20, 25] },
       ]
     )
   })

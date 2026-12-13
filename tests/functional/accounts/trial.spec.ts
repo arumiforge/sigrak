@@ -15,6 +15,17 @@ import {
 } from '#accounts/trial'
 import { createSchool } from '#tests/helpers'
 import { createStaffWithRole, inertiaPage, memberUser, postForm, signIn } from '#tests/accounts'
+import { confirmChange, staffChangesApplyDirectly } from '#tests/settings'
+
+/** A school's own trial length: the school level of `trial.default_days` (D-571). */
+async function schoolTrialDays(schoolId: number) {
+  const row = await db
+    .connection('owner')
+    .from('setting_values')
+    .where({ key: 'trial.default_days', level: 'school', school_id: schoolId })
+    .first()
+  return row ? Number(row.value) : null
+}
 
 test.group('Accounts | trial rules (D-459)', () => {
   test('the longest set length wins; the default counts only when none is set', ({ assert }) => {
@@ -151,7 +162,7 @@ test.group('Accounts | trial changes from the console', (group) => {
     assert.equal(response.header('location'), `/sekolah/${school.id}`)
 
     await school.refresh()
-    assert.isNull(school.trialDays)
+    assert.isNull(await schoolTrialDays(school.id))
     assert.isNotNull(school.trialExtendedUntil)
     for (const teacher of [running, endedLongAgo]) {
       await teacher.refresh()
@@ -210,12 +221,23 @@ test.group('Accounts | trial changes from the console', (group) => {
       { mode: 'set', days: 14 },
       `/sekolah/${school.id}`
     )
-    await school.refresh()
-    assert.equal(school.trialDays, 14)
+    assert.equal(await schoolTrialDays(school.id), 14)
     const status = await trialOf(teacher)
     assert.equal(status.days, 14)
     assert.equal(status.source, 'school')
     assert.equal(status.daysLeft, 4)
+
+    // "Ikut bawaan" removes the school's own length again.
+    await postForm(
+      client,
+      session,
+      `/sekolah/${school.id}/uji-coba`,
+      { mode: 'clear' },
+      `/sekolah/${school.id}`
+    )
+    assert.isNull(await schoolTrialDays(school.id))
+    const followed = await trialOf(teacher)
+    assert.notEqual(followed.source, 'school')
   })
 
   test('one person’s ended trial is extended from today', async ({ client, assert }) => {
@@ -255,7 +277,10 @@ test.group('Accounts | trial changes from the console', (group) => {
     const teacher = await started(await memberUser(school))
     const admin = await createStaffWithRole('admin')
     const session = await signIn(client, 'admin', admin.email)
+    // With the Pemilik's approval switch off, an admin applies from Ringkasan perubahan.
+    await staffChangesApplyDirectly()
     await postForm(client, session, '/pengaturan', { days: 14 })
+    await confirmChange(client, session)
 
     assert.equal(await defaultTrialDays(), 14)
     const after = await trialOf(teacher)
@@ -263,9 +288,9 @@ test.group('Accounts | trial changes from the console', (group) => {
     const log = await db
       .connection('owner')
       .from('staff_activity_logs')
-      .where('subject_type', 'setting')
+      .where('action', 'setting_change.applied')
       .firstOrFail()
-    assert.deepEqual(log.changes, { from: 7, to: 14 })
+    assert.deepEqual(log.changes.changes, { 'trial.default_days @ global': [7, 14] })
   })
 
   test('support may read trials but not change them', async ({ client, assert }) => {
@@ -285,7 +310,6 @@ test.group('Accounts | trial changes from the console', (group) => {
       `/sekolah/${school.id}`
     )
     assert.equal(response.status(), 403)
-    await school.refresh()
-    assert.isNull(school.trialDays)
+    assert.isNull(await schoolTrialDays(school.id))
   })
 })

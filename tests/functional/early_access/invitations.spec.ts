@@ -13,7 +13,7 @@ import { trialOf } from '#accounts/trial'
 import { withinScopeForUser } from '#staff/access'
 import { pruneApplications } from '#early_access/retention'
 import { createSchool, testRegions, visit } from '#tests/helpers'
-import { setGlobalSetting } from '#tests/settings'
+import { confirmChange, setGlobalSetting, staffChangesApplyDirectly } from '#tests/settings'
 import {
   cookieOf,
   createStaffWithRole,
@@ -331,6 +331,7 @@ test.group('Early access | invitations and the quota (D-502)', (group) => {
     const { admin, session } = await adminSession(client)
     const settings = await inertiaPage(client, session, '/pengaturan')
     assert.isFalse(settings.inertiaProps.earlyAccess.invitationsBypassQuota)
+    await staffChangesApplyDirectly()
     await postForm(
       client,
       session,
@@ -338,12 +339,13 @@ test.group('Early access | invitations and the quota (D-502)', (group) => {
       { bypass: 'on' },
       '/pengaturan'
     )
+    await confirmChange(client, session)
     assert.isTrue(await settingValue('early_access.invitations_bypass_quota'))
-    const [log] = await StaffActivityLog.query()
-      .where('action', 'setting.updated')
-      .where('subject_id', 'early_access.invitations_bypass_quota')
+    const [log] = await StaffActivityLog.query().where('action', 'setting_change.applied')
     assert.equal(log.staffUserId, admin.id)
-    assert.deepEqual(log.changes, { from: false, to: true })
+    assert.deepEqual((log.changes as { changes: unknown }).changes, {
+      'early_access.invitations_bypass_quota @ global': [false, true],
+    })
 
     const { regency } = await testRegions()
     const sales = await createStaffWithRole('sales', { regionIds: [regency.id] })

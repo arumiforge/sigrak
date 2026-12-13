@@ -367,6 +367,58 @@ export class CommunityLinkSchema extends BaseModel {
   declare url: string
 }
 
+export class ConfigStampSchema extends BaseModel {
+  static $columns = ['scopeKey', 'stamp', 'updatedAt'] as const
+  $columns = ConfigStampSchema.$columns
+  @column({ isPrimary: true })
+  declare scopeKey: number
+  @column()
+  declare stamp: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ConfigVersionSchema extends BaseModel {
+  static $columns = ['actorStaffId', 'actorUserId', 'approvedByStaffId', 'approvedByUserId', 'changeRequestId', 'cleared', 'createdAt', 'id', 'level', 'locked', 'regionId', 'schoolId', 'staffUserId', 'subjectKey', 'subjectKind', 'userId', 'value', 'version'] as const
+  $columns = ConfigVersionSchema.$columns
+  @column()
+  declare actorStaffId: number | null
+  @column()
+  declare actorUserId: number | null
+  @column()
+  declare approvedByStaffId: number | null
+  @column()
+  declare approvedByUserId: number | null
+  @column()
+  declare changeRequestId: number | null
+  @column()
+  declare cleared: boolean
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare level: string
+  @column()
+  declare locked: boolean
+  @column()
+  declare regionId: number | null
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare staffUserId: number | null
+  @column()
+  declare subjectKey: string
+  @column()
+  declare subjectKind: string
+  @column()
+  declare userId: number | null
+  @column()
+  declare value: unknown | null
+  @column()
+  declare version: number
+}
+
 export class ContactMessageSchema extends BaseModel {
   static $columns = ['answeredAt', 'answeredByStaffId', 'createdAt', 'email', 'id', 'message', 'name', 'role', 'school', 'status', 'topic', 'updatedAt', 'whatsapp'] as const
   $columns = ContactMessageSchema.$columns
@@ -1598,6 +1650,127 @@ export class SchoolSchema extends BaseModel {
   declare trialExtendedUntil: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class SettingChangeItemSchema extends BaseModel {
+  static $columns = ['baseVersion', 'changeRequestId', 'clears', 'id', 'isOpen', 'level', 'locked', 'newValue', 'newValueEncrypted', 'oldValue', 'regionId', 'schoolId', 'staffUserId', 'subjectKey', 'subjectKind', 'userId'] as const
+  $columns = SettingChangeItemSchema.$columns
+  @column()
+  declare baseVersion: number
+  @column()
+  declare changeRequestId: number
+  @column()
+  declare clears: boolean
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isOpen: boolean
+  @column()
+  declare level: string
+  @column()
+  declare locked: boolean
+  @column()
+  declare newValue: any | null
+  @column()
+  declare newValueEncrypted: string | null
+  @column()
+  declare oldValue: any | null
+  @column()
+  declare regionId: number | null
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare staffUserId: number | null
+  @column()
+  declare subjectKey: string
+  @column()
+  declare subjectKind: string
+  @column()
+  declare userId: number | null
+}
+
+export class SettingChangeRequestSchema extends BaseModel {
+  static $columns = ['appliedAt', 'createdAt', 'decisionNote', 'id', 'origin', 'ownerDecidedAt', 'ownerDecidedBy', 'ownerTotpAt', 'packageId', 'principalDecidedAt', 'principalDecidedBy', 'proposedByStaffId', 'proposedByUserId', 'reason', 'restoreOfVersionId', 'schoolId', 'startsAt', 'status', 'summary', 'updatedAt', 'urgent'] as const
+  $columns = SettingChangeRequestSchema.$columns
+  @column.dateTime()
+  declare appliedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare decisionNote: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare origin: string
+  @column.dateTime()
+  declare ownerDecidedAt: DateTime | null
+  @column()
+  declare ownerDecidedBy: number | null
+  @column.dateTime()
+  declare ownerTotpAt: DateTime | null
+  @column()
+  declare packageId: number | null
+  @column.dateTime()
+  declare principalDecidedAt: DateTime | null
+  @column()
+  declare principalDecidedBy: number | null
+  @column()
+  declare proposedByStaffId: number | null
+  @column()
+  declare proposedByUserId: number | null
+  @column()
+  declare reason: string | null
+  @column()
+  declare restoreOfVersionId: number | null
+  @column()
+  declare schoolId: number | null
+  @column.dateTime()
+  declare startsAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare summary: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare urgent: boolean
+}
+
+export class SettingValueSchema extends BaseModel {
+  static $columns = ['changeRequestId', 'createdAt', 'id', 'key', 'level', 'locked', 'regionId', 'schoolId', 'staffUserId', 'updatedAt', 'updatedByStaffId', 'updatedByUserId', 'userId', 'value', 'valueEncrypted', 'version'] as const
+  $columns = SettingValueSchema.$columns
+  @column()
+  declare changeRequestId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column()
+  declare level: string
+  @column()
+  declare locked: boolean
+  @column()
+  declare regionId: number | null
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare staffUserId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedByStaffId: number | null
+  @column()
+  declare updatedByUserId: number | null
+  @column()
+  declare userId: number | null
+  @column()
+  declare value: unknown | null
+  @column()
+  declare valueEncrypted: string | null
+  @column()
+  declare version: number
 }
 
 export class StaffActivityLogSchema extends BaseModel {

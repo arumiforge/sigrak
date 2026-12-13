@@ -1,3 +1,5 @@
+import type { ApiClient } from '@japa/api-client'
+import { postForm, type Session } from '#tests/accounts'
 import db from '@adonisjs/lucid/services/db'
 import { settings } from '#configuration/settings'
 
@@ -33,4 +35,21 @@ export async function personSettingRows(owner: { userId?: number }, key?: string
   if (owner.userId !== undefined) query.where('user_id', owner.userId)
   if (key) query.where('key', key)
   return query.select('key', 'value')
+}
+
+/**
+ * Confirms the draft on Ringkasan (RS-73 part b) in a console session;
+ * `code` is needed when the Pemilik confirms.
+ */
+export async function confirmChange(
+  client: ApiClient,
+  session: Session,
+  data: Record<string, string | number> = {}
+) {
+  return postForm(client, session, '/pengaturan/ringkasan', data, '/pengaturan/ringkasan')
+}
+
+/** Staff changes apply without the Pemilik (the approvals switch off). */
+export async function staffChangesApplyDirectly() {
+  await setGlobalSetting('approvals.staff_changes_need_owner', false)
 }

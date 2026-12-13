@@ -11,6 +11,8 @@ import {
 } from '#accounts/invitations'
 import { logStaffActivity } from '#accounts/activity_log'
 import { authorizeTrialChange, changeSchoolTrial } from '#accounts/console'
+import { ChangeRefusedException } from '#configuration/changes'
+import { refusalMessage } from '#controllers/staff/setting_changes_controller'
 import {
   AlreadyMemberError,
   InvitationUnavailableError,
@@ -46,7 +48,12 @@ export default class SchoolsController {
     const schools = await staffReadTransaction(async (trx) => {
       const query = trx
         .from('schools as s')
-        .select('s.id', 's.name', 's.npsn', 's.level', 's.trial_days')
+        .select('s.id', 's.name', 's.npsn', 's.level')
+        .select(
+          trx.raw(
+            `(SELECT (v.value #>> '{}')::int FROM setting_values v WHERE v.key = 'trial.default_days' AND v.level = 'school' AND v.school_id = s.id) AS trial_days`
+          )
+        )
         .select(
           trx.raw(
             `(SELECT count(*)::int FROM school_memberships m WHERE m.school_id = s.id AND m.status = 'active') AS members`
@@ -236,9 +243,15 @@ export default class SchoolsController {
     const schoolId = Number(ctx.params.school)
     const change = await ctx.request.validateUsing(trialChangeValidator)
     const staff = await authorizeTrialChange(ctx, change, { schoolId })
-    const school = await changeSchoolTrial(staff, schoolId, change)
+    try {
+      await changeSchoolTrial(staff, schoolId, change)
+    } catch (error) {
+      if (!(error instanceof ChangeRefusedException)) throw error
+      ctx.session.flash('error', refusalMessage(ctx, error))
+      return ctx.response.redirect().toPath(`/sekolah/${schoolId}`)
+    }
     ctx.session.flash('success', ctx.i18n.t('console.trial.saved'))
-    return ctx.response.redirect().toPath(`/sekolah/${school.id}`)
+    return ctx.response.redirect().toPath(`/sekolah/${schoolId}`)
   }
 
   /**
