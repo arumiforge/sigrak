@@ -140,16 +140,19 @@ export default class extends BaseSchema {
     `)
     this.schema.raw(`ALTER TABLE layer_packages RENAME COLUMN level_scope TO levels`)
 
-    // Pending package proposals carry the package fields in their payload;
-    // approval re-validates them, so `level_scope` becomes `levels` there
-    // too. The proposal guard only checks the region, which stays as it is.
+    // Open package proposals (submitted, or returned and still editable)
+    // carry the package fields in their payload; approval re-validates them,
+    // so `level_scope` becomes `levels` there too. Decided proposals keep
+    // what was proposed. The proposal guard only checks the region.
     this.schema.raw(`
       UPDATE layer_proposals
          SET payload = (payload - 'level_scope') || jsonb_build_object('levels',
                CASE payload->>'level_scope'
                  WHEN 'both' THEN '["sd", "mi"]'::jsonb
                  ELSE jsonb_build_array(payload->>'level_scope') END)
-       WHERE action = 'create_package' AND payload -> 'level_scope' IS NOT NULL
+       WHERE action = 'create_package'
+         AND status IN ('submitted', 'returned')
+         AND jsonb_typeof(payload -> 'level_scope') = 'string'
     `)
 
     for (const table of ['subjects', 'layer_packages']) {
@@ -234,20 +237,19 @@ export default class extends BaseSchema {
       LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
       AS $$
       DECLARE
-        outside smallint;
         first_grade smallint;
         last_grade smallint;
       BEGIN
         SELECT l.first_grade, l.last_grade INTO first_grade, last_grade
           FROM school_levels l WHERE l.code = NEW.level;
-        SELECT c.grade INTO outside
+        PERFORM 1
           FROM classes c
          WHERE c.school_id = NEW.id
            AND (first_grade IS NULL OR c.grade NOT BETWEEN first_grade AND last_grade)
          LIMIT 1;
         IF FOUND THEN
-          RAISE EXCEPTION 'new row for relation "schools" violates check constraint "schools_level_classes_check": a class in grade % is outside level %',
-            outside, NEW.level
+          RAISE EXCEPTION 'new row for relation "schools" violates check constraint "schools_level_classes_check": a class is outside level %',
+            NEW.level
             USING ERRCODE = 'check_violation', CONSTRAINT = 'schools_level_classes_check';
         END IF;
         RETURN NEW;
