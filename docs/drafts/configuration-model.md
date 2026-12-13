@@ -214,12 +214,13 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - Any earlier version can be restored (D-560). **Restore is an usulan perubahan** (`origin = restore`) through the same route, summary and approval; it creates a new version, never rewrites history.
 - Secrets are not versioned. Restoring an integration restores its non-secret fields and keeps the current secret (*proposed default, owner to confirm*).
 - Restore of a value whose entry no longer exists or whose type changed is refused with a plain message.
+- "Pulihkan" restores one version or every version one change request wrote. A school's own restore keeps `origin = school` (its route goes through the principal like any school change) with `restore_of_version_id` set (D-573).
 
 ## 10. Jadwalkan
 
 - An usulan may carry `starts_at` (date and time, shown in WIB; stored in UTC). Approved earlier → `scheduled`; a minute job (`ApplyScheduledChanges`, `default` queue) applies it at `starts_at`.
 - Approved after `starts_at` → applies on approval. A scheduled request can be withdrawn by the proposer or Pemilik until it applies; that is logged.
-- Two scheduled requests on the same key and scope: the later `starts_at` is checked against the earlier at apply time (§7.4 `base_version`), so the second turns `stale` unless it was proposed on top of the first.
+- `starts_at` must lie in the future. A scheduled request is still open (§7.4): a second usulan on the same setting and target is refused until it applies or is withdrawn; Pemilik's own change supersedes it. At apply time `base_version` is checked as for any request (D-573).
 - Typical use: semester start (D-560), a feature rollout date.
 
 ## 11. Audit and the school's log

@@ -1,6 +1,6 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type StaffUser from '#models/staff_user'
-import { loadStaffAccess } from '#staff/access'
+import { applySchoolScope, hasRole, loadStaffAccess, schoolScopeOf } from '#staff/access'
 import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 import {
   ChangeRefusedException,
@@ -98,8 +98,9 @@ const PAGE_SIZE = 50
 
 /**
  * The console's Riwayat versi, newest first, optionally for one key.
- * Every staff member who sees the settings sees it; values of secret
- * entries are markers only.
+ * Every staff member who sees the settings sees it; a school's own
+ * values only within their school area (Pemilik sees all). Values of
+ * secret entries are markers only.
  */
 export async function consoleHistory(
   staff: StaffUser,
@@ -118,6 +119,15 @@ export async function consoleHistory(
       .leftJoin('regions as rg', 'rg.id', 'v.region_id')
       .where('v.subject_kind', 'setting')
       .whereNot('v.level', 'user')
+    // A school's own values only within the staff member's school area.
+    if (!hasRole(staff, 'owner')) {
+      const scope = schoolScopeOf(staff, 'settings.view')
+      query.where((outer) => {
+        outer
+          .whereNot('v.level', 'school')
+          .orWhere((inner) => applySchoolScope(inner.where('v.level', 'school'), scope, 'sc'))
+      })
+    }
     if (filter.key) query.where('v.subject_key', filter.key)
     const rows = (await query
       .orderBy('v.created_at', 'desc')

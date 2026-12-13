@@ -1386,6 +1386,14 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part c · fills
 - **Env:** an integration set in the server's env still wins over the console, exactly as before.
 Reason: D-557 puts every value in the registry; the five-model cap was a business range with no rule behind it, and secrets need one safe path for every integration.
 
+### D-573 — History, restore, schedule, school log and layer approval
+Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part d · fills gaps in D-560, D-562, D-568, D-571, `docs/drafts/configuration-model.md` §7.1, §9, §10, §11.2
+- **Schedule:** a change may carry a start time (WIB), which must lie in the future. Approved before it, the change waits as "Terjadwal" and a job applies it within a minute of the start; approved after it, it applies at once. The proposer or Pemilik may cancel a scheduled change until it applies, and the cancel is logged. A scheduled change still blocks a second proposal on the same setting and target; Pemilik's own change supersedes it.
+- **Restore:** "Pulihkan" brings back one version, or every version one change wrote, as a new proposal through the same Ringkasan and approval; it writes a new version and never edits history. A secret is never restored (the current secret stays). A setting that no longer exists, or whose type or levels no longer take the old value, cannot be restored. Restoring the current value is "no change".
+- **School log:** operators and principals see their school's own changes, Global and Wilayah changes on their school's chain for settings a school can hold (never secret or Pemilik-only ones), and the operator changes the principal rejected. Tim SIGRAK shows by role, never by name; school users by name.
+- **Layer proposals:** with the approval switch on (D-571), a calendar layer proposal approved in its area waits for Pemilik in Persetujuan, also when Pemilik approved it in the area; Pemilik's approval (fresh code) applies it, a rejection returns nothing. If the change no longer passes its rules at that moment, the request fails and the proposal goes back to its proposer. Switch off: the area approval applies at once, as before. Server seeders apply directly.
+Reason: §9, §10 and §11.2 leave these details open; each needs one safe rule now, and the owner can change any of them later.
+
 ### D-600 — Kehadiran harian from Spensada: place, schedule, scope and plan
 Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · `docs/drafts/spensada-mapping.md`
 - **Place:** the Spensada pack (`docs/sources/spensada/`) becomes SIGRAK's Kehadiran harian module for every school, with gate stations and QR scans; SMPN 1 Dawe is the first school. The separate Spensada app is not continued, and its data is not migrated: the school starts fresh in SIGRAK.
