@@ -516,3 +516,9 @@ Accepted · 2026-12-13 · RS-46 · owner's choice (interview)
 - Homeroom term "Wali kelas" for both; report export target e-Rapor SMP for SMP and RDM for MTs; external assessments AN and TKA active, AKMI for MTs `to_verify`; KBC (KMA 512/2026) on for MTs; QR attendance, per-lesson attendance, poin tata tertib, BK with Guru BK, and face attendance on by default (D-522, D-523).
 - Every default without an official source is flagged in the pre-check (D-447) rather than guessed silently.
 Reason: owner accepted the recommended defaults.
+
+### D-622 — Curated subjects may wait for book page numbers
+Accepted · 2026-12-13 · RS-61 · owner's choice (interview) · refines D-364, D-547
+- A subject may move to `curated` while `references.book_pages` is still `null`: "references recorded" in the D-364 checklist means the book title per grade is named. Tim Validasi SIGRAK fills the page numbers when it re-checks the set with the book edition (RS-62).
+- An owner sign-off of a topic set also signs off the CP file it is built on when the pre-check (D-447) matched that CP with its decree: the CP file records `Pemilik SIGRAK` and the date until Tim Validasi re-checks it.
+Reason: the book editions are not in `docs/sources/`, and teachers need the checked sets now; production holds no real school data yet (D-547).
