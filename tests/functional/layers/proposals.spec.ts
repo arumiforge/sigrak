@@ -8,6 +8,7 @@ import { AreaProposals, SchoolProposals } from '#layers/proposals'
 import { canApproveInRegion } from '#layers/access'
 import { SchoolLayer } from '#layers/school_layer'
 import { createStaff } from '#tests/helpers'
+import { staffChangesApplyDirectly } from '#tests/settings'
 import { region } from '#tests/regions'
 import { asSchool, createMember } from '#tests/tenancy'
 import {
@@ -23,6 +24,17 @@ import {
 
 async function staffWithRole(role: StaffRole) {
   return createStaff([role])
+}
+
+/**
+ * The area tests below check the area flow itself: with Pemilik's
+ * approval switch off an area approval publishes at once (the Pemilik
+ * step is covered in tests/functional/configuration/layer_approval.spec.ts).
+ */
+async function areaApprovalIsFinal() {
+  const cleanup = await testUtils.db('owner').truncate()
+  await staffChangesApplyDirectly()
+  return cleanup
 }
 
 const PRAMUKA = 'SIGRAK-KAT-EKS-01'
@@ -233,7 +245,7 @@ test.group('Layers | local agreements (D-466)', (group) => {
 })
 
 test.group('Layers | area proposals (§6)', (group) => {
-  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(areaApprovalIsFinal)
 
   test('a kecamatan agreement: evidence required, checked by another approver, then followable', async ({
     assert,
@@ -286,11 +298,13 @@ test.group('Layers | area proposals (§6)', (group) => {
       () => AreaProposals.approve(approver, id, { evidenceChecked: false }),
       /evidence_unchecked/
     )
-    const { packageId, impact } = await AreaProposals.approve(approver, id, {
+    const { packageId, impact, pendingOwner } = await AreaProposals.approve(approver, id, {
       evidenceChecked: true,
     })
+    assert.isFalse(pendingOwner)
+    assert.isNotNull(packageId)
     assert.equal(impact.schools, 2)
-    const pkg = await db.connection('owner').from('layer_packages').where('id', packageId).first()
+    const pkg = await db.connection('owner').from('layer_packages').where('id', packageId!).first()
     assert.equal(pkg.status, 'active')
     assert.equal(pkg.layer, 'district')
     assert.equal(pkg.kind, 'local_agreement')
@@ -388,7 +402,7 @@ test.group('Layers | area proposals (§6)', (group) => {
       evidence: { regulation_code: 'SE-DISDIK-KUDUS-UJI' },
     })
     const { packageId } = await AreaProposals.approve(approver, createId, { evidenceChecked: true })
-    const pkg = await db.connection('owner').from('layer_packages').where('id', packageId).first()
+    const pkg = await db.connection('owner').from('layer_packages').where('id', packageId!).first()
 
     await assert.rejects(
       () =>
@@ -416,14 +430,14 @@ test.group('Layers | area proposals (§6)', (group) => {
     const version = await db
       .connection('owner')
       .from('layer_packages')
-      .where('id', packageId)
+      .where('id', packageId!)
       .first()
     assert.equal(version.version, 2)
   })
 })
 
 test.group('Layers | approvals follow the area scope (D-482)', (group) => {
-  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(areaApprovalIsFinal)
 
   test('Koordinator wilayah and Validator approve only in their area; admin and owner any', async ({
     assert,

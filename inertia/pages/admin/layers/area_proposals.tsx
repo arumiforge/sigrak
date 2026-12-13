@@ -50,6 +50,8 @@ type Props = {
   packages: PackageOption[]
   waiting: Proposal[]
   returned: Proposal[]
+  /** Approved by the area, waiting for Pemilik's final approval (§7.1). */
+  pendingOwner: Proposal[]
   decided: Proposal[]
   /** Levels a school can choose today (D-618). */
   levelOptions: SchoolLevel[]
@@ -88,6 +90,15 @@ export default function AreaProposals(props: Props) {
           empty={t('layers.console.waiting_empty')}
           proposals={props.returned}
           canApprove={props.canApprove}
+        />
+      )}
+      {props.pendingOwner.length > 0 && (
+        <ProposalSection
+          id="pending-owner"
+          title={t('layers.proposals.status.pending_owner')}
+          empty={t('layers.console.waiting_empty')}
+          proposals={props.pendingOwner}
+          canApprove={false}
         />
       )}
       {props.decided.length > 0 && (
@@ -244,7 +255,7 @@ function ProposalCard({ proposal, canApprove }: { proposal: Proposal; canApprove
         </p>
       )}
 
-      {proposal.own && ['submitted', 'returned'].includes(proposal.status) && (
+      {proposal.own && ['submitted', 'returned', 'pending_owner'].includes(proposal.status) && (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <p className="text-sm text-muted-foreground sm:flex-1">{t('layers.console.own')}</p>
           {proposal.status === 'returned' && (

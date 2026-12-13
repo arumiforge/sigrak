@@ -1,0 +1,290 @@
+import { Form, Link, usePage } from '@inertiajs/react'
+import {
+  useFormatValue,
+  useFormatWhen,
+  useSettingLabel,
+  type SettingValue,
+} from '~/components/configuration/change_list'
+import { DataTable, type DataColumn } from '~/components/data_table/data_table'
+import { Icon } from '~/components/icon'
+import { EmptyState } from '~/components/patterns/empty_state'
+import { FormField, controlClass } from '~/components/patterns/form_field'
+import { PageHeader } from '~/components/patterns/page_header'
+import { Button } from '~/components/ui/button'
+import { formatNumber } from '~/lib/format'
+import { useT } from '~/lib/i18n'
+
+type Level = 'global' | 'province' | 'regency' | 'district' | 'school'
+
+/** `VersionView` of app/configuration/history.ts, as the controller shows it. */
+type Version = {
+  id: number
+  key: string
+  /** The audit key (`trial.default_days @ global`); the page shows `settings.<key>.label`. */
+  label: string
+  target: { level: Level | string; schoolId?: number; regionId?: number }
+  scopeName: string | null
+  version: number
+  value: SettingValue | null
+  oldValue: SettingValue | null
+  cleared: boolean
+  locked: boolean
+  secret: boolean
+  actorName: string | null
+  approverName: string | null
+  changeRequestId: number | null
+  createdAt: string
+  restorable: boolean
+}
+
+type Props = {
+  versions: Version[]
+  page: number
+  hasMore: boolean
+  /** The key filter. React keeps a `key` prop to itself, so it is read from the page props. */
+  key: string | null
+  can: { restore: boolean }
+}
+
+const PATH = '/pengaturan/riwayat'
+
+function pageHref(page: number, key: string | null) {
+  const params = new URLSearchParams()
+  if (key) params.set('key', key)
+  if (page > 1) params.set('page', String(page))
+  const query = params.toString()
+  return query ? `${PATH}?${query}` : PATH
+}
+
+/**
+ * Konsol /pengaturan/riwayat (RS-73 part d, configuration-model §9):
+ * every applied version, newest first. "Pulihkan" turns one version, or
+ * every version of one change, into a draft that goes through the same
+ * Ringkasan and approval; it writes a new version and history stays.
+ * A secret is never restored. Restore needs `settings.manage` or Pemilik.
+ */
+export default function SettingHistory({ versions, page, hasMore, can }: Props) {
+  const t = useT()
+  const key = (usePage().props as unknown as Pick<Props, 'key'>).key ?? null
+  const format = useFormatValue()
+  const when = useFormatWhen()
+  const settingLabel = useSettingLabel()
+
+  // "Pulihkan seluruh perubahan ini" once per change, on its newest row.
+  const firstOfRequest = new Set<number>()
+  const seen = new Set<number>()
+  for (const version of versions) {
+    if (version.changeRequestId === null || seen.has(version.changeRequestId)) continue
+    seen.add(version.changeRequestId)
+    firstOfRequest.add(version.id)
+  }
+
+  const keys = [...new Set([...(key ? [key] : []), ...versions.map((version) => version.key)])]
+
+  function scope(version: Version) {
+    const level = t(`configuration.scope.${version.target.level}`)
+    return version.scopeName ? `${level}: ${version.scopeName}` : level
+  }
+
+  const columns: DataColumn<Version>[] = [
+    {
+      id: 'setting',
+      header: t('configuration.history.setting'),
+      primary: true,
+      cell: (version) => (
+        <span className="break-words">
+          <span className="font-semibold">{settingLabel(version.key)}</span>{' '}
+          <span className="text-muted-foreground tabular-nums">
+            · {t('configuration.history.version', { version: formatNumber(version.version) })}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: 'scope',
+      header: t('configuration.history.scope'),
+      cell: (version) => <span className="break-words">{scope(version)}</span>,
+    },
+    {
+      id: 'change',
+      header: t('configuration.history.change'),
+      size: 320,
+      cell: (version) => (
+        <div className="space-y-1">
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
+              <span className="sr-only">{t('configuration.history.old')}: </span>
+              {format(version.oldValue)}
+            </span>
+            <Icon name="arrow-right" size={16} className="shrink-0 text-muted-foreground" />
+            <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
+              <span className="sr-only">{t('configuration.history.new')}: </span>
+              {version.cleared ? t('configuration.history.cleared') : format(version.value)}
+            </span>
+          </p>
+          {version.locked && (
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Icon name="lock" size={14} />
+              {t('configuration.history.locked')}
+            </p>
+          )}
+          {version.secret && (
+            <p className="text-sm text-muted-foreground">{t('configuration.history.secret_note')}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: 'who',
+      header: t('configuration.history.who'),
+      cell: (version) =>
+        version.actorName || version.approverName ? (
+          <div className="space-y-0.5 text-sm">
+            {version.actorName && (
+              <p className="break-words">
+                {t('configuration.history.by', { name: version.actorName })}
+              </p>
+            )}
+            {version.approverName && (
+              <p className="break-words text-muted-foreground">
+                {t('configuration.history.approved_by', { name: version.approverName })}
+              </p>
+            )}
+          </div>
+        ) : (
+          <span className="text-muted-foreground">–</span>
+        ),
+    },
+    {
+      id: 'when',
+      header: t('configuration.history.when'),
+      cell: (version) => <span className="text-sm">{when(version.createdAt)}</span>,
+    },
+  ]
+
+  if (can.restore) {
+    columns.push({
+      id: 'restore',
+      header: t('configuration.history.actions'),
+      size: 240,
+      cell: (version) => (
+        <div className="flex flex-col items-start gap-2">
+          {version.restorable ? (
+            <RestoreButton
+              path={`${PATH}/${version.id}/pulihkan`}
+              label={t('configuration.history.restore')}
+              testId={`restore-${version.id}`}
+            />
+          ) : (
+            <span className="text-sm text-muted-foreground">
+              {t('configuration.history.not_restorable')}
+            </span>
+          )}
+          {version.changeRequestId !== null && firstOfRequest.has(version.id) && (
+            <RestoreButton
+              path={`${PATH}/perubahan/${version.changeRequestId}/pulihkan`}
+              label={t('configuration.history.restore_request')}
+              testId={`restore-request-${version.changeRequestId}`}
+              variant="ghost"
+            />
+          )}
+        </div>
+      ),
+    })
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={t('configuration.history.title')}
+        description={t('configuration.history.intro')}
+        back={{ href: '/persetujuan', label: t('configuration.approvals.title') }}
+      />
+
+      {keys.length > 1 || key ? (
+        <Form
+          action={PATH}
+          method="get"
+          className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4 shadow-xs"
+        >
+          <FormField label={t('configuration.history.filter_key')} className="min-w-60 flex-1">
+            {(field) => (
+              <select
+                {...field}
+                name="key"
+                defaultValue={key ?? ''}
+                className={controlClass}
+                data-testid="history-key"
+              >
+                <option value="">{t('configuration.history.all_keys')}</option>
+                {keys.map((option) => (
+                  <option key={option} value={option}>
+                    {settingLabel(option)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+          <Button type="submit">{t('configuration.history.filter_apply')}</Button>
+        </Form>
+      ) : null}
+
+      <DataTable
+        rows={versions}
+        columns={columns}
+        getRowId={(version) => String(version.id)}
+        caption={t('configuration.history.caption')}
+        empty={<EmptyState icon="activity" description={t('configuration.history.empty')} />}
+      />
+
+      {(page > 1 || hasMore) && (
+        <nav
+          aria-label={t('configuration.history.title')}
+          className="mt-4 flex flex-wrap justify-between gap-2"
+        >
+          {page > 1 ? (
+            <Button asChild variant="outline">
+              <Link href={pageHref(page - 1, key)} data-testid="history-newer">
+                <Icon name="chevron-left" size={16} />
+                {t('configuration.history.newer')}
+              </Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+          {hasMore && (
+            <Button asChild variant="outline">
+              <Link href={pageHref(page + 1, key)} data-testid="history-more">
+                {t('configuration.history.more')}
+                <Icon name="chevron-right" size={16} />
+              </Link>
+            </Button>
+          )}
+        </nav>
+      )}
+    </>
+  )
+}
+
+function RestoreButton({
+  path,
+  label,
+  testId,
+  variant = 'outline',
+}: {
+  path: string
+  label: string
+  testId: string
+  variant?: 'outline' | 'ghost'
+}) {
+  return (
+    <Form action={path} method="post">
+      {({ processing }) => (
+        <Button type="submit" size="sm" variant={variant} disabled={processing} data-testid={testId}>
+          <Icon name="undo" size={16} />
+          {label}
+        </Button>
+      )}
+    </Form>
+  )
+}

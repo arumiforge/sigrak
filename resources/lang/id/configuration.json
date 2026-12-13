@@ -156,6 +156,14 @@
     "empty": "Belum ada perubahan yang tercatat.",
     "filter_key": "Pengaturan",
     "all_keys": "Semua pengaturan",
+    "filter_apply": "Tampilkan",
+    "caption": "Riwayat versi pengaturan, terbaru di atas",
+    "setting": "Pengaturan",
+    "scope": "Berlaku untuk",
+    "change": "Perubahan",
+    "who": "Oleh",
+    "when": "Waktu",
+    "actions": "Pulihkan",
     "version": "Versi {version}",
     "old": "Sebelumnya",
     "new": "Sesudahnya",
@@ -185,6 +193,13 @@
     "old": "Sebelumnya",
     "new": "Sesudahnya",
     "cleared": "Kembali ke nilai bawaan",
-    "note": "Catatan: {note}"
+    "note": "Catatan: {note}",
+    "caption": "Log pengaturan sekolah, terbaru di atas",
+    "setting": "Pengaturan",
+    "scope": "Asal perubahan",
+    "change": "Perubahan",
+    "who": "Oleh",
+    "when": "Waktu",
+    "status": "Status"
   }
 }
