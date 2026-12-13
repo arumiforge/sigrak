@@ -1,11 +1,12 @@
-import UserSetting from '#models/user_setting'
 import User from '#models/user'
 import StaffUser from '#models/staff_user'
+import { settings, type SettingContext, type SettingOwner } from '#configuration/settings'
 
 /**
  * Display settings per person, Akun > Tampilan (D-285, D-503;
- * docs/final/design-system.md, User switches). One `user_settings` row
- * per school user or staff member; a missing row means the defaults.
+ * docs/final/design-system.md, User switches): user-level values of
+ * `display.*` in the settings registry (RS-73). A person who set none
+ * gets the global value, else the code default.
  */
 export const MOTION_MODES = ['device', 'reduce', 'full'] as const
 
@@ -37,25 +38,25 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
 
 export type SettingsOwner = User | StaffUser
 
-function ownerColumn(owner: SettingsOwner) {
-  return owner instanceof StaffUser
-    ? ({ staffUserId: owner.id } as const)
-    : ({ userId: owner.id } as const)
+const KEYS: Record<keyof DisplaySettings, string> = {
+  motion: 'display.motion',
+  keyboardShortcuts: 'display.keyboard_shortcuts',
+  sidebarCollapsed: 'display.sidebar_collapsed',
 }
 
-function isMotionMode(value: unknown): value is MotionMode {
-  return typeof value === 'string' && (MOTION_MODES as readonly string[]).includes(value)
+function ownerOf(owner: SettingsOwner): SettingOwner {
+  return owner instanceof StaffUser ? { staffUserId: owner.id } : { userId: owner.id }
 }
 
 /** The person's display settings, or the defaults while none are saved. */
 export async function displaySettingsOf(owner: SettingsOwner): Promise<DisplaySettings> {
-  const row = await UserSetting.query().where(ownerColumn(owner)).first()
-  if (!row) return { ...DEFAULT_DISPLAY_SETTINGS }
-  return {
-    motion: isMotionMode(row.motion) ? row.motion : DEFAULT_DISPLAY_SETTINGS.motion,
-    keyboardShortcuts: row.keyboardShortcuts,
-    sidebarCollapsed: row.sidebarCollapsed,
-  }
+  const context: SettingContext = ownerOf(owner)
+  const [motion, keyboardShortcuts, sidebarCollapsed] = await Promise.all([
+    settings.get<MotionMode>(KEYS.motion, context),
+    settings.get<boolean>(KEYS.keyboardShortcuts, context),
+    settings.get<boolean>(KEYS.sidebarCollapsed, context),
+  ])
+  return { motion, keyboardShortcuts, sidebarCollapsed }
 }
 
 /**
@@ -76,13 +77,15 @@ export async function displaySettingsFor(viewer: unknown): Promise<DisplaySettin
 }
 
 /**
- * Saves changed display settings, creating the row on the first change.
- * Only the given fields are written: saving one switch never resets
- * another.
+ * Saves changed display settings, one value per changed field. Only the
+ * given fields are written: saving one switch never resets another.
  */
 export async function updateDisplaySettings(
   owner: SettingsOwner,
   changes: Partial<DisplaySettings>
 ): Promise<void> {
-  await UserSetting.updateOrCreate(ownerColumn(owner), changes)
+  for (const field of Object.keys(changes) as (keyof DisplaySettings)[]) {
+    const value = changes[field]
+    if (value !== undefined) await settings.setForPerson(ownerOf(owner), KEYS[field], value)
+  }
 }

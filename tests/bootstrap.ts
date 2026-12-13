@@ -38,6 +38,14 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
 }
 
 export const configureSuite: Config['configureSuite'] = (suite) => {
+  // Settings are cached in the process (RS-73, §16) and tests empty the
+  // tables between tests: start each test with an empty settings cache.
+  const clearSettings = async () => {
+    const { settings } = await import('#configuration/settings')
+    settings.clearCache()
+  }
+  suite.onGroup((group) => group.each.setup(clearSettings))
+  suite.onTest((test) => test.setup(clearSettings))
   if (['browser', 'functional', 'e2e'].includes(suite.name)) {
     return suite.setup(() => testUtils.httpServer().start())
   }

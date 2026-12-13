@@ -13,6 +13,7 @@ import { trialOf } from '#accounts/trial'
 import { withinScopeForUser } from '#staff/access'
 import { pruneApplications } from '#early_access/retention'
 import { createSchool, testRegions, visit } from '#tests/helpers'
+import { setGlobalSetting } from '#tests/settings'
 import {
   cookieOf,
   createStaffWithRole,
@@ -80,11 +81,7 @@ async function adminSession(client: Client) {
 }
 
 async function bypassQuota(on: boolean) {
-  await db.connection('owner').rawQuery(
-    `INSERT INTO app_settings (key, value, created_at, updated_at) VALUES (?, ?::jsonb, now(), now())
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-    ['early_access.invitations_bypass_quota', JSON.stringify(on)]
-  )
+  await setGlobalSetting('early_access.invitations_bypass_quota', on)
 }
 
 async function accept(client: Client, token: string, data: Record<string, string | number>) {
