@@ -1503,3 +1503,9 @@ Accepted · 2026-12-13 · RS-90 · developer's choice, from D-557, D-601…D-616
 - **Screens:** one attendance area at `/kehadiran` with the powers of §11.1 as the default roles (D-610); Guru BK keeps the pack's rights (manual entry, corrections and leave for all pupils within the backdating limit, recap and log); Wakil kepala gets the pack's read-only Pimpinan view, Kepala sekolah adds correction approvals and the notices of D-602 and D-604; the gate station runs at `/gerbang`.
 - **Proposed default for the owner:** at most 10 active gate stations per school (the pack has no cap). Tim SIGRAK sets a school's value (`settings.manage`, Pemilik approves); the school does not.
 Reason: D-557 asks for every value in the registry; the pack's screens and powers stay recognisable for SMPN 1 Dawe.
+
+### D-619 — An empty staff level scope keeps meaning every level
+Accepted · 2026-12-13 · RS-45 follow-up · owner's choice (interview)
+- A Tim Validasi, Tim Konten, Tim Kurikulum or Peneliti assignment whose levels are left empty covers every level in `school_levels`, SMP and MTs included once they are offered (`app/staff/access.ts`, `app/publishing/announcement_rules.ts`). No migration narrows existing assignments to SD/MI.
+- Before SMP/MTs are offered, the owner reviews the assignments that will gain them: on each server, `SELECT role, count(*) FROM staff_role_assignments WHERE role IN ('validator','content','curriculum','researcher') AND cardinality(levels) = 0 GROUP BY role;`, and narrows any that should stay SD/MI in the staff console.
+Reason: owner's answer; the staff form already says "Kosongkan untuk semua jenjang".

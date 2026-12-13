@@ -12,8 +12,10 @@
     "method": "pdftotext -layout from the PDF text layer, then whitespace cleanup and removal of page-number lines (kept per phase in raw_text). Structured rows were split from raw_text by script and checked against the page images. Arabic passages were retyped by hand from the page images (rendered at 300-500 dpi).",
     "date": "2026-10-30",
     "structured": true,
-    "verified": false,
-    "verify_by": "Tim Validasi SIGRAK reviews and signs off the rows, including the retyped Arabic passages against PDF pages 99-101 (D-113).",
+    "verified": true,
+    "verified_by": "Pemilik SIGRAK",
+    "verified_on": "2026-12-13",
+    "verify_by": "Signed off by Pemilik SIGRAK after the D-447 pre-check (docs/drafts/data-precheck/religion-mi-cp.md), RS-61, D-547, D-622. Tim Validasi SIGRAK re-checks the rows, including the retyped Arabic passages against PDF pages 99-101, in the console Validator (D-113, RS-62).",
     "conventions": [
       "raw_text is the original extraction, unchanged, kept for traceability. It still has the broken Arabic; never import Arabic from it.",
       "Each phase has lead_in (the 'Pada akhir fase ...' sentence), optional element_intros (a sentence printed under an element heading before its first sub-element), and outcomes[] {element, sub_element, text}.",

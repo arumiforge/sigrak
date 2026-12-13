@@ -7,7 +7,7 @@ Curriculum source files for the curriculum importer (the import command and load
 | [`subjects.json`](subjects.json)                                                                   | —                              | Subject catalogue: codes, names, aliases (D-227); `transition` for a subject phased in by school year (Bahasa Inggris SD/MI grades 3–6: elective by school readiness until 2026/2027, compulsory from 2027/2028, D-410); `kind: elective` with `grades` and `delivery` for Koding dan KA (D-452) |
 | [`cp-umum-sd-bskap-046-2025.json`](cp-umum-sd-bskap-046-2025.json)                                 | `CP-UMUM-SD-BSKAP-046-2025`    | Official CP, Fase A–C, of the general SD subjects with a national CP (Kepka BSKAP 046/H/KR/2025), per subject, phase and element; element codes for PAI (D-452)                                                                                                                                  |
 | [`cp-pendidikan-agama-sd-bkpdm-020-2026.json`](cp-pendidikan-agama-sd-bkpdm-020-2026.json)         | `CP-PABP-BKPDM-020-2026`       | CP for the six SD religion subjects                                                                                                                                                                                                                                                              |
-| [`cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json`](cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json) | `CP-PAI-BA-MADRASAH-9941-2025` | CP for MI's Kemenag subjects                                                                                                                                                                                                                                                                     |
+| [`cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json`](cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json) | `CP-PAI-BA-MADRASAH-9941-2025` | CP for MI's Kemenag subjects; signed off by Pemilik SIGRAK on 2026-12-13 (D-547, D-622)                                                                                                                                                                                                          |
 | [`mi-allocation-kma-1503-2025.json`](mi-allocation-kma-1503-2025.json)                             | `ALOKASI-MI-KMA-1503-2025`     | MI JP allocation                                                                                                                                                                                                                                                                                 |
 | [`sigrak-sd-2026-r1-umum.json`](sigrak-sd-2026-r1-umum.json)                                       | `SIGRAK-SD-2026-R1`            | General SD subjects, PAI, muatan lokal, KKA (elective subject for grades 5–6, D-452): topics, TP, ATP, fokus, JP                                                                                                                                                                                 |
 | [`sigrak-sd-2026-r1-agama.json`](sigrak-sd-2026-r1-agama.json)                                     | `SIGRAK-SD-2026-R1`            | The five other SD religions: topics, TP, ATP, fokus, JP                                                                                                                                                                                                                                          |
@@ -25,8 +25,8 @@ Provenance: converted on 2026-11-09 by [`scripts/curriculum/convert_legacy_topic
 | File                           | Topics | TP    | Fokus | sha256                                                             |
 | ------------------------------ | ------ | ----- | ----- | ------------------------------------------------------------------ |
 | `sigrak-sd-2026-r1-umum.json`  | 432    | 1,372 | 2,021 | `7a8b136dc4d3d1005753e64bba7dbdcdea6a084bd30774e7f3d0ea8d74075e57` |
-| `sigrak-sd-2026-r1-agama.json` | 300    | 765   | 1,060 | `08dae829104e7ef2b9b5a431d75b51453ea95fdeb5fc2042e0b207e1a1a6141b` |
-| `sigrak-mi-2026-r1.json`       | 224    | 558   | 988   | `4d6371c40c557300cca66c689211223deb49fcb759067b83171f9d627f787408` |
+| `sigrak-sd-2026-r1-agama.json` | 300    | 765   | 1,060 | `81cad555b9e76f401d4071ab703cb575a2e30903aea6c63a3121ce9dbe7bd7e6` |
+| `sigrak-mi-2026-r1.json`       | 224    | 558   | 988   | `e5cc13666495227be0488a33c36d1d5cfb6c529cc236a37104c9aad5ee4836ca` |
 | `crosswalk-legacy-2026.json`   | 956    | 2,695 | 4,069 | `3bd23ab67bba5fde511fa77cef6c74b590dd21d92535bccaca82d3028ccbf4eb` |
 
 ## Official CP and the general-subject topics (D-452)
@@ -83,10 +83,9 @@ Known gaps (for P4-30):
 | Status                                          | Subjects                                                   |
 | ----------------------------------------------- | ---------------------------------------------------------- |
 | `converted` (not yet reviewed)                  | PP, BIN, MTK, BIG, PJOK, PAI, SB, BJW, SSD, IPAS, KKA, KTB |
-| `in_review` (SIGRAK draft from the verified CP) | PAKR, PAKT, PAH, PAB, PAKH; QH, AA, FIK, SKI, BAR          |
-| `curated`                                       | none yet                                                   |
+| `curated` (signed off by Pemilik SIGRAK, D-547) | PAKR, PAKT, PAH, PAB, PAKH, QH, AA, FIK, SKI, BAR          |
 
-Checklist before a subject becomes `curated`: CP matches the official decree; the TP cover the CP; ATP order and JP match Permendikdasmen 13/2025 (SD) or KMA 1503/2025 (MI); every fokus is linked to its TP; known issues closed; references recorded. Curation tasks: P4-29 (SD core), P4-30 (SD others), P4-31 (religions SD and MI).
+Checklist before a subject becomes `curated`: CP matches the official decree; the TP cover the CP; ATP order and JP match Permendikdasmen 13/2025 (SD) or KMA 1503/2025 (MI); every fokus is linked to its TP; known issues closed; references recorded (the book title per grade; page numbers may follow, D-622). Curation tasks: P4-29 (SD core), P4-30 (SD others), P4-31 (religions SD and MI).
 
 ## Crosswalk
 
