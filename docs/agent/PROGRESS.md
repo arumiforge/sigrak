@@ -10,7 +10,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 - **Done:** R0, R1 foundation, R2 staff console, most of R3 (`sigrak-1` live since 2026-12-02), UX-01…UX-05, UX-12b, UX-12c; product docs (phases 0–3).
 - **Now:** R3-10; the agent operating model (D-540…D-547): RS-61, then RS-59 and the pilots RS-60 and RS-45 (RS-58 done). No Codex job open (`ai/JOBS.md`, D-517).
-- **After:** RS-46 (SMP/MTs data), R4 (new-stack docs with PDFs), the configuration system and admin panel RS-72…RS-77 (D-566, before R5), R5 (Phase 5 slices, starting with the console Validator RS-62 and P5-04 content core).
+- **After:** RS-46 (SMP/MTs data), R4 (new-stack docs with PDFs), the configuration system and admin panel RS-73…RS-77 (D-566, before R5), R5 (Phase 5 slices, starting with the console Validator RS-62 and P5-04 content core).
 - Repository `arumiforge/sigrak`, clean history since 2026-11-27 (D-423); PR numbers below #94 in older task files refer to the previous repository. Owner's handbook: `docs/handbook/index.html` (update it with every decision that changes it).
 
 ## In progress
@@ -19,7 +19,6 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 |---|---|---|---|---|---|
 | R3-10 | First server trial on the production VPS (owner, D-485) | in-progress (`sigrak-1` live at S9; ops stack and load test remain; GlitchTip 7 from #116 not tried on `sigrak-1` yet) | igi/vigilant-heisenberg-0zayzd | R3-09 | `tasks/R3-00-*.md` |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
-| RS-72 | Hardcode inventory (D-557) and the doc syncs RS-71 left (fixed powers, final Pemilik approval, `--env-staging`, "Semua layanan"); medium tier | in-progress | rs/rs-72-hardcode-inventory | RS-71 | `docs/drafts/settings-inventory.md`, docs |
 
 ## Review and blocked
 
@@ -50,8 +49,8 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 Newest first, at most five, a few lines each; details go in the task file (D-433).
 
+- 2026-12-13 (RS-72, PR #135) — `docs/drafts/settings-inventory.md`: 156 settings in the built code and 77 for planned R5 features, each with key, type, default, levels, who and build task; open points as default D-570 for the owner. Doc sync of editable powers, Pemilik's final layer approval, `--env-staging` and console navigation (five PDFs rebuilt). **Next:** RS-73.
 - 2026-12-13 (RS-71 part b, PR #134) — Drafts `docs/drafts/configuration-model.md` (registry, four levels, sakelar fitur, usulan and Persetujuan, history, scheduling, packages, roles, texts, templates, data model) and `docs/drafts/admin-panel.md` (shell, service groups, palette, context picker, detail tabs, editor, Persetujuan, logs, school settings, states); open gaps as defaults D-568, D-569 for the owner; doc sync moved to RS-72. **Next:** RS-72.
 - 2026-12-13 (RS-71 part a, PR #131) — Owner interview on configuration and the admin panel: almost everything configurable (D-557), four levels (D-558), feature switches (D-559), change safety (D-560), Pemilik approves every staff change with no emergency exception (D-561), school log (D-562), text and term overrides with EYD checks (D-563), templates (D-564), panel structure (D-565), all before R5 (D-566), staging packages (D-567); D-314, D-318, D-338 rewritten (editable powers, Pemilik changes legal floors). **Next:** RS-71 part b, then RS-72…RS-77.
 - 2026-12-13 (RS-70, PR #132) — D-550 and D-551 rewritten to the owner's middle line: only direct competitors carry the archive labels (new ones from AN) and lose their links; general teacher tools keep their names everywhere, archive, Konteks and Fondasi copies included. Research digest and IFP PDFs rebuilt; borderline calls listed in the task file.
 - 2026-12-13 (RS-64, PR #130) — Research pack (`risetsigrak` `41f31f9`) checked, Excalidraw reviewed, Fondasi taken to `b68fd7f`; the owner interview is recorded in the task file. New: D-548 (Fondasi is a reference), D-549 (uptake), D-550/D-551 (ideas from other platforms without references; archive in `docs/sources/risetsigrak-41f31f9/` with names removed), D-552 (follow-ups), D-553 (boards, Peta konsep), D-554 ("Murid & orang tua" accounts; review in RS-67), D-555 (open feature intake). Follow-ups RS-65…RS-69 in `BACKLOG.md`.
-- 2026-12-13 (RS-58, PR #129) — 13 role agents in `.claude/agents/` with write scopes enforced by a frontmatter hook (`.claude/hooks/agent-scope.py`), skills `sigrak-review` and `sigrak-interview`; findings on agent loading, `--agent orchestrator`, trust and workflows in the task file. **Next:** RS-59 (permission rules; agent hooks only run in a trusted folder).
