@@ -9,9 +9,12 @@
  * `common.terms.homeroom_teacher.<level>`. Code never branches on the
  * level itself.
  *
- * No imports, so the browser reuses this file (inertia/lib/level_terms.ts).
+ * Only a type import of the import-free level list, so the browser
+ * reuses this file (inertia/lib/level_terms.ts).
  */
-export type SchoolLevel = 'sd' | 'mi'
+import type { SchoolLevel } from '../../levels/school_levels.js'
+
+export type { SchoolLevel }
 
 /** What the resolver returns for a school's level profile (R1-03). */
 export type LevelProfileTerms = { homeroomTeacherTerm: string }

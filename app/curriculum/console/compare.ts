@@ -1,5 +1,6 @@
 import db from '@adonisjs/lucid/services/db'
 import type { Phase } from '../types.js'
+import { phaseFacts } from '../../levels/level_service.js'
 
 /**
  * Compares two curriculum versions of the same kind (R2-08, D-317):
@@ -34,7 +35,7 @@ export interface Change {
 
 export interface CompareGroup {
   subjectCode: string
-  /** A grade (1–6), or null for CP rows (per phase) and CP elements. */
+  /** A grade (of the level, 1–12), or null for CP rows (per phase) and CP elements. */
   grade: number | null
   phase: Phase | null
   changes: Change[]
@@ -327,8 +328,6 @@ function topicJpByGrade(rows: Row[]) {
   return jp
 }
 
-const PHASE_ORDER: Record<string, number> = { A: 1, B: 3, C: 5 }
-
 /**
  * Compares `target` (usually the draft) with `base` (usually the active
  * version it replaces). `subject` picks the subject whose groups are
@@ -448,7 +447,7 @@ export async function compareVersions(
   }
 
   const order = (group: CompareGroup) =>
-    group.grade !== null ? group.grade : group.phase ? PHASE_ORDER[group.phase] - 0.5 : 0
+    group.grade !== null ? group.grade : group.phase ? phaseFacts(group.phase).firstGrade - 0.5 : 0
   const kindOrder: Record<ChangeKind, number> = { added: 0, changed: 1, removed: 2 }
   const areaOrder = Object.fromEntries(AREAS.map((area, index) => [area, index]))
   const sorted = [...groups.values()].sort((a, b) => order(a) - order(b))

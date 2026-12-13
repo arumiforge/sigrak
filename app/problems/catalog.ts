@@ -30,9 +30,6 @@ export type ProblemSource = (typeof PROBLEM_SOURCES)[number]
 /** Sources staff pick by hand; `help_request` only comes from "Jadikan masalah". */
 export const MANUAL_SOURCES = ['field_note', 'webinar', 'other'] as const
 
-export const PROBLEM_LEVELS = ['sd', 'mi'] as const
-export type ProblemLevel = (typeof PROBLEM_LEVELS)[number]
-
 /**
  * Who may move a problem from one status to the next (the console's
  * status buttons). Moves into Diputuskan, and out of Dianalisis into

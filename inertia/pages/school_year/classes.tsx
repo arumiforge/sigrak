@@ -30,6 +30,8 @@ type Props = {
     assignedCount: number
   }[]
   artBranchesByGrade: Record<string, ArtBranchOption[]>
+  /** The grades of the school's level (D-618). */
+  grades: number[]
   teachers: { publicId: string; name: string }[]
   levelTerms: { homeroomTeacherTerm: string } | null
 }
@@ -94,12 +96,13 @@ function ClassesOfYear({
   year,
   classes,
   artBranchesByGrade,
+  grades: levelGrades,
   teachers,
   levelTerms,
 }: Props & { year: NonNullable<Props['year']> }) {
   const t = useT()
   const terms = useLevelTerms(levelTerms!)
-  const [grade, setGrade] = useState('1')
+  const [grade, setGrade] = useState(String(levelGrades[0] ?? ''))
   const grades = [...new Set(classes.map((row) => row.grade))]
 
   return (
@@ -135,7 +138,7 @@ function ClassesOfYear({
                   name="grade"
                   value={grade}
                   onChange={setGrade}
-                  options={gradeOptions(t)}
+                  options={gradeOptions(t, levelGrades)}
                   error={errors.grade}
                 />
                 <ArtBranchSelect

@@ -8,12 +8,10 @@ import { errors as vineErrors } from '@vinejs/vine'
 import { reachesProblem, regenciesInScope } from '../access.js'
 import {
   MANUAL_SOURCES,
-  PROBLEM_LEVELS,
   PROBLEM_SOURCES,
   PROBLEM_STATUSES,
   OPEN_STATUSES,
   problemNumber,
-  type ProblemLevel,
   type ProblemStatus,
 } from '../catalog.js'
 import {
@@ -37,6 +35,8 @@ import {
   recordProblemValidator,
   updateProblemValidator,
 } from '../validators.js'
+import type { SchoolLevel } from '#levels/school_levels'
+import { offeredLevels } from '#levels/level_service'
 
 const PER_PAGE = 50
 
@@ -152,7 +152,7 @@ export default class ProblemsController {
       statuses: [...PROBLEM_STATUSES],
       sources: [...PROBLEM_SOURCES],
       manualSources: [...MANUAL_SOURCES],
-      levels: [...PROBLEM_LEVELS],
+      levels: offeredLevels(),
       can: { record: canRecord },
       recordRegions: canRecord ? await this.#regionOptions(staff, 'problems.record') : null,
     })
@@ -252,7 +252,7 @@ export default class ProblemsController {
     const { problem } = data
     const place = {
       regionId: problem.region_id === null ? null : Number(problem.region_id),
-      level: problem.level as ProblemLevel | null,
+      level: problem.level as SchoolLevel | null,
     }
     const row: ProblemRow = {
       ...problem,
@@ -344,7 +344,7 @@ export default class ProblemsController {
         forum: staffCan(staff, 'forum.view'),
       },
       regions: canTriage ? await this.#regionOptions(staff, 'problems.triage') : null,
-      levels: [...PROBLEM_LEVELS],
+      levels: offeredLevels(),
       researchers: canAnalyse ? await this.#researchers() : [],
       mergeTargets: canTriage ? await this.#mergeTargets(row.id) : [],
     })

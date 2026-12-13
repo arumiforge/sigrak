@@ -9,6 +9,7 @@ import { useSourceLabel } from '~/components/layers/source'
 import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
+import type { SchoolLevel } from '~/lib/school_levels'
 
 type Region = { id: number; level: string; name: string; kind: string; parent: string | null }
 type PackageOption = { id: string; regionId: number; domain: string; name: string; kind: string }
@@ -50,6 +51,8 @@ type Props = {
   waiting: Proposal[]
   returned: Proposal[]
   decided: Proposal[]
+  /** Levels a school can choose today (D-618). */
+  levelOptions: SchoolLevel[]
 }
 
 const fieldClass = cn(controlClass, 'h-11')
@@ -331,7 +334,7 @@ function Decision({ proposal }: { proposal: Proposal }) {
   )
 }
 
-function NewProposal({ domains, regions, packages, schoolYear }: Props) {
+function NewProposal({ domains, regions, packages, schoolYear, levelOptions }: Props) {
   const t = useT()
   const areaLabel = useAreaLabel()
   const [action, setAction] = useState<(typeof ACTIONS)[number]>('create_package')
@@ -438,16 +441,30 @@ function NewProposal({ domains, regions, packages, schoolYear }: Props) {
                     ))}
                   </select>
                 </label>
-                <label className="space-y-1.5 text-sm">
-                  <span className="block font-semibold">{t('layers.console.level_scope')}</span>
-                  <select name="level_scope" className={fieldClass} defaultValue="both">
-                    {['both', 'sd', 'mi'].map((scope) => (
-                      <option key={scope} value={scope}>
-                        {t(`layers.console.level_scopes.${scope}`)}
-                      </option>
+                <fieldset className="space-y-1.5 text-sm">
+                  <legend className="mb-1.5 font-semibold">
+                    {t('layers.console.level_scope')}
+                  </legend>
+                  <div className="flex flex-wrap gap-x-6 gap-y-1">
+                    {levelOptions.map((level) => (
+                      <label key={level} className="flex min-h-11 items-center gap-3">
+                        <input
+                          type="checkbox"
+                          name="levels[]"
+                          value={level}
+                          defaultChecked
+                          className="size-5"
+                        />
+                        {t(`layers.console.level_scopes.${level}`)}
+                      </label>
                     ))}
-                  </select>
-                </label>
+                  </div>
+                  {errors.levels && (
+                    <p role="alert" className="text-sm font-medium text-destructive">
+                      {errors.levels}
+                    </p>
+                  )}
+                </fieldset>
                 <TextField
                   name="applies_from_school_year"
                   label={t('layers.console.from_year')}

@@ -8,6 +8,7 @@ import EarlyAccessApplication, { type EarlyAccessKind } from '#models/early_acce
 import { clearRegencyOptions } from '#early_access/regions'
 import { QUOTA_KEYS } from '#early_access/settings'
 import Region from '#models/region'
+import type { SchoolLevel } from '#models/school'
 import { seedRegionList } from '#regions/region_list'
 import { testRegions } from '#tests/helpers'
 import { globalSettingValue, setGlobalSetting } from '#tests/settings'
@@ -70,11 +71,12 @@ export async function settingValue(key: string) {
   return globalSettingValue(key)
 }
 
-/** A school of the NPSN directory in Kabupaten Uji (Kecamatan Uji), or in the given place. */
+/** A school of the NPSN directory in Kabupaten Uji (Kecamatan Uji), or in the given place and level. */
 export async function directorySchool(
   npsn = '20399001',
   name = 'SD Negeri Uji 1',
-  where?: { regency: Region; district: Region }
+  where?: { regency: Region; district: Region },
+  level: SchoolLevel = 'sd'
 ) {
   const uji = await testRegions()
   const province = uji.province
@@ -83,7 +85,7 @@ export async function directorySchool(
   await db.connection('owner').table('school_directory_entries').insert({
     npsn,
     name,
-    level: 'sd',
+    level,
     address: 'Jalan Pendidikan 1',
     district_name: 'Uji',
     regency_name: 'Uji',

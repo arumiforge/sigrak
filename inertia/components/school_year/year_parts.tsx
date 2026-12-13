@@ -69,6 +69,9 @@ export function YearDateFields({
   )
 }
 
+/** Intake and final grade of the school's level (server prop `copyGrades`, D-618). */
+export type CopyGrades = { first: number; final: number }
+
 export type CopyPreview = {
   sourceName: string
   withGradeOne: { name: string; grade: number }[]
@@ -76,14 +79,16 @@ export type CopyPreview = {
 }
 
 /**
- * The grade 1 checkbox (on by default, D-244) and the names the copy
- * makes, by grade.
+ * The intake-grade checkbox (on by default, D-244) and the names the
+ * copy makes, by grade.
  */
 export function CopyOptions({
   preview,
+  copyGrades,
   levelTerms,
 }: {
   preview: CopyPreview
+  copyGrades: CopyGrades
   levelTerms: { homeroomTeacherTerm: string }
 }) {
   const t = useT()
@@ -94,11 +99,11 @@ export function CopyOptions({
   return (
     <div className="space-y-3">
       <Checkbox
-        label={t('classes.copy.grade_one')}
+        label={t('classes.copy.grade_one', { grade: copyGrades.first })}
         name="include_grade_one"
         checked={gradeOne}
         onChange={setGradeOne}
-        hint={t('classes.copy.grade_one_hint')}
+        hint={t('classes.copy.grade_one_hint', { grade: copyGrades.final })}
       />
       <div className="rounded-md bg-background p-3 text-sm">
         <p className="font-semibold">{t('classes.copy.preview', { count: rows.length })}</p>

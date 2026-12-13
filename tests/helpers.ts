@@ -18,6 +18,7 @@ import ExamParticipant from '#models/exam_participant'
 import AiCredential from '#models/ai_credential'
 import { seedRegionList } from '#regions/region_list'
 import { syncLayerDomains } from '#layers/domains/registry'
+import type { SchoolLevel } from '#levels/school_levels'
 
 export const PASSWORD = 'rahasia-uji-123'
 
@@ -84,7 +85,7 @@ export async function createTeacher(school: School) {
 export type TestScope = {
   regionIds?: number[]
   schoolIds?: number[]
-  levels?: ('sd' | 'mi')[]
+  levels?: SchoolLevel[]
   fields?: string[]
 }
 
@@ -191,7 +192,7 @@ export async function createCalendar(school: School, titles: string[]) {
       school_id: school.id,
       line: 'all',
       kind: 'school',
-      level_scope: 'both',
+      levels: ['sd', 'mi'],
       name: 'Perubahan sekolah',
       status: 'active',
       applies_from_school_year: schoolYear,

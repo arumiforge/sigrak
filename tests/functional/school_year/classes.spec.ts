@@ -116,6 +116,7 @@ test.group('School year | classes and teaching assignments', (group) => {
     const page = await inertiaPage(client, operator, `/kelas/${schoolClass.publicId}`)
     const props = page.inertiaProps
     assert.equal(props.levelTerms.homeroomTeacherTerm, 'Guru kelas')
+    assert.deepEqual(props.grades, [1, 2, 3, 4, 5, 6])
     assert.equal(props.schoolClass.homeroom.value, homeroom.membership.publicId)
     assert.notProperty(props.schoolClass, 'id')
     assert.lengthOf(props.subjects, subjects.length)
@@ -409,6 +410,81 @@ test.group('School year | classes and teaching assignments', (group) => {
     const page = await inertiaPage(client, operator, `/kelas/${schoolClass.publicId}`)
     assert.equal(page.inertiaProps.levelTerms.homeroomTeacherTerm, 'Wali kelas')
     assert.isAbove(page.inertiaProps.subjects.length, 0)
+  })
+
+  test('a grade outside the school level is refused (levels.json, D-618)', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Jenjang')
+    const year = await createYear(school)
+    const operator = await signInAs(client, school)
+
+    const list = await inertiaPage(client, operator, `/kelas?tahun=${year.publicId}`)
+    assert.deepEqual(list.inertiaProps.grades, [1, 2, 3, 4, 5, 6])
+
+    const { session } = await addClass(client, operator, year.publicId, {
+      class_name: '7A',
+      grade: 7,
+    })
+    const page = await inertiaPage(client, session, `/kelas?tahun=${year.publicId}`)
+    assert.equal(page.inertiaProps.errors.grade, 'Pilih kelas 1 sampai 6.')
+    assert.lengthOf(await classesOf(school, year), 0)
+
+    // The database refuses it too.
+    await assert.rejects(
+      () => createClass(school, year, { name: '7A', grade: 7 }),
+      /classes_grade_level_check/
+    )
+    const fine = await createClass(school, year, { name: '6A', grade: 6 })
+    await assert.rejects(
+      () => db.connection('owner').from('classes').where('id', fine.id).update({ grade: 7 }),
+      /classes_grade_level_check/
+    )
+    // A class whose school row is not found is refused, not let through.
+    await assert.rejects(
+      () =>
+        db
+          .connection('owner')
+          .from('classes')
+          .where('id', fine.id)
+          .update({ school_id: 2_000_000_000 }),
+      /classes_grade_level_check/
+    )
+  })
+
+  test("a school's level cannot leave its classes outside the grade range (D-618)", async ({
+    assert,
+  }) => {
+    const school = await createSchool('SD Ganti Jenjang')
+    const year = await createYear(school)
+    await createClass(school, year, { name: '4A', grade: 4 })
+    const owner = db.connection('owner')
+
+    // SD to MI keeps grades 1–6: allowed.
+    await owner.from('schools').where('id', school.id).update({ level: 'mi' })
+    // MI to SMP (7–9) would strand grade 4: refused for the owner and the app.
+    await assert.rejects(
+      () => owner.from('schools').where('id', school.id).update({ level: 'smp' }),
+      /schools_level_classes_check/
+    )
+    await assert.rejects(
+      () =>
+        asSchool(school, async () => {
+          const row = await School.findOrFail(school.id)
+          row.level = 'smp'
+          await row.save()
+        }),
+      /schools_level_classes_check/
+    )
+    const stored = await owner.from('schools').where('id', school.id).first()
+    assert.equal(stored.level, 'mi')
+
+    // Without classes the level may change.
+    const empty = await createSchool('SD Tanpa Kelas')
+    await owner.from('schools').where('id', empty.id).update({ level: 'smp' })
+    const moved = await owner.from('schools').where('id', empty.id).first()
+    assert.equal(moved.level, 'smp')
   })
 
   test('deleting a class removes its teaching assignments', async ({ client, assert }) => {

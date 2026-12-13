@@ -5,17 +5,21 @@ import { previousYear, refuseClosed } from './academic_years.js'
 import type { ClassSubjects, SchoolPolicyInput } from './class_subjects.js'
 import { lockYear } from './classes.js'
 import { SchoolYearRuleError } from './errors.js'
+import type { SchoolLevel } from '../levels/school_levels.js'
+import { finalGrade, firstGrade } from '../levels/level_service.js'
 
 /**
  * Copy classes into a new academic year (D-242…D-246):
  *
  * - The source is the school's latest year that starts before the
  *   target; the target must have no classes (checked under a row lock).
- * - Each class below grade 6 moves up one grade (grade 6 graduates). A
- *   name that starts with its grade number follows it (`4A` → `5A`,
- *   `4-Umar` → `5-Umar`); other names stay (`Kelas Merah`).
- * - Optionally last year's grade 1 classes are made again with the same
- *   names, for the new intake (on by default in the form).
+ * - Each class below the level's final grade moves up one grade (the
+ *   final grade graduates; grades come from the level reference,
+ *   D-618). A name that starts with its grade number follows it
+ *   (`4A` → `5A`, `4-Umar` → `5-Umar`); other names stay (`Kelas Merah`).
+ * - Optionally last year's first-grade classes (the intake grade of the
+ *   level) are made again with the same names, for the new intake (on
+ *   by default in the form).
  * - When a name would clash, the later class gets its grade added
  *   (`Kelas Merah 5`), cut to 20 characters.
  * - No homeroom teacher and no teaching assignments (D-242); the Seni
@@ -48,15 +52,29 @@ function byGradeAndName(a: CopySource, b: CopySource) {
   return a.grade - b.grade || a.name.localeCompare(b.name, 'id-ID', { numeric: true })
 }
 
+/** The intake and final grade of a level, for a copy. */
+export interface CopyGrades {
+  first: number
+  final: number
+}
+
+export function copyGradesOf(level: SchoolLevel): CopyGrades {
+  return { first: firstGrade(level), final: finalGrade(level) }
+}
+
 /**
  * The classes a copy makes, in order: moved-up classes by grade and
- * name, then the new grade 1 classes.
+ * name, then the new intake classes (the level's first grade).
  */
-export function planCopy(source: CopySource[], includeGradeOne: boolean): CopyPlanRow[] {
+export function planCopy(
+  source: CopySource[],
+  includeGradeOne: boolean,
+  grades: CopyGrades
+): CopyPlanRow[] {
   const sorted = [...source].sort(byGradeAndName)
   const wanted: CopyPlanRow[] = [
     ...sorted
-      .filter((row) => row.grade < 6)
+      .filter((row) => row.grade < grades.final)
       .map((row) => ({
         name: movedUpName(row.name, row.grade),
         grade: row.grade + 1,
@@ -64,7 +82,9 @@ export function planCopy(source: CopySource[], includeGradeOne: boolean): CopyPl
         sourceName: row.name,
       })),
     ...(includeGradeOne
-      ? sorted.filter((row) => row.grade === 1).map((row) => ({ ...row, sourceName: row.name }))
+      ? sorted
+          .filter((row) => row.grade === grades.first)
+          .map((row) => ({ ...row, sourceName: row.name }))
       : []),
   ]
 
@@ -104,7 +124,11 @@ export async function copyClasses(
   }
   const source = await previousYear(target)
   if (!source) throw new SchoolYearRuleError(null, 'classes.errors.copy_no_source')
-  const plan = planCopy(await sourceClassesOf(source), includeGradeOne)
+  const plan = planCopy(
+    await sourceClassesOf(source),
+    includeGradeOne,
+    copyGradesOf(deps.school.level)
+  )
   if (plan.length === 0) {
     throw new SchoolYearRuleError(null, 'classes.errors.copy_nothing', { year: source.name })
   }

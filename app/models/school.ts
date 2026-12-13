@@ -2,8 +2,9 @@ import { SchoolSchema } from '#database/schema'
 import { belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Region from '#models/region'
+import type { SchoolLevel } from '#levels/school_levels'
 
-export type SchoolLevel = 'sd' | 'mi'
+export type { SchoolLevel }
 export type RegionSource = 'npsn_directory' | 'dapodik_import' | 'staff_manual'
 
 /**

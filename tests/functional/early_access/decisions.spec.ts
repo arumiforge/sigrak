@@ -223,6 +223,27 @@ test.group('Early access | approve and decline', (group) => {
     assert.lengthOf(await School.all(), 1)
   })
 
+  test('a school application without a level is not approved, with a clear message', async ({
+    client,
+    assert,
+  }) => {
+    const application = await pendingApplication('school', { level: null })
+    const { session } = await adminSession(client)
+    const { session: after } = await postForm(
+      client,
+      session,
+      `/akses-awal/${application.publicId}/setujui`,
+      {},
+      `/akses-awal/${application.publicId}`
+    )
+    const page = await inertiaPage(client, after, `/akses-awal/${application.publicId}`)
+    assert.include(page.body().flash?.error, 'Jenjang sekolah pada lamaran ini kosong')
+    await application.refresh()
+    assert.equal(application.status, 'pending')
+    assert.lengthOf(await School.all(), 0)
+    assert.lengthOf(await User.all(), 0)
+  })
+
   test('declining mails the reason; the applicant may apply again', async ({ client, assert }) => {
     const { fake } = fakeMail()
     await turnEarlyAccess(true)

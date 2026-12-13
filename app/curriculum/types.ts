@@ -22,11 +22,8 @@ export type DefaultTeacher = (typeof defaultTeachers)[number]
 export const religions = ['islam', 'kristen', 'katolik', 'hindu', 'buddha', 'khonghucu'] as const
 export type Religion = (typeof religions)[number]
 
-export const subjectSchoolLevels = ['sd', 'mi', 'both'] as const
-export type SubjectSchoolLevel = (typeof subjectSchoolLevels)[number]
-
-export const phases = ['A', 'B', 'C'] as const
-export type Phase = (typeof phases)[number]
+/** Phases and their grades come from the level reference (D-618, app/levels). */
+export { CURRICULUM_PHASES as phases, type Phase } from '../levels/school_levels.js'
 
 export const learningTypes = ['intracurricular', 'cocurricular'] as const
 export type LearningType = (typeof learningTypes)[number]
@@ -50,17 +47,4 @@ export const artBranchByLabel: Record<string, ArtBranch> = {
   'Seni Rupa': 'visual_art',
   'Seni Tari': 'dance',
   'Seni Teater': 'theatre',
-}
-
-/**
- * Grades of each phase in SD/MI.
- */
-export const phaseGrades: Record<Phase, number[]> = {
-  A: [1, 2],
-  B: [3, 4],
-  C: [5, 6],
-}
-
-export function phaseOfGrade(grade: number): Phase | undefined {
-  return phases.find((phase) => phaseGrades[phase].includes(grade))
 }

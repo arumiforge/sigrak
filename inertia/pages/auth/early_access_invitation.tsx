@@ -8,6 +8,7 @@ import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
 import { useRegionLabel, type RegionOption } from '~/components/publishing/target_editor'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Props = {
   /** Null for an unknown, used, revoked or expired link (one neutral page). */
@@ -20,6 +21,8 @@ type Props = {
   regions?: RegencyOptions | null
   turnstile?: { siteKey: string } | null
   privacyUrl?: string
+  /** Levels a school can choose today (D-618). */
+  levelOptions?: SchoolLevel[]
 }
 
 /**
@@ -34,6 +37,7 @@ export default function EarlyAccessInvitation({
   regions,
   turnstile,
   privacyUrl,
+  levelOptions = [],
 }: Props) {
   const t = useT()
   const regionLabel = useRegionLabel()
@@ -90,7 +94,12 @@ export default function EarlyAccessInvitation({
                 <h2 className="text-lg font-bold">
                   {t(`early_access.invitation.school_heading_${invitation.kind}`)}
                 </h2>
-                <SchoolFields regions={regions} errors={errors} mode={invitation.kind} />
+                <SchoolFields
+                  regions={regions}
+                  errors={errors}
+                  levelOptions={levelOptions}
+                  mode={invitation.kind}
+                />
               </section>
             )}
 

@@ -11,7 +11,13 @@ import {
   yearName,
   yearsOfSchool,
 } from '../academic_years.js'
-import { copyClasses, planCopy, sourceClassesOf } from '../copy_classes.js'
+import {
+  copyClasses,
+  copyGradesOf,
+  planCopy,
+  sourceClassesOf,
+  type CopyGrades,
+} from '../copy_classes.js'
 import { levelTermsOf } from '../class_subjects.js'
 import { isoDate, operatorContext, withRules } from '../http.js'
 import { academicYearValidator, copyClassesValidator } from '../validators.js'
@@ -19,14 +25,14 @@ import { academicYearValidator, copyClassesValidator } from '../validators.js'
 const INDEX = '/tahun-ajaran'
 
 /** What the copy panel shows: the source year and the names it makes. */
-async function copyPreview(source: AcademicYear | null | undefined) {
+async function copyPreview(source: AcademicYear | null | undefined, grades: CopyGrades) {
   if (!source) return null
   const classes = await sourceClassesOf(source)
   if (classes.length === 0) return null
   return {
     sourceName: source.name,
-    withGradeOne: planCopy(classes, true).map(({ name, grade }) => ({ name, grade })),
-    withoutGradeOne: planCopy(classes, false).map(({ name, grade }) => ({ name, grade })),
+    withGradeOne: planCopy(classes, true, grades).map(({ name, grade }) => ({ name, grade })),
+    withoutGradeOne: planCopy(classes, false, grades).map(({ name, grade }) => ({ name, grade })),
   }
 }
 
@@ -42,6 +48,7 @@ function findYear(ctx: HttpContext) {
 export default class AcademicYearsController {
   async index(ctx: HttpContext) {
     const { deps } = await operatorContext(ctx)
+    const grades = copyGradesOf(deps.school.level)
 
     const props = await tenantTransaction(async () => {
       const years = await yearsOfSchool()
@@ -68,7 +75,9 @@ export default class AcademicYearsController {
           isCurrent: year.id === current?.id,
           classCount,
           copy:
-            classCount === 0 && !year.isClosed ? await copyPreview(await previousYear(year)) : null,
+            classCount === 0 && !year.isClosed
+              ? await copyPreview(await previousYear(year), grades)
+              : null,
         })
       }
 
@@ -81,7 +90,9 @@ export default class AcademicYearsController {
           evenSemesterStartsOn: isoDate(suggestion.evenSemesterStartsOn),
           endsOn: isoDate(suggestion.endsOn),
         },
-        createCopy: await copyPreview(latest),
+        createCopy: await copyPreview(latest, grades),
+        // Intake and final grade of the school's level for the copy hints (D-618).
+        copyGrades: grades,
         levelTerms: levelTermsOf(
           await deps.classSubjects.policy(
             deps.school,

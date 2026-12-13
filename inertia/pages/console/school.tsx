@@ -10,6 +10,7 @@ import { BetaPeriod } from '~/components/early_access/beta_extend_form'
 import { useT } from '~/lib/i18n'
 import { formatShortDate } from '~/lib/format'
 import { sharedElementName } from '~/lib/motion'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Role = 'principal' | 'operator' | 'teacher'
 
@@ -18,7 +19,7 @@ type Props = {
     id: number
     name: string
     npsn: string | null
-    level: 'sd' | 'mi'
+    level: SchoolLevel
     trialDays: number | null
     trialExtendedUntil: string | null
     betaEndsAt: string | null

@@ -3,9 +3,10 @@ import { EmailTakenError } from '#accounts/errors'
 import { Turnstile, turnstileProblem } from '#services/turnstile'
 import { applicationValidator } from '#validators/early_access'
 import { apply, lookupNpsn, npsnTaken } from '#early_access/applications'
-import { NpsnTakenError, UnknownRegionError } from '#early_access/errors'
+import { LevelNotOfferedError, NpsnTakenError, UnknownRegionError } from '#early_access/errors'
 import { backWithErrors, missingSchoolFields, privacyUrl } from '#early_access/http'
 import { regencyOptions } from '#early_access/regions'
+import { offeredLevels } from '#levels/level_service'
 
 /**
  * The public beta application (RS-32, D-498, D-502). While early access
@@ -22,6 +23,8 @@ export default class ApplyController {
   async create({ inertia }: HttpContext) {
     return inertia.render('auth/early_access_apply', {
       regions: await regencyOptions(),
+      // Levels a new school can choose (offered levels, D-618).
+      levelOptions: offeredLevels(),
       turnstile: await Turnstile.widget(),
       privacyUrl: privacyUrl(),
     })
@@ -37,6 +40,12 @@ export default class ApplyController {
     const found = await lookupNpsn(data.npsn)
     if (kind === 'school' && (found?.taken || (await npsnTaken(data.npsn)))) {
       return backWithErrors(ctx, '/daftar', { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
+    }
+    // SMP/MTs and any other level not offered yet are refused (D-520, D-618).
+    if (found && !found.offered) {
+      return backWithErrors(ctx, '/daftar', {
+        npsn: ctx.i18n.t('early_access.apply.level_not_offered'),
+      })
     }
     // A school the directory does not know needs its name, level and kabupaten/kota typed in.
     if (!found || found.regionId === null) {
@@ -65,6 +74,11 @@ export default class ApplyController {
       }
       if (error instanceof NpsnTakenError) {
         return backWithErrors(ctx, '/daftar', { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
+      }
+      if (error instanceof LevelNotOfferedError) {
+        return backWithErrors(ctx, '/daftar', {
+          npsn: ctx.i18n.t('early_access.apply.level_not_offered'),
+        })
       }
       if (error instanceof UnknownRegionError) {
         return backWithErrors(ctx, '/daftar', {
@@ -100,6 +114,7 @@ export default class ApplyController {
       regionName: found.regionName,
       districtName: found.districtName,
       taken: found.taken,
+      offered: found.offered,
     })
   }
 }

@@ -14,7 +14,9 @@
   },
   "levels": {
     "sd": "SD",
-    "mi": "MI"
+    "mi": "MI",
+    "smp": "SMP",
+    "mts": "MTs"
   },
   "search": {
     "submit": "Cari"

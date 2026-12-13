@@ -1,11 +1,7 @@
 import { AnnouncementSchema } from '#database/schema'
 import { column } from '@adonisjs/lucid/orm'
-import type {
-  AnnouncementKind,
-  PublishStatus,
-  TargetLevel,
-  TargetRole,
-} from '#publishing/announcement_rules'
+import type { AnnouncementKind, PublishStatus, TargetRole } from '#publishing/announcement_rules'
+import type { SchoolLevel } from '#levels/school_levels'
 
 /** bigint[] arrives from pg as strings; ids are far below 2^53. */
 const ids = {
@@ -19,7 +15,7 @@ const ids = {
 export default class Announcement extends AnnouncementSchema {
   declare kind: AnnouncementKind
   declare status: PublishStatus
-  declare targetLevels: TargetLevel[]
+  declare targetLevels: SchoolLevel[]
   declare targetRoles: TargetRole[]
 
   @column(ids)

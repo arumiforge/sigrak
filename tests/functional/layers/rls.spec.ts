@@ -195,8 +195,8 @@ test.group('Layers | RLS and IDOR', (group) => {
     await assert.rejects(
       () =>
         attempt(
-          `INSERT INTO layer_packages (code, domain, layer, line, kind, name, status, applies_from_school_year, created_at, updated_at)
-           VALUES ('HACK', 'layer_test', 'national', 'all', 'base', 'X', 'active', '2026/2027', now(), now())`,
+          `INSERT INTO layer_packages (code, domain, layer, line, kind, levels, name, status, applies_from_school_year, created_at, updated_at)
+           VALUES ('HACK', 'layer_test', 'national', 'all', 'base', '{sd,mi}', 'X', 'active', '2026/2027', now(), now())`,
           []
         ),
       /row-level security/

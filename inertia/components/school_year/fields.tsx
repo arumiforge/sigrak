@@ -161,9 +161,9 @@ export function teacherOptions(
   ]
 }
 
-/** Grade options 1–6. */
-export function gradeOptions(t: ReturnType<typeof useT>): Option[] {
-  return [1, 2, 3, 4, 5, 6].map((grade) => ({
+/** Grade options for the grades of the school's level (server prop `grades`, D-618). */
+export function gradeOptions(t: ReturnType<typeof useT>, grades: readonly number[]): Option[] {
+  return grades.map((grade) => ({
     value: String(grade),
     label: t('classes.grade_label', { grade }),
   }))

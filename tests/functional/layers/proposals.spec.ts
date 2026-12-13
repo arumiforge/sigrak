@@ -247,7 +247,7 @@ test.group('Layers | area proposals (§6)', (group) => {
       kind: 'local_agreement',
       name: 'Kesepakatan KKKS Jati 2026/2027',
       line: 'all',
-      level_scope: 'both',
+      levels: ['sd', 'mi'],
       applies_from_school_year: YEAR,
     }
 
@@ -336,7 +336,7 @@ test.group('Layers | area proposals (§6)', (group) => {
         kind: 'official',
         name: 'Peraturan Bupati Kudus tentang ekstrakurikuler',
         line: 'all',
-        level_scope: 'both',
+        levels: ['sd', 'mi'],
         applies_from_school_year: YEAR,
       },
       evidence: {
@@ -382,7 +382,7 @@ test.group('Layers | area proposals (§6)', (group) => {
         kind: 'official',
         name: 'Ekstrakurikuler Kabupaten Kudus',
         line: 'all',
-        level_scope: 'both',
+        levels: ['sd', 'mi'],
         applies_from_school_year: YEAR,
       },
       evidence: { regulation_code: 'SE-DISDIK-KUDUS-UJI' },
@@ -444,7 +444,7 @@ test.group('Layers | approvals follow the area scope (D-482)', (group) => {
           kind: 'local_agreement',
           name,
           line: 'all',
-          level_scope: 'both',
+          levels: ['sd', 'mi'],
           applies_from_school_year: YEAR,
         },
         evidence: { document_title: 'Notulen rapat KKKS Jati' },

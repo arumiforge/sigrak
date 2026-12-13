@@ -20,9 +20,6 @@ export type PackageKind = (typeof PACKAGE_KINDS)[number]
 export const PACKAGE_STATUSES = ['draft', 'active', 'retired'] as const
 export type PackageStatus = (typeof PACKAGE_STATUSES)[number]
 
-export const LEVEL_SCOPES = ['sd', 'mi', 'both'] as const
-export type LevelScope = (typeof LEVEL_SCOPES)[number]
-
 /** Rule strengths (D-353). Only `mandatory` blocks hides and overrides. */
 export const FORCES = [
   'mandatory',

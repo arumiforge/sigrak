@@ -3,6 +3,7 @@ import { FormField, controlClass } from '~/components/patterns/form_field'
 import { Icon } from '~/components/icon'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
+import { SCHOOL_LEVELS, type SchoolLevel } from '~/lib/school_levels'
 
 /**
  * The scope of one staff role (D-338): regions, named schools, levels
@@ -229,11 +230,14 @@ function CheckboxGroup({
 export function ScopeEditor({
   rule,
   fields,
+  levelOptions,
   value,
   onChange,
 }: {
   rule: RoleScopeRule
   fields: readonly string[]
+  /** Levels a school can choose today (D-618). */
+  levelOptions: readonly SchoolLevel[]
   value: ScopeValue
   onChange: (value: ScopeValue) => void
 }) {
@@ -302,7 +306,10 @@ export function ScopeEditor({
         <CheckboxGroup
           legend={t('staff.scope.levels')}
           hint={t('staff.scope.levels_hint')}
-          options={['sd', 'mi'].map((level) => ({
+          // Offered levels plus any stored one (smp, mts) so a save keeps it.
+          options={SCHOOL_LEVELS.filter(
+            (level) => levelOptions.includes(level) || value.levels.includes(level)
+          ).map((level) => ({
             value: level,
             label: t(`staff.levels.${level}`),
           }))}

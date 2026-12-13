@@ -11,7 +11,6 @@ import {
   MANUAL_SOURCES,
   MEETING_NOTES_MAX,
   NAME_MAX,
-  PROBLEM_LEVELS,
   PROBLEM_SOURCES,
   PROBLEM_STATUSES,
   REGULATIONS_MAX,
@@ -20,13 +19,14 @@ import {
   SUMMARY_MAX,
   TITLE_MAX,
 } from './catalog.js'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 
 const id = () => vine.number().withoutDecimals().positive()
 const title = () => vine.string().trim().minLength(3).maxLength(TITLE_MAX)
 const description = () => vine.string().trim().minLength(DESCRIPTION_MIN).maxLength(DESCRIPTION_MAX)
 /** An empty select ("Semua wilayah", "Semua jenjang") arrives as "" and means none. */
 const optionalId = () => vine.number().withoutDecimals().positive().optional().nullable()
-const optionalLevel = () => vine.enum(PROBLEM_LEVELS).optional().nullable()
+const optionalLevel = () => vine.enum(SCHOOL_LEVELS).optional().nullable()
 const link = () =>
   vine
     .string()

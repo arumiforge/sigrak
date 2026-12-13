@@ -10,7 +10,11 @@ import {
   canUseEarlyAccess,
   type EarlyAccessAbility,
 } from '#early_access/access'
-import { ApplicationDecidedError, QuotaFullError } from '#early_access/errors'
+import {
+  ApplicationDecidedError,
+  QuotaFullError,
+  SchoolLevelMissingError,
+} from '#early_access/errors'
 import { quotaUsage } from '#early_access/provisioning'
 import { formatPhone, maskPhone, whatsAppUrl } from '#accounts/phone'
 
@@ -146,6 +150,10 @@ export default class ApplicationsController {
       }
       if (error instanceof ApplicationDecidedError) {
         ctx.session.flash('error', ctx.i18n.t('early_access.console.already_decided'))
+        return ctx.response.redirect().toPath(back)
+      }
+      if (error instanceof SchoolLevelMissingError) {
+        ctx.session.flash('error', ctx.i18n.t('early_access.console.level_missing'))
         return ctx.response.redirect().toPath(back)
       }
       throw error

@@ -189,6 +189,23 @@ test.group('Early access | invitations', (group) => {
     assert.equal(membership.schoolId, created.id)
   })
 
+  test('a school link refuses a directory school of a level not offered yet', async ({
+    client,
+    assert,
+  }) => {
+    const smp = await directorySchool('20399052', 'SMP Negeri Uji 2', undefined, 'smp')
+    const { session } = await adminSession(client)
+    const { token } = await makeLink(client, session, 'school')
+
+    const { session: after } = await accept(client, token, { npsn: smp.npsn })
+    const page = await inertiaPage(client, after, `/daftar/undangan/${token}`)
+    assert.equal(page.inertiaProps.errors.npsn, 'SIGRAK belum melayani jenjang sekolah ini.')
+    assert.lengthOf(await School.all(), 0)
+    assert.isNull(await User.findBy('email', 'undangan@uji.test'))
+    const invitation = await EarlyAccessInvitation.findByOrFail('tokenHash', hashToken(token))
+    assert.isNull(invitation.acceptedAt)
+  })
+
   test('an expired or revoked link shows the neutral page', async ({ client, assert }) => {
     const { admin, session } = await adminSession(client)
     const expired = await makeLink(client, session, 'teacher')

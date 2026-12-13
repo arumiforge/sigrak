@@ -1,6 +1,7 @@
 import { SubjectSchema } from '#database/schema'
 import { column } from '@adonisjs/lucid/orm'
-import type { DefaultTeacher, Religion, SubjectKind, SubjectSchoolLevel } from '../types.js'
+import type { DefaultTeacher, Religion, SubjectKind } from '../types.js'
+import type { SchoolLevel } from '../../levels/school_levels.js'
 
 /**
  * A subject's status by school year where a regulation phases it in
@@ -31,7 +32,7 @@ export default class Subject extends SubjectSchema {
   declare kind: SubjectKind
   declare defaultTeacher: DefaultTeacher
   declare religion: Religion | null
-  declare schoolLevel: SubjectSchoolLevel
+  declare levels: SchoolLevel[]
 
   @column()
   declare aliases: string[]

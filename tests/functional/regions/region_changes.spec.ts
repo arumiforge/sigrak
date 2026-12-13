@@ -375,18 +375,26 @@ test.group('Regions | console pages', (group) => {
     page.assertInertiaComponent('admin/school_directory')
     const props = page.inertiaProps as {
       result: { district: { name: string } }
-      regencies: { regency: string; total: number; customers: number; mi: number }[]
+      regencies: {
+        regency: string
+        total: number
+        customers: number
+        byLevel: Record<string, number>
+      }[]
+      levels: string[]
     }
     assert.equal(props.result.district.name, 'Bae')
     assert.deepEqual(
-      props.regencies.map(({ regency, total, customers, mi }) => ({
+      props.regencies.map(({ regency, total, customers, byLevel }) => ({
         regency,
         total,
         customers,
-        mi,
+        mi: byLevel.mi,
+        smp: byLevel.smp,
       })),
-      [{ regency: 'Kabupaten Kudus', total: 3, customers: 1, mi: 1 }]
+      [{ regency: 'Kabupaten Kudus', total: 3, customers: 1, mi: 1, smp: 0 }]
     )
+    assert.deepEqual(props.levels, ['sd', 'mi'])
 
     const invalid = await visit(
       client,

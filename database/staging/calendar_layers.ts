@@ -4,6 +4,7 @@ import { EXTRACURRICULAR_BASE_CODE } from '#layers/domains/extracurricular_impor
 import { PackageChoices } from '#layers/package_choices'
 import { AreaProposals, SchoolProposals } from '#layers/proposals'
 import { LayerResolver } from '#layers/resolver/layer_resolver'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 import { loadStaffAccess } from '#staff/access'
 import { SchoolContext } from '#tenancy/school_context'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
@@ -127,7 +128,7 @@ export async function seedSchoolCalendars(ctx: SeedContext) {
         school_id: school.id,
         line: 'all',
         kind: 'school',
-        level_scope: 'both',
+        levels: [...SCHOOL_LEVELS],
         name: 'Perubahan sekolah',
         status: 'active',
         applies_from_school_year: current.name,
@@ -324,7 +325,7 @@ async function seedAreaAgreements(ctx: SeedContext, d: Dice, schoolYear: string)
         kind: 'local_agreement',
         name: `Kesepakatan KKKS ${nameOf(first)} ${schoolYear}`,
         line: 'all',
-        level_scope: 'both',
+        levels: ['sd', 'mi'],
         applies_from_school_year: schoolYear,
       },
       evidence: { document_title: `Notulen rapat KKKS ${nameOf(first)} (contoh)`, pages: [1, 2] },
@@ -365,7 +366,7 @@ async function seedAreaAgreements(ctx: SeedContext, d: Dice, schoolYear: string)
         kind: 'local_agreement',
         name: `Kesepakatan K3S ${nameOf(second)} ${schoolYear}`,
         line: 'all',
-        level_scope: 'both',
+        levels: ['sd', 'mi'],
         applies_from_school_year: schoolYear,
       },
       evidence: { document_title: `Surat kesepakatan K3S ${nameOf(second)} (contoh)` },
@@ -382,7 +383,7 @@ async function seedAreaAgreements(ctx: SeedContext, d: Dice, schoolYear: string)
         kind: 'local_agreement',
         name: `Kesepakatan Gugus ${nameOf(third)} ${schoolYear}`,
         line: 'all',
-        level_scope: 'both',
+        levels: ['sd', 'mi'],
         applies_from_school_year: schoolYear,
       },
       evidence: { document_title: `Notulen rapat gugus ${nameOf(third)} (contoh)` },

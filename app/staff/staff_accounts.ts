@@ -13,15 +13,8 @@ import { logStaffActivity } from '#accounts/activity_log'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import { byEmail } from '#models/email_lookup'
 import { hasRole, loadStaffAccess, staffCan, StaffForbiddenException } from './access.js'
-import {
-  HIGH_ROLES,
-  ROLE_SCOPES,
-  SCOPE_FIELDS,
-  SCOPE_LEVELS,
-  type ScopeField,
-  type ScopeLevel,
-  type StaffRole,
-} from './roles.js'
+import { HIGH_ROLES, ROLE_SCOPES, SCOPE_FIELDS, type ScopeField, type StaffRole } from './roles.js'
+import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
 
 /**
  * Staff accounts, roles and scopes (R2-01, D-338, D-339). Every change
@@ -132,7 +125,7 @@ export async function cleanScope(
     schoolIds = found.map((row: { id: number }) => Number(row.id)).sort((a, b) => a - b)
   }
   const levels = rule.levels
-    ? (SCOPE_LEVELS.filter((level) => input.levels?.includes(level)) as ScopeLevel[])
+    ? (SCHOOL_LEVELS.filter((level) => input.levels?.includes(level)) as SchoolLevel[])
     : []
   const fields = rule.fields
     ? (SCOPE_FIELDS.filter((field) => input.fields?.includes(field)) as ScopeField[])

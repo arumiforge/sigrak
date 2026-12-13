@@ -17,6 +17,7 @@ import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
 import { useT } from '~/lib/i18n'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Member = {
   id: number
@@ -34,6 +35,8 @@ type Props = {
   roleScopes: Record<string, RoleScopeRule>
   fields: string[]
   can: { manage: boolean }
+  /** Levels a school can choose today (D-618). */
+  levelOptions: SchoolLevel[]
 }
 
 /**
@@ -41,7 +44,14 @@ type Props = {
  * status; "Tambah staf" makes an account with a first role and mails
  * the set-password link. Abilities: `staff.view`, `staff.manage`.
  */
-export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can }: Props) {
+export default function ConsoleStaff({
+  staff,
+  grantable,
+  roleScopes,
+  fields,
+  levelOptions,
+  can,
+}: Props) {
   const t = useT()
   const [open, setOpen] = useState(false)
 
@@ -190,6 +200,7 @@ export default function ConsoleStaff({ staff, grantable, roleScopes, fields, can
           grantable={grantable}
           roleScopes={roleScopes}
           fields={fields}
+          levelOptions={levelOptions}
         />
       )}
     </>
@@ -202,12 +213,14 @@ function CreateStaffDialog({
   grantable,
   roleScopes,
   fields,
+  levelOptions,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   grantable: string[]
   roleScopes: Record<string, RoleScopeRule>
   fields: string[]
+  levelOptions: SchoolLevel[]
 }) {
   const t = useT()
   const firstRole = grantable.includes('support') ? 'support' : (grantable[0] ?? '')
@@ -286,7 +299,15 @@ function CreateStaffDialog({
         <p className="text-sm text-muted-foreground">
           {form.data.role ? t(`staff.role_notes.${form.data.role}`) : null}
         </p>
-        {rule && <ScopeEditor rule={rule} fields={fields} value={scope} onChange={setScope} />}
+        {rule && (
+          <ScopeEditor
+            rule={rule}
+            fields={fields}
+            levelOptions={levelOptions}
+            value={scope}
+            onChange={setScope}
+          />
+        )}
       </form>
     </ResponsiveDialog>
   )

@@ -9,11 +9,13 @@ import {
   NpsnTakenError,
   OutsideInvitationRegionError,
   QuotaFullError,
+  LevelNotOfferedError,
   UnknownRegionError,
 } from '#early_access/errors'
 import { backWithErrors, missingSchoolFields, privacyUrl } from '#early_access/http'
 import { regencyOptions } from '#early_access/regions'
 import { regionView } from '#early_access/places'
+import { offeredLevels } from '#levels/level_service'
 
 /**
  * /daftar/undangan/:token (RS-32, D-498, D-502): a special early-access
@@ -38,6 +40,8 @@ export default class InvitationController {
         region,
       },
       regions: await regencyOptions(),
+      // Levels a new school can choose (offered levels, D-618).
+      levelOptions: offeredLevels(),
       turnstile: await Turnstile.widget(),
       privacyUrl: privacyUrl(),
     })
@@ -56,6 +60,10 @@ export default class InvitationController {
     const found = await lookupNpsn(data.npsn)
     if (invitation.kind === 'school' && (found?.taken || (await npsnTaken(data.npsn)))) {
       return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
+    }
+    // SMP/MTs and any other level not offered yet are refused (D-520, D-618).
+    if (found && !found.offered) {
+      return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.level_not_offered') })
     }
     if (!found || found.regionId === null) {
       const missing = missingSchoolFields(ctx, data)
@@ -87,6 +95,11 @@ export default class InvitationController {
       }
       if (error instanceof NpsnTakenError) {
         return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
+      }
+      if (error instanceof LevelNotOfferedError) {
+        return backWithErrors(ctx, path, {
+          npsn: ctx.i18n.t('early_access.apply.level_not_offered'),
+        })
       }
       if (error instanceof UnknownRegionError) {
         return backWithErrors(ctx, path, {

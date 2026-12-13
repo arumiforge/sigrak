@@ -23,11 +23,11 @@ import {
   allocationStatuses,
   artBranchByLabel,
   jpTargetSetters,
-  phaseOfGrade,
   phases,
   type ArtBranch,
   type Phase,
 } from '../../types.js'
+import { phaseOfGrade } from '../../../levels/level_service.js'
 
 const topicJson = [
   'element_codes',

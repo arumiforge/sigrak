@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { createSchool } from '#tests/helpers'
 import { inertiaPage, postForm } from '#tests/accounts'
-import { movedUpName, planCopy } from '../../../app/school_year/copy_classes.js'
+import { copyGradesOf, movedUpName, planCopy } from '../../../app/school_year/copy_classes.js'
 import {
   classesOf,
   createClass,
@@ -40,17 +40,31 @@ test.group('School year | copy classes: rules', () => {
     const names = (rows: ReturnType<typeof planCopy>) =>
       rows.map((row) => `${row.grade}:${row.name}`)
 
-    assert.deepEqual(names(planCopy(source, false)), [
+    assert.deepEqual(names(planCopy(source, false, { first: 1, final: 6 })), [
       '2:2A',
       '2:Kelas Merah',
       '3:Kelas Merah 3',
       '4:Kelas Pelangi Bintan',
       '5:Kelas Pelangi Bint 5',
     ])
-    const withGradeOne = planCopy(source, true)
+    const withGradeOne = planCopy(source, true, { first: 1, final: 6 })
     assert.deepEqual(names(withGradeOne).slice(5), ['1:1A', '1:Kelas Merah 1'])
     assert.isTrue(withGradeOne.every((row) => row.name.length <= 20))
     assert.equal(withGradeOne[1].artBranch, 'music')
+  })
+
+  test('the final and first grades come from the level', ({ assert }) => {
+    const source = [
+      { name: '7A', grade: 7, artBranch: null },
+      { name: '8A', grade: 8, artBranch: null },
+      { name: '9A', grade: 9, artBranch: null },
+    ]
+    const names = (rows: ReturnType<typeof planCopy>) =>
+      rows.map((row) => `${row.grade}:${row.name}`)
+
+    assert.deepEqual(copyGradesOf('smp'), { first: 7, final: 9 })
+    assert.deepEqual(copyGradesOf('mi'), { first: 1, final: 6 })
+    assert.deepEqual(names(planCopy(source, true, copyGradesOf('smp'))), ['8:8A', '9:9A', '7:7A'])
   })
 })
 

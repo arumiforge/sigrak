@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { artBranches } from '../curriculum/types.js'
 import { MAX_CLASS_NAME } from './copy_classes.js'
+import { MAX_GRADE, MIN_GRADE } from '../levels/school_levels.js'
 
 const date = () => vine.date({ formats: ['YYYY-MM-DD'] })
 const checkbox = () => vine.boolean().optional()
@@ -21,7 +22,8 @@ export const copyClassesValidator = vine.create({
 /** Kelas form (D-241, D-458). */
 export const classValidator = vine.create({
   class_name: vine.string().trim().minLength(1).maxLength(MAX_CLASS_NAME),
-  grade: vine.number().withoutDecimals().range([1, 6]),
+  // 1–12 here; saveClass checks the grades of the school's level (D-618).
+  grade: vine.number().withoutDecimals().range([MIN_GRADE, MAX_GRADE]),
   art_branch: vine.enum(artBranches).nullable().optional(),
   homeroom: vine.string().trim().maxLength(64).nullable().optional(),
 })

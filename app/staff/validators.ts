@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
-import { SCOPE_FIELDS, SCOPE_LEVELS, STAFF_ROLES } from './roles.js'
+import { SCOPE_FIELDS, STAFF_ROLES } from './roles.js'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 
 const ids = () => vine.array(vine.number().withoutDecimals().positive()).maxLength(500).optional()
 
@@ -7,7 +8,7 @@ const ids = () => vine.array(vine.number().withoutDecimals().positive()).maxLeng
 const scopeFields = {
   region_ids: ids(),
   school_ids: ids(),
-  levels: vine.array(vine.enum(SCOPE_LEVELS)).maxLength(SCOPE_LEVELS.length).optional(),
+  levels: vine.array(vine.enum(SCHOOL_LEVELS)).maxLength(SCHOOL_LEVELS.length).optional(),
   fields: vine.array(vine.enum(SCOPE_FIELDS)).maxLength(SCOPE_FIELDS.length).optional(),
 }
 

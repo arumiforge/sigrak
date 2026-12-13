@@ -1,5 +1,6 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
+  CurriculumImportError,
   assertUnique,
   reportMissing,
   requireArray,
@@ -10,7 +11,19 @@ import {
 } from '../context.js'
 import type { FileReport } from '../report.js'
 import { upsertRows } from '../upsert.js'
-import { defaultTeachers, religions, subjectKinds, subjectSchoolLevels } from '../../types.js'
+import { defaultTeachers, religions, subjectKinds } from '../../types.js'
+import { SCHOOL_LEVELS } from '../../../levels/school_levels.js'
+
+/** A non-empty list of known levels, without repeats (D-618). */
+function requireLevels(value: unknown, where: string) {
+  const levels = requireArray<unknown>(value, where).map((level) =>
+    requireOneOf(level, SCHOOL_LEVELS, where)
+  )
+  if (levels.length === 0 || new Set(levels).size !== levels.length) {
+    throw new CurriculumImportError(`${where}: list each level once, at least one`)
+  }
+  return levels
+}
 
 /**
  * `subjects.json`: the subject catalogue (D-227, D-410, D-452).
@@ -42,11 +55,7 @@ export async function importSubjects(
         subject.religion === null || subject.religion === undefined
           ? null
           : requireOneOf(subject.religion, religions, `${where}.religion`),
-      school_level: requireOneOf(
-        subject.school_level,
-        subjectSchoolLevels,
-        `${where}.school_level`
-      ),
+      levels: requireLevels(subject.levels, `${where}.levels`),
       aliases: requireArray<string>(subject.aliases ?? [], `${where}.aliases`),
       transition: subject.transition ?? null,
       offered_grades: subject.grades ?? null,
@@ -60,6 +69,7 @@ export async function importSubjects(
     await upsertRows(trx, 'subjects', rows, {
       conflict: ['code'],
       jsonColumns: ['aliases', 'transition', 'offered_grades', 'delivery'],
+      textArrayColumns: ['levels'],
     })
   )
 

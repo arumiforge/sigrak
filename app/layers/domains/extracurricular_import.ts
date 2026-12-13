@@ -3,6 +3,7 @@ import app from '@adonisjs/core/services/app'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { normaliseLabel } from './domain_adapter.js'
 import { SCOUTING_GROUP } from './extracurricular.js'
+import { offeredLevels } from '../../levels/level_service.js'
 
 /**
  * Turns `docs/data/catalogs/extracurriculars.json` into the national
@@ -78,7 +79,7 @@ export async function importExtracurricularCatalog(
         layer: 'national',
         line: 'all',
         kind: 'base',
-        level_scope: 'both',
+        levels: offeredLevels(),
         name: 'Katalog ekstrakurikuler SIGRAK',
         status: 'draft',
         applies_from_school_year: options.schoolYear ?? '2026/2027',

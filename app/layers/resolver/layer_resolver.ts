@@ -70,7 +70,7 @@ interface PackageRow {
   kind: PackageKind
   line: Line
   version: number
-  level_scope: string
+  levels: string[]
   region_id: number | null
   school_id: number | null
   applies_from_school_year: string
@@ -387,7 +387,7 @@ async function loadPackages(
     })
     .select('p.*', 'r.name as region_name', 'r.regency_kind')
   if (scope.line) query.whereIn('p.line', ['all', scope.line])
-  if (scope.level) query.whereIn('p.level_scope', [scope.level, 'both'])
+  if (scope.level) query.whereRaw('? = ANY(p.levels)', [scope.level])
   return (await query) as PackageRow[]
 }
 

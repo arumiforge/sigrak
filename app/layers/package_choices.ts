@@ -70,7 +70,7 @@ export const PackageChoices = {
       .whereIn('p.region_id', regionIds)
       .where('p.status', 'active')
       .whereIn('p.kind', ['official', 'local_agreement'])
-      .whereIn('p.level_scope', [level, 'both'])
+      .whereRaw('? = ANY(p.levels)', [level])
       .select(
         'p.*',
         'r.name as region_name',

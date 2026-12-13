@@ -312,7 +312,7 @@ test.group('Tenancy | row-level security', (group) => {
         region_id: region.id,
         line: 'all',
         kind: 'official',
-        level_scope: 'both',
+        levels: ['sd', 'mi'],
         name: 'Kalender Jawa Tengah',
         status: 'active',
         applies_from_school_year: '2026/2027',

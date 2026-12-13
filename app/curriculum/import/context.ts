@@ -26,7 +26,8 @@ export interface SubjectRef {
   name: string
   kind: string
   religion: string | null
-  schoolLevel: string
+  /** The levels the subject belongs to (`subjects.levels`, D-618). */
+  levels: string[]
 }
 
 /**
@@ -46,19 +47,17 @@ export class SubjectLookup {
   static async load(trx: TransactionClientContract) {
     const rows = (await trx
       .from('subjects')
-      .select('id', 'code', 'name', 'kind', 'religion', 'school_level', 'aliases')
+      .select('id', 'code', 'name', 'kind', 'religion', 'levels', 'aliases')
       .orderBy('sort_order')) as {
       id: number
       code: string
       name: string
       kind: string
       religion: string | null
-      school_level: string
+      levels: string[]
       aliases: string[]
     }[]
-    return new SubjectLookup(
-      rows.map((row) => ({ ...row, schoolLevel: row.school_level, aliases: row.aliases ?? [] }))
-    )
+    return new SubjectLookup(rows.map((row) => ({ ...row, aliases: row.aliases ?? [] })))
   }
 
   find(key: string): SubjectRef | undefined {

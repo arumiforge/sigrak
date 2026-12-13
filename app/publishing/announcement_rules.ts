@@ -30,9 +30,6 @@ export type PublishStatus = (typeof PUBLISH_STATUSES)[number]
 export const ANNOUNCEMENT_KINDS = ['general', 'event', 'curriculum', 'maintenance'] as const
 export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number]
 
-export const TARGET_LEVELS = ['sd', 'mi'] as const
-export type TargetLevel = (typeof TARGET_LEVELS)[number]
-
 /** School roles a Kabar can target; `supervisor` is a pengawas with an approved assignment. */
 export const TARGET_ROLES = ['principal', 'operator', 'teacher', 'supervisor'] as const
 export type TargetRole = (typeof TARGET_ROLES)[number]

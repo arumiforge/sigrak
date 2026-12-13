@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 
 export const hideValidator = vine.create({
   reason: vine.string().trim().maxLength(300).optional(),
@@ -33,7 +34,11 @@ export const areaProposalValidator = vine.create({
   kind: vine.enum(['official', 'local_agreement'] as const).optional(),
   name: vine.string().trim().maxLength(200).optional(),
   line: vine.enum(['all', 'kemendikdasmen', 'kemenag'] as const).optional(),
-  level_scope: vine.enum(['both', 'sd', 'mi'] as const).optional(),
+  levels: vine
+    .array(vine.enum(SCHOOL_LEVELS))
+    .distinct()
+    .maxLength(SCHOOL_LEVELS.length)
+    .optional(),
   applies_from_school_year: vine.string().trim().maxLength(9).optional(),
   label: vine.string().trim().maxLength(160).optional(),
   category: vine.string().trim().maxLength(40).optional(),

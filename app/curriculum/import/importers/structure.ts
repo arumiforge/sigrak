@@ -12,13 +12,8 @@ import {
 } from '../context.js'
 import type { FileReport } from '../report.js'
 import { upsertRows, type Row } from '../upsert.js'
-import {
-  phaseOfGrade,
-  phases,
-  type AllocationStatus,
-  type LearningType,
-  type Phase,
-} from '../../types.js'
+import { phases, type AllocationStatus, type LearningType, type Phase } from '../../types.js'
+import { phaseOfGrade } from '../../../levels/level_service.js'
 
 /**
  * Effective weeks of semester 1 when a source prints only JP per year;
@@ -162,7 +157,7 @@ export async function importStructureSd(
   const allocation = (data.jp_allocation_sd_mi ?? {}) as Json
   const tables = requireArray(allocation.tables, `${source.name} jp_allocation_sd_mi.tables`)
   const religionSubjects = subjects.all.filter(
-    (subject) => subject.religion !== null && subject.schoolLevel !== 'mi'
+    (subject) => subject.religion !== null && subject.levels.includes('sd')
   )
 
   const localContent: Record<string, Json> = {}

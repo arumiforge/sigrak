@@ -36,6 +36,8 @@ type Props = {
   }[]
   teachers: { publicId: string; name: string }[]
   artBranchesByGrade: Record<string, { artBranch: string; hasTopics: boolean }[]>
+  /** The grades of the school's level (D-618). */
+  grades: number[]
   levelTerms: { homeroomTeacherTerm: string }
 }
 
@@ -52,6 +54,7 @@ export default function ClassPage({
   subjects,
   teachers,
   artBranchesByGrade,
+  grades,
   levelTerms,
 }: Props) {
   const t = useT()
@@ -112,7 +115,7 @@ export default function ClassPage({
                     value={grade}
                     onChange={setGrade}
                     disabled={readOnly}
-                    options={gradeOptions(t)}
+                    options={gradeOptions(t, grades)}
                     error={errors.grade}
                     hint={
                       grade !== String(schoolClass.grade)

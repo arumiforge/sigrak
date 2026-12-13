@@ -19,7 +19,12 @@ import { normalizeEmail } from '#accounts/invitations'
 import { logStaffActivity, logSystemActivity } from '#accounts/activity_log'
 import { SchoolDirectory } from '#regions/school_directory'
 import { ApplicationDecidedError, NpsnTakenError } from '#early_access/errors'
-import { resolveSchool, type SchoolChoice } from '#early_access/home_school'
+import {
+  isOffered,
+  requireLevel,
+  resolveSchool,
+  type SchoolChoice,
+} from '#early_access/home_school'
 import {
   provisionSchool,
   provisionTeacher,
@@ -62,7 +67,11 @@ export async function npsnTaken(npsn: string) {
   return Boolean(await db.from('schools').where('npsn', npsn).first())
 }
 
-/** What a public NPSN lookup shows: directory data only, and whether SIGRAK already serves the school. */
+/**
+ * What a public NPSN lookup shows: directory data only, whether SIGRAK
+ * already serves the school and whether early access takes its level
+ * (offered levels only, D-618).
+ */
 export async function lookupNpsn(npsn: string) {
   const entry = await SchoolDirectory.find(npsn)
   if (!entry) return null
@@ -75,6 +84,7 @@ export async function lookupNpsn(npsn: string) {
     regionName: entry.region ? entry.region.name : entry.regencyName,
     districtName: entry.districtName,
     taken: Boolean(taken),
+    offered: isOffered(entry.level),
   }
 }
 
@@ -233,7 +243,7 @@ export async function approveApplication(staff: StaffUser, application: EarlyAcc
         school: {
           name: application.schoolName ?? '',
           npsn: application.npsn,
-          level: application.level ?? 'sd',
+          level: requireLevel(application.level),
           regionId: application.regionId!,
           districtId: application.districtId,
           districtName: district?.name ?? null,

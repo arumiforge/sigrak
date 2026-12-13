@@ -16,7 +16,8 @@ import {
 } from '../context.js'
 import type { FileReport } from '../report.js'
 import { upsertRows, type Row } from '../upsert.js'
-import { artBranchByLabel, phaseGrades, phases, type ArtBranch, type Phase } from '../../types.js'
+import { artBranchByLabel, phases, type ArtBranch, type Phase } from '../../types.js'
+import { gradesOfPhase } from '../../../levels/level_service.js'
 
 const outcomeJson = ['extras']
 
@@ -26,7 +27,7 @@ function compact(value: Json): Json | null {
 }
 
 function checkPhaseGrades(report: FileReport, phase: Phase, grades: unknown, where: string) {
-  const expected = phaseGrades[phase]
+  const expected = gradesOfPhase(phase)
   if (
     !Array.isArray(grades) ||
     grades.length !== expected.length ||
@@ -321,7 +322,7 @@ export async function importCpReligionSd(
     const where = `${source.name} religions[${religionIndex}]`
     const key = requireString(religion.key, `${where}.key`)
     const subject = subjects.all.find(
-      (candidate) => candidate.religion === key && candidate.schoolLevel !== 'mi'
+      (candidate) => candidate.religion === key && candidate.levels.includes('sd')
     )
     if (!subject) {
       throw new CurriculumImportError(`${where}: no SD subject has religion "${key}"`)

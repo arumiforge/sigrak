@@ -18,9 +18,9 @@ import {
   type SchoolActor,
 } from './school_layer.js'
 import { isSchoolYear, todayIso } from './school_years.js'
+import { SCHOOL_LEVELS } from '../levels/school_levels.js'
 import {
   FORCES,
-  LEVEL_SCOPES,
   LINES,
   REGION_LAYERS,
   type Evidence,
@@ -336,7 +336,11 @@ const newPackageValidator = vine.create({
   kind: vine.enum(['official', 'local_agreement'] as const),
   name: vine.string().trim().minLength(3).maxLength(200),
   line: vine.enum(LINES),
-  level_scope: vine.enum(LEVEL_SCOPES),
+  levels: vine
+    .array(vine.enum(SCHOOL_LEVELS))
+    .distinct()
+    .minLength(1)
+    .maxLength(SCHOOL_LEVELS.length),
   applies_from_school_year: vine
     .string()
     .trim()
@@ -561,7 +565,7 @@ async function applyAreaChange(
         region_id: checked.region.id,
         line: fields.line,
         kind: fields.kind,
-        level_scope: fields.level_scope,
+        levels: fields.levels,
         name: fields.name,
         status: 'active',
         applies_from_school_year: fields.applies_from_school_year,

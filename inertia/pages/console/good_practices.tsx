@@ -320,7 +320,10 @@ function PracticeDialog({
                 className={controlClass}
               >
                 <option value="">{t('problems.fields.all_levels')}</option>
-                {levels.map((level) => (
+                {(form.data.level && !levels.includes(form.data.level)
+                  ? [...levels, form.data.level]
+                  : levels
+                ).map((level) => (
                   <option key={level} value={level}>
                     {t(`problems.levels.${level}`)}
                   </option>

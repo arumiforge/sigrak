@@ -58,6 +58,7 @@
     "#problems/*": "./app/problems/*.js",
     "#healthz/*": "./app/healthz/*.js",
     "#error_reporting/*": "./app/error_reporting/*.js",
+    "#levels/*": "./app/levels/*.js",
     "#database/*": "./database/*.js",
     "#tests/*": "./tests/*.js",
     "#start/*": "./start/*.js",

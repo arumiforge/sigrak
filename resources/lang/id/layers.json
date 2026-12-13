@@ -21,7 +21,7 @@
   "lines": {
     "kemendikdasmen": "Kemendikdasmen",
     "kemenag": "Kemenag",
-    "all": "Semua sekolah (SD dan MI)"
+    "all": "Semua sekolah"
   },
   "force": {
     "mandatory": "Wajib",
@@ -204,9 +204,10 @@
     "line": "Berlaku untuk",
     "level_scope": "Jenjang",
     "level_scopes": {
-      "both": "SD dan MI",
       "sd": "SD",
-      "mi": "MI"
+      "mi": "MI",
+      "smp": "SMP",
+      "mts": "MTs"
     },
     "from_year": "Berlaku mulai tahun ajaran",
     "item_label": "Nama yang ditambahkan",
@@ -275,6 +276,7 @@
     "proposal_not_open": "Usulan ini sudah diputuskan atau ditarik.",
     "action_unknown": "Jenis usulan ini tidak dikenal.",
     "package_required": "Pilih paket yang diubah.",
+    "levels_required": "Pilih paling sedikit satu jenjang.",
     "package_retired": "Paket ini sudah tidak berlaku.",
     "school_year": "Tulis tahun ajaran seperti 2026/2027.",
     "official_at_district": "Kecamatan hanya punya kesepakatan, bukan aturan resmi.",

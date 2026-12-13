@@ -20,8 +20,8 @@ import { SchoolYearRuleError } from '../errors.js'
 import { operatorContext, withRules } from '../http.js'
 import { KEEP_CURRENT, pickTeacher, teacherOptions, type TeacherOption } from '../teachers.js'
 import { assignmentsValidator, classValidator } from '../validators.js'
+import { gradesOf } from '#levels/level_service'
 
-const GRADES = [1, 2, 3, 4, 5, 6]
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type Deps = { classSubjects: ClassSubjects; school: SchoolPolicyInput }
@@ -39,7 +39,7 @@ function findClass(ctx: HttpContext) {
 
 async function artBranchesByGrade(deps: Deps, schoolYear: string) {
   const byGrade: Record<string, ArtBranchOption[]> = {}
-  for (const grade of GRADES) {
+  for (const grade of gradesOf(deps.school.level)) {
     const list = await deps.classSubjects.forGrade(deps.school, schoolYear, grade)
     byGrade[grade] = list.artBranches
   }
@@ -100,6 +100,7 @@ export default class ClassesController {
           year: null,
           classes: [],
           artBranchesByGrade: {},
+          grades: gradesOf(deps.school.level),
           teachers: [],
           levelTerms: null,
         }
@@ -152,6 +153,8 @@ export default class ClassesController {
           }
         }),
         artBranchesByGrade: await artBranchesByGrade(deps, year.name),
+        // The grades of the school's level for the grade select (D-618).
+        grades: gradesOf(deps.school.level),
         teachers: options.map(({ publicId, name }) => ({ publicId, name })),
         levelTerms: levelTermsOf(policy),
       }
@@ -240,6 +243,8 @@ export default class ClassesController {
         subjects,
         teachers: options.map(({ publicId, name }) => ({ publicId, name })),
         artBranchesByGrade: await artBranchesByGrade(deps, year.name),
+        // The grades of the school's level for the grade select (D-618).
+        grades: gradesOf(deps.school.level),
         levelTerms: levelTermsOf(list.policy),
       }
     })
