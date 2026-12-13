@@ -27,6 +27,22 @@ Put D-543 into tools: Claude Code permission rules that stop pushes to `main` an
 - `.github/pull_request_template.md`
 - Owner guide in Indonesian for the ruleset on `main`
 
+## Interview answers
+
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | When is the ruleset on `main` set (private repo needs a paid plan, D-428)? | Not set; the guide is written for later | D-620 |
+| 1 | May the owner bypass the ruleset in an emergency? | No bypass | D-620 |
+| 1 | Must a branch be up to date with `main` before merging? | Yes (recommended) | D-620 |
+| 1 | Does every session run as the orchestrator? | Yes (recommended) | D-621 |
+
+## Plan
+
+1. `.claude/hooks/push-guard.py` and the permission rules plus `"agent": "orchestrator"` in `.claude/settings.json`; test with sample commands.
+2. `.github/pull_request_template.md`.
+3. `docs/server/aturan-cabang-main.md` (Indonesian, D-419), linked from `docs/server/README.md`.
+4. `qa` review as a separate agent; report in the PR body.
+
 ## Done when
 
 - [ ] Owner choices recorded as D-… entries (interview)

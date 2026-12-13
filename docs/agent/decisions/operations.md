@@ -142,7 +142,7 @@ Reason: cheap layers that stop common attacks early and leave a trail when somet
 
 ### D-428 — Supply chain: Renovate, Trivy, gitleaks, pinned Actions
 Accepted · 2026-11-27 · R0-14 · owner's choice · refines D-412
-Renovate (not Dependabot) opens the version PRs of D-412. Trivy scans images and dependencies in CI. gitleaks runs in CI and as a local hook. GitHub Actions are pinned to commit SHAs (Renovate updates them). Branch protection is skipped for now: on a private repository it needs a paid GitHub plan.
+Renovate (not Dependabot) opens the version PRs of D-412. Trivy scans images and dependencies in CI. gitleaks runs in CI and as a local hook. GitHub Actions are pinned to commit SHAs (Renovate updates them). Branch protection is skipped for now: on a private repository it needs a paid GitHub plan; the ruleset settings wait in D-620.
 Reason: updates arrive as reviewable PRs, and secrets or known holes stop before they reach `main` or production.
 
 ### D-429 — Database: PgBouncer, query insight, tuning; Cloudflare caching
