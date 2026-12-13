@@ -14,7 +14,14 @@ type Lookup =
   | { state: 'idle' }
   | { state: 'checking' }
   | { state: 'not_found' }
-  | { state: 'found'; name: string; regionName: string; taken: boolean; known: boolean }
+  | {
+      state: 'found'
+      name: string
+      regionName: string
+      taken: boolean
+      known: boolean
+      offered: boolean
+    }
 
 type Errors = Partial<Record<string, string>>
 
@@ -134,6 +141,7 @@ export function SchoolFields({
           regionName?: string
           regionId?: number | null
           taken?: boolean
+          offered?: boolean
         }) => {
           setAnswer({
             npsn,
@@ -144,6 +152,7 @@ export function SchoolFields({
                   regionName: data.regionName ?? '',
                   taken: Boolean(data.taken),
                   known: data.regionId !== null && data.regionId !== undefined,
+                  offered: data.offered !== false,
                 }
               : { state: 'not_found' },
           })
@@ -155,7 +164,8 @@ export function SchoolFields({
     return () => controller.abort()
   }, [npsn])
 
-  const needsDetails = lookup.state === 'not_found' || (lookup.state === 'found' && !lookup.known)
+  const needsDetails =
+    lookup.state === 'not_found' || (lookup.state === 'found' && lookup.offered && !lookup.known)
 
   return (
     <div className="space-y-4">
@@ -180,17 +190,22 @@ export function SchoolFields({
         {lookup.state === 'checking' && (
           <p className="text-sm text-muted-foreground">{t('early_access.apply.npsn_checking')}</p>
         )}
-        {lookup.state === 'found' && !lookup.taken && (
+        {lookup.state === 'found' && !lookup.offered && (
+          <StatusChip tone="warning" icon>
+            {t('early_access.apply.level_not_offered')}
+          </StatusChip>
+        )}
+        {lookup.state === 'found' && lookup.offered && !lookup.taken && (
           <StatusChip tone="success" icon>
             {t('early_access.apply.npsn_found', { name: lookup.name, region: lookup.regionName })}
           </StatusChip>
         )}
-        {lookup.state === 'found' && lookup.taken && mode === 'school' && (
+        {lookup.state === 'found' && lookup.offered && lookup.taken && mode === 'school' && (
           <StatusChip tone="warning" icon>
             {t('early_access.apply.npsn_taken')}
           </StatusChip>
         )}
-        {lookup.state === 'found' && lookup.taken && mode === 'teacher' && (
+        {lookup.state === 'found' && lookup.offered && lookup.taken && mode === 'teacher' && (
           <div className="space-y-1">
             <StatusChip tone="success" icon>
               {t('early_access.apply.npsn_found', {

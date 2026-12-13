@@ -3,7 +3,9 @@ import { FormField, controlClass } from '~/components/patterns/form_field'
 import { Icon } from '~/components/icon'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
-import type { SchoolLevel } from '../../../app/levels/school_levels'
+// The file has no imports and is meant for browser reuse (see its header).
+// eslint-disable-next-line @adonisjs/no-backend-import-in-frontend
+import { SCHOOL_LEVELS, type SchoolLevel } from '../../../app/levels/school_levels'
 
 /**
  * The scope of one staff role (D-338): regions, named schools, levels
@@ -306,7 +308,10 @@ export function ScopeEditor({
         <CheckboxGroup
           legend={t('staff.scope.levels')}
           hint={t('staff.scope.levels_hint')}
-          options={levelOptions.map((level) => ({
+          // Offered levels plus any stored one (smp, mts) so a save keeps it.
+          options={SCHOOL_LEVELS.filter(
+            (level) => levelOptions.includes(level) || value.levels.includes(level)
+          ).map((level) => ({
             value: level,
             label: t(`staff.levels.${level}`),
           }))}
