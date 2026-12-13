@@ -166,8 +166,13 @@ def check_git(words, cwd, via_xargs=False):
 
 
 def check_gh(words):
-    if any(words[k:k + 2] == ["pr", "merge"] for k in range(1, len(words))):
-        refuse("merging is the owner's step")
+    if "pr" in words[1:]:
+        # The first word after `pr` that is not an option (or the value of -R/--repo) is the subcommand.
+        rest, k = words[words.index("pr", 1) + 1:], 0
+        while k < len(rest) and rest[k].startswith("-"):
+            k += 2 if rest[k] in ("-R", "--repo") else 1
+        if k < len(rest) and rest[k] == "merge":
+            refuse("merging is the owner's step")
     if len(words) < 2 or words[1] != "api":
         return
     text = " ".join(words[2:])
@@ -205,6 +210,10 @@ def main():
         # Command substitutions run even inside double quotes (not inside single quotes): read them as commands.
         unquoted = re.sub(r"'[^']*'", "''", line)
         pending += re.findall(r"\$\(([^()]*)\)", unquoted) + re.findall(r"`([^`]*)`", unquoted)
+        # Outside single quotes, a substitution stands for one unknown word, so `$(…):main` still names main.
+        parts = re.split(r"('[^']*')", line)
+        line = "".join(p if p.startswith("'") else re.sub(r"\$\([^()]*\)|`[^`]*`", "SUBST", p) for p in parts)
+        here = cwd
         for words in segments(line):
             words, via_xargs = strip_prefix(words)
             if not words:
@@ -217,8 +226,10 @@ def main():
                     pending.append(words[k + 1])
             elif name == "eval":
                 pending.append(" ".join(words[1:]))
+            elif name == "cd" and len(words) > 1:
+                here = os.path.join(here, os.path.expanduser(words[1]))
             elif name == "git":
-                check_git(words, cwd, via_xargs)
+                check_git(words, here, via_xargs)
             elif name == "gh":
                 check_gh(words)
     if SOURCES in command and FILE_WRITE.search(command):

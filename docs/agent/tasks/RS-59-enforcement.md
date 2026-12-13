@@ -54,7 +54,7 @@ Put D-543 into tools: Claude Code permission rules that stop pushes to `main` an
 ## Result
 
 - `.claude/settings.json`: `agent: orchestrator`; deny rules for push to `main` and force push; ask for `Edit(/docs/sources/**)`; a `PreToolUse` Bash hook runs `.claude/hooks/push-guard.py` (D-624). Role write scopes stay in `.claude/hooks/agent-scope.py` (RS-58).
-- The guard refuses push to `main` (refspecs, `HEAD`/`@` or a bare push while on `main`, wildcards, `--all`, `--mirror`, deletes), force push in every flag form, `gh pr merge`, `gh api` merges and auto-merge, GraphQL ref writes and contents writes on `main`; it reads shells, `eval`, substitutions, wrappers and piped here-documents, and asks before file writes under `docs/sources/`. 63 cases pass; a live `git push --dry-run --force` was refused, and the task branch push and the `gh api` PR edits worked.
+- The guard refuses push to `main` (refspecs, `HEAD`/`@` or a bare push while on `main`, wildcards, `--all`, `--mirror`, deletes), force push in every flag form, `gh pr merge`, `gh api` merges and auto-merge, GraphQL ref writes and contents writes on `main`; it reads shells, `eval`, substitutions, wrappers and piped here-documents, and asks before file writes under `docs/sources/`. 71 cases pass; a live `git push --dry-run --force` was refused, and the task branch push and the `gh api` PR edits worked.
 - `.github/pull_request_template.md`: summary, task and tier, decisions, checks, screenshots, review section (D-541…D-543); no attribution.
 - `docs/server/aturan-cabang-main.md`: ruleset settings and steps; not set while the plan is free (D-623, D-428).
 - `qa`: review 1 changes needed (fixed), review 2 pass with notes (fixed); reports in PR #145.

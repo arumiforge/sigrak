@@ -24,7 +24,7 @@ Panduan ini untuk pemilik. Isinya cara memasang aturan wajib (ruleset) di cabang
 5. Di **Branch rules**, centang:
    - **Restrict deletions**.
    - **Require a pull request before merging**, dengan **Required approvals** `0`.
-   - **Require status checks to pass**, lalu centang **Require branches to be up to date before merging**. Klik **Add checks** dan tambahkan keempat nama di tabel di atas satu per satu. Nama pemeriksaan baru muncul di daftar setelah pernah berjalan di satu PR.
+   - **Require status checks to pass**, lalu centang **Require branches to be up to date before merging**. Klik **Add checks** dan tambahkan keempat nama di tabel di atas satu per satu. Nama pemeriksaan hanya muncul di daftar setelah pemeriksaan itu berjalan sekali di sebuah PR.
    - **Block force pushes**.
 6. Biarkan aturan lain tidak dicentang, lalu klik **Create**.
 
