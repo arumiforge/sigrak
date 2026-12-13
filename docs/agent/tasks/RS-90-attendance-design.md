@@ -51,6 +51,11 @@ Turn the Spensada pack and the RS-78 decisions into one design draft for the Keh
 | R2 | Special schedule scope | Whole school or one grade | D-602 |
 | R2 | "Tanpa pelajaran" calendar days | Attendance days, like exam and event days | D-602 |
 | R2 | Blocked card scanned on an offline device | Counts if made before the block; later scans not used and marked "Perlu diperiksa" | D-606 |
+| Part b R1 | May a school turn `attendance.default_all_present` off after D-601? | Yes; when off, an unmarked day stays "Belum diisi" until the wali kelas fills it | D-601 |
+| Part b R1 | Screen state of an unmarked wali kelas day between check-in close and check-out close | "Belum diisi" with "Dihitung Hadir pukul …" (the check-out close); today's recap leaves it out | D-601 |
+| Part b R1 | Reminder to the wali kelas before the closing time | Yes, one in-app reminder, 60 minutes before, school setting | D-601 |
+| Part b R2 | Retention of raw gate scans | Two school years, school setting | D-616 |
+| Part b R2 | "Belum diisi" days when the school turned the default off | Left out of the percentage, shown as their own recap column | D-601 |
 
 Developer's choices for the data model: D-615 (dated enrolments, monthly scan partitions with the two unique keys, rebuildable `attendance_days`, recount outbox, grade as a number).
 
