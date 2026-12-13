@@ -1,10 +1,9 @@
 import turnstileConfig from '#config/turnstile'
-import type StaffUser from '#models/staff_user'
 import {
-  diffFields,
   hintOf,
+  integrationChanges,
+  integrationValues,
   readIntegration,
-  writeIntegration,
   type TurnstileSettings,
 } from './store.js'
 
@@ -29,8 +28,6 @@ export type ActiveTurnstile = {
   siteKey: string
   secretKey: string
 }
-
-const SECRET_FIELDS = ['secretKey'] as const
 
 /* Test seam: pretend env holds these values (null: env empty). */
 let envOverride: { value: TurnstileSettings | null } | null = null
@@ -88,16 +85,12 @@ export async function presentTurnstile() {
 export type TurnstileInput = { enabled: boolean; siteKey: string; secretKey?: string | null }
 
 /**
- * Saves the console values; an empty secret keeps the saved one.
- * Logged with the changed field names (never the secret).
+ * The change items for the console values; an empty secret keeps the
+ * saved one. The change flow logs a secret only as replaced or cleared.
  */
-export async function saveTurnstile(staff: StaffUser, input: TurnstileInput) {
-  return writeIntegration(staff, 'turnstile', (before) => {
-    const value: TurnstileSettings = {
-      enabled: input.enabled,
-      siteKey: input.siteKey,
-      secretKey: input.secretKey || before?.secretKey || '',
-    }
-    return { value, changes: diffFields(before, value, SECRET_FIELDS) }
-  })
+export async function turnstileChanges(input: TurnstileInput) {
+  const current = await integrationValues('turnstile')
+  const next: Partial<TurnstileSettings> = { enabled: input.enabled, siteKey: input.siteKey }
+  if (input.secretKey) next.secretKey = input.secretKey
+  return integrationChanges('turnstile', current, next)
 }

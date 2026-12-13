@@ -8,11 +8,10 @@ import type StaffUser from '#models/staff_user'
 import IntegrationTestMail from '#mails/integration_test_mail'
 import { logStaffActivity } from '#accounts/activity_log'
 import {
-  diffFields,
   hintOf,
+  integrationChanges,
+  integrationValues,
   readIntegration,
-  writeIntegration,
-  type MailSecurity,
   type MailSettings,
 } from './store.js'
 
@@ -26,8 +25,6 @@ import {
  * - `none`: neither; the `json` mailer renders mail and sends nothing.
  */
 export type MailSource = 'env' | 'console' | 'none'
-
-const MAIL_SECRET_FIELDS = ['password'] as const
 
 /* ----------------------------------------------------------------------
  * Test seams: the env value and the SMTP transport.
@@ -88,21 +85,21 @@ export async function mailDelivery(): Promise<{ source: MailSource; sends: boole
 /** What the console page shows: values without the password, and which source is used. */
 export async function presentMail() {
   const saved = await readIntegration('mail')
-  const value = saved?.value ?? null
+  const value = saved?.value ?? (await integrationValues('mail'))
   return {
     source: await mailSource(),
     envMailer: envMailer() ?? null,
-    saved: value !== null,
+    saved: saved !== null,
     complete: isCompleteMail(value),
     values: {
-      host: value?.host ?? '',
-      port: value?.port ?? 587,
-      security: value?.security ?? ('starttls' as MailSecurity),
-      username: value?.username ?? '',
-      fromAddress: value?.fromAddress ?? '',
-      fromName: value?.fromName ?? 'SIGRAK',
+      host: value.host,
+      port: value.port,
+      security: value.security,
+      username: value.username,
+      fromAddress: value.fromAddress,
+      fromName: value.fromName,
     },
-    password: hintOf(value?.password),
+    password: hintOf(value.password),
   }
 }
 
@@ -112,27 +109,21 @@ export async function presentMail() {
 
 export type MailInput = Omit<MailSettings, 'password'> & { password?: string | null }
 
-/** Saves the console SMTP values; an empty password keeps the saved one. */
-export async function saveMail(staff: StaffUser, input: MailInput) {
-  return writeIntegration(staff, 'mail', (before) => {
-    const value: MailSettings = {
-      host: input.host,
-      port: input.port,
-      security: input.security,
-      username: input.username,
-      password: input.password || before?.password || '',
-      fromAddress: input.fromAddress,
-      fromName: input.fromName,
-    }
-    return { value, changes: diffFields(before, value, MAIL_SECRET_FIELDS) }
-  })
+/**
+ * The change items for the console SMTP values (they go through
+ * Ringkasan perubahan); an empty password keeps the saved one.
+ */
+export async function mailChanges(input: MailInput) {
+  const current = await integrationValues('mail')
+  const { password, ...plain } = input
+  return integrationChanges('mail', current, password ? { ...plain, password } : plain)
 }
 
 /* ----------------------------------------------------------------------
  * Sending
  * -------------------------------------------------------------------- */
 
-let consoleMailer: { stamp: number; mailer: Mailer<MailTransportContract> } | null = null
+let consoleMailer: { stamp: string; mailer: Mailer<MailTransportContract> } | null = null
 
 function resetConsoleMailer() {
   const previous = consoleMailer
@@ -153,8 +144,8 @@ function smtpConfigOf(value: MailSettings): SMTPConfig {
   }
 }
 
-async function consoleMailerFor(saved: { value: MailSettings; updatedAt: Date }) {
-  const stamp = saved.updatedAt.getTime()
+async function consoleMailerFor(saved: { value: MailSettings; stamp: string }) {
+  const stamp = saved.stamp
   if (consoleMailer?.stamp === stamp) return consoleMailer.mailer
   resetConsoleMailer()
   const mailer = new Mailer('console', transportFactory(smtpConfigOf(saved.value)), emitter, {
@@ -177,7 +168,7 @@ export async function mailerFor(mailerName?: string) {
   if (mailerName && mailerName !== mail.use().name) return configured
   const saved = await readIntegration('mail')
   if (!saved || !isCompleteMail(saved.value)) return configured
-  return consoleMailerFor({ value: saved.value, updatedAt: saved.updatedAt })
+  return consoleMailerFor({ value: saved.value, stamp: saved.stamp })
 }
 
 export type TestMailResult = { ok: true; source: MailSource } | { ok: false; reason: string }

@@ -1,28 +1,22 @@
 import { randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
-import type StaffUser from '#models/staff_user'
-import {
-  diffFields,
-  hintOf,
-  readIntegration,
-  writeIntegration,
-  type ChatbotSettings,
-} from './store.js'
+import type { ChangeInput } from '#configuration/changes'
+import { hintOf, integrationChanges, integrationValues, readIntegration } from './store.js'
 
 /**
  * The chatbot's provider: the owner's OpenAI-compatible base URL, model
  * and keys, tried in order with failover (D-393, Fondasi F-019). Only
- * saved here; the chatbot itself comes with its own slice.
+ * saved here; the chatbot itself comes with its own slice. A change is
+ * a set of change items (Ringkasan perubahan); adding or removing a key
+ * proposes the whole new list, computed from the decrypted current one.
  */
 
 /** Keys the owner may keep for rotation. */
 export const CHATBOT_MAX_KEYS = 10
 
-const empty = (): ChatbotSettings => ({ baseUrl: '', model: '', keys: [] })
-
 export async function presentChatbot() {
   const saved = await readIntegration('chatbot')
-  const value = saved?.value ?? empty()
+  const value = saved?.value ?? (await integrationValues('chatbot'))
   return {
     saved: saved !== null,
     baseUrl: value.baseUrl,
@@ -36,63 +30,39 @@ export async function presentChatbot() {
   }
 }
 
-export async function saveChatbotProvider(
-  staff: StaffUser,
-  input: { baseUrl: string; model: string }
-) {
-  return writeIntegration(staff, 'chatbot', (before) => {
-    const current = before ?? empty()
-    const value = { ...current, baseUrl: input.baseUrl, model: input.model }
-    const changes = diffFields(
-      { baseUrl: current.baseUrl, model: current.model },
-      { baseUrl: value.baseUrl, model: value.model },
-      []
-    )
-    return { value, changes }
-  })
+export async function chatbotProviderChanges(input: { baseUrl: string; model: string }) {
+  const current = await integrationValues('chatbot')
+  return integrationChanges('chatbot', current, { baseUrl: input.baseUrl, model: input.model })
 }
 
-export type AddKeyOutcome = 'added' | 'duplicate' | 'full'
+export type AddKeyOutcome =
+  { outcome: 'added'; inputs: ChangeInput[] } | { outcome: 'duplicate' | 'full' }
 
 /** Adds a key at the end of the rotation; the same key twice is refused. */
-export async function addChatbotKey(
-  staff: StaffUser,
-  input: { label: string; secret: string }
-): Promise<AddKeyOutcome> {
-  let outcome: AddKeyOutcome = 'added'
-  await writeIntegration(staff, 'chatbot', (before) => {
-    const current = before ?? empty()
-    if (current.keys.some((key) => key.secret === input.secret)) {
-      outcome = 'duplicate'
-      return null
-    }
-    if (current.keys.length >= CHATBOT_MAX_KEYS) {
-      outcome = 'full'
-      return null
-    }
-    const key = {
-      id: randomUUID(),
-      label: input.label,
-      secret: input.secret,
-      addedAt: DateTime.now().toISO()!,
-    }
-    return {
-      value: { ...current, keys: [...current.keys, key] },
-      changes: { key_added: { id: key.id, label: key.label } },
-      action: 'integration.key_added',
-    }
-  })
-  return outcome
+export async function chatbotKeyAdded(input: {
+  label: string
+  secret: string
+}): Promise<AddKeyOutcome> {
+  const current = await integrationValues('chatbot')
+  if (current.keys.some((key) => key.secret === input.secret)) return { outcome: 'duplicate' }
+  if (current.keys.length >= CHATBOT_MAX_KEYS) return { outcome: 'full' }
+  const key = {
+    id: randomUUID(),
+    label: input.label,
+    secret: input.secret,
+    addedAt: DateTime.now().toISO()!,
+  }
+  return {
+    outcome: 'added',
+    inputs: integrationChanges('chatbot', current, { keys: [...current.keys, key] }),
+  }
 }
 
-export async function removeChatbotKey(staff: StaffUser, id: string) {
-  return writeIntegration(staff, 'chatbot', (before) => {
-    const key = before?.keys.find((candidate) => candidate.id === id)
-    if (!before || !key) return null
-    return {
-      value: { ...before, keys: before.keys.filter((candidate) => candidate.id !== id) },
-      changes: { key_removed: { id: key.id, label: key.label } },
-      action: 'integration.key_removed',
-    }
+/** The change items that take a key out of the rotation (none for an unknown key). */
+export async function chatbotKeyRemoved(id: string) {
+  const current = await integrationValues('chatbot')
+  if (!current.keys.some((key) => key.id === id)) return []
+  return integrationChanges('chatbot', current, {
+    keys: current.keys.filter((key) => key.id !== id),
   })
 }

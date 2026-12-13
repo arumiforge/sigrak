@@ -1,23 +1,26 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import type StaffUser from '#models/staff_user'
+import type { ChangeInput } from '#configuration/changes'
+import { draftChange } from '#controllers/staff/setting_changes_controller'
 import { authorizeStaff, staffCan } from '#staff/access'
-import { presentMail, saveMail, sendTestMail } from '../mail.js'
+import { mailChanges, presentMail, sendTestMail } from '../mail.js'
 import {
-  addChatbotKey,
   CHATBOT_MAX_KEYS,
+  chatbotKeyAdded,
+  chatbotKeyRemoved,
+  chatbotProviderChanges,
   presentChatbot,
-  removeChatbotKey,
-  saveChatbotProvider,
 } from '../chatbot.js'
-import { presentStorage, saveStorage } from '../storage.js'
-import { presentTurnstile, saveTurnstile } from '../turnstile.js'
+import { presentStorage, storageChanges } from '../storage.js'
+import { presentTurnstile, turnstileChanges } from '../turnstile.js'
 import {
-  addTeamKey,
   presentTeamKeys,
-  removeTeamKey,
   TEAM_KEYS_PER_PROVIDER,
+  teamKeyAdded,
+  teamKeyRemoved,
   testTeamKey,
 } from '../ai_models.js'
-import { clearIntegration, INTEGRATION_KEYS, type IntegrationKey } from '../store.js'
+import { clearIntegrationChanges, INTEGRATION_KEYS, type IntegrationKey } from '../store.js'
 import {
   chatbotKeyValidator,
   chatbotProviderValidator,
@@ -35,7 +38,9 @@ const PAGE = '/pengaturan/integrasi'
  * provider, D-482) and Cloudflare Turnstile (D-502). Anyone with `integrations.view` sees the values
  * (secrets only by their last four characters); only
  * `integrations.manage` (the owner and admin, D-482) changes them and
- * tests a key. Every change is logged.
+ * tests a key. A change goes through Ringkasan perubahan (RS-73 part
+ * c): applied with Pemilik's code, or waiting for Pemilik's approval;
+ * the change flow logs it, a secret only as replaced or cleared.
  */
 export default class IntegrationsController {
   async show(ctx: HttpContext) {
@@ -56,7 +61,7 @@ export default class IntegrationsController {
   async updateMail(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
     const input = await ctx.request.validateUsing(mailSettingsValidator)
-    const changed = await saveMail(staff, {
+    const inputs = await mailChanges({
       host: input.host,
       port: input.port,
       security: input.security,
@@ -65,7 +70,7 @@ export default class IntegrationsController {
       fromAddress: input.from_address,
       fromName: input.from_name,
     })
-    return this.#back(ctx, changed ? 'integrations.saved' : 'integrations.unchanged')
+    return this.#draft(ctx, staff, inputs)
   }
 
   async testMail(ctx: HttpContext) {
@@ -93,81 +98,79 @@ export default class IntegrationsController {
   async updateChatbot(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
     const input = await ctx.request.validateUsing(chatbotProviderValidator)
-    const changed = await saveChatbotProvider(staff, {
+    const inputs = await chatbotProviderChanges({
       baseUrl: input.base_url,
       model: input.model,
     })
-    return this.#back(ctx, changed ? 'integrations.saved' : 'integrations.unchanged')
+    return this.#draft(ctx, staff, inputs)
   }
 
   async addChatbotKey(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
     const input = await ctx.request.validateUsing(chatbotKeyValidator)
-    const outcome = await addChatbotKey(staff, input)
-    if (outcome !== 'added') {
+    const added = await chatbotKeyAdded(input)
+    if (added.outcome !== 'added') {
       ctx.session.flash(
         'error',
-        ctx.i18n.t(`integrations.chatbot.key_${outcome}`, { max: CHATBOT_MAX_KEYS })
+        ctx.i18n.t(`integrations.chatbot.key_${added.outcome}`, { max: CHATBOT_MAX_KEYS })
       )
       return ctx.response.redirect().toPath(PAGE)
     }
-    return this.#back(ctx, 'integrations.chatbot.key_added')
+    return this.#draft(ctx, staff, added.inputs)
   }
 
   async removeChatbotKey(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
-    await removeChatbotKey(staff, ctx.params.key)
-    return this.#back(ctx, 'integrations.chatbot.key_removed')
+    return this.#draft(ctx, staff, await chatbotKeyRemoved(ctx.params.key))
   }
 
   async updateStorage(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
     const input = await ctx.request.validateUsing(storageSettingsValidator)
-    const changed = await saveStorage(staff, {
+    const inputs = await storageChanges({
       endpoint: input.endpoint,
       region: input.region,
       bucket: input.bucket,
       accessKeyId: input.access_key_id,
       secretAccessKey: input.secret_access_key,
     })
-    return this.#back(ctx, changed ? 'integrations.saved' : 'integrations.unchanged')
+    return this.#draft(ctx, staff, inputs)
   }
 
   /** Turnstile on public forms and sign-in (D-502); env wins when set. */
   async updateTurnstile(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
     const input = await ctx.request.validateUsing(turnstileSettingsValidator)
-    const changed = await saveTurnstile(staff, {
+    const inputs = await turnstileChanges({
       enabled: input.enabled === 'on',
       siteKey: input.site_key,
       secretKey: input.secret_key ?? null,
     })
-    return this.#back(ctx, changed ? 'integrations.saved' : 'integrations.unchanged')
+    return this.#draft(ctx, staff, inputs)
   }
 
   async addTeamKey(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
     const input = await ctx.request.validateUsing(teamKeyValidator)
-    const outcome = await addTeamKey(staff, {
+    const added = await teamKeyAdded({
       provider: input.provider,
       label: input.label,
       secret: input.secret,
       baseUrl: input.base_url ?? null,
     })
-    if (outcome !== 'added') {
+    if (added.outcome !== 'added') {
       ctx.session.flash(
         'error',
-        ctx.i18n.t(`integrations.team_key.key_${outcome}`, { max: TEAM_KEYS_PER_PROVIDER })
+        ctx.i18n.t(`integrations.team_key.key_${added.outcome}`, { max: TEAM_KEYS_PER_PROVIDER })
       )
       return ctx.response.redirect().toPath(PAGE)
     }
-    return this.#back(ctx, 'integrations.team_key.key_added')
+    return this.#draft(ctx, staff, added.inputs)
   }
 
   async removeTeamKey(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
-    await removeTeamKey(staff, ctx.params.key)
-    return this.#back(ctx, 'integrations.team_key.key_removed')
+    return this.#draft(ctx, staff, await teamKeyRemoved(ctx.params.key))
   }
 
   async testTeamKey(ctx: HttpContext) {
@@ -199,12 +202,15 @@ export default class IntegrationsController {
     const staff = await authorizeStaff(ctx, 'integrations.manage')
     const key = ctx.params.integration as IntegrationKey
     if (!INTEGRATION_KEYS.includes(key)) ctx.response.abort('Unknown integration', 404)
-    await clearIntegration(staff, key)
-    return this.#back(ctx, 'integrations.cleared')
+    return this.#draft(ctx, staff, await clearIntegrationChanges(key))
   }
 
-  #back(ctx: HttpContext, message: string) {
-    ctx.session.flash('success', ctx.i18n.t(message))
-    return ctx.response.redirect().toPath(PAGE)
+  /** Opens the Ringkasan for the change; nothing to change goes back with a note. */
+  #draft(ctx: HttpContext, staff: StaffUser, inputs: ChangeInput[]) {
+    if (inputs.length === 0) {
+      ctx.session.flash('success', ctx.i18n.t('integrations.unchanged'))
+      return ctx.response.redirect().toPath(PAGE)
+    }
+    return draftChange(ctx, staff, inputs, PAGE)
   }
 }

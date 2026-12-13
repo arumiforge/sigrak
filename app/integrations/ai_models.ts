@@ -2,17 +2,19 @@ import { randomUUID } from 'node:crypto'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import type { AiConfig, PurposeSettings } from '#config/ai'
-import AiPurposeModel from '#models/ai_purpose_model'
 import type StaffUser from '#models/staff_user'
 import { logStaffActivity } from '#accounts/activity_log'
+import { applyFromServer, type ChangeInput } from '#configuration/changes'
+import { purposeModelsKey } from '#configuration/registry/ai'
+import { settings as configuration } from '#configuration/settings'
+import { SchoolContext } from '#tenancy/school_context'
 import { AIError, type AIErrorClass } from '#services/ai/contracts'
 import { aiProviders } from '#services/ai/providers'
 import {
   AI_TEST_PROVIDERS,
   hintOf,
-  readIntegration,
-  writeIntegration,
-  type AiTeamKeySettings,
+  integrationChanges,
+  integrationValues,
   type AiTestKey,
   type AiTestProvider,
 } from './store.js'
@@ -20,15 +22,14 @@ import {
 /**
  * The AI model per purpose (D-315): the purposes and their starting
  * values are code (config/ai.ts); the owner sets the active model and
- * an ordered fallback list per purpose in the console, stored in
- * `ai_purpose_models`. The gateway reads the choice on every step, so
- * a change applies to the next step without a deploy. Every change is
- * logged. The test button calls a model with Tim SIGRAK's own key,
- * never a teacher's (ai-provider-engine.md, Keys).
+ * an ordered fallback list per purpose in the console, stored as the
+ * setting `ai.purpose.<purpose>.models` (RS-73 part c) and changed
+ * through Ringkasan perubahan like any setting. A list may be as long
+ * as the owner wants (D-572). The gateway reads the choice on every
+ * step, so a change applies to the next step without a deploy. The test
+ * button calls a model with Tim SIGRAK's own key, never a teacher's
+ * (ai-provider-engine.md, Keys).
  */
-
-/** Active model plus up to four fallbacks. */
-export const MAX_MODELS_PER_PURPOSE = 5
 
 /** Vendor model ids: letters, digits and `.-_/:` (e.g. `gemini-3.8-flash`). */
 export const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/:]{0,79}$/
@@ -60,8 +61,8 @@ export function startingModels(purpose: string): string[] {
  */
 export async function purposeModels(purpose: string): Promise<string[]> {
   const starting = startingModels(purpose)
-  const row = await AiPurposeModel.findBy('purpose', purpose)
-  return row && row.models.length > 0 ? [...row.models] : starting
+  const models = await configuration.get<string[]>(purposeModelsKey(purpose))
+  return Array.isArray(models) && models.length > 0 ? [...models] : starting
 }
 
 /** The model list of a purpose for the gateway: models from the console, timeout from config. */
@@ -86,80 +87,80 @@ export function normaliseModels(models: string[]): string[] {
 
 export class InvalidModelListException extends Error {
   constructor() {
-    super('A purpose needs one to five valid model names')
+    super('A purpose needs at least one valid model name')
     this.name = 'InvalidModelListException'
   }
 }
 
 /**
- * Sets the active model and fallbacks of a purpose and logs the change.
- * Setting the starting value again removes the console row, so a later
- * change of the config default applies.
+ * The change items that set the active model and fallbacks of a
+ * purpose (none when nothing changes). Setting the starting value again
+ * clears the stored value, so a later change of the config default
+ * applies.
  */
-export async function setPurposeModels(staff: StaffUser, purpose: string, input: string[]) {
+export async function purposeModelChanges(
+  purpose: string,
+  input: string[]
+): Promise<ChangeInput[]> {
   const models = normaliseModels(input)
-  if (
-    models.length === 0 ||
-    models.length > MAX_MODELS_PER_PURPOSE ||
-    !models.every((model) => MODEL_NAME_PATTERN.test(model))
-  ) {
+  if (models.length === 0 || !models.every((model) => MODEL_NAME_PATTERN.test(model))) {
     throw new InvalidModelListException()
   }
-  const starting = startingModels(purpose)
-
-  return db.transaction(async (trx) => {
-    const row = await AiPurposeModel.query({ client: trx })
-      .where('purpose', purpose)
-      .forUpdate()
-      .first()
-    const before = row?.models ?? starting
-    if (JSON.stringify(before) === JSON.stringify(models)) return false
-
-    if (JSON.stringify(models) === JSON.stringify(starting)) {
-      await row?.useTransaction(trx).delete()
-    } else {
-      await trx.rawQuery(
-        `INSERT INTO ai_purpose_models (purpose, models, updated_by_staff_id, created_at, updated_at)
-         VALUES (?, ?::text[], ?, now(), now())
-         ON CONFLICT (purpose) DO UPDATE
-           SET models = EXCLUDED.models, updated_by_staff_id = EXCLUDED.updated_by_staff_id,
-               updated_at = now()`,
-        [purpose, models, staff.id]
-      )
-    }
-    await logStaffActivity(
-      staff,
-      'ai_model.updated',
-      'ai_model',
-      purpose,
-      { from: before, to: models },
-      trx
-    )
-    return true
-  })
+  const key = purposeModelsKey(purpose)
+  const resolved = await configuration.resolve<string[]>(key)
+  if (JSON.stringify(resolved.value) === JSON.stringify(models)) return []
+  const target = { level: 'global' } as const
+  if (JSON.stringify(models) === JSON.stringify(startingModels(purpose))) {
+    return resolved.source.kind === 'value' ? [{ key, target, clear: true }] : []
+  }
+  return [{ key, target, value: models }]
 }
 
 /** Back to the starting value of config/ai.ts. */
-export async function resetPurposeModels(staff: StaffUser, purpose: string) {
-  return setPurposeModels(staff, purpose, startingModels(purpose))
+export async function purposeModelReset(purpose: string) {
+  return purposeModelChanges(purpose, startingModels(purpose))
+}
+
+/**
+ * Seeders and server commands only (never a request): applies the
+ * models directly through the change flow. Returns whether anything
+ * changed.
+ */
+export async function setPurposeModels(staff: StaffUser, purpose: string, models: string[]) {
+  const inputs = await purposeModelChanges(purpose, models)
+  if (inputs.length > 0) await applyFromServer(staff, inputs)
+  return inputs.length > 0
+}
+
+/** When each purpose's stored list was last changed. */
+async function storedSince(): Promise<Map<string, string>> {
+  const client = SchoolContext.current()?.trx ?? db.connection()
+  const rows = (await client
+    .from('setting_values')
+    .where('level', 'global')
+    .whereIn('key', aiPurposes().map(purposeModelsKey))
+    .whereNotNull('value')
+    .select('key', 'updated_at')) as { key: string; updated_at: Date | string }[]
+  return new Map(rows.map((row) => [row.key, new Date(row.updated_at).toISOString()]))
 }
 
 /** What the console page lists per purpose. */
 export async function presentPurposes() {
-  const rows = await AiPurposeModel.all()
-  const byPurpose = new Map(rows.map((row) => [row.purpose, row]))
-  return aiPurposes().map((purpose) => {
-    const row = byPurpose.get(purpose)
-    const starting = startingModels(purpose)
-    return {
-      purpose,
-      models: row?.models.length ? row.models : starting,
-      starting,
-      custom: Boolean(row),
-      timeoutSeconds: Math.round(purposeSettings()[purpose].timeoutMs / 1000),
-      updatedAt: row ? row.updatedAt.toISO() : null,
-    }
-  })
+  const since = await storedSince()
+  return Promise.all(
+    aiPurposes().map(async (purpose) => {
+      const resolved = await configuration.resolve<string[]>(purposeModelsKey(purpose))
+      const starting = startingModels(purpose)
+      return {
+        purpose,
+        models: resolved.value.length > 0 ? [...resolved.value] : starting,
+        starting,
+        custom: resolved.source.kind === 'value',
+        timeoutSeconds: Math.round(purposeSettings()[purpose].timeoutMs / 1000),
+        updatedAt: since.get(purposeModelsKey(purpose)) ?? null,
+      }
+    })
+  )
 }
 
 /* ----------------------------------------------------------------------
@@ -180,28 +181,10 @@ export function isTestable(provider: AiTestProvider) {
   return TESTABLE_PROVIDERS.includes(provider)
 }
 
-/** The saved keys, with the single Gemini key of R2-03 read as the first one. */
-export function teamKeysOf(value: AiTeamKeySettings | null | undefined): AiTestKey[] {
-  if (!value) return []
-  if (Array.isArray(value.keys)) return value.keys
-  if (value.geminiKey) {
-    return [
-      {
-        id: '00000000-0000-4000-8000-000000000000',
-        provider: 'gemini',
-        label: 'Gemini',
-        secret: value.geminiKey,
-        baseUrl: null,
-        addedAt: new Date(0).toISOString(),
-      },
-    ]
-  }
-  return []
-}
-
-async function savedTeamKeys() {
-  const saved = await readIntegration('ai_team_key')
-  return teamKeysOf(saved?.value)
+/** The saved keys (`ai.team_keys`), decrypted; never hand them to a page. */
+async function savedTeamKeys(): Promise<AiTestKey[]> {
+  const value = await integrationValues('ai_team_key')
+  return value.keys
 }
 
 /** The integrations page: keys grouped by provider, secrets as their last four characters. */
@@ -228,51 +211,52 @@ export async function testableKeyCount() {
   return keys.filter((key) => isTestable(key.provider)).length
 }
 
-export type AddTeamKeyOutcome = 'added' | 'duplicate' | 'full'
+export type AddTeamKeyOutcome =
+  { outcome: 'added'; inputs: ChangeInput[] } | { outcome: 'duplicate' | 'full' }
 
-/** Adds a test key at the end of its provider's list; the same key twice is refused. */
-export async function addTeamKey(
-  staff: StaffUser,
-  input: { provider: AiTestProvider; label: string; secret: string; baseUrl: string | null }
-): Promise<AddTeamKeyOutcome> {
-  let outcome: AddTeamKeyOutcome = 'added'
-  await writeIntegration(staff, 'ai_team_key', (before) => {
-    const keys = teamKeysOf(before)
-    if (keys.some((key) => key.secret === input.secret)) {
-      outcome = 'duplicate'
-      return null
-    }
-    if (keys.filter((key) => key.provider === input.provider).length >= TEAM_KEYS_PER_PROVIDER) {
-      outcome = 'full'
-      return null
-    }
-    const key: AiTestKey = {
-      id: randomUUID(),
-      provider: input.provider,
-      label: input.label,
-      secret: input.secret,
-      baseUrl: input.provider === 'openai_compatible' ? input.baseUrl : null,
-      addedAt: new Date().toISOString(),
-    }
-    return {
-      value: { keys: [...keys, key] },
-      changes: { key_added: { id: key.id, provider: key.provider, label: key.label } },
-      action: 'integration.key_added',
-    }
-  })
-  return outcome
+/**
+ * The change items that add a test key at the end of its provider's
+ * list (the whole new list); the same key twice is refused.
+ */
+export async function teamKeyAdded(input: {
+  provider: AiTestProvider
+  label: string
+  secret: string
+  baseUrl: string | null
+}): Promise<AddTeamKeyOutcome> {
+  const current = await integrationValues('ai_team_key')
+  const keys = current.keys
+  if (keys.some((key) => key.secret === input.secret)) return { outcome: 'duplicate' }
+  if (keys.filter((key) => key.provider === input.provider).length >= TEAM_KEYS_PER_PROVIDER) {
+    return { outcome: 'full' }
+  }
+  const key: AiTestKey = {
+    id: randomUUID(),
+    provider: input.provider,
+    label: input.label,
+    secret: input.secret,
+    baseUrl: input.provider === 'openai_compatible' ? input.baseUrl : null,
+    addedAt: new Date().toISOString(),
+  }
+  return {
+    outcome: 'added',
+    inputs: integrationChanges('ai_team_key', current, { keys: [...keys, key] }),
+  }
 }
 
-export async function removeTeamKey(staff: StaffUser, id: string) {
-  return writeIntegration(staff, 'ai_team_key', (before) => {
-    const keys = teamKeysOf(before)
-    const key = keys.find((candidate) => candidate.id === id)
-    if (!key) return null
-    return {
-      value: { keys: keys.filter((candidate) => candidate.id !== id) },
-      changes: { key_removed: { id: key.id, provider: key.provider, label: key.label } },
-      action: 'integration.key_removed',
-    }
+/** Seeders and server commands only: adds a test key directly through the change flow. */
+export async function addTeamKey(staff: StaffUser, input: Parameters<typeof teamKeyAdded>[0]) {
+  const added = await teamKeyAdded(input)
+  if (added.outcome === 'added') await applyFromServer(staff, added.inputs)
+  return added.outcome
+}
+
+/** The change items that remove a test key (none for an unknown key). */
+export async function teamKeyRemoved(id: string) {
+  const current = await integrationValues('ai_team_key')
+  if (!current.keys.some((key) => key.id === id)) return []
+  return integrationChanges('ai_team_key', current, {
+    keys: current.keys.filter((key) => key.id !== id),
   })
 }
 

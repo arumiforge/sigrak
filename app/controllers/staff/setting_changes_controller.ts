@@ -10,9 +10,12 @@ import {
   summarize,
   withdraw,
   type ChangeInput,
+  type RequestView,
   type Summary,
 } from '#configuration/changes'
 import { registry } from '#configuration/registry'
+import { secretValues } from '#configuration/secrets'
+import { hasSecret, isSecretMarker, type SettingValue } from '#configuration/types'
 import { authorizeStaff, hasRole, staffCan } from '#staff/access'
 import { twoFactorEnabled } from '#staff/two_factor'
 
@@ -24,15 +27,58 @@ import { twoFactorEnabled } from '#staff/two_factor'
  * staff send it to Pemilik. Persetujuan lists what waits: Pemilik
  * approves several with one code or rejects with a note; the proposer
  * may withdraw their own.
+ *
+ * Secrets (part c): the draft keeps a secret value only encrypted
+ * (bound to the staff member, valid two hours), whatever the session
+ * store; the pages show "Tersimpan", "Diganti" or "Dihapus" instead of
+ * a secret, never the value.
  */
 
 const DRAFT_KEY = 'configuration.draft'
 const SUMMARY_PATH = '/pengaturan/ringkasan'
 const APPROVALS_PATH = '/persetujuan'
 
+/** A draft item; a secret's value is in `sealed`, never in `value`. */
+type DraftInput = ChangeInput & { sealed?: string }
+
 interface Draft {
-  inputs: ChangeInput[]
+  inputs: DraftInput[]
   returnTo: string
+}
+
+function isSecretKey(key: string) {
+  return registry.has(key) && hasSecret(registry.get(key).type)
+}
+
+function sealDraft(staff: StaffUser, inputs: ChangeInput[]): DraftInput[] {
+  return inputs.map((input) => {
+    if (input.clear || input.value === undefined || !isSecretKey(input.key)) return input
+    const { value, ...rest } = input
+    return { ...rest, sealed: secretValues.sealDraft(staff.id, value) }
+  })
+}
+
+/** The draft's inputs with their secrets decrypted; null when one no longer opens (expired). */
+function openDraft(staff: StaffUser, draft: Draft): ChangeInput[] | null {
+  const inputs: ChangeInput[] = []
+  for (const { sealed, ...input } of draft.inputs) {
+    if (sealed === undefined) {
+      inputs.push(input)
+      continue
+    }
+    try {
+      inputs.push({ ...input, value: secretValues.openDraft(staff.id, input.key, sealed) })
+    } catch {
+      return null
+    }
+  }
+  return inputs
+}
+
+/** A secret's marker as page text; any other value as it is. */
+function shown(ctx: HttpContext, value: SettingValue | null): SettingValue | null {
+  if (!isSecretMarker(value)) return value
+  return ctx.i18n.t(`configuration.value.secret_${value.secret}`)
 }
 
 const confirmValidator = vine.compile(
@@ -80,7 +126,7 @@ export async function draftChange(
     ctx.session.flash('error', refusalMessage(ctx, error))
     return ctx.response.redirect().toPath(returnTo)
   }
-  ctx.session.put(DRAFT_KEY, { inputs, returnTo } satisfies Draft)
+  ctx.session.put(DRAFT_KEY, { inputs: sealDraft(staff, inputs), returnTo } satisfies Draft)
   return ctx.response.redirect().toPath(SUMMARY_PATH)
 }
 
@@ -89,14 +135,14 @@ function draftOf(ctx: HttpContext): Draft | null {
   return draft && Array.isArray(draft.inputs) ? draft : null
 }
 
-function itemsOf(summary: Summary) {
+function itemsOf(ctx: HttpContext, summary: Summary) {
   return summary.items.map((item) => ({
     key: item.key,
     label: labelOf(item.key, item.target),
     type: registry.get(item.key).type.kind,
     target: item.target,
-    current: item.current,
-    next: item.next,
+    current: shown(ctx, item.current),
+    next: shown(ctx, item.next),
     source: item.source,
     clears: item.clears,
     locked: item.locked,
@@ -110,9 +156,11 @@ export default class SettingChangesController {
     const staff = await authorizeStaff(ctx, 'settings.view')
     const draft = draftOf(ctx)
     if (!draft) return ctx.response.redirect().toPath('/pengaturan')
+    const inputs = openDraft(staff, draft)
+    if (!inputs) return this.#expired(ctx, draft)
     let summary: Summary
     try {
-      summary = await summarize({ kind: 'staff', staff }, draft.inputs)
+      summary = await summarize({ kind: 'staff', staff }, inputs)
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.forget(DRAFT_KEY)
@@ -120,7 +168,7 @@ export default class SettingChangesController {
       return ctx.response.redirect().toPath(draft.returnTo)
     }
     return ctx.inertia.render('console/setting_change_summary', {
-      items: itemsOf(summary),
+      items: itemsOf(ctx, summary),
       route: summary.route,
       twoFactorEnabled: twoFactorEnabled(staff),
       returnTo: draft.returnTo,
@@ -132,8 +180,10 @@ export default class SettingChangesController {
     const draft = draftOf(ctx)
     if (!draft) return ctx.response.redirect().toPath('/pengaturan')
     const { reason, code } = await ctx.request.validateUsing(confirmValidator)
+    const inputs = openDraft(staff, draft)
+    if (!inputs) return this.#expired(ctx, draft)
     try {
-      const result = await propose({ kind: 'staff', staff }, draft.inputs, { reason, code })
+      const result = await propose({ kind: 'staff', staff }, inputs, { reason, code })
       ctx.session.forget(DRAFT_KEY)
       if (result.status === 'applied') {
         ctx.session.flash('success', ctx.i18n.t('configuration.flash.applied'))
@@ -169,8 +219,8 @@ export default class SettingChangesController {
     const requests = await consoleRequests(staff)
     const owner = hasRole(staff, 'owner')
     return ctx.inertia.render('console/approvals', {
-      waiting: requests.waiting,
-      decided: requests.decided,
+      waiting: requests.waiting.map((request) => this.#shownRequest(ctx, request)),
+      decided: requests.decided.map((request) => this.#shownRequest(ctx, request)),
       can: {
         decide: owner,
         propose: owner || staffCan(staff, 'settings.manage'),
@@ -214,6 +264,24 @@ export default class SettingChangesController {
       ctx.session.flash('error', refusalMessage(ctx, error))
     }
     return ctx.response.redirect().toPath(APPROVALS_PATH)
+  }
+
+  /** A draft whose secret no longer opens (older than two hours): start again. */
+  #expired(ctx: HttpContext, draft: Draft) {
+    ctx.session.forget(DRAFT_KEY)
+    ctx.session.flash('error', ctx.i18n.t('configuration.flash.draft_expired'))
+    return ctx.response.redirect().toPath(draft.returnTo)
+  }
+
+  #shownRequest(ctx: HttpContext, request: RequestView): RequestView {
+    return {
+      ...request,
+      items: request.items.map((item) => ({
+        ...item,
+        old: shown(ctx, item.old) as SettingValue,
+        next: shown(ctx, item.next),
+      })),
+    }
   }
 
   async withdraw(ctx: HttpContext) {
