@@ -3,7 +3,7 @@
 <p class="source-note">Diterjemahkan dari <code>docs/final/developer-handbook.md</code> pada 13 Desember 2026.</p>
 
 - **Status:** final (permintaan pemilik 2026-11-09, D-361)
-- **Terakhir diperbarui:** 2026-12-13 (ringkasan Game kelas adalah informasi sesi, tidak pernah menjadi bukti, D-172 dan D-532; ide dari pihak lain, D-550); 2026-11-30 (pustaka sesuai D-503, file studio sesuai D-494, pola interaksi ditautkan); 2026-11-29 (RS-26: tampilan modern minimalis dengan biru sistem, D-495); 2026-11-28 (D-452: CP per elemen, KKA, kepanduan, AN untuk MI; sebelumnya: shadcn/studio Pro dan gaya Hugeicons Pro, D-434; R0-03: stack lama dihapus, stack baru D-388…D-409; transisi Bahasa Inggris D-410)
+- **Terakhir diperbarui:** 2026-12-13 (konfigurasi lebih dulu dan wewenang staf yang bisa diubah, D-314, D-338, D-557, D-561; ringkasan Game kelas adalah informasi sesi, tidak pernah menjadi bukti, D-172 dan D-532; ide dari pihak lain, D-550); 2026-11-30 (pustaka sesuai D-503, file studio sesuai D-494, pola interaksi ditautkan); 2026-11-29 (RS-26: tampilan modern minimalis dengan biru sistem, D-495); 2026-11-28 (D-452: CP per elemen, KKA, kepanduan, AN untuk MI; sebelumnya: shadcn/studio Pro dan gaya Hugeicons Pro, D-434; R0-03: stack lama dihapus, stack baru D-388…D-409; transisi Bahasa Inggris D-410)
 - **Pembaca:** setiap pengembang atau agen baru yang bergabung dengan SIGRAK, sebelum membaca dokumen lain. PDF berbahasa Indonesia ini, `docs/pdf/developer-handbook.pdf`, adalah satu bacaan lengkap untuk pengembang baru (D-361).
 - **PDF berbahasa Indonesia:** `docs/pdf/developer-handbook.pdf`, diterjemahkan di `docs/pdf/src/developer-handbook.md`
 
@@ -143,7 +143,7 @@ Staf memakai konsol terpisah di `admin.sigrak.com` (dibangun ulang di stack baru
 
 - **Dibangun:** tiga peran staf, `admin`, `support`, dan `content` (D-167). Satu perintah baris perintah membuat admin pertama di sebuah server.
 - **Didesain:** sebelas peran, semuanya aktif sejak awal (D-339): Pemilik (`owner`), Admin (`admin`), Validator (`validator`, Tim Validasi SIGRAK), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), dan Teknis (`engineer`). Satu orang boleh memegang beberapa peran, masing-masing dengan cakupannya sendiri, sehingga `staff_role_assignments` menggantikan `staff_users.role`. Harga dan model AI berpindah dari admin ke pemilik.
-- **Wewenang tetap di kode, cakupan berupa data.** Admin hanya mengubah cakupan setiap orang: wilayah (provinsi, kabupaten, kecamatan) atau daftar sekolah tertentu, jenjang (SD/MI), dan bidang (kelompok mapel atau agama). Perubahan cakupan dicatat (D-338). Konsol menampilkan matriks yang hanya bisa dibaca di halaman "Peran" (D-481); matriks wewenang yang bisa diubah ditolak (D-314).
+- **Wewenang dan cakupan bisa diubah.** Kode menyimpan daftar wewenang dan matriks awal. Di halaman "Peran", Pemilik dan Admin mengubah wewenang tiap peran dan cakupan setiap orang: wilayah (provinsi, kabupaten, kecamatan) atau daftar sekolah tertentu, jenjang (SD/MI), dan bidang (kelompok mapel atau agama) (D-314, D-338, D-481). Pengamannya: Admin tidak pernah mengubah peran, wewenang, atau cakupannya sendiri, juga tidak mengubah peran Pemilik; setiap perubahan oleh orang selain Pemilik menunggu persetujuan Pemilik (D-561); setiap perubahan dicatat dan bisa dipulihkan (D-560). Rinciannya ada di `configuration-model.md` §13.
 - **Pemisahan tugas.** Validator tidak pernah mengesahkan hasil kerjanya sendiri (D-339). Orang yang mencatat pembayaran bukan orang yang mengonfirmasinya (D-340).
 - **Akses Support** ke tampilan sebuah sekolah bersifat baca-saja, dicakup oleh MoU yang ditandatangani setiap sekolah, dengan data agama dan kesehatan disembunyikan; Tim SIGRAK menyimpan satu baris internal per sesi bantuan, bukan per halaman, dan tidak ada log yang ditampilkan ke sekolah (D-341). Ini menggantikan akses yang diberikan sekolah dengan batas waktu, yang semula diusulkan di `docs/drafts/internal-roles.md` §4.
 - **Masuk dua faktor** memakai aplikasi autentikator (TOTP). Wajib untuk Pemilik dan Admin, opsional untuk staf lain; tidak ada kode pemulihan, dan admin mengatur ulang 2FA yang hilang, dengan setiap pengaturan ulang dicatat (D-343).
@@ -632,7 +632,7 @@ Kepala sekolah dan pengawas bisa berkomentar di dokumen mana pun (`document_comm
 
 **Siapa:** Tim SIGRAK.
 
-**Konsol.** Konsol staf di akar `admin.sigrak.com`, dengan halaman masuk di `/masuk`, di balik guard `staff` dan Cloudflare Access; tampilan operasional berada di balik guard yang sama di host yang sama (D-055, D-164). Fase R2 membangunnya ulang di stack baru. Wewenang staf ditetapkan di kode dan ditampilkan di halaman "Peran" yang hanya bisa dibaca (D-314, D-481).
+**Konsol.** Konsol staf di akar `admin.sigrak.com`, dengan halaman masuk di `/masuk`, di balik guard `staff` dan Cloudflare Access; tampilan operasional berada di balik guard yang sama di host yang sama (D-055, D-164). Fase R2 membangunnya ulang di stack baru. Pemilik dan Admin mengubah wewenang dan cakupan staf di halaman "Peran"; perubahan oleh Admin menunggu persetujuan Pemilik (D-314, D-481, D-561).
 
 | Fitur konsol | Status | Keputusan |
 |---|---|---|
@@ -740,6 +740,10 @@ File yang memuat data pribadi murid tetap di disk VPS di Indonesia, di volume ap
 ### 5.8 Batas keamanan secara ringkas
 
 Tiga guard dengan tabel terpisah dan cookie khusus host; hanya dengan login; tenancy gagal-tertutup dengan batasan sekolah di aplikasi dan row-level security di database (D-398), policy di setiap aksi, dan satu tes IDOR per sumber daya; peran dari keanggotaan; aturan data sensitif (bagian 2.6); kunci AI yang hanya bisa ditulis; privasi prompt; keluaran AI hanya dirender sebagai teks; isolasi ujian; file game tanpa jaringan; perenderan PDF tanpa akses jaringan; WAF Cloudflare dan tanpa IP publik. Tabel lengkapnya datang bersama dokumen arsitektur R4.
+
+### 5.9 Konfigurasi lebih dulu
+
+SIGRAK diatur dari panel, dengan sesedikit mungkin nilai yang dipatok di kode (D-557). Setiap pengaturan (sakelar fitur, batas, teks di layar, templat, wewenang peran) adalah entri di satu registri. Entri itu mencatat kunci, tipe, nilai bawaan di kode, tingkat yang diizinkan, siapa yang boleh mengubah, dan ada atau tidaknya pratinjau. Nilai bisa diatur secara global, per wilayah, per sekolah, atau per pengguna; tingkat terdekat yang menang, kecuali tingkat di atasnya menguncinya (D-558). Kode membaca pengaturan lewat registri, tidak pernah dari nilai yang dipatok, dan fitur baru mendaftarkan pengaturannya di sana lebih dulu. Perubahan oleh staf selain Pemilik menjadi usulan yang disetujui Pemilik (D-561). Setiap perubahan punya ringkasan, riwayat versi, dan pemulihan (D-560). Hanya enkripsi, rahasia server, dan penyetelan server yang tetap di kode dan env; env menang bila keduanya ada (D-431). Batas hukum dan pengaman keamanan adalah pengaturan yang hanya diubah Pemilik; Pemilik selalu memakai 2FA (D-568). Modelnya ada di `configuration-model.md`, daftar pengaturannya di `settings-inventory.md`. Seluruh sistem ini dibangun sebelum R5 (D-566).
 
 Bacaan lanjutan: dokumen stack yang rinci (arsitektur, penyiapan server, standar kode, ekspor dan lokalisasi, pemantauan, penyiapan lokal) ditulis ulang untuk stack baru di fase R4. Keputusan: D-048…D-055, D-074…D-083, D-093, D-094, D-163, D-164, D-388…D-391, D-398…D-400, D-402.
 
@@ -1133,10 +1137,10 @@ Keputusan disimpan di file bidang dalam `docs/agent/decisions/`; `docs/agent/DEC
 | D-286…D-296 | Asesmen dan rapor | Pindai LJK, cakupan luring, bobot, remedial, kunci leger, Bank Soal, blok LKPD |
 | D-297…D-307 | Kelas Saya | Piket, kas kelas, sumbangan, tabungan, Kehadiran, draf, katalog, perpindahan |
 | D-308…D-313 | Portal supervisi | PKKS, pengajuan sekolah binaan, tindak lanjut, Pengingat, saran nilai |
-| D-314…D-321 | Konsol | Peran tetap, model AI per tujuan, kesehatan sistem, konsol kurikulum, retensi |
+| D-314…D-321 | Konsol | Matriks peran yang bisa diubah, model AI per tujuan, kesehatan sistem, konsol kurikulum, retensi |
 | D-322…D-328 | Penutup peningkatan aplikasi lama | Yang tidak dibawa, kalender Jawa Tengah, instrumen daerah, tata letak LJK, adapter konsol |
 | D-329…D-337 | LKPD | Pola bertahap, QR, sesi murid nanti, Gelombang 1, konteks lokal, embed |
-| D-338…D-343 | Peran internal | Cakupan, sebelas peran, pembayaran, akses support, mitra, 2FA |
+| D-338…D-343 | Peran internal | Wewenang dan cakupan yang bisa diubah, sebelas peran, pembayaran, akses support, mitra, 2FA |
 | D-344…D-351 | Lanskap asesmen | Peta Asesmen, instrumen, AI tanpa data murid, GPK, luring, Gelombang A |
 | D-352…D-359 | Fondasi kebijakan | Posisi, kekuatan aturan, versi, Profil Jenjang, taksonomi, panel, KMA 512 |
 | D-360…D-362 | Repositori dan dokumen | Merek lama dihapus, buku panduan ini, ringkasan riset |
