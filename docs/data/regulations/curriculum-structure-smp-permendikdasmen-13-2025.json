@@ -56,7 +56,8 @@
       "Seni, Budaya, dan Prakarya lists eight options in the table; stored as one subject with options (one per student, footnote b).",
       "group: required = Mata Pelajaran Wajib; elective = Mata Pelajaran Pilihan; muatan_lokal = Muatan Lokal row (printed below Koding dan Kecerdasan Artifisial, outside the 'Mata Pelajaran Pilihan' heading row).",
       "Footnote letters are the same in Tabel 6 and 7 (a agama, b seni/prakarya, c Koding dan Kecerdasan Artifisial, d Muatan Lokal); each table keeps its own footnotes map because the JP figures differ."
-    ]
+    ],
+    "task": "RS-46"
   },
   "transition": {
     "smp_mts": {

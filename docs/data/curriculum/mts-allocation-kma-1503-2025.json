@@ -28,7 +28,8 @@
   "verification": {
     "verified": false,
     "date": "2026-12-13",
-    "method": "Each table read from the scanned page images (rendered at 110 dpi, table areas re-read at 150 dpi). Per grade, the build script recomputes the required-subject sums and the derived ranges with muatan lokal and the elective, and compares them with the printed total rows; it also sums the printed row totals. One printed row total and one printed range bound do not add up (source_quirks). Not yet pre-checked: D-447 pre-check in RS-46 part d (separate run), then Tim Validasi SIGRAK (D-547)."
+    "method": "Each table read from the scanned page images (rendered at 110 dpi, table areas re-read at 150 dpi). Per grade, the build script recomputes the required-subject sums and the derived ranges with muatan lokal and the elective, and compares them with the printed total rows; it also sums the printed row totals. One printed row total and one printed range bound do not add up (source_quirks). Not yet pre-checked: D-447 pre-check in RS-46 part d (separate run), then Tim Validasi SIGRAK (D-547).",
+    "task": "RS-46"
   },
   "structure_intro": {
     "text": "Struktur Kurikulum pada Madrasah Tsanawiyah (MTs) ditetapkan oleh Kepala MTs dengan memuat seluruh muatan kurikulum sebagaimana diuraikan pada BAB II. Ketentuan minimum Struktur Kurikulum pada MTs yaitu:",
@@ -61,9 +62,9 @@
       "pjok",
       "informatika",
       "seni_budaya_prakarya",
-      "koding_ka"
+      "koding_kecerdasan_artifisial"
     ],
-    "note": "General subjects use the SMP rule sets (CP phase D from Kepka BSKAP 046/H/KR/2025), D-620. PAI subjects and Bahasa Arab come from SK Dirjen Pendis 9941/2025."
+    "note": "General subjects use the SMP rule sets (CP phase D from Kepka BSKAP 046/H/KR/2025), D-620. PAI subjects and Bahasa Arab come from SK Dirjen Pendis 9941/2025. Keys in this list are the SMP structure keys; this file's own unit for KKA is `koding_ka`, as in the MI allocation."
   },
   "notes": {
     "art_craft_choice": "Madrasah menyediakan minimal 1 (satu) jenis seni atau prakarya (seni musik, seni rupa, seni teater, seni tari, dan/atau prakarya). Peserta Didik memilih 1 (satu) jenis seni atau prakarya (seni musik, seni rupa, seni teater, seni tari, atau prakarya). [Tabel 6-8, note a]",

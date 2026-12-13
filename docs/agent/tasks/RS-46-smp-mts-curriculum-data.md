@@ -1,12 +1,12 @@
 # RS-46 — SMP/MTs curriculum data (draft)
 
 - **Phase:** R (side task)
-- **Status:** in-progress (part a)
+- **Status:** in-progress (part a done in #147; part b next)
 - **Tier:** high (curriculum data, D-542)
 - **Owner:** rs/rs-46-smp-mts-curriculum-data
 - **Agents and skills:** orchestrator, business-analyst (extraction and D-447 pre-check), qa (review); skills `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review` (D-540)
 - **Approver:** owner for the profiles; Tim Validasi SIGRAK for curriculum data (D-541, D-547)
-- **Approving PR:** — (one PR per part; part a: this claim PR)
+- **Approving PR:** one PR per part; part a: #147
 - **Depends on:** RS-45 (done, #141), D-520, D-524, D-618, D-619
 - **Can run in parallel with:** RS-73 part d (#143; no shared files, `app/configuration` untouched)
 - **Context budget:** large overall, so split into parts a–d (D-556); each part medium (100–200K) with extraction and checks in sub-agents
@@ -28,7 +28,7 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 
 | Part | Scope | Status |
 |---|---|---|
-| a | `docs/data/profiles/smp.json`, `mts.json`; CP phase D (general, religion SMP, PAI/Arabic MTs); SMP structure and JP; MTs allocation from KMA 1503 | in-progress |
+| a | `docs/data/profiles/smp.json`, `mts.json`; CP phase D (general, religion SMP, PAI/Arabic MTs); SMP structure and JP; MTs allocation from KMA 1503 | done (#147) |
 | b | TP/ATP `SIGRAK-SMP-2026-R1`, `SIGRAK-MTS-2026-R1` | todo |
 | c | MTs Kemenag subjects in `subjects.json`; `docs/data/tka/kerangka-tka-smp.json` (Perka BSKAP 047/H/AN/2025) | todo |
 | d | D-447 pre-check of parts a–c (business-analyst), flags in `docs/drafts/data-precheck/` | todo |
@@ -47,10 +47,20 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 
 ## Done when (part a)
 
-- [ ] Every file has a source block (title, section, pages, SHA-256 of the source PDF) and `status: draft`
-- [ ] Profiles validate against the `sd.json`/`mi.json` shape and the app's profile loader tests still pass
-- [ ] qa review in the PR body; data waits for part d before leaving `draft`
+- [x] Every file has a source block (title, section, pages, SHA-256 of the source PDF) and `status: draft`
+- [x] Profiles validate against the `sd.json`/`mi.json` shape and the app's profile loader tests still pass
+- [x] qa review in the PR body; data waits for part d before leaving `draft`
 
 ## Result
 
-—
+**Part a (#147):** seven draft files — `smp.json`, `mts.json`; CP Fase D for 17 general SMP subjects (71 outcomes, all matched word for word by qa), six SMP religions (32 outcomes, transcribed from page images of the scanned BKPDM 020/2026), five MTs Kemenag subjects (36 outcomes); SMP JP tables (Tabel 6–7, sum checks pass) and MTs allocation (KMA 1503 Tabel 6–8, from page images). Printed source errors are kept as printed and listed in each file (`source_anomalies`, `source_quirks`, `open_points`) for part d. `policy_profile.spec.ts` now resolves SMP/MTs. qa: pass with notes at `3617f99e`; notes 1–3 and 5 fixed or documented.
+
+**Follow-ups:**
+- Part b, c, d as in *Parts*. Part c adds the new subject codes `IPA`, `IPS`, `INF`, `PKY` (four Prakarya branches; open: one shared code for "Seni, Budaya, dan Prakarya"?) to `subjects.json`.
+- Code task (medium): importers for the new datasets (`cp_umum_smp`-style keys, `curriculum_structure_smp`, `mts_allocation`) and their entries in `defaultCurriculumFiles`; `ProfileVersion.homeroom_jtm_default` typed `number | null`.
+- D-522 features (QR and per-lesson attendance, poin tata tertib, BK, face attendance) have no field in the profile shape; they belong in the configuration registry per level (RS-73…RS-77) and RS-47's designs.
+- Tim Validasi: SMP tables are titled "SMP/MTs" but D-620 takes MTs from KMA 1503; MTs Akidah Akhlak grade IX printed 64 (stored 96 from the printed total).
+
+## Next session
+
+Part b: TP/ATP `SIGRAK-SMP-2026-R1` and `SIGRAK-MTS-2026-R1` in the SIGRAK format (shape of `sigrak-sd-2026-r1-umum.json` and `sigrak-mi-2026-r1.json`), from the part a CP and JP files; split per subject group across sub-agents; medium tier review by qa.

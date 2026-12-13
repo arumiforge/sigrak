@@ -80,7 +80,7 @@
         },
         {
           "field": "cocurricular_jp_source",
-          "reason": "Dibaca dari Permendikdasmen 13/2025 Tabel 6-7 (hlm. 17-19): semua mata pelajaran wajib, termasuk Bahasa Inggris, punya JP kokurikuler; KKA dan muatan lokal '-'. Nilai baru 'all_compulsory', perlu dicek pada pre-check D-447"
+          "reason": "Dibaca dari Permendikdasmen 13/2025 Tabel 6-7 (hlm. 16-19, PDF 22-25): semua mata pelajaran wajib, termasuk Bahasa Inggris, punya JP kokurikuler; KKA dan muatan lokal '-'. Nilai baru 'all_compulsory', perlu dicek pada pre-check D-447"
         }
       ]
     }
