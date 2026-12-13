@@ -37,7 +37,12 @@ One place for each feature's real state (D-546): `docs/agent/feature-inventory.m
 
 ## Pilot record (RS-63)
 
-Filled in at the end.
+- **Shape:** one dynamic workflow (`rs60-feature-inventory`), 6 agents in 3 phases: 3 `product-manager` readers (one per area: foundation and console, school year and curriculum, teaching features) returned rows as structured output; 1 `product-manager` skeptic checked every built/partial and tests/staging claim against code and tests, merged duplicates and wrote the inventory; 1 `technical-writer` cleaned the English handbook and returned a change list; 1 `technical-writer` mirrored it in the Indonesian source. The `qa` review ran afterwards as a separate agent outside the workflow (7 agents in all).
+- **Tokens:** workflow agents 538K in all (129K, 82K, 66K, 76K inventory and handbook-en; 74K skeptic; 112K handbook-id); main session about 90K (estimate; the client shows no exact count), well under the 300K budget (D-556). Most of the cost is each agent re-reading the decision files and handbook sections.
+- **Time:** claim PR 10:46 UTC; workflow 8 min 25 s of wall time (2 agents at a time); inventory, handbook and PDF committed by 11:00; review after.
+- **Role agents:** yes. Every workflow agent ran as a role agent from `.claude/agents/` through `agentType` and used only tools in its `tools` list (Bash, Read, Write, StructuredOutput). The `technical-writer` agents edited through Bash scripts rather than Edit, which the `tools` list allows; write scope is therefore not enforced by the tool list alone and needs RS-59's permission rules.
+- **Scope kept:** each agent was told its one file; the diff touches only this task's outputs. No agent committed or pushed.
+- **Findings:** the readers' rows needed 7 corrections and 3 merges by the skeptic (mostly verification levels and removed IDs carried over from the handbook), so the verify stage is worth keeping. The handbook had 65 removed-ID citations in English and 81 in Indonesian (not 72); all are resolved. A serial English → Indonesian step kept both languages aligned. The PDF build needs `executablePath` for the preinstalled Chromium in cloud sessions (Playwright version mismatch); a local copy of the script was used, the script itself was not changed.
 
 ## Result
 
