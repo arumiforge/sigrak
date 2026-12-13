@@ -1,0 +1,208 @@
+# Feature inventory
+
+One place for each feature's real state (D-546). Every R5 slice updates its rows in its PR. The developer handbook describes the rules and links here instead of claiming build status. Generated 2026-12-13 by RS-60 from the code on `main` at that date; only code now in the repository counts (Phase R rebuilt everything).
+
+## Status values
+
+| Column | Value | Meaning |
+|---|---|---|
+| Impl. | planned | No code on the new stack |
+| Impl. | partial | Some code in `app/`, `inertia/`, `database/` or `start/`, but not the whole feature as decided |
+| Impl. | built | The decided v1 scope is coded |
+| Verified | none | No tests cover it |
+| Verified | tests | Japa tests in `tests/` cover it |
+| Verified | staging | Tests, and a trial on a live server is recorded (e.g. `sigrak-1` in `docs/server/panduan-sigrak-1.md`, a task Result) |
+| Req. | open | Owner questions not answered |
+| Req. | draft | In `docs/drafts/` or a decision marked open |
+| Req. | decided | Accepted decisions or `docs/final/` cover it |
+
+## Summary
+
+| Group | Built | Partial | Planned | Rows |
+|---|---|---|---|---|
+| Platform and foundation | 5 | 0 | 0 | 5 |
+| Accounts and access | 4 | 2 | 1 | 7 |
+| Internal console | 6 | 5 | 1 | 12 |
+| Configuration system | 1 | 2 | 3 | 6 |
+| Public site, trial and billing | 2 | 2 | 2 | 6 |
+| Policy foundation | 1 | 3 | 6 | 10 |
+| School year and curriculum | 9 | 5 | 4 | 18 |
+| AI content | 2 | 2 | 9 | 13 |
+| In class | 0 | 0 | 5 | 5 |
+| Attendance | 0 | 0 | 2 | 2 |
+| Assessment and reports | 0 | 1 | 7 | 8 |
+| TKA exam | 0 | 1 | 1 | 2 |
+| Portals | 0 | 1 | 5 | 6 |
+| Total | 30 | 24 | 46 | 100 |
+
+## Platform and foundation
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Tenancy and row-level security (school scope, tenant transactions, app login without BYPASSRLS) | built | tests | decided | D-010, D-048, D-470, D-489 | `app/tenancy`, `database/migrations/1764300000001_create_tenancy_roles.ts`, `1764300000004_enable_school_row_level_security.ts`, `1764712000001_harden_app_login_access.ts` | handbook §2.1, §6.1; `docs/final/data-model.md`; R1-01, R3-12 | `tests/functional/tenancy`; no live trial with school data recorded |
+| Three hosts and guards (app, ujian, admin) with health checks | built | staging | decided | D-048, D-164, D-088 | `start/routes.ts`, `app/healthz` | handbook §2.4, §9.4 | `sigrak-1` at S9, all hosts answering (`panduan-sigrak-1.md`, 2 Dec, version `b8059475`) |
+| Regions tree, national region import and Perubahan wilayah review | built | tests | decided | D-456, D-466, D-492 | `app/regions`, `start/routes/regions.ts`, `database/migrations/1764320000001_extend_regions_to_tree.ts`, `inertia/pages/admin/region_changes.tsx` | handbook §4.1 step 1; R1-04; `docs/drafts/regional-layers.md` §2, §8 | region_tree, national_import, region_changes specs |
+| School directory (NPSN lookup) and directory import | built | tests | decided | D-169, D-170 | `app/regions/school_directory.ts`, `app/regions/school_directory_importer.ts`, `inertia/pages/admin/school_directory.tsx` | handbook §4.1; R1-04 | directory_import.spec.ts; data for Kudus, Pati, Jepara only |
+| Error reporting to GlitchTip (server and browser relay, scrubbing) | built | tests | decided | D-403, D-487 | `app/error_reporting` | handbook §9.4; R3-07 | GlitchTip 7 (#116) not yet tried on `sigrak-1` (R3-10) |
+
+## Accounts and access
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| School sign-in, sign-out and password reset | partial | tests | decided | D-183, D-612, D-479, D-469 | `app/accounts`, `app/controllers/school/session_controller.ts`, `password_reset_controller.ts`, `start/routes/auth.ts` | handbook §2.5, §4.1 step 5; R1-05 | email sign-in and reset built; username sign-in, first-sign-in password change, D-612 session and common-password rules in RS-92 |
+| Self sign-up with email confirmation and early access (applications, approval, regional invitations, Turnstile, beta month) | built | tests | decided | D-498, D-502, D-504, D-459, D-469 | `app/early_access`, `app/accounts/sign_up.ts`, `app/accounts/email_confirmation.ts`, `start/routes/early_access.ts` | handbook §4.1, §4.10; R1-05 | `tests/functional/early_access`, accounts/email_confirmation |
+| Invitations (console invites first operator or principal; operator invites teachers on Guru, resend and cancel) | partial | tests | decided | D-182, D-611 | `app/accounts/invitations.ts`, `app/controllers/school/teachers_controller.ts`, `app/controllers/school/invitation_controller.ts`, `start/routes/console.ts` | handbook §4.1 steps 3, 4, 6 | email invitations built; WhatsApp link and username accounts (D-611) in RS-92 |
+| Akun page (profile, password, display settings, sidebar) | built | tests | decided | D-183, D-505 | `app/accounts/settings.ts`, `app/accounts/display_settings.ts`, `app/controllers/school/account_controller.ts`, `inertia/pages/accounts/account.tsx` | handbook §4.1 step 5 | display_settings, sidebar_setting specs |
+| Role switch across memberships | built | tests | decided | D-010, D-182 | `app/accounts/memberships.ts`, `app/tenancy/active_membership.ts`, `app/controllers/school/role_switch_controller.ts` | handbook §4.1 step 7 | role_switch.spec.ts |
+| School IP allowlist for schools behind one public IP | built | tests | decided | D-479 | `app/staff/ip_allowlist.ts`, `start/routes/console.ts` | handbook §4.1 step 5 | staff/ip_allowlist.spec.ts |
+| First-run onboarding (3 steps) and teacher transfer (Pindah Sekolah) | planned | none | decided | D-307 | — | handbook §4.1; `docs/final/product-concept.md` | no task yet; comes with the R5 slices |
+
+## Internal console
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Staff sign-in and two-factor sign-in (TOTP, required for Pemilik and Admin) | built | staging | decided | D-343, D-568, D-612 | `app/staff/two_factor.ts`, `app/staff/staff_sessions.ts`, `start/routes/two_factor.ts`, `app/controllers/staff/session_controller.ts` | handbook §2.3, §4.10; R2-02 | owner console account and 2FA set up on `sigrak-1` (`panduan-sigrak-1.md` step 7, `b8059475`); staff/two_factor.spec.ts |
+| Staff accounts, eleven roles with scopes, first owner command, activity log | partial | tests | decided | D-339, D-338, D-314, D-611, D-619 | `app/staff`, `start/routes/staff.ts`, `inertia/pages/console/staff.tsx`, `access_matrix.tsx`, `activity_log.tsx` | handbook §2.3, §4.10; R2-01 | roles, scopes, grant and revoke built; Peran matrix read-only, editable powers with Admin safeguards in RS-74 |
+| Schools and users in the console (school detail, invitations, trial and beta per school and user) | built | tests | decided | D-469, D-481, D-498 | `app/controllers/staff/schools_controller.ts`, `users_controller.ts`, `app/accounts/console.ts`, `start/routes/console.ts` | handbook §4.1 step 2, §4.10 | console_pass, accounts/trial specs |
+| Minta Bantuan (help requests) and support view of a school | built | tests | decided | D-320, D-341, D-469 | `app/help`, `start/routes/help.ts` | handbook §2.3, §4.10 | `tests/functional/help` |
+| Problem bank, Bank Praktik Baik and forum | partial | tests | decided | D-439, D-453, D-454, D-461 | `app/problems`, `start/routes/problems.ts` | handbook §4.10; R2-07; `docs/drafts/plane-integration.md` (RS-07) | console pages built; Plane push and status back not coded (RS-07 in review) |
+| Kesehatan Sistem (queues, failed jobs, disk, backup, services) | built | tests | decided | D-316 | `app/system_health`, `start/routes/system_health.ts` | handbook §4.10; R2-04 | no live check recorded |
+| Publishing: targeted Kabar, Acara, Cerita Sekolah, contact inbox | built | tests | decided | D-319, D-509, D-510 | `app/publishing`, `start/routes/publishing.ts` | handbook §4.10; R2-05 | `tests/functional/publishing` |
+| School maps (map trial with tile archives, Sebaran and Peta sekolah) | partial | tests | decided | D-437, D-492, D-493, D-170 | `app/maps`, `start/routes/maps.ts` | handbook §4.1, §4.10 | only `/peta-uji-coba` and tile archive publishing; Sebaran sekolah with Excel and a published school map not rebuilt |
+| Command palette and recent items (app and console) | partial | tests | decided | D-506, D-565 | `app/palette`, `start/routes/palette.ts` | handbook §4.10 | search and recent items built; palette over settings and actions in RS-77 |
+| Saved table views | built | tests | decided | D-510 | `app/table_views`, `start/routes/table_views.ts` | handbook §8.2 | `tests/functional/table_views` |
+| Console structure and school settings (service groups, favourites, logs, approval inbox, Pengaturan sekolah) | partial | tests | decided | D-565, D-569 | `app/staff/console_home.ts`, `app/controllers/staff/home_controller.ts` | handbook §5.9; RS-77 | console home only (console_pass.spec.ts); rest in RS-77 |
+| Console Validator for Tim Validasi | planned | none | decided | D-547 | — | BACKLOG RS-62 | RS-62, start of R5 |
+
+## Configuration system
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Settings registry, resolver and settings service | partial | tests | decided | D-557, D-558, D-570, D-568 | `app/configuration/registry`, `app/configuration/resolve.ts`, `app/configuration/settings.ts` | handbook §5.9; `docs/drafts/configuration-model.md`, `settings-inventory.md`; RS-73 | parts a to c done; remaining entries and readers in RS-73 part e |
+| Change flow: Ringkasan perubahan and Persetujuan with Pemilik approval | partial | tests | decided | D-561, D-571, D-560 | `app/configuration/changes.ts`, `app/controllers/staff/setting_changes_controller.ts`, `app/controllers/school/approvals_controller.ts` | handbook §5.9; RS-73 part b | built for console writes and trial length; operator propose screens (RS-73 e) and Persetujuan item types (RS-77) pending |
+| Version history, restore, scheduled changes and the school's settings log | planned | none | decided | D-560, D-562 | — | RS-73 part d | next |
+| Settings packages from staging to production | planned | none | decided | D-567 | — | RS-73 part f | with the secret scan test and doc sync |
+| Integrations and secrets (mail, storage, Turnstile, AI keys, chatbot provider) | built | tests | decided | D-572, D-315, D-326, D-393 | `app/integrations`, `app/configuration/secrets.ts`, `start/routes/integrations.ts` | handbook §4.10, §5.9; R2-03; RS-73 part c | console test mail received on `sigrak-1` (2 Dec), before the part c rewrite, so current code not tried live; AI model per purpose is under AI content |
+| Feature switches, UI text overrides and editable templates | planned | none | decided | D-559, D-563, D-564 | — | BACKLOG RS-74, RS-75, RS-76 | after RS-73 |
+
+## Public site, trial and billing
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Public site (home, Fitur, Harga, role and level pages, Kabar, Acara, Cerita, contact, demo, sitemap) | partial | staging | decided | D-435, D-459, D-503, D-507, D-509 | `app/publishing/site.ts`, `inertia/pages/public`, `start/routes/publishing.ts` | handbook §2.5; `docs/drafts/marketing-site.md`; UX-12 | `sigrak.com` open on `sigrak-1`; UX-12 partial, new copy RS-52, SMP/MTs pages RS-48 |
+| Legal pages (Syarat Penggunaan, Kebijakan Privasi, Perlindungan Data Murid) with versioned publishing | built | tests | draft | D-444, D-459, D-460 | `app/publishing/legal.ts`, `inertia/pages/console/legal_pages.tsx`, `inertia/pages/public/legal.tsx` | RS-06; handbook §2.5 | publishing built; texts in RS-06 review, lawyer review before launch; RS-54 adds per-teacher figures |
+| Trial (flexible length, school extension, beta month) | built | tests | decided | D-459, D-469, D-481, D-498 | `app/accounts/trial.ts`, `database/migrations/1764330000002_add_account_and_trial_columns.ts`, `1764390000002_add_school_trial_extension.ts` | handbook §4.10 | accounts/trial.spec.ts |
+| Subscriptions, add-ons, plan mapping, manual payment (QRIS) and Mode Contoh | planned | none | decided | D-157, D-091, D-340, D-395, D-500 | — | handbook §4.10; BACKLOG P5-10, P4-09 | P5-10 (R5); plan mapping design P4-09 todo |
+| Partner programme (referral codes, partner reports) | planned | none | open | D-342 | — | handbook §2.3, §4.10 | terms and rewards wait for a later task |
+| Chatbot (public without AI, school chatbot on owner keys) | partial | none | decided | D-393, D-394, D-443, D-460 | `app/integrations/chatbot.ts` | `sigrak-ai` skill; BACKLOG R5 | only provider settings and keys; the chatbot comes with its R5 slice |
+
+## Policy foundation
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Layer model (national, region, school packages, resolver, proposals) | partial | tests | decided | D-353, D-456, D-466, D-380 | `app/layers`, `start/routes/layers.ts`, `database/migrations/176435000000*` | handbook §3.1; `docs/drafts/regional-layers.md`; R1-07 | extracurricular and calendar as domains; layers national, province, regency, district, school; muatan lokal, supervision and format domains wait (RS-18, RS-68) |
+| Rule strength (Wajib, Disarankan, Contoh, Bebas) and block, warn, hint behaviour | partial | tests | decided | D-353, D-230, D-232 | `app/curriculum/subjects_for_grade.ts`, `app/curriculum/import/importers/structure.ts` | handbook §3.2; `docs/drafts/policy-innovation-layers.md` | single cases only (compulsory subject, muatan lokal cap stored at import); no generic reader or form labels; with P5-04 |
+| Policy profile per school year (curriculum version resolver) | built | tests | decided | D-355, D-378, D-354 | `app/curriculum/policy/policy_profile_resolver.ts`, `app/curriculum/school_year.ts` | handbook §3.3; R1-03 | curriculum/policy_profile.spec.ts |
+| Versioned rule sets and regulation registry (regulations, rule_sets, rules tables) | planned | none | decided | D-354, D-355, D-203 | — | handbook §3.3; BACKLOG deferred list | no tables; registry draft `docs/data/taxonomy/regulations.json` (P4-22); P5-09 or own slice |
+| Kabar Regulasi (notice to schools on a new rule set) | planned | none | decided | D-354 | — | handbook §3.3; BACKLOG deferred list | P5-09 or own slice |
+| Profil Jenjang and levels (SD, MI as data; level service) | partial | tests | decided | D-356, D-378, D-618, D-368 | `app/levels`, `app/curriculum/policy/level_profiles.ts`, `docs/data/profiles` | handbook §3.4; RS-45 | levels table, phases and level service (levels.spec.ts); profile table, console editing and D-368 switch wait for P5-09; SMP/MTs RS-46 |
+| Master taxonomy (facets A to H) | planned | none | decided | D-357, D-547 | — | handbook §3.5; `docs/data/taxonomy/` | seed JSON draft, owner review P4-22 via RS-61; no app code |
+| Dasar Kebijakan panel on documents | planned | none | decided | D-358, D-357 | — | handbook §3.6 | starts with RPM in P5-04 |
+| Cek Keselarasan (alignment check on save and review) | planned | none | decided | D-358, D-353 | — | handbook §3.6 | starts with RPM in P5-04 |
+| KBC fields for MI (Tema KBC, Materi Insersi) and SD switch | planned | none | decided | D-359, D-368 | — | handbook §3.7; `religious-education.md` | RPM wizard fields in P5-04; SD switch with P5-09 |
+
+## School year and curriculum
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Academic years (Tahun Ajaran) | built | tests | decided | D-241 | `app/school_year`, `start/routes/school_year.ts`, `database/migrations/1764340000001_create_academic_years_table.ts` | handbook §4.2; R1-06 | academic_years.spec.ts; smoke run on a local production build (R3-12), not on `sigrak-1` |
+| Classes and copy classes into a new year | built | tests | decided | D-241, D-242, D-243 | `app/school_year/classes.ts`, `app/school_year/copy_classes.ts`, `start/routes/school_year.ts` | handbook §4.2; R1-06 | classes, copy_classes specs; principal and teacher read views not built |
+| Teaching assignments (guru mapel, homeroom) | built | tests | decided | D-240 | `app/school_year/assignments.ts`, `app/school_year/teachers.ts` | handbook §4.2; R1-06 | classes.spec.ts; "Tidak diajarkan lagi" waits for school subject switches |
+| Subjects of a class (compulsory list per grade) | partial | tests | decided | D-230, D-204, D-410, D-452 | `app/school_year/class_subjects.ts`, `app/curriculum/subjects_for_grade.ts` | handbook §4.2; R1-03 | national compulsory list only; `school_subjects` and region local content not built |
+| School subject switches page and muatan lokal cap warning | planned | none | decided | D-230, D-231, D-232, D-538 | — | handbook §4.2; R1-03 Result | no `school_subjects` migration or page; local content as layer domain (RS-18) |
+| Class timetable (Jadwal) with clash and JP checks, teacher view | built | tests | decided | D-247, D-248, D-249, D-250, D-251 | `app/timetable`, `start/routes/timetable.ts`, `database/migrations/1764370000001_create_timetable_slots_table.ts` | handbook §4.2; R1-09, R2-13 | slots.spec.ts; principal view and copying a day or class not built |
+| Draft timetable generator (Susun draf jadwal) | built | tests | decided | D-262, D-381 | `app/timetable/draft_generator.ts`, `draft_job.ts`, `drafts.ts` | handbook §4.2; R1-09 | drafts.spec.ts |
+| School calendar (Kaldik): events, class events, hide, proposals, effective days | built | tests | decided | D-380, D-258, D-259, D-323, D-260 | `app/calendar`, `start/routes/calendar.ts`, `database/migrations/176436000000*` | handbook §4.2; R1-08 | pages, effective_days specs; conflict rules for supervision and Agenda wait (P5-09) |
+| Calendar change impact preview on RPM meetings | partial | tests | decided | D-261 | `app/calendar/calendar_changes.ts` | handbook §4.2; BACKLOG deferred list | notice and shift preview built (calendar/pages.spec.ts); RPM meeting count waits for meetings (P5-04) |
+| National holidays and region calendars in the console (import, check, activate) | built | tests | decided | D-253, D-254, D-255, D-257, D-323 | `app/calendar/controllers`, `commands/calendar_import.ts`, `start/routes/calendar.ts` | handbook §4.2; R1-08 | import, carry_over specs; calendar data still draft (RS-61) |
+| Grade-scoped holidays, gate times and special school days | planned | none | decided | D-602 | — | BACKLOG RS-93 | RS-93 |
+| Curriculum data model and import command | built | tests | decided | D-229, D-226, D-363, D-365, D-366 | `app/curriculum/import`, `app/curriculum/models`, `commands/curriculum_import.ts`, `database/migrations/176431000000*` | handbook §4.3; R1-03 | curriculum/import.spec.ts |
+| Curriculum versions with effective dates and supersedes chain | built | tests | decided | D-355, D-378 | `app/curriculum/models/curriculum_version.ts`, `app/curriculum/import/profile_dates.ts` | handbook §3.3, §4.3 | policy_profile.spec.ts |
+| Curriculum console (compare, sign-off, publish, roll back, impact) | partial | tests | decided | D-317, D-112, D-113 | `app/curriculum/console`, `app/curriculum/controllers/curriculum_versions_controller.ts`, `start/routes/curriculum.ts` | handbook §4.3; R2-08 | console.spec.ts; JP audit with Kabar to teachers, file upload and Validator role missing (RS-62, P5-04) |
+| CP to TP to ATP to fokus pick-only chain in wizards | planned | none | decided | D-226, D-363 | — | handbook §4.3 | tables exist; wizard UI with P5-04 |
+| Curation per subject (only curated subjects active for teachers) | partial | tests | decided | D-364, D-547 | `app/curriculum/models/curriculum_version.ts`, `app/curriculum/models/topic.ts`, `docs/data/curriculum` | handbook §4.3; BACKLOG P4-29 to P4-31 | curation status stored at import (curriculum import, console specs); enforcement from P5-04; curation tasks todo |
+| School topic changes, validation flow and restore defaults | planned | none | decided | D-019, D-276 | — | handbook §4.3 | no `school_topic_changes` or `curriculum_validations` tables; P5-09 |
+| Reference data sets in `docs/data` (curriculum, regulations, calendars, regions, schools) | partial | none | draft | D-203, D-227, D-447, D-547 | `docs/data/curriculum`, `docs/data/regulations`, `docs/data/calendar`, `docs/data/regions`, `docs/data/schools` | handbook §4.3; BACKLOG RS-61 | all draft awaiting owner review RS-61, then Tim Validasi RS-62; SMP/MTs data RS-46 |
+
+## AI content
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| AI gateway and generation pipeline (queued steps, live progress, cancel, retry) | partial | tests | decided | D-024, D-012, D-152, D-478 | `app/services/ai/`, `app/services/generation/`, `app/models/generation.ts`, `app/models/ai_usage_log.ts`, `database/migrations/1764200000012_create_generations_table.ts` | handbook §4.4, §7; `docs/final/ai-provider-engine.md`; P5-04 | R0-06 spike core with ai_gateway, ai_generation specs; no SpecificationBuilder, validator, repairer or per-template jobs; Gemini path untried with a live key |
+| Coba AI demo page | built | tests | decided | D-024 | `app/controllers/school/ai_demo_controller.ts`, `inertia/pages/school/ai_demo.tsx`, `start/routes.ts` | `docs/agent/tasks/R0-06-spike-ai-job-sse.md` | fake provider; ai_generation.spec.ts; R3-12 smoke on a local production build only |
+| Kunci AI Saya (teacher Gemini keys: add, test, consent, backup, status) | partial | tests | decided | D-012, D-023, D-119, D-128 | `app/models/ai_credential.ts`, `app/services/ai/key_selector.ts`, `app/services/ai/demo_keys.ts` | handbook §4.4, §7.2 | key table and selector (ai_gateway.spec.ts); no teacher page; P5-04 |
+| AI model per purpose and Tim SIGRAK keys (console) | built | tests | draft | D-572, D-326 | `app/integrations/ai_models.ts`, `app/integrations/controllers/ai_models_controller.ts`, `inertia/pages/console/ai_models.tsx`, `start/routes/integrations.ts` | handbook §7.3, §7.6; RS-73 part c | D-572 open (default in force, owner to confirm); console OpenAI-compatible providers of D-326 not coded |
+| Template engine and console template overrides | planned | none | decided | D-013, D-024 | — | handbook §4.4; `docs/final/content-engine.md`; P5-04, RS-76 | generations table has template key and version columns only |
+| RPM wizard, editor and scheduling | planned | none | decided | D-267, D-269, D-273, D-275 | — | handbook §4.4; `content-engine.md`; P5-04 | P5-04 |
+| Dokumen Saya (documents, revisions, comments) | planned | none | decided | D-019, D-153 | — | handbook §4.4; P5-04 | P5-04 |
+| Bank Soal | planned | none | decided | D-293, D-294, D-206 | — | handbook §4.4; P5-05 | P5-05 |
+| LKPD (v1 and grade 1 to 3 blocks; pattern waves later) | planned | none | decided | D-296, D-329, D-332, D-336 | — | handbook §4.4; `docs/drafts/lkpd-exploration.md`; P5-05 | later waves after v1 |
+| Quiz Battle (Tayangkan, offline game file) | planned | none | decided | D-011, D-015 | — | handbook §4.4; `docs/final/ifp-classroom.md`; P5-05 | P5-05 |
+| Game kelas (IFP mode, Kode Tayang, Kartu Jawab) | planned | none | decided | D-171, D-172, D-173, D-174, D-176 | — | handbook §4.4; `docs/final/ifp-classroom.md` | add-on after v1; IFP WebView check on a real unit pending (D-179) |
+| Paket Soal TKA template | planned | none | decided | D-030, D-045, D-111 | — | handbook §4.4; P5-06 | SMP/MTs framework with RS-46 |
+| PDF engine (Typst) and DOCX and Excel exports | planned | none | decided | D-450, D-478, D-150, D-280 | `app/jobs/export_registry.ts` | handbook §4.4, §5.5, §8.5; R0-07; P5-04 | only an exports queue with a sample job; Typst spike in `spikes/typst/`, not the app |
+
+## In class
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Hari Ini teacher home and completeness service | planned | none | decided | D-263, D-264, D-265, D-266 | — | handbook §4.5; P5-07 | app home redirects to `/kalender` |
+| Di Kelas: Jurnal from RPM meetings | planned | none | decided | D-267, D-268 | — | handbook §4.5; P5-07 | needs RPM meetings (P5-04) |
+| Catatan Siswa and observation and rubric entry | planned | none | decided | D-016, D-350 | — | handbook §4.5, §4.6; P5-07, P4-19 | no students table yet (RS-91); BK part waits on RS-47 |
+| Offline sync and installable PWA | planned | none | decided | D-016, D-093, D-289, D-321 | `public/site.webmanifest` | handbook §4.5, §5.6; P5-07 | manifest only; no service worker, IndexedDB queue or `/sync` |
+| Kelas Saya class tools (Piket, Keuangan, Tabungan, Inventaris, homeroom extras) | planned | none | draft | D-297, D-300, D-301, D-306, D-214 | — | handbook §4.5; P4-07, P5-07 | P4-07 design todo; Jadwal tab is the timetable row |
+
+## Attendance
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Kehadiran harian (pupil data, status engine, gate stations, manual entry, leave) | planned | none | decided | D-029, D-600, D-601, D-603, D-604 | — | `docs/drafts/attendance-design.md`; RS-90, RS-78 | build RS-91 to RS-97 after RS-73 to RS-77 |
+| Attendance recaps, early warning and parent messages | planned | none | decided | D-303, D-603, D-608 | — | `docs/drafts/attendance-design.md`; handbook §4.5 | RS-98, RS-99; WhatsApp gateway and pupil requests later (RS-100) |
+
+## Assessment and reports
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Asesmen: plan, scores, per-TP analysis, remedial | planned | none | decided | D-205, D-290, D-291, D-295 | — | handbook §4.6; P5-08, P4-06 | P4-06 design todo |
+| Pindai LJK answer-sheet scanning | planned | none | decided | D-286, D-287, D-289, D-369 | — | handbook §4.6; P5-08 | P5-08 |
+| Peta Asesmen and new instruments (Rubrik Kinerja, Observasi DPL, Wave A) | planned | none | draft | D-344, D-346, D-351, D-350 | — | handbook §4.6; `docs/drafts/assessment-landscape.md`; P4-19 | P4-19 design todo |
+| Rapor: grades, descriptions, leger sign-off, Excel export | planned | none | decided | D-205, D-210, D-213, D-292, D-144 | — | handbook §4.7; P5-08 | P5-08 |
+| e-Rapor SD and RDM export | planned | none | draft | D-218 | — | handbook §4.7; P4-10 | P4-10 design todo, after P5-08 |
+| Ekstrakurikuler and Pramuka records | partial | tests | decided | D-216, D-205 | `start/routes/layers.ts`, `inertia/pages/school/layers/` | handbook §4.7; P4-07 | only the school's list via layers (layers/pages.spec.ts); no members, pembina, attendance or rapor rows |
+| Kenaikan, kelulusan and mutasi | planned | none | decided | D-215, D-304, D-301 | — | handbook §4.7; P5-08, RS-91 | leaving flow also used by RS-91 |
+| Berkas Administrasi bundle | planned | none | decided | D-278, D-279, D-280 | — | handbook §4.5; P5-04, P5-08 | needs the PDF engine and Dokumen Saya |
+
+## TKA exam
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Exam site sign-in with exam cards | partial | tests | decided | D-027, D-054, D-093, D-554 | `app/controllers/exam/`, `app/models/exam_session.ts`, `app/models/exam_participant.ts`, `app/services/exam_user_provider.ts`, `app/services/exam_sign_in_limits.ts`, `inertia/pages/exam/home.tsx` | handbook §4.8; P5-06 | guard, card login and throttling (auth_areas, shared_ip specs); proctor token and card printing missing; RS-67 may rewrite D-027 |
+| Simulasi TKA sessions, exam client, proctoring and results | planned | none | decided | D-089, D-124, D-121, D-371, D-030 | — | handbook §4.8; `docs/final/content-engine.md`; P5-06 | target 2028 season; exam home is a placeholder |
+
+## Portals
+
+| Feature | Impl. | Verified | Req. | Decisions | Code | Source | Note |
+|---|---|---|---|---|---|---|---|
+| Principal portal (Ringkasan, Pantau Guru, Pengingat, Pusat Tindak Lanjut) | planned | none | decided | D-263, D-264, D-310, D-311 | — | handbook §4.9; P5-09, P4-08 | P5-09 |
+| Validation and pengesahan dokumen | planned | none | decided | D-019, D-281, D-153 | — | handbook §4.9; P5-09 | the school Persetujuan page is for setting changes (RS-73), not document pengesahan |
+| Supervision instruments S-00 to S-17 and PKKS | planned | none | draft | D-221, D-222, D-223, D-308, D-312 | — | handbook §4.9; P4-08, P5-09 | P4-08 design todo for per-item descriptors |
+| Pengawas accounts, assignments and portal (sekolah binaan requests, Sekolah Binaan, Pantau, Laporan Kepengawasan) | partial | tests | decided | D-122, D-168, D-184, D-309, D-217, D-224, D-019 | `app/models/supervisor_assignment.ts`, `database/migrations/1764300000003_create_supervisor_assignments_table.ts`, `app/publishing/announcement_feed.ts` | handbook §2.1, §4.1 step 8, §4.9; P5-09 | only the assignments table (school scope and RLS specs in `tests/functional/tenancy`) and its read in the Kabar feed; no Penugasan pengawas page, accounts or pengawas pages |
+| Other principal and operator administration (pembagian tugas SK, budaya sekolah aman, Arsip Tahun Ajaran) | planned | none | draft | D-217, D-212, D-318 | — | handbook §4.9; P4-08, P5-09 | P4-08 design todo |
+| Buku Induk and Dapodik sync | planned | none | draft | D-161 | — | `docs/drafts/buku-induk-dapodik.md`; P4-01 | upcoming, not in v1; P4-01 blocked until the owner restarts it |
+
+## Updating
+
+- Change a feature's row in the PR that changes the feature.
+- Add a row for a new feature together with the decision that adds it.
+- Japa tests that cover a feature move Verified to tests; a server trial recorded in a task file or server guide moves it to staging.
+- Update the Summary counts when an Impl. value changes.
