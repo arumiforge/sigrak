@@ -5,7 +5,7 @@
 - **Tier:** high (curriculum data, D-542)
 - **Owner:** p2/p2-01-verify-religion-cp; sign-off rs/rs-61a-p2-10-signoff (RS-61)
 - **Approver:** owner as `Pemilik SIGRAK` (D-547); Tim Validasi SIGRAK re-checks later (RS-62)
-- **Approving PR:** the RS-61 part a sign-off PR for this set
+- **Approving PR:** #150
 - **Depends on:** P2-02 (structured MI CP), P1-08 (MI allocation), P2-09 (same data shape)
 - **Can run in parallel with:** other tasks (touches only its own data file, this file, and this row)
 
@@ -27,7 +27,7 @@ Draft topics (materi pokok/ATP), TP, fokus materi, and JP for Al-Qur'an Hadis, A
 
 - [x] 4 topics per semester per grade for each subject (224 topics), each with TP and fokus
 - [x] Every Pemahaman Konsep sub-element / Komponen Bahasa CP of each phase covered; JP matches the intrakurikuler allocation (36/36, grade 6 36/28)
-- [x] Codes unique; fokus linked to TP; review status pending for Tim Validasi SIGRAK
+- [x] Codes unique; fokus linked to TP; signed off by Pemilik SIGRAK on 2026-12-13 (RS-61, D-547)
 - [x] JSON valid; Result filled in
 
 ## Coordination rules (parallel sessions)

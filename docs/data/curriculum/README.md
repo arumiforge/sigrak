@@ -86,7 +86,7 @@ Known gaps (for P4-30):
 | `in_review` (SIGRAK draft from the verified CP) | PAKR, PAKT, PAH, PAB, PAKH                                 |
 | `curated` (signed off by Pemilik SIGRAK, D-547) | QH, AA, FIK, SKI, BAR                                      |
 
-Checklist before a subject becomes `curated`: CP matches the official decree; the TP cover the CP; ATP order and JP match Permendikdasmen 13/2025 (SD) or KMA 1503/2025 (MI); every fokus is linked to its TP; known issues closed; references recorded. Curation tasks: P4-29 (SD core), P4-30 (SD others), P4-31 (religions SD and MI).
+Checklist before a subject becomes `curated`: CP matches the official decree; the TP cover the CP; ATP order and JP match Permendikdasmen 13/2025 (SD) or KMA 1503/2025 (MI); every fokus is linked to its TP; known issues closed; references recorded (the book title per grade; page numbers may follow, D-622). Curation tasks: P4-29 (SD core), P4-30 (SD others), P4-31 (religions SD and MI).
 
 ## Crosswalk
 

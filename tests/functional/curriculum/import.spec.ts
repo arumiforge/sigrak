@@ -99,6 +99,9 @@ test.group('Curriculum import', (group) => {
     )
     // No subject is curated yet, so none is active for teachers (D-364).
     assert.deepEqual(topics.curatedSubjectCodes(), [])
+    // MI's Kemenag subjects were signed off by Pemilik SIGRAK (D-364, D-547).
+    const mi = versions.find((version) => version.code === 'SIGRAK-MI-2026-R1')!
+    assert.deepEqual(mi.curatedSubjectCodes(), ['AA', 'BAR', 'FIK', 'QH', 'SKI'])
 
     // An import never changes the status of an existing version (D-229).
     await db
