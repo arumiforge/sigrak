@@ -7,19 +7,28 @@
   "source": {
     "phases": {
       "title": "Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 12 Tahun 2024 tentang Kurikulum pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah, as amended by Permendikdasmen 13/2025",
+      "publisher": "Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi",
+      "issued_on": "2024-03-25",
+      "promulgated_on": "2024-03-26",
+      "version": "Berita Negara Republik Indonesia Tahun 2024 Nomor 172",
+      "url": "https://peraturan.go.id/files/permendikbudristek-no-12-tahun-2024.pdf",
       "file": "docs/sources/Permendikbudristek_No_12_Tahun_2024_Kurikulum.pdf",
       "sha256": "fb2f3ee0fe3af14a348c0c3c274095d6aaeab0d3896188cb0c507e8df1617c3f",
       "section": "Pasal 9 ayat (2) huruf b-e: Fase A kelas I-II, Fase B kelas III-IV, Fase C kelas V-VI (SD, MI), Fase D kelas VII-IX (SMP, MTs). Permendikdasmen 13/2025 does not amend Pasal 9.",
       "extract": "docs/data/regulations/curriculum-base-permendikbudristek-12-2024.json (phases_and_cp.phases)"
     },
     "amendment": {
-      "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 13 Tahun 2025 tentang Perubahan atas Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 12 Tahun 2024",
+      "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 13 Tahun 2025 tentang Perubahan atas Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 12 Tahun 2024 tentang Kurikulum pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+      "publisher": "Kementerian Pendidikan Dasar dan Menengah",
+      "issued_on": "2025-07-11",
+      "promulgated_on": "2025-07-15",
+      "version": "Berita Negara Republik Indonesia Tahun 2025 Nomor 503 (salinan from the ministry JDIH)",
       "file": "docs/sources/Permendikdasmen_No_13_Tahun_2025_Perubahan_Permendikbudristek_12_2024_Kurikulum.pdf",
       "sha256": "2fab2e91fc07efd3243b83c6bec383b6997083079fcada9b13359f4aff357325",
       "extract": "docs/data/regulations/curriculum-structure-permendikdasmen-13-2025.json"
     },
-    "grade_numbering": "Grades are numbered across levels as in Dapodik and Pasal 9: SD/MI 1-6, SMP/MTs 7-9; the final grade is the last grade of the level.",
-    "ministry": "The ministry of each level follows the Profil Jenjang (sd.json, mi.json); SMP under Kemendikdasmen, MTs under Kemenag.",
+    "grade_numbering": "Grades are numbered across levels as in Pasal 9 ayat (2) (kelas I-IX): SD/MI 1-6, SMP/MTs 7-9; the final grade is the last grade of the level.",
+    "ministry": "SD and MI follow their Profil Jenjang (sd.json, mi.json). SMP (Kemendikdasmen) and MTs (Kemenag) are provisional until RS-46 adds smp.json and mts.json with their sources; both are not offered yet.",
     "built": "Written by hand on 2026-12-13 for RS-45 from the sources above."
   },
   "phases": [
