@@ -78,7 +78,7 @@ Every value is validated against `type` on propose, on approve and on apply (a c
 | `retention.floor.rapor` | `enum(never_delete, years)` | `never_delete` (D-318) | global | yes | `ownerOnly` | — |
 | `security.two_factor_roles` | `list(role)` | `[owner, admin]` (D-343) | global | yes | `ownerOnly` | — |
 | `approvals.staff_changes_need_owner` | `boolean` | true (D-561) | global | yes | `ownerOnly` | — |
-| `ai.quota.per_teacher_month` | `count` | from RS-72 | global, region, school | yes | `settings.manage`; operator | principal |
+| `ai.quota.per_teacher_month` | `count` | no cap (D-570, `settings-inventory.md`) | global, region, school | yes | `settings.manage`; operator | principal |
 | `evidence.mandiri_threshold` | `positive_count` | 2 (D-532) | global, school | yes | `settings.manage`; operator | principal |
 | `display.motion` | `enum(device, reduce, full)` | `device` | user | no | the person | — |
 
