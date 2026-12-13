@@ -1,7 +1,7 @@
 {
   "dataset": "sigrak_curriculum_topics",
   "version_code": "SIGRAK-SD-2026-R1",
-  "status": "draft",
+  "status": "active",
   "scope": "SIGRAK-SD-2026-R1: SIGRAK curriculum for SD, topics (materi pokok/ATP), TP, fokus, and JP",
   "part": "Pendidikan Agama Kristen, Katolik, Hindu, Buddha, and Khonghucu dan Budi Pekerti",
   "source": {
@@ -10,13 +10,13 @@
     "allocation": "Same as PAI in SIGRAK-SD-2026-R1: 3 JP per week; semester 1 = 18 weeks (54 JP); semester 2 = 18 weeks (54 JP), grade 6 = 14 weeks (42 JP)."
   },
   "authoring": {
-    "method": "AI-assisted draft from the verified CP text, one CP element or sub-element per topic, ordered to cover every CP of the phase across its two grades. Not yet reviewed.",
+    "method": "AI-assisted draft from the verified CP text, one CP element or sub-element per topic, ordered to cover every CP of the phase across its two grades. Signed off by Pemilik SIGRAK on 2026-12-13 (D-547).",
     "drafted_on": "2026-10-31",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "reviewed_on": null,
-      "notes": null
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-13",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/religion-mi-cp.md) and the owner review sheet docs/drafts/owner-review/P2-09.md (RS-61, D-547). Book page numbers stay null until Tim Validasi SIGRAK checks the edition (D-622). Tim Validasi SIGRAK re-checks the set in the console Validator (RS-62)."
     }
   },
   "conventions": [
@@ -33,11 +33,11 @@
       "code": "PAKR",
       "name": "Pendidikan Agama Kristen dan Budi Pekerti",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the verified CP, waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK (D-547); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -4820,11 +4820,11 @@
       "code": "PAKT",
       "name": "Pendidikan Agama Katolik dan Budi Pekerti",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the verified CP, waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK (D-547); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -9607,11 +9607,11 @@
       "code": "PAH",
       "name": "Pendidikan Agama Hindu dan Budi Pekerti",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the verified CP, waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK (D-547); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -14394,11 +14394,11 @@
       "code": "PAB",
       "name": "Pendidikan Agama Buddha dan Budi Pekerti",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the verified CP, waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK (D-547); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -19181,11 +19181,11 @@
       "code": "PAKH",
       "name": "Pendidikan Agama Khonghucu dan Budi Pekerti",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the verified CP, waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK (D-547); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -21264,7 +21264,7 @@
             {
               "code": "SIGRAK-SD-2026-R1-PAKH-K3-06-TP02",
               "order": 2,
-              "text": "Murid mampu menceritakan keteladanan ibunda Yuè Fēi (岳飛)."
+              "text": "Murid mampu menceritakan keteladanan ibunda Yuè Fēi (岳飞)."
             },
             {
               "code": "SIGRAK-SD-2026-R1-PAKH-K3-06-TP03",
