@@ -25,7 +25,7 @@ Provenance: converted on 2026-11-09 by [`scripts/curriculum/convert_legacy_topic
 | File                           | Topics | TP    | Fokus | sha256                                                             |
 | ------------------------------ | ------ | ----- | ----- | ------------------------------------------------------------------ |
 | `sigrak-sd-2026-r1-umum.json`  | 432    | 1,372 | 2,021 | `7a8b136dc4d3d1005753e64bba7dbdcdea6a084bd30774e7f3d0ea8d74075e57` |
-| `sigrak-sd-2026-r1-agama.json` | 300    | 765   | 1,060 | `08dae829104e7ef2b9b5a431d75b51453ea95fdeb5fc2042e0b207e1a1a6141b` |
+| `sigrak-sd-2026-r1-agama.json` | 300    | 765   | 1,060 | `81cad555b9e76f401d4071ab703cb575a2e30903aea6c63a3121ce9dbe7bd7e6` |
 | `sigrak-mi-2026-r1.json`       | 224    | 558   | 988   | `4d6371c40c557300cca66c689211223deb49fcb759067b83171f9d627f787408` |
 | `crosswalk-legacy-2026.json`   | 956    | 2,695 | 4,069 | `3bd23ab67bba5fde511fa77cef6c74b590dd21d92535bccaca82d3028ccbf4eb` |
 
@@ -83,10 +83,10 @@ Known gaps (for P4-30):
 | Status                                          | Subjects                                                   |
 | ----------------------------------------------- | ---------------------------------------------------------- |
 | `converted` (not yet reviewed)                  | PP, BIN, MTK, BIG, PJOK, PAI, SB, BJW, SSD, IPAS, KKA, KTB |
-| `in_review` (SIGRAK draft from the verified CP) | PAKR, PAKT, PAH, PAB, PAKH; QH, AA, FIK, SKI, BAR          |
-| `curated`                                       | none yet                                                   |
+| `in_review` (SIGRAK draft from the verified CP) | QH, AA, FIK, SKI, BAR                                      |
+| `curated` (signed off by Pemilik SIGRAK, D-547) | PAKR, PAKT, PAH, PAB, PAKH                                 |
 
-Checklist before a subject becomes `curated`: CP matches the official decree; the TP cover the CP; ATP order and JP match Permendikdasmen 13/2025 (SD) or KMA 1503/2025 (MI); every fokus is linked to its TP; known issues closed; references recorded. Curation tasks: P4-29 (SD core), P4-30 (SD others), P4-31 (religions SD and MI).
+Checklist before a subject becomes `curated`: CP matches the official decree; the TP cover the CP; ATP order and JP match Permendikdasmen 13/2025 (SD) or KMA 1503/2025 (MI); every fokus is linked to its TP; known issues closed; references recorded (the book title per grade; page numbers may follow, D-622). Curation tasks: P4-29 (SD core), P4-30 (SD others), P4-31 (religions SD and MI).
 
 ## Crosswalk
 

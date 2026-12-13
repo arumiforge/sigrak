@@ -501,3 +501,9 @@ Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · source `arumifo
 - SIGRAK draft catalogs are made from it, in SIGRAK's own form without references (D-550), with owner review (D-547): the 120 IFP activity concepts with what to record and the transfer check; the 83 game title profiles rewritten as SIGRAK activity patterns; the 38 KOSP practices into Bank Praktik Baik (`good_practices`, widened to SMP/MTs with province, theme, phase and evidence-status fields); the Kudus and Jawa Tengah local rules (Kepgub 100.3.3.1/5/2026, Perda Kudus 2/2024, EDM for MI) into the regulation registry (RS-68).
 - Market findings (common features, price ranges, gaps), the 11 school studies and the national school count go into `research-digest.md` through RS-10, without naming direct competitors.
 Reason: owner's answers in the RS-64 interview.
+
+### D-622 — Curated subjects may wait for book page numbers
+Accepted · 2026-12-13 · RS-61 · owner's choice (interview) · refines D-364, D-547
+- A subject may move to `curated` while `references.book_pages` is still `null`: "references recorded" in the D-364 checklist means the book title per grade is named. Tim Validasi SIGRAK fills the page numbers when it re-checks the set with the book edition (RS-62).
+- An owner sign-off of a topic set also signs off the CP file it is built on when the pre-check (D-447) matched that CP with its decree: the CP file records `Pemilik SIGRAK` and the date until Tim Validasi re-checks it.
+Reason: the book editions are not in `docs/sources/`, and teachers need the checked sets now; production holds no real school data yet (D-547).
