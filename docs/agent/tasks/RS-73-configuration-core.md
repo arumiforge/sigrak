@@ -1,0 +1,51 @@
+# RS-73 — Configuration core
+
+- **Phase:** R (side task, before R5, D-566)
+- **Status:** in-progress (part a)
+- **Tier:** high (D-542): new tables with row-level security, the change and approval path for every setting, Pemilik's 2FA step, secrets
+- **Owner:** rs/rs-73-config-core (part a)
+- **Agents and skills:** orchestrator (main session); `database` (migrations, RLS), `backend` (services, readers, tests), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-web` (permissions, secrets, audit), `sigrak-review`
+- **Approver:** developer (code, D-541); owner for the defaults marked "owner to confirm"
+- **Approving PR:** one per part (below)
+- **Depends on:** RS-71 part b (done, PR #134), RS-72 (done, PR #135)
+- **Can run in parallel with:** RS-78 (other session; no shared files besides the agent files)
+- **Context budget:** large; split into five parts, one session each (D-556). Heavy reading and the reviews go to sub-agents.
+
+## Goal
+
+Build the configuration core of `docs/drafts/configuration-model.md` §3, §4, §5, §7–§12, §16, §17: one registry of settings in code, values at four levels (D-558) resolved on the layer chain, every change through one flow with Pemilik's approval and fresh 2FA (D-560, D-561), version history and restore, scheduled start, audit with old → new, the school's settings log (D-562) and staging packages (D-567), with the existing settings tables folded in. Screens beyond the minimum to approve and to keep today's settings pages working belong to RS-77.
+
+## Read first
+
+- `docs/agent/tasks/RS-72-hardcode-inventory.md` (*Result*)
+- `docs/agent/decisions/product.md`: D-557…D-561, D-562, D-566, D-568, D-570; `operations.md`: D-567
+- `docs/drafts/configuration-model.md` §3, §4, §5, §7–§12, §16–§18 (by excerpt)
+- `docs/drafts/settings-inventory.md`: the rows whose build task is RS-73, and "Types and fields added" (by excerpt)
+
+## Parts
+
+One part per session; each part is its own PR, reviewed by `qa` and `security` and merged before the next starts.
+
+| Part | Scope | Status | PR |
+|---|---|---|---|
+| a | **Registry, values and resolver:** `app/configuration/` with the entry types (§3.1 plus the D-570 types), the registry per service group with the boot check, the pure resolver (§4.2, §4.3, env wins), tables `setting_values` and `config_stamps` with RLS (§17), the `settings` service with the cache of §16, the `app_settings` and `user_settings` values copied in and their readers switched (trial, sign-in limits, early access, display settings); labels in `resources/lang/id` | in-progress | this PR |
+| b | **Change flow and Persetujuan:** `setting_change_requests`, `setting_change_items`, `config_versions`; the routes of §7.1 (Pemilik with a fresh TOTP that is never accepted twice, `pending_owner`, `ownerOnly`, operator and principal), states and conflicts of §7.2 and §7.4, Ringkasan perubahan data (§8, `affects`); audit rows with old → new (§11.1, new subject types); today's console writes (`writeSetting` callers) go through the flow; a minimal Persetujuan page for Pemilik and the principal's approval | todo | — |
+| c | **Integrations and AI models folded in:** `integration_settings` per field with `secret` entries (`value_encrypted`, `••••` + last 4, never in audit or history) and `ai_purpose_models` as `ai.purpose.<purpose>.models` (§5); their console pages through the flow; env wins as today | todo | — |
+| d | **History, restore, schedule, school log, layer proposals:** Riwayat versi and restore as an usulan (§9), `starts_at` with the `ApplyScheduledChanges` job (§10), the school's log under RLS (§11.2), layer proposals to `pending_owner` after the area approval (§7.1) | todo | — |
+| e | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built | todo | — |
+
+## Output
+
+- `app/configuration/` (registry, resolver, service, change flow, packages), migrations, readers in `app/accounts/`, `app/early_access/`, `app/integrations/`, `app/layers/`; minimal console and school pages for approval; tests under `tests/unit/configuration/` and `tests/functional/configuration/`.
+
+## Done when
+
+- [ ] Part a: registry with boot check, resolver, `setting_values`, `config_stamps`, settings service and cache; `app_settings` and `user_settings` values copied and read through the service; tests of §18 for registry, resolver, cache and RLS; review; CI green.
+- [ ] Part b: change flow, Persetujuan and audit; tests of §18 for the change flow.
+- [ ] Part c: integrations and AI models folded in; secrets never shown or logged.
+- [ ] Part d: history, restore, schedule, school log, layer proposals.
+- [ ] Part e: packages, secret scan, doc sync.
+
+## Result
+
+Filled in per part.
