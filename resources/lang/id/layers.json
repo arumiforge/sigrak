@@ -178,7 +178,7 @@
       "draft": "Draf",
       "submitted": "Menunggu",
       "returned": "Dikembalikan",
-      "pending_owner": "Menunggu Pemilik",
+      "pending_owner": "Menunggu pemilik",
       "approved": "Disetujui",
       "rejected": "Ditolak",
       "withdrawn": "Ditarik"
