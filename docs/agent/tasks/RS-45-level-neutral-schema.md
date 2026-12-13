@@ -57,6 +57,6 @@ Done in PR #141 under D-618 (how the reference is built), within D-521.
 - **Code:** `app/levels/school_levels.ts` (one shared type, re-exported for the browser in `inertia/lib/school_levels.ts`) and `app/levels/level_service.ts`; validators accept the stored four levels, forms and early access only offered ones (`LevelNotOfferedError`, `requireLevel()` instead of `level ?? 'sd'`); grades, copy grades and phases come from props.
 - **Checks:** typecheck, lint, full test suite and build pass; `qa` and `security` reports in the PR body.
 - **Follow-ups:**
-  - Before RS-46 offers SMP/MTs: an empty staff level scope means every level (`app/staff/access.ts`), so check existing staff assignments (security note).
+  - Empty staff level scopes: checked; they keep meaning every level, and the owner reviews them before SMP/MTs are offered (D-619).
   - Check whether the app role needs `UPDATE` on `schools` (older than this task; the level-change trigger keeps class grades out of its error).
   - Optional: narrow browser `levels: string[]` props to `SchoolLevel[]`; a test that `DELETE` and `TRUNCATE` on the reference tables are refused; level wording in `docs/final/data-model.md` and the handbook when RS-46 lands.
