@@ -25,7 +25,7 @@ import { useCurriculum } from '../school_year/fixtures.js'
 /** Every SQL statement the level migration's `up()` sends, without running it. */
 async function migrationSql() {
   const { default: Migration } =
-    await import('../../../database/migrations/1765200000001_create_school_levels_tables.js')
+    await import('../../../database/migrations/1765300000001_create_school_levels_tables.js')
   const statements: string[] = []
   const recorder = {
     debug: false,
