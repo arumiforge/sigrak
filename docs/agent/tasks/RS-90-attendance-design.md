@@ -36,13 +36,27 @@ Turn the Spensada pack and the RS-78 decisions into one design draft for the Keh
 
 ## Done when
 
-- [ ] Part a: data model section complete; dated enrolments, scan key and partitioning, grades 7–9 settled
+- [x] Part a: data model section complete; dated enrolments, scan key and partitioning, grades 7–9 settled
 - [ ] Part b: screens per role and the settings list complete
 - [ ] `qa` review in each PR body, CI green
 
+## Interview answers
+
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| R1 | A correction waiting for the principal's approval | No effect until approved, like waiting leave | D-604 |
+| R1 | Statuses in the wali kelas record | The same six as the gate | D-601 |
+| R1 | Pupil not marked by the wali kelas at closing time | Counts as Hadir (owner chose this over a "Belum diisi" state) | D-601 |
+| R1 | Status source changed mid-year | Applies from a date the school picks; earlier dates keep their source | D-601 |
+| R2 | Special schedule scope | Whole school or one grade | D-602 |
+| R2 | "Tanpa pelajaran" calendar days | Attendance days, like exam and event days | D-602 |
+| R2 | Blocked card scanned on an offline device | Counts if made before the block; later scans not used and marked "Perlu diperiksa" | D-606 |
+
+Developer's choices for the data model: D-615 (dated enrolments, monthly scan partitions with the two unique keys, rebuildable `attendance_days`, recount outbox, grade as a number).
+
 ## Next session
 
-Filled in at hand-off.
+Part b: screens per role and the D-557 settings list, appended to `docs/drafts/attendance-design.md` as sections 11 and 12. Read the part a sections 4–9 for the entities the screens show; the pack's `docs/02-user-roles-and-permissions.md`, `docs/09-page-and-route-specification.md`, `docs/08-ui-ux-design-system.md` and the default values in `docs/05-business-rules.md` through a sub-agent; match keys against `docs/drafts/settings-inventory.md` (note the `feature.` vs `features.` prefix split between it and `configuration-model.md`) and `docs/drafts/admin-panel.md` for "Pengaturan sekolah". Also left for the build tasks: `docs/final/data-model.md` still shows the old `enrollments` and `attendance_records` rows; RS-91 and RS-94 update them when they write the migrations.
 
 ## Result
 
