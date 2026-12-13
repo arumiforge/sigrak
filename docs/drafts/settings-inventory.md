@@ -31,6 +31,7 @@ Types added to §3.1 (R1). Names are exact; `duration_ms` and similar variants a
 | `time_of_day` | `HH:MM`, read in `locale.timezone` | `jobs.schedule.*`, `timetable.pjok_latest_end` |
 | `weekday` | 1–7, Monday = 1 | `timetable.weekdays` |
 | `month_day` | `MM-DD` | `school_year.default_start` |
+| `date` | A calendar date, read in `locale.timezone` | `attendance.start_date` |
 | `size_mb` | Megabytes | `uploads.max_mb.letterhead` |
 | `money_idr` | Whole rupiah | `prices.*` |
 | `score` | 0–100, two decimals | `assessment.remedial_cap_score` |
@@ -361,7 +362,7 @@ Settings R5 slices must register instead of hardcoding (D-557). "Now" cites the 
 
 #### Attendance and homeroom
 
-Kehadiran harian (gate and wali kelas record, D-600…D-617): its 35 entries and 6 feature switches, including `attendance.default_all_present`, the early warning values and `features.attendance_qr` and `features.attendance_face`, are listed once in [attendance-design.md §12](attendance-design.md#12-settings-d-557) with the same columns.
+Kehadiran harian (gate and wali kelas record, D-600…D-617): its 34 entries and 7 feature switches, including `attendance.default_all_present`, the early warning values, `features.attendance_daily`, `features.attendance_qr` and `features.attendance_face`, are listed once in [attendance-design.md §12](attendance-design.md#12-settings-d-557) with these columns (its "Source" column is "Now" here). The parent message texts stay in `templates.message.parent.<kind>` under Messages.
 
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
@@ -443,7 +444,7 @@ Kehadiran harian (gate and wali kelas record, D-600…D-617): its 35 entries and
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
 | `templates.message.<event>.{email,whatsapp,kabar}` | not built | object(subject, body with fields) | code text | global, region | no | `message_templates.manage` | Pemilik | D-564, D-568; fields checked on save | R5, RS-76 |
-| `templates.message.parent.<kind>` | D-215, ready text via `wa.me` | text | code text | global, school | no | `message_templates.manage`; operator | Pemilik; principal | | R5 (P5-07), RS-76 |
+| `templates.message.parent.<kind>` | D-215, ready text via `wa.me` | text | code text | global, school | no | `message_templates.manage`; operator | Pemilik; principal | Includes the attendance kinds of `attendance.wa.list_kinds` (D-608) | R5 (P5-07), RS-76 |
 | `notifications.rpm_readiness.weekly_at` | D-271, Monday 06.00 | object(weekday, time_of_day) | Monday 06:00 | global | no | `settings.manage` | Pemilik | | R5 (P5-04), D-271 |
 | `notifications.rpm_readiness.max_per_subject_per_day` | D-271, 1 | positive_count | 1 | global | no | `settings.manage` | Pemilik | | R5 (P5-04), D-271 |
 | `notifications.sound` | D-285, Lembut, on | enum(off, lembut, lonceng, tegas) | lembut | global, user | no | `settings.manage`; the person | Pemilik; — | Toast and Kabar always (code) | R5 (P5-04), D-285 |

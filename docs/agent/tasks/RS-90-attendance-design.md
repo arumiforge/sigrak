@@ -33,6 +33,7 @@ Turn the Spensada pack and the RS-78 decisions into one design draft for the Keh
 
 - `docs/drafts/attendance-design.md`
 - New decisions (if any) in `docs/agent/decisions/<area>.md`, counts in `DECISIONS.md`
+- `docs/drafts/settings-inventory.md` (pointer to §12), `docs/agent/BACKLOG.md` (RS-96), `docs/agent/PROGRESS.md` and this file
 
 ## Done when
 
@@ -61,7 +62,7 @@ Developer's choices for the data model: D-615 (dated enrolments, monthly scan pa
 
 ## Result
 
-- `docs/drafts/attendance-design.md`: §1–10 data model (part a, #137); §11 screens per role with powers, states and the wali kelas record (incl. the unmarked day between check-in close and check-out close), §12 the settings list (35 registry entries, 6 feature switches) with the pack's defaults (part b, #140).
+- `docs/drafts/attendance-design.md`: §1–10 data model (part a, #137); §11 screens per role with powers, states and the wali kelas record (incl. the unmarked day between check-in close and check-out close), §12 the settings list (34 registry entries, 7 feature switches including `features.attendance_daily`; Guru BK keeps the pack's rights; emergency mode only in gate mode; scan retention per school with partitions dropped at the longest period) with the pack's defaults (part b, #140).
 - Decisions: D-615 (data model), D-616 (raw scans kept two school years), D-617 (screens and settings, developer's choice); D-601, D-602, D-604, D-606 rewritten from the owner's answers.
 - `docs/drafts/settings-inventory.md` points to §12 for the attendance rows; RS-96 takes the wali kelas record screen and reminder.
 - Left for the build tasks: `docs/final/data-model.md` still shows the old `enrollments` and `attendance_records` rows (RS-91, RS-94 update them); `configuration-model.md` §6 still writes `feature.<key>` (RS-74 aligns it); the owner may change the proposed cap of 10 active stations (D-617).
