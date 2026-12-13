@@ -6,7 +6,7 @@
     "kind: compulsory (intrakurikuler subject of the national or Kemenag structure), elective (mata pelajaran pilihan a school may offer; Koding dan KA in grades 5-6, D-452), local_content (muatan lokal), cocurricular (delivered through kokurikuler only; no subject uses it since D-452 superseded D-208).",
     "default_teacher follows D-032: Pendidikan Agama (SD six religions, and the MI Kemenag subjects that replace it), PJOK, Bahasa Inggris, and muatan lokal go to a guru mapel; the rest to the guru kelas. D-228 adds the MI subjects and Tata Boga.",
     "religion is set only for the six SD religion subjects, which students take according to their religion (D-034, D-036). The MI Kemenag subjects are taken by every MI student, so religion stays null.",
-    "school_level: sd, mi, or both.",
+    "levels: the school levels the subject belongs to (sd, mi; D-618). A subject of SD and MI lists both.",
     "transition (optional): a subject's status by school year where a regulation phases it in. Each period has until_school_year or from_school_year and a status (elective or compulsory); levels and grades say where it applies. Grades it does not list follow the structure tables and D-204.",
     "grades (optional): the only grades a subject is offered in. delivery (optional, electives): options a school chooses from, subject (a regular subject with its own allocation) or cocurricular (through kokurikuler); chosen_by school (D-452)."
   ],
@@ -17,7 +17,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "islam",
-      "school_level": "sd",
+      "levels": ["sd"],
       "aliases": [
         "PAI dan Budi Pekerti",
         "Pendidikan Agama Islam"
@@ -29,7 +29,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "kristen",
-      "school_level": "sd",
+      "levels": ["sd"],
       "aliases": [
         "Pendidikan Agama Kristen"
       ]
@@ -40,7 +40,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "katolik",
-      "school_level": "sd",
+      "levels": ["sd"],
       "aliases": [
         "Pendidikan Agama Katolik"
       ]
@@ -51,7 +51,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "hindu",
-      "school_level": "sd",
+      "levels": ["sd"],
       "aliases": [
         "Pendidikan Agama Hindu"
       ]
@@ -62,7 +62,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "buddha",
-      "school_level": "sd",
+      "levels": ["sd"],
       "aliases": [
         "Pendidikan Agama Buddha"
       ]
@@ -73,7 +73,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "khonghucu",
-      "school_level": "sd",
+      "levels": ["sd"],
       "aliases": [
         "Pendidikan Agama Khonghucu"
       ]
@@ -84,7 +84,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "mi",
+      "levels": ["mi"],
       "aliases": [
         "alquran_hadis",
         "Al Quran Hadis"
@@ -96,7 +96,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "mi",
+      "levels": ["mi"],
       "aliases": [
         "akidah_akhlak",
         "Aqidah Akhlak"
@@ -108,7 +108,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "mi",
+      "levels": ["mi"],
       "aliases": [
         "fikih",
         "Fiqih"
@@ -120,7 +120,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "mi",
+      "levels": ["mi"],
       "aliases": [
         "ski"
       ]
@@ -131,7 +131,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "mi",
+      "levels": ["mi"],
       "aliases": [
         "bahasa_arab"
       ]
@@ -142,7 +142,7 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "pendidikan_pancasila"
       ]
@@ -153,7 +153,7 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "bahasa_indonesia"
       ]
@@ -164,7 +164,7 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "matematika"
       ]
@@ -175,7 +175,7 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "ipas"
       ]
@@ -186,7 +186,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "pjok",
         "Pendidikan Jasmani Olahraga dan Kesehatan"
@@ -198,7 +198,7 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "seni_budaya",
         "Seni Budaya",
@@ -215,7 +215,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "bahasa_inggris"
       ],
@@ -251,7 +251,7 @@
       "kind": "elective",
       "default_teacher": "class_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "koding_ka",
         "koding_kecerdasan_artifisial",
@@ -276,7 +276,7 @@
       "kind": "local_content",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "Muatan Lokal Bahasa Jawa",
         "Muatan Lokal (Bahasa Jawa)"
@@ -288,7 +288,7 @@
       "kind": "local_content",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "both",
+      "levels": ["sd", "mi"],
       "aliases": [
         "Tata Boga"
       ]
@@ -299,7 +299,7 @@
       "kind": "local_content",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "school_level": "sd",
+      "levels": ["sd"],
       "aliases": []
     }
   ],

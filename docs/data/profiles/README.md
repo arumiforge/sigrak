@@ -7,8 +7,8 @@ Each file holds `versions[]`. A version applies from `applies_from_school_year` 
 | Key | Meaning | Source |
 |---|---|---|
 | `ministry` | Ministry the level answers to | §8 of `docs/drafts/policy-innovation-layers.md` |
-| `rule_sets` | Per domain, the rule sets (curriculum version codes) with `effective_on` and `applies_from_school_year`. `curriculum:import` copies these dates to `curriculum_versions` (D-355). An entry may carry `region_province` to apply in one province only. An entry may carry `borrowed_from` (a level code) when the level uses another level's rule set: MI lists `SIGRAK-SD-2026-R1` for the general subjects next to `SIGRAK-MI-2026-R1` (PAI subjects and Bahasa Arab from KMA 1503/2025), D-469; the import checks a borrowed version's semester targets only against its own level's structure, and a grade only lists subjects of its level or of both levels (`subjects.school_level`), so the six SD religions do not reach MI. `cp` lists the general-subject CP `CP-UMUM-SD-BSKAP-046-2025` (Kepka BSKAP 046/H/KR/2025) for SD and for MI's subjects outside the Kemenag set, next to the religion CP of each level | D-354, D-355, D-452, D-469 |
-| `religion_subjects` | Which religion subject set the level uses | D-251, `subjects.school_level` |
+| `rule_sets` | Per domain, the rule sets (curriculum version codes) with `effective_on` and `applies_from_school_year`. `curriculum:import` copies these dates to `curriculum_versions` (D-355). An entry may carry `region_province` to apply in one province only. An entry may carry `borrowed_from` (a level code) when the level uses another level's rule set: MI lists `SIGRAK-SD-2026-R1` for the general subjects next to `SIGRAK-MI-2026-R1` (PAI subjects and Bahasa Arab from KMA 1503/2025), D-469; the import checks a borrowed version's semester targets only against its own level's structure, and a grade only lists subjects whose `subjects.levels` include its level, so the six SD religions do not reach MI. `cp` lists the general-subject CP `CP-UMUM-SD-BSKAP-046-2025` (Kepka BSKAP 046/H/KR/2025) for SD and for MI's subjects outside the Kemenag set, next to the religion CP of each level | D-354, D-355, D-452, D-469 |
+| `religion_subjects` | Which religion subject set the level uses | D-251, `subjects.levels` |
 | `character_frameworks` | `dpl_8`, `kaih_7`, and `kbc` for MI | D-356, D-359 |
 | `cocurricular_jp_source` | Which subjects give JP to kokurikuler | §8 (C4) |
 | `rpm_extra_fields` | RPM fields beyond the core. KBC: on for MI (D-126), off for SD and switchable by a SIGRAK admin (D-368), which narrows KMA 512/2026 Diktum KESATU (it also covers religion teachers in general schools) | D-126, D-368 |
@@ -17,6 +17,18 @@ Each file holds `versions[]`. A version applies from `applies_from_school_year` 
 | `homeroom_jtm_default` | Wali kelas JTM: 2 for SD, 6 for MI; a school may change it | D-212 |
 | `external_assessments` | AN and TKA for SD and MI; AKMI for MI still to verify. AN covers final-grade murid of SD/MI, including madrasah under the Ministry of Religious Affairs (Permendikdasmen 9/2026 Pasal 5 ayat (3) huruf a, Pasal 6 ayat (1)); Kepmendikdasmen 56/2026 runs TKA and AN | §8, D-452 |
 | `calendar_source`, `data_of_record` | Provincial kaldik or Kanwil calendar; Dapodik or EMIS | D-256, D-161 |
+
+## Level list (`levels.json`)
+
+`levels.json` (dataset `school_levels`, draft, D-618) lists every level SIGRAK knows, next to the per-level profiles. `LevelProfiles` skips it; `app/levels/level_service.ts` reads it for grade lists, promotion, graduation, intake and phases, and the `school_levels` and `curriculum_phases` tables hold the same values (a test keeps them equal).
+
+| Key | Meaning | Source |
+|---|---|---|
+| `phases[]` | Curriculum phase `code` with `first_grade` and `last_grade`: A 1–2, B 3–4, C 5–6, D 7–9 | Permendikbudristek 12/2024 Pasal 9 ayat (2), not changed by Permendikdasmen 13/2025 |
+| `levels[].code`, `label`, `ministry` | `sd`, `mi`, `smp`, `mts`, the short label and the ministry code | D-521, the profiles |
+| `levels[].grades`, `final_grade` | First and last grade (SD/MI 1–6, SMP/MTs 7–9, numbered as in Dapodik); the final grade graduates | Pasal 9 ayat (2), D-618 |
+| `levels[].phases` | Phase codes of the level | Pasal 9 ayat (2) |
+| `levels[].offered`, `sort` | Shown in choice lists today (`sd`, `mi` only, D-520) and the list order | D-618 |
 
 Subject status by school year is not in the profiles: a subject phased in by a regulation carries `transition` in `docs/data/curriculum/subjects.json` (Bahasa Inggris SD/MI grades 3–6, D-410).
 

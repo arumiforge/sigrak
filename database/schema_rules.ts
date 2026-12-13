@@ -8,12 +8,13 @@ export default {
   types: {
     bigint: { tsType: 'number', decorators: [{ name: '@column' }] },
   },
-  primaryKey: (_table, primaryKeys) =>
+  primaryKey: (_table, primaryKeys, columns) =>
     primaryKeys[0]
       ? {
           columnName: primaryKeys[0],
           columnInfo: {
-            tsType: 'number',
+            // Text keys (school_levels.code, curriculum_phases.code) stay strings.
+            tsType: /char|text/.test(columns[primaryKeys[0]]?.type ?? '') ? 'string' : 'number',
             decorators: [{ name: '@column', args: { isPrimary: true } }],
           },
         }

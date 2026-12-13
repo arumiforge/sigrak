@@ -1,0 +1,73 @@
+{
+  "dataset": "school_levels",
+  "status": "draft",
+  "verify_by": "Tim Validasi SIGRAK (D-113)",
+  "decisions": ["D-521", "D-618"],
+  "note": "The school levels SIGRAK knows, with their grade range, final grade and curriculum phases (D-618). The app reads this file through app/levels/level_service.ts; the migration that creates school_levels and curriculum_phases copies the same values, and a test keeps both equal. offered marks the levels a school can choose in forms today: SMP and MTs wait for the joint launch (D-520). The rules of each level stay in its Profil Jenjang (sd.json, mi.json).",
+  "source": {
+    "phases": {
+      "title": "Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 12 Tahun 2024 tentang Kurikulum pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah, as amended by Permendikdasmen 13/2025",
+      "file": "docs/sources/Permendikbudristek_No_12_Tahun_2024_Kurikulum.pdf",
+      "sha256": "fb2f3ee0fe3af14a348c0c3c274095d6aaeab0d3896188cb0c507e8df1617c3f",
+      "section": "Pasal 9 ayat (2) huruf b-e: Fase A kelas I-II, Fase B kelas III-IV, Fase C kelas V-VI (SD, MI), Fase D kelas VII-IX (SMP, MTs). Permendikdasmen 13/2025 does not amend Pasal 9.",
+      "extract": "docs/data/regulations/curriculum-base-permendikbudristek-12-2024.json (phases_and_cp.phases)"
+    },
+    "amendment": {
+      "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 13 Tahun 2025 tentang Perubahan atas Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 12 Tahun 2024",
+      "file": "docs/sources/Permendikdasmen_No_13_Tahun_2025_Perubahan_Permendikbudristek_12_2024_Kurikulum.pdf",
+      "sha256": "2fab2e91fc07efd3243b83c6bec383b6997083079fcada9b13359f4aff357325",
+      "extract": "docs/data/regulations/curriculum-structure-permendikdasmen-13-2025.json"
+    },
+    "grade_numbering": "Grades are numbered across levels as in Dapodik and Pasal 9: SD/MI 1-6, SMP/MTs 7-9; the final grade is the last grade of the level.",
+    "ministry": "The ministry of each level follows the Profil Jenjang (sd.json, mi.json); SMP under Kemendikdasmen, MTs under Kemenag.",
+    "built": "Written by hand on 2026-12-13 for RS-45 from the sources above."
+  },
+  "phases": [
+    { "code": "A", "first_grade": 1, "last_grade": 2 },
+    { "code": "B", "first_grade": 3, "last_grade": 4 },
+    { "code": "C", "first_grade": 5, "last_grade": 6 },
+    { "code": "D", "first_grade": 7, "last_grade": 9 }
+  ],
+  "levels": [
+    {
+      "code": "sd",
+      "label": "SD",
+      "ministry": "kemendikdasmen",
+      "grades": { "first": 1, "last": 6 },
+      "final_grade": 6,
+      "phases": ["A", "B", "C"],
+      "offered": true,
+      "sort": 1
+    },
+    {
+      "code": "mi",
+      "label": "MI",
+      "ministry": "kemenag",
+      "grades": { "first": 1, "last": 6 },
+      "final_grade": 6,
+      "phases": ["A", "B", "C"],
+      "offered": true,
+      "sort": 2
+    },
+    {
+      "code": "smp",
+      "label": "SMP",
+      "ministry": "kemendikdasmen",
+      "grades": { "first": 7, "last": 9 },
+      "final_grade": 9,
+      "phases": ["D"],
+      "offered": false,
+      "sort": 3
+    },
+    {
+      "code": "mts",
+      "label": "MTs",
+      "ministry": "kemenag",
+      "grades": { "first": 7, "last": 9 },
+      "final_grade": 9,
+      "phases": ["D"],
+      "offered": false,
+      "sort": 4
+    }
+  ]
+}

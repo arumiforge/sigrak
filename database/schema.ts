@@ -367,6 +367,17 @@ export class CommunityLinkSchema extends BaseModel {
   declare url: string
 }
 
+export class ConfigStampSchema extends BaseModel {
+  static $columns = ['scopeKey', 'stamp', 'updatedAt'] as const
+  $columns = ConfigStampSchema.$columns
+  @column({ isPrimary: true })
+  declare scopeKey: string
+  @column()
+  declare stamp: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class ContactMessageSchema extends BaseModel {
   static $columns = ['answeredAt', 'answeredByStaffId', 'createdAt', 'email', 'id', 'message', 'name', 'role', 'school', 'status', 'topic', 'updatedAt', 'whatsapp'] as const
   $columns = ContactMessageSchema.$columns
@@ -396,6 +407,17 @@ export class ContactMessageSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare whatsapp: string | null
+}
+
+export class CurriculumPhaseSchema extends BaseModel {
+  static $columns = ['code', 'firstGrade', 'lastGrade'] as const
+  $columns = CurriculumPhaseSchema.$columns
+  @column({ isPrimary: true })
+  declare code: string
+  @column()
+  declare firstGrade: number
+  @column()
+  declare lastGrade: number
 }
 
 export class CurriculumVersionSchema extends BaseModel {
@@ -941,7 +963,7 @@ export class LayerDomainSchema extends BaseModel {
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
-  declare domain: number
+  declare domain: string
   @column()
   declare itemTable: string
 }
@@ -1026,7 +1048,7 @@ export class LayerNoticeSchema extends BaseModel {
 }
 
 export class LayerPackageSchema extends BaseModel {
-  static $columns = ['appliesFromSchoolYear', 'appliesToSchoolYear', 'approvedAt', 'approvedByStaffId', 'code', 'createdAt', 'domain', 'effectiveOn', 'evidence', 'id', 'kind', 'layer', 'levelScope', 'line', 'name', 'publicId', 'regionId', 'ruleSetCode', 'schoolId', 'status', 'updatedAt', 'version'] as const
+  static $columns = ['appliesFromSchoolYear', 'appliesToSchoolYear', 'approvedAt', 'approvedByStaffId', 'code', 'createdAt', 'domain', 'effectiveOn', 'evidence', 'id', 'kind', 'layer', 'levels', 'line', 'name', 'publicId', 'regionId', 'ruleSetCode', 'schoolId', 'status', 'updatedAt', 'version'] as const
   $columns = LayerPackageSchema.$columns
   @column()
   declare appliesFromSchoolYear: string
@@ -1053,7 +1075,7 @@ export class LayerPackageSchema extends BaseModel {
   @column()
   declare layer: string
   @column()
-  declare levelScope: string
+  declare levels: string[]
   @column()
   declare line: string
   @column()
@@ -1131,7 +1153,7 @@ export class LayerStampSchema extends BaseModel {
   @column()
   declare domain: string
   @column({ isPrimary: true })
-  declare scopeKey: number
+  declare scopeKey: string
   @column()
   declare stamp: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1503,6 +1525,23 @@ export class SchoolDirectoryEntrySchema extends BaseModel {
   declare villageId: number | null
 }
 
+export class SchoolLevelSchema extends BaseModel {
+  static $columns = ['code', 'finalGrade', 'firstGrade', 'lastGrade', 'offered', 'sort'] as const
+  $columns = SchoolLevelSchema.$columns
+  @column({ isPrimary: true })
+  declare code: string
+  @column()
+  declare finalGrade: number
+  @column()
+  declare firstGrade: number
+  @column()
+  declare lastGrade: number
+  @column()
+  declare offered: boolean
+  @column()
+  declare sort: number
+}
+
 export class SchoolMembershipSchema extends BaseModel {
   static $columns = ['createdAt', 'endedOn', 'id', 'publicId', 'role', 'schoolId', 'startedOn', 'status', 'updatedAt', 'userId'] as const
   $columns = SchoolMembershipSchema.$columns
@@ -1598,6 +1637,43 @@ export class SchoolSchema extends BaseModel {
   declare trialExtendedUntil: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class SettingValueSchema extends BaseModel {
+  static $columns = ['changeRequestId', 'createdAt', 'id', 'key', 'level', 'locked', 'regionId', 'schoolId', 'staffUserId', 'updatedAt', 'updatedByStaffId', 'updatedByUserId', 'userId', 'value', 'valueEncrypted', 'version'] as const
+  $columns = SettingValueSchema.$columns
+  @column()
+  declare changeRequestId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column()
+  declare level: string
+  @column()
+  declare locked: boolean
+  @column()
+  declare regionId: number | null
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare staffUserId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedByStaffId: number | null
+  @column()
+  declare updatedByUserId: number | null
+  @column()
+  declare userId: number | null
+  @column()
+  declare value: unknown | null
+  @column()
+  declare valueEncrypted: string | null
+  @column()
+  declare version: number
 }
 
 export class StaffActivityLogSchema extends BaseModel {
@@ -1769,7 +1845,7 @@ export class SubjectAllocationSchema extends BaseModel {
 }
 
 export class SubjectSchema extends BaseModel {
-  static $columns = ['aliases', 'code', 'createdAt', 'defaultTeacher', 'delivery', 'id', 'kind', 'name', 'offeredGrades', 'religion', 'schoolLevel', 'sortOrder', 'transition', 'updatedAt'] as const
+  static $columns = ['aliases', 'code', 'createdAt', 'defaultTeacher', 'delivery', 'id', 'kind', 'levels', 'name', 'offeredGrades', 'religion', 'sortOrder', 'transition', 'updatedAt'] as const
   $columns = SubjectSchema.$columns
   @column()
   declare aliases: any
@@ -1786,13 +1862,13 @@ export class SubjectSchema extends BaseModel {
   @column()
   declare kind: string
   @column()
+  declare levels: string[]
+  @column()
   declare name: string
   @column()
   declare offeredGrades: any | null
   @column()
   declare religion: string | null
-  @column()
-  declare schoolLevel: string
   @column()
   declare sortOrder: number
   @column()
