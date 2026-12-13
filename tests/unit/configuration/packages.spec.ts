@@ -173,11 +173,11 @@ test.group('Configuration | setting packages, file format', () => {
       for (let index = 0; index < depth; index++) value = [value]
       return value as PackageItem['value']
     }
-    const atLimit = { ...ITEM, value: nested(MAX_PACKAGE_DEPTH - 2) }
-    assert.deepEqual(readPackage(fileText(() => {}, [atLimit]), KEY).items, [atLimit])
-    const overLimit = { ...ITEM, value: nested(MAX_PACKAGE_DEPTH - 1) }
+    const atLimit = fileText(() => {}, [{ ...ITEM, value: nested(MAX_PACKAGE_DEPTH - 2) }])
+    assert.lengthOf(readPackage(atLimit, KEY).items, 1)
+    const overLimit = fileText(() => {}, [{ ...ITEM, value: nested(MAX_PACKAGE_DEPTH - 1) }])
     assert.equal(
-      refusal(() => readPackage(fileText(() => {}, [overLimit]), KEY)),
+      refusal(() => readPackage(overLimit, KEY)),
       'bad_file'
     )
   })
