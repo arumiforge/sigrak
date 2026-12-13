@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { setDefaultTrialDays } from '#accounts/settings'
+import { applyFromServer } from '#configuration/changes'
 import { addTeamKey, setPurposeModels } from '#integrations/ai_models'
 import {
   addCount,
@@ -87,7 +87,9 @@ export async function seedConsoleContent(ctx: SeedContext) {
 /** Trial default, AI models per purpose and Tim SIGRAK's test keys (invented values, D-482). */
 async function seedSettings(ctx: SeedContext) {
   const owner = await staffModel(ctx, 'pemilik')
-  await setDefaultTrialDays(owner, 14)
+  await applyFromServer(owner, [
+    { key: 'trial.default_days', target: { level: 'global' }, value: 14 },
+  ])
   await setPurposeModels(owner, 'document_short', ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])
   await setPurposeModels(owner, 'document_long', ['gemini-2.5-pro', 'gemini-2.5-flash'])
   await addTeamKey(owner, {

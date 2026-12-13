@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { TRIAL_INPUT_RANGE } from '#accounts/settings'
+import { DAYS_TECHNICAL_MAX } from '#accounts/settings'
 import { MOTION_MODES } from '#accounts/display_settings'
 
 /**
@@ -90,8 +90,8 @@ export const staffInviteValidator = vine.create({
   role: vine.enum(['principal', 'operator', 'teacher'] as const),
 })
 
-const trialDays = () =>
-  vine.number().withoutDecimals().min(TRIAL_INPUT_RANGE.min).max(TRIAL_INPUT_RANGE.max)
+/** Type check only (D-559): whole days from 1, below the technical ceiling. */
+const trialDays = () => vine.number().withoutDecimals().min(1).max(DAYS_TECHNICAL_MAX)
 
 /**
  * Console trial changes: add days, set a length, or clear the own
@@ -114,5 +114,5 @@ export const trialExtendMaxValidator = vine.create({
 /** A sign-in limit on /pengaturan (D-482); the range is checked per limit. */
 export const signInLimitValidator = vine.create({
   limit: vine.enum(['sign_in_per_ip', 'exam_sign_in_per_session'] as const),
-  value: vine.number().withoutDecimals().range([60, 20000]),
+  value: vine.number().withoutDecimals().min(1),
 })

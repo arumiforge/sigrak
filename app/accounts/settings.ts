@@ -1,4 +1,3 @@
-import type StaffUser from '#models/staff_user'
 import { settings } from '#configuration/settings'
 
 /**
@@ -8,15 +7,17 @@ import { settings } from '#configuration/settings'
  * these readers keep their names for the callers.
  */
 
-/** Clamp for trial dates (removed with the other ranges in RS-73 part b, D-570). */
-export const TRIAL_DAYS_RANGE = { min: 1, max: 3650 } as const
+/**
+ * The most days a trial length or an extension can hold. Technical, not
+ * a business range (D-559, D-571): it keeps every end date one Postgres
+ * and Luxon can store. Business limits are settings, such as
+ * `trial.extend_max_days`.
+ */
+export const DAYS_TECHNICAL_MAX = 100_000
 
-/** What a staff member may type for a length or an extension (form bounds until RS-73 part b, D-570). */
-export const TRIAL_INPUT_RANGE = { min: 1, max: 365 } as const
+export const DEFAULT_TRIAL_DAYS_KEY = 'trial.default_days'
 
-const DEFAULT_TRIAL_DAYS_KEY = 'trial.default_days'
-
-const TRIAL_EXTEND_MAX_KEY = 'trial.extend_max_days'
+export const TRIAL_EXTEND_MAX_KEY = 'trial.extend_max_days'
 
 /**
  * Most days one "Tambah hari" from Penjualan or Koordinator wilayah may
@@ -52,16 +53,10 @@ export type SignInLimitKey = 'sign_in_per_ip' | 'exam_sign_in_per_session'
  */
 export const SIGN_IN_LIMITS: Record<
   SignInLimitKey,
-  { key: string; fallback: number; min: number; max: number }
+  { key: string; fallback: number }
 > = {
-  // min and max are the console form's bounds until RS-73 part b drops them (D-570).
-  sign_in_per_ip: { key: 'limits.sign_in_per_ip', fallback: 600, min: 60, max: 20000 },
-  exam_sign_in_per_session: {
-    key: 'limits.exam_sign_in_per_session',
-    fallback: 900,
-    min: 60,
-    max: 20000,
-  },
+  sign_in_per_ip: { key: 'limits.sign_in_per_ip', fallback: 600 },
+  exam_sign_in_per_session: { key: 'limits.exam_sign_in_per_session', fallback: 900 },
 }
 
 /**
@@ -77,31 +72,4 @@ export async function signInLimit(name: SignInLimitKey): Promise<number> {
 /** Forgets the cached settings of this process (after a change, and in tests). */
 export function clearSignInLimitCache() {
   settings.clearCache()
-}
-
-/**
- * Writes one global setting and its log row (from, to) in one staff
- * transaction (interim path until the change flow, RS-73 part b).
- */
-export async function writeSetting(staff: StaffUser, key: string, value: number | boolean) {
-  await settings.setGlobal(staff, key, value)
-}
-
-/**
- * Changes the default trial length and logs who changed it.
- */
-export async function setDefaultTrialDays(staff: StaffUser, days: number) {
-  await writeSetting(staff, DEFAULT_TRIAL_DAYS_KEY, days)
-}
-
-/**
- * Changes the "Tambah hari" limit and logs who changed it (D-481).
- */
-export async function setTrialExtendMaxDays(staff: StaffUser, days: number) {
-  await writeSetting(staff, TRIAL_EXTEND_MAX_KEY, days)
-}
-
-/** Changes a sign-in limit and logs who changed it (D-482). */
-export async function setSignInLimit(staff: StaffUser, name: SignInLimitKey, value: number) {
-  await writeSetting(staff, SIGN_IN_LIMITS[name].key, value)
 }

@@ -95,8 +95,7 @@
     "sign_in_per_ip": "Percobaan masuk per IP per menit di aplikasi dan konsol",
     "sign_in_per_ip_hint": "Nilai awal {starting}: 300 orang, masing-masing boleh mencoba 2 kali.",
     "exam_sign_in_per_session": "Percobaan masuk per sesi ujian per menit di situs ujian",
-    "exam_sign_in_per_session_hint": "Nilai awal {starting}: 300 murid, masing-masing boleh mencoba 3 kali.",
-    "limit_range": "Isi angka dari {min} sampai {max}."
+    "exam_sign_in_per_session_hint": "Nilai awal {starting}: 300 murid, masing-masing boleh mencoba 3 kali."
   },
   "ip_allowlist": {
     "title": "Daftar IP sekolah",

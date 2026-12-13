@@ -725,6 +725,61 @@ async function applyRequest(
   return 'applied'
 }
 
+/**
+ * Applies values from a server command or seeder (demo, staging): no
+ * route and no code, since only someone with the server runs it. Still
+ * one request with items, history and an audit row of the acting staff
+ * member, so every value has its record. Never call it from a request.
+ */
+export async function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
+  for (const input of inputs) {
+    const entry = entryOf(input.key)
+    if (!input.clear && !isValidValue(entry.type, input.value)) {
+      throw new ChangeRefusedException('invalid_value', entry.key)
+    }
+  }
+  const requestId = await staffTransaction(async (client) => {
+    const now = new Date()
+    const [request] = (await client
+      .table('setting_change_requests')
+      .insert({
+        status: 'approved',
+        origin: 'console',
+        proposed_by_staff_id: actor.id,
+        reason: 'server',
+        summary: JSON.stringify({}),
+        owner_decided_by: actor.id,
+        owner_decided_at: now,
+        created_at: now,
+        updated_at: now,
+      })
+      .returning('id')) as { id: number }[]
+    for (const input of inputs) {
+      const columns = columnsOf(input.target)
+      await supersede(client, input.key, columns, request.id)
+      const { version } = await versionOf(client, input.key, columns)
+      const entry = registry.get(input.key)
+      const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
+      await client.table('setting_change_items').insert({
+        change_request_id: request.id,
+        subject_kind: 'setting',
+        subject_key: input.key,
+        ...columns,
+        base_version: version,
+        old_value: JSON.stringify(current),
+        new_value: input.clear ? null : JSON.stringify(input.value),
+        clears: Boolean(input.clear),
+        locked: Boolean(input.locked),
+        is_open: true,
+      })
+    }
+    await applyRequest(client, request.id, { approverStaff: actor, approverUserId: null })
+    return request.id
+  })
+  settings.clearCache()
+  return requestId
+}
+
 /* ----------------------------------------------------------------------
  * Decide and withdraw
  * -------------------------------------------------------------------- */

@@ -54,5 +54,11 @@
       "label": "Menu samping diperkecil",
       "help": "Menu samping tampil sebagai deretan ikon di layar lebar."
     }
+  },
+  "approvals": {
+    "staff_changes_need_owner": {
+      "label": "Perubahan tim perlu persetujuan Pemilik",
+      "help": "Jika aktif, perubahan pengaturan dari anggota Tim SIGRAK lain baru berlaku setelah Pemilik menyetujuinya."
+    }
   }
 }

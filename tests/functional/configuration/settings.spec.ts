@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import { displaySettingsOf } from '#accounts/display_settings'
 import { settings } from '#configuration/settings'
 import { createStaff, testRegions } from '#tests/helpers'
-import { globalSettingValue, setGlobalSetting } from '#tests/settings'
+import { setGlobalSetting } from '#tests/settings'
 import { asSchool, createTwoSchools } from '#tests/tenancy'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { SchoolContext } from '#tenancy/school_context'
@@ -127,22 +127,6 @@ test.group('Configuration | settings service', (group) => {
     assert.equal(resolved.value, 30)
     assert.equal(resolved.lockedAt, 'global')
     assert.lengthOf(resolved.inert, 1)
-  })
-
-  test('setGlobal stores the value and logs from and to', async ({ assert }) => {
-    const staff = await createStaff(['admin'])
-    await settings.setGlobal(staff, 'trial.extend_max_days', 21)
-    assert.equal(await globalSettingValue('trial.extend_max_days'), 21)
-    assert.equal(await settings.get('trial.extend_max_days'), 21)
-    const log = await db
-      .connection('owner')
-      .from('staff_activity_logs')
-      .where({ action: 'setting.updated', subject_id: 'trial.extend_max_days' })
-      .first()
-    assert.deepEqual(log.changes, { from: 14, to: 21 })
-
-    await assert.rejects(() => settings.setGlobal(staff, 'trial.extend_max_days', -1))
-    await assert.rejects(() => settings.setGlobal(staff, 'display.sidebar_collapsed', true))
   })
 
   test('RLS: a school reads global and its own rows only, and writes its own rows only', async ({

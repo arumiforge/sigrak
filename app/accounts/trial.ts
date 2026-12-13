@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type User from '#models/user'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
-import { defaultTrialDays, TRIAL_DAYS_RANGE } from '#accounts/settings'
+import { DAYS_TECHNICAL_MAX, defaultTrialDays } from '#accounts/settings'
 
 /**
  * The flexible trial (D-459, replacing the fixed week of D-160; school
@@ -173,9 +173,9 @@ export function extendedSchoolUntil(
   now = DateTime.now()
 ) {
   const from = current && current > now ? current : now
-  return from.plus({ days: Math.min(TRIAL_DAYS_RANGE.max, Math.max(1, Math.round(extraDays))) })
+  return from.plus({ days: Math.min(DAYS_TECHNICAL_MAX, Math.max(1, Math.round(extraDays))) })
 }
 
 export function clampDays(days: number) {
-  return Math.min(TRIAL_DAYS_RANGE.max, Math.max(TRIAL_DAYS_RANGE.min, Math.round(days)))
+  return Math.min(DAYS_TECHNICAL_MAX, Math.max(1, Math.round(days)))
 }
