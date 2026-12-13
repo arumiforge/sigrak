@@ -3,10 +3,13 @@ import logger from '@adonisjs/core/services/logger'
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { schoolFrame, type RegionChain } from '#layers/resolver/layer_resolver'
 import { SchoolContext } from '#tenancy/school_context'
+import { staffTransaction } from '#tenancy/tenant_transaction'
 import env from '#start/env'
 import { registry } from './registry.js'
 import { resolveSetting, type Resolved, type ValueRow } from './resolve.js'
+import { secretValues } from './secrets.js'
 import {
+  hasSecret,
   isValidValue,
   type Level,
   type RowLevel,
@@ -39,6 +42,17 @@ import {
  * read skips the cache both ways and never hands a partial answer to
  * another caller.
  *
+ * Secrets (RS-73 part c): an entry whose type holds a secret
+ * (`hasSecret`) is read only with `getSecret`. Its value sits encrypted
+ * in `value_encrypted`, a column only the staff role may read, so the
+ * read runs in the open staff transaction or opens one of its own: a
+ * school request or a worker gets the secret all the same, while a
+ * plain query as the app role or the read-only staff role cannot see
+ * it. `resolve` and `get` refuse such entries. Decrypted values are
+ * cached in their own map (`secretCache`), never in the plain one,
+ * with the same stamps and lifetime, and dropped by `clearCache`; they
+ * are never logged.
+ *
  * Writes go through the change flow (`#configuration/changes`); only a
  * person's own preferences are written here (`setForPerson`).
  */
@@ -63,7 +77,11 @@ const DEFAULT_CACHE_TTL_S = 30
 const MAX_ENTRIES = 5000
 const CHAIN_TTL_MS = 5 * 60 * 1000
 
-const cache = new Map<string, { stamps: string; resolved: Resolved; checkedAt: number }>()
+type CacheEntry = { stamps: string; resolved: Resolved; checkedAt: number }
+
+const cache = new Map<string, CacheEntry>()
+/** Decrypted secrets, apart from the plain values (see above). */
+const secretCache = new Map<string, CacheEntry>()
 const chains = new Map<number, { chain: RegionChain; until: number }>()
 
 function readEnv(name: string) {
@@ -126,45 +144,73 @@ interface StoredRow {
   staff_user_id: number | null
 }
 
-async function rowsOf(client: QueryClientContract, key: string, scopes: Scope[]) {
-  const rows = (await client
-    .from('setting_values')
-    .where('key', key)
-    .whereNull('value_encrypted')
-    .where((query) => {
-      for (const scope of scopes) {
-        if (scope.level === 'global') query.orWhere('level', 'global')
-        else if (scope.level === 'school') {
-          query.orWhere((q) => q.where('level', 'school').where('school_id', scope.id!))
-        } else if (scope.level === 'user') {
-          const column = scope.key.startsWith('staff:') ? 'staff_user_id' : 'user_id'
-          query.orWhere((q) => q.where('level', 'user').where(column, scope.id!))
-        } else {
-          query.orWhere((q) => q.where('level', scope.level).where('region_id', scope.id!))
-        }
+function whereScopes(query: any, scopes: Scope[]) {
+  return query.where((inner: any) => {
+    for (const scope of scopes) {
+      if (scope.level === 'global') inner.orWhere('level', 'global')
+      else if (scope.level === 'school') {
+        inner.orWhere((q: any) => q.where('level', 'school').where('school_id', scope.id!))
+      } else if (scope.level === 'user') {
+        const column = scope.key.startsWith('staff:') ? 'staff_user_id' : 'user_id'
+        inner.orWhere((q: any) => q.where('level', 'user').where(column, scope.id!))
+      } else {
+        inner.orWhere((q: any) => q.where('level', scope.level).where('region_id', scope.id!))
       }
-    })
-    .select(
-      'level',
-      'value',
-      'locked',
-      'region_id',
-      'school_id',
-      'user_id',
-      'staff_user_id'
-    )) as StoredRow[]
-  return rows.map((row): ValueRow => ({
+    }
+  })
+}
+
+const ROW_COLUMNS = ['level', 'locked', 'region_id', 'school_id', 'user_id', 'staff_user_id']
+
+function valueRowOf(row: StoredRow): ValueRow {
+  return {
     level: row.level,
     value: row.value,
     locked: row.locked,
     scopeId: row.region_id ?? row.school_id ?? row.user_id ?? row.staff_user_id ?? null,
-  }))
+  }
 }
 
-function remember(cacheKey: string, stamps: string, resolved: Resolved) {
-  cache.delete(cacheKey)
-  cache.set(cacheKey, { stamps, resolved, checkedAt: Date.now() })
-  while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value as string)
+/** Plain rows; `value` is set exactly when `value_encrypted` is not (a CHECK). */
+async function rowsOf(client: QueryClientContract, key: string, scopes: Scope[]) {
+  const rows = (await whereScopes(
+    client.from('setting_values').where('key', key).whereNotNull('value'),
+    scopes
+  ).select('value', ...ROW_COLUMNS)) as StoredRow[]
+  return rows.map(valueRowOf)
+}
+
+/** Secret rows, decrypted; only the staff role may run this. */
+async function secretRowsOf(client: QueryClientContract, key: string, scopes: Scope[]) {
+  const rows = (await whereScopes(
+    client.from('setting_values').where('key', key).whereNotNull('value_encrypted'),
+    scopes
+  ).select('value_encrypted', ...ROW_COLUMNS)) as (Omit<StoredRow, 'value'> & {
+    value_encrypted: string
+  })[]
+  const out: ValueRow[] = []
+  for (const row of rows) {
+    try {
+      out.push(valueRowOf({ ...row, value: secretValues.open(key, row, row.value_encrypted) }))
+    } catch {
+      // A row that does not decrypt (another app key) counts as not set.
+      logger.warn({ setting: key, level: row.level }, 'Secret setting could not be decrypted')
+    }
+  }
+  return out
+}
+
+function remember(cacheKey: string, stamps: string, resolved: Resolved, into = cache) {
+  into.delete(cacheKey)
+  into.set(cacheKey, { stamps, resolved, checkedAt: Date.now() })
+  while (into.size > MAX_ENTRIES) into.delete(into.keys().next().value as string)
+}
+
+/** The open staff transaction that may read secrets, if any (not the read-only one). */
+function openStaffClient(context: SettingContext): QueryClientContract | null {
+  const current = SchoolContext.current()
+  if (context.client) return context.client
+  return current?.staff && !current.readOnly && current.trx ? current.trx : null
 }
 
 function copy<V extends SettingValue>(resolved: Resolved): Resolved<V> {
@@ -209,6 +255,9 @@ export const settings = {
     context: SettingContext = {}
   ): Promise<Resolved<V>> {
     const entry = registry.get(key)
+    if (hasSecret(entry.type)) {
+      throw new Error(`Setting "${key}" holds a secret; read it with settings.getSecret`)
+    }
     const fromEnv = fallback<V>(entry)
     if (fromEnv.source.kind === 'env') return fromEnv
 
@@ -240,6 +289,52 @@ export const settings = {
       if (client.isTransaction) throw error
       logger.warn({ err: error, setting: key }, 'Setting read failed; last value or default used')
       const hit = cached()
+      return hit ? copy<V>(hit.resolved) : fromEnv
+    }
+  },
+
+  /**
+   * The value in force of a secret-bearing entry, decrypted (part c).
+   * Runs in the open staff transaction (or `context.client`, which must
+   * be one), else in a staff transaction of its own, so it works from a
+   * school request or a worker. Never put the value in page props or a
+   * log; pages show `hintOf()`.
+   */
+  async getSecret<V extends SettingValue = SettingValue>(
+    key: string,
+    context: SettingContext = {}
+  ): Promise<Resolved<V>> {
+    const entry = registry.get(key)
+    if (!hasSecret(entry.type)) throw new Error(`Setting "${key}" holds no secret`)
+    const fromEnv = fallback<V>(entry)
+    if (fromEnv.source.kind === 'env') return fromEnv
+
+    assertOwnContext(context)
+    const cacheKey = `${key}|${context.schoolId ?? ''}`
+    const hit = secretCache.get(cacheKey)
+    const ttl = (entry.cacheTtl ?? DEFAULT_CACHE_TTL_S) * 1000
+    if (hit && Date.now() - hit.checkedAt < ttl) return copy<V>(hit.resolved)
+
+    const outer = openStaffClient(context)
+    const read = async (client: QueryClientContract) => {
+      const scopes = await scopesOf(entry, context, client)
+      const stamps = await stampsOf(client, scopes)
+      if (hit && hit.stamps === stamps) {
+        hit.checkedAt = Date.now()
+        return copy<V>(hit.resolved)
+      }
+      const resolved = resolveSetting(entry, await secretRowsOf(client, key, scopes), readEnv)
+      remember(cacheKey, stamps, resolved, secretCache)
+      return copy<V>(resolved)
+    }
+    try {
+      return outer ? await read(outer) : await staffTransaction(read)
+    } catch (error) {
+      if (outer?.isTransaction) throw error
+      logger.warn(
+        { err: error, setting: key },
+        'Secret setting read failed; last value or default used'
+      )
       return hit ? copy<V>(hit.resolved) : fromEnv
     }
   },
@@ -284,6 +379,7 @@ export const settings = {
   /** Forgets this process's cached values (after a change, and in tests). */
   clearCache() {
     cache.clear()
+    secretCache.clear()
     chains.clear()
   },
 }

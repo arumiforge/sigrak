@@ -83,6 +83,55 @@ export interface SettingEntry<V extends SettingValue = SettingValue> {
   cacheTtl?: number
 }
 
+/**
+ * Whether a value of this type holds a secret: `secret` itself, or a
+ * list or object with a `secret` somewhere inside (the chatbot keys,
+ * Tim SIGRAK's test keys). Such an entry is stored encrypted whole in
+ * `setting_values.value_encrypted`, read only through
+ * `settings.getSecret`, and shown, logged and versioned only as a
+ * marker (configuration-model.md §3.1, §9, §11.1).
+ */
+export function hasSecret(type: SettingType): boolean {
+  switch (type.kind) {
+    case 'secret':
+      return true
+    case 'list':
+    case 'non_empty_list':
+      return hasSecret(type.of)
+    case 'object':
+      return Object.values(type.fields).some((field) => hasSecret(field))
+    default:
+      return false
+  }
+}
+
+/**
+ * What stands in for a secret wherever a value would be shown or kept:
+ * the change items' old and new value, history, the audit log and the
+ * pages. `set` says a value is stored, `replaced` a new one comes,
+ * `cleared` it is removed.
+ */
+export type SecretMarker = { secret: 'set' | 'replaced' | 'cleared' }
+
+export function secretMarker(state: SecretMarker['secret']): SecretMarker {
+  return { secret: state }
+}
+
+export function isSecretMarker(value: unknown): value is SecretMarker {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 1 &&
+    ['set', 'replaced', 'cleared'].includes((value as { secret?: unknown }).secret as string)
+  )
+}
+
+/** The empty value of a secret entry: nothing stored means this. */
+export function isEmptySecret(value: unknown) {
+  return value === '' || value === null || (Array.isArray(value) && value.length === 0)
+}
+
 /** `settings.<key>.label` and `.help` in `resources/lang/id/settings.json`. */
 export function labelKey(entry: Pick<SettingEntry, 'key'>) {
   return `settings.${entry.key}.label`
