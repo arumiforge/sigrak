@@ -1,12 +1,18 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
-import IntegrationSetting from '#models/integration_setting'
 import SchoolMembership from '#models/school_membership'
 import User from '#models/user'
 import StaffActivityLog from '#models/staff_activity_log'
 import { Turnstile } from '#services/turnstile'
 import { activeTurnstile, turnstileSeams } from '#integrations/turnstile'
-import { decryptPayload } from '#integrations/store'
+import { readIntegration } from '#integrations/store'
+import {
+  globalSecretValue,
+  postAndConfirm,
+  setGlobalSecret,
+  setGlobalSetting,
+  staffChangesApplyDirectly,
+} from '#tests/settings'
 import { createSchool, PASSWORD } from '#tests/helpers'
 import {
   createStaffWithRole,
@@ -32,8 +38,10 @@ import { earlyAccessGroup, turnEarlyAccess, turnstileOn } from './fixtures.js'
 const INTEGRATIONS = '/pengaturan/integrasi'
 const SECRET = 'test-secret-key-1234'
 
+/** An admin whose confirmed changes apply at once (the approvals switch off). */
 async function adminSession(client: Parameters<typeof signIn>[0]) {
   const admin = await createStaffWithRole('admin')
+  await staffChangesApplyDirectly()
   return { admin, session: await signIn(client, 'admin', admin.email) }
 }
 
@@ -42,7 +50,7 @@ async function saveConsoleTurnstile(
   session: Awaited<ReturnType<typeof adminSession>>['session'],
   values: Record<string, string>
 ) {
-  return postForm(client, session, `${INTEGRATIONS}/turnstile`, values, INTEGRATIONS)
+  return postAndConfirm(client, session, `${INTEGRATIONS}/turnstile`, values)
 }
 
 /** Posts the sign-in form of an area with an optional Turnstile token. */
@@ -90,9 +98,15 @@ test.group('Early access | Turnstile settings', (group) => {
       site_key: 'test-site-key',
       secret_key: SECRET,
     })
-    const row = await IntegrationSetting.findByOrFail('key', 'turnstile')
-    assert.notInclude(row.payload, SECRET)
-    assert.deepEqual(decryptPayload('turnstile', row.payload), {
+    const row = await db
+      .connection('owner')
+      .from('setting_values')
+      .where({ key: 'turnstile.secret_key', level: 'global' })
+      .firstOrFail()
+    assert.isNull(row.value)
+    assert.notInclude(row.value_encrypted, SECRET)
+    assert.equal(await globalSecretValue('turnstile.secret_key'), SECRET)
+    assert.deepEqual((await readIntegration('turnstile'))!.value, {
       enabled: true,
       siteKey: 'test-site-key',
       secretKey: SECRET,
@@ -111,13 +125,16 @@ test.group('Early access | Turnstile settings', (group) => {
     assert.equal(switchedOff.secretKey, SECRET)
 
     const logs = await StaffActivityLog.query()
-      .where('subject_type', 'integration')
-      .where('subject_id', 'turnstile')
+      .where('action', 'setting_change.applied')
       .orderBy('id', 'asc')
     assert.lengthOf(logs, 2)
     assert.isTrue(logs.every((log) => log.staffUserId === admin.id))
-    assert.equal((logs[0].changes as Record<string, unknown>).secretKey, 'changed')
-    assert.notInclude(JSON.stringify(logs.map((log) => log.changes)), SECRET)
+    const first = logs[0].changes.changes as Record<string, unknown>
+    assert.deepEqual(first['turnstile.secret_key @ global'], { secret: 'replaced' })
+    // Off is the default, so the stored value is cleared.
+    assert.deepEqual(logs[1].changes.changes, { 'turnstile.enabled @ global': [true, null] })
+    const all = await StaffActivityLog.all()
+    assert.notInclude(JSON.stringify(all.map((log) => log.changes)), SECRET)
   })
 
   test('env wins over the console when set ("Diatur oleh server")', async ({ client, assert }) => {
@@ -148,7 +165,7 @@ test.group('Early access | Turnstile settings', (group) => {
       '/'
     )
     assert.equal(response.status(), 403)
-    assert.isNull(await IntegrationSetting.findBy('key', 'turnstile'))
+    assert.isNull(await readIntegration('turnstile'))
   })
 })
 
@@ -156,9 +173,9 @@ test.group('Early access | Turnstile on sign-in and the forms', (group) => {
   earlyAccessGroup(group)
   group.each.setup(async () => {
     // Console values, as an admin would save them.
-    const { saveTurnstile } = await import('#integrations/turnstile')
-    const admin = await createStaffWithRole('admin')
-    await saveTurnstile(admin, { enabled: true, siteKey: 'test-site-key', secretKey: SECRET })
+    await setGlobalSetting('turnstile.enabled', true)
+    await setGlobalSetting('turnstile.site_key', 'test-site-key')
+    await setGlobalSecret('turnstile.secret_key', SECRET)
   })
 
   test('app sign-in needs a passing token; a failed check is not a wrong password', async ({

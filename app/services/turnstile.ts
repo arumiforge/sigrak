@@ -43,15 +43,27 @@ const cloudflare: Verifier = async ({ token, ip, secretKey }) => {
 
 let verifier: Verifier = cloudflare
 
+/** The settings in force, or null when they cannot be read (logged). */
+async function settingsOrNull() {
+  try {
+    return await activeTurnstile()
+  } catch (error) {
+    logger.error({ err: error }, 'turnstile: settings unreadable, forms refused')
+    return null
+  }
+}
+
 export const Turnstile = {
   /** Whether forms must carry a token, and the site key the page shows. */
   async widget(): Promise<{ siteKey: string } | null> {
-    const current = await activeTurnstile()
-    return current.enabled ? { siteKey: current.siteKey } : null
+    const current = await settingsOrNull()
+    return current?.enabled ? { siteKey: current.siteKey } : null
   },
 
   async verify(token: unknown, ip: string, hostnames: string[]): Promise<TurnstileOutcome> {
-    const current = await activeTurnstile()
+    const current = await settingsOrNull()
+    // Settings that cannot be read refuse the form (fail closed).
+    if (!current) return 'unavailable'
     if (!current.enabled) return 'passed'
     if (typeof token !== 'string' || token.length === 0 || token.length > 2048) return 'failed'
     try {

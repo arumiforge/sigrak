@@ -1378,6 +1378,14 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part b · fills
 - **School values:** members of a school read only their school's own trial length (`trial.default_days` at school level, never secrets); a school's trial length moved from `schools.trial_days` to the school level of `trial.default_days`. The console's trial actions ("Atur lama", "Ikut bawaan") write that level directly under the D-459 trial powers, without the approval switch, as before; the old column stays unused for one release (§5). Demo and staging seeders write through the change flow's server path, recorded in the version history.
 Reason: the change flow needs a safe rule for each point now; the owner can turn the switch off or change any of these later.
 
+### D-572 — Integrations and AI models as settings
+Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part c · fills gaps in D-557, D-559, D-560, `docs/drafts/configuration-model.md` §5
+- **AI models per purpose:** `ai.purpose.<purpose>.models` holds the active model and its fallbacks with no upper limit; the old maximum of five goes, as a business range (D-559). At least one model stays, as a type rule.
+- **Integrations:** mail, chatbot, storage, Turnstile and Tim SIGRAK's test keys are one setting per field, global only, changed through the change flow like any other setting (Pemilik with a fresh code, other staff wait in Persetujuan). A list of keys (chatbot keys, test keys) is one secret setting, stored encrypted whole.
+- **Secrets:** shown only as "set" plus the last four characters; Ringkasan perubahan, Persetujuan, the version history and the staff log say only "Diganti" or "Dihapus". Only the full staff database role can read the encrypted column; the app's school role and read-only support cannot.
+- **Env:** an integration set in the server's env still wins over the console, exactly as before.
+Reason: D-557 puts every value in the registry; the five-model cap was a business range with no rule behind it, and secrets need one safe path for every integration.
+
 ### D-600 — Kehadiran harian from Spensada: place, schedule, scope and plan
 Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · `docs/drafts/spensada-mapping.md`
 - **Place:** the Spensada pack (`docs/sources/spensada/`) becomes SIGRAK's Kehadiran harian module for every school, with gate stations and QR scans; SMPN 1 Dawe is the first school. The separate Spensada app is not continued, and its data is not migrated: the school starts fresh in SIGRAK.

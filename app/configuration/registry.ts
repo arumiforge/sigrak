@@ -1,8 +1,18 @@
 import app from '@adonisjs/core/services/app'
+import { aiEntries } from './registry/ai.js'
 import { businessEntries } from './registry/business.js'
+import { integrationEntries } from './registry/integrations.js'
 import { settingsEntries } from './registry/settings.js'
 import { systemEntries } from './registry/system.js'
-import { GROUPS, LEVELS, defaultOf, isValidValue, type SettingEntry } from './types.js'
+import {
+  GROUPS,
+  LEVELS,
+  defaultOf,
+  hasSecret,
+  isEmptySecret,
+  isValidValue,
+  type SettingEntry,
+} from './types.js'
 
 /**
  * The registry: every setting, one file per service group (§3, D-557).
@@ -14,6 +24,8 @@ export const ENTRY_LISTS: readonly SettingEntry[][] = [
   businessEntries,
   settingsEntries,
   systemEntries,
+  integrationEntries,
+  aiEntries,
 ]
 
 const KEY = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/
@@ -35,13 +47,15 @@ export function checkRegistry(lists: readonly SettingEntry[][]) {
       throw new RegistryError(`${where}: levels must be a non-empty subset of ${LEVELS.join(', ')}`)
     }
     if (!GROUPS.includes(entry.group)) throw new RegistryError(`${where}: unknown group`)
-    if (entry.type.kind === 'secret' && (entry.lockable || entry.levels.includes('user'))) {
+    // A secret, or a list or object holding one, is stored encrypted whole (§3.1).
+    const secret = hasSecret(entry.type)
+    if (secret && (entry.lockable || entry.levels.includes('user'))) {
       throw new RegistryError(`${where}: a secret is never lockable or set per person`)
     }
-    if (entry.type.kind === 'secret' && !['', null].includes(defaultOf(entry) as string | null)) {
+    if (secret && !isEmptySecret(defaultOf(entry))) {
       throw new RegistryError(`${where}: a secret has no default value`)
     }
-    if (entry.type.kind !== 'secret' && !isValidValue(entry.type, defaultOf(entry))) {
+    if (!secret && !isValidValue(entry.type, defaultOf(entry))) {
       throw new RegistryError(`${where}: the default does not fit the type ${entry.type.kind}`)
     }
     if (

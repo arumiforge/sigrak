@@ -34,7 +34,6 @@ type RecentEntry = {
 
 type Props = {
   purposes: Purpose[]
-  maxModels: number
   testKeys: number
   fakeDriver: boolean
   recent: RecentEntry[]
@@ -50,14 +49,7 @@ const BASE = '/pengaturan/model-ai'
  * `ai_models.view` reads, `ai_models.manage` (the owner) changes and
  * tests.
  */
-export default function ConsoleAiModels({
-  purposes,
-  maxModels,
-  testKeys,
-  fakeDriver,
-  recent,
-  can,
-}: Props) {
+export default function ConsoleAiModels({ purposes, testKeys, fakeDriver, recent, can }: Props) {
   const t = useT()
   const [editing, setEditing] = useState<Purpose | null>(null)
   const purposeName = (purpose: string) => t(`integrations.models.purposes.${purpose}`)
@@ -217,7 +209,6 @@ export default function ConsoleAiModels({
           key={editing.purpose}
           purpose={editing}
           title={t('integrations.models.edit_title', { purpose: purposeName(editing.purpose) })}
-          maxModels={maxModels}
           onClose={() => setEditing(null)}
         />
       )}
@@ -242,17 +233,15 @@ function recentDetail(t: ReturnType<typeof useT>, entry: RecentEntry) {
 /**
  * The model list of one purpose: the first row is the active model,
  * the rest are tried in order. Rows can be moved, removed and added
- * (up to `maxModels`).
+ * (no upper limit, D-572).
  */
 function ModelListDialog({
   purpose,
   title,
-  maxModels,
   onClose,
 }: {
   purpose: Purpose
   title: string
-  maxModels: number
   onClose: () => void
 }) {
   const t = useT()
@@ -356,16 +345,10 @@ function ModelListDialog({
           )
         })}
         {listError && <p className="text-sm font-medium text-destructive">{listError}</p>}
-        {models.length < maxModels && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setModels((list) => [...list, ''])}
-          >
-            <Icon name="add" />
-            {t('integrations.models.add_model')}
-          </Button>
-        )}
+        <Button type="button" variant="outline" onClick={() => setModels((list) => [...list, ''])}>
+          <Icon name="add" />
+          {t('integrations.models.add_model')}
+        </Button>
       </div>
     </ResponsiveDialog>
   )

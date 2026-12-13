@@ -9,8 +9,19 @@ import { checkCode, twoFactorEnabled } from '#staff/two_factor'
 import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 import { registry } from './registry.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
+import { secretValues } from './secrets.js'
 import { settings } from './settings.js'
-import { isValidValue, type RowLevel, type SettingEntry, type SettingValue } from './types.js'
+import {
+  hasSecret,
+  isEmptySecret,
+  isSecretMarker,
+  isValidValue,
+  secretChangeMarker,
+  secretMarker,
+  type RowLevel,
+  type SettingEntry,
+  type SettingValue,
+} from './types.js'
 
 /**
  * The change flow (RS-73 part b, D-560, D-561;
@@ -41,6 +52,15 @@ import { isValidValue, type RowLevel, type SettingEntry, type SettingValue } fro
  * Audit: staff requests write `staff_activity_logs` rows (subject
  * `setting_change`) with `{ "<key> @ <scope>": [old, new] }`; every
  * applied item writes a `config_versions` row.
+ *
+ * Secrets (part c; `hasSecret` entries, staff only): the new value is
+ * kept only encrypted in `setting_change_items.new_value_encrypted`
+ * and wiped when the request is applied or closed. The item's old and
+ * new value, its `config_versions` row, the audit entry
+ * (`{ "<key> @ <scope>": { "secret": "replaced" | "cleared" } }`) and
+ * the summary carry a marker (`SecretMarker`), never the value. "No
+ * change" compares the decrypted values inside the staff transaction.
+ * An empty secret is a clear: nothing stored means the default.
  */
 
 export type Target =
@@ -57,6 +77,13 @@ export interface ChangeInput {
   clear?: boolean
   /** Lock the value for lower levels (lockable entries, global and region only). */
   locked?: boolean
+  /**
+   * The target's version when the change was drafted (the Ringkasan
+   * shown); a version moved since refuses with `changed_meanwhile`, so
+   * a change built on an older value (a key list) never overwrites a
+   * newer one.
+   */
+  baseVersion?: number
 }
 
 export type Proposer =
@@ -72,7 +99,6 @@ export const REFUSALS = [
   'no_power',
   'out_of_scope',
   'owner_only',
-  'secret_later',
   'not_lockable',
   'no_change',
   'already_open',
@@ -165,6 +191,7 @@ function whereTarget(query: any, columns: ScopeColumns) {
  */
 async function versionOf(client: QueryClientContract, key: string, columns: ScopeColumns) {
   const row = (await whereTarget(client.from('setting_values').where('key', key), columns)
+    .select('version')
     .forUpdate()
     .first()) as { version: number } | undefined
   if (row) return { version: row.version, exists: true }
@@ -222,26 +249,43 @@ async function chainRows(
   }
   if (target.level !== 'global') scopes.push(columnsOf(target))
 
+  // A secret is read and decrypted only here, in the staff transaction (checkItem keeps
+  // school proposers away from secret entries).
+  const secret = hasSecret(entry.type)
   const rows = (await client
     .from('setting_values')
     .where('key', entry.key)
-    .whereNull('value_encrypted')
+    .whereNotNull(secret ? 'value_encrypted' : 'value')
     .where((query) => {
       for (const scope of scopes) query.orWhere((q: any) => whereTarget(q, scope))
     })
-    .select('level', 'value', 'locked', 'region_id', 'school_id')) as {
+    .select('level', secret ? 'value_encrypted' : 'value', 'locked', 'region_id', 'school_id')) as {
     level: RowLevel
-    value: SettingValue
+    value?: SettingValue
+    value_encrypted?: string
     locked: boolean
     region_id: number | null
     school_id: number | null
   }[]
-  return rows.map((row) => ({
-    level: row.level,
-    value: row.value,
-    locked: row.locked,
-    scopeId: row.region_id ?? row.school_id ?? null,
-  }))
+  const out: ValueRow[] = []
+  for (const row of rows) {
+    let value = row.value as SettingValue
+    if (secret) {
+      try {
+        value = secretValues.open(entry.key, row, row.value_encrypted!)
+      } catch {
+        // Not readable with this app key: counts as not set, a new value replaces it.
+        continue
+      }
+    }
+    out.push({
+      level: row.level,
+      value,
+      locked: row.locked,
+      scopeId: row.region_id ?? row.school_id ?? null,
+    })
+  }
+  return out
 }
 
 /** How many schools a target reaches, for the summary (§8). */
@@ -279,7 +323,8 @@ async function ownerApprovalNeeded(client?: QueryClientContract) {
   const row = (await client
     .from('setting_values')
     .where({ key: OWNER_APPROVAL_KEY, level: 'global' })
-    .whereNull('value_encrypted')
+    .whereNotNull('value')
+    .select('value', 'locked')
     .forShare()
     .first()) as { value: SettingValue; locked: boolean } | undefined
   const rows: ValueRow[] = row
@@ -305,8 +350,6 @@ function structuralRefusal(
 ): Refusal | null {
   const kind = level === 'global' || level === 'school' ? level : 'region'
   if (!entry.levels.includes(kind as (typeof entry.levels)[number])) return 'level_not_allowed'
-  // Secret entries come with the integrations (part c), never in plain values.
-  if (entry.type.kind === 'secret') return 'secret_later'
   if (!item.clear && !isValidValue(entry.type, item.value)) return 'invalid_value'
   if (item.locked && (!entry.lockable || level === 'school')) return 'not_lockable'
   return null
@@ -338,6 +381,8 @@ async function checkItem(proposer: Proposer, input: ChangeInput) {
     }
   } else {
     if (entry.ownerOnly) throw new ChangeRefusedException('owner_only', entry.key)
+    // Secrets are Tim SIGRAK's (integrations); the school app never reads or writes one.
+    if (hasSecret(entry.type)) throw new ChangeRefusedException('no_power', entry.key)
     if (target.level !== 'school' || target.schoolId !== proposer.schoolId) {
       throw new ChangeRefusedException('out_of_scope', entry.key)
     }
@@ -371,6 +416,8 @@ async function routeOf(
 export interface SummaryItem {
   key: string
   target: Target
+  /** The entry holds a secret: `current` and `next` are markers (`SecretMarker`). */
+  secret: boolean
   /** The value in force at the target now. */
   current: SettingValue
   /** Where the current value comes from. */
@@ -385,6 +432,8 @@ export interface SummaryItem {
   schools: number
   /** The target's own row stays as it is (value, lock, presence): nothing to write. */
   unchanged: boolean
+  /** The target's version now (kept in the draft as `baseVersion`). */
+  version: number
 }
 
 export interface Summary {
@@ -427,18 +476,39 @@ async function summaryItem(
     : mine
       ? sameValue(mine.value, input.value) && mine.locked === Boolean(input.locked)
       : !input.locked && sameValue(before.value, input.value)
+  const secret = hasSecret(entry.type)
   return {
     key: entry.key,
     target: input.target,
-    current: before.value,
+    secret,
+    current: secret ? storedMarker(before.value) : before.value,
     source: before.source,
-    next: after.value,
+    next: secret
+      ? secretChangeMarker(entry.type, before.value, input.value, Boolean(input.clear))
+      : after.value,
     clears: Boolean(input.clear),
     locked: Boolean(input.locked),
     envWins: resolveSetting(entry, [], () => envRaw).source.kind === 'env',
     schools: await schoolsReached(client, input.target),
     unchanged,
+    version: await currentVersion(client, entry.key, columnsOf(input.target)),
   }
+}
+
+/** What a secret's old value shows: that one is stored, or nothing. */
+function storedMarker(value: SettingValue) {
+  return isEmptySecret(value) ? null : secretMarker('set')
+}
+
+/** An empty secret is a clear: absence means the default (nothing). */
+function normalise(inputs: ChangeInput[]): ChangeInput[] {
+  return inputs.map((input) => {
+    if (input.clear || !registry.has(input.key)) return input
+    if (!hasSecret(registry.get(input.key).type) || !isEmptySecret(input.value)) return input
+    const rest = { ...input }
+    delete rest.value
+    return { ...rest, clear: true }
+  })
 }
 
 function clientFor<T>(proposer: Proposer, work: (client: QueryClientContract) => Promise<T>) {
@@ -451,7 +521,8 @@ function clientFor<T>(proposer: Proposer, work: (client: QueryClientContract) =>
  * Checks the items and returns what the Ringkasan perubahan shows,
  * without writing anything. Refuses a change that changes nothing.
  */
-export async function summarize(proposer: Proposer, inputs: ChangeInput[]): Promise<Summary> {
+export async function summarize(proposer: Proposer, given: ChangeInput[]): Promise<Summary> {
+  const inputs = normalise(given)
   if (inputs.length === 0) throw new ChangeRefusedException('empty')
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const entries: SettingEntry[] = []
@@ -497,9 +568,10 @@ async function requireCode(staff: StaffUser, code: string | null | undefined) {
 
 export async function propose(
   proposer: Proposer,
-  inputs: ChangeInput[],
+  given: ChangeInput[],
   options: ProposeOptions = {}
 ): Promise<Proposed> {
+  const inputs = normalise(given)
   const summary = await summarize(proposer, inputs)
   if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
     await requireCode(proposer.staff, options.code)
@@ -552,23 +624,8 @@ export async function propose(
       if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
         await supersede(client, proposer.staff, input.key, columns, request.id)
       }
-      const { version } = await versionOf(client, input.key, columns)
-      // The value in force read under the same lock as the base version.
-      const entry = registry.get(input.key)
-      const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
       try {
-        await client.table('setting_change_items').insert({
-          change_request_id: request.id,
-          subject_kind: 'setting',
-          subject_key: input.key,
-          ...columns,
-          base_version: version,
-          old_value: JSON.stringify(current),
-          new_value: input.clear ? null : JSON.stringify(input.value),
-          clears: Boolean(input.clear),
-          locked: Boolean(input.locked),
-          is_open: true,
-        })
+        await insertItem(client, request.id, input)
       } catch (error) {
         if ((error as { code?: string }).code === '23505') {
           throw new ChangeRefusedException('already_open', input.key)
@@ -601,9 +658,62 @@ export async function propose(
   return result
 }
 
-function changesOf(items: { key: string; target: Target; current: unknown; next: unknown }[]) {
+/**
+ * One open item with its base version and the value in force, both
+ * read under the same row lock. A secret keeps its new value only
+ * encrypted; old and new value are markers.
+ */
+async function insertItem(client: QueryClientContract, requestId: number, input: ChangeInput) {
+  const columns = columnsOf(input.target)
+  const { version } = await versionOf(client, input.key, columns)
+  if (input.baseVersion !== undefined && input.baseVersion !== version) {
+    throw new ChangeRefusedException('changed_meanwhile', input.key)
+  }
+  const entry = registry.get(input.key)
+  const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
+  const secret = hasSecret(entry.type)
+  const next = input.clear ? null : (input.value as SettingValue)
+  await client.table('setting_change_items').insert({
+    change_request_id: requestId,
+    subject_kind: 'setting',
+    subject_key: input.key,
+    ...columns,
+    base_version: version,
+    old_value: JSON.stringify(secret ? storedMarker(current) : current),
+    new_value: secret
+      ? JSON.stringify(secretChangeMarker(entry.type, current, next, Boolean(input.clear)))
+      : next === null
+        ? null
+        : JSON.stringify(next),
+    new_value_encrypted:
+      secret && next !== null
+        ? secretValues.sealProposed(requestId, input.key, columns, next)
+        : null,
+    clears: Boolean(input.clear),
+    locked: Boolean(input.locked),
+    is_open: true,
+  })
+}
+
+/**
+ * The audit's `changes`: `[old, new]` per item; a secret only as its
+ * marker (a key list's names the keys added and removed).
+ */
+function changesOf(
+  items: { key: string; target: Target; current: unknown; next: unknown; clears: boolean }[]
+) {
   return Object.fromEntries(
-    items.map((item) => [labelOf(item.key, item.target), [item.current, item.next]])
+    items.map((item) => {
+      const secret = registry.has(item.key) && hasSecret(registry.get(item.key).type)
+      return [
+        labelOf(item.key, item.target),
+        secret
+          ? isSecretMarker(item.next)
+            ? item.next
+            : secretMarker(item.clears ? 'cleared' : 'replaced')
+          : [item.current, item.next],
+      ]
+    })
   )
 }
 
@@ -659,9 +769,30 @@ interface ItemRow extends ScopeColumns {
   base_version: number
   old_value: SettingValue
   new_value: SettingValue | null
+  /** Read only by the staff role, for staff requests (part c grants). */
+  new_value_encrypted?: string | null
   clears: boolean
   locked: boolean
 }
+
+/** Every item column the app role may read (all but `new_value_encrypted`). */
+const ITEM_COLUMNS = [
+  'id',
+  'change_request_id',
+  'subject_kind',
+  'subject_key',
+  'level',
+  'region_id',
+  'school_id',
+  'user_id',
+  'staff_user_id',
+  'base_version',
+  'old_value',
+  'new_value',
+  'clears',
+  'locked',
+  'is_open',
+]
 
 interface RequestRow {
   id: number
@@ -687,20 +818,49 @@ async function applyRequest(
     .where('id', requestId)
     .forUpdate()
     .first()) as RequestRow
+  // A school request never holds a secret (checkItem), so the app role reads no encrypted column.
+  const staffRequest = request.origin !== 'school'
   const items = (await client
     .from('setting_change_items')
     .where('change_request_id', requestId)
-    .orderBy('id')) as ItemRow[]
+    .orderBy('id')
+    .select(staffRequest ? [...ITEM_COLUMNS, 'new_value_encrypted'] : ITEM_COLUMNS)) as ItemRow[]
 
   const now = new Date()
-  const written: { key: string; target: Target; current: unknown; next: unknown }[] = []
-  const versions: { columns: ScopeColumns; key: string; version: number; item: ItemRow }[] = []
+  const written: {
+    key: string
+    target: Target
+    current: unknown
+    next: unknown
+    clears: boolean
+  }[] = []
+  const versions: {
+    columns: ScopeColumns
+    key: string
+    version: number
+    item: ItemRow
+    secret: boolean
+    value: SettingValue | null
+  }[] = []
   for (const item of items) {
     const entry = registry.has(item.subject_key) ? registry.get(item.subject_key) : null
+    const secret = entry ? hasSecret(entry.type) : false
+    let value: SettingValue | null | undefined = item.clears ? null : item.new_value
+    if (secret && !item.clears) {
+      try {
+        value =
+          staffRequest && item.new_value_encrypted
+            ? secretValues.openProposed(requestId, item.subject_key, item, item.new_value_encrypted)
+            : undefined
+      } catch {
+        value = undefined
+      }
+    }
     const fault =
       !entry ||
+      (secret && value === undefined) ||
       structuralRefusal(entry, item.level, {
-        value: item.new_value,
+        value: value ?? undefined,
         clear: item.clears,
         locked: item.locked,
       }) !== null
@@ -713,10 +873,17 @@ async function applyRequest(
       await closeRequest(client, requestId, 'stale', null)
       return 'stale'
     }
-    versions.push({ columns: item, key: item.subject_key, version: version + 1, item })
+    versions.push({
+      columns: item,
+      key: item.subject_key,
+      version: version + 1,
+      item,
+      secret,
+      value: value ?? null,
+    })
   }
 
-  for (const { columns, key, version, item } of versions) {
+  for (const { columns, key, version, item, secret, value } of versions) {
     const actor = {
       updated_by_staff_id: request.proposed_by_staff_id,
       updated_by_user_id: request.proposed_by_user_id,
@@ -724,13 +891,17 @@ async function applyRequest(
     if (item.clears) {
       await whereTarget(client.from('setting_values').where('key', key), columns).delete()
     } else {
+      // A secret goes to value_encrypted, re-encrypted for the value row; value stays NULL.
+      const sealed = secret ? secretValues.seal(key, columns, value) : null
       await client.rawQuery(
         `INSERT INTO setting_values (key, level, region_id, school_id, user_id, staff_user_id, value,
-           locked, version, updated_by_staff_id, updated_by_user_id, change_request_id,
-           created_at, updated_at)
-         VALUES (?, ?, ?, ?, NULL, NULL, ?::jsonb, ?, ?, ?, ?, ?, now(), now())
+           value_encrypted, locked, version, updated_by_staff_id, updated_by_user_id,
+           change_request_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, NULL, NULL, ?::jsonb, ?, ?, ?, ?, ?, ?, now(), now())
          ON CONFLICT ON CONSTRAINT setting_values_unique_scope DO UPDATE
-           SET value = EXCLUDED.value, locked = EXCLUDED.locked, version = EXCLUDED.version,
+           SET value = EXCLUDED.value,
+             value_encrypted = ${secret ? 'EXCLUDED.value_encrypted' : 'NULL'},
+             locked = EXCLUDED.locked, version = EXCLUDED.version,
              updated_by_staff_id = EXCLUDED.updated_by_staff_id,
              updated_by_user_id = EXCLUDED.updated_by_user_id,
              change_request_id = EXCLUDED.change_request_id, updated_at = now()`,
@@ -739,12 +910,14 @@ async function applyRequest(
           columns.level,
           columns.region_id,
           columns.school_id,
-          JSON.stringify(item.new_value),
+          secret ? null : JSON.stringify(value),
+          sealed,
           item.locked,
           version,
           actor.updated_by_staff_id,
           actor.updated_by_user_id,
           requestId,
+          // Lucid's binding type leaves out null, which Postgres takes as NULL.
         ] as (string | number | boolean)[]
       )
     }
@@ -755,7 +928,8 @@ async function applyRequest(
       region_id: columns.region_id,
       school_id: columns.school_id,
       version,
-      value: item.clears ? null : JSON.stringify(item.new_value),
+      // A secret is never versioned: its marker only (§9).
+      value: item.clears && !secret ? null : JSON.stringify(secret ? item.new_value : value),
       cleared: item.clears,
       locked: item.locked,
       actor_staff_id: request.proposed_by_staff_id,
@@ -769,7 +943,9 @@ async function applyRequest(
       key,
       target: targetOf(columns),
       current: item.old_value,
-      next: item.clears ? null : item.new_value,
+      // A secret's marker also when cleared (a key list names the keys removed).
+      next: item.clears && !secret ? null : item.new_value,
+      clears: item.clears,
     })
   }
 
@@ -780,7 +956,7 @@ async function applyRequest(
   await client
     .from('setting_change_items')
     .where('change_request_id', requestId)
-    .update({ is_open: false })
+    .update({ is_open: false, new_value_encrypted: null })
   if (approver.approverStaff && request.origin !== 'school') {
     await logStaffActivity(
       approver.approverStaff,
@@ -804,10 +980,11 @@ async function applyRequest(
  */
 async function applyDirect(
   actor: StaffUser,
-  inputs: ChangeInput[],
+  given: ChangeInput[],
   reason: 'server' | 'trial',
   outer?: TransactionClientContract
 ) {
+  const inputs = normalise(given)
   for (const input of inputs) {
     const entry = entryOf(input.key)
     const refusal = structuralRefusal(entry, input.target.level, input)
@@ -832,21 +1009,7 @@ async function applyDirect(
     for (const input of inputs) {
       const columns = columnsOf(input.target)
       await supersede(client, actor, input.key, columns, request.id)
-      const { version } = await versionOf(client, input.key, columns)
-      const entry = registry.get(input.key)
-      const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
-      await client.table('setting_change_items').insert({
-        change_request_id: request.id,
-        subject_kind: 'setting',
-        subject_key: input.key,
-        ...columns,
-        base_version: version,
-        old_value: JSON.stringify(current),
-        new_value: input.clear ? null : JSON.stringify(input.value),
-        clears: Boolean(input.clear),
-        locked: Boolean(input.locked),
-        is_open: true,
-      })
+      await insertItem(client, request.id, input)
     }
     const status = await applyRequest(client, request.id, {
       approverStaff: actor,
@@ -1027,7 +1190,8 @@ export async function decideAsPrincipal(
       // Re-checked as the principal: the entry may have changed since the operator proposed.
       const items = (await client
         .from('setting_change_items')
-        .where('change_request_id', requestId)) as ItemRow[]
+        .where('change_request_id', requestId)
+        .select(ITEM_COLUMNS)) as ItemRow[]
       for (const item of items) {
         await checkItem(
           { kind: 'school', ...principal },
@@ -1118,7 +1282,8 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       'change_request_id',
       requests.map((request) => request.id)
     )
-    .orderBy('id')) as (ItemRow & { change_request_id: number; is_open: boolean })[]
+    .orderBy('id')
+    .select(ITEM_COLUMNS)) as (ItemRow & { change_request_id: number; is_open: boolean })[]
   const views: RequestView[] = []
   for (const request of requests) {
     const own = items.filter((item) => item.change_request_id === request.id)
@@ -1156,10 +1321,9 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
 
 /** `versionOf` without the row lock, for lists. */
 async function currentVersion(client: QueryClientContract, key: string, columns: ScopeColumns) {
-  const row = (await whereTarget(
-    client.from('setting_values').where('key', key),
-    columns
-  ).first()) as { version: number } | undefined
+  const row = (await whereTarget(client.from('setting_values').where('key', key), columns)
+    .select('version')
+    .first()) as { version: number } | undefined
   if (row) return row.version
   const history = (await whereTarget(
     client.from('config_versions').where({ subject_kind: 'setting', subject_key: key }),

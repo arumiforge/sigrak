@@ -60,5 +60,129 @@
       "label": "Perubahan tim perlu persetujuan pemilik",
       "help": "Jika aktif, perubahan pengaturan dari anggota Tim SIGRAK lain baru berlaku setelah pemilik menyetujuinya."
     }
+  },
+  "mail": {
+    "smtp": {
+      "host": {
+        "label": "Server SMTP",
+        "help": "Alamat server pengirim email, misalnya smtp.gmail.com. Dipakai jika server tidak mengatur pengiriman email sendiri."
+      },
+      "port": {
+        "label": "Port SMTP",
+        "help": "Biasanya 587 untuk STARTTLS atau 465 untuk TLS."
+      },
+      "security": {
+        "label": "Keamanan SMTP",
+        "help": "Cara sambungan ke server SMTP diamankan: STARTTLS atau TLS."
+      },
+      "username": {
+        "label": "Nama pengguna SMTP",
+        "help": "Nama pengguna untuk masuk ke server SMTP, biasanya alamat email."
+      },
+      "password": {
+        "label": "Kata sandi SMTP",
+        "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+      }
+    },
+    "from_address": {
+      "label": "Alamat pengirim",
+      "help": "Alamat email yang tampil sebagai pengirim."
+    },
+    "from_name": {
+      "label": "Nama pengirim",
+      "help": "Nama yang tampil sebagai pengirim email."
+    }
+  },
+  "chatbot": {
+    "base_url": {
+      "label": "Alamat layanan chatbot",
+      "help": "Alamat dasar layanan yang kompatibel dengan OpenAI, diawali https://."
+    },
+    "model": {
+      "label": "Model chatbot",
+      "help": "Nama model yang dipakai chatbot."
+    },
+    "keys": {
+      "label": "Kunci chatbot",
+      "help": "Kunci API pemilik, dicoba berurutan. Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+    }
+  },
+  "storage": {
+    "public": {
+      "s3": {
+        "endpoint": {
+          "label": "Alamat penyimpanan",
+          "help": "Alamat layanan penyimpanan yang kompatibel dengan S3, diawali https://. Hanya untuk berkas tanpa data pribadi."
+        },
+        "region": {
+          "label": "Region penyimpanan",
+          "help": "Region bucket, misalnya auto untuk Cloudflare R2."
+        },
+        "bucket": {
+          "label": "Nama bucket",
+          "help": "Bucket tempat berkas umum disimpan."
+        },
+        "access_key_id": {
+          "label": "ID kunci akses",
+          "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+        },
+        "secret_access_key": {
+          "label": "Kunci akses rahasia",
+          "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+        }
+      }
+    }
+  },
+  "ai": {
+    "team_keys": {
+      "label": "Kunci uji AI Tim SIGRAK",
+      "help": "Kunci milik Tim SIGRAK untuk tombol uji di konsol, tidak pernah dipakai untuk pembuatan konten guru. Disimpan terenkripsi."
+    },
+    "purpose": {
+      "demo": {
+        "models": {
+          "label": "Model AI: Coba AI",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      },
+      "document_long": {
+        "models": {
+          "label": "Model AI: dokumen panjang",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      },
+      "document_short": {
+        "models": {
+          "label": "Model AI: dokumen pendek",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      },
+      "game_content": {
+        "models": {
+          "label": "Model AI: isi permainan",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      },
+      "repair": {
+        "models": {
+          "label": "Model AI: perbaikan hasil",
+          "help": "Model aktif di urutan pertama, lalu model cadangan yang dicoba jika model sebelumnya tidak tersedia."
+        }
+      }
+    }
+  },
+  "turnstile": {
+    "enabled": {
+      "label": "Cloudflare Turnstile",
+      "help": "Jika aktif, formulir umum dan halaman masuk memakai pemeriksaan Turnstile. Berlaku jika kunci situs dan kunci rahasia sudah diisi."
+    },
+    "site_key": {
+      "label": "Kunci situs Turnstile",
+      "help": "Kunci publik yang tampil di halaman."
+    },
+    "secret_key": {
+      "label": "Kunci rahasia Turnstile",
+      "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+    }
   }
 }

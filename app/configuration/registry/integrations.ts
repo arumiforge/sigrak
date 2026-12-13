@@ -1,0 +1,84 @@
+import type { SettingEntry, SettingType, SettingValue } from '../types.js'
+
+/**
+ * Integration settings kept in the console (group `system`; D-431,
+ * D-110, D-393, D-400, D-482, D-502; settings-inventory.md
+ * "Integrations"). One entry per field, global only; the secrets and
+ * the key lists that hold one are stored encrypted (`hasSecret`).
+ *
+ * No entry names an `env` var: env decides here as before, per
+ * integration and not per field, in the readers of
+ * `app/integrations/` (mail only while MAIL_MAILER is empty, Turnstile
+ * when any TURNSTILE_* is set, the public bucket only while
+ * STORAGE_PUBLIC_DRIVER is empty). Changed with `integrations.manage`,
+ * the power the integration routes check.
+ */
+
+const text: SettingType = { kind: 'text' }
+const secret: SettingType = { kind: 'secret' }
+
+function integration(key: string, type: SettingType, value: SettingValue): SettingEntry {
+  return {
+    key,
+    type,
+    default: value,
+    levels: ['global'],
+    lockable: false,
+    changeBy: { staff: 'integrations.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'system',
+  }
+}
+
+/** One of the owner's OpenAI-compatible chatbot keys, tried in order (D-393, F-019). */
+export const CHATBOT_KEY_TYPE: SettingType = {
+  kind: 'object',
+  fields: { id: text, label: text, secret, addedAt: text },
+}
+
+/** One of Tim SIGRAK's AI test keys (D-482); `baseUrl` only for OpenAI-compatible providers. */
+export const AI_TEST_KEY_TYPE: SettingType = {
+  kind: 'object',
+  fields: {
+    id: text,
+    provider: { kind: 'enum', values: ['gemini', 'openai_compatible', 'anthropic'] },
+    label: text,
+    secret,
+    // Empty for providers without a base URL (the code reads it as null).
+    baseUrl: text,
+    addedAt: text,
+  },
+}
+
+export const integrationEntries: SettingEntry[] = [
+  // SMTP for transactional mail, used while MAIL_MAILER is empty in env.
+  integration('mail.smtp.host', text, ''),
+  integration('mail.smtp.port', { kind: 'positive_count' }, 587),
+  integration('mail.smtp.security', { kind: 'enum', values: ['starttls', 'tls'] }, 'starttls'),
+  integration('mail.smtp.username', text, ''),
+  integration('mail.smtp.password', secret, ''),
+  integration('mail.from_address', text, ''),
+  integration('mail.from_name', text, 'SIGRAK'),
+
+  // The chatbot's provider (D-393).
+  integration('chatbot.base_url', text, ''),
+  integration('chatbot.model', text, ''),
+  integration('chatbot.keys', { kind: 'list', of: CHATBOT_KEY_TYPE }, []),
+
+  // The public bucket for files without personal data (R2, D-400, D-484).
+  integration('storage.public.s3.endpoint', text, ''),
+  integration('storage.public.s3.region', text, 'auto'),
+  integration('storage.public.s3.bucket', text, ''),
+  integration('storage.public.s3.access_key_id', secret, ''),
+  integration('storage.public.s3.secret_access_key', secret, ''),
+
+  // Tim SIGRAK's AI test keys, several per provider (D-482).
+  integration('ai.team_keys', { kind: 'list', of: AI_TEST_KEY_TYPE }, []),
+
+  // Cloudflare Turnstile on public forms and sign-in (D-502).
+  integration('turnstile.enabled', { kind: 'boolean' }, false),
+  integration('turnstile.site_key', text, ''),
+  integration('turnstile.secret_key', secret, ''),
+]

@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { MAX_MODELS_PER_PURPOSE, MODEL_NAME_PATTERN } from './ai_models.js'
+import { MODEL_NAME_PATTERN } from './ai_models.js'
 import { AI_TEST_PROVIDERS } from './store.js'
 
 /**
@@ -71,7 +71,6 @@ export const purposeModelsValidator = vine.create({
   models: vine
     .array(vine.string().trim().maxLength(80).regex(MODEL_NAME_PATTERN))
     .minLength(1)
-    .maxLength(MAX_MODELS_PER_PURPOSE)
     .distinct(),
 })
 
