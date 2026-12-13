@@ -2,13 +2,16 @@
 """Push guard for every session (D-543, D-621, RS-59).
 
 PreToolUse hook on Bash, set in .claude/settings.json. Permission rules match only the command text, so this hook
-reads each git and gh command and:
-  refuses  a push to main (named, HEAD:main, refs/heads/main, or a bare push from main), a force push (--force, -f,
-           --force-with-lease, --force-if-includes, +refspec, --mirror), deleting main (--delete main, :main),
-           --all, and merges through gh api (pull merge, auto-merge, writes to refs/heads/main);
+reads each git and gh command (also inside if/for/{ }, bash -c, eval, $( ), backticks and here-documents fed to a
+shell) and does what D-621 says:
+  refuses  a push to main (named, HEAD:main, refs/heads/main, a wildcard refspec, or a bare push from main), a force
+           push (--force, -f, --force-with-lease, --force-if-includes, +refspec, --mirror, --all), deleting main,
+           a push through xargs, and merges by an agent (gh pr merge; gh api pull merge, auto-merge, GraphQL ref
+           writes, writes to refs/heads/main, the contents API on main);
   asks     before a command that changes files under docs/sources/.
 The normal flow stays open: pushing a task branch, `git push -u origin <branch>`, opening and editing PRs with gh api.
-It is a guardrail, not a wall: commands hidden in script files, variables or aliases are not read. Exit code 2 refuses and shows the reason.
+Here-document bodies not fed to a shell and single-quoted text are data. It is a guardrail, not a wall: commands hidden
+in script files, variables or aliases are not read. Exit code 2 refuses and shows the reason.
 """
 import json
 import os
@@ -66,6 +69,9 @@ KEYWORDS = ("if", "then", "else", "elif", "do", "while", "until", "{", "}", "!",
             "nohup", "nice", "time", "stdbuf")
 
 
+SHELL = r"(?:^|(?<=[\s|;&(]))(?:\S*/)?(?:bash|sh|zsh|dash)"  # a shell in command position, not `s.sh`
+OPTS_WITH_VALUE = {"sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-U", "-r", "-t"}, "nice": {"-n"},
+                   "stdbuf": {"-i", "-o", "-e"}, "env": {"-u", "-C", "-S"}}
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
 
 
@@ -74,7 +80,7 @@ def strip_heredocs(line):
     kept as commands."""
     def keep_or_drop(m):
         before = line[:m.start()].rsplit("\n", 1)[-1]
-        if re.search(r"\b(?:bash|sh|zsh|dash)\s*(?:-\w+\s*)*$", before):
+        if re.search(SHELL + r"\s*(?:-\w+\s*)*$", before) or re.search(r"\|\s*" + SHELL + r"(?:\s|$)", m.group(3)):
             return m.group(3) + "\n" + m.group(4) + "\n"
         return m.group(3) + "\n"
     return HEREDOC.sub(keep_or_drop, line)
@@ -82,10 +88,15 @@ def strip_heredocs(line):
 
 def strip_prefix(words):
     """Drop env assignments, shell keywords and wrappers; returns (words, via_xargs). bash -c and eval are read apart."""
-    i, via_xargs = 0, False
+    i, via_xargs, wrapper = 0, False, None
     while i < len(words):
         w = words[i]
-        if re.match(r"^\w+=", w) or w in KEYWORDS:
+        if w in OPTS_WITH_VALUE:
+            wrapper = w
+            i += 1
+            while i < len(words) and words[i].startswith("-"):
+                i += 2 if words[i] in OPTS_WITH_VALUE[wrapper] else 1
+        elif re.match(r"^\w+=", w) or w in KEYWORDS:
             i += 1
         elif w == "xargs":
             via_xargs = True
@@ -94,8 +105,6 @@ def strip_prefix(words):
                 i += 1
         elif w == "timeout" and i + 1 < len(words):
             i += 2
-        elif w.startswith("-") and i > 0 and words[i - 1] in ("env", "sudo", "nice", "stdbuf"):
-            i += 1
         else:
             break
     return words[i:], via_xargs
@@ -157,7 +166,7 @@ def check_git(words, cwd, via_xargs=False):
 
 
 def check_gh(words):
-    if words[1:3] == ["pr", "merge"]:
+    if any(words[k:k + 2] == ["pr", "merge"] for k in range(1, len(words))):
         refuse("merging is the owner's step")
     if len(words) < 2 or words[1] != "api":
         return
