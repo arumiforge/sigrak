@@ -46,6 +46,7 @@ VPS produksi punya satu IPv4 publik (D-496), tetapi semua lalu lintas tetap masu
 
    Di akhir, skrip mencetak `changes: N`. Jalankan sekali lagi: hasil kedua harus `Nothing changed: this server already matches (changes: 0)`.
 3. **Isi bagian yang harus diisi manusia** di `stack.env`: kunci R2, SMTP, kunci penyedia AI untuk chatbot. Tidak pernah di git, tidak pernah di chat.
+   - `CONFIG_PACKAGE_KEY` (D-575) menandatangani paket pengaturan dari staging ke produksi. Buat sekali dengan `openssl rand -hex 32`, isi nilai yang **sama** di `stack.env` staging dan produksi, lalu simpan di password manager. Bila kosong, ekspor dan impor paket ditolak.
 4. **Login ke registry image** (GitHub Container Registry, token read-only) lalu deploy: staging dulu di VPS staging, kemudian produksi di `sigrak-1` dengan image yang sama ([compose-and-processes.md](compose-and-processes.md)). Staging hanya berisi data contoh buatan yang menyerupai SIGRAK yang ramai, tidak pernah salinan data asli (D-497).
 5. **`sudo /opt/apps/sigrak/check-app`** (tautan ke `deploy/server/check-app`): hanya membaca, mencetak baris `[ok]`/`[--]`/`[!!]` dan `NEXT:`, selesai dalam 120 detik, keluar dengan kode 1 bila ada baris `[!!]`. `check.sh` (`deploy/server/base/check.sh`) menjalankannya sendiri di bagian "App: sigrak". Hanya lingkungan yang ada di server itu yang diperiksa; latihan pemulihan dan CrowdSec hanya di produksi. Yang diperiksa:
    - semua kontainer lingkungan itu berjalan dan sehat (kecuali `migrate`, yang memang selesai lalu berhenti);

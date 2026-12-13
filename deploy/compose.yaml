@@ -35,6 +35,9 @@ x-app-environment: &app-environment
     PORT: '3333'
     LOG_LEVEL: ${LOG_LEVEL:-info}
     APP_KEY: ${APP_KEY:?APP_KEY is not set}
+    # Signs setting packages moved from staging to production (D-575). Same value on
+    # both; empty: export and import of packages are refused.
+    CONFIG_PACKAGE_KEY: ${CONFIG_PACKAGE_KEY:-}
     APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is not set}
     APP_SCHEME: https
     # Only nginx may set the client IP (D-479).

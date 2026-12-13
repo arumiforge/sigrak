@@ -234,8 +234,17 @@ Isian yang diisi manusia:
 | `STORAGE_PUBLIC_S3_ACCESS_KEY_ID`, `..._SECRET_ACCESS_KEY` | token R2 `sigrak-1-public` |
 | `MAIL_FROM_ADDRESS`, `SMTP_USERNAME` | alamat Gmail khusus SIGRAK |
 | `SMTP_PASSWORD` | App Password Gmail, 16 huruf tanpa spasi |
+| `CONFIG_PACKAGE_KEY` | kunci paket pengaturan, sama dengan di staging (lihat di bawah) |
 
 Penyimpanan publik (R2) wajib diisi. Tanpa itu, `deploy.sh` berhenti dengan pesan `STORAGE_PUBLIC_S3_… is not set`.
+
+`CONFIG_PACKAGE_KEY` menandatangani paket pengaturan yang dipindahkan dari staging ke produksi (D-575). Kunci ini tidak dibuat otomatis karena nilainya harus sama di dua server. Buat sekali saja:
+
+```bash
+openssl rand -hex 32
+```
+
+Tempel hasilnya ke `stack.env` staging dan `stack.env` produksi, lalu simpan di password manager. Jangan pernah memasukkannya ke git atau chat. Bila kosong, aplikasi tetap berjalan, tetapi ekspor dan impor paket pengaturan ditolak.
 
 Periksa konfigurasi tanpa men-deploy. `APP_TAG` diisi di depan perintah, karena di `stack.env` nilainya ditulis oleh `deploy.sh` sendiri:
 
@@ -518,6 +527,7 @@ Simpan setiap nilai ini di password manager, dengan nama yang jelas:
 - password `sudo` akun `aroemi` (juga untuk Cockpit);
 - kunci SSH pribadi (file kunci dan passphrase-nya);
 - isi `stack.env` yang dibuat otomatis: `APP_KEY`, semua `*_PASSWORD`, `BACKUP_PG_CIPHER_PASS`, `BACKUP_RESTIC_PASSWORD`;
+- `CONFIG_PACKAGE_KEY`, satu nilai untuk staging dan produksi;
 - kunci IDCloudHost `sigrak-1-backup` dan `sigrak-1-app`;
 - token R2 `sigrak-1-public` beserta account ID Cloudflare;
 - token GHCR `sigrak-1 ghcr pull` dan tanggal kedaluwarsanya;
