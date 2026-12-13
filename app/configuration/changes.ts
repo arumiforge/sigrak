@@ -1120,10 +1120,12 @@ async function recheckScheduled(
   if (request.origin === 'school') {
     const userId = request.principal_decided_by ?? request.proposed_by_user_id
     const roles = userId
-      ? ((await client
-          .from('school_memberships')
-          .where({ school_id: request.school_id, user_id: userId, status: 'active' })
-          .select('role')) as { role: MembershipRole }[]).map((row) => row.role)
+      ? (
+          (await client
+            .from('school_memberships')
+            .where({ school_id: request.school_id, user_id: userId, status: 'active' })
+            .select('role')) as { role: MembershipRole }[]
+        ).map((row) => row.role)
       : []
     const role: MembershipRole | null = roles.includes('principal')
       ? 'principal'
@@ -1214,7 +1216,9 @@ async function failScheduled(id: number) {
       .where('id', id)
       .forUpdate()
       .first()) as RequestRow | undefined
-    if (request?.status === 'scheduled') await closeRequest(client, id, 'failed', failedNote('error'))
+    if (request?.status === 'scheduled') {
+      await closeRequest(client, id, 'failed', failedNote('error'))
+    }
   })
 }
 
