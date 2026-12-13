@@ -330,7 +330,18 @@ test.group('Integrations | settings', (group) => {
     // The provider, two keys added, one removed; the repeated key was refused.
     const logs = await logsOf('setting_change.applied')
     assert.lengthOf(logs, 4)
-    assert.deepEqual(logs[1].changes.changes, { 'chatbot.keys @ global': { secret: 'replaced' } })
+    // The marker names the key by label and last four characters only.
+    type Entry = { label: string; last4: string }
+    type Marker = { secret: string; added: Entry[]; removed: Entry[] }
+    const keysOf = (entries: Entry[]) => entries.map((entry) => [entry.label, entry.last4])
+    const markerOf = (log: (typeof logs)[number]) =>
+      (log.changes as { changes: Record<string, Marker> }).changes['chatbot.keys @ global']
+    const added = markerOf(logs[1])
+    assert.equal(added.secret, 'replaced')
+    assert.deepEqual(keysOf(added.added), [['Utama', '1111']])
+    assert.deepEqual(added.removed, [])
+    const removed = markerOf(logs[3])
+    assert.deepEqual([keysOf(removed.added), keysOf(removed.removed)], [[], [['Utama', '1111']]])
     for (const log of logs) assert.notInclude(JSON.stringify(log.changes), 'sk-uji-')
   })
 

@@ -104,7 +104,14 @@ test.group('Configuration | secrets', () => {
       secretValues.open('mail.smtp.password', { level: 'school', school_id: 1 }, sealed)
     )
     // A proposed value and a draft use their own purposes.
-    assert.throws(() => secretValues.openProposed('mail.smtp.password', global, sealed))
+    assert.throws(() => secretValues.openProposed(1, 'mail.smtp.password', global, sealed))
+    // A proposed value opens only for its own request.
+    const proposed = secretValues.sealProposed(1, 'mail.smtp.password', global, 'rahasia-1234')
+    assert.equal(
+      secretValues.openProposed(1, 'mail.smtp.password', global, proposed),
+      'rahasia-1234'
+    )
+    assert.throws(() => secretValues.openProposed(2, 'mail.smtp.password', global, proposed))
     const draft = secretValues.sealDraft(7, 'rahasia-1234')
     assert.equal(secretValues.openDraft(7, 'mail.smtp.password', draft), 'rahasia-1234')
     assert.throws(() => secretValues.openDraft(8, 'mail.smtp.password', draft))

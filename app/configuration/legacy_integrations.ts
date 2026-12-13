@@ -1,4 +1,5 @@
 import encryption from '@adonisjs/core/services/encryption'
+import logger from '@adonisjs/core/services/logger'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { APP_ROLE, STAFF_READ_ROLE, STAFF_ROLE } from '#tenancy/database_roles'
 import { purposeModelsKey } from './registry/ai.js'
@@ -20,9 +21,15 @@ import { hasSecret, isEmptySecret, isValidValue, type SettingValue } from './typ
  *   test key. Each `ai_purpose_models` row becomes
  *   `ai.purpose.<purpose>.models`. `ON CONFLICT DO NOTHING`, so running
  *   it again changes nothing and never overwrites a newer value.
+ * - `copyLegacyIntegrationsLogged`: the same, with its report logged
+ *   (key names only); what it could not copy never fails the migration.
  * - `secretColumnGrants`: the app role and the read-only staff role read
  *   every column of `setting_values` and `setting_change_items` but the
- *   encrypted one; the staff role reads them all.
+ *   encrypted one; the staff role reads them all. The grant is a
+ *   snapshot of the columns that exist when it runs: a migration that
+ *   adds a column to either table must also
+ *   `GRANT SELECT (<column>) ON <table> TO sigrak_app, sigrak_staff_readonly`,
+ *   or those roles cannot read it (the grants test checks this).
  * - `legacyTablesReadOnly`: the old tables are kept, unwritten, for one
  *   release (dropped in part f).
  */
@@ -198,6 +205,33 @@ export async function copyLegacyIntegrations(client: QueryClientContract): Promi
   return report
 }
 
+/**
+ * Logs a copy report: key names and counts only, never a value. What
+ * was skipped is a warning and what could not be decrypted an error;
+ * neither throws, so the migration goes on and the defaults apply.
+ */
+export function logCopyReport(report: CopyReport) {
+  logger.info({ copied: report.copied }, 'Legacy integration settings copied')
+  if (report.skipped.length > 0) {
+    logger.warn(
+      { keys: report.skipped },
+      'Legacy integration settings skipped (no entry or wrong type)'
+    )
+  }
+  if (report.unreadable.length > 0) {
+    logger.error(
+      { keys: report.unreadable },
+      'Legacy integration settings could not be decrypted; set them again in the console'
+    )
+  }
+  return report
+}
+
+/** `copyLegacyIntegrations` with its report logged, for the part c migration. */
+export async function copyLegacyIntegrationsLogged(client: QueryClientContract) {
+  return logCopyReport(await copyLegacyIntegrations(client))
+}
+
 /** Tables with an encrypted column only the staff role may read, and that column. */
 export const SECRET_COLUMNS = [
   ['setting_values', 'value_encrypted'],
@@ -228,12 +262,21 @@ export function secretColumnGrants(): string[] {
   )
 }
 
-/** Undoes `secretColumnGrants` (table-wide SELECT again). */
+/**
+ * Undoes `secretColumnGrants` (table-wide SELECT again). The stored
+ * secrets go first: rows holding an encrypted value are deleted and
+ * proposed encrypted values wiped, so no ciphertext becomes readable to
+ * the app role (those settings fall back to their defaults).
+ */
 export function secretColumnGrantsDown(): string[] {
-  return SECRET_COLUMNS.flatMap(([table]) => [
-    `REVOKE SELECT ON ${table} FROM ${APP_ROLE}, ${STAFF_READ_ROLE}, ${STAFF_ROLE}`,
-    `GRANT SELECT ON ${table} TO ${APP_ROLE}, ${STAFF_READ_ROLE}`,
-  ])
+  return [
+    'DELETE FROM setting_values WHERE value_encrypted IS NOT NULL',
+    'UPDATE setting_change_items SET new_value_encrypted = NULL WHERE new_value_encrypted IS NOT NULL',
+    ...SECRET_COLUMNS.flatMap(([table]) => [
+      `REVOKE SELECT ON ${table} FROM ${APP_ROLE}, ${STAFF_READ_ROLE}, ${STAFF_ROLE}`,
+      `GRANT SELECT ON ${table} TO ${APP_ROLE}, ${STAFF_READ_ROLE}`,
+    ]),
+  ]
 }
 
 export const LEGACY_TABLES = ['integration_settings', 'ai_purpose_models'] as const

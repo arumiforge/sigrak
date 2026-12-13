@@ -268,4 +268,37 @@ test.group('Configuration | secret settings', (group) => {
     )
     assert.deepEqual(own, [{ value: 21 }])
   })
+
+  test('the app and read-only staff roles may read every column but the encrypted one', async ({
+    assert,
+  }) => {
+    // A column added later without its own GRANT would be missing here.
+    for (const [table, hidden] of [
+      ['setting_values', 'value_encrypted'],
+      ['setting_change_items', 'new_value_encrypted'],
+    ]) {
+      const columns = await db.rawQuery(
+        `SELECT column_name FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = ? ORDER BY column_name`,
+        [table]
+      )
+      const expected = columns.rows
+        .map((row: { column_name: string }) => row.column_name)
+        .filter((name: string) => name !== hidden)
+      for (const role of ['sigrak_app', 'sigrak_staff_readonly']) {
+        const granted = await db.connection('owner').rawQuery(
+          `SELECT column_name FROM information_schema.column_privileges
+            WHERE table_schema = 'public' AND table_name = ? AND grantee = ?
+              AND privilege_type = 'SELECT'
+            ORDER BY column_name`,
+          [table, role]
+        )
+        assert.deepEqual(
+          granted.rows.map((row: { column_name: string }) => row.column_name),
+          expected,
+          `${role} on ${table}`
+        )
+      }
+    }
+  })
 })

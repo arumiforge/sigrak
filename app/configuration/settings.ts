@@ -7,7 +7,7 @@ import { staffTransaction } from '#tenancy/tenant_transaction'
 import env from '#start/env'
 import { registry } from './registry.js'
 import { resolveSetting, type Resolved, type ValueRow } from './resolve.js'
-import { secretValues } from './secrets.js'
+import { SecretUnreadableError, secretValues } from './secrets.js'
 import {
   hasSecret,
   isValidValue,
@@ -65,7 +65,16 @@ export interface SettingContext {
   staffUserId?: number | null
   /** The client to read with; default the open transaction, else the default connection. */
   client?: QueryClientContract
+  /**
+   * A failed read (database error, a secret that does not decrypt)
+   * throws unless a last good value is cached, instead of falling back
+   * to env or the default. For checks that must not turn off silently
+   * (Turnstile).
+   */
+  failClosed?: boolean
 }
+
+export { SecretUnreadableError } from './secrets.js'
 
 interface Scope {
   level: RowLevel
@@ -180,7 +189,11 @@ async function rowsOf(client: QueryClientContract, key: string, scopes: Scope[])
   return rows.map(valueRowOf)
 }
 
-/** Secret rows, decrypted; only the staff role may run this. */
+/**
+ * Secret rows, decrypted; only the staff role may run this. A row that
+ * does not decrypt (another app key) is left out and counted, logged at
+ * error level with the key name only.
+ */
 async function secretRowsOf(client: QueryClientContract, key: string, scopes: Scope[]) {
   const rows = (await whereScopes(
     client.from('setting_values').where('key', key).whereNotNull('value_encrypted'),
@@ -189,15 +202,16 @@ async function secretRowsOf(client: QueryClientContract, key: string, scopes: Sc
     value_encrypted: string
   })[]
   const out: ValueRow[] = []
+  let unreadable = 0
   for (const row of rows) {
     try {
       out.push(valueRowOf({ ...row, value: secretValues.open(key, row, row.value_encrypted) }))
     } catch {
-      // A row that does not decrypt (another app key) counts as not set.
-      logger.warn({ setting: key, level: row.level }, 'Secret setting could not be decrypted')
+      unreadable += 1
+      logger.error({ setting: key, level: row.level }, 'Secret setting could not be decrypted')
     }
   }
-  return out
+  return { rows: out, unreadable }
 }
 
 function remember(cacheKey: string, stamps: string, resolved: Resolved, into = cache) {
@@ -287,8 +301,9 @@ export const settings = {
     } catch (error) {
       // Postgres has aborted an open transaction: the caller cannot go on, so it learns now.
       if (client.isTransaction) throw error
-      logger.warn({ err: error, setting: key }, 'Setting read failed; last value or default used')
       const hit = cached()
+      if (context.failClosed && !hit) throw error
+      logger.warn({ err: error, setting: key }, 'Setting read failed; last value or default used')
       return hit ? copy<V>(hit.resolved) : fromEnv
     }
   },
@@ -323,18 +338,19 @@ export const settings = {
         hit.checkedAt = Date.now()
         return copy<V>(hit.resolved)
       }
-      const resolved = resolveSetting(entry, await secretRowsOf(client, key, scopes), readEnv)
-      remember(cacheKey, stamps, resolved, secretCache)
+      const found = await secretRowsOf(client, key, scopes)
+      if (found.unreadable > 0 && context.failClosed) throw new SecretUnreadableError(key)
+      const resolved = resolveSetting(entry, found.rows, readEnv)
+      // A result missing an unreadable row is never cached as good.
+      if (found.unreadable === 0) remember(cacheKey, stamps, resolved, secretCache)
       return copy<V>(resolved)
     }
     try {
       return outer ? await read(outer) : await staffTransaction(read)
     } catch (error) {
       if (outer?.isTransaction) throw error
-      logger.warn(
-        { err: error, setting: key },
-        'Secret setting read failed; last value or default used'
-      )
+      if (context.failClosed && !hit) throw error
+      logger.warn({ err: error, setting: key }, 'Secret setting read failed; last value used')
       return hit ? copy<V>(hit.resolved) : fromEnv
     }
   },

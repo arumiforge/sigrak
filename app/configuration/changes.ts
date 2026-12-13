@@ -14,7 +14,9 @@ import { settings } from './settings.js'
 import {
   hasSecret,
   isEmptySecret,
+  isSecretMarker,
   isValidValue,
+  secretChangeMarker,
   secretMarker,
   type RowLevel,
   type SettingEntry,
@@ -75,6 +77,13 @@ export interface ChangeInput {
   clear?: boolean
   /** Lock the value for lower levels (lockable entries, global and region only). */
   locked?: boolean
+  /**
+   * The target's version when the change was drafted (the Ringkasan
+   * shown); a version moved since refuses with `changed_meanwhile`, so
+   * a change built on an older value (a key list) never overwrites a
+   * newer one.
+   */
+  baseVersion?: number
 }
 
 export type Proposer =
@@ -423,6 +432,8 @@ export interface SummaryItem {
   schools: number
   /** The target's own row stays as it is (value, lock, presence): nothing to write. */
   unchanged: boolean
+  /** The target's version now (kept in the draft as `baseVersion`). */
+  version: number
 }
 
 export interface Summary {
@@ -472,12 +483,15 @@ async function summaryItem(
     secret,
     current: secret ? storedMarker(before.value) : before.value,
     source: before.source,
-    next: secret ? secretMarker(input.clear ? 'cleared' : 'replaced') : after.value,
+    next: secret
+      ? secretChangeMarker(entry.type, before.value, input.value, Boolean(input.clear))
+      : after.value,
     clears: Boolean(input.clear),
     locked: Boolean(input.locked),
     envWins: resolveSetting(entry, [], () => envRaw).source.kind === 'env',
     schools: await schoolsReached(client, input.target),
     unchanged,
+    version: await currentVersion(client, entry.key, columnsOf(input.target)),
   }
 }
 
@@ -491,7 +505,9 @@ function normalise(inputs: ChangeInput[]): ChangeInput[] {
   return inputs.map((input) => {
     if (input.clear || !registry.has(input.key)) return input
     if (!hasSecret(registry.get(input.key).type) || !isEmptySecret(input.value)) return input
-    return { key: input.key, target: input.target, clear: true }
+    const rest = { ...input }
+    delete rest.value
+    return { ...rest, clear: true }
   })
 }
 
@@ -650,6 +666,9 @@ export async function propose(
 async function insertItem(client: QueryClientContract, requestId: number, input: ChangeInput) {
   const columns = columnsOf(input.target)
   const { version } = await versionOf(client, input.key, columns)
+  if (input.baseVersion !== undefined && input.baseVersion !== version) {
+    throw new ChangeRefusedException('changed_meanwhile', input.key)
+  }
   const entry = registry.get(input.key)
   const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
   const secret = hasSecret(entry.type)
@@ -662,19 +681,24 @@ async function insertItem(client: QueryClientContract, requestId: number, input:
     base_version: version,
     old_value: JSON.stringify(secret ? storedMarker(current) : current),
     new_value: secret
-      ? JSON.stringify(secretMarker(input.clear ? 'cleared' : 'replaced'))
+      ? JSON.stringify(secretChangeMarker(entry.type, current, next, Boolean(input.clear)))
       : next === null
         ? null
         : JSON.stringify(next),
     new_value_encrypted:
-      secret && next !== null ? secretValues.sealProposed(input.key, columns, next) : null,
+      secret && next !== null
+        ? secretValues.sealProposed(requestId, input.key, columns, next)
+        : null,
     clears: Boolean(input.clear),
     locked: Boolean(input.locked),
     is_open: true,
   })
 }
 
-/** The audit's `changes`: `[old, new]` per item, a secret only as replaced or cleared. */
+/**
+ * The audit's `changes`: `[old, new]` per item; a secret only as its
+ * marker (a key list's names the keys added and removed).
+ */
 function changesOf(
   items: { key: string; target: Target; current: unknown; next: unknown; clears: boolean }[]
 ) {
@@ -683,7 +707,11 @@ function changesOf(
       const secret = registry.has(item.key) && hasSecret(registry.get(item.key).type)
       return [
         labelOf(item.key, item.target),
-        secret ? secretMarker(item.clears ? 'cleared' : 'replaced') : [item.current, item.next],
+        secret
+          ? isSecretMarker(item.next)
+            ? item.next
+            : secretMarker(item.clears ? 'cleared' : 'replaced')
+          : [item.current, item.next],
       ]
     })
   )
@@ -822,7 +850,7 @@ async function applyRequest(
       try {
         value =
           staffRequest && item.new_value_encrypted
-            ? secretValues.openProposed(item.subject_key, item, item.new_value_encrypted)
+            ? secretValues.openProposed(requestId, item.subject_key, item, item.new_value_encrypted)
             : undefined
       } catch {
         value = undefined
@@ -915,7 +943,8 @@ async function applyRequest(
       key,
       target: targetOf(columns),
       current: item.old_value,
-      next: item.clears ? null : item.new_value,
+      // A secret's marker also when cleared (a key list names the keys removed).
+      next: item.clears && !secret ? null : item.new_value,
       clears: item.clears,
     })
   }

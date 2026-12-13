@@ -49,7 +49,10 @@
     "empty": "Kosong",
     "secret_set": "Tersimpan",
     "secret_replaced": "Diganti",
-    "secret_cleared": "Dihapus"
+    "secret_cleared": "Dihapus",
+    "keys_added": "Kunci ditambahkan: {keys}.",
+    "keys_removed": "Kunci dihapus: {keys}.",
+    "key_last4": "berakhiran {last4}"
   },
   "approvals": {
     "title": "Persetujuan",

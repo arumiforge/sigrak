@@ -1,3 +1,4 @@
+import string from '@adonisjs/core/helpers/string'
 import encryption from '@adonisjs/core/services/encryption'
 import type { RowLevel, SettingValue } from './types.js'
 
@@ -8,9 +9,9 @@ import type { RowLevel, SettingValue } from './types.js'
  * row or setting does not decrypt.
  *
  * - `setting:<key>:<scope>`: the value in force (`setting_values.value_encrypted`).
- * - `setting_change:<key>:<scope>`: a proposed value
- *   (`setting_change_items.new_value_encrypted`), wiped once the request
- *   is applied or closed.
+ * - `setting_change:<request id>:<key>:<scope>`: a proposed value
+ *   (`setting_change_items.new_value_encrypted`), bound to its request
+ *   too, wiped once the request is applied or closed.
  * - `setting_draft:<staff id>`: a value kept in the session between the
  *   form and the Ringkasan perubahan, bound to the staff member and
  *   valid for two hours.
@@ -45,6 +46,25 @@ export class SecretUnreadableError extends Error {
   }
 }
 
+/** How long a Ringkasan draft stays valid, its secrets included. */
+const DRAFT_LIFETIME = '2h'
+let draftLifetime = DRAFT_LIFETIME
+
+/** Test seam: a shorter draft lifetime (e.g. `'1s'`), so expiry can be seen. */
+export const draftSeams = {
+  lifetime(value: string) {
+    draftLifetime = value
+  },
+  restore() {
+    draftLifetime = DRAFT_LIFETIME
+  },
+}
+
+/** The draft lifetime in milliseconds. */
+export function draftLifetimeMs() {
+  return string.milliseconds.parse(draftLifetime)
+}
+
 function seal(purpose: string, value: SettingValue, expiresIn?: string) {
   return encryption.encrypt({ value }, expiresIn, purpose)
 }
@@ -63,13 +83,13 @@ export const secretValues = {
   open: (key: string, scope: ScopeOf, payload: string) =>
     open(`setting:${key}:${scopeKeyOf(scope)}`, key, payload),
 
-  sealProposed: (key: string, scope: ScopeOf, value: SettingValue) =>
-    seal(`setting_change:${key}:${scopeKeyOf(scope)}`, value),
-  openProposed: (key: string, scope: ScopeOf, payload: string) =>
-    open(`setting_change:${key}:${scopeKeyOf(scope)}`, key, payload),
+  sealProposed: (requestId: number, key: string, scope: ScopeOf, value: SettingValue) =>
+    seal(`setting_change:${requestId}:${key}:${scopeKeyOf(scope)}`, value),
+  openProposed: (requestId: number, key: string, scope: ScopeOf, payload: string) =>
+    open(`setting_change:${requestId}:${key}:${scopeKeyOf(scope)}`, key, payload),
 
   sealDraft: (staffId: number, value: SettingValue) =>
-    seal(`setting_draft:${staffId}`, value, '2h'),
+    seal(`setting_draft:${staffId}`, value, draftLifetime),
   openDraft: (staffId: number, key: string, payload: string) =>
     open(`setting_draft:${staffId}`, key, payload),
 }

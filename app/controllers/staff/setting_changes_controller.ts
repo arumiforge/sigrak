@@ -14,8 +14,13 @@ import {
   type Summary,
 } from '#configuration/changes'
 import { registry } from '#configuration/registry'
-import { secretValues } from '#configuration/secrets'
-import { hasSecret, isSecretMarker, type SettingValue } from '#configuration/types'
+import { draftLifetimeMs, secretValues } from '#configuration/secrets'
+import {
+  hasSecret,
+  isSecretMarker,
+  type KeyListEntry,
+  type SettingValue,
+} from '#configuration/types'
 import { authorizeStaff, hasRole, staffCan } from '#staff/access'
 import { twoFactorEnabled } from '#staff/two_factor'
 
@@ -44,6 +49,8 @@ type DraftInput = ChangeInput & { sealed?: string }
 interface Draft {
   inputs: DraftInput[]
   returnTo: string
+  /** Epoch milliseconds; a draft without secrets expires too. */
+  expiresAt: number
 }
 
 function isSecretKey(key: string) {
@@ -58,8 +65,9 @@ function sealDraft(staff: StaffUser, inputs: ChangeInput[]): DraftInput[] {
   })
 }
 
-/** The draft's inputs with their secrets decrypted; null when one no longer opens (expired). */
+/** The draft's inputs with their secrets decrypted; null when expired or one no longer opens. */
 function openDraft(staff: StaffUser, draft: Draft): ChangeInput[] | null {
+  if (typeof draft.expiresAt !== 'number' || Date.now() > draft.expiresAt) return null
   const inputs: ChangeInput[] = []
   for (const { sealed, ...input } of draft.inputs) {
     if (sealed === undefined) {
@@ -75,10 +83,32 @@ function openDraft(staff: StaffUser, draft: Draft): ChangeInput[] | null {
   return inputs
 }
 
-/** A secret's marker as page text; any other value as it is. */
+/** A key of a key list as page text: label, provider and last four characters. */
+function keyText(ctx: HttpContext, entry: KeyListEntry) {
+  const details = [
+    entry.provider ? ctx.i18n.t(`integrations.team_key.providers.${entry.provider}`) : null,
+    entry.last4 ? ctx.i18n.t('configuration.value.key_last4', { last4: entry.last4 }) : null,
+  ].filter((part): part is string => part !== null)
+  return details.length > 0 ? `${entry.label} (${details.join(', ')})` : entry.label
+}
+
+/**
+ * A secret's marker as page text (a key list's with the keys added and
+ * removed, never the key itself); any other value as it is.
+ */
 function shown(ctx: HttpContext, value: SettingValue | null): SettingValue | null {
   if (!isSecretMarker(value)) return value
-  return ctx.i18n.t(`configuration.value.secret_${value.secret}`)
+  const parts = [ctx.i18n.t(`configuration.value.secret_${value.secret}`)]
+  for (const side of ['added', 'removed'] as const) {
+    const entries = value[side] ?? []
+    if (entries.length === 0) continue
+    parts.push(
+      ctx.i18n.t(`configuration.value.keys_${side}`, {
+        keys: entries.map((entry) => keyText(ctx, entry)).join('; '),
+      })
+    )
+  }
+  return parts.length === 1 ? parts[0] : `${parts[0]}. ${parts.slice(1).join(' ')}`
 }
 
 const confirmValidator = vine.compile(
@@ -119,14 +149,25 @@ export async function draftChange(
   inputs: ChangeInput[],
   returnTo: string
 ) {
+  let summary: Summary
   try {
-    await summarize({ kind: 'staff', staff }, inputs)
+    summary = await summarize({ kind: 'staff', staff }, inputs)
   } catch (error) {
     if (!(error instanceof ChangeRefusedException)) throw error
     ctx.session.flash('error', refusalMessage(ctx, error))
     return ctx.response.redirect().toPath(returnTo)
   }
-  ctx.session.put(DRAFT_KEY, { inputs: sealDraft(staff, inputs), returnTo } satisfies Draft)
+  // Each item keeps the version it was built on: a change made meanwhile
+  // refuses the confirm instead of being overwritten (a key list above all).
+  const based = inputs.map((input, index) => ({
+    ...input,
+    baseVersion: summary.items[index].version,
+  }))
+  ctx.session.put(DRAFT_KEY, {
+    inputs: sealDraft(staff, based),
+    returnTo,
+    expiresAt: Date.now() + draftLifetimeMs(),
+  } satisfies Draft)
   return ctx.response.redirect().toPath(SUMMARY_PATH)
 }
 
@@ -266,7 +307,7 @@ export default class SettingChangesController {
     return ctx.response.redirect().toPath(APPROVALS_PATH)
   }
 
-  /** A draft whose secret no longer opens (older than two hours): start again. */
+  /** A draft older than its lifetime (two hours), or whose secret no longer opens: start again. */
   #expired(ctx: HttpContext, draft: Draft) {
     ctx.session.forget(DRAFT_KEY)
     ctx.session.flash('error', ctx.i18n.t('configuration.flash.draft_expired'))

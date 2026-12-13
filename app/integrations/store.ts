@@ -146,17 +146,19 @@ export interface SavedIntegration<K extends IntegrationKey> {
 /**
  * The values of an integration, or null when the console holds none.
  * Secrets are decrypted (staff role); never hand the result to a page.
+ * `failClosed`: a failed read throws (no silent fallback to defaults).
  */
 export async function readIntegration<K extends IntegrationKey>(
-  key: K
+  key: K,
+  options: { failClosed?: boolean } = {}
 ): Promise<SavedIntegration<K> | null> {
   const value: Record<string, unknown> = {}
   const stored: string[] = []
   for (const [field, settingKey] of Object.entries(INTEGRATION_FIELDS[key])) {
     const entry = registry.get(settingKey as string)
     const resolved = hasSecret(entry.type)
-      ? await settings.getSecret(entry.key)
-      : await settings.resolve(entry.key)
+      ? await settings.getSecret(entry.key, options)
+      : await settings.resolve(entry.key, options)
     value[field] = fromStored(entry.key, resolved.value)
     if (resolved.source.kind === 'value') stored.push(field)
   }

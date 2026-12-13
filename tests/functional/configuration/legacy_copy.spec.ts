@@ -1,8 +1,13 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import encryption from '@adonisjs/core/services/encryption'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
-import { copyLegacyIntegrations, LEGACY_GEMINI_KEY_ID } from '#configuration/legacy_integrations'
+import {
+  copyLegacyIntegrations,
+  copyLegacyIntegrationsLogged,
+  LEGACY_GEMINI_KEY_ID,
+} from '#configuration/legacy_integrations'
 import { settings } from '#configuration/settings'
 import { readIntegration } from '#integrations/store'
 import { purposeModels } from '#integrations/ai_models'
@@ -108,5 +113,67 @@ test.group('Configuration | legacy integration copy', (group) => {
     assert.equal(await globalSettingValue('turnstile.site_key'), 'baru')
     assert.equal(await globalSettingValue('turnstile.enabled'), true)
     assert.equal(await globalSecretValue('turnstile.secret_key'), 'rahasia')
+  })
+
+  test('the logged copy reports key names only, never a value', async ({ assert, cleanup }) => {
+    const pino = logger.use().pino as unknown as Record<symbol, unknown> & { level: string }
+    const streamKey = Object.getOwnPropertySymbols(pino).find(
+      (symbol) => symbol.description === 'pino.stream'
+    )!
+    const stream = pino[streamKey] as { write: (chunk: string) => boolean }
+    const write = stream.write
+    const level = pino.level
+    const lines: { level: number; keys?: string[]; copied?: number }[] = []
+    stream.write = (chunk: string) => {
+      lines.push(JSON.parse(String(chunk)))
+      return true
+    }
+    pino.level = 'info'
+    cleanup(() => {
+      stream.write = write
+      pino.level = level
+    })
+
+    await legacyIntegration('turnstile', {
+      enabled: true,
+      siteKey: 'lama',
+      secretKey: 'rahasia-77',
+    })
+    await db
+      .connection('owner')
+      .table('integration_settings')
+      .insert({
+        key: 'chatbot',
+        payload: encryption.encrypt({ model: 'x' }, undefined, 'integration:other'),
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+    await db
+      .connection('owner')
+      .table('ai_purpose_models')
+      .insert({
+        purpose: 'tidak_ada',
+        models: db.raw(`ARRAY['model-lama']::text[]`),
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+    const report = await db
+      .connection('owner')
+      .transaction((trx) => copyLegacyIntegrationsLogged(trx))
+
+    assert.equal(report.copied, 3)
+    assert.deepEqual(report.unreadable, ['chatbot'])
+    assert.deepEqual(report.skipped, ['ai.purpose.tidak_ada.models'])
+    assert.deepEqual(
+      lines.map((line) => [line.level, line.copied ?? line.keys]),
+      [
+        [30, 3],
+        [40, ['ai.purpose.tidak_ada.models']],
+        [50, ['chatbot']],
+      ]
+    )
+    const output = JSON.stringify(lines)
+    for (const value of ['rahasia-77', 'lama', 'model-lama'])
+      assert.notInclude(output, `"${value}"`)
   })
 })

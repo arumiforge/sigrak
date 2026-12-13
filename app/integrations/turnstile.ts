@@ -52,11 +52,15 @@ function envSettings(): TurnstileSettings | null {
   }
 }
 
-/** The settings in force now. */
+/**
+ * The settings in force now. A failed read of the console values throws
+ * (fail closed): Turnstile never turns itself off because the database
+ * or the app key had a problem; the caller refuses the form instead.
+ */
 export async function activeTurnstile(): Promise<ActiveTurnstile> {
   const fromEnv = envSettings()
   const source: TurnstileSource = fromEnv ? 'env' : 'none'
-  const saved = fromEnv ? null : await readIntegration('turnstile')
+  const saved = fromEnv ? null : await readIntegration('turnstile', { failClosed: true })
   const value = fromEnv ?? saved?.value ?? null
   if (!value) return { source, enabled: false, siteKey: '', secretKey: '' }
   return {

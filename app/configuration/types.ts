@@ -106,25 +106,110 @@ export function hasSecret(type: SettingType): boolean {
 }
 
 /**
+ * One key of a key list (the chatbot keys, Tim SIGRAK's AI test keys)
+ * as a marker names it: never the secret, only its last four
+ * characters (null when it has four or fewer).
+ */
+export type KeyListEntry = {
+  id: string
+  label: string
+  provider?: string
+  last4: string | null
+}
+
+/**
  * What stands in for a secret wherever a value would be shown or kept:
  * the change items' old and new value, history, the audit log and the
  * pages. `set` says a value is stored, `replaced` a new one comes,
- * `cleared` it is removed.
+ * `cleared` it is removed. A key list's `replaced` also names the keys
+ * added and removed (`KeyListEntry`), so Persetujuan and the audit say
+ * which key changed without the key itself.
  */
-export type SecretMarker = { secret: 'set' | 'replaced' | 'cleared' }
+export type SecretMarker = {
+  secret: 'set' | 'replaced' | 'cleared'
+  added?: KeyListEntry[]
+  removed?: KeyListEntry[]
+}
 
 export function secretMarker(state: SecretMarker['secret']): SecretMarker {
   return { secret: state }
 }
 
 export function isSecretMarker(value: unknown): value is SecretMarker {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  const keys = Object.keys(value)
   return (
-    value !== null &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    Object.keys(value).length === 1 &&
+    keys.includes('secret') &&
+    keys.every((key) => ['secret', 'added', 'removed'].includes(key)) &&
     ['set', 'replaced', 'cleared'].includes((value as { secret?: unknown }).secret as string)
   )
+}
+
+/** A list of objects with an `id` and a secret field: a key list. */
+export function isKeyList(type: SettingType) {
+  return (
+    (type.kind === 'list' || type.kind === 'non_empty_list') &&
+    type.of.kind === 'object' &&
+    'id' in type.of.fields &&
+    Object.values(type.of.fields).some((field) => field.kind === 'secret')
+  )
+}
+
+/** The keys of a key list by id, each with its secret (compared here, never returned). */
+function keyListEntries(type: SettingType, value: unknown) {
+  const entries = new Map<string, { entry: KeyListEntry; secret: unknown }>()
+  if (!isKeyList(type) || !('of' in type) || type.of.kind !== 'object' || !Array.isArray(value)) {
+    return entries
+  }
+  const secretField = Object.entries(type.of.fields).find(([, field]) => field.kind === 'secret')
+  for (const item of value as Record<string, unknown>[]) {
+    if (!item || typeof item.id !== 'string') continue
+    const secret = secretField ? item[secretField[0]] : null
+    entries.set(item.id, {
+      entry: {
+        id: item.id,
+        label: typeof item.label === 'string' ? item.label : '',
+        ...(typeof item.provider === 'string' ? { provider: item.provider } : {}),
+        last4: typeof secret === 'string' && secret.length > 4 ? secret.slice(-4) : null,
+      },
+      secret,
+    })
+  }
+  return entries
+}
+
+/**
+ * The marker of a change to a secret-bearing value. A key list's names
+ * the keys added and removed (by id; a key whose secret changed counts
+ * as both); any other secret only `replaced` or `cleared`.
+ */
+export function secretChangeMarker(
+  type: SettingType,
+  current: unknown,
+  next: unknown,
+  clears: boolean
+): SecretMarker {
+  if (!isKeyList(type)) return secretMarker(clears ? 'cleared' : 'replaced')
+  const before = keyListEntries(type, current)
+  const after = keyListEntries(type, clears ? [] : next)
+  type Kept = { entry: KeyListEntry; secret: unknown }
+  const same = (a: Kept, b: Kept) =>
+    a.secret === b.secret &&
+    a.entry.label === b.entry.label &&
+    a.entry.provider === b.entry.provider
+  const added = [...after.values()]
+    .filter((kept) => {
+      const old = before.get(kept.entry.id)
+      return !old || !same(old, kept)
+    })
+    .map((kept) => kept.entry)
+  const removed = [...before.values()]
+    .filter((kept) => {
+      const now = after.get(kept.entry.id)
+      return !now || !same(now, kept)
+    })
+    .map((kept) => kept.entry)
+  return { secret: clears ? 'cleared' : 'replaced', added, removed }
 }
 
 /** The empty value of a secret entry: nothing stored means this. */

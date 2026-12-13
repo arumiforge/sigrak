@@ -1,6 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 import {
-  copyLegacyIntegrations,
+  copyLegacyIntegrationsLogged,
   legacyTablesReadOnly,
   legacyTablesReadOnlyDown,
   secretColumnGrants,
@@ -14,12 +14,14 @@ import {
  * are copied in, secrets re-encrypted per setting. Needs APP_KEY.
  */
 export default class extends BaseSchema {
+  // Column grants are a snapshot: a later column on setting_values or setting_change_items
+  // needs its own GRANT SELECT (<column>) ON <table> TO sigrak_app, sigrak_staff_readonly.
   async up() {
     for (const sql of [...secretColumnGrants(), ...legacyTablesReadOnly()]) {
       this.schema.raw(sql)
     }
     this.defer(async (db) => {
-      await copyLegacyIntegrations(db)
+      await copyLegacyIntegrationsLogged(db)
     })
   }
 
