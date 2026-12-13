@@ -125,7 +125,7 @@
       "help": "Jumlah pencarian di palet perintah per menit untuk satu akun."
     },
     "recent_items_per_account": {
-      "label": "Batas daftar Terakhir dibuka",
+      "label": "Batas daftar terakhir dibuka",
       "help": "Jumlah permintaan daftar Terakhir dibuka per menit untuk satu akun."
     },
     "table_views_per_account": {

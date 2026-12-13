@@ -31,11 +31,11 @@
       "help": "Berapa detik pesan singkat tampil sebelum hilang sendiri."
     },
     "undo_seconds": {
-      "label": "Lama pesan dengan Urungkan",
+      "label": "Lama pesan dengan urungkan",
       "help": "Berapa detik tombol Urungkan tersedia setelah perubahan."
     },
     "bulk_undo_seconds": {
-      "label": "Lama Urungkan untuk banyak data",
+      "label": "Lama urungkan untuk banyak data",
       "help": "Berapa detik tombol Urungkan tersedia setelah mengubah banyak baris sekaligus atau menghapus tampilan tabel."
     },
     "visible_toasts": {

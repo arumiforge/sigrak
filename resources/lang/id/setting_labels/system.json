@@ -25,7 +25,7 @@
       }
     },
     "not_retryable_queues": {
-      "label": "Antrean tanpa tombol Coba lagi",
+      "label": "Antrean tanpa tombol coba lagi",
       "help": "Pekerjaan yang belum berhasil di antrean ini hanya bisa dihapus dari Kesehatan sistem. Pekerjaan AI dicoba ulang oleh guru sendiri agar kuota tidak terbuang."
     }
   },

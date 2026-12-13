@@ -53,15 +53,15 @@
   },
   "prices": {
     "teacher": {
-      "label": "Harga SIGRAK Guru",
+      "label": "Harga SIGRAK guru",
       "help": "Harga per tahun ajaran untuk tiap jenjang. Jenjang tanpa harga ditampilkan sebagai belum diumumkan."
     },
     "teacher_with_school": {
-      "label": "Harga SIGRAK Guru di sekolah berlangganan",
+      "label": "Harga SIGRAK guru di sekolah berlangganan",
       "help": "Harga per tahun ajaran bila sekolah guru berlangganan SIGRAK Sekolah."
     },
     "school": {
-      "label": "Harga SIGRAK Sekolah",
+      "label": "Harga SIGRAK sekolah",
       "help": "Harga per tahun ajaran untuk akun kepala sekolah dan operator."
     },
     "add_on": {
