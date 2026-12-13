@@ -114,6 +114,9 @@ export class GeminiProvider implements AIProvider {
           headers: { 'content-type': 'application/json', 'x-goog-api-key': call.credential.secret },
           body: JSON.stringify(body),
           signal,
+          // A 307/308 would resend the key header to the new host; a
+          // redirect fails the call instead (a transient provider error).
+          redirect: 'error',
         }
       )
     } catch (error) {
