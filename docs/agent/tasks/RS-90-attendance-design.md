@@ -39,7 +39,7 @@ Turn the Spensada pack and the RS-78 decisions into one design draft for the Keh
 
 - [x] Part a: data model section complete; dated enrolments, scan key and partitioning, grades 7–9 settled
 - [x] Part b: screens per role and the settings list complete
-- [x] `qa` review in each PR body, CI green
+- [ ] `qa` review in each PR body, CI green
 
 ## Interview answers
 

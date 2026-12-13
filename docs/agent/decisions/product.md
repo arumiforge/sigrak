@@ -1466,7 +1466,7 @@ Reason: the school's own data first; sensitive data stays under SIGRAK's rules.
 
 ### D-616 — Attendance: raw scans kept for two school years
 Accepted · 2026-12-13 · RS-90 · owner's choice (interview) · extends D-615
-Raw gate scans (`attendance_scans`, every scan including duplicates and rejected-for-review ones) are kept for two school years after the school year they fall in, The period is a school setting (D-557) with this default. Since monthly partitions hold every school, a monthly job deletes each school's rows past its own period (row-level security scope, in batches), and a whole partition is dropped only once it is past the longest period any school has set; the oldest month a school can still see follows its own period. Daily statuses, corrections, leave and the attendance log are kept as long as the pupil's record (D-215), not by this setting.
+Raw gate scans (`attendance_scans`, every scan including duplicates and rejected-for-review ones) are kept for two school years after the school year they fall in. The period is a school setting (D-557) with this default. Since monthly partitions hold every school, a monthly job deletes each school's rows past its own period (row-level security scope, in batches), and a whole partition is dropped only once it is past the longest period any school has set; the oldest month a school can still see follows its own period. Daily statuses, corrections, leave and the attendance log are kept as long as the pupil's record (D-215), not by this setting.
 Reason: enough to settle a dispute from the year before; the pack kept everything until the school set a policy, which schools forget.
 
 ### D-617 — Attendance screens and settings list

@@ -302,7 +302,7 @@ Home is today's board. The gate duty screens (RP l.333–345):
 | After check-out close | Hadir, with "Otomatis" in the source column | "Belum diisi" stays; the class list and the board show the count of open days; left out of the percentage, own recap column |
 
   Emergency mode is not offered in wali kelas mode: it stands in for failing gate stations (D-604, D-617), and the wali kelas record already works offline. Check-in close plays no part in wali kelas mode: between check-in close and check-out close an unmarked pupil is still "Belum diisi", never Alpa. With the default off, a "Belum diisi" day older than `attendance.backdate_days` can only be filled by the operator; the board and the class list show such days as "Belum diisi, perlu operator" with their count.
-- **Reminder** (D-601): one in-app notice `attendance.homeroom.reminder_minutes` before the check-out close while pupils of the class are unmarked: "Masih ada 4 murid di kelas 7A yang belum diisi. Pukul 17.00 mereka dihitung Hadir." (with the default off: "… belum diisi dan tidak dihitung dalam persentase."). Not sent on non-school days, during emergency mode, or when every pupil is marked.
+- **Reminder** (D-601): one in-app notice `attendance.homeroom.reminder_minutes` before the check-out close while pupils of the class are unmarked: "Masih ada 4 murid di kelas 7A yang belum diisi. Pukul 17.00 mereka dihitung Hadir." (with the default off: "… belum diisi dan tidak dihitung dalam persentase."). Not sent on non-school days, or when every pupil is marked.
 - **Pupil data, own class:** parent WhatsApp number (masked in lists, D-608), photo if on (D-613); other data read-only.
 - **Recap and history, own class** (11.2); wa.me message lists for parents (RS-99).
 
@@ -421,7 +421,7 @@ Later (RS-100): `attendance.wa.delay_minutes` (60 after check-in close, DB l.329
 |---|---|---|---|---|---|---|---|---|---|
 | `features.attendance_daily` | D-600, D-559 | boolean | on | global, region, school | no | `features.manage`; `features.manage`; operator | Pemilik; Pemilik; principal | Kehadiran harian itself (gate or wali kelas record) | RS-74, RS-94 |
 | `features.attendance_qr` | existing row, D-029, D-600 | boolean | on for SMP/MTs, off for SD/MI | global, region, school | no | `features.manage`; `features.manage`; operator | Pemilik; Pemilik; principal | Gate stations and cards | RS-74, RS-95 |
-| `features.attendance_face` | existing row, D-523 | boolean | off | global, school | yes | `features.manage`; principal | Pemilik; — | R16: biometric data (UU PDP) | RS-95 |
+| `features.attendance_face` | existing row, D-523 | boolean | off | global, school | yes | ownerOnly; principal | —; — | R16: biometric data (UU PDP) | RS-95 |
 | `features.student_photos` | D-613 | boolean | off | global, school | no | `features.manage`; principal | Pemilik; — | Stored in Indonesia, never used for face matching | RS-91 |
 | `features.student_custom_columns` | D-614 | boolean | on | global, school | no | `features.manage`; `features.manage` | Pemilik; Pemilik | Tim SIGRAK sets the school value | RS-91 |
 | `features.attendance_wa_gateway` | D-608 | boolean | off | global, school | no | `features.manage`; principal | Pemilik; — | Only to parents who agreed | RS-100 |
