@@ -37,6 +37,8 @@ export const ACTIVITY_SUBJECTS = [
   'contact_message',
   // Settings change flow (RS-73 part b, 1765100000001).
   'setting_change',
+  // Setting packages (RS-73 part f, D-575, 1765500000001).
+  'package',
 ] as const
 
 export type ActivitySubject = (typeof ACTIVITY_SUBJECTS)[number]
