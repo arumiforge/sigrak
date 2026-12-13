@@ -4,7 +4,7 @@ import { LAYERS, LINES, PACKAGE_KINDS, PACKAGE_STATUSES } from '../../app/layers
 
 const list = (values: readonly string[]) => values.map((value) => `'${value}'`).join(', ')
 
-/** The scopes of 2026-11; 1765200000001 turned `level_scope` into `levels` (RS-45). */
+/** The scopes of 2026-11; 1765300000001 turned `level_scope` into `levels` (RS-45). */
 const LEVEL_SCOPES = ['sd', 'mi', 'both'] as const
 
 /**

@@ -108,6 +108,7 @@ test.group('Levels | reference', (group) => {
       await trx.rawQuery(`
         CREATE TEMPORARY TABLE layer_packages (
           code text PRIMARY KEY,
+          kind varchar(16) NOT NULL DEFAULT 'official',
           level_scope varchar(4) NOT NULL DEFAULT 'both',
           CONSTRAINT layer_packages_level_scope_check CHECK (level_scope IN ('sd', 'mi', 'both'))
         ) ON COMMIT DROP`)
@@ -117,6 +118,10 @@ test.group('Levels | reference', (group) => {
           `INSERT INTO ${table} (code, ${column}) VALUES ('BOTH', 'both'), ('SD', 'sd'), ('MI', 'mi')`
         )
       }
+      // A school's own package covers every level (D-618), whatever it had.
+      await trx.rawQuery(
+        `INSERT INTO layer_packages (code, kind, level_scope) VALUES ('SCHOOL', 'school', 'sd')`
+      )
       const proposal = (action: string, payload: object) => ({
         domain: 'extracurricular',
         target_layer: 'regency',
@@ -158,7 +163,10 @@ test.group('Levels | reference', (group) => {
         { code: 'SD', levels: ['sd'] },
       ]
       assert.deepEqual(await levelsOf('subjects'), expected)
-      assert.deepEqual(await levelsOf('layer_packages'), expected)
+      assert.deepEqual(await levelsOf('layer_packages'), [
+        ...expected,
+        { code: 'SCHOOL', levels: ['sd', 'mi', 'smp', 'mts'] },
+      ])
 
       const payloads = await trx
         .from('layer_proposals')

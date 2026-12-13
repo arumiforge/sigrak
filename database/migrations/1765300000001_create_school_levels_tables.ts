@@ -136,7 +136,11 @@ export default class extends BaseSchema {
         DROP CONSTRAINT layer_packages_level_scope_check,
         ALTER COLUMN level_scope DROP DEFAULT,
         ALTER COLUMN level_scope TYPE text[] USING (
-          CASE level_scope WHEN 'both' THEN ARRAY['sd', 'mi'] ELSE ARRAY[level_scope::text] END)
+          CASE
+            WHEN kind = 'school' THEN ARRAY['sd', 'mi', 'smp', 'mts']
+            WHEN level_scope = 'both' THEN ARRAY['sd', 'mi']
+            ELSE ARRAY[level_scope::text]
+          END)
     `)
     this.schema.raw(`ALTER TABLE layer_packages RENAME COLUMN level_scope TO levels`)
 

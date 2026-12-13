@@ -72,7 +72,7 @@ export function PlaceFields({
             className={controlClass}
           >
             <option value="">{t('problems.fields.all_levels')}</option>
-            {levels.map((value) => (
+            {(level && !levels.includes(level) ? [...levels, level] : levels).map((value) => (
               <option key={value} value={value}>
                 {t(`problems.levels.${value}`)}
               </option>
