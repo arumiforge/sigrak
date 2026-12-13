@@ -1,4 +1,6 @@
 import { Exception } from '@adonisjs/core/exceptions'
+import logger from '@adonisjs/core/services/logger'
+import i18nManager from '@adonisjs/i18n/services/main'
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import StaffUser from '#models/staff_user'
 import type { MembershipRole } from '#models/school_membership'
@@ -113,6 +115,7 @@ export const REFUSALS = [
   'not_allowed',
   'changed_meanwhile',
   'not_scheduled_time',
+  'schedule_too_far',
   'restore_unavailable',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
@@ -361,10 +364,17 @@ export function structuralRefusal(
 /** Type, level, lock and right of one item for this proposer (on propose and on approve). */
 async function checkItem(proposer: Proposer, input: ChangeInput) {
   const entry = entryOf(input.key)
-  const target = input.target
-  const refusal = structuralRefusal(entry, target.level, input)
+  const refusal = structuralRefusal(entry, input.target.level, input)
   if (refusal) throw new ChangeRefusedException(refusal, entry.key)
+  await checkRight(proposer, entry, input.target)
+  return entry
+}
 
+/**
+ * The proposer's right on one item: Pemilik-only, power and scope. Also
+ * run when a scheduled change applies (§10), on the stored item.
+ */
+async function checkRight(proposer: Proposer, entry: SettingEntry, target: Target) {
   if (proposer.kind === 'staff') {
     const staff = proposer.staff
     if (entry.ownerOnly && !isOwner(staff))
@@ -394,7 +404,6 @@ async function checkItem(proposer: Proposer, input: ChangeInput) {
       (proposer.role === 'operator' && entry.changeBy.school === 'operator')
     if (!entry.changeBy.school || !allowed) throw new ChangeRefusedException('no_power', entry.key)
   }
-  return entry
 }
 
 async function routeOf(
@@ -557,7 +566,7 @@ export interface ProposeOptions {
    * Jadwalkan (§10): the change applies at this time. Approved before it,
    * the request waits as `scheduled` for `ApplyScheduledChanges`;
    * approved after it, it applies on approval. Must lie in the future
-   * when proposed.
+   * and at most 12 months ahead when proposed.
    */
   startsAt?: Date | null
   /**
@@ -584,6 +593,16 @@ async function requireCode(staff: StaffUser, code: string | null | undefined) {
   }
 }
 
+/** How far ahead a change may be scheduled (§10): 12 months. */
+export const MAX_SCHEDULE_MONTHS = 12
+
+/** The latest start time a change may have when proposed now. */
+export function latestStart(now = new Date()) {
+  const latest = new Date(now)
+  latest.setMonth(latest.getMonth() + MAX_SCHEDULE_MONTHS)
+  return latest
+}
+
 export async function propose(
   proposer: Proposer,
   given: ChangeInput[],
@@ -593,6 +612,9 @@ export async function propose(
   const startsAt = options.startsAt ?? null
   if (startsAt && startsAt.getTime() <= Date.now()) {
     throw new ChangeRefusedException('not_scheduled_time')
+  }
+  if (startsAt && startsAt.getTime() > latestStart().getTime()) {
+    throw new ChangeRefusedException('schedule_too_far')
   }
   const summary = await summarize(proposer, inputs)
   if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
@@ -1040,12 +1062,180 @@ async function applyOrSchedule(
   return applyRequest(client, requestId, approver)
 }
 
+/** A scheduled request as the job reads it. */
+type ScheduledRow = RequestRow & {
+  starts_at: Date | string | null
+  owner_decided_by: number | null
+  principal_decided_by: number | null
+}
+
+/** Why a scheduled request may no longer apply; the note key under `configuration.failed_note`. */
+type ScheduledRefusal = 'proposer_disabled' | 'proposer_refused' | 'approver_inactive'
+
+/** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
+function failedNote(key: ScheduledRefusal | 'error') {
+  return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
+}
+
+/**
+ * The rights behind a scheduled request, checked again when it applies
+ * (§10): what was allowed when it was approved may not be at its start.
+ *
+ * - A staff request without a Pemilik decision (the switch was off, so
+ *   it never had one) applies on its proposer's right: the account must
+ *   still be active and hold the power, Pemilik-only rule and scope for
+ *   every item. A request Pemilik approved with a fresh code applies on
+ *   that decision.
+ * - A school request applies on its approver's right: the principal who
+ *   approved it must still be the school's active principal; one that
+ *   needed no principal (an operator's ordinary change, or the
+ *   principal's own) needs its proposer still active in that role.
+ *
+ * An item whose entry is gone is left to `applyRequest`, which fails it.
+ * Returns the proposer to record as approver when nobody else approved
+ * (as `propose` records on its `apply` route), or a refusal.
+ */
+async function recheckScheduled(
+  client: QueryClientContract,
+  request: ScheduledRow
+): Promise<{ refusal: ScheduledRefusal } | { staff: StaffUser | null }> {
+  const items = (await client
+    .from('setting_change_items')
+    .where('change_request_id', request.id)
+    .orderBy('id')
+    .select(ITEM_COLUMNS)) as ItemRow[]
+  const known = items.filter((item) => registry.has(item.subject_key))
+  const rightOf = async (proposer: Proposer) => {
+    try {
+      for (const item of known) {
+        await checkRight(proposer, registry.get(item.subject_key), targetOf(item))
+      }
+      return true
+    } catch (error) {
+      if (error instanceof ChangeRefusedException) return false
+      throw error
+    }
+  }
+
+  if (request.origin === 'school') {
+    const userId = request.principal_decided_by ?? request.proposed_by_user_id
+    const roles = userId
+      ? ((await client
+          .from('school_memberships')
+          .where({ school_id: request.school_id, user_id: userId, status: 'active' })
+          .select('role')) as { role: MembershipRole }[]).map((row) => row.role)
+      : []
+    const role: MembershipRole | null = roles.includes('principal')
+      ? 'principal'
+      : !request.principal_decided_by && roles.includes('operator')
+        ? 'operator'
+        : null
+    if (!role) {
+      return { refusal: request.principal_decided_by ? 'approver_inactive' : 'proposer_refused' }
+    }
+    const allowed = await rightOf({
+      kind: 'school',
+      schoolId: Number(request.school_id),
+      userId: Number(userId),
+      role,
+    })
+    if (!allowed) {
+      return { refusal: request.principal_decided_by ? 'approver_inactive' : 'proposer_refused' }
+    }
+    return { staff: null }
+  }
+
+  if (request.owner_decided_by) {
+    return { staff: (await StaffUser.find(request.owner_decided_by, { client })) ?? null }
+  }
+  const proposer = request.proposed_by_staff_id
+    ? await StaffUser.find(request.proposed_by_staff_id, { client })
+    : null
+  if (!proposer || proposer.disabledAt) return { refusal: 'proposer_disabled' }
+  await loadStaffAccess(proposer)
+  if (!(await rightOf({ kind: 'staff', staff: proposer }))) return { refusal: 'proposer_refused' }
+  return { staff: proposer }
+}
+
+/** One due request in its own staff transaction; returns its final status. */
+async function applyScheduled(id: number, now: Date) {
+  return staffTransaction(async (client) => {
+    const request = (await client
+      .from('setting_change_requests')
+      .where('id', id)
+      .forUpdate()
+      .first()) as ScheduledRow | undefined
+    if (!request || request.status !== 'scheduled') return 'skipped'
+    if (request.starts_at && new Date(request.starts_at).getTime() > now.getTime()) {
+      return 'skipped'
+    }
+    const checked = await recheckScheduled(client, request)
+    // The audit row names the staff member the request applies for (or would have).
+    const actor =
+      'staff' in checked
+        ? checked.staff
+        : request.origin !== 'school' && request.proposed_by_staff_id
+          ? ((await StaffUser.find(request.proposed_by_staff_id, { client })) ?? null)
+          : null
+    let final: 'applied' | 'stale' | 'failed'
+    if ('refusal' in checked) {
+      await closeRequest(client, id, 'failed', failedNote(checked.refusal))
+      final = 'failed'
+    } else {
+      const approverUserId =
+        request.origin === 'school'
+          ? (request.principal_decided_by ?? request.proposed_by_user_id)
+          : null
+      final = await applyRequest(client, id, { approverStaff: checked.staff, approverUserId })
+    }
+    if (final !== 'applied' && actor && request.origin !== 'school') {
+      await logStaffActivity(
+        actor,
+        `setting_change.${final}`,
+        'setting_change',
+        id,
+        { scheduled: true, ...('refusal' in checked ? { refused: checked.refusal } : {}) },
+        client
+      )
+    }
+    return final
+  })
+}
+
+/**
+ * A request the job could not handle (an unexpected error, its
+ * transaction rolled back) closes as `failed` with a note, in a
+ * transaction of its own, so it does not come back every minute.
+ */
+async function failScheduled(id: number) {
+  await staffTransaction(async (client) => {
+    const request = (await client
+      .from('setting_change_requests')
+      .where('id', id)
+      .forUpdate()
+      .first()) as RequestRow | undefined
+    if (request?.status === 'scheduled') await closeRequest(client, id, 'failed', failedNote('error'))
+  })
+}
+
+/** What the log may say about an error: its kind and code, never a message that may hold a value. */
+function errorKind(error: unknown) {
+  const { name, code } = (error ?? {}) as { name?: unknown; code?: unknown }
+  return {
+    name: typeof name === 'string' ? name : 'unknown',
+    code: typeof code === 'string' ? code : undefined,
+  }
+}
+
 /**
  * `ApplyScheduledChanges` (§10): every `scheduled` request whose
  * `starts_at` has come applies, each in its own staff transaction, with
- * the approver who approved it. A request whose target moved meanwhile
- * turns `stale`; one the registry no longer allows turns `failed`.
- * Returns the requests handled with their final status.
+ * the approver who approved it. The rights behind it are checked again
+ * first (`recheckScheduled`): a refusal closes it `failed` with a note.
+ * A request whose target moved meanwhile turns `stale`; one the registry
+ * no longer allows turns `failed`; an unexpected error is logged, closes
+ * that request `failed` and the job goes on with the next one. Returns
+ * the requests handled with their final status.
  */
 export async function applyScheduledChanges(now = new Date()) {
   const due = await staffTransaction(
@@ -1061,44 +1251,24 @@ export async function applyScheduledChanges(now = new Date()) {
   )
   const results: { requestId: number; status: string }[] = []
   for (const { id } of due) {
-    const status = await staffTransaction(async (client) => {
-      const request = (await client
-        .from('setting_change_requests')
-        .where('id', id)
-        .forUpdate()
-        .first()) as
-        | (RequestRow & {
-            starts_at: Date | string | null
-            owner_decided_by: number | null
-            principal_decided_by: number | null
-          })
-        | undefined
-      if (!request || request.status !== 'scheduled') return 'skipped'
-      if (request.starts_at && new Date(request.starts_at).getTime() > now.getTime()) {
-        return 'skipped'
-      }
-      const approverStaff = request.owner_decided_by
-        ? ((await StaffUser.find(request.owner_decided_by, { client })) ?? null)
-        : request.origin !== 'school' && request.proposed_by_staff_id
-          ? ((await StaffUser.find(request.proposed_by_staff_id, { client })) ?? null)
-          : null
-      const approverUserId =
-        request.origin === 'school'
-          ? (request.principal_decided_by ?? request.proposed_by_user_id)
-          : null
-      const final = await applyRequest(client, id, { approverStaff, approverUserId })
-      if (final !== 'applied' && approverStaff && request.origin !== 'school') {
-        await logStaffActivity(
-          approverStaff,
-          `setting_change.${final}`,
-          'setting_change',
-          id,
-          { scheduled: true },
-          client
+    let status: string
+    try {
+      status = await applyScheduled(Number(id), now)
+    } catch (error) {
+      logger.error(
+        { requestId: Number(id), error: errorKind(error) },
+        'Scheduled setting change could not be applied'
+      )
+      status = 'failed'
+      try {
+        await failScheduled(Number(id))
+      } catch (closeError) {
+        logger.error(
+          { requestId: Number(id), error: errorKind(closeError) },
+          'Scheduled setting change could not be closed as failed'
         )
       }
-      return final
-    })
+    }
     results.push({ requestId: Number(id), status })
   }
   if (results.some((result) => result.status === 'applied')) settings.clearCache()

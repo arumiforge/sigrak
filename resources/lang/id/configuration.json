@@ -143,7 +143,14 @@
     "not_pending": "Usulan ini sudah tidak menunggu.",
     "not_allowed": "Anda tidak bisa melakukan ini.",
     "not_scheduled_time": "Waktu mulai harus setelah sekarang. Pilih waktu lain atau kosongkan agar langsung berlaku.",
+    "schedule_too_far": "Jadwal paling lambat 12 bulan dari sekarang. Pilih waktu yang lebih dekat.",
     "restore_unavailable": "Versi ini tidak bisa dipulihkan karena pengaturannya sudah berubah bentuk atau sudah tidak ada."
+  },
+  "failed_note": {
+    "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
+    "proposer_refused": "Perubahan terjadwal tidak diterapkan karena pengusul tidak lagi berhak mengubah pengaturan ini.",
+    "approver_inactive": "Perubahan terjadwal tidak diterapkan karena kepala sekolah yang menyetujuinya tidak lagi menjabat.",
+    "error": "Perubahan terjadwal gagal diterapkan karena ada kendala pada sistem. Usulkan lagi jika masih perlu."
   },
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",

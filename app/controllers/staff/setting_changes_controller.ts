@@ -284,7 +284,13 @@ export default class SettingChangesController {
       ctx.session.flash('error', refusalMessage(ctx, error))
       // A wrong code or start time may be typed again; any other refusal ends the draft.
       if (
-        ['code_wrong', 'code_missing', 'code_blocked', 'not_scheduled_time'].includes(error.reason)
+        [
+          'code_wrong',
+          'code_missing',
+          'code_blocked',
+          'not_scheduled_time',
+          'schedule_too_far',
+        ].includes(error.reason)
       ) {
         return ctx.response.redirect().toPath(SUMMARY_PATH)
       }
@@ -365,10 +371,9 @@ export default class SettingChangesController {
     const { key, page } = await ctx.request.validateUsing(historyValidator, {
       data: ctx.request.qs(),
     })
-    const history = await consoleHistory(staff, {
-      key: key && registry.has(key) ? key : null,
-      page,
-    })
+    // An unknown key is ignored, not echoed back.
+    const known = key && registry.has(key) ? key : null
+    const history = await consoleHistory(staff, { key: known, page })
     const owner = hasRole(staff, 'owner')
     return ctx.inertia.render('console/setting_history', {
       versions: history.versions.map((version) => ({
@@ -379,7 +384,7 @@ export default class SettingChangesController {
       })),
       page: history.page,
       hasMore: history.hasMore,
-      key: key ?? null,
+      key: known,
       can: { restore: owner || staffCan(staff, 'settings.manage') },
     })
   }

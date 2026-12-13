@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import i18nManager from '@adonisjs/i18n/services/main'
 import { randomBytes } from 'node:crypto'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type StaffUser from '#models/staff_user'
@@ -863,14 +864,24 @@ export const AreaProposals = {
 
   async withdraw(staff: StaffUser, publicId: string) {
     return staffTransaction(async (client) => {
+      // The request is locked before the proposal, in the order Pemilik's
+      // decision takes (decideAsOwner, then finishLayerProposal).
+      const lockRequest = async () => {
+        const request = (await client
+          .from('setting_change_requests as r')
+          .join('layer_proposals as p', 'p.id', 'r.layer_proposal_id')
+          .where({ 'p.public_id': publicId, 'r.status': 'pending_owner' })
+          .forUpdate('r')
+          .select('r.id')
+          .first()) as { id: number } | undefined
+        return request
+      }
+      let request = await lockRequest()
       const proposal = await lockOpen(client, publicId, ['submitted', 'returned', 'pending_owner'])
       if (proposal.proposed_by_staff_id !== staff.id) throw new LayerAccessDeniedException()
       if (proposal.status === 'pending_owner') {
-        const request = (await client
-          .from('setting_change_requests')
-          .where({ layer_proposal_id: proposal.id, status: 'pending_owner' })
-          .forUpdate()
-          .first()) as { id: number } | undefined
+        // Sent to Pemilik after the first look: its request is new and nobody else holds it yet.
+        request ??= await lockRequest()
         if (request) await closeLayerRequest(client, staff, request.id, 'withdrawn', null)
       }
       const updated = await client
@@ -936,9 +947,10 @@ export async function finishLayerProposal(
   } catch (error) {
     if (!(error instanceof LayerRuleException)) throw error
     await client.rawQuery('ROLLBACK TO SAVEPOINT layer_apply')
-    // The request keeps the rule's message key; the proposer sees the proposal returned.
-    await closeLayerRequest(client, owner, request.id, 'failed', error.messageKey)
-    await decide(client, proposal, 'returned', areaApprover, null)
+    // The rule's message (Indonesian) is the note on the failed request and on the returned proposal.
+    const note = i18nManager.locale('id').t(error.messageKey, error.values)
+    await closeLayerRequest(client, owner, request.id, 'failed', note)
+    await decide(client, proposal, 'returned', areaApprover, note)
     return 'failed'
   }
 }
