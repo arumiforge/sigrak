@@ -1,0 +1,1240 @@
+import { Exception } from '@adonisjs/core/exceptions'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type StaffUser from '#models/staff_user'
+import type { MembershipRole } from '#models/school_membership'
+import { logStaffActivity } from '#accounts/activity_log'
+import { hasRole, loadStaffAccess, regionScopeOf, staffCan, withinScope } from '#staff/access'
+import type { StaffAbility } from '#staff/abilities'
+import { checkCode, twoFactorEnabled } from '#staff/two_factor'
+import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
+import { registry } from './registry.js'
+import { resolveSetting, type Source, type ValueRow } from './resolve.js'
+import { settings } from './settings.js'
+import { isValidValue, type RowLevel, type SettingEntry, type SettingValue } from './types.js'
+
+/**
+ * The change flow (RS-73 part b, D-560, D-561;
+ * docs/drafts/configuration-model.md §7, §8, §11.1).
+ *
+ * Every console and school-settings change is an usulan perubahan with
+ * one or more items, applied in one transaction:
+ *
+ * | Proposer | Route |
+ * |---|---|
+ * | Pemilik | summary → fresh 2FA code → applied at once |
+ * | Other staff with the power | `pending_owner` → Pemilik approves with a fresh code |
+ * | Anyone but Pemilik, `ownerOnly` entry | refused |
+ * | School operator, `schoolApproval = principal` | `pending_principal` → principal |
+ * | School operator, other school values | applied at once |
+ * | Principal | applied at once |
+ *
+ * With the Pemilik-only setting `approvals.staff_changes_need_owner`
+ * off, staff changes apply at once (D-561 leaves that to Pemilik).
+ *
+ * Safety: the power, scope and type are checked on propose and again
+ * on approve (a release may change a type in between); every item keeps
+ * the version it was proposed against and a moved version turns the
+ * request `stale`; one open request per setting and target (a partial
+ * unique index), and Pemilik's own change closes a waiting one as
+ * `superseded`. A TOTP time step is accepted once (`checkCode`).
+ *
+ * Audit: staff requests write `staff_activity_logs` rows (subject
+ * `setting_change`) with `{ "<key> @ <scope>": [old, new] }`; every
+ * applied item writes a `config_versions` row.
+ */
+
+export type Target =
+  | { level: 'global' }
+  | { level: 'province' | 'regency' | 'district'; regionId: number }
+  | { level: 'school'; schoolId: number }
+
+export interface ChangeInput {
+  key: string
+  target: Target
+  /** The new value; ignored when `clear` is set. */
+  value?: SettingValue
+  /** Remove the value so the level above applies again. */
+  clear?: boolean
+  /** Lock the value for lower levels (lockable entries, global and region only). */
+  locked?: boolean
+}
+
+export type Proposer =
+  | { kind: 'staff'; staff: StaffUser }
+  | { kind: 'school'; schoolId: number; userId: number; role: MembershipRole }
+
+export type Route = 'owner_confirm' | 'pending_owner' | 'pending_principal' | 'apply'
+
+export const REFUSALS = [
+  'unknown_setting',
+  'level_not_allowed',
+  'invalid_value',
+  'no_power',
+  'out_of_scope',
+  'owner_only',
+  'secret_later',
+  'not_lockable',
+  'no_change',
+  'already_open',
+  'empty',
+  'not_owner',
+  'two_factor_missing',
+  'code_missing',
+  'code_wrong',
+  'code_blocked',
+  'not_pending',
+  'not_allowed',
+  'changed_meanwhile',
+] as const
+export type Refusal = (typeof REFUSALS)[number]
+
+/** A refused change; the page shows `configuration.refused.<reason>`. */
+export class ChangeRefusedException extends Exception {
+  static status = 422
+  static code = 'E_CHANGE_REFUSED'
+
+  constructor(
+    readonly reason: Refusal,
+    readonly key?: string,
+    readonly minutes?: number
+  ) {
+    super(`Setting change refused: ${reason}${key ? ` (${key})` : ''}`)
+  }
+}
+
+export const OPEN_STATUSES = ['pending_principal', 'pending_owner', 'approved', 'scheduled']
+
+/** The Pemilik-only switch of D-561 (registry `settings`). */
+export const OWNER_APPROVAL_KEY = 'approvals.staff_changes_need_owner'
+
+/* ----------------------------------------------------------------------
+ * Targets
+ * -------------------------------------------------------------------- */
+
+interface ScopeColumns {
+  level: RowLevel
+  region_id: number | null
+  school_id: number | null
+  user_id: number | null
+  staff_user_id: number | null
+}
+
+function columnsOf(target: Target): ScopeColumns {
+  return {
+    level: target.level,
+    region_id: 'regionId' in target ? target.regionId : null,
+    school_id: target.level === 'school' ? target.schoolId : null,
+    user_id: null,
+    staff_user_id: null,
+  }
+}
+
+function targetOf(row: ScopeColumns): Target {
+  if (row.level === 'global') return { level: 'global' }
+  if (row.level === 'school') return { level: 'school', schoolId: Number(row.school_id) }
+  if (row.level === 'user') throw new Error('Personal values do not go through the change flow')
+  return { level: row.level, regionId: Number(row.region_id) }
+}
+
+function scopeIdOf(target: Target) {
+  if (target.level === 'global') return null
+  return target.level === 'school' ? target.schoolId : target.regionId
+}
+
+/** `trial.default_days @ school:12`, the key of an audit change. */
+export function labelOf(key: string, target: Target) {
+  if (target.level === 'global') return `${key} @ global`
+  if (target.level === 'school') return `${key} @ school:${target.schoolId}`
+  return `${key} @ ${target.level}:${target.regionId}`
+}
+
+function whereTarget(query: any, columns: ScopeColumns) {
+  query.where('level', columns.level)
+  for (const column of ['region_id', 'school_id', 'user_id', 'staff_user_id'] as const) {
+    const value = columns[column]
+    if (value === null) query.whereNull(column)
+    else query.where(column, value)
+  }
+  return query
+}
+
+/**
+ * The version of a target: the value row's version, else the last
+ * history version, else 0. Kept rising across a clear, so a request
+ * proposed before a clear and a new value never matches by accident.
+ */
+async function versionOf(client: QueryClientContract, key: string, columns: ScopeColumns) {
+  const row = (await whereTarget(client.from('setting_values').where('key', key), columns)
+    .forUpdate()
+    .first()) as { version: number } | undefined
+  if (row) return { version: row.version, exists: true }
+  const history = (await whereTarget(
+    client.from('config_versions').where({ subject_kind: 'setting', subject_key: key }),
+    columns
+  )
+    .max('version as version')
+    .first()) as { version: number | null } | undefined
+  return { version: history?.version ?? 0, exists: false }
+}
+
+/** The region ids above a region, nearest first, with their levels. */
+async function ancestorsOf(client: QueryClientContract, regionId: number) {
+  const result = await client.rawQuery(
+    `WITH RECURSIVE up AS (
+       SELECT id, parent_id, level, 0 AS depth FROM regions WHERE id = ?
+       UNION ALL
+       SELECT r.id, r.parent_id, r.level, up.depth + 1 FROM regions r JOIN up ON r.id = up.parent_id
+         WHERE up.depth < 5
+     )
+     SELECT id, level FROM up WHERE depth > 0`,
+    [regionId]
+  )
+  return result.rows as { id: number; level: string }[]
+}
+
+/** The rows that decide the value in force at a target (the target and every level above). */
+async function chainRows(
+  client: QueryClientContract,
+  entry: SettingEntry,
+  target: Target
+): Promise<ValueRow[]> {
+  const scopes: ScopeColumns[] = [columnsOf({ level: 'global' })]
+  if (target.level === 'school') {
+    const school = (await client
+      .from('schools as s')
+      .leftJoin('regions as r', 'r.id', 's.region_id')
+      .where('s.id', target.schoolId)
+      .select('s.region_id', 's.district_id', 'r.parent_id as province_id')
+      .first()) as
+      | { region_id: number | null; district_id: number | null; province_id: number | null }
+      | undefined
+    if (school?.province_id)
+      scopes.push(columnsOf({ level: 'province', regionId: school.province_id }))
+    if (school?.region_id) scopes.push(columnsOf({ level: 'regency', regionId: school.region_id }))
+    if (school?.district_id)
+      scopes.push(columnsOf({ level: 'district', regionId: school.district_id }))
+  } else if (target.level !== 'global') {
+    for (const region of await ancestorsOf(client, target.regionId)) {
+      if (['province', 'regency', 'district'].includes(region.level)) {
+        scopes.push(columnsOf({ level: region.level as 'province', regionId: region.id }))
+      }
+    }
+  }
+  if (target.level !== 'global') scopes.push(columnsOf(target))
+
+  const rows = (await client
+    .from('setting_values')
+    .where('key', entry.key)
+    .whereNull('value_encrypted')
+    .where((query) => {
+      for (const scope of scopes) query.orWhere((q: any) => whereTarget(q, scope))
+    })
+    .select('level', 'value', 'locked', 'region_id', 'school_id')) as {
+    level: RowLevel
+    value: SettingValue
+    locked: boolean
+    region_id: number | null
+    school_id: number | null
+  }[]
+  return rows.map((row) => ({
+    level: row.level,
+    value: row.value,
+    locked: row.locked,
+    scopeId: row.region_id ?? row.school_id ?? null,
+  }))
+}
+
+/** How many schools a target reaches, for the summary (§8). */
+async function schoolsReached(client: QueryClientContract, target: Target) {
+  if (target.level === 'school') return 1
+  const query = client.from('schools as s')
+  if (target.level === 'regency') query.where('s.region_id', target.regionId)
+  if (target.level === 'district') query.where('s.district_id', target.regionId)
+  if (target.level === 'province') {
+    query.join('regions as r', 'r.id', 's.region_id').where('r.parent_id', target.regionId)
+  }
+  const row = (await query.count('* as total').first()) as { total: string | number } | undefined
+  return Number(row?.total ?? 0)
+}
+
+/* ----------------------------------------------------------------------
+ * Checks
+ * -------------------------------------------------------------------- */
+
+function readEnvOf(entry: SettingEntry) {
+  return entry.env ? process.env[entry.env] : undefined
+}
+
+function isOwner(staff: StaffUser) {
+  return hasRole(staff, 'owner')
+}
+
+/**
+ * With a client the switch is read from the global row under FOR SHARE, so
+ * the route a write takes cannot race a change of the switch itself.
+ */
+async function ownerApprovalNeeded(client?: QueryClientContract) {
+  if (!client) return settings.get<boolean>(OWNER_APPROVAL_KEY)
+  const entry = registry.get(OWNER_APPROVAL_KEY)
+  const row = (await client
+    .from('setting_values')
+    .where({ key: OWNER_APPROVAL_KEY, level: 'global' })
+    .whereNull('value_encrypted')
+    .forShare()
+    .first()) as { value: SettingValue; locked: boolean } | undefined
+  const rows: ValueRow[] = row
+    ? [{ level: 'global', value: row.value, locked: row.locked, scopeId: null }]
+    : []
+  return resolveSetting(entry, rows, () => readEnvOf(entry)).value as boolean
+}
+
+function entryOf(key: string) {
+  if (!registry.has(key)) throw new ChangeRefusedException('unknown_setting', key)
+  return registry.get(key)
+}
+
+/**
+ * What the registry allows for an item, apart from rights: level, secret,
+ * value type and lock. Checked on propose and again on apply, since the
+ * registry can change while a request waits.
+ */
+function structuralRefusal(
+  entry: SettingEntry,
+  level: RowLevel,
+  item: { value?: unknown; clear?: boolean; locked?: boolean }
+): Refusal | null {
+  const kind = level === 'global' || level === 'school' ? level : 'region'
+  if (!entry.levels.includes(kind as (typeof entry.levels)[number])) return 'level_not_allowed'
+  // Secret entries come with the integrations (part c), never in plain values.
+  if (entry.type.kind === 'secret') return 'secret_later'
+  if (!item.clear && !isValidValue(entry.type, item.value)) return 'invalid_value'
+  if (item.locked && (!entry.lockable || level === 'school')) return 'not_lockable'
+  return null
+}
+
+/** Type, level, lock and right of one item for this proposer (on propose and on approve). */
+async function checkItem(proposer: Proposer, input: ChangeInput) {
+  const entry = entryOf(input.key)
+  const target = input.target
+  const refusal = structuralRefusal(entry, target.level, input)
+  if (refusal) throw new ChangeRefusedException(refusal, entry.key)
+
+  if (proposer.kind === 'staff') {
+    const staff = proposer.staff
+    if (entry.ownerOnly && !isOwner(staff))
+      throw new ChangeRefusedException('owner_only', entry.key)
+    if (!isOwner(staff)) {
+      const power = entry.changeBy.staff as StaffAbility | undefined
+      if (!power || !staffCan(staff, power)) throw new ChangeRefusedException('no_power', entry.key)
+      if (target.level === 'school' && !(await withinScope(staff, power, target.schoolId))) {
+        throw new ChangeRefusedException('out_of_scope', entry.key)
+      }
+      if ('regionId' in target) {
+        const regions = regionScopeOf(staff, power)
+        if (regions !== null && !regions.includes(target.regionId)) {
+          throw new ChangeRefusedException('out_of_scope', entry.key)
+        }
+      }
+    }
+  } else {
+    if (entry.ownerOnly) throw new ChangeRefusedException('owner_only', entry.key)
+    if (target.level !== 'school' || target.schoolId !== proposer.schoolId) {
+      throw new ChangeRefusedException('out_of_scope', entry.key)
+    }
+    const allowed =
+      proposer.role === 'principal' ||
+      (proposer.role === 'operator' && entry.changeBy.school === 'operator')
+    if (!entry.changeBy.school || !allowed) throw new ChangeRefusedException('no_power', entry.key)
+  }
+  return entry
+}
+
+async function routeOf(
+  proposer: Proposer,
+  entries: SettingEntry[],
+  client?: QueryClientContract
+): Promise<Route> {
+  if (proposer.kind === 'staff') {
+    if (isOwner(proposer.staff)) return 'owner_confirm'
+    return (await ownerApprovalNeeded(client)) ? 'pending_owner' : 'apply'
+  }
+  if (proposer.role === 'principal') return 'apply'
+  return entries.some((entry) => entry.schoolApproval === 'principal')
+    ? 'pending_principal'
+    : 'apply'
+}
+
+/* ----------------------------------------------------------------------
+ * Summary (§8)
+ * -------------------------------------------------------------------- */
+
+export interface SummaryItem {
+  key: string
+  target: Target
+  /** The value in force at the target now. */
+  current: SettingValue
+  /** Where the current value comes from. */
+  source: Source
+  /** The value in force at the target after the change (the inherited one for a clear). */
+  next: SettingValue
+  clears: boolean
+  locked: boolean
+  /** The server's env sets this value: the change is stored but has no effect while it does. */
+  envWins: boolean
+  /** Schools the target reaches. */
+  schools: number
+  /** The target's own row stays as it is (value, lock, presence): nothing to write. */
+  unchanged: boolean
+}
+
+export interface Summary {
+  items: SummaryItem[]
+  route: Route
+}
+
+function sameValue(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+async function summaryItem(
+  client: QueryClientContract,
+  entry: SettingEntry,
+  input: ChangeInput
+): Promise<SummaryItem> {
+  const rows = await chainRows(client, entry, input.target)
+  const before = resolveSetting(entry, rows)
+  const own = (row: ValueRow) =>
+    row.level === input.target.level && row.scopeId === scopeIdOf(input.target)
+  const others = rows.filter((row) => !own(row))
+  const after = resolveSetting(
+    entry,
+    input.clear
+      ? others
+      : [
+          ...others,
+          {
+            level: input.target.level,
+            value: input.value as SettingValue,
+            locked: Boolean(input.locked),
+            scopeId: scopeIdOf(input.target),
+          },
+        ]
+  )
+  const envRaw = readEnvOf(entry)
+  const mine = rows.find(own)
+  const unchanged = input.clear
+    ? !mine
+    : mine
+      ? sameValue(mine.value, input.value) && mine.locked === Boolean(input.locked)
+      : !input.locked && sameValue(before.value, input.value)
+  return {
+    key: entry.key,
+    target: input.target,
+    current: before.value,
+    source: before.source,
+    next: after.value,
+    clears: Boolean(input.clear),
+    locked: Boolean(input.locked),
+    envWins: resolveSetting(entry, [], () => envRaw).source.kind === 'env',
+    schools: await schoolsReached(client, input.target),
+    unchanged,
+  }
+}
+
+function clientFor<T>(proposer: Proposer, work: (client: QueryClientContract) => Promise<T>) {
+  return proposer.kind === 'staff'
+    ? staffTransaction(work)
+    : tenantTransaction(work, { schoolId: proposer.schoolId, userId: proposer.userId })
+}
+
+/**
+ * Checks the items and returns what the Ringkasan perubahan shows,
+ * without writing anything. Refuses a change that changes nothing.
+ */
+export async function summarize(proposer: Proposer, inputs: ChangeInput[]): Promise<Summary> {
+  if (inputs.length === 0) throw new ChangeRefusedException('empty')
+  if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
+  const entries: SettingEntry[] = []
+  for (const input of inputs) entries.push(await checkItem(proposer, input))
+  const items = await clientFor(proposer, async (client) => {
+    const list: SummaryItem[] = []
+    for (const [index, input] of inputs.entries()) {
+      list.push(await summaryItem(client, entries[index], input))
+    }
+    return list
+  })
+  if (items.every((item) => item.unchanged)) throw new ChangeRefusedException('no_change')
+  return { items, route: await routeOf(proposer, entries) }
+}
+
+/* ----------------------------------------------------------------------
+ * Propose
+ * -------------------------------------------------------------------- */
+
+export interface ProposeOptions {
+  reason?: string | null
+  urgent?: boolean
+  /** Pemilik's fresh 2FA code (required when Pemilik proposes). */
+  code?: string | null
+}
+
+export interface Proposed {
+  requestId: number
+  status: 'pending_owner' | 'pending_principal' | 'applied' | 'stale' | 'failed'
+}
+
+async function requireCode(staff: StaffUser, code: string | null | undefined) {
+  if (!isOwner(staff)) throw new ChangeRefusedException('not_owner')
+  if (!twoFactorEnabled(staff)) throw new ChangeRefusedException('two_factor_missing')
+  if (!code) throw new ChangeRefusedException('code_missing')
+  const result = await checkCode(staff, code)
+  if (!result.ok) {
+    throw result.reason === 'blocked'
+      ? new ChangeRefusedException('code_blocked', undefined, result.minutes)
+      : new ChangeRefusedException('code_wrong')
+  }
+}
+
+export async function propose(
+  proposer: Proposer,
+  inputs: ChangeInput[],
+  options: ProposeOptions = {}
+): Promise<Proposed> {
+  const summary = await summarize(proposer, inputs)
+  if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
+    await requireCode(proposer.staff, options.code)
+  }
+  const result = await clientFor(proposer, async (client) => {
+    // The approval switch is read again inside the write (§7.2).
+    if (proposer.kind === 'staff' && summary.route !== 'owner_confirm') {
+      summary.route = await routeOf(
+        proposer,
+        inputs.map((input) => entryOf(input.key)),
+        client
+      )
+    }
+    const status =
+      summary.route === 'pending_owner'
+        ? 'pending_owner'
+        : summary.route === 'pending_principal'
+          ? 'pending_principal'
+          : 'applied'
+    const now = new Date()
+    const [request] = (await client
+      .table('setting_change_requests')
+      .insert({
+        status: status === 'applied' ? 'approved' : status,
+        origin: proposer.kind === 'staff' ? 'console' : 'school',
+        proposed_by_staff_id: proposer.kind === 'staff' ? proposer.staff.id : null,
+        proposed_by_user_id: proposer.kind === 'school' ? proposer.userId : null,
+        school_id: proposer.kind === 'school' ? proposer.schoolId : null,
+        reason: options.reason?.trim() || null,
+        urgent: Boolean(options.urgent),
+        summary: JSON.stringify({
+          schools: Math.max(...summary.items.map((item) => item.schools)),
+        }),
+        owner_decided_by:
+          summary.route === 'owner_confirm' && proposer.kind === 'staff' ? proposer.staff.id : null,
+        owner_decided_at: summary.route === 'owner_confirm' ? now : null,
+        owner_totp_at: summary.route === 'owner_confirm' ? now : null,
+        principal_decided_by:
+          proposer.kind === 'school' && proposer.role === 'principal' ? proposer.userId : null,
+        principal_decided_at:
+          proposer.kind === 'school' && proposer.role === 'principal' ? now : null,
+        created_at: now,
+        updated_at: now,
+      })
+      .returning('id')) as { id: number }[]
+
+    for (const input of inputs) {
+      const columns = columnsOf(input.target)
+      // Pemilik's own change closes a waiting request on the same setting and target (§7.4).
+      if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
+        await supersede(client, proposer.staff, input.key, columns, request.id)
+      }
+      const { version } = await versionOf(client, input.key, columns)
+      // The value in force read under the same lock as the base version.
+      const entry = registry.get(input.key)
+      const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
+      try {
+        await client.table('setting_change_items').insert({
+          change_request_id: request.id,
+          subject_kind: 'setting',
+          subject_key: input.key,
+          ...columns,
+          base_version: version,
+          old_value: JSON.stringify(current),
+          new_value: input.clear ? null : JSON.stringify(input.value),
+          clears: Boolean(input.clear),
+          locked: Boolean(input.locked),
+          is_open: true,
+        })
+      } catch (error) {
+        if ((error as { code?: string }).code === '23505') {
+          throw new ChangeRefusedException('already_open', input.key)
+        }
+        throw error
+      }
+    }
+
+    if (proposer.kind === 'staff') {
+      await logStaffActivity(
+        proposer.staff,
+        'setting_change.proposed',
+        'setting_change',
+        request.id,
+        { status, changes: changesOf(summary.items) },
+        client
+      )
+    }
+    if (status === 'applied') {
+      // A concurrent first write can move the version: report what was stored.
+      const final = await applyRequest(client, request.id, {
+        approverStaff: proposer.kind === 'staff' ? proposer.staff : null,
+        approverUserId: proposer.kind === 'school' ? proposer.userId : null,
+      })
+      return { requestId: request.id, status: final } as Proposed
+    }
+    return { requestId: request.id, status } as Proposed
+  })
+  if (result.status === 'applied') settings.clearCache()
+  return result
+}
+
+function changesOf(items: { key: string; target: Target; current: unknown; next: unknown }[]) {
+  return Object.fromEntries(
+    items.map((item) => [labelOf(item.key, item.target), [item.current, item.next]])
+  )
+}
+
+async function supersede(
+  client: QueryClientContract,
+  owner: StaffUser,
+  key: string,
+  columns: ScopeColumns,
+  byRequestId: number
+) {
+  const open = (await whereTarget(
+    client
+      .from('setting_change_items')
+      .where({ subject_kind: 'setting', subject_key: key, is_open: true }),
+    columns
+  ).select('change_request_id')) as { change_request_id: number }[]
+  for (const { change_request_id: id } of open) {
+    await closeRequest(client, id, 'superseded', `#${byRequestId}`)
+    await logStaffActivity(
+      owner,
+      'setting_change.superseded',
+      'setting_change',
+      id,
+      { superseded_by: byRequestId },
+      client
+    )
+  }
+}
+
+async function closeRequest(
+  client: QueryClientContract,
+  requestId: number,
+  status: 'rejected' | 'withdrawn' | 'stale' | 'superseded' | 'failed',
+  note: string | null
+) {
+  await client
+    .from('setting_change_requests')
+    .where('id', requestId)
+    .update({ status, decision_note: note, updated_at: new Date() })
+  await client
+    .from('setting_change_items')
+    .where('change_request_id', requestId)
+    .update({ is_open: false, new_value_encrypted: null })
+}
+
+/* ----------------------------------------------------------------------
+ * Apply
+ * -------------------------------------------------------------------- */
+
+interface ItemRow extends ScopeColumns {
+  id: number
+  subject_key: string
+  base_version: number
+  old_value: SettingValue
+  new_value: SettingValue | null
+  clears: boolean
+  locked: boolean
+}
+
+interface RequestRow {
+  id: number
+  status: string
+  origin: string
+  school_id: number | null
+  proposed_by_staff_id: number | null
+  proposed_by_user_id: number | null
+}
+
+/**
+ * Writes every item of an approved request, or none: a moved version
+ * makes the request `stale`, and an item the registry no longer allows
+ * (unknown key, level, type, lock) makes it `failed`. Returns the final status.
+ */
+async function applyRequest(
+  client: QueryClientContract,
+  requestId: number,
+  approver: { approverStaff: StaffUser | null; approverUserId: number | null }
+): Promise<'applied' | 'stale' | 'failed'> {
+  const request = (await client
+    .from('setting_change_requests')
+    .where('id', requestId)
+    .forUpdate()
+    .first()) as RequestRow
+  const items = (await client
+    .from('setting_change_items')
+    .where('change_request_id', requestId)
+    .orderBy('id')) as ItemRow[]
+
+  const now = new Date()
+  const written: { key: string; target: Target; current: unknown; next: unknown }[] = []
+  const versions: { columns: ScopeColumns; key: string; version: number; item: ItemRow }[] = []
+  for (const item of items) {
+    const entry = registry.has(item.subject_key) ? registry.get(item.subject_key) : null
+    const fault =
+      !entry ||
+      structuralRefusal(entry, item.level, {
+        value: item.new_value,
+        clear: item.clears,
+        locked: item.locked,
+      }) !== null
+    if (fault) {
+      await closeRequest(client, requestId, 'failed', null)
+      return 'failed'
+    }
+    const { version } = await versionOf(client, item.subject_key, item)
+    if (version !== item.base_version) {
+      await closeRequest(client, requestId, 'stale', null)
+      return 'stale'
+    }
+    versions.push({ columns: item, key: item.subject_key, version: version + 1, item })
+  }
+
+  for (const { columns, key, version, item } of versions) {
+    const actor = {
+      updated_by_staff_id: request.proposed_by_staff_id,
+      updated_by_user_id: request.proposed_by_user_id,
+    }
+    if (item.clears) {
+      await whereTarget(client.from('setting_values').where('key', key), columns).delete()
+    } else {
+      await client.rawQuery(
+        `INSERT INTO setting_values (key, level, region_id, school_id, user_id, staff_user_id, value,
+           locked, version, updated_by_staff_id, updated_by_user_id, change_request_id,
+           created_at, updated_at)
+         VALUES (?, ?, ?, ?, NULL, NULL, ?::jsonb, ?, ?, ?, ?, ?, now(), now())
+         ON CONFLICT ON CONSTRAINT setting_values_unique_scope DO UPDATE
+           SET value = EXCLUDED.value, locked = EXCLUDED.locked, version = EXCLUDED.version,
+             updated_by_staff_id = EXCLUDED.updated_by_staff_id,
+             updated_by_user_id = EXCLUDED.updated_by_user_id,
+             change_request_id = EXCLUDED.change_request_id, updated_at = now()`,
+        [
+          key,
+          columns.level,
+          columns.region_id,
+          columns.school_id,
+          JSON.stringify(item.new_value),
+          item.locked,
+          version,
+          actor.updated_by_staff_id,
+          actor.updated_by_user_id,
+          requestId,
+        ] as (string | number | boolean)[]
+      )
+    }
+    await client.table('config_versions').insert({
+      subject_kind: 'setting',
+      subject_key: key,
+      level: columns.level,
+      region_id: columns.region_id,
+      school_id: columns.school_id,
+      version,
+      value: item.clears ? null : JSON.stringify(item.new_value),
+      cleared: item.clears,
+      locked: item.locked,
+      actor_staff_id: request.proposed_by_staff_id,
+      actor_user_id: request.proposed_by_user_id,
+      approved_by_staff_id: approver.approverStaff?.id ?? null,
+      approved_by_user_id: approver.approverUserId,
+      change_request_id: requestId,
+      created_at: now,
+    })
+    written.push({
+      key,
+      target: targetOf(columns),
+      current: item.old_value,
+      next: item.clears ? null : item.new_value,
+    })
+  }
+
+  await client
+    .from('setting_change_requests')
+    .where('id', requestId)
+    .update({ status: 'applied', applied_at: now, updated_at: now })
+  await client
+    .from('setting_change_items')
+    .where('change_request_id', requestId)
+    .update({ is_open: false })
+  if (approver.approverStaff && request.origin !== 'school') {
+    await logStaffActivity(
+      approver.approverStaff,
+      'setting_change.applied',
+      'setting_change',
+      requestId,
+      { changes: changesOf(written) },
+      client
+    )
+  }
+  return 'applied'
+}
+
+/**
+ * Applies values without a route or a code, for callers that have their
+ * own check: a server command or seeder (`server`, demo and staging, only
+ * someone with the server runs it) and the console trial actions
+ * (`trial`, D-459 powers checked by the caller). Still one request with
+ * items, history and an audit row of the acting staff member, so every
+ * value has its record. Returns the request id.
+ */
+async function applyDirect(
+  actor: StaffUser,
+  inputs: ChangeInput[],
+  reason: 'server' | 'trial',
+  outer?: TransactionClientContract
+) {
+  for (const input of inputs) {
+    const entry = entryOf(input.key)
+    const refusal = structuralRefusal(entry, input.target.level, input)
+    if (refusal) throw new ChangeRefusedException(refusal, entry.key)
+  }
+  const work = async (client: TransactionClientContract) => {
+    const now = new Date()
+    const [request] = (await client
+      .table('setting_change_requests')
+      .insert({
+        status: 'approved',
+        origin: 'console',
+        proposed_by_staff_id: actor.id,
+        reason,
+        summary: JSON.stringify({}),
+        owner_decided_by: actor.id,
+        owner_decided_at: now,
+        created_at: now,
+        updated_at: now,
+      })
+      .returning('id')) as { id: number }[]
+    for (const input of inputs) {
+      const columns = columnsOf(input.target)
+      await supersede(client, actor, input.key, columns, request.id)
+      const { version } = await versionOf(client, input.key, columns)
+      const entry = registry.get(input.key)
+      const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
+      await client.table('setting_change_items').insert({
+        change_request_id: request.id,
+        subject_kind: 'setting',
+        subject_key: input.key,
+        ...columns,
+        base_version: version,
+        old_value: JSON.stringify(current),
+        new_value: input.clear ? null : JSON.stringify(input.value),
+        clears: Boolean(input.clear),
+        locked: Boolean(input.locked),
+        is_open: true,
+      })
+    }
+    const status = await applyRequest(client, request.id, {
+      approverStaff: actor,
+      approverUserId: null,
+    })
+    // A version moved by a concurrent write: nothing is kept, the caller tries again.
+    if (status === 'stale') throw new ChangeRefusedException('changed_meanwhile', inputs[0]?.key)
+    if (status !== 'applied') throw new Error(`Direct apply ended ${status}`)
+    return request.id
+  }
+  if (outer) {
+    // The caller's transaction commits it; the cache is cleared after that.
+    const requestId = await work(outer)
+    outer.after('commit', () => settings.clearCache())
+    return requestId
+  }
+  const requestId = await staffTransaction(work)
+  settings.clearCache()
+  return requestId
+}
+
+/** Values from a server command or seeder. Never call it from a request. */
+export function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
+  return applyDirect(actor, inputs, 'server')
+}
+
+/**
+ * A school's own trial length from the console's "Atur lama" or "Ikut
+ * bawaan" (the school level of `trial.default_days`); `null` clears it.
+ * The caller checks the trial power and limit (D-459, D-481) and passes
+ * its staff transaction, so the length, the extension and the log are
+ * kept or lost together.
+ */
+export function applySchoolTrialDays(
+  actor: StaffUser,
+  schoolId: number,
+  days: number | null,
+  client: TransactionClientContract
+) {
+  const target = { level: 'school', schoolId } as const
+  return applyDirect(
+    actor,
+    [
+      days === null
+        ? { key: 'trial.default_days', target, clear: true }
+        : { key: 'trial.default_days', target, value: days },
+    ],
+    'trial',
+    client
+  )
+}
+
+/* ----------------------------------------------------------------------
+ * Decide and withdraw
+ * -------------------------------------------------------------------- */
+
+export interface Decided {
+  requestId: number
+  status: 'applied' | 'rejected' | 'stale' | 'failed' | 'skipped'
+}
+
+/**
+ * Pemilik's decision in Persetujuan on one or more requests. Approval
+ * needs one fresh 2FA code for the whole batch (§7.3); a rejection
+ * needs none. Every request is re-checked against the registry before
+ * it applies.
+ */
+export async function decideAsOwner(
+  staff: StaffUser,
+  requestIds: number[],
+  decision: { approve: boolean; code?: string | null; note?: string | null }
+): Promise<Decided[]> {
+  await loadStaffAccess(staff)
+  if (!isOwner(staff)) throw new ChangeRefusedException('not_owner')
+  if (requestIds.length === 0) throw new ChangeRefusedException('empty')
+  if (decision.approve) await requireCode(staff, decision.code)
+
+  const results: Decided[] = []
+  for (const requestId of [...new Set(requestIds)]) {
+    results.push(
+      await staffTransaction(async (client) => {
+        const request = (await client
+          .from('setting_change_requests')
+          .where('id', requestId)
+          .forUpdate()
+          .first()) as RequestRow | undefined
+        if (!request || request.status !== 'pending_owner') {
+          return { requestId, status: 'skipped' } as Decided
+        }
+        const now = new Date()
+        await client
+          .from('setting_change_requests')
+          .where('id', requestId)
+          .update({
+            owner_decided_by: staff.id,
+            owner_decided_at: now,
+            owner_totp_at: decision.approve ? now : null,
+            decision_note: decision.note?.trim() || null,
+            updated_at: now,
+          })
+        if (!decision.approve) {
+          await closeRequest(client, requestId, 'rejected', decision.note?.trim() || null)
+          await logStaffActivity(
+            staff,
+            'setting_change.rejected',
+            'setting_change',
+            requestId,
+            {},
+            client
+          )
+          return { requestId, status: 'rejected' } as Decided
+        }
+        await client
+          .from('setting_change_requests')
+          .where('id', requestId)
+          .update({ status: 'approved' })
+        await logStaffActivity(
+          staff,
+          'setting_change.approved',
+          'setting_change',
+          requestId,
+          {},
+          client
+        )
+        const status = await applyRequest(client, requestId, {
+          approverStaff: staff,
+          approverUserId: null,
+        })
+        if (status !== 'applied') {
+          await logStaffActivity(
+            staff,
+            `setting_change.${status}`,
+            'setting_change',
+            requestId,
+            {},
+            client
+          )
+        }
+        return { requestId, status } as Decided
+      })
+    )
+  }
+  settings.clearCache()
+  return results
+}
+
+/** The principal's decision on an operator's important change (§7.1). */
+export async function decideAsPrincipal(
+  principal: { schoolId: number; userId: number; role: MembershipRole },
+  requestId: number,
+  decision: { approve: boolean; note?: string | null }
+): Promise<Decided> {
+  if (principal.role !== 'principal') throw new ChangeRefusedException('not_allowed')
+  const result = await tenantTransaction(
+    async (client) => {
+      const request = (await client
+        .from('setting_change_requests')
+        .where({ id: requestId, school_id: principal.schoolId })
+        .forUpdate()
+        .first()) as RequestRow | undefined
+      if (!request || request.status !== 'pending_principal') {
+        return { requestId, status: 'skipped' } as Decided
+      }
+      const now = new Date()
+      await client
+        .from('setting_change_requests')
+        .where('id', requestId)
+        .update({
+          principal_decided_by: principal.userId,
+          principal_decided_at: now,
+          decision_note: decision.note?.trim() || null,
+          updated_at: now,
+        })
+      if (!decision.approve) {
+        await closeRequest(client, requestId, 'rejected', decision.note?.trim() || null)
+        return { requestId, status: 'rejected' } as Decided
+      }
+      // Re-checked as the principal: the entry may have changed since the operator proposed.
+      const items = (await client
+        .from('setting_change_items')
+        .where('change_request_id', requestId)) as ItemRow[]
+      for (const item of items) {
+        await checkItem(
+          { kind: 'school', ...principal },
+          {
+            key: item.subject_key,
+            target: targetOf(item),
+            value: item.new_value ?? undefined,
+            clear: item.clears,
+          }
+        )
+      }
+      const status = await applyRequest(client, requestId, {
+        approverStaff: null,
+        approverUserId: principal.userId,
+      })
+      return { requestId, status } as Decided
+    },
+    { schoolId: principal.schoolId, userId: principal.userId }
+  )
+  settings.clearCache()
+  return result
+}
+
+/** The proposer takes back a request that waits (§7.2 `withdrawn`). */
+export async function withdraw(proposer: Proposer, requestId: number) {
+  return clientFor(proposer, async (client) => {
+    const request = (await client
+      .from('setting_change_requests')
+      .where('id', requestId)
+      .forUpdate()
+      .first()) as RequestRow | undefined
+    const own =
+      request &&
+      (proposer.kind === 'staff'
+        ? request.proposed_by_staff_id === proposer.staff.id
+        : request.proposed_by_user_id === proposer.userId &&
+          request.school_id === proposer.schoolId)
+    if (!request || !own) throw new ChangeRefusedException('not_allowed')
+    if (!['pending_owner', 'pending_principal'].includes(request.status)) {
+      throw new ChangeRefusedException('not_pending')
+    }
+    await closeRequest(client, requestId, 'withdrawn', null)
+    if (proposer.kind === 'staff') {
+      await logStaffActivity(
+        proposer.staff,
+        'setting_change.withdrawn',
+        'setting_change',
+        requestId,
+        {},
+        client
+      )
+    }
+  })
+}
+
+/* ----------------------------------------------------------------------
+ * Lists for Persetujuan
+ * -------------------------------------------------------------------- */
+
+export interface RequestView {
+  id: number
+  status: string
+  origin: string
+  reason: string | null
+  decisionNote: string | null
+  proposedByStaffId: number | null
+  proposedByName: string | null
+  createdAt: string
+  appliedAt: string | null
+  schools: number
+  items: {
+    key: string
+    target: Target
+    old: SettingValue
+    next: SettingValue | null
+    clears: boolean
+    locked: boolean
+    /** The target changed since the request was made: approving it turns it `stale`. */
+    moved: boolean
+  }[]
+}
+
+async function viewsOf(client: QueryClientContract, requests: any[], names: boolean) {
+  if (requests.length === 0) return []
+  const items = (await client
+    .from('setting_change_items')
+    .whereIn(
+      'change_request_id',
+      requests.map((request) => request.id)
+    )
+    .orderBy('id')) as (ItemRow & { change_request_id: number; is_open: boolean })[]
+  const views: RequestView[] = []
+  for (const request of requests) {
+    const own = items.filter((item) => item.change_request_id === request.id)
+    const list: RequestView['items'] = []
+    for (const item of own) {
+      const moved = item.is_open
+        ? (await currentVersion(client, item.subject_key, item)) !== item.base_version
+        : false
+      list.push({
+        key: item.subject_key,
+        target: targetOf(item),
+        old: item.old_value,
+        next: item.clears ? null : item.new_value,
+        clears: item.clears,
+        locked: item.locked,
+        moved,
+      })
+    }
+    views.push({
+      id: Number(request.id),
+      status: request.status,
+      origin: request.origin,
+      reason: request.reason,
+      decisionNote: request.decision_note,
+      proposedByStaffId: request.proposed_by_staff_id,
+      proposedByName: names ? (request.proposer_name ?? null) : null,
+      createdAt: new Date(request.created_at).toISOString(),
+      appliedAt: request.applied_at ? new Date(request.applied_at).toISOString() : null,
+      schools: Number(request.summary?.schools ?? 0),
+      items: list,
+    })
+  }
+  return views
+}
+
+/** `versionOf` without the row lock, for lists. */
+async function currentVersion(client: QueryClientContract, key: string, columns: ScopeColumns) {
+  const row = (await whereTarget(
+    client.from('setting_values').where('key', key),
+    columns
+  ).first()) as { version: number } | undefined
+  if (row) return row.version
+  const history = (await whereTarget(
+    client.from('config_versions').where({ subject_kind: 'setting', subject_key: key }),
+    columns
+  )
+    .max('version as version')
+    .first()) as { version: number | null } | undefined
+  return history?.version ?? 0
+}
+
+/**
+ * The console's Persetujuan: Pemilik sees every staff request that
+ * waits; other staff see their own. Both see the last decided ones.
+ */
+export async function consoleRequests(staff: StaffUser) {
+  await loadStaffAccess(staff)
+  const owner = isOwner(staff)
+  return staffTransaction(async (client) => {
+    const base = () => {
+      const query = client
+        .from('setting_change_requests as r')
+        .leftJoin('staff_users as s', 's.id', 'r.proposed_by_staff_id')
+        .whereNull('r.school_id')
+        .select('r.*', 's.name as proposer_name')
+      if (!owner) query.where('r.proposed_by_staff_id', staff.id)
+      return query
+    }
+    const waiting = await base().where('r.status', 'pending_owner').orderBy('r.created_at', 'asc')
+    const decided = await base()
+      .whereNot('r.status', 'pending_owner')
+      .orderBy('r.updated_at', 'desc')
+      .limit(20)
+    return {
+      waiting: await viewsOf(client, waiting, true),
+      decided: await viewsOf(client, decided, true),
+    }
+  })
+}
+
+/** The school's Persetujuan: requests of its operators that wait for the principal, and the last decided. */
+export async function schoolRequests(schoolId: number, userId: number) {
+  return tenantTransaction(
+    async (client) => {
+      const base = () =>
+        client
+          .from('setting_change_requests as r')
+          .leftJoin('users as u', 'u.id', 'r.proposed_by_user_id')
+          .where('r.school_id', schoolId)
+          .select('r.*', 'u.name as proposer_name')
+      const waiting = await base()
+        .where('r.status', 'pending_principal')
+        .orderBy('r.created_at', 'asc')
+      const decided = await base()
+        .whereNot('r.status', 'pending_principal')
+        .orderBy('r.updated_at', 'desc')
+        .limit(20)
+      return {
+        waiting: await viewsOf(client, waiting, true),
+        decided: await viewsOf(client, decided, true),
+      }
+    },
+    { schoolId, userId }
+  )
+}
+
+/** How many requests wait for this staff member's decision (the nav badge). */
+export async function waitingForOwner(staff: StaffUser) {
+  await loadStaffAccess(staff)
+  if (!isOwner(staff)) return 0
+  return staffTransaction(async (client) => {
+    const row = (await client
+      .from('setting_change_requests')
+      .where('status', 'pending_owner')
+      .count('* as total')
+      .first()) as { total: string | number } | undefined
+    return Number(row?.total ?? 0)
+  })
+}

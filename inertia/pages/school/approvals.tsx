@@ -1,0 +1,172 @@
+import { useState } from 'react'
+import { Form, router } from '@inertiajs/react'
+import { RequestCard, type ChangeRequest } from '~/components/configuration/change_list'
+import { Icon } from '~/components/icon'
+import { EmptyState } from '~/components/patterns/empty_state'
+import { FormField } from '~/components/patterns/form_field'
+import { PageHeader } from '~/components/patterns/page_header'
+import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
+import { Button } from '~/components/ui/button'
+import { Textarea } from '~/components/ui/textarea'
+import { formatNumber } from '~/lib/format'
+import { useT } from '~/lib/i18n'
+
+type Props = {
+  waiting: ChangeRequest[]
+  decided: ChangeRequest[]
+}
+
+/**
+ * Sekolah /persetujuan (RS-73 part b, configuration-model §7.1): the
+ * operators' changes of settings that need the principal, approved or
+ * rejected one by one; nothing applies before. Principal only.
+ */
+export default function SchoolApprovals({ waiting, decided }: Props) {
+  const t = useT()
+  const [rejecting, setRejecting] = useState<number | null>(null)
+  const [note, setNote] = useState('')
+  const [processing, setProcessing] = useState(false)
+
+  function reject(id: number) {
+    router.post(
+      `/persetujuan/${id}/tolak`,
+      { note: note.trim() || undefined },
+      {
+        preserveScroll: true,
+        onStart: () => setProcessing(true),
+        onFinish: () => setProcessing(false),
+        onSuccess: () => {
+          setRejecting(null)
+          setNote('')
+        },
+      }
+    )
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={t('configuration.approvals.title')}
+        description={t('configuration.approvals.intro_school')}
+      />
+
+      <div className="max-w-3xl space-y-8">
+        <section aria-labelledby="waiting-title" className="space-y-3">
+          <h2 id="waiting-title" className="text-lg font-bold">
+            {t('configuration.approvals.waiting')}{' '}
+            <span className="font-normal text-muted-foreground tabular-nums">
+              ({formatNumber(waiting.length)})
+            </span>
+          </h2>
+          {waiting.length === 0 ? (
+            <EmptyState icon="done" description={t('configuration.approvals.empty_waiting')} />
+          ) : (
+            <ul className="space-y-3">
+              {waiting.map((request) => (
+                <li key={request.id}>
+                  <RequestCard
+                    request={request}
+                    actions={
+                      <>
+                        <Form
+                          action={`/persetujuan/${request.id}/setujui`}
+                          method="post"
+                          options={{ preserveScroll: true }}
+                        >
+                          {({ processing: approving }) => (
+                            <Button
+                              type="submit"
+                              size="sm"
+                              disabled={approving}
+                              data-testid={`approve-${request.id}`}
+                            >
+                              <Icon name="check" size={16} />
+                              {t('configuration.approvals.approve')}
+                            </Button>
+                          )}
+                        </Form>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive-soft"
+                          onClick={() => setRejecting(request.id)}
+                          data-testid={`reject-${request.id}`}
+                        >
+                          <Icon name="close" size={16} />
+                          {t('configuration.approvals.reject')}
+                        </Button>
+                      </>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="decided-title" className="space-y-3">
+          <h2 id="decided-title" className="text-lg font-bold">
+            {t('configuration.approvals.decided')}
+          </h2>
+          {decided.length === 0 ? (
+            <EmptyState compact description={t('configuration.approvals.empty_decided')} />
+          ) : (
+            <ul className="space-y-3">
+              {decided.map((request) => (
+                <li key={request.id}>
+                  <RequestCard request={request} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <ResponsiveDialog
+        open={rejecting !== null}
+        onOpenChange={(open) => !open && setRejecting(null)}
+        title={t('configuration.approvals.reject_title', { count: 1 })}
+        description={t('configuration.approvals.reject_description')}
+        role="alertdialog"
+        footer={
+          <>
+            <Button type="button" variant="outline" autoFocus onClick={() => setRejecting(null)}>
+              {t('common.actions.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              form="reject-form"
+              variant="destructive"
+              disabled={processing}
+              data-testid="reject-confirm"
+            >
+              {t('configuration.approvals.reject')}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="reject-form"
+          className="space-y-4 px-4 pb-2 sm:px-0"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (rejecting !== null) reject(rejecting)
+          }}
+        >
+          <FormField label={t('configuration.approvals.note')}>
+            {(field) => (
+              <Textarea
+                {...field}
+                name="note"
+                maxLength={500}
+                rows={3}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            )}
+          </FormField>
+        </form>
+      </ResponsiveDialog>
+    </>
+  )
+}

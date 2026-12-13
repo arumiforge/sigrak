@@ -38,6 +38,7 @@ declare module '@adonisjs/inertia/types' {
     'console/ai_models': ExtractProps<(typeof import('../../inertia/pages/console/ai_models.tsx'))['default']>
     'console/announcement_form': ExtractProps<(typeof import('../../inertia/pages/console/announcement_form.tsx'))['default']>
     'console/announcements': ExtractProps<(typeof import('../../inertia/pages/console/announcements.tsx'))['default']>
+    'console/approvals': ExtractProps<(typeof import('../../inertia/pages/console/approvals.tsx'))['default']>
     'console/community_links': ExtractProps<(typeof import('../../inertia/pages/console/community_links.tsx'))['default']>
     'console/contact_message': ExtractProps<(typeof import('../../inertia/pages/console/contact_message.tsx'))['default']>
     'console/contact_messages': ExtractProps<(typeof import('../../inertia/pages/console/contact_messages.tsx'))['default']>
@@ -64,6 +65,7 @@ declare module '@adonisjs/inertia/types' {
     'console/problems': ExtractProps<(typeof import('../../inertia/pages/console/problems.tsx'))['default']>
     'console/school': ExtractProps<(typeof import('../../inertia/pages/console/school.tsx'))['default']>
     'console/schools': ExtractProps<(typeof import('../../inertia/pages/console/schools.tsx'))['default']>
+    'console/setting_change_summary': ExtractProps<(typeof import('../../inertia/pages/console/setting_change_summary.tsx'))['default']>
     'console/settings': ExtractProps<(typeof import('../../inertia/pages/console/settings.tsx'))['default']>
     'console/staff_member': ExtractProps<(typeof import('../../inertia/pages/console/staff_member.tsx'))['default']>
     'console/staff': ExtractProps<(typeof import('../../inertia/pages/console/staff.tsx'))['default']>
@@ -107,6 +109,7 @@ declare module '@adonisjs/inertia/types' {
     'school_year/class': ExtractProps<(typeof import('../../inertia/pages/school_year/class.tsx'))['default']>
     'school_year/classes': ExtractProps<(typeof import('../../inertia/pages/school_year/classes.tsx'))['default']>
     'school/ai_demo': ExtractProps<(typeof import('../../inertia/pages/school/ai_demo.tsx'))['default']>
+    'school/approvals': ExtractProps<(typeof import('../../inertia/pages/school/approvals.tsx'))['default']>
     'school/calendar': ExtractProps<(typeof import('../../inertia/pages/school/calendar.tsx'))['default']>
     'school/layers/extracurriculars': ExtractProps<(typeof import('../../inertia/pages/school/layers/extracurriculars.tsx'))['default']>
     'school/layers/packages': ExtractProps<(typeof import('../../inertia/pages/school/layers/packages.tsx'))['default']>

@@ -1,3 +1,4 @@
+import app from '@adonisjs/core/services/app'
 import { businessEntries } from './registry/business.js'
 import { settingsEntries } from './registry/settings.js'
 import { systemEntries } from './registry/system.js'
@@ -74,4 +75,16 @@ export const registry = {
   all(): SettingEntry[] {
     return [...entries.values()]
   },
+}
+
+/**
+ * Adds an entry for one test (school-level entries with a principal
+ * route have no real user yet, part c brings them). Refused outside
+ * tests; returns the function that removes it again.
+ */
+export function registerTestEntry(entry: SettingEntry) {
+  if (!app.inTest) throw new RegistryError('Test entries are for tests only')
+  checkRegistry([[...entries.values()].filter((one) => one.key !== entry.key), [entry]])
+  entries.set(entry.key, entry)
+  return () => entries.delete(entry.key)
 }

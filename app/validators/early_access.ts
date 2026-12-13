@@ -1,6 +1,5 @@
 import vine from '@vinejs/vine'
-import { TRIAL_INPUT_RANGE } from '#accounts/settings'
-import { QUOTA_RANGE } from '#early_access/settings'
+import { DAYS_TECHNICAL_MAX } from '#accounts/settings'
 import { normalizeWhatsApp } from '#accounts/phone'
 import { offeredLevels } from '#levels/level_service'
 
@@ -121,7 +120,7 @@ export const applicationFilterValidator = vine.create({
 /** Konsol › Pengaturan: one quota. */
 export const quotaValidator = vine.create({
   applicant_kind: vine.enum(['school', 'teacher'] as const),
-  quota: vine.number().withoutDecimals().range([QUOTA_RANGE.min, QUOTA_RANGE.max]),
+  quota: vine.number().withoutDecimals().min(0),
 })
 
 /** Konsol › Pengaturan: may invitations go over the quota (D-502). */
@@ -136,5 +135,5 @@ export const earlyAccessSwitchValidator = vine.create({
 
 /** "Tambah hari akses awal" on a school or a user. */
 export const betaExtendValidator = vine.create({
-  days: vine.number().withoutDecimals().min(TRIAL_INPUT_RANGE.min).max(TRIAL_INPUT_RANGE.max),
+  days: vine.number().withoutDecimals().min(1).max(DAYS_TECHNICAL_MAX),
 })

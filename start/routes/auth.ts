@@ -35,6 +35,7 @@ const EmailConfirmationController = () =>
 const AccountController = () => import('#controllers/school/account_controller')
 const RoleSwitchController = () => import('#controllers/school/role_switch_controller')
 const TeachersController = () => import('#controllers/school/teachers_controller')
+const SchoolApprovalsController = () => import('#controllers/school/approvals_controller')
 const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
 
 const token = { match: TOKEN_PATTERN }
@@ -155,6 +156,28 @@ router
         middleware.auth({ guard: 'web' }),
         middleware.school(),
         middleware.translations(['accounts']),
+      ])
+
+    /*
+    | Principal: Persetujuan of operators' important setting changes (RS-73 part b).
+    */
+    router
+      .group(() => {
+        router.get('/persetujuan', [SchoolApprovalsController, 'index']).as('index')
+        router
+          .post('/persetujuan/:request/setujui', [SchoolApprovalsController, 'approve'])
+          .as('approve')
+          .where('request', router.matchers.number())
+        router
+          .post('/persetujuan/:request/tolak', [SchoolApprovalsController, 'reject'])
+          .as('reject')
+          .where('request', router.matchers.number())
+      })
+      .as('school_approvals')
+      .use([
+        middleware.auth({ guard: 'web' }),
+        middleware.school(),
+        middleware.translations(['accounts', 'configuration', 'settings']),
       ])
   })
   .domain(hosts.app)

@@ -1,11 +1,8 @@
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
-import type StaffUser from '#models/staff_user'
-import { logStaffActivity } from '#accounts/activity_log'
 import { schoolFrame, type RegionChain } from '#layers/resolver/layer_resolver'
 import { SchoolContext } from '#tenancy/school_context'
-import { staffTransaction } from '#tenancy/tenant_transaction'
 import env from '#start/env'
 import { registry } from './registry.js'
 import { resolveSetting, type Resolved, type ValueRow } from './resolve.js'
@@ -34,6 +31,16 @@ import {
  * row trigger, in the transaction of the change, so a committed change
  * is never missed and a rolled-back one never counts. A database error
  * keeps the last value, else the code default.
+ *
+ * A school's values are cached only when read where row-level security
+ * shows all of them: in a staff transaction or in that school's own
+ * tenant transaction. Elsewhere (the default connection, a tenant
+ * transaction without that school) some rows may be hidden, so the
+ * read skips the cache both ways and never hands a partial answer to
+ * another caller.
+ *
+ * Writes go through the change flow (`#configuration/changes`); only a
+ * person's own preferences are written here (`setForPerson`).
  */
 
 export interface SettingContext {
@@ -174,6 +181,14 @@ function fallback<V extends SettingValue>(entry: SettingEntry): Resolved<V> {
  * may only ask for its own school and person: a value cached under a
  * staff transaction must never reach another tenant.
  */
+/** Whether this read sees every row of its scopes, so its answer may be shared (cache). */
+function cacheable(context: SettingContext, client: QueryClientContract) {
+  if (!context.schoolId) return true
+  const current = SchoolContext.current()
+  if (!current?.trx || client !== current.trx) return false
+  return Boolean(current.staff) || current.schoolId === context.schoolId
+}
+
 function assertOwnContext(context: SettingContext) {
   const current = SchoolContext.current()
   if (!current || current.staff) return
@@ -203,6 +218,9 @@ export const settings = {
     const cached = () => cache.get(cacheKey)
     try {
       const scopes = await scopesOf(entry, context, client)
+      if (!cacheable(context, client)) {
+        return copy<V>(resolveSetting(entry, await rowsOf(client, key, scopes), readEnv))
+      }
       cacheKey = `${key}|${scopes.map((scope) => scope.key).join(',')}`
       const hit = cached()
       const ttl = (entry.cacheTtl ?? DEFAULT_CACHE_TTL_S) * 1000
@@ -230,37 +248,6 @@ export const settings = {
   async get<V extends SettingValue = SettingValue>(key: string, context: SettingContext = {}) {
     const resolved = await this.resolve<V>(key, context)
     return resolved.value
-  },
-
-  /**
-   * Sets a global value as staff and logs it (from, to) in one staff
-   * transaction. Interim write path for the console until the change
-   * flow of part b (§7) replaces it.
-   */
-  async setGlobal(staff: StaffUser, key: string, value: SettingValue) {
-    const entry = registry.get(key)
-    if (!entry.levels.includes('global')) throw new Error(`Setting "${key}" has no global level`)
-    if (!isValidValue(entry.type, value)) throw new Error(`Setting "${key}": invalid value`)
-    // Secrets (masked in the log) and Pemilik-only keys wait for the change flow (parts b, c).
-    if (entry.type.kind === 'secret' || entry.ownerOnly) {
-      throw new Error(`Setting "${key}" can only change through the change flow`)
-    }
-    await staffTransaction(async (trx) => {
-      const before = (await trx
-        .from('setting_values')
-        .where({ key, level: 'global' })
-        .forUpdate()
-        .first()) as { value: SettingValue; locked: boolean } | undefined
-      const from = resolveSetting(
-        entry,
-        before
-          ? [{ level: 'global', value: before.value, locked: before.locked, scopeId: null }]
-          : []
-      ).value
-      await upsert(trx, { key, level: 'global', value, updated_by_staff_id: staff.id })
-      await logStaffActivity(staff, 'setting.updated', 'setting', key, { from, to: value }, trx)
-    })
-    settings.clearCache()
   },
 
   /**

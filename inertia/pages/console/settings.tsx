@@ -6,7 +6,7 @@ import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/lib/i18n'
 
-type Limit = { value: number; min: number; max: number; starting: number }
+type Limit = { value: number; starting: number }
 
 type Quota = { used: number; quota: number; full: boolean }
 
@@ -17,7 +17,6 @@ type Props = {
     setByServer: boolean
     quotas: { school: number; teacher: number }
     usage: { school: Quota; teacher: Quota }
-    range: { min: number; max: number }
     invitationsBypassQuota: boolean
   }
   defaultTrialDays: number
@@ -30,7 +29,8 @@ type Props = {
  * Konsol /pengaturan: the default trial length (D-459), the
  * "Tambah hari" limit for Penjualan and Koordinator wilayah (D-481) and
  * the two sign-in limits for schools behind one IP (D-479, D-482), and
- * early access with its two quotas (RS-32, D-498).
+ * early access with its two quotas (RS-32, D-498). Each form opens the
+ * Ringkasan perubahan before anything is saved (RS-73 part b).
  */
 export default function ConsoleSettings({
   earlyAccess,
@@ -118,8 +118,7 @@ function LimitSetting({
             name="value"
             type="number"
             inputMode="numeric"
-            min={limit.min}
-            max={limit.max}
+            min={1}
             defaultValue={limit.value}
             disabled={!editable}
             required
@@ -128,7 +127,7 @@ function LimitSetting({
           />
           {editable && (
             <Button type="submit" disabled={processing} data-testid={`save-${name}`}>
-              {t('console.settings.save')}
+              {t('console.settings.review')}
             </Button>
           )}
         </>
@@ -163,7 +162,6 @@ function DaysSetting({
               type="number"
               inputMode="numeric"
               min={1}
-              max={365}
               defaultValue={value}
               disabled={!editable}
               required
@@ -172,7 +170,7 @@ function DaysSetting({
             />
             {editable && (
               <Button type="submit" disabled={processing}>
-                {t('console.settings.save')}
+                {t('console.settings.review')}
               </Button>
             )}
           </>
@@ -233,7 +231,7 @@ function EarlyAccessSettings({
               )}
               {editable && !settings.setByServer && (
                 <Button type="submit" disabled={processing} data-testid="save-early-access">
-                  {t('console.settings.save')}
+                  {t('console.settings.review')}
                 </Button>
               )}
             </>
@@ -270,7 +268,7 @@ function EarlyAccessSettings({
               </fieldset>
               {editable && (
                 <Button type="submit" disabled={processing} data-testid="save-invitations-bypass">
-                  {t('console.settings.save')}
+                  {t('console.settings.review')}
                 </Button>
               )}
             </>
@@ -291,8 +289,7 @@ function EarlyAccessSettings({
                   name="quota"
                   type="number"
                   inputMode="numeric"
-                  min={settings.range.min}
-                  max={settings.range.max}
+                  min={0}
                   defaultValue={settings.quotas[kind]}
                   disabled={!editable}
                   required
@@ -307,7 +304,7 @@ function EarlyAccessSettings({
                 />
                 {editable && (
                   <Button type="submit" disabled={processing} data-testid={`save-quota-${kind}`}>
-                    {t('console.settings.save')}
+                    {t('console.settings.review')}
                   </Button>
                 )}
               </>

@@ -98,7 +98,8 @@
     "problems": "Bank Masalah",
     "good_practices": "Bank Praktik Baik",
     "forum": "Forum Masalah→Solusi",
-    "ip_allowlist": "Daftar IP sekolah"
+    "ip_allowlist": "Daftar IP sekolah",
+    "approvals": "Persetujuan"
   },
   "news_unread": "Kabar, {count} belum dibaca",
   "notifications": {
@@ -117,5 +118,6 @@
     "just_now": "Baru saja",
     "minutes_ago": "{count} menit lalu",
     "hours_ago": "{count} jam lalu"
-  }
+  },
+  "approvals": "Persetujuan"
 }

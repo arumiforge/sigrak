@@ -1,14 +1,12 @@
-import type StaffUser from '#models/staff_user'
 import type { EarlyAccessKind } from '#models/early_access_application'
-import { writeSetting } from '#accounts/settings'
 import { registry } from '#configuration/registry'
 import { settings } from '#configuration/settings'
 import { defaultOf } from '#configuration/types'
 
 /**
  * Early-access settings (RS-32, D-498; registry `business`, RS-73),
- * changed on Konsol › Pengaturan by `settings.manage`, each change
- * logged:
+ * changed on Konsol › Pengaturan through the change flow
+ * (RS-73 part b):
  *
  * - `features.early_access`: public sign-up goes through the beta
  *   application. Env `EARLY_ACCESS` wins when set (D-431); with no
@@ -29,9 +27,6 @@ export const QUOTA_KEYS: Record<EarlyAccessKind, string> = {
 }
 
 export const DEFAULT_QUOTAS: Record<EarlyAccessKind, number> = { school: 20, teacher: 100 }
-
-/** What the console form accepts for a quota (until RS-73 part b, D-570). */
-export const QUOTA_RANGE = { min: 0, max: 100000 } as const
 
 /** How long the free month is (D-498: one full month). */
 export const BETA_MONTHS = 1
@@ -61,24 +56,8 @@ export async function invitationsBypassQuota(): Promise<boolean> {
   return settings.get<boolean>(BYPASS_KEY)
 }
 
-export async function setInvitationsBypassQuota(staff: StaffUser, bypass: boolean) {
-  await writeSetting(staff, BYPASS_KEY, bypass)
-}
-
 export async function earlyAccessQuota(kind: EarlyAccessKind): Promise<number> {
   return settings.get<number>(QUOTA_KEYS[kind])
 }
 
-export async function setEarlyAccessEnabled(staff: StaffUser, enabled: boolean) {
-  await writeSetting(staff, ENABLED_KEY, enabled)
-}
-
-export async function setEarlyAccessQuota(staff: StaffUser, kind: EarlyAccessKind, value: number) {
-  await writeSetting(staff, QUOTA_KEYS[kind], value)
-}
-
-export const EARLY_ACCESS_SETTING_KEYS = {
-  enabled: ENABLED_KEY,
-  invitationsBypassQuota: BYPASS_KEY,
-  ...QUOTA_KEYS,
-}
+export const EARLY_ACCESS_KEYS = { enabled: ENABLED_KEY, bypass: BYPASS_KEY }

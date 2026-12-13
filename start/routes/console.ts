@@ -20,6 +20,7 @@ const SchoolsController = () => import('#controllers/staff/schools_controller')
 const UsersController = () => import('#controllers/staff/users_controller')
 const SettingsController = () => import('#controllers/staff/settings_controller')
 const IpAllowlistController = () => import('#staff/controllers/ip_allowlist_controller')
+const SettingChangesController = () => import('#controllers/staff/setting_changes_controller')
 
 const id = router.matchers.number()
 const uuid = router.matchers.uuid()
@@ -88,10 +89,38 @@ router
     router
       .post('/pengaturan/undangan-melewati-kuota', [SettingsController, 'updateInvitationsBypass'])
       .as('settings.invitations_bypass')
+
+    // Change flow (RS-73 part b): Ringkasan perubahan and Persetujuan.
+    router
+      .get('/pengaturan/ringkasan', [SettingChangesController, 'summary'])
+      .as('setting_changes.summary')
+    router
+      .post('/pengaturan/ringkasan', [SettingChangesController, 'confirm'])
+      .as('setting_changes.confirm')
+    router
+      .post('/pengaturan/ringkasan/batal', [SettingChangesController, 'cancel'])
+      .as('setting_changes.cancel')
+    router.get('/persetujuan', [SettingChangesController, 'approvals']).as('approvals.index')
+    router
+      .post('/persetujuan/setujui', [SettingChangesController, 'approve'])
+      .as('approvals.approve')
+    router.post('/persetujuan/tolak', [SettingChangesController, 'reject']).as('approvals.reject')
+    router
+      .post('/persetujuan/:request/tarik', [SettingChangesController, 'withdraw'])
+      .as('approvals.withdraw')
+      .where('request', id)
   })
   .domain(hosts.admin)
   .as('admin')
   .use([
     middleware.auth({ guard: 'staff' }),
-    middleware.translations(['auth', 'areas', 'accounts', 'console', 'early_access']),
+    middleware.translations([
+      'auth',
+      'areas',
+      'accounts',
+      'console',
+      'early_access',
+      'configuration',
+      'settings',
+    ]),
   ])

@@ -4,7 +4,7 @@ import School from '#models/school'
 import type StaffUser from '#models/staff_user'
 import User from '#models/user'
 import { logStaffActivity } from '#accounts/activity_log'
-import { TRIAL_DAYS_RANGE } from '#accounts/settings'
+import { DAYS_TECHNICAL_MAX } from '#accounts/settings'
 import { NoBetaPeriodError } from '#early_access/errors'
 
 /**
@@ -16,7 +16,7 @@ import { NoBetaPeriodError } from '#early_access/errors'
  */
 export function extendedBetaEnd(current: DateTime | null, days: number, now = DateTime.now()) {
   const from = current && current > now ? current : now
-  return from.plus({ days: Math.min(TRIAL_DAYS_RANGE.max, Math.max(1, Math.round(days))) })
+  return from.plus({ days: Math.min(DAYS_TECHNICAL_MAX, Math.max(1, Math.round(days))) })
 }
 
 export async function extendBeta(

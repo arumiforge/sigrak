@@ -1,13 +1,14 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import type StaffUser from '#models/staff_user'
 import {
+  DEFAULT_TRIAL_DAYS_KEY,
   defaultTrialDays,
-  setDefaultTrialDays,
-  setSignInLimit,
-  setTrialExtendMaxDays,
   SIGN_IN_LIMITS,
   signInLimit,
+  TRIAL_EXTEND_MAX_KEY,
   trialExtendMaxDays,
 } from '#accounts/settings'
+import { draftChange } from '#controllers/staff/setting_changes_controller'
 import { authorizeStaff, staffCan } from '#staff/access'
 import {
   defaultTrialValidator,
@@ -23,11 +24,9 @@ import {
   earlyAccessEnabled,
   earlyAccessSetByServer,
   earlyAccessQuota,
+  EARLY_ACCESS_KEYS,
   invitationsBypassQuota,
-  QUOTA_RANGE,
-  setEarlyAccessEnabled,
-  setEarlyAccessQuota,
-  setInvitationsBypassQuota,
+  QUOTA_KEYS,
 } from '#early_access/settings'
 import { quotaUsage } from '#early_access/provisioning'
 
@@ -36,7 +35,8 @@ import { quotaUsage } from '#early_access/provisioning'
  * one "Tambah hari" by `trials.extend` may add (D-481) and the two
  * sign-in limits for schools behind one IP (D-479, D-482), and early
  * access with its two quotas and whether invitations may bypass them
- * (RS-32, D-498, D-502); every change is logged. Abilities:
+ * (RS-32, D-498, D-502). A change goes through the change flow
+ * (Ringkasan, then Pemilik's code or approval; RS-73 part b). Abilities:
  * `settings.view`, `settings.manage` (owner, admin).
  */
 export default class SettingsController {
@@ -48,11 +48,11 @@ export default class SettingsController {
       signInLimits: {
         signInPerIp: {
           value: await signInLimit('sign_in_per_ip'),
-          ...rangeOf('sign_in_per_ip'),
+          starting: SIGN_IN_LIMITS.sign_in_per_ip.fallback,
         },
         examSignInPerSession: {
           value: await signInLimit('exam_sign_in_per_session'),
-          ...rangeOf('exam_sign_in_per_session'),
+          starting: SIGN_IN_LIMITS.exam_sign_in_per_session.fallback,
         },
       },
       earlyAccess: {
@@ -63,7 +63,6 @@ export default class SettingsController {
           teacher: await earlyAccessQuota('teacher'),
         },
         usage: await quotaUsage(),
-        range: QUOTA_RANGE,
         invitationsBypassQuota: await invitationsBypassQuota(),
       },
       can: { manageTrials: staffCan(staff, 'settings.manage') },
@@ -75,61 +74,46 @@ export default class SettingsController {
     const { enabled } = await ctx.request.validateUsing(earlyAccessSwitchValidator)
     if (await earlyAccessSetByServer()) {
       ctx.session.flash('error', ctx.i18n.t('early_access.settings.set_by_server'))
-      return ctx.response.redirect().toPath('/pengaturan')
+      return ctx.response.redirect().toPath(BACK)
     }
-    await setEarlyAccessEnabled(staff, enabled === 'on')
-    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
-    return ctx.response.redirect().toPath('/pengaturan')
+    return change(ctx, staff, EARLY_ACCESS_KEYS.enabled, enabled === 'on')
   }
 
   /** May invitations go over the quota (D-502); off by default. */
   async updateInvitationsBypass(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.manage')
     const { bypass } = await ctx.request.validateUsing(invitationsBypassValidator)
-    await setInvitationsBypassQuota(staff, bypass === 'on')
-    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
-    return ctx.response.redirect().toPath('/pengaturan')
+    return change(ctx, staff, EARLY_ACCESS_KEYS.bypass, bypass === 'on')
   }
 
   async updateEarlyAccessQuota(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.manage')
     const { applicant_kind: kind, quota } = await ctx.request.validateUsing(quotaValidator)
-    await setEarlyAccessQuota(staff, kind, quota)
-    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
-    return ctx.response.redirect().toPath('/pengaturan')
+    return change(ctx, staff, QUOTA_KEYS[kind], quota)
   }
 
   async update(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.manage')
     const { days } = await ctx.request.validateUsing(defaultTrialValidator)
-    await setDefaultTrialDays(staff, days)
-    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
-    return ctx.response.redirect().toPath('/pengaturan')
+    return change(ctx, staff, DEFAULT_TRIAL_DAYS_KEY, days)
   }
 
   async updateSignInLimit(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.manage')
     const { limit, value } = await ctx.request.validateUsing(signInLimitValidator)
-    const rule = SIGN_IN_LIMITS[limit]
-    if (value < rule.min || value > rule.max) {
-      ctx.session.flash('error', ctx.i18n.t('console.settings.limit_range', rule))
-      return ctx.response.redirect().toPath('/pengaturan')
-    }
-    await setSignInLimit(staff, limit, value)
-    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
-    return ctx.response.redirect().toPath('/pengaturan')
+    return change(ctx, staff, SIGN_IN_LIMITS[limit].key, value)
   }
 
   async updateExtendLimit(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.manage')
     const { days } = await ctx.request.validateUsing(trialExtendMaxValidator)
-    await setTrialExtendMaxDays(staff, days)
-    ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
-    return ctx.response.redirect().toPath('/pengaturan')
+    return change(ctx, staff, TRIAL_EXTEND_MAX_KEY, days)
   }
 }
 
-function rangeOf(name: keyof typeof SIGN_IN_LIMITS) {
-  const { min, max, fallback } = SIGN_IN_LIMITS[name]
-  return { min, max, starting: fallback }
+const BACK = '/pengaturan'
+
+/** One global value through the change flow: the Ringkasan opens next. */
+function change(ctx: HttpContext, staff: StaffUser, key: string, value: number | boolean) {
+  return draftChange(ctx, staff, [{ key, target: { level: 'global' }, value }], BACK)
 }

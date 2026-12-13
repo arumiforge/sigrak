@@ -92,6 +92,13 @@ const appItems = {
     icon: 'proposals',
     section: 'nav.sections.layers',
   },
+  approvals: {
+    key: 'approvals',
+    href: '/persetujuan',
+    label: 'nav.approvals',
+    icon: 'done',
+    section: 'nav.sections.school',
+  },
   ai_demo: { key: 'ai_demo', href: '/coba-ai', label: 'nav.ai_demo', icon: 'lab' },
 } satisfies Record<string, NavItem>
 
@@ -117,7 +124,7 @@ const appMenus: Record<SchoolRole | 'none', AppItemKey[]> = {
     'packages',
     'proposals',
   ],
-  principal: ['calendar', 'extracurricular', 'packages', 'proposals'],
+  principal: ['calendar', 'approvals', 'extracurricular', 'packages', 'proposals'],
   teacher: ['calendar', 'my_timetable', 'extracurricular', 'proposals'],
   none: ['calendar'],
 }
@@ -301,6 +308,15 @@ const consoleItems: NavItem[] = [
     ability: 'settings.view',
     // Integrasi and Model AI below are pages of the same area (R2-03).
     exact: true,
+  },
+  {
+    // Ringkasan perubahan and Persetujuan (RS-73 part b): Pemilik decides, others see their own.
+    key: 'approvals',
+    href: '/persetujuan',
+    label: 'nav.console.approvals',
+    icon: 'done',
+    section: 'nav.sections.console_system',
+    ability: 'settings.view',
   },
   {
     key: 'integrations',

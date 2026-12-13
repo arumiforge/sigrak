@@ -19,6 +19,7 @@ import {
   visit,
 } from '#tests/helpers'
 import { inertiaPage, postForm, signIn as staffSignIn } from '#tests/accounts'
+import { confirmChange, staffChangesApplyDirectly } from '#tests/settings'
 
 /**
  * Schools behind one public IP (D-479): the app reads the client IP
@@ -232,16 +233,22 @@ test.group('Shared IP | the limits are logged admin settings (D-482)', (group) =
     const session = await staffSignIn(client, 'admin', admin.email)
     const page = await inertiaPage(client, session, '/pengaturan')
     assert.deepEqual(page.inertiaProps.signInLimits, {
-      signInPerIp: { value: 600, min: 60, max: 20000, starting: 600 },
-      examSignInPerSession: { value: 900, min: 60, max: 20000, starting: 900 },
+      signInPerIp: { value: 600, starting: 600 },
+      examSignInPerSession: { value: 900, starting: 900 },
     })
-    await postForm(
+    // Staff changes go through Ringkasan; with the approvals switch off they apply at once.
+    await staffChangesApplyDirectly()
+    const draft = await postForm(
       client,
       session,
       '/pengaturan/batas-masuk',
       { limit: 'exam_sign_in_per_session', value: 60 },
       '/pengaturan'
     )
+    assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
+    // Nothing changes before the summary is confirmed.
+    assert.equal(await signInLimit('exam_sign_in_per_session'), 900)
+    await confirmChange(client, session)
     await postForm(
       client,
       session,
@@ -249,22 +256,26 @@ test.group('Shared IP | the limits are logged admin settings (D-482)', (group) =
       { limit: 'sign_in_per_ip', value: 1200 },
       '/pengaturan'
     )
-    // Out of range: refused.
-    await postForm(
+    await confirmChange(client, session)
+    // Below the technical floor: refused before Ringkasan.
+    const refused = await postForm(
       client,
       session,
       '/pengaturan/batas-masuk',
-      { limit: 'sign_in_per_ip', value: 10 },
+      { limit: 'sign_in_per_ip', value: 0 },
       '/pengaturan'
     )
+    assert.notEqual(refused.response.header('location'), '/pengaturan/ringkasan')
     assert.equal(await signInLimit('exam_sign_in_per_session'), 60)
     assert.equal(await signInLimit('sign_in_per_ip'), 1200)
-    const logs = await StaffActivityLog.query().where('action', 'setting.updated').orderBy('id')
+    const logs = await StaffActivityLog.query()
+      .where('action', 'setting_change.applied')
+      .orderBy('id')
     assert.deepEqual(
-      logs.map((log) => [log.subjectId, log.changes]),
+      logs.map((log) => (log.changes as { changes: unknown }).changes),
       [
-        ['limits.exam_sign_in_per_session', { from: 900, to: 60 }],
-        ['limits.sign_in_per_ip', { from: 600, to: 1200 }],
+        { 'limits.exam_sign_in_per_session @ global': [900, 60] },
+        { 'limits.sign_in_per_ip @ global': [600, 1200] },
       ]
     )
 

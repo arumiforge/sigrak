@@ -11,6 +11,7 @@ export const controllers = {
   school: {
     Account: () => import('#controllers/school/account_controller'),
     AiDemo: () => import('#controllers/school/ai_demo_controller'),
+    Approvals: () => import('#controllers/school/approvals_controller'),
     EmailConfirmation: () => import('#controllers/school/email_confirmation_controller'),
     Invitation: () => import('#controllers/school/invitation_controller'),
     PasswordReset: () => import('#controllers/school/password_reset_controller'),
@@ -23,6 +24,7 @@ export const controllers = {
     Home: () => import('#controllers/staff/home_controller'),
     Schools: () => import('#controllers/staff/schools_controller'),
     Session: () => import('#controllers/staff/session_controller'),
+    SettingChanges: () => import('#controllers/staff/setting_changes_controller'),
     Settings: () => import('#controllers/staff/settings_controller'),
     Users: () => import('#controllers/staff/users_controller'),
   },

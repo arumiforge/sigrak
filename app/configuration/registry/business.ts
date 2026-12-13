@@ -12,7 +12,8 @@ export const businessEntries: SettingEntry[] = [
     type: { kind: 'duration_days' },
     // D-160: one week, made a setting by D-459.
     default: 7,
-    levels: ['global'],
+    // The school level holds a school's own trial length (was `schools.trial_days`).
+    levels: ['global', 'school'],
     lockable: false,
     changeBy: { staff: 'settings.manage' },
     ownerOnly: false,

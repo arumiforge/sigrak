@@ -123,7 +123,6 @@ export async function seedSchools(ctx: SeedContext) {
       address: syntheticAddress(d, district?.name ?? null),
       region_source: 'staff_manual',
       region_checked_at: state === 'empty' ? null : created.toJSDate(),
-      trial_days: trial.days,
       trial_extended_until: trial.extendedUntil?.toJSDate() ?? null,
       created_at: created.toJSDate(),
       updated_at: created.toJSDate(),
@@ -139,6 +138,7 @@ export async function seedSchools(ctx: SeedContext) {
       provinceName: regency.provinceName,
       members: [],
       spareTeacherIds: [],
+      trialDays: trial.days,
       yearIds: new Map(),
       currentClasses: [],
     })
