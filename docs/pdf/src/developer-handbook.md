@@ -1,9 +1,9 @@
 # Buku Panduan Pengembang SIGRAK
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/developer-handbook.md</code> pada 13 Desember 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/developer-handbook.md</code> pada 14 Desember 2026.</p>
 
 - **Status:** final (permintaan pemilik 2026-11-09, D-361)
-- **Terakhir diperbarui:** 2026-12-13 (RS-60: ID yang dihapus dan istilah stack lama dibersihkan, status pembangunan dipindahkan ke inventaris fitur, D-546); 2026-12-13 (konfigurasi lebih dulu dan wewenang staf yang bisa diubah, D-314, D-338, D-557, D-561; ringkasan Game kelas adalah informasi sesi, tidak pernah menjadi bukti, D-172 dan D-532; ide dari pihak lain, D-550); 2026-11-30 (pustaka sesuai D-503, file studio sesuai D-494, pola interaksi ditautkan); 2026-11-29 (RS-26: tampilan modern minimalis dengan biru sistem, D-495); 2026-11-28 (D-452: CP per elemen, KKA, kepanduan, AN untuk MI; sebelumnya: shadcn/studio Pro dan gaya Hugeicons Pro, D-434; R0-03: stack lama dihapus, stack baru D-388…D-409; transisi Bahasa Inggris D-410)
+- **Terakhir diperbarui:** 2026-12-14 (RS-73: §5.9 disesuaikan dengan inti konfigurasi yang sudah dibangun, D-570…D-575); 2026-12-13 (RS-60: ID yang dihapus dan istilah stack lama dibersihkan, status pembangunan dipindahkan ke inventaris fitur, D-546); 2026-12-13 (konfigurasi lebih dulu dan wewenang staf yang bisa diubah, D-314, D-338, D-557, D-561; ringkasan Game kelas adalah informasi sesi, tidak pernah menjadi bukti, D-172 dan D-532; ide dari pihak lain, D-550); 2026-11-30 (pustaka sesuai D-503, file studio sesuai D-494, pola interaksi ditautkan); 2026-11-29 (RS-26: tampilan modern minimalis dengan biru sistem, D-495); 2026-11-28 (D-452: CP per elemen, KKA, kepanduan, AN untuk MI; sebelumnya: shadcn/studio Pro dan gaya Hugeicons Pro, D-434; R0-03: stack lama dihapus, stack baru D-388…D-409; transisi Bahasa Inggris D-410)
 - **Pembaca:** setiap pengembang atau agen baru yang bergabung dengan SIGRAK, sebelum membaca dokumen lain. PDF berbahasa Indonesia ini, `docs/pdf/developer-handbook.pdf`, adalah satu bacaan lengkap untuk pengembang baru (D-361).
 - **PDF berbahasa Indonesia:** `docs/pdf/developer-handbook.pdf`, diterjemahkan di `docs/pdf/src/developer-handbook.md`
 
@@ -737,7 +737,42 @@ Tiga guard dengan tabel terpisah dan cookie khusus host; hanya dengan login; ten
 
 ### 5.9 Konfigurasi lebih dulu
 
-SIGRAK diatur dari panel, dengan sesedikit mungkin nilai yang dipatok di kode (D-557). Setiap pengaturan (sakelar fitur, batas, teks di layar, templat, wewenang peran) adalah entri di satu registri. Entri itu mencatat kunci, tipe, nilai bawaan di kode, tingkat yang diizinkan, siapa yang boleh mengubah, dan ada atau tidaknya pratinjau. Nilai bisa diatur secara global, per wilayah, per sekolah, atau per pengguna; tingkat terdekat yang menang, kecuali tingkat di atasnya menguncinya (D-558). Kode membaca pengaturan lewat registri, tidak pernah dari nilai yang dipatok, dan fitur baru mendaftarkan pengaturannya di sana lebih dulu. Perubahan oleh staf selain Pemilik menjadi usulan yang disetujui Pemilik (D-561). Setiap perubahan punya ringkasan, riwayat versi, dan pemulihan (D-560). Hanya enkripsi, rahasia server, dan penyetelan server yang tetap di kode dan env; env menang bila keduanya ada (D-431). Batas hukum dan pengaman keamanan adalah pengaturan yang hanya diubah Pemilik; Pemilik selalu memakai 2FA (D-568). Modelnya ada di `configuration-model.md`, daftar pengaturannya di `settings-inventory.md`. Seluruh sistem ini dibangun sebelum R5 (D-566).
+SIGRAK diatur dari panel, dengan sesedikit mungkin nilai yang dipatok di kode (D-557). Setiap pengaturan adalah entri di satu registri di kode. Entri itu mencatat kunci, tipe, nilai bawaan di kode, tingkat yang diizinkan, siapa yang boleh mengubah, dan ada atau tidaknya pratinjau. Nilai bisa diatur secara global, per wilayah, per sekolah, atau per pengguna; tingkat terdekat yang menang, kecuali tingkat di atasnya menguncinya (D-558). Perubahan oleh staf selain Pemilik menjadi usulan yang disetujui Pemilik (D-561). Setiap perubahan punya ringkasan, riwayat versi, dan pemulihan (D-560). Hanya enkripsi, rahasia server, dan penyetelan server yang tetap di kode dan env; env menang bila keduanya ada (D-431). Batas hukum dan pengaman keamanan adalah pengaturan yang hanya diubah Pemilik; Pemilik selalu memakai 2FA (D-568). RS-73 membangun inti untuk pengaturan. Sakelar fitur dan wewenang (RS-74), teks (RS-75), templat (RS-76), dan layar lengkapnya (RS-77) menyusul, semuanya sebelum R5 (D-566).
+
+**Letak setiap bagian.**
+
+- **Registri:** satu file per area di `app/configuration/registry/` (`schools_users`, `content_curriculum`, `business`, `settings`, `appearance`, `system`, `integrations`, `ai`), digabung di `registry.ts`. Satu entri adalah `SettingEntry` (`types.ts`): `key`, `type`, `default`, `levels`, `lockable`, `changeBy`, `ownerOnly`, `schoolApproval`, `preview`, `group`, dan bila perlu `env`, `appliesOn`, `contrastPairs`, `cacheTtl`, `allowed`. Tipe hanya memeriksa bentuk nilai, tidak pernah rentang bisnis (D-557, D-570). Pemeriksaan saat aplikasi mulai menghentikan aplikasi bila ada entri yang rusak, misalnya kunci ganda, nilai bawaan yang tidak cocok dengan tipenya, rahasia yang punya nilai bawaan, atau warna tanpa pasangan kontras.
+- **Label:** `resources/lang/id/setting_labels/<file>.json`, satu file per file registri, bersarang menurut kunci dengan `label` dan `help`, lalu disajikan sebagai `settings.<key>.label`.
+- **Nilai:** tabel-tabelnya ada di `data-model.md`, bagian "Konfigurasi".
+
+**Membaca pengaturan.**
+
+- `settings.get(key, context)` mengembalikan nilai yang berlaku. Urutannya: variabel env bila entri menyebutnya dan env itu terisi; lalu tingkat terdekat pada rantai (perorangan, sekolah, Wilayah, Global), kecuali tingkat di atasnya menguncinya; lalu nilai bawaan kode. Konteksnya menyebut `schoolId`, `userId`, atau `staffUserId` (serta `chain` atau `client` bila pemanggil sudah memilikinya).
+- `settings.getMany([...keys], context)` membaca beberapa kunci dari satu konteks dengan satu kueri penanda. Pakai ini bila satu halaman membaca lebih dari satu kunci.
+- `settings.getSecret(key)` membuka enkripsi entri yang memuat rahasia, di dalam transaksi staf. `get` menolak entri seperti itu; halaman hanya menampilkan `hintOf()` dari `app/integrations/store.ts` ("tersimpan" dan empat karakter terakhir). Jangan pernah memasukkan rahasia ke props atau log.
+- Nilai disimpan di cache per proses selama 30 detik (`cacheTtl` per entri) dan dicocokkan dengan `config_stamps`. Bila pembacaan gagal, nilai baik terakhir tetap dipakai. Pemeriksaan yang tidak boleh mati diam-diam memakai `failClosed` (Turnstile).
+- Entri dengan `appliesOn: 'restart'` dibaca sekali saat server mulai (masa sesi, batas unggahan); perubahannya berlaku setelah server dimulai ulang (D-574).
+
+**Mengubah pengaturan.** Tidak ada kode yang menulis `setting_values` secara langsung, kecuali preferensi pribadi seseorang (`settings.setForPerson`).
+
+1. Formulir di konsol memanggil `draftChange()` (`app/controllers/staff/setting_changes_controller.ts`). Perubahan disimpan sebagai draf di sesi, lalu Ringkasan perubahan terbuka (`/pengaturan/ringkasan`): nilai lama → baru, siapa yang terdampak, dan waktu mulai bila diisi.
+2. `app/configuration/changes.ts` menentukan jalurnya. Pemilik langsung menerapkan perubahan dengan kode 2FA baru (satu kode per kelompok, tidak pernah diterima dua kali). Staf lain mengirim usulan ke Persetujuan (`/persetujuan`) selama `approvals.staff_changes_need_owner` menyala (D-571). Di sana Pemilik menyetujuinya dengan kode baru atau menolaknya dengan catatan.
+3. Di sekolah, operator mengusulkan perubahan di Pengaturan sekolah (`/pengaturan-sekolah`). Kepala sekolah menyetujui entri bertanda `schoolApproval: 'principal'` di halaman Persetujuan sekolah.
+4. Perubahan yang sudah disetujui dan punya waktu mulai menunggu sebagai "Terjadwal". Job per menit `apply-scheduled-setting-changes` memeriksanya lagi lalu menerapkannya (D-573).
+5. Setiap butir yang diterapkan menulis satu baris `config_versions` dan satu baris audit dengan nilai lama → baru. Riwayat versi (`/pengaturan/riwayat`) memulihkan sebuah versi sebagai usulan baru. Sekolah membaca lognya sendiri di `/log-pengaturan` (D-562).
+
+Seeder dan kode server memakai `applyFromServer`, yang juga tercatat di riwayat.
+
+**Paket (D-575).** Pengaturan yang sudah dicoba di staging dibawa ke produksi sebagai file bertanda tangan. Ekspor berjalan di staging (`config_packages.export`). Impor berjalan di produksi (`config_packages.import`) dan menjadi satu usulan yang selalu butuh kode 2FA baru dari Pemilik. Rahasia, entri yang punya nama env, dan nilai tingkat perorangan tidak pernah ikut. Kedua server butuh `CONFIG_PACKAGE_KEY` yang sama.
+
+**Menambah pengaturan.**
+
+1. Tambahkan entrinya ke file registri areanya: kunci snake_case bertitik, tipe yang paling sempit, tingkatnya, dan wewenang staf atau `ownerOnly`. Tambahkan `env` hanya bila server harus bisa menimpa nilainya.
+2. Tambahkan `label` dan `help`-nya ke `resources/lang/id/setting_labels/<file>.json`, dalam bahasa Indonesia yang sederhana (EYD V).
+3. Baca nilainya dengan `settings.get` atau `settings.getMany` di tempat nilai yang dipatok tadinya berada; jangan simpan salinannya di konstanta.
+4. Tambahkan tes bahwa nilai bawaan sampai ke pembacanya dan nilai yang diubah ikut berlaku (`tests/functional/configuration/`). `tests/unit/configuration.spec.ts` sudah memeriksa label dan aturan pemeriksaan saat mulai.
+
+Modelnya ada di `configuration-model.md`, daftar pengaturannya di `settings-inventory.md`.
 
 Bacaan lanjutan: dokumen stack yang rinci (arsitektur, penyiapan server, standar kode, ekspor dan lokalisasi, pemantauan, penyiapan lokal) ditulis ulang untuk stack baru di fase R4. Keputusan: D-048…D-054, D-080…D-083, D-093, D-164, D-388…D-391, D-398, D-402, D-450, D-451, D-478, D-480, D-484.
 
