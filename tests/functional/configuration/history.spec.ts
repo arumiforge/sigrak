@@ -64,6 +64,11 @@ async function requestRow(id: number) {
   return db.connection('owner').from('setting_change_requests').where('id', id).firstOrFail()
 }
 
+async function requestField(id: number, column: string) {
+  const row = await requestRow(id)
+  return row[column]
+}
+
 async function versionsOf(key: string) {
   return db
     .connection('owner')
@@ -82,9 +87,7 @@ function setup(group: Group) {
 test.group('Configuration | scheduled changes (§10)', (group) => {
   setup(group)
 
-  test('a Pemilik change with a start time waits, then the job applies it', async ({
-    assert,
-  }) => {
+  test('a Pemilik change with a start time waits, then the job applies it', async ({ assert }) => {
     const owner = await createStaff(['owner'])
     await applyFromServer(owner, extendTo(20))
     const sent = await propose(staffOf(owner), extendTo(30), {
@@ -92,7 +95,7 @@ test.group('Configuration | scheduled changes (§10)', (group) => {
       startsAt: inHours(2),
     })
     assert.equal(sent.status, 'scheduled')
-    assert.equal((await requestRow(sent.requestId)).status, 'scheduled')
+    assert.equal(await requestField(sent.requestId, 'status'), 'scheduled')
     assert.equal(await globalSettingValue(KEY), 20)
 
     // Not due yet: nothing happens.
@@ -161,7 +164,9 @@ test.group('Configuration | scheduled changes (§10)', (group) => {
     const admin = await createStaff(['admin'])
     const past = new Date(Date.now() - 60_000)
     assert.equal(
-      await refusal(propose(staffOf(owner), extendTo(30), { code: currentCode(owner), startsAt: past })),
+      await refusal(
+        propose(staffOf(owner), extendTo(30), { code: currentCode(owner), startsAt: past })
+      ),
       'not_scheduled_time'
     )
     assert.equal(
@@ -183,12 +188,12 @@ test.group('Configuration | scheduled changes (§10)', (group) => {
     assert.equal(own.status, 'scheduled')
     assert.equal(await refusal(withdraw(staffOf(other), own.requestId)), 'not_allowed')
     await withdraw(staffOf(admin), own.requestId)
-    assert.equal((await requestRow(own.requestId)).status, 'withdrawn')
+    assert.equal(await requestField(own.requestId, 'status'), 'withdrawn')
 
     // The Pemilik may withdraw any scheduled change.
     const second = await propose(staffOf(admin), extendTo(35), { startsAt: inHours(2) })
     await withdraw(staffOf(owner), second.requestId)
-    assert.equal((await requestRow(second.requestId)).status, 'withdrawn')
+    assert.equal(await requestField(second.requestId, 'status'), 'withdrawn')
 
     assert.deepEqual(await applyScheduledChanges(inHours(3)), [])
     assert.isUndefined(await globalSettingValue(KEY))
@@ -208,7 +213,7 @@ test.group('Configuration | scheduled changes (§10)', (group) => {
 
     const own = await propose(staffOf(owner), extendTo(10), { code: currentCode(owner) })
     assert.equal(own.status, 'applied')
-    assert.equal((await requestRow(scheduled.requestId)).status, 'superseded')
+    assert.equal(await requestField(scheduled.requestId, 'status'), 'superseded')
     assert.equal(await globalSettingValue(KEY), 10)
 
     assert.deepEqual(await applyScheduledChanges(inHours(3)), [])
@@ -339,7 +344,7 @@ test.group('Configuration | restore (§9)', (group) => {
   }) => {
     const owner = await createStaff(['owner'])
     const changed: SettingEntry = { ...PLAIN_ENTRY, key: 'test_only.changing_entry' }
-    let remove = registerTestEntry(changed)
+    let remove: () => unknown = registerTestEntry(changed)
     try {
       await applyFromServer(owner, [{ key: changed.key, target: global, value: 'teks' }])
       const [version] = await db
@@ -388,7 +393,7 @@ test.group('Configuration | restore (§9)', (group) => {
     })
     assert.equal(decided.status, 'applied')
     assert.equal(await globalSettingValue(KEY), 20)
-    assert.equal((await requestRow(sent.requestId)).origin, 'restore')
+    assert.equal(await requestField(sent.requestId, 'origin'), 'restore')
   })
 })
 

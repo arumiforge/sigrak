@@ -219,12 +219,24 @@ test.group('Configuration | school settings log (§11.2)', (group) => {
     assert.isTrue(all.some((row) => row.value?.secret))
 
     const rows = (await tenantTransaction(
-      async (client) => (await client.rawQuery('SELECT * FROM config_versions')).rows,
+      async (client) => {
+        const result = await client.rawQuery('SELECT * FROM config_versions')
+        return result.rows
+      },
       { schoolId: schoolA.id, userId: operatorA.user.id }
-    )) as { level: string; school_id: number | null; region_id: number | null; value: any; old_value: any; subject_key: string }[]
+    )) as {
+      level: string
+      school_id: number | null
+      region_id: number | null
+      value: any
+      old_value: any
+      subject_key: string
+    }[]
 
     assert.isAbove(rows.length, 0)
-    assert.isFalse(rows.some((row) => row.school_id !== null && Number(row.school_id) !== schoolA.id))
+    assert.isFalse(
+      rows.some((row) => row.school_id !== null && Number(row.school_id) !== schoolA.id)
+    )
     assert.isFalse(rows.some((row) => row.subject_key === SECRET_ENTRY.key))
     assert.isFalse(
       rows.some(
