@@ -15,7 +15,7 @@ import {
   type Summary,
 } from '#configuration/changes'
 import { consoleHistory, restoreInputs } from '#configuration/history'
-import { importSkipped } from '#configuration/packages'
+import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import {
@@ -254,13 +254,16 @@ export default class SettingChangesController {
       ctx.session.flash('error', refusalMessage(ctx, error))
       return ctx.response.redirect().toPath(draft.returnTo)
     }
-    const skipped = draft.packageId ? await importSkipped(staff, draft.packageId) : null
+    const packageImport = draft.packageId ? await importNotice(staff, draft.packageId) : null
     return ctx.inertia.render('console/setting_change_summary', {
       items: itemsOf(ctx, summary),
       route: summary.route,
       restore: Boolean(draft.restoreOf),
-      /** A package import (D-575): the items it skipped, with their reasons. */
-      packageImport: draft.packageId && skipped ? { packageId: draft.packageId, skipped } : null,
+      /**
+       * A package import (D-575): the items it skipped with their reasons,
+       * when the file was made and the environment it came from.
+       */
+      packageImport,
       twoFactorEnabled: twoFactorEnabled(staff),
       returnTo: draft.returnTo,
     })

@@ -45,8 +45,17 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
  * through the Ringkasan perubahan, which always needs Pemilik (Pemilik's
  * own import with a fresh code). Nothing applies before that.
  *
+ * `locked_above` is judged against what production holds now: an item
+ * under a lock stored above its target here is skipped, even when the
+ * same package carries a higher item that would lift or change that
+ * lock. The package's own items are not applied first; such an item
+ * can be imported again once the higher change has applied (D-575).
+ *
  * Both directions are kept in `setting_packages` (staff only) and the
- * staff log (subject `package`, keys and counts, never values).
+ * staff log (subject `package`, keys and counts, never values). An
+ * import row keeps only the items that may travel on this server
+ * (`travels`); unknown, secret, env-backed and person-level items are
+ * listed as skipped by key and their values are never stored.
  */
 
 export const PACKAGE_FORMAT_VERSION = 1
@@ -107,9 +116,16 @@ export class PackageRefusedException extends Exception {
   }
 }
 
+/**
+ * Why an import skips an item: `not_portable` for an entry that may not
+ * travel (secret, env name, person level, a level the entry does not
+ * take), `no_right` when the importer may not change it (Pemilik only,
+ * no power, outside their area).
+ */
 export const SKIP_REASONS = [
   'unknown_key',
   'not_portable',
+  'no_right',
   'scope_not_found',
   'invalid_value',
   'no_change',
@@ -524,9 +540,9 @@ export async function exportPackage(
 /** Change-flow refusals as the reason a package item is skipped. */
 const REFUSAL_REASONS: Partial<Record<Refusal, SkipReason>> = {
   level_not_allowed: 'not_portable',
-  owner_only: 'not_portable',
-  no_power: 'not_portable',
-  out_of_scope: 'not_portable',
+  owner_only: 'no_right',
+  no_power: 'no_right',
+  out_of_scope: 'no_right',
   invalid_value: 'invalid_value',
   low_contrast: 'invalid_value',
   not_lockable: 'invalid_value',
@@ -584,6 +600,16 @@ function targetFor(
   }
   const regionId = scopes.regions.get(`${item.level}:${item.scope}`)
   return regionId ? { level: item.level, regionId } : null
+}
+
+/** The Ringkasan's notice for an import (prop `packageImport`). */
+export interface PackageImportNotice {
+  packageId: number
+  skipped: SkippedItem[]
+  /** When the file says it was made, ISO 8601 (the exporting server's clock). */
+  createdAt: string
+  /** The exporting server's environment, from the file header (`staging`). */
+  sourceEnv: string
 }
 
 export interface ImportedPackage {
@@ -644,10 +670,11 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
   }
   if (inputs.length === 0) throw new PackageRefusedException('nothing_to_import')
 
-  // Kept as received, without any item whose entry holds a secret here.
+  // Only items that may travel here are kept; the others are in `skipped` by key, no value.
   const kept = file.items.filter(
-    (item) => !(registry.has(item.key) && hasSecret(registry.get(item.key).type))
+    (item) => registry.has(item.key) && travels(registry.get(item.key), item.level)
   )
+  const fileCreatedAt = new Date(file.created_at).toISOString()
   const packageId = await staffTransaction(async (client) => {
     const [stored] = (await client
       .table('setting_packages')
@@ -660,6 +687,7 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
         summary: JSON.stringify({
           counts: { items: file.items.length, proposed: inputs.length, skipped: skipped.length },
           skipped,
+          file_created_at: fileCreatedAt,
         }),
         created_by_staff_id: staff.id,
       })
@@ -683,17 +711,39 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
   return { packageId, inputs, skipped }
 }
 
-/** The skipped items of an import, for the Ringkasan; null when it is not this staff member's. */
-export async function importSkipped(staff: StaffUser, packageId: number) {
+/**
+ * The Ringkasan's notice for an import: its skipped items, when the
+ * file says it was made and the environment it came from; null when the
+ * import is not this staff member's.
+ */
+export async function importNotice(
+  staff: StaffUser,
+  packageId: number
+): Promise<PackageImportNotice | null> {
   const row = (await staffReadTransaction((client) =>
     client
       .from('setting_packages')
       .where({ id: packageId, direction: 'import', created_by_staff_id: staff.id })
-      .select('summary')
+      .select('summary', 'source_env', 'created_at')
       .first()
-  )) as { summary: { skipped?: SkippedItem[] } | null } | undefined
+  )) as
+    | {
+        summary: { skipped?: SkippedItem[]; file_created_at?: string } | null
+        source_env: string
+        created_at: Date | string
+      }
+    | undefined
   if (!row) return null
-  return Array.isArray(row.summary?.skipped) ? row.summary.skipped : []
+  const fileCreatedAt = row.summary?.file_created_at
+  return {
+    packageId,
+    skipped: Array.isArray(row.summary?.skipped) ? row.summary.skipped : [],
+    createdAt:
+      typeof fileCreatedAt === 'string' && !Number.isNaN(Date.parse(fileCreatedAt))
+        ? new Date(fileCreatedAt).toISOString()
+        : new Date(row.created_at).toISOString(),
+    sourceEnv: row.source_env,
+  }
 }
 
 /* ----------------------------------------------------------------------

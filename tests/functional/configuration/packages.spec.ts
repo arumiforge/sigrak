@@ -15,6 +15,7 @@ import type { SettingEntry } from '#configuration/types'
 import type StaffUser from '#models/staff_user'
 import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import { createSchoolIn } from '#tests/regions'
+import { seedRegionList } from '#regions/region_list'
 import { createStaff, currentCode, testRegions, visit } from '#tests/helpers'
 import {
   confirmChange,
@@ -73,6 +74,7 @@ const NEWER: SettingEntry = { ...FLAG, key: 'test_only.package_newer' }
 
 const NPSN_A = '20399001'
 const NPSN_B = '20399002'
+const NPSN_C = '20399003'
 
 const message = (code: string) => i18nManager.locale('id').t(`setting_packages.messages.${code}`)
 
@@ -316,6 +318,26 @@ test.group('Configuration | setting packages', (group) => {
       const [, importRow] = await packageRows()
       assert.equal(importRow.direction, 'import')
       assert.equal(summary.inertiaProps.packageImport.packageId, Number(importRow.id))
+      assert.equal(summary.inertiaProps.packageImport.createdAt, file.created_at)
+      assert.equal(summary.inertiaProps.packageImport.sourceEnv, 'staging')
+      assert.sameMembers(Object.keys(summary.inertiaProps.packageImport), [
+        'packageId',
+        'skipped',
+        'createdAt',
+        'sourceEnv',
+      ])
+      // The entry unknown here is listed by key; its value is not kept.
+      assert.sameDeepMembers(
+        (importRow.items as PackageItem[]).map((item) => [item.key, item.level, item.scope]),
+        [
+          [FLAG.key, 'global', null],
+          [FLAG.key, 'province', '33'],
+          [TEXT.key, 'regency', '33.99'],
+          [TEXT.key, 'district', '33.99.01'],
+          [TEXT.key, 'school', NPSN_A],
+          [TEXT.key, 'school', NPSN_B],
+        ]
+      )
       assert.sameDeepMembers(summary.inertiaProps.packageImport.skipped, [
         { key: TEXT.key, scopeCode: NPSN_B, scopeLevel: 'school', reason: 'scope_not_found' },
         { key: NEWER.key, scopeCode: null, scopeLevel: 'global', reason: 'unknown_key' },
@@ -429,7 +451,7 @@ test.group('Configuration | setting packages', (group) => {
     const summary = await inertiaPage(client, adminSession, SUMMARY)
     assert.equal(summary.inertiaProps.route, 'pending_owner')
     assert.deepEqual(summary.inertiaProps.packageImport.skipped, [
-      { key: OWNER_ONLY.key, scopeCode: null, scopeLevel: 'global', reason: 'not_portable' },
+      { key: OWNER_ONLY.key, scopeCode: null, scopeLevel: 'global', reason: 'no_right' },
     ])
 
     const sent = await confirmChange(client, adminSession)
@@ -597,7 +619,125 @@ test.group('Configuration | setting packages', (group) => {
     assert.notInclude(JSON.stringify(summary.body()), PLANTED)
     const [stored] = await packageRows()
     assert.notInclude(JSON.stringify(stored), PLANTED, 'secret-entry items are not kept')
-    assert.lengthOf(stored.items, 7)
+    // Only items that may travel here are kept: no unknown, person-level or secret item.
+    assert.sameDeepMembers(
+      (stored.items as PackageItem[]).map((item) => [item.key, item.level, item.scope, item.value]),
+      [
+        [FLAG.key, 'global', null, true],
+        [TEXT.key, 'school', NPSN_A, 'Di bawah kunci'],
+        [FLAG.key, 'district', '99.99.99', true],
+        [FLAG.key, 'school', NPSN_A, 'bukan boolean'],
+        [FLAG.key, 'regency', '33.99', false],
+      ]
+    )
+    assert.deepEqual(stored.summary.counts, { items: 8, proposed: 1, skipped: 7 })
+  })
+
+  test('staff limited to one regency export and import only within it', async ({
+    client,
+    assert,
+  }) => {
+    const { province, regency, district } = await testRegions()
+    // A second regency of the same province, outside the staff member's area.
+    await seedRegionList(db.connection('owner'), {
+      kemendagriCode: '33',
+      dapodikCode: '030000',
+      name: 'Jawa Tengah',
+      children: [
+        {
+          kemendagriCode: '33.98',
+          name: 'Lain',
+          regencyKind: 'kabupaten',
+          children: [{ kemendagriCode: '33.98.01', name: 'Lain' }],
+        },
+      ],
+    })
+    const regionId = async (code: string) => {
+      const row = await db
+        .connection('owner')
+        .from('regions')
+        .where('kemendagri_code', code)
+        .firstOrFail()
+      return Number(row.id)
+    }
+    const otherRegencyId = await regionId('33.98')
+    const otherDistrictId = await regionId('33.98.01')
+    const schoolA = await createSchoolIn('SD Paket A', NPSN_A, '33.99.01')
+    const schoolC = await createSchoolIn('SD Paket C', NPSN_C, '33.98.01')
+    const ids = [
+      await storeValue(FLAG.key, { level: 'global' }, true),
+      await storeValue(FLAG.key, { level: 'province', regionId: province.id }, false),
+      await storeValue(TEXT.key, { level: 'regency', regionId: regency.id }, 'Kabupaten Uji'),
+      await storeValue(TEXT.key, { level: 'regency', regionId: otherRegencyId }, 'Lain'),
+      await storeValue(TEXT.key, { level: 'district', regionId: district.id }, 'Kecamatan Uji'),
+      await storeValue(TEXT.key, { level: 'district', regionId: otherDistrictId }, 'Lain'),
+      await storeValue(TEXT.key, { level: 'school', schoolId: schoolA.id }, 'Sekolah A'),
+      await storeValue(TEXT.key, { level: 'school', schoolId: schoolC.id }, 'Sekolah C'),
+    ]
+    const admin = await createStaff(['admin'], { regionIds: [regency.id] })
+    let session = await signIn(client, 'admin', admin.email)
+
+    // Export: the picker lists Global and what lies in Kabupaten Uji only.
+    const page = await inertiaPage(client, session, PAGE)
+    assert.isTrue(page.inertiaProps.canExport)
+    const listed = (
+      page.inertiaProps.exportable as { key: string; scopeLevel: string; scopeCode: string }[]
+    )
+      .filter((item) => item.key.startsWith('test_only.'))
+      .map((item) => [item.key, item.scopeLevel, item.scopeCode])
+    assert.sameDeepMembers(listed, [
+      [FLAG.key, 'global', null],
+      [TEXT.key, 'regency', '33.99'],
+      [TEXT.key, 'district', '33.99.01'],
+      [TEXT.key, 'school', NPSN_A],
+    ])
+
+    // Ids of values outside the area, sent by hand, are left out of the file.
+    const response = await postExport(client, session, ids)
+    assert.equal(response.status(), 200)
+    const exported = JSON.parse(response.text()) as PackageFile
+    assert.sameDeepMembers(
+      exported.items.map((item) => [item.key, item.level, item.scope]),
+      [
+        [FLAG.key, 'global', null],
+        [TEXT.key, 'regency', '33.99'],
+        [TEXT.key, 'district', '33.99.01'],
+        [TEXT.key, 'school', NPSN_A],
+      ]
+    )
+
+    // Import: items outside Kabupaten Uji are skipped as no_right.
+    const item = (level: PackageItem['level'], scope: string, key = TEXT.key): PackageItem => ({
+      key,
+      level,
+      scope,
+      value: key === FLAG.key ? true : `Dari paket ${scope}`,
+      locked: false,
+      base_version: 1,
+    })
+    const file = signPackage(
+      [
+        item('regency', '33.99'),
+        item('school', NPSN_A),
+        item('province', '33', FLAG.key),
+        item('regency', '33.98'),
+        item('district', '33.98.01'),
+        item('school', NPSN_C),
+      ],
+      KEY
+    )
+    const imported = await postImport(client, session, JSON.stringify(file))
+    session = imported.session
+    assert.equal(imported.response.header('location'), SUMMARY)
+    const summary = await inertiaPage(client, session, SUMMARY)
+    assert.equal(summary.inertiaProps.route, 'pending_owner')
+    assert.lengthOf(summary.inertiaProps.items, 2)
+    assert.sameDeepMembers(summary.inertiaProps.packageImport.skipped, [
+      { key: FLAG.key, scopeCode: '33', scopeLevel: 'province', reason: 'no_right' },
+      { key: TEXT.key, scopeCode: '33.98', scopeLevel: 'regency', reason: 'no_right' },
+      { key: TEXT.key, scopeCode: '33.98.01', scopeLevel: 'district', reason: 'no_right' },
+      { key: TEXT.key, scopeCode: NPSN_C, scopeLevel: 'school', reason: 'no_right' },
+    ])
   })
 
   test('production refuses an export but takes an import', async ({ client, assert }) => {

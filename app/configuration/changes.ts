@@ -622,6 +622,11 @@ export async function summarize(
  * under a Global lock) and a value and lock equal to what the target
  * holds (`no_change`). Keys must be in the registry (the caller sorts
  * unknown and non-portable ones out first).
+ *
+ * Locks and values are judged against what this server holds now; the
+ * package's other items are not applied first, so an item under a lock
+ * that a higher item of the same package would lift is still
+ * `locked_above` (D-575).
  */
 export async function packageItemRefusals(
   staff: StaffUser,
