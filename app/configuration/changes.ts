@@ -282,7 +282,8 @@ async function checkItem(proposer: Proposer, input: ChangeInput) {
   const entry = entryOf(input.key)
   const target = input.target
   const level = target.level === 'global' || target.level === 'school' ? target.level : 'region'
-  if (!entry.levels.includes(level)) throw new ChangeRefusedException('level_not_allowed', entry.key)
+  if (!entry.levels.includes(level))
+    throw new ChangeRefusedException('level_not_allowed', entry.key)
   // Secret entries come with the integrations (part c), never in plain values.
   if (entry.type.kind === 'secret') throw new ChangeRefusedException('secret_later', entry.key)
   if (!input.clear && !isValidValue(entry.type, input.value)) {
@@ -294,7 +295,8 @@ async function checkItem(proposer: Proposer, input: ChangeInput) {
 
   if (proposer.kind === 'staff') {
     const staff = proposer.staff
-    if (entry.ownerOnly && !isOwner(staff)) throw new ChangeRefusedException('owner_only', entry.key)
+    if (entry.ownerOnly && !isOwner(staff))
+      throw new ChangeRefusedException('owner_only', entry.key)
     if (!isOwner(staff)) {
       const power = entry.changeBy.staff as StaffAbility | undefined
       if (!power || !staffCan(staff, power)) throw new ChangeRefusedException('no_power', entry.key)
@@ -486,7 +488,9 @@ export async function propose(
         school_id: proposer.kind === 'school' ? proposer.schoolId : null,
         reason: options.reason?.trim() || null,
         urgent: Boolean(options.urgent),
-        summary: JSON.stringify({ schools: Math.max(...summary.items.map((item) => item.schools)) }),
+        summary: JSON.stringify({
+          schools: Math.max(...summary.items.map((item) => item.schools)),
+        }),
         owner_decided_by:
           summary.route === 'owner_confirm' && proposer.kind === 'staff' ? proposer.staff.id : null,
         owner_decided_at: summary.route === 'owner_confirm' ? now : null,
@@ -1037,9 +1041,10 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
 
 /** `versionOf` without the row lock, for lists. */
 async function currentVersion(client: QueryClientContract, key: string, columns: ScopeColumns) {
-  const row = (await whereTarget(client.from('setting_values').where('key', key), columns).first()) as
-    | { version: number }
-    | undefined
+  const row = (await whereTarget(
+    client.from('setting_values').where('key', key),
+    columns
+  ).first()) as { version: number } | undefined
   if (row) return row.version
   const history = (await whereTarget(
     client.from('config_versions').where({ subject_kind: 'setting', subject_key: key }),

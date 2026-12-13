@@ -1368,6 +1368,16 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-72 · fills gaps i
 - **Unset values:** quotas and amounts no decision fixes ship as "no cap" or the current code value, listed for the owner to set before launch; teacher AI quotas default to no cap (own keys, D-023); every feature, self sign-up and help requests included, gets a switch (D-559); prices in UI text come from the price settings.
 Reason: the inventory raised these points; the build tasks RS-73…RS-77 need a safe rule for each until the owner confirms.
 
+### D-571 — Change flow defaults
+Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part b · fills gaps in D-561, D-568, `docs/drafts/configuration-model.md` §7, §8
+- **Approval switch:** `approvals.staff_changes_need_owner` (global, Pemilik-only) is on by default: a change by any other staff member waits in Persetujuan until Pemilik approves it. Off, staff with the right power apply their own changes at once; Pemilik-only settings stay Pemilik's either way.
+- **Codes:** Pemilik's change and Pemilik's approval each need one fresh authenticator code per batch; a rejection needs none. A code period that was used once (also for signing in) never counts again.
+- **Draft:** what a settings form sends is held in the session as a draft until Ringkasan perubahan is confirmed or cancelled; nothing is written before.
+- **Pemilik wins:** Pemilik's own change to a setting closes any waiting request on the same setting and target as superseded.
+- **Technical ceiling:** day counts (trial length, Tambah hari, beta extension) accept 1 to 100,000 days, a type limit that stops nonsense, not a business range (D-557).
+- **School values:** members of a school read their school's own setting values; a school's trial length moved from `schools.trial_days` to the school level of `trial.default_days`. Demo and staging seeders write through the change flow's server path, recorded in the version history.
+Reason: the change flow needs a safe rule for each point now; the owner can turn the switch off or change any of these later.
+
 ### D-600 — Kehadiran harian from Spensada: place, schedule, scope and plan
 Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · `docs/drafts/spensada-mapping.md`
 - **Place:** the Spensada pack (`docs/sources/spensada/`) becomes SIGRAK's Kehadiran harian module for every school, with gate stations and QR scans; SMPN 1 Dawe is the first school. The separate Spensada app is not continued, and its data is not migrated: the school starts fresh in SIGRAK.

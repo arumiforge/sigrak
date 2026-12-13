@@ -51,10 +51,7 @@ export type SignInLimitKey = 'sign_in_per_ip' | 'exam_sign_in_per_session'
  * and admin. (300 people, each may try twice) and sign-in attempts per
  * open exam session per minute on ujian. (300 pupils, three tries).
  */
-export const SIGN_IN_LIMITS: Record<
-  SignInLimitKey,
-  { key: string; fallback: number }
-> = {
+export const SIGN_IN_LIMITS: Record<SignInLimitKey, { key: string; fallback: number }> = {
   sign_in_per_ip: { key: 'limits.sign_in_per_ip', fallback: 600 },
   exam_sign_in_per_session: { key: 'limits.exam_sign_in_per_session', fallback: 900 },
 }

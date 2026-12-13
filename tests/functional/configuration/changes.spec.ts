@@ -76,7 +76,8 @@ test.group('Configuration | change flow, console', (group) => {
 
   test('the Pemilik applies at once, only with a fresh code used once', async ({ assert }) => {
     const owner = await createStaff(['owner'])
-    assert.equal((await summarize(staffOf(owner), extendTo(30))).route, 'owner_confirm')
+    const summary = await summarize(staffOf(owner), extendTo(30))
+    assert.equal(summary.route, 'owner_confirm')
 
     assert.equal(await refusal(propose(staffOf(owner), extendTo(30), {})), 'code_missing')
     assert.equal(
@@ -127,7 +128,8 @@ test.group('Configuration | change flow, console', (group) => {
   }) => {
     const owner = await createStaff(['owner'])
     const admin = await createStaff(['admin'])
-    assert.equal((await summarize(staffOf(admin), extendTo(30))).route, 'pending_owner')
+    const summary = await summarize(staffOf(admin), extendTo(30))
+    assert.equal(summary.route, 'pending_owner')
 
     // A code from someone who is not the Pemilik changes nothing.
     const sent = await propose(staffOf(admin), extendTo(30), { code: currentCode(admin) })

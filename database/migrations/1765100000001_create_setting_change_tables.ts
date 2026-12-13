@@ -168,8 +168,18 @@ export default class extends BaseSchema {
       table.string('subject_kind', 20).notNullable().defaultTo('setting')
       table.string('subject_key', 120).notNullable()
       table.string('level', 10).notNullable()
-      table.bigInteger('region_id').nullable().references('id').inTable('regions').onDelete('CASCADE')
-      table.bigInteger('school_id').nullable().references('id').inTable('schools').onDelete('CASCADE')
+      table
+        .bigInteger('region_id')
+        .nullable()
+        .references('id')
+        .inTable('regions')
+        .onDelete('CASCADE')
+      table
+        .bigInteger('school_id')
+        .nullable()
+        .references('id')
+        .inTable('schools')
+        .onDelete('CASCADE')
       table.bigInteger('user_id').nullable().references('id').inTable('users').onDelete('CASCADE')
       table
         .bigInteger('staff_user_id')
@@ -203,8 +213,18 @@ export default class extends BaseSchema {
       table.string('subject_kind', 20).notNullable().defaultTo('setting')
       table.string('subject_key', 120).notNullable()
       table.string('level', 10).notNullable()
-      table.bigInteger('region_id').nullable().references('id').inTable('regions').onDelete('CASCADE')
-      table.bigInteger('school_id').nullable().references('id').inTable('schools').onDelete('CASCADE')
+      table
+        .bigInteger('region_id')
+        .nullable()
+        .references('id')
+        .inTable('regions')
+        .onDelete('CASCADE')
+      table
+        .bigInteger('school_id')
+        .nullable()
+        .references('id')
+        .inTable('schools')
+        .onDelete('CASCADE')
       table.bigInteger('user_id').nullable().references('id').inTable('users').onDelete('CASCADE')
       table
         .bigInteger('staff_user_id')
