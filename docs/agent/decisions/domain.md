@@ -502,6 +502,21 @@ Accepted · 2026-12-13 · RS-64 · owner's choice (interview) · source `arumifo
 - Market findings (common features, price ranges, gaps), the 11 school studies and the national school count go into `research-digest.md` through RS-10, without naming direct competitors.
 Reason: owner's answers in the RS-64 interview.
 
+### D-620 — SMP/MTs curriculum data: sources, files and order
+Accepted · 2026-12-13 · RS-46 · owner's choice (interview)
+- **SMP sources (same as SD):** general-subject CP phase D from Kepka BSKAP 046/H/KR/2025 Lampiran II; religion CP phase D from Kepka BKPDM 020/2026 Lampiran I; structure and JP from Permendikdasmen 13/2025 Lampiran II C, Tabel 6–7.
+- **MTs sources (same as MI):** PAI and Bahasa Arab CP phase D from SK Dirjen Pendis 9941/2025; structure and JP from KMA 450/2024 as amended by KMA 1503/2025 (scanned, so read from page images and pre-checked against them, D-447). MTs general subjects borrow the SMP rule sets with `borrowed_from: "smp"`, as MI borrows SD (D-469); no separate MTs copy.
+- **Files:** one new file per set, next to the SD/MI files and in their shape (`cp-umum-smp-bskap-046-2025.json`, `cp-pendidikan-agama-smp-bkpdm-020-2026.json`, `cp-pai-bahasa-arab-mts-sk-dirjen-9941-2025.json`, `regulations/curriculum-structure-smp-permendikdasmen-13-2025.json`, `mts-allocation-kma-1503-2025.json`); the reviewed SD/MI files stay untouched. All are `status: draft` until the D-447 pre-check and Tim Validasi review.
+- **Order:** RS-46 runs in parts — a: Profil Jenjang `smp.json`/`mts.json`, CP phase D, structure and JP; b: TP/ATP in the SIGRAK format; c: MTs Kemenag subjects and the TKA SMP framework; d: D-447 pre-check.
+Reason: owner accepted the recommended sources and order; mirrors the reviewed SD/MI pattern.
+
+### D-621 — Profil Jenjang SMP and MTs defaults
+Accepted · 2026-12-13 · RS-46 · owner's choice (interview)
+- `PROFIL-SMP-2026` (Kemendikdasmen) and `PROFIL-MTS-2026` (Kemenag) apply from school year 2026/2027; `offered` in `levels.json` stays false until the owner's review (D-619).
+- Homeroom term "Wali kelas" for both; report export target e-Rapor SMP for SMP and RDM for MTs; external assessments AN and TKA active, AKMI for MTs `to_verify`; KBC (KMA 512/2026) on for MTs; QR attendance, per-lesson attendance, poin tata tertib, BK with Guru BK, and face attendance on by default (D-522, D-523).
+- Every default without an official source is flagged in the pre-check (D-447) rather than guessed silently.
+Reason: owner accepted the recommended defaults.
+
 ### D-622 — Curated subjects may wait for book page numbers
 Accepted · 2026-12-13 · RS-61 · owner's choice (interview) · refines D-364, D-547
 - A subject may move to `curated` while `references.book_pages` is still `null`: "references recorded" in the D-364 checklist means the book title per grade is named. Tim Validasi SIGRAK fills the page numbers when it re-checks the set with the book edition (RS-62).
