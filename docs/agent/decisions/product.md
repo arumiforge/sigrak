@@ -1281,7 +1281,7 @@ Reason: the owner wants an open product with a separate team that filters.
 
 ### D-557 — Configuration first: almost nothing hardcoded
 Accepted · 2026-12-13 · RS-71 · owner's choice (interview) · extends D-431, D-211
-SIGRAK is configured from the admin panel, with as little hardcoding as possible: feature switches, on-screen text, limits and numbers, templates, roles and other settings. Only encryption, the server secrets of D-431 and the server tuning that stays in env (for example queue concurrency, R1-10) stay locked in code and env; env still wins over the panel where both exist (D-431). Legal floors (for example UU PDP retention, D-318, and consent rules) and security safeguards (the 2FA requirement for Pemilik and Admin, D-343, and the approval rule of D-561) are settings that only Pemilik changes. Code holds the default of every setting and its type; one registry lists each setting with its key, type, default, allowed levels (D-558), who may change it and whether it shows a preview. Limits and numbers (upload sizes, AI quotas per teacher or school, sign-in attempts, trial length and the like) are all in the panel without business min–max ranges; only type validity is checked (a number stays a number). A new feature names its settings in the registry instead of fixed values.
+SIGRAK is configured from the admin panel, with as little hardcoding as possible: feature switches, on-screen text, limits and numbers, templates, roles and other settings. Only encryption, the server secrets of D-431 and the server tuning that stays in env (for example queue concurrency, R1-10) stay locked in code and env; env still wins over the panel where both exist (D-431). Legal floors (for example UU PDP retention, D-318, and consent rules) and security safeguards (the 2FA requirement for Admin and other roles, D-343, and the approval rule of D-561; Pemilik always has 2FA, D-568) are settings that only Pemilik changes. Code holds the default of every setting and its type; one registry lists each setting with its key, type, default, allowed levels (D-558), who may change it and whether it shows a preview. Limits and numbers (upload sizes, AI quotas per teacher or school, sign-in attempts, trial length and the like) are all in the panel without business min–max ranges; only type validity is checked (a number stays a number). A new feature names its settings in the registry instead of fixed values.
 Reason: the owner wants SIGRAK very flexible without releases.
 
 ### D-558 — Who changes settings, and at which level
@@ -1322,7 +1322,7 @@ Reason: owner's choice.
 ### D-565 — Admin panel structure
 Accepted · 2026-12-13 · RS-71 · owner's choice (interview) · extends D-505, D-506, D-510, D-550
 The console adapts the patterns of mature large consoles in SIGRAK's own form, without references (D-550):
-- **Navigation:** a sidebar by service group (for example Sekolah & pengguna, Konten & kurikulum, Bisnis, Pengaturan, Sistem), a searchable "Semua layanan" menu, pinned favourite services, breadcrumbs.
+- **Navigation:** a sidebar by service group (for example Sekolah dan pengguna, Konten dan kurikulum, Bisnis, Pengaturan, Sistem), a searchable "Semua layanan" menu, pinned favourite services, breadcrumbs.
 - **Search:** the command palette (D-506) finds pages, data, settings and actions (for example "masa uji coba" opens that setting, an NPSN opens the school, "matikan fitur" runs the action), filtered by the person's powers.
 - **Context:** a picker in the top bar always shows the active context (Global, a region or a school) with a colour marker; every page follows it.
 - **Resources:** a table with filters and saved views (D-510); a row opens a detail page with fixed tabs Ringkasan, Pengaturan, Aktivitas, Riwayat versi, the main actions top right.
@@ -1334,3 +1334,25 @@ Reason: the panel will grow very large; these patterns are proven for consoles w
 Accepted · 2026-12-13 · RS-71 · owner's choice (interview) · keeps the R5 order of D-547
 The whole configuration system and the panel of D-557…D-565 are built before R5: the registry and levels, feature switches, history, restore and scheduling, Pemilik approval, logs, editable roles, text and templates, and the new console structure. R5 (starting with RS-62 and P5-04) begins after them, and every R5 feature is built configuration-first.
 Reason: the owner wants the base in place before features are built on it.
+
+### D-568 — Configuration model gaps
+Open (default in force, owner to confirm) · 2026-12-13 · RS-71 part b · fills gaps in and refines D-557…D-567, `docs/drafts/configuration-model.md` §19
+- **Region:** Wilayah values apply at all three region layers, kecamatan included.
+- **Pemilik 2FA:** Pemilik always has 2FA as a code rule (D-561 needs it); the 2FA setting of D-557 covers the other roles. A fresh code is asked for Pemilik's own changes and for each approval (one per bulk approval).
+- **Type checks:** "no min–max ranges" (D-557) still keeps structural types: counts that must be at least 1 (sign-in attempts) and lists that must not be empty (AI models); the AI model maximum of 5 is dropped.
+- **Switches:** fixed evaluation order (emergency global off, then school, region, level, plan, rollout); rollout by a stable hash per school; switching off keeps data and lets running jobs finish.
+- **School approvals:** the principal's own changes apply after the summary without TOTP; staff changes to a school skip the principal; a school without a principal keeps the operator's important changes waiting.
+- **Requests:** an usulan never expires or applies itself; one open usulan per setting and target; Pemilik's own change closes a waiting one as "Diganti oleh Pemilik"; a rejection needs a reason, the proposer's note is optional; an usulan whose base value changed meanwhile needs an explicit "Setujui" on the new comparison.
+- **History:** secrets are not versioned and a restore keeps the current secret; restore is a new change through the same flow, with no undo toast; the activity log restores one value, "Riwayat versi" a whole version.
+- **Safeguards:** the Pemilik role cannot lose the powers needed to approve and to change roles (lock-out floor); nobody edits the Pemilik column; D-339 and D-340 stay code checks.
+- **Texts and templates:** overrides of a changed or removed lang key are flagged, not applied; message templates may vary by Wilayah; template preview uses a real record the staff member may view.
+- **School log:** shows Wilayah and Global changes that reach the school, with staff shown as "Tim SIGRAK" plus role.
+Reason: the interview left these open; the drafts need a safe rule for each until the owner confirms.
+
+### D-569 — Admin panel gaps
+Open (default in force, owner to confirm) · 2026-12-13 · RS-71 part b · fills gaps in D-565, `docs/drafts/admin-panel.md`
+- **Groups:** the five groups of D-565 plus Bantuan and "Tim dan akses", and "Persetujuan" at the top of the sidebar. On-screen labels use "dan", never "&", because the translation tests reject it.
+- **Colours:** a new token `--env-staging` (amber) for the staging bar; the context picker marks Global with `--primary`, Wilayah with `--category-4`, Sekolah with `--category-5`.
+- **State:** the active context lives in the URL (`?konteks=…`); favourites are stored per person in `user_settings`.
+- **Notices:** a count on the "Persetujuan" item and on the principal's tab; email to Pemilik only for an usulan marked "Darurat".
+Reason: the interview left these open; the drafts need a safe rule for each until the owner confirms.
