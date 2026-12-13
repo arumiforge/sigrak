@@ -1,0 +1,1984 @@
+{
+  "dataset": "cp_umum_smp",
+  "version_code": "CP-UMUM-SMP-BSKAP-046-2025",
+  "status": "draft",
+  "source": {
+    "title": "Keputusan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Kementerian Pendidikan Dasar dan Menengah Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+    "issued_on": "2025-07-16",
+    "section": "Lampiran II — Capaian Pembelajaran untuk SD/MI, SMP/MTs, dan SMA/MA (section D 'Capaian Pembelajaran' of each subject, Fase D)",
+    "file": "docs/sources/Kepka_BSKAP_No_046_H_KR_2025_Capaian_Pembelajaran.pdf",
+    "sha256": "45809d2c88a612f90ee5adbd60d71a8952527d6924c626d126ea6926ae3d3394",
+    "pages_total": 1691,
+    "pages_note": "Page numbers are PDF page numbers; the copy prints none.",
+    "amendments": "Kepka BKPDM 020/2026 (diktum KESATU, p. 3) changes only the CP of Pendidikan Agama dan Budi Pekerti (Lampiran II and V). The subjects in this file are unchanged; the religion CP of SMP goes in cp-pendidikan-agama-smp-bkpdm-020-2026.json (D-620)."
+  },
+  "extraction": {
+    "method": "Text layer of the PDF (pdftotext -layout, one page at a time), parsed per heading: phase heading, element headings (4.1 ...), IPA sub-element bullets. A line ending in a zero-width space marks the end of a heading or a paragraph. Doubtful places were checked against the rendered pages (pp. 194, 266).",
+    "date": "2026-12-13",
+    "task": "RS-46",
+    "verified": false,
+    "verification": "Agent extraction; awaits the D-447 pre-check (RS-46 part d) and Tim Validasi review (D-547).",
+    "conventions": [
+      "Same shape and conventions as cp-umum-sd-bskap-046-2025.json, for Fase D (SMP/MTs, grades VII-IX) only.",
+      "Text is copied as printed: wording, capitalisation, punctuation and the decree's own typos ('persaman' and the capital 'Menyatakan' after ';' in Matematika 4.2, 'meresponnya' in Bahasa Inggris 3.2, 'tidak lanjut' in IPS 1.2, 'aspek- aspek' in Prakarya Budi Daya 1.1, the missing final '.' in Prakarya Kerajinan 1.1 and in the Matematika lead_in). Only whitespace is normalised: line breaks and the spaces of justified lines become single spaces; the text has no line-break hyphenation. Italics are not kept. Quotes in the source are ASCII.",
+      "A paragraph break inside an element's text is stored as a newline (Matematika 4.1, 4.2, 4.4, 4.5).",
+      "Bahasa Inggris: the Indonesian text is 'text'; the English version printed under it in parentheses is 'translation_en', copied as printed.",
+      "Element codes reuse the SD codes where the subject and its element list are the same (PP, BIN, MTK, BIG, SB-*, PJOK, KKA). New subjects get '<cp_key>-E<n>' in the order of the section's element table: IPA, IPS, INF (four elements, two with Fase D text) and PKY-* (Prakarya, four elements). When a Fase D heading words an element differently, the outcome keeps it in 'heading_as_printed' (see source_anomalies).",
+      "New subject codes not yet in subjects.json: IPA, IPS, INF, PKY (one code for the four Prakarya branches, as SB covers the four arts; the branch is in 'prakarya_branch'). Seni and Prakarya keep 'topic_branch_codes' empty until SMP topics exist.",
+      "Outcome codes follow D-226: '<version>-<cp_key>-D-<nn>'. IPA 'Keterampilan Proses' has one row per sub-element (bullet); the element's lead sentence is 'element_intro' on each row.",
+      "'lead_in' is the phase's opening sentence as printed. None of these subjects has a phase summary paragraph, so 'summary' is null.",
+      "'pages' of a subject runs from the section heading to the end of Fase D. Only Fase D (SMP) is stored; Fase A-C are in the SD file, Fase E-F are out of scope. Lampiran II subjects with no Fase D (Tingkat Lanjut subjects, IPAS, Fisika, Kimia, Biologi, Sejarah, Geografi, Ekonomi, Sosiologi, Antropologi, Prakarya dan Kewirausahaan, Bahasa Arab, Jepang, Jerman, Korea, Mandarin, Prancis) are not included. The decree has no CP for bahasa daerah. Religion subjects are a separate set.",
+      "'linked_sets' is empty: the SD file links the PAI element codes from the religion set; the SMP religion set (cp-pendidikan-agama-smp-bkpdm-020-2026.json) is built separately, and its link is added once its version code is fixed."
+    ],
+    "source_anomalies": [
+      "Informatika Fase D: heading reads 'Umumnya untuk Kelas VII, VIII, dan XI SMP/MTs/Paket B' (p. 182); XI is read as IX, grades stored as 7-9.",
+      "Informatika Fase D prints CP text for two of the four elements of the table on pp. 181-182 (Berpikir Komputasional, Literasi Digital); Analisis Data and Algoritma dan Pemrograman have none (pp. 182-183).",
+      "IPS Fase D heading has a lowercase 'kelas' and no 'dan' ('Umumnya untuk kelas VII, VIII, IX', p. 192); kept as printed.",
+      "Koding dan KA Fase D heading names 'SMP/MTs' without Program Paket B (p. 344); kept as printed.",
+      "Prakarya Kerajinan Fase D 1.4 begins with its own lead-in 'Pada akhir fase D, murid mampu ...' (p. 277); kept as printed in 'text'.",
+      "Seni Teater Fase D 4.1 reads 'mengidentifikasi karakter melalui analisis karakteristik, dan sosiologis' (p. 266, checked on the rendered page); the list looks incomplete. Kept as printed.",
+      "Bahasa Inggris Fase D 3.3: heading printed 'Menulis-Mempresentasikan (Writing - Presenting)'; stored under element 'Menulis - Mempresentasikan (Writing - Presenting)'.",
+      "Prakarya Budi Daya Fase D 1.1: heading printed 'Eksplorasi dan Observasi'; stored under element 'Observasi dan Eksplorasi'.",
+      "Prakarya Budi Daya Fase D 1.4: heading printed 'Evaluasi dan Refleksi'; stored under element 'Refleksi dan Evaluasi'.",
+      "Prakarya Kerajinan Fase D 1.1: heading printed 'Eksplorasi dan Observasi'; stored under element 'Observasi dan Eksplorasi'.",
+      "Prakarya Kerajinan Fase D 1.4: heading printed 'Evaluasi dan Refleksi'; stored under element 'Refleksi dan Evaluasi'.",
+      "Prakarya Rekayasa Fase D 1.1: heading printed 'Observasi dan eksplorasi'; stored under element 'Observasi dan Eksplorasi'.",
+      "Prakarya Rekayasa Fase D 1.2: heading printed 'Desain/perencanaan'; stored under element 'Desain/Perencanaan'."
+    ]
+  },
+  "decision": "D-620: SMP general-subject CP phase D from Kepka BSKAP 046/H/KR/2025 Lampiran II, in the SD file's shape. D-452: the official CP text is the reference; topics link to it per element, and their own text is the 'Ringkasan SIGRAK' (cp_summary), never shown as the official CP.",
+  "subjects": [
+    {
+      "cp_key": "PP",
+      "subject_code": "PP",
+      "subject_name": "Pendidikan Pancasila",
+      "decree_section": "II",
+      "pages": "76-86",
+      "elements": [
+        {
+          "code": "PP-E1",
+          "name": "Pancasila",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PP-E2",
+          "name": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PP-E3",
+          "name": "Bhinneka Tunggal Ika",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PP-E4",
+          "name": "Negara Kesatuan Republik Indonesia",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "4",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut:",
+          "pages": [
+            85,
+            86
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PP-D-01",
+              "order": 1,
+              "element_code": "PP-E1",
+              "element": "Pancasila",
+              "sub_element": null,
+              "decree_number": "4.1",
+              "pages": [
+                85
+              ],
+              "text": "Memahami sejarah kelahiran Pancasila; memahami kedudukan Pancasila sebagai dasar negara, pandangan hidup bangsa, dan ideologi negara serta penerapannya dalam kehidupan sehari-hari; memahami makna keterkaitan Pancasila dengan Undang-Undang Dasar Negara Republik Indonesia Tahun 1945, Bhinneka Tunggal Ika, dan Negara Kesatuan Republik Indonesia."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PP-D-02",
+              "order": 2,
+              "element_code": "PP-E2",
+              "element": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945",
+              "sub_element": null,
+              "decree_number": "4.2",
+              "pages": [
+                85
+              ],
+              "text": "Menerapkan norma dan aturan; memahami tata urutan peraturan perundang-undangan yang berlaku di Indonesia; menggunakan hak dan menerapkan kewajiban sebagai warga negara; memahami sejarah, fungsi, dan kedudukan Undang-Undang Dasar Negara Republik Indonesia Tahun 1945; mempraktikkan kemerdekaan berpendapat sebagai warga negara dalam era keterbukaan informasi."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PP-D-03",
+              "order": 3,
+              "element_code": "PP-E3",
+              "element": "Bhinneka Tunggal Ika",
+              "sub_element": null,
+              "decree_number": "4.3",
+              "pages": [
+                85,
+                86
+              ],
+              "text": "Mengidentifikasi keberagaman suku bangsa, agama dan kepercayaan, ras, dan antargolongan dalam bingkai Bhinneka Tunggal Ika dan menerima keberagaman dalam kehidupan bermasyarakat; memahami pentingnya pelestarian tradisi, kearifan lokal, dan budaya daerah sebagai identitas nasional; menumbuhkan sikap tanggung jawab dan berperan aktif melestarikan praktik tradisi, kearifan lokal, dan budaya daerah dalam masyarakat global."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PP-D-04",
+              "order": 4,
+              "element_code": "PP-E4",
+              "element": "Negara Kesatuan Republik Indonesia",
+              "sub_element": null,
+              "decree_number": "4.4",
+              "pages": [
+                86
+              ],
+              "text": "Memahami Proklamasi Kemerdekaan Republik Indonesia; memahami wilayah Negara Kesatuan Republik Indonesia dalam konteks wawasan nusantara; berpartisipasi aktif untuk menjaga keutuhan wilayah Negara Kesatuan Republik Indonesia."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "BIN",
+      "subject_code": "BIN",
+      "subject_name": "Bahasa Indonesia",
+      "decree_section": "III.1",
+      "pages": "88-97",
+      "elements": [
+        {
+          "code": "BIN-E1",
+          "name": "Menyimak",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "BIN-E2",
+          "name": "Membaca dan Memirsa",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "BIN-E3",
+          "name": "Berbicara dan Mempresentasikan",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "BIN-E4",
+          "name": "Menulis",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "4",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            96,
+            97
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+              "order": 1,
+              "element_code": "BIN-E1",
+              "element": "Menyimak",
+              "sub_element": null,
+              "decree_number": "4.1",
+              "pages": [
+                96,
+                97
+              ],
+              "text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+              "order": 2,
+              "element_code": "BIN-E2",
+              "element": "Membaca dan Memirsa",
+              "sub_element": null,
+              "decree_number": "4.2",
+              "pages": [
+                97
+              ],
+              "text": "Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+              "order": 3,
+              "element_code": "BIN-E3",
+              "element": "Berbicara dan Mempresentasikan",
+              "sub_element": null,
+              "decree_number": "4.3",
+              "pages": [
+                97
+              ],
+              "text": "Mempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04",
+              "order": 4,
+              "element_code": "BIN-E4",
+              "element": "Menulis",
+              "sub_element": null,
+              "decree_number": "4.4",
+              "pages": [
+                97
+              ],
+              "text": "Menulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "MTK",
+      "subject_code": "MTK",
+      "subject_name": "Matematika",
+      "decree_section": "IV.1",
+      "pages": "106-118",
+      "elements": [
+        {
+          "code": "MTK-E1",
+          "name": "Bilangan",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "MTK-E2",
+          "name": "Aljabar",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "MTK-E3",
+          "name": "Pengukuran",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "MTK-E4",
+          "name": "Geometri",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "MTK-E5",
+          "name": "Analisis Data dan Peluang",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "4",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut",
+          "pages": [
+            116,
+            117,
+            118
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-MTK-D-01",
+              "order": 1,
+              "element_code": "MTK-E1",
+              "element": "Bilangan",
+              "sub_element": null,
+              "decree_number": "4.1",
+              "pages": [
+                116
+              ],
+              "text": "Membaca, menulis, dan membandingkan bilangan bulat, bilangan rasional, bilangan desimal, bilangan berpangkat bulat dan akar, bilangan dalam notasi ilmiah; menerapkan operasi aritmatika pada bilangan real, dan memberikan estimasi/perkiraan dalam menyelesaikan masalah (termasuk berkaitan dengan literasi finansial).\nMurid dapat menggunakan rasio (skala, proporsi, dan laju perubahan) dalam penyelesaian masalah."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-MTK-D-02",
+              "order": 2,
+              "element_code": "MTK-E2",
+              "element": "Aljabar",
+              "sub_element": null,
+              "decree_number": "4.2",
+              "pages": [
+                116,
+                117
+              ],
+              "text": "Mengenali, memprediksi dan menggeneralisasi pola dalam bentuk susunan benda dan bilangan; Menyatakan suatu situasi ke dalam bentuk aljabar; menggunakan sifat-sifat operasi (komutatif, asosiatif, dan distributif) untuk menghasilkan bentuk aljabar yang ekuivalen.\nMurid dapat memahami relasi dan fungsi (domain, kodomain, range) serta menyajikannya dalam bentuk diagram panah, tabel, himpunan pasangan berurutan, dan grafik; membedakan beberapa fungsi non linear dari fungsi linear secara grafik; menyelesaikan persamaan dan pertidaksamaan linear satu variabel; menyajikan, menganalisis, dan menyelesaikan masalah dengan menggunakan relasi, fungsi dan persamaan linear; serta menyelesaikan sistem persaman linear dua variabel melalui beberapa cara untuk penyelesaian masalah."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-MTK-D-03",
+              "order": 3,
+              "element_code": "MTK-E3",
+              "element": "Pengukuran",
+              "sub_element": null,
+              "decree_number": "4.3",
+              "pages": [
+                117
+              ],
+              "text": "Menentukan keliling, luas, panjang busur, sudut dan luas juring lingkaran, serta menyelesaikan masalah yang terkait; menjelaskan cara untuk menentukan luas permukaan dan volume bangun ruang (prisma, tabung, bola, limas dan kerucut) dan menyelesaikan masalah yang terkait; dan menjelaskan pengaruh perubahan secara proporsional dari bangun datar dan bangun ruang terhadap ukuran panjang, besar sudut, luas, dan/atau volume."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-MTK-D-04",
+              "order": 4,
+              "element_code": "MTK-E4",
+              "element": "Geometri",
+              "sub_element": null,
+              "decree_number": "4.4",
+              "pages": [
+                117,
+                118
+              ],
+              "text": "Membuat jaring-jaring bangun ruang (prisma, tabung, limas dan kerucut) dan membuat bangun ruang dari jaring-jaringnya.\nMurid dapat menggunakan hubungan antar-sudut yang terbentuk oleh dua garis yang berpotongan, dan oleh dua garis sejajar yang dipotong sebuah garis transversal untuk menyelesaikan masalah (termasuk menentukan jumlah besar sudut dalam sebuah segitiga, menentukan besar sudut yang belum diketahui pada sebuah segitiga); menjelaskan sifat-sifat kekongruenan dan kesebangunan pada segitiga dan segiempat, dan menggunakannya untuk menyelesaikan masalah; menunjukkan kebenaran teorema Pythagoras dan menggunakannya dalam menyelesaikan masalah (termasuk pengenalan bilangan irasional dan jarak antara dua titik pada bidang koordinat Kartesius).\nMurid dapat melakukan transformasi tunggal (refleksi, translasi, rotasi, dan dilatasi) titik, garis, dan bangun datar pada bidang koordinat Kartesius dan menggunakannya untuk menyelesaikan masalah."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-MTK-D-05",
+              "order": 5,
+              "element_code": "MTK-E5",
+              "element": "Analisis Data dan Peluang",
+              "sub_element": null,
+              "decree_number": "4.5",
+              "pages": [
+                118
+              ],
+              "text": "Merumuskan pertanyaan, mengumpulkan, menyajikan, dan menganalisis data untuk menjawab pertanyaan dari situasi atau masalah; menggunakan diagram batang dan diagram lingkaran untuk menyajikan dan menginterpretasi data; mengambil sampel yang mewakili suatu populasi untuk mendapatkan data yang terkait dengan diri dan lingkungan mereka; menentukan dan menafsirkan rerata (mean), median, modus, dan jangkauan (range) dari data tersebut untuk menyelesaikan masalah (termasuk membandingkan suatu data terhadap kelompoknya, membandingkan dua kelompok data, memprediksi, membuat keputusan); menyelidiki kemungkinan adanya perubahan pengukuran pusat tersebut akibat perubahan data.\nMurid dapat menjelaskan dan menggunakan pengertian peluang dan frekuensi relatif untuk menentukan frekuensi harapan satu kejadian pada suatu percobaan sederhana (semua hasil percobaan dapat muncul secara merata)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "BIG",
+      "subject_code": "BIG",
+      "subject_name": "Bahasa Inggris",
+      "decree_section": "V.1",
+      "pages": "126-136",
+      "elements": [
+        {
+          "code": "BIG-E1",
+          "name": "Menyimak - Berbicara",
+          "name_en": "Listening - Speaking",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "BIG-E2",
+          "name": "Membaca - Memirsa",
+          "name_en": "Reading - Viewing",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "BIG-E3",
+          "name": "Menulis - Mempresentasikan",
+          "name_en": "Writing - Presenting",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "3",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            135,
+            136
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+              "order": 1,
+              "element_code": "BIG-E1",
+              "element": "Menyimak - Berbicara",
+              "sub_element": null,
+              "decree_number": "3.1",
+              "pages": [
+                135
+              ],
+              "text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.",
+              "translation_en": "(Understand the entire flow of information, main ideas and details of oral texts about everyday topics or topics of interest; using English to express ideas and experiences in various types of texts orally about the topics discussed using simple and compound sentences, both formally and informally in line with its context)"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+              "order": 2,
+              "element_code": "BIG-E2",
+              "element": "Membaca - Memirsa",
+              "sub_element": null,
+              "decree_number": "3.2",
+              "pages": [
+                135,
+                136
+              ],
+              "text": "Memahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.",
+              "translation_en": "(Understand the entire flow of information, explicit and implicit information from various types of written or multimodal texts about everyday topics or topics of interest and respond in line with its context)"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03",
+              "order": 3,
+              "element_code": "BIG-E3",
+              "element": "Menulis - Mempresentasikan",
+              "sub_element": null,
+              "decree_number": "3.3",
+              "pages": [
+                136
+              ],
+              "text": "Mengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+              "translation_en": "(Communicate their ideas and experiences in various types of texts, in written or multimodal texts, about everyday topics or topics of interest, by starting to use simple and compound sentences with appropriate text structures and language features; express their opinions and defend their arguments on issues related to daily topics or topics of interests)",
+              "heading_as_printed": "Menulis-Mempresentasikan (Writing - Presenting)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "IPA",
+      "subject_code": "IPA",
+      "subject_name": "Ilmu Pengetahuan Alam",
+      "decree_section": "VII",
+      "pages": "153-159",
+      "elements": [
+        {
+          "code": "IPA-E1",
+          "name": "Pemahaman IPA",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "IPA-E2",
+          "name": "Keterampilan Proses",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "New subject code for SMP (not in subjects.json yet). Element names follow the element table (p. 156) and the Fase D headings, which match."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "1",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            157,
+            158,
+            159
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPA-D-01",
+              "order": 1,
+              "element_code": "IPA-E1",
+              "element": "Pemahaman IPA",
+              "sub_element": null,
+              "decree_number": "1.1",
+              "pages": [
+                157,
+                158
+              ],
+              "text": "Menelaah hasil identifikasi makhluk hidup sesuai dengan karakteristiknya; menganalisis klasifikasi, sifat, dan perubahan materi; menganalisis sistem organisasi kehidupan, fungsi, serta kelainan atau gangguan yang muncul pada sistem organ; menganalisis interaksi antar makhluk hidup dan lingkungannya dalam merancang upaya-upaya untuk mencegah dan mengatasi perubahan iklim; menganalisis pewarisan sifat; membuat bioteknologi konvensional di lingkungan sekitarnya; menerapkan pengukuran terhadap aspek fisis dalam kehidupan sehari-hari; menganalisis ragam gerak, gaya, dan tekanan; menganalisis hubungan usaha dan energi; menganalisis pengaruh kalor dan perpindahannya terhadap perubahan suhu; menganalisis gelombang dan pemanfaatannya dalam kehidupan sehari-hari; menganalisis gejala kemagnetan dan kelistrikan untuk menyelesaikan tantangan yang dihadapi dalam kehidupan sehari-hari termasuk pemanfaatan sumber energi listrik ramah lingkungan; menganalisis posisi relatif bumi-bulan-matahari dalam sistem tata surya untuk menjelaskan fenomena alam dan perubahan iklim; serta mengevaluasi keputusan yang tepat untuk menghindari zat aditif dan adiktif yang membahayakan dirinya dan lingkungan."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPA-D-02",
+              "order": 2,
+              "element_code": "IPA-E2",
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengamati",
+              "decree_number": "1.2",
+              "pages": [
+                158
+              ],
+              "text": "Melakukan pengamatan terhadap fenomena dan peristiwa di sekitarnya dan mencatat hasil pengamatannya dengan memperhatikan karakteristik objek yang diamati.",
+              "element_intro": "Mampu menerapkan keterampilan proses yang meliputi:"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPA-D-03",
+              "order": 3,
+              "element_code": "IPA-E2",
+              "element": "Keterampilan Proses",
+              "sub_element": "Mempertanyakan dan Memprediksi",
+              "decree_number": "1.2",
+              "pages": [
+                158
+              ],
+              "text": "Mengidentifikasi pertanyaan yang dapat diselidiki secara ilmiah dan membuat prediksinya.",
+              "element_intro": "Mampu menerapkan keterampilan proses yang meliputi:"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPA-D-04",
+              "order": 4,
+              "element_code": "IPA-E2",
+              "element": "Keterampilan Proses",
+              "sub_element": "Merencanakan dan Melakukan Penyelidikan",
+              "decree_number": "1.2",
+              "pages": [
+                158
+              ],
+              "text": "Merencanakan dan melakukan langkah-langkah operasional untuk menjawab pertanyaan; murid menggunakan alat bantu pengukuran untuk mendapatkan data yang akurat dan memahami adanya potensi kekeliruan dalam penyelidikan.",
+              "element_intro": "Mampu menerapkan keterampilan proses yang meliputi:"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPA-D-05",
+              "order": 5,
+              "element_code": "IPA-E2",
+              "element": "Keterampilan Proses",
+              "sub_element": "Memproses, Menganalisis Data dan Informasi",
+              "decree_number": "1.2",
+              "pages": [
+                158
+              ],
+              "text": "Mengolah data dalam bentuk tabel, grafik, dan model serta menjelaskan hasil pengamatan dan pola atau hubungan pada data; murid mengumpulkan data dari penyelidikan yang dilakukannya, serta menggunakan pemahaman sains untuk mengidentifikasi hubungan dan menarik kesimpulan berdasarkan bukti.",
+              "element_intro": "Mampu menerapkan keterampilan proses yang meliputi:"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPA-D-06",
+              "order": 6,
+              "element_code": "IPA-E2",
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengevaluasi dan Refleksi",
+              "decree_number": "1.2",
+              "pages": [
+                158,
+                159
+              ],
+              "text": "Mengidentifikasi sumber ketidakpastian dan kemungkinan penjelasan alternatif dalam rangka mengevaluasi kesimpulan, serta menjelaskan cara spesifik untuk meningkatkan kualitas data.",
+              "element_intro": "Mampu menerapkan keterampilan proses yang meliputi:"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPA-D-07",
+              "order": 7,
+              "element_code": "IPA-E2",
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengomunikasikan Hasil",
+              "decree_number": "1.2",
+              "pages": [
+                159
+              ],
+              "text": "Mengomunikasikan hasil penyelidikan secara sistematis dan utuh yang ditunjang dengan argumen dan bahasa yang sesuai konteks penyelidikan.",
+              "element_intro": "Mampu menerapkan keterampilan proses yang meliputi:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "IPS",
+      "subject_code": "IPS",
+      "subject_name": "Ilmu Pengetahuan Sosial",
+      "decree_section": "XII",
+      "pages": "186-194",
+      "elements": [
+        {
+          "code": "IPS-E1",
+          "name": "Pemahaman Konsep",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "IPS-E2",
+          "name": "Keterampilan Proses",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "New subject code for SMP (not in subjects.json yet). Keterampilan Proses is one paragraph in the decree (no sub-element bullets, unlike IPA), so it is one row."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "1",
+          "heading": "Fase D (Umumnya untuk kelas VII, VIII, IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            192,
+            193,
+            194
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPS-D-01",
+              "order": 1,
+              "element_code": "IPS-E1",
+              "element": "Pemahaman Konsep",
+              "sub_element": null,
+              "decree_number": "1.1",
+              "pages": [
+                192,
+                193
+              ],
+              "text": "Menjelaskan keberagaman kondisi geografis Indonesia, konektivitas antarruang terhadap upaya pemanfaatan dan pelestarian potensi sumber daya alam, faktor aktivitas manusia terhadap perubahan iklim dan potensi bencana alam; memprediksi dampak perubahan iklim terhadap kehidupan ekonomi, sosial, budaya masyarakat serta merefleksikan pola adaptasi terhadap perubahan iklim dan upaya mitigasi bencana untuk menunjang sustainable development goals (SDGs) dalam konteks lokal, regional, dan global; mengidentifikasi upaya masyarakat dalam memenuhi kebutuhannya melalui kegiatan ekonomi, harga, pasar, lembaga keuangan, perdagangan internasional; menelaah peran masyarakat dan negara dalam mendorong pertumbuhan ekonomi di era digital, serta potensi Indonesia menjadi negara maju; mengelaborasi proses interaksi sosial, lembaga sosial, dinamika sosial dan perubahan sistem sosial budaya dalam masyarakat yang majemuk untuk mewujudkan integrasi bangsa dengan prinsip kebhinekaan; menjelaskan konsep dasar ilmu sejarah yaitu manusia, ruang, waktu, kronologi, perubahan; menganalisis keterhubungan antara masa lampau, masa kini, dan masa yang akan datang ketika mempelajari sejarah lokal dan toponimi wilayah serta berbagai peristiwa atau kejadian penting dalam lingkup lokal, nasional dan global terkait asal-usul nenek moyang bangsa Indonesia dan jalur rempah nusantara."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-IPS-D-02",
+              "order": 2,
+              "element_code": "IPS-E2",
+              "element": "Keterampilan Proses",
+              "sub_element": null,
+              "decree_number": "1.2",
+              "pages": [
+                193,
+                194
+              ],
+              "text": "Menerapkan pemahaman konsep melalui pendekatan keterampilan proses dengan cara mengamati fenomena dan peristiwa secara sistematis dengan menggunakan pancaindra serta menemukan persamaan dan perbedaannya; menanya dengan panduan pendidik, mengajukan pertanyaan untuk menggali dan klarifikasi informasi, serta mencari tahu penyebab dan memprediksinya; mengumpulkan informasi secara berkolaborasi, merencanakan dan melakukan penyelidikan, mengumpulkan informasi dengan sumber primer, dan mendokumentasikannya; berkolaborasi, mengolah informasi yang relevan serta memprioritaskan beberapa gagasan tertentu; menguji dan menerapkan konsep melalui eksperimen, simulasi, studi kasus, atau situasi nyata untuk memperkuat pemahaman dan keterampilan; mengevaluasi dan merefleksi serta melakukan perbaikan untuk menarik simpulan hasil penyelidikan dengan tepat; mengomunikasikan dan menyajikan hasil penyelidikan dengan menggunakan media informasi yang tepat; dan menyusun rencana tidak lanjut dari hasil penyelidikan yang telah dihasilkan secara kolaboratif."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "INF",
+      "subject_code": "INF",
+      "subject_name": "Informatika",
+      "decree_section": "XI",
+      "pages": "177-183",
+      "elements": [
+        {
+          "code": "INF-E1",
+          "name": "Berpikir Komputasional",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "INF-E2",
+          "name": "Literasi Digital",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "INF-E3",
+          "name": "Analisis Data",
+          "phases": []
+        },
+        {
+          "code": "INF-E4",
+          "name": "Algoritma dan Pemrograman",
+          "phases": []
+        }
+      ],
+      "notes": [
+        "New subject code for SMP (not in subjects.json yet).",
+        "The element table (pp. 181-182) lists four elements; Fase D prints CP text for two (1.1 Berpikir Komputasional, 1.2 Literasi Digital). Analisis Data and Algoritma dan Pemrograman have no Fase D text of their own (pre-check item).",
+        "The rationale says the Informatika CP for Fase A-C is not set (p. 178); Fase D is the first phase."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "1",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII, dan XI SMP/MTs/Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut:",
+          "pages": [
+            182,
+            183
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01",
+              "order": 1,
+              "element_code": "INF-E1",
+              "element": "Berpikir Komputasional",
+              "sub_element": null,
+              "decree_number": "1.1",
+              "pages": [
+                182,
+                183
+              ],
+              "text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02",
+              "order": 2,
+              "element_code": "INF-E2",
+              "element": "Literasi Digital",
+              "sub_element": null,
+              "decree_number": "1.2",
+              "pages": [
+                183
+              ],
+              "text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "SB-MUS",
+      "subject_code": "SB",
+      "subject_name": "Seni Musik",
+      "art_branch": "Seni Musik",
+      "topic_branch_codes": [],
+      "decree_section": "XVIII.1",
+      "pages": "234-241",
+      "elements": [
+        {
+          "code": "SB-MUS-E1",
+          "name": "Mengalami",
+          "name_en": "Experiencing",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-MUS-E2",
+          "name": "Merefleksikan",
+          "name_en": "Reflecting",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-MUS-E3",
+          "name": "Berpikir dan Bekerja Artistik",
+          "name_en": "Thinking and Working Artistically",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-MUS-E4",
+          "name": "Menciptakan",
+          "name_en": "Creating",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-MUS-E5",
+          "name": "Berdampak",
+          "name_en": "Impacting",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Permendikdasmen 13/2025 (Lampiran II, SMP structure) groups Seni Musik, Seni Rupa, Seni Teater, Seni Tari and the four Prakarya branches under one subject, 'Seni, Budaya, dan Prakarya'; a pupil takes one of the eight. Same CP section and element codes as the SD file."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "4",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut:",
+          "pages": [
+            241
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-MUS-D-01",
+              "order": 1,
+              "element_code": "SB-MUS-E1",
+              "element": "Mengalami",
+              "sub_element": null,
+              "decree_number": "4.1",
+              "pages": [
+                241
+              ],
+              "text": "Mengenali dan menerapkan unsur-unsur musik berupa nada, irama, dan melodi, dengan alat musik berbasis teknologi yang sesuai dengan kondisi setempat serta mengidentifikasi karakteristik musik dari berbagai genre dan era."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-MUS-D-02",
+              "order": 2,
+              "element_code": "SB-MUS-E2",
+              "element": "Merefleksikan",
+              "sub_element": null,
+              "decree_number": "4.2",
+              "pages": [
+                241
+              ],
+              "text": "Melakukan umpan balik kemampuan bermain musik, karya musik diri sendiri atau orang lain sesuai dengan genre menggunakan istilah musik yang tepat."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-MUS-D-03",
+              "order": 3,
+              "element_code": "SB-MUS-E3",
+              "element": "Berpikir dan Bekerja Artistik",
+              "sub_element": null,
+              "decree_number": "4.3",
+              "pages": [
+                241
+              ],
+              "text": "Menerapkan seluruh proses berpraktik musik untuk perbaikan dan perkembangan keterampilan bermusik; menyajikan musik sederhana dari daerah setempat dan Nusantara; dan menyajikan karya-karya musik modern Indonesia dengan interpretasi dan ekspresi yang tepat, baik secara individu maupun berkelompok."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-MUS-D-04",
+              "order": 4,
+              "element_code": "SB-MUS-E4",
+              "element": "Menciptakan",
+              "sub_element": null,
+              "decree_number": "4.4",
+              "pages": [
+                241
+              ],
+              "text": "Mengenali dan menghasilkan lagu sederhana dengan mengembangkan irama dan melodi menggunakan berbagai alat musik."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-MUS-D-05",
+              "order": 5,
+              "element_code": "SB-MUS-E5",
+              "element": "Berdampak",
+              "sub_element": null,
+              "decree_number": "4.5",
+              "pages": [
+                241
+              ],
+              "text": "Menunjukkan minat, empati, dan kepedulian terhadap isu-isu di lingkungan sekitar melalui kegiatan bermusik."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "SB-RUPA",
+      "subject_code": "SB",
+      "subject_name": "Seni Rupa",
+      "art_branch": "Seni Rupa",
+      "topic_branch_codes": [],
+      "decree_section": "XVIII.2",
+      "pages": "243-249",
+      "elements": [
+        {
+          "code": "SB-RUPA-E1",
+          "name": "Mengalami",
+          "name_en": "Experiencing",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-RUPA-E2",
+          "name": "Merefleksikan",
+          "name_en": "Reflecting",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-RUPA-E3",
+          "name": "Berpikir dan Bekerja Artistik",
+          "name_en": "Thinking and Working Artistically",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-RUPA-E4",
+          "name": "Menciptakan",
+          "name_en": "Making/Creating",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-RUPA-E5",
+          "name": "Berdampak",
+          "name_en": "Impacting",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Permendikdasmen 13/2025 (Lampiran II, SMP structure) groups Seni Musik, Seni Rupa, Seni Teater, Seni Tari and the four Prakarya branches under one subject, 'Seni, Budaya, dan Prakarya'; a pupil takes one of the eight. Same CP section and element codes as the SD file."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "4",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII, dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            248,
+            249
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-RUPA-D-01",
+              "order": 1,
+              "element_code": "SB-RUPA-E1",
+              "element": "Mengalami",
+              "sub_element": null,
+              "decree_number": "4.1",
+              "pages": [
+                248
+              ],
+              "text": "Menganalisis unsur rupa dan prinsip desain dalam benda-benda di sekitar/karya seni rupa."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-RUPA-D-02",
+              "order": 2,
+              "element_code": "SB-RUPA-E2",
+              "element": "Merefleksikan",
+              "sub_element": null,
+              "decree_number": "4.2",
+              "pages": [
+                248
+              ],
+              "text": "Merefleksikan dan mengapresiasi karya diri sendiri dan teman sekelas; membandingkan unsur rupa, prinsip desain, dan fungsi karya seni rupa menggunakan kosa kata seni rupa yang sesuai."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-RUPA-D-03",
+              "order": 3,
+              "element_code": "SB-RUPA-E3",
+              "element": "Berpikir dan Bekerja Artistik",
+              "sub_element": null,
+              "decree_number": "4.3",
+              "pages": [
+                248,
+                249
+              ],
+              "text": "Mengaplikasikan variasi teknik penggunaan alat dan bahan yang dimiliki untuk berkarya; mengeksplorasi alternatif/potensi alat dan bahan yang ada di lingkungan sekitar."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-RUPA-D-04",
+              "order": 4,
+              "element_code": "SB-RUPA-E4",
+              "element": "Menciptakan",
+              "sub_element": null,
+              "decree_number": "4.4",
+              "pages": [
+                249
+              ],
+              "text": "Membuat karya seni rupa berdasarkan pengalaman dan/atau hasil pengamatan terhadap lingkungan sekitar, dengan mempertimbangkan fungsi, menggunakan gaya atau teknik yang telah dipelajari."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-RUPA-D-05",
+              "order": 5,
+              "element_code": "SB-RUPA-E5",
+              "element": "Berdampak",
+              "sub_element": null,
+              "decree_number": "4.5",
+              "pages": [
+                249
+              ],
+              "text": "Menghasilkan karya seni rupa untuk merespon pengalaman sehari-hari dan mengekspresikan perasaan atau minat."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "SB-TARI",
+      "subject_code": "SB",
+      "subject_name": "Seni Tari",
+      "art_branch": "Seni Tari",
+      "topic_branch_codes": [],
+      "decree_section": "XVIII.3",
+      "pages": "250-259",
+      "elements": [
+        {
+          "code": "SB-TARI-E1",
+          "name": "Mengalami",
+          "name_en": "Experiencing",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-TARI-E2",
+          "name": "Merefleksikan",
+          "name_en": "Reflecting",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-TARI-E3",
+          "name": "Berpikir dan Bekerja Artistik",
+          "name_en": "Thinking and Working Artistically",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-TARI-E4",
+          "name": "Menciptakan",
+          "name_en": "Creating",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-TARI-E5",
+          "name": "Berdampak",
+          "name_en": "Impacting",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Permendikdasmen 13/2025 (Lampiran II, SMP structure) groups Seni Musik, Seni Rupa, Seni Teater, Seni Tari and the four Prakarya branches under one subject, 'Seni, Budaya, dan Prakarya'; a pupil takes one of the eight. Same CP section and element codes as the SD file."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "4",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII, dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            258,
+            259
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TARI-D-01",
+              "order": 1,
+              "element_code": "SB-TARI-E1",
+              "element": "Mengalami",
+              "sub_element": null,
+              "decree_number": "4.1",
+              "pages": [
+                258
+              ],
+              "text": "Mengamati latar belakang, jenis, fungsi, dan nilai tari dalam konteks budaya."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TARI-D-02",
+              "order": 2,
+              "element_code": "SB-TARI-E2",
+              "element": "Merefleksikan",
+              "sub_element": null,
+              "decree_number": "4.2",
+              "pages": [
+                258
+              ],
+              "text": "Mengelompokkan jenis, fungsi, dan nilai tari berdasarkan latar belakang budaya serta mengukur hasil pencapaian karya tari."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TARI-D-03",
+              "order": 3,
+              "element_code": "SB-TARI-E3",
+              "element": "Berpikir dan Bekerja Artistik",
+              "sub_element": null,
+              "decree_number": "4.3",
+              "pages": [
+                259
+              ],
+              "text": "Merancang konsep tari kreasi yang merefleksikan jenis, fungsi, dan nilai dari tari tradisi dengan mempertimbangkan unsur utama dan pendukung tari."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TARI-D-04",
+              "order": 4,
+              "element_code": "SB-TARI-E4",
+              "element": "Menciptakan",
+              "sub_element": null,
+              "decree_number": "4.4",
+              "pages": [
+                259
+              ],
+              "text": "Membuat gerak tari kreasi berdasarkan jenis dan fungsi dari tari tradisi dengan menerapkan desain lantai dan level."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TARI-D-05",
+              "order": 5,
+              "element_code": "SB-TARI-E5",
+              "element": "Berdampak",
+              "sub_element": null,
+              "decree_number": "4.5",
+              "pages": [
+                259
+              ],
+              "text": "Menghargai dan mengajak orang lain untuk mencintai dan bangga terhadap tari tradisi melalui proses kreatif yang dilakukan."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "SB-TEATER",
+      "subject_code": "SB",
+      "subject_name": "Seni Teater",
+      "art_branch": "Seni Teater",
+      "topic_branch_codes": [],
+      "decree_section": "XVIII.4",
+      "pages": "260-266",
+      "elements": [
+        {
+          "code": "SB-TEATER-E1",
+          "name": "Mengalami",
+          "name_en": "Experiencing",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-TEATER-E2",
+          "name": "Merefleksikan",
+          "name_en": "Reflection",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-TEATER-E3",
+          "name": "Berpikir dan Bekerja Artistik",
+          "name_en": "Thinking and Working Artistically",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-TEATER-E4",
+          "name": "Menciptakan",
+          "name_en": "Creating",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "SB-TEATER-E5",
+          "name": "Berdampak",
+          "name_en": "Impacting",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Permendikdasmen 13/2025 (Lampiran II, SMP structure) groups Seni Musik, Seni Rupa, Seni Teater, Seni Tari and the four Prakarya branches under one subject, 'Seni, Budaya, dan Prakarya'; a pupil takes one of the eight. Same CP section and element codes as the SD file."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "4",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            266
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TEATER-D-01",
+              "order": 1,
+              "element_code": "SB-TEATER-E1",
+              "element": "Mengalami",
+              "sub_element": null,
+              "decree_number": "4.1",
+              "pages": [
+                266
+              ],
+              "text": "Mengeksplorasi olah tubuh, mimik wajah, dan vokal sebagai dasar keaktoran murid; mengidentifikasi karakter melalui analisis karakteristik, dan sosiologis; membuat dan memainkan beragam karakter dengan imajinasi dan kreativitasnya dan mengenal bentuk-bentuk teater."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TEATER-D-02",
+              "order": 2,
+              "element_code": "SB-TEATER-E2",
+              "element": "Merefleksikan",
+              "sub_element": null,
+              "decree_number": "4.2",
+              "pages": [
+                266
+              ],
+              "text": "Menjelaskan pengalaman bermain peran dan dampaknya terhadap diri sendiri serta memberikan apresiasi dan umpan balik sesuai dengan pengalaman pribadi."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TEATER-D-03",
+              "order": 3,
+              "element_code": "SB-TEATER-E3",
+              "element": "Berpikir dan Bekerja Artistik",
+              "sub_element": null,
+              "decree_number": "4.3",
+              "pages": [
+                266
+              ],
+              "text": "Mengeksplorasi dan merancang tata artistik panggung dengan mempertimbangkan elemen-elemen rupa yang sederhana dari bahan yang ada di lingkungan sekitar serta memanfaatkan teknologi digital."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TEATER-D-04",
+              "order": 4,
+              "element_code": "SB-TEATER-E4",
+              "element": "Menciptakan",
+              "sub_element": null,
+              "decree_number": "4.4",
+              "pages": [
+                266
+              ],
+              "text": "Mengidentifikasi karakter dalam sebuah cerita dan menyusun alur cerita sederhana yang jelas dan mudah dipahami; memainkan lakon dengan satu gaya yang sederhana dan mudah dipelajari dan memainkan peran dalam sebuah pertunjukan sederhana di kelas atau satuan pendidikan."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-SB-TEATER-D-05",
+              "order": 5,
+              "element_code": "SB-TEATER-E5",
+              "element": "Berdampak",
+              "sub_element": null,
+              "decree_number": "4.5",
+              "pages": [
+                266
+              ],
+              "text": "Membuat pertunjukan teater yang relevan dengan kehidupan murid."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "PKY-BUDIDAYA",
+      "subject_code": "PKY",
+      "subject_name": "Prakarya Budi Daya",
+      "prakarya_branch": "Prakarya Budi Daya",
+      "topic_branch_codes": [],
+      "decree_section": "XIX.1",
+      "pages": "268-272",
+      "elements": [
+        {
+          "code": "PKY-BUDIDAYA-E1",
+          "name": "Observasi dan Eksplorasi",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-BUDIDAYA-E2",
+          "name": "Desain/Perencanaan",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-BUDIDAYA-E3",
+          "name": "Produksi",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-BUDIDAYA-E4",
+          "name": "Refleksi dan Evaluasi",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Permendikdasmen 13/2025 (Lampiran II, SMP structure) groups Seni Musik, Seni Rupa, Seni Teater, Seni Tari and the four Prakarya branches under one subject, 'Seni, Budaya, dan Prakarya'; a pupil takes one of the eight. New subject code PKY for SMP (not in subjects.json yet). Element names follow the element table of the section; where the Fase D heading words them differently it is kept in heading_as_printed."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "1",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            272
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-BUDIDAYA-D-01",
+              "order": 1,
+              "element_code": "PKY-BUDIDAYA-E1",
+              "element": "Observasi dan Eksplorasi",
+              "sub_element": null,
+              "decree_number": "1.1",
+              "pages": [
+                272
+              ],
+              "text": "Menjelaskan aspek- aspek penting budi daya berdasarkan hasil observasi; menjelaskan produk budi daya serta modifikasi bahan, alat, dan teknik bila diperlukan sesuai potensi lingkungan/kearifan lokal berdasarkan hasil eksplorasi.",
+              "heading_as_printed": "Eksplorasi dan Observasi"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-BUDIDAYA-D-02",
+              "order": 2,
+              "element_code": "PKY-BUDIDAYA-E2",
+              "element": "Desain/Perencanaan",
+              "sub_element": null,
+              "decree_number": "1.2",
+              "pages": [
+                272
+              ],
+              "text": "Menyusun rencana kegiatan budi daya serta modifikasi bahan, alat, dan teknik bila diperlukan, sesuai potensi lingkungan/kearifan lokal."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-BUDIDAYA-D-03",
+              "order": 3,
+              "element_code": "PKY-BUDIDAYA-E3",
+              "element": "Produksi",
+              "sub_element": null,
+              "decree_number": "1.3",
+              "pages": [
+                272
+              ],
+              "text": "Menghasilkan produk budi daya yang aman berdasarkan potensi lingkungan/kearifan lokal dengan modifikasi bahan, alat, dan teknik bila diperlukan, serta ditampilkan dalam kemasan sederhana."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-BUDIDAYA-D-04",
+              "order": 4,
+              "element_code": "PKY-BUDIDAYA-E4",
+              "element": "Refleksi dan Evaluasi",
+              "sub_element": null,
+              "decree_number": "1.4",
+              "pages": [
+                272
+              ],
+              "text": "Mengevaluasi dan merefleksikan proses serta produk budi daya yang dihasilkan.",
+              "heading_as_printed": "Evaluasi dan Refleksi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "PKY-KERAJINAN",
+      "subject_code": "PKY",
+      "subject_name": "Prakarya Kerajinan",
+      "prakarya_branch": "Prakarya Kerajinan",
+      "topic_branch_codes": [],
+      "decree_section": "XIX.2",
+      "pages": "273-277",
+      "elements": [
+        {
+          "code": "PKY-KERAJINAN-E1",
+          "name": "Observasi dan Eksplorasi",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-KERAJINAN-E2",
+          "name": "Desain/Perencanaan",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-KERAJINAN-E3",
+          "name": "Produksi",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-KERAJINAN-E4",
+          "name": "Refleksi dan Evaluasi",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Permendikdasmen 13/2025 (Lampiran II, SMP structure) groups Seni Musik, Seni Rupa, Seni Teater, Seni Tari and the four Prakarya branches under one subject, 'Seni, Budaya, dan Prakarya'; a pupil takes one of the eight. New subject code PKY for SMP (not in subjects.json yet). Element names follow the element table of the section; where the Fase D heading words them differently it is kept in heading_as_printed."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "1",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut:",
+          "pages": [
+            277
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-KERAJINAN-D-01",
+              "order": 1,
+              "element_code": "PKY-KERAJINAN-E1",
+              "element": "Observasi dan Eksplorasi",
+              "sub_element": null,
+              "decree_number": "1.1",
+              "pages": [
+                277
+              ],
+              "text": "Memahami proses observasi dan eksplorasi produk kerajinan berdasarkan karakteristik bentuk, bahan, alat, teknik, prosedur pembuatan sesuai potensi lingkungan/kearifan lokal",
+              "heading_as_printed": "Eksplorasi dan Observasi"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-KERAJINAN-D-02",
+              "order": 2,
+              "element_code": "PKY-KERAJINAN-E2",
+              "element": "Desain/Perencanaan",
+              "sub_element": null,
+              "decree_number": "1.2",
+              "pages": [
+                277
+              ],
+              "text": "Merancang desain produk kerajinan menggunakan bahan, alat, teknik, dan prosedur pembuatan, dengan mempertimbangkan potensi lingkungan/kearifan lokal."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-KERAJINAN-D-03",
+              "order": 3,
+              "element_code": "PKY-KERAJINAN-E3",
+              "element": "Produksi",
+              "sub_element": null,
+              "decree_number": "1.3",
+              "pages": [
+                277
+              ],
+              "text": "Membuat produk kerajinan sesuai dengan rancangan serta menampilkan melalui displai produk yang sesuai."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-KERAJINAN-D-04",
+              "order": 4,
+              "element_code": "PKY-KERAJINAN-E4",
+              "element": "Refleksi dan Evaluasi",
+              "sub_element": null,
+              "decree_number": "1.4",
+              "pages": [
+                277
+              ],
+              "text": "Pada akhir fase D, murid mampu merefleksikan proses observasi, eksplorasi, desain, dan mengevaluasi produk kerajinan.",
+              "heading_as_printed": "Evaluasi dan Refleksi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "PKY-PENGOLAHAN",
+      "subject_code": "PKY",
+      "subject_name": "Prakarya Pengolahan",
+      "prakarya_branch": "Prakarya Pengolahan",
+      "topic_branch_codes": [],
+      "decree_section": "XIX.3",
+      "pages": "278-281",
+      "elements": [
+        {
+          "code": "PKY-PENGOLAHAN-E1",
+          "name": "Observasi dan Eksplorasi",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-PENGOLAHAN-E2",
+          "name": "Perencanaan",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-PENGOLAHAN-E3",
+          "name": "Produksi",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-PENGOLAHAN-E4",
+          "name": "Refleksi dan Evaluasi",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Permendikdasmen 13/2025 (Lampiran II, SMP structure) groups Seni Musik, Seni Rupa, Seni Teater, Seni Tari and the four Prakarya branches under one subject, 'Seni, Budaya, dan Prakarya'; a pupil takes one of the eight. New subject code PKY for SMP (not in subjects.json yet). Element names follow the element table of the section; where the Fase D heading words them differently it is kept in heading_as_printed."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "1",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            281
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-PENGOLAHAN-D-01",
+              "order": 1,
+              "element_code": "PKY-PENGOLAHAN-E1",
+              "element": "Observasi dan Eksplorasi",
+              "sub_element": null,
+              "decree_number": "1.1",
+              "pages": [
+                281
+              ],
+              "text": "Mengidentifikasi dan mengomunikasikan karakteristik bahan, alat, teknik pengolahan, pengemasan, dan penyajian produk olahan pangan dan atau nonpangan sesuai potensi lingkungan."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-PENGOLAHAN-D-02",
+              "order": 2,
+              "element_code": "PKY-PENGOLAHAN-E2",
+              "element": "Perencanaan",
+              "sub_element": null,
+              "decree_number": "1.2",
+              "pages": [
+                281
+              ],
+              "text": "Merancang modifikasi bahan, alat, atau teknik pengolahan, pengemasan atau penyajian produk olahan pangan dan atau nonpangan."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-PENGOLAHAN-D-03",
+              "order": 3,
+              "element_code": "PKY-PENGOLAHAN-E3",
+              "element": "Produksi",
+              "sub_element": null,
+              "decree_number": "1.3",
+              "pages": [
+                281
+              ],
+              "text": "Membuat, mengemas, dan menyajikan produk olahan pangan dan atau nonpangan hasil rancangan modifikasi dengan menerapkan K3 (kesehatan dan keselamatan kerja)."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-PENGOLAHAN-D-04",
+              "order": 4,
+              "element_code": "PKY-PENGOLAHAN-E4",
+              "element": "Refleksi dan Evaluasi",
+              "sub_element": null,
+              "decree_number": "1.4",
+              "pages": [
+                281
+              ],
+              "text": "Mengevaluasi dan merefleksi setiap tahapan produksi olahan pangan dan atau nonpangan hasil modifikasi."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "PKY-REKAYASA",
+      "subject_code": "PKY",
+      "subject_name": "Prakarya Rekayasa",
+      "prakarya_branch": "Prakarya Rekayasa",
+      "topic_branch_codes": [],
+      "decree_section": "XIX.4",
+      "pages": "282-286",
+      "elements": [
+        {
+          "code": "PKY-REKAYASA-E1",
+          "name": "Observasi dan Eksplorasi",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-REKAYASA-E2",
+          "name": "Desain/Perencanaan",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-REKAYASA-E3",
+          "name": "Produksi",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PKY-REKAYASA-E4",
+          "name": "Refleksi dan Evaluasi",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Permendikdasmen 13/2025 (Lampiran II, SMP structure) groups Seni Musik, Seni Rupa, Seni Teater, Seni Tari and the four Prakarya branches under one subject, 'Seni, Budaya, dan Prakarya'; a pupil takes one of the eight. New subject code PKY for SMP (not in subjects.json yet). Element names follow the element table of the section; where the Fase D heading words them differently it is kept in heading_as_printed."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "1",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII, dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            285,
+            286
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-REKAYASA-D-01",
+              "order": 1,
+              "element_code": "PKY-REKAYASA-E1",
+              "element": "Observasi dan Eksplorasi",
+              "sub_element": null,
+              "decree_number": "1.1",
+              "pages": [
+                285
+              ],
+              "text": "Menganalisis aspek-aspek yang penting diobservasi dalam pengembangan produk rekayasa dan mengeksplorasi produk rekayasa teknologi tepat guna yang kreatif, inovatif, dan bernilai ergonomis berdasarkan karakteristik bahan, alat, teknik, atau prosedur pembuatan.",
+              "heading_as_printed": "Observasi dan eksplorasi"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-REKAYASA-D-02",
+              "order": 2,
+              "element_code": "PKY-REKAYASA-E2",
+              "element": "Desain/Perencanaan",
+              "sub_element": null,
+              "decree_number": "1.2",
+              "pages": [
+                285,
+                286
+              ],
+              "text": "Merancang desain produk rekayasa teknologi tepat guna yang bernilai ergonomis melalui modifikasi bahan, alat, teknik, atau prosedur pembuatan dengan memperhatikan potensi dan dampak lingkungan yang siap dikembangkan menjadi model.",
+              "heading_as_printed": "Desain/perencanaan"
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-REKAYASA-D-03",
+              "order": 3,
+              "element_code": "PKY-REKAYASA-E3",
+              "element": "Produksi",
+              "sub_element": null,
+              "decree_number": "1.3",
+              "pages": [
+                286
+              ],
+              "text": "Membuat model/prototipe produk rekayasa teknologi tepat guna yang bernilai ergonomis sesuai dengan kebutuhan lingkungan dan/atau kearifan lokal melalui modifikasi bentuk, alat, teknik, atau prosedur pembuatan serta berdampak pada lingkungan maupun kehidupan sehari-hari."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PKY-REKAYASA-D-04",
+              "order": 4,
+              "element_code": "PKY-REKAYASA-E4",
+              "element": "Refleksi dan Evaluasi",
+              "sub_element": null,
+              "decree_number": "1.4",
+              "pages": [
+                286
+              ],
+              "text": "Merefleksikan proses dan hasil observasi, eksplorasi, desain, dan evaluasi produk berdasarkan fungsi dan nilai guna."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "PJOK",
+      "subject_code": "PJOK",
+      "subject_name": "Pendidikan Jasmani, Olahraga, dan Kesehatan",
+      "decree_section": "XXI",
+      "pages": "302-314",
+      "elements": [
+        {
+          "code": "PJOK-E1",
+          "name": "Terampil Bergerak",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PJOK-E2",
+          "name": "Belajar Melalui Gerak",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PJOK-E3",
+          "name": "Bergaya Hidup Aktif",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PJOK-E4",
+          "name": "Memilih Hidup yang Menyehatkan",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "4",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs/Program Paket B)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            313,
+            314
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PJOK-D-01",
+              "order": 1,
+              "element_code": "PJOK-E1",
+              "element": "Terampil Bergerak",
+              "sub_element": null,
+              "decree_number": "4.1",
+              "pages": [
+                313
+              ],
+              "text": "Menerapkan keterampilan gerak serta mentransfernya ke dalam berbagai situasi gerak; memperagakan strategi gerak yang dapat dimanfaatkan untuk meningkatkan capaian keterampilan gerak."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PJOK-D-02",
+              "order": 2,
+              "element_code": "PJOK-E2",
+              "element": "Belajar Melalui Gerak",
+              "sub_element": null,
+              "decree_number": "4.2",
+              "pages": [
+                313
+              ],
+              "text": "Membuktikan strategi gerak yang paling efektif dalam situasi gerak yang berbeda; menginvestigasi modifikasi peraturan yang mendukung fair play dan partisipasi inklusif; menerapkan kepemimpinan, kolaborasi, dan pengambilan keputusan kelompok ketika berpartisipasi di dalam berbagai aktivitas jasmani."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PJOK-D-03",
+              "order": 3,
+              "element_code": "PJOK-E3",
+              "element": "Bergaya Hidup Aktif",
+              "sub_element": null,
+              "decree_number": "4.3",
+              "pages": [
+                313
+              ],
+              "text": "Berpartisipasi dalam aktivitas jasmani dan menjelaskan reaksi tubuh terhadap berbagai tingkat intensitas yang berbeda; menjelaskan strategi peningkatan aktivitas jasmani dan pencegahan perilaku sedenter."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-PJOK-D-04",
+              "order": 4,
+              "element_code": "PJOK-E4",
+              "element": "Memilih Hidup yang Menyehatkan",
+              "sub_element": null,
+              "decree_number": "4.4",
+              "pages": [
+                313,
+                314
+              ],
+              "text": "Menganalisis risiko kesehatan akibat gaya hidup dan merancang tindakan pencegahan melalui aktivitas jasmani berdasarkan rekomendasi otoritas kesehatan; merancang pola makan sehat berdasarkan analisis kandungan gizi sesuai kebutuhan aktivitas jasmani; serta mempraktikkan prosedur untuk menangani cedera yang berisiko terhadap kesehatan dan keselamatan berdasarkan prinsip pertolongan pertama."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cp_key": "KKA",
+      "subject_code": "KKA",
+      "subject_name": "Koding dan Kecerdasan Artifisial",
+      "decree_section": "XXVIII",
+      "pages": "338-344",
+      "elements": [
+        {
+          "code": "KKA-E1",
+          "name": "Berpikir Komputasional",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "KKA-E2",
+          "name": "Literasi Digital",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "KKA-E3",
+          "name": "Algoritma Pemrograman",
+          "phases": []
+        },
+        {
+          "code": "KKA-E4",
+          "name": "Analisis Data",
+          "phases": []
+        },
+        {
+          "code": "KKA-E5",
+          "name": "Literasi dan Etika Kecerdasan Artifisial",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "KKA-E6",
+          "name": "Pemanfaatan dan Pengembangan Kecerdasan Artifisial",
+          "phases": [
+            "D"
+          ]
+        }
+      ],
+      "notes": [
+        "Fase D (grades 7-9) has four elements, 2.1-2.4 (p. 344). The element table (pp. 341-342) lists six; Algoritma Pemrograman and Analisis Data have no CP in Fase D, as in Fase C.",
+        "Fase D is decree number 2 in this section (Fase C is 1); the heading prints no Program Paket B."
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "decree_number": "2",
+          "heading": "Fase D (Umumnya untuk Kelas VII, VIII dan IX SMP/MTs)",
+          "lead_in": "Pada akhir Fase D, murid memiliki kemampuan sebagai berikut.",
+          "pages": [
+            344
+          ],
+          "summary": null,
+          "outcomes": [
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-01",
+              "order": 1,
+              "element_code": "KKA-E1",
+              "element": "Berpikir Komputasional",
+              "sub_element": null,
+              "decree_number": "2.1",
+              "pages": [
+                344
+              ],
+              "text": "Menerapkan pengelolaan data, pemecahan masalah sederhana dalam kehidupan masyarakat secara sistematis, dan menuliskan instruksi."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-02",
+              "order": 2,
+              "element_code": "KKA-E2",
+              "element": "Literasi Digital",
+              "sub_element": null,
+              "decree_number": "2.2",
+              "pages": [
+                344
+              ],
+              "text": "Memproduksi dan mendiseminasi konten digital berupa audio, video, slide, dan infografis."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03",
+              "order": 3,
+              "element_code": "KKA-E5",
+              "element": "Literasi dan Etika Kecerdasan Artifisial",
+              "sub_element": null,
+              "decree_number": "2.3",
+              "pages": [
+                344
+              ],
+              "text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video."
+            },
+            {
+              "code": "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-04",
+              "order": 4,
+              "element_code": "KKA-E6",
+              "element": "Pemanfaatan dan Pengembangan Kecerdasan Artifisial",
+              "sub_element": null,
+              "decree_number": "2.4",
+              "pages": [
+                344
+              ],
+              "text": "Menggunakan perangkat KA sederhana dengan kritis dan mampu menuliskan input bermakna ke dalam sistem KA."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "linked_sets": []
+}
