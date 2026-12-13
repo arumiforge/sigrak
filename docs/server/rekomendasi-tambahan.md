@@ -35,7 +35,7 @@ Beban: **S** kecil (jam), **M** sedang (hari), **L** besar (minggu). Biaya ditul
 | **gitleaks di CI dan hook** | Menolak commit yang berisi rahasia (token, password) | Mencegah kebocoran, apalagi repo pernah publik | gratis / S | Sangat disarankan | ✅ Ya, di CI dan hook (D-428) |
 | **GitHub secret scanning dan push protection** | Fitur GitHub yang sama tujuannya | Lapisan kedua; tersedia untuk repo privat di paket tertentu | tergantung paket GitHub / S | Disarankan | ☐ Belum dibahas |
 | **Tanda tangan image (cosign) dan SBOM** | Membuktikan image di server memang dibangun CI kita | Mencegah image palsu; berguna bila tim bertambah | gratis / M | Opsional | ☐ Belum dibahas |
-| **Branch protection di `main`** | CI wajib hijau, tidak boleh push langsung | Menegakkan aturan commit dan atribusi | gratis / S | Sangat disarankan | ✗ Ditunda: repo privat butuh paket GitHub berbayar (D-428); pengaturannya siap di [aturan-cabang-main.md](aturan-cabang-main.md) (D-620) |
+| **Branch protection di `main`** | CI wajib hijau, tidak boleh push langsung | Menegakkan aturan commit dan atribusi | gratis / S | Sangat disarankan | ✗ Ditunda: repo privat butuh paket GitHub berbayar (D-428); pengaturannya siap di [aturan-cabang-main.md](aturan-cabang-main.md) (D-623) |
 
 ## 3. Database dan performa
 

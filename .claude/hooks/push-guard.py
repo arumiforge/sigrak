@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Push guard for every session (D-543, D-621, RS-59).
+"""Push guard for every session (D-543, D-624, RS-59).
 
 PreToolUse hook on Bash, set in .claude/settings.json. Permission rules match only the command text, so this hook
 reads each git and gh command (also inside if/for/{ }, bash -c, eval, $( ), backticks and here-documents fed to a
-shell) and does what D-621 says:
+shell) and does what D-624 says:
   refuses  a push to main (named, HEAD:main, refs/heads/main, a wildcard refspec, or a bare push from main), a force
            push (--force, -f, --force-with-lease, --force-if-includes, +refspec, --mirror, --all), deleting main,
            a push through xargs, and merges by an agent (gh pr merge; gh api pull merge, auto-merge, GraphQL ref
@@ -32,7 +32,7 @@ FILE_WRITE = re.compile(
 
 
 def refuse(reason):
-    print(f"push-guard (D-621): {reason}. Push the task branch and open a PR into main; only the owner merges (D-541).",
+    print(f"push-guard (D-624): {reason}. Push the task branch and open a PR into main; only the owner merges (D-541).",
           file=sys.stderr)
     sys.exit(2)
 

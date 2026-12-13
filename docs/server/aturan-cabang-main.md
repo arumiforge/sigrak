@@ -2,7 +2,7 @@
 
 Panduan ini untuk pemilik. Isinya cara memasang aturan wajib (ruleset) di cabang `main` repositori `arumiforge/sigrak`, supaya tidak ada yang bisa mengubah `main` tanpa pull request (PR) dan pemeriksaan yang lolos (D-543).
 
-> **Status:** belum dipasang (D-620). Di repositori privat, ruleset hanya berlaku bila akun GitHub memakai paket berbayar (Pro atau Team, D-428). Selama belum dipasang, yang menjaga adalah aturan Claude Code (`.claude/settings.json` dan penjaga push `.claude/hooks/push-guard.py`, D-621), hook lokal, dan CI. Pasang aturan di bawah ini begitu paket dinaikkan.
+> **Status:** belum dipasang (D-623). Di repositori privat, ruleset hanya berlaku bila akun GitHub memakai paket berbayar (Pro atau Team, D-428). Selama belum dipasang, yang menjaga adalah aturan Claude Code (`.claude/settings.json` dan penjaga push `.claude/hooks/push-guard.py`, D-624), hook lokal, dan CI. Pasang aturan di bawah ini begitu paket dinaikkan.
 
 ## Isi aturan
 
@@ -39,7 +39,7 @@ git push origin HEAD:main
 
 ## Bila pemeriksaan rusak karena layanan luar
 
-Tidak ada jalan pintas (D-620). Jalankan ulang pemeriksaan yang gagal dari halaman PR (**Re-run failed jobs**). Bila tetap gagal, minta sesi agen memperbaikinya di PR terpisah, gabungkan PR perbaikan itu lebih dulu, lalu perbarui PR yang tertunda.
+Tidak ada jalan pintas (D-623). Jalankan ulang pemeriksaan yang gagal dari halaman PR (**Re-run failed jobs**). Bila tetap gagal, minta sesi agen memperbaikinya di PR terpisah, gabungkan PR perbaikan itu lebih dulu, lalu perbarui PR yang tertunda.
 
 ## Bila nama pemeriksaan berubah
 

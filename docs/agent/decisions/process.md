@@ -188,7 +188,7 @@ Reason: review effort follows risk, so low-risk work stays fast.
 
 ### D-543 — Controls enforced by tools
 Accepted · 2026-12-12 · RS-56 · owner's choice · refines D-001, D-148
-- **GitHub ruleset on `main`**: pull request required, CI and `commit-policy` checks required, force push and deletion blocked; RS-59's guide holds the settings, and the owner sets it only when D-620 allows.
+- **GitHub ruleset on `main`**: pull request required, CI and `commit-policy` checks required, force push and deletion blocked; RS-59's guide holds the settings, and the owner sets it only when D-623 allows.
 - **Claude Code permission rules** in `.claude/settings.json`: deny pushes to `main` and force pushes; ask before any write under `docs/sources/`; plus the role write scopes (D-540).
 - **PR template** `.github/pull_request_template.md`: tier, task, decisions, checks run, review section (D-541, D-542) and screenshots for UI changes. RS-50 adds the D-528 laws and guardrails.
 - **CI tier check** after the pilot (RS-63): a high-tier PR without the review section and both reports fails.
@@ -252,13 +252,13 @@ The owner caps each session's context (400K now, 300K later). SIGRAK works so th
 - The main session reads files by excerpt (`grep -n`, line ranges), never whole large files or PDFs, and keeps tool output short.
 Reason: the owner keeps sessions in the model's best working range and wants long work spread over sub-agents, parallel work and new sessions.
 
-### D-620 — Ruleset on `main` stays unset; its settings are fixed
+### D-623 — Ruleset on `main` stays unset; its settings are fixed
 Accepted · 2026-12-13 · RS-59 · owner's choice (interview) · refines D-428, D-543
-- **Not set now:** on a private repository a ruleset needs a paid GitHub plan (D-428), and the owner keeps the free plan. Claude Code's permission rules and push guard (D-621), the local hooks and CI are the controls until then.
+- **Not set now:** on a private repository a ruleset needs a paid GitHub plan (D-428), and the owner keeps the free plan. Claude Code's permission rules and push guard (D-624), the local hooks and CI are the controls until then.
 - **When it is set** (from `docs/server/aturan-cabang-main.md`): pull request required with no required approvals (the owner and the developer share one GitHub account, D-541); required checks `Lint, typecheck, test, build`, `Secret scan (gitleaks, whole history)`, `Dependency scan (Trivy, lock files)` and `check` (commit policy); the branch must be up to date with `main` before merging; force push and deletion blocked; **no bypass**, not even for the owner, so a broken check is fixed before anything merges.
 Reason: the owner does not want to pay for the plan yet, but wants the rule ready and strict once it can be used.
 
-### D-621 — Every session runs as the orchestrator; a push guard backs the permission rules
+### D-624 — Every session runs as the orchestrator; a push guard backs the permission rules
 Accepted · 2026-12-13 · RS-59 · owner's choice (interview) · refines D-540, D-541, D-543
 - **Default agent:** `.claude/settings.json` sets `"agent": "orchestrator"`, so each session in this repository runs as the orchestrator with its write scope and calls role agents for product, code and data (`claude --agent <name>` still picks another for one session).
 - **Permission rules:** deny rules for pushes to `main` and force pushes, an ask rule for edits under `docs/sources/`. Bash rules match only the command text, so `.claude/hooks/push-guard.py` (PreToolUse on Bash) also refuses, in the usual spellings, a push to `main` (named, `HEAD:main`, a wildcard refspec, or a bare push from `main`), a force push (`--force`, `-f`, `--force-with-lease`, `+refspec`, `--mirror`), deleting `main`, a merge by an agent (`gh pr merge`, pull merge and auto-merge through `gh api`, GraphQL ref writes, writes to `refs/heads/main`, the contents API on `main`), and asks before a Bash command that changes files under `docs/sources/`.
