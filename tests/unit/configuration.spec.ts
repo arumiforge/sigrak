@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
+import i18nManager from '@adonisjs/i18n/services/main'
 import {
   checkRegistry,
   registry,
@@ -6,7 +9,7 @@ import {
   UnknownSettingError,
 } from '#configuration/registry'
 import { resolveSetting, type ValueRow } from '#configuration/resolve'
-import { isValidValue, parseEnv, type SettingEntry } from '#configuration/types'
+import { helpKey, isValidValue, labelKey, parseEnv, type SettingEntry } from '#configuration/types'
 
 /**
  * The registry boot check and the pure resolver (RS-73 part a,
@@ -45,6 +48,26 @@ test.group('Configuration registry', () => {
     assert.isAbove(registry.all().length, 0)
     assert.isTrue(registry.has('trial.default_days'))
     assert.throws(() => registry.get('nope.missing'), UnknownSettingError as never)
+  })
+
+  test('every entry has an Indonesian label and help text', ({ assert }) => {
+    const i18n = i18nManager.locale('id')
+    for (const item of registry.all()) {
+      for (const key of [labelKey(item), helpKey(item)]) {
+        assert.isTrue(i18n.hasMessage(key), `${key} is missing in resources/lang/id`)
+      }
+    }
+  })
+
+  test('every env name of the registry is declared in start/env.ts', ({ assert }) => {
+    const declared = readFileSync(app.makePath('start/env.ts'), 'utf8')
+    for (const item of registry.all().filter((candidate) => candidate.env)) {
+      assert.match(
+        declared,
+        new RegExp(`^\\s+${item.env}:`, 'm'),
+        `${item.env} is not in start/env.ts`
+      )
+    }
   })
 
   test('a duplicate key stops the boot', ({ assert }) => {

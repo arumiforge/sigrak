@@ -283,9 +283,9 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 
 ## 16. Caching and invalidation
 
-- `config_stamps (scope_key, stamp)`: scope keys `global`, `province:<code>`, `regency:<code>`, `district:<code>`, `school:<id>`, `user:<id>`, and `features`, `texts`, `templates`, `powers`. Bumped in the same transaction as every apply; an after-commit hook writes Redis (`SharedCache`, D-480), as layers do (`regional-layers.md` §5.4).
-- Read path: one `MGET` of the chain's stamps per request (memoized for the request), then an in-process LRU keyed by `scope chain + stamp hash`; 24 h TTL, no fan-out delete.
-- Redis down: fall back to the in-process value for `cacheTtl` (default 30 s, as `signInLimit` today), then the database; a database error keeps the last value or the code default (current behaviour of `signInLimit`).
+- `config_stamps (scope_key, stamp)`: scope keys `global`, `region:<id>`, `school:<id>`, `user:<id>`, `staff:<id>`, and later `features`, `texts`, `templates`, `powers`. A trigger on `setting_values` bumps the old and new scope of every changed row from one sequence (`config_stamp_seq`) in the same transaction, so a stamp never repeats, also after a truncate; the app role cannot write stamps itself. No Redis: the stamps live in the database the read already uses.
+- Read path: an in-process map keyed by `key + scope chain` holds the resolved value and the stamps it was read under. Inside the entry's `cacheTtl` (default 30 s, 0 for the display settings) the value is used as is; after it one small query reads the chain's stamps (before the rows, so a change committed in between only costs a reload), and the rows are read again only when a stamp moved. A change made on this process clears its map at once; other processes see it within `cacheTtl`.
+- Database error: the last value of the map, else env or the code default, with a warning in the log (the current behaviour of `signInLimit`).
 - Texts: the Inertia shared props carry `textsStamp`; the browser refetches the override bundle (global + school terms, cacheable by stamp) only when it changes.
 - Powers: a staff member's resolved powers are cached per session with the `powers` stamp; a matrix change applies on the next request.
 
@@ -320,7 +320,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 - **Powers:** Admin cannot edit own assignments or the Pemilik role; the last Pemilik cannot lose 2FA; the Pemilik column holds every power and refuses any edit (also a forged request); D-340 and D-339 checks hold under any matrix.
 - **Texts:** the shared checker refuses the cases the EYD tests refuse; placeholder mismatch refused; reset restores the file text; orphaned override flagged.
 - **Packages:** round trip staging → production without secrets; unknown keys skipped and listed; import needs approval.
-- **Cache:** an apply bumps the stamp and the next request sees the value; Redis down falls back without error.
+- **Cache:** an apply bumps the stamp and the next read after `cacheTtl` sees the value; a database error falls back to the last value without error.
 
 ## 19. Gaps and proposed defaults (owner to confirm, D-568)
 

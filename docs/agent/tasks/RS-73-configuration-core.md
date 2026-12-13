@@ -9,7 +9,7 @@
 - **Approving PR:** one per part (below)
 - **Depends on:** RS-71 part b (done, PR #134), RS-72 (done, PR #135)
 - **Can run in parallel with:** RS-78 (other session; no shared files besides the agent files)
-- **Context budget:** large; split into five parts, one session each (D-556). Heavy reading and the reviews go to sub-agents.
+- **Context budget:** large; split into six parts, one session each (D-556). Heavy reading and the reviews go to sub-agents.
 
 ## Goal
 
@@ -28,11 +28,12 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 
 | Part | Scope | Status | PR |
 |---|---|---|---|
-| a | **Registry, values and resolver:** `app/configuration/` with the entry types (§3.1 plus the D-570 types), the registry per service group with the boot check, the pure resolver (§4.2, §4.3, env wins), tables `setting_values` and `config_stamps` with RLS (§17), the `settings` service with the cache of §16, the `app_settings` and `user_settings` values copied in and their readers switched (trial, sign-in limits, early access, display settings); labels in `resources/lang/id` | in-progress | this PR |
-| b | **Change flow and Persetujuan:** `setting_change_requests`, `setting_change_items`, `config_versions`; the routes of §7.1 (Pemilik with a fresh TOTP that is never accepted twice, `pending_owner`, `ownerOnly`, operator and principal), states and conflicts of §7.2 and §7.4, Ringkasan perubahan data (§8, `affects`); audit rows with old → new (§11.1, new subject types); today's console writes (`writeSetting` callers) go through the flow; a minimal Persetujuan page for Pemilik and the principal's approval | todo | — |
+| a | **Registry, values and resolver:** `app/configuration/` with the entry types (§3.1 plus the D-570 types), the registry per service group with the boot check, the pure resolver (§4.2, §4.3, env wins), tables `setting_values` and `config_stamps` with RLS (§17), the `settings` service with the cache of §16, the `app_settings` and `user_settings` values copied in and their readers switched (trial, sign-in limits, early access, display settings); labels in `resources/lang/id` | in-progress | #136 |
+| b | **Change flow and Persetujuan:** `setting_change_requests`, `setting_change_items`, `config_versions`; the routes of §7.1 (Pemilik with a fresh TOTP that is never accepted twice, `pending_owner`, `ownerOnly`, operator and principal), states and conflicts of §7.2 and §7.4, Ringkasan perubahan data (§8, `affects`); audit rows with old → new (§11.1, new subject types); today's console writes (`writeSetting` callers, `settings.setGlobal`) go through the flow; a minimal Persetujuan page for Pemilik and the principal's approval. The business ranges in validators and forms (`TRIAL_INPUT_RANGE`, `TRIAL_DAYS_RANGE`, the 365-day cap, `QUOTA_RANGE`, `SIGN_IN_LIMITS` min/max) go; only the type checks of §3.1 stay (D-559); `schools.trial_days` becomes the school level of `trial.default_days` | todo | — |
 | c | **Integrations and AI models folded in:** `integration_settings` per field with `secret` entries (`value_encrypted`, `••••` + last 4, never in audit or history) and `ai_purpose_models` as `ai.purpose.<purpose>.models` (§5); their console pages through the flow; env wins as today | todo | — |
 | d | **History, restore, schedule, school log, layer proposals:** Riwayat versi and restore as an usulan (§9), `starts_at` with the `ApplyScheduledChanges` job (§10), the school's log under RLS (§11.2), layer proposals to `pending_owner` after the area approval (§7.1) | todo | — |
-| e | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built | todo | — |
+| e | **Inventory wired in:** the remaining entries of `settings-inventory.md` whose build task is RS-73 added to the registry per area and their hard-coded readers switched to `settings.get`, one sub-agent per area in parallel; each area keeps its tests green | todo | — |
+| f | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built | todo | — |
 
 ## Output
 
@@ -44,7 +45,8 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 - [ ] Part b: change flow, Persetujuan and audit; tests of §18 for the change flow.
 - [ ] Part c: integrations and AI models folded in; secrets never shown or logged.
 - [ ] Part d: history, restore, schedule, school log, layer proposals.
-- [ ] Part e: packages, secret scan, doc sync.
+- [ ] Part e: inventory entries in the registry and their readers switched.
+- [ ] Part f: packages, secret scan, doc sync.
 
 ## Result
 
