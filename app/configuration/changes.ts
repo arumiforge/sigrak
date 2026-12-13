@@ -1,5 +1,5 @@
 import { Exception } from '@adonisjs/core/exceptions'
-import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type StaffUser from '#models/staff_user'
 import type { MembershipRole } from '#models/school_membership'
 import { logStaffActivity } from '#accounts/activity_log'
@@ -84,6 +84,7 @@ export const REFUSALS = [
   'code_blocked',
   'not_pending',
   'not_allowed',
+  'changed_meanwhile',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -801,13 +802,18 @@ async function applyRequest(
  * items, history and an audit row of the acting staff member, so every
  * value has its record. Returns the request id.
  */
-async function applyDirect(actor: StaffUser, inputs: ChangeInput[], reason: 'server' | 'trial') {
+async function applyDirect(
+  actor: StaffUser,
+  inputs: ChangeInput[],
+  reason: 'server' | 'trial',
+  outer?: TransactionClientContract
+) {
   for (const input of inputs) {
     const entry = entryOf(input.key)
     const refusal = structuralRefusal(entry, input.target.level, input)
     if (refusal) throw new ChangeRefusedException(refusal, entry.key)
   }
-  const requestId = await staffTransaction(async (client) => {
+  const work = async (client: TransactionClientContract) => {
     const now = new Date()
     const [request] = (await client
       .table('setting_change_requests')
@@ -847,9 +853,17 @@ async function applyDirect(actor: StaffUser, inputs: ChangeInput[], reason: 'ser
       approverUserId: null,
     })
     // A version moved by a concurrent write: nothing is kept, the caller tries again.
+    if (status === 'stale') throw new ChangeRefusedException('changed_meanwhile', inputs[0]?.key)
     if (status !== 'applied') throw new Error(`Direct apply ended ${status}`)
     return request.id
-  })
+  }
+  if (outer) {
+    // The caller's transaction commits it; the cache is cleared after that.
+    const requestId = await work(outer)
+    outer.after('commit', () => settings.clearCache())
+    return requestId
+  }
+  const requestId = await staffTransaction(work)
   settings.clearCache()
   return requestId
 }
@@ -862,9 +876,16 @@ export function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
 /**
  * A school's own trial length from the console's "Atur lama" or "Ikut
  * bawaan" (the school level of `trial.default_days`); `null` clears it.
- * The caller checks the trial power and limit (D-459, D-481).
+ * The caller checks the trial power and limit (D-459, D-481) and passes
+ * its staff transaction, so the length, the extension and the log are
+ * kept or lost together.
  */
-export function applySchoolTrialDays(actor: StaffUser, schoolId: number, days: number | null) {
+export function applySchoolTrialDays(
+  actor: StaffUser,
+  schoolId: number,
+  days: number | null,
+  client: TransactionClientContract
+) {
   const target = { level: 'school', schoolId } as const
   return applyDirect(
     actor,
@@ -873,7 +894,8 @@ export function applySchoolTrialDays(actor: StaffUser, schoolId: number, days: n
         ? { key: 'trial.default_days', target, clear: true }
         : { key: 'trial.default_days', target, value: days },
     ],
-    'trial'
+    'trial',
+    client
   )
 }
 

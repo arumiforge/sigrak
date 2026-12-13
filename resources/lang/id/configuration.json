@@ -93,7 +93,7 @@
     "rejected": "Ditolak",
     "withdrawn": "Ditarik",
     "stale": "Usang",
-    "superseded": "Diganti oleh pemilik",
+    "superseded": "Diganti perubahan yang lebih baru",
     "failed": "Belum berhasil"
   },
   "flash": {
@@ -107,6 +107,7 @@
     "not_pending": "Usulan ini sudah diputuskan."
   },
   "refused": {
+    "changed_meanwhile": "Pengaturan ini baru saja diubah orang lain. Muat ulang halaman, lalu coba lagi.",
     "unknown_setting": "Pengaturan ini tidak dikenal.",
     "level_not_allowed": "Pengaturan ini tidak bisa diatur pada tingkat itu.",
     "invalid_value": "Nilainya tidak sesuai. Periksa lagi isian Anda.",

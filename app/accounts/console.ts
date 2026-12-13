@@ -1,4 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import School from '#models/school'
 import type StaffUser from '#models/staff_user'
@@ -33,18 +34,23 @@ export type TrialChange = { mode: 'extend' | 'set' | 'clear'; days?: number }
  * - "Ikut bawaan" removes both.
  */
 export async function changeSchoolTrial(staff: StaffUser, schoolId: number, change: TrialChange) {
-  const before = { days: await schoolTrialDays(schoolId), extendedUntil: null as string | null }
-  // The school's own length is the school level of `trial.default_days` (D-571).
-  if (change.mode === 'set') await applySchoolTrialDays(staff, schoolId, clampDays(change.days!))
-  if (change.mode === 'clear' && before.days !== null) {
-    await applySchoolTrialDays(staff, schoolId, null)
-  }
-  return db.transaction(async (trx) => {
+  // One staff transaction: the school's own length (the school level of
+  // `trial.default_days`, D-571), the extension and the log together.
+  return staffTransaction(async (trx) => {
     const school = await School.query({ client: trx })
       .where('id', schoolId)
       .forUpdate()
       .firstOrFail()
-    before.extendedUntil = school.trialExtendedUntil?.toISO() ?? null
+    const before = {
+      days: await schoolTrialDays(trx, schoolId),
+      extendedUntil: school.trialExtendedUntil?.toISO() ?? null,
+    }
+    if (change.mode === 'set' && before.days !== clampDays(change.days!)) {
+      await applySchoolTrialDays(staff, schoolId, clampDays(change.days!), trx)
+    }
+    if (change.mode === 'clear' && before.days !== null) {
+      await applySchoolTrialDays(staff, schoolId, null, trx)
+    }
     if (change.mode === 'extend') {
       school.trialExtendedUntil = extendedSchoolUntil(school.trialExtendedUntil, change.days!)
     } else if (change.mode === 'clear') {
@@ -59,7 +65,7 @@ export async function changeSchoolTrial(staff: StaffUser, schoolId: number, chan
       {
         from: { days: before.days, extended_until: before.extendedUntil },
         to: {
-          days: await schoolTrialDays(schoolId),
+          days: await schoolTrialDays(trx, schoolId),
           extended_until: school.trialExtendedUntil?.toISO() ?? null,
         },
       },
@@ -70,13 +76,11 @@ export async function changeSchoolTrial(staff: StaffUser, schoolId: number, chan
 }
 
 /** The school's own trial length, or null when it follows the default. */
-async function schoolTrialDays(schoolId: number) {
-  const row = (await staffTransaction((client) =>
-    client
-      .from('setting_values')
-      .where({ key: 'trial.default_days', level: 'school', school_id: schoolId })
-      .first()
-  )) as { value: number } | undefined
+async function schoolTrialDays(client: TransactionClientContract, schoolId: number) {
+  const row = (await client
+    .from('setting_values')
+    .where({ key: 'trial.default_days', level: 'school', school_id: schoolId })
+    .first()) as { value: number } | undefined
   return row ? Number(row.value) : null
 }
 
