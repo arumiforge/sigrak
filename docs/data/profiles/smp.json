@@ -1,0 +1,88 @@
+{
+  "dataset": "level_profile",
+  "level": "smp",
+  "status": "draft",
+  "verify_by": "Tim Validasi SIGRAK (D-113)",
+  "decisions": ["D-354", "D-355", "D-356", "D-383", "D-452", "D-520", "D-522", "D-620", "D-621"],
+  "versions": [
+    {
+      "code": "PROFIL-SMP-2026",
+      "applies_from_school_year": "2026/2027",
+      "label": "SMP",
+      "ministry": {
+        "code": "kemendikdasmen",
+        "name": "Kementerian Pendidikan Dasar dan Menengah"
+      },
+      "rule_sets": {
+        "structure_jp": [
+          {
+            "code": "STRUKTUR-SMP-PERMENDIKDASMEN-13-2025",
+            "effective_on": "2025-07-15",
+            "applies_from_school_year": "2025/2026",
+            "source": "Permendikdasmen 13/2025 Pasal II: berlaku sejak diundangkan, 15 Juli 2025. Struktur dan JP SMP/MTs di Lampiran II C, Tabel 6 (kelas VII-VIII) dan Tabel 7 (kelas IX)"
+          }
+        ],
+        "cp": [
+          {
+            "code": "CP-PABP-SMP-BKPDM-020-2026",
+            "effective_on": "2026-06-11",
+            "applies_from_school_year": "2026/2027",
+            "source": "Kepka BKPDM 020/2026 Diktum KEDUA: berlaku sejak ditetapkan, 11 Juni 2026, sebelum tahun ajaran 2026/2027. CP Pendidikan Agama dan Budi Pekerti fase D (Lampiran I)"
+          },
+          {
+            "code": "CP-UMUM-SMP-BSKAP-046-2025",
+            "effective_on": "2025-07-16",
+            "applies_from_school_year": "2025/2026",
+            "source": "Kepka BSKAP 046/H/KR/2025 Diktum KEDELAPAN: berlaku sejak ditetapkan, 16 Juli 2025, di awal tahun ajaran 2025/2026. CP mata pelajaran umum fase D (Lampiran II); CP Pendidikan Agama diubah oleh Kepka BKPDM 020/2026"
+          }
+        ],
+        "tp_atp_defaults": [
+          {
+            "code": "SIGRAK-SMP-2026-R1",
+            "effective_on": null,
+            "applies_from_school_year": "2026/2027",
+            "source": "Data SIGRAK (D-363); belum ditulis, menunggu RS-46 bagian b"
+          }
+        ]
+      },
+      "religion_subjects": "six_religions",
+      "character_frameworks": ["dpl_8", "kaih_7"],
+      "cocurricular_jp_source": "all_compulsory",
+      "rpm_extra_fields": {
+        "kbc": {
+          "enabled": false,
+          "switchable_by_admin": true,
+          "fields": ["kbc_theme", "insertion_material", "core_values"],
+          "source": "Mengikuti SD (D-368: mati, admin SIGRAK bisa menyalakan). D-368 hanya menyebut SD; untuk SMP masih perlu diperiksa"
+        }
+      },
+      "report_export_target": "e_rapor_smp",
+      "homeroom_teacher_term": "Wali kelas",
+      "homeroom_jtm_default": null,
+      "external_assessments": [
+        { "code": "an", "status": "confirmed" },
+        { "code": "tka", "status": "confirmed" }
+      ],
+      "calendar_source": "provincial_kaldik",
+      "data_of_record": "dapodik",
+      "to_verify": [
+        {
+          "field": "homeroom_jtm_default",
+          "reason": "D-212 dan sumber di docs hanya memberi nilai SD (2 JTM, Kepmendikdasmen 221/P/2025). Nilai wali kelas SMP belum ada sumbernya, jadi dibiarkan kosong (null)"
+        },
+        {
+          "field": "rpm_extra_fields.kbc",
+          "reason": "Pengaturan KBC untuk SMP disalin dari SD (D-368). Belum ada keputusan khusus SMP; KMA 512/2026 Diktum KESATU juga berlaku bagi guru agama di sekolah umum"
+        },
+        {
+          "field": "calendar_source",
+          "reason": "Disalin dari SD (kaldik provinsi). Belum diperiksa apakah kaldik SMP ditetapkan provinsi atau kabupaten/kota"
+        },
+        {
+          "field": "cocurricular_jp_source",
+          "reason": "Dibaca dari Permendikdasmen 13/2025 Tabel 6-7 (hlm. 17-19): semua mata pelajaran wajib, termasuk Bahasa Inggris, punya JP kokurikuler; KKA dan muatan lokal '-'. Nilai baru 'all_compulsory', perlu dicek pada pre-check D-447"
+        }
+      ]
+    }
+  ]
+}

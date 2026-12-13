@@ -1,0 +1,93 @@
+{
+  "dataset": "level_profile",
+  "level": "mts",
+  "status": "draft",
+  "verify_by": "Tim Validasi SIGRAK (D-113)",
+  "decisions": ["D-126", "D-212", "D-354", "D-355", "D-356", "D-359", "D-452", "D-469", "D-520", "D-522", "D-620", "D-621"],
+  "versions": [
+    {
+      "code": "PROFIL-MTS-2026",
+      "applies_from_school_year": "2026/2027",
+      "label": "MTs",
+      "ministry": {
+        "code": "kemenag",
+        "name": "Kementerian Agama (Direktorat Jenderal Pendidikan Islam)"
+      },
+      "rule_sets": {
+        "structure_jp": [
+          {
+            "code": "ALOKASI-MTS-KMA-1503-2025",
+            "effective_on": "2025-09-22",
+            "applies_from_school_year": "2026/2027",
+            "source": "KMA 1503/2025 Diktum KEDELAPAN: berlaku sejak ditetapkan, 22 September 2025, di tengah tahun ajaran, jadi dipakai mulai tahun ajaran berikutnya (D-354)"
+          }
+        ],
+        "cp": [
+          {
+            "code": "CP-PAI-BA-MTS-9941-2025",
+            "effective_on": "2025-11-28",
+            "applies_from_school_year": "2026/2027",
+            "source": "SK Dirjen Pendis 9941/2025 Diktum KETIGA: berlaku sejak ditetapkan, 28 November 2025, di tengah tahun ajaran, jadi dipakai mulai tahun ajaran berikutnya (D-354). CP PAI dan Bahasa Arab fase D"
+          },
+          {
+            "code": "CP-UMUM-SMP-BSKAP-046-2025",
+            "effective_on": "2025-07-16",
+            "applies_from_school_year": "2025/2026",
+            "borrowed_from": "smp",
+            "source": "Kepka BSKAP 046/H/KR/2025 Diktum KEDELAPAN: berlaku sejak ditetapkan, 16 Juli 2025, di awal tahun ajaran 2025/2026. CP nasional mata pelajaran umum fase D (Lampiran II), dipakai MTs untuk mata pelajaran selain mata pelajaran Kemenag (D-620)"
+          }
+        ],
+        "tp_atp_defaults": [
+          {
+            "code": "SIGRAK-MTS-2026-R1",
+            "effective_on": null,
+            "applies_from_school_year": "2026/2027",
+            "source": "Data SIGRAK (D-363): PAI (Al-Qur'an Hadis, Akidah Akhlak, Fikih, SKI) dan Bahasa Arab dari kurikulum MTs (KMA 1503/2025); belum ditulis, menunggu RS-46 bagian b"
+          },
+          {
+            "code": "SIGRAK-SMP-2026-R1",
+            "effective_on": null,
+            "applies_from_school_year": "2026/2027",
+            "borrowed_from": "smp",
+            "source": "Data SIGRAK (D-363): mata pelajaran umum SMP dipakai MTs (D-620); enam Pendidikan Agama SMP tidak dipakai MTs; belum ditulis, menunggu RS-46 bagian b"
+          }
+        ]
+      },
+      "religion_subjects": "madrasah_pai_and_arabic",
+      "character_frameworks": ["dpl_8", "kaih_7", "kbc"],
+      "cocurricular_jp_source": "some_subjects",
+      "rpm_extra_fields": {
+        "kbc": {
+          "enabled": true,
+          "switchable_by_admin": false,
+          "fields": ["kbc_theme", "insertion_material", "core_values"],
+          "source": "D-621 dengan sumber KMA 512/2026 (D-359)"
+        }
+      },
+      "report_export_target": "rdm",
+      "homeroom_teacher_term": "Wali kelas",
+      "homeroom_jtm_default": 6,
+      "external_assessments": [
+        { "code": "an", "status": "confirmed" },
+        { "code": "tka", "status": "confirmed" },
+        { "code": "akmi", "status": "to_verify" }
+      ],
+      "calendar_source": "kanwil_kemenag",
+      "data_of_record": "emis",
+      "to_verify": [
+        {
+          "field": "homeroom_jtm_default",
+          "reason": "D-212 menyebut 6 JTM untuk MI (KMA 736/2026). Ringkasan riset (docs/final/research-digest.md) mencatat 6 JTM wali kelas untuk madrasah dari sumber sekunder. Salinan resmi KMA 736/2026 jo. KMA 943/2026 belum ada di docs/sources/"
+        },
+        {
+          "field": "cocurricular_jp_source",
+          "reason": "Disalin dari MI ('some_subjects'). Mata pelajaran MTs yang punya JP kokurikuler perlu dibaca dari tabel MTs KMA 1503/2025 (hasil pindai)"
+        },
+        {
+          "field": "external_assessments.akmi",
+          "reason": "AKMI untuk MTs belum diperiksa (D-621)"
+        }
+      ]
+    }
+  ]
+}
