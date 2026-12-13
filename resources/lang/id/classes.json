@@ -52,7 +52,7 @@
   },
   "copy": {
     "from_year": "Salin kelas dari tahun ajaran {year}",
-    "grade_one": "Buat lagi kelas 1 dengan nama yang sama",
+    "grade_one": "Buat lagi kelas {grade} dengan nama yang sama",
     "grade_one_hint": "Untuk murid baru. Kelas {grade} tidak disalin karena sudah lulus.",
     "preview": "Kelas yang akan dibuat ({count})",
     "preview_grade": "Kelas {grade}: {names}",

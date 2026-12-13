@@ -116,6 +116,7 @@ test.group('School year | classes and teaching assignments', (group) => {
     const page = await inertiaPage(client, operator, `/kelas/${schoolClass.publicId}`)
     const props = page.inertiaProps
     assert.equal(props.levelTerms.homeroomTeacherTerm, 'Guru kelas')
+    assert.deepEqual(props.grades, [1, 2, 3, 4, 5, 6])
     assert.equal(props.schoolClass.homeroom.value, homeroom.membership.publicId)
     assert.notProperty(props.schoolClass, 'id')
     assert.lengthOf(props.subjects, subjects.length)

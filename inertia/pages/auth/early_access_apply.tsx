@@ -26,7 +26,7 @@ type Props = {
  * decision needs: the school by NPSN for both kinds (D-502), the
  * person and a WhatsApp number; the result page says what happens next.
  */
-export default function EarlyAccessApply({ regions, turnstile, privacyUrl }: Props) {
+export default function EarlyAccessApply({ regions, turnstile, privacyUrl, levelOptions }: Props) {
   const t = useT()
   const [kind, setKind] = useState<Kind>('school')
 
@@ -83,7 +83,12 @@ export default function EarlyAccessApply({ regions, turnstile, privacyUrl }: Pro
                   ? t('early_access.apply.school_heading')
                   : t('early_access.apply.teacher_heading')}
               </h2>
-              <SchoolFields regions={regions} errors={errors} mode={kind} />
+              <SchoolFields
+                regions={regions}
+                errors={errors}
+                levelOptions={levelOptions}
+                mode={kind}
+              />
             </section>
 
             <section className="space-y-4">

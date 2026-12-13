@@ -243,6 +243,8 @@ export default class ClassesController {
         subjects,
         teachers: options.map(({ publicId, name }) => ({ publicId, name })),
         artBranchesByGrade: await artBranchesByGrade(deps, year.name),
+        // The grades of the school's level for the grade select (D-618).
+        grades: gradesOf(deps.school.level),
         levelTerms: levelTermsOf(list.policy),
       }
     })

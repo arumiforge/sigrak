@@ -3,6 +3,7 @@ import { FormField, controlClass } from '~/components/patterns/form_field'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { TextField } from '~/components/text_field'
 import { useT } from '~/lib/i18n'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 export type RegencyOptions = {
   provinces: { id: number; name: string }[]
@@ -98,10 +99,13 @@ export function RegencyPicker({
 export function SchoolFields({
   regions,
   errors,
+  levelOptions,
   mode = 'school',
 }: {
   regions: RegencyOptions
   errors: Errors
+  /** Levels a school can choose today (D-618). */
+  levelOptions: SchoolLevel[]
   mode?: 'school' | 'teacher'
 }) {
   const t = useT()
@@ -218,8 +222,11 @@ export function SchoolFields({
             {(field) => (
               <select {...field} name="level" defaultValue="" required className={controlClass}>
                 <option value="">{t('early_access.apply.level_placeholder')}</option>
-                <option value="sd">{t('early_access.apply.levels.sd')}</option>
-                <option value="mi">{t('early_access.apply.levels.mi')}</option>
+                {levelOptions.map((level) => (
+                  <option key={level} value={level}>
+                    {t(`early_access.apply.levels.${level}`)}
+                  </option>
+                ))}
               </select>
             )}
           </FormField>

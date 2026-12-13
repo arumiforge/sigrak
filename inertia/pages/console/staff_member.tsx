@@ -66,6 +66,7 @@ export default function ConsoleStaffMember({
   grantable,
   roleScopes,
   fields,
+  levelOptions,
   can,
 }: Props) {
   const t = useT()
@@ -164,6 +165,7 @@ export default function ConsoleStaffMember({
               grantable={grantable}
               roleScopes={roleScopes}
               fields={fields}
+              levelOptions={levelOptions}
             />
           )}
         </div>
@@ -252,6 +254,7 @@ export default function ConsoleStaffMember({
           assignment={editing}
           rule={roleScopes[editing.role]}
           fields={fields}
+          levelOptions={levelOptions}
           action={`${base}/peran/${editing.role}`}
           onClose={() => setEditing(null)}
         />
@@ -316,12 +319,14 @@ function ScopeDialog({
   assignment,
   rule,
   fields,
+  levelOptions,
   action,
   onClose,
 }: {
   assignment: Assignment
   rule: RoleScopeRule
   fields: string[]
+  levelOptions: SchoolLevel[]
   action: string
   onClose: () => void
 }) {
@@ -357,7 +362,13 @@ function ScopeDialog({
       }
     >
       <div className="max-h-[60dvh] overflow-y-auto px-4 pb-2 sm:max-h-[65dvh] sm:px-0">
-        <ScopeEditor rule={rule} fields={fields} value={scope} onChange={setScope} />
+        <ScopeEditor
+          rule={rule}
+          fields={fields}
+          levelOptions={levelOptions}
+          value={scope}
+          onChange={setScope}
+        />
       </div>
     </ResponsiveDialog>
   )
@@ -368,11 +379,13 @@ function GrantRole({
   grantable,
   roleScopes,
   fields,
+  levelOptions,
 }: {
   action: string
   grantable: string[]
   roleScopes: Record<string, RoleScopeRule>
   fields: string[]
+  levelOptions: SchoolLevel[]
 }) {
   const t = useT()
   // Start on a role without high powers, so Pemilik is never one tap away.
@@ -415,7 +428,15 @@ function GrantRole({
             options={grantable.map((value) => ({ value, label: t(`staff.roles.${value}`) }))}
           />
           {role && <p className="text-sm text-muted-foreground">{t(`staff.role_notes.${role}`)}</p>}
-          {rule && <ScopeEditor rule={rule} fields={fields} value={scope} onChange={setScope} />}
+          {rule && (
+            <ScopeEditor
+              rule={rule}
+              fields={fields}
+              levelOptions={levelOptions}
+              value={scope}
+              onChange={setScope}
+            />
+          )}
           <Button type="submit" disabled={processing || !role}>
             {t('staff.member.grant_submit')}
           </Button>

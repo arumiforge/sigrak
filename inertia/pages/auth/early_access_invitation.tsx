@@ -37,6 +37,7 @@ export default function EarlyAccessInvitation({
   regions,
   turnstile,
   privacyUrl,
+  levelOptions = [],
 }: Props) {
   const t = useT()
   const regionLabel = useRegionLabel()
@@ -93,7 +94,12 @@ export default function EarlyAccessInvitation({
                 <h2 className="text-lg font-bold">
                   {t(`early_access.invitation.school_heading_${invitation.kind}`)}
                 </h2>
-                <SchoolFields regions={regions} errors={errors} mode={invitation.kind} />
+                <SchoolFields
+                  regions={regions}
+                  errors={errors}
+                  levelOptions={levelOptions}
+                  mode={invitation.kind}
+                />
               </section>
             )}
 

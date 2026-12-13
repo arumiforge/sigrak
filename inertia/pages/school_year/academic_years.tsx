@@ -10,6 +10,7 @@ import { Checkbox } from '~/components/school_year/fields'
 import {
   CopyOptions,
   YearDateFields,
+  type CopyGrades,
   type CopyPreview,
   type YearDates,
 } from '~/components/school_year/year_parts'
@@ -29,6 +30,7 @@ type Props = {
   years: Year[]
   suggestion: YearDates & { name: string }
   createCopy: CopyPreview | null
+  copyGrades: CopyGrades
   levelTerms: { homeroomTeacherTerm: string }
 }
 
@@ -38,7 +40,13 @@ type Props = {
  * see every year with its classes, change or delete it, and copy
  * classes into an empty year.
  */
-export default function AcademicYears({ years, suggestion, createCopy, levelTerms }: Props) {
+export default function AcademicYears({
+  years,
+  suggestion,
+  createCopy,
+  copyGrades,
+  levelTerms,
+}: Props) {
   const t = useT()
   const [copy, setCopy] = useState(true)
 
@@ -66,7 +74,13 @@ export default function AcademicYears({ years, suggestion, createCopy, levelTerm
                       checked={copy}
                       onChange={setCopy}
                     />
-                    {copy && <CopyOptions preview={createCopy} levelTerms={levelTerms} />}
+                    {copy && (
+                      <CopyOptions
+                        preview={createCopy}
+                        copyGrades={copyGrades}
+                        levelTerms={levelTerms}
+                      />
+                    )}
                   </div>
                 )}
                 <Button type="submit" disabled={processing}>
@@ -83,7 +97,12 @@ export default function AcademicYears({ years, suggestion, createCopy, levelTerm
           ) : (
             <ul className="divide-y">
               {years.map((year) => (
-                <YearRow key={year.publicId} year={year} levelTerms={levelTerms} />
+                <YearRow
+                  key={year.publicId}
+                  year={year}
+                  copyGrades={copyGrades}
+                  levelTerms={levelTerms}
+                />
               ))}
             </ul>
           )}
@@ -93,7 +112,15 @@ export default function AcademicYears({ years, suggestion, createCopy, levelTerm
   )
 }
 
-function YearRow({ year, levelTerms }: { year: Year; levelTerms: Props['levelTerms'] }) {
+function YearRow({
+  year,
+  copyGrades,
+  levelTerms,
+}: {
+  year: Year
+  copyGrades: CopyGrades
+  levelTerms: Props['levelTerms']
+}) {
   const t = useT()
   return (
     <li className="space-y-3 py-4" data-testid="year-row">
@@ -154,7 +181,7 @@ function YearRow({ year, levelTerms }: { year: Year; levelTerms: Props['levelTer
           >
             {({ processing }) => (
               <>
-                <CopyOptions preview={year.copy!} levelTerms={levelTerms} />
+                <CopyOptions preview={year.copy!} copyGrades={copyGrades} levelTerms={levelTerms} />
                 <Button type="submit" size="sm" disabled={processing}>
                   {processing ? t('common.status.saving') : t('classes.copy.action')}
                 </Button>
