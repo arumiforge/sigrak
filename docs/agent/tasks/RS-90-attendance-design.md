@@ -1,7 +1,7 @@
 # RS-90 — Attendance design draft
 
 - **Phase:** R (Spensada series, before RS-91…RS-100)
-- **Status:** in-progress (part a)
+- **Status:** in-progress (part b)
 - **Tier:** medium (D-542): a design draft and decisions, no code
 - **Owner:** rs/rs-90-attendance-design
 - **Agents and skills:** orchestrator (main session); `Explore` / `system-analyst` / `database` sub-agents for the pack and SIGRAK reading, returning conclusions only; `qa` for the review; skills `sigrak-session`, `sigrak-interview` (if an owner choice comes up), `sigrak-web` (personal data in the model)
