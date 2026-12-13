@@ -379,10 +379,12 @@ export class ConfigStampSchema extends BaseModel {
 }
 
 export class ConfigVersionSchema extends BaseModel {
-  static $columns = ['actorStaffId', 'actorUserId', 'approvedByStaffId', 'approvedByUserId', 'changeRequestId', 'cleared', 'createdAt', 'id', 'level', 'locked', 'regionId', 'schoolId', 'staffUserId', 'subjectKey', 'subjectKind', 'userId', 'value', 'version'] as const
+  static $columns = ['actorStaffId', 'actorStaffRole', 'actorUserId', 'approvedByStaffId', 'approvedByUserId', 'changeRequestId', 'cleared', 'createdAt', 'id', 'level', 'locked', 'oldValue', 'regionId', 'schoolId', 'staffUserId', 'subjectKey', 'subjectKind', 'userId', 'value', 'version'] as const
   $columns = ConfigVersionSchema.$columns
   @column()
   declare actorStaffId: number | null
+  @column()
+  declare actorStaffRole: string | null
   @column()
   declare actorUserId: number | null
   @column()
@@ -401,6 +403,8 @@ export class ConfigVersionSchema extends BaseModel {
   declare level: string
   @column()
   declare locked: boolean
+  @column()
+  declare oldValue: any | null
   @column()
   declare regionId: number | null
   @column()
@@ -1718,7 +1722,7 @@ export class SettingChangeItemSchema extends BaseModel {
 }
 
 export class SettingChangeRequestSchema extends BaseModel {
-  static $columns = ['appliedAt', 'createdAt', 'decisionNote', 'id', 'origin', 'ownerDecidedAt', 'ownerDecidedBy', 'ownerTotpAt', 'packageId', 'principalDecidedAt', 'principalDecidedBy', 'proposedByStaffId', 'proposedByUserId', 'reason', 'restoreOfVersionId', 'schoolId', 'startsAt', 'status', 'summary', 'updatedAt', 'urgent'] as const
+  static $columns = ['appliedAt', 'createdAt', 'decisionNote', 'id', 'layerProposalId', 'origin', 'ownerDecidedAt', 'ownerDecidedBy', 'ownerTotpAt', 'packageId', 'principalDecidedAt', 'principalDecidedBy', 'proposedByStaffId', 'proposedByUserId', 'reason', 'restoreOfVersionId', 'schoolId', 'startsAt', 'status', 'summary', 'updatedAt', 'urgent'] as const
   $columns = SettingChangeRequestSchema.$columns
   @column.dateTime()
   declare appliedAt: DateTime | null
@@ -1728,6 +1732,8 @@ export class SettingChangeRequestSchema extends BaseModel {
   declare decisionNote: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare layerProposalId: number | null
   @column()
   declare origin: string
   @column.dateTime()
@@ -1762,6 +1768,31 @@ export class SettingChangeRequestSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare urgent: boolean
+}
+
+export class SettingPackageSchema extends BaseModel {
+  static $columns = ['changeRequestId', 'checksum', 'createdAt', 'createdByStaffId', 'direction', 'formatVersion', 'id', 'items', 'sourceEnv', 'summary'] as const
+  $columns = SettingPackageSchema.$columns
+  @column()
+  declare changeRequestId: number | null
+  @column()
+  declare checksum: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByStaffId: number
+  @column()
+  declare direction: string
+  @column()
+  declare formatVersion: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare items: any
+  @column()
+  declare sourceEnv: string
+  @column()
+  declare summary: any
 }
 
 export class SettingValueSchema extends BaseModel {

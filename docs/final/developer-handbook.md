@@ -1,7 +1,7 @@
 # SIGRAK Developer Handbook
 
 - **Status:** final (owner request 2026-11-09, D-361)
-- **Last updated:** 2026-12-13 (RS-60: removed IDs and old-stack wording, build status moved to the feature inventory, D-546); 2026-12-13 (configuration first and editable staff powers, D-314, D-338, D-557, D-561; Game kelas summary is session information, never evidence, D-172 and D-532; third-party ideas, D-550); 2026-11-30 (libraries per D-503, studio files per D-494, interaction patterns linked); 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
+- **Last updated:** 2026-12-14 (RS-73: §5.9 brought to the built configuration core, D-570…D-575); 2026-12-13 (RS-60: removed IDs and old-stack wording, build status moved to the feature inventory, D-546); 2026-12-13 (configuration first and editable staff powers, D-314, D-338, D-557, D-561; Game kelas summary is session information, never evidence, D-172 and D-532; third-party ideas, D-550); 2026-11-30 (libraries per D-503, studio files per D-494, interaction patterns linked); 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
 - **Audience:** every new developer or agent who joins SIGRAK, before they read any other document. The Indonesian PDF of this handbook, `docs/pdf/developer-handbook.pdf`, is the one complete reading for a new developer (D-361).
 - **Indonesian PDF:** [`docs/pdf/developer-handbook.pdf`](../pdf/developer-handbook.pdf), translated in [`docs/pdf/src/developer-handbook.md`](../pdf/src/developer-handbook.md)
 
@@ -727,7 +727,42 @@ Three guards with separate tables and host-only cookies; login-only; fail-closed
 
 ### 5.9 Configuration first
 
-SIGRAK is configured from the panel with as little hardcoding as possible (D-557). Every setting (feature switch, limit, on-screen text, template, role power) is an entry in one registry with its key, type, code default, allowed levels, who may change it and whether it has a preview. A value may be set globally, per region, per school or per user; the nearest level wins unless a higher level locked it (D-558). Code reads a setting through the registry, never a fixed value, and a new feature names its settings there first. Staff changes other than Pemilik's are proposals that Pemilik approves (D-561); every change has a summary, a version history and restore (D-560). Only encryption, server secrets and server tuning stay in code and env, and env wins where both exist (D-431). Legal floors and security safeguards are settings only Pemilik changes; Pemilik always has 2FA (D-568). The model is in [`configuration-model.md`](../drafts/configuration-model.md); the list of settings is in [`settings-inventory.md`](../drafts/settings-inventory.md). The whole system is built before R5 (D-566).
+SIGRAK is configured from the panel with as little hardcoding as possible (D-557). Every setting is an entry in one registry in code with its key, type, code default, allowed levels, who may change it and whether it has a preview. A value may be set globally, per region, per school or per user; the nearest level wins unless a higher level locked it (D-558). Staff changes other than Pemilik's are proposals that Pemilik approves (D-561); every change has a summary, a version history and restore (D-560). Only encryption, server secrets and server tuning stay in code and env, and env wins where both exist (D-431). Legal floors and security safeguards are settings only Pemilik changes; Pemilik always has 2FA (D-568). RS-73 built the core for settings; feature switches and powers (RS-74), texts (RS-75), templates (RS-76) and the full screens (RS-77) follow, all before R5 (D-566).
+
+**Where things live.**
+
+- **Registry:** one file per area in `app/configuration/registry/` (`schools_users`, `content_curriculum`, `business`, `settings`, `appearance`, `system`, `integrations`, `ai`), joined in `registry.ts`. An entry is a `SettingEntry` (`types.ts`): `key`, `type`, `default`, `levels`, `lockable`, `changeBy`, `ownerOnly`, `schoolApproval`, `preview`, `group`, and where needed `env`, `appliesOn`, `contrastPairs`, `cacheTtl`, `allowed`. Types check structure only, never a business range (D-557, D-570). A boot check stops the app on a broken entry (duplicate key, a default that does not fit its type, a secret with a default, a colour without contrast pairs).
+- **Labels:** `resources/lang/id/setting_labels/<file>.json`, one file per registry file, nested by key with `label` and `help`, served as `settings.<key>.label`.
+- **Values:** the tables in [`data-model.md`](data-model.md), section "Configuration".
+
+**Reading a setting.**
+
+- `settings.get(key, context)` returns the value in force: the env var when the entry names one and it is set, else the nearest level on the chain (person, school, Wilayah, Global) unless a level above locked it, else the code default. The context names `schoolId`, `userId` or `staffUserId` (and `chain` or `client` when the caller has them).
+- `settings.getMany([...keys], context)` reads several keys of one context with one stamps query; use it where a page reads more than one.
+- `settings.getSecret(key)` decrypts a secret-bearing entry inside a staff transaction. `get` refuses those entries; a page shows only `hintOf()` from `app/integrations/store.ts` ("set" and the last four). Never put a secret in props or a log.
+- Values are cached per process for 30 s (`cacheTtl` per entry) and checked against `config_stamps`; a failed read keeps the last good value. A check that must not switch off silently passes `failClosed` (Turnstile).
+- An entry with `appliesOn: 'restart'` is read once at server start (session lifetimes, the upload limit); a change applies at the next restart (D-574).
+
+**Changing a setting.** Nothing writes `setting_values` directly, except a person's own preferences (`settings.setForPerson`).
+
+1. A console form calls `draftChange()` (`app/controllers/staff/setting_changes_controller.ts`). The change is kept as a session draft, and Ringkasan perubahan opens (`/pengaturan/ringkasan`): old → new, who is affected, an optional start time.
+2. `app/configuration/changes.ts` picks the route. Pemilik applies at once with a fresh 2FA code (one code per batch, never accepted twice). Other staff send an usulan to Persetujuan (`/persetujuan`) while `approvals.staff_changes_need_owner` is on (D-571). Pemilik approves it there with a fresh code or rejects it with a note.
+3. In a school, the operator proposes on Pengaturan sekolah (`/pengaturan-sekolah`); the principal approves the entries marked `schoolApproval: 'principal'` on the school's Persetujuan.
+4. An approved change with a start time waits as "Terjadwal"; the minute job `apply-scheduled-setting-changes` re-checks and applies it (D-573).
+5. Each applied item writes a `config_versions` row and an audit row with old → new. Riwayat versi (`/pengaturan/riwayat`) restores a version as a new usulan. Schools read their own log at `/log-pengaturan` (D-562).
+
+Seeders and server code use `applyFromServer`, which is recorded in the history too.
+
+**Packages (D-575).** Settings tried on staging reach production as a signed file. Export runs on staging (`config_packages.export`); import runs on production (`config_packages.import`) and becomes one usulan that always needs Pemilik's fresh 2FA code. Secrets, entries with an env name and person-level values never travel. Both servers need the same `CONFIG_PACKAGE_KEY`.
+
+**Adding a setting.**
+
+1. Add the entry to its area's registry file: a dotted snake_case key, the narrowest type, the levels, the staff power or `ownerOnly`. Add `env` only when the server must be able to override the value.
+2. Add its `label` and `help` to `resources/lang/id/setting_labels/<file>.json`, in plain Indonesian (EYD V).
+3. Read it with `settings.get` or `settings.getMany` where the fixed value was; keep no copy in a constant.
+4. Add a test that the default reaches the reader and a changed value takes effect (`tests/functional/configuration/`). `tests/unit/configuration.spec.ts` already checks the label and the boot rules.
+
+The model is in [`configuration-model.md`](../drafts/configuration-model.md); the list of settings is in [`settings-inventory.md`](../drafts/settings-inventory.md).
 
 Read more: the detailed stack docs (architecture, server setup, coding standards, export and localization, monitoring, local setup) are rewritten for the new stack in phase R4. Decisions: D-048…D-054, D-080…D-083, D-093, D-164, D-388…D-391, D-398, D-402, D-450, D-451, D-478, D-480, D-484.
 
