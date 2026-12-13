@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
 import { DateTime } from 'luxon'
@@ -116,15 +116,21 @@ export default class SettingPackagesController {
         upload.errors.some((error) => error.type === 'size') ? 'too_large' : 'bad_file'
       )
     }
+    let raw: Buffer
     try {
-      const imported = await importPackage(staff, await readFile(upload.tmpPath))
+      raw = await readFile(upload.tmpPath)
+    } finally {
+      // The upload is read once; its temporary file never outlives the request.
+      await rm(upload.tmpPath, { force: true }).catch(() => {})
+    }
+    try {
+      const imported = await importPackage(staff, raw)
       await draftChange(ctx, staff, imported.inputs, PAGE_PATH, {
         packageId: imported.packageId,
       })
       // On the Ringkasan (a refusal there was flashed and sent back here).
       if (ctx.response.getHeader('location') === SUMMARY_PATH) {
         ctx.session.flash('success', ctx.i18n.t('setting_packages.messages.imported'))
-        ctx.session.flash('packageSkipped', imported.skipped)
       }
     } catch (error) {
       if (!(error instanceof PackageRefusedException)) throw error
