@@ -1,0 +1,579 @@
+{
+  "dataset": "cp_pai_bahasa_arab_mts",
+  "version_code": "CP-PAI-BA-MTS-9941-2025",
+  "status": "draft",
+  "source": {
+    "title": "Keputusan Direktur Jenderal Pendidikan Islam Nomor 9941 Tahun 2025 tentang Capaian Pembelajaran Mata Pelajaran Pendidikan Agama Islam dan Bahasa Arab pada Madrasah",
+    "issued_on": "2025-11-28",
+    "basis": "KMA 450 Tahun 2024 sebagaimana diubah dengan KMA 1503 Tahun 2025",
+    "section": "Lampiran — Capaian Pembelajaran Fase D (MTs): Al-Qur'an Hadis, Akidah Akhlak, Fikih, Sejarah Kebudayaan Islam, Bahasa Arab",
+    "file": "docs/sources/SK_Dirjen_Pendis_No_9941_Tahun_2025_CP_PAI_dan_Bahasa_Arab_pada_Madrasah.pdf",
+    "sha256": "63ecce28af6c02b9fefde85f9594e7432b2575a69a263a46882ace6e87ffb757",
+    "pages": "16-17, 48-50, 73-74, 92-93, 101-102 (PDF pages)",
+    "pages_note": "pdf_pages are PDF page numbers of the archived file, as in cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json. Page 1 is the Kanwil Kemenag DKI Jakarta cover letter B-1187/Kw.09.2/1/HM.00/12/2025 (16 Dec 2025); the Dirjen's cover letter B-606/Dt.I.I/PP.00/12/2025 starts on page 2. The printed page number is two lower (PDF p. 73 is printed '- 71 -')."
+  },
+  "extraction": {
+    "task": "RS-46",
+    "method": "pdftotext -layout from the PDF text layer (page ranges per subject), then whitespace cleanup and removal of page-number lines (kept per phase in raw_text). Structured rows were split from raw_text by script; Akidah Akhlak and Fikih were compared with the page images. Bahasa Arab Arabic passages were retyped by hand from the page images (rendered at 400 dpi); raw_text keeps the broken text layer.",
+    "date": "2026-12-13",
+    "structured": true,
+    "verified": false,
+    "verify_by": "D-447 pre-check (RS-46 part d, a separate run), then Tim Validasi SIGRAK reviews the flagged rows, including the retyped Arabic passages against PDF pages 101-102 (D-541, D-547).",
+    "scope": "Only Fase D (MTs, grades VII-IX) is extracted. SKI has no Fase A in the decree; that does not affect this file.",
+    "conventions": [
+      "Same conventions as cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json: raw_text is the original extraction, unchanged, kept for traceability; never import Arabic from it.",
+      "Each phase has heading (the printed phase heading), lead_in (the 'Pada akhir fase ...' sentence), optional element_intros, and outcomes[] {element, sub_element, text}. heading is new in this file (the MI file keeps it only in raw_text).",
+      "outcomes[].text is the printed text with line breaks joined: a line ending in '-' or '/' joins without a space (all such breaks in these pages are real hyphens or slashes, e.g. 'al-Gani', 'macam-macamnya'). Bullets are dropped. Capitalisation, punctuation and spelling are as printed, including typographic apostrophes in running text and possible source errors (D-127); see review_notes.",
+      "sub_element names use a straight apostrophe (Al-Qur'an) and drop a trailing full stop; they are otherwise as printed. sub_element is null where the source prints no sub-heading (SKI Pemahaman Konsep, both Bahasa Arab elements).",
+      "outcomes[].pdf_pages gives the PDF page or page range of the outcome text (new in this file; the MI file gives pages per phase only).",
+      "subjects[].elements[].sub_elements lists the sub-element names used in Fase D, in order of appearance.",
+      "Bahasa Arab Komponen Bahasa: the source prints a lead sentence and 16 bullets '<theme> dengan pola kalimat <patterns>'. text joins them as '<lead> <bullet 1>; <bullet 2>; ...'. arabic_passages[] has one entry per bullet {pdf_page, theme, text (the patterns)}; theme is new in this file. Arabic is Unicode with harakat as printed, in logical order (renders right to left); word order follows the text layer, harakat follow the page images.",
+      "review_notes[] on an outcome row flags a possible source error or a reading choice (D-127). Notes are in English for reviewers and the back office only, never shown to teachers or students. A reviewer may propose a correction; only the owner approves it."
+    ],
+    "arabic_check": "Letter counts (harakat ignored) of the 16 retyped bullets equal those of the text layer (PDF lines of pp. 101-102), except letters the text layer drops inside lam-alif and lam-meem ligatures: meem after lam (14x, e.g. الْمَرَافِق, لِمَاذَا, لِمَنْ), hamza alif in الْأَلْوَان, الْأَدَوَات, الْأَعْمَال, hamza-below alif in الْإِدَارَة, madda alif in الْآن, alif in التَّلَامِيْذُ, and the haa of the Allah ligature (text layer للا). The page images show these letters.",
+    "source_quirks": [
+      "Fikih Fase D heading reads 'Fase D (Umumnya untuk Kelas VII, VIII, dan XI MTs)' (PDF p. 73, printed p. 71): 'XI' is a typo for 'IX'. The heading is kept verbatim in heading and raw_text; grades is [7, 8, 9].",
+      "Al-Qur'an Hadis Fase D heading uses Arabic numerals ('Kelas 7, 8, dan 9 MTs', PDF p. 16); the other subjects use Roman numerals.",
+      "Al-Qur'an Hadis Fase D Keterampilan Proses has five sub-elements; Mempertanyakan dan memprediksi (present in Fase A-C) is not printed in Fase D."
+    ],
+    "source_notes": [
+      "Every possible source error is flagged in review_notes[] on its outcome row."
+    ]
+  },
+  "subjects": [
+    {
+      "key": "alquran_hadis",
+      "name": "Al-Qur'an Hadis",
+      "elements": [
+        {
+          "name": "Pemahaman Konsep",
+          "sub_elements": [
+            "Tajwid",
+            "Al-Qur'an",
+            "Hadis"
+          ]
+        },
+        {
+          "name": "Keterampilan Proses",
+          "sub_elements": [
+            "Mengamati",
+            "Merencanakan dan melakukan penyelidikan",
+            "Memproses, menganalisis data dan informasi",
+            "Mengevaluasi dan refleksi",
+            "Mengomunikasikan hasil"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "pdf_pages": "16-17",
+          "heading": "4. Fase D (Kelas 7, 8, dan 9 MTs)",
+          "lead_in": "Pada akhir fase D, murid memiliki kemampuan sebagai berikut.",
+          "outcomes": [
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Tajwid",
+              "pdf_pages": "16",
+              "text": "Menerapkan hukum bacaan mad tabi’i, mad far’i, dan bacaan garib agar dapat membaca Al-Qur’an secara baik dan benar."
+            },
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Al-Qur'an",
+              "pdf_pages": "16",
+              "text": "Merefleksi isi kandungan ayat-ayat Al-Qur’an secara tekstual dan kontekstual tentang kekuasaan dan rahmat Allah Swt., sifat pemurah, optimis dan sabar, infak di jalan Allah Swt., kehidupan dunia yang sementara dan akhirat yang kekal, sikap peduli terhadap masyarakat dan lingkungannya, bersikap jujur dalam bemuamalah, semangat menuntut ilmu.",
+              "review_notes": [
+                "'bemuamalah' is as printed (PDF p. 16); standard spelling is 'bermuamalah'."
+              ]
+            },
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Hadis",
+              "pdf_pages": "16",
+              "text": "Merefleksi isi kandungan hadis secara tekstual dan kontekstual tentang kekuasaan dan rahmat Allah Swt., sifat pemurah, optimis dan sabar, infak di jalan Allah Swt., kehidupan dunia yang sementara dan akhirat yang kekal, sikap peduli terhadap masyarakat dan lingkungannya, bersikap jujur dalam bemuamalah, semangat menuntut ilmu.",
+              "review_notes": [
+                "'bemuamalah' is as printed (PDF p. 16); standard spelling is 'bermuamalah'."
+              ]
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengamati",
+              "pdf_pages": "17",
+              "text": "Melakukan pengamatan terhadap perilaku masyarakat tentang tema-tema terkait dan mencatat hasil pengamatan."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Merencanakan dan melakukan penyelidikan",
+              "pdf_pages": "17",
+              "text": "Merencanakan dan membuat tahapan, langkah-langkah operasional untuk menjawab pertanyaan."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Memproses, menganalisis data dan informasi",
+              "pdf_pages": "17",
+              "text": "Mengolah data dalam bentuk tabel atau diagram serta menjelaskan hasil pengamatan; menganalisis permasalahan dan informasi."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengevaluasi dan refleksi",
+              "pdf_pages": "17",
+              "text": "Mengidentifikasi kemungkinan penjelasan alternatif dalam rangka memberi ide atau solusi dari permasalahan; mengevaluasi kesimpulan, serta menjelaskan cara spesifik untuk meningkatkan kualitas data."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengomunikasikan hasil",
+              "pdf_pages": "17",
+              "text": "Mengomunikasikan hasil analisis secara sistematis dan utuh yang ditunjang dengan argumen dan bahasa yang sesuai."
+            }
+          ],
+          "raw_text": "4. Fase D (Kelas 7, 8, dan 9 MTs)\nPada akhir fase D, murid memiliki kemampuan sebagai berikut.\n4.1 Pemahaman Konsep\nTajwid\nMenerapkan hukum bacaan mad tabi’i, mad far’i, dan bacaan\ngarib agar dapat membaca Al-Qur’an secara baik dan benar.\nAl-Qur’an\nMerefleksi isi kandungan ayat-ayat Al-Qur’an secara tekstual dan\nkontekstual tentang kekuasaan dan rahmat Allah Swt., sifat\npemurah, optimis dan sabar, infak di jalan Allah Swt., kehidupan\ndunia yang sementara dan akhirat yang kekal, sikap peduli\nterhadap masyarakat dan lingkungannya, bersikap jujur dalam\nbemuamalah, semangat menuntut ilmu.\nHadis\nMerefleksi isi kandungan hadis secara tekstual dan kontekstual\ntentang kekuasaan dan rahmat Allah Swt., sifat pemurah, optimis\ndan sabar, infak di jalan Allah Swt., kehidupan dunia yang\nsementara dan akhirat yang kekal, sikap peduli terhadap\nmasyarakat dan lingkungannya, bersikap jujur dalam\nbemuamalah, semangat menuntut ilmu.\n4.2 Keterampilan Proses\n● Mengamati\nMelakukan pengamatan terhadap perilaku masyarakat\ntentang tema-tema terkait dan mencatat hasil pengamatan.\n● Merencanakan dan melakukan penyelidikan\nMerencanakan dan membuat tahapan, langkah-langkah\noperasional untuk menjawab pertanyaan.\n● Memproses, menganalisis data dan informasi\nMengolah data dalam bentuk tabel atau diagram serta\nmenjelaskan hasil pengamatan; menganalisis permasalahan\ndan informasi.\n● Mengevaluasi dan refleksi\nMengidentifikasi kemungkinan penjelasan alternatif dalam\nrangka memberi ide atau solusi dari permasalahan;\nmengevaluasi kesimpulan, serta menjelaskan cara spesifik\nuntuk meningkatkan kualitas data.\n● Mengomunikasikan hasil\nMengomunikasikan hasil analisis secara sistematis dan\nutuh yang ditunjang dengan argumen dan bahasa yang\nsesuai."
+        }
+      ]
+    },
+    {
+      "key": "akidah_akhlak",
+      "name": "Akidah Akhlak",
+      "elements": [
+        {
+          "name": "Pemahaman Konsep",
+          "sub_elements": [
+            "Akidah",
+            "Akhlak",
+            "Adab",
+            "Kisah Keteladanan"
+          ]
+        },
+        {
+          "name": "Keterampilan Proses",
+          "sub_elements": [
+            "Mengamati, mengidentifikasi, dan menanya",
+            "Mengumpulkan informasi, menganalisis, dan memecahkan masalah",
+            "Menyimpulkan",
+            "Mengomunikasikan hasil",
+            "Menerapkan",
+            "Merefleksikan dan rencana tindak lanjut"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "pdf_pages": "48-50",
+          "heading": "4. Fase D (Kelas VII, VIII, dan IX Madrasah Tsanawiyah)",
+          "lead_in": "Pada akhir fase D, murid memiliki kemampuan sebagai berikut.",
+          "element_intros": [
+            {
+              "element": "Keterampilan Proses",
+              "text": "Keterampilan proses pada mata pelajaran Akidah Akhlak meliputi kegiatan sebagai berikut."
+            }
+          ],
+          "outcomes": [
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Akidah",
+              "pdf_pages": "48",
+              "text": "Menganalisis akidah Islam (iman, Islam, ihsan); menerapkan perilaku yang mencerminkan asmaulhusna (al-Bashith, al-Gani, ar-Ra'uf, al-Barr, al-Fattah, al-'Adl, al-Wakiil, at-Thawwab, al-Lathif, al-Qohhar); menganalisis enam rukun iman (Iman kepada Allah, malaikat, kitab, rasul, hari kiamat, qada dan qadar).",
+              "review_notes": [
+                "'al-Wakiil' (double i) is as printed (PDF p. 48); the other names in the list use a single vowel letter ('al-Lathif', 'al-Fattah'), so 'al-Wakil' is likely meant."
+              ]
+            },
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Akhlak",
+              "pdf_pages": "48",
+              "text": "Menerapkan dan merefleksikan akhlak terpuji (tobat, taat, istikamah, ikhlas, ikhtiar, tawakal, kanaah, sabar, syukur, husnuzan, tawaduk, tasamuh, ta'awun, berilmu, kreatif, produktif, dan inovatif) dan cara menghindari akhlak tercela (riya, nifak, putus asa, ananiyah, dendam, ghadhab, khalwat (pacaran) dan ikhtilat)."
+            },
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Adab",
+              "pdf_pages": "48",
+              "text": "Menerapkan adab salat dan zikir, membaca Al-Qur’an dan berdoa; menerapkan dan merefleksikan adab kepada orang tua, guru, saudara, tetangga, dan teman, adab berjalan dan berpakaian, serta menyusun dan menerapkan strategi bijak adab bermedia sosial."
+            },
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Kisah Keteladanan",
+              "pdf_pages": "49",
+              "text": "Menganalisis dan menerapkan keteladanan dari kisah-kisah Nabi (Nabi Yunus a.s., Nabi Ayub a.s., Nabi Daud a.s., dan Nabi Sulaiman a.s.) dan keteladanan dari kisah Khulafaurasyidin (Abu Bakar, Umar bin Khattab, Usman bin Affan, dan Ali bin Abi Thalib)."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengamati, mengidentifikasi, dan menanya",
+              "pdf_pages": "49",
+              "text": "Murid dilatih untuk mengamati fenomena kehidupan sehari-hari dan mengidentifikasi permasalahan yang terjadi. Melalui bimbingan guru, murid diajak untuk mengajukan pertanyaan guna menggali serta mengklarifikasi informasi."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengumpulkan informasi, menganalisis, dan memecahkan masalah",
+              "pdf_pages": "49",
+              "text": "Berdasarkan hasil pengamatan, murid secara kolaboratif mengumpulkan, mengolah, dan mendokumentasikan informasi. Kemudian, menganalisis konsep-konsep inti dalam Islam dan menilai relevansinya sebagai solusi terhadap permasalahan yang dihadapi. Proses ini mendorong murid menemukan pemecahan masalah yang konkret dan aplikatif.",
+              "review_notes": [
+                "The source prints this sub-heading over two lines ending in a full stop ('... memecahkan / masalah.', PDF p. 49); the full stop is dropped in sub_element."
+              ]
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Menyimpulkan",
+              "pdf_pages": "49",
+              "text": "Setelah menganalisis dan menemukan solusi, murid secara kolaboratif merumuskan kesimpulan yang relevan. Kesimpulan ini tidak hanya berisi jawaban atas pertanyaan awal, tetapi juga mencakup pemahaman mendalam tentang bagaimana prinsip-prinsip Islam dapat diterapkan untuk menyelesaikan masalah yang diamati."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengomunikasikan hasil",
+              "pdf_pages": "49-50",
+              "text": "Murid menyajikan hasil temuan mereka secara kolaboratif. Tahap ini melatih mereka menjadi komunikator yang mampu menyajikan solusi secara efektif dan logis. Komunikasi dapat dilakukan dalam berbagai bentuk, seperti presentasi, laporan tertulis, poster, flyer, infografik, video edukasi atau media kreatif lainnya, sehingga kesimpulan yang diperoleh dapat dibagikan, diberikan umpan balik, dan diterapkan."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Menerapkan",
+              "pdf_pages": "50",
+              "text": "Setelah menemukan solusi, murid mampu menerapkan perilaku yang mencerminkan akidah Islam, beriman pada rukun iman, serta mengamalkan asmaul husna. Murid juga membiasakan akhlak terpuji, menghindari akhlak tercela, dan mengaplikasikan adab dalam berbagai konteks, baik dalam ibadah maupun dalam interaksi sosial, termasuk dalam penggunaan media sosial. Murid menyusun dan melaksanakan strategi bijak dalam bermedia sosial, menghadapi konten negatif dengan tanggung jawab, serta mampu mengambil hikmah dari kisah-kisah teladan untuk dijadikan panduan dalam menghadapi tantangan kehidupan sehari-hari.",
+              "review_notes": [
+                "'asmaul husna' (two words) is as printed (PDF p. 50); the Pemahaman Konsep row of the same phase prints 'asmaulhusna'."
+              ]
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Merefleksikan dan rencana tindak lanjut",
+              "pdf_pages": "50",
+              "text": "Murid mampu merefleksikan perilaku mereka sendiri dan mengevaluasi sejauh mana mereka telah mengamalkan akhlak terpuji, menghindari akhlak tercela, menghubungkan konsep-konsep akidah, ibadah, dan akhlak dengan pengalaman hidup mereka, sehingga ajaran Islam menjadi lebih bermakna."
+            }
+          ],
+          "raw_text": "4. Fase D (Kelas VII, VIII, dan IX Madrasah Tsanawiyah)\nPada akhir fase D, murid memiliki kemampuan sebagai berikut.\n4.1 Pemahaman Konsep\nAkidah\nMenganalisis akidah Islam (iman, Islam, ihsan); menerapkan\nperilaku yang mencerminkan asmaulhusna (al-Bashith, al-\nGani, ar-Ra'uf, al-Barr, al-Fattah, al-'Adl, al-Wakiil, at-\nThawwab, al-Lathif, al-Qohhar); menganalisis enam rukun\niman (Iman kepada Allah, malaikat, kitab, rasul, hari kiamat,\nqada dan qadar).\nAkhlak\nMenerapkan dan merefleksikan akhlak terpuji (tobat, taat,\nistikamah, ikhlas, ikhtiar, tawakal, kanaah, sabar, syukur,\nhusnuzan, tawaduk, tasamuh, ta'awun, berilmu, kreatif,\nproduktif, dan inovatif) dan cara menghindari akhlak tercela\n(riya, nifak, putus asa, ananiyah, dendam, ghadhab, khalwat\n(pacaran) dan ikhtilat).\nAdab\nMenerapkan adab salat dan zikir, membaca Al-Qur’an dan\nberdoa; menerapkan dan merefleksikan adab kepada orang\ntua, guru, saudara, tetangga, dan teman, adab berjalan dan\nberpakaian, serta menyusun dan menerapkan strategi bijak\nadab bermedia sosial.\nKisah Keteladanan\nMenganalisis dan menerapkan keteladanan dari kisah-kisah\nNabi (Nabi Yunus a.s., Nabi Ayub a.s., Nabi Daud a.s., dan\nNabi Sulaiman a.s.) dan keteladanan dari kisah\nKhulafaurasyidin (Abu Bakar, Umar bin Khattab, Usman bin\nAffan, dan Ali bin Abi Thalib).\n4.2 Keterampilan Proses\nKeterampilan proses pada mata pelajaran Akidah Akhlak\nmeliputi kegiatan sebagai berikut.\n● Mengamati, mengidentifikasi, dan menanya\nMurid dilatih untuk mengamati fenomena kehidupan\nsehari-hari dan mengidentifikasi permasalahan yang\nterjadi. Melalui bimbingan guru, murid diajak untuk\nmengajukan pertanyaan guna menggali serta\nmengklarifikasi informasi.\n● Mengumpulkan informasi, menganalisis, dan memecahkan\nmasalah.\nBerdasarkan hasil pengamatan, murid secara kolaboratif\nmengumpulkan, mengolah, dan mendokumentasikan\ninformasi. Kemudian, menganalisis konsep-konsep inti\ndalam Islam dan menilai relevansinya sebagai solusi\nterhadap permasalahan yang dihadapi. Proses ini\nmendorong murid menemukan pemecahan masalah yang\nkonkret dan aplikatif.\n● Menyimpulkan\nSetelah menganalisis dan menemukan solusi, murid secara\nkolaboratif merumuskan kesimpulan yang relevan.\nKesimpulan ini tidak hanya berisi jawaban atas\npertanyaan awal, tetapi juga mencakup pemahaman\nmendalam tentang bagaimana prinsip-prinsip Islam dapat\nditerapkan untuk menyelesaikan masalah yang diamati.\n● Mengomunikasikan hasil\nMurid menyajikan hasil temuan mereka secara kolaboratif.\nTahap ini melatih mereka menjadi komunikator yang\nmampu menyajikan solusi secara efektif dan logis.\nKomunikasi dapat dilakukan dalam berbagai bentuk,\nseperti presentasi, laporan tertulis, poster, flyer, infografik,\nvideo edukasi atau media kreatif lainnya, sehingga\nkesimpulan yang diperoleh dapat dibagikan, diberikan\numpan balik, dan diterapkan.\n● Menerapkan\nSetelah menemukan solusi, murid mampu menerapkan\nperilaku yang mencerminkan akidah Islam, beriman pada\nrukun iman, serta mengamalkan asmaul husna. Murid juga\nmembiasakan akhlak terpuji, menghindari akhlak tercela,\ndan mengaplikasikan adab dalam berbagai konteks, baik\ndalam ibadah maupun dalam interaksi sosial, termasuk\ndalam penggunaan media sosial. Murid menyusun dan\nmelaksanakan strategi bijak dalam bermedia sosial,\nmenghadapi konten negatif dengan tanggung jawab, serta\nmampu mengambil hikmah dari kisah-kisah teladan untuk\ndijadikan panduan dalam menghadapi tantangan\nkehidupan sehari-hari.\n● Merefleksikan dan rencana tindak lanjut\nMurid mampu merefleksikan perilaku mereka sendiri dan\nmengevaluasi sejauh mana mereka telah mengamalkan\nakhlak terpuji, menghindari akhlak tercela,\nmenghubungkan konsep-konsep akidah, ibadah, dan\nakhlak dengan pengalaman hidup mereka, sehingga ajaran\nIslam menjadi lebih bermakna."
+        }
+      ]
+    },
+    {
+      "key": "fikih",
+      "name": "Fikih",
+      "elements": [
+        {
+          "name": "Pemahaman Konsep",
+          "sub_elements": [
+            "Ibadah",
+            "Muamalah"
+          ]
+        },
+        {
+          "name": "Keterampilan Proses",
+          "sub_elements": [
+            "Mengamati",
+            "Menanya",
+            "Mengumpulkan data",
+            "Menganalisis data",
+            "Menyimpulkan dan merefleksikan",
+            "Mengomunikasikan hasil"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "pdf_pages": "73-74",
+          "heading": "4. Fase D (Umumnya untuk Kelas VII, VIII, dan XI MTs)",
+          "lead_in": "Pada akhir fase D, murid memiliki kemampuan sebagai berikut.",
+          "element_intros": [
+            {
+              "element": "Keterampilan Proses",
+              "text": "Keterampilan proses pada fase ini meliputi kegiatan."
+            }
+          ],
+          "outcomes": [
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Ibadah",
+              "pdf_pages": "73",
+              "text": "Menerapkan dan menganalisis ketentuan taharah dari hadas dan najis, macam-macam salat dan rukhsahnya; menerjemahkan bacaan salat; membedakan dan menganalisis macam-macam sujud; menerapkan dan menganalisis ketentuan puasa Ramadan dan rangkaian ibadah sunah yang menyertainya; menerapkan dan menganalisis ketentuan puasa sunah, jenis-jenis infak dan zakat; membedakan dan menganalisis ketentuan kurban dan akikah; pelaksanaan haji dan umrah beserta macam-macamnya; mengklasifikasi dan menganalisis makanan, minuman, dan hewan yang halal dan haram; menjelaskan dan menerapkan ketentuan pemulasaraan jenazah."
+            },
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": "Muamalah",
+              "pdf_pages": "73",
+              "text": "Menganalisis ketentuan jual beli, khiyar, qiradl, larangan riba, ‘ariyah, wadi’ah, hutang-piutang, gadai, hiwalah, ijarah; dan menjelaskan ketentuan warisan.",
+              "review_notes": [
+                "'hutang-piutang' is as printed (PDF p. 73); KBBI form is 'utang-piutang'."
+              ]
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengamati",
+              "pdf_pages": "73",
+              "text": "Melakukan pengamatan ibadah sebagai pengamalan rukun Islam dan kegiatan muamalah yang terjadi di masyarakat serta mencatat hasil pengamatan."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Menanya",
+              "pdf_pages": "73",
+              "text": "Mengidentifikasi dan menyusun daftar pertanyaan yang akan digunakan untuk menggali data terhadap permasalahan fikih ibadah dan muamalah yang diangkat sebagai masalah penelitian."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengumpulkan data",
+              "pdf_pages": "74",
+              "text": "Mencari informasi dari beberapa sumber primer maupun sekunder melalui wawancara, observasi dan lain sebagainya untuk menjawab pertanyaan yang disajikan."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Menganalisis data",
+              "pdf_pages": "74",
+              "text": "Menganalisis data dengan melakukan komparasi antara ketentuan ibadah dan muamalah yang sesuai syariat dengan realitas yang dilakukan seseorang."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Menyimpulkan dan merefleksikan",
+              "pdf_pages": "74",
+              "text": "Menarasikan temuan hasil investigasi berupa kritik sosial berupa kritik sosial dari sebuah fenomena sosial keagamaan yang terjadi di masyarakat, kemudian merefleksikan hasil temuannya kepada diri mereka sendiri agar menjadi muslim yang semakin baik.",
+              "review_notes": [
+                "'berupa kritik sosial' is printed twice (PDF p. 74), as in Fase B and C."
+              ]
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengomunikasikan hasil",
+              "pdf_pages": "74",
+              "text": "Menyajikan informasi secara lisan, tulisan, dan/atau media lain dalam bentuk digital maupun nondigital."
+            }
+          ],
+          "heading_note": "The heading prints 'XI' for the third grade; Fase D covers grades VII, VIII and IX, so grades is [7, 8, 9]. See extraction.source_quirks.",
+          "raw_text": "4. Fase D (Umumnya untuk Kelas VII, VIII, dan XI MTs)\nPada akhir fase D, murid memiliki kemampuan sebagai berikut.\n4.1. Pemahaman Konsep\nIbadah\nMenerapkan dan menganalisis ketentuan taharah dari hadas\ndan najis, macam-macam salat dan rukhsahnya;\nmenerjemahkan bacaan salat; membedakan dan menganalisis\nmacam-macam sujud; menerapkan dan menganalisis\nketentuan puasa Ramadan dan rangkaian ibadah sunah\nyang menyertainya; menerapkan dan menganalisis\nketentuan puasa sunah, jenis-jenis infak dan zakat;\nmembedakan dan menganalisis ketentuan kurban dan\nakikah; pelaksanaan haji dan umrah beserta macam-\nmacamnya; mengklasifikasi dan menganalisis makanan,\nminuman, dan hewan yang halal dan haram; menjelaskan dan\nmenerapkan ketentuan pemulasaraan jenazah.\nMuamalah\nMenganalisis ketentuan jual beli, khiyar, qiradl, larangan riba,\n‘ariyah, wadi’ah, hutang-piutang, gadai, hiwalah, ijarah; dan\nmenjelaskan ketentuan warisan.\n4.2. Keterampilan Proses\nKeterampilan proses pada fase ini meliputi kegiatan.\n● Mengamati\nMelakukan pengamatan ibadah sebagai pengamalan\nrukun Islam dan kegiatan muamalah yang terjadi di\nmasyarakat serta mencatat hasil pengamatan.\n● Menanya\nMengidentifikasi dan menyusun daftar pertanyaan yang\nakan digunakan untuk menggali data terhadap\npermasalahan fikih ibadah dan muamalah yang diangkat\nsebagai masalah penelitian.\n● Mengumpulkan data\nMencari informasi dari beberapa sumber primer maupun\nsekunder melalui wawancara, observasi dan lain\nsebagainya untuk menjawab pertanyaan yang disajikan.\n● Menganalisis data\nMenganalisis data dengan melakukan komparasi antara\nketentuan ibadah dan muamalah yang sesuai syariat\ndengan realitas yang dilakukan seseorang.\n● Menyimpulkan dan merefleksikan\nMenarasikan temuan hasil investigasi berupa kritik sosial\nberupa kritik sosial dari sebuah fenomena sosial\nkeagamaan yang terjadi di masyarakat, kemudian\nmerefleksikan hasil temuannya kepada diri mereka sendiri\nagar menjadi muslim yang semakin baik.\n● Mengomunikasikan hasil\nMenyajikan informasi secara lisan, tulisan, dan/atau\nmedia lain dalam bentuk digital maupun nondigital."
+        }
+      ]
+    },
+    {
+      "key": "ski",
+      "name": "Sejarah Kebudayaan Islam",
+      "elements": [
+        {
+          "name": "Pemahaman Konsep"
+        },
+        {
+          "name": "Keterampilan Proses",
+          "sub_elements": [
+            "Mengamati",
+            "Menanya dan memprediksi",
+            "Mengumpulkan informasi",
+            "Menganalisis informasi",
+            "Menyimpulkan",
+            "Mengomunikasikan",
+            "Merefleksikan dan merencanakan projek"
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "pdf_pages": "92-93",
+          "heading": "3. Fase D (Umumnya untuk Kelas VII, VIII, dan IX Madrasah Tsanawiyah)",
+          "lead_in": "Pada akhir fase D, murid memiliki kemampuan sebagai berikut.",
+          "outcomes": [
+            {
+              "element": "Pemahaman Konsep",
+              "sub_element": null,
+              "pdf_pages": "92",
+              "text": "Merefleksikan sejarah dakwah Rasulullah saw. dalam menumbuhkembangkan prinsip rahmatan lil ’alamin pada periode Makkah; merefleksikan sejarah dakwah Rasulullah saw. dalam membangun peradaban masyarakat Madinah; mengapresiasi prestasi Khulafaurasyidin dalam membangun peradaban Islam; menganalisis perkembangan peradaban Islam pada masa Daulah Umayyah; menganalisis perkembangan peradaban Islam pada masa Daulah Abbasiyah; meneladan ulama/ilmuwan muslim Daulah Umayyah dalam memajukan peradaban Islam; meneladan ulama/ilmuwan muslim Daulah Abbasiyah dalam memajukan peradaban Islam; merefleksikan keteladanan kepemimpinan Umar bin Abdul Aziz; menganalisis peradaban Islam pada masa Daulah Ayyubiyah; meneladan ilmuwan Daulah Ayyubiyah; menganalisis sejarah perkembangan Islam di Indonesia; meneladan Wali Sanga dalam dakwah Islam yang harmonis; menganalisis peran lembaga pesantren dalam dakwah Islam di Indonesia; menumbuhkan sikap tangggung jawab dan berperan aktif dalam mengapresiasi nilai kearifan lokal; merefleksikan keteladanan dari tokoh pendiri organisasi kemasyarakatan Islam Indonesia.",
+              "review_notes": [
+                "'tangggung' is as printed (PDF p. 92); standard spelling is 'tanggung'."
+              ]
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengamati",
+              "pdf_pages": "92",
+              "text": "Murid mencermati fenomena kehidupan sehari-hari terkait sejarah kebudayaan Islam."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Menanya dan memprediksi",
+              "pdf_pages": "93",
+              "text": "Murid menyusun pertanyaan tentang hal yang ingin diketahui dengan rumus 5W 1H (what: apa, who: siapa, when: kapan, where: dimana, why: mengapa, dan how: bagaimana) dan memprediksi jawaban atas pertanyaan.",
+              "review_notes": [
+                "'dimana' is as printed (PDF p. 93); EYD V spelling is 'di mana'."
+              ]
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengumpulkan informasi",
+              "pdf_pages": "93",
+              "text": "Murid mencari informasi dari sumber primer dan sekunder melalui web/sumber online dengan studi pustaka, studi dokumen atau arsip, wawancara, observasi."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Menganalisis informasi",
+              "pdf_pages": "93",
+              "text": "Murid menyeleksi sumber, memverifikasi, triangulasi terhadap akurasi data dan fakta sejarah, menginterpretasi data dan fakta sejarah."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Menyimpulkan",
+              "pdf_pages": "93",
+              "text": "Murid menarasikan dari hasil pengumpulan informasi terhadap permasalahan terkait materi pelajaran."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Mengomunikasikan",
+              "pdf_pages": "93",
+              "text": "Murid menyajikan informasi Sejarah Kebudayaan Islam secara lisan, tulisan dalam bentuk digital dan/atau nondigital."
+            },
+            {
+              "element": "Keterampilan Proses",
+              "sub_element": "Merefleksikan dan merencanakan projek",
+              "pdf_pages": "93",
+              "text": "Murid mengevaluasi pengalaman belajar, mengambil ibrah dari peristiwa sejarah, dan merencanakan projek lanjutan secara kolaboratif."
+            }
+          ],
+          "raw_text": "3. Fase D (Umumnya untuk Kelas VII, VIII, dan IX Madrasah\nTsanawiyah)\nPada akhir fase D, murid memiliki kemampuan sebagai\nberikut.\n3.1. Pemahaman Konsep\nMerefleksikan sejarah dakwah Rasulullah saw. dalam\nmenumbuhkembangkan prinsip rahmatan lil ’alamin pada periode\nMakkah; merefleksikan sejarah dakwah Rasulullah saw. dalam\nmembangun peradaban masyarakat Madinah; mengapresiasi\nprestasi Khulafaurasyidin dalam membangun peradaban Islam;\nmenganalisis perkembangan peradaban Islam pada masa\nDaulah Umayyah; menganalisis perkembangan peradaban\nIslam pada masa Daulah Abbasiyah; meneladan ulama/ilmuwan\nmuslim Daulah Umayyah dalam memajukan peradaban Islam;\nmeneladan ulama/ilmuwan muslim Daulah Abbasiyah dalam\nmemajukan peradaban Islam; merefleksikan keteladanan\nkepemimpinan Umar bin Abdul Aziz; menganalisis peradaban\nIslam pada masa Daulah Ayyubiyah; meneladan ilmuwan Daulah\nAyyubiyah; menganalisis sejarah perkembangan Islam di\nIndonesia; meneladan Wali Sanga dalam dakwah Islam yang\nharmonis; menganalisis peran lembaga pesantren dalam dakwah\nIslam di Indonesia; menumbuhkan sikap tangggung jawab dan\nberperan aktif dalam mengapresiasi nilai kearifan lokal;\nmerefleksikan keteladanan dari tokoh pendiri organisasi\nkemasyarakatan Islam Indonesia.\n3.2. Keterampilan Proses\n● Mengamati\nMurid mencermati fenomena kehidupan sehari-hari\nterkait sejarah kebudayaan Islam.\n● Menanya dan memprediksi\nMurid menyusun pertanyaan tentang hal yang ingin\ndiketahui dengan rumus 5W 1H (what: apa, who: siapa,\nwhen: kapan, where: dimana, why: mengapa, dan how:\nbagaimana) dan memprediksi jawaban atas pertanyaan.\n● Mengumpulkan informasi\nMurid mencari informasi dari sumber primer dan\nsekunder melalui web/sumber online dengan studi\npustaka, studi dokumen atau arsip, wawancara,\nobservasi.\n● Menganalisis informasi\nMurid menyeleksi sumber, memverifikasi, triangulasi\nterhadap akurasi data dan fakta sejarah,\nmenginterpretasi data dan fakta sejarah.\n● Menyimpulkan\nMurid menarasikan dari hasil pengumpulan informasi\nterhadap permasalahan terkait materi pelajaran.\n● Mengomunikasikan\nMurid menyajikan informasi Sejarah Kebudayaan Islam\nsecara lisan, tulisan dalam bentuk digital dan/atau\nnondigital.\n● Merefleksikan dan merencanakan projek\nMurid mengevaluasi pengalaman belajar, mengambil\nibrah dari peristiwa sejarah, dan merencanakan projek\nlanjutan secara kolaboratif."
+        }
+      ]
+    },
+    {
+      "key": "bahasa_arab",
+      "name": "Bahasa Arab",
+      "elements": [
+        {
+          "name": "Komponen Bahasa"
+        },
+        {
+          "name": "Keterampilan Bahasa"
+        }
+      ],
+      "phases": [
+        {
+          "phase": "D",
+          "grades": [
+            7,
+            8,
+            9
+          ],
+          "pdf_pages": "101-102",
+          "heading": "4. Fase D (Umumnya untuk kelas VII, VIII, dan IX MTs)",
+          "lead_in": "Pada akhir fase D, murid memiliki kemampuan sebagai berikut.",
+          "outcomes": [
+            {
+              "element": "Komponen Bahasa",
+              "sub_element": null,
+              "pdf_pages": "101-102",
+              "text": "Menganalisis kosa kata, pola kalimat, dan wacana tentang: التَّعَارُف dengan pola kalimat مَنْ هُوَ؟ - مَنْ هِيَ؟ - مِنْ أَيْنَ أَنْتَ؟ - أَنَا تِلْمِيْذ - هِيَ مُدَرِّسَة - نَحْنُ - الْاِسْتِفْهَام بِـ مَا / مَنْ / هَلْ / مِنْ أَيْنَ / كَيْفَ; الْمَرَافِق الْمَدْرَسِيَّة dengan pola kalimat مَا هٰذَا؟ - ذٰلِكَ فَصْل - هذِهِ مَكْتَبَة - الْاِسْتِفْهَام بِـ أَيْنَ / إِلَى أَيْنَ / مِنْ أَيْنَ / مَنْ / لِمَنْ / مَاذَا; الْمَدْرَسِيَّة وَالْأَلْوَان الْأَدَوَات dengan pola kalimat أَيْنَ الْقَلَم؟ - مَا لَوْنُ الْكِتَاب؟ - لَوْنُ الْكِتَاب أَسْوَدُ - قَلَمُكَ أَسْوَدُ; الْعُنْوَان وَالسَّاعَة dengan pola kalimat وَاحِد - مَا عُنْوَانُكَ - كَمِ السَّاعَةُ الْآن - السَّاعَةُ الثَّانِيَة; الْأَعْمَال الْيَوْمِيَّة dengan pola kalimat مَاذَا تَعْمَلُ؟ مَاذَا تَشْرَبُ؟ أَكْتُبُ الدَّرْس; الْبَيْت dengan pola kalimat مَاذَا عَمِلْتَ؟ - لِمَاذَا قَرَأْتِ الْمَجَلَّة؟ - أَكَلْتُ الْخُبْزَ; الْهِوَايَة dengan pola kalimat ذَهَبَ مَحْمُوْد إِلَى الْمَدْرَسَةِ - يَسْمَعُ فَائِزٌ شَرْحَ الْمُدَرِّس; الرِّيَاضَة dengan pola kalimat يَلْعَبُ فَائِقٌ وَفَرِيْدٌ كُرَةَ الْقَدَمِ - تُرِيْدُ أَمِيْرَةٌ وَأَنِيْسَةٌ أَنْ تَذْهَبَا إِلَى الْمَسْبَحِ; الْمِهْنَة dengan pola kalimat أُرِيْدُ الذِّهَابَ إِلَى الْإِدَارَة; الصِّحَّة dengan pola kalimat فَحَصَ الطَّبِيْب الْمَرْضَى - الْمُمَرِّضُوْنَ يَذْهَبُوْنَ إِلَى الصَّيْدَلِيَّة; السَّنَةُ الْهِجْرِيَّةُ الْجَدِيْدَةُ dengan pola kalimat اِحْتَفَلَ الْمُسْلِمُوْنَ بِسَنَةٍ هِجْرِيَّةٍ جَدِيدَةٍ; الْحَفْلُ بِمَوْلِدِ الرَّسُوْل dengan pola kalimat مُحَمَّدٌ نَبِيٌّ - كَانَ مُحَمَّدٌ نَبِيًّا; الْعِيْدَانِ وَنُزُوْلُ الْقُرْآنِ dengan pola kalimat التَّلَامِيْذُ لَمْ يَجْتَمِعُوْا لِبَحْثِ الاِحْتِفَال; جَمَالُ الطَّبِيْعَة dengan pola kalimat اُنْظُرْ - اُنْظُرَا – اُنْظُرُوْا; خَالِقُ الْعَالَم dengan pola kalimat اللّٰهُ الذِّي خَلَقَ الْعَالَم; الْحِفَاظُ عَلَى الْبِيْئَةِ dengan pola kalimat جَاكَرْتَا أَشْهَرُ الْمُدُن فِيْ بَلَدِنَا",
+              "arabic_passages": [
+                {
+                  "pdf_page": 101,
+                  "theme": "التَّعَارُف",
+                  "text": "مَنْ هُوَ؟ - مَنْ هِيَ؟ - مِنْ أَيْنَ أَنْتَ؟ - أَنَا تِلْمِيْذ - هِيَ مُدَرِّسَة - نَحْنُ - الْاِسْتِفْهَام بِـ مَا / مَنْ / هَلْ / مِنْ أَيْنَ / كَيْفَ"
+                },
+                {
+                  "pdf_page": 101,
+                  "theme": "الْمَرَافِق الْمَدْرَسِيَّة",
+                  "text": "مَا هٰذَا؟ - ذٰلِكَ فَصْل - هذِهِ مَكْتَبَة - الْاِسْتِفْهَام بِـ أَيْنَ / إِلَى أَيْنَ / مِنْ أَيْنَ / مَنْ / لِمَنْ / مَاذَا"
+                },
+                {
+                  "pdf_page": 101,
+                  "theme": "الْمَدْرَسِيَّة وَالْأَلْوَان الْأَدَوَات",
+                  "text": "أَيْنَ الْقَلَم؟ - مَا لَوْنُ الْكِتَاب؟ - لَوْنُ الْكِتَاب أَسْوَدُ - قَلَمُكَ أَسْوَدُ"
+                },
+                {
+                  "pdf_page": 101,
+                  "theme": "الْعُنْوَان وَالسَّاعَة",
+                  "text": "وَاحِد - مَا عُنْوَانُكَ - كَمِ السَّاعَةُ الْآن - السَّاعَةُ الثَّانِيَة"
+                },
+                {
+                  "pdf_page": 101,
+                  "theme": "الْأَعْمَال الْيَوْمِيَّة",
+                  "text": "مَاذَا تَعْمَلُ؟ مَاذَا تَشْرَبُ؟ أَكْتُبُ الدَّرْس"
+                },
+                {
+                  "pdf_page": 101,
+                  "theme": "الْبَيْت",
+                  "text": "مَاذَا عَمِلْتَ؟ - لِمَاذَا قَرَأْتِ الْمَجَلَّة؟ - أَكَلْتُ الْخُبْزَ"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "الْهِوَايَة",
+                  "text": "ذَهَبَ مَحْمُوْد إِلَى الْمَدْرَسَةِ - يَسْمَعُ فَائِزٌ شَرْحَ الْمُدَرِّس"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "الرِّيَاضَة",
+                  "text": "يَلْعَبُ فَائِقٌ وَفَرِيْدٌ كُرَةَ الْقَدَمِ - تُرِيْدُ أَمِيْرَةٌ وَأَنِيْسَةٌ أَنْ تَذْهَبَا إِلَى الْمَسْبَحِ"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "الْمِهْنَة",
+                  "text": "أُرِيْدُ الذِّهَابَ إِلَى الْإِدَارَة"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "الصِّحَّة",
+                  "text": "فَحَصَ الطَّبِيْب الْمَرْضَى - الْمُمَرِّضُوْنَ يَذْهَبُوْنَ إِلَى الصَّيْدَلِيَّة"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "السَّنَةُ الْهِجْرِيَّةُ الْجَدِيْدَةُ",
+                  "text": "اِحْتَفَلَ الْمُسْلِمُوْنَ بِسَنَةٍ هِجْرِيَّةٍ جَدِيدَةٍ"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "الْحَفْلُ بِمَوْلِدِ الرَّسُوْل",
+                  "text": "مُحَمَّدٌ نَبِيٌّ - كَانَ مُحَمَّدٌ نَبِيًّا"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "الْعِيْدَانِ وَنُزُوْلُ الْقُرْآنِ",
+                  "text": "التَّلَامِيْذُ لَمْ يَجْتَمِعُوْا لِبَحْثِ الاِحْتِفَال"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "جَمَالُ الطَّبِيْعَة",
+                  "text": "اُنْظُرْ - اُنْظُرَا – اُنْظُرُوْا"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "خَالِقُ الْعَالَم",
+                  "text": "اللّٰهُ الذِّي خَلَقَ الْعَالَم"
+                },
+                {
+                  "pdf_page": 102,
+                  "theme": "الْحِفَاظُ عَلَى الْبِيْئَةِ",
+                  "text": "جَاكَرْتَا أَشْهَرُ الْمُدُن فِيْ بَلَدِنَا"
+                }
+              ],
+              "review_notes": [
+                "Theme 3 is printed in the order 'الْمَدْرَسِيَّة وَالْأَلْوَان الْأَدَوَات' (PDF p. 101; the text layer has the same order). The expected order is 'الْأَدَوَات الْمَدْرَسِيَّة وَالْأَلْوَان'; likely a source error. Kept as printed.",
+                "Theme 4 patterns start with a lone 'وَاحِد' (PDF p. 101), apparently the end of a pattern that is not printed. Kept as printed.",
+                "Theme 2: 'هذِهِ' is printed without the dagger alif (PDF p. 101), while 'هٰذَا' and 'ذٰلِكَ' on the same line have it. Kept as printed.",
+                "Theme 9: 'الذِّهَابَ' is printed with shadda and kasra on the dhal (PDF p. 102); the standard vocalisation is 'الذَّهَابَ'. Confirm against the page image.",
+                "Theme 15: 'الذِّي' is printed with shadda and kasra on the dhal (PDF p. 102); the standard form is 'الَّذِي' (shadda on the lam). Kept as printed.",
+                "Themes 7 and 16: the printed patterns ('ذَهَبَ مَحْمُوْد إِلَى الْمَدْرَسَةِ ...', 'جَاكَرْتَا أَشْهَرُ الْمُدُن فِيْ بَلَدِنَا') do not relate to the theme (hobby, protecting the environment). Content as printed; for the reviewer.",
+                "Separators are as printed: ' - ' between patterns, ' / ' between question words, one en dash in theme 14, and no separator in theme 5."
+              ]
+            },
+            {
+              "element": "Keterampilan Bahasa",
+              "sub_element": null,
+              "pdf_pages": "102",
+              "text": "Menerapkan komponen bahasa melalui keterampilan bahasa, yaitu menyimak, berbicara, membaca, memirsa, menulis, dan mempresentasikan. Proses ini dilakukan dengan cara mengidentifikasi informasi secara tersurat dan tersirat dari wacana lisan, mengaplikasi wacana lisan, menganalisis teks visual atau multimodal, dan memproduksi gagasan secara tertulis dan/atau lisan tentang tema dan pola kalimat tersebut."
+            }
+          ],
+          "raw_text": ")4. Fase D (Umumnya untuk kelas VII, VIII, dan IX MTs\nPada akhir fase D, murid memiliki kemampuan sebagai berikut.\n4.1. Komponen Bahasa\nMenganalisis kosa kata, pola kalimat, dan wacana tentang:\n● الت َعا ُرف َّ dengan pola kalimat\nَ ََ ْ َ َ\nَم ْن ُه َو؟ َ -م ْن ِه َي؟ ِ -م ْن أ ْي َن أ ْن َت؟ -أنا ِتل ِم ْيذ ِ -ه َي ُم َد ِر َسة -ن ْح ُن -\nَ َ َ ْ\nاال ْس ِت ْف َهام ِبـ َما َ /م ْن َ /ه ْل ِ /م ْن أ ْي َن /ك ْيف ِ\nَْ َْ\n● dengan pola kalimatاْل َرا ِفق اْل ْد َر ِس َّية\nَ َ َ ْ ْ ٰ َ َ َ ٰ َ\nهذ ِه َمك َت َبة -ا ِال ْس ِت ْف َهام ِبـ أ ْي َن ِ /إلى أ ْي َن ِ /م ْن ِ - ل ص ْ ف ك ل ِ ذ - ا؟ ذ ما ه\nَ َ َ\nأ ْي َن َ /م ْن ِْ /ل ْن َ /ماذا\nَ َ ْ َ ْ َ َّ َ ْ َ ْ َ ْ َ\n● dengan pola kalimatاْلدر ِسية واْللوان اْلدوات\nََ َ َ َ ُ ْ َ ُ ْ َ ْ َ\nأ ْي َن ال َقلم؟ َ -ما ل ْون ال ِك َتاب؟ -ل ْون ال ِك َتاب أ ْس َو ُد -قل ُم َك أ ْس َو ُد\n● اعة الس َ ْ dengan pola kalimatال ُع ْن َوان َو َّ\nَّ َ ُ َّ َّ َ ُ ْ َ\nاعة الثا ِن َية اعة اْلن -الس َو ِاحد َ -ما ُع ْن َو ُان َك -ك ِم الس\nْ َْ\n● dengan pola kalimatاْل ْع َمال ال َي ْو ِم َّية\nالد ْرس َم َاذا َت ْع َم ُل؟ َم َاذا َت ْش َر ُب؟ َأ ْك ُت ُب َّ\nْ\n● dengan pola kalimatال َب ْيت\nاْل َج َّلة؟ َ -أ َك ْل ُت ْال ُخ ْبزَ\nَ َ َ ْ َ َ َ َ َْ ْ َ\nماذا ع ِملت؟ ِْ -لاذا قرأ ِت\nْ\n● ال ِه َو َايةdengan pola kalimat\nُْ َ َ َْ َ َ\nَي ْس َم ُع فا ِئ ٌز ش ْر َح اْل َد ِرس- ذ َه َب َم ْح ُم ْود ِإلى اْل ْد َر َس ِة\nَ َ dengan pola kalimat\n● الرياضة ِ\nَ ْ َْ َ َ َ ْ َ ْ َ ٌ َ ْ ََ ٌ َ ْ َ ُ ْ ُ َ َ ْ َ َ ُ ٌ ْ َ َ ٌ َ ُ َ َْ\nت ِريد أ ِميرة وأ ِنيسة أن تذهبا ِإلى اْلسب ِح- يلعب فا ِئق وف ِريد كرة القد ِم\nْ ْ َ َ َ ُْ ُ\n● ِاْل ْه َنةdengan pola kalimat اْل َدا َرة ِ الذهاب ِإلى ِ أ ِريد\n● الصحة\nَّ\nِ dengan pola kalimat\nالص ْي َد ِل َّية ُ ْاْلُ َمر- الطب ْيب ْاْلَ ْر َض ى\nَّ ض ْو َن َي ْذ َه ُب ْو َن إ َلى َّ َ َ َ\nفحص\nِ ِ ِ\nُ َ ْ َ ْ ُ َّ ْ ْ ُ َ َّ\n● السنة ال ِهج ِرية الج ِديدةdengan pola kalimat\nَ ُ\nِا ْح َت َف َل اْل ْس ِل ُم ْون ِب َس َنة ِه ْج ِرَّية َج ِد َيدة\nْ ُ َّ َْ ُ َْ ْ\n● الحفل ِبمو ِل ِد الرسولdengan pola kalimat\nَ\nان ُم َح َّم ٌد ن ِب ًّيا َ َك- ُم َح َّم ٌد َنبي\nِ\nْ ُ ْ ُ َُُْ َ ْ ْ\n● آن ِ ال ِعيد ِان ونزول القرdengan pola kalimat\nَ ُ َ َّ\nاال ْح ِت َفال َ\nِ التَل ِم ْيذ ل ْم َي ْجت ِم ُع ْوا ِل َب ْح ِث\nَّ ُ َ َ ُ ُ ُ ُ ُ ُ\n● ال الط ِب ْي َعة جمdengan pola kalimat ا ْنظ َرا – ا ْنظ ُر ْوا- ا ْنظ ْر\nَ َْ ُ َ َ َ ْ َ ََ ُ\n● الق العالم ِ خdengan pola kalimat الذي خلق العالم ِ للا\nَْ ْ ََ ُ َ ْ\n● ال ِحفاظ على ال ِبيئ ِةdengan pola kalimat\nَ َ ُْ ْ َ َ َ\nَجاك ْرتا أش َه ُر اْل ُدن ِف ْي َبل ِدنا\n4.2. Keterampilan Bahasa\nMenerapkan komponen bahasa melalui keterampilan bahasa, yaitu\nmenyimak, berbicara, membaca, memirsa, menulis, dan\nmempresentasikan. Proses ini dilakukan dengan cara\nmengidentifikasi informasi secara tersurat dan tersirat dari\nwacana lisan, mengaplikasi wacana lisan, menganalisis teks visual\natau multimodal, dan memproduksi gagasan secara tertulis\ndan/atau lisan tentang tema dan pola kalimat tersebut."
+        }
+      ]
+    }
+  ]
+}
