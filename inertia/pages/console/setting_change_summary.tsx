@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react'
+import { Form, Link, router, usePage } from '@inertiajs/react'
 import {
   ChangeRow,
   ChangeWarning,
@@ -14,7 +14,8 @@ import { Alert, AlertActions, AlertDescription, AlertTitle } from '~/components/
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
 import { Textarea } from '~/components/ui/textarea'
-import { formatNumber } from '~/lib/format'
+import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
+import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
 
 type Route = 'owner_confirm' | 'pending_owner' | 'pending_principal' | 'apply'
@@ -67,6 +68,7 @@ type Item = {
 type SkipReason =
   | 'unknown_key'
   | 'not_portable'
+  | 'no_right'
   | 'scope_not_found'
   | 'invalid_value'
   | 'no_change'
@@ -75,6 +77,10 @@ type SkipReason =
 /** The usulan was built from an imported setting package (RS-73 part f). */
 type PackageImport = {
   packageId: number
+  /** When the package was exported (ISO). */
+  createdAt: string
+  /** `APP_ENV` of the server that exported it (`staging` in practice). */
+  sourceEnv: string
   skipped: { key: string; scopeCode: string | null; scopeLevel: string; reason: SkipReason }[]
 }
 
@@ -252,18 +258,30 @@ export default function SettingChangeSummary({
   )
 }
 
-/** The usulan comes from a package: it waits for Pemilik, and what was left out. */
+/**
+ * The usulan comes from a package: where and when it was made, that it
+ * waits for Pemilik, and what was left out.
+ */
 function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
   const t = useT()
+  const { messages } = usePage().props
   const settingName = useSettingName()
   const scopeText = useScopeText()
-  const { skipped } = packageImport
+  const { skipped, createdAt, sourceEnv } = packageImport
+  const source = messages[`setting_packages.summary.source_env.${sourceEnv}`] ?? sourceEnv
 
   return (
     <>
       <Alert variant="info" icon="packages" role="status" data-testid="package-note">
         <AlertTitle>{t('setting_packages.summary.package_title')}</AlertTitle>
         <AlertDescription>
+          <p data-testid="package-origin">
+            {t('setting_packages.summary.package_origin', {
+              source,
+              date: formatDate(toJakartaDate(createdAt)),
+              time: formatTime(createdAt),
+            })}
+          </p>
           <p>{t('setting_packages.summary.package_note')}</p>
         </AlertDescription>
       </Alert>
