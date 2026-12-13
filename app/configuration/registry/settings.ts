@@ -46,4 +46,17 @@ export const settingsEntries: SettingEntry[] = [
     group: 'settings',
     cacheTtl: 0,
   },
+  {
+    // D-561: staff changes wait for Pemilik's approval; Pemilik may turn that off.
+    key: 'approvals.staff_changes_need_owner',
+    type: { kind: 'boolean' },
+    default: true,
+    levels: ['global'],
+    lockable: false,
+    changeBy: {},
+    ownerOnly: true,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+  },
 ]

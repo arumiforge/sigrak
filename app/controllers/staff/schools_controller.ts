@@ -46,7 +46,12 @@ export default class SchoolsController {
     const schools = await staffReadTransaction(async (trx) => {
       const query = trx
         .from('schools as s')
-        .select('s.id', 's.name', 's.npsn', 's.level', 's.trial_days')
+        .select('s.id', 's.name', 's.npsn', 's.level')
+        .select(
+          trx.raw(
+            `(SELECT (v.value #>> '{}')::int FROM setting_values v WHERE v.key = 'trial.default_days' AND v.level = 'school' AND v.school_id = s.id) AS trial_days`
+          )
+        )
         .select(
           trx.raw(
             `(SELECT count(*)::int FROM school_memberships m WHERE m.school_id = s.id AND m.status = 'active') AS members`

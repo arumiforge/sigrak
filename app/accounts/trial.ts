@@ -107,8 +107,13 @@ function latest(dates: (DateTime | null)[]) {
 async function schoolTrials(userId: number, client?: QueryClientContract) {
   const read = async (trx: QueryClientContract) => {
     const result = await trx.rawQuery(
-      `SELECT s.trial_days, s.trial_extended_until, s.beta_ends_at FROM school_memberships m
+      // The school level of `trial.default_days` (RS-73 part b): row-level security lets a
+      // member read the school values of their own active schools.
+      `SELECT (v.value #>> '{}')::int AS trial_days, s.trial_extended_until, s.beta_ends_at
+         FROM school_memberships m
          JOIN schools s ON s.id = m.school_id
+         LEFT JOIN setting_values v
+           ON v.key = 'trial.default_days' AND v.level = 'school' AND v.school_id = s.id
         WHERE m.user_id = ? AND m.status = 'active'`,
       [userId]
     )
