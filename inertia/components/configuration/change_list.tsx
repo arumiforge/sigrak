@@ -289,24 +289,24 @@ export function RequestCard({
           )}
 
           {request.items.length > 0 && (
-          <ul className="divide-y rounded-lg border bg-background px-3 py-3">
-            {request.items.map((item, index) => (
-              <ChangeRow
-                key={`${item.key}-${index}`}
-                settingKey={item.key}
-                target={item.target}
-                current={item.old}
-                next={item.next}
-                clears={item.clears}
-                locked={item.locked}
-                notes={
-                  item.moved ? (
-                    <ChangeWarning>{t('configuration.approvals.moved')}</ChangeWarning>
-                  ) : undefined
-                }
-              />
-            ))}
-          </ul>
+            <ul className="divide-y rounded-lg border bg-background px-3 py-3">
+              {request.items.map((item, index) => (
+                <ChangeRow
+                  key={`${item.key}-${index}`}
+                  settingKey={item.key}
+                  target={item.target}
+                  current={item.old}
+                  next={item.next}
+                  clears={item.clears}
+                  locked={item.locked}
+                  notes={
+                    item.moved ? (
+                      <ChangeWarning>{t('configuration.approvals.moved')}</ChangeWarning>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </ul>
           )}
 
           {request.decisionNote && (

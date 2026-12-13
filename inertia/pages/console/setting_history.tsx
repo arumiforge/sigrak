@@ -129,7 +129,9 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
             </p>
           )}
           {version.secret && (
-            <p className="text-sm text-muted-foreground">{t('configuration.history.secret_note')}</p>
+            <p className="text-sm text-muted-foreground">
+              {t('configuration.history.secret_note')}
+            </p>
           )}
         </div>
       ),
@@ -280,7 +282,13 @@ function RestoreButton({
   return (
     <Form action={path} method="post">
       {({ processing }) => (
-        <Button type="submit" size="sm" variant={variant} disabled={processing} data-testid={testId}>
+        <Button
+          type="submit"
+          size="sm"
+          variant={variant}
+          disabled={processing}
+          data-testid={testId}
+        >
           <Icon name="undo" size={16} />
           {label}
         </Button>
