@@ -4,6 +4,7 @@ import { EXTRACURRICULAR_BASE_CODE } from '#layers/domains/extracurricular_impor
 import { PackageChoices } from '#layers/package_choices'
 import { AreaProposals, SchoolProposals } from '#layers/proposals'
 import { LayerResolver } from '#layers/resolver/layer_resolver'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 import { loadStaffAccess } from '#staff/access'
 import { SchoolContext } from '#tenancy/school_context'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
@@ -127,7 +128,7 @@ export async function seedSchoolCalendars(ctx: SeedContext) {
         school_id: school.id,
         line: 'all',
         kind: 'school',
-        levels: ['sd', 'mi'],
+        levels: [...SCHOOL_LEVELS],
         name: 'Perubahan sekolah',
         status: 'active',
         applies_from_school_year: current.name,

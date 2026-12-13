@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
+import Region from '#models/region'
 import {
   finalGrade,
   firstGrade,
@@ -76,6 +77,106 @@ test.group('Levels | reference', (group) => {
       )
       assert.deepEqual(levels.rows, rows.schoolLevels)
       assert.deepEqual(phases.rows, rows.curriculumPhases)
+    } finally {
+      await trx.rollback()
+    }
+  })
+
+  test("the migration turns existing 'both', 'sd' and 'mi' rows into level arrays", async ({
+    assert,
+  }) => {
+    // Runs the migration's own statements for subjects, layer packages and
+    // proposals: subjects and packages on temporary tables in the shape
+    // before the migration (they shadow the real ones in this transaction),
+    // proposals on the real table, so its guard trigger runs too.
+    await layerFixtures()
+    const staff = await createStaff(['content'])
+    const kudus = await Region.findByOrFail('kemendagriCode', '33.19')
+    const recorded = await migrationSql()
+    const statements = recorded.filter((sql) =>
+      /^(ALTER TABLE (subjects|layer_packages)\s|UPDATE layer_proposals\s)/.test(sql.trim())
+    )
+    assert.lengthOf(statements, 7)
+    const trx = await db.connection('owner').transaction()
+    try {
+      await trx.rawQuery(`
+        CREATE TEMPORARY TABLE subjects (
+          code text PRIMARY KEY,
+          school_level varchar(4) NOT NULL,
+          CONSTRAINT subjects_school_level_check CHECK (school_level IN ('sd', 'mi', 'both'))
+        ) ON COMMIT DROP`)
+      await trx.rawQuery(`
+        CREATE TEMPORARY TABLE layer_packages (
+          code text PRIMARY KEY,
+          level_scope varchar(4) NOT NULL DEFAULT 'both',
+          CONSTRAINT layer_packages_level_scope_check CHECK (level_scope IN ('sd', 'mi', 'both'))
+        ) ON COMMIT DROP`)
+      for (const table of ['subjects', 'layer_packages']) {
+        const column = table === 'subjects' ? 'school_level' : 'level_scope'
+        await trx.rawQuery(
+          `INSERT INTO ${table} (code, ${column}) VALUES ('BOTH', 'both'), ('SD', 'sd'), ('MI', 'mi')`
+        )
+      }
+      const proposal = (action: string, payload: object) => ({
+        domain: 'extracurricular',
+        target_layer: 'regency',
+        region_id: kudus.id,
+        action,
+        item_key: action === 'create_package' ? null : 'X-1',
+        payload: JSON.stringify(payload),
+        status: 'submitted',
+        proposed_by_staff_id: staff.id,
+        submitted_at: new Date(),
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      const fields = {
+        kind: 'official',
+        name: 'Uji',
+        line: 'all',
+        applies_from_school_year: '2026/2027',
+      }
+      const ids = (await trx
+        .table('layer_proposals')
+        .insert([
+          proposal('create_package', { ...fields, level_scope: 'both' }),
+          proposal('create_package', { ...fields, level_scope: 'mi' }),
+          proposal('create_package', { ...fields, levels: ['sd'] }),
+          proposal('revise', { level_scope: 'both' }),
+        ])
+        .returning('id')) as { id: number }[]
+
+      for (const sql of statements) await trx.rawQuery(sql)
+
+      const levelsOf = async (table: string) => {
+        const result = await trx.rawQuery(`SELECT code, levels FROM pg_temp.${table} ORDER BY code`)
+        return result.rows
+      }
+      const expected = [
+        { code: 'BOTH', levels: ['sd', 'mi'] },
+        { code: 'MI', levels: ['mi'] },
+        { code: 'SD', levels: ['sd'] },
+      ]
+      assert.deepEqual(await levelsOf('subjects'), expected)
+      assert.deepEqual(await levelsOf('layer_packages'), expected)
+
+      const payloads = await trx
+        .from('layer_proposals')
+        .whereIn(
+          'id',
+          ids.map((row) => row.id)
+        )
+        .orderBy('id')
+        .select('payload')
+      assert.deepEqual(
+        payloads.map((row: { payload: object }) => row.payload),
+        [
+          { ...fields, levels: ['sd', 'mi'] },
+          { ...fields, levels: ['mi'] },
+          { ...fields, levels: ['sd'] },
+          { level_scope: 'both' },
+        ]
+      )
     } finally {
       await trx.rollback()
     }

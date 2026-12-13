@@ -21,8 +21,12 @@ import { APP_ROLE } from '#tenancy/database_roles'
  *   checked by a trigger against `school_levels`; an empty array still
  *   means "every level" where it did before.
  * - `phase` columns reference `curriculum_phases`; `grade BETWEEN 1 AND
- *   6` becomes 1–12, and a trigger keeps a class's grade inside the
- *   grade range of its school's level.
+ *   6` becomes 1–12, and triggers keep a class's grade inside the
+ *   grade range of its school's level, on both sides: a class needs a
+ *   school with a level, and a school's level cannot change while it
+ *   has classes outside the new range.
+ * - Pending `create_package` proposals get `levels` in their payload
+ *   in place of `level_scope`, as the packages do.
  *
  * Column type changes use ALTER ... USING, which rewrites rows without
  * firing row triggers (the layer guards stay quiet). RLS on the existing
@@ -136,6 +140,18 @@ export default class extends BaseSchema {
     `)
     this.schema.raw(`ALTER TABLE layer_packages RENAME COLUMN level_scope TO levels`)
 
+    // Pending package proposals carry the package fields in their payload;
+    // approval re-validates them, so `level_scope` becomes `levels` there
+    // too. The proposal guard only checks the region, which stays as it is.
+    this.schema.raw(`
+      UPDATE layer_proposals
+         SET payload = (payload - 'level_scope') || jsonb_build_object('levels',
+               CASE payload->>'level_scope'
+                 WHEN 'both' THEN '["sd", "mi"]'::jsonb
+                 ELSE jsonb_build_array(payload->>'level_scope') END)
+       WHERE action = 'create_package' AND payload -> 'level_scope' IS NOT NULL
+    `)
+
     for (const table of ['subjects', 'layer_packages']) {
       this.schema.raw(`
         ALTER TABLE ${table} ADD CONSTRAINT ${table}_levels_check
@@ -181,7 +197,7 @@ export default class extends BaseSchema {
     }
     this.schema.raw(`
       CREATE FUNCTION classes_grade_in_level() RETURNS trigger
-      LANGUAGE plpgsql SET search_path = public, pg_temp
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
       AS $$
       DECLARE
         level_code text;
@@ -189,9 +205,14 @@ export default class extends BaseSchema {
         last_grade smallint;
       BEGIN
         SELECT l.code, l.first_grade, l.last_grade INTO level_code, first_grade, last_grade
-          FROM schools s JOIN school_levels l ON l.code = s.level
+          FROM schools s LEFT JOIN school_levels l ON l.code = s.level
          WHERE s.id = NEW.school_id;
-        IF FOUND AND NEW.grade NOT BETWEEN first_grade AND last_grade THEN
+        IF NOT FOUND OR level_code IS NULL THEN
+          RAISE EXCEPTION 'new row for relation "classes" violates check constraint "classes_grade_level_check": school % has no level',
+            NEW.school_id
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'classes_grade_level_check';
+        END IF;
+        IF NEW.grade NOT BETWEEN first_grade AND last_grade THEN
           RAISE EXCEPTION 'new row for relation "classes" violates check constraint "classes_grade_level_check": grade % is outside level % (% to %)',
             NEW.grade, level_code, first_grade, last_grade
             USING ERRCODE = 'check_violation', CONSTRAINT = 'classes_grade_level_check';
@@ -205,9 +226,44 @@ export default class extends BaseSchema {
         BEFORE INSERT OR UPDATE OF grade, school_id ON classes
         FOR EACH ROW EXECUTE FUNCTION classes_grade_in_level()
     `)
+
+    // The other side: a school keeps its level while it has classes outside
+    // the new level's grades.
+    this.schema.raw(`
+      CREATE FUNCTION schools_level_fits_classes() RETURNS trigger
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
+      AS $$
+      DECLARE
+        outside smallint;
+        first_grade smallint;
+        last_grade smallint;
+      BEGIN
+        SELECT l.first_grade, l.last_grade INTO first_grade, last_grade
+          FROM school_levels l WHERE l.code = NEW.level;
+        SELECT c.grade INTO outside
+          FROM classes c
+         WHERE c.school_id = NEW.id
+           AND (first_grade IS NULL OR c.grade NOT BETWEEN first_grade AND last_grade)
+         LIMIT 1;
+        IF FOUND THEN
+          RAISE EXCEPTION 'new row for relation "schools" violates check constraint "schools_level_classes_check": a class in grade % is outside level %',
+            outside, NEW.level
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'schools_level_classes_check';
+        END IF;
+        RETURN NEW;
+      END
+      $$
+    `)
+    this.schema.raw(`
+      CREATE TRIGGER schools_level_fits_classes
+        BEFORE UPDATE OF level ON schools
+        FOR EACH ROW WHEN (NEW.level IS DISTINCT FROM OLD.level)
+        EXECUTE FUNCTION schools_level_fits_classes()
+    `)
   }
 
   async down() {
+    this.schema.raw('DROP FUNCTION IF EXISTS schools_level_fits_classes() CASCADE')
     this.schema.raw('DROP FUNCTION IF EXISTS classes_grade_in_level() CASCADE')
     this.schema.raw('DROP FUNCTION IF EXISTS school_levels_known() CASCADE')
     this.schema.raw('DROP TABLE IF EXISTS curriculum_phases, school_levels CASCADE')

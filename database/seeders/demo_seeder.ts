@@ -4,6 +4,7 @@ import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { withOwnerConnection } from '#tenancy/owner_connection'
 import { OWNER_CONNECTION } from '#tenancy/database_roles'
 import { DateTime } from 'luxon'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 import db from '@adonisjs/lucid/services/db'
 import Region from '#models/region'
 import School from '#models/school'
@@ -221,7 +222,7 @@ export default class DemoSeeder extends BaseSeeder {
         school_id: school.id,
         line: 'all',
         kind: 'school',
-        levels: ['sd', 'mi'],
+        levels: [...SCHOOL_LEVELS],
         name: 'Perubahan sekolah',
         status: 'active',
         applies_from_school_year: '2026/2027',
