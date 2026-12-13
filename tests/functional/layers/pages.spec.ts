@@ -245,7 +245,7 @@ test.group('Layers | pages', (group) => {
       kind: 'local_agreement',
       name: 'Kesepakatan K3S Kudus',
       line: 'all',
-      level_scope: 'both',
+      levels: ['sd', 'mi'],
       applies_from_school_year: '2026/2027',
       evidence_document: 'Notulen K3S Kudus',
       evidence_pages: '1, 2',

@@ -221,7 +221,7 @@ export default class DemoSeeder extends BaseSeeder {
         school_id: school.id,
         line: 'all',
         kind: 'school',
-        level_scope: 'both',
+        levels: ['sd', 'mi'],
         name: 'Perubahan sekolah',
         status: 'active',
         applies_from_school_year: '2026/2027',

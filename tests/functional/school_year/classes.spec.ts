@@ -411,6 +411,37 @@ test.group('School year | classes and teaching assignments', (group) => {
     assert.isAbove(page.inertiaProps.subjects.length, 0)
   })
 
+  test('a grade outside the school level is refused (levels.json, D-618)', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Jenjang')
+    const year = await createYear(school)
+    const operator = await signInAs(client, school)
+
+    const list = await inertiaPage(client, operator, `/kelas?tahun=${year.publicId}`)
+    assert.deepEqual(list.inertiaProps.grades, [1, 2, 3, 4, 5, 6])
+
+    const { session } = await addClass(client, operator, year.publicId, {
+      class_name: '7A',
+      grade: 7,
+    })
+    const page = await inertiaPage(client, session, `/kelas?tahun=${year.publicId}`)
+    assert.equal(page.inertiaProps.errors.grade, 'Pilih kelas 1 sampai 6.')
+    assert.lengthOf(await classesOf(school, year), 0)
+
+    // The database refuses it too.
+    await assert.rejects(
+      () => createClass(school, year, { name: '7A', grade: 7 }),
+      /classes_grade_level_check/
+    )
+    const fine = await createClass(school, year, { name: '6A', grade: 6 })
+    await assert.rejects(
+      () => db.connection('owner').from('classes').where('id', fine.id).update({ grade: 7 }),
+      /classes_grade_level_check/
+    )
+  })
+
   test('deleting a class removes its teaching assignments', async ({ client, assert }) => {
     const school = await createSchool('SD Hapus')
     const year = await createYear(school)

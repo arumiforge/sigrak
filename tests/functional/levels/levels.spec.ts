@@ -1,0 +1,148 @@
+import { readFileSync } from 'node:fs'
+import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
+import {
+  finalGrade,
+  firstGrade,
+  gradesOf,
+  gradesOfPhase,
+  levelsFile,
+  offeredLevels,
+  parseLevelReference,
+  phaseOfGrade,
+  phasesOf,
+} from '#levels/level_service'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
+import { scopeValidator } from '#staff/validators'
+import { createStaff, setStaffRoles } from '#tests/helpers'
+import { levelRows } from '#tests/levels'
+import { addItems, createPackage, keys, layerFixtures, resolveFor } from '#tests/layers'
+import { ClassSubjects } from '../../../app/school_year/class_subjects.js'
+import { useCurriculum } from '../school_year/fixtures.js'
+
+/**
+ * The level reference (D-618): `levels.json` and the `school_levels`
+ * and `curriculum_phases` rows agree, the level service reads the
+ * grades and phases from it, unknown levels are refused, and a row
+ * for several levels is found for each of them.
+ */
+test.group('Levels | reference', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+
+  test('levels.json equals the school_levels and curriculum_phases rows', async ({ assert }) => {
+    const owner = db.connection('owner')
+    const rows = levelRows()
+    const levels = await owner
+      .from('school_levels')
+      .select('code', 'first_grade', 'last_grade', 'final_grade', 'offered', 'sort')
+      .orderBy('sort')
+    const phases = await owner
+      .from('curriculum_phases')
+      .select('code', 'first_grade', 'last_grade')
+      .orderBy('code')
+    assert.deepEqual(levels, rows.schoolLevels)
+    assert.deepEqual(phases, rows.curriculumPhases)
+    assert.deepEqual(
+      levels.map((row: { code: string }) => row.code),
+      [...SCHOOL_LEVELS]
+    )
+
+    // Every grade of a level sits in exactly one of its phases.
+    const file = parseLevelReference(JSON.parse(readFileSync(levelsFile(), 'utf8')))
+    for (const level of file.levels) {
+      const covered = level.phases.flatMap((phase) => gradesOfPhase(phase))
+      assert.deepEqual(covered, gradesOf(level.code), level.code)
+    }
+  })
+
+  test('the level service gives grades, final grade and phases per level', ({ assert }) => {
+    assert.deepEqual(offeredLevels(), ['sd', 'mi'])
+    assert.deepEqual(gradesOf('sd'), [1, 2, 3, 4, 5, 6])
+    assert.deepEqual(gradesOf('mts'), [7, 8, 9])
+    assert.equal(firstGrade('smp'), 7)
+    assert.equal(finalGrade('mi'), 6)
+    assert.equal(finalGrade('smp'), 9)
+    assert.deepEqual(phasesOf('sd'), ['A', 'B', 'C'])
+    assert.deepEqual(phasesOf('smp'), ['D'])
+    assert.equal(phaseOfGrade(5), 'C')
+    assert.equal(phaseOfGrade(8), 'D')
+    assert.deepEqual(gradesOfPhase('B'), [3, 4])
+  })
+
+  test('an unknown level in a staff scope is refused by the form and the database', async ({
+    assert,
+  }) => {
+    await assert.rejects(() => scopeValidator.validate({ levels: ['sma'] }))
+    const valid = await scopeValidator.validate({ levels: ['smp', 'mi'] })
+    assert.deepEqual(valid.levels, ['smp', 'mi'])
+
+    const staff = await createStaff(['content'])
+    await assert.rejects(
+      () =>
+        db
+          .connection('owner')
+          .from('staff_role_assignments')
+          .where('staff_user_id', staff.id)
+          .update({ levels: ['sd', 'sma'] }),
+      /staff_role_assignments_levels_known/
+    )
+    await setStaffRoles(staff, ['content'], { levels: ['mts'] })
+    assert.deepEqual(staff.roleAssignments[0].levels, ['mts'])
+  })
+
+  test('an unknown level is refused on schools and layer packages', async ({ assert }) => {
+    await assert.rejects(
+      () => createPackage({ layer: 'national', levels: ['sd', 'sma' as 'sd'] }),
+      /layer_packages_levels_known/
+    )
+    await assert.rejects(
+      () => createPackage({ layer: 'national', levels: [] }),
+      /layer_packages_levels_check/
+    )
+    const { sdJati } = await layerFixtures()
+    await assert.rejects(
+      () => db.connection('owner').from('schools').where('id', sdJati.id).update({ level: 'sma' }),
+      /schools_level_foreign/
+    )
+  })
+
+  test('a package for SD and MI reaches both; one for SD only skips MI', async ({ assert }) => {
+    const { sdJati, miJati } = await layerFixtures()
+    await addItems(await createPackage({ layer: 'national', levels: ['sd', 'mi'] }), [
+      { key: 'BOTH' },
+    ])
+    await addItems(await createPackage({ layer: 'national', levels: ['sd'] }), [{ key: 'SD-ONLY' }])
+    const sd = await resolveFor(sdJati)
+    const mi = await resolveFor(miJati)
+    assert.deepEqual(keys(sd.items), ['BOTH', 'SD-ONLY'])
+    assert.deepEqual(keys(mi.items), ['BOTH'])
+  })
+})
+
+test.group('Levels | subjects for several levels', (group) => {
+  useCurriculum(group)
+
+  test('a subject for SD and MI is listed for both; level subjects stay apart', async ({
+    assert,
+  }) => {
+    const codes = async (level: 'sd' | 'mi') => {
+      const list = await new ClassSubjects().forGrade(
+        { level, regionProvince: null },
+        '2026/2027',
+        4
+      )
+      return list.subjects.map((subject) => subject.code)
+    }
+    const sd = await codes('sd')
+    const mi = await codes('mi')
+    for (const code of ['BIN', 'MTK', 'PP']) {
+      assert.include(sd, code)
+      assert.include(mi, code)
+    }
+    assert.include(sd, 'PAI')
+    assert.notInclude(mi, 'PAI')
+    assert.include(mi, 'QH')
+    assert.notInclude(sd, 'QH')
+  })
+})

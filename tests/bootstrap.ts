@@ -44,8 +44,21 @@ export const configureSuite: Config['configureSuite'] = (suite) => {
     const { settings } = await import('#configuration/settings')
     settings.clearCache()
   }
-  suite.onGroup((group) => group.each.setup(clearSettings))
-  suite.onTest((test) => test.setup(clearSettings))
+  // A truncate empties the level reference tables too (D-618): put the
+  // rows from levels.json back before each test.
+  const restoreLevels = async () => {
+    const { restoreLevelRows } = await import('#tests/levels')
+    await restoreLevelRows()
+  }
+  suite.onGroup((group) => {
+    group.setup(restoreLevels)
+    group.each.setup(clearSettings)
+    group.each.setup(restoreLevels)
+  })
+  suite.onTest((test) => {
+    test.setup(clearSettings)
+    test.setup(restoreLevels)
+  })
   if (['browser', 'functional', 'e2e'].includes(suite.name)) {
     return suite.setup(() => testUtils.httpServer().start())
   }

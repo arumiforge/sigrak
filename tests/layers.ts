@@ -14,6 +14,7 @@ import { LayerResolver, type ResolveOptions } from '#layers/resolver/layer_resol
 import type { Force, ItemShape, Layer, Line, PackageKind } from '#layers/types'
 import { createSchoolIn, region, seedJawaTengah } from '#tests/regions'
 import { asSchool } from '#tests/tenancy'
+import type { SchoolLevel } from '#levels/school_levels'
 
 /**
  * Test helpers for the layer model (R1-07): the §11.3 fixtures and a
@@ -62,7 +63,7 @@ export interface PackageFields {
   from?: string
   to?: string | null
   effectiveOn?: string | null
-  levelScope?: 'sd' | 'mi' | 'both'
+  levels?: SchoolLevel[]
   name?: string
 }
 
@@ -94,7 +95,7 @@ export async function createPackage(fields: PackageFields) {
       school_id: fields.school?.id ?? null,
       line: fields.line ?? 'all',
       kind,
-      level_scope: fields.levelScope ?? 'both',
+      levels: fields.levels ?? ['sd', 'mi'],
       name: fields.name ?? `Paket ${code}`,
       status: fields.status ?? 'active',
       applies_from_school_year: fields.from ?? YEAR,
