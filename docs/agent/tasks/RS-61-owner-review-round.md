@@ -38,15 +38,23 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 
 ## Done when (part a)
 
-- [ ] Review sheets written and the owner's answers recorded
+- [x] Review sheets written and the owner's answers recorded (2026-12-13, D-622)
 - [ ] P2-09 data PR: changes applied, qa and security reports, owner confirms
 - [ ] P2-10 data PR: same
 - [ ] P2-09 and P2-10 rows removed from `PROGRESS.md` once approved
 
 ## Interview (part a)
 
-| # | Question | Answer | Recorded in |
+| Round | Question | Answer | Recorded in |
 |---|---|---|---|
+| 1 | P2-09: approve the five SD religion sets now as `Pemilik SIGRAK`? | Yes, approve now | data PR P2-09 |
+| 1 | P2-09: book page numbers are empty | May stay empty, Tim Validasi fills them later | D-622 |
+| 1 | P2-09: Bali-centred Hindu examples | Keep; teachers adapt, Tim Validasi adds other regions later | task file |
+| 1 | P2-09: 岳飛 in traditional characters, the rest simplified | Make it 岳飞, then approve | data PR P2-09 |
+| 2 | P2-10: approve the five MI sets now (book pages empty, verses and hadiths as themes only, Fikih grades 1–2 Ibadah only)? | Yes, approve now | data PR P2-10, D-622 |
+| 2 | P2-10: order of the short surahs in QH grades 1–4 | Accept the drafted order; Tim Validasi checks it against the BTU later | task file |
+| 2 | P2-10: SKI grade 5 fokus "Perjanjian Hudaibiyah" and "Fathu Makkah" | Keep | task file |
+| 2 | P2-10: sign off the MI CP (SK Dirjen Pendis 9941/2025) too? | Yes | data PR P2-10, D-622 |
 
 ## Next session
 
