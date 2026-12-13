@@ -1,12 +1,13 @@
 import { Exception } from '@adonisjs/core/exceptions'
 import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
-import type StaffUser from '#models/staff_user'
+import StaffUser from '#models/staff_user'
 import type { MembershipRole } from '#models/school_membership'
 import { logStaffActivity } from '#accounts/activity_log'
 import { hasRole, loadStaffAccess, regionScopeOf, staffCan, withinScope } from '#staff/access'
 import type { StaffAbility } from '#staff/abilities'
 import { checkCode, twoFactorEnabled } from '#staff/two_factor'
 import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
+import { STAFF_ROLES } from '#staff/roles'
 import { registry } from './registry.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
@@ -111,6 +112,8 @@ export const REFUSALS = [
   'not_pending',
   'not_allowed',
   'changed_meanwhile',
+  'not_scheduled_time',
+  'restore_unavailable',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -155,7 +158,7 @@ function columnsOf(target: Target): ScopeColumns {
   }
 }
 
-function targetOf(row: ScopeColumns): Target {
+export function targetOf(row: ScopeColumns): Target {
   if (row.level === 'global') return { level: 'global' }
   if (row.level === 'school') return { level: 'school', schoolId: Number(row.school_id) }
   if (row.level === 'user') throw new Error('Personal values do not go through the change flow')
@@ -343,7 +346,7 @@ function entryOf(key: string) {
  * value type and lock. Checked on propose and again on apply, since the
  * registry can change while a request waits.
  */
-function structuralRefusal(
+export function structuralRefusal(
   entry: SettingEntry,
   level: RowLevel,
   item: { value?: unknown; clear?: boolean; locked?: boolean }
@@ -511,7 +514,10 @@ function normalise(inputs: ChangeInput[]): ChangeInput[] {
   })
 }
 
-function clientFor<T>(proposer: Proposer, work: (client: QueryClientContract) => Promise<T>) {
+export function clientFor<T>(
+  proposer: Proposer,
+  work: (client: QueryClientContract) => Promise<T>
+) {
   return proposer.kind === 'staff'
     ? staffTransaction(work)
     : tenantTransaction(work, { schoolId: proposer.schoolId, userId: proposer.userId })
@@ -547,11 +553,23 @@ export interface ProposeOptions {
   urgent?: boolean
   /** Pemilik's fresh 2FA code (required when Pemilik proposes). */
   code?: string | null
+  /**
+   * Jadwalkan (§10): the change applies at this time. Approved before it,
+   * the request waits as `scheduled` for `ApplyScheduledChanges`;
+   * approved after it, it applies on approval. Must lie in the future
+   * when proposed.
+   */
+  startsAt?: Date | null
+  /**
+   * A restore (§9): the `config_versions` row it brings back. Set only by
+   * server code from `restoreInputs` (a session draft), never from a form.
+   */
+  restoreOf?: number | null
 }
 
 export interface Proposed {
   requestId: number
-  status: 'pending_owner' | 'pending_principal' | 'applied' | 'stale' | 'failed'
+  status: 'pending_owner' | 'pending_principal' | 'scheduled' | 'applied' | 'stale' | 'failed'
 }
 
 async function requireCode(staff: StaffUser, code: string | null | undefined) {
@@ -572,6 +590,10 @@ export async function propose(
   options: ProposeOptions = {}
 ): Promise<Proposed> {
   const inputs = normalise(given)
+  const startsAt = options.startsAt ?? null
+  if (startsAt && startsAt.getTime() <= Date.now()) {
+    throw new ChangeRefusedException('not_scheduled_time')
+  }
   const summary = await summarize(proposer, inputs)
   if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
     await requireCode(proposer.staff, options.code)
@@ -596,7 +618,10 @@ export async function propose(
       .table('setting_change_requests')
       .insert({
         status: status === 'applied' ? 'approved' : status,
-        origin: proposer.kind === 'staff' ? 'console' : 'school',
+        // A school's request stays `school` (a table check); its restore shows by the version it brings back.
+        origin: proposer.kind === 'school' ? 'school' : options.restoreOf ? 'restore' : 'console',
+        restore_of_version_id: options.restoreOf ?? null,
+        starts_at: startsAt,
         proposed_by_staff_id: proposer.kind === 'staff' ? proposer.staff.id : null,
         proposed_by_user_id: proposer.kind === 'school' ? proposer.userId : null,
         school_id: proposer.kind === 'school' ? proposer.schoolId : null,
@@ -640,13 +665,18 @@ export async function propose(
         'setting_change.proposed',
         'setting_change',
         request.id,
-        { status, changes: changesOf(summary.items) },
+        {
+          status,
+          changes: changesOf(summary.items),
+          ...(startsAt ? { starts_at: startsAt.toISOString() } : {}),
+          ...(options.restoreOf ? { restore_of: options.restoreOf } : {}),
+        },
         client
       )
     }
     if (status === 'applied') {
       // A concurrent first write can move the version: report what was stored.
-      const final = await applyRequest(client, request.id, {
+      const final = await applyOrSchedule(client, request.id, {
         approverStaff: proposer.kind === 'staff' ? proposer.staff : null,
         approverUserId: proposer.kind === 'school' ? proposer.userId : null,
       })
@@ -794,10 +824,11 @@ const ITEM_COLUMNS = [
   'is_open',
 ]
 
-interface RequestRow {
+export interface RequestRow {
   id: number
   status: string
   origin: string
+  layer_proposal_id?: number | null
   school_id: number | null
   proposed_by_staff_id: number | null
   proposed_by_user_id: number | null
@@ -827,6 +858,9 @@ async function applyRequest(
     .select(staffRequest ? [...ITEM_COLUMNS, 'new_value_encrypted'] : ITEM_COLUMNS)) as ItemRow[]
 
   const now = new Date()
+  const actorRole = request.proposed_by_staff_id
+    ? await highestRoleOf(client, request.proposed_by_staff_id)
+    : null
   const written: {
     key: string
     target: Target
@@ -930,9 +964,11 @@ async function applyRequest(
       version,
       // A secret is never versioned: its marker only (§9).
       value: item.clears && !secret ? null : JSON.stringify(secret ? item.new_value : value),
+      old_value: item.old_value === null ? null : JSON.stringify(item.old_value),
       cleared: item.clears,
       locked: item.locked,
       actor_staff_id: request.proposed_by_staff_id,
+      actor_staff_role: actorRole,
       actor_user_id: request.proposed_by_user_id,
       approved_by_staff_id: approver.approverStaff?.id ?? null,
       approved_by_user_id: approver.approverUserId,
@@ -968,6 +1004,105 @@ async function applyRequest(
     )
   }
   return 'applied'
+}
+
+/** The staff member's highest role (STAFF_ROLES order), for the school log (D-568). */
+async function highestRoleOf(client: QueryClientContract, staffId: number) {
+  const rows = (await client
+    .from('staff_role_assignments')
+    .where('staff_user_id', staffId)
+    .select('role')) as { role: string }[]
+  const held = new Set(rows.map((row) => row.role))
+  return STAFF_ROLES.find((role) => held.has(role)) ?? null
+}
+
+/**
+ * An approved request applies now, or waits as `scheduled` when its
+ * `starts_at` lies ahead (§10). Returns the final status.
+ */
+async function applyOrSchedule(
+  client: QueryClientContract,
+  requestId: number,
+  approver: { approverStaff: StaffUser | null; approverUserId: number | null }
+): Promise<'applied' | 'scheduled' | 'stale' | 'failed'> {
+  const row = (await client
+    .from('setting_change_requests')
+    .where('id', requestId)
+    .select('starts_at')
+    .first()) as { starts_at: Date | string | null }
+  if (row.starts_at && new Date(row.starts_at).getTime() > Date.now()) {
+    await client
+      .from('setting_change_requests')
+      .where('id', requestId)
+      .update({ status: 'scheduled', updated_at: new Date() })
+    return 'scheduled'
+  }
+  return applyRequest(client, requestId, approver)
+}
+
+/**
+ * `ApplyScheduledChanges` (§10): every `scheduled` request whose
+ * `starts_at` has come applies, each in its own staff transaction, with
+ * the approver who approved it. A request whose target moved meanwhile
+ * turns `stale`; one the registry no longer allows turns `failed`.
+ * Returns the requests handled with their final status.
+ */
+export async function applyScheduledChanges(now = new Date()) {
+  const due = await staffTransaction(
+    async (client) =>
+      (await client
+        .from('setting_change_requests')
+        .where('status', 'scheduled')
+        .where('starts_at', '<=', now)
+        .orderBy('starts_at', 'asc')
+        .orderBy('id', 'asc')
+        .limit(200)
+        .select('id')) as { id: number }[]
+  )
+  const results: { requestId: number; status: string }[] = []
+  for (const { id } of due) {
+    const status = await staffTransaction(async (client) => {
+      const request = (await client
+        .from('setting_change_requests')
+        .where('id', id)
+        .forUpdate()
+        .first()) as
+        | (RequestRow & {
+            starts_at: Date | string | null
+            owner_decided_by: number | null
+            principal_decided_by: number | null
+          })
+        | undefined
+      if (!request || request.status !== 'scheduled') return 'skipped'
+      if (request.starts_at && new Date(request.starts_at).getTime() > now.getTime()) {
+        return 'skipped'
+      }
+      const approverStaff = request.owner_decided_by
+        ? ((await StaffUser.find(request.owner_decided_by, { client })) ?? null)
+        : request.origin !== 'school' && request.proposed_by_staff_id
+          ? ((await StaffUser.find(request.proposed_by_staff_id, { client })) ?? null)
+          : null
+      const approverUserId =
+        request.origin === 'school'
+          ? (request.principal_decided_by ?? request.proposed_by_user_id)
+          : null
+      const final = await applyRequest(client, id, { approverStaff, approverUserId })
+      if (final !== 'applied' && approverStaff && request.origin !== 'school') {
+        await logStaffActivity(
+          approverStaff,
+          `setting_change.${final}`,
+          'setting_change',
+          id,
+          { scheduled: true },
+          client
+        )
+      }
+      return final
+    })
+    results.push({ requestId: Number(id), status })
+  }
+  if (results.some((result) => result.status === 'applied')) settings.clearCache()
+  return results
 }
 
 /**
@@ -1068,7 +1203,7 @@ export function applySchoolTrialDays(
 
 export interface Decided {
   requestId: number
-  status: 'applied' | 'rejected' | 'stale' | 'failed' | 'skipped'
+  status: 'applied' | 'scheduled' | 'rejected' | 'stale' | 'failed' | 'skipped'
 }
 
 /**
@@ -1100,6 +1235,15 @@ export async function decideAsOwner(
           return { requestId, status: 'skipped' } as Decided
         }
         const now = new Date()
+        if (request.origin === 'layer') {
+          // An area-approved layer proposal (§7.1): its own checks and apply.
+          const { finishLayerProposal } = await import('#layers/proposals')
+          const status = await finishLayerProposal(client, staff, request, {
+            approve: decision.approve,
+            note: decision.note?.trim() || null,
+          })
+          return { requestId, status } as Decided
+        }
         await client
           .from('setting_change_requests')
           .where('id', requestId)
@@ -1134,11 +1278,11 @@ export async function decideAsOwner(
           {},
           client
         )
-        const status = await applyRequest(client, requestId, {
+        const status = await applyOrSchedule(client, requestId, {
           approverStaff: staff,
           approverUserId: null,
         })
-        if (status !== 'applied') {
+        if (status !== 'applied' && status !== 'scheduled') {
           await logStaffActivity(
             staff,
             `setting_change.${status}`,
@@ -1203,7 +1347,7 @@ export async function decideAsPrincipal(
           }
         )
       }
-      const status = await applyRequest(client, requestId, {
+      const status = await applyOrSchedule(client, requestId, {
         approverStaff: null,
         approverUserId: principal.userId,
       })
@@ -1215,8 +1359,14 @@ export async function decideAsPrincipal(
   return result
 }
 
-/** The proposer takes back a request that waits (§7.2 `withdrawn`). */
+/**
+ * The proposer takes back a request that waits (§7.2 `withdrawn`), or
+ * a `scheduled` one before it applies (§10); Pemilik may also withdraw
+ * any scheduled request. A layer request is withdrawn with its proposal
+ * (`AreaProposals.withdraw`), not here.
+ */
 export async function withdraw(proposer: Proposer, requestId: number) {
+  if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   return clientFor(proposer, async (client) => {
     const request = (await client
       .from('setting_change_requests')
@@ -1229,8 +1379,12 @@ export async function withdraw(proposer: Proposer, requestId: number) {
         ? request.proposed_by_staff_id === proposer.staff.id
         : request.proposed_by_user_id === proposer.userId &&
           request.school_id === proposer.schoolId)
-    if (!request || !own) throw new ChangeRefusedException('not_allowed')
-    if (!['pending_owner', 'pending_principal'].includes(request.status)) {
+    const ownerOnScheduled =
+      request?.status === 'scheduled' && proposer.kind === 'staff' && isOwner(proposer.staff)
+    if (!request || request.origin === 'layer' || !(own || ownerOnScheduled)) {
+      throw new ChangeRefusedException('not_allowed')
+    }
+    if (!['pending_owner', 'pending_principal', 'scheduled'].includes(request.status)) {
       throw new ChangeRefusedException('not_pending')
     }
     await closeRequest(client, requestId, 'withdrawn', null)
@@ -1240,11 +1394,94 @@ export async function withdraw(proposer: Proposer, requestId: number) {
         'setting_change.withdrawn',
         'setting_change',
         requestId,
-        {},
+        { was: request.status },
         client
       )
     }
   })
+}
+
+/* ----------------------------------------------------------------------
+ * Layer proposals through Pemilik (§7.1)
+ * -------------------------------------------------------------------- */
+
+/**
+ * Whether an area-approved layer proposal waits for Pemilik: the same
+ * switch as staff changes (D-561), read inside the write.
+ */
+export function layerNeedsOwner(client: QueryClientContract) {
+  return ownerApprovalNeeded(client)
+}
+
+/**
+ * The request that puts an area-approved layer proposal in Pemilik's
+ * Persetujuan: origin `layer`, no items, the proposer and reason of the
+ * proposal. Logged as proposed by the area approver.
+ */
+export async function openLayerRequest(
+  client: QueryClientContract,
+  areaApprover: StaffUser,
+  proposal: {
+    id: number
+    proposed_by_staff_id: number | null
+    reason: string | null
+  },
+  schools: number
+) {
+  const now = new Date()
+  const [request] = (await client
+    .table('setting_change_requests')
+    .insert({
+      status: 'pending_owner',
+      origin: 'layer',
+      layer_proposal_id: proposal.id,
+      proposed_by_staff_id: proposal.proposed_by_staff_id,
+      reason: proposal.reason,
+      summary: JSON.stringify({ schools }),
+      created_at: now,
+      updated_at: now,
+    })
+    .returning('id')) as { id: number }[]
+  await logStaffActivity(
+    areaApprover,
+    'setting_change.proposed',
+    'setting_change',
+    request.id,
+    { status: 'pending_owner', layer_proposal: proposal.id },
+    client
+  )
+  return request.id
+}
+
+/**
+ * Pemilik's decision on a layer request (or the proposer's withdrawal)
+ * is recorded on it and logged as the actor's.
+ */
+export async function closeLayerRequest(
+  client: QueryClientContract,
+  actor: StaffUser,
+  requestId: number,
+  status: 'applied' | 'rejected' | 'failed' | 'withdrawn',
+  note: string | null
+) {
+  const now = new Date()
+  await client
+    .from('setting_change_requests')
+    .where('id', requestId)
+    .update({
+      status,
+      decision_note: note,
+      ...(status === 'withdrawn'
+        ? {}
+        : {
+            owner_decided_by: actor.id,
+            owner_decided_at: now,
+            owner_totp_at: status === 'rejected' ? null : now,
+          }),
+      applied_at: status === 'applied' ? now : null,
+      updated_at: now,
+    })
+  await logStaffActivity(actor, `setting_change.${status}`, 'setting_change', requestId, {}, client)
 }
 
 /* ----------------------------------------------------------------------
@@ -1261,7 +1498,21 @@ export interface RequestView {
   proposedByName: string | null
   createdAt: string
   appliedAt: string | null
+  /** Jadwalkan (§10): when the change applies. */
+  startsAt: string | null
+  /** A restore (§9): the version it brings back. */
+  restoreOfVersionId: number | null
   schools: number
+  /** An area-approved layer proposal waiting for Pemilik (§7.1). */
+  layer: {
+    publicId: string
+    domain: string
+    action: string
+    label: string | null
+    regionName: string | null
+    areaApproverName: string | null
+    proposalStatus: string
+  } | null
   items: {
     key: string
     target: Target
@@ -1284,8 +1535,38 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
     )
     .orderBy('id')
     .select(ITEM_COLUMNS)) as (ItemRow & { change_request_id: number; is_open: boolean })[]
+  const layerIds = requests
+    .map((request) => request.layer_proposal_id)
+    .filter((id): id is number => id !== null && id !== undefined)
+  const layers = layerIds.length
+    ? ((await client
+        .from('layer_proposals as p')
+        .leftJoin('regions as g', 'g.id', 'p.region_id')
+        .leftJoin('staff_users as d', 'd.id', 'p.decided_by_staff_id')
+        .whereIn('p.id', layerIds)
+        .select(
+          'p.id',
+          'p.public_id',
+          'p.domain',
+          'p.action',
+          'p.payload',
+          'p.status',
+          'g.name as region_name',
+          'd.name as approver_name'
+        )) as {
+        id: number
+        public_id: string
+        domain: string
+        action: string
+        payload: { label?: string | null } | null
+        status: string
+        region_name: string | null
+        approver_name: string | null
+      }[])
+    : []
   const views: RequestView[] = []
   for (const request of requests) {
+    const layer = layers.find((row) => Number(row.id) === Number(request.layer_proposal_id))
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
     for (const item of own) {
@@ -1312,7 +1593,22 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       proposedByName: names ? (request.proposer_name ?? null) : null,
       createdAt: new Date(request.created_at).toISOString(),
       appliedAt: request.applied_at ? new Date(request.applied_at).toISOString() : null,
+      startsAt: request.starts_at ? new Date(request.starts_at).toISOString() : null,
+      restoreOfVersionId: request.restore_of_version_id
+        ? Number(request.restore_of_version_id)
+        : null,
       schools: Number(request.summary?.schools ?? 0),
+      layer: layer
+        ? {
+            publicId: layer.public_id,
+            domain: layer.domain,
+            action: layer.action,
+            label: layer.payload?.label ?? null,
+            regionName: layer.region_name,
+            areaApproverName: names ? layer.approver_name : null,
+            proposalStatus: layer.status,
+          }
+        : null,
       items: list,
     })
   }
@@ -1352,12 +1648,14 @@ export async function consoleRequests(staff: StaffUser) {
       return query
     }
     const waiting = await base().where('r.status', 'pending_owner').orderBy('r.created_at', 'asc')
+    const scheduled = await base().where('r.status', 'scheduled').orderBy('r.starts_at', 'asc')
     const decided = await base()
-      .whereNot('r.status', 'pending_owner')
+      .whereNotIn('r.status', ['pending_owner', 'scheduled'])
       .orderBy('r.updated_at', 'desc')
       .limit(20)
     return {
       waiting: await viewsOf(client, waiting, true),
+      scheduled: await viewsOf(client, scheduled, true),
       decided: await viewsOf(client, decided, true),
     }
   })
@@ -1376,12 +1674,14 @@ export async function schoolRequests(schoolId: number, userId: number) {
       const waiting = await base()
         .where('r.status', 'pending_principal')
         .orderBy('r.created_at', 'asc')
+      const scheduled = await base().where('r.status', 'scheduled').orderBy('r.starts_at', 'asc')
       const decided = await base()
-        .whereNot('r.status', 'pending_principal')
+        .whereNotIn('r.status', ['pending_principal', 'scheduled'])
         .orderBy('r.updated_at', 'desc')
         .limit(20)
       return {
         waiting: await viewsOf(client, waiting, true),
+        scheduled: await viewsOf(client, scheduled, true),
         decided: await viewsOf(client, decided, true),
       }
     },

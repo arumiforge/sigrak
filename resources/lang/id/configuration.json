@@ -88,7 +88,15 @@
     "reject_title": "Tolak {count} perubahan?",
     "reject_description": "Nilai pengaturan tidak berubah. Pengusul bisa membaca catatan Anda.",
     "two_factor_missing": "Aktifkan verifikasi dua langkah dulu untuk menyetujui perubahan.",
-    "two_factor_link": "Buka verifikasi dua langkah"
+    "two_factor_link": "Buka verifikasi dua langkah",
+    "scheduled": "Terjadwal",
+    "empty_scheduled": "Tidak ada perubahan yang terjadwal.",
+    "starts_at": "Berlaku mulai {when}",
+    "withdraw_scheduled": "Batalkan jadwal",
+    "restore_of": "Pemulihan versi nomor {id}",
+    "layer_title": "Usulan wilayah: {label}",
+    "layer_region": "Wilayah: {name}",
+    "layer_area_approver": "Disetujui wilayah oleh {name}"
   },
   "status": {
     "pending_principal": "Menunggu kepala sekolah",
@@ -111,7 +119,9 @@
     "stale": "{count} perubahan tidak berlaku karena nilainya sudah berubah. Usulkan lagi jika masih perlu.",
     "withdrawn": "Usulan ditarik.",
     "not_pending": "Usulan ini sudah diputuskan.",
-    "draft_expired": "Perubahan yang belum dikonfirmasi sudah kedaluwarsa. Isi formulirnya lagi."
+    "draft_expired": "Perubahan yang belum dikonfirmasi sudah kedaluwarsa. Isi formulirnya lagi.",
+    "scheduled": "Perubahan disimpan dan akan berlaku pada waktu yang Anda pilih.",
+    "scheduled_approved": "{count} perubahan disetujui dan akan berlaku sesuai jadwal."
   },
   "refused": {
     "changed_meanwhile": "Pengaturan ini baru saja diubah orang lain. Muat ulang halaman, lalu coba lagi.",
@@ -131,6 +141,50 @@
     "code_wrong": "Kode tidak cocok atau sudah dipakai. Tunggu kode berikutnya, lalu coba lagi.",
     "code_blocked": "Terlalu banyak kode salah. Coba lagi dalam {minutes} menit.",
     "not_pending": "Usulan ini sudah tidak menunggu.",
-    "not_allowed": "Anda tidak bisa melakukan ini."
+    "not_allowed": "Anda tidak bisa melakukan ini.",
+    "not_scheduled_time": "Waktu mulai harus setelah sekarang. Pilih waktu lain atau kosongkan agar langsung berlaku.",
+    "restore_unavailable": "Versi ini tidak bisa dipulihkan karena pengaturannya sudah berubah bentuk atau sudah tidak ada."
+  },
+  "summary_schedule": {
+    "label": "Waktu mulai berlaku (tidak wajib)",
+    "help": "Kosongkan agar perubahan langsung berlaku setelah disetujui. Waktu dalam WIB.",
+    "restore_note": "Anda memulihkan nilai lama. Riwayat tetap utuh dan pemulihan ini menjadi versi baru."
+  },
+  "history": {
+    "title": "Riwayat versi",
+    "intro": "Setiap perubahan pengaturan yang sudah berlaku. Pilih Pulihkan untuk mengusulkan nilai lama lagi.",
+    "empty": "Belum ada perubahan yang tercatat.",
+    "filter_key": "Pengaturan",
+    "all_keys": "Semua pengaturan",
+    "version": "Versi {version}",
+    "old": "Sebelumnya",
+    "new": "Sesudahnya",
+    "cleared": "Dikembalikan ke nilai bawaan",
+    "locked": "Dikunci untuk tingkat di bawahnya",
+    "by": "Oleh {name}",
+    "approved_by": "Disetujui oleh {name}",
+    "restore": "Pulihkan versi ini",
+    "restore_request": "Pulihkan seluruh perubahan ini",
+    "not_restorable": "Tidak bisa dipulihkan",
+    "secret_note": "Rahasia tidak dipulihkan. Nilai yang tersimpan sekarang tetap dipakai.",
+    "more": "Lebih lama",
+    "newer": "Lebih baru"
+  },
+  "log": {
+    "title": "Log pengaturan",
+    "intro": "Perubahan pengaturan yang berlaku di sekolah Anda, termasuk perubahan dari tim SIGRAK.",
+    "empty": "Belum ada perubahan pengaturan.",
+    "staff": "Tim SIGRAK",
+    "staff_role": "Tim SIGRAK ({role})",
+    "former_user": "Pengguna yang sudah tidak terdaftar",
+    "applied": "Berlaku",
+    "rejected": "Ditolak kepala sekolah",
+    "scope_school": "Sekolah ini",
+    "scope_region": "Wilayah",
+    "scope_global": "Semua sekolah",
+    "old": "Sebelumnya",
+    "new": "Sesudahnya",
+    "cleared": "Kembali ke nilai bawaan",
+    "note": "Catatan: {note}"
   }
 }

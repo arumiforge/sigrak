@@ -10,9 +10,11 @@ import {
   summarize,
   withdraw,
   type ChangeInput,
+  type Proposed,
   type RequestView,
   type Summary,
 } from '#configuration/changes'
+import { consoleHistory, restoreInputs } from '#configuration/history'
 import { registry } from '#configuration/registry'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import {
@@ -37,11 +39,19 @@ import { twoFactorEnabled } from '#staff/two_factor'
  * (bound to the staff member, valid two hours), whatever the session
  * store; the pages show "Tersimpan", "Diganti" or "Dihapus" instead of
  * a secret, never the value.
+ *
+ * History, restore and schedule (part d, D-573): Riwayat versi lists
+ * every applied version; "Pulihkan" turns one version, or every version
+ * of one change, into a draft that goes through the same Ringkasan and
+ * approval (a new version, history untouched). The Ringkasan takes an
+ * optional start time (WIB): an approved change then waits as
+ * "Terjadwal" until the minute job applies it.
  */
 
 const DRAFT_KEY = 'configuration.draft'
 const SUMMARY_PATH = '/pengaturan/ringkasan'
 const APPROVALS_PATH = '/persetujuan'
+const HISTORY_PATH = '/pengaturan/riwayat'
 
 /** A draft item; a secret's value is in `sealed`, never in `value`. */
 type DraftInput = ChangeInput & { sealed?: string }
@@ -51,6 +61,8 @@ interface Draft {
   returnTo: string
   /** Epoch milliseconds; a draft without secrets expires too. */
   expiresAt: number
+  /** Set by "Pulihkan" only: the version this draft brings back. */
+  restoreOf?: number
 }
 
 function isSecretKey(key: string) {
@@ -115,6 +127,25 @@ const confirmValidator = vine.compile(
   vine.object({
     reason: vine.string().trim().maxLength(500).optional(),
     code: vine.string().trim().maxLength(12).optional(),
+    starts_at: vine
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+      .optional(),
+  })
+)
+
+/** A `datetime-local` value read as WIB (Asia/Jakarta has no daylight saving). */
+export function wibDate(value: string | undefined | null) {
+  if (!value) return null
+  const date = new Date(`${value}:00+07:00`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+const historyValidator = vine.compile(
+  vine.object({
+    key: vine.string().trim().maxLength(120).optional(),
+    page: vine.number().withoutDecimals().min(1).max(10000).optional(),
   })
 )
 
@@ -147,7 +178,8 @@ export async function draftChange(
   ctx: HttpContext,
   staff: StaffUser,
   inputs: ChangeInput[],
-  returnTo: string
+  returnTo: string,
+  restoreOf?: number
 ) {
   let summary: Summary
   try {
@@ -167,6 +199,7 @@ export async function draftChange(
     inputs: sealDraft(staff, based),
     returnTo,
     expiresAt: Date.now() + draftLifetimeMs(),
+    ...(restoreOf ? { restoreOf } : {}),
   } satisfies Draft)
   return ctx.response.redirect().toPath(SUMMARY_PATH)
 }
@@ -211,6 +244,7 @@ export default class SettingChangesController {
     return ctx.inertia.render('console/setting_change_summary', {
       items: itemsOf(ctx, summary),
       route: summary.route,
+      restore: Boolean(draft.restoreOf),
       twoFactorEnabled: twoFactorEnabled(staff),
       returnTo: draft.returnTo,
     })
@@ -220,12 +254,21 @@ export default class SettingChangesController {
     const staff = await authorizeStaff(ctx, 'settings.view')
     const draft = draftOf(ctx)
     if (!draft) return ctx.response.redirect().toPath('/pengaturan')
-    const { reason, code } = await ctx.request.validateUsing(confirmValidator)
+    const { reason, code, starts_at: startsAt } = await ctx.request.validateUsing(confirmValidator)
     const inputs = openDraft(staff, draft)
     if (!inputs) return this.#expired(ctx, draft)
     try {
-      const result = await propose({ kind: 'staff', staff }, inputs, { reason, code })
+      const result: Proposed = await propose({ kind: 'staff', staff }, inputs, {
+        reason,
+        code,
+        startsAt: wibDate(startsAt),
+        restoreOf: draft.restoreOf ?? null,
+      })
       ctx.session.forget(DRAFT_KEY)
+      if (result.status === 'scheduled') {
+        ctx.session.flash('success', ctx.i18n.t('configuration.flash.scheduled'))
+        return ctx.response.redirect().toPath(APPROVALS_PATH)
+      }
       if (result.status === 'applied') {
         ctx.session.flash('success', ctx.i18n.t('configuration.flash.applied'))
         return ctx.response.redirect().toPath(draft.returnTo)
@@ -239,8 +282,10 @@ export default class SettingChangesController {
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.flash('error', refusalMessage(ctx, error))
-      // A wrong code may be typed again; any other refusal ends the draft.
-      if (['code_wrong', 'code_missing', 'code_blocked'].includes(error.reason)) {
+      // A wrong code or start time may be typed again; any other refusal ends the draft.
+      if (
+        ['code_wrong', 'code_missing', 'code_blocked', 'not_scheduled_time'].includes(error.reason)
+      ) {
         return ctx.response.redirect().toPath(SUMMARY_PATH)
       }
       ctx.session.forget(DRAFT_KEY)
@@ -261,6 +306,7 @@ export default class SettingChangesController {
     const owner = hasRole(staff, 'owner')
     return ctx.inertia.render('console/approvals', {
       waiting: requests.waiting.map((request) => this.#shownRequest(ctx, request)),
+      scheduled: requests.scheduled.map((request) => this.#shownRequest(ctx, request)),
       decided: requests.decided.map((request) => this.#shownRequest(ctx, request)),
       can: {
         decide: owner,
@@ -277,13 +323,19 @@ export default class SettingChangesController {
     try {
       const results = await decideAsOwner(staff, ids, { approve: true, code })
       const applied = results.filter((result) => result.status === 'applied').length
+      const scheduled = results.filter((result) => result.status === 'scheduled').length
       const stale = results.filter((result) => ['stale', 'failed'].includes(result.status)).length
       if (applied > 0) {
         ctx.session.flash('success', ctx.i18n.t('configuration.flash.approved', { count: applied }))
+      } else if (scheduled > 0) {
+        ctx.session.flash(
+          'success',
+          ctx.i18n.t('configuration.flash.scheduled_approved', { count: scheduled })
+        )
       }
       if (stale > 0) {
         ctx.session.flash('error', ctx.i18n.t('configuration.flash.stale', { count: stale }))
-      } else if (applied === 0) {
+      } else if (applied === 0 && scheduled === 0) {
         ctx.session.flash('error', ctx.i18n.t('configuration.flash.not_pending'))
       }
     } catch (error) {
@@ -305,6 +357,53 @@ export default class SettingChangesController {
       ctx.session.flash('error', refusalMessage(ctx, error))
     }
     return ctx.response.redirect().toPath(APPROVALS_PATH)
+  }
+
+  /** Riwayat versi: every applied version, newest first, optionally for one key. */
+  async history(ctx: HttpContext) {
+    const staff = await authorizeStaff(ctx, 'settings.view')
+    const { key, page } = await ctx.request.validateUsing(historyValidator, {
+      data: ctx.request.qs(),
+    })
+    const history = await consoleHistory(staff, {
+      key: key && registry.has(key) ? key : null,
+      page,
+    })
+    const owner = hasRole(staff, 'owner')
+    return ctx.inertia.render('console/setting_history', {
+      versions: history.versions.map((version) => ({
+        ...version,
+        label: labelOf(version.key, version.target),
+        value: shown(ctx, version.value),
+        oldValue: shown(ctx, version.oldValue),
+      })),
+      page: history.page,
+      hasMore: history.hasMore,
+      key: key ?? null,
+      can: { restore: owner || staffCan(staff, 'settings.manage') },
+    })
+  }
+
+  /** "Pulihkan" one version: a draft that brings it back, through the Ringkasan. */
+  async restoreVersion(ctx: HttpContext) {
+    return this.#restore(ctx, { versionId: Number(ctx.params.version) })
+  }
+
+  /** "Pulihkan seluruh perubahan": every version one change request wrote. */
+  async restoreRequest(ctx: HttpContext) {
+    return this.#restore(ctx, { requestId: Number(ctx.params.request) })
+  }
+
+  async #restore(ctx: HttpContext, ref: { versionId: number } | { requestId: number }) {
+    const staff = await authorizeStaff(ctx, 'settings.view')
+    try {
+      const { inputs, restoreOf } = await restoreInputs({ kind: 'staff', staff }, ref)
+      return await draftChange(ctx, staff, inputs, HISTORY_PATH, restoreOf)
+    } catch (error) {
+      if (!(error instanceof ChangeRefusedException)) throw error
+      ctx.session.flash('error', refusalMessage(ctx, error))
+      return ctx.response.redirect().toPath(HISTORY_PATH)
+    }
   }
 
   /** A draft older than its lifetime (two hours), or whose secret no longer opens: start again. */

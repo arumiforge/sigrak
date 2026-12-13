@@ -73,6 +73,7 @@ export const PROPOSAL_STATUSES = [
   'draft',
   'submitted',
   'returned',
+  'pending_owner',
   'approved',
   'rejected',
   'withdrawn',

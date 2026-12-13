@@ -2,6 +2,7 @@ import type { QueueName } from '#config/queue'
 import { regionsApplyChanges } from '#jobs/regions_apply_changes'
 import { earlyAccessPrune } from '#jobs/early_access_prune'
 import { contactMessagesPrune } from '#jobs/contact_messages_prune'
+import { applyScheduledSettingChanges } from '#jobs/apply_scheduled_changes'
 
 export type ScheduledTask = {
   /** Stable id of the BullMQ job scheduler; renaming it drops the old schedule. */
@@ -44,5 +45,13 @@ export const scheduledTasks: ScheduledTask[] = [
     tz: 'Asia/Jakarta',
     queue: 'default',
     jobName: contactMessagesPrune.jobName,
+  },
+  {
+    // Scheduled setting changes (RS-73 part d, app/configuration/changes.ts).
+    id: 'apply-scheduled-setting-changes',
+    pattern: '* * * * *',
+    tz: 'Asia/Jakarta',
+    queue: 'default',
+    jobName: applyScheduledSettingChanges.jobName,
   },
 ]

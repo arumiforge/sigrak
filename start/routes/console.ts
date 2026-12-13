@@ -100,6 +100,21 @@ router
     router
       .post('/pengaturan/ringkasan/batal', [SettingChangesController, 'cancel'])
       .as('setting_changes.cancel')
+    // History and restore (RS-73 part d).
+    router
+      .get('/pengaturan/riwayat', [SettingChangesController, 'history'])
+      .as('setting_changes.history')
+    router
+      .post('/pengaturan/riwayat/:version/pulihkan', [SettingChangesController, 'restoreVersion'])
+      .as('setting_changes.restore_version')
+      .where('version', id)
+    router
+      .post('/pengaturan/riwayat/perubahan/:request/pulihkan', [
+        SettingChangesController,
+        'restoreRequest',
+      ])
+      .as('setting_changes.restore_request')
+      .where('request', id)
     router.get('/persetujuan', [SettingChangesController, 'approvals']).as('approvals.index')
     router
       .post('/persetujuan/setujui', [SettingChangesController, 'approve'])

@@ -4,6 +4,7 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type StaffUser from '#models/staff_user'
 import { SchoolContext } from '../tenancy/school_context.js'
 import { staffTransaction } from '../tenancy/tenant_transaction.js'
+import { closeLayerRequest, layerNeedsOwner, openLayerRequest } from '../configuration/changes.js'
 import { domainAdapter } from './domains/registry.js'
 import { canApproveAreaChange, canApproveInRegion, LayerAccessDeniedException } from './access.js'
 import { LayerRuleException, LayerRules } from './layer_rules.js'
@@ -71,6 +72,7 @@ interface ProposalRow {
   status: string
   proposed_by_user_id: number | null
   proposed_by_staff_id: number | null
+  decided_by_staff_id?: number | null
 }
 
 async function lockOpen(client: QueryClientContract, publicId: string, statuses = ['submitted']) {
@@ -275,7 +277,7 @@ export const SchoolProposals = {
 async function decide(
   client: QueryClientContract,
   proposal: ProposalRow,
-  status: 'approved' | 'rejected' | 'returned',
+  status: 'approved' | 'rejected' | 'returned' | 'pending_owner',
   by: { userId?: number; staffId?: number },
   note: string | null,
   extra: Record<string, unknown> = {}
@@ -734,8 +736,16 @@ export const AreaProposals = {
   async approve(
     staff: StaffUser,
     publicId: string,
-    decision: { evidenceChecked: boolean; note?: string | null }
-  ) {
+    decision: {
+      evidenceChecked: boolean
+      note?: string | null
+      /**
+       * Publish on the area approval even with Pemilik's switch on. Only
+       * for server seeders (staging and demo data), never from a request.
+       */
+      fromServer?: boolean
+    }
+  ): Promise<{ packageId: number | null; impact: { schools: number }; pendingOwner: boolean }> {
     if (!canApproveAreaChange(staff)) throw new LayerAccessDeniedException()
     return staffTransaction(async (client) => {
       const proposal = await lockOpen(client, publicId)
@@ -760,13 +770,26 @@ export const AreaProposals = {
         evidence: proposal.evidence,
         schoolYear: schoolYear ?? undefined,
       })
-      const packageId = await applyAreaChange(client, proposal, checked, staff)
       const impact = { schools: await affectedSchools(client, proposal.region_id!) }
+      // With Pemilik's approval switch on, the area approval is not the last word (§7.1).
+      if (!decision.fromServer && (await layerNeedsOwner(client))) {
+        await decide(
+          client,
+          proposal,
+          'pending_owner',
+          { staffId: staff.id },
+          decision.note ?? null,
+          { impact: JSON.stringify(impact) }
+        )
+        await openLayerRequest(client, staff, proposal, impact.schools)
+        return { packageId: proposal.package_id, impact, pendingOwner: true }
+      }
+      const packageId = await applyAreaChange(client, proposal, checked, staff)
       await decide(client, proposal, 'approved', { staffId: staff.id }, decision.note ?? null, {
         package_id: packageId,
         impact: JSON.stringify(impact),
       })
-      return { packageId, impact }
+      return { packageId, impact, pendingOwner: false }
     })
   },
 
@@ -840,8 +863,16 @@ export const AreaProposals = {
 
   async withdraw(staff: StaffUser, publicId: string) {
     return staffTransaction(async (client) => {
-      const proposal = await lockOpen(client, publicId, ['submitted', 'returned'])
+      const proposal = await lockOpen(client, publicId, ['submitted', 'returned', 'pending_owner'])
       if (proposal.proposed_by_staff_id !== staff.id) throw new LayerAccessDeniedException()
+      if (proposal.status === 'pending_owner') {
+        const request = (await client
+          .from('setting_change_requests')
+          .where({ layer_proposal_id: proposal.id, status: 'pending_owner' })
+          .forUpdate()
+          .first()) as { id: number } | undefined
+        if (request) await closeLayerRequest(client, staff, request.id, 'withdrawn', null)
+      }
       const updated = await client
         .from('layer_proposals')
         .where('id', proposal.id)
@@ -849,6 +880,67 @@ export const AreaProposals = {
       return affectedRows(updated)
     })
   },
+}
+
+/**
+ * Pemilik's final decision on an area-approved layer proposal, from
+ * Persetujuan (`decideAsOwner`, inside its staff transaction; the fresh
+ * code is checked there). Approval runs the rules again and publishes
+ * the change; a rule that no longer holds sends the proposal back to
+ * its proposer (`returned`) and the request ends `failed`. The area
+ * approver stays the proposal's decider; Pemilik is recorded on the
+ * request.
+ */
+export async function finishLayerProposal(
+  client: QueryClientContract,
+  owner: StaffUser,
+  request: { id: number; layer_proposal_id?: number | null },
+  decision: { approve: boolean; note: string | null }
+): Promise<'applied' | 'rejected' | 'failed' | 'skipped'> {
+  const proposal = (await client
+    .from('layer_proposals')
+    .where('id', request.layer_proposal_id ?? 0)
+    .forUpdate()
+    .first()) as ProposalRow | undefined
+  if (!proposal || proposal.status !== 'pending_owner') return 'skipped'
+  const areaApprover = { staffId: proposal.decided_by_staff_id ?? undefined }
+  if (!decision.approve) {
+    await closeLayerRequest(client, owner, request.id, 'rejected', decision.note)
+    await decide(client, proposal, 'rejected', areaApprover, decision.note)
+    return 'rejected'
+  }
+  const { label, school_year: schoolYear, ...payload } = proposal.payload
+  void label
+  // A rule that fails inside the apply leaves nothing half written.
+  await client.rawQuery('SAVEPOINT layer_apply')
+  try {
+    const checked = await checkAreaProposal(client, {
+      domain: proposal.domain,
+      regionId: proposal.region_id!,
+      action: proposal.action,
+      packageRef: proposal.package_id,
+      itemKey: proposal.item_key,
+      payload,
+      evidence: proposal.evidence,
+      schoolYear: schoolYear ?? undefined,
+    })
+    const packageId = await applyAreaChange(client, proposal, checked, owner)
+    await client.rawQuery('RELEASE SAVEPOINT layer_apply')
+    const impact = { schools: await affectedSchools(client, proposal.region_id!) }
+    await decide(client, proposal, 'approved', areaApprover, decision.note, {
+      package_id: packageId,
+      impact: JSON.stringify(impact),
+    })
+    await closeLayerRequest(client, owner, request.id, 'applied', decision.note)
+    return 'applied'
+  } catch (error) {
+    if (!(error instanceof LayerRuleException)) throw error
+    await client.rawQuery('ROLLBACK TO SAVEPOINT layer_apply')
+    // The request keeps the rule's message key; the proposer sees the proposal returned.
+    await closeLayerRequest(client, owner, request.id, 'failed', error.messageKey)
+    await decide(client, proposal, 'returned', areaApprover, null)
+    return 'failed'
+  }
 }
 
 export { ensureSchoolPackage, labelOf }

@@ -1,14 +1,22 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
-import { requireRole } from '#accounts/http'
+import { RoleRequiredException, requireRole } from '#accounts/http'
 import { ChangeRefusedException, decideAsPrincipal, schoolRequests } from '#configuration/changes'
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
+import { schoolLog } from '#configuration/history'
+import { labelKey } from '#configuration/types'
 
 /**
  * Sekolah: Persetujuan (RS-73 part b, configuration-model §7.1). The
  * principal sees the operators' changes of settings marked "needs the
  * principal" and approves or rejects each; nothing applies before.
- * Principal only.
+ * Principal only. An approved change with a start time waits as
+ * "Terjadwal" (part d).
+ *
+ * Log pengaturan (part d, §11.2): the school's operator and principal
+ * see what changed in their school's settings, including Global and
+ * Wilayah changes that reach it and the changes the principal rejected.
+ * Tim SIGRAK shows by role, never by name (D-568).
  */
 
 const PATH = '/persetujuan'
@@ -23,7 +31,30 @@ export default class ApprovalsController {
     const requests = await schoolRequests(membership.schoolId, membership.userId)
     return ctx.inertia.render('school/approvals', {
       waiting: requests.waiting,
+      scheduled: requests.scheduled,
       decided: requests.decided,
+    })
+  }
+
+  async log(ctx: HttpContext) {
+    const membership = ctx.membership
+    if (!membership || !['principal', 'operator'].includes(membership.role)) {
+      throw new RoleRequiredException()
+    }
+    const entries = await schoolLog(membership.schoolId, membership.userId)
+    return ctx.inertia.render('school/setting_log', {
+      entries: entries.map((entry) => ({
+        ...entry,
+        label: ctx.i18n.t(labelKey({ key: entry.key })),
+        actorText:
+          entry.actor.kind === 'staff'
+            ? entry.actor.role
+              ? ctx.i18n.t('configuration.log.staff_role', {
+                  role: ctx.i18n.t(`staff.roles.${entry.actor.role}`),
+                })
+              : ctx.i18n.t('configuration.log.staff')
+            : (entry.actor.name ?? ctx.i18n.t('configuration.log.former_user')),
+      })),
     })
   }
 
@@ -45,15 +76,17 @@ async function decide(ctx: HttpContext, approve: boolean) {
       note,
     })
     const key =
-      result.status === 'applied'
-        ? 'configuration.flash.approved'
-        : result.status === 'rejected'
-          ? 'configuration.flash.rejected'
-          : result.status === 'skipped'
-            ? 'configuration.flash.not_pending'
-            : 'configuration.flash.stale'
+      result.status === 'scheduled'
+        ? 'configuration.flash.scheduled_approved'
+        : result.status === 'applied'
+          ? 'configuration.flash.approved'
+          : result.status === 'rejected'
+            ? 'configuration.flash.rejected'
+            : result.status === 'skipped'
+              ? 'configuration.flash.not_pending'
+              : 'configuration.flash.stale'
     ctx.session.flash(
-      ['applied', 'rejected'].includes(result.status) ? 'success' : 'error',
+      ['applied', 'scheduled', 'rejected'].includes(result.status) ? 'success' : 'error',
       ctx.i18n.t(key, { count: 1 })
     )
   } catch (error) {

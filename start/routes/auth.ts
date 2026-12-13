@@ -164,6 +164,7 @@ router
     router
       .group(() => {
         router.get('/persetujuan', [SchoolApprovalsController, 'index']).as('index')
+        router.get('/log-pengaturan', [SchoolApprovalsController, 'log']).as('log')
         router
           .post('/persetujuan/:request/setujui', [SchoolApprovalsController, 'approve'])
           .as('approve')
@@ -177,7 +178,7 @@ router
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'configuration', 'settings']),
+        middleware.translations(['accounts', 'configuration', 'settings', 'staff']),
       ])
   })
   .domain(hosts.app)

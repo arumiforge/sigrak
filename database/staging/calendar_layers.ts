@@ -330,9 +330,12 @@ async function seedAreaAgreements(ctx: SeedContext, d: Dice, schoolYear: string)
       },
       evidence: { document_title: `Notulen rapat KKKS ${nameOf(first)} (contoh)`, pages: [1, 2] },
     })
-    const { packageId } = await AreaProposals.approve(approverModel, id, { evidenceChecked: true })
+    const { packageId } = await AreaProposals.approve(approverModel, id, {
+      evidenceChecked: true,
+      fromServer: true,
+    })
     approved++
-    const pkg = (await ctx.owner.from('layer_packages').where('id', packageId).first()) as {
+    const pkg = (await ctx.owner.from('layer_packages').where('id', packageId!).first()) as {
       public_id: string
     }
     const addId = await AreaProposals.propose(proposerModel, {
@@ -342,7 +345,7 @@ async function seedAreaAgreements(ctx: SeedContext, d: Dice, schoolYear: string)
       packagePublicId: pkg.public_id,
       payload: { item: { label: 'Lomba Kentongan Antarsekolah', category: 'arts_culture' } },
     })
-    await AreaProposals.approve(approverModel, addId, { evidenceChecked: false })
+    await AreaProposals.approve(approverModel, addId, { evidenceChecked: false, fromServer: true })
     approved++
     for (const school of ctx.schools.filter((s) => s.districtId === first && s.state !== 'empty')) {
       const operator = school.members.find((m) => m.role === 'operator')
