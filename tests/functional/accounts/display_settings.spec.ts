@@ -1,9 +1,9 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
-import UserSetting from '#models/user_setting'
 import { displaySettingsOf } from '#accounts/display_settings'
 import { createSchool, visit } from '#tests/helpers'
+import { personSettingRows } from '#tests/settings'
 import {
   cookieOf,
   createStaffWithRole,
@@ -65,7 +65,7 @@ test.group('Accounts | display settings (Animasi)', (group) => {
     // Saving again changes the same row.
     await postForm(client, next, '/akun/tampilan', { motion: 'full' }, '/akun')
     assert.equal(await motionOf(user), 'full')
-    assert.lengthOf(await UserSetting.query().where('user_id', user.id), 1)
+    assert.lengthOf(await personSettingRows({ userId: user.id }, 'display.motion'), 1)
   })
 
   test('the choice is on <html data-motion> in the first HTML of every page', async ({
@@ -99,7 +99,7 @@ test.group('Accounts | display settings (Animasi)', (group) => {
       '/akun'
     )
     assert.equal(response.status(), 302)
-    assert.lengthOf(await UserSetting.query().where('user_id', user.id), 0)
+    assert.lengthOf(await personSettingRows({ userId: user.id }), 0)
     assert.equal(await motionOf(user), 'device')
   })
 
@@ -110,7 +110,7 @@ test.group('Accounts | display settings (Animasi)', (group) => {
       keyboardShortcuts: true,
       sidebarCollapsed: false,
     })
-    assert.lengthOf(await UserSetting.all(), 0)
+    assert.lengthOf(await personSettingRows({}), 0)
   })
 
   test('a staff member saves their own choice on admin., apart from school users', async ({

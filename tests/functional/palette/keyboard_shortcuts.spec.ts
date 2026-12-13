@@ -1,9 +1,9 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
-import UserSetting from '#models/user_setting'
 import { displaySettingsOf } from '#accounts/display_settings'
 import { createSchool } from '#tests/helpers'
+import { personSettingRows } from '#tests/settings'
 import { createStaffWithRole, inertiaPage, memberUser, postForm, signIn } from '#tests/accounts'
 
 /**
@@ -59,7 +59,7 @@ test.group('Palette | Pintasan keyboard switch', (group) => {
       keyboardShortcuts: true,
       sidebarCollapsed: false,
     })
-    assert.lengthOf(await UserSetting.query().where('user_id', user.id), 1)
+    assert.lengthOf(await personSettingRows({ userId: user.id }, 'display.keyboard_shortcuts'), 1)
   })
 
   test('a form with neither switch, or a bad value, saves nothing', async ({ client, assert }) => {
@@ -69,7 +69,7 @@ test.group('Palette | Pintasan keyboard switch', (group) => {
 
     await postForm(client, session, '/akun/tampilan', {}, '/akun')
     await postForm(client, session, '/akun/tampilan', { keyboard_shortcuts: 'kadang' }, '/akun')
-    assert.lengthOf(await UserSetting.query().where('user_id', user.id), 0)
+    assert.lengthOf(await personSettingRows({ userId: user.id }), 0)
   })
 
   test('a staff member saves the switch on admin.', async ({ client, assert }) => {

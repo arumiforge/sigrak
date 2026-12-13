@@ -11,7 +11,7 @@ Design of the beta sign-up on production: who applies, how Tim SIGRAK decides, i
 | Trial extension powers (`trials.manage`, `trials.extend` + the D-481 limit) | Reused as-is for "Tambah hari akses awal" (same check, `authorizeTrialChange` with mode `extend`). |
 | School invitations (`/undangan/:token`, D-182) | Untouched. An approved school's operator invites teachers the normal way; those teachers share the school's beta period. |
 | Password reset tokens (D-183) | The approval mail's "Atur kata sandi" link is a reset token valid for 7 days (it also confirms the email). |
-| `app_settings` + `staff_activity_logs` (D-481, D-482) | Four settings (switch, two quotas, invitations vs quota), each change logged like the trial settings. |
+| `setting_values` + `staff_activity_logs` (D-481, D-482, RS-73) | Four settings (switch, two quotas, invitations vs quota), each change logged like the trial settings. |
 | `integration_settings` (D-431, F-005) | Turnstile switch, site key and secret key (encrypted with the app key) since D-502; env wins when set. |
 | Kabar targeting (R2-05) | Community links reuse the school role list and the "places of a user" matching (memberships, pengawas assignments). |
 | Per-IP flood brakes (`app/accounts/throttles.ts`, D-479) | Same pattern for the application, NPSN lookup and invitation forms, plus a per-email limit. |
@@ -20,7 +20,7 @@ Design of the beta sign-up on production: who applies, how Tim SIGRAK decides, i
 
 ## 2. Mode switch
 
-`early_access.enabled` in `app_settings` (boolean), changed on Konsol › Pengaturan (`settings.manage`, logged). When no row exists, the env `EARLY_ACCESS` (`on`/`off`) decides; when that is empty too, early access is **on in production** and **off elsewhere** (D-498). Tests turn it on per test by writing the setting.
+`features.early_access` in `setting_values` (boolean, global level), changed on Konsol › Pengaturan (`settings.manage`, logged). The env `EARLY_ACCESS` (`on`/`off`) wins when set; the console then shows the switch read-only. When neither is set, early access is **on in production** and **off elsewhere** (D-498). Tests turn it on per test by writing the setting.
 
 ## 3. Data model
 
