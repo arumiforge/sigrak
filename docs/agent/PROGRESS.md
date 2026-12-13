@@ -19,6 +19,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 |---|---|---|---|---|---|
 | R3-10 | First server trial on the production VPS (owner, D-485) | in-progress (`sigrak-1` live at S9; ops stack and load test remain; GlitchTip 7 from #116 not tried on `sigrak-1` yet) | igi/vigilant-heisenberg-0zayzd | R3-09 | `tasks/R3-00-*.md` |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
+| RS-90 | Attendance design draft from the Spensada pack (D-600…D-614): data model with dated enrolments, partitioned scans and recount queue (part a), screens per role and the D-557 settings list (part b); medium tier | in-progress (part a) | rs/rs-90-attendance-design | RS-78 | `tasks/RS-90-attendance-design.md` |
 
 ## Review and blocked
 
