@@ -1356,3 +1356,14 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-71 part b · fills
 - **State:** the active context lives in the URL (`?konteks=…`); favourites are stored per person in `user_settings`.
 - **Notices:** a count on the "Persetujuan" item and on the principal's tab; email to Pemilik only for an usulan marked "Darurat".
 Reason: the interview left these open; the drafts need a safe rule for each until the owner confirms.
+
+### D-570 — Settings inventory defaults
+Open (default in force, owner to confirm) · 2026-12-13 · RS-72 · fills gaps in D-557, D-558, D-568, `docs/drafts/settings-inventory.md`
+- **Types:** the registry adds durations in seconds, minutes, hours, months and years, time of day, weekday, day of month, size in MB, rupiah amounts, scores 0–100, colours, files, integer choices and references to regions and subjects; a field `appliesOn` marks values read only at server start ("Berlaku setelah server dimulai ulang"); colour settings pass a WCAG AA contrast check on save.
+- **Powers:** new `prices.manage` and `system_health.manage`; public-site flags and links use `features.manage`.
+- **No business ranges (D-557):** list-size caps (chatbot keys, team keys, models per purpose), timetable form bounds and the 365-day trial cap are dropped; only structural checks stay; text length caps that protect a database column stay in code.
+- **Security values:** session lifetimes and similar values are global and Pemilik-only, with no school level; Pemilik always has 2FA (D-568) and `security.two_factor_roles` covers the other roles. Turnstile, the global face-attendance switch and the payment QRIS image are Pemilik-only.
+- **Where values live:** help categories stay in code (D-320) with editable labels; lesson minutes and homeroom JTM stay in the Profil Jenjang; role-to-kind and status-transition mappings join the power matrix (RS-74); console list caps become paging (RS-77); AI queue locks derive from the timeouts in code; TKA result levels follow the curriculum publishing flow (D-317).
+- **Single entries:** one `locale.timezone` (global, Pemilik-only, Asia/Jakarta, D-165) read by every module; one `privacy.small_count_limit` (Pemilik-only, locked, D-437) read by the server and the map legend; one `lists.page_size` with a user level; toast and undo durations global with a user level; trial length global and per school (D-459); retention periods other than legal floors use `settings.manage` with Pemilik's approval.
+- **Unset values:** quotas and amounts no decision fixes ship as "no cap" or the current code value, listed for the owner to set before launch; teacher AI quotas default to no cap (own keys, D-023); every feature, self sign-up and help requests included, gets a switch (D-559); prices in UI text come from the price settings.
+Reason: the inventory raised these points; the build tasks RS-73…RS-77 need a safe rule for each until the owner confirms.
