@@ -74,6 +74,12 @@ export function fillSteps(level: CountLevel, steps?: CountSteps | null): (string
  * Legend labels, numbers through `formatNumber`: "<5" (or "1–4" in the
  * own view, up to the first break, which is what the first colour
  * covers), then "5–9", …, "≥50".
+ *
+ * The shared view withholds counts below the limit (sent as 0, so in the
+ * first colour). The first label is then "<n" with n the larger of the
+ * limit and the first break; a later step starts at the limit at the
+ * earliest, and a step wholly below the limit never shows, so it leaves
+ * the legend. Every shown count thus has exactly one label.
  */
 export function stepLabelsWith(
   formatNumber: (value: number) => string,
@@ -85,18 +91,26 @@ export function stepLabelsWith(
     from === to ? formatNumber(from) : `${formatNumber(from)}–${formatNumber(to)}`
   const breaks = countBreaks(level, steps)
   const colors = countColors(level, steps)
-  return colors.map((color, index) => {
+  const limit = own ? 1 : countLimit(steps)
+  const labels: { color: string; label: string }[] = []
+  colors.forEach((color, index) => {
     if (index === 0) {
       const first = breaks[0]
       const label = !own
-        ? `<${formatNumber(countLimit(steps))}`
+        ? `<${formatNumber(Math.max(limit, first ?? limit))}`
         : first === undefined || first <= 1
           ? `<${formatNumber(first ?? 1)}`
           : range(1, first - 1)
-      return { color, label }
+      labels.push({ color, label })
+      return
     }
-    const from = breaks[index - 1]
+    const from = Math.max(breaks[index - 1], limit)
     const next = breaks[index] as number | undefined
-    return { color, label: next === undefined ? `≥${formatNumber(from)}` : range(from, next - 1) }
+    if (next === undefined) {
+      labels.push({ color, label: `≥${formatNumber(from)}` })
+    } else if (from <= next - 1) {
+      labels.push({ color, label: range(from, next - 1) })
+    }
   })
+  return labels
 }

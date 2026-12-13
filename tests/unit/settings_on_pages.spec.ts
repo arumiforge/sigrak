@@ -105,6 +105,42 @@ test.group('Map count steps from the settings', () => {
     assert.deepEqual(steps.countBreaks('district', changed), [5, 100, 200, 300])
   })
 
+  test('the shared legend never overlaps when the limit is not the first break', ({
+    assert,
+  }) => {
+    // Limit above the first break: counts below 10 are withheld (first
+    // colour), so the 5–9 step never shows and leaves the legend.
+    const high: Steps = { limit: 10, breaks: { village: [5, 10, 25] } }
+    const highLabels = stepLabels('village', false, high)
+    assert.deepEqual(
+      highLabels.map((step) => step.label),
+      ['<10', '10–24', '≥25']
+    )
+    assert.deepEqual(
+      highLabels.map((step) => step.color),
+      [steps.COUNT_COLORS[0], steps.COUNT_COLORS[3], steps.COUNT_COLORS[4]]
+    )
+    assert.deepEqual(
+      stepLabels('village', true, high).map((step) => step.label),
+      ['1–4', '5–9', '10–24', '≥25']
+    )
+
+    // Limit below the first break: 3–4 share the first colour with the
+    // withheld counts, so that colour reads "<5".
+    const low: Steps = { limit: 3, breaks: { village: [5, 10] } }
+    assert.deepEqual(
+      stepLabels('village', false, low).map((step) => step.label),
+      ['<5', '5–9', '≥10']
+    )
+
+    // Limit inside a step: that step starts at the limit.
+    const inside: Steps = { limit: 7, breaks: { village: [5, 10] } }
+    assert.deepEqual(
+      stepLabels('village', false, inside).map((step) => step.label),
+      ['<7', '7–9', '≥10']
+    )
+  })
+
   test('breaks are sorted, kept to the palette and spread over it', ({ assert }) => {
     const unsorted: Steps = { limit: 5, breaks: { village: [50, 5, 25, 5, 10, 100] } }
     assert.deepEqual(steps.countBreaks('village', unsorted), [5, 10, 25, 50])
