@@ -1395,6 +1395,15 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part d · fills
 - **Apply time:** the job re-checks a scheduled change before applying it (rules, base version, and for a change nobody approved, the proposer's account, powers and area); one that no longer passes fails and stays in the log.
 Reason: §9, §10 and §11.2 leave these details open; each needs one safe rule now, and the owner can change any of them later.
 
+### D-574 — Area settings: what is wired, what waits
+Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part e · fills gaps in D-557, D-570, D-573, `docs/drafts/settings-inventory.md`
+- **Not in the registry yet:** `storage.private.s3.*` stays env only (personal data, D-484); `storage.{private,public}.driver` waits for an "auto" value so existing installs keep their bucket; `display.category_hues` and `maps.count_colours` wait for a fixed list to key them on and colours that pass the contrast check; `staff.scope_levels` and `staff.scope_fields` go to RS-74.
+- **Partial readers:** `locale.timezone` is read by the scheduler, the public site and new code; the other readers follow when their module is touched. `lists.page_size` applies where lists show 50 today; other list sizes go to RS-77. `currentSchoolYear()` keeps a 1 July start until the school-year matching is designed; calendar and Tahun Ajaran fallbacks read the start-date settings.
+- **When values apply:** job times within 10 minutes (the scheduler's sync); the upload limit and other `appliesOn: 'restart'` values at the next server start.
+- **School changes:** an operator proposes through Ringkasan; the change applies at once, goes to the principal, or waits as Terjadwal (start time at most 12 months ahead, as for staff). The proposer withdraws a waiting or scheduled change; the active principal may also cancel any scheduled change of the school ("Batalkan jadwal"), and the log names who cancelled. "Pulihkan" for schools comes later.
+- **Exam on a holiday:** `calendar.exam_on_national_holiday` may refuse (default, D-260) or only warn.
+Reason: each of these needs a safe rule now so the readers can move to `settings.get`; the owner can change any of them later.
+
 ### D-600 — Kehadiran harian from Spensada: place, schedule, scope and plan
 Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · `docs/drafts/spensada-mapping.md`
 - **Place:** the Spensada pack (`docs/sources/spensada/`) becomes SIGRAK's Kehadiran harian module for every school, with gate stations and QR scans; SMPN 1 Dawe is the first school. The separate Spensada app is not continued, and its data is not migrated: the school starts fresh in SIGRAK.

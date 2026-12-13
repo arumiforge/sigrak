@@ -26,6 +26,7 @@ export const APP_NAV_ITEMS = [
   'proposals',
   'approvals',
   'setting_log',
+  'school_settings',
   'ai_demo',
 ] as const
 
@@ -108,6 +109,7 @@ const navigationEntries: SettingEntry[] = [
         'timetable',
         'school_years',
         'setting_log',
+        'school_settings',
         'extracurricular',
         'packages',
         'proposals',
@@ -116,6 +118,7 @@ const navigationEntries: SettingEntry[] = [
         'calendar',
         'approvals',
         'setting_log',
+        'school_settings',
         'extracurricular',
         'packages',
         'proposals',

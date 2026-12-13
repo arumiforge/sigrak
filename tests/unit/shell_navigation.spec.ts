@@ -96,7 +96,15 @@ test.group('Shell menus from the settings (nav.*, RS-73)', () => {
   test("the defaults keep today's menus", ({ assert }) => {
     assert.deepEqual(
       appNavFor('principal').map((item) => item.key),
-      ['calendar', 'approvals', 'setting_log', 'extracurricular', 'packages', 'proposals']
+      [
+        'calendar',
+        'approvals',
+        'setting_log',
+        'school_settings',
+        'extracurricular',
+        'packages',
+        'proposals',
+      ]
     )
     assert.deepEqual(
       appNavFor(null).map((item) => item.key),

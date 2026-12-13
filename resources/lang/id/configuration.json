@@ -245,6 +245,56 @@
     "approvals_link": "Buka persetujuan",
     "summary_send": "Kirim ke kepala sekolah",
     "summary_apply": "Simpan perubahan",
-    "summary_back": "Batal"
+    "summary_back": "Batal",
+    "new_value": "Nilai baru",
+    "review": "Lanjut ke ringkasan",
+    "follow_above_hint": "Pilih Ikuti tingkat di atasnya untuk menghapus nilai sekolah dan memakai nilai dari tingkat di atasnya lagi.",
+    "subject_hint": "Kode mapel, misalnya MTK.",
+    "subject_code": "Kode mapel",
+    "key": "Kunci",
+    "map_value": "Nilai",
+    "day": "Tanggal",
+    "month": "Bulan",
+    "no_items": "Belum ada isian.",
+    "item": "Isian {number}",
+    "remove_item": "Hapus isian {number}",
+    "add_item": "Tambah isian",
+    "unit": {
+      "percent": "{count}%",
+      "duration_seconds": "{count} detik",
+      "duration_minutes": "{count} menit",
+      "duration_hours": "{count} jam",
+      "duration_days": "{count} hari",
+      "duration_months": "{count} bulan",
+      "duration_years": "{count} tahun",
+      "size_mb": "{count} MB"
+    },
+    "unit_name": {
+      "percent": "%",
+      "duration_seconds": "detik",
+      "duration_minutes": "menit",
+      "duration_hours": "jam",
+      "duration_days": "hari",
+      "duration_months": "bulan",
+      "duration_years": "tahun",
+      "size_mb": "MB"
+    },
+    "field": {
+      "default": "Semua mapel",
+      "by_subject": "Per mapel",
+      "start": "Jam mulai",
+      "days": "Hari",
+      "breaks": "Istirahat",
+      "weekday": "Hari",
+      "lessons": "Jumlah jam pelajaran",
+      "ceremony_minutes": "Lama upacara (menit)",
+      "after_lesson": "Setelah jam pelajaran ke",
+      "minutes": "Lama (menit)",
+      "max_consecutive": "Batasi JP berturut-turut",
+      "pjok_morning": "PJOK pagi",
+      "core_early": "Mapel inti pagi",
+      "spread_week": "Sebar mapel dalam seminggu",
+      "no_split_break": "Jangan dipotong istirahat"
+    }
   }
 }

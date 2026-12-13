@@ -55,6 +55,8 @@ type Props = {
   decided: Proposal[]
   /** Levels a school can choose today (D-618). */
   levelOptions: SchoolLevel[]
+  /** Package kind and line a new package starts with (`layers.area_proposal.defaults`, RS-73). */
+  formDefaults: { kind: string; line: string }
 }
 
 const fieldClass = cn(controlClass, 'h-11')
@@ -345,7 +347,14 @@ function Decision({ proposal }: { proposal: Proposal }) {
   )
 }
 
-function NewProposal({ domains, regions, packages, schoolYear, levelOptions }: Props) {
+function NewProposal({
+  domains,
+  regions,
+  packages,
+  schoolYear,
+  levelOptions,
+  formDefaults,
+}: Props) {
   const t = useT()
   const areaLabel = useAreaLabel()
   const [action, setAction] = useState<(typeof ACTIONS)[number]>('create_package')
@@ -424,7 +433,13 @@ function NewProposal({ domains, regions, packages, schoolYear, levelOptions }: P
               <>
                 <label className="space-y-1.5 text-sm">
                   <span className="block font-semibold">{t('layers.console.package_kind')}</span>
-                  <select name="kind" className={fieldClass} defaultValue="local_agreement">
+                  <select
+                    name="kind"
+                    className={fieldClass}
+                    defaultValue={
+                      region?.level === 'district' ? 'local_agreement' : formDefaults.kind
+                    }
+                  >
                     {(region?.level === 'district'
                       ? ['local_agreement']
                       : ['official', 'local_agreement']
@@ -444,7 +459,7 @@ function NewProposal({ domains, regions, packages, schoolYear, levelOptions }: P
                 />
                 <label className="space-y-1.5 text-sm">
                   <span className="block font-semibold">{t('layers.console.line')}</span>
-                  <select name="line" className={fieldClass} defaultValue="all">
+                  <select name="line" className={fieldClass} defaultValue={formDefaults.line}>
                     {['all', 'kemendikdasmen', 'kemenag'].map((line) => (
                       <option key={line} value={line}>
                         {t(`layers.lines.${line}`)}

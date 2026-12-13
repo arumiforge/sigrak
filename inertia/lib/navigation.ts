@@ -107,6 +107,15 @@ const appItems = {
     icon: 'activity',
     section: 'nav.sections.school',
   },
+  school_settings: {
+    // Pengaturan sekolah (RS-73 part e): operator and principal. Shown once a role's
+    // `nav.app_menus` lists it (APP_NAV_ITEMS in app/configuration/registry/appearance.ts).
+    key: 'school_settings',
+    href: '/pengaturan-sekolah',
+    label: 'nav.school_settings',
+    icon: 'settings',
+    section: 'nav.sections.school',
+  },
   ai_demo: { key: 'ai_demo', href: '/coba-ai', label: 'nav.ai_demo', icon: 'lab' },
 } satisfies Record<string, NavItem>
 

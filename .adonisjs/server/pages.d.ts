@@ -115,7 +115,9 @@ declare module '@adonisjs/inertia/types' {
     'school/layers/extracurriculars': ExtractProps<(typeof import('../../inertia/pages/school/layers/extracurriculars.tsx'))['default']>
     'school/layers/packages': ExtractProps<(typeof import('../../inertia/pages/school/layers/packages.tsx'))['default']>
     'school/layers/proposals': ExtractProps<(typeof import('../../inertia/pages/school/layers/proposals.tsx'))['default']>
+    'school/setting_change_summary': ExtractProps<(typeof import('../../inertia/pages/school/setting_change_summary.tsx'))['default']>
     'school/setting_log': ExtractProps<(typeof import('../../inertia/pages/school/setting_log.tsx'))['default']>
+    'school/settings': ExtractProps<(typeof import('../../inertia/pages/school/settings.tsx'))['default']>
     'timetable/class': ExtractProps<(typeof import('../../inertia/pages/timetable/class.tsx'))['default']>
     'timetable/compose': ExtractProps<(typeof import('../../inertia/pages/timetable/compose.tsx'))['default']>
     'timetable/draft': ExtractProps<(typeof import('../../inertia/pages/timetable/draft.tsx'))['default']>

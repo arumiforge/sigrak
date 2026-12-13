@@ -14,7 +14,7 @@ import {
 } from '#configuration/changes'
 import { registry } from '#configuration/registry'
 import { draftLifetimeMs } from '#configuration/secrets'
-import { helpKey, labelKey, type SettingValue } from '#configuration/types'
+import { helpKey, labelKey, type SettingType, type SettingValue } from '#configuration/types'
 import { refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
 
 /**
@@ -109,14 +109,16 @@ function draftOf(ctx: HttpContext, member: SchoolMember): SchoolDraft | null {
   return draft
 }
 
-/**
- * The pages `school/settings` and `school/setting_change_summary` are
- * built by the frontend after this part; until they exist the page name
- * is not in the generated `InertiaPages`. Drop this helper for plain
- * `ctx.inertia.render` once both pages are in `inertia/pages/school/`.
- */
-function renderPage(ctx: HttpContext, page: string, props: Record<string, unknown>) {
-  return ctx.inertia.render(page as never, props as never)
+/** A type with its readonly lists made plain, as Inertia page props must be JSON. */
+type JsonOf<T> = T extends readonly (infer U)[]
+  ? JsonOf<U>[]
+  : T extends object
+    ? { -readonly [K in keyof T]: JsonOf<T[K]> }
+    : T
+
+/** A registry type as a page prop: the same value, typed as plain JSON for the value editor. */
+function jsonType(type: SettingType) {
+  return type as JsonOf<SettingType>
 }
 
 function labelOf(ctx: HttpContext, key: string) {
@@ -128,11 +130,12 @@ export default class SchoolSettingsController {
   async index(ctx: HttpContext) {
     const member = memberOf(ctx)
     const { settings, open } = await schoolSettings(member)
-    return renderPage(ctx, 'school/settings', {
-      role: member.role,
+    return ctx.inertia.render('school/settings', {
+      // `role` reaches the page as the shared prop of the same name.
       userId: member.userId,
       settings: settings.map((setting) => ({
         ...setting,
+        type: jsonType(setting.type),
         label: labelOf(ctx, setting.key),
         help: ctx.i18n.t(helpKey({ key: setting.key }), {}, ''),
       })),
@@ -191,11 +194,11 @@ export default class SchoolSettingsController {
       return ctx.response.redirect().toPath(PATH)
     }
     const now = new Date()
-    return renderPage(ctx, 'school/setting_change_summary', {
+    return ctx.inertia.render('school/setting_change_summary', {
       items: summary.items.map((item) => ({
         key: item.key,
         label: labelOf(ctx, item.key),
-        type: registry.get(item.key).type,
+        type: jsonType(registry.get(item.key).type),
         current: item.current,
         next: item.next,
         source: item.source,
