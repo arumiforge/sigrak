@@ -9,7 +9,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 **Phase R — total overhaul** (since 2026-11-27, D-388…D-411): SIGRAK is rebuilt on AdonisJS 7 + Inertia React 19 + PostgreSQL 18, with its own copies of the Fondasi material (D-490); feature freeze, the Phase 5 slices are rebuilt as R5 (D-406); scope SD/MI and SMP/MTs, built in parallel with one joint launch (D-520…D-524).
 
 - **Done:** R0, R1 foundation, R2 staff console, most of R3 (`sigrak-1` live since 2026-12-02), UX-01…UX-05, UX-12b, UX-12c; product docs (phases 0–3).
-- **Now:** R3-10; the agent operating model (D-540…D-547): RS-61, then RS-59 and the pilot RS-60 (RS-58 and RS-45 done). No Codex job open (`ai/JOBS.md`, D-517).
+- **Now:** R3-10; the agent operating model (D-540…D-547): RS-61, then the pilot RS-60 (RS-58, RS-45 and RS-59 done). No Codex job open (`ai/JOBS.md`, D-517).
 - **After:** RS-46 (SMP/MTs data), R4 (new-stack docs with PDFs), the configuration system and admin panel RS-73…RS-77 (D-566, before R5), R5 (Phase 5 slices, starting with the console Validator RS-62 and P5-04 content core).
 - Repository `arumiforge/sigrak`, clean history since 2026-11-27 (D-423); PR numbers below #94 in older task files refer to the previous repository. Owner's handbook: `docs/handbook/index.html` (update it with every decision that changes it).
 
