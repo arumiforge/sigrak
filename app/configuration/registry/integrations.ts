@@ -6,19 +6,26 @@ import type { SettingEntry, SettingType, SettingValue } from '../types.js'
  * "Integrations"). One entry per field, global only; the secrets and
  * the key lists that hold one are stored encrypted (`hasSecret`).
  *
- * No entry names an `env` var: env decides here as before, per
- * integration and not per field, in the readers of
- * `app/integrations/` (mail only while MAIL_MAILER is empty, Turnstile
- * when any TURNSTILE_* is set, the public bucket only while
- * STORAGE_PUBLIC_DRIVER is empty). Changed with `integrations.manage`,
- * the power the integration routes check.
+ * Env decides here as before, per integration and not per field, in
+ * the readers of `app/integrations/` (mail only while MAIL_MAILER is
+ * empty, Turnstile when any TURNSTILE_* is set, the public bucket only
+ * while STORAGE_PUBLIC_DRIVER is empty); only a single value that env
+ * set on its own before names its `env` var (the Gemini base URL).
+ * Changed with `integrations.manage`, the power the integration routes
+ * check.
  */
 
 const text: SettingType = { kind: 'text' }
 const secret: SettingType = { kind: 'secret' }
 
-function integration(key: string, type: SettingType, value: SettingValue): SettingEntry {
+function integration(
+  key: string,
+  type: SettingType,
+  value: SettingValue,
+  envName?: string
+): SettingEntry {
   return {
+    ...(envName ? { env: envName } : {}),
     key,
     type,
     default: value,
@@ -73,6 +80,18 @@ export const integrationEntries: SettingEntry[] = [
   integration('storage.public.s3.bucket', text, ''),
   integration('storage.public.s3.access_key_id', secret, ''),
   integration('storage.public.s3.secret_access_key', secret, ''),
+  // R2, B2, IDCloudHost and MinIO all answer path-style requests (D-484).
+  integration('storage.public.s3.path_style', { kind: 'boolean' }, true),
+  // Keys straight under the bucket root, as before.
+  integration('storage.public.s3.prefix', text, ''),
+
+  // Gemini's REST endpoint for teachers' generations (D-116, D-023); env wins.
+  integration(
+    'integrations.gemini.base_url',
+    text,
+    'https://generativelanguage.googleapis.com/v1beta',
+    'AI_GEMINI_BASE_URL'
+  ),
 
   // Tim SIGRAK's AI test keys, several per provider (D-482).
   integration('ai.team_keys', { kind: 'list', of: AI_TEST_KEY_TYPE }, []),

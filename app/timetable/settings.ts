@@ -1,4 +1,5 @@
 import { SchoolYearRuleError } from '../school_year/errors.js'
+import { builtInTimetableSettings, defaultTimetableSettings } from './defaults.js'
 import { dayEnd, frameCapacity } from './frame.js'
 import TimetableSetting, {
   type StoredFrameBreak,
@@ -21,26 +22,13 @@ import {
  */
 
 /**
- * Defaults until the operator saves their own: Monday to Thursday 7
- * lessons, Friday 5, Saturday 6, from 07.00; Upacara on Monday; two
- * breaks of 15 minutes. Every switch on.
+ * The registry defaults (`timetable.default_frame`,
+ * `timetable.default_preferences`), for staging data. The app reads the
+ * values in force with `defaultTimetableSettings`.
  */
-export const DEFAULT_FRAME: DayFrame = {
-  days: weekdays.map((weekday) => ({
-    weekday,
-    startsAt: 7 * 60,
-    lessons: weekday === 5 ? 5 : weekday === 6 ? 6 : 7,
-    opening: weekday === 1 ? { kind: 'ceremony', label: null, minutes: 35 } : null,
-  })),
-  breaks: [
-    { afterLesson: 3, minutes: 15 },
-    { afterLesson: 6, minutes: 15 },
-  ],
-}
-
-export const DEFAULT_PREFERENCES: Preferences = Object.fromEntries(
-  preferenceKeys.map((key) => [key, true])
-) as Preferences
+const BUILT_IN = builtInTimetableSettings()
+export const DEFAULT_FRAME: DayFrame = BUILT_IN.frame
+export const DEFAULT_PREFERENCES: Preferences = BUILT_IN.preferences
 
 const PREFERENCE_COLUMNS = {
   maxConsecutive: 'prefMaxConsecutive',
@@ -75,7 +63,8 @@ export function frameFromStored(days: StoredFrameDay[], breaks: StoredFrameBreak
 export async function loadSettings() {
   const row = await TimetableSetting.query().first()
   if (!row) {
-    return { frame: DEFAULT_FRAME, preferences: DEFAULT_PREFERENCES, saved: false }
+    // The console defaults (D-262) until the operator saves their own.
+    return { ...(await defaultTimetableSettings()), saved: false }
   }
   const preferences = Object.fromEntries(
     preferenceKeys.map((key) => [key, row[PREFERENCE_COLUMNS[key]]])

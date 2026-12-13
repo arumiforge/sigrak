@@ -1,1 +1,98 @@
-{}
+{
+  "school_year": {
+    "default_start": {
+      "label": "Awal tahun ajaran bawaan",
+      "help": "Tanggal dan bulan awal tahun ajaran jika sekolah belum punya tahun ajaran dan kalender wilayah tidak menetapkannya. Akhir tahun ajaran adalah sehari sebelum awal tahun berikutnya."
+    },
+    "even_semester_default_start": {
+      "label": "Awal semester genap bawaan",
+      "help": "Tanggal dan bulan awal semester genap jika tahun ajaran dan kalender wilayah tidak menetapkannya."
+    },
+    "copy_classes_default": {
+      "label": "Salin kelas saat menambah tahun ajaran",
+      "help": "Jika aktif, pilihan \"Salin kelas\" sudah dicentang saat operator menambah tahun ajaran baru."
+    }
+  },
+  "calendar": {
+    "default_school_days_per_week": {
+      "label": "Hari sekolah per minggu",
+      "help": "Dipakai jika kalender wilayah tidak menetapkan 5 atau 6 hari sekolah per minggu."
+    },
+    "exam_on_national_holiday": {
+      "label": "STS atau SAS pada hari libur",
+      "help": "Pilih apakah STS atau SAS pada hari libur nasional atau cuti bersama ditolak atau hanya diberi peringatan."
+    },
+    "official_source_hosts": {
+      "label": "Situs sumber resmi",
+      "help": "Alamat situs yang diterima sebagai sumber resmi data hari libur. Subdomainnya ikut diterima, misalnya go.id menerima kemendikdasmen.go.id."
+    }
+  },
+  "timetable": {
+    "default_frame": {
+      "label": "Kerangka jadwal bawaan",
+      "help": "Jam mulai, jumlah jam pelajaran per hari, upacara, dan istirahat yang dipakai sampai operator menyimpan kerangka sekolahnya."
+    },
+    "default_preferences": {
+      "label": "Preferensi jadwal bawaan",
+      "help": "Preferensi penyusunan jadwal yang aktif sampai operator menyimpan pilihannya sendiri."
+    },
+    "max_consecutive_jp": {
+      "label": "JP berturut-turut terbanyak",
+      "help": "Batas JP satu mapel berturut-turut dalam sehari. Bisa dibedakan per mapel, misalnya PJOK."
+    },
+    "pjok_latest_end": {
+      "label": "Batas selesai PJOK pagi",
+      "help": "Jam paling lambat PJOK selesai jika preferensi \"PJOK pagi\" aktif."
+    },
+    "core_subjects": {
+      "label": "Mapel inti pagi",
+      "help": "Mapel yang diusahakan berada di jam awal jika preferensi \"Mapel inti pagi\" aktif."
+    },
+    "weekdays": {
+      "label": "Hari dalam jadwal",
+      "help": "Hari yang tampil di jadwal pelajaran."
+    },
+    "opening_minutes": {
+      "label": "Lama kegiatan pembuka",
+      "help": "Lama bawaan dalam menit untuk baris kegiatan pembuka baru di kerangka jadwal."
+    },
+    "kept_drafts": {
+      "label": "Draf jadwal yang disimpan",
+      "help": "Jumlah draf jadwal yang disimpan per sekolah. Draf yang lebih lama dihapus."
+    },
+    "compose": {
+      "default_scope": {
+        "label": "Cakupan draf bawaan",
+        "help": "Pilihan awal saat membuat draf jadwal: semua kelas atau satu kelas."
+      }
+    }
+  },
+  "layers": {
+    "area_proposal": {
+      "defaults": {
+        "label": "Isian awal usulan wilayah",
+        "help": "Jenis paket dan jalur yang sudah terpilih saat membuat paket wilayah baru."
+      }
+    }
+  },
+  "limits": {
+    "contact_per_ip": {
+      "label": "Batas pesan kontak per alamat IP",
+      "help": "Jumlah pesan formulir kontak dari satu alamat IP dalam rentang menit yang ditentukan. Batas ini longgar karena satu sekolah bisa memakai satu alamat IP."
+    },
+    "contact_per_address": {
+      "label": "Batas pesan kontak per email atau WhatsApp",
+      "help": "Jumlah pesan formulir kontak dari satu email atau nomor WhatsApp dalam rentang menit yang ditentukan."
+    },
+    "console_bulk_per_staff": {
+      "label": "Batas aksi massal per staf",
+      "help": "Jumlah aksi massal per menit untuk satu staf di konsol, termasuk membatalkan aksi."
+    }
+  },
+  "publishing": {
+    "public_cache_seconds": {
+      "label": "Lama simpan halaman publik",
+      "help": "Berapa detik halaman publik dan peta situs disimpan oleh jaringan. Makin pendek, makin cepat perubahan terlihat."
+    }
+  }
+}

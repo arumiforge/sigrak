@@ -11,6 +11,48 @@
     "sidebar_collapsed": {
       "label": "Menu samping diperkecil",
       "help": "Menu samping tampil sebagai deretan ikon di layar lebar."
+    },
+    "theme": {
+      "label": "Tema",
+      "help": "Ikuti perangkat, selalu terang, atau selalu gelap."
+    },
+    "table_density": {
+      "label": "Kerapatan tabel",
+      "help": "Jarak baris di tabel. Tampilan tabel yang disimpan memakai kerapatannya sendiri."
+    },
+    "shortcut_sequence_seconds": {
+      "label": "Jeda pintasan G",
+      "help": "Waktu dalam detik antara tombol G dan huruf berikutnya. Boleh pakai desimal, misalnya 1,5."
+    }
+  },
+  "feedback": {
+    "toast_seconds": {
+      "label": "Lama pesan singkat",
+      "help": "Berapa detik pesan singkat tampil sebelum hilang sendiri."
+    },
+    "undo_seconds": {
+      "label": "Lama pesan dengan Urungkan",
+      "help": "Berapa detik tombol Urungkan tersedia setelah perubahan."
+    },
+    "bulk_undo_seconds": {
+      "label": "Lama Urungkan untuk banyak data",
+      "help": "Berapa detik tombol Urungkan tersedia setelah mengubah banyak baris sekaligus atau menghapus tampilan tabel."
+    },
+    "visible_toasts": {
+      "label": "Pesan singkat sekaligus",
+      "help": "Paling banyak berapa pesan singkat tampil bersamaan."
+    }
+  },
+  "lists": {
+    "page_size": {
+      "label": "Baris per halaman",
+      "help": "Jumlah baris di setiap halaman daftar."
+    }
+  },
+  "locale": {
+    "timezone": {
+      "label": "Zona waktu",
+      "help": "Zona waktu untuk tanggal, jam, dan jadwal tugas otomatis."
     }
   },
   "approvals": {

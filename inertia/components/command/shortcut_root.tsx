@@ -9,6 +9,7 @@ import {
 } from '~/lib/command_ui'
 import type { NavItem } from '~/lib/navigation'
 import { extraNavTargets, isNavArea, navShortcut } from '~/lib/nav_shortcuts'
+import { usePreferences } from '~/lib/preferences'
 import { handleKeydown, useShortcuts, type ShortcutDef } from '~/lib/shortcuts'
 
 /** The query parameter a "Buat …" link carries to open the page's create action. */
@@ -93,7 +94,8 @@ function takeCreateParam() {
  * by the shell; renders nothing. Esc stays with the Radix layers.
  */
 export function ShortcutRoot({ items }: { items: NavItem[] }) {
-  const { display, area } = usePage().props
+  const { display, area, navigation: navSettings } = usePage().props
+  const sequenceMs = Math.round(usePreferences().shortcutSequenceSeconds * 1000)
   const singleKeyEnabled = display?.keyboardShortcuts !== false
   const layer = useCommandLayer()
 
@@ -139,7 +141,7 @@ export function ShortcutRoot({ items }: { items: NavItem[] }) {
   const seen = new Set<string>()
   const navigation: ShortcutDef[] = []
   for (const target of targets) {
-    const keys = navArea ? navShortcut(navArea, target.key) : undefined
+    const keys = navArea ? navShortcut(navSettings?.shortcutLetters ?? {}, target.key) : undefined
     if (!keys || seen.has(keys)) continue
     seen.add(keys)
     navigation.push({
@@ -158,10 +160,14 @@ export function ShortcutRoot({ items }: { items: NavItem[] }) {
 
   useEffect(() => {
     const onKeydown = (event: KeyboardEvent) =>
-      handleKeydown(event, { singleKeyEnabled, commandLayerOpen: isCommandLayerOpen() })
+      handleKeydown(event, {
+        singleKeyEnabled,
+        commandLayerOpen: isCommandLayerOpen(),
+        sequenceMs,
+      })
     window.addEventListener('keydown', onKeydown)
     return () => window.removeEventListener('keydown', onKeydown)
-  }, [singleKeyEnabled])
+  }, [singleKeyEnabled, sequenceMs])
 
   useEffect(() => {
     takeCreateParam()

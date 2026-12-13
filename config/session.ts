@@ -6,23 +6,37 @@ import type { Area } from '#config/hosts'
 /**
  * Per-area session settings. Every area has its own cookie name; the
  * cookies carry no Domain attribute, so each one stays on its own
- * hostname. Staff sessions end after 60 minutes without activity and
- * use SameSite=Strict (docs/fondasi/web-baseline.md §1).
+ * hostname. Staff sessions use SameSite=Strict (docs/fondasi/web-baseline.md §1).
+ *
+ * Lifetimes are the Pemilik-only settings `security.session_minutes.*`
+ * (app 120, admin 60, exam 180 minutes by default), read once at server
+ * start: AreaSessionMiddleware reads them on its first request and
+ * builds each area's config with `sessionConfigFor(area, minutes)`. The
+ * values below are those defaults, for the package's own uses (Japa).
  */
-const areaOptions: Record<Area, { cookieName: string; age: string; sameSite: 'lax' | 'strict' }> = {
-  app: { cookieName: 'sigrak_app_session', age: '2h', sameSite: 'lax' },
-  admin: { cookieName: 'sigrak_admin_session', age: '60m', sameSite: 'strict' },
-  exam: { cookieName: 'sigrak_exam_session', age: '3h', sameSite: 'lax' },
+const areaOptions: Record<Area, { cookieName: string; sameSite: 'lax' | 'strict' }> = {
+  app: { cookieName: 'sigrak_app_session', sameSite: 'lax' },
+  admin: { cookieName: 'sigrak_admin_session', sameSite: 'strict' },
+  exam: { cookieName: 'sigrak_exam_session', sameSite: 'lax' },
 }
 
-function sessionConfigFor(area: Area) {
+/** The setting holding each area's session lifetime in minutes. */
+export const SESSION_MINUTES_KEYS: Record<Area, string> = {
+  app: 'security.session_minutes.app',
+  admin: 'security.session_minutes.admin',
+  exam: 'security.session_minutes.exam',
+}
+
+const DEFAULT_MINUTES: Record<Area, number> = { app: 120, admin: 60, exam: 180 }
+
+export function sessionConfigFor(area: Area, minutes: number = DEFAULT_MINUTES[area]) {
   const options = areaOptions[area]
 
   return defineConfig({
     enabled: true,
     cookieName: options.cookieName,
     clearWithBrowser: false,
-    age: options.age,
+    age: `${minutes}m`,
 
     cookie: {
       path: '/',

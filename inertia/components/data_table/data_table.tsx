@@ -42,6 +42,7 @@ import { Hint } from '~/components/ui/tooltip'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { useIsDesktop } from '~/lib/media'
+import { bulkUndoMs, usePreferences } from '~/lib/preferences'
 import { transition } from '~/lib/motion'
 import { isTypingTarget, matchEvent } from '~/lib/shortcuts'
 import { cn } from '~/lib/utils'
@@ -178,6 +179,7 @@ export function DataTable<Row extends RowData>({
   const desktop = useIsDesktop()
   const { display } = usePage().props as { display?: { keyboardShortcuts?: boolean } }
   const singleKeys = display?.keyboardShortcuts !== false
+  const preferences = usePreferences()
 
   // --- Columns and state ------------------------------------------------
   const columnIds = useMemo(() => columns.map((column) => column.id), [columns])
@@ -206,7 +208,7 @@ export function DataTable<Row extends RowData>({
     builtInViews,
   })
   const state = api.state
-  const density: Density = state.density ?? 'standard'
+  const density: Density = state.density ?? preferences.tableDensity
   const byId = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns])
   const shownColumnIds = visibleIds(columnIds, state, lockedIds)
   const shownColumns = shownColumnIds.map((id) => byId.get(id)!)
@@ -323,7 +325,7 @@ export function DataTable<Row extends RowData>({
     const undo = action.undo
     if (!action.done) return
     toast.success(action.done(chosen.length), {
-      duration: undo ? 10_000 : undefined,
+      duration: undo ? bulkUndoMs() : undefined,
       action: undo
         ? {
             label: t('table.bulk.undo'),

@@ -13,7 +13,8 @@ import { runAndRedirect } from '../../layers/controllers/respond.js'
 import { LayerRuleException } from '../../layers/layer_rules.js'
 import { SchoolProposals } from '../../layers/proposals.js'
 import { SchoolLayer } from '../../layers/school_layer.js'
-import { currentSchoolYear, todayIso } from '../../layers/school_years.js'
+import { currentSchoolYear, schoolYearBounds, todayIso } from '../../layers/school_years.js'
+import { calendarDefaults } from '../defaults.js'
 import { currentYear } from '../../school_year/academic_years.js'
 import AcademicYear from '../../school_year/models/academic_year.js'
 import SchoolClass from '../../school_year/models/school_class.js'
@@ -110,7 +111,11 @@ async function warningsFor(
       endsOn: payload.ends_on,
       classId: payload.class_id ?? null,
     },
-    { frame: view.frame, items: view.items.filter((item) => item.itemKey !== replacing) }
+    {
+      frame: view.frame,
+      items: view.items.filter((item) => item.itemKey !== replacing),
+      examOnHoliday: view.defaults.examOnHoliday,
+    }
   )
   return result.warnings.map((warning) => ctx.i18n.t(warning.key, warning.values))
 }
@@ -159,7 +164,8 @@ export default class CalendarController {
             .orderBy('name')
         : []
       const years = await AcademicYear.query().orderBy('starts_on', 'asc')
-      return { school, choice, classes, years }
+      const defaults = await calendarDefaults({ schoolId: membership.schoolId, client: trx })
+      return { school, choice, classes, years, defaults }
     })
 
     const classMap = new Map(
@@ -183,13 +189,14 @@ export default class CalendarController {
       }))
 
     const year = choice.academicYear
+    const bounds = schoolYearBounds(choice.schoolYear, page.defaults.yearStart)
     return inertia.render('school/calendar', {
       school: { name: page.school.name },
       year: {
         id: year?.publicId ?? null,
         name: choice.schoolYear,
-        startsOn: year?.startsOn.toISODate() ?? `${choice.schoolYear.slice(0, 4)}-07-01`,
-        endsOn: year?.endsOn.toISODate() ?? `${choice.schoolYear.slice(5, 9)}-06-30`,
+        startsOn: year?.startsOn.toISODate() ?? bounds.startsOn,
+        endsOn: year?.endsOn.toISODate() ?? bounds.endsOn,
       },
       years: page.years.map((row) => ({ id: row.publicId, name: row.name })),
       classes: page.classes.map((row) => ({ id: row.publicId, name: row.name, grade: row.grade })),

@@ -5,7 +5,7 @@ import { DateTime } from 'luxon'
 import { authorizeStaff } from '#staff/access'
 import { logStaffActivity } from '#accounts/activity_log'
 import { formatPhone, maskPhone, whatsAppUrl } from '#accounts/phone'
-import { ANSWERED_RETENTION_DAYS, UNANSWERED_RETENTION_DAYS } from '../contact_retention.js'
+import { contactRetention } from '../contact_retention.js'
 
 type Status = 'new' | 'answered'
 
@@ -80,7 +80,7 @@ export default class ConsoleContactMessagesController {
     return ctx.inertia.render('console/contact_messages', {
       status,
       counts,
-      retention: { answered: ANSWERED_RETENTION_DAYS, unanswered: UNANSWERED_RETENTION_DAYS },
+      retention: await contactRetention(),
       items: rows.map((row) => ({
         id: Number(row.id),
         name: row.name,
@@ -122,7 +122,7 @@ export default class ConsoleContactMessagesController {
         answeredAt: iso(row.answered_at),
         answeredBy: row.answered_by,
       },
-      retention: { answered: ANSWERED_RETENTION_DAYS, unanswered: UNANSWERED_RETENTION_DAYS },
+      retention: await contactRetention(),
     })
   }
 

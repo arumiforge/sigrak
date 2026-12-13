@@ -1,4 +1,11 @@
 import { test } from '@japa/runner'
+import { registry } from '#configuration/registry'
+import {
+  APP_NAV_ITEMS,
+  CONSOLE_NAV_ITEMS,
+  CONSOLE_NAV_SECTIONS,
+} from '#configuration/registry/appearance'
+import { defaultOf } from '#configuration/types'
 
 type NavItem = { key: string; href: string; label: string; icon: string; section?: string }
 type Crumb = { label: string; href?: string }
@@ -8,16 +15,24 @@ type Crumb = { label: string; href?: string }
  * typecheck cannot import its source statically; load it at run time.
  */
 const modulePath = '../../inertia/lib/navigation.ts'
-const { crumbsFor, appNavFor, consoleNav } = (await import(modulePath)) as {
+const navigation = (await import(modulePath)) as {
   crumbsFor: (
     items: NavItem[],
     url: string,
     pageTitle: string | null,
     translate: (key: string) => string
   ) => Crumb[]
-  appNavFor: (role: string | null) => NavItem[]
-  consoleNav: (abilities?: readonly string[]) => NavItem[]
+  appNavFor: (role: string | null, menus?: Record<string, string[]>) => NavItem[]
+  consoleNav: (abilities?: readonly string[], sections?: Record<string, string[]>) => NavItem[]
+  CONSOLE_SECTIONS: readonly string[]
 }
+const { crumbsFor } = navigation
+
+/** The default menus of the settings registry (`nav.*`, RS-73). */
+const MENUS = defaultOf(registry.get('nav.app.menus')) as Record<string, string[]>
+const SECTIONS = defaultOf(registry.get('nav.console.sections')) as Record<string, string[]>
+const appNavFor = (role: string | null) => navigation.appNavFor(role, MENUS)
+const consoleNav = (abilities?: readonly string[]) => navigation.consoleNav(abilities, SECTIONS)
 
 const words: Record<string, string> = {
   'nav.sections.school': 'Sekolah',
@@ -58,5 +73,63 @@ test.group('Shell breadcrumb (UX-03)', () => {
     const items = consoleNav([])
     assert.deepEqual(crumbsFor(items, '/', null, translate), [{ label: 'Ringkasan' }])
     assert.deepEqual(crumbsFor(items, '/tidak-ada', 'Halaman', translate), [{ label: 'Halaman' }])
+  })
+})
+
+test.group('Shell menus from the settings (nav.*, RS-73)', () => {
+  test('the registry knows exactly the items and groups of the code', ({ assert }) => {
+    const everyApp = navigation.appNavFor('operator', { operator: [...APP_NAV_ITEMS] })
+    assert.deepEqual(
+      everyApp.map((item) => item.key),
+      [...APP_NAV_ITEMS]
+    )
+    assert.deepEqual([...navigation.CONSOLE_SECTIONS], [...CONSOLE_NAV_SECTIONS])
+    const everyConsole = navigation.consoleNav({ includes: () => true } as unknown as string[], {
+      schools: [...CONSOLE_NAV_ITEMS],
+    })
+    assert.deepEqual(
+      everyConsole.map((item) => item.key),
+      ['home', ...CONSOLE_NAV_ITEMS]
+    )
+  })
+
+  test("the defaults keep today's menus", ({ assert }) => {
+    assert.deepEqual(
+      appNavFor('principal').map((item) => item.key),
+      ['calendar', 'approvals', 'setting_log', 'extracurricular', 'packages', 'proposals']
+    )
+    assert.deepEqual(
+      appNavFor(null).map((item) => item.key),
+      ['calendar']
+    )
+    const forum = consoleNav(['forum.view']).find((item) => item.key === 'forum')
+    assert.equal(forum?.section, 'nav.sections.console_support')
+  })
+
+  test('a changed order and membership are read; unknown and repeated keys are skipped', ({
+    assert,
+  }) => {
+    const items = navigation.appNavFor('teacher', {
+      teacher: ['proposals', 'nowhere', 'calendar', 'proposals'],
+    })
+    assert.deepEqual(
+      items.map((item) => item.key),
+      ['proposals', 'calendar']
+    )
+    assert.deepEqual(navigation.appNavFor('teacher', {}), [])
+  })
+
+  test('a console item moves to the group that lists it first; abilities still apply', ({
+    assert,
+  }) => {
+    const sections = { content: ['forum', 'events'], support: ['forum'] }
+    const items = navigation.consoleNav(['forum.view'], sections)
+    assert.deepEqual(
+      items.map((item) => [item.key, item.section ?? null]),
+      [
+        ['home', null],
+        ['forum', 'nav.sections.console_content'],
+      ]
+    )
   })
 })

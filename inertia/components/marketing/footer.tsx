@@ -1,7 +1,7 @@
 import { Icon } from '~/components/icon'
 import { SiteAnchor, SiteWordmark } from '~/components/marketing/navbar'
 import { useSite } from '~/components/marketing/site'
-import { footerColumns, readyGroups } from '~/components/marketing/site_links'
+import { footerGroups, readyGroups } from '~/components/marketing/site_links'
 import { useT } from '~/lib/i18n'
 
 /**
@@ -15,7 +15,7 @@ import { useT } from '~/lib/i18n'
 export function SiteFooter() {
   const t = useT()
   const site = useSite()
-  const columns = readyGroups(footerColumns)
+  const columns = readyGroups(footerGroups(site.menus))
 
   return (
     <footer className="relative mt-auto border-t bg-card">

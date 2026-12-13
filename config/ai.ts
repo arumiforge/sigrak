@@ -55,10 +55,6 @@ const aiConfig = {
     jitterMs: 250,
   },
 
-  gemini: {
-    baseUrl: env.get('AI_GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
-  },
-
   fake: {
     /** How long a scripted call "thinks" before answering. */
     callDelayMs: 1_200,

@@ -7,6 +7,7 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { ClassSubjects, schoolPolicyInput } from '../school_year/class_subjects.js'
 import AcademicYear from '../school_year/models/academic_year.js'
 import type { GeneratorInput, GeneratorResult } from './draft_generator.js'
+import { generatorRules } from './defaults.js'
 import { generatorInput } from './drafts.js'
 import TimetableDraft from './models/timetable_draft.js'
 import { loadYearState } from './year_state.js'
@@ -63,7 +64,8 @@ export async function runDraft(
     const state = await loadYearState(deps, year)
     draft.status = 'running'
     await draft.save()
-    return generatorInput(state, draft.classIds, draft.input!, draft.seed)
+    // The school's thresholds in force when the draft runs (RS-73).
+    return generatorInput(state, draft.classIds, draft.input!, draft.seed, await generatorRules())
   })
   if (!input) return { skipped: true }
 

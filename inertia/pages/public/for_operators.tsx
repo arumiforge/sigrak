@@ -11,6 +11,7 @@ import {
   TermGrid,
 } from '~/components/marketing/sections'
 import peranOperator from '~/images/hero/peran-operator.svg?url'
+import { usePriceParams } from '~/components/marketing/site'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.operator.${key}`
@@ -24,6 +25,7 @@ const k = (key: string) => `marketing.role_pages.operator.${key}`
  */
 export default function ForOperators() {
   const t = useT()
+  const prices = usePriceParams(t)
 
   return (
     <>
@@ -98,7 +100,7 @@ export default function ForOperators() {
         </div>
       </section>
 
-      <ClosingCta title={t(k('closing.headline'))} body={t(k('closing.body'))}>
+      <ClosingCta title={t(k('closing.headline'))} body={t(k('closing.body'), prices)}>
         <ContactButton variant="secondary" />
         <ClosingLink href="/harga#sigrak-sekolah">{t('marketing.cta.see_pricing')}</ClosingLink>
       </ClosingCta>

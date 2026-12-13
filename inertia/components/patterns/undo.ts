@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react'
 import type { OptimisticCallback, RequestPayload } from '@inertiajs/core'
 import { toast } from 'sonner'
+import { undoMs } from '~/lib/preferences'
 
 /**
  * Optimistic updates with undo (D-389). A save that the server confirms
@@ -71,5 +72,5 @@ export function postWithUndo({
  * toast closes (for example a row removed from a list being edited).
  */
 export function toastWithUndo(message: string, undoLabel: string, onUndo: () => void) {
-  toast.success(message, { action: { label: undoLabel, onClick: onUndo }, duration: 8000 })
+  toast.success(message, { action: { label: undoLabel, onClick: onUndo }, duration: undoMs() })
 }

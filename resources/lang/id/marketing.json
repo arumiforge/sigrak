@@ -190,8 +190,8 @@
     },
     "prices": {
       "headline": "Harga per tahun ajaran",
-      "teacher": "Rp60.000 per tahun ajaran. Rp50.000 bila sekolah Anda berlangganan SIGRAK Sekolah.",
-      "school": "Rp100.000 per tahun ajaran untuk akun kepala sekolah dan operator.",
+      "teacher": "{teacher} per tahun ajaran. {teacher_with_school} bila sekolah Anda berlangganan SIGRAK Sekolah.",
+      "school": "{school} per tahun ajaran untuk akun kepala sekolah dan operator.",
       "ai": "Biaya AI tidak ditagih SIGRAK. Anda memakai kunci AI Gemini milik Anda sendiri.",
       "link": "Lihat semua harga dan fitur tambahan"
     },
@@ -341,11 +341,12 @@
   },
   "pricing": {
     "meta_title": "Harga per tahun ajaran",
-    "meta_description": "SIGRAK Guru Rp60.000 dan SIGRAK Sekolah Rp100.000 per tahun ajaran. Coba semua fitur guru tanpa biaya.",
+    "meta_description": "SIGRAK Guru {teacher} dan SIGRAK Sekolah {school} per tahun ajaran. Coba semua fitur guru tanpa biaya.",
     "headline": "Harga per tahun ajaran",
     "intro": "Satu tahun ajaran berlaku dari Juli sampai Juni. Yang membayar hanya guru dan sekolah. Murid dan orang tua tidak pernah membayar.",
     "early_access_note": "Selama akses awal, peserta yang diterima memakai semua fitur tanpa biaya selama satu bulan. Harga di bawah berlaku setelah masa gratis dan uji coba selesai.",
     "per_year": "per tahun ajaran",
+    "price_tba": "Belum diumumkan",
     "for": "Untuk",
     "includes": "Isi",
     "paid_by": "Dibayar oleh",
@@ -361,15 +362,15 @@
         "name": "SIGRAK Guru",
         "for": "Satu guru",
         "includes": "Semua fitur guru.",
-        "price": "Rp60.000",
-        "price_note": "Rp50.000 bila sekolah Anda berlangganan SIGRAK Sekolah.",
+        "price": "{teacher}",
+        "price_note": "{teacher_with_school} bila sekolah Anda berlangganan SIGRAK Sekolah.",
         "paid_by": "Guru"
       },
       "school": {
         "name": "SIGRAK Sekolah",
         "for": "Satu sekolah",
         "includes": "Dua akun, kepala sekolah dan operator, lengkap dengan portalnya: validasi, pengaturan cetak sekolah, undangan guru, dan data sekolah.",
-        "price": "Rp100.000",
+        "price": "{school}",
         "price_note": "Guru yang diundang sekolah mendapat akses dasar tanpa biaya: masuk, melihat jadwal, kalender, kelas, dan pengumuman.",
         "paid_by": "Sekolah"
       },
@@ -382,10 +383,10 @@
         "paid_by": "Pengawas"
       }
     },
-    "school_note": "SIGRAK Sekolah tidak termasuk akun guru. Setiap guru berlangganan SIGRAK Guru sendiri, dengan harga Rp50.000. Lisensi guru kolektif untuk sekolah sedang disiapkan.",
+    "school_note": "SIGRAK Sekolah tidak termasuk akun guru. Setiap guru berlangganan SIGRAK Guru sendiri, dengan harga {teacher_with_school}. Lisensi guru kolektif untuk sekolah sedang disiapkan.",
     "add_ons": {
       "headline": "Fitur tambahan untuk sekolah",
-      "intro": "Sekolah yang berlangganan SIGRAK Sekolah bisa menyalakan fitur tambahan untuk semua akunnya. Setiap fitur Rp50.000 per tahun ajaran.",
+      "intro": "Sekolah yang berlangganan SIGRAK Sekolah bisa menyalakan fitur tambahan untuk semua akunnya. Setiap fitur {add_on} per tahun ajaran.",
       "tka": "Ujian latihan kelas 6 dengan kartu login, token dari pengawas, dan hasil per tingkat.",
       "games": "Quiz Battle, tayangkan di kelas, dan unduh game untuk dimainkan tanpa internet.",
       "report": "Leger, draf deskripsi capaian, dan ekspor rapor.",
@@ -485,7 +486,7 @@
       },
       "price": {
         "headline": "Harga untuk guru",
-        "body": "Coba semua fitur guru tanpa biaya. Bila belum cukup, uji coba bisa diperpanjang. Setelah itu, SIGRAK Guru Rp60.000 per tahun ajaran, atau Rp50.000 bila sekolah Anda berlangganan SIGRAK Sekolah.",
+        "body": "Coba semua fitur guru tanpa biaya. Bila belum cukup, uji coba bisa diperpanjang. Setelah itu, SIGRAK Guru {teacher} per tahun ajaran, atau {teacher_with_school} bila sekolah Anda berlangganan SIGRAK Sekolah.",
         "body_2": "Bila Anda belum berlangganan setelah uji coba, data Anda tetap bisa dilihat dan diunduh."
       },
       "closing": {
@@ -545,7 +546,7 @@
       },
       "price": {
         "headline": "SIGRAK Sekolah",
-        "body": "Rp100.000 per tahun ajaran untuk dua akun: kepala sekolah dan operator, lengkap dengan portalnya. Guru yang diundang sekolah mendapat akses dasar tanpa biaya. Untuk membuat bahan ajar, guru berlangganan SIGRAK Guru sendiri dengan harga Rp50.000.",
+        "body": "{school} per tahun ajaran untuk dua akun: kepala sekolah dan operator, lengkap dengan portalnya. Guru yang diundang sekolah mendapat akses dasar tanpa biaya. Untuk membuat bahan ajar, guru berlangganan SIGRAK Guru sendiri dengan harga {teacher_with_school}.",
         "body_2": "Ingin semua guru mencoba dulu? Sekolah bisa meminta uji coba untuk semua gurunya sekaligus. Guru yang sudah mendaftar sendiri bergabung saat operator mengundang email yang sama, tanpa kehilangan dokumen.",
         "link": "Lihat semua harga dan fitur tambahan"
       },
@@ -583,7 +584,7 @@
       },
       "closing": {
         "headline": "Akun operator termasuk dalam SIGRAK Sekolah",
-        "body": "SIGRAK Sekolah Rp100.000 per tahun ajaran untuk akun kepala sekolah dan operator."
+        "body": "SIGRAK Sekolah {school} per tahun ajaran untuk akun kepala sekolah dan operator."
       }
     },
     "supervisor": {

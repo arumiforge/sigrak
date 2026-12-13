@@ -81,4 +81,3 @@ export type UnplacedReason = (typeof unplacedReasons)[number]
 
 /** Subject codes the soft preferences name (subjects.json). */
 export const PJOK_CODE = 'PJOK'
-export const CORE_CODES = ['MTK', 'BIN'] as const

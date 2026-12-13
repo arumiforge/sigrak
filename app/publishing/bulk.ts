@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import limiter from '@adonisjs/limiter/services/main'
 import type StaffUser from '#models/staff_user'
+import { settings } from '#configuration/settings'
 import { backWithFieldError } from '#accounts/http'
 import { PostStateException, setPostsArchived } from './posts.js'
 import { postIdsValidator } from './validators.js'
@@ -12,17 +13,16 @@ import { postIdsValidator } from './validators.js'
  * one toast while the hidden rows return.
  */
 
-/** Bulk requests per staff member per minute (undo included). */
-const BULK_PER_MINUTE = 30
-
 /**
  * The per-account budget for bulk actions. Checked in the action (not
  * as route middleware) so a refusal reaches the table as an error on
  * `ids` instead of a flash the table would read as success.
  */
 export async function withinBulkLimit(staff: StaffUser) {
+  // Bulk requests per staff member per minute, undo included (30 by default).
+  const requests = await settings.get<number>('limits.console_bulk_per_staff')
   const allowed = await limiter
-    .use({ requests: BULK_PER_MINUTE, duration: '1 minute' })
+    .use({ requests, duration: '1 minute' })
     .attempt(`console_bulk_staff_${staff.id}`, () => true)
   return allowed === true
 }

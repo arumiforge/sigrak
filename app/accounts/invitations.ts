@@ -13,6 +13,7 @@ import InvitationMail from '#mails/invitation_mail'
 import { SchoolContext } from '#tenancy/school_context'
 import { TENANT_CONNECTION } from '#tenancy/database_roles'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
+import { settings } from '#configuration/settings'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import {
   AlreadyMemberError,
@@ -27,7 +28,8 @@ import {
  *
  * - In the school app only the operator invites, and only teachers.
  *   Tim SIGRAK invites any role from the console.
- * - A link is valid for 7 days. Sending again to the same school, email
+ * - A link is valid for 7 days by default (`accounts.invitation_valid_days`,
+ *   global or the school's own). Sending again to the same school, email
  *   and role renews the open row with a new token.
  * - Accepting with the invited email joins that account to the school:
  *   a new account is made, or an existing one (a teacher who signed up
@@ -37,8 +39,6 @@ import {
  * tenant transaction of the school (operator) or a staff transaction
  * (console). Mail is queued only after that transaction commits.
  */
-export const INVITATION_VALID_DAYS = 7
-
 export type Inviter = { user: User } | { staff: StaffUser }
 
 /** What to mail once the invitation is saved. */
@@ -110,6 +110,9 @@ export async function inviteToSchool(input: {
 
   const { token, hash } = newToken()
   const now = DateTime.now()
+  const validDays = await settings.get<number>('accounts.invitation_valid_days', {
+    schoolId: input.school.id,
+  })
   const inviterColumns =
     'user' in input.inviter
       ? { invitedBy: input.inviter.user.id, invitedByStaffId: null }
@@ -126,7 +129,7 @@ export async function inviteToSchool(input: {
   if (invitation) {
     invitation.merge({
       tokenHash: hash,
-      expiresAt: now.plus({ days: INVITATION_VALID_DAYS }),
+      expiresAt: now.plus({ days: validDays }),
       sentAt: now,
       sendCount: invitation.sendCount + 1,
       ...inviterColumns,
@@ -138,7 +141,7 @@ export async function inviteToSchool(input: {
       email,
       role: input.role,
       tokenHash: hash,
-      expiresAt: now.plus({ days: INVITATION_VALID_DAYS }),
+      expiresAt: now.plus({ days: validDays }),
       sentAt: now,
       sendCount: 1,
       ...inviterColumns,

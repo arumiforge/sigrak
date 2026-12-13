@@ -6,9 +6,9 @@ import aiConfig from '#config/ai'
 import { problemNumber } from '#problems/catalog'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { authorizeStaff } from '../access.js'
+import { pageSizeFor } from '#configuration/shared/display'
 import { activityFilterValidator } from '../validators.js'
 
-const PER_PAGE = 50
 const ZONE = 'Asia/Jakarta'
 const AI_PURPOSES = Object.keys(aiConfig.purposes)
 
@@ -32,11 +32,12 @@ type LogRow = {
  */
 export default class ActivityLogController {
   async index(ctx: HttpContext) {
-    await authorizeStaff(ctx, 'audit.view')
+    const staff = await authorizeStaff(ctx, 'audit.view')
     const filters = await ctx.request.validateUsing(activityFilterValidator, {
       data: ctx.request.qs(),
     })
     const page = filters.halaman ?? 1
+    const perPage = await pageSizeFor(staff)
 
     const query = db
       .from('staff_activity_logs as l')
@@ -65,8 +66,8 @@ export default class ActivityLogController {
         'l.staff_user_id',
         's.name as staff_name'
       )
-      .limit(PER_PAGE)
-      .offset((page - 1) * PER_PAGE)) as LogRow[]
+      .limit(perPage)
+      .offset((page - 1) * perPage)) as LogRow[]
 
     const names = await this.#subjectNames(rows, (key, data) => ctx.i18n.t(key, data))
     const staffOptions = await db.from('staff_users').orderBy('name', 'asc').select('id', 'name')
@@ -84,7 +85,7 @@ export default class ActivityLogController {
         to: filters.sampai ?? '',
       },
       page,
-      lastPage: Math.max(1, Math.ceil(total / PER_PAGE)),
+      lastPage: Math.max(1, Math.ceil(total / perPage)),
       total,
       entries: rows.map((row) => ({
         id: Number(row.id),

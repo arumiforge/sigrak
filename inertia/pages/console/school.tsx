@@ -48,6 +48,8 @@ type Props = {
     openSchool: boolean
   }
   trialExtendMaxDays: number
+  /** Prefills of the "Tambah hari" forms (`trial.extend_default_days`, `early_access.extend_default_days`). */
+  extendDefaultDays: { trial: number; beta: number }
   supportSessionHours: number
 }
 
@@ -62,6 +64,7 @@ export default function ConsoleSchool({
   invitations,
   can,
   trialExtendMaxDays,
+  extendDefaultDays,
   supportSessionHours,
 }: Props) {
   const t = useT()
@@ -212,6 +215,7 @@ export default function ConsoleSchool({
                 action={`${base}/akses-awal`}
                 canExtend={can.manageTrials || can.extendTrials}
                 maxDays={can.manageTrials ? 365 : trialExtendMaxDays}
+                defaultDays={extendDefaultDays.beta}
               />
             </Section>
           )}
@@ -239,10 +243,14 @@ export default function ConsoleSchool({
               </p>
             )}
             {can.manageTrials ? (
-              <TrialForm action={`${base}/uji-coba`} />
+              <TrialForm action={`${base}/uji-coba`} defaultDays={extendDefaultDays.trial} />
             ) : (
               can.extendTrials && (
-                <TrialForm action={`${base}/uji-coba`} extendMaxDays={trialExtendMaxDays} />
+                <TrialForm
+                  action={`${base}/uji-coba`}
+                  extendMaxDays={trialExtendMaxDays}
+                  defaultDays={extendDefaultDays.trial}
+                />
               )
             )}
           </Section>

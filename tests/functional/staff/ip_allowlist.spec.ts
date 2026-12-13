@@ -181,18 +181,25 @@ test.group('Staff | IP allowlist', (group) => {
   })
 
   test('parseAddress reads single IPs and ranges', ({ assert }) => {
-    assert.deepEqual(parseAddress(' 203.0.113.7 '), {
+    const widest = { v4: 24, v6: 48 }
+    assert.deepEqual(parseAddress(' 203.0.113.7 ', widest), {
       address: '203.0.113.7',
       prefix: 32,
       family: 4,
     })
-    assert.deepEqual(parseAddress('2001:db8:1::/56'), {
+    assert.deepEqual(parseAddress('2001:db8:1::/56', widest), {
       address: '2001:db8:1::',
       prefix: 56,
       family: 6,
     })
     for (const bad of ['203.0.113.7/33', '203.0.113.7/24/1', '203.0.113', '100.64.1.1', '::1']) {
-      assert.throws(() => parseAddress(bad), AllowlistRefusedException)
+      assert.throws(() => parseAddress(bad, widest), AllowlistRefusedException)
     }
+    // The widest prefix is a setting (`ip_allowlist.min_prefix`).
+    assert.throws(
+      () => parseAddress('203.0.113.0/24', { v4: 28, v6: 48 }),
+      AllowlistRefusedException
+    )
+    assert.equal(parseAddress('203.0.113.0/20', { v4: 16, v6: 48 }).prefix, 20)
   })
 })

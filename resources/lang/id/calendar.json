@@ -135,7 +135,8 @@
     "class_not_found": "Kelas ini tidak ada di tahun ajaran yang dipilih."
   },
   "warnings": {
-    "non_school_day": "Perhatian: {date} hari {day}, tidak ada pelajaran."
+    "non_school_day": "Perhatian: {date} hari {day}, tidak ada pelajaran.",
+    "exam_on_holiday": "Perhatian: STS atau SAS jatuh pada hari libur nasional atau cuti bersama: {date} ({name})."
   },
   "console": {
     "title": "Kalender",

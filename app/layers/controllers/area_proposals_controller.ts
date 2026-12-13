@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { settings } from '#configuration/settings'
 import { staffTransaction } from '#tenancy/tenant_transaction'
 import { canApproveAreaChange, canApproveInRegion, layerStaff } from '../access.js'
 import { layerDomains } from '../domains/registry.js'
@@ -103,6 +104,10 @@ export default class AreaProposalsController {
       // Levels a new package may cover (offered levels, D-618); all of them by default.
       levelOptions: offeredLevels(),
       schoolYear: currentSchoolYear(),
+      // Package kind and line a new package starts with (`layers.area_proposal.defaults`, RS-73).
+      formDefaults: await settings.get<{ kind: string; line: string }>(
+        'layers.area_proposal.defaults'
+      ),
       regions: regions.map((region) => ({
         id: Number(region.id),
         level: region.level,

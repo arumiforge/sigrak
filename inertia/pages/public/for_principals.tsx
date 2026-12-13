@@ -17,6 +17,7 @@ import { siteLinks } from '~/components/marketing/site_links'
 import peranKepalaSekolah from '~/images/hero/peran-kepala-sekolah.svg?url'
 import kepsekData from '~/images/section/kepsek-data.svg?url'
 import kepsekMengajar from '~/images/section/kepsek-mengajar.svg?url'
+import { usePriceParams } from '~/components/marketing/site'
 import { useT } from '~/lib/i18n'
 
 const k = (key: string) => `marketing.role_pages.principal.${key}`
@@ -44,6 +45,7 @@ const portalParts: Omit<Term, 'title' | 'body'>[] = [
  */
 export default function ForPrincipals() {
   const t = useT()
+  const prices = usePriceParams(t)
 
   return (
     <>
@@ -115,7 +117,7 @@ export default function ForPrincipals() {
         title={t(k('price.headline'))}
         intro={
           <>
-            <p>{t(k('price.body'))}</p>
+            <p>{t(k('price.body'), prices)}</p>
             <p className="mt-3">{t(k('price.body_2'))}</p>
           </>
         }

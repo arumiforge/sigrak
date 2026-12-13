@@ -7,7 +7,7 @@ import User from '#models/user'
 import { trialOf, trialStatus } from '#accounts/trial'
 import { createSchool, createTeacher, testRegions } from '#tests/helpers'
 import { createStaffWithRole, inertiaPage, postForm, signIn } from '#tests/accounts'
-import { confirmChange, staffChangesApplyDirectly } from '#tests/settings'
+import { confirmChange, setGlobalSetting, staffChangesApplyDirectly } from '#tests/settings'
 import { earlyAccessGroup, otherRegency, settingValue } from './fixtures.js'
 
 /**
@@ -120,6 +120,24 @@ test.group('Early access | beta month and trial', (group) => {
     )
     const plainPage = await inertiaPage(client, next, `/sekolah/${plain.id}`)
     assert.include(plainPage.body().flash?.error, 'Tidak ada akses awal')
+  })
+
+  test('the "Tambah hari" forms start with the extend_default_days settings', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Beta')
+    const admin = await createStaffWithRole('admin')
+    const session = await signIn(client, 'admin', admin.email)
+    const before = await inertiaPage(client, session, `/sekolah/${school.id}`)
+    assert.deepEqual(before.inertiaProps.extendDefaultDays, { trial: 7, beta: 7 })
+
+    await setGlobalSetting('trial.extend_default_days', 10)
+    await setGlobalSetting('early_access.extend_default_days', 3)
+    const schoolPage = await inertiaPage(client, session, `/sekolah/${school.id}`)
+    assert.deepEqual(schoolPage.inertiaProps.extendDefaultDays, { trial: 10, beta: 3 })
+    const users = await inertiaPage(client, session, '/pengguna')
+    assert.deepEqual(users.inertiaProps.extendDefaultDays, { trial: 10, beta: 3 })
   })
 
   test("an individual teacher's month is extended from Pengguna", async ({ client, assert }) => {

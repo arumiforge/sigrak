@@ -26,13 +26,20 @@ type Props = {
   }[]
   can: { manageTrials: boolean; extendTrials: boolean }
   trialExtendMaxDays: number
+  extendDefaultDays: { trial: number; beta: number }
 }
 
 /**
  * Konsol /pengguna: find a school user and change their own trial
  * (D-459).
  */
-export default function ConsoleUsers({ q, users, can, trialExtendMaxDays }: Props) {
+export default function ConsoleUsers({
+  q,
+  users,
+  can,
+  trialExtendMaxDays,
+  extendDefaultDays,
+}: Props) {
   const t = useT()
 
   return (
@@ -89,6 +96,7 @@ export default function ConsoleUsers({ q, users, can, trialExtendMaxDays }: Prop
                     action={`/pengguna/${user.id}/akses-awal`}
                     canExtend={can.manageTrials || can.extendTrials}
                     maxDays={can.manageTrials ? 365 : trialExtendMaxDays}
+                    defaultDays={extendDefaultDays.beta}
                   />
                 </div>
               )}
@@ -100,6 +108,7 @@ export default function ConsoleUsers({ q, users, can, trialExtendMaxDays }: Prop
                   <TrialForm
                     action={`/pengguna/${user.id}/uji-coba`}
                     extendMaxDays={can.manageTrials ? undefined : trialExtendMaxDays}
+                    defaultDays={extendDefaultDays.trial}
                   />
                 </div>
               )}

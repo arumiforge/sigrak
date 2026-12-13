@@ -80,8 +80,12 @@ export function classifyGeminiError(
 export class GeminiProvider implements AIProvider {
   readonly name = 'gemini'
 
+  /**
+   * `baseUrl` is the URL, or a function that reads it per call (the
+   * setting `integrations.gemini.base_url`, app/services/ai/providers.ts).
+   */
   constructor(
-    private baseUrl: string,
+    private baseUrl: string | (() => Promise<string>),
     private fetchFn: typeof fetch = fetch
   ) {}
 
@@ -100,10 +104,11 @@ export class GeminiProvider implements AIProvider {
       },
     }
 
+    const baseUrl = typeof this.baseUrl === 'string' ? this.baseUrl : await this.baseUrl()
     let response: Response
     try {
       response = await this.fetchFn(
-        `${this.baseUrl.replace(/\/$/, '')}/models/${encodeURIComponent(call.model)}:generateContent`,
+        `${baseUrl.replace(/\/$/, '')}/models/${encodeURIComponent(call.model)}:generateContent`,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-goog-api-key': call.credential.secret },

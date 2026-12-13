@@ -5,6 +5,7 @@ import { Disk } from '@adonisjs/drive'
 import { S3Driver } from '@adonisjs/drive/drivers/s3'
 import { signedUrlFor } from '@adonisjs/core/services/url_builder'
 import { areaUrl } from '#config/hosts'
+import { settings } from '#configuration/settings'
 import { diskOf, storagePurposes, type DiskName, type StoragePurpose } from './purposes.js'
 import {
   guardPrivate,
@@ -26,7 +27,8 @@ import {
  *
  * Keys are random (UUIDv7), never a name, NIK or NISN. Private files
  * reach a browser only through `downloadUrl`: a signed link valid for at
- * most five minutes, bound to the signed-in user who asked for it.
+ * most `security.download_link_seconds` (five minutes, Fondasi F-006),
+ * bound to the signed-in user who asked for it.
  */
 
 export type StoredFile = { purpose: StoragePurpose; key: string }
@@ -49,9 +51,6 @@ export type PutOptions = {
   /** Groups a school's files, so they can be listed or removed together. */
   schoolId?: number
 }
-
-/** Longest life of a download link (Fondasi F-006: at most five minutes). */
-export const DOWNLOAD_MAX_SECONDS = 5 * 60
 
 export const DOWNLOAD_SIGNATURE_PURPOSE = 'storage-download'
 
@@ -262,20 +261,19 @@ export type DownloadViewer = { area: DownloadArea; userId: number | string }
 
 /**
  * A signed download link for one file, bound to one signed-in user and
- * valid for at most five minutes. Check the user's right to the file
+ * valid for at most `security.download_link_seconds` (Pemilik's
+ * setting, five minutes by default). Check the user's right to the file
  * BEFORE calling this; the route then checks the signature, the
  * expiry and that the same user is signed in.
  */
-export function downloadUrl(
+export async function downloadUrl(
   file: StoredFile,
   viewer: DownloadViewer,
   options: { fileName?: string; expiresInSeconds?: number } = {}
 ) {
   assertKey(file)
-  const seconds = Math.max(
-    1,
-    Math.min(options.expiresInSeconds ?? DOWNLOAD_MAX_SECONDS, DOWNLOAD_MAX_SECONDS)
-  )
+  const longest = await settings.get<number>('security.download_link_seconds')
+  const seconds = Math.max(1, Math.min(options.expiresInSeconds ?? longest, longest))
   const qs: Record<string, string> = {
     p: file.purpose,
     f: file.key,

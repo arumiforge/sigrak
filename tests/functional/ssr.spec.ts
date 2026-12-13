@@ -7,6 +7,7 @@ import { createSchool, createTeacher } from '#tests/helpers'
 import { cookieOf, signIn } from '#tests/accounts'
 import { visitPublic } from '#tests/publishing'
 import { setGlobalSetting } from '#tests/settings'
+import { settings } from '#configuration/settings'
 
 /**
  * Server-side rendering (D-503, UX-12): the public site, the sign-in
@@ -164,6 +165,32 @@ test.group('SSR: public site', (group) => {
     for (const href of ['/praktik-baik', '/apa-yang-baru', '/panduan', '/mitra', '/karier']) {
       assert.notInclude(root, `href="${href}"`, href)
     }
+  })
+
+  test('prices and menus come from their settings (prices.*, site.menus)', async ({
+    client,
+    assert,
+  }) => {
+    const before = (await publicRoot(client, '/harga'))!
+    assert.include(before, 'Rp60.000')
+    assert.include(before, 'href="/keamanan"')
+
+    await setGlobalSetting('prices.teacher', { sd_mi: 75_000 })
+    await setGlobalSetting('prices.add_on', 45_000)
+    await setGlobalSetting('site.menus', {
+      product: [{ group: 'see_all', links: ['features'] }],
+      resources: [],
+      company: [{ group: 'need_help', links: ['help'] }],
+      footer: [{ group: 'product', links: ['features', 'pricing'] }],
+    })
+    // The next test truncates the values; forget them here so no cached value outlives it.
+    const root = await publicRoot(client, '/harga').finally(() => settings.clearCache())
+    assert.isNotNull(root)
+    assert.include(root!, 'Rp75.000')
+    assert.notInclude(root!, 'Rp60.000')
+    assert.include(root!, 'Rp45.000')
+    assert.notInclude(root!, 'href="/keamanan"')
+    assert.notInclude(root!, 'href="/untuk-guru"')
   })
 
   test('Bantuan links back into the app', async ({ client, assert }) => {

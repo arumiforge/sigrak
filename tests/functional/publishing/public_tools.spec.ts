@@ -8,7 +8,8 @@ import { publicHost } from '#config/hosts'
 import { Turnstile } from '#services/turnstile'
 import { turnstileSeams } from '#integrations/turnstile'
 import { pruneContactMessages } from '#publishing/contact_retention'
-import { CONTACT_PER_ADDRESS, CONTACT_PER_IP } from '#publishing/contact'
+import { settings } from '#configuration/settings'
+import { setGlobalSetting } from '#tests/settings'
 import { createStaffWithRole, inertiaPage, postForm, signIn } from '#tests/accounts'
 import { visitPublic } from '#tests/publishing'
 import type { ApiClient, ApiResponse } from '@japa/api-client'
@@ -222,19 +223,19 @@ test.group('Public tools: contact form', (group) => {
   })
 
   test('one address may send three messages an hour', async ({ client, assert }) => {
-    for (let index = 0; index < CONTACT_PER_ADDRESS.requests; index++) {
+    for (let index = 0; index < 3; index++) {
       await expectStatus(sendJson(client, { ...MESSAGE, contact: 'RINA.lestari@contoh.id ' }), 201)
     }
     const fourth = await sendJson(client, MESSAGE)
     fourth.assertStatus(429)
-    assert.include(fourth.body().error, '3 pesan dalam satu jam')
+    assert.include(fourth.body().error, '3 pesan dalam 60 menit terakhir')
     // Another address from the same school IP still goes through (D-479).
     await expectStatus(sendJson(client, { ...MESSAGE, contact: 'guru.lain@contoh.id' }), 201)
     assert.lengthOf(await storedMessages(), 4)
   })
 
   test('the per-IP flood brake stops a burst', async ({ client, assert }) => {
-    for (let index = 0; index < CONTACT_PER_IP.requests; index++) {
+    for (let index = 0; index < 30; index++) {
       await expectStatus(sendJson(client, { ...MESSAGE, message: '' }), 422)
     }
     const response = await sendJson(client, MESSAGE)
@@ -509,5 +510,15 @@ test.group('Public tools: console inbox', (group) => {
       kept.map((row) => row.name),
       ['Pengirim 1', 'Pengirim 3']
     )
+
+    // Shorter periods from the settings (R10) take the rest.
+    try {
+      await setGlobalSetting('retention.contact_messages.answered_days', 5)
+      await setGlobalSetting('retention.contact_messages.unanswered_days', 200)
+      assert.deepEqual(await pruneContactMessages(now), { answered: 1, unanswered: 1 })
+      assert.lengthOf(await storedMessages(), 0)
+    } finally {
+      settings.clearCache()
+    }
   })
 })

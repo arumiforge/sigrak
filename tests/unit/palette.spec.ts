@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { test } from '@japa/runner'
+import { registry } from '#configuration/registry'
+import { defaultOf } from '#configuration/types'
 import app from '@adonisjs/core/services/app'
 
 type NavItem = { key: string; href: string; label: string; icon: string; exact?: boolean }
@@ -49,11 +51,23 @@ const { actionsFor, createActions } = (await import(actionsPath)) as {
     who: { role?: string | null; abilities?: string[] }
   ) => CreateAction[]
 }
-const { isActive, appNavFor, consoleNav } = (await import(navigationPath)) as {
+const navigation = (await import(navigationPath)) as {
   isActive: (item: NavItem, url: string) => boolean
-  appNavFor: (role: string | null) => NavItem[]
-  consoleNav: (abilities?: { includes: (ability: string) => boolean }) => NavItem[]
+  appNavFor: (role: string | null, menus?: Record<string, string[]>) => NavItem[]
+  consoleNav: (
+    abilities?: { includes: (ability: string) => boolean },
+    sections?: Record<string, string[]>
+  ) => NavItem[]
 }
+const { isActive } = navigation
+// The default menus of the settings registry (`nav.*`, RS-73).
+const appNavFor = (role: string | null) =>
+  navigation.appNavFor(role, defaultOf(registry.get('nav.app.menus')) as Record<string, string[]>)
+const consoleNav = (abilities?: { includes: (ability: string) => boolean }) =>
+  navigation.consoleNav(
+    abilities,
+    defaultOf(registry.get('nav.console.sections')) as Record<string, string[]>
+  )
 const { pageTitle } = (await import(titlePath)) as { pageTitle: (title: string) => string }
 
 const palette = JSON.parse(

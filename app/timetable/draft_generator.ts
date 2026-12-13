@@ -2,7 +2,6 @@ import { expandFrame, type FramePeriod } from './frame.js'
 import { overlaps } from './rules.js'
 import { seededRandom, shuffle, type Random } from './random.js'
 import {
-  CORE_CODES,
   MAX_JP,
   PJOK_CODE,
   type DayFrame,
@@ -57,11 +56,32 @@ export interface BusyInterval {
   end: number
 }
 
+/**
+ * The thresholds of the soft preferences, read from the console by the
+ * caller (`#timetable/defaults` `generatorRules`; RS-73):
+ * `timetable.max_consecutive_jp`, `timetable.pjok_latest_end` (minutes
+ * after midnight) and `timetable.core_subjects` (subject codes).
+ */
+export interface GeneratorRules {
+  maxConsecutive: { default: number; bySubject: Record<string, number> }
+  pjokLatestEnd: number
+  coreSubjects: string[]
+}
+
+/** The registry defaults (D-262): 2 JP in a row, PJOK 3; PJOK by 10.00; MTK and BIN early. */
+export const DEFAULT_RULES: GeneratorRules = {
+  maxConsecutive: { default: 2, bySubject: { [PJOK_CODE]: 3 } },
+  pjokLatestEnd: 10 * 60,
+  coreSubjects: ['MTK', 'BIN'],
+}
+
 export interface GeneratorInput {
   seed: number
   attempts: number
   frame: DayFrame
   preferences: Preferences
+  /** Default `DEFAULT_RULES`. */
+  rules?: GeneratorRules
   classes: GenClass[]
   busy: BusyInterval[]
 }
@@ -125,7 +145,6 @@ const PENALTY = {
   splitBreak: 6,
 }
 
-const PJOK_LATEST_END = 10 * 60
 const IMPROVE_ROUNDS_PER_CLASS = 1500
 
 /**
@@ -245,7 +264,8 @@ class Attempt {
     private readonly setups: ClassSetup[],
     busy: BusyInterval[],
     private readonly preferences: Preferences,
-    private readonly random: Random
+    private readonly random: Random,
+    private readonly rules: GeneratorRules = DEFAULT_RULES
   ) {
     this.placed = setups.map((setup) => setup.slots.map(() => null))
     for (const row of busy) this.reserve(row.teacherId, row.weekday, row.start, row.end)
@@ -326,10 +346,10 @@ class Attempt {
       if (!previous || previous.key !== unit.key || !adjacent) entry.runs++
       counts.set(unit.key, entry)
 
-      if (prefs.pjokMorning && unit.code === PJOK_CODE && slot.end > PJOK_LATEST_END) {
+      if (prefs.pjokMorning && unit.code === PJOK_CODE && slot.end > this.rules.pjokLatestEnd) {
         penalty += PENALTY.pjokLate
       }
-      if (prefs.coreEarly && unit.code && (CORE_CODES as readonly string[]).includes(unit.code)) {
+      if (prefs.coreEarly && unit.code && this.rules.coreSubjects.includes(unit.code)) {
         penalty += PENALTY.coreLate * slot.position
       }
       if (
@@ -343,7 +363,11 @@ class Attempt {
     })
 
     for (const entry of counts.values()) {
-      const limit = entry.code === PJOK_CODE ? 3 : 2
+      const { bySubject } = this.rules.maxConsecutive
+      const limit =
+        (entry.code !== null && Object.hasOwn(bySubject, entry.code)
+          ? bySubject[entry.code]
+          : undefined) ?? this.rules.maxConsecutive.default
       if (prefs.maxConsecutive && entry.count > limit) {
         penalty += (entry.count - limit) * PENALTY.overLimit
       }
@@ -514,7 +538,7 @@ function lessonRows(setup: ClassSetup, placed: (Unit | null)[]): PlainRow[] {
 }
 
 function runAttempt(input: GeneratorInput, setups: ClassSetup[], random: Random) {
-  const attempt = new Attempt(setups, input.busy, input.preferences, random)
+  const attempt = new Attempt(setups, input.busy, input.preferences, random, input.rules)
 
   // Most constrained first: teachers with the most JP across the draft.
   const demand = new Map<number, number>()

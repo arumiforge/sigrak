@@ -12,6 +12,14 @@ import { queue } from '#services/queue/queues'
 import { syncSchedules } from '#services/queue/scheduler'
 import { queueNames } from '#services/queue/wait_metrics'
 import { visit } from '#tests/helpers'
+import { setGlobalSetting } from '#tests/settings'
+import { settings } from '#configuration/settings'
+import db from '@adonisjs/lucid/services/db'
+
+async function clearGlobalSettings(keys: string[]) {
+  await db.connection('owner').from('setting_values').whereIn('key', keys).delete()
+  settings.clearCache()
+}
 
 const down = () => Promise.reject(new Error('connection refused'))
 const hangs = () => new Promise(() => {})
@@ -121,6 +129,22 @@ test.group('Process roles: scheduler', (group) => {
     assert.equal(regions.tz, 'Asia/Jakarta')
     // One pending run per task, not one per sync.
     assert.equal(await queue('default').getDelayedCount(), scheduledTasks.length)
+  })
+
+  test('a daily job runs at the time and in the time zone of its settings', async ({ assert }) => {
+    await setGlobalSetting('jobs.schedule.regions_apply_changes', '02:30')
+    await setGlobalSetting('locale.timezone', 'Asia/Makassar')
+    try {
+      await syncSchedules()
+      const schedulers = await queue('default').getJobSchedulers()
+      const regions = schedulers.find((scheduler) => scheduler.key === 'regions-apply-changes')!
+      assert.equal(regions.pattern, '30 2 * * *')
+      assert.equal(regions.tz, 'Asia/Makassar')
+      const prune = schedulers.find((scheduler) => scheduler.key === 'early-access-prune')!
+      assert.equal(prune.pattern, '20 1 * * *')
+    } finally {
+      await clearGlobalSettings(['jobs.schedule.regions_apply_changes', 'locale.timezone'])
+    }
   })
 
   test('every scheduled job has a handler on its queue', async ({ assert }) => {

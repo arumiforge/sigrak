@@ -1,4 +1,6 @@
 import { test } from '@japa/runner'
+import { registry } from '#configuration/registry'
+import { defaultOf } from '#configuration/types'
 
 type KeyEvent = {
   key: string
@@ -27,6 +29,7 @@ type Context = {
   foreignLayerOpen: boolean
   pending: Pending
   now: number
+  sequenceMs: number
 }
 type NavItem = { key: string }
 
@@ -53,18 +56,37 @@ const shortcuts = (await import(shortcutsPath)) as {
     event: KeyEvent,
     context: Context
   ) => { def: Def | null; pending: Pending }
-  SEQUENCE_TIMEOUT: number
 }
-const nav = (await import(navShortcutsPath)) as {
-  APP_NAV_LETTERS: Record<string, string>
-  ADMIN_NAV_LETTERS: Record<string, string>
+const navModule = (await import(navShortcutsPath)) as {
   RESERVED_APP_LETTERS: readonly string[]
-  navShortcut: (area: 'app' | 'admin', key: string) => string | undefined
+  navShortcut: (letters: Record<string, string>, key: string) => string | undefined
   extraNavTargets: (area: 'app' | 'admin') => { key: string; href: string }[]
 }
-const navigation = (await import(navigationPath)) as {
-  appNavFor: (role: 'principal' | 'operator' | 'teacher' | null) => NavItem[]
-  consoleNav: (abilities?: readonly string[]) => NavItem[]
+const navigationModule = (await import(navigationPath)) as {
+  appNavFor: (
+    role: 'principal' | 'operator' | 'teacher' | null,
+    menus?: Record<string, string[]>
+  ) => NavItem[]
+  consoleNav: (abilities?: readonly string[], sections?: Record<string, string[]>) => NavItem[]
+}
+
+/** The default letters and menus of the settings registry (`nav.*`, RS-73). */
+const LETTERS = defaultOf(registry.get('nav.shortcut_letters')) as Record<
+  'app' | 'admin',
+  Record<string, string>
+>
+const MENUS = defaultOf(registry.get('nav.app.menus')) as Record<string, string[]>
+const SECTIONS = defaultOf(registry.get('nav.console.sections')) as Record<string, string[]>
+const nav = {
+  ...navModule,
+  APP_NAV_LETTERS: LETTERS.app,
+  ADMIN_NAV_LETTERS: LETTERS.admin,
+  navShortcut: (area: 'app' | 'admin', key: string) => navModule.navShortcut(LETTERS[area], key),
+}
+const navigation = {
+  appNavFor: (role: 'principal' | 'operator' | 'teacher' | null) =>
+    navigationModule.appNavFor(role, MENUS),
+  consoleNav: (abilities?: readonly string[]) => navigationModule.consoleNav(abilities, SECTIONS),
 }
 
 const press = (key: string, extra: Partial<KeyEvent> = {}): KeyEvent => ({
@@ -92,6 +114,7 @@ const context = (extra: Partial<Context> = {}): Context => ({
   foreignLayerOpen: false,
   pending: null,
   now: 10_000,
+  sequenceMs: 1200,
   ...extra,
 })
 
@@ -228,11 +251,18 @@ test.group('Shortcuts | dispatch', () => {
 
   test('the sequence lapses after the timeout', ({ assert }) => {
     const first = resolve(press('g'))
-    const late = resolve(press('l'), {
-      pending: first.pending,
-      now: 10_000 + shortcuts.SEQUENCE_TIMEOUT + 1,
-    })
+    const late = resolve(press('l'), { pending: first.pending, now: 10_000 + 1200 + 1 })
     assert.isNull(late.def)
+  })
+
+  test('a longer gap setting keeps the sequence waiting longer', ({ assert }) => {
+    const first = resolve(press('g'), { sequenceMs: 3000 })
+    const later = resolve(press('l'), {
+      pending: first.pending,
+      now: 10_000 + 2500,
+      sequenceMs: 3000,
+    })
+    assert.equal(later.def?.id, 'nav-calendar')
   })
 
   test('holding Shift keeps a waiting sequence; another key drops it', ({ assert }) => {
@@ -348,6 +378,14 @@ test.group('Shortcuts | G letters per menu (D-506)', () => {
     assert.equal(nav.navShortcut('app', 'calendar'), 'G L')
     assert.equal(nav.navShortcut('admin', 'home'), 'G H')
     assert.isUndefined(nav.navShortcut('app', 'ai_demo'))
+  })
+
+  test('a changed letter is read, and anything but one capital letter gives none', ({ assert }) => {
+    assert.equal(navModule.navShortcut({ calendar: 'Q' }, 'calendar'), 'G Q')
+    for (const letter of ['q', 'QQ', '', 'Mod+T', '1']) {
+      assert.isUndefined(navModule.navShortcut({ calendar: letter }, 'calendar'), letter)
+    }
+    assert.isUndefined(navModule.navShortcut({}, 'toString'))
   })
 
   test('every lettered key is a real menu item or an extra target', ({ assert }) => {

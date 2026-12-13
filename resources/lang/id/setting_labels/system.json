@@ -8,5 +8,77 @@
       "label": "Batas masuk per sesi ujian",
       "help": "Jumlah percobaan masuk per menit untuk satu sesi ujian yang sedang dibuka."
     }
+  },
+  "jobs": {
+    "schedule": {
+      "regions_apply_changes": {
+        "label": "Jam penerapan perubahan wilayah",
+        "help": "Jam harian saat perubahan data wilayah yang sudah disetujui diterapkan, menurut zona waktu sistem."
+      },
+      "early_access_prune": {
+        "label": "Jam pembersihan data pendaftar akses awal",
+        "help": "Jam harian saat data pendaftar akses awal yang sudah lewat masa simpannya dihapus, menurut zona waktu sistem."
+      },
+      "contact_messages_prune": {
+        "label": "Jam pembersihan pesan kontak",
+        "help": "Jam harian saat pesan formulir kontak yang sudah lewat masa simpannya dihapus, menurut zona waktu sistem."
+      }
+    },
+    "not_retryable_queues": {
+      "label": "Antrean tanpa tombol Coba lagi",
+      "help": "Pekerjaan yang belum berhasil di antrean ini hanya bisa dihapus dari Kesehatan sistem. Pekerjaan AI dicoba ulang oleh guru sendiri agar kuota tidak terbuang."
+    }
+  },
+  "system_health": {
+    "disk_low_percent": {
+      "label": "Batas ruang disk menipis",
+      "help": "Jika ruang kosong di bawah persentase ini, angkanya tampil kuning."
+    },
+    "disk_critical_percent": {
+      "label": "Batas ruang disk kritis",
+      "help": "Jika ruang kosong di bawah persentase ini, angkanya tampil merah."
+    },
+    "refresh_seconds": {
+      "label": "Jeda penyegaran halaman",
+      "help": "Setiap berapa detik halaman Kesehatan sistem memperbarui datanya sendiri."
+    },
+    "chart_days": {
+      "label": "Rentang grafik aktivitas",
+      "help": "Jumlah hari, termasuk hari ini, pada grafik pembuatan konten dan kendala AI."
+    }
+  },
+  "security": {
+    "download_link_seconds": {
+      "label": "Masa berlaku tautan unduhan",
+      "help": "Berapa detik tautan unduhan berkas pribadi dapat dipakai. Tautan hanya berlaku untuk pengguna yang memintanya."
+    }
+  },
+  "uploads": {
+    "request_max_mb": {
+      "label": "Batas ukuran unggahan per permintaan",
+      "help": "Ukuran terbesar satu kiriman formulir berisi berkas, dalam MB. Berlaku setelah server dimulai ulang. Batas di server web harus sama atau lebih besar."
+    }
+  },
+  "retention": {
+    "contact_messages": {
+      "answered_days": {
+        "label": "Masa simpan pesan kontak yang sudah dijawab",
+        "help": "Jumlah hari sejak pesan ditandai sudah dijawab sampai pesan dihapus."
+      },
+      "unanswered_days": {
+        "label": "Masa simpan pesan kontak yang belum dijawab",
+        "help": "Jumlah hari sejak pesan masuk sampai pesan yang belum ditandai dijawab dihapus."
+      }
+    },
+    "early_access": {
+      "declined_days": {
+        "label": "Masa simpan pendaftaran yang ditolak",
+        "help": "Jumlah hari sejak keputusan sampai pendaftaran yang ditolak dihapus. Nomor WhatsApp dan catatan undangan yang tidak dipakai juga dihapus setelah jangka ini."
+      },
+      "approved_years": {
+        "label": "Masa simpan data pendaftar yang disetujui",
+        "help": "Jumlah tahun sejak akun tidak aktif lagi sampai data pribadi pendaftar dihapus."
+      }
+    }
   }
 }

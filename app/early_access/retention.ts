@@ -1,9 +1,13 @@
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import { settings } from '#configuration/settings'
 
 /**
  * Retention of applicant data (UU PDP, docs/fondasi/web-baseline.md §3;
  * D-502; docs/drafts/early-access.md §7). Daily job `early-access-prune`.
+ *
+ * The periods are settings (R10): `retention.early_access.declined_days`
+ * (90) and `.approved_years` (5, D-502 "at most 5 years").
  *
  * - Declined: the application is deleted 90 days after the decision
  *   (the applicant may apply again with a new application). The
@@ -26,17 +30,21 @@ import { DateTime } from 'luxon'
  *   active, from the use when the account was deleted). Open links keep
  *   them.
  */
-export const DECLINED_RETENTION_DAYS = 90
-export const APPROVED_RETENTION_YEARS = 5
-
 export async function pruneApplications(now = DateTime.now()) {
+  const periods = await settings.getMany([
+    'retention.early_access.declined_days',
+    'retention.early_access.approved_years',
+  ])
+  const declinedDays = periods['retention.early_access.declined_days'] as number
+  const approvedYears = periods['retention.early_access.approved_years'] as number
+
   const deleted: unknown = await db
     .from('early_access_applications')
     .where('status', 'declined')
-    .where('decided_at', '<', now.minus({ days: DECLINED_RETENTION_DAYS }).toJSDate())
+    .where('decided_at', '<', now.minus({ days: declinedDays }).toJSDate())
     .delete()
 
-  const cutoff = now.minus({ years: APPROVED_RETENTION_YEARS }).toJSDate()
+  const cutoff = now.minus({ years: approvedYears }).toJSDate()
   const anonymised = await db.rawQuery(
     `UPDATE early_access_applications AS a
         SET applicant_name = NULL, email = NULL, whatsapp = NULL, school_name = NULL,
@@ -54,7 +62,7 @@ export async function pruneApplications(now = DateTime.now()) {
             ) < ?`,
     [now.toJSDate(), now.toJSDate(), cutoff]
   )
-  const unusedCutoff = now.minus({ days: DECLINED_RETENTION_DAYS }).toJSDate()
+  const unusedCutoff = now.minus({ days: declinedDays }).toJSDate()
   const cleared = await db.rawQuery(
     `UPDATE early_access_invitations AS i
         SET whatsapp = NULL, note = NULL, updated_at = ?

@@ -8,6 +8,7 @@ import User from '#models/user'
 import EmailConfirmationMail from '#mails/email_confirmation_mail'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import { normalizeEmail } from '#accounts/invitations'
+import { settings } from '#configuration/settings'
 
 /**
  * Sign-up confirmation (D-469). A self sign-up gets a mail with a link;
@@ -17,9 +18,9 @@ import { normalizeEmail } from '#accounts/invitations'
  *
  * Like the other mailed links, only the token's hash is stored. One
  * open link per user: asking again replaces it. A link works once,
- * for 3 days, and only for the address it was sent to.
+ * for 3 days by default (`accounts.email_confirmation_valid_hours`),
+ * and only for the address it was sent to.
  */
-export const CONFIRMATION_VALID_HOURS = 72
 
 /**
  * Mails a new confirmation link through the queue. Returns false, and
@@ -29,7 +30,8 @@ export async function sendEmailConfirmation(user: User): Promise<boolean> {
   if (user.emailVerifiedAt) return false
 
   const { token, hash } = newToken()
-  const expiresAt = DateTime.now().plus({ hours: CONFIRMATION_VALID_HOURS })
+  const hours = await settings.get<number>('accounts.email_confirmation_valid_hours')
+  const expiresAt = DateTime.now().plus({ hours })
   const email = normalizeEmail(user.email)
   await db.transaction(async (trx) => {
     await EmailConfirmationToken.query({ client: trx }).where('user_id', user.id).delete()

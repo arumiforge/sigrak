@@ -22,9 +22,9 @@ import {
 } from '~/components/ui/drawer'
 import { primaryCtaKey, useSite, type SiteProps } from '~/components/marketing/site'
 import {
+  navMenus,
   readyGroups,
   siteLinks,
-  siteMenus,
   type SiteLink,
   type SiteMenu,
 } from '~/components/marketing/site_links'
@@ -113,7 +113,7 @@ export function SiteNavbar() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const [product, ...rest] = siteMenus
+  const [product, ...rest] = navMenus(site.menus)
 
   return (
     <header
@@ -264,7 +264,7 @@ function MobileMenu() {
           aria-label={t('marketing.nav.label')}
           className="-mx-1 flex flex-col gap-1 overflow-y-auto px-1 pb-4"
         >
-          {siteMenus.map((menu, index) => {
+          {navMenus(site.menus).map((menu, index) => {
             const groups = readyGroups(menu.groups)
             if (groups.length === 0) return null
             return (

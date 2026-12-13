@@ -19,10 +19,10 @@ import {
   PrincipalTakenError,
 } from '#accounts/errors'
 import { backWithFieldError } from '#accounts/http'
-import { defaultTrialDays, trialExtendMaxDays } from '#accounts/settings'
+import { defaultTrialDays, extendDefaultDays, trialExtendMaxDays } from '#accounts/settings'
 import { applySchoolScope, authorizeStaff, schoolScopeOf, withinScope } from '#staff/access'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
-import { SUPPORT_SESSION_HOURS } from '#help/catalog'
+import { supportSessionHours } from '#help/support_sessions'
 import { staffInviteValidator, trialChangeValidator } from '#validators/accounts'
 import { betaExtendValidator } from '#validators/early_access'
 import { extendBeta } from '#early_access/beta'
@@ -124,7 +124,8 @@ export default class SchoolsController {
       },
       defaultTrialDays: await defaultTrialDays(),
       trialExtendMaxDays: await trialExtendMaxDays(),
-      supportSessionHours: SUPPORT_SESSION_HOURS,
+      extendDefaultDays: await extendDefaultDays(),
+      supportSessionHours: await supportSessionHours(),
       members: data.members.map((member) => ({
         publicId: member.publicId,
         name: member.user.name,

@@ -18,6 +18,7 @@ import { EmailTakenError } from '#accounts/errors'
 import { normalizeEmail } from '#accounts/invitations'
 import { logStaffActivity, logSystemActivity } from '#accounts/activity_log'
 import { SchoolDirectory } from '#regions/school_directory'
+import { settings } from '#configuration/settings'
 import { ApplicationDecidedError, NpsnTakenError } from '#early_access/errors'
 import {
   isOffered,
@@ -59,8 +60,17 @@ export type ApplicationInput = {
   message: string | null
 }
 
-/** Applications per email per hour (the per-IP limit is only a flood brake, D-479). */
-const applicationsPerEmail = () => limiter.use({ requests: 3, duration: '1 hour' })
+/**
+ * Applications per email, 3 per hour by default
+ * (`limits.early_access_applications_per_email`; the per-IP limit is
+ * only a flood brake, D-479).
+ */
+async function applicationsPerEmail() {
+  const { requests, window } = await settings.get<{ requests: number; window: number }>(
+    'limits.early_access_applications_per_email'
+  )
+  return limiter.use({ requests, duration: `${window} minutes` })
+}
 
 /** Whether a SIGRAK school already has this NPSN. */
 export async function npsnTaken(npsn: string) {
@@ -124,7 +134,8 @@ export async function apply(input: ApplicationInput): Promise<{ quotaFull: boole
     fromDirectory: school.fromDirectory,
   }
 
-  await applicationsPerEmail().attempt(`early_access_apply_${email}`, async () => {
+  const perEmail = await applicationsPerEmail()
+  await perEmail.attempt(`early_access_apply_${email}`, async () => {
     const pending = await EarlyAccessApplication.query()
       .whereRaw('lower(email) = ?', [email])
       .where('kind', input.kind)

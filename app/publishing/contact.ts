@@ -4,6 +4,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import env from '#start/env'
 import { normalizeWhatsApp } from '#accounts/phone'
 import { logSystemActivity } from '#accounts/activity_log'
+import { settings } from '#configuration/settings'
 
 /**
  * The contact form on sigrak.com/kontak (UX-12c, D-459; sitemap.md
@@ -142,29 +143,36 @@ export function readContactForm(raw: Record<string, unknown>): ContactFormResult
  * Limits (web-baseline §1, D-479). Schools share one public IP, so the
  * IP limit is a loose flood brake; the real limit is per way back
  * (email or number). Keys are keyed hashes, so the limiter store never
- * holds an address, a number or an IP in the clear.
+ * holds an address, a number or an IP in the clear. Both are settings:
+ * `limits.contact_per_ip` (30 per 10 minutes by default) and
+ * `limits.contact_per_address` (3 per hour).
  */
-export const CONTACT_PER_IP = { requests: 30, duration: '10 minutes' } as const
-export const CONTACT_PER_ADDRESS = { requests: 3, duration: '1 hour' } as const
+async function contactLimit(key: 'limits.contact_per_ip' | 'limits.contact_per_address') {
+  const { requests, window } = await settings.get<{ requests: number; window: number }>(key)
+  return { requests, window, limit: limiter.use({ requests, duration: `${window} minutes` }) }
+}
+
+/** Whether a submit may go on, with the limit in force for the message. */
+export type ContactAllowance = { allowed: boolean; requests: number; minutes: number }
 
 function hashed(value: string) {
   return createHmac('sha256', env.get('APP_KEY').release()).update(value).digest('hex').slice(0, 32)
 }
 
-/** Counts one submit from this IP; false when the flood brake is on. */
-export async function allowFromIp(ip: string): Promise<boolean> {
-  const limit = limiter.use(CONTACT_PER_IP)
+/** Counts one submit from this IP; not allowed when the flood brake is on. */
+export async function allowFromIp(ip: string): Promise<ContactAllowance> {
+  const { requests, window, limit } = await contactLimit('limits.contact_per_ip')
   const key = `contact_ip_${hashed(ip)}`
   const response = await limit.increment(key)
-  return response.consumed <= CONTACT_PER_IP.requests
+  return { allowed: response.consumed <= requests, requests, minutes: window }
 }
 
-/** Counts one message to this email or number; false when it already sent its share this hour. */
-export async function allowForAddress(address: string): Promise<boolean> {
-  const limit = limiter.use(CONTACT_PER_ADDRESS)
+/** Counts one message to this email or number; not allowed once it sent its share in the window. */
+export async function allowForAddress(address: string): Promise<ContactAllowance> {
+  const { requests, window, limit } = await contactLimit('limits.contact_per_address')
   const key = `contact_to_${hashed(address)}`
   const response = await limit.increment(key)
-  return response.consumed <= CONTACT_PER_ADDRESS.requests
+  return { allowed: response.consumed <= requests, requests, minutes: window }
 }
 
 /** Saves a message for the console inbox; returns its id. */

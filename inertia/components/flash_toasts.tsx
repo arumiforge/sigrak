@@ -5,6 +5,7 @@ import { Toaster } from '~/components/ui/sonner'
 import { clearFlashUndo, takeFlashUndo } from '~/components/patterns/undo'
 import { createFlashTracker } from '~/lib/flash_visit'
 import { useT } from '~/lib/i18n'
+import { undoMs } from '~/lib/preferences'
 
 /**
  * Shows the server's flash messages as toasts (docs/fondasi/feedback.md
@@ -41,7 +42,7 @@ export default function FlashToasts() {
         id: 'flash',
         ...(undo
           ? {
-              duration: 8000,
+              duration: undoMs(),
               action: { label: undoLabel, onClick: undo.run },
             }
           : {}),

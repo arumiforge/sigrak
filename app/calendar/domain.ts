@@ -6,6 +6,7 @@ import type { ResolvedItem } from '../layers/resolver/resolve_core.js'
 import type { SchoolResolution } from '../layers/resolver/layer_resolver.js'
 import { ConflictChecker } from './conflict_checker.js'
 import { isIsoDate, shortDate, toIsoDate } from './dates.js'
+import { calendarDefaults } from './defaults.js'
 import { frameOf, type YearDates } from './frame.js'
 import { calendarMatchKey } from './keys.js'
 import {
@@ -187,10 +188,12 @@ export const calendarAdapter: DomainAdapter<CalendarValue, CalendarEventPayload>
       if (!own) throw new LayerRuleException('calendar.errors.class_not_found')
     }
     const items = resolution.items.filter((item) => item.itemKey !== options.replacing)
+    const defaults = await calendarDefaults({ schoolId: resolution.schoolId, client })
     const frame = frameOf(
       items,
       await academicYearDates(client, resolution.schoolId, resolution.schoolYear),
-      resolution.schoolYear
+      resolution.schoolYear,
+      defaults
     )
     const result = ConflictChecker.checkEvent(
       {
@@ -200,7 +203,7 @@ export const calendarAdapter: DomainAdapter<CalendarValue, CalendarEventPayload>
         endsOn: payload.ends_on,
         classId: payload.class_id ?? null,
       },
-      { frame, items }
+      { frame, items, examOnHoliday: defaults.examOnHoliday }
     )
     const error = result.errors[0]
     if (error) throw new LayerRuleException(error.key, error.values)

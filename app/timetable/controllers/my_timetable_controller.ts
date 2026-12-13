@@ -3,6 +3,7 @@ import { requireRole } from '#accounts/http'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { currentYear, yearsOfSchool } from '../../school_year/academic_years.js'
 import { ClassSubjects, levelTermsOf, schoolPolicyInput } from '../../school_year/class_subjects.js'
+import { timetableFormDefaults } from '../defaults.js'
 import { classRows } from '../presenters.js'
 import { loadYearState } from '../year_state.js'
 import { teacherOfRow } from '../rules.js'
@@ -21,8 +22,12 @@ export default class MyTimetableController {
       school: await schoolPolicyInput(membership.schoolId),
     }
     const props = await tenantTransaction(async () => {
+      // Weekdays shown (`timetable.weekdays`, RS-73).
+      const { weekdays } = await timetableFormDefaults()
       const year = currentYear(await yearsOfSchool())
-      if (!year) return { year: null, lessons: [], totalJp: 0, homerooms: [], levelTerms: null }
+      if (!year) {
+        return { year: null, lessons: [], totalJp: 0, homerooms: [], levelTerms: null, weekdays }
+      }
       const state = await loadYearState(deps, year)
       const lessons = state.slots
         .filter(
@@ -51,6 +56,7 @@ export default class MyTimetableController {
         totalJp: lessons.reduce((sum, row) => sum + row.jp, 0),
         homerooms,
         levelTerms: levelTermsOf(policy),
+        weekdays,
       }
     })
     return ctx.inertia.render('timetable/mine', props)

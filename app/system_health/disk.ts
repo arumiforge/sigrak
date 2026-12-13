@@ -20,9 +20,12 @@ export type DiskSummary = {
   status: 'ok' | 'low' | 'critical'
 }
 
-/** Below these shares of free space the number turns amber, then red (D-482). */
-export const DISK_LOW_PERCENT = 20
-export const DISK_CRITICAL_PERCENT = 10
+/**
+ * Below these shares of free space the number turns amber, then red
+ * (D-482): the settings `system_health.disk_low_percent` and
+ * `.disk_critical_percent`, read by the caller.
+ */
+export type DiskThresholds = { lowPercent: number; criticalPercent: number }
 
 function isMissing(error: unknown) {
   return (error as NodeJS.ErrnoException)?.code === 'ENOENT'
@@ -35,6 +38,7 @@ function isMissing(error: unknown) {
  */
 export async function collectDisk(
   path: string,
+  thresholds: DiskThresholds,
   statfs: StatFs = nodeStatfs as StatFs
 ): Promise<DiskSummary> {
   let current = resolve(path)
@@ -45,9 +49,9 @@ export async function collectDisk(
       const freeBytes = stats.bavail * stats.bsize
       const freePercent = totalBytes > 0 ? Math.floor((freeBytes / totalBytes) * 100) : 0
       const status =
-        freePercent < DISK_CRITICAL_PERCENT
+        freePercent < thresholds.criticalPercent
           ? 'critical'
-          : freePercent < DISK_LOW_PERCENT
+          : freePercent < thresholds.lowPercent
             ? 'low'
             : 'ok'
       return { path: current, totalBytes, freeBytes, freePercent, status }

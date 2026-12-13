@@ -4,14 +4,14 @@ import { DateTime } from 'luxon'
 import { logStaffActivity } from '#accounts/activity_log'
 import type StaffUser from '#models/staff_user'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
-import { SUPPORT_SESSION_HOURS } from './catalog.js'
+import { settings } from '#configuration/settings'
 import SupportSession from './models/support_session.js'
 
 /**
  * Support sessions (R2-06, D-341, D-469): support opens a school's view
  * read-only under the school MoU. "Lihat sekolah ini" opens one row
- * (staff member, school, start), "Akhiri" or the 2-hour time-out closes
- * it; nothing is logged per page view and nothing is shown to schools.
+ * (staff member, school, start), "Akhiri" or the time-out
+ * (`support_session.duration_hours`, 2 hours by default) closes it; nothing is logged per page view and nothing is shown to schools.
  *
  * The view itself is read in `staffReadTransaction` (READ ONLY plus
  * `SET LOCAL ROLE sigrak_staff_readonly`), so the database refuses any
@@ -26,7 +26,10 @@ export class NoSupportSessionException extends Exception {
   static message = 'No open support session.'
 }
 
-const EXPIRED = `started_at < now() - interval '${SUPPORT_SESSION_HOURS} hours'`
+/** How long a support session lasts, in hours (a D-341 safeguard, Pemilik only). */
+export async function supportSessionHours() {
+  return settings.get<number>('support_session.duration_hours')
+}
 
 /**
  * Closes every open session past the time-out, at the moment it timed
@@ -34,10 +37,12 @@ const EXPIRED = `started_at < now() - interval '${SUPPORT_SESSION_HOURS} hours'`
  * opened, so an expired session never counts as open.
  */
 export async function closeExpiredSessions(trx: TransactionClientContract) {
+  const hours = await supportSessionHours()
   await trx.rawQuery(
     `UPDATE support_sessions
-        SET ended_at = started_at + interval '${SUPPORT_SESSION_HOURS} hours'
-      WHERE ended_at IS NULL AND ${EXPIRED}`
+        SET ended_at = started_at + make_interval(hours => ?)
+      WHERE ended_at IS NULL AND started_at < now() - make_interval(hours => ?)`,
+    [hours, hours]
   )
 }
 
@@ -49,19 +54,22 @@ export type OpenSupportSession = {
   expiresAt: DateTime
 }
 
-function present(row: {
-  id: number
-  school_id: number
-  school_name: string
-  started_at: Date
-}): OpenSupportSession {
+function present(
+  row: {
+    id: number
+    school_id: number
+    school_name: string
+    started_at: Date
+  },
+  hours: number
+): OpenSupportSession {
   const startedAt = DateTime.fromJSDate(new Date(row.started_at))
   return {
     id: Number(row.id),
     schoolId: Number(row.school_id),
     schoolName: row.school_name,
     startedAt,
-    expiresAt: startedAt.plus({ hours: SUPPORT_SESSION_HOURS }),
+    expiresAt: startedAt.plus({ hours }),
   }
 }
 
@@ -142,7 +150,7 @@ export async function openSupportSessionOf(staffId: number): Promise<OpenSupport
       .whereNull('s.ended_at')
       .select('s.id', 's.school_id', 's.started_at', 'schools.name as school_name')
       .first()
-    return row ? present(row) : null
+    return row ? present(row, await supportSessionHours()) : null
   })
 }
 

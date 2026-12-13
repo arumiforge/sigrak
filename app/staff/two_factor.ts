@@ -7,15 +7,17 @@ import { Secret, TOTP } from 'otpauth'
 import qrcode from 'qrcode-generator'
 import StaffUser from '#models/staff_user'
 import { logStaffActivity } from '#accounts/activity_log'
+import { settings } from '#configuration/settings'
 import { hasRole, loadStaffAccess, staffCan, StaffForbiddenException } from './access.js'
-import { HIGH_ROLES } from './roles.js'
+import { HIGH_ROLES, type StaffRole } from './roles.js'
 
 /**
  * Staff 2FA with a 6-digit code from an authenticator app (TOTP,
  * D-343, R2-02), on the `otpauth` library (RFC 6238: SHA-1, 6 digits,
  * 30 seconds, one step of clock drift either way).
  *
- * - Required for Pemilik and Admin (the high roles), optional for
+ * - Required for Pemilik and the roles of `security.two_factor_roles`
+ *   (Admin by default), optional for
  *   everyone else.
  * - The secret is stored encrypted with the app key and only decrypted
  *   to check a code or to show it while enrolling.
@@ -32,10 +34,22 @@ const TOTP_DIGITS = 6
 const TOTP_PERIOD = 30
 const TOTP_WINDOW = 1
 
-/** Five wrong codes in five minutes block the account's codes for fifteen. */
-export const WRONG_CODE_LIMIT = 5
-const wrongCodes = () =>
-  limiter.use({ requests: WRONG_CODE_LIMIT, duration: '5 minutes', blockDuration: '15 minutes' })
+/**
+ * Five wrong codes in five minutes block the account's codes for
+ * fifteen by default (`limits.staff_two_factor_failures`, Pemilik only).
+ */
+async function wrongCodes() {
+  const { failures, window, block } = await settings.get<{
+    failures: number
+    window: number
+    block: number
+  }>('limits.staff_two_factor_failures')
+  return limiter.use({
+    requests: failures,
+    duration: `${window} minutes`,
+    blockDuration: `${block} minutes`,
+  })
+}
 const throttleKey = (staff: StaffUser) => `two_factor_${staff.id}`
 
 export class TwoFactorRefusedException extends Exception {
@@ -52,9 +66,23 @@ export class TwoFactorRefusedException extends Exception {
  * State
  * -------------------------------------------------------------------- */
 
-/** Whether the staff member must use 2FA (Pemilik or Admin, D-343). */
-export function twoFactorRequired(staff: StaffUser) {
-  return HIGH_ROLES.some((role) => hasRole(staff, role))
+/**
+ * Whether the staff member must use 2FA (D-343): Pemilik always (a code
+ * rule, D-568), and every role of `security.two_factor_roles` (Admin
+ * by default). Needs the staff member's roles loaded.
+ */
+export async function twoFactorRequired(staff: StaffUser) {
+  return requiresTwoFactor(staff, await twoFactorRoles())
+}
+
+/** The roles of `security.two_factor_roles`, for checking several accounts at once. */
+export async function twoFactorRoles() {
+  return settings.get<StaffRole[]>('security.two_factor_roles')
+}
+
+/** `twoFactorRequired` with the roles read already. */
+export function requiresTwoFactor(staff: StaffUser, roles: readonly StaffRole[]) {
+  return hasRole(staff, 'owner') || roles.some((role) => hasRole(staff, role))
 }
 
 /** Whether the staff member has confirmed an authenticator. */
@@ -142,7 +170,8 @@ class WrongCode extends Error {}
 export async function checkCode(staff: StaffUser, code: string): Promise<CodeResult> {
   const token = code.replace(/\s+/g, '')
   try {
-    const [blocked] = await wrongCodes().penalize(throttleKey(staff), async () => {
+    const limit = await wrongCodes()
+    const [blocked] = await limit.penalize(throttleKey(staff), async () => {
       if (!(await acceptCode(staff, token))) throw new WrongCode()
       return true
     })
@@ -184,7 +213,8 @@ async function acceptCode(staff: StaffUser, token: string) {
 
 /** Clears the wrong-code count after a successful sign-in. */
 export async function clearWrongCodes(staff: StaffUser) {
-  await wrongCodes().delete(throttleKey(staff))
+  const limit = await wrongCodes()
+  await limit.delete(throttleKey(staff))
 }
 
 /**
@@ -213,7 +243,7 @@ export async function confirmEnrolment(staff: StaffUser, code: string): Promise<
  */
 export async function disableTwoFactor(staff: StaffUser, code: string): Promise<CodeResult> {
   await loadStaffAccess(staff)
-  if (twoFactorRequired(staff)) throw new TwoFactorRefusedException('required')
+  if (await twoFactorRequired(staff)) throw new TwoFactorRefusedException('required')
   if (!twoFactorEnabled(staff)) throw new TwoFactorRefusedException('not_enrolled')
   const result = await checkCode(staff, code)
   if (!result.ok) return result
@@ -254,7 +284,8 @@ export async function resetTwoFactor(actor: StaffUser, targetId: number) {
       .firstOrFail()
     await target.load('roleAssignments')
     if (actor.id === target.id) throw new TwoFactorRefusedException('self')
-    if (twoFactorRequired(target) && !staffCan(actor, 'staff.manage_high')) {
+    // The high-role rule of the account's roles, whoever must use 2FA.
+    if (HIGH_ROLES.some((role) => hasRole(target, role)) && !staffCan(actor, 'staff.manage_high')) {
       throw new TwoFactorRefusedException('high_role')
     }
     if (!target.twoFactorSecret) throw new TwoFactorRefusedException('not_enrolled')

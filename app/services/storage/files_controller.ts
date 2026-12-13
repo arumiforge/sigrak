@@ -18,7 +18,8 @@ import {
  * - `download` (app. and admin., behind the area's auth middleware): a
  *   link from `downloadUrl`. The signature must be valid and unexpired,
  *   and the signed-in user must be the one the link was made for, so a
- *   copied link is useless to anyone else and dies within five minutes.
+ *   copied link is useless to anyone else and dies within
+ *   `security.download_link_seconds` (five minutes by default).
  * - `publicFile` (sigrak.com, and app. when signed in): files of publicly readable
  *   purposes only (Kabar images), never a personal-data purpose.
  */

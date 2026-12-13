@@ -5,7 +5,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import SessionMiddleware from '@adonisjs/session/session_middleware'
 import type { ResolvedSessionConfig, SessionStoreFactory } from '@adonisjs/session/types'
-import { areaSessions } from '#config/session'
+import { areaSessions, SESSION_MINUTES_KEYS, sessionConfigFor } from '#config/session'
+import { settings } from '#configuration/settings'
 import { areaForHost, type Area } from '#config/hosts'
 
 type Stores = Record<string, SessionStoreFactory>
@@ -16,6 +17,10 @@ type AreaMiddleware = SessionMiddleware<Stores>
  * lifetime, SameSite) from the request's hostname, so app., admin. and
  * ujian. never share a session. Requests on any other host get no
  * session (no route matches them anyway).
+ *
+ * Each area's lifetime is read once, on the first request
+ * (`security.session_minutes.*`, `appliesOn: 'restart'`): a change
+ * applies after the server restarts.
  */
 export default class AreaSessionMiddleware {
   static #instances: Promise<Record<Area, AreaMiddleware>> | undefined
@@ -23,11 +28,13 @@ export default class AreaSessionMiddleware {
   static #resolve() {
     if (!this.#instances) {
       this.#instances = (async () => {
+        const areas = Object.keys(areaSessions) as Area[]
+        const minutes = await settings.getMany(areas.map((area) => SESSION_MINUTES_KEYS[area]))
         const entries = await Promise.all(
-          (Object.keys(areaSessions) as Area[]).map(async (area) => {
+          areas.map(async (area) => {
             const config = await configProvider.resolve<ResolvedSessionConfig>(
               app,
-              areaSessions[area]
+              sessionConfigFor(area, minutes[SESSION_MINUTES_KEYS[area]] as number)
             )
             if (!config) {
               throw new Error(`Invalid session config for area "${area}"`)

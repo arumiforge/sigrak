@@ -5,6 +5,7 @@ import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/rea
 import { layoutFor } from '~/layouts/resolve_layout'
 import { MotionRoot } from '~/components/motion_root'
 import { setMotionMode } from '~/lib/motion_preference'
+import { setPreferences } from '~/lib/preferences'
 import { installHistoryTransitions, pageTransition } from '~/lib/page_transitions'
 import { pageTitle } from '~/lib/page_title'
 
@@ -42,6 +43,13 @@ createInertiaApp({
      */
     setMotionMode(props.initialPage.props.display?.motion)
     router.on('navigate', (event) => setMotionMode(event.detail.page.props.display?.motion))
+    /**
+     * Theme, table density, the `G` gap and toast times (shared
+     * `preferences` prop): the theme class on `<html>`, and the values
+     * that toasts and the shortcut listener read outside React.
+     */
+    setPreferences(props.initialPage.props.preferences)
+    router.on('navigate', (event) => setPreferences(event.detail.page.props.preferences))
     installHistoryTransitions()
 
     const app = (

@@ -15,6 +15,8 @@ import { collectDailyActivity } from '#system_health/daily_activity'
 import { listFailedJobs } from '#system_health/failed_jobs'
 import { collectQueues } from '#system_health/queues'
 import { createSchool, createTeacher, overrideConfig, visit } from '#tests/helpers'
+import { setGlobalSetting } from '#tests/settings'
+import { settings as settingValues } from '#configuration/settings'
 import { createStaffWithRole, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 
 /**
@@ -313,6 +315,35 @@ test.group('System health | failed jobs: retry and remove', (group) => {
 
     const [listed] = await listFailedJobs({ names: ['ai'] })
     assert.isFalse(listed.retryable)
+  })
+
+  test('the page and the retry rule follow the settings', async ({ client, assert }) => {
+    try {
+      await setGlobalSetting('system_health.refresh_seconds', 45)
+      await setGlobalSetting('system_health.chart_days', 7)
+      await setGlobalSetting('jobs.not_retryable_queues', ['exports'])
+      const { session } = await signInAs(client, 'engineer')
+      const page = await inertiaPage(client, session, PAGE)
+      assert.equal(page.inertiaProps.refreshSeconds, 45)
+      assert.equal(page.inertiaProps.activityDays, 7)
+
+      await failedJobOn('ai', 'Model tidak tersedia')
+      const exportJob = await failedJobOn('exports', 'Kehabisan memori')
+      const listed = await listFailedJobs({ names: ['ai', 'exports'] })
+      assert.isTrue(listed.find((job) => job.queue === 'ai')!.retryable)
+      assert.isFalse(listed.find((job) => job.queue === 'exports')!.retryable)
+
+      await postForm(
+        client,
+        session,
+        `${PAGE}/pekerjaan/exports/${exportJob.id}/coba-lagi`,
+        {},
+        PAGE
+      )
+      assert.equal(await (await queue('exports').getJob(exportJob.id!))!.getState(), 'failed')
+    } finally {
+      settingValues.clearCache()
+    }
   })
 
   test('an owner removes a failed job; the change is logged', async ({ client, assert }) => {

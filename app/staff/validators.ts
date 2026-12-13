@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { SCOPE_FIELDS, STAFF_ROLES } from './roles.js'
 import { SCHOOL_LEVELS } from '#levels/school_levels'
+import { newPasswordField } from '#validators/password_policy'
 
 const ids = () => vine.array(vine.number().withoutDecimals().positive()).maxLength(500).optional()
 
@@ -27,18 +28,12 @@ export const grantRoleValidator = vine.create({
 export const scopeValidator = vine.create(scopeFields)
 
 /**
- * Staff passwords: at least 12 characters with letters and numbers,
- * longer than school accounts (D-183) because a console account reaches
- * every school.
+ * Staff passwords: at least 12 characters with letters and numbers by
+ * default, longer than school accounts (D-183, `security.password.*`)
+ * because a console account reaches every school.
  */
 export const staffPasswordValidator = vine.create({
-  password: vine
-    .string()
-    .minLength(12)
-    .maxLength(200)
-    .regex(/\p{L}/u)
-    .regex(/\p{N}/u)
-    .confirmed({ confirmationField: 'password_confirmation' }),
+  password: newPasswordField('staff'),
 })
 
 export const scopeSearchValidator = vine.create({

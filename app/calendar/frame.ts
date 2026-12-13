@@ -1,5 +1,5 @@
 import type { ResolvedItem } from '../layers/resolver/resolve_core.js'
-import { schoolYearBounds } from '../layers/school_years.js'
+import { evenSemesterStart, schoolYearBounds } from '../layers/school_years.js'
 import type { CalendarValue, FrameKey } from './types.js'
 
 /**
@@ -9,9 +9,9 @@ import type { CalendarValue, FrameKey } from './types.js'
  * Each value comes from the nearest layer that sets it as a `setting`
  * item (the Jawa Tengah kaldik sets all four, mandatory for its
  * schools, D-466). Without one, the school's academic year (R1-06)
- * gives the dates; without that, 1 July – 30 June with semester 2 from
- * 1 January. Days per week default to 6 (D-323) until the timetable
- * (R1-09) gives each class its own days.
+ * gives the dates; without that, the console defaults (`CalendarDefaults`:
+ * 1 July – 30 June with semester 2 from 1 January, 6 days per week,
+ * D-323) until the timetable (R1-09) gives each class its own days.
  */
 export interface CalendarFrame {
   startsOn: string
@@ -32,10 +32,37 @@ export interface YearDates {
   endsOn: string
 }
 
+/**
+ * The fallbacks set in the console (RS-73: `school_year.default_start`,
+ * `school_year.even_semester_default_start`,
+ * `calendar.default_school_days_per_week`,
+ * `calendar.exam_on_national_holiday`), read by `calendarDefaults` in
+ * defaults.ts. They apply only where no layer `FRAME-…` item and no
+ * academic year gives a value (D-259).
+ */
+export interface CalendarDefaults {
+  /** `MM-DD`, first day of a school year. */
+  yearStart: string
+  /** `MM-DD`, first day of semester 2. */
+  evenSemesterStart: string
+  schoolDaysPerWeek: 5 | 6
+  /** Whether an STS or SAS on a national holiday is refused or only warned about. */
+  examOnHoliday: 'error' | 'warning'
+}
+
+/** The registry defaults, for pure code and tests that read no settings. */
+export const BUILT_IN_CALENDAR_DEFAULTS: CalendarDefaults = {
+  yearStart: '07-01',
+  evenSemesterStart: '01-01',
+  schoolDaysPerWeek: 6,
+  examOnHoliday: 'error',
+}
+
 export function frameOf(
   items: ResolvedItem<CalendarValue>[],
   academicYear: YearDates | null,
-  schoolYear: string
+  schoolYear: string,
+  defaults: CalendarDefaults = BUILT_IN_CALENDAR_DEFAULTS
 ): CalendarFrame {
   const settings = new Map<string, ResolvedItem<CalendarValue>>()
   for (const item of items) {
@@ -44,11 +71,14 @@ export function frameOf(
     }
   }
   const setting = (key: FrameKey) => settings.get(key)?.value.settingValue ?? null
-  const bounds = schoolYearBounds(schoolYear)
-  const start = Number(bounds.startsOn.slice(0, 4))
+  const bounds = schoolYearBounds(schoolYear, defaults.yearStart)
   const fallback: YearDates = academicYear ?? {
     startsOn: bounds.startsOn,
-    evenSemesterStartsOn: `${start + 1}-01-01`,
+    evenSemesterStartsOn: evenSemesterStart(
+      schoolYear,
+      defaults.yearStart,
+      defaults.evenSemesterStart
+    ),
     endsOn: bounds.endsOn,
   }
 
@@ -56,7 +86,8 @@ export function frameOf(
   const evenSemesterStartsOn =
     setting('FRAME-even_semester_starts_on') ?? fallback.evenSemesterStartsOn
   const endsOn = setting('FRAME-ends_on') ?? fallback.endsOn
-  const days = Number(setting('FRAME-school_days_per_week') ?? 6) === 5 ? 5 : 6
+  const days =
+    Number(setting('FRAME-school_days_per_week') ?? defaults.schoolDaysPerWeek) === 5 ? 5 : 6
   const fromLayer = settings.has('FRAME-starts_on') || settings.has('FRAME-ends_on')
 
   return {

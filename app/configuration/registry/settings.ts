@@ -1,10 +1,11 @@
 import type { SettingEntry } from '../types.js'
 
 /**
- * Display settings, Akun › Tampilan (group `settings`; D-285, D-503,
- * D-505). Each person sets their own; a global value changes the
- * default for everyone who set none. Compared on every read, so a
- * change shows on the next page on any server.
+ * Display, feedback, lists and locale (group `settings`; D-285, D-503,
+ * D-505, settings-inventory.md). Each person sets their own display
+ * and feedback values; a global value changes the default for everyone
+ * who set none. Those are compared on every read, so a change shows on
+ * the next page on any server.
  */
 export const settingsEntries: SettingEntry[] = [
   {
@@ -45,6 +46,130 @@ export const settingsEntries: SettingEntry[] = [
     preview: 'none',
     group: 'settings',
     cacheTtl: 0,
+  },
+  {
+    // New user choice; tokens.css follows `prefers-color-scheme` and has `.light`/`.dark`.
+    key: 'display.theme',
+    type: { kind: 'enum', values: ['device', 'light', 'dark'] },
+    default: 'device',
+    levels: ['global', 'user'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
+    // data_table.tsx `standard`; a saved table view's density wins.
+    key: 'display.table_density',
+    type: { kind: 'enum', values: ['comfortable', 'standard', 'compact'] },
+    default: 'standard',
+    levels: ['global', 'user'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
+    // UX-04: 1.2 s between `G` and the second letter; longer helps motor impairments.
+    key: 'display.shortcut_sequence_seconds',
+    type: { kind: 'duration_seconds', fractional: true },
+    default: 1.2,
+    levels: ['global', 'user'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
+    // R18, WCAG 2.2.1: a toast stays 6 s (feedback.md, at least 5 s).
+    key: 'feedback.toast_seconds',
+    type: { kind: 'duration_seconds' },
+    default: 6,
+    levels: ['global', 'user'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
+    // R18, D-389: a toast with "Urungkan" stays 8 s.
+    key: 'feedback.undo_seconds',
+    type: { kind: 'duration_seconds' },
+    default: 8,
+    levels: ['global', 'user'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
+    // R18: the undo of a bulk action or a deleted table view stays 10 s.
+    key: 'feedback.bulk_undo_seconds',
+    type: { kind: 'duration_seconds' },
+    default: 10,
+    levels: ['global', 'user'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
+    // feedback.md: at most 3 toasts at once; the position stays code.
+    key: 'feedback.visible_toasts',
+    type: { kind: 'positive_count' },
+    default: 3,
+    levels: ['global'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
+    // R7: one page size for the lists (50 on most console lists today).
+    key: 'lists.page_size',
+    type: { kind: 'positive_count' },
+    default: 50,
+    levels: ['global', 'user'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+  },
+  {
+    // D-165, R8: one time zone for dates, days and job times (WIB).
+    key: 'locale.timezone',
+    type: { kind: 'enum', values: ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'] },
+    default: 'Asia/Jakarta',
+    levels: ['global'],
+    lockable: true,
+    changeBy: {},
+    ownerOnly: true,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
   },
   {
     // D-561: staff changes wait for Pemilik's approval; Pemilik may turn that off.

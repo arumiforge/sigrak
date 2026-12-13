@@ -67,6 +67,14 @@
         "secret_access_key": {
           "label": "Kunci akses rahasia",
           "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+        },
+        "path_style": {
+          "label": "Alamat bucket gaya path",
+          "help": "Nyalakan jika layanan penyimpanan memakai alamat berbentuk alamat-layanan/nama-bucket. Cloudflare R2, Backblaze B2, IDCloudHost, dan MinIO mendukungnya."
+        },
+        "prefix": {
+          "label": "Folder awal di bucket",
+          "help": "Folder tempat semua berkas disimpan di dalam bucket. Kosongkan untuk menyimpan langsung di akar bucket."
         }
       }
     }
@@ -89,6 +97,14 @@
     "secret_key": {
       "label": "Kunci rahasia Turnstile",
       "help": "Disimpan terenkripsi dan hanya tampil empat karakter terakhirnya."
+    }
+  },
+  "integrations": {
+    "gemini": {
+      "base_url": {
+        "label": "Alamat layanan Gemini",
+        "help": "Alamat dasar API Gemini untuk pembuatan konten guru, diawali https://. Jika server mengatur alamat ini sendiri, pengaturan server yang dipakai."
+      }
     }
   }
 }

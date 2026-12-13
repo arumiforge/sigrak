@@ -110,38 +110,38 @@ const appItems = {
   ai_demo: { key: 'ai_demo', href: '/coba-ai', label: 'nav.ai_demo', icon: 'lab' },
 } satisfies Record<string, NavItem>
 
-type AppItemKey = keyof typeof appItems
-
 /**
- * Menus per role, in the order of the product concept (operator:
- * Tahun Ajaran, Kelas, Guru, Jadwal, Kaldik, …). The teacher's five
- * menus (Hari ini, Di kelas, Buat, Asesmen, Kelas saya) replace this
- * list when their slices arrive (R5). Without a school (a teacher who
- * signed up alone, D-459) only pages that need no school are listed.
- * Operator order puts Kalender first (D-474); Coba AI (the R0 test
- * page) stays reachable by URL only, not in any menu (D-474).
+ * The menu settings of the area (shared prop `navigation`, settings
+ * `nav.*` in app/configuration/registry/appearance.ts): which item keys
+ * each role or console group shows, in order, and the `G` letters. The
+ * owner changes them in the console; the code defaults are the menus of
+ * the product concept (operator: Kalender first, D-474; Coba AI, the R0
+ * test page, in no menu). A key this file does not know is skipped.
  */
-const appMenus: Record<SchoolRole | 'none', AppItemKey[]> = {
-  operator: [
-    'calendar',
-    'classes',
-    'teachers',
-    'timetable',
-    'school_years',
-    'setting_log',
-    'extracurricular',
-    'packages',
-    'proposals',
-  ],
-  principal: ['calendar', 'approvals', 'setting_log', 'extracurricular', 'packages', 'proposals'],
-  teacher: ['calendar', 'my_timetable', 'extracurricular', 'proposals'],
-  none: ['calendar'],
+export type NavSettings = {
+  appMenus: Partial<Record<string, string[]>>
+  consoleSections: Partial<Record<string, string[]>>
+  shortcutLetters: Partial<Record<string, string>>
 }
 
 const visible = (item: NavItem) => item.available !== false
 
-export function appNavFor(role: SchoolRole | null): NavItem[] {
-  return appMenus[role ?? 'none'].map((key) => appItems[key] as NavItem).filter(visible)
+/** Known keys of `table`, in the given order, each once. */
+function pick(table: Readonly<Record<string, NavItem>>, keys: readonly string[] = []) {
+  const seen = new Set<string>()
+  return keys.flatMap((key) => {
+    if (seen.has(key) || !Object.hasOwn(table, key)) return []
+    seen.add(key)
+    return [table[key]]
+  })
+}
+
+/**
+ * The app. menu of a role (`appMenus` of the settings); without a
+ * school (a teacher who signed up alone, D-459) the `none` list.
+ */
+export function appNavFor(role: SchoolRole | null, menus: NavSettings['appMenus'] = {}): NavItem[] {
+  return pick(appItems, menus[role ?? 'none']).filter(visible)
 }
 
 /** At most five bottom slots; with more items the fifth is "Lainnya". */
@@ -157,267 +157,268 @@ export function splitForBottomNav(items: NavItem[]) {
 
 /**
  * Console menu in six groups (R2-09): Sekolah, Konten, Bantuan,
- * Kurikulum, Sistem, Tim. Bank Masalah and the forum sit under Bantuan
- * (help requests become problems, D-477); Bank Praktik Baik under
+ * Kurikulum, Sistem, Tim, in this order after Ringkasan. The settings
+ * (`consoleSections`) say which items each group holds and in what
+ * order: by default Bank Masalah and the forum sit under Bantuan (help
+ * requests become problems, D-477) and Bank Praktik Baik under
  * Kurikulum (Tim Kurikulum dan Riset keeps it, D-439).
  */
-const consoleItems: NavItem[] = [
-  { key: 'home', href: '/', label: 'nav.console.home', icon: 'home', exact: true },
-  {
+export const CONSOLE_SECTIONS = [
+  'schools',
+  'content',
+  'support',
+  'curriculum',
+  'system',
+  'team',
+] as const
+
+const consoleHome: NavItem = {
+  key: 'home',
+  href: '/',
+  label: 'nav.console.home',
+  icon: 'home',
+  exact: true,
+}
+
+const consoleItems = {
+  schools: {
     key: 'schools',
     href: '/sekolah',
     label: 'nav.console.schools',
     icon: 'school',
-    section: 'nav.sections.console_schools',
     ability: 'schools.view',
   },
-  {
+  users: {
     key: 'users',
     href: '/pengguna',
     label: 'nav.console.users',
     icon: 'users',
-    section: 'nav.sections.console_schools',
     ability: 'users.view',
   },
-  {
+  early_access: {
     key: 'early_access',
     href: '/akses-awal',
     label: 'nav.console.early_access',
     icon: 'inbox',
-    section: 'nav.sections.console_schools',
     ability: 'early_access.view',
   },
-  {
+  directory: {
     key: 'directory',
     href: '/direktori-sekolah',
     label: 'nav.console.directory',
     icon: 'directory',
-    section: 'nav.sections.console_schools',
     ability: 'regions.review',
   },
-  {
+  region_changes: {
     key: 'region_changes',
     href: '/perubahan-wilayah',
     label: 'nav.console.region_changes',
     icon: 'region',
-    section: 'nav.sections.console_schools',
     ability: 'regions.review',
   },
-  {
+  area_proposals: {
     key: 'area_proposals',
     href: '/usulan-wilayah',
     label: 'nav.console.area_proposals',
     icon: 'proposals',
-    section: 'nav.sections.console_schools',
     ability: 'layers.propose',
   },
-  {
+  calendar: {
     key: 'calendar',
     href: '/kalender',
     label: 'nav.console.calendar',
     icon: 'calendar',
-    section: 'nav.sections.console_schools',
     ability: 'layers.propose',
   },
-  {
+  announcements: {
     key: 'announcements',
     href: '/kabar',
     label: 'nav.console.announcements',
     icon: 'news',
-    section: 'nav.sections.console_content',
     ability: 'announcements.write',
   },
-  {
+  events: {
     key: 'events',
     href: '/acara',
     label: 'nav.console.events',
     icon: 'event',
-    section: 'nav.sections.console_content',
     ability: 'events.manage',
   },
-  {
+  stories: {
     key: 'stories',
     href: '/cerita-sekolah',
     label: 'nav.console.stories',
     icon: 'story',
-    section: 'nav.sections.console_content',
     ability: 'stories.manage',
   },
-  {
+  legal: {
     key: 'legal',
     href: '/halaman-legal',
     label: 'nav.console.legal',
     icon: 'legal',
-    section: 'nav.sections.console_content',
     ability: 'legal_pages.manage',
   },
-  {
+  help_requests: {
     key: 'help_requests',
     href: '/bantuan',
     label: 'nav.console.help_requests',
     icon: 'support',
-    section: 'nav.sections.console_support',
     ability: 'help_requests.view',
   },
-  {
+  contact_messages: {
     // Messages from the contact form on sigrak.com/kontak (UX-12c).
     key: 'contact_messages',
     href: '/pesan-kontak',
     label: 'nav.console.contact_messages',
     icon: 'inbox',
-    section: 'nav.sections.console_support',
     ability: 'help_requests.manage',
   },
-  {
+  support_sessions: {
     key: 'support_sessions',
     href: '/sesi-bantuan',
     label: 'nav.console.support_sessions',
     icon: 'school-view',
-    section: 'nav.sections.console_support',
     ability: 'support_sessions.view',
   },
-  {
+  problems: {
     key: 'problems',
     href: '/bank-masalah',
     label: 'nav.console.problems',
     icon: 'problem',
-    section: 'nav.sections.console_support',
     ability: 'problems.view',
   },
-  {
+  forum: {
     key: 'forum',
     href: '/forum',
     label: 'nav.console.forum',
     icon: 'forum',
-    section: 'nav.sections.console_support',
     ability: 'forum.view',
   },
-  {
+  curriculum: {
     key: 'curriculum',
     href: '/kurikulum',
     label: 'nav.console.curriculum',
     icon: 'curriculum',
-    section: 'nav.sections.console_curriculum',
     ability: 'curriculum.view',
   },
-  {
+  good_practices: {
     key: 'good_practices',
     href: '/bank-praktik-baik',
     label: 'nav.console.good_practices',
     icon: 'practice',
-    section: 'nav.sections.console_curriculum',
     ability: 'good_practices.view',
   },
-  {
+  settings: {
     key: 'settings',
     href: '/pengaturan',
     label: 'nav.console.settings',
     icon: 'settings',
-    section: 'nav.sections.console_system',
     ability: 'settings.view',
     // Integrasi and Model AI below are pages of the same area (R2-03).
     exact: true,
   },
-  {
+  approvals: {
     // Ringkasan perubahan and Persetujuan (RS-73 part b): Pemilik decides, others see their own.
     key: 'approvals',
     href: '/persetujuan',
     label: 'nav.console.approvals',
     icon: 'done',
-    section: 'nav.sections.console_system',
     ability: 'settings.view',
   },
-  {
+  setting_history: {
     // Riwayat versi and restore (RS-73 part d).
     key: 'setting_history',
     href: '/pengaturan/riwayat',
     label: 'nav.console.setting_history',
     icon: 'activity',
-    section: 'nav.sections.console_system',
     ability: 'settings.view',
   },
-  {
+  integrations: {
     key: 'integrations',
     href: '/pengaturan/integrasi',
     label: 'nav.console.integrations',
     icon: 'integrations',
-    section: 'nav.sections.console_system',
     ability: 'integrations.view',
   },
-  {
+  ai_models: {
     key: 'ai_models',
     href: '/pengaturan/model-ai',
     label: 'nav.console.ai_models',
     icon: 'ai-models',
-    section: 'nav.sections.console_system',
     ability: 'ai_models.view',
   },
-  {
+  community_links: {
     // D-504: Admin and Koordinator wilayah (the WhatsApp groups of their regions).
     key: 'community_links',
     href: '/pengaturan/tautan-komunitas',
     label: 'nav.console.community_links',
     icon: 'users',
-    section: 'nav.sections.console_system',
     ability: 'community_links.manage',
   },
-  {
+  system_health: {
     key: 'system_health',
     href: '/kesehatan-sistem',
     label: 'nav.console.system_health',
     icon: 'health',
-    section: 'nav.sections.console_system',
     ability: 'system_health.view',
   },
-  {
+  map_trial: {
     // RS-14 spike: the trial map for the technical roles (D-437).
     key: 'map_trial',
     href: '/peta-uji-coba',
     label: 'nav.console.map_trial',
     icon: 'map',
-    section: 'nav.sections.console_system',
     ability: 'system_health.view',
   },
-  {
+  ip_allowlist: {
     key: 'ip_allowlist',
     href: '/daftar-ip-sekolah',
     label: 'nav.console.ip_allowlist',
     icon: 'region',
-    section: 'nav.sections.console_system',
     ability: 'ip_allowlist.manage',
   },
-  {
+  staff: {
     key: 'staff',
     href: '/staf',
     label: 'nav.console.staff',
     icon: 'staff',
-    section: 'nav.sections.console_team',
     ability: 'staff.view',
   },
-  {
+  activity_log: {
     key: 'activity_log',
     href: '/log-aktivitas',
     label: 'nav.console.activity_log',
     icon: 'activity',
-    section: 'nav.sections.console_team',
     ability: 'audit.view',
   },
-  {
+  access: {
     key: 'access',
     href: '/peran',
     label: 'nav.console.access',
     icon: 'access',
-    section: 'nav.sections.console_team',
     ability: 'access.view',
   },
-]
+} satisfies Record<string, NavItem>
 
 /**
  * The console menu for a staff member's abilities (shared prop
- * `staffAbilities`): items without an ability show to everyone.
+ * `staffAbilities`) and the group settings: Ringkasan first, then each
+ * group's items with the group as their section. An item listed in two
+ * groups shows in the first; items without an ability show to everyone.
  */
-export function consoleNav(abilities: readonly string[] = []): NavItem[] {
-  return consoleItems
+export function consoleNav(
+  abilities: readonly string[] = [],
+  sections: NavSettings['consoleSections'] = {}
+): NavItem[] {
+  const seen = new Set<string>()
+  const grouped = CONSOLE_SECTIONS.flatMap((section) =>
+    pick(consoleItems, sections[section]).flatMap((item) => {
+      if (seen.has(item.key)) return []
+      seen.add(item.key)
+      return [{ ...item, section: `nav.sections.console_${section}` }]
+    })
+  )
+  return [consoleHome, ...grouped]
     .filter(visible)
     .filter((item) => !item.ability || abilities.includes(item.ability))
 }

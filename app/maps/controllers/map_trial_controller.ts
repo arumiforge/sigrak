@@ -1,7 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import app from '@adonisjs/core/services/app'
-import type { MapsConfig } from '#config/maps'
 import vine from '@vinejs/vine'
+import { settings } from '#configuration/settings'
 import { RegionLookup } from '#regions/region_lookup'
 import { authorizeStaff } from '#staff/access'
 import { demoCounts } from '../demo_counts.js'
@@ -17,8 +16,13 @@ import { archiveUrl, boundsOf, readTileIndex, serveArchive } from '../tile_archi
 
 const ABILITY = 'system_health.view'
 
-/** Jawa Tengah (D-492: maps show this province only for now). */
-const PROVINCE_CODE = '33'
+/**
+ * The provinces the maps show, `maps.provinces_shown` (D-492: Jawa
+ * Tengah only for now). The trial page centres on the first one.
+ */
+async function provincesShown() {
+  return settings.get<string[]>('maps.provinces_shown')
+}
 
 const regionSearchValidator = vine.create({
   induk: vine.number().withoutDecimals().positive(),
@@ -27,10 +31,14 @@ const regionSearchValidator = vine.create({
 
 export default class MapTrialController {
   async index(ctx: HttpContext) {
-    await authorizeStaff(ctx, ABILITY)
+    const staff = await authorizeStaff(ctx, ABILITY)
     const view = ctx.request.qs().tampilan === 'sekolah' ? 'own' : 'shared'
     const index = await readTileIndex()
-    const province = await RegionLookup.byCode(PROVINCE_CODE)
+    const [firstProvince] = await provincesShown()
+    const province = await RegionLookup.byCode(firstProvince)
+    const basemapByDefault = await settings.get<boolean>('maps.basemap_by_default', {
+      staffUserId: staff.id,
+    })
     const route = (file: string) => `/peta-uji-coba/ubin/${file}`
 
     return ctx.inertia.render('console/map_trial', {
@@ -43,8 +51,9 @@ export default class MapTrialController {
         layerBytes: index.boundaries.layer_bytes,
         basemap: index.basemap ? archiveUrl(index.basemap.file, route) : null,
         basemapBytes: index.basemap?.bytes ?? null,
-        // Off by default (D-493); the page offers the basemap as a switch.
-        basemapOn: Boolean(index.basemap) && app.config.get<MapsConfig>('maps').basemapByDefault,
+        // Off by default (D-493, `maps.basemap_by_default`, also per person);
+        // the page offers the basemap as a switch.
+        basemapOn: Boolean(index.basemap) && basemapByDefault,
       },
       // Provinces with schools but no map file yet (D-493); empty when all are covered.
       missingProvinces: await provincesWithoutMaps(),
@@ -60,7 +69,7 @@ export default class MapTrialController {
 
   /**
    * GET /peta-uji-coba/wilayah?induk={id}&cari={prefix}: children of a
-   * region inside Jawa Tengah with their bounds, for the search.
+   * region inside the provinces shown with their bounds, for the search.
    */
   async regions(ctx: HttpContext) {
     await authorizeStaff(ctx, ABILITY)
@@ -68,7 +77,10 @@ export default class MapTrialController {
       data: ctx.request.qs(),
     })
     const rows = await RegionLookup.search(induk, cari ?? '', 100)
-    const inside = rows.filter((row) => row.code.startsWith(`${PROVINCE_CODE}.`))
+    const provinces = await provincesShown()
+    const inside = rows.filter((row) =>
+      provinces.some((province) => row.code.startsWith(`${province}.`))
+    )
     return Promise.all(
       inside.map(async (row) => ({
         id: row.id,

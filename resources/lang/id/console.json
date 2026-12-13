@@ -138,7 +138,7 @@
     "errors": {
       "invalid_address": "Tulis satu IP atau rentang yang benar, misalnya 203.0.113.10 atau 203.0.113.0/28.",
       "private_address": "Ini alamat jaringan lokal. Isi IP publik sekolah.",
-      "too_wide": "Rentang ini terlalu lebar. Paling lebar /24 untuk IPv4 dan /48 untuk IPv6.",
+      "too_wide": "Rentang ini terlalu lebar. Paling lebar /{v4} untuk IPv4 dan /{v6} untuk IPv6.",
       "duplicate": "IP atau rentang ini sudah ada di daftar.",
       "ends_on_past": "Tanggal berakhir tidak boleh sebelum hari ini.",
       "ends_on_far": "Paling lama {days} hari dari hari ini.",

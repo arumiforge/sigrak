@@ -5,16 +5,14 @@ import { Icon, type IconName } from '~/components/icon'
 import { Tag } from '~/components/marketing/parts'
 import { PageHero } from '~/components/marketing/page_hero'
 import { PublicHead } from '~/components/marketing/public_head'
-import { useSite } from '~/components/marketing/site'
+import { usePrices, useSite } from '~/components/marketing/site'
 import { Eyebrow } from '~/components/patterns/eyebrow'
 import { IconBox } from '~/components/patterns/icon_box'
 import type { CategoryTone } from '~/components/patterns/icon_box_tones'
 import { AnimatedAmount } from '~/components/public_tools/animated_amount'
 import {
-  ADD_ONS,
   MAX_TEACHERS,
   PAYERS,
-  PRICES,
   SOON_ADD_ONS,
   clampTeachers,
   parseState,
@@ -23,6 +21,7 @@ import {
   type AddOn,
   type CalculatorState,
   type Payer,
+  type Prices,
 } from '~/components/public_tools/price_quote'
 import { Button } from '~/components/ui/button'
 import { controlClass } from '~/components/ui/input'
@@ -60,21 +59,22 @@ const PATH = '/harga/hitung'
 export default function PricingCalculator() {
   const t = useT()
   const site = useSite()
+  const prices = usePrices()
   const { url } = usePage()
   const [state, setState] = useState<CalculatorState>(() =>
-    parseState(url.includes('?') ? url.slice(url.indexOf('?')) : '')
+    parseState(url.includes('?') ? url.slice(url.indexOf('?')) : '', prices)
   )
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')
-  const result = useMemo(() => quote(state), [state])
+  const result = useMemo(() => quote(state, prices), [state, prices])
 
   // Keep the address in step, without a visit and without losing Inertia's history state.
   useEffect(() => {
-    const query = serializeState(state)
+    const query = serializeState(state, prices)
     const next = query ? `${PATH}?${query}` : PATH
     if (window.location.pathname + window.location.search !== next) {
       window.history.replaceState(window.history.state, '', next + window.location.hash)
     }
-  }, [state])
+  }, [state, prices])
 
   const update = (change: Partial<CalculatorState>) => {
     setState((current) => ({ ...current, ...change }))
@@ -124,6 +124,7 @@ export default function PricingCalculator() {
                 )}
                 {state.payer === 'school' && (
                   <SchoolPanel
+                    prices={prices}
                     teachers={state.teachers}
                     addOns={state.addOns}
                     onTeachers={(teachers) => update({ teachers: clampTeachers(teachers) })}
@@ -416,12 +417,14 @@ function TeacherPanel({
 }
 
 function SchoolPanel({
+  prices,
   teachers,
   addOns,
   onTeachers,
   onAddOns,
 }: {
   teachers: number
+  prices: Prices
   addOns: AddOn[]
   onTeachers: (teachers: number) => void
   onAddOns: (addOns: AddOn[]) => void
@@ -435,7 +438,7 @@ function SchoolPanel({
     onAddOns(
       addOns.includes(addOn)
         ? addOns.filter((item) => item !== addOn)
-        : ADD_ONS.filter((item) => item === addOn || addOns.includes(item))
+        : prices.addOns.filter((item) => item === addOn || addOns.includes(item))
     )
 
   return (
@@ -483,7 +486,10 @@ function SchoolPanel({
         </div>
         <p id={`${inputId}-hint`} className="text-sm text-pretty text-muted-foreground">
           {t('marketing_tools.calculator.school.teachers_hint', {
-            price: formatCurrency(PRICES.teacherAtSchool),
+            price:
+              prices.teacherAtSchool === null
+                ? t('marketing.pricing.price_tba')
+                : formatCurrency(prices.teacherAtSchool),
           })}
         </p>
       </div>
@@ -494,11 +500,11 @@ function SchoolPanel({
         </legend>
         <p className="text-sm text-muted-foreground">
           {t('marketing_tools.calculator.school.add_ons_hint', {
-            price: formatCurrency(PRICES.addOn),
+            price: formatCurrency(prices.addOn),
           })}
         </p>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {ADD_ONS.map((addOn) => {
+          {prices.addOns.map((addOn) => {
             const checked = addOns.includes(addOn)
             return (
               <li key={addOn}>

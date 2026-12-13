@@ -10,6 +10,7 @@ import { queueDraft } from '../draft_job.js'
 import TimetableDraft from '../models/timetable_draft.js'
 import { classRows, presentRow } from '../presenters.js'
 import { newSeed } from '../random.js'
+import { timetableFormDefaults } from '../defaults.js'
 import { frameFromInput, loadSettings, saveSettings } from '../settings.js'
 import { classSummary, yearWarningCounts } from '../slots.js'
 import { toClock } from '../time.js'
@@ -113,6 +114,8 @@ export default class TimetableController {
         frame: frameProps(settings.frame),
         preferences: settings.preferences,
         settingsSaved: settings.saved,
+        // Weekdays shown, minutes of a new opening row, scope of a new draft (RS-73).
+        formDefaults: await timetableFormDefaults(),
       }
       if (!year) return { ...base, year: null, classes: [], drafts: [] }
       const classes = await year

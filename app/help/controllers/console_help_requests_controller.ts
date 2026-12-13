@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { pageSizeFor } from '#configuration/shared/display'
 import {
   applySchoolScope,
   authorizeStaff,
@@ -10,7 +11,8 @@ import {
 import type { StaffAbility } from '#staff/abilities'
 import type StaffUser from '#models/staff_user'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
-import { HELP_CATEGORIES, HELP_STATUSES, SUPPORT_SESSION_HOURS } from '../catalog.js'
+import { HELP_CATEGORIES, HELP_STATUSES } from '../catalog.js'
+import { supportSessionHours } from '../support_sessions.js'
 import {
   addHelpNote,
   assignHelpRequestToSelf,
@@ -30,8 +32,6 @@ import {
   helpStatusValidator,
 } from '../validators.js'
 
-const PER_PAGE = 50
-
 const iso = (value: Date | string | null) => (value ? new Date(value).toISOString() : null)
 
 /**
@@ -48,6 +48,7 @@ export default class ConsoleHelpRequestsController {
     const staff = await authorizeStaff(ctx, 'help_requests.view')
     const filters = await helpFilterValidator.validate(ctx.request.qs())
     const page = filters.halaman ?? 1
+    const perPage = await pageSizeFor(staff)
     const scope = schoolScopeOf(staff, 'help_requests.view')
 
     const data = await staffReadTransaction(async (trx) => {
@@ -85,8 +86,8 @@ export default class ConsoleHelpRequestsController {
         .orderByRaw(`CASE h.status WHEN 'new' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END`)
         .orderBy('h.created_at', 'desc')
         .orderBy('h.id', 'desc')
-        .limit(PER_PAGE)
-        .offset((page - 1) * PER_PAGE)
+        .limit(perPage)
+        .offset((page - 1) * perPage)
         .select(
           'h.id',
           'h.category',
@@ -119,7 +120,7 @@ export default class ConsoleHelpRequestsController {
         assignee: filters.petugas ?? '',
       },
       page,
-      lastPage: Math.max(1, Math.ceil(data.total / PER_PAGE)),
+      lastPage: Math.max(1, Math.ceil(data.total / perPage)),
       total: data.total,
       requests: data.rows.map((row) => ({
         id: Number(row.id),
@@ -253,7 +254,7 @@ export default class ConsoleHelpRequestsController {
         staffName: note.name,
       })),
       statuses: [...HELP_STATUSES],
-      supportSessionHours: SUPPORT_SESSION_HOURS,
+      supportSessionHours: await supportSessionHours(),
       can: {
         manage: canManage,
         openSchool:

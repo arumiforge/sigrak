@@ -121,7 +121,8 @@
     "not_pending": "Usulan ini sudah diputuskan.",
     "draft_expired": "Perubahan yang belum dikonfirmasi sudah kedaluwarsa. Isi formulirnya lagi.",
     "scheduled": "Perubahan disimpan dan akan berlaku pada waktu yang Anda pilih.",
-    "scheduled_approved": "{count} perubahan disetujui dan akan berlaku sesuai jadwal."
+    "scheduled_approved": "{count} perubahan disetujui dan akan berlaku sesuai jadwal.",
+    "schedule_cancelled": "Jadwal perubahan dibatalkan. Nilai pengaturan tidak berubah."
   },
   "refused": {
     "changed_meanwhile": "Pengaturan ini baru saja diubah orang lain. Muat ulang halaman, lalu coba lagi.",
@@ -209,6 +210,41 @@
     "change": "Perubahan",
     "who": "Oleh",
     "when": "Waktu",
-    "status": "Status"
+    "status": "Status",
+    "cancelled": "Jadwal dibatalkan",
+    "cancelled_starts_at": "Semula berlaku mulai {when}"
+  },
+  "school_settings": {
+    "title": "Pengaturan sekolah",
+    "intro": "Pengaturan yang berlaku di sekolah Anda. Setiap perubahan diperiksa dulu di ringkasan sebelum disimpan.",
+    "empty": "Belum ada pengaturan yang bisa diubah sekolah.",
+    "caption": "Pengaturan sekolah",
+    "setting": "Pengaturan",
+    "current": "Nilai sekarang",
+    "source": "Asal nilai",
+    "actions": "Tindakan",
+    "change": "Ubah",
+    "follow_above": "Ikuti tingkat di atasnya",
+    "own_value": "Diatur sekolah",
+    "inherited": "Mengikuti tingkat di atasnya",
+    "locked_above": "Dikunci oleh tim SIGRAK. Sekolah tidak bisa mengubahnya.",
+    "env_wins": "Server sedang mengatur nilai ini. Perubahan disimpan, tetapi belum berlaku selama pengaturan server masih ada.",
+    "principal_only": "Hanya kepala sekolah yang bisa mengubah pengaturan ini.",
+    "needs_principal": "Perubahan ini perlu persetujuan kepala sekolah.",
+    "open_waiting": "Ada usulan yang menunggu kepala sekolah.",
+    "open_scheduled": "Ada perubahan terjadwal mulai {when}.",
+    "open_title": "Usulan dan jadwal",
+    "open_empty": "Tidak ada usulan yang menunggu atau terjadwal.",
+    "withdraw": "Tarik usulan",
+    "cancel_schedule": "Batalkan jadwal",
+    "cancel_schedule_title": "Batalkan jadwal perubahan ini?",
+    "cancel_schedule_description": "Perubahan tidak akan berlaku. Nilai pengaturan tetap seperti sekarang.",
+    "withdraw_title": "Tarik usulan ini?",
+    "withdraw_description": "Usulan dibatalkan dan tidak sampai ke kepala sekolah.",
+    "log_link": "Lihat log pengaturan",
+    "approvals_link": "Buka persetujuan",
+    "summary_send": "Kirim ke kepala sekolah",
+    "summary_apply": "Simpan perubahan",
+    "summary_back": "Batal"
   }
 }

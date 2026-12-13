@@ -4,7 +4,12 @@ import StaffUser from '#models/staff_user'
 import type StaffRoleAssignment from '#models/staff_role_assignment'
 import { backWithFieldError } from '#accounts/http'
 import { authorizeStaff, hasRole, staffCan } from '../access.js'
-import { twoFactorEnabled, twoFactorRequired } from '../two_factor.js'
+import {
+  requiresTwoFactor,
+  twoFactorEnabled,
+  twoFactorRequired,
+  twoFactorRoles,
+} from '../two_factor.js'
 import {
   createStaff,
   grantRole,
@@ -88,6 +93,7 @@ export default class StaffController {
   async index(ctx: HttpContext) {
     const actor = await authorizeStaff(ctx, 'staff.view')
     const staff = await StaffUser.query().preload('roleAssignments').orderBy('name', 'asc')
+    const twoFactorRoleList = await twoFactorRoles()
 
     return ctx.inertia.render('console/staff', {
       staff: staff.map((member) => ({
@@ -97,8 +103,11 @@ export default class StaffController {
         disabled: member.disabledAt !== null,
         roles: sortAssignments(member.roleAssignments).map((assignment) => assignment.role),
         self: member.id === actor.id,
-        // 2FA column (R2-09): on, or off and required (Pemilik, Admin).
-        twoFactor: { enabled: twoFactorEnabled(member), required: twoFactorRequired(member) },
+        // 2FA column (R2-09): on, or off and required (Pemilik, `security.two_factor_roles`).
+        twoFactor: {
+          enabled: twoFactorEnabled(member),
+          required: requiresTwoFactor(member, twoFactorRoleList),
+        },
       })),
       grantable: this.#grantable(actor),
       roleScopes: ROLE_SCOPES,
@@ -145,7 +154,7 @@ export default class StaffController {
       // 2FA (R2-02): its state and whether the viewer may reset it.
       twoFactor: {
         enabled: twoFactorEnabled(member),
-        required: twoFactorRequired(member),
+        required: await twoFactorRequired(member),
         canReset:
           staffCan(actor, 'staff.reset_2fa') &&
           !self &&

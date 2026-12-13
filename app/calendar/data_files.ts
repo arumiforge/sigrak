@@ -4,6 +4,7 @@ import app from '@adonisjs/core/services/app'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { parseRegencyName } from '#regions/region_list'
 import { isIsoDate } from './dates.js'
+import { officialSourceHosts } from './defaults.js'
 import { calendarMatchKey, eventKey, holidayKey, noteKey } from './keys.js'
 import { EVENT_KINDS, EXAM_TYPES, FRAME_KEYS } from './types.js'
 import { offeredLevels } from '../levels/level_service.js'
@@ -117,7 +118,26 @@ export interface HolidayCheck {
   }
 }
 
-const OFFICIAL_HOST = /^https:\/\/([a-z0-9-]+\.)*go\.id(\/|$)/i
+/** `calendar.official_source_hosts` default (D-254): government sites. */
+export const DEFAULT_OFFICIAL_HOSTS = ['go.id']
+
+/**
+ * Whether `url` is an `https://` page on one of `hosts` or a subdomain
+ * of one (`go.id` accepts `kemendikdasmen.go.id`).
+ */
+export function isOfficialUrl(url: unknown, hosts: readonly string[] = DEFAULT_OFFICIAL_HOSTS) {
+  if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return false
+  let host: string
+  try {
+    host = new URL(url).hostname.toLowerCase()
+  } catch {
+    return false
+  }
+  return hosts.some((entry) => {
+    const official = entry.trim().toLowerCase().replace(/^\.+/, '')
+    return official !== '' && (host === official || host.endsWith(`.${official}`))
+  })
+}
 
 /** `SKB 1497/2/5 Tahun 2025` → the first decree number and the year: `1497`, `2025`. */
 function decreeNumbers(decree: string) {
@@ -133,12 +153,13 @@ function decreeNumbers(decree: string) {
  * in the check names (its number and year appear in that source's
  * title). Problems block the import.
  */
-export function checkHolidayFile(data: HolidayFile): HolidayCheck {
+export function checkHolidayFile(
+  data: HolidayFile,
+  officialHosts: readonly string[] = DEFAULT_OFFICIAL_HOSTS
+): HolidayCheck {
   const problems: CheckProblem[] = []
   const check = data.check ?? {}
-  const sources = (check.sources ?? []).filter(
-    (source) => typeof source.url === 'string' && OFFICIAL_HOST.test(source.url)
-  )
+  const sources = (check.sources ?? []).filter((source) => isOfficialUrl(source.url, officialHosts))
   const years = data.academic_years ?? []
   const decrees = new Set<string>()
   const seen = new Set<string>()
@@ -556,7 +577,8 @@ export async function importNationalHolidays(
   const file = files.at(-1)
   if (!file) throw new CalendarImportException([{ key: 'no_days' }])
   const data = await readJson<HolidayFile>(file)
-  const check = checkHolidayFile(data)
+  const hosts = await officialSourceHosts()
+  const check = checkHolidayFile(data, hosts)
   if (!check.ok) throw new CalendarImportException(check.problems)
 
   const report = newReport(NATIONAL_PACKAGE_CODE)
@@ -570,9 +592,7 @@ export async function importNationalHolidays(
     existing && existing.applies_from_school_year < years[0]
       ? existing.applies_from_school_year
       : years[0]
-  const official = (data.check?.sources ?? []).find(
-    (source) => typeof source.url === 'string' && OFFICIAL_HOST.test(source.url)
-  )
+  const official = (data.check?.sources ?? []).find((source) => isOfficialUrl(source.url, hosts))
   const packageId = await upsertPackage(
     client,
     {

@@ -6,9 +6,12 @@ import { CATEGORY_TONES } from '~/components/patterns/icon_box_tones'
 import { PageHero } from '~/components/marketing/page_hero'
 import { PublicHead } from '~/components/marketing/public_head'
 import { shipped, type ShippedFeature } from '~/components/marketing/ship_status'
+import { usePrices } from '~/components/marketing/site'
+import type { AddOn } from '~/components/public_tools/price_quote'
 import { useT } from '~/lib/i18n'
 
-type Item = { key: ShippedFeature; group: string; addOn?: string; note?: string }
+/** `addOn`: the add-on the feature belongs to; tagged while `prices.add_ons` sells it. */
+type Item = { key: ShippedFeature; group: string; addOn?: AddOn; note?: string }
 
 type Group = {
   id: string
@@ -28,11 +31,11 @@ const item = (group: string, key: ShippedFeature, extra: Partial<Item> = {}): It
 })
 
 const ADD_ON = {
-  games: 'marketing.pricing.add_ons.names.games',
-  tka: 'marketing.pricing.add_ons.names.tka',
-  report: 'marketing.pricing.add_ons.names.report',
-  finance: 'marketing.pricing.add_ons.names.finance',
-}
+  games: 'games',
+  tka: 'tka',
+  report: 'report',
+  finance: 'finance',
+} as const satisfies Record<string, AddOn>
 
 /**
  * Feature groups of /fitur in the app's own order: the five teacher
@@ -161,6 +164,7 @@ const upcoming = ['student_book', 'parents', 'fees', 'meals', 'library'] as cons
  */
 export default function Features() {
   const t = useT()
+  const { addOns } = usePrices()
 
   return (
     <>
@@ -258,9 +262,10 @@ export default function Features() {
                       <dt className="flex flex-wrap items-center gap-2 font-bold">
                         {t(`marketing.features.names.${entry.key}`)}
                         {!shipped[entry.key] && <Tag>{t('marketing.site.soon')}</Tag>}
-                        {entry.addOn && (
+                        {entry.addOn && addOns.includes(entry.addOn) && (
                           <Tag tone="info" href="/harga#fitur-tambahan">
-                            {t('marketing.site.add_on')}: {t(entry.addOn)}
+                            {t('marketing.site.add_on')}:{' '}
+                            {t(`marketing.pricing.add_ons.names.${entry.addOn}`)}
                           </Tag>
                         )}
                       </dt>

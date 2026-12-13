@@ -1,6 +1,12 @@
 import db from '@adonisjs/lucid/services/db'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
-import { countLabel, maskCounts, showCount, type CountView } from './small_counts.js'
+import {
+  countLabel,
+  maskCounts,
+  showCount,
+  smallCountLimit,
+  type CountView,
+} from './small_counts.js'
 
 /**
  * Synthetic counts for the map spike (RS-14): "data contoh", made up
@@ -91,12 +97,13 @@ export async function demoCounts(
     regencyCounts.set(regency, (regencyCounts.get(regency) ?? 0) + count)
   }
 
-  const label = (count: number) => countLabel(showCount(count, view))
+  const limit = await smallCountLimit()
+  const label = (count: number) => countLabel(showCount(count, view, limit), limit)
   return {
     view,
-    villages: maskCounts(villageCounts, view),
-    districts: maskCounts(districtCounts, view),
-    regencies: maskCounts(regencyCounts, view),
+    villages: maskCounts(villageCounts, view, limit),
+    districts: maskCounts(districtCounts, view, limit),
+    regencies: maskCounts(regencyCounts, view, limit),
     districtRows: [...districtCounts].map(([code, count]) => ({
       code,
       name: districtNames.get(code) ?? code,

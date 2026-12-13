@@ -11,7 +11,7 @@ import { logStaffActivity, logSystemActivity } from '#accounts/activity_log'
 import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/tokens'
 import { sendEmailConfirmation } from '#accounts/email_confirmation'
 import { SchoolDirectory } from '#regions/school_directory'
-import { INVITATION_VALID_DAYS, invitationsBypassQuota } from '#early_access/settings'
+import { invitationValidDays, invitationsBypassQuota } from '#early_access/settings'
 import {
   EarlyAccessInvitationUnavailableError,
   NpsnTakenError,
@@ -80,6 +80,7 @@ export async function createInvitation(
     }
   }
 
+  const validDays = await invitationValidDays()
   const { token, hash } = newToken()
   const invitation = await db.transaction(async (trx) => {
     const row = await EarlyAccessInvitation.create(
@@ -89,7 +90,7 @@ export async function createInvitation(
         regionId,
         whatsapp: input.whatsapp,
         tokenHash: hash,
-        expiresAt: DateTime.now().plus({ days: INVITATION_VALID_DAYS }),
+        expiresAt: DateTime.now().plus({ days: validDays }),
         createdByStaffId: staff.id,
       },
       { client: trx }

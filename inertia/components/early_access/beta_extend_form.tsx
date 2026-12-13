@@ -9,17 +9,20 @@ import { formatShortDate } from '~/lib/format'
  * D-498): when it ends, and "Tambah hari akses awal" for staff who may
  * extend trials (same powers and limit, D-481). `maxDays` is the limit
  * of `trials.extend`; staff with `trials.manage` get the full range.
+ * The days field starts at `defaultDays` (`early_access.extend_default_days`).
  */
 export function BetaPeriod({
   endsAt,
   action,
   canExtend,
   maxDays,
+  defaultDays,
 }: {
   endsAt: string
   action: string
   canExtend: boolean
   maxDays: number
+  defaultDays: number
 }) {
   const t = useT()
   const running = new Date(endsAt) > new Date()
@@ -49,7 +52,7 @@ export function BetaPeriod({
                   inputMode="numeric"
                   min={1}
                   max={maxDays}
-                  defaultValue={7}
+                  defaultValue={Math.min(defaultDays, maxDays)}
                   required
                   error={errors.days}
                 />

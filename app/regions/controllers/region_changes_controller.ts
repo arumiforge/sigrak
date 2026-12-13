@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import RegionChangeReview from '#models/region_change_review'
+import { settings } from '#configuration/settings'
 import { regionReviewer } from '#regions/access'
 import { effectiveOn, todayInJakarta } from '#regions/effective_dates'
 import { RegionChangeQueue, ReviewNotPendingException } from '#regions/region_change_queue'
@@ -38,10 +39,12 @@ export default class RegionChangesController {
       ] as const
     })
 
+    // The global start; a school's area may set its own (applied on accept).
+    const yearStart = await settings.get<string>('school_year.default_start')
     return ctx.inertia.render('admin/region_changes', {
       dates: {
         nextDay: effectiveOn('next_day', today),
-        nextSchoolYear: effectiveOn('next_school_year', today),
+        nextSchoolYear: effectiveOn('next_school_year', today, yearStart),
       },
       pending: pending.map(present),
       scheduled: scheduled.map(present),

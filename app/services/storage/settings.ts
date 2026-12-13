@@ -1,4 +1,5 @@
 import { envDisks, type EnvDiskSettings } from '#config/drive'
+import { settings } from '#configuration/settings'
 import { readIntegration, type StorageSettings } from '#integrations/store'
 import type { DiskName } from './purposes.js'
 
@@ -82,6 +83,9 @@ export async function publicLocation(): Promise<DiskLocation> {
 
   const saved = await readIntegration('storage')
   if (!saved || !isCompleteStorage(saved.value)) return { source: 'none', kind: 'local' }
+  const extra = await settings.getMany(['storage.public.s3.path_style', 'storage.public.s3.prefix'])
+  const pathStyle = extra['storage.public.s3.path_style'] as boolean
+  const prefix = normalizePrefix(extra['storage.public.s3.prefix'] as string)
   return {
     source: 'console',
     kind: 's3',
@@ -91,11 +95,10 @@ export async function publicLocation(): Promise<DiskLocation> {
       bucket: saved.value.bucket,
       accessKeyId: saved.value.accessKeyId,
       secretAccessKey: saved.value.secretAccessKey,
-      // R2, B2, IDCloudHost and MinIO all answer path-style requests.
-      pathStyle: true,
-      prefix: '',
+      pathStyle,
+      prefix,
     },
-    stamp: `console:${saved.stamp}`,
+    stamp: `console:${saved.stamp}:${pathStyle}:${prefix}`,
   }
 }
 

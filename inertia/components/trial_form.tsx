@@ -10,9 +10,19 @@ type Mode = 'extend' | 'set' | 'clear'
 /**
  * Console form to change a trial (D-459): add days, set a length, or
  * follow the default again. With `extendMaxDays` only "Tambah hari" up
- * to that many days is offered (`trials.extend`, R2-01).
+ * to that many days is offered (`trials.extend`, R2-01). The days field
+ * starts at `defaultDays` (`trial.extend_default_days`), never above
+ * the limit.
  */
-export function TrialForm({ action, extendMaxDays }: { action: string; extendMaxDays?: number }) {
+export function TrialForm({
+  action,
+  extendMaxDays,
+  defaultDays,
+}: {
+  action: string
+  extendMaxDays?: number
+  defaultDays: number
+}) {
   const t = useT()
   const [mode, setMode] = useState<Mode>('extend')
   const modes: Mode[] = extendMaxDays ? ['extend'] : ['extend', 'set', 'clear']
@@ -41,7 +51,7 @@ export function TrialForm({ action, extendMaxDays }: { action: string; extendMax
                 inputMode="numeric"
                 min={1}
                 max={extendMaxDays ?? 365}
-                defaultValue={7}
+                defaultValue={extendMaxDays ? Math.min(defaultDays, extendMaxDays) : defaultDays}
                 hint={
                   extendMaxDays
                     ? t('console.trial.extend_limit', { days: extendMaxDays })

@@ -1,0 +1,451 @@
+import { test } from '@japa/runner'
+import type { ApiClient } from '@japa/api-client'
+import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
+import {
+  applyScheduledChanges,
+  ChangeRefusedException,
+  decideAsPrincipal,
+  propose,
+  schoolSettings,
+  withdraw,
+  type ChangeInput,
+  type Proposer,
+} from '#configuration/changes'
+import { schoolLog } from '#configuration/history'
+import { registerTestEntry } from '#configuration/registry'
+import { settings } from '#configuration/settings'
+import type { SettingEntry } from '#configuration/types'
+import { hosts } from '#config/hosts'
+import { sessionCookieNames } from '#config/session'
+import type School from '#models/school'
+import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
+import { createSchool, createStaff, visit } from '#tests/helpers'
+import { createMember } from '#tests/tenancy'
+
+/**
+ * Pengaturan sekolah (RS-73 part e, configuration-model.md §7.1, §7.4,
+ * §10, §11.2; D-558, D-560, D-573): the operator proposes and withdraws
+ * school values, a change marked "needs the principal" waits for the
+ * principal, a school change may carry a start time, and the proposer or
+ * the principal cancels a scheduled one, which the school log shows.
+ */
+
+const BASE: Omit<SettingEntry, 'key'> = {
+  type: { kind: 'boolean' },
+  default: false,
+  levels: ['global', 'region', 'school'],
+  lockable: true,
+  changeBy: { staff: 'settings.manage', school: 'operator' },
+  ownerOnly: false,
+  schoolApproval: 'none',
+  preview: 'none',
+  group: 'settings',
+}
+
+/** The operator changes it; it applies at once. */
+const PLAIN: SettingEntry = { ...BASE, key: 'test_only.school_plain' }
+/** The operator changes it; the principal approves. */
+const IMPORTANT: SettingEntry = {
+  ...BASE,
+  key: 'test_only.school_important',
+  schoolApproval: 'principal',
+}
+/** Only the principal changes it. */
+const PRINCIPAL_ONLY: SettingEntry = {
+  ...BASE,
+  key: 'test_only.school_principal',
+  changeBy: { staff: 'settings.manage', school: 'principal' },
+}
+/** Not for schools: no school role. */
+const STAFF_ONLY: SettingEntry = {
+  ...BASE,
+  key: 'test_only.school_staff_only',
+  changeBy: { staff: 'settings.manage' },
+}
+
+const DAY = 24 * 3600 * 1000
+
+function at(school: School, key: string, value: boolean): ChangeInput[] {
+  return [{ key, target: { level: 'school', schoolId: school.id }, value }]
+}
+
+async function setup() {
+  const school = await createSchool('SD Uji Pengaturan')
+  const other = await createSchool('SD Uji Lain')
+  const operator = await createMember(school, 'operator')
+  const operator2 = await createMember(school, 'operator')
+  const principal = await createMember(school, 'principal')
+  const otherPrincipal = await createMember(other, 'principal')
+  const as = (member: { user: { id: number } }, role: 'operator' | 'principal', s = school) =>
+    ({ kind: 'school', schoolId: s.id, userId: member.user.id, role }) as Proposer
+  return {
+    school,
+    other,
+    operator,
+    operator2,
+    principal,
+    otherPrincipal,
+    asOperator: as(operator, 'operator'),
+    asOperator2: as(operator2, 'operator'),
+    asPrincipal: as(principal, 'principal'),
+    asOtherPrincipal: as(otherPrincipal, 'principal', other),
+  }
+}
+
+async function refusal(work: Promise<unknown>) {
+  try {
+    await work
+  } catch (error) {
+    if (error instanceof ChangeRefusedException) return error.reason
+    throw error
+  }
+  return null
+}
+
+async function statusOf(requestId: number) {
+  const row = await db
+    .connection('owner')
+    .from('setting_change_requests')
+    .where('id', requestId)
+    .firstOrFail()
+  return row.status as string
+}
+
+/** A JSON POST as the Inertia page sends it, with the CSRF token of a GET in the same session. */
+async function postJson(
+  client: ApiClient,
+  session: Session,
+  path: string,
+  data: Record<string, unknown>
+) {
+  const page = await visit(client, session.area, '/pengaturan-sekolah', cookieOf(session))
+  const token = page.cookie('XSRF-TOKEN')?.value as string
+  const name = sessionCookieNames[session.area]
+  const sessionId = (page.cookie(name)?.value as string) ?? session.sessionId
+  const response = await client
+    .post(path)
+    .header('host', hosts[session.area])
+    .header('x-csrf-token', token)
+    .withCookie(name, sessionId)
+    .json(data)
+    .redirects(0)
+  const next = (response.cookie(name)?.value as string) ?? sessionId
+  return { response, session: { area: session.area, sessionId: next } as Session }
+}
+
+test.group('Configuration | Pengaturan sekolah (part e)', (group) => {
+  group.each.setup(async () => {
+    settings.clearCache()
+    return testUtils.db('owner').truncate()
+  })
+  const unregister: (() => void)[] = []
+  group.setup(() => {
+    for (const entry of [PLAIN, IMPORTANT, PRINCIPAL_ONLY, STAFF_ONLY]) {
+      unregister.push(registerTestEntry(entry))
+    }
+  })
+  group.teardown(() => unregister.forEach((remove) => remove()))
+
+  test('the list shows school-changeable entries with value, source and rights', async ({
+    assert,
+  }) => {
+    const { school, operator, principal, asPrincipal } = await setup()
+    await propose(asPrincipal, at(school, PLAIN.key, true))
+
+    const asOp = await schoolSettings({
+      schoolId: school.id,
+      userId: operator.user.id,
+      role: 'operator',
+    })
+    const byKey = Object.fromEntries(asOp.settings.map((setting) => [setting.key, setting]))
+    assert.notProperty(byKey, STAFF_ONLY.key)
+    assert.equal(byKey[PLAIN.key].current, true)
+    assert.deepEqual(byKey[PLAIN.key].source, {
+      kind: 'value',
+      level: 'school',
+      scopeId: school.id,
+    })
+    assert.isTrue(byKey[PLAIN.key].ownValue)
+    assert.isTrue(byKey[PLAIN.key].canChange)
+    assert.isFalse(byKey[PLAIN.key].needsPrincipal)
+    assert.deepEqual(byKey[IMPORTANT.key].source, { kind: 'default' })
+    assert.isTrue(byKey[IMPORTANT.key].needsPrincipal)
+    assert.isFalse(byKey[PRINCIPAL_ONLY.key].canChange)
+
+    const asHead = await schoolSettings({
+      schoolId: school.id,
+      userId: principal.user.id,
+      role: 'principal',
+    })
+    const head = Object.fromEntries(asHead.settings.map((setting) => [setting.key, setting]))
+    assert.isTrue(head[PRINCIPAL_ONLY.key].canChange)
+    assert.isFalse(head[IMPORTANT.key].needsPrincipal)
+  })
+
+  test('a Global lock makes the school value read-only in the list', async ({ assert }) => {
+    const { school, operator } = await setup()
+    await db
+      .connection('owner')
+      .table('setting_values')
+      .insert({
+        key: PLAIN.key,
+        level: 'global',
+        value: JSON.stringify(true),
+        locked: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+    const { settings: list } = await schoolSettings({
+      schoolId: school.id,
+      userId: operator.user.id,
+      role: 'operator',
+    })
+    const plain = list.find((setting) => setting.key === PLAIN.key)!
+    assert.isTrue(plain.lockedAbove)
+    assert.isFalse(plain.canChange)
+    assert.equal(plain.current, true)
+  })
+
+  test('operator: an ordinary change applies; an important one waits and can be withdrawn', async ({
+    assert,
+  }) => {
+    const { school, operator, asOperator, asOperator2, asPrincipal } = await setup()
+    const plain = await propose(asOperator, at(school, PLAIN.key, true))
+    assert.equal(plain.status, 'applied')
+
+    const important = await propose(asOperator, at(school, IMPORTANT.key, true))
+    assert.equal(important.status, 'pending_principal')
+    assert.equal(
+      await refusal(propose(asOperator2, at(school, IMPORTANT.key, true))),
+      'already_open'
+    )
+
+    const list = await schoolSettings({
+      schoolId: school.id,
+      userId: operator.user.id,
+      role: 'operator',
+    })
+    const row = list.settings.find((setting) => setting.key === IMPORTANT.key)!
+    assert.deepEqual(row.open, {
+      requestId: important.requestId,
+      status: 'pending_principal',
+      startsAt: null,
+      mine: true,
+    })
+    assert.isTrue(list.open.find((request) => request.id === important.requestId)!.canWithdraw)
+
+    // Another operator and the principal cannot withdraw it (the principal rejects instead).
+    assert.equal(await refusal(withdraw(asOperator2, important.requestId)), 'not_allowed')
+    assert.equal(await refusal(withdraw(asPrincipal, important.requestId)), 'not_allowed')
+
+    assert.deepEqual(await withdraw(asOperator, important.requestId), { was: 'pending_principal' })
+    assert.equal(await statusOf(important.requestId), 'withdrawn')
+    assert.equal(await refusal(withdraw(asOperator, important.requestId)), 'not_pending')
+  })
+
+  test('operator: a principal-only entry is refused', async ({ assert }) => {
+    const { school, asOperator } = await setup()
+    assert.equal(
+      await refusal(propose(asOperator, at(school, PRINCIPAL_ONLY.key, true))),
+      'no_power'
+    )
+    assert.equal(await refusal(propose(asOperator, at(school, STAFF_ONLY.key, true))), 'no_power')
+  })
+
+  test('a school change may carry a start time: future, at most 12 months', async ({ assert }) => {
+    const { school, asOperator } = await setup()
+    assert.equal(
+      await refusal(
+        propose(asOperator, at(school, PLAIN.key, true), {
+          startsAt: new Date(Date.now() - 60_000),
+        })
+      ),
+      'not_scheduled_time'
+    )
+    assert.equal(
+      await refusal(
+        propose(asOperator, at(school, PLAIN.key, true), {
+          startsAt: new Date(Date.now() + 400 * DAY),
+        })
+      ),
+      'schedule_too_far'
+    )
+    const startsAt = new Date(Date.now() + 2 * DAY)
+    const scheduled = await propose(asOperator, at(school, PLAIN.key, true), { startsAt })
+    assert.equal(scheduled.status, 'scheduled')
+    assert.isFalse(await settingAt(school))
+
+    // The job applies it at its start.
+    const results = await applyScheduledChanges(new Date(startsAt.getTime() + 60_000))
+    assert.deepEqual(results, [{ requestId: scheduled.requestId, status: 'applied' }])
+    assert.isTrue(await settingAt(school))
+  })
+
+  test('an important change with a start time: the principal approves, it waits as scheduled', async ({
+    assert,
+  }) => {
+    const { school, principal, asOperator, asOperator2 } = await setup()
+    const startsAt = new Date(Date.now() + DAY)
+    const sent = await propose(asOperator, at(school, IMPORTANT.key, true), { startsAt })
+    assert.equal(sent.status, 'pending_principal')
+    const decided = await decideAsPrincipal(
+      { schoolId: school.id, userId: principal.user.id, role: 'principal' },
+      sent.requestId,
+      { approve: true }
+    )
+    assert.equal(decided.status, 'scheduled')
+
+    // Another operator cannot cancel it; the proposer can.
+    assert.equal(await refusal(withdraw(asOperator2, sent.requestId)), 'not_allowed')
+    assert.deepEqual(await withdraw(asOperator, sent.requestId), { was: 'scheduled' })
+    assert.equal(await statusOf(sent.requestId), 'withdrawn')
+    assert.deepEqual(await applyScheduledChanges(new Date(startsAt.getTime() + 60_000)), [])
+  })
+
+  test('"Batalkan jadwal": the principal cancels a scheduled change; the log shows it', async ({
+    assert,
+  }) => {
+    const { school, operator, principal, asOperator, asPrincipal, asOtherPrincipal } = await setup()
+    const startsAt = new Date(Date.now() + DAY)
+    const scheduled = await propose(asOperator, at(school, PLAIN.key, true), { startsAt })
+    assert.equal(scheduled.status, 'scheduled')
+
+    // Another school's principal does not even see it (RLS).
+    assert.equal(await refusal(withdraw(asOtherPrincipal, scheduled.requestId)), 'not_allowed')
+
+    const list = await schoolSettings({
+      schoolId: school.id,
+      userId: principal.user.id,
+      role: 'principal',
+    })
+    assert.isTrue(list.open.find((request) => request.id === scheduled.requestId)!.canWithdraw)
+
+    assert.deepEqual(await withdraw(asPrincipal, scheduled.requestId), { was: 'scheduled' })
+    assert.equal(await statusOf(scheduled.requestId), 'withdrawn')
+
+    const log = await schoolLog(school.id, operator.user.id)
+    const cancelled = log.find((entry) => entry.kind === 'cancelled')!
+    assert.exists(cancelled)
+    assert.equal(cancelled.key, PLAIN.key)
+    assert.deepEqual(cancelled.actor, { kind: 'school', name: principal.user.name })
+    assert.equal(cancelled.next, true)
+    assert.equal(cancelled.startsAt, startsAt.toISOString())
+  })
+
+  test('Pemilik cancelling a school schedule shows as Tim SIGRAK in the school log', async ({
+    assert,
+  }) => {
+    const { school, operator, asOperator } = await setup()
+    const owner = await createStaff(['owner'])
+    const scheduled = await propose(asOperator, at(school, PLAIN.key, true), {
+      startsAt: new Date(Date.now() + DAY),
+    })
+    await withdraw({ kind: 'staff', staff: owner }, scheduled.requestId)
+    const log = await schoolLog(school.id, operator.user.id)
+    const cancelled = log.find((entry) => entry.kind === 'cancelled')!
+    assert.deepEqual(cancelled.actor, { kind: 'staff', role: 'owner' })
+    assert.notInclude(JSON.stringify(log), owner.name)
+  })
+
+  test('HTTP: list, propose → Ringkasan → scheduled, cancel; a teacher is refused', async ({
+    client,
+    assert,
+  }) => {
+    const { school, operator } = await setup()
+    let session = await signIn(client, 'app', operator.user.email)
+
+    const page = await inertiaPage(client, session, '/pengaturan-sekolah')
+    assert.equal(page.status(), 200)
+    const props = page.inertiaProps as {
+      role: string
+      settings: { key: string; label: string; canChange: boolean }[]
+      open: unknown[]
+    }
+    assert.equal(props.role, 'operator')
+    assert.isTrue(props.settings.some((setting) => setting.key === PLAIN.key && setting.canChange))
+    assert.notInclude(
+      props.settings.map((setting) => setting.key),
+      STAFF_ONLY.key
+    )
+
+    // The form names keys and values only; the target is always the member's school.
+    const drafted = await postJson(client, session, '/pengaturan-sekolah/ubah', {
+      items: [{ key: PLAIN.key, value: true }],
+    })
+    assert.equal(drafted.response.status(), 302)
+    assert.equal(drafted.response.header('location'), '/pengaturan-sekolah/ringkasan')
+    session = drafted.session
+
+    const summary = await inertiaPage(client, session, '/pengaturan-sekolah/ringkasan')
+    assert.equal(summary.status(), 200)
+    const summaryProps = summary.inertiaProps as {
+      route: string
+      items: { key: string; current: unknown; next: unknown }[]
+      schedule: { min: string; max: string }
+    }
+    assert.equal(summaryProps.route, 'apply')
+    assert.deepEqual(
+      summaryProps.items.map((item) => [item.key, item.current, item.next]),
+      [[PLAIN.key, false, true]]
+    )
+    assert.match(summaryProps.schedule.min, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+
+    // Tomorrow 07:00 WIB.
+    const tomorrow = new Date(Date.now() + 7 * 3600 * 1000 + DAY).toISOString().slice(0, 10)
+    const confirmed = await postForm(
+      client,
+      session,
+      '/pengaturan-sekolah/ringkasan',
+      { starts_at: `${tomorrow}T07:00` },
+      '/pengaturan-sekolah/ringkasan'
+    )
+    assert.equal(confirmed.response.header('location'), '/pengaturan-sekolah')
+    session = confirmed.session
+    const request = await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where('school_id', school.id)
+      .firstOrFail()
+    assert.equal(request.status, 'scheduled')
+    assert.equal(new Date(request.starts_at).toISOString(), `${tomorrow}T00:00:00.000Z`)
+
+    const cancelled = await postForm(
+      client,
+      session,
+      `/pengaturan-sekolah/usulan/${request.id}/tarik`,
+      {},
+      '/pengaturan-sekolah'
+    )
+    assert.equal(cancelled.response.header('location'), '/pengaturan-sekolah')
+    assert.equal(await statusOf(request.id), 'withdrawn')
+
+    const teacher = await createMember(school, 'teacher')
+    const teacherSession = await signIn(client, 'app', teacher.user.email)
+    const refused = await inertiaPage(client, teacherSession, '/pengaturan-sekolah')
+    assert.equal(refused.status(), 403)
+  })
+
+  test('HTTP: a refused draft returns to the list and writes nothing', async ({
+    client,
+    assert,
+  }) => {
+    const { operator } = await setup()
+    const session = await signIn(client, 'app', operator.user.email)
+    const drafted = await postJson(client, session, '/pengaturan-sekolah/ubah', {
+      items: [{ key: PRINCIPAL_ONLY.key, value: true }],
+    })
+    assert.equal(drafted.response.header('location'), '/pengaturan-sekolah')
+    const rows = await db.connection('owner').from('setting_change_requests')
+    assert.lengthOf(rows, 0)
+  })
+})
+
+async function settingAt(school: School) {
+  const row = await db
+    .connection('owner')
+    .from('setting_values')
+    .where({ key: PLAIN.key, level: 'school', school_id: school.id })
+    .first()
+  return row ? (row.value as boolean) : false
+}

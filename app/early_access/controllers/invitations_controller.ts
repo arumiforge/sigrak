@@ -12,7 +12,7 @@ import {
   UnknownRegionError,
 } from '#early_access/errors'
 import { quotaUsage } from '#early_access/provisioning'
-import { INVITATION_VALID_DAYS, invitationsBypassQuota } from '#early_access/settings'
+import { invitationValidDays, invitationsBypassQuota } from '#early_access/settings'
 import { searchScopeRegions } from '#early_access/places'
 import { regionsById } from '#publishing/views'
 import { maskPhone } from '#accounts/phone'
@@ -47,7 +47,7 @@ export default class InvitationsController {
     const scope = earlyAccessRegions(staff, 'early_access.invite')
 
     return ctx.inertia.render('console/early_access_invitations', {
-      validDays: INVITATION_VALID_DAYS,
+      validDays: await invitationValidDays(),
       quota: await quotaUsage(),
       bypassQuota: await invitationsBypassQuota(),
       // Region-bound staff must pick a region; others may leave it empty (every region).
