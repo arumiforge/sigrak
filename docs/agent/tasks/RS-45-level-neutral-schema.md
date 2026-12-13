@@ -34,7 +34,19 @@ The schema and code stop assuming SD/MI (D-521): a `school_levels` reference wit
 
 ## Inventory (part a)
 
-Filled in from the sub-agent survey.
+About 150 sites; the profiles held no grade, phase or graduation fields, so D-618 adds `docs/data/profiles/levels.json`.
+
+- **Database (12 migrations):** `level IN ('sd','mi')` on `schools`, `school_directory_entries`, `problems`, `good_practices`, `early_access_applications`, `teacher_home_schools`; `subjects.school_level` with `both`; `layer_packages.level_scope` (`both`, from `app/layers/types.ts`); `levels <@ ARRAY['sd','mi']` on `staff_role_assignments` and `announcements.target_levels`; `grade BETWEEN 1 AND 6` on `classes`, `topics`, `subject_allocations`; `phase IN ('A','B','C')` on `subject_allocations`, `learning_outcomes`, `topics`; `level_scope: 'both'` data in `1764360000002_move_calendars_to_layer_packages.ts`.
+- **Server:** two `SchoolLevel` types (`app/models/school.ts:6`, `app/services/i18n/level_terms.ts:14`); constants `subjectSchoolLevels`, `phases`, `phaseGrades` (`app/curriculum/types.ts`), `LEVEL_SCOPES`, `SCOPE_LEVELS`, `TARGET_LEVELS`, `PROBLEM_LEVELS`; eight vine enums incl. `range([1, 6])` for grades; `'both'` queries in `package_choices.ts`, `layer_resolver.ts`, `subjects_for_grade.ts`; `level ?? 'sd'` defaults; `grade < 6` graduation in `copy_classes.ts`; `GRADES = [1..6]` in `classes_controller.ts`; `PHASE_ORDER` in `curriculum/console/compare.ts`; sd/mi counts in `school_directory_controller.ts`; `UnknownLevelError` for `smp` in the policy resolver (stays until RS-46).
+- **Browser:** inline `'sd' | 'mi'` types in five console and admin pages; fixed options in `school_fields.tsx`, `scope_editor.tsx`, `area_proposals.tsx`; `gradeOptions` 1–6 in `school_year/fields.tsx`; `PHASE_GRADES` in `console/curriculum/compare.tsx`.
+- **Seeds and tests:** demo and staging seeders, `tests/helpers.ts` and fixtures, about 40 spec files; meaning changes in `copy_classes.spec.ts` (graduation) and the layer `both` specs.
+- **Translations:** ten level-keyed maps need `smp` and `mts`; "SD dan MI" scope strings in `layers.json`, `problems.json`, `staff.json`, `regions.json` become "semua jenjang"; `classes.json:56` "Kelas 6" and `curriculum.json:185` phase grades read the level. Marketing and legal "SD dan MI" copy stays (RS-48, RS-52).
+
+## Plan
+
+- **b + c (database, backend agent):** `levels.json` and its README row; shared `app/levels/school_levels.ts` (no imports); level service reading `levels.json`; migration for `school_levels`, `curriculum_phases`, columns, foreign keys, triggers and the `both` conversion; server constants, validators, queries, promotion and graduation; seeders; server tests.
+- **d (frontend agent):** browser types from the shared file, options from offered levels, grades and phases from props, translations.
+- **e:** full test, lint, typecheck and build; `qa` and `security` reviews; Result.
 
 ## Result
 
