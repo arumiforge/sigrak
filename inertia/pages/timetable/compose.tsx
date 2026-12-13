@@ -196,9 +196,7 @@ function SettingsForm({
   // an opening row), so saving never drops it silently.
   const days = shownWeekdays(
     formDefaults?.weekdays,
-    frame.days
-      .filter((day) => day.lessons > 0 || day.opening !== null)
-      .map((day) => day.weekday)
+    frame.days.filter((day) => day.lessons > 0 || day.opening !== null).map((day) => day.weekday)
   )
   const openingMinutes = openingMinutesOf(formDefaults)
   const [switches, setSwitches] = useState(preferences)

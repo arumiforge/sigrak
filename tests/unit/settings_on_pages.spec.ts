@@ -105,9 +105,7 @@ test.group('Map count steps from the settings', () => {
     assert.deepEqual(steps.countBreaks('district', changed), [5, 100, 200, 300])
   })
 
-  test('the shared legend never overlaps when the limit is not the first break', ({
-    assert,
-  }) => {
+  test('the shared legend never overlaps when the limit is not the first break', ({ assert }) => {
     // Limit above the first break: counts below 10 are withheld (first
     // colour), so the 5–9 step never shows and leaves the legend.
     const high: Steps = { limit: 10, breaks: { village: [5, 10, 25] } }
