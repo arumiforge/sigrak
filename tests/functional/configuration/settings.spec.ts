@@ -1,11 +1,14 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
+import { displaySettingsOf } from '#accounts/display_settings'
 import { settings } from '#configuration/settings'
 import { createStaff, testRegions } from '#tests/helpers'
 import { globalSettingValue, setGlobalSetting } from '#tests/settings'
 import { asSchool, createTwoSchools } from '#tests/tenancy'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { SchoolContext } from '#tenancy/school_context'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
  * The settings service on the database (RS-73 part a): the stamp cache
@@ -52,29 +55,56 @@ test.group('Configuration | settings service', (group) => {
     assert,
   }) => {
     const { a } = await createTwoSchools()
-    const owner = { userId: a.user.id }
-    assert.equal(await settings.get('display.motion', owner), 'device')
+    const motion = () => displaySettingsOf(a.user).then((display) => display.motion)
+    assert.equal(await motion(), 'device')
 
     const before = await stampOf(`user:${a.user.id}`)
     await writeRaw({ key: 'display.motion', level: 'user', user_id: a.user.id, value: 'reduce' })
     assert.isAbove(await stampOf(`user:${a.user.id}`), before)
     // display.motion has cacheTtl 0: the stamp check finds the change.
-    assert.equal(await settings.get('display.motion', owner), 'reduce')
+    assert.equal(await motion(), 'reduce')
   })
 
-  test('within the cache time a value is reused, and a stamp change reloads it after', async ({
+  test('within the cache time a value is reused; after it the stamps bring the change', async ({
     assert,
   }) => {
     await setGlobalSetting('trial.default_days', 9)
     assert.equal(await settings.get('trial.default_days'), 9)
+    await writeRaw({ key: 'trial.extend_max_days', level: 'global', value: 20 })
     await db
       .connection('owner')
       .from('setting_values')
       .where({ key: 'trial.default_days', level: 'global' })
       .update({ value: JSON.stringify(11) })
     assert.equal(await settings.get('trial.default_days'), 9, 'reused inside the 30 s cache time')
-    settings.clearCache()
-    assert.equal(await settings.get('trial.default_days'), 11)
+
+    const now = Date.now
+    Date.now = () => now() + 31_000
+    try {
+      assert.equal(await settings.get('trial.default_days'), 11)
+    } finally {
+      Date.now = now
+    }
+  })
+
+  test('a failed read falls back to the last value, or the default', async ({ assert }) => {
+    await setGlobalSetting('trial.default_days', 9)
+    assert.equal(await settings.get('trial.default_days'), 9)
+    const broken = {
+      isTransaction: false,
+      from() {
+        throw new Error('database down')
+      },
+    } as never
+    const now = Date.now
+    Date.now = () => now() + 31_000
+    try {
+      assert.equal(await settings.get('trial.default_days', { client: broken }), 9)
+      settings.clearCache()
+      assert.equal(await settings.get('trial.default_days', { client: broken }), 7)
+    } finally {
+      Date.now = now
+    }
   })
 
   test('a region value applies to the schools below it, and a locked global value wins', async ({
@@ -159,5 +189,56 @@ test.group('Configuration | settings service', (group) => {
       })
     )
     assert.match(stampWrite, /permission denied/)
+  })
+
+  test('RLS: a person reads and writes only their own rows; staff rows stay with staff', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const staff = await createStaff(['support'])
+    await writeRaw({ key: 'display.motion', level: 'user', user_id: b.user.id, value: 'full' })
+    await writeRaw({ key: 'display.motion', level: 'user', staff_user_id: staff.id, value: 'full' })
+
+    const asPerson = <T>(work: (trx: TransactionClientContract) => Promise<T>) =>
+      SchoolContext.run({ schoolId: null, userId: a.user.id }, () =>
+        tenantTransaction((trx) => work(trx))
+      )
+    const seen = await asPerson(async (trx) => {
+      const result = await trx.rawQuery(`SELECT key FROM setting_values WHERE level = 'user'`)
+      return result.rows as unknown[]
+    })
+    assert.deepEqual(seen, [], 'another person’s or a staff member’s rows are visible')
+
+    const writeFor = (column: string, id: number) =>
+      refusal(() =>
+        asPerson(async (trx) => {
+          await trx.rawQuery(
+            `INSERT INTO setting_values (key, level, ${column}, value, created_at, updated_at)
+             VALUES ('display.keyboard_shortcuts', 'user', ?, 'false'::jsonb, now(), now())`,
+            [id]
+          )
+        })
+      )
+    assert.equal(await writeFor('user_id', a.user.id), '')
+    assert.match(await writeFor('user_id', b.user.id), /row-level security/)
+    assert.match(await writeFor('staff_user_id', staff.id), /row-level security/)
+  })
+
+  test('a school request cannot ask for another school’s or person’s settings', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const message = await refusal(() =>
+      asSchool(
+        a.school,
+        () => settings.get('early_access.quota.school', { schoolId: b.school.id }),
+        a.user.id
+      )
+    )
+    assert.match(message, /another school/)
+    const person = await refusal(() =>
+      asSchool(a.school, () => settings.get('display.motion', { userId: b.user.id }), a.user.id)
+    )
+    assert.match(person, /another person/)
   })
 })

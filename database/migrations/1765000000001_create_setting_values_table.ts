@@ -135,23 +135,23 @@ export default class extends BaseSchema {
     `)
     this.schema.raw(`
       CREATE FUNCTION config_bump_stamp(scope text) RETURNS void
-      LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
-        INSERT INTO config_stamps (scope_key, stamp, updated_at)
-        VALUES (scope, nextval('config_stamp_seq'), now())
+      LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+        INSERT INTO public.config_stamps (scope_key, stamp, updated_at)
+        VALUES (scope, nextval('public.config_stamp_seq'), now())
         ON CONFLICT (scope_key) DO UPDATE
           SET stamp = EXCLUDED.stamp, updated_at = EXCLUDED.updated_at
       $$
     `)
     this.schema.raw(`
       CREATE FUNCTION setting_values_bump() RETURNS trigger
-      LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
       BEGIN
         IF TG_OP <> 'INSERT' THEN
-          PERFORM config_bump_stamp(setting_scope_key(OLD.level, OLD.region_id, OLD.school_id,
+          PERFORM public.config_bump_stamp(public.setting_scope_key(OLD.level, OLD.region_id, OLD.school_id,
             OLD.user_id, OLD.staff_user_id));
         END IF;
         IF TG_OP <> 'DELETE' THEN
-          PERFORM config_bump_stamp(setting_scope_key(NEW.level, NEW.region_id, NEW.school_id,
+          PERFORM public.config_bump_stamp(public.setting_scope_key(NEW.level, NEW.region_id, NEW.school_id,
             NEW.user_id, NEW.staff_user_id));
         END IF;
         RETURN NULL;
@@ -159,22 +159,28 @@ export default class extends BaseSchema {
       $$
     `)
     this.schema.raw(`REVOKE ALL ON FUNCTION config_bump_stamp(text) FROM PUBLIC`)
+    this.schema.raw(
+      `REVOKE ALL ON FUNCTION setting_scope_key(text, bigint, bigint, bigint, bigint) FROM PUBLIC`
+    )
     this.schema.raw(`
       CREATE TRIGGER setting_values_bump AFTER INSERT OR UPDATE OR DELETE ON setting_values
         FOR EACH ROW EXECUTE FUNCTION setting_values_bump()
     `)
 
-    // RLS: reads of everything a school or person may resolve; writes of
-    // user rows and the own school's rows only. FOR ALL with the write
-    // rule plus a SELECT-only policy with the read rule (permissive
-    // policies are OR-ed per command).
-    const writable = `level = 'user' OR (level = 'school' AND school_id = app_school_id())`
+    // RLS: the app role reads the global and region rows, its own
+    // school's rows and the signed-in person's own rows (`app_user_id()`,
+    // set by tenantTransaction); it writes only the last two. Staff
+    // members' own rows (`staff_user_id`) are for the staff roles only.
+    // FOR ALL with the write rule plus a SELECT-only policy with the
+    // read rule (permissive policies are OR-ed per command).
+    const writable = `(level = 'school' AND school_id = app_school_id())
+      OR (level = 'user' AND user_id = app_user_id())`
     for (const sql of [
       `ALTER TABLE setting_values ENABLE ROW LEVEL SECURITY`,
       `CREATE POLICY setting_values_school ON setting_values FOR ALL TO ${APP_ROLE}
          USING (${writable}) WITH CHECK (${writable})`,
       `CREATE POLICY setting_values_read ON setting_values FOR SELECT TO ${APP_ROLE}
-         USING (school_id IS NULL OR school_id = app_school_id())`,
+         USING (level IN ('global', 'province', 'regency', 'district'))`,
       ...staffPolicy('setting_values'),
     ]) {
       this.schema.raw(sql)

@@ -169,6 +169,22 @@ function fallback<V extends SettingValue>(entry: SettingEntry): Resolved<V> {
   return resolveSetting(entry, [], readEnv) as Resolved<V>
 }
 
+/**
+ * The cache is shared by the process and skips RLS, so a school request
+ * may only ask for its own school and person: a value cached under a
+ * staff transaction must never reach another tenant.
+ */
+function assertOwnContext(context: SettingContext) {
+  const current = SchoolContext.current()
+  if (!current || current.staff) return
+  if (context.schoolId && current.schoolId !== null && context.schoolId !== current.schoolId) {
+    throw new Error('Settings of another school were asked for')
+  }
+  if (context.userId && current.userId !== null && context.userId !== current.userId) {
+    throw new Error('Settings of another person were asked for')
+  }
+}
+
 export type SettingOwner = { userId: number } | { staffUserId: number }
 
 export const settings = {
@@ -181,6 +197,7 @@ export const settings = {
     const fromEnv = fallback<V>(entry)
     if (fromEnv.source.kind === 'env') return fromEnv
 
+    assertOwnContext(context)
     const client = clientOf(context)
     let cacheKey = key
     const cached = () => cache.get(cacheKey)
@@ -201,6 +218,8 @@ export const settings = {
       remember(cacheKey, stamps, resolved)
       return copy<V>(resolved)
     } catch (error) {
+      // Postgres has aborted an open transaction: the caller cannot go on, so it learns now.
+      if (client.isTransaction) throw error
       logger.warn({ err: error, setting: key }, 'Setting read failed; last value or default used')
       const hit = cached()
       return hit ? copy<V>(hit.resolved) : fromEnv
@@ -222,6 +241,10 @@ export const settings = {
     const entry = registry.get(key)
     if (!entry.levels.includes('global')) throw new Error(`Setting "${key}" has no global level`)
     if (!isValidValue(entry.type, value)) throw new Error(`Setting "${key}": invalid value`)
+    // Secrets (masked in the log) and Pemilik-only keys wait for the change flow (parts b, c).
+    if (entry.type.kind === 'secret' || entry.ownerOnly) {
+      throw new Error(`Setting "${key}" can only change through the change flow`)
+    }
     await staffTransaction(async (trx) => {
       const before = (await trx
         .from('setting_values')
@@ -264,7 +287,11 @@ export const settings = {
       value,
       ...scope,
     })
-    settings.clearCache()
+    const scopeKey = 'userId' in owner ? `user:${owner.userId}` : `staff:${owner.staffUserId}`
+    for (const cacheKey of cache.keys()) {
+      if (cacheKey.endsWith(`,${scopeKey}`) || cacheKey.endsWith(`|${scopeKey}`))
+        cache.delete(cacheKey)
+    }
   },
 
   /** Forgets this process's cached values (after a change, and in tests). */

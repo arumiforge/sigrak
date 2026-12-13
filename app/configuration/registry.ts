@@ -37,6 +37,9 @@ export function checkRegistry(lists: readonly SettingEntry[][]) {
     if (entry.type.kind === 'secret' && (entry.lockable || entry.levels.includes('user'))) {
       throw new RegistryError(`${where}: a secret is never lockable or set per person`)
     }
+    if (entry.type.kind === 'secret' && !['', null].includes(defaultOf(entry) as string | null)) {
+      throw new RegistryError(`${where}: a secret has no default value`)
+    }
     if (entry.type.kind !== 'secret' && !isValidValue(entry.type, defaultOf(entry))) {
       throw new RegistryError(`${where}: the default does not fit the type ${entry.type.kind}`)
     }

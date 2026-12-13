@@ -143,6 +143,15 @@ test.group('Configuration resolver', () => {
     )
   })
 
+  test('an inert value is back in force once the lock is lifted', ({ assert }) => {
+    const locked = [row('global', 10, true), row('school', 30)]
+    assert.equal(resolveSetting(entry(), locked).value, 10)
+    const unlocked = [row('global', 10, false), row('school', 30)]
+    const resolved = resolveSetting(entry(), unlocked)
+    assert.equal(resolved.value, 30)
+    assert.deepEqual(resolved.inert, [])
+  })
+
   test('a lock is ignored on entries that are not lockable and at school level', ({ assert }) => {
     const rows = [row('global', 10, true), row('school', 30)]
     assert.equal(resolveSetting(entry({ lockable: false }), rows).value, 30)

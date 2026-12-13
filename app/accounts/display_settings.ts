@@ -1,6 +1,9 @@
 import User from '#models/user'
 import StaffUser from '#models/staff_user'
-import { settings, type SettingContext, type SettingOwner } from '#configuration/settings'
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import { settings, type SettingOwner } from '#configuration/settings'
+import { SchoolContext } from '#tenancy/school_context'
+import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
  * Display settings per person, Akun > Tampilan (D-285, D-503;
@@ -49,14 +52,28 @@ function ownerOf(owner: SettingsOwner): SettingOwner {
 }
 
 /** The person's display settings, or the defaults while none are saved. */
+/**
+ * Runs `work` where RLS lets it see the owner's own rows only: a staff
+ * member in a staff transaction, a school user in a tenant transaction
+ * for that user (reused when the request already has one for them).
+ */
+function asOwner<T>(owner: SettingsOwner, work: (client: QueryClientContract) => Promise<T>) {
+  if (owner instanceof StaffUser) return staffTransaction((trx) => work(trx))
+  const current = SchoolContext.current()
+  if (current?.trx && !current.staff && current.userId === owner.id) return work(current.trx)
+  return SchoolContext.run({ schoolId: null, userId: owner.id }, () =>
+    tenantTransaction((trx) => work(trx))
+  )
+}
+
 export async function displaySettingsOf(owner: SettingsOwner): Promise<DisplaySettings> {
-  const context: SettingContext = ownerOf(owner)
-  const [motion, keyboardShortcuts, sidebarCollapsed] = await Promise.all([
-    settings.get<MotionMode>(KEYS.motion, context),
-    settings.get<boolean>(KEYS.keyboardShortcuts, context),
-    settings.get<boolean>(KEYS.sidebarCollapsed, context),
-  ])
-  return { motion, keyboardShortcuts, sidebarCollapsed }
+  return asOwner(owner, async (client) => {
+    const context = { ...ownerOf(owner), client }
+    const motion = await settings.get<MotionMode>(KEYS.motion, context)
+    const keyboardShortcuts = await settings.get<boolean>(KEYS.keyboardShortcuts, context)
+    const sidebarCollapsed = await settings.get<boolean>(KEYS.sidebarCollapsed, context)
+    return { motion, keyboardShortcuts, sidebarCollapsed }
+  })
 }
 
 /**
@@ -84,8 +101,11 @@ export async function updateDisplaySettings(
   owner: SettingsOwner,
   changes: Partial<DisplaySettings>
 ): Promise<void> {
-  for (const field of Object.keys(changes) as (keyof DisplaySettings)[]) {
-    const value = changes[field]
-    if (value !== undefined) await settings.setForPerson(ownerOf(owner), KEYS[field], value)
-  }
+  await asOwner(owner, async (client) => {
+    for (const field of Object.keys(changes) as (keyof DisplaySettings)[]) {
+      const value = changes[field]
+      if (value !== undefined)
+        await settings.setForPerson(ownerOf(owner), KEYS[field], value, client)
+    }
+  })
 }
