@@ -742,6 +742,7 @@ SIGRAK is configured from the panel with as little hardcoding as possible (D-557
 - `settings.getSecret(key)` decrypts a secret-bearing entry inside a staff transaction. `get` refuses those entries; a page shows only `hintOf()` from `app/integrations/store.ts` ("set" and the last four). Never put a secret in props or a log.
 - Values are cached per process for 30 s (`cacheTtl` per entry) and checked against `config_stamps`; a failed read keeps the last good value. A check that must not switch off silently passes `failClosed` (Turnstile).
 - An entry with `appliesOn: 'restart'` is read once at server start (session lifetimes, the upload limit); a change applies at the next restart (D-574).
+- The theme reaches the first paint from the server page (`resources/views/inertia_layout.edge`): `app/configuration/shared/theme.ts` writes only the `theme.tokens` values that differ from `tokens.css` (none for the default theme), and the person's `light` or `dark` class lands on `<html>` (D-575).
 
 **Changing a setting.** Nothing writes `setting_values` directly, except a person's own preferences (`settings.setForPerson`).
 
@@ -753,7 +754,11 @@ SIGRAK is configured from the panel with as little hardcoding as possible (D-557
 
 Seeders and server code use `applyFromServer`, which is recorded in the history too.
 
-**Packages (D-575).** Settings tried on staging reach production as a signed file. Export runs on staging (`config_packages.export`); import runs on production (`config_packages.import`) and becomes one usulan that always needs Pemilik's fresh 2FA code. Secrets, entries with an env name and person-level values never travel. Both servers need the same `CONFIG_PACKAGE_KEY`.
+**Packages (D-575).** Settings tried on staging reach production as a signed file, on the console page Paket pengaturan (`/pengaturan/paket`; rules in `app/configuration/packages.ts`).
+
+- **Export** (`/pengaturan/paket/ekspor`, power `config_packages.export`) is refused on production. The staff member picks stored Global, Wilayah and school values; anyone but Pemilik sees only Global values and those inside their power's area. Secrets, entries with an env name and person-level values never travel; scopes travel as Kemendagri region codes and NPSN. The JSON file carries a SHA-256 checksum of its items and an HMAC-SHA256 signature under `CONFIG_PACKAGE_KEY`, which must be the same value of at least 32 characters on both servers; without it, export and import are refused.
+- **Import** (`/pengaturan/paket/impor`, power `config_packages.import`) refuses the whole file when it is over 1 MB or 500 items, has another format version, or was changed or signed with another key. Each item is then checked as if the importer had made the change by hand: type and rules, locks, and the importer's own powers and area. Items that fail, unknown keys, keys that may not travel, scopes not found (region codes match only active regions) and values equal to production's are listed as skipped, never guessed. A refused file, or one whose items are all skipped, stores no row.
+- The rest opens the Ringkasan as one usulan (`origin = package`). Pemilik confirms their own import with a fresh 2FA code; anyone else's waits for Pemilik whatever `approvals.staff_changes_need_owner` says. Both directions are kept in `setting_packages` and the staff log.
 
 **Adding a setting.**
 

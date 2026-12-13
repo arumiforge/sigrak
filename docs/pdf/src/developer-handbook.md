@@ -752,6 +752,7 @@ SIGRAK diatur dari panel, dengan sesedikit mungkin nilai yang dipatok di kode (D
 - `settings.getSecret(key)` membuka enkripsi entri yang memuat rahasia, di dalam transaksi staf. `get` menolak entri seperti itu; halaman hanya menampilkan `hintOf()` dari `app/integrations/store.ts` ("tersimpan" dan empat karakter terakhir). Jangan pernah memasukkan rahasia ke props atau log.
 - Nilai disimpan di cache per proses selama 30 detik (`cacheTtl` per entri) dan dicocokkan dengan `config_stamps`. Bila pembacaan gagal, nilai baik terakhir tetap dipakai. Pemeriksaan yang tidak boleh mati diam-diam memakai `failClosed` (Turnstile).
 - Entri dengan `appliesOn: 'restart'` dibaca sekali saat server mulai (masa sesi, batas unggahan); perubahannya berlaku setelah server dimulai ulang (D-574).
+- Tema sudah terpasang sejak tampilan pertama lewat halaman dari server (`resources/views/inertia_layout.edge`). `app/configuration/shared/theme.ts` hanya menulis nilai `theme.tokens` yang berbeda dari `tokens.css` (tidak ada sama sekali untuk tema bawaan), dan kelas `light` atau `dark` milik orang itu dipasang di `<html>` (D-575).
 
 **Mengubah pengaturan.** Tidak ada kode yang menulis `setting_values` secara langsung, kecuali preferensi pribadi seseorang (`settings.setForPerson`).
 
@@ -763,7 +764,11 @@ SIGRAK diatur dari panel, dengan sesedikit mungkin nilai yang dipatok di kode (D
 
 Seeder dan kode server memakai `applyFromServer`, yang juga tercatat di riwayat.
 
-**Paket (D-575).** Pengaturan yang sudah dicoba di staging dibawa ke produksi sebagai file bertanda tangan. Ekspor berjalan di staging (`config_packages.export`). Impor berjalan di produksi (`config_packages.import`) dan menjadi satu usulan yang selalu butuh kode 2FA baru dari Pemilik. Rahasia, entri yang punya nama env, dan nilai tingkat perorangan tidak pernah ikut. Kedua server butuh `CONFIG_PACKAGE_KEY` yang sama.
+**Paket (D-575).** Pengaturan yang sudah dicoba di staging dibawa ke produksi sebagai file bertanda tangan, lewat halaman konsol Paket pengaturan (`/pengaturan/paket`; aturannya di `app/configuration/packages.ts`).
+
+- **Ekspor** (`/pengaturan/paket/ekspor`, wewenang `config_packages.export`) ditolak di produksi. Staf memilih nilai Global, Wilayah, dan sekolah yang tersimpan; selain Pemilik, staf hanya melihat nilai Global dan nilai di dalam area wewenangnya. Rahasia, entri yang punya nama env, dan nilai tingkat perorangan tidak pernah ikut. Cakupan dikirim sebagai kode wilayah Kemendagri dan NPSN. File JSON-nya membawa checksum SHA-256 dari isinya dan tanda tangan HMAC-SHA256 dengan `CONFIG_PACKAGE_KEY`. Kunci itu harus bernilai sama di kedua server, paling sedikit 32 karakter; tanpa kunci itu, ekspor dan impor ditolak.
+- **Impor** (`/pengaturan/paket/impor`, wewenang `config_packages.import`) menolak seluruh file bila ukurannya lebih dari 1 MB atau isinya lebih dari 500 butir, versi formatnya berbeda, atau file sudah diubah atau ditandatangani dengan kunci lain. Setelah itu setiap butir diperiksa seolah-olah pengimpor membuat perubahan itu sendiri: tipe dan aturan, kunci tingkat, serta wewenang dan area pengimpor sendiri. Butir yang gagal, kunci yang tidak dikenal, kunci yang tidak boleh ikut, cakupan yang tidak ditemukan (kode wilayah hanya cocok dengan wilayah aktif), dan nilai yang sama dengan nilai produksi dicantumkan sebagai butir yang dilewati, tidak pernah ditebak. File yang ditolak, atau yang semua butirnya dilewati, tidak menyimpan baris apa pun.
+- Sisanya membuka Ringkasan perubahan sebagai satu usulan (`origin = package`). Pemilik mengonfirmasi impornya sendiri dengan kode 2FA baru; impor orang lain menunggu Pemilik, apa pun isi `approvals.staff_changes_need_owner`. Kedua arah disimpan di `setting_packages` dan log staf.
 
 **Menambah pengaturan.**
 
