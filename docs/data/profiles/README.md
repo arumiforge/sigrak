@@ -12,10 +12,10 @@ Each file holds `versions[]`. A version applies from `applies_from_school_year` 
 | `character_frameworks` | `dpl_8`, `kaih_7`, and `kbc` for MI | D-356, D-359 |
 | `cocurricular_jp_source` | Which subjects give JP to kokurikuler | §8 (C4) |
 | `rpm_extra_fields` | RPM fields beyond the core. KBC: on for MI (D-126), off for SD and switchable by a SIGRAK admin (D-368), which narrows KMA 512/2026 Diktum KESATU (it also covers religion teachers in general schools) | D-126, D-368 |
-| `report_export_target` | e-Rapor SD or RDM | D-218 |
-| `homeroom_teacher_term` | UI and print term for the teacher who holds one class: "Guru kelas" for SD, "Wali kelas" for MI | D-383 |
-| `homeroom_jtm_default` | Wali kelas JTM: 2 for SD, 6 for MI; a school may change it | D-212 |
-| `external_assessments` | AN and TKA for SD and MI; AKMI for MI still to verify. AN covers final-grade murid of SD/MI, including madrasah under the Ministry of Religious Affairs (Permendikdasmen 9/2026 Pasal 5 ayat (3) huruf a, Pasal 6 ayat (1)); Kepmendikdasmen 56/2026 runs TKA and AN | §8, D-452 |
+| `report_export_target` | e-Rapor SD, e-Rapor SMP or RDM (MI, MTs) | D-218 |
+| `homeroom_teacher_term` | UI and print term for the teacher who holds one class: "Guru kelas" for SD, "Wali kelas" for MI, SMP and MTs (D-621) | D-383 |
+| `homeroom_jtm_default` | Wali kelas JTM: 2 for SD, 6 for MI; MTs 6 and SMP empty until verified (`to_verify`, D-621); a school may change it | D-212 |
+| `external_assessments` | AN and TKA for every level; AKMI for MI and MTs still to verify. SMP/MTs profiles (`smp.json`, `mts.json`) are drafts (RS-46, D-621) with a `to_verify` list per version. AN covers final-grade murid of SD/MI, including madrasah under the Ministry of Religious Affairs (Permendikdasmen 9/2026 Pasal 5 ayat (3) huruf a, Pasal 6 ayat (1)); Kepmendikdasmen 56/2026 runs TKA and AN | §8, D-452 |
 | `calendar_source`, `data_of_record` | Provincial kaldik or Kanwil calendar; Dapodik or EMIS | D-256, D-161 |
 
 ## Level list (`levels.json`)

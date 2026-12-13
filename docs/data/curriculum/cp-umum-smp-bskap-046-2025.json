@@ -1980,5 +1980,52 @@
       ]
     }
   ],
-  "linked_sets": []
+  "linked_sets": [
+    {
+      "cp_key": "PAI",
+      "subject_code": "PAI",
+      "subject_name": "Pendidikan Agama Islam dan Budi Pekerti",
+      "version_code": "CP-PABP-SMP-BKPDM-020-2026",
+      "file": "cp-pendidikan-agama-smp-bkpdm-020-2026.json",
+      "selector": "religions[key=islam]",
+      "note": "The CP of PAI (046 Lampiran II section I.1) was replaced by Kepka BKPDM 020/2026. Its phase D text lives in the SMP religion CP file and is not copied here; this entry only gives its elements the codes that topics use. An outcome is found by phase and element name.",
+      "elements": [
+        {
+          "code": "PAI-E1",
+          "name": "Al-Qur'an Hadis",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PAI-E2",
+          "name": "Akidah",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PAI-E3",
+          "name": "Akhlak",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PAI-E4",
+          "name": "Fikih",
+          "phases": [
+            "D"
+          ]
+        },
+        {
+          "code": "PAI-E5",
+          "name": "Sejarah Peradaban Islam",
+          "phases": [
+            "D"
+          ]
+        }
+      ]
+    }
+  ]
 }
