@@ -68,6 +68,7 @@
       "extracurricular": "ekskul, ekstra, kegiatan murid, pramuka",
       "packages": "paket wilayah, data daerah, muatan daerah",
       "proposals": "usul, pengajuan, perubahan data",
+      "approvals": "setujui, persetujuan kepala sekolah, perubahan pengaturan",
       "account": "profil, kata sandi, tampilan, pengaturan akun, animasi, password, username",
       "news": "pengumuman, berita, informasi, kabar terbaru"
     },
@@ -92,6 +93,7 @@
       "curriculum": "cp, capaian pembelajaran, mata pelajaran, mapel",
       "good_practices": "praktik baik, inspirasi, contoh baik",
       "settings": "pengaturan umum, konfigurasi",
+      "approvals": "setujui, tolak, usulan perubahan, ringkasan perubahan",
       "integrations": "layanan luar, kunci layanan, surel, whatsapp, api key",
       "ai_models": "penyedia ai, model bahasa, chatbot",
       "community_links": "grup whatsapp, komunitas, tautan grup",

@@ -23,7 +23,8 @@
       "pending_owner": "Perubahan baru berlaku setelah Pemilik menyetujuinya.",
       "pending_principal": "Perubahan baru berlaku setelah kepala sekolah menyetujuinya.",
       "apply": "Perubahan langsung berlaku."
-    }
+    },
+    "confirm_title": "Simpan atau kirim"
   },
   "scope": {
     "global": "Semua sekolah",
@@ -68,7 +69,20 @@
     "withdraw": "Tarik usulan",
     "reason": "Alasan: {reason}",
     "code": "Kode autentikator",
-    "code_help": "Satu kode untuk semua yang dipilih."
+    "code_help": "Satu kode untuk semua yang dipilih.",
+    "request": "Usulan nomor {id}",
+    "proposer_unknown": "Pengusul tidak tercatat",
+    "when": "{date}, {time} WIB",
+    "decision_note": "Catatan keputusan: {note}",
+    "applied_at": "Berlaku sejak {when}",
+    "select_request": "Pilih usulan nomor {id}",
+    "bar_label": "Tindakan untuk usulan yang dipilih",
+    "approve_title": "Setujui {count} perubahan?",
+    "approve_description": "Perubahan yang dipilih langsung berlaku setelah Anda mengisi kode.",
+    "reject_title": "Tolak {count} perubahan?",
+    "reject_description": "Nilai pengaturan tidak berubah. Pengusul bisa membaca catatan Anda.",
+    "two_factor_missing": "Aktifkan verifikasi dua langkah dulu untuk menyetujui perubahan.",
+    "two_factor_link": "Buka verifikasi dua langkah"
   },
   "status": {
     "pending_principal": "Menunggu kepala sekolah",
@@ -79,7 +93,7 @@
     "rejected": "Ditolak",
     "withdrawn": "Ditarik",
     "stale": "Usang",
-    "superseded": "Digantikan",
+    "superseded": "Diganti oleh Pemilik",
     "failed": "Gagal"
   },
   "flash": {

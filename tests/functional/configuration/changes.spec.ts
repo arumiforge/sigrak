@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import type { Group } from '@japa/runner/core'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
 import {
@@ -63,7 +64,7 @@ async function requestIds() {
   return rows.map((row) => ({ id: row.id as number, status: row.status as string }))
 }
 
-function setup(group: { each: { setup: (fn: () => unknown) => void } }) {
+function setup(group: Group) {
   group.each.setup(async () => {
     settings.clearCache()
     // The returned cleanup truncates every table after each test.

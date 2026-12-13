@@ -1,0 +1,269 @@
+import type { ReactNode } from 'react'
+import { Icon } from '~/components/icon'
+import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
+import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
+import { formatDate } from '~/lib/dates'
+import { useT } from '~/lib/i18n'
+
+/**
+ * Shared parts of the change flow (RS-73 part b, configuration-model
+ * §7, §8): one setting change as "old → next" with its scope, and one
+ * usulan perubahan as a card for Persetujuan (console and school).
+ */
+
+export type SettingValue =
+  boolean | number | string | null | SettingValue[] | { [field: string]: SettingValue }
+
+export type Target =
+  | { level: 'global' }
+  | { level: 'province' | 'regency' | 'district'; regionId: number }
+  | { level: 'school'; schoolId: number }
+
+export type RequestStatus =
+  | 'pending_principal'
+  | 'pending_owner'
+  | 'approved'
+  | 'scheduled'
+  | 'applied'
+  | 'rejected'
+  | 'withdrawn'
+  | 'stale'
+  | 'superseded'
+  | 'failed'
+
+/** `RequestView` of app/configuration/changes.ts. */
+export type ChangeRequest = {
+  id: number
+  status: RequestStatus | string
+  origin: string
+  reason: string | null
+  decisionNote: string | null
+  proposedByStaffId: number | null
+  proposedByName: string | null
+  createdAt: string
+  appliedAt: string | null
+  schools: number
+  items: {
+    key: string
+    target: Target
+    old: SettingValue
+    next: SettingValue | null
+    clears: boolean
+    locked: boolean
+    moved: boolean
+  }[]
+}
+
+const statusTone: Record<RequestStatus, StatusTone> = {
+  pending_principal: 'info',
+  pending_owner: 'info',
+  approved: 'primary',
+  scheduled: 'primary',
+  applied: 'success',
+  rejected: 'destructive',
+  withdrawn: 'neutral',
+  stale: 'warning',
+  superseded: 'neutral',
+  failed: 'destructive',
+}
+
+/** A value as text: Aktif/Nonaktif, Kosong, "30 hari", 1.234, or plain text. */
+export function useFormatValue() {
+  const t = useT()
+  return (value: SettingValue | undefined, type?: string): string => {
+    if (value === null || value === undefined || value === '') return t('configuration.value.empty')
+    if (typeof value === 'boolean') return t(`configuration.value.${value ? 'on' : 'off'}`)
+    if (typeof value === 'number') {
+      if (type === 'duration_days')
+        return t('configuration.value.days', { count: formatNumber(value) })
+      return formatNumber(value)
+    }
+    if (typeof value === 'string') return value
+    return JSON.stringify(value)
+  }
+}
+
+/** "25 November 2026, 07.30 WIB" for an ISO instant. */
+export function useFormatWhen() {
+  const t = useT()
+  return (iso: string) =>
+    t('configuration.approvals.when', {
+      date: formatDate(toJakartaDate(iso)),
+      time: formatTime(iso),
+    })
+}
+
+/** The setting's name from `settings.<key>.label`, or the key while it has none. */
+export function useSettingLabel() {
+  const t = useT()
+  return (key: string) => t(`settings.${key}.label`)
+}
+
+export function RequestStatusChip({ status }: { status: string }) {
+  const t = useT()
+  const tone = statusTone[status as RequestStatus] ?? 'neutral'
+  return (
+    <StatusChip tone={tone} icon={tone !== 'neutral' && tone !== 'primary'}>
+      {t(`configuration.status.${status}`)}
+    </StatusChip>
+  )
+}
+
+/**
+ * One setting change: name, scope, old → next (the arrow is read as
+ * "Menjadi"), and the notes under it.
+ */
+export function ChangeRow({
+  settingKey,
+  target,
+  current,
+  next,
+  type,
+  clears,
+  locked,
+  notes,
+}: {
+  settingKey: string
+  target: Target
+  current: SettingValue
+  next: SettingValue | null
+  type?: string
+  clears: boolean
+  locked: boolean
+  /** Extra lines under the change (source, warnings). */
+  notes?: ReactNode
+}) {
+  const t = useT()
+  const format = useFormatValue()
+  const label = useSettingLabel()
+  return (
+    <li className="space-y-2 py-3 first:pt-0 last:pb-0" data-testid={`change-${settingKey}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="font-semibold break-words">{label(settingKey)}</p>
+        <p className="text-sm text-muted-foreground">{t(`configuration.scope.${target.level}`)}</p>
+      </div>
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
+          <span className="sr-only">{t('configuration.summary.current')}: </span>
+          {format(current, type)}
+        </span>
+        <Icon name="arrow-right" size={16} className="text-muted-foreground" />
+        <span className="rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
+          <span className="sr-only">{t('configuration.summary.next')}: </span>
+          {clears ? t('configuration.summary.cleared') : format(next, type)}
+        </span>
+      </p>
+      {(locked || notes) && (
+        <div className="space-y-1 text-sm text-muted-foreground">
+          {locked && (
+            <p className="flex items-center gap-1.5">
+              <Icon name="lock" size={14} />
+              {t('configuration.summary.locked')}
+            </p>
+          )}
+          {notes}
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** A warning line under a change (env wins, value moved). */
+export function ChangeWarning({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-start gap-1.5 rounded-md border border-warning/35 bg-warning-soft px-2.5 py-1.5 text-warning">
+      <Icon name="warning" size={16} className="mt-0.5 shrink-0" />
+      <span>{children}</span>
+    </p>
+  )
+}
+
+/**
+ * One usulan perubahan in Persetujuan: status, proposer, time, reason,
+ * schools affected, every item old → next, and the decision note.
+ * `select` puts a checkbox in front (Pemilik's batch); `actions` sit
+ * at the bottom.
+ */
+export function RequestCard({
+  request,
+  select,
+  actions,
+}: {
+  request: ChangeRequest
+  select?: ReactNode
+  actions?: ReactNode
+}) {
+  const t = useT()
+  const when = useFormatWhen()
+  return (
+    <article
+      aria-labelledby={`request-${request.id}-title`}
+      className="rounded-xl border bg-card p-4 shadow-xs sm:p-5"
+      data-testid={`request-${request.id}`}
+    >
+      <div className="flex gap-3">
+        {select && <div className="pt-0.5">{select}</div>}
+        <div className="min-w-0 flex-1 space-y-3">
+          <header className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 id={`request-${request.id}-title`} className="font-bold">
+                {t('configuration.approvals.request', { id: request.id })}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {request.proposedByName
+                  ? t('configuration.approvals.proposed_by', { name: request.proposedByName })
+                  : t('configuration.approvals.proposer_unknown')}
+                {' · '}
+                {when(request.createdAt)}
+              </p>
+            </div>
+            <RequestStatusChip status={request.status} />
+          </header>
+
+          {request.reason && (
+            <p className="text-sm break-words">
+              {t('configuration.approvals.reason', { reason: request.reason })}
+            </p>
+          )}
+          {request.schools > 0 && (
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Icon name="school" size={16} />
+              {t('configuration.summary.schools', { count: formatNumber(request.schools) })}
+            </p>
+          )}
+
+          <ul className="divide-y rounded-lg border bg-background px-3 py-3">
+            {request.items.map((item, index) => (
+              <ChangeRow
+                key={`${item.key}-${index}`}
+                settingKey={item.key}
+                target={item.target}
+                current={item.old}
+                next={item.next}
+                clears={item.clears}
+                locked={item.locked}
+                notes={
+                  item.moved ? (
+                    <ChangeWarning>{t('configuration.approvals.moved')}</ChangeWarning>
+                  ) : undefined
+                }
+              />
+            ))}
+          </ul>
+
+          {request.decisionNote && (
+            <p className="text-sm break-words text-muted-foreground">
+              {t('configuration.approvals.decision_note', { note: request.decisionNote })}
+            </p>
+          )}
+          {request.appliedAt && (
+            <p className="text-sm text-muted-foreground">
+              {t('configuration.approvals.applied_at', { when: when(request.appliedAt) })}
+            </p>
+          )}
+          {actions && <div className="flex flex-wrap gap-2 pt-1">{actions}</div>}
+        </div>
+      </div>
+    </article>
+  )
+}
