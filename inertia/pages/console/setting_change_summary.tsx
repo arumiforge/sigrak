@@ -276,7 +276,7 @@ function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
         <AlertTitle>{t('setting_packages.summary.package_title')}</AlertTitle>
         <AlertDescription>
           <p data-testid="package-origin">
-            {t('setting_packages.summary.package_origin', {
+            {t('setting_packages.summary.package_origin_note', {
               source,
               date: formatDate(toJakartaDate(createdAt)),
               time: formatTime(createdAt),

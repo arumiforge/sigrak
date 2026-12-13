@@ -72,7 +72,7 @@
   "summary": {
     "package_title": "Usulan dari paket pengaturan",
     "package_note": "Usulan ini dibuat dari paket yang diimpor. Usulan dari paket selalu menunggu persetujuan pemilik dengan kode autentikator yang baru.",
-    "package_origin": "Paket ini dibuat di {source} pada {date} pukul {time} WIB.",
+    "package_origin_note": "Paket ini dibuat di {source} pada {date} pukul {time} WIB.",
     "source_env": {
       "staging": "server uji coba",
       "development": "server pengembangan"
