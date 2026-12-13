@@ -21,6 +21,7 @@ import {
 } from '#validators/early_access'
 import {
   earlyAccessEnabled,
+  earlyAccessSetByServer,
   earlyAccessQuota,
   invitationsBypassQuota,
   QUOTA_RANGE,
@@ -56,6 +57,7 @@ export default class SettingsController {
       },
       earlyAccess: {
         enabled: await earlyAccessEnabled(),
+        setByServer: await earlyAccessSetByServer(),
         quotas: {
           school: await earlyAccessQuota('school'),
           teacher: await earlyAccessQuota('teacher'),
@@ -71,6 +73,10 @@ export default class SettingsController {
   async updateEarlyAccess(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.manage')
     const { enabled } = await ctx.request.validateUsing(earlyAccessSwitchValidator)
+    if (await earlyAccessSetByServer()) {
+      ctx.session.flash('error', ctx.i18n.t('early_access.settings.set_by_server'))
+      return ctx.response.redirect().toPath('/pengaturan')
+    }
     await setEarlyAccessEnabled(staff, enabled === 'on')
     ctx.session.flash('success', ctx.i18n.t('console.settings.saved'))
     return ctx.response.redirect().toPath('/pengaturan')

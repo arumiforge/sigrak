@@ -6,7 +6,7 @@ import { hosts } from '#config/hosts'
 import { createSchool, createTeacher } from '#tests/helpers'
 import { cookieOf, signIn } from '#tests/accounts'
 import { visitPublic } from '#tests/publishing'
-import AppSetting from '#models/app_setting'
+import { setGlobalSetting } from '#tests/settings'
 
 /**
  * Server-side rendering (D-503, UX-12): the public site, the sign-in
@@ -174,13 +174,13 @@ test.group('SSR: public site', (group) => {
   })
 
   test('the call to action follows the early-access switch', async ({ client, assert }) => {
-    await AppSetting.updateOrCreate({ key: 'early_access.enabled' }, { value: true })
+    await setGlobalSetting('features.early_access', true)
     const on = await publicRoot(client, '/')
     assert.include(on!, 'Daftar akses awal')
     assert.include(on!, 'SIGRAK sedang dibuka untuk akses awal')
     assert.include(on!, 'href="http://app.sigrak.test/daftar"')
 
-    await AppSetting.updateOrCreate({ key: 'early_access.enabled' }, { value: false })
+    await setGlobalSetting('features.early_access', false)
     const off = await publicRoot(client, '/')
     assert.include(off!, 'Coba gratis')
     assert.notInclude(off!, 'SIGRAK sedang dibuka untuk akses awal')

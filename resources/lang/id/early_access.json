@@ -209,6 +209,7 @@
     "title": "Akses awal",
     "intro": "Selama akses awal aktif, halaman Daftar menjadi lamaran akses awal. Sekolah dan guru masuk setelah disetujui atau lewat undangan.",
     "switch_label": "Status",
+    "set_by_server": "Status ini diatur di pengaturan server, jadi tidak bisa diubah di sini.",
     "on": "Aktif: pendaftaran lewat lamaran",
     "off": "Tidak aktif: pendaftaran langsung seperti biasa",
     "quota_school": "Kuota sekolah",

@@ -43,6 +43,7 @@
     "#maps/*": "./app/maps/*.js",
     "#accounts/*": "./app/accounts/*.js",
     "#early_access/*": "./app/early_access/*.js",
+    "#configuration/*": "./app/configuration/*.js",
     "#layers/*": "./app/layers/*.js",
     "#school_year/*": "./app/school_year/*.js",
     "#timetable/*": "./app/timetable/*.js",

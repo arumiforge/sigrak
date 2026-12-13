@@ -245,15 +245,15 @@ test.group('Early access | settings', (group) => {
       { applicant_kind: 'school', quota: 25 },
       '/pengaturan'
     )
-    assert.isTrue(await settingValue('early_access.enabled'))
-    assert.equal(await settingValue('early_access.school_quota'), 25)
+    assert.isTrue(await settingValue('features.early_access'))
+    assert.equal(await settingValue('early_access.quota.school'), 25)
 
     const logs = await StaffActivityLog.query().where('action', 'setting.updated').orderBy('id')
     assert.deepEqual(
       logs.map((log) => [log.subjectId, log.changes]),
       [
-        ['early_access.enabled', { from: false, to: true }],
-        ['early_access.school_quota', { from: 20, to: 25 }],
+        ['features.early_access', { from: false, to: true }],
+        ['early_access.quota.school', { from: 20, to: 25 }],
       ]
     )
   })
@@ -269,6 +269,6 @@ test.group('Early access | settings', (group) => {
       '/'
     )
     assert.equal(response.status(), 403)
-    assert.isUndefined(await settingValue('early_access.enabled'))
+    assert.isUndefined(await settingValue('features.early_access'))
   })
 })

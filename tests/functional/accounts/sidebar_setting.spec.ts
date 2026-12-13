@@ -2,9 +2,9 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import { hosts } from '#config/hosts'
-import UserSetting from '#models/user_setting'
 import { displaySettingsOf } from '#accounts/display_settings'
 import { createSchool } from '#tests/helpers'
+import { personSettingRows } from '#tests/settings'
 import { createStaffWithRole, inertiaPage, memberUser, postForm, signIn } from '#tests/accounts'
 import { postJson } from '#tests/publishing'
 
@@ -52,7 +52,7 @@ test.group('Accounts | sidebar collapse', (group) => {
 
     await postJson(client, session, '/akun/tampilan/sidebar', { collapsed: false }, '/akun')
     assert.isFalse(await collapsedOf(user))
-    assert.lengthOf(await UserSetting.query().where('user_id', user.id), 1)
+    assert.lengthOf(await personSettingRows({ userId: user.id }, 'display.sidebar_collapsed'), 1)
   })
 
   test('saving Animasi keeps the sidebar choice, and the other way round', async ({
@@ -98,7 +98,7 @@ test.group('Accounts | sidebar collapse', (group) => {
       assert.oneOf(response.status(), [302, 422])
     }
     await postJson(client, session, '/akun/tampilan/sidebar', {}, '/akun')
-    assert.lengthOf(await UserSetting.query().where('user_id', user.id), 0)
+    assert.lengthOf(await personSettingRows({ userId: user.id }), 0)
     assert.isFalse(await collapsedOf(user))
   })
 
@@ -130,6 +130,6 @@ test.group('Accounts | sidebar collapse', (group) => {
       .json({ collapsed: true })
       .redirects(0)
     assert.notEqual(response.status(), 200)
-    assert.lengthOf(await UserSetting.all(), 0)
+    assert.lengthOf(await personSettingRows({}), 0)
   })
 })

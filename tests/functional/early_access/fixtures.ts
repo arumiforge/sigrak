@@ -3,13 +3,13 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
-import AppSetting from '#models/app_setting'
 import EarlyAccessApplication, { type EarlyAccessKind } from '#models/early_access_application'
 import { clearRegencyOptions } from '#early_access/regions'
 import { QUOTA_KEYS } from '#early_access/settings'
 import Region from '#models/region'
 import { seedRegionList } from '#regions/region_list'
 import { testRegions } from '#tests/helpers'
+import { globalSettingValue, setGlobalSetting } from '#tests/settings'
 import { fakeMail } from '#tests/accounts'
 import { turnstileSeams } from '#integrations/turnstile'
 
@@ -54,25 +54,16 @@ export async function otherRegency() {
   }
 }
 
-async function setSetting(key: string, value: unknown) {
-  await db.connection('owner').rawQuery(
-    `INSERT INTO app_settings (key, value, created_at, updated_at) VALUES (?, ?::jsonb, now(), now())
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-    [key, JSON.stringify(value)]
-  )
-}
-
 export async function turnEarlyAccess(on: boolean) {
-  await setSetting('early_access.enabled', on)
+  await setGlobalSetting('features.early_access', on)
 }
 
 export async function setQuota(kind: EarlyAccessKind, value: number) {
-  await setSetting(QUOTA_KEYS[kind], value)
+  await setGlobalSetting(QUOTA_KEYS[kind], value)
 }
 
 export async function settingValue(key: string) {
-  const row = await AppSetting.findBy('key', key)
-  return row?.value
+  return globalSettingValue(key)
 }
 
 /** A school of the NPSN directory in Kabupaten Uji (Kecamatan Uji), or in the given place. */

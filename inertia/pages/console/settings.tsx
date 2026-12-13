@@ -13,6 +13,8 @@ type Quota = { used: number; quota: number; full: boolean }
 type Props = {
   earlyAccess: {
     enabled: boolean
+    /** EARLY_ACCESS in the server env sets the switch; the panel shows it read-only. */
+    setByServer: boolean
     quotas: { school: number; teacher: number }
     usage: { school: Quota; teacher: Quota }
     range: { min: number; max: number }
@@ -202,7 +204,10 @@ function EarlyAccessSettings({
         <Form action="/pengaturan/akses-awal" method="post" className="space-y-3">
           {({ processing }) => (
             <>
-              <fieldset disabled={!editable}>
+              <fieldset
+                disabled={!editable || settings.setByServer}
+                aria-describedby={settings.setByServer ? 'early-access-server-hint' : undefined}
+              >
                 <legend className="text-sm font-semibold">
                   {t('early_access.settings.switch_label')}
                 </legend>
@@ -221,7 +226,12 @@ function EarlyAccessSettings({
                   ))}
                 </div>
               </fieldset>
-              {editable && (
+              {settings.setByServer && (
+                <p id="early-access-server-hint" className="text-sm text-muted-foreground">
+                  {t('early_access.settings.set_by_server')}
+                </p>
+              )}
+              {editable && !settings.setByServer && (
                 <Button type="submit" disabled={processing} data-testid="save-early-access">
                   {t('console.settings.save')}
                 </Button>
