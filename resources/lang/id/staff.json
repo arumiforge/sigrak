@@ -337,7 +337,8 @@
       "beta_application": "Lamaran akses awal",
       "beta_invitation": "Undangan akses awal",
       "community_link": "Tautan komunitas",
-      "contact_message": "Pesan kontak"
+      "contact_message": "Pesan kontak",
+      "setting_change": "Perubahan pengaturan"
     },
     "subject_names": {
       "legal_document": "{title}, versi {version}",
@@ -454,6 +455,15 @@
         "answer": "Pesan kontak ditandai sudah dijawab",
         "reopen": "Pesan kontak ditandai belum dijawab",
         "delete": "Pesan kontak dihapus"
+      },
+      "setting_change": {
+        "proposed": "Perubahan pengaturan diusulkan",
+        "approved": "Perubahan pengaturan disetujui",
+        "applied": "Perubahan pengaturan berlaku",
+        "rejected": "Perubahan pengaturan ditolak",
+        "withdrawn": "Usulan perubahan ditarik",
+        "stale": "Usulan perubahan usang",
+        "failed": "Perubahan pengaturan gagal"
       }
     }
   },
