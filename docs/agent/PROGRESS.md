@@ -18,7 +18,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
 | R3-10 | First server trial on the production VPS (owner, D-485) | in-progress (`sigrak-1` live at S9; ops stack and load test remain; GlitchTip 7 from #116 not tried on `sigrak-1` yet) | igi/vigilant-heisenberg-0zayzd | R3-09 | `tasks/R3-00-*.md` |
-| RS-73 | Configuration core (D-557, D-558, D-560…D-562, D-567): registry, resolver, change flow with Pemilik approval and 2FA, history, schedule, school log, packages; high tier; split into parts a–f in the task file | in-progress (part b next) | next session | RS-71 part b, RS-72 | `tasks/RS-73-configuration-core.md` |
+| RS-73 | Configuration core (D-557, D-558, D-560…D-562, D-567): registry, resolver, change flow with Pemilik approval and 2FA, history, schedule, school log, packages; high tier; split into parts a–f in the task file | in-progress (part b) | rs/rs-73b-change-flow | RS-71 part b, RS-72 | `tasks/RS-73-configuration-core.md` |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
 
 ## Review and blocked

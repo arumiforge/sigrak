@@ -1,9 +1,9 @@
 # RS-73 — Configuration core
 
 - **Phase:** R (side task, before R5, D-566)
-- **Status:** in-progress (part b next)
+- **Status:** in-progress (part b)
 - **Tier:** high (D-542): new tables with row-level security, the change and approval path for every setting, Pemilik's 2FA step, secrets
-- **Owner:** next session (part b)
+- **Owner:** rs/rs-73b-change-flow (part b)
 - **Agents and skills:** orchestrator (main session); `database` (migrations, RLS), `backend` (services, readers, tests), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-web` (permissions, secrets, audit), `sigrak-review`
 - **Approver:** developer (code, D-541); owner for the defaults marked "owner to confirm"
 - **Approving PR:** one per part (below)
