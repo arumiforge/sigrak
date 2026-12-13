@@ -44,7 +44,9 @@
   },
   "levels": {
     "sd": "SD",
-    "mi": "MI"
+    "mi": "MI",
+    "smp": "SMP",
+    "mts": "MTs"
   },
   "ability_groups": {
     "team": "Tim SIGRAK",
@@ -221,7 +223,7 @@
     "remove": "Hapus {name}",
     "area_optional": "Kosongkan untuk semua wilayah.",
     "area_required": "Wajib diisi. Tanpa wilayah, peran ini tidak menjangkau sekolah mana pun.",
-    "levels_hint": "Kosongkan untuk SD dan MI.",
+    "levels_hint": "Kosongkan untuk semua jenjang.",
     "fields_hint": "Kosongkan untuk semua bidang.",
     "searching": "Mencari…"
   },

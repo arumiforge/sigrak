@@ -53,7 +53,7 @@
   "copy": {
     "from_year": "Salin kelas dari tahun ajaran {year}",
     "grade_one": "Buat lagi kelas 1 dengan nama yang sama",
-    "grade_one_hint": "Untuk murid baru. Kelas 6 tidak disalin karena sudah lulus.",
+    "grade_one_hint": "Untuk murid baru. Kelas {grade} tidak disalin karena sudah lulus.",
     "preview": "Kelas yang akan dibuat ({count})",
     "preview_grade": "Kelas {grade}: {names}",
     "no_teachers": "Kelas naik satu tingkat. {homeroom_teacher} dan guru mapel dipilih lagi. Murid dipindahkan nanti lewat Kenaikan.",
@@ -116,6 +116,7 @@
     "subject_unknown": "Daftar mata pelajaran sudah berubah. Muat ulang halaman, lalu simpan lagi.",
     "copy_target_not_empty": "Tahun ajaran {year} sudah punya kelas, jadi kelas tidak disalin.",
     "copy_no_source": "Belum ada tahun ajaran sebelumnya untuk disalin.",
-    "copy_nothing": "Tahun ajaran {year} belum punya kelas untuk disalin."
+    "copy_nothing": "Tahun ajaran {year} belum punya kelas untuk disalin.",
+    "grade_outside_level": "Pilih kelas {first} sampai {last}."
   }
 }

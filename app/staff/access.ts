@@ -7,7 +7,8 @@ import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import type StaffRoleAssignment from '#models/staff_role_assignment'
 import type { StaffAbility } from './abilities.js'
 import { POWERS, roleHas } from './powers.js'
-import { ROLE_SCOPES, type ScopeField, type ScopeLevel, type StaffRole } from './roles.js'
+import { ROLE_SCOPES, type ScopeField, type StaffRole } from './roles.js'
+import type { SchoolLevel } from '#levels/school_levels'
 
 /**
  * Staff authorisation (D-314, D-338): a staff member may do something
@@ -80,7 +81,7 @@ export function abilitiesOf(staff: StaffUser): StaffAbility[] {
  */
 export type SchoolScope =
   | { all: true }
-  | { all: false; areas: { regionIds: number[]; schoolIds: number[]; levels: ScopeLevel[] }[] }
+  | { all: false; areas: { regionIds: number[]; schoolIds: number[]; levels: SchoolLevel[] }[] }
 
 function areaOf(assignment: StaffRoleAssignment) {
   const rule = ROLE_SCOPES[assignment.role]
@@ -95,7 +96,7 @@ function areaOf(assignment: StaffRoleAssignment) {
 }
 
 export function schoolScopeOf(staff: StaffUser, ability: StaffAbility): SchoolScope {
-  const areas: { regionIds: number[]; schoolIds: number[]; levels: ScopeLevel[] }[] = []
+  const areas: { regionIds: number[]; schoolIds: number[]; levels: SchoolLevel[] }[] = []
   for (const assignment of grantsFor(staff, ability)) {
     const area = areaOf(assignment)
     if (area.emptyRequired) continue
@@ -231,7 +232,7 @@ export async function withinScopeForUser(staff: StaffUser, ability: StaffAbility
 }
 
 /** Whether `ability` covers a level (SD/MI) through a role that uses levels. */
-export function coversLevel(staff: StaffUser, ability: StaffAbility, level: ScopeLevel) {
+export function coversLevel(staff: StaffUser, ability: StaffAbility, level: SchoolLevel) {
   return grantsFor(staff, ability).some((assignment) => {
     const levels = ROLE_SCOPES[assignment.role].levels ? assignment.levels : []
     return levels.length === 0 || levels.includes(level)

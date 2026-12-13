@@ -6,6 +6,7 @@ import { Button } from '~/components/ui/button'
 import { useT } from '~/lib/i18n'
 import { formatShortDate, formatTime } from '~/lib/format'
 import { formatRange } from '~/lib/dates'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Props = {
   session: { id: number; startedAt: string; expiresAt: string; hours: number }
@@ -13,7 +14,7 @@ type Props = {
     id: number
     name: string
     npsn: string | null
-    level: 'sd' | 'mi'
+    level: SchoolLevel
     address: string | null
     regionName: string | null
     regionKind: string

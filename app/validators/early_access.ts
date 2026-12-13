@@ -2,6 +2,7 @@ import vine from '@vinejs/vine'
 import { TRIAL_INPUT_RANGE } from '#accounts/settings'
 import { QUOTA_RANGE } from '#early_access/settings'
 import { normalizeWhatsApp } from '#accounts/phone'
+import { offeredLevels } from '#levels/level_service'
 
 /**
  * Forms of early access (RS-32, D-498). Names follow the sign-up form;
@@ -42,7 +43,8 @@ export const whatsapp = () => vine.string().trim().maxLength(30).use(whatsappRul
 const schoolFields = {
   npsn: npsn(),
   school_name: vine.string().trim().minLength(3).maxLength(150).optional(),
-  level: vine.enum(['sd', 'mi'] as const).optional(),
+  // A new school chooses from the offered levels only (D-618).
+  level: vine.enum(() => offeredLevels()).optional(),
   regency: vine.number().withoutDecimals().positive().optional(),
 }
 

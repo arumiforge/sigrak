@@ -6,6 +6,7 @@ import { asLayerRuleError, LayerRuleException, LayerRules } from './layer_rules.
 import { LayerTransactionRequiredException, LayerResolver } from './resolver/layer_resolver.js'
 import { coversSchoolYear } from './school_years.js'
 import { affectedRows } from './package_choices.js'
+import { SCHOOL_LEVELS } from '../levels/school_levels.js'
 
 /**
  * The school layer (§3, D-380): only the operator changes it directly;
@@ -62,7 +63,8 @@ export async function ensureSchoolPackage(
       school_id: schoolId,
       line: 'all',
       kind: 'school',
-      level_scope: 'both',
+      // The school's own package applies to the school whatever its level.
+      levels: [...SCHOOL_LEVELS],
       name: 'Perubahan sekolah',
       status: 'active',
       applies_from_school_year: schoolYear,

@@ -6,6 +6,7 @@ import { parseRegencyName } from '#regions/region_list'
 import { isIsoDate } from './dates.js'
 import { calendarMatchKey, eventKey, holidayKey, noteKey } from './keys.js'
 import { EVENT_KINDS, EXAM_TYPES, FRAME_KEYS } from './types.js'
+import { offeredLevels } from '../levels/level_service.js'
 
 /**
  * Calendar data from the repository (`docs/data/calendar/`, D-253,
@@ -579,7 +580,7 @@ export async function importNationalHolidays(
       layer: 'national',
       line: 'all',
       kind: 'base',
-      level_scope: 'both',
+      levels: offeredLevels(),
       name: 'Hari libur nasional dan cuti bersama',
       applies_from_school_year: from,
       applies_to_school_year: null,
@@ -671,7 +672,7 @@ export async function importRegionCalendar(
       region_id: area.id,
       line: 'all',
       kind: 'official',
-      level_scope: 'both',
+      levels: offeredLevels(),
       name: data.name,
       applies_from_school_year: data.academic_year,
       applies_to_school_year: data.academic_year,

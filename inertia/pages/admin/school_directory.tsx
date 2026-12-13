@@ -6,11 +6,12 @@ import { useRegionLabel, type RegionRef } from '~/components/regions/region_nav'
 import { formatDate } from '~/lib/dates'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Lookup = {
   npsn: string
   name: string
-  level: 'sd' | 'mi'
+  level: SchoolLevel
   address: string
   village: string | null
   villageRegion: RegionRef | null
@@ -32,8 +33,7 @@ type RegencyRow = {
   province: string
   code: string | null
   total: number
-  sd: number
-  mi: number
+  byLevel: Record<SchoolLevel, number>
   withoutDistrict: number
   withoutVillage: number
   customers: number
@@ -45,13 +45,15 @@ type Props = {
   invalid: boolean
   result: Lookup | null
   regencies: RegencyRow[]
+  /** Offered levels plus any level with schools in the directory (D-618). */
+  levels: SchoolLevel[]
 }
 
 /**
  * Direktori Sekolah (staff console): NPSN lookup showing what the
  * school form fills (D-169), and the directory size per kabupaten/kota.
  */
-export default function SchoolDirectory({ query, invalid, result, regencies }: Props) {
+export default function SchoolDirectory({ query, invalid, result, regencies, levels }: Props) {
   const t = useT()
   const label = useRegionLabel()
   const notFound = query !== '' && !invalid && result === null
@@ -183,8 +185,13 @@ export default function SchoolDirectory({ query, invalid, result, regencies }: P
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                   <Stat term={t('regions.directory.summary.total')} value={row.total} />
                   <Stat term={t('regions.directory.summary.customers')} value={row.customers} />
-                  <Stat term={t('regions.directory.summary.sd')} value={row.sd} />
-                  <Stat term={t('regions.directory.summary.mi')} value={row.mi} />
+                  {levels.map((level) => (
+                    <Stat
+                      key={level}
+                      term={t(`regions.directory.summary.${level}`)}
+                      value={row.byLevel[level]}
+                    />
+                  ))}
                   {row.withoutDistrict > 0 && (
                     <Stat
                       term={t('regions.directory.summary.without_district')}

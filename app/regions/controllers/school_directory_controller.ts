@@ -3,10 +3,13 @@ import db from '@adonisjs/lucid/services/db'
 import { regionReviewer } from '#regions/access'
 import { SchoolDirectory } from '#regions/school_directory'
 import { directorySearchValidator } from '#regions/validators'
+import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
+import { offeredLevels } from '#levels/level_service'
 
 /**
  * Direktori Sekolah on admin.: NPSN lookup (what the school form fills,
- * D-169) and the directory size per kabupaten/kota.
+ * D-169) and the directory size per kabupaten/kota, with a count per
+ * level (`byLevel`) for the levels in `levels`.
  */
 export default class SchoolDirectoryController {
   async index(ctx: HttpContext) {
@@ -21,7 +24,7 @@ export default class SchoolDirectoryController {
       query,
       invalid: query !== '' && !valid,
       result: valid ? await SchoolDirectory.lookup(query) : null,
-      regencies: await summary(),
+      ...(await summary()),
     })
   }
 
@@ -51,8 +54,10 @@ async function summary() {
       'e.province_name as province',
       'r.kemendagri_code as code',
       db.raw('count(*)::int as total'),
-      db.raw(`count(*) FILTER (WHERE e.level = 'sd')::int as sd`),
-      db.raw(`count(*) FILTER (WHERE e.level = 'mi')::int as mi`),
+      // One count per level (D-618): level_sd, level_mi, …
+      ...SCHOOL_LEVELS.map((level) =>
+        db.raw('count(*) FILTER (WHERE e.level = ?)::int as ??', [level, `level_${level}`])
+      ),
       db.raw('count(*) FILTER (WHERE e.district_id IS NULL)::int as without_district'),
       db.raw(
         'count(*) FILTER (WHERE e.village IS NOT NULL AND e.village_id IS NULL)::int as without_village'
@@ -64,24 +69,29 @@ async function summary() {
     province: string
     code: string | null
     total: number
-    sd: number
-    mi: number
+    [levelCount: `level_${string}`]: number
     without_district: number
     without_village: number
     customers: number
     fetched_on: string
   }[]
 
-  return rows.map((row) => ({
+  // Columns: the offered levels, and any other level the directory holds.
+  const levels = SCHOOL_LEVELS.filter(
+    (level) => offeredLevels().includes(level) || rows.some((row) => row[`level_${level}`] > 0)
+  )
+  const regencies = rows.map((row) => ({
     regency: row.regency,
     province: row.province,
     code: row.code,
     total: row.total,
-    sd: row.sd,
-    mi: row.mi,
+    byLevel: Object.fromEntries(
+      SCHOOL_LEVELS.map((level) => [level, row[`level_${level}`] ?? 0])
+    ) as Record<SchoolLevel, number>,
     withoutDistrict: row.without_district,
     withoutVillage: row.without_village,
     customers: row.customers,
     fetchedOn: row.fetched_on,
   }))
+  return { regencies, levels }
 }

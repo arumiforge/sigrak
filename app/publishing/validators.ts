@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
-import { ANNOUNCEMENT_KINDS, TARGET_LEVELS, TARGET_ROLES } from './announcement_rules.js'
+import { ANNOUNCEMENT_KINDS, TARGET_ROLES } from './announcement_rules.js'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 
 /** "2026-12-01T08:00" from a datetime-local field (read as WIB). */
 const dateTime = () =>
@@ -39,7 +40,7 @@ export const announcementValidator = vine.create({
   show_public: vine.boolean(),
   target_region_ids: ids(),
   target_school_ids: ids(),
-  target_levels: vine.array(vine.enum(TARGET_LEVELS)).maxLength(TARGET_LEVELS.length).optional(),
+  target_levels: vine.array(vine.enum(SCHOOL_LEVELS)).maxLength(SCHOOL_LEVELS.length).optional(),
   target_roles: vine.array(vine.enum(TARGET_ROLES)).maxLength(TARGET_ROLES.length).optional(),
   show_from: dateTime().optional(),
   show_until: dateTime().optional(),

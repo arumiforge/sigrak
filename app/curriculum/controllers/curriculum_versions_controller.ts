@@ -16,6 +16,7 @@ import {
   withdrawSignOff,
   type ReviewRefusal,
 } from '../console/review.js'
+import { levelReference } from '#levels/level_service'
 
 const signOffValidator = vine.create({
   note: vine.string().trim().maxLength(2000).optional(),
@@ -236,6 +237,8 @@ export default class CurriculumVersionsController {
       options: options.map(summaryOf),
       subject,
       comparison,
+      // Grades of each phase for the CP group titles (D-618).
+      phases: levelReference().phases,
     })
   }
 

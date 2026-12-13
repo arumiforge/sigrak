@@ -3,7 +3,8 @@ import { logStaffActivity } from '#accounts/activity_log'
 import type StaffUser from '#models/staff_user'
 import { staffCan, StaffForbiddenException } from '#staff/access'
 import { staffTransaction } from '#tenancy/tenant_transaction'
-import type { GoodPracticeType, ProblemLevel } from './catalog.js'
+import type { GoodPracticeType } from './catalog.js'
+import type { SchoolLevel } from '#levels/school_levels'
 
 /**
  * Bank Praktik Baik (R2-07, D-439): Tim Kurikulum & Riset keeps good
@@ -25,7 +26,7 @@ export type GoodPracticeInput = {
   type: GoodPracticeType
   authors: string[]
   link: string | null
-  level: ProblemLevel | null
+  level: SchoolLevel | null
   year: number | null
   problemId: number | null
 }

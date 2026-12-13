@@ -9,10 +9,10 @@ import {
   type AnnouncementDraft,
   type AnnouncementKind,
   type RefusalReason,
-  type TargetLevel,
   type TargetRole,
 } from './announcement_rules.js'
 import { uniqueSlug } from './slugs.js'
+import type { SchoolLevel } from '#levels/school_levels'
 
 /**
  * Writing Kabar in the console (R2-05): save as draft, publish, take
@@ -32,7 +32,7 @@ export type AnnouncementInput = {
   showPublic: boolean
   targetRegionIds: number[]
   targetSchoolIds: number[]
-  targetLevels: TargetLevel[]
+  targetLevels: SchoolLevel[]
   targetRoles: TargetRole[]
   /** "YYYY-MM-DDTHH:mm" in WIB, or null. */
   showFrom: string | null

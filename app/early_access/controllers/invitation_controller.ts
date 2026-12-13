@@ -14,6 +14,7 @@ import {
 import { backWithErrors, missingSchoolFields, privacyUrl } from '#early_access/http'
 import { regencyOptions } from '#early_access/regions'
 import { regionView } from '#early_access/places'
+import { offeredLevels } from '#levels/level_service'
 
 /**
  * /daftar/undangan/:token (RS-32, D-498, D-502): a special early-access
@@ -38,6 +39,8 @@ export default class InvitationController {
         region,
       },
       regions: await regencyOptions(),
+      // Levels a new school can choose (offered levels, D-618).
+      levelOptions: offeredLevels(),
       turnstile: await Turnstile.widget(),
       privacyUrl: privacyUrl(),
     })

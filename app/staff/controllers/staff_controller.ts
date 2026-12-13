@@ -29,6 +29,7 @@ import {
   scopeSearchValidator,
   scopeValidator,
 } from '../validators.js'
+import { offeredLevels } from '#levels/level_service'
 
 type RegionRow = { id: number; name: string; level: string; regency_kind: string | null }
 
@@ -102,6 +103,8 @@ export default class StaffController {
       grantable: this.#grantable(actor),
       roleScopes: ROLE_SCOPES,
       fields: [...SCOPE_FIELDS],
+      // Levels the scope editor offers (D-618); an empty list means every level.
+      levelOptions: offeredLevels(),
       can: { manage: staffCan(actor, 'staff.manage') },
     })
   }
@@ -175,6 +178,8 @@ export default class StaffController {
       grantable: editable ? this.#grantable(actor).filter((role) => !hasRole(member, role)) : [],
       roleScopes: ROLE_SCOPES,
       fields: [...SCOPE_FIELDS],
+      // Levels the scope editor offers (D-618); an empty list means every level.
+      levelOptions: offeredLevels(),
       can: { edit: editable, self },
     })
   }

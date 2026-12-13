@@ -7,13 +7,8 @@ import { staffCan, StaffForbiddenException } from '#staff/access'
 import { staffTransaction } from '#tenancy/tenant_transaction'
 import { noticeToSender, staffReaches } from '#help/help_requests'
 import { reachesProblem } from './access.js'
-import {
-  OPEN_STATUSES,
-  TRANSITIONS,
-  type ProblemLevel,
-  type ProblemSource,
-  type ProblemStatus,
-} from './catalog.js'
+import { OPEN_STATUSES, TRANSITIONS, type ProblemSource, type ProblemStatus } from './catalog.js'
+import { isSchoolLevel, type SchoolLevel } from '#levels/school_levels'
 
 /**
  * Bank Masalah (R2-07, D-439, D-477): Tim Lapangan records problems by
@@ -59,7 +54,7 @@ export type ProblemRow = {
   description: string
   source: ProblemSource
   region_id: number | null
-  level: ProblemLevel | null
+  level: SchoolLevel | null
   status: ProblemStatus
   merged_into_id: number | null
   release_note: string | null
@@ -69,7 +64,7 @@ export type ProblemInput = {
   title: string
   description: string
   regionId: number | null
-  level: ProblemLevel | null
+  level: SchoolLevel | null
 }
 
 const t = (key: string, data?: Record<string, unknown>) => i18nManager.locale('id').t(key, data)
@@ -411,7 +406,7 @@ export async function helpRequestToProblem(
       return { problemId: problem.id }
     }
 
-    const level = request.level === 'sd' || request.level === 'mi' ? request.level : null
+    const level = isSchoolLevel(request.level) ? request.level : null
     const problemId = await insertProblem(trx, staff, {
       title: input.title,
       description: input.description,

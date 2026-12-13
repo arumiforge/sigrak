@@ -3,6 +3,7 @@ import { SubjectsForGrade, type GradeSubject } from '../curriculum/subjects_for_
 import type { PolicyProfile, ResolveInput } from '../curriculum/policy/policy_profile_resolver.js'
 import { PolicyProfileResolver } from '../curriculum/policy/policy_profile_resolver.js'
 import type { ArtBranch } from '../curriculum/types.js'
+import type { SchoolLevel } from '../levels/school_levels.js'
 
 /**
  * The subjects a class takes (D-230), for default teaching assignments
@@ -16,7 +17,7 @@ import type { ArtBranch } from '../curriculum/types.js'
  */
 
 export interface SchoolPolicyInput {
-  level: string
+  level: SchoolLevel
   regionProvince: string | null
 }
 
@@ -32,7 +33,7 @@ export async function schoolPolicyInput(schoolId: number): Promise<SchoolPolicyI
     .where('s.id', schoolId)
     .select('s.level', 'p.name as province')
     .firstOrFail()) as { level: string; province: string | null }
-  return { level: row.level, regionProvince: row.province }
+  return { level: row.level as SchoolLevel, regionProvince: row.province }
 }
 
 export interface ArtBranchOption {

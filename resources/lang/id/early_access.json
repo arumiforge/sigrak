@@ -20,7 +20,9 @@
     "level_placeholder": "Pilih jenjang",
     "levels": {
       "sd": "SD",
-      "mi": "MI"
+      "mi": "MI",
+      "smp": "SMP",
+      "mts": "MTs"
     },
     "province": "Provinsi",
     "province_placeholder": "Pilih provinsi",

@@ -6,6 +6,7 @@ import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
 import { useT } from '~/lib/i18n'
 import { sharedElementName } from '~/lib/motion'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Props = {
   q: string
@@ -13,7 +14,7 @@ type Props = {
     id: number
     name: string
     npsn: string | null
-    level: 'sd' | 'mi'
+    level: SchoolLevel
     trialDays: number | null
     members: number
   }[]

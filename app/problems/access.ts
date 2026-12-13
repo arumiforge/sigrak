@@ -2,7 +2,7 @@ import db from '@adonisjs/lucid/services/db'
 import type StaffUser from '#models/staff_user'
 import { coversLevel, regionScopeOf, staffCan } from '#staff/access'
 import type { StaffAbility } from '#staff/abilities'
-import type { ProblemLevel } from './catalog.js'
+import type { SchoolLevel } from '#levels/school_levels'
 
 /**
  * Who reaches which problem (R2-07, D-439).
@@ -19,7 +19,7 @@ import type { ProblemLevel } from './catalog.js'
  * - Deciding and delivering have no scope (owner, engineer).
  */
 
-export type ProblemPlace = { regionId: number | null; level: ProblemLevel | null }
+export type ProblemPlace = { regionId: number | null; level: SchoolLevel | null }
 
 const AREA_ABILITIES: readonly StaffAbility[] = ['problems.record', 'problems.triage']
 

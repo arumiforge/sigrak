@@ -8,6 +8,7 @@ import { SchoolFields, type RegencyOptions } from '~/components/early_access/sch
 import { TurnstileWidget } from '~/components/turnstile_widget'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Kind = 'school' | 'teacher'
 
@@ -15,6 +16,8 @@ type Props = {
   regions: RegencyOptions
   turnstile: { siteKey: string } | null
   privacyUrl: string
+  /** Levels a school can choose today (D-618). */
+  levelOptions: SchoolLevel[]
 }
 
 /**

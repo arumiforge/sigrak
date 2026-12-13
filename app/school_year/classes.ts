@@ -6,10 +6,11 @@ import { applyDefaultAssignments, changeHomeroom, dropUntakenRows } from './assi
 import type { ClassSubjects, SchoolPolicyInput } from './class_subjects.js'
 import { SchoolYearRuleError } from './errors.js'
 import { pickTeacher, teacherOptions } from './teachers.js'
+import { gradesOf, isGradeOf } from '../levels/level_service.js'
 
 /**
  * Classes (D-241): free names up to 20 characters, unique per year;
- * grade 1–6; the Seni dan Budaya branch the class learns (D-458, D-464);
+ * a grade of the school's level (D-618); the Seni dan Budaya branch the class learns (D-458, D-464);
  * the homeroom teacher, whose changes move the default teaching
  * assignments (D-240). Runs inside a tenant transaction of the school.
  */
@@ -52,6 +53,14 @@ export async function saveClass(
     throw new SchoolYearRuleError('class_name', 'classes.errors.class_name_taken', {
       name,
       year: year.name,
+    })
+  }
+
+  if (!isGradeOf(deps.school.level, input.grade)) {
+    const grades = gradesOf(deps.school.level)
+    throw new SchoolYearRuleError('grade', 'classes.errors.grade_outside_level', {
+      first: grades[0],
+      last: grades.at(-1)!,
     })
   }
 

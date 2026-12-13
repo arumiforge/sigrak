@@ -9,6 +9,7 @@ import { currentSchoolYear } from '../school_years.js'
 import { REGION_LAYERS, type Evidence } from '../types.js'
 import { areaDecisionValidator, areaProposalValidator } from '../validators.js'
 import { runAndRedirect } from './respond.js'
+import { offeredLevels } from '#levels/level_service'
 
 const PATH = '/usulan-wilayah'
 
@@ -98,6 +99,8 @@ export default class AreaProposalsController {
     return ctx.inertia.render('admin/layers/area_proposals', {
       canApprove: canApproveAreaChange(staff),
       domains: layerDomains(),
+      // Levels a new package may cover (offered levels, D-618); all of them by default.
+      levelOptions: offeredLevels(),
       schoolYear: currentSchoolYear(),
       regions: regions.map((region) => ({
         id: Number(region.id),
@@ -147,7 +150,7 @@ export default class AreaProposalsController {
             kind: input.kind,
             name: input.name,
             line: input.line ?? 'all',
-            level_scope: input.level_scope ?? 'both',
+            levels: input.levels?.length ? input.levels : offeredLevels(),
             applies_from_school_year: input.applies_from_school_year ?? currentSchoolYear(),
           }
         : input.action === 'add'

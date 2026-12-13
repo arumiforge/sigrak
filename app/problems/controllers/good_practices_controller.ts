@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { authorizeStaff, staffCan } from '#staff/access'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
-import { GOOD_PRACTICE_TYPES, PROBLEM_LEVELS, problemNumber } from '../catalog.js'
+import { GOOD_PRACTICE_TYPES, problemNumber } from '../catalog.js'
 import {
   createGoodPractice,
   deleteGoodPractice,
@@ -10,6 +10,7 @@ import {
 } from '../good_practices.js'
 import { goodPracticeFilterValidator, goodPracticeValidator, lines } from '../validators.js'
 import { cleanQs } from './problems_controller.js'
+import { offeredLevels } from '#levels/level_service'
 
 const iso = (value: Date | string | null) => (value ? new Date(value).toISOString() : null)
 
@@ -78,7 +79,7 @@ export default class GoodPracticesController {
         createdAt: iso(row.created_at)!,
       })),
       types: [...GOOD_PRACTICE_TYPES],
-      levels: [...PROBLEM_LEVELS],
+      levels: offeredLevels(),
       problems: data.problems.map((row) => ({
         id: Number(row.id),
         number: problemNumber(Number(row.id)),

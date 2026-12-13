@@ -20,6 +20,7 @@ import { ActionLabel } from '~/components/staff/action_label'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/lib/i18n'
 import { formatDateTime, formatShortDate } from '~/lib/format'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Assignment = {
   role: string
@@ -39,6 +40,8 @@ type Props = {
   roleScopes: Record<string, RoleScopeRule>
   fields: string[]
   can: { edit: boolean; self: boolean }
+  /** Levels a school can choose today (D-618). */
+  levelOptions: SchoolLevel[]
 }
 
 const valueOf = (assignment: Assignment): ScopeValue => ({

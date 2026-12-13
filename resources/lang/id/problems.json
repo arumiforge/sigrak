@@ -25,7 +25,9 @@
   },
   "levels": {
     "sd": "SD",
-    "mi": "MI"
+    "mi": "MI",
+    "smp": "SMP",
+    "mts": "MTs"
   },
   "fields": {
     "title": "Judul masalah",
@@ -39,7 +41,7 @@
     "no_region": "Banyak wilayah",
     "pick_region": "Pilih kabupaten/kota",
     "level": "Jenjang",
-    "all_levels": "SD dan MI",
+    "all_levels": "Semua jenjang",
     "release_note": "Catatan untuk pelapor",
     "release_note_hint": "Dikirim ke setiap pelapor bersama kabar rilis. Misalnya, menu yang sekarang bisa dipakai.",
     "root_cause": "Akar masalah",

@@ -4,6 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { detectRegionChanges } from './region_change_queue.js'
 import { parseRegencyName, regionNameKey } from './region_list.js'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 
 /**
  * Shape of docs/data/schools/<regency>.json, written by
@@ -22,7 +23,8 @@ const directoryFile = vine.compile(
           name: vine.string().trim().minLength(1).maxLength(150),
           address: vine.string().trim(),
           village: vine.string().trim().maxLength(100).nullable().optional(),
-          level: vine.enum(['sd', 'mi'] as const),
+          // Reference data: every known level, offered or not (D-618).
+          level: vine.enum(SCHOOL_LEVELS),
           district: vine.string().trim().minLength(1).maxLength(100),
           latitude: vine.number().min(-90).max(90).nullable().optional(),
           longitude: vine.number().min(-180).max(180).nullable().optional(),

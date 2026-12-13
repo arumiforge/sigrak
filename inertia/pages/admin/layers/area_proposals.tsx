@@ -9,6 +9,7 @@ import { useSourceLabel } from '~/components/layers/source'
 import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
+import type { SchoolLevel } from '../../../../app/levels/school_levels'
 
 type Region = { id: number; level: string; name: string; kind: string; parent: string | null }
 type PackageOption = { id: string; regionId: number; domain: string; name: string; kind: string }
@@ -50,6 +51,8 @@ type Props = {
   waiting: Proposal[]
   returned: Proposal[]
   decided: Proposal[]
+  /** Levels a school can choose today (D-618). */
+  levelOptions: SchoolLevel[]
 }
 
 const fieldClass = cn(controlClass, 'h-11')

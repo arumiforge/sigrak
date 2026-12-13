@@ -11,6 +11,7 @@ import { QuotaLine, type QuotaUsage } from '~/components/early_access/quota_line
 import { useT } from '~/lib/i18n'
 import { formatDateTime } from '~/lib/format'
 import { cn } from '~/lib/utils'
+import type { SchoolLevel } from '../../../app/levels/school_levels'
 
 type Status = 'pending' | 'approved' | 'declined'
 type Kind = 'school' | 'teacher'
@@ -27,7 +28,7 @@ type Props = {
     whatsappUrl: string | null
     schoolName: string | null
     npsn: string | null
-    level: 'sd' | 'mi' | null
+    level: SchoolLevel | null
     fromDirectory: boolean
     region: string | null
     district: string | null

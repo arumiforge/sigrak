@@ -6,6 +6,7 @@ import { apply, lookupNpsn, npsnTaken } from '#early_access/applications'
 import { NpsnTakenError, UnknownRegionError } from '#early_access/errors'
 import { backWithErrors, missingSchoolFields, privacyUrl } from '#early_access/http'
 import { regencyOptions } from '#early_access/regions'
+import { offeredLevels } from '#levels/level_service'
 
 /**
  * The public beta application (RS-32, D-498, D-502). While early access
@@ -22,6 +23,8 @@ export default class ApplyController {
   async create({ inertia }: HttpContext) {
     return inertia.render('auth/early_access_apply', {
       regions: await regencyOptions(),
+      // Levels a new school can choose (offered levels, D-618).
+      levelOptions: offeredLevels(),
       turnstile: await Turnstile.widget(),
       privacyUrl: privacyUrl(),
     })

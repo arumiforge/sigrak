@@ -8,6 +8,7 @@ import { VersionStatus, type VersionSummary } from '~/components/curriculum/vers
 import { useT } from '~/lib/i18n'
 import { formatNumber } from '~/lib/format'
 import { cn } from '~/lib/utils'
+import type { Phase } from '../../../../app/levels/school_levels'
 
 type ChangeKind = 'added' | 'removed' | 'changed'
 type Area = 'allocation' | 'element' | 'outcome' | 'topic' | 'objective'
@@ -24,7 +25,7 @@ type Change = {
 type Group = {
   subjectCode: string
   grade: number | null
-  phase: 'A' | 'B' | 'C' | null
+  phase: Phase | null
   changes: Change[]
   jp: { before: number | null; after: number | null } | null
   topicJp: { before: number; after: number } | null
@@ -51,7 +52,11 @@ type Props = {
     subjects: SubjectRow[]
     groups: Group[]
   } | null
+  /** The curriculum phases with their grades, from levels.json (D-618). */
+  phases: PhaseGrades[]
 }
+
+type PhaseGrades = { code: Phase; firstGrade: number; lastGrade: number }
 
 const AREAS: Area[] = ['allocation', 'element', 'outcome', 'topic', 'objective']
 const KINDS: ChangeKind[] = ['added', 'removed', 'changed']
@@ -60,7 +65,6 @@ const kindTone: Record<ChangeKind, StatusTone> = {
   removed: 'destructive',
   changed: 'info',
 }
-const PHASE_GRADES = { A: '1–2', B: '3–4', C: '5–6' } as const
 /** Long text fields show the old and new text as two blocks. */
 const LONG_FIELDS = new Set(['text', 'title', 'elements', 'name'])
 
@@ -71,7 +75,14 @@ const LONG_FIELDS = new Set(['text', 'title', 'elements', 'name'])
  * the changes of one subject grouped by grade (CP by phase).
  * Ability `curriculum.view`.
  */
-export default function CurriculumCompare({ version, base, options, subject, comparison }: Props) {
+export default function CurriculumCompare({
+  version,
+  base,
+  options,
+  subject,
+  comparison,
+  phases,
+}: Props) {
   const t = useT()
   const path = `/kurikulum/${version.id}/bandingkan`
   const query = (values: { dengan?: number; mapel?: string | null }) => {
@@ -204,7 +215,11 @@ export default function CurriculumCompare({ version, base, options, subject, com
               ) : (
                 <div className="space-y-6">
                   {comparison.groups.map((group) => (
-                    <GroupBlock key={`${group.grade}-${group.phase}`} group={group} />
+                    <GroupBlock
+                      key={`${group.grade}-${group.phase}`}
+                      group={group}
+                      phases={phases}
+                    />
                   ))}
                 </div>
               )}
@@ -246,13 +261,15 @@ function BeforeAfter({ before, after }: { before: number | null; after: number |
   )
 }
 
-function GroupBlock({ group }: { group: Group }) {
+function GroupBlock({ group, phases }: { group: Group; phases: PhaseGrades[] }) {
   const t = useT()
+  const phase = phases.find((row) => row.code === group.phase)
+  const grades = phase ? `${phase.firstGrade}–${phase.lastGrade}` : ''
   const title =
     group.grade !== null
       ? t('curriculum.compare.grade', { grade: group.grade })
       : group.phase
-        ? t('curriculum.compare.phase', { phase: group.phase, grades: PHASE_GRADES[group.phase] })
+        ? t('curriculum.compare.phase', { phase: group.phase, grades })
         : t('curriculum.compare.elements')
 
   return (

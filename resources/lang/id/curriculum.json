@@ -209,7 +209,9 @@
     "level": "Jenjang",
     "levels": {
       "sd": "SD",
-      "mi": "MI"
+      "mi": "MI",
+      "smp": "SMP",
+      "mts": "MTs"
     },
     "schools": "Sekolah",
     "uses": "Versi ini",

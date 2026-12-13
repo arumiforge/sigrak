@@ -21,7 +21,7 @@
   "lines": {
     "kemendikdasmen": "Kemendikdasmen",
     "kemenag": "Kemenag",
-    "all": "Semua sekolah (SD dan MI)"
+    "all": "Semua sekolah"
   },
   "force": {
     "mandatory": "Wajib",
@@ -204,9 +204,10 @@
     "line": "Berlaku untuk",
     "level_scope": "Jenjang",
     "level_scopes": {
-      "both": "SD dan MI",
       "sd": "SD",
-      "mi": "MI"
+      "mi": "MI",
+      "smp": "SMP",
+      "mts": "MTs"
     },
     "from_year": "Berlaku mulai tahun ajaran",
     "item_label": "Nama yang ditambahkan",

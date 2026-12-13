@@ -26,7 +26,9 @@
   },
   "levels": {
     "sd": "SD",
-    "mi": "MI"
+    "mi": "MI",
+    "smp": "SMP",
+    "mts": "MTs"
   },
   "roles": {
     "principal": "Kepala sekolah",

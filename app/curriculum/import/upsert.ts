@@ -23,6 +23,8 @@ interface UpsertOptions {
   conflict: string[] | { constraint: string }
   /** Columns stored as jsonb (values are serialised; JS null is SQL NULL). */
   jsonColumns?: string[]
+  /** Columns stored as text[] (values are lists of strings, e.g. `subjects.levels`). */
+  textArrayColumns?: string[]
 }
 
 const quote = (identifier: string) => `"${identifier.replaceAll('"', '""')}"`
@@ -45,11 +47,18 @@ export async function upsertRows(
 
   const columns = Object.keys(rows[0])
   const jsonColumns = new Set(options.jsonColumns ?? [])
+  const textArrayColumns = new Set(options.textArrayColumns ?? [])
   const conflictColumns = Array.isArray(options.conflict) ? options.conflict : []
   const updateColumns = columns.filter((column) => !conflictColumns.includes(column))
 
   const placeholders = `(${columns
-    .map((column) => (jsonColumns.has(column) ? '?::jsonb' : '?'))
+    .map((column) =>
+      jsonColumns.has(column)
+        ? '?::jsonb'
+        : textArrayColumns.has(column)
+          ? 'ARRAY(SELECT jsonb_array_elements_text(?::jsonb))'
+          : '?'
+    )
     .join(', ')}, now(), now())`
   const conflictTarget = Array.isArray(options.conflict)
     ? `(${options.conflict.map(quote).join(', ')})`
@@ -67,7 +76,9 @@ export async function upsertRows(
       for (const column of columns) {
         const value = row[column]
         bindings.push(
-          jsonColumns.has(column) && value !== null && value !== undefined
+          (jsonColumns.has(column) || textArrayColumns.has(column)) &&
+            value !== null &&
+            value !== undefined
             ? JSON.stringify(value)
             : ((value ?? null) as string | number | boolean | null)
         )

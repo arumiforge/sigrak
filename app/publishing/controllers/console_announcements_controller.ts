@@ -12,7 +12,6 @@ import {
 } from '#staff/access'
 import { ROLE_SCOPES } from '#staff/roles'
 import {
-  TARGET_LEVELS,
   TARGET_ROLES,
   canWriteAnnouncements,
   loadPlaces,
@@ -38,6 +37,7 @@ import {
   regionsById,
   schoolsById,
 } from '../views.js'
+import { offeredLevels } from '#levels/level_service'
 
 type ValidatedAnnouncement = Awaited<ReturnType<typeof announcementValidator.validate>>
 
@@ -314,7 +314,8 @@ export default class ConsoleAnnouncementsController {
   async #formOptions(staff: StaffUser) {
     return {
       kinds: writableKinds(staff),
-      levels: [...TARGET_LEVELS],
+      // Levels a Kabar can target (offered levels, D-618); none ticked means every level.
+      levels: offeredLevels(),
       roles: [...TARGET_ROLES],
       can: {
         manage: staffCan(staff, 'announcements.manage'),

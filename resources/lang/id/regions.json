@@ -9,11 +9,13 @@
   },
   "levels": {
     "sd": "SD",
-    "mi": "MI"
+    "mi": "MI",
+    "smp": "SMP",
+    "mts": "MTs"
   },
   "directory": {
     "title": "Direktori sekolah",
-    "intro": "Data SD dan MI dari laman referensi Kemendikdasmen. Ketik NPSN untuk melihat isian formulir sekolah.",
+    "intro": "Data sekolah dari laman referensi Kemendikdasmen. Ketik NPSN untuk melihat isian formulir sekolah.",
     "search_label": "NPSN",
     "search_hint": "8 angka, misalnya 20317288.",
     "search": "Cari",
@@ -44,6 +46,8 @@
       "total": "Sekolah",
       "sd": "SD",
       "mi": "MI",
+      "smp": "SMP",
+      "mts": "MTs",
       "customers": "Pakai SIGRAK",
       "without_district": "Kecamatan belum cocok",
       "without_village": "Desa/kelurahan belum cocok",

@@ -61,10 +61,6 @@ export const ROLE_SCOPES: Record<StaffRole, RoleScopeRule> = {
  */
 export const HIGH_ROLES: readonly StaffRole[] = ['owner', 'admin']
 
-/** The levels a scope can name (schools.level). */
-export const SCOPE_LEVELS = ['sd', 'mi'] as const
-export type ScopeLevel = (typeof SCOPE_LEVELS)[number]
-
 /**
  * Fields (bidang) a scope can name: the subject groups and the six
  * religions of internal-roles §2 and §5, plus the remaining SD/MI

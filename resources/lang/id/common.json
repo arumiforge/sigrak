@@ -64,7 +64,9 @@
   "terms": {
     "homeroom_teacher": {
       "sd": "Guru kelas",
-      "mi": "Wali kelas"
+      "mi": "Wali kelas",
+      "smp": "Wali kelas",
+      "mts": "Wali kelas"
     }
   },
   "empty": {
