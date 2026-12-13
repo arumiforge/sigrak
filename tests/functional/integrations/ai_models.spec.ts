@@ -10,29 +10,40 @@ import { FakeProvider } from '#services/ai/fake_provider'
 import { aiProviders } from '#services/ai/providers'
 import { purposeModels, resolvePurpose, startingModels } from '#integrations/ai_models'
 import { createAiKeys, createSchool, createStaff, createTeacher } from '#tests/helpers'
-import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
+import { inertiaPage, signIn, type Session } from '#tests/accounts'
+import { settings } from '#configuration/settings'
+import { globalSettingValue, postAndConfirm, staffChangesApplyDirectly } from '#tests/settings'
 
 /**
  * Pengaturan → Model AI (R2-03, D-315): the active model and ordered
- * fallbacks per purpose come from the console, the gateway reads them,
- * only the owner changes or tests them, every change is logged, and the
- * test button uses Tim SIGRAK's key, never a teacher's.
+ * fallbacks per purpose come from the console (the setting
+ * `ai.purpose.<purpose>.models`, RS-73 part c), the gateway reads them,
+ * the owner and admin change them through Ringkasan perubahan, every
+ * change is logged, and the test button uses Tim SIGRAK's key, never a
+ * teacher's. An admin with the approvals switch off stands in for the
+ * owner, whose code is covered in the configuration tests.
  */
 
 const PAGE = '/pengaturan/model-ai'
 const TEAM_KEY = 'gemini-tim-uji-5555'
 
 function post(client: ApiClient, session: Session, path: string, data = {}) {
-  return postForm(client, session, path, data, '/')
+  return postAndConfirm(client, session, path, data)
 }
 
 async function ownerSession(client: ApiClient) {
-  const owner = await createStaff(['owner'])
+  const owner = await createStaff(['admin'])
+  await staffChangesApplyDirectly()
   return { owner, session: await signIn(client, 'admin', owner.email) }
 }
 
+/** Stored model lists (`ai.purpose.*.models`). */
 async function rowCount() {
-  const [row] = await db.connection('owner').from('ai_purpose_models').count('* as c')
+  const [row] = await db
+    .connection('owner')
+    .from('setting_values')
+    .whereLike('key', 'ai.purpose.%')
+    .count('* as c')
   return Number(row.c)
 }
 
@@ -40,7 +51,10 @@ const modelsForm = (models: string[]) =>
   Object.fromEntries(models.map((model, index) => [`models[${index}]`, model]))
 
 test.group('Integrations | AI models per purpose', (group) => {
-  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(() => {
+    settings.clearCache()
+    return testUtils.db('owner').truncate()
+  })
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => () => aiProviders.restore())
 
@@ -61,7 +75,7 @@ test.group('Integrations | AI models per purpose', (group) => {
     assert.equal(page.inertiaProps.testKeys, 0)
   })
 
-  test('the owner sets the model list; the gateway reads it; back to the start removes the row', async ({
+  test('the model list is set through Ringkasan; the gateway reads it; back to the start clears it', async ({
     client,
     assert,
   }) => {
@@ -72,8 +86,18 @@ test.group('Integrations | AI models per purpose', (group) => {
       `${PAGE}/document_long`,
       modelsForm(['gemini-uji-pro', 'gemini-uji-flash'])
     )
-    assert.equal(response.header('location'), PAGE)
+    assert.equal(response.header('location'), '/pengaturan/ringkasan')
+    assert.deepEqual(await globalSettingValue('ai.purpose.document_long.models'), [
+      'gemini-uji-pro',
+      'gemini-uji-flash',
+    ])
     assert.deepEqual(await purposeModels('document_long'), ['gemini-uji-pro', 'gemini-uji-flash'])
+    const listed = await inertiaPage(client, session, PAGE)
+    const longEntry = listed.inertiaProps.purposes.find(
+      (entry: { purpose: string }) => entry.purpose === 'document_long'
+    )
+    assert.isTrue(longEntry.custom)
+    assert.isString(longEntry.updatedAt)
     const resolved = await resolvePurpose('document_long')
     assert.deepEqual(resolved!.models, ['gemini-uji-pro', 'gemini-uji-flash'])
     assert.isAbove(resolved!.timeoutMs, 0)
@@ -84,36 +108,51 @@ test.group('Integrations | AI models per purpose', (group) => {
     assert.equal(await rowCount(), 0)
 
     const logs = await StaffActivityLog.query()
-      .where('action', 'ai_model.updated')
+      .where('action', 'setting_change.applied')
       .orderBy('id', 'asc')
     assert.lengthOf(logs, 2)
     assert.equal(logs[0].staffUserId, owner.id)
-    assert.equal(logs[0].subjectType, 'ai_model')
-    assert.equal(logs[0].subjectId, 'document_long')
-    assert.deepEqual(logs[0].changes, {
-      from: startingModels('document_long'),
-      to: ['gemini-uji-pro', 'gemini-uji-flash'],
+    assert.deepEqual(logs[0].changes.changes, {
+      'ai.purpose.document_long.models @ global': [
+        startingModels('document_long'),
+        ['gemini-uji-pro', 'gemini-uji-flash'],
+      ],
     })
-    assert.deepEqual(logs[1].changes.to, startingModels('document_long'))
+
+    // The page's recent list shows them as model changes, newest first.
+    const page = await inertiaPage(client, session, PAGE)
+    const recent = page.inertiaProps.recent as {
+      action: string
+      purpose: string
+      changes: { from: string[]; to: string[] }
+    }[]
+    assert.deepEqual(
+      recent.map((entry) => [entry.action, entry.purpose]),
+      [
+        ['ai_model.updated', 'document_long'],
+        ['ai_model.updated', 'document_long'],
+      ]
+    )
+    assert.deepEqual(recent[0].changes.to, startingModels('document_long'))
   })
 
-  test('invalid lists are refused: bad names, repeats, more than five, unknown purpose', async ({
+  test('invalid lists are refused: bad names, repeats, unknown purpose; no length limit (D-572)', async ({
     client,
     assert,
   }) => {
     const { session } = await ownerSession(client)
-    for (const models of [
-      ['gemini uji'],
-      ['gemini-a', 'gemini-a'],
-      ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'],
-    ]) {
+    for (const models of [['gemini uji'], ['gemini-a', 'gemini-a']]) {
       const { response } = await post(client, session, `${PAGE}/demo`, modelsForm(models))
       assert.equal(response.status(), 302)
     }
     const empty = await post(client, session, `${PAGE}/demo`, {})
     assert.equal(empty.response.status(), 302)
     assert.equal(await rowCount(), 0)
-    assert.lengthOf(await StaffActivityLog.query().where('subject_type', 'ai_model'), 0)
+    assert.lengthOf(await StaffActivityLog.query().where('action', 'setting_change.applied'), 0)
+
+    const seven = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']
+    await post(client, session, `${PAGE}/demo`, modelsForm(seven))
+    assert.deepEqual(await purposeModels('demo'), seven)
 
     const unknown = await post(client, session, `${PAGE}/tidak_ada`, modelsForm(['gemini-a']))
     assert.equal(unknown.response.status(), 404)
@@ -124,6 +163,7 @@ test.group('Integrations | AI models per purpose', (group) => {
     assert,
   }) => {
     const admin = await createStaff(['admin'])
+    await staffChangesApplyDirectly()
     const adminSession = await signIn(client, 'admin', admin.email)
     const adminPage = await inertiaPage(client, adminSession, PAGE)
     assert.isTrue(adminPage.inertiaProps.can.manage)

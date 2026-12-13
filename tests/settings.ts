@@ -2,6 +2,7 @@ import type { ApiClient } from '@japa/api-client'
 import { postForm, type Session } from '#tests/accounts'
 import db from '@adonisjs/lucid/services/db'
 import { settings } from '#configuration/settings'
+import { secretValues } from '#configuration/secrets'
 
 /**
  * Test helpers for global setting values (RS-73): written and read on
@@ -52,4 +53,47 @@ export async function confirmChange(
 /** Staff changes apply without the Pemilik (the approvals switch off). */
 export async function staffChangesApplyDirectly() {
   await setGlobalSetting('approvals.staff_changes_need_owner', false)
+}
+
+/** Stores a secret-bearing global value encrypted, as the change flow does (part c). */
+export async function setGlobalSecret(key: string, value: unknown) {
+  const sealed = secretValues.seal(key, { level: 'global' }, value as never)
+  await db.connection('owner').rawQuery(
+    `INSERT INTO setting_values (key, level, value_encrypted, created_at, updated_at)
+     VALUES (?, 'global', ?, now(), now())
+     ON CONFLICT ON CONSTRAINT setting_values_unique_scope DO UPDATE
+       SET value_encrypted = EXCLUDED.value_encrypted, value = NULL,
+           version = setting_values.version + 1, updated_at = now()`,
+    [key, sealed]
+  )
+  settings.clearCache()
+}
+
+/** The stored global value of a secret-bearing key, decrypted; undefined when none is set. */
+export async function globalSecretValue(key: string): Promise<unknown> {
+  const row = (await db
+    .connection('owner')
+    .from('setting_values')
+    .where({ key, level: 'global' })
+    .first()) as { value_encrypted: string | null } | undefined
+  if (!row?.value_encrypted) return undefined
+  return secretValues.open(key, { level: 'global' }, row.value_encrypted)
+}
+
+/**
+ * Posts a console form that opens Ringkasan and confirms it at once
+ * (the approvals switch off, or `data` holding the Pemilik's code).
+ * Returns the form's own answer; a refused form is not confirmed.
+ */
+export async function postAndConfirm(
+  client: ApiClient,
+  session: Session,
+  path: string,
+  data: Record<string, unknown> = {},
+  confirm: Record<string, string | number> = {}
+) {
+  const posted = await postForm(client, session, path, data as never, '/')
+  if (posted.response.header('location') !== '/pengaturan/ringkasan') return posted
+  const confirmed = await confirmChange(client, posted.session, confirm)
+  return { ...posted, confirmed }
 }

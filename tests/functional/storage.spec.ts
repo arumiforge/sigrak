@@ -6,7 +6,8 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import type { ApiClient } from '@japa/api-client'
 import { storagePaths } from '#config/drive'
-import { writeIntegration } from '#integrations/store'
+import { setGlobalSecret, setGlobalSetting } from '#tests/settings'
+import { settings } from '#configuration/settings'
 import {
   STORAGE_PURPOSES,
   diskOf,
@@ -68,9 +69,13 @@ const B2_BUCKET = {
   secretAccessKey: 'rahasia-b2',
 }
 
+/** Console storage values, as the change flow stores them (RS-73 part c). */
 async function consoleBucket() {
-  const staff = await createStaff(['owner'])
-  await writeIntegration(staff, 'storage', () => ({ value: DEAD_BUCKET, changes: { all: 1 } }))
+  await setGlobalSetting('storage.public.s3.endpoint', DEAD_BUCKET.endpoint)
+  await setGlobalSetting('storage.public.s3.region', DEAD_BUCKET.region)
+  await setGlobalSetting('storage.public.s3.bucket', DEAD_BUCKET.bucket)
+  await setGlobalSecret('storage.public.s3.access_key_id', DEAD_BUCKET.accessKeyId)
+  await setGlobalSecret('storage.public.s3.secret_access_key', DEAD_BUCKET.secretAccessKey)
 }
 
 const personal = STORAGE_PURPOSES.filter((purpose) => storagePurposes[purpose].personalData)
@@ -102,7 +107,10 @@ async function teacherSession(client: ApiClient) {
 }
 
 test.group('Storage | disks by purpose', (group) => {
-  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(() => {
+    settings.clearCache()
+    return testUtils.db('owner').truncate()
+  })
   group.each.setup(() => () => {
     storageSettingsSeams.restore()
     resetStorageDisks()
@@ -231,7 +239,10 @@ test.group('Storage | disks by purpose', (group) => {
 })
 
 test.group('Storage | private downloads', (group) => {
-  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(() => {
+    settings.clearCache()
+    return testUtils.db('owner').truncate()
+  })
   group.each.setup(() => limiter.clear(['memory']))
 
   let file: StoredFile

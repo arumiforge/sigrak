@@ -10,18 +10,25 @@ import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
 import { SEND_MAIL_JOB, sendMail, type SendMailJobData } from '#jobs/send_mail'
 import { mailerFor, mailSeams, mailSource } from '#integrations/mail'
-import { decryptPayload, readIntegration, writeIntegration } from '#integrations/store'
+import { readIntegration } from '#integrations/store'
+import { secretValues } from '#configuration/secrets'
+import { settings } from '#configuration/settings'
 import { FakeProvider } from '#services/ai/fake_provider'
 import { aiProviders } from '#services/ai/providers'
 import { createStaff } from '#tests/helpers'
-import { fakeMail, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
+import { fakeMail, inertiaPage, signIn, type Session } from '#tests/accounts'
 import type { ApiClient } from '@japa/api-client'
 import { queue } from '#services/queue/queues'
+import { globalSecretValue, postAndConfirm, staffChangesApplyDirectly } from '#tests/settings'
 
 /**
- * Pengaturan → Integrasi (R2-03, D-431, F-005): values encrypted with
- * the app key and never sent back in full, env before console for
- * mail, owner-only changes, and a log row for every change.
+ * Pengaturan → Integrasi (R2-03, D-431, F-005; RS-73 part c): secrets
+ * encrypted with the app key and never sent back in full, env before
+ * console for mail, changes by the owner and admin through Ringkasan
+ * perubahan, and a log row for every change without a secret. Most
+ * tests sign in an admin with the approvals switch off, so a confirmed
+ * Ringkasan applies at once; the Pemilik's code and Persetujuan are
+ * covered in tests/functional/configuration/secrets.spec.ts.
  */
 
 const PAGE = '/pengaturan/integrasi'
@@ -50,13 +57,16 @@ function captureTransport() {
   return { sent, transport }
 }
 
+/** An admin whose confirmed changes apply at once. */
 async function ownerSession(client: ApiClient) {
-  const owner = await createStaff(['owner'])
+  const owner = await createStaff(['admin'])
+  await staffChangesApplyDirectly()
   return { owner, session: await signIn(client, 'admin', owner.email) }
 }
 
+/** Posts a form; a change is confirmed on Ringkasan. */
 function post(client: ApiClient, session: Session, path: string, data = {}) {
-  return postForm(client, session, path, data, '/')
+  return postAndConfirm(client, session, path, data)
 }
 
 async function rowCount(table: string) {
@@ -69,40 +79,40 @@ async function mailerName(name?: string) {
   return mailer.name
 }
 
-async function actionsOf(subjectId: string) {
-  const logs = await StaffActivityLog.query().where('subject_id', subjectId).orderBy('id')
-  return logs.map((log) => log.action)
-}
-
 async function logsOf(action: string) {
   return StaffActivityLog.query().where('action', action).orderBy('id', 'asc')
 }
 
 test.group('Integrations | settings', (group) => {
-  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(() => {
+    settings.clearCache()
+    return testUtils.db('owner').truncate()
+  })
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => () => mailSeams.restore())
 
-  test('mail values are stored encrypted and the page shows only the last four characters', async ({
+  test('the mail password is stored encrypted and the page shows only the last four characters', async ({
     client,
     assert,
   }) => {
     const { session } = await ownerSession(client)
     const { response } = await post(client, session, `${PAGE}/email`, mailForm())
-    assert.equal(response.header('location'), PAGE)
+    assert.equal(response.header('location'), '/pengaturan/ringkasan')
 
     const row = await db
       .connection('owner')
-      .from('integration_settings')
-      .where('key', 'mail')
+      .from('setting_values')
+      .where({ key: 'mail.smtp.password', level: 'global' })
       .firstOrFail()
-    assert.notInclude(row.payload, PASSWORD_VALUE)
-    assert.notInclude(row.payload, 'smtp.uji.test')
-    const value = decryptPayload('mail', row.payload)
-    assert.equal(value.password, PASSWORD_VALUE)
-    assert.equal(value.fromAddress, 'kabar@uji.test')
-    // Bound to its key: the same payload does not open as another integration.
-    assert.throws(() => decryptPayload('storage', row.payload))
+    assert.isNull(row.value)
+    assert.notInclude(row.value_encrypted, PASSWORD_VALUE)
+    assert.equal(await globalSecretValue('mail.smtp.password'), PASSWORD_VALUE)
+    const saved = await readIntegration('mail')
+    assert.equal(saved!.value.fromAddress, 'kabar@uji.test')
+    // Bound to its key: the same payload does not open as another setting.
+    assert.throws(() =>
+      secretValues.open('turnstile.secret_key', { level: 'global' }, row.value_encrypted)
+    )
 
     const page = await inertiaPage(client, session, PAGE)
     page.assertStatus(200)
@@ -125,15 +135,16 @@ test.group('Integrations | settings', (group) => {
     assert.equal(saved!.value.password, PASSWORD_VALUE)
     assert.equal(saved!.value.port, 2525)
 
-    const logs = await logsOf('integration.updated')
-    assert.lengthOf(logs, 2, 'an unchanged save is not logged')
+    const logs = await logsOf('setting_change.applied')
+    assert.lengthOf(logs, 2, 'an unchanged save is not a change')
     assert.equal(logs[0].staffUserId, owner.id)
-    assert.equal(logs[0].subjectType, 'integration')
-    assert.equal(logs[0].subjectId, 'mail')
-    assert.equal(logs[0].changes.password, 'changed')
-    assert.deepEqual(logs[0].changes.host, { from: null, to: 'smtp.uji.test' })
-    assert.deepEqual(logs[1].changes, { port: { from: 587, to: 2525 } })
-    for (const log of logs) assert.notInclude(JSON.stringify(log.changes), PASSWORD_VALUE)
+    assert.equal(logs[0].subjectType, 'setting_change')
+    const first = logs[0].changes.changes as Record<string, unknown>
+    assert.deepEqual(first['mail.smtp.password @ global'], { secret: 'replaced' })
+    assert.deepEqual(first['mail.smtp.host @ global'], ['', 'smtp.uji.test'])
+    assert.deepEqual(logs[1].changes.changes, { 'mail.smtp.port @ global': [587, 2525] })
+    const all = await StaffActivityLog.query()
+    for (const log of all) assert.notInclude(JSON.stringify(log.changes), PASSWORD_VALUE)
   })
 
   test('the owner and admin change integrations; engineer only reads (D-482)', async ({
@@ -141,6 +152,7 @@ test.group('Integrations | settings', (group) => {
     assert,
   }) => {
     const admin = await createStaff(['admin'])
+    await staffChangesApplyDirectly()
     const adminSession = await signIn(client, 'admin', admin.email)
     const adminPage = await inertiaPage(client, adminSession, PAGE)
     assert.isTrue(adminPage.inertiaProps.can.manage)
@@ -151,6 +163,7 @@ test.group('Integrations | settings', (group) => {
     assert.equal((await readIntegration('chatbot'))!.value.model, 'gpt-uji')
     await post(client, adminSession, `${PAGE}/chatbot/kosongkan`)
 
+    const before = await rowCount('setting_change_requests')
     for (const role of ['engineer'] as const) {
       const staff = await createStaff([role])
       const session = await signIn(client, 'admin', staff.email)
@@ -170,7 +183,8 @@ test.group('Integrations | settings', (group) => {
         assert.equal(response.status(), 403, `${role} ${path}`)
       }
     }
-    assert.equal(await rowCount('integration_settings'), 0)
+    assert.equal(await rowCount('setting_change_requests'), before)
+    assert.isNull(await readIntegration('chatbot'))
 
     const support = await createStaff(['support'])
     const supportSession = await signIn(client, 'admin', support.email)
@@ -313,12 +327,11 @@ test.group('Integrations | settings', (group) => {
       page.inertiaProps.chatbot.keys.map((key: { label: string }) => key.label),
       ['Kedua']
     )
-    assert.deepEqual(await actionsOf('chatbot'), [
-      'integration.updated',
-      'integration.key_added',
-      'integration.key_added',
-      'integration.key_removed',
-    ])
+    // The provider, two keys added, one removed; the repeated key was refused.
+    const logs = await logsOf('setting_change.applied')
+    assert.lengthOf(logs, 4)
+    assert.deepEqual(logs[1].changes.changes, { 'chatbot.keys @ global': { secret: 'replaced' } })
+    for (const log of logs) assert.notInclude(JSON.stringify(log.changes), 'sk-uji-')
   })
 
   test('storage and the team key keep their secrets; clearing removes and logs', async ({
@@ -351,7 +364,12 @@ test.group('Integrations | settings', (group) => {
     assert.isNull(await readIntegration('storage'))
     page = await inertiaPage(client, session, PAGE)
     assert.isFalse(page.inertiaProps.storage.saved)
-    assert.lengthOf(await logsOf('integration.cleared'), 1)
+    const [, , cleared] = await logsOf('setting_change.applied')
+    const changes = cleared.changes.changes as Record<string, unknown>
+    assert.deepEqual(changes['storage.public.s3.secret_access_key @ global'], {
+      secret: 'cleared',
+    })
+    assert.deepEqual(changes['storage.public.s3.bucket @ global'], ['sigrak-uji-2', null])
 
     const { response } = await post(client, session, `${PAGE}/nothing/kosongkan`)
     assert.equal(response.status(), 404)
@@ -425,39 +443,15 @@ test.group('Integrations | settings', (group) => {
     await post(client, session, `${PAGE}/kunci-ai/${groups[0].keys[0].id}/hapus`)
     const saved = await readIntegration('ai_team_key')
     assert.deepEqual(
-      saved!.value.keys!.map((key) => key.label),
+      saved!.value.keys.map((key) => key.label),
       ['Gemini 2', 'OpenRouter', 'Claude']
     )
-    assert.lengthOf(await logsOf('integration.key_added'), 4)
+    // Four keys added and one removed, each its own change.
+    assert.lengthOf(await logsOf('setting_change.applied'), 5)
     assert.lengthOf(await logsOf('integration.key_tested'), 2)
-    assert.lengthOf(await logsOf('integration.key_removed'), 1)
-    for (const log of await logsOf('integration.key_added')) {
+    for (const log of await StaffActivityLog.all()) {
       assert.notInclude(JSON.stringify(log.changes), 'uji-key')
     }
-  })
-
-  test('the single Gemini key of R2-03 reads as the first test key', async ({ client, assert }) => {
-    const { owner, session } = await ownerSession(client)
-    await writeIntegration(owner, 'ai_team_key', () => ({
-      value: { geminiKey: 'gemini-lama-9999' },
-      changes: { geminiKey: 'changed' },
-    }))
-    const page = await inertiaPage(client, session, PAGE)
-    const [gemini] = page.inertiaProps.teamKeys as { keys: { last4: string }[] }[]
-    assert.deepEqual(
-      gemini.keys.map((key) => key.last4),
-      ['9999']
-    )
-    await post(client, session, `${PAGE}/kunci-ai`, {
-      provider: 'gemini',
-      label: 'Gemini baru',
-      secret: 'gemini-baru-8888',
-    })
-    const saved = await readIntegration('ai_team_key')
-    assert.deepEqual(
-      saved!.value.keys!.map((key) => key.secret),
-      ['gemini-lama-9999', 'gemini-baru-8888']
-    )
   })
 
   test('invalid values are refused with field errors', async ({ client, assert }) => {
