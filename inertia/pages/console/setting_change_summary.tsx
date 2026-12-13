@@ -97,7 +97,7 @@ export default function SettingChangeSummary({ items, route, twoFactorEnabled, r
                       </p>
                     )}
                     {item.envWins && (
-                      <ChangeWarning>{t('configuration.summary.env_wins')}</ChangeWarning>
+                      <ChangeWarning>{t('configuration.summary.env_wins_note')}</ChangeWarning>
                     )}
                   </>
                 }
@@ -108,14 +108,14 @@ export default function SettingChangeSummary({ items, route, twoFactorEnabled, r
 
         <Alert variant="info" role="status">
           <AlertDescription>
-            <p>{t(`configuration.summary.route.${route}`)}</p>
+            <p>{t(`configuration.summary.route.${route}_note`)}</p>
           </AlertDescription>
         </Alert>
 
         {blocked && (
           <Alert variant="warning">
             <AlertDescription>
-              <p>{t('configuration.summary.two_factor_missing')}</p>
+              <p>{t('configuration.summary.two_factor_missing_note')}</p>
             </AlertDescription>
             <AlertActions>
               <Button asChild variant="outline" size="sm">

@@ -51,6 +51,7 @@ export const settingsEntries: SettingEntry[] = [
     key: 'approvals.staff_changes_need_owner',
     type: { kind: 'boolean' },
     default: true,
+    cacheTtl: 0,
     levels: ['global'],
     lockable: false,
     changeBy: {},

@@ -17,9 +17,14 @@ import { registerTestEntry } from '#configuration/registry'
 import { settings } from '#configuration/settings'
 import type { SettingEntry } from '#configuration/types'
 import type StaffUser from '#models/staff_user'
-import { inertiaPage, postForm, signIn } from '#tests/accounts'
+import { inertiaPage, postForm, signIn, signInMember } from '#tests/accounts'
 import { createStaff, currentCode } from '#tests/helpers'
-import { confirmChange, globalSettingValue, setGlobalSetting } from '#tests/settings'
+import {
+  confirmChange,
+  globalSettingValue,
+  setGlobalSetting,
+  staffChangesApplyDirectly,
+} from '#tests/settings'
 import { createMember } from '#tests/tenancy'
 import { createSchool } from '#tests/helpers'
 
@@ -241,6 +246,87 @@ test.group('Configuration | change flow, console', (group) => {
     await propose(staffOf(owner), extendTo(10), { code: currentCode(owner) })
     assert.equal(await requestStatus(waiting.requestId), 'superseded')
     assert.equal(await globalSettingValue(KEY), 10)
+    const log = await db
+      .connection('owner')
+      .from('staff_activity_logs')
+      .where({ action: 'setting_change.superseded', subject_id: waiting.requestId })
+      .first()
+    assert.equal(log?.staff_user_id, owner.id)
+  })
+})
+
+const LOCK_ENTRY: SettingEntry = {
+  key: 'test_only.lockable_flag',
+  type: { kind: 'boolean' },
+  default: false,
+  levels: ['global', 'school'],
+  lockable: true,
+  changeBy: { staff: 'settings.manage' },
+  ownerOnly: false,
+  schoolApproval: 'none',
+  preview: 'none',
+  group: 'settings',
+}
+
+test.group('Configuration | change flow, lock, clear and registry changes', (group) => {
+  setup(group)
+
+  async function ownRow() {
+    return db
+      .connection('owner')
+      .from('setting_values')
+      .where({ key: LOCK_ENTRY.key, level: 'global' })
+      .first()
+  }
+
+  test('lock, unlock and clear are changes; repeating one is not', async ({ assert }) => {
+    const unregister = registerTestEntry(LOCK_ENTRY)
+    try {
+      // With the approval switch off an admin applies at once, without a code.
+      await staffChangesApplyDirectly()
+      const admin = staffOf(await createStaff(['admin']))
+      const change = async (input: Omit<ChangeInput, 'key' | 'target'>) =>
+        refusal(propose(admin, [{ key: LOCK_ENTRY.key, target: global, ...input }], {}))
+
+      assert.isNull(await change({ value: true, locked: true }))
+      const locked = await ownRow()
+      assert.isTrue(locked?.locked)
+      assert.equal(await change({ value: true, locked: true }), 'no_change')
+      // Same value, lock removed: back to an unlocked value.
+      assert.isNull(await change({ value: true, locked: false }))
+      const unlocked = await ownRow()
+      assert.isFalse(unlocked?.locked)
+      assert.isNull(await change({ clear: true }))
+      assert.notExists(await ownRow())
+      assert.equal(await change({ clear: true }), 'no_change')
+    } finally {
+      unregister()
+    }
+  })
+
+  test('a waiting request the registry no longer allows fails on approval', async ({ assert }) => {
+    let unregister = registerTestEntry(LOCK_ENTRY)
+    try {
+      const owner = await createStaff(['owner'])
+      const admin = await createStaff(['admin'])
+      const sent = await propose(
+        staffOf(admin),
+        [{ key: LOCK_ENTRY.key, target: global, value: true }],
+        {}
+      )
+      assert.equal(sent.status, 'pending_owner')
+      unregister()
+      unregister = registerTestEntry({ ...LOCK_ENTRY, type: { kind: 'text' }, default: 'x' })
+      const [decided] = await decideAsOwner(owner, [sent.requestId], {
+        approve: true,
+        code: currentCode(owner),
+      })
+      assert.equal(decided.status, 'failed')
+      assert.equal(await requestStatus(sent.requestId), 'failed')
+      assert.notExists(await ownRow())
+    } finally {
+      unregister()
+    }
   })
 })
 
@@ -353,6 +439,62 @@ test.group('Configuration | change flow, school', (group) => {
       'owner_only'
     )
     assert.deepEqual(await requestIds(), [])
+  })
+
+  test("a principal never decides another school's request", async ({ assert }) => {
+    const school = await createSchool('SD Uji Asal')
+    const elsewhere = await createSchool('SD Uji Lain')
+    const operator = await createMember(school, 'operator')
+    const stranger = await createMember(elsewhere, 'principal')
+    const sent = await propose(
+      { kind: 'school', schoolId: school.id, userId: operator.user.id, role: 'operator' },
+      [{ key: SCHOOL_ENTRY.key, target: { level: 'school', schoolId: school.id }, value: true }],
+      {}
+    )
+    const result = await decideAsPrincipal(
+      { schoolId: elsewhere.id, userId: stranger.user.id, role: 'principal' },
+      sent.requestId,
+      { approve: true }
+    ).catch((error) => error)
+    assert.notEqual((result as { status?: string }).status, 'applied')
+    assert.equal(await requestStatus(sent.requestId), 'pending_principal')
+    assert.isUndefined(await schoolValue(school.id))
+  })
+
+  test('the school Persetujuan routes: only the principal of the school decides', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Rute')
+    const elsewhere = await createSchool('SD Uji Rute Lain')
+    const operator = await createMember(school, 'operator')
+    const sent = await propose(
+      { kind: 'school', schoolId: school.id, userId: operator.user.id, role: 'operator' },
+      [{ key: SCHOOL_ENTRY.key, target: { level: 'school', schoolId: school.id }, value: true }],
+      {}
+    )
+    const path = `/persetujuan/${sent.requestId}/setujui`
+
+    const operatorSession = await signIn(client, 'app', operator.user.email)
+    await postForm(client, operatorSession, path, {}, '/akun')
+    assert.equal(await requestStatus(sent.requestId), 'pending_principal')
+
+    const strangerSession = await signInMember(client, elsewhere, 'principal')
+    await postForm(client, strangerSession, path, {}, '/persetujuan')
+    await postForm(
+      client,
+      strangerSession,
+      `/persetujuan/${sent.requestId}/tolak`,
+      {},
+      '/persetujuan'
+    )
+    assert.equal(await requestStatus(sent.requestId), 'pending_principal')
+
+    const principalSession = await signInMember(client, school, 'principal')
+    const done = await postForm(client, principalSession, path, {}, '/persetujuan')
+    assert.equal(done.response.header('location'), '/persetujuan')
+    assert.equal(await requestStatus(sent.requestId), 'applied')
+    assert.isTrue(await schoolValue(school.id))
   })
 })
 

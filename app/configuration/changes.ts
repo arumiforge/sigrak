@@ -268,8 +268,23 @@ function isOwner(staff: StaffUser) {
   return hasRole(staff, 'owner')
 }
 
-async function ownerApprovalNeeded() {
-  return settings.get<boolean>(OWNER_APPROVAL_KEY)
+/**
+ * With a client the switch is read from the global row under FOR SHARE, so
+ * the route a write takes cannot race a change of the switch itself.
+ */
+async function ownerApprovalNeeded(client?: QueryClientContract) {
+  if (!client) return settings.get<boolean>(OWNER_APPROVAL_KEY)
+  const entry = registry.get(OWNER_APPROVAL_KEY)
+  const row = (await client
+    .from('setting_values')
+    .where({ key: OWNER_APPROVAL_KEY, level: 'global' })
+    .whereNull('value_encrypted')
+    .forShare()
+    .first()) as { value: SettingValue; locked: boolean } | undefined
+  const rows: ValueRow[] = row
+    ? [{ level: 'global', value: row.value, locked: row.locked, scopeId: null }]
+    : []
+  return resolveSetting(entry, rows, () => readEnvOf(entry)).value as boolean
 }
 
 function entryOf(key: string) {
@@ -277,21 +292,31 @@ function entryOf(key: string) {
   return registry.get(key)
 }
 
+/**
+ * What the registry allows for an item, apart from rights: level, secret,
+ * value type and lock. Checked on propose and again on apply, since the
+ * registry can change while a request waits.
+ */
+function structuralRefusal(
+  entry: SettingEntry,
+  level: RowLevel,
+  item: { value?: unknown; clear?: boolean; locked?: boolean }
+): Refusal | null {
+  const kind = level === 'global' || level === 'school' ? level : 'region'
+  if (!entry.levels.includes(kind as (typeof entry.levels)[number])) return 'level_not_allowed'
+  // Secret entries come with the integrations (part c), never in plain values.
+  if (entry.type.kind === 'secret') return 'secret_later'
+  if (!item.clear && !isValidValue(entry.type, item.value)) return 'invalid_value'
+  if (item.locked && (!entry.lockable || level === 'school')) return 'not_lockable'
+  return null
+}
+
 /** Type, level, lock and right of one item for this proposer (on propose and on approve). */
 async function checkItem(proposer: Proposer, input: ChangeInput) {
   const entry = entryOf(input.key)
   const target = input.target
-  const level = target.level === 'global' || target.level === 'school' ? target.level : 'region'
-  if (!entry.levels.includes(level))
-    throw new ChangeRefusedException('level_not_allowed', entry.key)
-  // Secret entries come with the integrations (part c), never in plain values.
-  if (entry.type.kind === 'secret') throw new ChangeRefusedException('secret_later', entry.key)
-  if (!input.clear && !isValidValue(entry.type, input.value)) {
-    throw new ChangeRefusedException('invalid_value', entry.key)
-  }
-  if (input.locked && (!entry.lockable || target.level === 'school')) {
-    throw new ChangeRefusedException('not_lockable', entry.key)
-  }
+  const refusal = structuralRefusal(entry, target.level, input)
+  if (refusal) throw new ChangeRefusedException(refusal, entry.key)
 
   if (proposer.kind === 'staff') {
     const staff = proposer.staff
@@ -323,10 +348,14 @@ async function checkItem(proposer: Proposer, input: ChangeInput) {
   return entry
 }
 
-async function routeOf(proposer: Proposer, entries: SettingEntry[]): Promise<Route> {
+async function routeOf(
+  proposer: Proposer,
+  entries: SettingEntry[],
+  client?: QueryClientContract
+): Promise<Route> {
   if (proposer.kind === 'staff') {
     if (isOwner(proposer.staff)) return 'owner_confirm'
-    return (await ownerApprovalNeeded()) ? 'pending_owner' : 'apply'
+    return (await ownerApprovalNeeded(client)) ? 'pending_owner' : 'apply'
   }
   if (proposer.role === 'principal') return 'apply'
   return entries.some((entry) => entry.schoolApproval === 'principal')
@@ -353,6 +382,8 @@ export interface SummaryItem {
   envWins: boolean
   /** Schools the target reaches. */
   schools: number
+  /** The target's own row stays as it is (value, lock, presence): nothing to write. */
+  unchanged: boolean
 }
 
 export interface Summary {
@@ -389,6 +420,12 @@ async function summaryItem(
         ]
   )
   const envRaw = readEnvOf(entry)
+  const mine = rows.find(own)
+  const unchanged = input.clear
+    ? !mine
+    : mine
+      ? sameValue(mine.value, input.value) && mine.locked === Boolean(input.locked)
+      : !input.locked && sameValue(before.value, input.value)
   return {
     key: entry.key,
     target: input.target,
@@ -399,6 +436,7 @@ async function summaryItem(
     locked: Boolean(input.locked),
     envWins: resolveSetting(entry, [], () => envRaw).source.kind === 'env',
     schools: await schoolsReached(client, input.target),
+    unchanged,
   }
 }
 
@@ -424,11 +462,7 @@ export async function summarize(proposer: Proposer, inputs: ChangeInput[]): Prom
     }
     return list
   })
-  const unchanged = items.every(
-    (item, index) =>
-      !inputs[index].clear && !inputs[index].locked && sameValue(item.current, item.next)
-  )
-  if (unchanged) throw new ChangeRefusedException('no_change')
+  if (items.every((item) => item.unchanged)) throw new ChangeRefusedException('no_change')
   return { items, route: await routeOf(proposer, entries) }
 }
 
@@ -445,7 +479,7 @@ export interface ProposeOptions {
 
 export interface Proposed {
   requestId: number
-  status: 'pending_owner' | 'pending_principal' | 'applied'
+  status: 'pending_owner' | 'pending_principal' | 'applied' | 'stale' | 'failed'
 }
 
 async function requireCode(staff: StaffUser, code: string | null | undefined) {
@@ -469,14 +503,21 @@ export async function propose(
   if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
     await requireCode(proposer.staff, options.code)
   }
-  const status =
-    summary.route === 'pending_owner'
-      ? 'pending_owner'
-      : summary.route === 'pending_principal'
-        ? 'pending_principal'
-        : 'applied'
-
   const result = await clientFor(proposer, async (client) => {
+    // The approval switch is read again inside the write (§7.2).
+    if (proposer.kind === 'staff' && summary.route !== 'owner_confirm') {
+      summary.route = await routeOf(
+        proposer,
+        inputs.map((input) => entryOf(input.key)),
+        client
+      )
+    }
+    const status =
+      summary.route === 'pending_owner'
+        ? 'pending_owner'
+        : summary.route === 'pending_principal'
+          ? 'pending_principal'
+          : 'applied'
     const now = new Date()
     const [request] = (await client
       .table('setting_change_requests')
@@ -504,11 +545,16 @@ export async function propose(
       })
       .returning('id')) as { id: number }[]
 
-    for (const [index, input] of inputs.entries()) {
+    for (const input of inputs) {
       const columns = columnsOf(input.target)
       // Pemilik's own change closes a waiting request on the same setting and target (§7.4).
-      if (summary.route === 'owner_confirm') await supersede(client, input.key, columns, request.id)
+      if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
+        await supersede(client, proposer.staff, input.key, columns, request.id)
+      }
       const { version } = await versionOf(client, input.key, columns)
+      // The value in force read under the same lock as the base version.
+      const entry = registry.get(input.key)
+      const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
       try {
         await client.table('setting_change_items').insert({
           change_request_id: request.id,
@@ -516,7 +562,7 @@ export async function propose(
           subject_key: input.key,
           ...columns,
           base_version: version,
-          old_value: JSON.stringify(summary.items[index].current),
+          old_value: JSON.stringify(current),
           new_value: input.clear ? null : JSON.stringify(input.value),
           clears: Boolean(input.clear),
           locked: Boolean(input.locked),
@@ -541,10 +587,12 @@ export async function propose(
       )
     }
     if (status === 'applied') {
-      await applyRequest(client, request.id, {
+      // A concurrent first write can move the version: report what was stored.
+      const final = await applyRequest(client, request.id, {
         approverStaff: proposer.kind === 'staff' ? proposer.staff : null,
         approverUserId: proposer.kind === 'school' ? proposer.userId : null,
       })
+      return { requestId: request.id, status: final } as Proposed
     }
     return { requestId: request.id, status } as Proposed
   })
@@ -560,6 +608,7 @@ function changesOf(items: { key: string; target: Target; current: unknown; next:
 
 async function supersede(
   client: QueryClientContract,
+  owner: StaffUser,
   key: string,
   columns: ScopeColumns,
   byRequestId: number
@@ -572,6 +621,14 @@ async function supersede(
   ).select('change_request_id')) as { change_request_id: number }[]
   for (const { change_request_id: id } of open) {
     await closeRequest(client, id, 'superseded', `#${byRequestId}`)
+    await logStaffActivity(
+      owner,
+      'setting_change.superseded',
+      'setting_change',
+      id,
+      { superseded_by: byRequestId },
+      client
+    )
   }
 }
 
@@ -616,8 +673,8 @@ interface RequestRow {
 
 /**
  * Writes every item of an approved request, or none: a moved version
- * makes the request `stale` and a value that no longer fits its type
- * makes it `failed`. Returns the final status.
+ * makes the request `stale`, and an item the registry no longer allows
+ * (unknown key, level, type, lock) makes it `failed`. Returns the final status.
  */
 async function applyRequest(
   client: QueryClientContract,
@@ -639,7 +696,14 @@ async function applyRequest(
   const versions: { columns: ScopeColumns; key: string; version: number; item: ItemRow }[] = []
   for (const item of items) {
     const entry = registry.has(item.subject_key) ? registry.get(item.subject_key) : null
-    if (!entry || (!item.clears && !isValidValue(entry.type, item.new_value))) {
+    const fault =
+      !entry ||
+      structuralRefusal(entry, item.level, {
+        value: item.new_value,
+        clear: item.clears,
+        locked: item.locked,
+      }) !== null
+    if (fault) {
       await closeRequest(client, requestId, 'failed', null)
       return 'failed'
     }
@@ -730,17 +794,18 @@ async function applyRequest(
 }
 
 /**
- * Applies values from a server command or seeder (demo, staging): no
- * route and no code, since only someone with the server runs it. Still
- * one request with items, history and an audit row of the acting staff
- * member, so every value has its record. Never call it from a request.
+ * Applies values without a route or a code, for callers that have their
+ * own check: a server command or seeder (`server`, demo and staging, only
+ * someone with the server runs it) and the console trial actions
+ * (`trial`, D-459 powers checked by the caller). Still one request with
+ * items, history and an audit row of the acting staff member, so every
+ * value has its record. Returns the request id.
  */
-export async function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
+async function applyDirect(actor: StaffUser, inputs: ChangeInput[], reason: 'server' | 'trial') {
   for (const input of inputs) {
     const entry = entryOf(input.key)
-    if (!input.clear && !isValidValue(entry.type, input.value)) {
-      throw new ChangeRefusedException('invalid_value', entry.key)
-    }
+    const refusal = structuralRefusal(entry, input.target.level, input)
+    if (refusal) throw new ChangeRefusedException(refusal, entry.key)
   }
   const requestId = await staffTransaction(async (client) => {
     const now = new Date()
@@ -750,7 +815,7 @@ export async function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
         status: 'approved',
         origin: 'console',
         proposed_by_staff_id: actor.id,
-        reason: 'server',
+        reason,
         summary: JSON.stringify({}),
         owner_decided_by: actor.id,
         owner_decided_at: now,
@@ -760,7 +825,7 @@ export async function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
       .returning('id')) as { id: number }[]
     for (const input of inputs) {
       const columns = columnsOf(input.target)
-      await supersede(client, input.key, columns, request.id)
+      await supersede(client, actor, input.key, columns, request.id)
       const { version } = await versionOf(client, input.key, columns)
       const entry = registry.get(input.key)
       const current = resolveSetting(entry, await chainRows(client, entry, input.target)).value
@@ -777,11 +842,39 @@ export async function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
         is_open: true,
       })
     }
-    await applyRequest(client, request.id, { approverStaff: actor, approverUserId: null })
+    const status = await applyRequest(client, request.id, {
+      approverStaff: actor,
+      approverUserId: null,
+    })
+    // A version moved by a concurrent write: nothing is kept, the caller tries again.
+    if (status !== 'applied') throw new Error(`Direct apply ended ${status}`)
     return request.id
   })
   settings.clearCache()
   return requestId
+}
+
+/** Values from a server command or seeder. Never call it from a request. */
+export function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
+  return applyDirect(actor, inputs, 'server')
+}
+
+/**
+ * A school's own trial length from the console's "Atur lama" or "Ikut
+ * bawaan" (the school level of `trial.default_days`); `null` clears it.
+ * The caller checks the trial power and limit (D-459, D-481).
+ */
+export function applySchoolTrialDays(actor: StaffUser, schoolId: number, days: number | null) {
+  const target = { level: 'school', schoolId } as const
+  return applyDirect(
+    actor,
+    [
+      days === null
+        ? { key: 'trial.default_days', target, clear: true }
+        : { key: 'trial.default_days', target, value: days },
+    ],
+    'trial'
+  )
 }
 
 /* ----------------------------------------------------------------------

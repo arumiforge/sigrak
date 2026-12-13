@@ -299,9 +299,11 @@ export default class extends BaseSchema {
       `REVOKE UPDATE, DELETE, TRUNCATE ON config_versions FROM ${APP_ROLE}`,
       `REVOKE UPDATE, DELETE, TRUNCATE ON config_versions FROM ${STAFF_ROLE}`,
       // A member reads the school values of their own active schools before a school is
-      // chosen (the trial length of every school a teacher belongs to, trial.ts).
+      // chosen (the trial length of every school a teacher belongs to, trial.ts); only
+      // that key, never an encrypted value.
       `CREATE POLICY setting_values_member_read ON setting_values FOR SELECT TO ${APP_ROLE}
-         USING (level = 'school' AND EXISTS (SELECT 1 FROM school_memberships m
+         USING (level = 'school' AND key = 'trial.default_days' AND value_encrypted IS NULL
+           AND EXISTS (SELECT 1 FROM school_memberships m
            WHERE m.school_id = setting_values.school_id AND m.user_id = app_user_id()
              AND m.status = 'active'))`,
     ]) {

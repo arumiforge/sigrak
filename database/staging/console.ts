@@ -89,6 +89,14 @@ async function seedSettings(ctx: SeedContext) {
   const owner = await staffModel(ctx, 'pemilik')
   await applyFromServer(owner, [
     { key: 'trial.default_days', target: { level: 'global' }, value: 14 },
+    // Each school's own length is the school level of the same setting (D-571).
+    ...ctx.schools
+      .filter((school) => school.trialDays !== null)
+      .map((school) => ({
+        key: 'trial.default_days',
+        target: { level: 'school' as const, schoolId: school.id },
+        value: school.trialDays,
+      })),
   ])
   await setPurposeModels(owner, 'document_short', ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])
   await setPurposeModels(owner, 'document_long', ['gemini-2.5-pro', 'gemini-2.5-flash'])

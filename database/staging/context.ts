@@ -34,6 +34,8 @@ export interface SeededSchool {
   members: SeededMember[]
   /** Teachers (user ids) without a class or subject in the current year. */
   spareTeacherIds: number[]
+  /** The school's own trial length, seeded with the console settings; null follows the default. */
+  trialDays: number | null
   /** academic_years.id per school-year name. */
   yearIds: Map<string, number>
   /** Class ids of the current school year with their grade and homeroom teacher. */

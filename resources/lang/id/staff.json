@@ -463,7 +463,8 @@
         "rejected": "Perubahan pengaturan ditolak",
         "withdrawn": "Usulan perubahan ditarik",
         "stale": "Usulan perubahan usang",
-        "failed": "Perubahan pengaturan gagal"
+        "superseded": "Usulan perubahan diganti oleh pemilik",
+        "failed": "Perubahan pengaturan belum berhasil"
       }
     }
   },

@@ -139,6 +139,10 @@ export default class SettingChangesController {
         ctx.session.flash('success', ctx.i18n.t('configuration.flash.applied'))
         return ctx.response.redirect().toPath(draft.returnTo)
       }
+      if (result.status === 'stale' || result.status === 'failed') {
+        ctx.session.flash('error', ctx.i18n.t('configuration.flash.stale', { count: 1 }))
+        return ctx.response.redirect().toPath(draft.returnTo)
+      }
       ctx.session.flash('success', ctx.i18n.t('configuration.flash.sent'))
       return ctx.response.redirect().toPath(APPROVALS_PATH)
     } catch (error) {
@@ -183,9 +187,13 @@ export default class SettingChangesController {
       const results = await decideAsOwner(staff, ids, { approve: true, code })
       const applied = results.filter((result) => result.status === 'applied').length
       const stale = results.filter((result) => ['stale', 'failed'].includes(result.status)).length
-      ctx.session.flash('success', ctx.i18n.t('configuration.flash.approved', { count: applied }))
+      if (applied > 0) {
+        ctx.session.flash('success', ctx.i18n.t('configuration.flash.approved', { count: applied }))
+      }
       if (stale > 0) {
         ctx.session.flash('error', ctx.i18n.t('configuration.flash.stale', { count: stale }))
+      } else if (applied === 0) {
+        ctx.session.flash('error', ctx.i18n.t('configuration.flash.not_pending'))
       }
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
