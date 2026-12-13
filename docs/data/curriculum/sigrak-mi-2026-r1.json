@@ -1,7 +1,7 @@
 {
   "dataset": "sigrak_curriculum_topics",
   "version_code": "SIGRAK-MI-2026-R1",
-  "status": "draft",
+  "status": "active",
   "scope": "SIGRAK-MI-2026-R1: SIGRAK curriculum for MI, topics (materi pokok/ATP), TP, fokus, and JP",
   "part": "Al-Qur'an Hadis, Akidah Akhlak, Fikih, SKI, and Bahasa Arab",
   "source": {
@@ -12,13 +12,13 @@
     "allocation": "Intrakurikuler JP only: 72 JP per year = 2 JP per week; semester 1 = 18 weeks (36 JP); semester 2 = 18 weeks (36 JP), grade 6 = 14 weeks (28 JP). Kokurikuler JP from KMA 1503/2025 are recorded per grade but belong to the Kokurikuler module, not to these topics."
   },
   "authoring": {
-    "method": "AI-assisted draft from the structured CP text, one Pemahaman Konsep sub-element (Bahasa Arab: Komponen Bahasa theme) per topic, ordered to cover every CP of the phase across its grades. Keterampilan Proses and Keterampilan Bahasa are worked into the TP and fokus rather than given topics of their own. Not yet reviewed.",
+    "method": "AI-assisted draft from the structured CP text, one Pemahaman Konsep sub-element (Bahasa Arab: Komponen Bahasa theme) per topic, ordered to cover every CP of the phase across its grades. Keterampilan Proses and Keterampilan Bahasa are worked into the TP and fokus rather than given topics of their own. Signed off by Pemilik SIGRAK on 2026-12-13 (D-547).",
     "drafted_on": "2026-11-01",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "reviewed_on": null,
-      "notes": null
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-13",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/religion-mi-cp.md) and the owner review sheet docs/drafts/owner-review/P2-10.md (RS-61, D-547): the drafted short-surah order and the SKI fokus Perjanjian Hudaibiyah and Fathu Makkah are kept. Book page numbers stay null until Tim Validasi SIGRAK checks the edition (D-622). Tim Validasi SIGRAK re-checks the set in the console Validator (RS-62)."
     }
   },
   "conventions": [
@@ -37,11 +37,11 @@
       "code": "QH",
       "name": "Al-Qur'an Hadis",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the structured CP (CP sign-off by Tim Validasi still pending), waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK on the CP signed off the same day (D-547, D-622); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -4377,11 +4377,11 @@
       "code": "AA",
       "name": "Akidah Akhlak",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the structured CP (CP sign-off by Tim Validasi still pending), waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK on the CP signed off the same day (D-547, D-622); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -8677,11 +8677,11 @@
       "code": "FIK",
       "name": "Fikih",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the structured CP (CP sign-off by Tim Validasi still pending), waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK on the CP signed off the same day (D-547, D-622); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -12977,11 +12977,11 @@
       "code": "SKI",
       "name": "Sejarah Kebudayaan Islam",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the structured CP (CP sign-off by Tim Validasi still pending), waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK on the CP signed off the same day (D-547, D-622); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -15831,11 +15831,11 @@
       "code": "BAR",
       "name": "Bahasa Arab",
       "curation": {
-        "status": "in_review",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "SIGRAK draft from the structured CP (CP sign-off by Tim Validasi still pending), waiting for Tim Validasi review (D-113, D-364)."
+        "status": "curated",
+        "since": "2026-12-13",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-13",
+        "note": "Curated by Pemilik SIGRAK on the CP signed off the same day (D-547, D-622); Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {

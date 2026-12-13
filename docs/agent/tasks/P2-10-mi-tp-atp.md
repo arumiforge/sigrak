@@ -1,8 +1,11 @@
 # P2-10 — TP and ATP for the five MI Kemenag subjects
 
 - **Phase:** P2
-- **Status:** review
-- **Owner:** p2/p2-01-verify-religion-cp
+- **Status:** done
+- **Tier:** high (curriculum data, D-542)
+- **Owner:** p2/p2-01-verify-religion-cp; sign-off rs/rs-61a-p2-10-signoff (RS-61)
+- **Approver:** owner as `Pemilik SIGRAK` (D-547); Tim Validasi SIGRAK re-checks later (RS-62)
+- **Approving PR:** the RS-61 part a sign-off PR for this set
 - **Depends on:** P2-02 (structured MI CP), P1-08 (MI allocation), P2-09 (same data shape)
 - **Can run in parallel with:** other tasks (touches only its own data file, this file, and this row)
 
@@ -33,6 +36,10 @@ Draft topics (materi pokok/ATP), TP, fokus materi, and JP for Al-Qur'an Hadis, A
 - Do not edit the decision log (`docs/agent/decisions/`, `DECISIONS.md`) or `CONTEXT.md`; list decisions under "Decisions to record" in Result.
 
 ## Result
+
+**Owner sign-off (RS-61, 2026-12-13):** the owner approved the set as `Pemilik SIGRAK` after the D-447 pre-check (`docs/drafts/data-precheck/religion-mi-cp.md`, all flags fixed, fokus re-linked in RS-17) and the review sheet `docs/drafts/owner-review/P2-10.md`. The file (now `sigrak-mi-2026-r1.json`) is `active`, its five subjects `curated`, and the MI CP file `cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json` is signed off too (`extraction.verified`, D-622). Answers: the drafted short-surah order for QH grades 1–4 stays; the SKI fokus Perjanjian Hudaibiyah and Fathu Makkah stay; verses and hadiths stay themes only; Fikih grades 1–2 stay Ibadah only; book page numbers may stay `null` (D-622). Tim Validasi SIGRAK re-checks the content in the console Validator (RS-62).
+
+**Original draft:**
 
 Drafted `docs/data/curriculum/tp-atp-pai-bahasa-arab-mi-2026.json` (version `TPATP-PAI-BA-MI-2026-R1`, `status: draft`).
 
