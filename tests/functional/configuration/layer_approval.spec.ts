@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import i18nManager from '@adonisjs/i18n/services/main'
 import db from '@adonisjs/lucid/services/db'
 import { consoleRequests, decideAsOwner, withdraw } from '#configuration/changes'
 import { settings } from '#configuration/settings'
@@ -187,7 +188,11 @@ test.group('Configuration | layer proposals through the Pemilik (§7.1)', (group
     assert.equal(returned.status, 'returned')
     const after = await layerRequests()
     assert.equal(after[1].status, 'failed')
-    assert.match(after[1].decision_note, /^layers\.errors\./)
+    // The rule's message in Indonesian, never its key, on the request and the returned proposal.
+    const note = i18nManager.locale('id').t('layers.errors.duplicate', { label: 'Kentongan' })
+    assert.notMatch(note, /^layers\./)
+    assert.equal(after[1].decision_note, note)
+    assert.equal(returned.decision_note, note)
     const items = await db
       .connection('owner')
       .from('catalog_items')
