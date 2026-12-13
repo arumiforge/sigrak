@@ -1379,8 +1379,9 @@ Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · `docs/drafts/sp
 Reason: one attendance module for all schools instead of a second app; the first school can start at once.
 
 ### D-601 — Daily status: source, statuses and other attendance kinds
-Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-029, D-522; extends D-523
-- **Source:** a school setting (D-557) says what makes the daily status: the gate scan (default when QR is on) or the wali kelas's daily record (D-029).
+Accepted · 2026-12-13 · RS-78, RS-90 · owner's choice (interview) · changes D-029, D-522; extends D-523
+- **Source:** a school setting (D-557) says what makes the daily status: the gate scan (default when QR is on) or the wali kelas's daily record (D-029). A change of source applies from a date the school picks; earlier dates keep the source they had and are not recounted.
+- **Wali kelas record:** the wali kelas picks from the same six statuses as the gate. A pupil the wali kelas has not marked by the closing time counts as Hadir. Leave and corrections apply with the same priority as at the gate.
 - **Statuses:** Hadir, Terlambat, Izin, Sakit, Dispensasi and Alpa, with "Belum hadir" as a temporary state of today. Alpa shows as "Tanpa keterangan"; the school may rename labels (D-563). Priority as in the pack: approved leave, then correction, then check-in, then nothing.
 - **Face:** face attendance (D-523) is one gate scan method, like QR, a USB scanner or a barcode card.
 - **Per lesson:** attendance per lesson (D-522) stays separate. It never changes the daily status; when it contradicts it (absent from class but Hadir at the gate, or the reverse) the pupil gets the "Perlu diperiksa" mark.
@@ -1388,10 +1389,10 @@ Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-029, 
 Reason: schools without gate stations keep the homeroom record; the gate gives one daily truth for schools that have one.
 
 ### D-602 — School days and gate times
-Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · extends D-380, D-259
+Accepted · 2026-12-13 · RS-78, RS-90 · owner's choice (interview) · extends D-380, D-259
 - **Calendar:** attendance days come from SIGRAK's layered calendar (D-380, D-456) plus holidays that cover one grade or one class, combined with the school's weekly gate pattern (a school setting, D-558). The pattern may differ per grade. The gap between semesters is a calendar holiday.
-- **Exam and event days** are attendance days; the school may mark one event "Tidak wajib hadir". D-259's effective days stay as they are.
-- **Gate times:** check-in and check-out windows, the late limit, closing times and the backdating limit are school settings (D-557) with the pack's values as defaults. Rules per weekday, a special schedule for a date, and a substitute school day are kept from the pack.
+- **Exam, event and "Tanpa pelajaran" days** are attendance days; the school may mark one event "Tidak wajib hadir". D-259's effective days stay as they are.
+- **Gate times:** check-in and check-out windows, the late limit, closing times and the backdating limit are school settings (D-557) with the pack's values as defaults. Rules per weekday, a special schedule for a date, and a substitute school day are kept from the pack; a special schedule covers the whole school or one grade.
 - **Today's change:** a change to today's times takes effect at once, needs a reason, is logged, and notifies the principal.
 - **Recount:** a change in any calendar layer or gate rule recounts the statuses of the dates it touches.
 Reason: one calendar for every module; each school keeps its own gate hours.
@@ -1402,9 +1403,9 @@ The formula is a school setting (D-557). Default: days not "Tanpa keterangan" ÷
 Reason: schools count differently; the default matches the early warning, which leaves out sakit and izin.
 
 ### D-604 — Manual entry, corrections and emergency mode
-Accepted · 2026-12-13 · RS-78 · owner's choice (interview)
+Accepted · 2026-12-13 · RS-78, RS-90 · owner's choice (interview)
 - **Manual entry:** the guru piket (D-610) records a late arrival or a pupil without a card, with a reason, as in the pack.
-- **Corrections:** a school setting decides the flow: default, a reason is enough; the school may require the principal's approval. A correction is never overwritten by a later scan or sync. Every change goes into the attendance log.
+- **Corrections:** a school setting decides the flow: default, a reason is enough; the school may require the principal's approval, and then a waiting correction has no effect until it is approved, like waiting leave. A correction is never overwritten by a later scan or sync. Every change goes into the attendance log.
 - **Emergency mode:** as in the pack, the school switches on emergency mode when the stations fail; teachers tick attendance per class, and it works offline like Di Kelas (D-016). Alpa is not set while emergency mode is on.
 Reason: keeps the pack's safety net and lets each school choose how strict corrections are.
 
@@ -1414,8 +1415,8 @@ A gate device joins a school by a pairing code: the staff member confirms on the
 Reason: no staff password on a shared tablet; a lost device is cut off at once.
 
 ### D-606 — Pupil cards
-Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-522
-The school chooses the card per school: a signed QR (default, D-522), or the old cards with the NISN during a transition. A lost card can be blocked in both modes; a new signed card makes the old one invalid. Card printing is part of the module.
+Accepted · 2026-12-13 · RS-78, RS-90 · owner's choice (interview) · changes D-522
+The school chooses the card per school: a signed QR (default, D-522), or the old cards with the NISN during a transition. A lost card can be blocked in both modes; a new signed card makes the old one invalid. A scan of a blocked card that reaches the server late, from a device that was offline, counts when it was made before the block; a later one is not used and is marked "Perlu diperiksa" for the guru piket. Card printing is part of the module.
 Reason: SMPN 1 Dawe already has printed cards; signed QR is safer for new cards.
 
 ### D-607 — Leave, sick notes and attachments
