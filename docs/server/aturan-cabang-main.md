@@ -8,7 +8,7 @@ Panduan ini untuk pemilik. Isinya cara memasang aturan wajib (ruleset) di cabang
 
 | Pengaturan | Nilai | Alasan |
 |---|---|---|
-| Wajib lewat PR | Ya, **0** persetujuan wajib | Pemilik dan developer memakai satu akun GitHub, jadi persetujuan ditulis di bagian *Review* PR (D-541) |
+| Wajib lewat PR | Ya, **0** persetujuan wajib | Pemilik dan pengembang memakai satu akun GitHub, jadi persetujuan ditulis di bagian *Review* PR (D-541) |
 | Pemeriksaan wajib | `Lint, typecheck, test, build`, `Secret scan (gitleaks, whole history)`, `Dependency scan (Trivy, lock files)`, `check` (Commit policy) | CI dan aturan commit harus hijau sebelum digabung |
 | Cabang harus terbaru | Ya | Beberapa sesi bekerja bersamaan; PR diuji ulang di atas `main` terbaru |
 | Force push | Diblokir | Riwayat `main` tidak boleh ditulis ulang |

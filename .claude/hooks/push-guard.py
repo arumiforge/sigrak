@@ -8,7 +8,7 @@ reads each git and gh command and:
            --all, and merges through gh api (pull merge, auto-merge, writes to refs/heads/main);
   asks     before a command that changes files under docs/sources/.
 The normal flow stays open: pushing a task branch, `git push -u origin <branch>`, opening and editing PRs with gh api.
-It is a guardrail, not a wall: a command hidden in a script file is not read. Exit code 2 refuses and shows the reason.
+It is a guardrail, not a wall: commands hidden in script files, variables or aliases are not read. Exit code 2 refuses and shows the reason.
 """
 import json
 import os
@@ -42,7 +42,8 @@ def ask(reason):
 
 def segments(command):
     """Split a shell line into simple commands (on ; && || | & newlines and $( ), keeping quotes."""
-    lexer = shlex.shlex(command.replace("$(", " ; ").replace("`", " ; "), posix=True, punctuation_chars=";&|()\n")
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
+    lexer.whitespace = " \t\r"  # a newline ends a command, so it is punctuation here, not whitespace
     lexer.whitespace_split = True
     lexer.commenters = ""
     words, out = [], []
@@ -61,20 +62,43 @@ def segments(command):
     return out
 
 
+KEYWORDS = ("if", "then", "else", "elif", "do", "while", "until", "{", "}", "!", "env", "sudo", "command", "exec",
+            "nohup", "nice", "time", "stdbuf")
+
+
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+
+
+def strip_heredocs(line):
+    """A here-document body is data (a file, a script for python3), so it is dropped; a body fed to a shell is
+    kept as commands."""
+    def keep_or_drop(m):
+        before = line[:m.start()].rsplit("\n", 1)[-1]
+        if re.search(r"\b(?:bash|sh|zsh|dash)\s*(?:-\w+\s*)*$", before):
+            return m.group(3) + "\n" + m.group(4) + "\n"
+        return m.group(3) + "\n"
+    return HEREDOC.sub(keep_or_drop, line)
+
+
 def strip_prefix(words):
-    """Drop env assignments and wrappers (env, sudo, command, exec, nohup, timeout N, bash -c is read separately)."""
-    i = 0
+    """Drop env assignments, shell keywords and wrappers; returns (words, via_xargs). bash -c and eval are read apart."""
+    i, via_xargs = 0, False
     while i < len(words):
         w = words[i]
-        if re.match(r"^\w+=", w) or w in ("env", "sudo", "command", "exec", "nohup", "nice", "time", "stdbuf"):
+        if re.match(r"^\w+=", w) or w in KEYWORDS:
             i += 1
+        elif w == "xargs":
+            via_xargs = True
+            i += 1
+            while i < len(words) and words[i].startswith("-"):
+                i += 1
         elif w == "timeout" and i + 1 < len(words):
             i += 2
         elif w.startswith("-") and i > 0 and words[i - 1] in ("env", "sudo", "nice", "stdbuf"):
             i += 1
         else:
             break
-    return words[i:]
+    return words[i:], via_xargs
 
 
 def current_branch(directory):
@@ -90,7 +114,7 @@ def ref_is_main(ref):
     return ref in (PROTECTED, f"refs/heads/{PROTECTED}", f"heads/{PROTECTED}")
 
 
-def check_git(words, cwd):
+def check_git(words, cwd, via_xargs=False):
     i, directory = 1, cwd
     while i < len(words) and words[i].startswith("-"):
         opt = words[i]
@@ -102,6 +126,8 @@ def check_git(words, cwd):
             i += 1
     if i >= len(words) or words[i] != "push":
         return
+    if via_xargs:
+        refuse("a push through xargs takes its arguments from input that cannot be read")
     args, positional, j = words[i + 1:], [], 0
     while j < len(args):
         a = args[j]
@@ -119,28 +145,36 @@ def check_git(words, cwd):
     for spec in refspecs:
         if spec.startswith("+"):
             refuse(f"`{spec}` is a force push")
+        if "*" in spec:
+            refuse(f"`{spec}` is a wildcard refspec that can reach main")
         src, colon, dst = spec.partition(":")
         if ref_is_main(dst) or (not colon and ref_is_main(src)):
             refuse("pushing to main")
-        if not colon and src == "HEAD" and current_branch(directory) == PROTECTED:
+        if not colon and src in ("HEAD", "@") and current_branch(directory) == PROTECTED:
             refuse("pushing to main (HEAD is main)")
-    if not refspecs and current_branch(directory) == PROTECTED:
+    if not refspecs and "--tags" not in args and current_branch(directory) == PROTECTED:
         refuse("a bare push from main pushes to main")
 
 
 def check_gh(words):
+    if words[1:3] == ["pr", "merge"]:
+        refuse("merging is the owner's step")
     if len(words) < 2 or words[1] != "api":
         return
     text = " ".join(words[2:])
     put = re.search(r"(?:-X|--method)[\s=]*PUT\b", text, re.I)
     if (put and re.search(r"pulls/\d+/(?:merge|ccr/auto_merge)\b", text)) or re.search(
-            r"\bmergePullRequest\b|\benablePullRequestAutoMerge\b", text):
+            r"\b(?:mergePullRequest|enablePullRequestAutoMerge|mergeBranch|createCommitOnBranch|updateRefs?|deleteRef)\b", text):
         refuse("merging is the owner's step")
     if re.search(r"git/refs/heads/" + PROTECTED + r"\b", text) and re.search(
             r"(?:-X|--method)[\s=]*(?:PATCH|DELETE|POST|PUT)\b", text, re.I):
         refuse("writing the main ref through the API")
     if re.search(r"repos/[^/\s]+/[^/\s]+/merges\b", text):
         refuse("merging into a branch through the API")
+    if re.search(r"/contents/", text) and re.search(r"(?:-X|--method)[\s=]*(?:PUT|DELETE)\b", text, re.I):
+        branch = re.search(r"\bbranch=(\S+)", text)
+        if not branch or ref_is_main(branch.group(1)):
+            refuse("the contents API commits to main unless branch= names a task branch")
 
 
 def main():
@@ -152,20 +186,30 @@ def main():
         return
     command = (data.get("tool_input") or {}).get("command") or ""
     cwd = data.get("cwd") or os.getcwd()
-    pending = [command]
+    pending, seen = [command], set()
     while pending:
         line = pending.pop()
+        if line in seen:
+            continue
+        seen.add(line)
+        line = strip_heredocs(line)
+        # Command substitutions run even inside double quotes (not inside single quotes): read them as commands.
+        unquoted = re.sub(r"'[^']*'", "''", line)
+        pending += re.findall(r"\$\(([^()]*)\)", unquoted) + re.findall(r"`([^`]*)`", unquoted)
         for words in segments(line):
-            words = strip_prefix(words)
+            words, via_xargs = strip_prefix(words)
             if not words:
                 continue
             name = os.path.basename(words[0])
-            if name in ("bash", "sh", "zsh", "dash") and "-c" in words[1:]:
-                k = words.index("-c")
+            shell_c = [k for k, w in enumerate(words[1:], 1) if re.match(r"^-\w*c\w*$", w)]
+            if name in ("bash", "sh", "zsh", "dash") and shell_c:
+                k = shell_c[0]
                 if k + 1 < len(words):
                     pending.append(words[k + 1])
+            elif name == "eval":
+                pending.append(" ".join(words[1:]))
             elif name == "git":
-                check_git(words, cwd)
+                check_git(words, cwd, via_xargs)
             elif name == "gh":
                 check_gh(words)
     if SOURCES in command and FILE_WRITE.search(command):

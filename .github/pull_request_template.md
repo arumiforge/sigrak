@@ -39,4 +39,5 @@ High: the qa and security reports, then the human of the area confirms below.
 - **Reviewed commit:** <!-- sha -->
 - **qa:** <!-- verdict and findings -->
 - **security:** <!-- high tier only -->
+- **Data pre-check:** <!-- business-analyst, data sets only (D-447); otherwise "—" -->
 - **Approval:** <!-- high tier, e.g. "Developer: approved at <sha>" -->
