@@ -220,7 +220,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 
 - An usulan may carry `starts_at` (date and time, shown in WIB; stored in UTC). Approved earlier → `scheduled`; a minute job (`ApplyScheduledChanges`, `default` queue) applies it at `starts_at`.
 - Approved after `starts_at` → applies on approval. A scheduled request can be withdrawn by the proposer or Pemilik until it applies; that is logged.
-- `starts_at` must lie in the future. A scheduled request is still open (§7.4): a second usulan on the same setting and target is refused until it applies or is withdrawn; Pemilik's own change supersedes it. At apply time `base_version` is checked as for any request (D-573).
+- `starts_at` must lie in the future and at most 12 months ahead. A scheduled request is still open (§7.4): a second usulan on the same setting and target is refused until it applies or is withdrawn; Pemilik's own change supersedes it. At apply time `base_version` and the rules are checked as for any request, and for a request nobody approved also the proposer's account, powers and area; a failure closes it as `failed` (D-573).
 - Typical use: semester start (D-560), a feature rollout date.
 
 ## 11. Audit and the school's log
