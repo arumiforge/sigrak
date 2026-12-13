@@ -15,7 +15,7 @@ Reason: owner's concept message and interview.
 
 ### D-010 — Users and access
 Accepted · 2026-10-30
-Roles: teacher (class/subject), principal, school operator, supervisor (read-only over supervised schools), internal staff (separate console and guard). Students are records, never users. Every page needs login; only login, invitation acceptance, and password reset are reachable without a session. No public pages or share links.
+Roles: teacher (class/subject), principal, school operator, supervisor (read-only over supervised schools), Guru BK, Guru piket and Wakil kepala (D-522, D-610), internal staff (separate console and guard). Students are records, never users (until RS-67, D-554). Staff sign in with an email or a username (D-611). Every page needs login; only login, invitation acceptance, and password reset are reachable without a session. No public pages or share links.
 Reason: owner's concept message and interview.
 
 ### D-011 — How games reach students
@@ -84,8 +84,8 @@ Students take the practice exam on a separate exam site (own subdomain and guard
 Reason: owner's choice. Also keeps Gemini's under-18 restriction away from the student-facing part.
 
 ### D-029 — Attendance: daily record, per lesson and QR from the first SMP/MTs release
-Accepted · 2026-12-13 · RS-64 · owner's decision; per-lesson and QR attendance per D-522, face attendance per D-523
-One daily attendance record per student, taken by the homeroom teacher. Per-lesson attendance next to the daily record and QR attendance ship in the first SMP/MTs release, open to every level (D-522). The detailed design (events, "belum diperiksa", late flag, corrections with approver, duty view) is RS-47's.
+Accepted · 2026-12-13 · RS-64, RS-78 · owner's decision; per-lesson and QR attendance per D-522, face attendance per D-523, gate attendance per D-600…D-614
+One daily attendance status per student: from the homeroom teacher's record, or from the gate scan where the school uses gate stations (D-601). Per-lesson attendance next to the daily record and QR attendance ship in the first SMP/MTs release, open to every level (D-522). Daily and QR attendance are built by the RS-78 build tasks; the per-lesson and face design is RS-47's.
 Reason: owner's decision; D-522 brought per-lesson attendance forward.
 
 ### D-031 — Letterhead is an uploaded image
@@ -274,12 +274,12 @@ Reason: school connections drop, and the IFP can run without internet.
 
 ### D-182 — Invitation links and who invites whom
 Accepted · 2026-11-07 · P5-03b · exception to TEN-2
-The `invitations` table stores only a SHA-256 hash of the mailed token. A link is valid for 7 days. Sending an invitation again to the same school, email, and role renews the open one with a new token instead of adding a row. In the school app, only the operator invites, and only teachers. Tim SIGRAK invites any role from the staff console, usually the first operator or principal. The data model has no staff inviter, so `invited_by` (users) is nullable and `invited_by_staff_id` (staff_users) records console invitations. The token, compared in constant time, is what authorizes it. An unknown, used, or expired link shows one neutral page. `school_memberships` gets a `public_id`, so the role switch never puts a bigint id in props (DB-11).
+The `invitations` table stores only a SHA-256 hash of the mailed token. A link is valid for 7 days. Sending an invitation again to the same school, email, and role renews the open one with a new token instead of adding a row. In the school app, only the operator invites, and only teachers. Email invitations are one of three ways to create an account, next to a WhatsApp invitation link and a username with an initial password (D-611). Tim SIGRAK invites any role from the staff console, usually the first operator or principal. The data model has no staff inviter, so `invited_by` (users) is nullable and `invited_by_staff_id` (staff_users) records console invitations. The token, compared in constant time, is what authorizes it. An unknown, used, or expired link shows one neutral page. `school_memberships` gets a `public_id`, so the role switch never puts a bigint id in props (DB-11).
 Reason: no default passwords (D-010), no stored usable tokens, and a link that reveals nothing about other schools.
 
 ### D-183 — School account password and email rules
-Accepted · 2026-11-07 · P5-03b
-School account passwords need at least 8 characters with letters and numbers. (Staff keep 12 characters, from P5-03a.) Failed sign-ins are counted per email and IP: after 5 failures there is a 1-minute wait. A reset request gets the same answer whether or not the email exists. The email shown on Akun is read-only, and changing it goes through Tim SIGRAK for now. Accepting an invitation marks the email as verified.
+Accepted · 2026-12-13 · P5-03b, RS-78
+School account passwords follow D-612: a minimum length Pemilik sets (default 8) and a check against common passwords. (Staff keep 12 characters, from P5-03a.) Failed sign-ins are counted per email and IP: after 5 failures there is a 1-minute wait. A reset request gets the same answer whether or not the email exists. The email shown on Akun is read-only, and changing it goes through Tim SIGRAK for now. Accepting an invitation marks the email as verified.
 Reason: the email is both the sign-in name and the invitation address, so changing it needs a verified flow that v1 does not have yet.
 
 ### D-184 — Supervisor accounts come with the supervisor portal
@@ -304,7 +304,7 @@ Reason: these extend the CP → RPM → jurnal → asesmen → rapor chain no co
 
 ### D-215 — Homeroom features accepted; parent messages as plain WhatsApp links
 Accepted · 2026-11-08 · P4-04 · owner's choice
-In scope: early absence warning (H2), kenaikan kelas meeting sheet and berita acara (H3), grade 6 graduation with SKL and ijazah data (H4), home visits and light health data (H7, H8), and messages to parents (H6). Parent messages are ready text opened in the teacher's own WhatsApp through a plain `wa.me` link: no WhatsApp API, no links into SIGRAK, and a contact log. A fuller parent channel is later. Health data is sensitive: never sent to AI, visible to the class's teachers, operator, and principal only.
+In scope: early absence warning (H2), kenaikan kelas meeting sheet and berita acara (H3), grade 6 graduation with SKL and ijazah data (H4), home visits and light health data (H7, H8), and messages to parents (H6). Parent messages are ready text opened in the teacher's own WhatsApp through a plain `wa.me` link: no WhatsApp API, no links into SIGRAK, and a contact log. A fuller parent channel is later; attendance messages follow D-608 (a WhatsApp gateway later, with parents' consent). Health data is sensitive: never sent to AI, visible to the class's teachers, operator, and principal only.
 Reason: owner's choice; keeps D-010 (no parent accounts, no public links).
 
 ### D-216 — Ekstrakurikuler and Pramuka early in v1
@@ -594,12 +594,12 @@ Reason: matches the rapor term (ketidakhadiran) and the 2025 assessment guide.
 
 ### D-303 — Attendance recap per period and early warning
 Accepted · 2026-11-09 · P5-07 · owner's choice, details D-215 (H2)
-Kehadiran has a recap per week, month, and semester (print and Excel, D-150). The early warning has two triggers, both changeable or switchable off by the school: days without explanation (tanpa keterangan) bring attendance below 90% in a calendar month (sakit and izin are not counted), and 3 consecutive school days absent without explanation. A flag shows on the wali kelas's Hari Ini and to the principal, with a suggested action (call via H6, home visit H7).
+Kehadiran has a recap per week, month, and semester (print and Excel, D-150). The percentage uses the school's formula (D-603). The early warning has two triggers, both changeable or switchable off by the school: days without explanation (tanpa keterangan) bring attendance below 90% in a calendar month (sakit and izin are not counted), and 3 consecutive school days absent without explanation. A flag shows on the wali kelas's Hari Ini and to the principal, with a suggested action (call via H6, home visit H7).
 Reason: a percentage rule as the owner prefers, plus a consecutive-days rule that catches a sudden drop.
 
 ### D-304 — Kenaikan and mutasi are drafts until set
 Accepted · 2026-11-09 · P5-08 (kenaikan), P5-09 (mutasi) · owner's choice
-Kenaikan (naik, tinggal, lulus) and mutasi (masuk, keluar, pindah rombel) are saved as drafts that can be edited and printed; the kenaikan draft feeds the H3 meeting sheet. Nothing changes (enrolments, piket, savings) until *Tetapkan*. "Tandai semua naik/lulus" works on the draft.
+Kenaikan (naik, tinggal, lulus) and mutasi (masuk, keluar, pindah rombel) are saved as drafts that can be edited and printed; the kenaikan draft feeds the H3 meeting sheet. Nothing changes (enrolments, piket, savings) until *Tetapkan*, which takes an effective date and recounts attendance from it; the reason "Salah input" removes the pupil from all recaps (D-614). "Tandai semua naik/lulus" works on the draft.
 Reason: the decision comes from the dewan guru meeting; a draft avoids moving students by mistake.
 
 ### D-306 — Class inventory is the room view of school inventory
@@ -763,8 +763,8 @@ Teacher-side AI makes instruments, tags misconceptions, and drafts feedback from
 Reason: saves teachers' checking time while staying inside the Gemini terms and UU PDP.
 
 ### D-348 — GPK is a teacher assignment
-Accepted · 2026-11-09 · P4-18 · owner's choice (AQ5)
-A guru pendamping khusus is a teacher assigned to certain students, not a new school role. School roles stay teacher, principal, operator, supervisor.
+Accepted · 2026-12-13 · P4-18, RS-78 · owner's choice (AQ5)
+A guru pendamping khusus is a teacher assigned to certain students, not a new school role. School roles are teacher, principal, operator, supervisor, plus Guru BK (D-522) and Guru piket and Wakil kepala (D-610) from the Profil Jenjang.
 Reason: keeps school roles simple.
 
 ### D-350 — Sensitive assessment results follow the health-data rule
@@ -1170,7 +1170,7 @@ Reason: the owner wants SIGRAK's direction clear now, not only SD/MI; one system
 
 ### D-522 — Level features in the first SMP/MTs release, open to every level
 Accepted · 2026-12-07 · RS-44 · owner's choice · extends D-029, D-211, D-356
-- **In the first release:** Kehadiran by QR (signed QR on the pupil card, scanned by a school device, offline-first and sent in batches like D-016), Kehadiran per lesson next to the daily record of D-029, poin tata tertib (violations and recognition, linked to Budaya Sekolah Aman, K8, and to BK), Bimbingan Konseling, and face attendance (D-523).
+- **In the first release:** Kehadiran by QR (signed QR on the pupil card or, during a transition, the old NISN card, D-606; scanned by a paired gate device, D-605; offline-first and sent in batches like D-016), Kehadiran per lesson next to the daily record of D-029, poin tata tertib (violations and recognition, linked to Budaya Sekolah Aman, K8, and to BK), Bimbingan Konseling, and face attendance (D-523).
 - **Every level:** the features are general; the SMP/MTs profiles switch them on by default, and SD/MI schools may switch them on through school settings or add-ons (D-211). UI words follow D-382 (kehadiran, not absensi).
 - **BK access:** a Guru BK role (from the Profil Jenjang). Counselling records are read by the responsible Guru BK and the principal only; the homeroom teacher or other teachers see only a summary the Guru BK shares for that case. Every read is in the audit log. Pengawas and SIGRAK staff never see the content (counts and status at most). Counselling data never goes into an AI prompt (D-036).
 Reason: SMP/MTs schools expect these features; keeping them general avoids level checks in code.
@@ -1367,3 +1367,98 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-72 · fills gaps i
 - **Single entries:** one `locale.timezone` (global, Pemilik-only, Asia/Jakarta, D-165) read by every module; one `privacy.small_count_limit` (Pemilik-only, locked, D-437) read by the server and the map legend; one `lists.page_size` with a user level; toast and undo durations global with a user level; trial length global and per school (D-459); retention periods other than legal floors use `settings.manage` with Pemilik's approval.
 - **Unset values:** quotas and amounts no decision fixes ship as "no cap" or the current code value, listed for the owner to set before launch; teacher AI quotas default to no cap (own keys, D-023); every feature, self sign-up and help requests included, gets a switch (D-559); prices in UI text come from the price settings.
 Reason: the inventory raised these points; the build tasks RS-73…RS-77 need a safe rule for each until the owner confirms.
+
+### D-600 — Kehadiran harian from Spensada: place, schedule, scope and plan
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · `docs/drafts/spensada-mapping.md`
+- **Place:** the Spensada pack (`docs/sources/spensada/`) becomes SIGRAK's Kehadiran harian module for every school, with gate stations and QR scans; SMPN 1 Dawe is the first school. The separate Spensada app is not continued, and its data is not migrated: the school starts fresh in SIGRAK.
+- **Schedule:** the first R5 slice after the configuration tasks (D-566), before RS-62 and P5-04; it needs RS-45 for grades 7–9. The build tasks are RS-90…RS-100 in `BACKLOG.md`.
+- **Scope:** all of the pack's R1–R3 in the first release, except the WhatsApp gateway (D-608) and the public page (D-609), which come later.
+- **Plan:** gate attendance is in the base plan; pupil photos, the flyer and later the WhatsApp gateway may be add-ons. Which features are core and which are add-ons stays changeable from the console (D-559).
+- **Brand:** the PRIMA name and logo are dropped; the school uploads its own logo in its profile (D-031).
+- **Pilot:** part of the 90-day Kudus pilot (RS-66, D-552); the school uses it fully once the trial passes, with no paper record in parallel.
+Reason: one attendance module for all schools instead of a second app; the first school can start at once.
+
+### D-601 — Daily status: source, statuses and other attendance kinds
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-029, D-522, D-523
+- **Source:** a school setting (D-557) says what makes the daily status: the gate scan (default when QR is on) or the wali kelas's daily record (D-029).
+- **Statuses:** Hadir, Terlambat, Izin, Sakit, Dispensasi and Alpa, with "Belum hadir" as a temporary state of today. Alpa shows as "Tanpa keterangan"; the school may rename labels (D-563). Priority as in the pack: approved leave, then correction, then check-in, then nothing.
+- **Face:** face attendance (D-523) is one gate scan method, like QR, a USB scanner or a barcode card.
+- **Per lesson:** attendance per lesson (D-522) stays separate. It never changes the daily status; when it contradicts it (absent from class but Hadir at the gate, or the reverse) the pupil gets the "Perlu diperiksa" mark.
+- **Split with RS-47:** daily and QR attendance are built by the RS-78 build tasks; RS-47 keeps per-lesson attendance, face attendance, poin tata tertib and BK.
+Reason: schools without gate stations keep the homeroom record; the gate gives one daily truth for schools that have one.
+
+### D-602 — School days and gate times
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · extends D-380, D-259
+- **Calendar:** attendance days come from SIGRAK's layered calendar (D-380, D-456) plus holidays that cover one grade or one class, combined with the school's weekly gate pattern (a school setting, D-558). The pattern may differ per grade. The gap between semesters is a calendar holiday.
+- **Exam and event days** are attendance days; the school may mark one event "Tidak wajib hadir". D-259's effective days stay as they are.
+- **Gate times:** check-in and check-out windows, the late limit, closing times and the backdating limit are school settings (D-557) with the pack's values as defaults. Rules per weekday, a special schedule for a date, and a substitute school day are kept from the pack.
+- **Today's change:** a change to today's times takes effect at once, needs a reason, is logged, and notifies the principal.
+- **Recount:** a change in any calendar layer or gate rule recounts the statuses of the dates it touches.
+Reason: one calendar for every module; each school keeps its own gate hours.
+
+### D-603 — Attendance percentage
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-303
+The formula is a school setting (D-557). Default: days not "Tanpa keterangan" ÷ school days, so sick and leave days do not lower the percentage. Recaps, the early warning (D-303) and exports use the school's formula and print which one applies.
+Reason: schools count differently; the default matches the early warning, which leaves out sakit and izin.
+
+### D-604 — Manual entry, corrections and emergency mode
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview)
+- **Manual entry:** the guru piket (D-610) records a late arrival or a pupil without a card, with a reason, as in the pack.
+- **Corrections:** a school setting decides the flow: default, a reason is enough; the school may require the principal's approval. A correction is never overwritten by a later scan or sync. Every change goes into the attendance log.
+- **Emergency mode:** as in the pack, the school switches on emergency mode when the stations fail; teachers tick attendance per class, and it works offline like Di Kelas (D-016). Alpa is not set while emergency mode is on.
+Reason: keeps the pack's safety net and lets each school choose how strict corrections are.
+
+### D-605 — Gate stations
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview)
+A gate device joins a school by a pairing code: the staff member confirms on their own phone, and the device gets a scan-only session. It can be revoked from the school settings; how long a pairing lasts is a school setting. A device holds no staff account and opens no other page. The server recalculates every status from the scan time and its own rules; the device's answer is only feedback.
+Reason: no staff password on a shared tablet; a lost device is cut off at once.
+
+### D-606 — Pupil cards
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-522
+The school chooses the card per school: a signed QR (default, D-522), or the old cards with the NISN during a transition. A lost card can be blocked in both modes; a new signed card makes the old one invalid. Card printing is part of the module.
+Reason: SMPN 1 Dawe already has printed cards; signed QR is safer for new cards.
+
+### D-607 — Leave, sick notes and attachments
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · extends D-554
+- **Entry:** at first, staff enter izin, sakit and dispensasi; there are no pupil accounts. Once RS-67 allows it, the "Murid & orang tua" account (D-554) may send requests, signing in with a username that is not the NISN.
+- **Attachments:** who opens a leave attachment is a school setting. Strict default: wali kelas, operator, principal and Guru BK; the school may add guru piket and wakil kepala. Every opening is logged. Files are private and stored in Indonesia (D-484).
+Reason: leave stays the school's decision; sick notes are health data.
+
+### D-608 — Messages to parents: wa.me now, gateway later
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · extends D-215
+In the first release the module builds message lists (absent today, late, no check-out) that staff send through plain `wa.me` links (D-215). A WhatsApp gateway comes later as an integration in the panel, switchable per school (D-559), and sends only to parents who agreed. The parent number is stored as `+628…`, masked in lists and never logged.
+Reason: no outside service before the pilot; parents' consent before automatic messages.
+
+### D-609 — Public attendance page later
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · keeps D-010
+Attendance is seen inside the app only for now. A public page with school totals only (no names, small counts hidden, D-437) may come later behind a switch (D-559).
+Reason: D-010 has no public pages; school totals can come once the switch exists.
+
+### D-610 — School roles Guru piket and Wakil kepala
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-348
+Two new school roles come from the Profil Jenjang: Guru piket and Wakil kepala. Their default powers follow the pack's permission matrix (`docs/sources/spensada/docs/02-user-roles-and-permissions.md`); the school may change them in the power matrix (D-559, RS-74). "Piket" for pupils' duty rosters (D-297) stays a separate term.
+Reason: SMP gates need a duty teacher, and deputies read the recaps.
+
+### D-611 — Ways to create a staff account
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-182, D-010
+Three ways: an email invitation (D-182), an invitation link sent through WhatsApp, and a username with an initial password. A school setting lists the allowed ways (default all three); the operator picks one for each account. An initial password must be changed at the first sign-in. Username sign-in works for every school role, principal and operator included. Pupils stay records (D-010) until RS-67.
+Reason: not every teacher reads email; the school chooses what works.
+
+### D-612 — Sessions and passwords for school accounts
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · changes D-183, values for D-570
+- **Sessions:** school staff are signed out after 8 hours without activity and after 7 days at most; the console after 60 minutes. Gate devices follow their pairing (D-605). These are the defaults of the global, Pemilik-only session settings (D-570).
+- **Passwords:** a minimum length that Pemilik sets (default 8) and a check against common passwords; no rule on letters and digits.
+Reason: teachers sign in once a working day; common-password checks protect better than composition rules.
+
+### D-613 — Pupil photos
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · separate from D-523
+Photos are allowed behind a switch (D-559). They are stored in Indonesia (D-484), resized and stripped of metadata, and shown only to staff who may see the pupil. A gate device may cache them only for a while and encrypted. They are deleted when the pupil leaves. They are never used for face matching, and face data (D-523) never comes from them.
+Reason: the gate screen shows the face for a visual check; children's data needs these limits.
+
+### D-614 — Pupil data in the module: import, leaving, custom columns, wali kelas history
+Accepted · 2026-12-13 · RS-78 · owner's choice (interview) · extends D-304
+- **Import:** a SIGRAK Excel import that adds and updates pupils (D-150), built in this module; Dapodik (P4-01) comes later.
+- **Leaving:** the D-304 draft and *Tetapkan* flow with an effective date, recounting from that date. A new reason "Salah input" removes the pupil from all recaps. Enrolments carry start and end dates so class lists per date work.
+- **Custom columns:** the school adds its own pupil columns (text, number, date, choice) in its settings. Religion, health and other sensitive data stay built-in columns with their rules (D-036, D-215). Tim SIGRAK controls the switch and the maximum number of columns, which may differ per school. Default: on, at most 5.
+- **Wali kelas history:** a school setting; by default a wali kelas sees a pupil's attendance only for the time the pupil is in their class.
+Reason: the school's own data first; sensitive data stays under SIGRAK's rules.
