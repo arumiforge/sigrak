@@ -1,0 +1,746 @@
+{
+  "dataset": "curriculum_structure_smp",
+  "version_code": "STRUKTUR-SMP-PERMENDIKDASMEN-13-2025",
+  "status": "draft",
+  "task": "RS-46",
+  "level": "SMP/MTs",
+  "phases": [
+    "D"
+  ],
+  "note": "SMP/MTs part of Permendikdasmen 13/2025 (amends Permendikbudristek 12/2024): Lampiran II C, the JP allocation tables for kelas VII-VIII (Tabel 6) and kelas IX (Tabel 7) with their footnotes, and the nine general explanations of the SMP/MTs structure. Companion of the SD/MI file curriculum-structure-permendikdasmen-13-2025.json, which holds the amended articles, kerangka dasar, profile dimensions and kokurikuler rules that bind every level. SIGRAK may use it as the national source for SMP subject lists, JP per grade, kokurikuler time and Koding dan Kecerdasan Artifisial as an elective once Tim Validasi has checked it. MTs takes its structure from KMA 450/2024 as amended by KMA 1503/2025 (docs/data/curriculum/mts-allocation-kma-1503-2025.json, D-620).",
+  "source": {
+    "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Republik Indonesia Nomor 13 Tahun 2025 tentang Perubahan atas Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 12 Tahun 2024 tentang Kurikulum pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+    "number": "13 Tahun 2025",
+    "issued_by": "Menteri Pendidikan Dasar dan Menengah Republik Indonesia (Abdul Mu'ti)",
+    "issued_on": "2025-07-11",
+    "promulgated_on": "2025-07-15",
+    "gazette": "Berita Negara Republik Indonesia Tahun 2025 Nomor 503",
+    "amends": "Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 12 Tahun 2024 (Berita Negara Republik Indonesia Tahun 2024 Nomor 172)",
+    "year": 2025,
+    "file": "docs/sources/Permendikdasmen_No_13_Tahun_2025_Perubahan_Permendikbudristek_12_2024_Kurikulum.pdf",
+    "sha256": "2fab2e91fc07efd3243b83c6bec383b6997083079fcada9b13359f4aff357325",
+    "pages_total": 75,
+    "copy_type": "SALINAN (certified copy from jdih.kemendikdasmen.go.id)",
+    "section": "Lampiran II C. Struktur Kurikulum Sekolah Menengah Pertama, Madrasah Tsanawiyah, atau Bentuk Lain yang Sederajat, Tabel 6-7 and the explanations after Tabel 7",
+    "pages": [
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "pages_note": "All page refs are PDF page numbers; printed page = PDF page minus 6 in Lampiran II (PDF 22 = printed -16-, PDF 26 = printed -20-)."
+  },
+  "extraction": {
+    "method": "Text from pdftotext -layout (born-digital PDF, clean text layer), structured by hand; Tabel 6-7 compared cell by cell with page images rendered at 110 dpi; row totals, required-subject sums and both combined total rows recomputed against the printed rows (sum_check in each table, computed by the build script, not typed).",
+    "date": "2026-12-13",
+    "structured": true,
+    "verified": false,
+    "verify_by": "D-447 pre-check (RS-46 part d, separate run), then Tim Validasi SIGRAK reviews the flagged rows against the cited pages before any import (D-113, D-547).",
+    "checked_against_images": [
+      22,
+      23,
+      24,
+      25
+    ],
+    "skipped": [
+      "Amended body articles, kerangka dasar, dimensi profil lulusan, kokurikuler and ekstrakurikuler rules: already in curriculum-structure-permendikdasmen-13-2025.json and they bind SMP too; only the SMP-specific Pasal 32 huruf b phase-in is repeated under transition.",
+      "Lampiran II G. Struktur Kurikulum SMPLB/MTsLB, Tabel 21-23 (pp. 49-56): out of scope for RS-46 part a.",
+      "Lampiran II B (SD/MI) and D onward (SMA/MA, SMK/MAK, SLB, kesetaraan)."
+    ],
+    "conventions": [
+      "Keys are English snake_case; text values are quoted in Indonesian as printed (light whitespace/hyphenation cleanup only).",
+      "JP numbers are per school year as printed; '-' in a kokurikuler cell is stored as 0.",
+      "intrakurikuler_per_week and kokurikuler_per_week_equivalent are derived (JP per year / weeks_per_year), not printed. The decree states kokurikuler as an annual allocation (Pasal 19), so the weekly kokurikuler figure is only an equivalent.",
+      "The six Pendidikan Agama rows share one merged cell in both tables; they are stored as one subject with variants.",
+      "Seni, Budaya, dan Prakarya lists eight options in the table; stored as one subject with options (one per student, footnote b).",
+      "group: required = Mata Pelajaran Wajib; elective = Mata Pelajaran Pilihan; muatan_lokal = Muatan Lokal row (printed below Koding dan Kecerdasan Artifisial, outside the 'Mata Pelajaran Pilihan' heading row).",
+      "Footnote letters are the same in Tabel 6 and 7 (a agama, b seni/prakarya, c Koding dan Kecerdasan Artifisial, d Muatan Lokal); each table keeps its own footnotes map because the JP figures differ."
+    ]
+  },
+  "transition": {
+    "smp_mts": {
+      "text": "Satuan Pendidikan yang menggunakan struktur Kurikulum sebagaimana dimaksud dalam Pasal 6 huruf b, huruf c, huruf f, dan huruf g dapat menerapkan Kurikulum sebagaimana tercantum pada Peraturan Menteri ini secara bertahap mulai dari kelas I, kelas IV, dan kelas VII atau secara serentak pada seluruh kelas",
+      "summary": "SMP/MTs is Pasal 6 huruf c: phase in from kelas VII, or all grades at once.",
+      "phase_in_start_grades_smp": [
+        7
+      ],
+      "alternative": "serentak pada seluruh kelas",
+      "pages": [
+        5
+      ]
+    },
+    "koding_kecerdasan_artifisial": {
+      "text": "mata pelajaran pilihan Koding dan Kecerdasan Artifisial diselenggarakan Satuan Pendidikan pada jenjang pendidikan dasar dan jenjang pendidikan menengah mulai tahun ajaran 2025-2026 secara bertahap.",
+      "start_school_year": "2025-2026",
+      "pages": [
+        5
+      ]
+    }
+  },
+  "structure_intro": {
+    "text": "Struktur Kurikulum sekolah menengah pertama, madrasah tsanawiyah, atau bentuk lain yang sederajat sebagai berikut.",
+    "pages": [
+      22
+    ]
+  },
+  "jp_allocation_smp_mts": {
+    "section": "Lampiran II C. Struktur Kurikulum Sekolah Menengah Pertama, Madrasah Tsanawiyah, atau Bentuk Lain yang Sederajat, Tabel 6-7",
+    "pages": [
+      22,
+      23,
+      24,
+      25
+    ],
+    "units": {
+      "allocation": "JP per tahun",
+      "jp_minutes": 40,
+      "weeks_per_year": {
+        "kelas_VII_VIII": 36,
+        "kelas_IX": 32
+      },
+      "per_week_printed": false,
+      "per_week_note": "The tables print only annual JP. Per-week figures are derived. Footnotes state Muatan Lokal and Koding dan Kecerdasan Artifisial as 2 JP per minggu."
+    },
+    "kokurikuler_pattern": "In Tabel 6-7 every required subject (all ten, including Bahasa Inggris and Informatika) carries 36 JP kokurikuler per year (32 in kelas IX); Koding dan Kecerdasan Artifisial and Muatan Lokal carry '-'.",
+    "tables": [
+      {
+        "table": 6,
+        "title": "Tabel 6. Alokasi waktu mata pelajaran sekolah menengah pertama, madrasah tsanawiyah, atau bentuk lain yang sederajat kelas VII-VIII",
+        "assumption_printed": "Asumsi 1 tahun = 36 minggu dan 1 JP = 40 menit",
+        "grades": [
+          7,
+          8
+        ],
+        "phase": "D",
+        "weeks_per_year": 36,
+        "jp_minutes": 40,
+        "pages": [
+          22,
+          23
+        ],
+        "subjects": [
+          {
+            "key": "pendidikan_agama",
+            "name": "Pendidikan Agama dan Budi Pekerti",
+            "group": "required",
+            "intrakurikuler": 72,
+            "kokurikuler": 36,
+            "total": 108,
+            "variants": [
+              "Pendidikan Agama Islam dan Budi Pekerti",
+              "Pendidikan Agama Kristen dan Budi Pekerti",
+              "Pendidikan Agama Katolik dan Budi Pekerti",
+              "Pendidikan Agama Buddha dan Budi Pekerti",
+              "Pendidikan Agama Hindu dan Budi Pekerti",
+              "Pendidikan Agama Khonghucu dan Budi Pekerti"
+            ],
+            "variants_note": "Six religion rows share one merged cell in the table; one row applies per student.",
+            "footnote": "a",
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "pendidikan_pancasila",
+            "name": "Pendidikan Pancasila",
+            "group": "required",
+            "intrakurikuler": 72,
+            "kokurikuler": 36,
+            "total": 108,
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "bahasa_indonesia",
+            "name": "Bahasa Indonesia",
+            "group": "required",
+            "intrakurikuler": 180,
+            "kokurikuler": 36,
+            "total": 216,
+            "intrakurikuler_per_week": 5.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "matematika",
+            "name": "Matematika",
+            "group": "required",
+            "intrakurikuler": 144,
+            "kokurikuler": 36,
+            "total": 180,
+            "intrakurikuler_per_week": 4.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "ipa",
+            "name": "Ilmu Pengetahuan Alam",
+            "group": "required",
+            "intrakurikuler": 144,
+            "kokurikuler": 36,
+            "total": 180,
+            "intrakurikuler_per_week": 4.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "ips",
+            "name": "Ilmu Pengetahuan Sosial",
+            "group": "required",
+            "intrakurikuler": 108,
+            "kokurikuler": 36,
+            "total": 144,
+            "intrakurikuler_per_week": 3.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "bahasa_inggris",
+            "name": "Bahasa Inggris",
+            "group": "required",
+            "intrakurikuler": 108,
+            "kokurikuler": 36,
+            "total": 144,
+            "intrakurikuler_per_week": 3.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "pjok",
+            "name": "Pendidikan Jasmani Olahraga dan Kesehatan",
+            "group": "required",
+            "intrakurikuler": 72,
+            "kokurikuler": 36,
+            "total": 108,
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "informatika",
+            "name": "Informatika",
+            "group": "required",
+            "intrakurikuler": 72,
+            "kokurikuler": 36,
+            "total": 108,
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "seni_budaya_prakarya",
+            "name": "Seni, Budaya, dan Prakarya",
+            "group": "required",
+            "intrakurikuler": 72,
+            "kokurikuler": 36,
+            "total": 108,
+            "options": [
+              "Seni Musik",
+              "Seni Rupa",
+              "Seni Teater",
+              "Seni Tari",
+              "Prakarya Budi Daya",
+              "Prakarya Kerajinan",
+              "Prakarya Rekayasa",
+              "Prakarya Pengolahan"
+            ],
+            "footnote": "b",
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "koding_kecerdasan_artifisial",
+            "name": "Koding dan Kecerdasan Artifisial",
+            "group": "elective",
+            "intrakurikuler": 72,
+            "kokurikuler": 0,
+            "total": 72,
+            "footnote": "c",
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 0.0
+          },
+          {
+            "key": "muatan_lokal",
+            "name": "Muatan Lokal",
+            "group": "muatan_lokal",
+            "intrakurikuler": 72,
+            "kokurikuler": 0,
+            "total": 72,
+            "footnote": "d",
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 0.0
+          }
+        ],
+        "totals_printed": [
+          {
+            "label": "Total JP Mata Pelajaran Wajib",
+            "intrakurikuler": 1044,
+            "kokurikuler": 360,
+            "total": 1404
+          },
+          {
+            "label": "Total JP Mata Pelajaran Wajib + Mata Pelajaran Pilihan/Muatan Lokal",
+            "intrakurikuler": 1116,
+            "kokurikuler": 360,
+            "total": 1476
+          },
+          {
+            "label": "Total JP Mata Pelajaran Wajib + Mata Pelajaran Pilihan + Muatan Lokal",
+            "intrakurikuler": 1188,
+            "kokurikuler": 360,
+            "total": 1548
+          }
+        ],
+        "footnotes": {
+          "a": "Diikuti oleh Peserta Didik sesuai dengan agama masing-masing.",
+          "b": "Satuan Pendidikan menyediakan minimal 1 (satu) jenis seni atau prakarya (seni musik, seni rupa, seni teater, seni tari, prakarya budi daya, prakarya kerajinan, prakarya rekayasa, dan/atau prakarya pengolahan). Peserta Didik memilih 1 (satu) jenis seni atau prakarya (seni musik, seni rupa, seni teater, seni tari, prakarya budi daya, prakarya kerajinan, prakarya rekayasa, atau prakarya pengolahan).",
+          "c": "Dialokasikan 2 (dua) JP per minggu atau 72 (tujuh puluh dua) JP per tahun sebagai mata pelajaran pilihan.",
+          "d": "Paling banyak 2 (dua) JP per minggu atau 72 (tujuh puluh dua) JP per tahun."
+        },
+        "sum_check": {
+          "row_totals_equal_intra_plus_koku": true,
+          "required_intrakurikuler_sum": 1044,
+          "required_kokurikuler_sum": 360,
+          "required_total_sum": 1404,
+          "matches_printed_required_total": true,
+          "required_plus_one_item": {
+            "intrakurikuler": 1116,
+            "kokurikuler": 360,
+            "total": 1476,
+            "same_with_muatan_lokal_instead_of_elective": true
+          },
+          "matches_printed_required_plus_one_item": true,
+          "required_plus_elective_plus_muatan_lokal": {
+            "intrakurikuler": 1188,
+            "kokurikuler": 360,
+            "total": 1548
+          },
+          "matches_printed_required_plus_elective_plus_muatan_lokal": true,
+          "required_intrakurikuler_per_week": 29.0,
+          "required_kokurikuler_share_percent": 25.6
+        }
+      },
+      {
+        "table": 7,
+        "title": "Tabel 7. Alokasi waktu mata pelajaran sekolah menengah pertama, madrasah tsanawiyah, atau bentuk lain yang sederajat Kelas IX",
+        "assumption_printed": "Asumsi 1 tahun = 32 minggu dan 1 JP = 40 menit",
+        "grades": [
+          9
+        ],
+        "phase": "D",
+        "weeks_per_year": 32,
+        "jp_minutes": 40,
+        "pages": [
+          23,
+          24,
+          25
+        ],
+        "subjects": [
+          {
+            "key": "pendidikan_agama",
+            "name": "Pendidikan Agama dan Budi Pekerti",
+            "group": "required",
+            "intrakurikuler": 64,
+            "kokurikuler": 32,
+            "total": 96,
+            "variants": [
+              "Pendidikan Agama Islam dan Budi Pekerti",
+              "Pendidikan Agama Kristen dan Budi Pekerti",
+              "Pendidikan Agama Katolik dan Budi Pekerti",
+              "Pendidikan Agama Buddha dan Budi Pekerti",
+              "Pendidikan Agama Hindu dan Budi Pekerti",
+              "Pendidikan Agama Khonghucu dan Budi Pekerti"
+            ],
+            "variants_note": "Six religion rows share one merged cell in the table; one row applies per student.",
+            "footnote": "a",
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "pendidikan_pancasila",
+            "name": "Pendidikan Pancasila",
+            "group": "required",
+            "intrakurikuler": 64,
+            "kokurikuler": 32,
+            "total": 96,
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "bahasa_indonesia",
+            "name": "Bahasa Indonesia",
+            "group": "required",
+            "intrakurikuler": 160,
+            "kokurikuler": 32,
+            "total": 192,
+            "intrakurikuler_per_week": 5.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "matematika",
+            "name": "Matematika",
+            "group": "required",
+            "intrakurikuler": 128,
+            "kokurikuler": 32,
+            "total": 160,
+            "intrakurikuler_per_week": 4.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "ipa",
+            "name": "Ilmu Pengetahuan Alam",
+            "group": "required",
+            "intrakurikuler": 128,
+            "kokurikuler": 32,
+            "total": 160,
+            "intrakurikuler_per_week": 4.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "ips",
+            "name": "Ilmu Pengetahuan Sosial",
+            "group": "required",
+            "intrakurikuler": 96,
+            "kokurikuler": 32,
+            "total": 128,
+            "intrakurikuler_per_week": 3.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "bahasa_inggris",
+            "name": "Bahasa Inggris",
+            "group": "required",
+            "intrakurikuler": 96,
+            "kokurikuler": 32,
+            "total": 128,
+            "intrakurikuler_per_week": 3.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "pjok",
+            "name": "Pendidikan Jasmani Olahraga dan Kesehatan",
+            "group": "required",
+            "intrakurikuler": 64,
+            "kokurikuler": 32,
+            "total": 96,
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "informatika",
+            "name": "Informatika",
+            "group": "required",
+            "intrakurikuler": 64,
+            "kokurikuler": 32,
+            "total": 96,
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "seni_budaya_prakarya",
+            "name": "Seni, Budaya, dan Prakarya",
+            "group": "required",
+            "intrakurikuler": 64,
+            "kokurikuler": 32,
+            "total": 96,
+            "options": [
+              "Seni Musik",
+              "Seni Rupa",
+              "Seni Teater",
+              "Seni Tari",
+              "Prakarya Budi Daya",
+              "Prakarya Kerajinan",
+              "Prakarya Rekayasa",
+              "Prakarya Pengolahan"
+            ],
+            "footnote": "b",
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 1.0
+          },
+          {
+            "key": "koding_kecerdasan_artifisial",
+            "name": "Koding dan Kecerdasan Artifisial",
+            "group": "elective",
+            "intrakurikuler": 64,
+            "kokurikuler": 0,
+            "total": 64,
+            "footnote": "c",
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 0.0
+          },
+          {
+            "key": "muatan_lokal",
+            "name": "Muatan Lokal",
+            "group": "muatan_lokal",
+            "intrakurikuler": 64,
+            "kokurikuler": 0,
+            "total": 64,
+            "footnote": "d",
+            "intrakurikuler_per_week": 2.0,
+            "kokurikuler_per_week_equivalent": 0.0
+          }
+        ],
+        "totals_printed": [
+          {
+            "label": "Total JP Mata Pelajaran Wajib",
+            "intrakurikuler": 928,
+            "kokurikuler": 320,
+            "total": 1248
+          },
+          {
+            "label": "Total JP Mata Pelajaran Wajib+ Mata Pelajaran Pilihan/Muatan Lokal",
+            "intrakurikuler": 992,
+            "kokurikuler": 320,
+            "total": 1312
+          },
+          {
+            "label": "Total JP Mata Pelajaran Wajib + Mata Pelajaran Pilihan + Muatan Lokal",
+            "intrakurikuler": 1056,
+            "kokurikuler": 320,
+            "total": 1376
+          }
+        ],
+        "footnotes": {
+          "a": "Diikuti oleh Peserta Didik sesuai dengan agama masing-masing.",
+          "b": "Satuan Pendidikan menyediakan minimal 1 (satu) jenis seni atau prakarya (seni musik, seni rupa, seni teater, seni tari, prakarya budi daya, prakarya kerajinan, prakarya rekayasa, dan/atau prakarya pengolahan). Peserta Didik memilih 1 (satu) jenis seni atau prakarya (seni musik, seni rupa, seni teater, seni tari, prakarya budi daya, prakarya kerajinan, prakarya rekayasa, atau prakarya pengolahan).",
+          "c": "Dialokasikan 2 (dua) JP per minggu atau 64 (enam puluh empat) JP per tahun sebagai mata pelajaran pilihan.",
+          "d": "Paling banyak 2 (dua) JP per minggu atau 64 (enam puluh empat) JP per tahun."
+        },
+        "sum_check": {
+          "row_totals_equal_intra_plus_koku": true,
+          "required_intrakurikuler_sum": 928,
+          "required_kokurikuler_sum": 320,
+          "required_total_sum": 1248,
+          "matches_printed_required_total": true,
+          "required_plus_one_item": {
+            "intrakurikuler": 992,
+            "kokurikuler": 320,
+            "total": 1312,
+            "same_with_muatan_lokal_instead_of_elective": true
+          },
+          "matches_printed_required_plus_one_item": true,
+          "required_plus_elective_plus_muatan_lokal": {
+            "intrakurikuler": 1056,
+            "kokurikuler": 320,
+            "total": 1376
+          },
+          "matches_printed_required_plus_elective_plus_muatan_lokal": true,
+          "required_intrakurikuler_per_week": 29.0,
+          "required_kokurikuler_share_percent": 25.6
+        }
+      }
+    ]
+  },
+  "smp_structure_rules": {
+    "section": "Lampiran II C, 'Berikut merupakan penjelasan dari struktur Kurikulum sekolah menengah pertama/madrasah tsanawiyah/bentuk lain yang sederajat secara umum.'",
+    "items": [
+      {
+        "no": 1,
+        "key": "kepercayaan",
+        "text": "Muatan pelajaran kepercayaan untuk penghayat kepercayaan terhadap Tuhan Yang Maha Esa dilaksanakan sesuai dengan ketentuan peraturan perundang-undangan mengenai layanan pendidikan kepercayaan terhadap Tuhan Yang Maha Esa.",
+        "pages": [
+          25
+        ]
+      },
+      {
+        "no": 2,
+        "key": "bimbingan_konseling",
+        "text": "Layanan bimbingan dan konseling dilaksanakan sesuai dengan ketentuan peraturan perundang-undangan mengenai bimbingan dan konseling.",
+        "pages": [
+          25
+        ]
+      },
+      {
+        "no": 3,
+        "key": "muatan_lokal_content",
+        "text": "Muatan Lokal merupakan muatan pembelajaran tentang potensi dan keunikan lokal berupa: a. seni budaya; b. prakarya; c. pendidikan jasmani, olahraga, dan kesehatan; d. bahasa; dan/atau e. teknologi.",
+        "list": [
+          "seni budaya",
+          "prakarya",
+          "pendidikan jasmani, olahraga, dan kesehatan",
+          "bahasa",
+          "teknologi"
+        ],
+        "pages": [
+          25
+        ]
+      },
+      {
+        "no": 4,
+        "key": "muatan_lokal_delivery",
+        "text": "Muatan Lokal dapat dilaksanakan pada Satuan Pendidikan melalui: a. pengintegrasian ke dalam mata pelajaran lain; b. pengintegrasian ke dalam Kokurikuler; dan/atau c. mata pelajaran yang berdiri sendiri.",
+        "list": [
+          "pengintegrasian ke dalam mata pelajaran lain",
+          "pengintegrasian ke dalam Kokurikuler",
+          "mata pelajaran yang berdiri sendiri"
+        ],
+        "pages": [
+          25
+        ]
+      },
+      {
+        "no": 5,
+        "key": "inklusif_pkk",
+        "text": "Kurikulum di Satuan Pendidikan penyelenggara pendidikan inklusif di sekolah menengah pertama, madrasah tsanawiyah, atau bentuk lain yang sederajat menambahkan mata pelajaran Program Kebutuhan Khusus sesuai dengan kondisi Peserta Didik.",
+        "pages": [
+          25
+        ]
+      },
+      {
+        "no": 6,
+        "key": "kecerdasan_istimewa",
+        "text": "Peserta Didik yang memiliki potensi kecerdasan istimewa dapat diberikan percepatan pemenuhan beban belajar, dan/atau pendalaman dan pengayaan Capaian Pembelajaran sebagai layanan individual dan bukan dalam bentuk rombongan belajar.",
+        "pages": [
+          25
+        ]
+      },
+      {
+        "no": 7,
+        "key": "kelas_khusus_olahraga_seni",
+        "text": "Kelas khusus atau Satuan Pendidikan khusus olahraga atau seni dapat menggunakan alokasi waktu Kokurikuler sebagai penguatan kompetensi khusus keolahragaan atau kesenian sesuai kebutuhan Peserta Didik.",
+        "note": "New compared with SD/MI: special sport or art classes and schools may use the kokurikuler time for their specialism.",
+        "pages": [
+          25
+        ]
+      },
+      {
+        "no": 8,
+        "key": "koding_ka_elective",
+        "text": "Mata pelajaran pilihan Koding dan Kecerdasan Artifisial dapat disediakan oleh Satuan Pendidikan sesuai sumber daya yang dimiliki dan dapat dipilih oleh Peserta Didik sesuai minatnya.",
+        "pages": [
+          26
+        ]
+      },
+      {
+        "no": 9,
+        "key": "diversifikasi",
+        "text": "Kurikulum pada Satuan Pendidikan dapat dirancang dengan konsep diversifikasi. Konten diversifikasi dapat diambil dari kearifan lokal, potensi daerah, atau program nasional yang relevan dengan kebutuhan dan kondisi Satuan Pendidikan.",
+        "note": "New compared with SD/MI.",
+        "pages": [
+          26
+        ]
+      }
+    ],
+    "pages": [
+      25,
+      26
+    ]
+  },
+  "subject_rules_smp": {
+    "summary": "Subject facts that follow directly from Tabel 6-7 and their footnotes.",
+    "items": [
+      {
+        "key": "pendidikan_agama",
+        "text": "Diikuti oleh Peserta Didik sesuai dengan agama masing-masing.",
+        "note": "Six religions: Islam, Kristen, Katolik, Buddha, Hindu, Khonghucu; one shared allocation.",
+        "pages": [
+          22,
+          23,
+          24
+        ]
+      },
+      {
+        "key": "seni_budaya_prakarya_choice",
+        "text": "Satuan Pendidikan menyediakan minimal 1 (satu) jenis seni atau prakarya (seni musik, seni rupa, seni teater, seni tari, prakarya budi daya, prakarya kerajinan, prakarya rekayasa, dan/atau prakarya pengolahan). Peserta Didik memilih 1 (satu) jenis seni atau prakarya (seni musik, seni rupa, seni teater, seni tari, prakarya budi daya, prakarya kerajinan, prakarya rekayasa, atau prakarya pengolahan).",
+        "options": [
+          "Seni Musik",
+          "Seni Rupa",
+          "Seni Teater",
+          "Seni Tari",
+          "Prakarya Budi Daya",
+          "Prakarya Kerajinan",
+          "Prakarya Rekayasa",
+          "Prakarya Pengolahan"
+        ],
+        "pages": [
+          22,
+          23,
+          24,
+          25
+        ]
+      },
+      {
+        "key": "informatika",
+        "summary": "Informatika is a required subject in every SMP grade: 72 JP intrakurikuler + 36 JP kokurikuler per year (kelas VII-VIII), 64 + 32 (kelas IX).",
+        "pages": [
+          22,
+          24
+        ]
+      },
+      {
+        "key": "bahasa_inggris",
+        "summary": "Bahasa Inggris is a required subject in every SMP grade with kokurikuler time (108 + 36 JP in kelas VII-VIII, 96 + 32 in kelas IX). The SD/MI transition of Permendikbudristek 12/2024 Pasal 33 huruf a does not concern SMP.",
+        "pages": [
+          22,
+          24
+        ]
+      },
+      {
+        "key": "koding_kecerdasan_artifisial",
+        "summary": "Mata Pelajaran Pilihan in every SMP grade.",
+        "text_kelas_VII_VIII": "Dialokasikan 2 (dua) JP per minggu atau 72 (tujuh puluh dua) JP per tahun sebagai mata pelajaran pilihan.",
+        "text_kelas_IX": "Dialokasikan 2 (dua) JP per minggu atau 64 (enam puluh empat) JP per tahun sebagai mata pelajaran pilihan.",
+        "provision_text": "dapat disediakan oleh Satuan Pendidikan sesuai sumber daya yang dimiliki dan dapat dipilih oleh Peserta Didik sesuai minatnya.",
+        "pages": [
+          23,
+          24,
+          25,
+          26
+        ]
+      },
+      {
+        "key": "muatan_lokal_cap",
+        "summary": "Muatan Lokal is a maximum, not a minimum: 72 JP per year in kelas VII-VIII, 64 JP in kelas IX, no kokurikuler.",
+        "text_kelas_VII_VIII": "Paling banyak 2 (dua) JP per minggu atau 72 (tujuh puluh dua) JP per tahun.",
+        "text_kelas_IX": "Paling banyak 2 (dua) JP per minggu atau 64 (enam puluh empat) JP per tahun.",
+        "pages": [
+          23,
+          24,
+          25
+        ]
+      }
+    ]
+  },
+  "adding_jp_rules": {
+    "summary": "The SMP/MTs part of the decree contains no general rule allowing schools to add JP beyond the tables. The flexible items are Muatan Lokal ('paling banyak' 72/64 JP), the elective Koding dan Kecerdasan Artifisial (72/64 JP), acceleration/enrichment for gifted students as individual service (rule 6), and the use of kokurikuler time by special sport or art classes (rule 7). KMA 1503/2025 allows madrasah up to 6 extra JP per week; that rule is in the MTs file only.",
+    "pages": [
+      23,
+      25,
+      26
+    ]
+  },
+  "open_points": [
+    {
+      "pages": [
+        23,
+        24,
+        25
+      ],
+      "text": "The row 'Total JP Mata Pelajaran Wajib + Mata Pelajaran Pilihan/Muatan Lokal' (1.116 / 1.476 in Tabel 6; 992 / 1.312 in Tabel 7) means required plus one of the two 72 (64) JP items, either the elective or Muatan Lokal; the last row adds both. Interpretation, checked by sum_check; the label itself does not say 'one of'."
+    },
+    {
+      "pages": [
+        23,
+        24,
+        25
+      ],
+      "text": "Muatan Lokal is 'paling banyak' 72 (64) JP, yet the total rows add the full 72 (64). The totals therefore show the maximum load; a school with less or no Muatan Lokal has lower totals."
+    },
+    {
+      "pages": [
+        22,
+        23,
+        24
+      ],
+      "text": "The tables are titled for 'sekolah menengah pertama, madrasah tsanawiyah, atau bentuk lain yang sederajat', but KMA 1503/2025 Tabel 6-8 give MTs a different allocation (Pendidikan Agama replaced by five PAI/Bahasa Arab subjects; kokurikuler on only four subjects per grade, 144/128 JP instead of 360/320). D-620 takes MTs from the KMA; Tim Validasi should confirm that MTs uses the KMA tables only."
+    },
+    {
+      "pages": [
+        25
+      ],
+      "text": "Rule 1 reads 'Muatan pelajaran kepercayaan' where the SD/MI list (p. 21) reads 'Muatan pembelajaran kepercayaan'. Stored as printed."
+    },
+    {
+      "pages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "text": "Articles of Permendikbudristek 12/2024 that were not amended still apply to SMP but are not in this file; capture them from the base regulation if SIGRAK needs them."
+    }
+  ]
+}
