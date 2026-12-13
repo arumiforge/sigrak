@@ -595,7 +595,8 @@ export async function summarize(
 ): Promise<Summary> {
   const inputs = normalise(given)
   if (inputs.length === 0) throw new ChangeRefusedException('empty')
-  if (options.viaPackage && proposer.kind !== 'staff') throw new ChangeRefusedException('not_allowed')
+  if (options.viaPackage && proposer.kind !== 'staff')
+    throw new ChangeRefusedException('not_allowed')
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const entries: SettingEntry[] = []
   for (const input of inputs) entries.push(await checkItem(proposer, input))
@@ -653,13 +654,15 @@ export async function packageItemRefusals(
       if (input.target.level !== 'global' && entry.lockable) {
         const own = (row: ValueRow) =>
           row.level === input.target.level && row.scopeId === scopeIdOf(input.target)
-        const above = (await chainRows(client, entry, input.target)).filter((row) => !own(row))
+        const rows = await chainRows(client, entry, input.target)
+        const above = rows.filter((row) => !own(row))
         if (resolveSetting(entry, above).lockedAt !== null) {
           out[index] = 'locked_above'
           continue
         }
       }
-      if ((await summaryItem(client, entry, input)).unchanged) out[index] = 'no_change'
+      const summary = await summaryItem(client, entry, input)
+      if (summary.unchanged) out[index] = 'no_change'
     }
   })
   return out

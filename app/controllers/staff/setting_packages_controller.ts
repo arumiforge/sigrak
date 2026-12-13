@@ -111,7 +111,10 @@ export default class SettingPackagesController {
     const upload = ctx.request.file('file', { size: '1mb' })
     if (!upload) return refuse(ctx, 'bad_file')
     if (!upload.isValid || !upload.tmpPath) {
-      return refuse(ctx, upload.errors.some((error) => error.type === 'size') ? 'too_large' : 'bad_file')
+      return refuse(
+        ctx,
+        upload.errors.some((error) => error.type === 'size') ? 'too_large' : 'bad_file'
+      )
     }
     try {
       const imported = await importPackage(staff, await readFile(upload.tmpPath))

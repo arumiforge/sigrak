@@ -583,7 +583,10 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
       skip(item, 'scope_not_found')
       continue
     }
-    candidates.push({ item, input: { key: item.key, target, value: item.value, locked: item.locked } })
+    candidates.push({
+      item,
+      input: { key: item.key, target, value: item.value, locked: item.locked },
+    })
   }
 
   const refusals = await packageItemRefusals(

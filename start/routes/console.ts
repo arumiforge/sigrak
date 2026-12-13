@@ -117,7 +117,9 @@ router
       .as('setting_changes.restore_request')
       .where('request', id)
     // Paket pengaturan (RS-73 part f, D-575): export on staging, import on production.
-    router.get('/pengaturan/paket', [SettingPackagesController, 'index']).as('setting_packages.index')
+    router
+      .get('/pengaturan/paket', [SettingPackagesController, 'index'])
+      .as('setting_packages.index')
     router
       .post('/pengaturan/paket/ekspor', [SettingPackagesController, 'export'])
       .as('setting_packages.export')

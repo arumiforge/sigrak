@@ -260,8 +260,7 @@ export default class SettingChangesController {
       route: summary.route,
       restore: Boolean(draft.restoreOf),
       /** A package import (D-575): the items it skipped, with their reasons. */
-      packageImport:
-        draft.packageId && skipped ? { packageId: draft.packageId, skipped } : null,
+      packageImport: draft.packageId && skipped ? { packageId: draft.packageId, skipped } : null,
       twoFactorEnabled: twoFactorEnabled(staff),
       returnTo: draft.returnTo,
     })
