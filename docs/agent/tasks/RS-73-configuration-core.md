@@ -35,6 +35,15 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 | e | **Inventory wired in:** the remaining entries of `settings-inventory.md` whose build task is RS-73 added to the registry per area and their hard-coded readers switched to `settings.get`, one sub-agent per area in parallel; each area keeps its tests green. From the part a review: read the stamps once for several keys of one scope (the three display keys today) | done | #152 |
 | f | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built. From part e: `theme.tokens` written into `resources/views/inertia_layout.edge` with the theme class set before the page draws (D-574) | in-progress | — |
 
+## Part f plan (D-575)
+
+1. `database`: `setting_packages` (staff only), FK on `setting_change_requests.package_id`, subject type `package` in `staff_activity_logs`.
+2. `devops`: `CONFIG_PACKAGE_KEY` in `deploy/stack.env.example` and the server guide.
+3. `backend`: `app/configuration/packages.ts` (export, sign, verify, validate, import as one usulan with `origin = package` that always needs Pemilik), powers `config_packages.export` and `config_packages.import`, console routes, the secret scan test (§18: staff log, versions, packages, Inertia props, logs), `theme.tokens` and the theme class in `inertia_layout.edge`, the unused models `AppSetting`, `UserSetting`, `IntegrationSetting`, `AiPurposeModel` removed.
+4. `frontend`: minimal console page "Paket pengaturan" (export picker, import upload, skipped list); the full screens stay with RS-77.
+5. `technical-writer`: `data-model.md`, `developer-handbook.md` §5.9 and their PDFs synced to what RS-73 built.
+6. Reviews: `qa` and `security`.
+
 ## Output
 
 - `app/configuration/` (registry, resolver, service, change flow, packages), migrations, readers in `app/accounts/`, `app/early_access/`, `app/integrations/`, `app/layers/`; minimal console and school pages for approval; tests under `tests/unit/configuration/` and `tests/functional/configuration/`.
