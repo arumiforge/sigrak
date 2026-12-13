@@ -1,7 +1,7 @@
 # RS-78 — Spensada attendance adaptation
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** medium (D-542): docs and decisions only; each build task sets its own tier
 - **Owner:** rs/rs-78-spensada-adaptation
 - **Agents and skills:** orchestrator (main session); `Explore` / `general-purpose` sub-agents for the pack reading and the mapping, `qa` for the review; skills `sigrak-session`, `sigrak-interview`
