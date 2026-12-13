@@ -55,7 +55,7 @@
     "gateway": {
       "max_attempts_per_step": {
         "label": "Percobaan paling banyak per langkah",
-        "help": "Jumlah panggilan ke model AI untuk satu langkah, dihitung dari semua kunci guru. Setelah itu langkah dinyatakan gagal."
+        "help": "Jumlah panggilan ke model AI untuk satu langkah, dihitung dari semua kunci guru. Setelah itu langkah dinyatakan belum berhasil."
       },
       "step_budget_minutes": {
         "label": "Waktu paling lama per langkah",
@@ -72,12 +72,12 @@
     },
     "circuit_breaker": {
       "failure_threshold": {
-        "label": "Gagal berturut-turut sebelum kunci diistirahatkan",
-        "help": "Setelah sekian kali gagal atau melewati batas waktu berturut-turut, kunci tidak dipakai untuk sementara."
+        "label": "Belum berhasil berturut-turut sebelum kunci diistirahatkan",
+        "help": "Setelah sekian kali belum berhasil atau melewati batas waktu berturut-turut, kunci tidak dipakai untuk sementara."
       },
       "open_minutes": {
         "label": "Lama kunci diistirahatkan",
-        "help": "Berapa menit kunci tidak dipakai setelah gagal berturut-turut. Setelah itu kunci dicoba lagi."
+        "help": "Berapa menit kunci tidak dipakai setelah belum berhasil berturut-turut. Setelah itu kunci dicoba lagi."
       }
     },
     "daily_limit_per_key": {
