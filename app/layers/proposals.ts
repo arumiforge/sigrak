@@ -876,13 +876,14 @@ export const AreaProposals = {
           .first()) as { id: number } | undefined
         return request
       }
-      let request = await lockRequest()
+      const request = await lockRequest()
       const proposal = await lockOpen(client, publicId, ['submitted', 'returned', 'pending_owner'])
       if (proposal.proposed_by_staff_id !== staff.id) throw new LayerAccessDeniedException()
       if (proposal.status === 'pending_owner') {
-        // Sent to Pemilik after the first look: its request is new and nobody else holds it yet.
-        request ??= await lockRequest()
-        if (request) await closeLayerRequest(client, staff, request.id, 'withdrawn', null)
+        // Sent to Pemilik after the first look: locking its request now would
+        // reverse the order, so the proposer tries again.
+        if (!request) throw new ProposalNotOpenException()
+        await closeLayerRequest(client, staff, request.id, 'withdrawn', null)
       }
       const updated = await client
         .from('layer_proposals')

@@ -150,6 +150,7 @@
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
     "proposer_refused": "Perubahan terjadwal tidak diterapkan karena pengusul tidak lagi berhak mengubah pengaturan ini.",
     "approver_inactive": "Perubahan terjadwal tidak diterapkan karena kepala sekolah yang menyetujuinya tidak lagi menjabat.",
+    "owner_inactive": "Perubahan terjadwal tidak diterapkan karena akun Pemilik yang menyetujuinya sudah tidak aktif.",
     "error": "Perubahan terjadwal belum berhasil diterapkan karena ada kendala pada sistem. Usulkan lagi jika masih perlu."
   },
   "summary_schedule": {

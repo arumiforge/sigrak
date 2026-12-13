@@ -1070,7 +1070,8 @@ type ScheduledRow = RequestRow & {
 }
 
 /** Why a scheduled request may no longer apply; the note key under `configuration.failed_note`. */
-type ScheduledRefusal = 'proposer_disabled' | 'proposer_refused' | 'approver_inactive'
+type ScheduledRefusal =
+  'proposer_disabled' | 'proposer_refused' | 'approver_inactive' | 'owner_inactive'
 
 /** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
 function failedNote(key: ScheduledRefusal | 'error') {
@@ -1148,7 +1149,11 @@ async function recheckScheduled(
   }
 
   if (request.owner_decided_by) {
-    return { staff: (await StaffUser.find(request.owner_decided_by, { client })) ?? null }
+    const owner = await StaffUser.find(request.owner_decided_by, { client })
+    if (!owner || owner.disabledAt) return { refusal: 'owner_inactive' }
+    await loadStaffAccess(owner)
+    if (!hasRole(owner, 'owner')) return { refusal: 'owner_inactive' }
+    return { staff: owner }
   }
   const proposer = request.proposed_by_staff_id
     ? await StaffUser.find(request.proposed_by_staff_id, { client })

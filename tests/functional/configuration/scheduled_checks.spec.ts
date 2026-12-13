@@ -7,6 +7,7 @@ import {
   ChangeRefusedException,
   applyFromServer,
   applyScheduledChanges,
+  decideAsOwner,
   decideAsPrincipal,
   propose,
   type ChangeInput,
@@ -133,6 +134,30 @@ test.group('Configuration | scheduled changes checked again (§10)', (group) => 
     assert.equal(second.decision_note, note('proposer_disabled'))
     const open = await db.connection('owner').from('setting_change_items').where('is_open', true)
     assert.lengthOf(open, 0)
+  })
+
+  test('a change Pemilik approved fails when that Pemilik account is disabled before the start', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const sent = await propose(staffOf(admin), extendTo(30), { startsAt: inHours(1) })
+    const [decided] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'scheduled')
+    await db
+      .connection('owner')
+      .from('staff_users')
+      .where('id', owner.id)
+      .update({ disabled_at: new Date() })
+
+    const [result] = await applyScheduledChanges(inHours(2))
+    assert.equal(result.status, 'failed')
+    assert.isUndefined(await globalSettingValue(KEY))
+    const row = await requestRow(sent.requestId)
+    assert.equal(row.decision_note, note('owner_inactive'))
   })
 
   test('a scheduled change whose target moved meanwhile turns stale', async ({ assert }) => {
