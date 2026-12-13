@@ -1,12 +1,12 @@
 # RS-60 — Feature inventory (pilot 1, dynamic workflow)
 
 - **Phase:** R (agent operating model, RS-56 plan)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** medium (D-542)
 - **Owner:** rs/rs-60-feature-inventory
 - **Agents and skills:** dynamic workflow (RS-56 pilot 1) with role agents `technical-writer` (handbook and PDF source), `product-manager` (inventory rows), `qa` (independent review); skills `sigrak-session`, `sigrak-review`
 - **Approver:** owner (D-541)
-- **Approving PR:** this task's PR
+- **Approving PR:** #148
 - **Depends on:** RS-58 (done); RS-59 preferred first but not merged, so workflow agents only read and write this task's outputs
 - **Can run in parallel with:** RS-73 part d, RS-46 part a, RS-59, RS-61 (no shared files besides a `PROGRESS.md` row)
 - **Context budget:** medium (about 150K in the main session); the handbook (148 KB English, the same in Indonesian) and the code are read only by workflow agents, which return conclusions
@@ -30,10 +30,10 @@ One place for each feature's real state (D-546): `docs/agent/feature-inventory.m
 
 ## Done when
 
-- [ ] Inventory lists every feature of the handbook's chapter 4 and the built foundation, with the three statuses, decisions and code paths
-- [ ] No removed ID is cited in the handbook (English, Indonesian source, owner's handbook) except where a sentence is about the removal itself
-- [ ] Old-stack wording corrected in both languages; the "Built" label replaced by a link to the inventory
-- [ ] CI green; `qa` report in the PR body
+- [x] Inventory lists every feature of the handbook's chapter 4 and the built foundation, with the three statuses, decisions and code paths
+- [x] No removed ID is cited in the handbook (English, Indonesian source, owner's handbook) except where a sentence is about the removal itself
+- [x] Old-stack wording corrected in both languages; the "Built" label replaced by a link to the inventory
+- [x] CI green; `qa` report in the PR body
 
 ## Pilot record (RS-63)
 
@@ -46,4 +46,12 @@ One place for each feature's real state (D-546): `docs/agent/feature-inventory.m
 
 ## Result
 
-Filled in on finish.
+- `docs/agent/feature-inventory.md`: 103 rows in 13 groups (30 built, 25 partial, 48 planned), each with implementation, verification and requirement status, decisions, code paths and source; the status values of D-546 kept as decided.
+- Developer handbook (English, Indonesian source, rebuilt PDF): 65 English and 81 Indonesian citations of removed IDs replaced by their successors or reworded; old-stack wording fixed (storage per D-484, trial length as a setting, Typst decided, no "after the spike"); the Built/Designed labels gave way to "Features in this section" and a link to the inventory (D-546). Owner's handbook: one removed-ID range reworded.
+- `qa` review (separate agent): pass with notes; notes 2, 3, 5 and 6 fixed in the PR, and one wording note (a test-database ID) too. Approving PR: #148.
+
+Open and follow-ups:
+- ID ranges such as `D-048…D-054` still span removed IDs; they stay as pointers to a block, not citations.
+- `docs/handbook/index.html` backup row still names R2 and a second provider; check against D-484 when the owner's handbook is next updated (out of this task's scope).
+- The PDF build in cloud sessions needs `executablePath: '/opt/pw-browsers/chromium'` (Playwright version mismatch); worth an option in `scripts/docs-pdf/build.cjs` (RS-63 or a low-tier task).
+- RS-63 takes the pilot record above.
