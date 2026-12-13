@@ -75,8 +75,11 @@ Values are OKLCH in `tokens.css`; the table gives the sRGB hex and the Apple sys
 | `--chart-1…5` | #007AFF, #D97300, #0896AD, #D30F45, #8944AB | #0A84FF, #DB8910, #1AB1C9, #D30F45, #A23ED2 | systemBlue, systemOrange, systemTeal, systemPink, systemPurple | Chart series, in this order |
 | `--sidebar-*` | as card, primary, accent, border, ring | as card, primary, accent, border, ring | — | Sidebar (studio contract) |
 | `--overlay` | black 40 % | black 60 % | — | Behind dialogs and sheets |
+| `--env-staging` (and `-foreground`) | #FFB800, text #1C1C1E | #E0A100, text #000000 | amber, between systemOrange and systemYellow | Staging bar of the staff console only (D-569), with a diagonal stripe and the word "Staging" |
 
 **Info colour:** system indigo. It is a calm, cool colour that is clearly not the primary blue for most readers, and it stays apart from success green for red–green colour blindness (system teal would sit close to green there). It passes AA on white as Apple ships it. Status always comes with a text label, so no reader depends on telling indigo from blue.
+
+**Staging colour:** an amber fill, not a status colour, so the staging bar never reads as a warning about the page (D-569, [admin-panel.md §2](../drafts/admin-panel.md#2-console-shell)). The values are derived here, not taken from Apple: a hue between `--warning` (orange) and `--category-3` (yellow), lighter than `--warning` light so it is a fill, not text. Text on it is 9.81:1 (light) and 9.27:1 (dark), checked by hand; `scripts/design-tokens/contrast.mjs` gains the pair when the token is built. The stripe and the word keep it clear without colour (D-263). Owner to confirm (D-569).
 
 **Charts:** five Apple hues in a fixed order, re-stepped where needed so that neighbouring series stay apart for protanopia, deuteranopia and tritanopia (OKLab ΔE ≥ 15 light, ≥ 17 dark), any two series stay apart for red–green colour blindness (ΔE ≥ 7) and every mark has 3:1 against the card; checked with a colour-blindness palette validator. Charts always carry a legend or direct labels, never colour alone.
 
@@ -97,6 +100,14 @@ Eight category hues for template types, subjects and menu groups (D-503), tokens
 | `--category-other` | #606065 | #AAAAAF | systemGray, "Lainnya" |
 
 AA text in light mode pushes every hue towards the same lightness, so some hues stay close (smallest OKLab ΔE about 4, between `--category-3` and `--category-6` in light mode). That is accepted because D-503 makes the icon and the label the main cue; the hue only reinforces it. Use: `text-category-3` for the icon or label, `bg-category-3/14` for the box or badge fill.
+
+**Context picker markers (staff console, D-569):** the context picker in the top bar marks the active context with a colour dot and a 3 px line under the top bar. The colour only reinforces the icon and the level word ([admin-panel.md §5](../drafts/admin-panel.md#5-context-picker-global--wilayah--sekolah-d-565)). Owner to confirm (D-569).
+
+| Context | Token | Icon |
+|---|---|---|
+| Global | `--primary` | globe |
+| Wilayah | `--category-4` | map |
+| Sekolah | `--category-5` | school |
 
 ### Deviations from Apple's values
 

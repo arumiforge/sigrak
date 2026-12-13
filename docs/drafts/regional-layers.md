@@ -334,6 +334,8 @@ Every value comes with its source (`layer`, area name, `line`, package code and 
 | Kecamatan, kabupaten/kota, province | Tim SIGRAK staff whose scope covers the area (D-338): `content`, `regional_lead`, `sales`, `support`, `curriculum` | `regional_lead` (Koordinator Wilayah) or `validator` with that area in scope; `owner` | Required for `official`: decree registered with source file + sha256 or URL and check date (D-254 pattern). For `local_agreement`: the agreement document or minutes (decided, Q7, D-466) |
 | National | Not proposed through this flow; rule-set console and Tim Validasi (D-317, D-113) | — | — |
 
+Area proposals need two approvals (D-561): the area approver above (`regional_lead` or `validator`) approves first, then the proposal waits as `pending_owner` and applies only after Pemilik's final approval in Persetujuan. When Pemilik is the area approver, that one approval is final. School-layer proposals keep the operator's approval. Settings on the same layer chain follow the same route: see [configuration-model.md §7](configuration-model.md#7-usulan-perubahan-and-persetujuan) (usulan perubahan and Persetujuan) and [§13](configuration-model.md#13-peran-dan-wewenang) (who holds which power).
+
 Separation of duty: a proposer never approves their own proposal (D-339). An area proposal is pre-checked by an agent against its source before a person decides (D-447).
 
 ### 6.2 `layer_proposals`
@@ -346,7 +348,7 @@ Separation of duty: a proposer never approves their own proposal (D-339). An are
 | `action` | `add`, `revise`, `hide`, `unhide`, `retire`, `create_package`, `retire_package` |
 | `item_key` nullable, `payload` JSONB | Proposed item fields, validated by the domain adapter's schema |
 | `reason` nullable, `evidence` JSONB nullable | |
-| `status` | `draft`, `submitted`, `returned`, `approved`, `rejected`, `withdrawn` (`returned` only for area proposals) |
+| `status` | `draft`, `submitted`, `returned`, `pending_owner`, `approved`, `rejected`, `withdrawn` (`returned` and `pending_owner` only for area proposals) |
 | `proposed_by_user_id` / `proposed_by_staff_id`, `decided_by_user_id` / `decided_by_staff_id`, `decided_at`, `decision_note` | |
 | `impact` JSONB | Snapshot shown at approval: schools affected, RPM meetings moved (D-261) |
 
@@ -356,17 +358,22 @@ The calendar's `calendar_change_requests` (D-380) becomes `layer_proposals` rows
 
 ```
 draft ──send──▶ submitted ──approve──▶ approved ──(publish job)──▶ item active from its dates
+                    │  │                    ▲
+                    │  └─area approve──▶ pending_owner ──Pemilik approves──┘ (Pemilik may also reject)
                     │  └──return (area only)──▶ returned ──send──▶ submitted
                     ├──reject──▶ rejected
                     └──withdraw (proposer)──▶ withdrawn
 ```
 
+- An area proposal goes `submitted` → `pending_owner` on the area approval and → `approved` on Pemilik's (D-561); a school proposal goes straight to `approved`. Pemilik's approval asks a fresh 2FA code (configuration-model §7.3).
+
 - Checks run at send and again at approval: mandatory and group rules (§4), duplicates (§3.4), schema, evidence for `official`.
-- Approval of an area proposal publishes a new package version, bumps stamps, and runs the impact report (schools, documents, meetings) like D-317.
+- Pemilik's final approval of an area proposal publishes a new package version, bumps stamps, and runs the impact report (schools, documents, meetings) like D-317.
 - **Audit:** every state change is an append-only row in the audit log (who, when, before/after); hides and choices log the same way.
 - **Notifications** (in-app, Web Push D-397, Kabar D-319 for area changes):
   - proposer: on approve, return, reject;
   - approvers in scope: on a new submission;
+  - Pemilik: an area proposal waiting as `pending_owner` adds to the Persetujuan count;
   - operators (and principals) of affected schools: when an official area change or a voided hide touches their school, with the impact;
   - schools that opted in: when their local agreement changes or is retired.
 
