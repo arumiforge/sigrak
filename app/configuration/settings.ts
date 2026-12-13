@@ -495,7 +495,9 @@ export const settings = {
   ) {
     const entry = registry.get(key)
     if (!entry.levels.includes('user')) throw new Error(`Setting "${key}" has no user level`)
-    if (!isValidValue(entry.type, value)) throw new Error(`Setting "${key}": invalid value`)
+    if (!isValidValue(entry.type, value) || (entry.allowed && !entry.allowed(value))) {
+      throw new Error(`Setting "${key}": invalid value`)
+    }
     const scope =
       'userId' in owner
         ? { user_id: owner.userId, updated_by_user_id: owner.userId }

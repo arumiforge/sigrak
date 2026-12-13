@@ -51,7 +51,12 @@ type Props = {
   /** Prefills of the "Tambah hari" forms (`trial.extend_default_days`, `early_access.extend_default_days`). */
   extendDefaultDays: { trial: number; beta: number }
   supportSessionHours: number
+  /** Role the invite form starts with (`console.school.invite_default_role`). */
+  inviteDefaultRole?: InviteRole
 }
+
+const INVITE_ROLES = ['operator', 'principal', 'teacher'] as const
+type InviteRole = (typeof INVITE_ROLES)[number]
 
 /**
  * Konsol /sekolah/{id}: members, invitations (invite any role, send
@@ -66,6 +71,7 @@ export default function ConsoleSchool({
   trialExtendMaxDays,
   extendDefaultDays,
   supportSessionHours,
+  inviteDefaultRole,
 }: Props) {
   const t = useT()
   const base = `/sekolah/${school.id}`
@@ -139,9 +145,13 @@ export default function ConsoleSchool({
                     <SelectField
                       label={t('console.school.role_label')}
                       name="role"
-                      defaultValue="operator"
+                      defaultValue={
+                        inviteDefaultRole && INVITE_ROLES.includes(inviteDefaultRole)
+                          ? inviteDefaultRole
+                          : 'operator'
+                      }
                       error={errors.role}
-                      options={(['operator', 'principal', 'teacher'] as const).map((role) => ({
+                      options={INVITE_ROLES.map((role) => ({
                         value: role,
                         label: t(`accounts.roles.${role}`),
                       }))}

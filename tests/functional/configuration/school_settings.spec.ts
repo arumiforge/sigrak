@@ -207,6 +207,68 @@ test.group('Configuration | Pengaturan sekolah (part e)', (group) => {
     assert.equal(plain.current, true)
   })
 
+  test('a Global or Wilayah lock refuses a school change (locked_above)', async ({ assert }) => {
+    const { school, asOperator, asPrincipal } = await setup()
+    await lockGlobal(PLAIN.key)
+    assert.equal(await refusal(propose(asOperator, at(school, PLAIN.key, true))), 'locked_above')
+    assert.equal(await refusal(propose(asPrincipal, at(school, PLAIN.key, true))), 'locked_above')
+
+    const regency = await db
+      .connection('owner')
+      .from('schools')
+      .where('id', school.id)
+      .select('region_id')
+      .firstOrFail()
+    await db
+      .connection('owner')
+      .table('setting_values')
+      .insert({
+        key: IMPORTANT.key,
+        level: 'regency',
+        region_id: regency.region_id,
+        value: JSON.stringify(false),
+        locked: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+    assert.equal(
+      await refusal(propose(asOperator, at(school, IMPORTANT.key, true))),
+      'locked_above'
+    )
+    const rows = await db.connection('owner').from('setting_change_requests')
+    assert.lengthOf(rows, 0)
+  })
+
+  test('a lock set while a school change waits fails it on apply', async ({ assert }) => {
+    const { school, principal, asOperator } = await setup()
+    const startsAt = new Date(Date.now() + DAY)
+    const scheduled = await propose(asOperator, at(school, PLAIN.key, true), { startsAt })
+    assert.equal(scheduled.status, 'scheduled')
+    const pending = await propose(asOperator, at(school, IMPORTANT.key, true))
+    assert.equal(pending.status, 'pending_principal')
+
+    await lockGlobal(PLAIN.key)
+    await lockGlobal(IMPORTANT.key)
+
+    const results = await applyScheduledChanges(new Date(startsAt.getTime() + 60_000))
+    assert.deepEqual(results, [{ requestId: scheduled.requestId, status: 'failed' }])
+    assert.isFalse(await settingAt(school))
+    const note = await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where('id', scheduled.requestId)
+      .firstOrFail()
+    assert.include(note.decision_note, 'dikunci')
+
+    const decided = await decideAsPrincipal(
+      { schoolId: school.id, userId: principal.user.id, role: 'principal' },
+      pending.requestId,
+      { approve: true }
+    )
+    assert.equal(decided.status, 'failed')
+    assert.equal(await statusOf(pending.requestId), 'failed')
+  })
+
   test('operator: an ordinary change applies; an important one waits and can be withdrawn', async ({
     assert,
   }) => {
@@ -426,6 +488,37 @@ test.group('Configuration | Pengaturan sekolah (part e)', (group) => {
     assert.equal(refused.status(), 403)
   })
 
+  test("HTTP: another school's operator and principal cannot cancel a schedule", async ({
+    client,
+    assert,
+  }) => {
+    const { school, other, otherPrincipal, asOperator } = await setup()
+    const scheduled = await propose(asOperator, at(school, PLAIN.key, true), {
+      startsAt: new Date(Date.now() + DAY),
+    })
+    const otherOperator = await createMember(other, 'operator')
+
+    for (const member of [otherOperator, otherPrincipal]) {
+      const session = await signIn(client, 'app', member.user.email)
+      const sent = await postForm(
+        client,
+        session,
+        `/pengaturan-sekolah/usulan/${scheduled.requestId}/tarik`,
+        {},
+        '/pengaturan-sekolah'
+      )
+      assert.equal(sent.response.header('location'), '/pengaturan-sekolah')
+      const page = await inertiaPage(client, sent.session, '/pengaturan-sekolah')
+      const flash = (page.body().flash ?? {}) as { success?: string; error?: string }
+      assert.notExists(flash.success)
+      assert.exists(flash.error)
+      assert.equal(await statusOf(scheduled.requestId), 'scheduled')
+    }
+    const reader = await createMember(school, 'operator')
+    const log = await schoolLog(school.id, reader.user.id)
+    assert.notExists(log.find((entry) => entry.kind === 'cancelled'))
+  })
+
   test('HTTP: a refused draft returns to the list and writes nothing', async ({
     client,
     assert,
@@ -440,6 +533,21 @@ test.group('Configuration | Pengaturan sekolah (part e)', (group) => {
     assert.lengthOf(rows, 0)
   })
 })
+
+/** A locked Global value (the owner connection, as Pemilik's applied lock leaves it). */
+async function lockGlobal(key: string) {
+  await db
+    .connection('owner')
+    .table('setting_values')
+    .insert({
+      key,
+      level: 'global',
+      value: JSON.stringify(false),
+      locked: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+}
 
 async function settingAt(school: School) {
   const row = await db

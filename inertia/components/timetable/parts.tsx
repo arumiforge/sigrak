@@ -4,13 +4,14 @@ import { Icon } from '~/components/icon'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
+import { shownWeekdays } from '~/components/timetable/form_defaults'
 
 /**
  * Shared parts of the timetable pages (R1-09): times shown as `07.35`
  * (EYD, D-471), rows grouped by day, and the year chips.
  */
 
-export const WEEKDAYS = [1, 2, 3, 4, 5, 6] as const
+export { shownWeekdays }
 
 const WEEKDAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -102,22 +103,32 @@ export function RowLine({ row, actions }: { row: Row; actions?: ReactNode }) {
   )
 }
 
-/** Rows grouped by weekday; days without rows say so (or are left out). */
+/**
+ * Rows grouped by weekday; days without rows say so (or are left out).
+ * `weekdays` is the school's `timetable.weekdays`; a day outside it is
+ * still shown when it holds rows.
+ */
 export function DayGroups({
   rows,
+  weekdays,
   renderActions,
   hideEmpty,
   dense,
 }: {
   rows: Row[]
+  weekdays?: readonly number[]
   renderActions?: (row: Row) => ReactNode
   hideEmpty?: boolean
   dense?: boolean
 }) {
   const t = useT()
+  const days = shownWeekdays(
+    weekdays,
+    rows.map((row) => row.weekday)
+  )
   return (
     <div className={cn('grid gap-4', !dense && 'md:grid-cols-2')}>
-      {WEEKDAYS.map((weekday) => {
+      {days.map((weekday) => {
         const dayRows = rows.filter((row) => row.weekday === weekday)
         if (hideEmpty && dayRows.length === 0) return null
         return (

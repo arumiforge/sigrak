@@ -16,6 +16,9 @@ import { archiveUrl, boundsOf, readTileIndex, serveArchive } from '../tile_archi
 
 const ABILITY = 'system_health.view'
 
+/** Lower bounds of the colour steps after the first, per level (`maps.count_breaks`). */
+type CountBreaks = { village: number[]; district: number[]; regency: number[] }
+
 /**
  * The provinces the maps show, `maps.provinces_shown` (D-492: Jawa
  * Tengah only for now). The trial page centres on the first one.
@@ -40,6 +43,8 @@ export default class MapTrialController {
       staffUserId: staff.id,
     })
     const route = (file: string) => `/peta-uji-coba/ubin/${file}`
+    // The legend and the fill colours: "<limit" first, then the steps per level (D-437, D-493).
+    const steps = await settings.getMany(['privacy.small_count_limit', 'maps.count_breaks'])
 
     return ctx.inertia.render('console/map_trial', {
       view,
@@ -57,6 +62,10 @@ export default class MapTrialController {
       },
       // Provinces with schools but no map file yet (D-493); empty when all are covered.
       missingProvinces: await provincesWithoutMaps(),
+      countSteps: {
+        limit: steps['privacy.small_count_limit'] as number,
+        breaks: steps['maps.count_breaks'] as CountBreaks,
+      },
       counts: ctx.inertia.defer(() => demoCounts(view)),
     })
   }

@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import type { SettingEntry, SettingType, SettingValue } from '../types.js'
 
 /**
@@ -22,7 +23,8 @@ function integration(
   key: string,
   type: SettingType,
   value: SettingValue,
-  envName?: string
+  envName?: string,
+  extra: Pick<SettingEntry, 'ownerOnly' | 'allowed'> = { ownerOnly: false }
 ): SettingEntry {
   return {
     ...(envName ? { env: envName } : {}),
@@ -32,7 +34,7 @@ function integration(
     levels: ['global'],
     lockable: false,
     changeBy: { staff: 'integrations.manage' },
-    ownerOnly: false,
+    ...extra,
     schoolApproval: 'none',
     preview: 'none',
     group: 'system',
@@ -57,6 +59,29 @@ export const AI_TEST_KEY_TYPE: SettingType = {
     baseUrl: text,
     addedAt: text,
   },
+}
+
+/** Google's API domain: teachers' Gemini keys go only there. */
+const GEMINI_DOMAIN = 'googleapis.com'
+
+/**
+ * Whether a Gemini base URL may receive teachers' keys: https, a host
+ * equal to or under googleapis.com, no IP literal, no user or password
+ * in the URL. Checked on save and on read (`allowed`); env is the
+ * server's own setting and is not checked.
+ */
+export function isGeminiBaseUrl(value: SettingValue): boolean {
+  if (typeof value !== 'string') return false
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return false
+  }
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return false
+  const host = url.hostname.toLowerCase()
+  if (isIP(host.replace(/^\[|\]$/g, '')) !== 0) return false
+  return host === GEMINI_DOMAIN || host.endsWith(`.${GEMINI_DOMAIN}`)
 }
 
 export const integrationEntries: SettingEntry[] = [
@@ -86,11 +111,13 @@ export const integrationEntries: SettingEntry[] = [
   integration('storage.public.s3.prefix', text, ''),
 
   // Gemini's REST endpoint for teachers' generations (D-116, D-023); env wins.
+  // Teachers' keys go there: Pemilik only, and only a googleapis.com URL.
   integration(
     'integrations.gemini.base_url',
     text,
     'https://generativelanguage.googleapis.com/v1beta',
-    'AI_GEMINI_BASE_URL'
+    'AI_GEMINI_BASE_URL',
+    { ownerOnly: true, allowed: isGeminiBaseUrl }
   ),
 
   // Tim SIGRAK's AI test keys, several per provider (D-482).

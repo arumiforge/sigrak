@@ -1,7 +1,13 @@
 import { Section } from '~/components/section'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
-import { DayGroups, TimeRange, WEEKDAYS, type Row, dayName } from '~/components/timetable/parts'
+import {
+  DayGroups,
+  TimeRange,
+  type Row,
+  dayName,
+  shownWeekdays,
+} from '~/components/timetable/parts'
 import { useT } from '~/lib/i18n'
 
 type Props = {
@@ -17,6 +23,8 @@ type Props = {
   totalJp: number
   homerooms: { name: string; rows: Omit<Row, 'publicId'>[] }[]
   levelTerms: { homeroomTeacherTerm: string } | null
+  /** The school's `timetable.weekdays`; Monday to Saturday when absent. */
+  weekdays?: number[]
 }
 
 /**
@@ -24,8 +32,12 @@ type Props = {
  * year by day with the total JP, and the full timetable of each class
  * they are guru kelas / wali kelas of.
  */
-export default function MyTimetable({ year, lessons, totalJp, homerooms }: Props) {
+export default function MyTimetable({ year, lessons, totalJp, homerooms, weekdays }: Props) {
   const t = useT()
+  const lessonDays = shownWeekdays(
+    weekdays,
+    lessons.map((row) => row.weekday)
+  )
   return (
     <>
       <PageHeader
@@ -45,7 +57,7 @@ export default function MyTimetable({ year, lessons, totalJp, homerooms }: Props
               <EmptyState compact icon="timetable" description={t('timetable.mine.empty')} />
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
-                {WEEKDAYS.map((weekday) => {
+                {lessonDays.map((weekday) => {
                   const dayLessons = lessons.filter((row) => row.weekday === weekday)
                   if (dayLessons.length === 0) return null
                   return (
@@ -89,6 +101,7 @@ export default function MyTimetable({ year, lessons, totalJp, homerooms }: Props
             >
               <DayGroups
                 rows={homeroom.rows.map((row) => ({ ...row, publicId: null }))}
+                weekdays={weekdays}
                 hideEmpty
               />
             </Section>

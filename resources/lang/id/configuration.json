@@ -146,13 +146,15 @@
     "not_allowed": "Anda tidak bisa melakukan ini.",
     "not_scheduled_time": "Waktu mulai harus setelah sekarang. Pilih waktu lain atau kosongkan agar langsung berlaku.",
     "schedule_too_far": "Jadwal paling lambat 12 bulan dari sekarang. Pilih waktu yang lebih dekat.",
-    "restore_unavailable": "Versi ini tidak bisa dipulihkan karena pengaturannya sudah berubah bentuk atau sudah tidak ada."
+    "restore_unavailable": "Versi ini tidak bisa dipulihkan karena pengaturannya sudah berubah bentuk atau sudah tidak ada.",
+    "locked_above": "Pengaturan ini dikunci oleh Tim SIGRAK atau wilayah, jadi sekolah tidak bisa mengubahnya."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
     "proposer_refused": "Perubahan terjadwal tidak diterapkan karena pengusul tidak lagi berhak mengubah pengaturan ini.",
     "approver_inactive": "Perubahan terjadwal tidak diterapkan karena kepala sekolah yang menyetujuinya tidak lagi menjabat.",
     "owner_inactive": "Perubahan terjadwal tidak diterapkan karena akun Pemilik yang menyetujuinya sudah tidak aktif.",
+    "locked_above": "Perubahan tidak diterapkan karena pengaturan ini sudah dikunci oleh Tim SIGRAK atau wilayah.",
     "error": "Perubahan terjadwal belum berhasil diterapkan karena ada kendala pada sistem. Usulkan lagi jika masih perlu."
   },
   "summary_schedule": {

@@ -16,7 +16,7 @@
     "map_loading": "Memuat peta…",
     "credit": "Sumber: Badan Informasi Geospasial",
     "view_label": "Tampilan sekolah sendiri",
-    "view_hint_shared": "Mati: angka 1 sampai 4 tampil sebagai \"<5\", seperti yang dilihat pengawas, dinas, dan Tim SIGRAK.",
+    "view_hint_shared": "Mati: angka di bawah {limit} tampil sebagai \"<{limit}\", seperti yang dilihat pengawas, dinas, dan Tim SIGRAK.",
     "view_hint_own": "Hidup: semua angka tampil apa adanya, seperti yang dilihat sekolah untuk muridnya sendiri.",
     "basemap_label": "Peta dasar",
     "basemap_hint": "Menambah laut, sungai, dan jalan dari OpenStreetMap sebagai patokan. Unduhan jadi lebih besar.",

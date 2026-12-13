@@ -32,6 +32,8 @@ type Props = {
   createCopy: CopyPreview | null
   copyGrades: CopyGrades
   levelTerms: { homeroomTeacherTerm: string }
+  /** Whether "Salin kelas" starts ticked (`school_year.copy_classes_default`). */
+  copyByDefault?: boolean
 }
 
 /**
@@ -46,9 +48,10 @@ export default function AcademicYears({
   createCopy,
   copyGrades,
   levelTerms,
+  copyByDefault = true,
 }: Props) {
   const t = useT()
-  const [copy, setCopy] = useState(true)
+  const [copy, setCopy] = useState(copyByDefault)
 
   return (
     <>

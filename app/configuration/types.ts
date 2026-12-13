@@ -113,6 +113,14 @@ export interface SettingEntry<V extends SettingValue = SettingValue> {
    * seconds, or 0 to compare on every read (§16). Default 30 s.
    */
   cacheTtl?: number
+  /**
+   * A safety rule on top of the type, never a business range (D-559):
+   * where a value may send data (the Gemini base URL takes teachers'
+   * keys). Checked on propose and apply (`invalid_value`) and on read:
+   * a stored value that fails it is skipped like one that no longer
+   * fits the type. Env is not checked (the server's own setting).
+   */
+  allowed?: (value: SettingValue) => boolean
 }
 
 /**

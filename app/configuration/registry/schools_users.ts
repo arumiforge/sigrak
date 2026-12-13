@@ -285,12 +285,11 @@ export const schoolsUsersEntries: SettingEntry[] = [
     default: { v4: 24, v6: 48 },
   },
   {
-    ...staffSetting,
+    ...ownerSafeguard,
     key: 'ip_allowlist.max_days',
     type: { kind: 'duration_days' },
-    // D-482: entries must expire, at most a year.
+    // D-482: entries must expire, at most a year; a safeguard like the prefix.
     default: 366,
-    changeBy: { staff: 'ip_allowlist.manage' },
   },
 
   /* Help and support sessions ------------------------------------------- */

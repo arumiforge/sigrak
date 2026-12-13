@@ -12,6 +12,7 @@ import {
 import { logStaffActivity } from '#accounts/activity_log'
 import { authorizeTrialChange, changeSchoolTrial } from '#accounts/console'
 import { ChangeRefusedException } from '#configuration/changes'
+import { settings } from '#configuration/settings'
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
 import {
   AlreadyMemberError,
@@ -126,6 +127,10 @@ export default class SchoolsController {
       trialExtendMaxDays: await trialExtendMaxDays(),
       extendDefaultDays: await extendDefaultDays(),
       supportSessionHours: await supportSessionHours(),
+      // Role the invite form starts with (`console.school.invite_default_role`).
+      inviteDefaultRole: await settings.get<'operator' | 'principal' | 'teacher'>(
+        'console.school.invite_default_role'
+      ),
       members: data.members.map((member) => ({
         publicId: member.publicId,
         name: member.user.name,

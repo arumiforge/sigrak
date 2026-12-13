@@ -119,6 +119,7 @@ export const REFUSALS = [
   'not_scheduled_time',
   'schedule_too_far',
   'restore_unavailable',
+  'locked_above',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -368,10 +369,40 @@ export function structuralRefusal(
   const kind = level === 'global' || level === 'school' ? level : 'region'
   if (!entry.levels.includes(kind as (typeof entry.levels)[number])) return 'level_not_allowed'
   if (!item.clear && !isValidValue(entry.type, item.value)) return 'invalid_value'
+  if (!item.clear && entry.allowed && !entry.allowed(item.value as SettingValue)) {
+    return 'invalid_value'
+  }
   // Colour pairs must stay readable (inventory "Contrast check", WCAG AA).
   if (!item.clear && contrastProblems(entry, item.value).length > 0) return 'low_contrast'
   if (item.locked && (!entry.lockable || level === 'school')) return 'not_lockable'
   return null
+}
+
+/**
+ * A school's change under a lock set at Global or Wilayah (§4.3): the
+ * school value would stay inert, so it is refused (`locked_above`).
+ * Clearing the school's own inert value stays allowed. Checked on
+ * propose, again in the write, and when the change applies.
+ */
+async function isLockedAbove(
+  client: QueryClientContract,
+  entry: SettingEntry,
+  target: Target,
+  item: { clear?: boolean }
+) {
+  if (target.level !== 'school' || item.clear || !entry.lockable) return false
+  return resolveSetting(entry, await chainRows(client, entry, target)).lockedAt !== null
+}
+
+async function refuseLockedAbove(
+  client: QueryClientContract,
+  proposer: Proposer,
+  entry: SettingEntry,
+  input: ChangeInput
+) {
+  if (proposer.kind === 'school' && (await isLockedAbove(client, entry, input.target, input))) {
+    throw new ChangeRefusedException('locked_above', entry.key)
+  }
 }
 
 /** Type, level, lock and right of one item for this proposer (on propose and on approve). */
@@ -558,6 +589,7 @@ export async function summarize(proposer: Proposer, given: ChangeInput[]): Promi
   const items = await clientFor(proposer, async (client) => {
     const list: SummaryItem[] = []
     for (const [index, input] of inputs.entries()) {
+      await refuseLockedAbove(client, proposer, entries[index], input)
       list.push(await summaryItem(client, entries[index], input))
     }
     return list
@@ -684,6 +716,8 @@ export async function propose(
       if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
         await supersede(client, proposer.staff, input.key, columns, request.id)
       }
+      // A lock set above since the summary (§4.3).
+      await refuseLockedAbove(client, proposer, entryOf(input.key), input)
       try {
         await insertItem(client, request.id, input)
       } catch (error) {
@@ -933,8 +967,13 @@ async function applyRequest(
         clear: item.clears,
         locked: item.locked,
       }) !== null
-    if (fault) {
-      await closeRequest(client, requestId, 'failed', null)
+    // A school's change under a lock set above while it waited (§4.3).
+    const locked =
+      !fault &&
+      request.origin === 'school' &&
+      (await isLockedAbove(client, entry, targetOf(item), { clear: item.clears }))
+    if (fault || locked) {
+      await closeRequest(client, requestId, 'failed', locked ? failedNote('locked_above') : null)
       return 'failed'
     }
     const { version } = await versionOf(client, item.subject_key, item)
@@ -1084,7 +1123,7 @@ type ScheduledRow = RequestRow & {
 
 /** Why a scheduled request may no longer apply; the note key under `configuration.failed_note`. */
 type ScheduledRefusal =
-  'proposer_disabled' | 'proposer_refused' | 'approver_inactive' | 'owner_inactive'
+  'proposer_disabled' | 'proposer_refused' | 'approver_inactive' | 'owner_inactive' | 'locked_above'
 
 /** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
 function failedNote(key: ScheduledRefusal | 'error') {

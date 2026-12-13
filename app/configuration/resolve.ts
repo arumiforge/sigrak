@@ -94,6 +94,8 @@ export function resolveSetting<V extends SettingValue>(
       continue
     }
     if (!isValidValue(entry.type, row.value)) continue
+    // A stored value that breaks the entry's safety rule counts as not set.
+    if (entry.allowed && !entry.allowed(row.value)) continue
     found = {
       value: row.value as V,
       source: { kind: 'value', level, scopeId: row.scopeId },

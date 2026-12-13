@@ -71,6 +71,9 @@ export function checkRegistry(lists: readonly (readonly SettingEntry[])[]) {
     if (!secret && !isValidValue(entry.type, defaultOf(entry))) {
       throw new RegistryError(`${where}: the default does not fit the type ${entry.type.kind}`)
     }
+    if (entry.allowed && !entry.allowed(defaultOf(entry))) {
+      throw new RegistryError(`${where}: the default breaks the entry's safety rule`)
+    }
     // Inventory "Contrast check": every colour entry names the pairs checked on save.
     if (hasColour(entry.type) && !entry.contrastPairs?.length) {
       throw new RegistryError(`${where}: an entry holding a colour needs contrastPairs`)
