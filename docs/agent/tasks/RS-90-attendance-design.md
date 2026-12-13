@@ -1,12 +1,12 @@
 # RS-90 — Attendance design draft
 
 - **Phase:** R (Spensada series, before RS-91…RS-100)
-- **Status:** in-progress (part b)
+- **Status:** done
 - **Tier:** medium (D-542): a design draft and decisions, no code
 - **Owner:** rs/rs-90-attendance-design
 - **Agents and skills:** orchestrator (main session); `Explore` / `system-analyst` / `database` sub-agents for the pack and SIGRAK reading, returning conclusions only; `qa` for the review; skills `sigrak-session`, `sigrak-interview` (if an owner choice comes up), `sigrak-web` (personal data in the model)
 - **Approver:** owner (product, scope, release, D-541)
-- **Approving PR:** this task's PR (one PR per part)
+- **Approving PR:** #137 (part a), #140 (part b; #139 was its early claim)
 - **Depends on:** RS-78 (D-600…D-614, `docs/drafts/spensada-mapping.md`)
 - **Can run in parallel with:** RS-73…RS-77 (that series has its own decision IDs; this task takes new IDs above the highest in `decisions/*.md` and *Removed IDs* when it records one)
 - **Context budget:** large as a whole (D-556), so split into two parts of about 150K each; the pack and decision reading goes to sub-agents that return conclusions, files are read by excerpt
@@ -37,8 +37,8 @@ Turn the Spensada pack and the RS-78 decisions into one design draft for the Keh
 ## Done when
 
 - [x] Part a: data model section complete; dated enrolments, scan key and partitioning, grades 7–9 settled
-- [ ] Part b: screens per role and the settings list complete
-- [ ] `qa` review in each PR body, CI green
+- [x] Part b: screens per role and the settings list complete
+- [x] `qa` review in each PR body, CI green
 
 ## Interview answers
 
@@ -59,10 +59,9 @@ Turn the Spensada pack and the RS-78 decisions into one design draft for the Keh
 
 Developer's choices for the data model: D-615 (dated enrolments, monthly scan partitions with the two unique keys, rebuildable `attendance_days`, recount outbox, grade as a number).
 
-## Next session
-
-Part b: screens per role and the D-557 settings list, appended to `docs/drafts/attendance-design.md` as sections 11 and 12. Read the part a sections 4–9 for the entities the screens show; the pack's `docs/02-user-roles-and-permissions.md`, `docs/09-page-and-route-specification.md`, `docs/08-ui-ux-design-system.md` and the default values in `docs/05-business-rules.md` through a sub-agent; match keys against `docs/drafts/settings-inventory.md` (note the `feature.` vs `features.` prefix split between it and `configuration-model.md`) and `docs/drafts/admin-panel.md` for "Pengaturan sekolah". Open point for the owner at the start of part b: after D-601 (unmarked pupils count as Hadir in the wali kelas record), may a school still turn `attendance.default_all_present` off, or is it fixed? Also cover in the screen states what an unmarked wali kelas day shows between check-in close and check-out close (qa note). Also left for the build tasks: `docs/final/data-model.md` still shows the old `enrollments` and `attendance_records` rows; RS-91 and RS-94 update them when they write the migrations.
-
 ## Result
 
-Filled in by the agent on finish.
+- `docs/drafts/attendance-design.md`: §1–10 data model (part a, #137); §11 screens per role with powers, states and the wali kelas record (incl. the unmarked day between check-in close and check-out close), §12 the settings list (35 registry entries, 6 feature switches) with the pack's defaults (part b, #140).
+- Decisions: D-615 (data model), D-616 (raw scans kept two school years), D-617 (screens and settings, developer's choice); D-601, D-602, D-604, D-606 rewritten from the owner's answers.
+- `docs/drafts/settings-inventory.md` points to §12 for the attendance rows; RS-96 takes the wali kelas record screen and reminder.
+- Left for the build tasks: `docs/final/data-model.md` still shows the old `enrollments` and `attendance_records` rows (RS-91, RS-94 update them); `configuration-model.md` §6 still writes `feature.<key>` (RS-74 aligns it); the owner may change the proposed cap of 10 active stations (D-617).
