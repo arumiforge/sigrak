@@ -9,7 +9,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 **Phase R — total overhaul** (since 2026-11-27, D-388…D-411): SIGRAK is rebuilt on AdonisJS 7 + Inertia React 19 + PostgreSQL 18, with its own copies of the Fondasi material (D-490); feature freeze, the Phase 5 slices are rebuilt as R5 (D-406); scope SD/MI and SMP/MTs, built in parallel with one joint launch (D-520…D-524).
 
 - **Done:** R0, R1 foundation, R2 staff console, most of R3 (`sigrak-1` live since 2026-12-02), UX-01…UX-05, UX-12b, UX-12c; product docs (phases 0–3).
-- **Now:** R3-10; the agent operating model (D-540…D-547): RS-61, then the pilot RS-60 (RS-58, RS-45 and RS-59 done). No Codex job open (`ai/JOBS.md`, D-517).
+- **Now:** R3-10; the agent operating model (D-540…D-547): RS-61 (RS-58, RS-45, RS-59 and the pilot RS-60 done). No Codex job open (`ai/JOBS.md`, D-517).
 - **After:** RS-46 (SMP/MTs data), R4 (new-stack docs with PDFs), the configuration system and admin panel RS-73…RS-77 (D-566, before R5), R5 (Phase 5 slices, starting with the console Validator RS-62 and P5-04 content core).
 - Repository `arumiforge/sigrak`, clean history since 2026-11-27 (D-423); PR numbers below #94 in older task files refer to the previous repository. Owner's handbook: `docs/handbook/index.html` (update it with every decision that changes it).
 
@@ -42,14 +42,13 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
-| RS-60 | Feature inventory (D-546), pilot 1 (medium tier), run as a dynamic workflow (RS-56 plan): `docs/agent/feature-inventory.md` with implementation, verification and requirement status per feature; absorbs RS-43 (the handbook's 72 citations of removed IDs, resolved with *Removed IDs* in `DECISIONS.md`, and old-stack wording: VPS-disk storage, 7-day trial, Typst "after the spike"; the handbook links to the inventory) | todo | — | RS-58 | `docs/agent/feature-inventory.md`, `docs/final/developer-handbook.md`, `docs/pdf/src/` |
 
 ## Handoff notes
 
 Newest first, at most five, a few lines each; details go in the task file (D-433).
 
 - 2026-12-13 (RS-59, PR #145) — Enforcement: every session runs as `orchestrator`; deny rules and the `.claude/hooks/push-guard.py` PreToolUse guard refuse push to `main`, force push and agent merges, and ask before writes under `docs/sources/`; PR template with tier, task, decisions, checks, screenshots and review; owner guide `docs/server/aturan-cabang-main.md` (ruleset not set on the free plan). D-623, D-624. **Next:** RS-60; check the `docs/sources/` ask and the `agent` setting in a cloud session.
+- 2026-12-13 (RS-60, PR #148) — Feature inventory `docs/agent/feature-inventory.md` (103 rows: 30 built, 25 partial, 48 planned) from a 6-agent dynamic workflow; the developer handbook (English, Indonesian source, PDF) cites no removed ID, drops old-stack wording and links to the inventory instead of "Built" labels; RS-43 absorbed. Pilot record for RS-63 in the task file. **Next:** RS-63 pilot review; every R5 slice updates its inventory rows.
 - 2026-12-13 (RS-45, PR #141) — Level-neutral schema and code: `levels.json` → `school_levels` and `curriculum_phases`, foreign keys and grade triggers, `both` → `levels text[]`, one shared `SchoolLevel` type and a level service; forms and early access offer only SD/MI. D-618. **Next:** RS-46 after checking empty-level staff scopes (task file follow-ups).
 - 2026-12-13 (RS-73 part c, PR #142) — Integrations (mail, chatbot, storage, Turnstile, test keys) and AI models per purpose are registry settings changed through the flow; secrets encrypted per setting, readable only by the full staff role, shown as last 4 and as markers in logs and history; old tables read-only and copied. D-572 (no model cap; default, owner to confirm). **Next:** RS-73 part d.
 - 2026-12-13 (RS-73 part b, PR #138) — Change flow: Ringkasan perubahan, routes with Pemilik's single-use code and the approval switch (on by default, D-571), stale and superseded requests, minimal Persetujuan for Pemilik and the principal, audit old → new; console writes and the school trial length go through it. Deferrals in parts d, e and RS-77. **Next:** RS-73 part c.
-- 2026-12-13 (RS-90 part b, PR #140) — Attendance design complete: §11 screens per role (powers, wali kelas record, gate station, states) and §12 settings list with the pack's defaults in `docs/drafts/attendance-design.md`; D-601 rewritten (default all present may be turned off; "Belum diisi" state and reminder), D-616 (scan retention), D-617. **Next:** RS-91…RS-99 after RS-73…RS-77 and RS-45.
