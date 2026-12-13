@@ -1,12 +1,12 @@
 # RS-45 — Level-neutral schema and code
 
 - **Phase:** RS (before R5)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** high (migrations of existing data, curriculum and academic rules; D-542)
 - **Owner:** rs/rs-45-level-neutral
 - **Agents and skills:** orchestrator session; `Explore` for the inventory; `database`, `backend`, `frontend` for the parts; `qa` and `security` reviewers (D-540, D-542); skills `sigrak-web`, `sigrak-data`
 - **Approver:** owner as developer of the area (D-541)
-- **Approving PR:** the claim PR of this branch
+- **Approving PR:** #141
 - **Depends on:** D-521, RS-58 (done)
 - **Can run in parallel with:** RS-73 part b (#138) — no shared files expected; checked before each commit
 - **Context budget:** large, split into parts (D-556): **a** inventory, decision and plan; **b** `school_levels` reference and migrations; **c** server types, validators and logic; **d** browser type and UI; **e** tests, review and finish. Heavy reading goes to sub-agents.
@@ -27,10 +27,10 @@ The schema and code stop assuming SD/MI (D-521): a `school_levels` reference wit
 
 ## Done when
 
-- [ ] No `IN ('sd','mi')`, two-letter `level` check or `both` left in schema or code
-- [ ] Grade range, promotion, graduation and phases read from the Profil Jenjang
-- [ ] One shared `SchoolLevel` type
-- [ ] Tests, lint, typecheck and build pass; `qa` and `security` reports in the PR
+- [x] No `IN ('sd','mi')`, two-letter `level` check or `both` left in schema or code
+- [x] Grade range, promotion, graduation and phases read from the Profil Jenjang
+- [x] One shared `SchoolLevel` type
+- [x] Tests, lint, typecheck and build pass; `qa` and `security` reports in the PR
 
 ## Inventory (part a)
 
@@ -50,4 +50,13 @@ About 150 sites; the profiles held no grade, phase or graduation fields, so D-61
 
 ## Result
 
-Filled in on finish.
+Done in PR #141 under D-618 (how the reference is built), within D-521.
+
+- **Reference:** `docs/data/profiles/levels.json` (grades, phases A–D, `offered` true for `sd` and `mi` only) → tables `school_levels` and `curriculum_phases` in migration `1765300000001_create_school_levels_tables.ts`, checked equal to the file by a test that runs the migration's own statements. The app role only reads them.
+- **Schema:** `level` columns are `text` with a foreign key; `phase` columns point to `curriculum_phases`; grades 1–12 with triggers that check a class's grade against its school's level and refuse a school level change that would leave classes outside it; level arrays checked by trigger. `both` became `levels text[]` on `subjects` and `layer_packages` (a school's own package gets all four levels) and in open `create_package` proposals.
+- **Code:** `app/levels/school_levels.ts` (one shared type, re-exported for the browser in `inertia/lib/school_levels.ts`) and `app/levels/level_service.ts`; validators accept the stored four levels, forms and early access only offered ones (`LevelNotOfferedError`, `requireLevel()` instead of `level ?? 'sd'`); grades, copy grades and phases come from props.
+- **Checks:** typecheck, lint, full test suite and build pass; `qa` and `security` reports in the PR body.
+- **Follow-ups:**
+  - Before RS-46 offers SMP/MTs: an empty staff level scope means every level (`app/staff/access.ts`), so check existing staff assignments (security note).
+  - Check whether the app role needs `UPDATE` on `schools` (older than this task; the level-change trigger keeps class grades out of its error).
+  - Optional: narrow browser `levels: string[]` props to `SchoolLevel[]`; a test that `DELETE` and `TRUNCATE` on the reference tables are refused; level wording in `docs/final/data-model.md` and the handbook when RS-46 lands.
