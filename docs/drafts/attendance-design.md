@@ -1,8 +1,8 @@
 # Kehadiran harian — design draft
 
-Draft for RS-90. Part a (this file so far): the data model. Part b adds screens per role and the settings list (D-557).
+Draft for RS-90. Part a: the data model (sections 1–10). Part b: screens per role (section 11) and the settings list (section 12, D-557).
 
-Sources: the owner's Spensada pack (`docs/sources/spensada/`, kept as received; `reference/` is evidence only and is never copied into code), the mapping `docs/drafts/spensada-mapping.md`, the RS-78 interview (`docs/agent/tasks/RS-78-spensada-attendance.md`) and the RS-90 interview (`docs/agent/tasks/RS-90-attendance-design.md`). Rules: D-600…D-615 and D-029, D-304, D-520, D-521, D-522, D-523. Pack references are shortened: **DC** `01-domain-concepts.md`, **DB** `docs/06-database-design.md`, **BR** business rule IDs in `docs/05-business-rules.md`.
+Sources: the owner's Spensada pack (`docs/sources/spensada/`, kept as received; `reference/` is evidence only and is never copied into code), the mapping `docs/drafts/spensada-mapping.md`, the RS-78 interview (`docs/agent/tasks/RS-78-spensada-attendance.md`) and the RS-90 interview (`docs/agent/tasks/RS-90-attendance-design.md`). Rules: D-600…D-617 and D-029, D-304, D-520, D-521, D-522, D-523. Pack references are shortened: **DC** `01-domain-concepts.md`, **DB** `docs/06-database-design.md`, **BR** business rule IDs in `docs/05-business-rules.md`.
 
 This is a design, not a migration spec: each table gets its schema review when its build task writes the migration (`docs/final/data-model.md`, intro).
 
@@ -125,7 +125,7 @@ Tables:
 - **Partitioning** (D-520, D-615): `PARTITION BY RANGE (scanned_on)`, one partition per month, no default partition. A scheduled job creates partitions three months ahead; it runs DDL, so it uses the owner connection, not the app login: a narrow exception to D-489 (owner login only for migrations, seeders and imports), limited to creating partitions and attaching their policies (D-615).
 - **Date window:** before insert the server checks `scanned_on` against a window: not after today (WIB) and not before the oldest retained month. A scan outside it is not stored, is answered as rejected with a reason, and goes to the attendance log; the device keeps it for the guru piket to enter by hand if it was real. So a device with a wrong clock or a late sync into a dropped month never needs a partition that does not exist.
 - **RLS on partitions:** each leaf gets the three `schoolRls()` policies when the job creates it, and the parent gets them too, because RLS on the parent does not cover a query that names a partition. The RLS coverage test (`tests/functional/tenancy/rls_coverage.spec.ts`) changes in two ways: it checks partitioned parents (`relkind = 'p'`) as well as tables, and its static list match leaves out leaf partitions (`relispartition`), so a new month does not fail it.
-- **Retention** removes whole partitions (part b sets the period).
+- **Retention** removes whole partitions: two school years after the school year of the scan by default, `attendance.retention.scan_school_years` (D-616).
 - **Idempotency:** unique (`scanned_on`, `client_uuid`). The date comes from the device's scan time, so a resend lands on the same key and is answered as accepted without a second row (BR-SCN-05). Malformed scans are not stored and are answered with a reason; server-rejected scans go to the attendance log.
 - **Unique key per pupil, date and kind:** a partial unique index (`student_id`, `scanned_on`, `kind`) `WHERE result = 'used'`. It includes the partition key, so PostgreSQL enforces it per partition; the build task proves it with a migration test. Every scan is still kept; only one scan of each kind counts per day. A unique index cannot be deferred, so a recount that moves `used` to an earlier scan first sets the old row to `duplicate`, then the new one to `used`, in one transaction.
 - **Which scan counts** (BR-SCN-03, BR-SCN-04): per kind, the earliest scan of the day counts; later ones become `duplicate`. Across sources, the day has at most one check-in and one check-out: the earliest of the used scans and active manual entries of that kind.
@@ -139,7 +139,7 @@ Tables:
 
 ### `attendance_homeroom_marks` (wali kelas record)
 
-For schools whose status source is the wali kelas record (D-601, D-029): `school_id`, `student_id`, `date`, `class_id`, `status` ∈ the six statuses, `recorded_by`, `recorded_at_device`, `client_uuid` (unique), unique (`student_id`, `date`). Works offline like Di Kelas (D-016). Choosing Izin, Sakit or Dispensasi writes a one-day leave record (source `homeroom`, approved) in the same transaction, so leave keeps one table and one priority (BR-KOR-07). A pupil without a mark at the closing time counts as Hadir (D-601). The settings inventory already has `attendance.default_all_present` (boolean, default true, school-editable); whether schools may still turn it off after D-601 is an open point for part b. This replaces the `data-model.md` `attendance_records` row.
+For schools whose status source is the wali kelas record (D-601, D-029): `school_id`, `student_id`, `date`, `class_id`, `status` ∈ the six statuses, `recorded_by`, `recorded_at_device`, `client_uuid` (unique), unique (`student_id`, `date`). Works offline like Di Kelas (D-016). Choosing Izin, Sakit or Dispensasi writes a one-day leave record (source `homeroom`, approved) in the same transaction, so leave keeps one table and one priority (BR-KOR-07). A pupil without a mark at the closing time counts as Hadir while `attendance.default_all_present` is on (default); a school that turns it off keeps the day "Belum diisi" until the wali kelas marks it (D-601, section 12). This replaces the `data-model.md` `attendance_records` row.
 
 ### `attendance_corrections`
 
@@ -183,11 +183,11 @@ One row per pupil and school day up to today, unique (`student_id`, `date`) (DB 
 1. Approved leave covering the date → Izin, Sakit or Dispensasi.
 2. Active correction that is not waiting or refused → Hadir, Terlambat or Alpa.
 3. Gate mode: the counting check-in (scan, manual or emergency mark) → Hadir up to the late limit, Terlambat after it (minute-inclusive, BR-JAM-04); an emergency mark uses the teacher's status. Wali kelas mode: the wali kelas's mark.
-4. Nothing: today and the check-in window open, or emergency mode on → "Belum hadir" (shown, not stored). Otherwise: Alpa in gate mode once check-in closes; Hadir in wali kelas mode once check-out closes (developer's choice, see the gate patterns above).
+4. Nothing: today and the check-in window open, or emergency mode on → "Belum hadir" (shown, not stored). Before the closing time in wali kelas mode → "Belum diisi" (shown, not stored). Otherwise: Alpa in gate mode once check-in closes; in wali kelas mode once check-out closes, Hadir when `attendance.default_all_present` is on, else "Belum diisi" stays (NULL status, `decided_by` = `none`) until the wali kelas marks the day (D-601).
 
 Rows are created for every school day by a once-a-minute job and before any read, so days nobody opens still close (DB §11.4). No rows before the school's attendance start date, so starting mid-year creates no backdated Alpa (DC l.459). Future dates are never processed. Status changes made by a recount are not logged; only the source change is.
 
-**Percentage** (D-603): computed on read from `attendance_days` with the school's formula; default days not "Tanpa keterangan" ÷ school days. Today counts only once closed.
+**Percentage** (D-603): computed on read from `attendance_days` with the school's formula; default days not "Tanpa keterangan" ÷ school days. Today counts only once closed. A "Belum diisi" day is left out of the divisor and shown as its own recap column (D-601).
 
 ## 7. Recount: `attendance_recount_requests`
 
@@ -235,4 +235,201 @@ Calendar changes that arrive by approval from a higher layer (D-466, D-561) queu
 
 Owner answers of the RS-90 interview are in D-601 (wali kelas record, source change), D-602 (special schedule per grade, "Tanpa pelajaran" days), D-604 (waiting corrections) and D-606 (blocked cards scanned offline).
 
-Part b: screens per role and the settings list.
+
+## 11. Screens per role
+
+Routes are proposals for the build tasks, Indonesian and kebab-case (D-149); every page is in the app shell behind login, and every right is checked on the server, never only by hiding a menu (BR roles, `02` l.142). Pack references: **RP** `docs/02-user-roles-and-permissions.md`, **PR** `docs/09-page-and-route-specification.md`, **UI** `docs/08-ui-ux-design-system.md`. UI rules follow `sigrak-ui` and `sigrak-feedback`: laptop-first for recaps and logs, a complete phone experience for the wali kelas, guru piket and emergency screens (UI l.117: they work on phones over mobile data).
+
+### 11.1 Powers by role (defaults, D-610)
+
+The pack's matrix (RP l.118–123, l.201–251) mapped to SIGRAK roles. Roles are editable (D-610, RS-74); these are the defaults RS-92 seeds. An account's rights are the union of its roles (RP l.128).
+
+| Power | Guru piket | Wali kelas | Wakil kepala | Kepala sekolah | Operator |
+|---|---|---|---|---|---|
+| Today's board with names | all classes | own class; other classes totals only | all classes | all classes | all classes |
+| Class list for a date | today, all classes | own class, back to the backdating limit | all classes, read | all classes, read | all classes |
+| Recap, pupil history, export | — | own class (history scope per D-614) | all, read | all, read | all |
+| Wali kelas record (homeroom source) | — | own class | — | — | all classes |
+| Manual entry | today, all | own class, backdating limit | — | — | all, no limit |
+| Correction | today, all | own class, backdating limit | — | approves when the setting asks (D-604) | all, no limit |
+| Leave: enter, cancel, shorten, extend | all, backdating limit | own class, backdating limit | read | read | all, no limit |
+| Leave attachments | if the school adds it (D-607) | yes | if the school adds it | yes | yes |
+| Today's schedule change | yes | — | — | gets the notice (D-602) | yes |
+| Emergency mode on and off | yes | — | — | gets the notice | yes |
+| Emergency ticking | all classes | own class | — | — | all classes |
+| Scans to review ("Perlu diperiksa") | today | — | — | — | all dates |
+| Attendance log | read | own class | read | read | read |
+| Stations: pair, revoke, status | status only | — | — | — | yes |
+| Cards: issue, print, block | block only (lost card at the gate) | — | — | — | yes |
+| Gate pattern, special schedules, attendance settings | — | — | — | approves important changes (D-558) | yes |
+
+Guru BK reads leave and its attachments (D-607) and the pupil history; no entry rights.
+
+### 11.2 Shared screens
+
+| Screen | Route | Who | Shows | Actions |
+|---|---|---|---|---|
+| Today's board | `/kehadiran` | all five | Counts per status for today, per grade and class, with the source in force (gate or wali kelas record); names per status where the role may see them; "Kelas Anda" badge on the wali kelas's class first (UI l.293); a strip with today's times and any change or special schedule; emergency bar when on | Open a class, a status list, a pupil; the date picker never goes past today (PR l.665) |
+| Class list for a date | `/kehadiran/kelas/{class}?tanggal=` | as 11.1 | Pupils with "Perlu diperiksa" and "Belum hadir" or "Belum diisi" first; per pupil photo (if on, D-613), name, NISN, status chip, check-in and check-out with source ("Scan, Gerbang 1", "Manual", "Darurat"), leave, correction, flags; cards on a phone (UI l.294) | Row actions allowed by role, scope and backdating limit: manual entry, correction, leave, review |
+| Pupil history | `/kehadiran/murid/{student}` | wali kelas, Wakil kepala, Kepala sekolah, operator, Guru BK | Calendar month view of statuses, early leave and missing check-out events, percentage (D-603), leave list | Export; wali kelas limited by `attendance.homeroom.history_scope` (D-614) |
+| Recap | `/kehadiran/rekap` | as 11.1 | Per day, week, month or semester; per class or grade; status columns, "Belum diisi" column in wali kelas mode when the default is off (D-601), percentage, early warning marks (D-303) | Excel and PDF with Indonesian headings (D-150), RS-98 |
+| Leave | `/kehadiran/izin`, `/kehadiran/izin/baru`, `/kehadiran/izin/{leave}` | as 11.1 | List with status chips Menunggu, Disetujui, Ditolak, Dibatalkan (UI l.176), detail with history and attachments (signed link, logged) | Enter, bulk dispensation for several classes (only the classes in the person's scope, PR l.629), cancel, shorten, extend |
+| Attendance log | `/kehadiran/log` | as 11.1 | Append-only list of section 9 actions, filters by date, actor, pupil, action | Read only |
+
+### 11.3 Guru piket
+
+Home is today's board. The gate duty screens (RP l.333–345):
+
+- **Manual entry** (`/kehadiran/catat`): search a pupil by name or NISN (with photo, to match the face), kind check-in or check-out, time defaulting to now, reason from the school's list (`attendance.manual_entry.reasons`), note. A manual check-in is refused when the pupil already has one that day ("Murid ini sudah tercatat masuk pukul 06.52."). Phone-first.
+- **Correction** (`/kehadiran/koreksi/baru`): Hadir, Terlambat or Tidak hadir with a reason; when the school asks for approval the form says "Koreksi ini berlaku setelah disetujui kepala sekolah." and the class list shows "Menunggu persetujuan" on the row (D-604).
+- **Today's schedule** (`/kehadiran/jadwal-hari-ini`): the seven times of today for the school or one grade; change needs a reason; once changed the page shows who changed it, why, and "Kembalikan" (PR l.566). Not a school day: information only.
+- **Emergency mode** (`/kehadiran/darurat`): turn on with a reason, turn off with a reason; red bar on every attendance page and an "Aktif" badge in the menu while on (UI l.291, PR l.240); not offered on a day that is not a school day (PR l.571). Auto-off at `attendance.emergency.auto_end_time`.
+- **Emergency ticking** (`/kehadiran/darurat/kelas/{class}`): class roll with a status per pupil, works offline like Di Kelas (D-016) with a queue count; "Mode darurat tidak aktif." when off (PR l.572).
+- **Scans to review** (`/kehadiran/scan-perlu-diperiksa`): today's flagged scans with the reason (clock ahead, offset changed, outside the rules, late sync, blocked card); accept, or reject with a note; final.
+- **Station status** (read): see 11.7.
+- **Block a card**: from the pupil row, with a reason (D-606).
+
+### 11.4 Wali kelas
+
+"Kelas saya" opens the class list for today, or a class picker when the person has several classes (PR l.663). In gate mode the wali kelas reads the gate result and makes entries within the backdating limit. In wali kelas mode (D-601) the class list becomes the record screen:
+
+- **Wali kelas record** (`/kehadiran/kelas/{class}/catat`): one row per pupil with the six statuses as large toggle chips (44 px targets, UI l.210); "Tandai semua Hadir" for the unmarked rows, with undo (`sigrak-feedback`); Izin, Sakit and Dispensasi ask for an optional note and write a one-day leave (section 5). Saves per tap, offline queue like Di Kelas with "Tersimpan di perangkat, belum terkirim (3)". Past dates within the backdating limit.
+- **States of an unmarked pupil in wali kelas mode** (D-601):
+
+| Time of the day | `attendance.default_all_present` on (default) | off |
+|---|---|---|
+| Before check-out close (today) | "Belum diisi" with "Dihitung Hadir pukul 17.00" (the check-out close of that day); today's counts leave the row out | "Belum diisi" |
+| After check-out close | Hadir, with "Otomatis" in the source column | "Belum diisi" stays; the class list and the board show the count of open days; left out of the percentage, own recap column |
+| Emergency mode on | emergency ticking takes over the record for that day (D-604) | same |
+
+  Check-in close plays no part in wali kelas mode: between check-in close and check-out close an unmarked pupil is still "Belum diisi", never Alpa.
+- **Reminder** (D-601): one in-app notice `attendance.homeroom.reminder_minutes` before the check-out close while pupils of the class are unmarked: "Masih ada 4 murid di kelas 7A yang belum diisi. Pukul 17.00 mereka dihitung Hadir." (with the default off: "… belum diisi dan tidak dihitung dalam persentase."). Not sent on non-school days, during emergency mode, or when every pupil is marked.
+- **Pupil data, own class:** parent WhatsApp number (masked in lists, D-608), photo if on (D-613); other data read-only.
+- **Recap and history, own class** (11.2); wa.me message lists for parents (RS-99).
+
+### 11.5 Wakil kepala
+
+The pack's Pimpinan view (RP l.122): board, class lists, recap, history, log and leave for all classes, read only. Leave attachments only if the school adds the role (D-607). The school may give more powers through role editing (D-610).
+
+### 11.6 Kepala sekolah
+
+As Wakil kepala, plus:
+
+- **Approvals** (`/kehadiran/persetujuan`): corrections waiting when `attendance.correction.approval` = `principal` (D-604), with the reason, who asked and the day's sources; approve, or refuse with a reason. Empty: "Tidak ada koreksi yang menunggu persetujuan." Important attendance settings arrive in "Pengaturan sekolah › Menunggu persetujuan" (admin-panel §16).
+- **Notices:** today's schedule changed, emergency mode on or off, both with who and why (D-602, D-604).
+
+### 11.7 Operator
+
+Everything in 11.1 with no backdating limit (BR-MUN-03), plus the setup screens:
+
+- **Gate times** (`/kehadiran/jam-gerbang`): weekly pattern per grade (all grades by default) with the seven times per weekday and an "effective from" date; the time order of BR-JAM-02 checked on save ("Jam tutup masuk harus setelah batas terlambat."); special schedules (whole school or one grade, date range, substitute school day). Saving a pattern that starts in the past says how many days will be recounted. Changes land in the school settings log (D-562).
+- **Stations** (`/kehadiran/stasiun`): list with name, status, last contact, last sync, unsynced count, clock offset, app version, pairing end; highlighted rows for stale contact or an old version; "Pasang stasiun" shows a pairing code that a staff member confirms on their phone (D-605); revoke. Empty: "Belum ada stasiun gerbang. Pasang stasiun pertama dari laptop di gerbang."
+- **Cards** (`/kehadiran/kartu`): issue, print in batches per class, block, reissue; card mode per `attendance.card.mode` (D-606).
+- **Pupils** (RS-91): import, leaving with date, "Salah input", custom columns.
+- **Settings:** the "Kehadiran" group in Pengaturan sekolah (section 12).
+
+### 11.8 Gate station
+
+A paired laptop (D-605) running the kiosk at `/gerbang`, desktop only, full-screen landscape, designed for 1366×768 (UI l.325). Pairing at `/gerbang/pasang`: shows a code and waits for a staff phone to confirm.
+
+- **Layout** (UI l.323–335): top bar with clock and connection; camera column with today's windows; result block; bottom bar with sync counts and the staff menu.
+- **Result block:** four results (UI l.341–369): recorded check-in or check-out (name, class, photo if on, time; Terlambat shown), already recorded ("Sudah tercatat masuk pukul 06.52"), not used (outside the windows, blocked card: "Kartu ini sudah diblokir. Lapor ke guru piket."), unknown card. Sound and colour never carry meaning alone.
+- **Not ready** (UI l.380–387): no data loaded and offline, weekly times incomplete, pairing ended or revoked ("Stasiun ini perlu dipasang ulang."), kiosk open in another tab, scans of another station waiting.
+- **Warnings** (UI l.389–401): data older than 72 hours, clock changed or not checked today, storage not persistent or nearly full, camera unavailable, sound off, new version ready, unsupported version.
+- **Between windows:** "Scan pulang dibuka pukul 12.00." (UI l.371). Unsynced counter orange when offline.
+- **Staff menu:** sign out and wipe local data need the station PIN (`attendance.station.menu_pin`); five wrong tries lock the menu for 5 minutes.
+
+### 11.9 States on every attendance screen
+
+| State | Shown as |
+|---|---|
+| Loading | Skeleton rows; auto-refresh every `attendance.dashboard.refresh_seconds` shows "Diperbarui 07.32", or "Gagal memperbarui" with retry (UI l.277) |
+| Empty | One sentence and the next action (UI l.276), e.g. "Belum ada murid di kelas ini. Tambahkan murid dari Data murid." |
+| Not a school day | "Hari ini bukan hari sekolah (Libur semester)." with the calendar item; entries off |
+| Before the attendance start date | "Kehadiran dicatat mulai 5 Januari 2027." |
+| Today not closed | Chip "Belum final" on today's statuses (UI l.315) |
+| Emergency mode | Red bar on every attendance page; no Alpa while on |
+| Waiting approval | "Menunggu persetujuan" chip on the row; no effect on the status (D-604) |
+| Outside the backdating limit | Actions hidden; a direct request answers 403 with "Tanggal ini sudah di luar batas perubahan (7 hari)." |
+| Offline (record, ticking, kiosk) | Queue count and "Tersimpan di perangkat, belum terkirim"; sent when online |
+| Edit conflict | "Data ini baru diubah oleh orang lain. Muat ulang untuk melihat perubahan terbaru." |
+| Feature off for the school | The menu item is absent; a direct link shows the feature-off page (RS-74) |
+
+## 12. Settings (D-557)
+
+Every attendance value is a registry entry (D-557). The pack's values are the defaults (D-602); the pack's fixed values become settings too, at global level only where they are safeguards or device timing (D-617). Columns as in `docs/drafts/settings-inventory.md`; `features.` is the prefix of feature switches, as in that inventory and the registry code (`app/configuration/registry/business.ts`); `configuration-model.md` §6 still writes `feature.<key>` and is aligned by RS-74. All rows go into the inventory's "Attendance and homeroom" section and feature switches (R5) in this PR.
+
+### 12.1 Structured school data, not registry values
+
+The weekly gate pattern, special schedules and today's change are versioned school data in their own tables (section 4), edited on the gate times screen, logged in the school settings log (D-562). The registry holds only the pattern a new school starts with, `attendance.gate_pattern.default`, the pack's example week (BR l.144–150), Sunday off:
+
+| Field | Mon | Tue–Thu | Fri | Sat |
+|---|---|---|---|---|
+| Check-in opens | 06.00 | 06.00 | 06.00 | 06.00 |
+| Jam masuk | 06.45 | 07.00 | 07.00 | 07.00 |
+| Toleransi (minutes) | 0 | 0 | 0 | 0 |
+| Check-in closes | 08.00 | 08.00 | 08.00 | 08.00 |
+| Check-out opens | 12.00 | 12.00 | 10.00 | 11.00 |
+| Jam pulang | 13.00 | 13.00 | 11.00 | 12.00 |
+| Check-out closes | 17.00 | 17.00 | 15.00 | 16.00 |
+
+A five-day school (`calendar.default_school_days_per_week` = 5) starts with Saturday off.
+
+### 12.2 Registry entries
+
+| Key | Source | Type | Default | Levels | Lock | Who | Approval | Note | Task |
+|---|---|---|---|---|---|---|---|---|---|
+| `attendance.status_source` | D-601 | enum(gate, homeroom) | `gate` when `features.attendance_qr` is on, else `homeroom` | school | no | operator | principal | Scheduled setting (D-560): applies from a chosen date; its value history gives `attendance_days.source_mode` | RS-94 |
+| `attendance.start_date` | DC l.459 | date | the day `features.attendance_qr` or the module is switched on | school | no | operator | principal | No rows before it | RS-94 |
+| `attendance.default_all_present` | D-601, D-029 | boolean | true | global, school | no | `settings.manage`; operator | Pemilik; principal | Off: unmarked days stay "Belum diisi", out of the percentage | RS-94 |
+| `attendance.homeroom.reminder_minutes` | D-601 | duration_minutes | 60 | global, school | no | `settings.manage`; operator | Pemilik; — | 0 = no reminder | RS-96 |
+| `attendance.gate_pattern.default` | BR l.144–150, D-602 | object(weekday → seven times) | 12.1 | global | no | `settings.manage` | Pemilik | Seed for a new school's pattern | RS-93 |
+| `attendance.backdate_days` | BR-MUN-01, D-602 | duration_days | 7 | global, school | no | `settings.manage`; operator | Pemilik; principal | Calendar days before today; wali kelas and guru piket leave | RS-96 |
+| `attendance.backdate_days_guru_piket` | BR-MUN-02 | count | 0 | global, school | no | `settings.manage`; operator | Pemilik; principal | 0 = today only, for manual entry and corrections | RS-96 |
+| `attendance.clock_tolerance_seconds` | BR-SCN-08 | duration_seconds | 120 | global | yes | `settings.manage` | Pemilik | Review flag threshold; fixed in the pack | RS-95 |
+| `attendance.manual_entry.reasons` | BR-KOR-04 | list(text) | lupa kartu, kartu rusak, QR tidak terbaca, stasiun terganggu, tiba setelah sesi masuk ditutup, pulang karena sakit, pulang dengan izin, darurat, lainnya | global, school | no | `settings.manage`; operator | Pemilik; — | "Lainnya" always kept and needs a note | RS-96 |
+| `attendance.correction.approval` | D-604 | enum(reason_only, principal) | `reason_only` | global, school | no | `settings.manage`; operator | Pemilik; principal | | RS-96 |
+| `attendance.emergency.auto_end_time` | BR-DRT-05 | time_of_day | 23:59 | global | yes | `settings.manage` | Pemilik | | RS-96 |
+| `attendance.percentage_formula` | D-603 | enum(not_unexplained, present_and_late) | `not_unexplained` | global, school | no | `settings.manage`; operator | Pemilik; principal | Days not "Tanpa keterangan" ÷ school days, or Hadir + Terlambat ÷ school days | RS-98 |
+| `attendance.homeroom.history_scope` | D-614 | enum(own_class_period, full) | `own_class_period` | global, school | no | `settings.manage`; principal | Pemilik; — | Personal data scope | RS-98 |
+| `attendance.leave.attachment_readers` | D-607 | list(role) | wali_kelas, operator, kepala_sekolah, guru_bk | global, school | no | `settings.manage`; principal | Pemilik; — | School may add guru_piket, wakil_kepala; every opening logged | RS-97 |
+| `attendance.leave.attachment_required` | BR-IZN-12 | boolean | false | global, school | no | `settings.manage`; operator | Pemilik; — | | RS-97 |
+| `attendance.leave.attachments_max` | BR-IZN-12 | positive_count | 3 | global | no | `settings.manage` | Pemilik | Per leave or group | RS-97 |
+| `uploads.max_mb.leave_attachment` | `12` l.38 | size_mb | 10 | global | yes | `settings.manage` | Pemilik | JPG, PNG, WebP, PDF (type list stays in code) | RS-97 |
+| `attendance.card.mode` | D-606 | enum(signed_qr, nisn) | `signed_qr` | global, school | no | `settings.manage`; operator | Pemilik; principal | `nisn` for a transition; scheduled (D-560) | RS-95 |
+| `attendance.station.pairing_days` | D-605, `07` l.42 | duration_days | 90 | global, school | no | `settings.manage`; operator | Pemilik; principal | Days from last contact; exception to D-570 | RS-95 |
+| `attendance.station.max_active` | D-605 | positive_count | 10 | global, school | yes | `settings.manage`; operator | Pemilik; principal | Proposed default (pack has no cap); Tim SIGRAK may lock it per school or plan | RS-95 |
+| `attendance.station.menu_pin` | DB l.333 | text (6 digits), `secret` | not set | school | no | operator | — | Bar "PIN petugas belum diatur" on the stations screen until set | RS-95 |
+| `attendance.station.menu_pin_lock` | `12` l.190 | object(failures: positive_count, block: duration_minutes) | 5 / 5 | global | yes | ownerOnly | — | Security safeguard | RS-95 |
+| `attendance.station.sync_seconds` | `04` l.2366 | duration_seconds | 5 | global | no | `settings.manage` | Pemilik | Batch send interval | RS-95 |
+| `attendance.station.sync_batch_max` | `04` l.2367 | positive_count | 100 | global | no | `settings.manage` | Pemilik | Scans per batch | RS-95 |
+| `attendance.station.heartbeat_seconds` | `07` l.625 | duration_seconds | 60 | global | no | `settings.manage` | Pemilik | | RS-95 |
+| `attendance.station.days_ahead` | `07` l.65 | duration_days | 14 | global | no | `settings.manage` | Pemilik | Rules and pupil list cached on the station | RS-95 |
+| `attendance.station.stale_data_hours` | UI l.389 | duration_hours | 72 | global | no | `settings.manage` | Pemilik | Warning strip | RS-95 |
+| `attendance.dashboard.refresh_seconds` | `07` l.44 | duration_seconds | 30 | global | no | `settings.manage` | Pemilik | | RS-98 |
+| `students.custom_columns.max` | D-614 | count | 5 | global, school | yes | `settings.manage`; `settings.manage` | Pemilik; Pemilik | Tim SIGRAK sets it per school, not the school | RS-91 |
+| `attendance.retention.scan_school_years` | D-616 | positive_count | 2 | global, school | no | `settings.manage`; operator | Pemilik; principal | Whole monthly partitions removed after it | RS-94 |
+| `attendance.wa.list_kinds` | D-608, DB l.1026 | list(enum(check_in, check_out, late, absent, no_check_out, leave, left_early)) | late, absent, no_check_out | global, school | no | `settings.manage`; operator | Pemilik; — | Which wa.me lists the board offers | RS-99 |
+| `attendance.warning.monthly_min_percent` | D-303 | percent | 90 | global, school | no | `settings.manage`; operator | Pemilik; — | Existing row; task moves from P5-07 | RS-98 |
+| `attendance.warning.consecutive_days` | D-303 | positive_count | 3 | global, school | no | `settings.manage`; operator | Pemilik; — | Existing row; task moves from P5-07 | RS-98 |
+| `terms.attendance.status.<status>` | D-563, D-601 | text | Hadir, Terlambat, Izin, Sakit, Dispensasi, Tanpa keterangan | global, school | yes | `texts.manage`; operator | Pemilik; principal | EYD check on save | RS-75, RS-94 |
+| `templates.message.parent.<kind>` | D-608 | text | code text per kind of `attendance.wa.list_kinds` | global, school | no | `message_templates.manage`; operator | Pemilik; principal | Existing row; attendance kinds added | RS-76, RS-99 |
+
+Later (RS-100): `attendance.wa.delay_minutes` (60 after check-in close, DB l.329) and `attendance.wa.safety_percent` (50, DB l.330) come with the gateway.
+
+### 12.3 Feature switches
+
+| Key | Source | Default | Levels | Who | Approval | Task |
+|---|---|---|---|---|---|---|
+| `features.attendance_qr` | existing row, D-029, D-600 | on for SMP/MTs, off for SD/MI | global, region, school | `features.manage`; operator | Pemilik; principal | RS-74, RS-95 |
+| `features.attendance_face` | existing row, D-523 | off | global, school | ownerOnly; principal | —; — | RS-95 |
+| `features.student_photos` | D-613 | off | global, school | `features.manage`; principal | Pemilik; — | RS-91 |
+| `features.student_custom_columns` | D-614 | on | global, school | `features.manage`; `features.manage` | Pemilik; Pemilik | RS-91 |
+| `features.attendance_wa_gateway` | D-608 | off | global, school | `features.manage`; principal | Pemilik; — | RS-100 |
+| `features.attendance_public_page` | D-609 | off | global, school | `features.manage`; principal | Pemilik; — | RS-100 |
+
+### 12.4 Stays in code
+
+Time zone WIB (BR-JAM-12, D-165), the six statuses and their priority (D-601), the time-order check (BR-JAM-02), first scan of a kind counts (BR-SCN-03), the scan date window (section 5), the attachment file types, and the recount rules (section 7): these are rules, not values.
+
+Staff accounts, sessions and passwords (D-611, D-612) are RS-92's rows in the inventory's "Accounts" and "Sessions" sections, not attendance settings.

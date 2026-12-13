@@ -1468,3 +1468,11 @@ Reason: the school's own data first; sensitive data stays under SIGRAK's rules.
 Accepted · 2026-12-13 · RS-90 · owner's choice (interview) · extends D-615
 Raw gate scans (`attendance_scans`, every scan including duplicates and rejected-for-review ones) are kept for two school years after the school year they fall in, then removed by whole monthly partitions. The period is a school setting (D-557) with this default. Daily statuses, corrections, leave and the attendance log are kept as long as the pupil's record (D-215), not by this setting.
 Reason: enough to settle a dispute from the year before; the pack kept everything until the school set a policy, which schools forget.
+
+### D-617 — Attendance screens and settings list
+Accepted · 2026-12-13 · RS-90 · developer's choice, from D-557, D-601…D-616
+- **Settings:** every attendance value of the Spensada pack is a registry entry with the pack's value as default (`docs/drafts/attendance-design.md` §12). Values the pack fixed (clock tolerance 2 minutes, emergency auto-end 23.59, station sync timing) become global settings that only Pemilik changes; school values follow D-558, with an important change (status source, card mode, backdating limit, correction approval, retention) going to the principal. The weekly gate pattern, special schedules and today's change stay versioned school data in their own tables; the registry holds only the pattern a new school starts with. Feature switches use the `features.` prefix, as in the registry code.
+- **Wali kelas closing time:** in wali kelas mode the day closes at the check-out close of that date; the check-in close plays no part, so an unmarked pupil is never Alpa in that mode.
+- **Screens:** one attendance area at `/kehadiran` with the powers of §11.1 as the default roles (D-610); Wakil kepala gets the pack's read-only Pimpinan view, Kepala sekolah adds correction approvals and the notices of D-602 and D-604; the gate station runs at `/gerbang`.
+- **Proposed default for the owner:** at most 10 active gate stations per school (the pack has no cap); Tim SIGRAK may lock it per school or plan.
+Reason: D-557 asks for every value in the registry; the pack's screens and powers stay recognisable for SMPN 1 Dawe.
