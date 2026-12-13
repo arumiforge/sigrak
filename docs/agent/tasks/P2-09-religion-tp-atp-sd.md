@@ -1,8 +1,11 @@
 # P2-09 — TP and ATP for five SD religion subjects
 
 - **Phase:** P2
-- **Status:** review
-- **Owner:** p2/p2-01-verify-religion-cp
+- **Status:** done
+- **Tier:** high (curriculum data, D-542)
+- **Owner:** p2/p2-01-verify-religion-cp; sign-off rs/rs-61a-p2-09-signoff (RS-61)
+- **Approver:** owner as `Pemilik SIGRAK` (D-547); Tim Validasi SIGRAK re-checks later (RS-62)
+- **Approving PR:** the RS-61 part a sign-off PR for this set
 - **Depends on:** P2-01 (verified CP)
 - **Can run in parallel with:** other P2 tasks (touches only its own data file and this row)
 
@@ -34,6 +37,10 @@ Draft topics (materi pokok/ATP), TP, fokus materi, and JP for Pendidikan Agama K
 - Do not edit the decision log (`docs/agent/decisions/`, `DECISIONS.md`) or `CONTEXT.md`; list decisions under "Decisions to record" in Result.
 
 ## Result
+
+**Owner sign-off (RS-61, 2026-12-13):** the owner approved the set as `Pemilik SIGRAK` after the D-447 pre-check (`docs/drafts/data-precheck/religion-mi-cp.md`, all flags fixed, fokus re-linked in RS-17) and the review sheet `docs/drafts/owner-review/P2-09.md`. The file (now `sigrak-sd-2026-r1-agama.json`) is `active`, its five subjects `curated`. Answers: book page numbers may stay `null` (D-622); the Bali-centred Hindu examples stay, teachers adapt them; 岳飛 becomes 岳飞 in SIGRAK's own TP text, while the CP text and its `cp_text` copies keep the decree's printed 岳飛 (D-452). Tim Validasi SIGRAK re-checks the content in the console Validator (RS-62).
+
+**Original draft:**
 
 Drafted `docs/data/curriculum/tp-atp-pendidikan-agama-sd-2026.json` (version `TPATP-PABP-SD-2026-R1`, `status: draft`).
 
