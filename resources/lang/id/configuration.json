@@ -46,7 +46,13 @@
     "on": "Aktif",
     "off": "Nonaktif",
     "days": "{count} hari",
-    "empty": "Kosong"
+    "empty": "Kosong",
+    "secret_set": "Tersimpan",
+    "secret_replaced": "Diganti",
+    "secret_cleared": "Dihapus",
+    "keys_added": "Kunci ditambahkan: {keys}.",
+    "keys_removed": "Kunci dihapus: {keys}.",
+    "key_last4": "berakhiran {last4}"
   },
   "approvals": {
     "title": "Persetujuan",
@@ -104,7 +110,8 @@
     "rejected": "{count} perubahan ditolak.",
     "stale": "{count} perubahan tidak berlaku karena nilainya sudah berubah. Usulkan lagi jika masih perlu.",
     "withdrawn": "Usulan ditarik.",
-    "not_pending": "Usulan ini sudah diputuskan."
+    "not_pending": "Usulan ini sudah diputuskan.",
+    "draft_expired": "Perubahan yang belum dikonfirmasi sudah kedaluwarsa. Isi formulirnya lagi."
   },
   "refused": {
     "changed_meanwhile": "Pengaturan ini baru saja diubah orang lain. Muat ulang halaman, lalu coba lagi.",
@@ -114,7 +121,6 @@
     "no_power": "Anda tidak punya izin untuk mengubah pengaturan ini.",
     "out_of_scope": "Pengaturan ini di luar wilayah tugas Anda.",
     "owner_only": "Hanya pemilik yang bisa mengubah pengaturan ini.",
-    "secret_later": "Kunci rahasia diubah lewat halaman integrasi.",
     "not_lockable": "Pengaturan ini tidak bisa dikunci.",
     "no_change": "Tidak ada yang berubah.",
     "already_open": "Sudah ada usulan lain untuk pengaturan ini yang masih menunggu.",

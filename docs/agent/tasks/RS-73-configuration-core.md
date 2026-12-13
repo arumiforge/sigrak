@@ -1,9 +1,9 @@
 # RS-73 — Configuration core
 
 - **Phase:** R (side task, before R5, D-566)
-- **Status:** in-progress (part c next)
+- **Status:** in-progress (part d next)
 - **Tier:** high (D-542): new tables with row-level security, the change and approval path for every setting, Pemilik's 2FA step, secrets
-- **Owner:** next session (part c)
+- **Owner:** next session (part d)
 - **Agents and skills:** orchestrator (main session); `database` (migrations, RLS), `backend` (services, readers, tests), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-web` (permissions, secrets, audit), `sigrak-review`
 - **Approver:** developer (code, D-541); owner for the defaults marked "owner to confirm"
 - **Approving PR:** one per part (below)
@@ -30,7 +30,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 |---|---|---|---|
 | a | **Registry, values and resolver:** `app/configuration/` with the entry types (§3.1 plus the D-570 types), the registry per service group with the boot check, the pure resolver (§4.2, §4.3, env wins), tables `setting_values` and `config_stamps` with RLS (§17), the `settings` service with the cache of §16, the `app_settings` and `user_settings` values copied in and their readers switched (trial, sign-in limits, early access, display settings); labels in `resources/lang/id` | done | #136 |
 | b | **Change flow and Persetujuan:** `setting_change_requests`, `setting_change_items`, `config_versions`; the routes of §7.1 (Pemilik with a fresh TOTP that is never accepted twice, `pending_owner`, `ownerOnly`, operator and principal), states and conflicts of §7.2 and §7.4, Ringkasan perubahan data (§8, `affects`); audit rows with old → new (§11.1, new subject types); today's console writes (`writeSetting` callers, `settings.setGlobal`) go through the flow; a minimal Persetujuan page for Pemilik and the principal's approval. The business ranges in validators and forms (`TRIAL_INPUT_RANGE`, `TRIAL_DAYS_RANGE`, the 365-day cap, `QUOTA_RANGE`, `SIGN_IN_LIMITS` min/max) go; only the type checks of §3.1 stay (D-559); `schools.trial_days` becomes the school level of `trial.default_days`. The part a cache-key point is covered: a school's values are cached only when read in their own school transaction. Moved on: the operator's propose and withdraw screens to part e (no school-changeable entries exist yet), logging a principal's rejection in the school log to part d, item names and types in Persetujuan to RS-77 | done | #138 |
-| c | **Integrations and AI models folded in:** `integration_settings` per field with `secret` entries (`value_encrypted`, `••••` + last 4, never in audit or history) and `ai_purpose_models` as `ai.purpose.<purpose>.models` (§5); their console pages through the flow; env wins as today. From the part a review: mask `from`/`to` of secret entries in `staff_activity_logs`; revoke column SELECT on `setting_values.value_encrypted` from `sigrak_app` and `sigrak_staff_readonly` | todo | — |
+| c | **Integrations and AI models folded in:** `integration_settings` per field with `secret` entries (`value_encrypted`, `••••` + last 4, never in audit or history) and `ai_purpose_models` as `ai.purpose.<purpose>.models` (§5); their console pages through the flow; env wins as today. From the part a review: mask `from`/`to` of secret entries in `staff_activity_logs`; revoke column SELECT on `setting_values.value_encrypted` from `sigrak_app` and `sigrak_staff_readonly` | done | #142 |
 | d | **History, restore, schedule, school log, layer proposals:** Riwayat versi and restore as an usulan (§9), `starts_at` with the `ApplyScheduledChanges` job (§10), the school's log under RLS (§11.2), layer proposals to `pending_owner` after the area approval (§7.1) | todo | — |
 | e | **Inventory wired in:** the remaining entries of `settings-inventory.md` whose build task is RS-73 added to the registry per area and their hard-coded readers switched to `settings.get`, one sub-agent per area in parallel; each area keeps its tests green. From the part a review: read the stamps once for several keys of one scope (the three display keys today) | todo | — |
 | f | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built | todo | — |
@@ -43,7 +43,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 
 - [x] Part a: registry with boot check, resolver, `setting_values`, `config_stamps`, settings service and cache; `app_settings` and `user_settings` values copied and read through the service; tests of §18 for registry, resolver, cache and RLS; review; CI green.
 - [x] Part b: change flow, Persetujuan and audit; tests of §18 for the change flow.
-- [ ] Part c: integrations and AI models folded in; secrets never shown or logged.
+- [x] Part c: integrations and AI models folded in; secrets never shown or logged.
 - [ ] Part d: history, restore, schedule, school log, layer proposals.
 - [ ] Part e: inventory entries in the registry and their readers switched.
 - [ ] Part f: packages, secret scan, doc sync.
@@ -66,3 +66,13 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 - Review (commit `9061f452`): security approve with fixes, qa block; fixes in `a5818fee` (route and owner switch re-read in the transaction, narrowed member read policy, superseded audit row, structural re-check, school trial through the flow, lock and clear tests, flash after batch approval). Re-check at `a5818fee`: security approve, qa approve with fixes; fixes in `cb294d10` (school trial length, extension and log in one staff transaction, no request when the length is unchanged, a concurrent change refused with a message instead of an error page, neutral superseded label).
 - Deferred: principal's rejection in the school log (part d), operator propose and withdraw screens (part e), Persetujuan item types and names (RS-77). Test gap: region-scope values in the change flow.
 - Approving PR: #138.
+
+### Part c (PR #142)
+
+- Secret-bearing entries (`hasSecret`: a `secret` or a list/object holding one) are stored encrypted whole in `setting_values.value_encrypted`, purpose bound to key and scope; read only through `settings.getSecret` inside a `sigrak_staff` transaction, cached apart from plain values; `settings.resolve` refuses them; pages get `hintOf()` (set + last 4). Turnstile reads fail closed (`failClosed`).
+- Registry `registry/integrations.ts` and `registry/ai.ts`: `mail.smtp.*`, `mail.from_*`, `chatbot.{base_url,model,keys}`, `storage.public.s3.*`, `ai.team_keys`, `turnstile.*` (power `integrations.manage`), `ai.purpose.<purpose>.models` (`ai_models.manage`, no maximum, D-572). Env wins exactly as before.
+- Change flow: secret items keep the new value only in `new_value_encrypted` (bound to the request, wiped on every exit); items, `config_versions` and `staff_activity_logs` hold a marker (`replaced`/`cleared`, for key lists also the keys added and removed by label, provider and last 4). Drafts keep secrets sealed, expire after two hours and remember the version they were built on (`changed_meanwhile` on confirm). Integration and AI model pages, chatbot and test keys, "Hapus pengaturan" and the seeders go through the flow.
+- Migration `1765200000001`: SELECT on `setting_values` and `setting_change_items` replaced by column grants without the encrypted columns for `sigrak_app` and `sigrak_staff_readonly` (a test pins them); `integration_settings` and `ai_purpose_models` read-only; their values copied per field (`copyLegacyIntegrationsLogged`, report with key names only).
+- Review (commit `93acaa73`): qa and security approve with fixes; fixes in `7ca930ec` (lost update on drafts, Turnstile fail-closed, copy report, grant test and `down()`, key-list details, request-bound ciphertext, draft expiry). Re-check at `7ca930ec`: security approve, qa approve with fixes; fixes in `25edfbe1` (change builders read past the process cache, unreadable Turnstile secret shown on the page instead of an error, last four only from 12 characters, rollback note). Teacher keys still show the last four of any length (follow-up with RS-77).
+- Deferred: drop the unused models `IntegrationSetting` and `AiPurposeModel` with the old tables, and the scan of Inertia props and logs for a planted secret (part f); reordering chatbot keys (no route before either, RS-77). Drafts open at deploy show as expired once.
+- Approving PR: #142.

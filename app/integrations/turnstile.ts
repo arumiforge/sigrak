@@ -1,10 +1,9 @@
 import turnstileConfig from '#config/turnstile'
-import type StaffUser from '#models/staff_user'
 import {
-  diffFields,
   hintOf,
+  integrationChanges,
+  currentIntegration,
   readIntegration,
-  writeIntegration,
   type TurnstileSettings,
 } from './store.js'
 
@@ -30,8 +29,6 @@ export type ActiveTurnstile = {
   secretKey: string
 }
 
-const SECRET_FIELDS = ['secretKey'] as const
-
 /* Test seam: pretend env holds these values (null: env empty). */
 let envOverride: { value: TurnstileSettings | null } | null = null
 
@@ -55,11 +52,15 @@ function envSettings(): TurnstileSettings | null {
   }
 }
 
-/** The settings in force now. */
+/**
+ * The settings in force now. A failed read of the console values throws
+ * (fail closed): Turnstile never turns itself off because the database
+ * or the app key had a problem; the caller refuses the form instead.
+ */
 export async function activeTurnstile(): Promise<ActiveTurnstile> {
   const fromEnv = envSettings()
   const source: TurnstileSource = fromEnv ? 'env' : 'none'
-  const saved = fromEnv ? null : await readIntegration('turnstile')
+  const saved = fromEnv ? null : await readIntegration('turnstile', { failClosed: true })
   const value = fromEnv ?? saved?.value ?? null
   if (!value) return { source, enabled: false, siteKey: '', secretKey: '' }
   return {
@@ -70,15 +71,23 @@ export async function activeTurnstile(): Promise<ActiveTurnstile> {
   }
 }
 
-/** What Konsol › Integrasi shows: the switch and site key, the secret only by its last four. */
+/**
+ * What Konsol › Integrasi shows: the switch and site key, the secret
+ * only by its last four; `secretUnreadable` when the stored secret no
+ * longer decrypts (or the read failed): forms are refused until it is
+ * saved again.
+ */
 export async function presentTurnstile() {
   const fromEnv = envSettings()
   const saved = await readIntegration('turnstile')
   const shown = fromEnv ?? saved?.value ?? null
-  const active = await activeTurnstile()
+  // An unreadable secret keeps forms refused; the page still opens, says
+  // so and lets the key be saved again.
+  const active = await activeTurnstile().catch(() => null)
   return {
-    source: active.source,
-    active: active.enabled,
+    source: active?.source ?? 'console',
+    active: active?.enabled ?? false,
+    secretUnreadable: active === null,
     saved: saved !== null,
     values: { enabled: shown?.enabled ?? false, siteKey: shown?.siteKey ?? '' },
     secretKey: hintOf(shown?.secretKey),
@@ -88,16 +97,12 @@ export async function presentTurnstile() {
 export type TurnstileInput = { enabled: boolean; siteKey: string; secretKey?: string | null }
 
 /**
- * Saves the console values; an empty secret keeps the saved one.
- * Logged with the changed field names (never the secret).
+ * The change items for the console values; an empty secret keeps the
+ * saved one. The change flow logs a secret only as replaced or cleared.
  */
-export async function saveTurnstile(staff: StaffUser, input: TurnstileInput) {
-  return writeIntegration(staff, 'turnstile', (before) => {
-    const value: TurnstileSettings = {
-      enabled: input.enabled,
-      siteKey: input.siteKey,
-      secretKey: input.secretKey || before?.secretKey || '',
-    }
-    return { value, changes: diffFields(before, value, SECRET_FIELDS) }
-  })
+export async function turnstileChanges(input: TurnstileInput) {
+  const current = await currentIntegration('turnstile')
+  const next: Partial<TurnstileSettings> = { enabled: input.enabled, siteKey: input.siteKey }
+  if (input.secretKey) next.secretKey = input.secretKey
+  return integrationChanges('turnstile', current, next)
 }

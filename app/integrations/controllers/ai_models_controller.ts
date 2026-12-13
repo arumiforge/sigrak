@@ -2,13 +2,16 @@ import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import type { AiConfig } from '#config/ai'
 import StaffActivityLog from '#models/staff_activity_log'
+import type { ChangeInput } from '#configuration/changes'
+import { draftChange } from '#controllers/staff/setting_changes_controller'
+import type StaffUser from '#models/staff_user'
 import { authorizeStaff, staffCan } from '#staff/access'
 import {
   isPurpose,
-  MAX_MODELS_PER_PURPOSE,
   presentPurposes,
-  resetPurposeModels,
-  setPurposeModels,
+  purposeModelChanges,
+  purposeModelReset,
+  startingModels,
   testableKeyCount,
   testModel,
 } from '../ai_models.js'
@@ -17,35 +20,67 @@ import { modelTestValidator, purposeModelsValidator } from '../validators.js'
 const PAGE = '/pengaturan/model-ai'
 const RECENT = 10
 
+const MODELS_KEY = /^ai\.purpose\.([a-z][a-z0-9_]*)\.models @ global$/
+
+type RecentEntry = {
+  id: number
+  action: string
+  purpose: string
+  changes: Record<string, unknown>
+  by: string | null
+  at: string
+}
+
+/** Applied setting changes split per purpose, shaped like the older `ai_model.updated` rows. */
+function recentOf(log: StaffActivityLog): RecentEntry[] {
+  const base = { id: log.id, by: log.staffUser?.name ?? null, at: log.createdAt.toISO()! }
+  if (log.subjectType === 'ai_model') {
+    const changes = log.changes as Record<string, unknown>
+    return [{ ...base, action: log.action, purpose: log.subjectId ?? '', changes }]
+  }
+  const out: RecentEntry[] = []
+  for (const [label, change] of Object.entries((log.changes as any)?.changes ?? {})) {
+    const match = MODELS_KEY.exec(label)
+    if (!match || !Array.isArray(change)) continue
+    const purpose = match[1]
+    // A cleared value (null) means the starting models of config/ai.ts.
+    const listOf = (models: unknown) =>
+      models === null && isPurpose(purpose) ? startingModels(purpose) : models
+    const [from, to] = (change as [unknown, unknown]).map(listOf)
+    out.push({ ...base, action: 'ai_model.updated', purpose, changes: { from, to } })
+  }
+  return out
+}
+
 /**
  * Konsol: Pengaturan → Model AI (R2-03, D-315). The active model and
  * ordered fallbacks per purpose, the test button and the latest
  * changes. `ai_models.view` reads; `ai_models.manage` (the owner and
- * admin, D-482) changes and tests. Every change is logged.
+ * admin, D-482) changes and tests. A change goes through Ringkasan
+ * perubahan (RS-73 part c) and is logged by the change flow.
  */
 export default class AiModelsController {
   async index(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'ai_models.view')
-    const recent = await StaffActivityLog.query()
-      .where('subject_type', 'ai_model')
+    const logs = await StaffActivityLog.query()
+      .where((query) => {
+        query.where('subject_type', 'ai_model').orWhere((applied) => {
+          applied
+            .where('action', 'setting_change.applied')
+            .whereRaw('changes::text LIKE ?', ['%"ai.purpose.%'])
+        })
+      })
       .preload('staffUser')
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
       .limit(RECENT)
+    const recent = logs.flatMap(recentOf).slice(0, RECENT)
 
     return ctx.inertia.render('console/ai_models', {
       purposes: await presentPurposes(),
-      maxModels: MAX_MODELS_PER_PURPOSE,
       testKeys: await testableKeyCount(),
       fakeDriver: app.config.get<AiConfig>('ai').driver !== 'gemini',
-      recent: recent.map((log) => ({
-        id: log.id,
-        action: log.action,
-        purpose: log.subjectId,
-        changes: log.changes as Record<string, unknown>,
-        by: log.staffUser?.name ?? null,
-        at: log.createdAt.toISO()!,
-      })),
+      recent,
       can: {
         manage: staffCan(staff, 'ai_models.manage'),
         manageKey: staffCan(staff, 'integrations.manage'),
@@ -57,15 +92,13 @@ export default class AiModelsController {
     const staff = await authorizeStaff(ctx, 'ai_models.manage')
     const purpose = this.#purpose(ctx)
     const { models } = await ctx.request.validateUsing(purposeModelsValidator)
-    const changed = await setPurposeModels(staff, purpose, models)
-    return this.#back(ctx, changed ? 'integrations.models.saved' : 'integrations.unchanged')
+    return this.#draft(ctx, staff, await purposeModelChanges(purpose, models))
   }
 
   async reset(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'ai_models.manage')
     const purpose = this.#purpose(ctx)
-    const changed = await resetPurposeModels(staff, purpose)
-    return this.#back(ctx, changed ? 'integrations.models.restored' : 'integrations.unchanged')
+    return this.#draft(ctx, staff, await purposeModelReset(purpose))
   }
 
   async test(ctx: HttpContext) {
@@ -96,9 +129,13 @@ export default class AiModelsController {
     return purpose
   }
 
-  #back(ctx: HttpContext, message: string) {
-    ctx.session.flash('success', ctx.i18n.t(message))
-    return ctx.response.redirect().toPath(PAGE)
+  /** Opens the Ringkasan for the change; nothing to change goes back with a note. */
+  #draft(ctx: HttpContext, staff: StaffUser, inputs: ChangeInput[]) {
+    if (inputs.length === 0) {
+      ctx.session.flash('success', ctx.i18n.t('integrations.unchanged'))
+      return ctx.response.redirect().toPath(PAGE)
+    }
+    return draftChange(ctx, staff, inputs, PAGE)
   }
 }
 

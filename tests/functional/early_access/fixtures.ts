@@ -1,4 +1,5 @@
 import type { Group } from '@japa/runner/core'
+import { settings } from '#configuration/settings'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
@@ -19,7 +20,10 @@ import { turnstileSeams } from '#integrations/turnstile'
  * set a quota, add a directory school and a pending application.
  */
 export function earlyAccessGroup(group: Group) {
-  group.each.setup(() => testUtils.db('owner').truncate())
+  group.each.setup(() => {
+    settings.clearCache()
+    return testUtils.db('owner').truncate()
+  })
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
   group.each.setup(() => clearRegencyOptions())

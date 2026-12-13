@@ -95,7 +95,7 @@ export async function publicLocation(): Promise<DiskLocation> {
       pathStyle: true,
       prefix: '',
     },
-    stamp: `console:${saved.updatedAt.getTime()}`,
+    stamp: `console:${saved.stamp}`,
   }
 }
 

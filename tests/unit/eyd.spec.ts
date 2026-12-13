@@ -415,6 +415,8 @@ const LABEL_PROPER_NAMES = [
   'Quiz Battle',
   'Berkas Administrasi',
   'Tim SIGRAK',
+  'Coba AI',
+  'Turnstile',
   'Cerita Sekolah',
   'Kabar',
   'Bank Masalah',
