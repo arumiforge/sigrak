@@ -74,7 +74,8 @@
     "package_note": "Usulan ini dibuat dari paket yang diimpor. Usulan dari paket selalu menunggu persetujuan pemilik dengan kode autentikator yang baru.",
     "package_origin": "Paket ini dibuat di {source} pada {date} pukul {time} WIB.",
     "source_env": {
-      "staging": "server uji coba"
+      "staging": "server uji coba",
+      "development": "server pengembangan"
     },
     "skipped_title": "Dilewati",
     "skipped_intro": "Pengaturan ini ada di paket, tetapi tidak masuk usulan. Nilainya di server ini tidak berubah.",
@@ -98,7 +99,7 @@
   "reasons": {
     "unknown_key": "Pengaturan ini tidak dikenal di server ini.",
     "not_portable": "Pengaturan ini tidak boleh dibawa lewat paket.",
-    "no_right": "Anda tidak berhak mengubah pengaturan ini. Minta Pemilik mengimpor paket ini.",
+    "no_right": "Anda tidak berhak mengubah pengaturan ini. Minta pemilik mengimpor paket ini.",
     "scope_not_found": "Wilayah atau sekolahnya tidak ada di server ini.",
     "invalid_value": "Nilainya tidak sesuai aturan pengaturan ini.",
     "no_change": "Nilainya sudah sama dengan di server ini.",
