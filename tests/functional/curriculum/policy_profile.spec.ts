@@ -78,8 +78,20 @@ test.group('Policy-profile resolver', (group) => {
     })
     assert.deepEqual(codes(earlier, 'structure_jp'), [['ALOKASI-MI-KMA-1503-2025', false]])
 
+    // SMP/MTs have draft profiles (D-621); their rule sets are not imported yet (RS-46).
+    const smp = await new PolicyProfileResolver().resolve({ schoolYear: '2026/2027', level: 'smp' })
+    assert.equal(smp.profile.code, 'PROFIL-SMP-2026')
+    assert.equal(smp.profile.data.homeroom_teacher_term, 'Wali kelas')
+    const mts = await new PolicyProfileResolver().resolve({ schoolYear: '2026/2027', level: 'mts' })
+    assert.equal(mts.profile.code, 'PROFIL-MTS-2026')
+    assert.include(mts.profile.data.character_frameworks, 'kbc')
+
     await assert.rejects(
-      () => new PolicyProfileResolver().resolve({ schoolYear: '2026/2027', level: 'smp' }),
+      () =>
+        new PolicyProfileResolver().resolve({
+          schoolYear: '2026/2027',
+          level: 'sma' as unknown as 'smp',
+        }),
       UnknownLevelError
     )
   }).timeout(120_000)
