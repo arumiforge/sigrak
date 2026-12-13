@@ -1,7 +1,7 @@
 # SIGRAK Developer Handbook
 
 - **Status:** final (owner request 2026-11-09, D-361)
-- **Last updated:** 2026-12-13 (configuration first and editable staff powers, D-314, D-338, D-557, D-561; Game kelas summary is session information, never evidence, D-172 and D-532; third-party ideas, D-550); 2026-11-30 (libraries per D-503, studio files per D-494, interaction patterns linked); 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
+- **Last updated:** 2026-12-13 (RS-60: removed IDs and old-stack wording, build status moved to the feature inventory, D-546); 2026-12-13 (configuration first and editable staff powers, D-314, D-338, D-557, D-561; Game kelas summary is session information, never evidence, D-172 and D-532; third-party ideas, D-550); 2026-11-30 (libraries per D-503, studio files per D-494, interaction patterns linked); 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
 - **Audience:** every new developer or agent who joins SIGRAK, before they read any other document. The Indonesian PDF of this handbook, `docs/pdf/developer-handbook.pdf`, is the one complete reading for a new developer (D-361).
 - **Indonesian PDF:** [`docs/pdf/developer-handbook.pdf`](../pdf/developer-handbook.pdf), translated in [`docs/pdf/src/developer-handbook.md`](../pdf/src/developer-handbook.md)
 
@@ -9,17 +9,11 @@
 
 This handbook tells the whole SIGRAK story in one place: what the product is, who uses it, which national rules it stands on, how a school year flows through the app from the first invitation to the last report card, how the code is put together, how AI is kept safe, how exports and the server work, and how the team and its agents work. It is a narrative. It does **not** replace the detailed documents. Each chapter ends with, or points to, the detailed doc and the decision IDs (`D-NNN` in the decision log; [`docs/agent/DECISIONS.md`](../agent/DECISIONS.md) says which area file holds each) that hold the exact rules.
 
-Three build-status labels appear throughout:
-
-| Label | Meaning |
-|---|---|
-| **Built** (*Dibangun*) | Built and tested in the first build (up to 2026-11-11). That code was removed in phase R and nothing is ported from it (D-407, D-411); the described behaviour is the product rule, built fresh on the new stack and reviewed step by step (D-406) |
-| **Designed** (*Didesain*) | Agreed in a final doc, a draft, or a decision, but not coded yet |
-| **Later** (*Nanti*) | Accepted as a future feature or shown as "upcoming"; not part of v1 |
+This handbook describes the product rules. The real state of each feature (implementation, verification, requirement) is in the [feature inventory](../agent/feature-inventory.md) (D-546). **Later** (*Nanti*) marks a feature accepted for the future or shown as "upcoming"; it is not part of v1.
 
 Some rules to keep in mind while reading:
 
-- **Later decisions win.** The final docs in `docs/final/` were approved on 2026-10-31 (D-123) and updated in places since. Many decisions after that date (D-203 onward, and especially D-252…D-367) are not yet applied to every final doc. Where a final doc and a later decision differ, this handbook follows the later decision and says so. The list of known differences is in [chapter 12](#12-decision-map).
+- **Later decisions win.** The final docs in `docs/final/` were approved on 2026-10-31 and updated in places since. Many decisions after that date (D-203 onward, and especially D-253…D-367) are not yet applied to every final doc. Where a final doc and a later decision differ, this handbook follows the later decision and says so. The list of known differences is in [chapter 12](#12-decision-map).
 - **Nothing here is new.** This handbook only retells what the final docs, the accepted drafts, the decisions, and the code already say. If something is not in those sources, it is not in SIGRAK.
 - **Names.** The owner's previous product is always called "the legacy app" in English and "aplikasi lama" in Indonesian (D-360).
 - **Research.** Before you research a regulation, a study, or a vendor, read [`docs/final/research-digest.md`](research-digest.md) first, and add what you find to it afterwards (D-362).
@@ -45,7 +39,7 @@ Contents:
 
 ### 1.1 The product in one paragraph
 
-SIGRAK (a working name until a PDKI brand check is done; D-017, D-069) is a web app for teachers and school leaders in Indonesian primary schools: **SD** (Sekolah Dasar, under the Ministry of Primary and Secondary Education, Kemendikdasmen) and **MI** (Madrasah Ibtidaiyah, under the Ministry of Religious Affairs, Kemenag), grades 1–6. It does three jobs, and all three are part of v1 (D-009, D-026):
+SIGRAK (a working name, D-009, D-069; the PDKI trademark check is handled outside the repository, D-446) is a web app for teachers and school leaders in Indonesian primary schools: **SD** (Sekolah Dasar, under the Ministry of Primary and Secondary Education, Kemendikdasmen) and **MI** (Madrasah Ibtidaiyah, under the Ministry of Religious Affairs, Kemenag), grades 1–6. It does three jobs, and all three are part of v1 (D-009, D-026):
 
 1. **AI-assisted teaching content.** Teachers make lesson plans (RPM), question banks (Bank Soal), worksheets (LKPD), classroom games (Quiz Battle, growing into Game kelas), and TKA practice packages. They choose a template and answer pedagogical questions. They never write a prompt (D-024).
 2. **School administration.** Attendance, the teaching journal, student notes, assessment and report cards, class data, and portals for the principal, the school operator, and the supervisor (pengawas). Most of these features come from the legacy app, rebuilt on a new stack with a new data model (D-020).
@@ -57,13 +51,13 @@ Only teachers and schools pay. Students and parents never pay and never see a pr
 
 | Plan | For | Price per year |
 |---|---|---|
-| Uji coba (trial) | One teacher, every feature for 7 days (D-160) | Free |
+| Uji coba (trial) | One teacher, every feature, for a trial length set in the console (D-459, D-570) | Free |
 | Sigrak Guru | One teacher, all teacher features | Rp60.000, or Rp50.000 when the school has Sigrak Sekolah |
 | Sigrak Sekolah | Two accounts (principal, operator) with their portals | Rp100.000 |
 | Add-on | One extra feature for a school with Sigrak Sekolah | Rp50.000 each |
 | Sigrak Binaan | Supervisor portal; not sold, opens free once 5 or more supervised schools have Sigrak Sekolah | Free |
 
-After the trial, an unpaid account can only view and download its data. There is no permanent free plan and no watermark (D-157, D-160, XP-13). The starting add-ons are Simulasi TKA, Buku Induk and Dapodik sync (held as upcoming, D-161), Keuangan and Inventaris kelas, Buku Sekolah, Game kelas, and Rapor (D-158). A teacher may try Game kelas for 7 days, once, even without the school add-on (D-159). Which features are core and which are add-ons is **not fixed in code**: Tim SIGRAK sets the mapping per feature in the internal console, and the D-158 list is only the starting configuration (D-211).
+After the trial, an unpaid account can only view and download its data. There is no permanent free plan and no watermark (D-157, XP-13). The starting add-ons are Simulasi TKA, Buku Induk and Dapodik sync (held as upcoming, D-161), Keuangan and Inventaris kelas, Buku Sekolah, Game kelas, and Rapor (D-158). A teacher may try Game kelas for 7 days, once, even without the school add-on (D-159). Which features are core and which are add-ons is **not fixed in code**: Tim SIGRAK sets the mapping per feature in the internal console, and the D-158 list is only the starting configuration (D-211).
 
 Three business rules matter to developers:
 
@@ -83,7 +77,7 @@ The product concept lists seven principles in priority order ([`product-concept.
 6. School data belongs to the school; AI keys and AI usage belong to the teacher. Student personal data never goes to the AI.
 7. Only build what Gemini alone cannot give: structure, curriculum data, school formats, or classroom delivery.
 
-The brand line is "Kerja guru, lebih sigrak." and the promise is "Bahan ajar siap pakai dan administrasi beres, tanpa menulis prompt." (D-017). The values are Cekatan, Jelas, Bisa diandalkan, Membumi, and Menghormati guru.
+The brand line is "Alur kerja guru, dari kelas sampai laporan." and the promise is "Administrasi lahir dari mengajar, bukan dari formulir." (D-527). The values are Cekatan, Jelas, Bisa diandalkan, Membumi, and Menghormati guru.
 
 ### 1.4 The position: *Berpijak pada kebijakan, leluasa berinovasi*
 
@@ -108,7 +102,7 @@ The research behind this (P4-21) found that the 2025–2026 rules lock outcomes,
 
 Market: SD/MI anywhere in Indonesia (D-018). Kudus is the pilot and supplies the defaults; the first region data covers Kudus, Jepara, and Pati in Jawa Tengah (D-170, D-257, D-323).
 
-Read more: [`product-concept.md`](product-concept.md), [`docs/drafts/policy-innovation-layers.md`](../drafts/policy-innovation-layers.md) §1, D-009, D-017, D-024, D-025, D-157…D-160, D-211, D-322, D-352.
+Read more: [`product-concept.md`](product-concept.md), [`docs/drafts/policy-innovation-layers.md`](../drafts/policy-innovation-layers.md) §1, D-009, D-024, D-025, D-157…D-159, D-211, D-322, D-352, D-459, D-527.
 
 ## 2. Users, roles, and access
 
@@ -137,10 +131,10 @@ The supervisor is a special case. A pengawas has **no school membership**. Their
 
 ### 2.3 Internal staff (Tim SIGRAK)
 
-Staff use a separate console at `admin.sigrak.com` (rebuilt on the new stack in phase R2), with their own table (`staff_users`), their own guard (`staff`), and Cloudflare Access in front. A school account can never become staff (D-010, D-055, D-088).
+Staff use a separate console at `admin.sigrak.com` (rebuilt on the new stack in phase R2), with their own table (`staff_users`), their own guard (`staff`), and Cloudflare Access in front. A school account can never become staff (D-010, D-048, D-088).
 
-- **Built:** three staff roles, `admin`, `support`, and `content` (D-167). A command-line task makes the first admin on a server.
-- **Designed:** eleven roles, all active from the start (D-339): Pemilik (`owner`), Admin (`admin`), Validator (`validator`, Tim Validasi SIGRAK), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), and Teknis (`engineer`). A person may hold several roles, each with its own scope, so `staff_role_assignments` replaces `staff_users.role`. Prices and AI models move from admin to owner.
+- **Until the eleven roles exist:** three staff roles, `admin` (all powers), `support` (read-mostly), and `content` (no console powers) (D-470). A command-line task makes the first admin on a server.
+- **Staff roles:** eleven roles, all active from the start (D-339): Pemilik (`owner`), Admin (`admin`), Validator (`validator`, Tim Validasi SIGRAK), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), and Teknis (`engineer`). A person may hold several roles, each with its own scope, so `staff_role_assignments` replaces `staff_users.role`. Prices and AI models move from admin to owner.
 - **Powers and scopes are editable.** Code holds the list of powers and the starting matrix; Pemilik and Admin edit which role holds which power, and each person's scope: region (province, kabupaten, kecamatan) or a named school list, level (SD/MI), and field (subject group or religion), on the "Peran" page (D-314, D-338, D-481). Safeguards: an Admin never changes their own roles, powers or scopes, nor the Pemilik role; every change by anyone other than Pemilik waits for Pemilik's approval (D-561); every change is logged and can be restored (D-560). Details: [`configuration-model.md`](../drafts/configuration-model.md) §13.
 - **Separation of duty.** A validator never signs off their own work (D-339). The person who records a payment is not the one who confirms it (D-340).
 - **Support access** to a school's view is read-only, covered by the MoU each school signs, with religion and health data hidden; Tim SIGRAK keeps one internal row per support session, not per page view, and no log is shown to schools (D-341). This replaces the school-granted, time-limited access first proposed in `docs/drafts/internal-roles.md` §4.
@@ -149,7 +143,7 @@ Staff use a separate console at `admin.sigrak.com` (rebuilt on the new stack in 
 
 ### 2.4 Guards and hosts
 
-One codebase serves three hostnames, each with its own guard and its own host-only session cookie (D-048, D-068, D-069, D-164):
+One codebase serves three hostnames, each with its own guard and its own host-only session cookie (D-048, D-069, D-164):
 
 | Host | Serves | Guard (table) |
 |---|---|---|
@@ -157,11 +151,11 @@ One codebase serves three hostnames, each with its own guard and its own host-on
 | `ujian.sigrak.com` | TKA exam site | `exam` (`exam_participants`) |
 | `admin.sigrak.com` | Staff console and operations views | `staff` (`staff_users`) |
 
-The hostnames come from `APP_HOST`, `EXAM_HOST`, and `ADMIN_HOST`, so staging can use `staging-app.`, `staging-ujian.`, and `staging-admin.sigrak.com` from the same build (D-095, D-164). Locally they are `app.`, `ujian.`, and `admin.sigrak.localhost` (D-166).
+The hostnames come from `APP_HOST`, `EXAM_HOST`, and `ADMIN_HOST`, so staging, on its own domain `sigrak.web.id`, runs the same build (D-164, D-497). Locally they are `app.`, `ujian.`, and `admin.sigrak.localhost`.
 
 ### 2.5 Login-only
 
-Every page needs a session. The only school-app routes open without one are sign-in (`/masuk`), password reset (`/lupa-kata-sandi`, `/kata-sandi-baru/{token}`), and invitation acceptance (`/undangan/{invitation}`) (D-010). A test fails when another route is left open. The one technical exception is the `/up` health route, which shows no data (D-134). The pengesahan verification page `/verifikasi/{code}` also needs login and works only for that school's members and its assigned supervisor (D-281). There are no public pages, no share links, and no public redirect routes; an LKPD QR code points straight to an allowlisted third-party URL (D-330).
+Every page needs a session. The only school-app routes open without one are sign-in (`/masuk`), password reset (`/lupa-kata-sandi`, `/kata-sandi-baru/{token}`), and invitation acceptance (`/undangan/{invitation}`) (D-010). A test fails when another route is left open. The one technical exception is the health check route, which shows no data. The pengesahan verification page `/verifikasi/{code}` also needs login and works only for that school's members and its assigned supervisor (D-281). There are no public pages, no share links, and no public redirect routes; an LKPD QR code points straight to an allowlisted third-party URL (D-330).
 
 ### 2.6 Visibility of sensitive data
 
@@ -175,11 +169,11 @@ Every page needs a session. The only school-app routes open without one are sign
 | PKKS result | The assessed principal and that pengawas | Everyone else (D-308) |
 | Teacher AI keys | Only the owner's generations use them; others see status only | Browser props, logs (D-012, D-023) |
 
-Read more: [`product-concept.md`](product-concept.md#roles), [`data-model.md`](data-model.md#tenancy-and-access), [`docs/drafts/internal-roles.md`](../drafts/internal-roles.md), D-010, D-027, D-036, D-048, D-122, D-167, D-168, D-182…D-184, D-215, D-224, D-309, D-338…D-343, D-348, D-350.
+Read more: [`product-concept.md`](product-concept.md#roles), [`data-model.md`](data-model.md#tenancy-and-access), [`docs/drafts/internal-roles.md`](../drafts/internal-roles.md), D-010, D-027, D-036, D-048, D-122, D-168, D-182…D-184, D-215, D-224, D-309, D-338…D-343, D-348, D-350, D-470.
 
 ## 3. The policy foundation
 
-SIGRAK's position (D-352) only works if the app knows which national rules apply, how strong each one is, and which version was in force when a document was made. This chapter explains the model the owner accepted on 2026-11-09 (D-352…D-359). Most of it is **Designed**; the pieces that exist today are named.
+SIGRAK's position (D-352) only works if the app knows which national rules apply, how strong each one is, and which version was in force when a document was made. This chapter explains the model the owner accepted on 2026-11-09 (D-352…D-359). The state of each piece is in the [feature inventory](../agent/feature-inventory.md) (D-546).
 
 ### 3.1 Layers L0–L6
 
@@ -217,7 +211,7 @@ The app blocks only clear L1/L2 mandatory rules. Examples already in the decisio
 
 Rules change every year, so they are data with effective dates, not code constants (D-354).
 
-**Target model (Designed):**
+**Target model:**
 
 - `regulations`: one row per legal document, with kind, number, issuer, ministry, issue, promulgation, and effective dates, status (draft, in force, amended, revoked), source file with SHA-256, and a verification level (official copy, mirror, secondary).
 - `regulation_relations`: amends, revokes, implements, references (for example Permendikdasmen 13/2025 *amends* Permendikbudristek 12/2024; Permendikdasmen 1/2026 *revokes* Permendikbudristek 16/2022).
@@ -230,9 +224,9 @@ Rules change every year, so they are data with effective dates, not code constan
 - **Documents remember their rule set.** An RPM, an assessment plan, or a rapor stores the rule-set codes it was made under, the same way a document stores its template version. A rule change never silently changes an existing document.
 - **Rules follow the school year.** A rule published mid-year applies from the next school year unless the regulation itself sets an earlier date. Example: a structure rule published during 2026/2027 is listed in the 2027/2028 structure rule set, and 2026/2027 keeps the old one. (SD/MI Bahasa Inggris uses the date its regulation sets: in grades 3–6 it is elective by school readiness until 2026/2027 and compulsory from 2027/2028, Permendikbudristek 12/2024 Pasal 33 huruf a; grades 1–2 stay optional; D-410.)
 
-**What exists today (Built):** `curriculum_versions` with `code`, `name`, `status` (draft, active, retired), `meta`, `imported_at`, and since P5-03k `effective_on`, `applies_from_school_year`, and `supersedes_id`. The version in force comes from `PolicyProfileResolver` reading the Profil Jenjang files in `docs/data/profiles/` (D-378); before P5-03k it was a config pointer, `allocation_versions` (`sd` → `STRUKTUR-SD-PERMENDIKDASMEN-13-2025`, `mi` → `ALOKASI-MI-KMA-1503-2025`, D-230).
+**First step of the model:** `curriculum_versions` with `code`, `name`, `status` (draft, active, retired), `meta`, `imported_at`, and since P5-03k `effective_on`, `applies_from_school_year`, and `supersedes_id`. The version in force comes from `PolicyProfileResolver` reading the Profil Jenjang files in `docs/data/profiles/` (D-378); before P5-03k it was a config pointer, `allocation_versions` (`sd` → `STRUKTUR-SD-PERMENDIKDASMEN-13-2025`, `mi` → `ALOKASI-MI-KMA-1503-2025`, D-230).
 
-**The minimum before P5-04 (D-355), done in P5-03k and P5-03l:** `curriculum_versions` gets `effective_on`, `applies_from_school_year`, and `supersedes_id`; a policy-profile resolver replaces the `allocation_versions` pointer with no change in behaviour; and the Profil Jenjang data exists. The reason: the first RPM ever made must already record its rule set. The full `regulations` and `rules` tables, a console for every domain, and *Kabar Regulasi* (a notice to schools when a new rule set is published, with the affected documents) come with P5-09 or their own slice.
+**The minimum before P5-04 (D-355):** `curriculum_versions` gets `effective_on`, `applies_from_school_year`, and `supersedes_id`; a policy-profile resolver replaces the `allocation_versions` pointer with no change in behaviour; and the Profil Jenjang data exists. The reason: the first RPM ever made must already record its rule set. The full `regulations` and `rules` tables, a console for every domain, and *Kabar Regulasi* (a notice to schools when a new rule set is published, with the affected documents) come with P5-09 or their own slice.
 
 The workflow for a new regulation is: watch the official channels (JDIH sites, peraturan.go.id, the curriculum and Kemenag sites); capture the PDF in `docs/sources/` with SHA-256 and a verification level; draft the rule set with page references (Kurator Kurikulum); review by Tim Validasi (D-113); publish through the curriculum console with compare, impact report, and roll back (D-317); tell schools through Kabar Regulasi.
 
@@ -252,7 +246,7 @@ SD and MI follow the same national standards and differ in a few domains. SIGRAK
 | External assessment | AN, TKA | AN, TKA, AKMI (D-452) |
 | Data of record | Dapodik | EMIS |
 
-Code reads the profile; it **never** branches on `level == mi`. A new level (SDLB, or later SMP/MTs) becomes a new profile, not a new code branch. Today the level lives in `schools.level` ∈ {`sd`, `mi`} and decides the subject set and allocation (Built); the profile record itself is Designed and due before P5-04.
+Code reads the profile; it **never** branches on `level == mi`. A new level (SDLB, or later SMP/MTs) becomes a new profile, not a new code branch. Today the level lives in `schools.level` ∈ {`sd`, `mi`} and decides the subject set and allocation; the profile record itself is due before P5-04.
 
 ### 3.5 Master taxonomy
 
@@ -278,7 +272,7 @@ Two features make innovation accountable without slowing teachers (D-358):
 - **Dasar Kebijakan panel.** Every document shows a short panel: the CP and TP it serves, the DPL and principles it touches, and the regulation and rule-set version it follows. The data comes from the taxonomy tags the template fills.
 - **Cek Keselarasan.** One checker reads the rule strengths and returns block, warning, and hint lines. It runs on save and in the principal's and supervisor's review. It **never rewrites** the teacher's work.
 
-Both start with the RPM in P5-04 and grow with each slice. **Status: Designed.**
+Both start with the RPM in P5-04 and grow with each slice.
 
 ### 3.7 Kurikulum Berbasis Cinta (KBC) and KMA 512/2026
 
@@ -287,7 +281,7 @@ Keputusan Menteri Agama No. 512 Tahun 2026 (Pedoman Kurikulum Berbasis Cinta, se
 What it means for SIGRAK:
 
 - KBC is **not a subject** and changes no JP. Results are reported through Akhlak or Budi Pekerti and the attitude notes, never as labels or rankings.
-- For MI, the RPM wizard adds two optional fields, *Tema KBC* and *Materi Insersi*. The AI pre-fills a suggestion from the CP and the material; the teacher may change or clear both (D-126, D-142). **Status: Designed (P5-04).**
+- For MI, the RPM wizard adds two optional fields, *Tema KBC* and *Materi Insersi*. The AI pre-fills a suggestion from the CP and the material; the teacher may change or clear both (D-126, D-142). It comes with P5-04.
 - KMA 512/2026 also covers religion teachers in general schools, SD included. SD religion teachers do not see the KBC fields (Tema KBC, Materi Insersi, nilai dasar) by default; a SIGRAK admin can switch them on as a Profil Jenjang or console setting (D-368).
 
 ### 3.8 Where innovation is wide open
@@ -343,7 +337,7 @@ Portals: principal and pengawas see the same data, validate, supervise
 
 **Also designed:** the console gets a district (kecamatan) column on `schools` for targeted Kabar and filters (D-319); a 3-step onboarding shown once after sign-up (class, timetable, students) is in the product concept; *Pindah Sekolah* (teacher transfer, approved by the target school) keeps attendance, journals, scores, notes, rapor, and a read-only copy of documents at the old school, while the teacher takes copies of their own documents, AI keys, and plan (D-307).
 
-**Status:** **Built** (P5-03a, P5-03b, P5-03f): tenancy core, sign-in, reset, invitations, Akun, role switch, console pages for regions, schools, staff, memberships, invitations, supervisor assignments, the school directory, Sebaran sekolah (`/sebaran-sekolah`) with Excel download, and Peta sekolah (`/peta-sekolah`, a bundled Leaflet map). **Designed:** pengawas accounts and requests (P5-09), teacher transfer, 3-step onboarding, kecamatan targeting, 2FA for staff.
+**Features in this section:** tenancy core, sign-in, reset, invitations, Akun, role switch, console pages for regions, schools, staff, memberships, invitations, supervisor assignments, the school directory, Sebaran sekolah (`/sebaran-sekolah`) with Excel download, Peta sekolah (`/peta-sekolah`, a bundled Leaflet map), pengawas accounts and requests (P5-09), teacher transfer, 3-step onboarding, kecamatan targeting, and 2FA for staff. Their state is in the [feature inventory](../agent/feature-inventory.md).
 
 ### 4.2 School year setup: years, classes, assignments, subjects, timetable, calendar
 
@@ -367,19 +361,19 @@ Portals: principal and pengawas see the same data, validate, supervise
 - A teacher clash with another class is refused, naming the class and time. Rows of one class may not overlap, except that the six religion subjects may run in parallel.
 - A subject's weekly JP must equal its allocation. Over the allocation is refused; under is shown, and the timetable is "complete" only when everything matches. 1 JP = 35 minutes.
 
-**Calendar (Kaldik).** Built in P5-03i (D-252…D-261, D-323, D-377), at `/kalender` for every role, with console pages Libur nasional and Kalender wilayah:
+**Calendar (Kaldik).** At `/kalender` for every role (D-253…D-261, D-323, D-380, D-456, D-466), with console pages Libur nasional and Kalender wilayah:
 
 - `national_holidays` is one central read-only table (national holidays and cuti bersama, with decree and a provisional flag), merged into every calendar view and updated by Tim SIGRAK each year after the SKB; an import command loads it, after an online check of the official SKB and Tim Validasi sign-off (D-253, D-254). Cuti bersama counts as a holiday by default (D-255).
-- Tim SIGRAK builds region reference calendars. For Kudus, Pati, and Jepara this is one Jawa Tengah calendar from the provincial guide's 6-day dates (D-257, D-323). The operator copies it with "Salin dari kalender wilayah", adds school events, and later sees "Terapkan perubahan wilayah" when the region calendar changes (D-256).
+- Tim SIGRAK builds region reference calendars. For Kudus, Pati, and Jepara this is one Jawa Tengah calendar from the provincial guide's 6-day dates (D-257, D-323). The school calendar builds on the region calendar and stores only its own differences, so region changes flow down (D-456). The operator adds school events; an approved official regional change applies to the region's schools, and the operator gets an impact notice (D-466).
 - `calendar_events.class_id` makes an event apply to one class only (D-258).
 - The calendar module's effective-days counter counts effective days and weeks per class. Acceptance check: a 6-day SD/MI in Jawa Tengah 2026/2027 has 254 effective days (134 + 120) (D-259, D-323).
 - One conflict checker gives one set of clash messages (D-260); an impact preview ("12 pertemuan RPM di 6 kelas akan bergeser") appears before a change moves RPM meetings (D-261).
 
-**Draft timetable generator (P5-03j, D-262).** Built at `/jadwal/susun-draf`: "Susun draf jadwal" for one class or all, from the day frame, allocations, assignments, and locked slots. Hard limits cannot be changed; soft preferences are on/off switches per school (no numeric weights). The output is always a draft with a comparison screen. It runs on the `default` queue.
+**Draft timetable generator (P5-03j, D-262).** At `/jadwal/susun-draf`: "Susun draf jadwal" for one class or all, from the day frame, allocations, assignments, and locked slots. Hard limits cannot be changed; soft preferences are on/off switches per school (no numeric weights). The output is always a draft with a comparison screen. It runs on the `default` queue.
 
 **Data:** `academic_years`, `classes`, `teaching_assignments`, `timetable_slots` (with `is_locked`), `timetable_settings`, `timetable_drafts`, `school_subjects`, `region_subjects`, `calendars`, `calendar_events`, `national_holidays`. Calendar data files: `docs/data/calendar/` (draft until Tim Validasi signs off).
 
-**Status:** **Built** (P5-03d, P5-03e, P5-03h): academic years, classes, copy classes, teaching assignments, the timetable with all its checks. **Designed:** the school-subject switches page and muatan lokal warning, the calendar (P5-03i), the draft timetable generator (P5-03j). P5-03 was reopened for P5-03i and P5-03j (D-252); both come before or alongside P5-04.
+**Features in this section:** academic years, classes, copy classes, teaching assignments, the timetable with all its checks, the school-subject switches page and muatan lokal warning, the calendar (P5-03i), and the draft timetable generator (P5-03j). Their state is in the [feature inventory](../agent/feature-inventory.md).
 
 ### 4.3 Curriculum: data, import, versions, overrides, validation
 
@@ -401,7 +395,7 @@ Portals: principal and pengawas see the same data, validate, supervise
 
 **The shape.** A subject has topics (materi pokok, the ATP rows) per grade and semester, with JP, weeks, and references. Each topic has fokus items and learning objectives (TP). `focus_item_objectives` links fokus to TP and is filled by a data task. CP-only versions store the official CP text per subject, phase and element in `learning_outcomes` (D-226); it is the reference and, from D-452, covers the general subjects too (Kepka BSKAP 046/2025 and its amendments). Each topic links to its element; the topic's own CP text is a teacher-friendly summary labelled "ringkasan SIGRAK", never shown as the official CP. Content outside the decrees stays in the data with an `outside_cp` mark and the reason, for later review (D-452). `subject_allocations` holds JP per subject, grade, and learning type (intrakurikuler or kokurikuler).
 
-**The import.** With no file named, the curriculum import loads the configured list of files in order. Rules (D-229): each file is one transaction; rows are matched by `code` and never deleted; a new version is `draft` and an import never changes an existing version's status; mismatches (JP sums against each subject's semester targets, phase vs grade, fokus–TP links outside the topic) are reported and do not stop the import unless `--strict` is given. Topics come only from SIGRAK files (D-363); the legacy app format is refused, and old codes stay in the crosswalk (D-365). Files that share a version each answer for their own subjects. The D-234 Tata Boga trim is in the data; the source-overrides list is empty but kept for a future owner-approved fix (D-366). KKA (grades 5–6) is an optional subject that each school runs as a regular subject or through kokurikuler (D-452, superseding D-208).
+**The import.** With no file named, the curriculum import loads the configured list of files in order. Rules (D-229): each file is one transaction; rows are matched by `code` and never deleted; a new version is `draft` and an import never changes an existing version's status; mismatches (JP sums against each subject's semester targets, phase vs grade, fokus–TP links outside the topic) are reported and do not stop the import unless `--strict` is given. Topics come only from SIGRAK files (D-363); the legacy app format is refused, and old codes stay in the crosswalk (D-365). Files that share a version each answer for their own subjects. The D-234 Tata Boga trim is in the data; the source-overrides list is empty but kept for a future owner-approved fix (D-366). KKA (grades 5–6) is an optional subject that each school runs as a regular subject or through kokurikuler (D-452).
 
 **Versions in v1.** `SIGRAK-SD-2026-R1`, `SIGRAK-MI-2026-R1` (topics, one version per level and year, D-363), `CP-PABP-BKPDM-020-2026`, `CP-PAI-BA-MADRASAH-9941-2025`, `STRUKTUR-SD-PERMENDIKDASMEN-13-2025`, `ALOKASI-MI-KMA-1503-2025` (data model). The SD allocation comes only from the official structure (D-366).
 
@@ -417,7 +411,7 @@ Portals: principal and pengawas see the same data, validate, supervise
 
 **Religion.** SD offers six religion subjects (D-034), each 3 JP per week (D-141). MI teaches the Kemenag subjects instead of one PAI subject (D-035, D-146). `students.religion` exists only to group religion classes and is sensitive (D-036). Pendidikan Kepercayaan is not in v1 (D-037); the special-education CP is in scope for inclusive schools and still to be transcribed (D-155).
 
-**Status:** **Built** (P5-03c, P5-03g, P4-28): curriculum tables, `learning_outcomes`, the import command, the subject catalogue, `SubjectsForGrade`, the SIGRAK R1 dataset with per-subject curation status. **Designed:** versioning columns and resolver (D-355), school topic changes and validation (P5-09), the curriculum console (D-317), Kabar Regulasi. **Data still draft:** every curriculum and regulation file awaits Tim Validasi review.
+**Features in this section:** curriculum tables, `learning_outcomes`, the import command, the subject catalogue, `SubjectsForGrade`, the SIGRAK R1 dataset with per-subject curation status (P4-28), versioning columns and resolver (D-355), school topic changes and validation (P5-09), the curriculum console (D-317), and Kabar Regulasi. Their state is in the [feature inventory](../agent/feature-inventory.md). **Data still draft:** every curriculum and regulation file awaits Tim Validasi review.
 
 Read more: [`data-model.md`](data-model.md#curriculum), [`religious-education.md`](religious-education.md), [`docs/data/curriculum/README.md`](../data/curriculum/README.md), [`docs/drafts/curriculum-source-check-2026.md`](../drafts/curriculum-source-check-2026.md), D-019, D-020, D-113, D-204, D-226…D-234, D-276, D-317, D-363…D-366, D-452.
 
@@ -444,7 +438,7 @@ Wizard answers
 
 Data fields (identity, CP, TP codes, meetings, minutes, references) are merged from the database after generation; AI output for them is ignored. Large templates run in steps (for RPM: design, meetings in batches, assessment), all on the same pinned key. Each content type has its own job: `GenerateRpm`, `GenerateBankSoal`, `GenerateLkpd`, `GenerateQuizBattle`, `GenerateTkaPackage`, plus `ReviseSection`. The page shows "Langkah 2 dari 4"; the teacher can leave and gets a Kabar notice when it is done (D-152), with a toast, and a sound and a screen notification depending on the teacher's settings (D-285).
 
-**Editing.** The preview is a structured editor per section, never raw JSON, and AI text is always escaped. "Perbaiki bagian ini" revises one section (*sederhanakan*, *buat diferensiasi*, *sesuaikan untuk siswa berkebutuhan khusus*, *perpanjang*, *perpendek*) and shows old and new side by side. Each save or revision keeps the previous content; the last 5 revisions are kept (D-153), and a revision linked to an approval is never pruned (D-282).
+**Editing.** The preview is a structured editor per section, never raw JSON, and AI text is always escaped. "Perbaiki bagian ini" revises one section (*sederhanakan*, *buat diferensiasi*, *sesuaikan untuk siswa berkebutuhan khusus*, *perpanjang*, *perpendek*) and shows old and new side by side. Each save or revision keeps the previous content; the last 5 revisions are kept (D-153), and a revision linked to an approval is never pruned (D-153).
 
 **RPM.** The wizard steps are *Kapan* (start date, or "RPM lepas jadwal"), *Apa* (materi pokok and fokus; JP and meetings are computed and locked), *Cara* (learning model per meeting, or automatic), *Periksa*. Sections follow the official deep-learning frame: Identifikasi, Desain Pembelajaran, Pengalaman Belajar (per meeting, with Memahami, Mengaplikasi, Merefleksi and the principles berkesadaran, bermakna, menggembirakan), Asesmen, plus attachments and continuity. The 8 dimensi profil lulusan (DPL1…DPL8) are a fixed set. MI adds the optional KBC fields ([section 3.7](#37-kurikulum-berbasis-cinta-kbc-and-kma-5122026)). A **kokurikuler variant** has its own schema following Panduan Kokurikuler 2025, with the forms Lintas Disiplin, Gerakan 7 KAIH (the seventh habit is "Tidur Cepat", D-207), and Cara Lainnya; KKA runs here when the school chooses kokurikuler for it, or as a regular subject in grades 5–6 (D-452). The annual kokurikuler JP target comes from `subject_allocations` (D-277).
 
@@ -463,13 +457,13 @@ Game kelas (an add-on, D-171) grows this into an IFP learning mode: a playlist f
 
 **Paket Soal TKA.** A practice package for Bahasa Indonesia (reading only) or Matematika, 30 items by default, in the three TKA forms: PG, PGK MCMA, PGK Kategori, with AN literasi and numerasi competencies offered too (D-111). Stimulus visuals are never AI images: tables and charts are structured data, plane shapes come from a bundled figure set, and cube stacks are height maps drawn with three.js with keys computed by code (D-030). PGK Kategori uses the label pairs Benar/Salah, Sesuai/Tidak Sesuai, Setuju/Tidak Setuju (D-045). It feeds Simulasi TKA ([section 4.8](#48-tka-practice-exam)).
 
-**New assessment templates (Designed, D-346).** Rubrik Kinerja, Observasi DPL, Cek Kesiapan Awal, Akomodasi Murid, and self and peer assessment cards, each its own small template (see [section 4.6](#46-assessment)).
+**New assessment templates (D-346).** Rubrik Kinerja, Observasi DPL, Cek Kesiapan Awal, Akomodasi Murid, and self and peer assessment cards, each its own small template (see [section 4.6](#46-assessment)).
 
 **Dokumen Saya.** Every result is a document in Dokumen Saya (account menu) with its template version, revisions, validation status, comments from the principal and pengawas, and exports. Generated content is usable at once; principal and supervisor can view and comment (D-019). RPM, Prota, Promes, rencana asesmen, and Berkas can also be sent for *pengesahan* ([section 4.9](#49-portals-principal-operator-supervisor)).
 
-**Exports.** PDF through the PDF engine (Typst after the spike, D-399), DOCX, Excel, and the game HTML through the game exporter, all from the content JSON and never from a screenshot. *Buka di Canva* downloads the file and opens canva.com (level 1). Details are in [chapter 8](#8-exports-localization-and-ui-writing).
+**Exports.** PDF through the PDF engine (Typst, D-450), DOCX, Excel, and the game HTML through the game exporter, all from the content JSON and never from a screenshot. *Buka di Canva* downloads the file and opens canva.com (level 1). Details are in [chapter 8](#8-exports-localization-and-ui-writing).
 
-**Status:** **Designed** for all of this section. Nothing of the content engine, the AI layer, Dokumen Saya, or the exports is built yet; it is P5-04 (content core: AI provider engine, template engine, RPM, Dokumen Saya, PDF/DOCX export) and P5-05 (Bank Soal, LKPD, Quiz Battle). The `lang/id` files for these areas exist only as placeholders. Game kelas beyond Quiz Battle, the LKPD waves, and the assessment templates are **Later** waves after v1.
+**Slices:** P5-04 (content core: AI provider engine, template engine, RPM, Dokumen Saya, PDF/DOCX export) and P5-05 (Bank Soal, LKPD, Quiz Battle). Each feature's state is in the [feature inventory](../agent/feature-inventory.md). Game kelas beyond Quiz Battle, the LKPD waves, and the assessment templates are **Later** waves after v1.
 
 ### 4.5 In class: Di Kelas, offline sync, attendance, journal, observation, class tools
 
@@ -482,7 +476,7 @@ Game kelas (an add-on, D-171) grows this into an IFP learning mode: a playlist f
 - **Kehadiran (attendance).** Daily, one record per student per day, taken by the homeroom teacher; everyone starts as present and the teacher taps the absentees (D-029). The menu is named *Kehadiran* (path `/kehadiran`), not *Absensi* (D-302). Recaps per week, month, and semester print and export to Excel. An early warning flags a student when unexplained absences bring attendance below 90% in a calendar month, or after 3 consecutive school days absent without explanation; both thresholds are school settings (D-303).
 - **Jurnal.** Filled from the RPM meeting: the teacher marks the outcome `done`, `partial` (with the unfinished experiences), or `not_done` (with a required reason: Kegiatan sekolah, Guru bertugas di luar, Murid tidak hadir, Bencana/cuaca, Lainnya). The meeting status is derived from the journal (D-267, D-268).
 - **Catatan Siswa.** One form for anecdotal, counselling (BK), and achievement notes; BK notes have restricted visibility. One-tap tags and "masuk rapor" for achievements (Part B B-09).
-- **Observation and rubric entry** for the new instruments: a tap per indicator level per student (D-349).
+- **Observation and rubric entry** for the new instruments: a tap per indicator level per student (D-016).
 
 **Offline.** The school app is an installable PWA (D-093). Offline work is limited on purpose:
 
@@ -491,7 +485,7 @@ Game kelas (an add-on, D-171) grows this into an IFP learning mode: a playlist f
 | Kehadiran, Jurnal, Catatan Siswa | D-016 |
 | Today's and tomorrow's RPM meetings, read-only, text only | D-289 |
 | Pindai LJK scan queue (answers and confidence, no images) | D-289 |
-| Observation and rubric entry | D-349 |
+| Observation and rubric entry | D-016 |
 
 Everything else (editing, AI, exports) needs a connection.
 
@@ -506,7 +500,7 @@ Sync uses the normal web session and CSRF token, not an API token. Queued rows s
 
 **Completeness.** One completeness service produces slot rows (teacher, class, subject, date, item, state ∈ done, missing, not due, excused) for RPM, Jurnal, Kehadiran, teacher reflection, Prota/Promes/assessment plan, diagnostic assessment, and kokurikuler JP. Every screen and every role reads the same rows (D-263). Windows are Hari ini, Minggu ini, Semester ini (D-264). A Monday job writes weekly `progress_snapshots` for trends (D-265).
 
-**Kelas Saya** holds class data: Murid (with transfers and Kenaikan), Jadwal (built), Piket, Keuangan, Inventaris.
+**Kelas Saya** holds class data: Murid (with transfers and Kenaikan), Jadwal, Piket, Keuangan, Inventaris.
 
 - **Piket:** *Bagi otomatis* splits active students over the class's school days, balanced by count and gender, with optional rotation and per-student tasks; an absent student's task passes to a groupmate (D-297). The school may show today's group on the Game kelas idle screen (D-298).
 - **Keuangan kelas** (school may switch it off): income and expenses in integer rupiah; *Sumbangan sukarela* records voluntary contributions, and the words "tunggakan", "kurang bayar", and "belum lunas" never appear (D-300). The wali kelas may share a transparency report by hand through WhatsApp; the app never sends money reminders (D-299).
@@ -516,9 +510,9 @@ Sync uses the normal web session and CSRF token, not an API token. Queued rows s
 
 **Berkas Administrasi.** A semester bundle in Dokumen Saya: cover, completeness summary, contents, title pages, and NIHIL pages for empty parts, as one merged PDF (a PDF merge, the one exception to "no merge") or a ZIP. Profiles: Standar SIGRAK, Format Kudus, and a K3 preset. Files are kept 7 days. BK notes are never included (D-278, D-280).
 
-**Status:** **Built:** Kelas Saya > Jadwal only. **Designed:** everything else in this section is slice P5-07 (Di Kelas with offline sync, Jurnal from RPM), plus parts of P5-04 and P5-08.
+**Slices:** Kelas Saya > Jadwal comes with the timetable; everything else in this section is slice P5-07 (Di Kelas with offline sync, Jurnal from RPM), plus parts of P5-04 and P5-08. Each feature's state is in the [feature inventory](../agent/feature-inventory.md).
 
-Read more: [`content-engine.md`](content-engine.md), [`ifp-classroom.md`](ifp-classroom.md), [`docs/drafts/lkpd-exploration.md`](../drafts/lkpd-exploration.md), [`docs/drafts/legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md), [`docs/drafts/administration-features.md`](../drafts/administration-features.md), D-011…D-016, D-024, D-029, D-171…D-181, D-263…D-278, D-289, D-293…D-303, D-329…D-337, D-349.
+Read more: [`content-engine.md`](content-engine.md), [`ifp-classroom.md`](ifp-classroom.md), [`docs/drafts/lkpd-exploration.md`](../drafts/lkpd-exploration.md), [`docs/drafts/legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md), [`docs/drafts/administration-features.md`](../drafts/administration-features.md), D-011…D-016, D-024, D-029, D-171…D-181, D-263…D-278, D-289, D-293…D-303, D-329…D-337.
 
 ### 4.6 Assessment
 
@@ -536,11 +530,11 @@ Read more: [`content-engine.md`](content-engine.md), [`ifp-classroom.md`](ifp-cl
 
 **Where the bubbles are read.** In the browser on the teacher's phone, with a JavaScript OMR library; only the answers read and their confidence go to the server (D-369, which replaces the "OMR on SIGRAK's own server" wording of D-347). **Handwritten answers** (Uraian, Isian) come after Pindai LJK: the phone reads them into text, the teacher corrects the text beside the photo (which never leaves the phone), and only the text, tagged with a nomor absen + nomor soal code such as `12-3`, goes to the AI with the key or rubric. The AI suggests a score and feedback; the teacher decides (D-370).
 
-**Peta Asesmen and the new instruments (Designed, D-344…D-351).** The owner's *Master Assessment Landscape* becomes one curated dataset in `docs/data/assessment/` (domains, purposes, methods, media, scoring, uses), reviewed by Tim Validasi, plus tags on every instrument (D-344). Its design is its own task, P4-19 (D-345). New templates: Rubrik Kinerja (practice, demonstration, project, product, MI ibadah practice), Observasi DPL (behaviour indicators observed several times, shown as trends), Cek Kesiapan Awal (a profile, not a score), Akomodasi Murid, and self and peer assessment cards (D-346). A guided "five questions" wizard in Asesmen (*Apa yang diukur? Untuk apa? Bagaimana? Bukti apa? Tindak lanjutnya apa?*) picks from the taxonomy. Wave A covers the dataset v1, tags on Bank Soal and LKPD, Rubrik Kinerja, Observasi DPL with phone entry, Cek Kesiapan Awal, and misconception tags on distractors (D-351). P5-08 itself is unchanged.
+**Peta Asesmen and the new instruments (D-344…D-351).** The owner's *Master Assessment Landscape* becomes one curated dataset in `docs/data/assessment/` (domains, purposes, methods, media, scoring, uses), reviewed by Tim Validasi, plus tags on every instrument (D-344). Its design is its own task, P4-19 (D-345). New templates: Rubrik Kinerja (practice, demonstration, project, product, MI ibadah practice), Observasi DPL (behaviour indicators observed several times, shown as trends), Cek Kesiapan Awal (a profile, not a score), Akomodasi Murid, and self and peer assessment cards (D-346). A guided "five questions" wizard in Asesmen (*Apa yang diukur? Untuk apa? Bagaimana? Bukti apa? Tindak lanjutnya apa?*) picks from the taxonomy. Wave A covers the dataset v1, tags on Bank Soal and LKPD, Rubrik Kinerja, Observasi DPL with phone entry, Cek Kesiapan Awal, and misconception tags on distractors (D-351). P5-08 itself is unchanged.
 
 **Sensitive data and AI.** Teacher-side AI makes instruments, tags misconceptions, and drafts feedback from class patterns. Student names on paper are read by text recognition on the teacher's device and matched to the roster there. The text of an essay answer, **without any student data**, may be sent to Google AI for scoring help, and the teacher decides the score. Reading handwriting and voice with AI comes later (D-347). Social-emotional, special-needs, and interest results follow the health-data rule: the class's teachers (and assigned GPK), operator, and principal only; never to AI; never permanent labels or diagnoses; supervisors see totals only (D-350). Not planned: IRT/Rasch per school, adaptive engines, prediction models on children, AI on children's input, copies of national surveys (`assessment-landscape.md` §6–§7).
 
-**Status:** **Designed** (P5-08 for the core; P4-19 and Wave A for the landscape). Nothing is built.
+**Slices:** P5-08 for the core; P4-19 and Wave A for the landscape. Each feature's state is in the [feature inventory](../agent/feature-inventory.md).
 
 ### 4.7 Report cards and exports
 
@@ -560,7 +554,7 @@ Read more: [`content-engine.md`](content-engine.md), [`ifp-classroom.md`](ifp-cl
 
 **Kenaikan and kelulusan.** Kenaikan (naik, tinggal, lulus) and mutasi (masuk, keluar, pindah rombel) are drafts that can be edited and printed until *Tetapkan*; the kenaikan draft feeds the dewan guru meeting sheet and berita acara (D-215 H3, D-304). Grade 6 graduation covers SKL and ijazah data (D-215 H4). Savings balances follow the student; on graduation or leaving, a handover record is prepared (D-301).
 
-**Status:** **Designed** (P5-08, then the e-Rapor/RDM export task P4-10).
+**Slices:** P5-08, then the e-Rapor/RDM export task P4-10. Each feature's state is in the [feature inventory](../agent/feature-inventory.md).
 
 ### 4.8 TKA practice exam
 
@@ -574,16 +568,16 @@ Read more: [`content-engine.md`](content-engine.md), [`ifp-classroom.md`](ifp-cl
 2. **Buat sesi.** Pick the package, the grade 6 class, date, time window, and duration. One session is one class of 10–25 participants (D-092). The package is **frozen** into `exam_items` when the session is scheduled; later edits never change a running exam (D-124).
 3. **Kartu login.** The system prints one card per student (name, class, session, username, password), several per page, through the `exports` queue. Credentials work only for that session.
 4. **Jalankan.** The proctor opens the session and reads out the current token: 6 characters derived from the session secret and the current 15-minute window (TOTP-style), so tokens are never stored (D-027). Students sign in on `ujian.sigrak.com` with username, password, and token. The proctor watches progress, can reset a stuck participant's login, or extend time for one participant; both are logged in `exam_events`.
-5. **The exam client.** A plain TKA-like screen: question area, number grid, *ragu-ragu* flag, timer, A−/A/A+ font control at the standard default size (D-121). Item and option order is shuffled per participant, with stimulus groups kept together. Every answer autosaves with a sequence number (idempotent), so a reconnect resumes where it stopped. Time is enforced by the server; the client timer only displays it. No AI calls, no links into the app, nothing beyond the participant's own exam (D-027, D-094).
-6. **Hasil.** Score 0–100 per subject, with partial credit for PGK forms, normalised and labelled as a practice estimate (D-030, D-042). Teachers and students see four levels: Istimewa, Baik, Memadai, Kurang. `exam_results` and exports store the official category (Baik, Memadai, Kurang) and the Istimewa predicate (95,00 or more) separately, matching the SHTKA (D-371, completing D-041 and D-120). The UI notes that these are practice results. Per-competency and per-item analysis, Excel and PDF export, and an optional copy into Asesmen.
+5. **The exam client.** A plain TKA-like screen: question area, number grid, *ragu-ragu* flag, timer, A−/A/A+ font control at the standard default size (D-121). Item and option order is shuffled per participant, with stimulus groups kept together. Every answer autosaves with a sequence number (idempotent), so a reconnect resumes where it stopped. Time is enforced by the server; the client timer only displays it. No AI calls, no links into the app, nothing beyond the participant's own exam (D-027).
+6. **Hasil.** Score 0–100 per subject, with partial credit for PGK forms, normalised and labelled as a practice estimate (D-030, D-042). Teachers and students see four levels: Istimewa, Baik, Memadai, Kurang. `exam_results` and exports store the official category (Baik, Memadai, Kurang) and the Istimewa predicate (95,00 or more) separately, matching the SHTKA (D-371, completing D-041 and D-042). The UI notes that these are practice results. Per-competency and per-item analysis, Excel and PDF export, and an optional copy into Asesmen.
 
 **Integrity and capacity.** Exam-site login throttling is keyed by session and username, not by IP, because a whole class shares one school IP; Cloudflare rules allow bursts of 30–40 logins from one IP (D-054). Passwords are encrypted so cards can be reprinted, and purged 30 days after the session closes. The exam site is not installable as a PWA (D-093).
 
 **Why students may use it.** Gemini's terms bar services likely to be used by people under 18. SIGRAK's answer: AI runs only in teachers' sessions *before* the exam to prepare questions; students receive finished, teacher-checked content and never use or trigger AI (D-124).
 
-**Status:** **Designed** (P5-06). Built so far: the `ujian.` route group and guard, its own front-end entry, a placeholder home page, and the exam participant model used by the `exam` guard.
+**Slices:** P5-06. Each feature's state is in the [feature inventory](../agent/feature-inventory.md).
 
-Read more: [`content-engine.md`](content-engine.md#tka-practice-exam-cbt), [`docs/drafts/assessment-landscape.md`](../drafts/assessment-landscape.md), [`docs/drafts/administration-features.md`](../drafts/administration-features.md), D-026, D-027, D-030, D-041…D-047, D-089, D-092, D-094, D-111, D-120, D-124, D-144, D-205, D-213…D-218, D-286…D-295, D-301, D-304, D-344…D-351.
+Read more: [`content-engine.md`](content-engine.md#tka-practice-exam-cbt), [`docs/drafts/assessment-landscape.md`](../drafts/assessment-landscape.md), [`docs/drafts/administration-features.md`](../drafts/administration-features.md), D-026, D-027, D-030, D-041…D-047, D-089, D-092, D-111, D-124, D-144, D-205, D-213…D-218, D-286…D-295, D-301, D-304, D-344…D-351.
 
 ### 4.9 Portals: principal, operator, supervisor
 
@@ -606,7 +600,7 @@ Later decisions add Pusat Tindak Lanjut, Arsip Tahun Ajaran, and PKKS for the pe
 **Validation and comments.** Two separate flows:
 
 - **Curriculum validation (D-019).** Only school-changed or school-added curriculum goes guru → kepala sekolah → pengawas, with a note on every return.
-- **Pengesahan dokumen (D-281).** RPM, Prota, Promes, rencana asesmen, and Berkas Administrasi can be sent with *Ajukan pengesahan*. The principal approves or returns them in the Validasi queue. Approval stores a SHA-256 hash of the revision and a 10-character code; prints carry a QR, the code, and "Disahkan melalui SIGRAK, [tanggal]" only while the active revision equals the approved one. `/verifikasi/{code}` works only after login, for the school's members and its assigned supervisor. Only the principal can revoke. The term is "pengesahan dokumen", never "tanda tangan elektronik". Approved revisions are never pruned (D-282).
+- **Pengesahan dokumen (D-281).** RPM, Prota, Promes, rencana asesmen, and Berkas Administrasi can be sent with *Ajukan pengesahan*. The principal approves or returns them in the Validasi queue. Approval stores a SHA-256 hash of the revision and a 10-character code; prints carry a QR, the code, and "Disahkan melalui SIGRAK, [tanggal]" only while the active revision equals the approved one. `/verifikasi/{code}` works only after login, for the school's members and its assigned supervisor. Only the principal can revoke. The term is "pengesahan dokumen", never "tanda tangan elektronik". Approved revisions are never pruned (D-153).
 
 Principal and supervisor can comment on any document (`document_comments`).
 
@@ -618,36 +612,36 @@ Principal and supervisor can comment on any document (`document_comments`).
 
 **Arsip Tahun Ajaran.** A closed academic year becomes read-only: viewable and downloadable, not changeable. Rapor, leger, graduation data, and buku induk are never deleted automatically; supervision and PKKS results are kept at least 5 years (D-318).
 
-**Status:** **Built:** the operator's Guru, Tahun Ajaran, Kelas, and Jadwal pages. **Designed:** everything else (P5-09, with P4-08 for the per-item descriptors). Kaldik is P5-03i.
+**Slices:** the operator's Guru, Tahun Ajaran, Kelas, and Jadwal pages come with the foundation; everything else is P5-09, with P4-08 for the per-item descriptors. Kaldik is P5-03i. Each feature's state is in the [feature inventory](../agent/feature-inventory.md).
 
 ### 4.10 Internal console and business
 
 **Who:** Tim SIGRAK.
 
-**The console.** The staff console at the root of `admin.sigrak.com`, sign-in at `/masuk`, behind the `staff` guard and Cloudflare Access; operations views sit behind the same guard on the same host (D-055, D-164). Phase R2 rebuilds it on the new stack. Pemilik and Admin edit staff powers and scopes on the "Peran" page; Admin's changes wait for Pemilik's approval (D-314, D-481, D-561).
+**The console.** The staff console at the root of `admin.sigrak.com`, sign-in at `/masuk`, behind the `staff` guard and Cloudflare Access; operations views sit behind the same guard on the same host (D-048, D-164). Phase R2 rebuilds it on the new stack. Pemilik and Admin edit staff powers and scopes on the "Peran" page; Admin's changes wait for Pemilik's approval (D-314, D-481, D-561).
 
-| Console feature | Status | Decision |
-|---|---|---|
-| Wilayah, Sekolah, Akun staf | Built | P5-03a, D-167 |
-| Anggota sekolah, Undangan, Penugasan pengawas | Built | P5-03b |
-| School directory, Sebaran sekolah, Peta sekolah | Built | D-169, D-170 |
-| Template registry and prompt overrides | Designed | D-013 |
-| AI model per purpose with ordered fallbacks, logged | Designed | D-315 |
-| Kesehatan Sistem (queues, failed jobs, disk, generations, AI errors, last backup) | Designed | D-316 |
-| Curriculum console: compare, publish, roll back, impact, JP audit | Designed | D-317 |
-| Retention settings per data type, logged | Designed | D-318 |
-| Targeted Kabar (all, kabupaten, kecamatan, level, roles) | Designed | D-319 |
-| Minta Bantuan with Baru, Diproses, Selesai | Designed | D-320 |
-| National holidays and region calendars | Designed | D-253, D-256 |
-| Pengawas requests for sekolah binaan | Designed | D-309 |
-| Plan mapping core/add-on per feature | Designed | D-211 |
-| Eleven staff roles with scopes, 2FA | Designed | D-338…D-343 |
+| Console feature | Decision |
+|---|---|
+| Wilayah, Sekolah, Akun staf | P5-03a, D-339 |
+| Anggota sekolah, Undangan, Penugasan pengawas | P5-03b |
+| School directory, Sebaran sekolah, Peta sekolah | D-169, D-170 |
+| Template registry and prompt overrides | D-013 |
+| AI model per purpose with ordered fallbacks, logged | D-315 |
+| Kesehatan Sistem (queues, failed jobs, disk, generations, AI errors, last backup) | D-316 |
+| Curriculum console: compare, publish, roll back, impact, JP audit | D-317 |
+| Retention settings per data type, logged | D-318 |
+| Targeted Kabar (all, kabupaten, kecamatan, level, roles) | D-319 |
+| Minta Bantuan with Baru, Diproses, Selesai | D-320 |
+| National holidays and region calendars | D-253, D-466 |
+| Pengawas requests for sekolah binaan | D-309 |
+| Plan mapping core/add-on per feature | D-211 |
+| Eleven staff roles with scopes, 2FA | D-338…D-343 |
 
 **AI providers for staff.** Besides Gemini, the AI module gets two adapters for console use: an OpenAI-compatible adapter (base URL, key, model; covers OpenAI, OpenRouter, DeepSeek) and an adapter for one further commercial model provider's own API. An admin can test keys of these providers and pick them as model or fallback per purpose, with every change logged. **Teacher keys stay Gemini only** (D-023). Before a purpose that runs on teachers' generations uses a Tim SIGRAK key from another provider, the owner decides who pays (D-326). Tests of model settings always use a Tim SIGRAK key, never a teacher's key (D-315).
 
 **Support.** Support views a school's data read-only under the school MoU, religion and health hidden, one internal row per support session (D-341). The help-request status is visible to the sender (D-320).
 
-**Trial, subscriptions, add-ons.** `subscriptions` has exactly one owner (a school, a user, or a supervisor) and a plan ∈ {`trial`, `game_trial`, `teacher`, `school`, `cluster`}; `school_addons` holds a school's add-ons per academic year and needs an active school subscription (data model). A small entitlement check reads both before a feature, a generation, or an export is used (architecture). After the 7-day trial an account can only view and download (D-157, D-160). The feature-to-plan mapping comes from the console (D-211).
+**Trial, subscriptions, add-ons.** `subscriptions` has exactly one owner (a school, a user, or a supervisor) and a plan ∈ {`trial`, `game_trial`, `teacher`, `school`, `cluster`}; `school_addons` holds a school's add-ons per academic year and needs an active school subscription (data model). A small entitlement check reads both before a feature, a generation, or an export is used (architecture). After the trial an account can only view and download (D-157). The feature-to-plan mapping comes from the console (D-211).
 
 **Manual payment.** Penjualan records a payment claim; Keuangan, or the owner, confirms it, and the tier is activated (D-091, D-340). No payment gateway in v1.
 
@@ -655,9 +649,9 @@ Principal and supervisor can comment on any document (`document_comments`).
 
 **Partners.** Referral codes and partner reports for teacher communities and resellers, designed in a later task (D-342).
 
-**Status:** **Built:** the console pages listed as Built above, the first-admin command, three staff roles. **Designed:** slice P5-10 (trial, subscriptions, add-ons, manual payment, Mode Contoh) and the console features, many of them alongside P5-04 and P5-09.
+**Slices:** P5-10 (trial, subscriptions, add-ons, manual payment, Mode Contoh) and the console features, many of them alongside P5-04 and P5-09. Each feature's state, including the first-admin command and the three starting staff roles, is in the [feature inventory](../agent/feature-inventory.md).
 
-Read more: [`product-concept.md`](product-concept.md#navigation), [`docs/drafts/teacher-supervision-instruments.md`](../drafts/teacher-supervision-instruments.md), [`docs/drafts/administration-features.md`](../drafts/administration-features.md), [`docs/drafts/internal-roles.md`](../drafts/internal-roles.md), [`docs/drafts/legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md), D-019, D-090, D-091, D-157…D-160, D-209…D-212, D-217, D-221…D-224, D-263…D-271, D-278…D-282, D-308…D-328, D-338…D-343.
+Read more: [`product-concept.md`](product-concept.md#navigation), [`docs/drafts/teacher-supervision-instruments.md`](../drafts/teacher-supervision-instruments.md), [`docs/drafts/administration-features.md`](../drafts/administration-features.md), [`docs/drafts/internal-roles.md`](../drafts/internal-roles.md), [`docs/drafts/legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md), D-019, D-090, D-091, D-157…D-159, D-209…D-212, D-217, D-221…D-224, D-263…D-271, D-278…D-281, D-308…D-328, D-338…D-343, D-459.
 
 ## 5. Architecture
 
@@ -673,7 +667,7 @@ SIGRAK is rebuilt in phase R (D-388…D-421). The product rules in this handbook
 | Database | PostgreSQL 18 with pgvector and JSONB; row-level security as a second tenancy wall | D-398, D-412 |
 | Frontend | React 19 + Inertia, React Compiler; no SSR for the app; the public site (sigrak.com), sign-in and error pages render on the server with Inertia SSR (`config/inertia.ts`, `inertia/ssr.tsx`, bundle in `build/ssr`), heavy 3D/map/canvas blocks only inside `ClientOnly` | D-389, D-503 |
 | UI | Tailwind 4 + shadcn/ui (Radix), Motion, Sonner, Vaul, cmdk, TanStack Table + Virtual, Recharts; shadcn/studio Pro blocks (`radix` variants, only those the app uses, restyled); Hugeicons Pro (Rounded Stroke and Rounded Solid) | D-390, D-402, D-434, D-494, D-503 |
-| PDF | Typst after a two-week spike; A4 default and F4 | D-399 |
+| PDF | Typst (CLI on the server, WASM for browser previews); A4 default and F4 | D-450, D-478 |
 | Tests | Japa, run by GitHub Actions on every PR to `main` | D-084, D-388 |
 | Server | nginx, Docker and `cloudflared` on Ubuntu 26.04; staging on its own VPS; cold standby; guides in `docs/server/` | D-391, D-413…D-419, D-497 |
 | Versions | Latest LTS or stable, pinned exactly; app releases in CalVer `YYYY.M.PATCH` | D-412, D-420 |
@@ -682,10 +676,10 @@ The app serves three front ends on three hostnames, each with its own guard ([se
 
 ### 5.2 Front ends
 
-- **School app:** React pages through Inertia, TypeScript strict, Tailwind tokens and shadcn/ui components. It must feel like an SPA: persistent layouts, prefetch, deferred props with skeletons, optimistic updates with undo, view transitions (D-389). Each front end receives only its own route names, so staff routes never reach a school browser (D-163). UI text comes from `lang/id` through one `t()` helper (D-080, D-097).
-- **Exam client:** its own entry on `ujian.`, its own guard, sharing no bundle with the school app; answer autosave and the heartbeat go through one small JSON endpoint (D-094). It is a low-priority add-on (D-392).
+- **School app:** React pages through Inertia, TypeScript strict, Tailwind tokens and shadcn/ui components. It must feel like an SPA: persistent layouts, prefetch, deferred props with skeletons, optimistic updates with undo, view transitions (D-389). UI text comes from `lang/id` through one `t()` helper (D-080, D-097).
+- **Exam client:** its own entry on `ujian.`, its own guard, sharing no bundle with the school app (D-027, D-048). It is a low-priority add-on (D-392).
 - **Staff console:** on `admin.`, rebuilt in R2 with the eleven roles and scopes (D-338…D-343), in the brand colour (design system).
-- **Game runtime:** vanilla JS and CSS per game template, typed with JSDoc and `// @ts-check`, playable standalone and offline (D-011, D-075).
+- **Game runtime:** vanilla JS and CSS per game template, typed with JSDoc and `// @ts-check`, playable standalone and offline (D-011).
 - **Libraries:** three.js, react-three-fiber and cobe (3D and globes), KaTeX, Recharts (with Apache ECharts lazily for heavy charts only), Motion, cmdk, dnd-kit, TanStack Table and Virtual, Hugeicons Pro, Plus Jakarta Sans, and an Arabic font, all pinned to exact versions and bundled, never from a CDN; heavy ones are lazy-loaded, and 3D, maps and canvas charts render only on the client (D-033, D-083, D-402, D-503, SV-11; [client-only blocks](design-system.md#client-only-blocks)). PDF charts use Typst's own plotting. shadcn/studio Pro files are kept whole in `vendor/shadcnstudio/`; only the `radix` variants the app uses are copied into `inertia/` and adapted there, with no CLI and the licence kept outside the repository, and each is listed in `THIRD_PARTY_NOTICES.md`; icons come only through `inertia/components/icon.tsx` (D-494, [design system](design-system.md#stack-mapping)). Shared behaviour (command palette, shortcuts, optimistic updates, autosave, tables, drag and drop) follows [interaction patterns](interaction-patterns.md).
 
 ### 5.3 Module boundaries
@@ -704,28 +698,28 @@ Progress    Completeness ledger, progress report
 Console     Staff console only
 ```
 
-Exam and Classroom never depend on AI; Content uses AI only through one gateway; the staff console is the normal place to bypass the school scope (D-049). Architecture tests enforce these rules (D-074). Business operations live in single-purpose actions (D-078). The folder layout of the new app comes with the R0-05 skeleton and the R4 architecture doc.
+Exam and Classroom never depend on AI; Content uses AI only through one gateway (D-027, D-116); the staff console passes the school rules only through its own database role (D-470). The folder layout of the new app comes with the R0-05 skeleton and the R4 architecture doc.
 
 ### 5.4 Queues and the scheduler
 
 - Three queues, each with its own worker role: `ai` (generation), `exports` (PDF, DOCX, Excel, game HTML, Berkas), `default` (mail, notifications, scoring, imports, the draft timetable). Long AI calls never block exports or mail (D-388).
-- A generation job makes one attempt per step with no queue-level retries, is unique per generation id, and re-dispatches itself for the next step (D-050). Progress reaches the browser through server-sent events.
+- A generation runs one step per job and queues the next; a crashed worker's step resumes in about 17 seconds, and a worker restart neither loses nor repeats a step (D-451). Progress reaches the browser through server-sent events.
 - Worker timeouts sit above the longest AI client timeout (180 s for long RPM steps).
 - The `scheduler` role runs scheduled work: the stuck-step sweeper, revision and usage-log pruning, exam housekeeping, export cache cleanup, and later the weekly completeness snapshot and the Monday Kabar (D-265, D-271).
-- Cache, sessions, queues, and AI state are kept apart, so clearing the cache never wipes sessions, jobs, or key cooldowns (D-053). Redis never evicts queue or AI data (D-058).
-- Long queue waits and a missing scheduler heartbeat raise alerts (D-137).
+- Cache, sessions, queues, and AI state are kept apart, so clearing the cache never wipes sessions, jobs, or key cooldowns (D-053). Queues and sessions live in a Redis that never evicts; caches that can be rebuilt live in a separate Redis (D-480).
+- Long AI queue waits raise an alert (D-467).
 
 ### 5.5 PDF engine
 
-A two-week spike (R0-07) tests Typst: WASM in the browser and the CLI on the server, Arabic RTL for MI, rendering on low-end devices, LaTeX to Typst math, and the letterhead image. If it passes, Typst renders every PDF and previews can run in the browser (D-399). Whatever the engine, a PDF is built from content JSON, never from a screenshot, with every asset bundled and no network access while rendering (D-052). Only Berkas Administrasi merges PDFs (D-280).
+Typst renders every PDF: the CLI on `worker-exports` for final files, and the WASM compiler in the browser for previews, loaded only on preview pages. Fonts are pinned, never taken from the system; formulas are stored as LaTeX and converted to Typst; Arabic for MI prints correctly but cannot be copied or searched (D-450, D-478). A PDF is built from content JSON, never from a screenshot, with every asset bundled and no network access while rendering. Only Berkas Administrasi merges PDFs (D-280).
 
 ### 5.6 PWA and offline
 
-The school app is an installable PWA (manifest, icons, service worker). The exam site is not installable (D-093). The service worker caches the Di Kelas shell; IndexedDB holds today's data and the offline queue, synced by `client_uuid` through the web session and CSRF (D-016, D-051, D-289, D-349). A "Versi baru tersedia" banner reloads after syncing (D-321). Details are in [section 4.5](#45-in-class-di-kelas-offline-sync-attendance-journal-observation-class-tools).
+The school app is an installable PWA (manifest, icons, service worker). The exam site is not installable (D-093). The service worker caches the Di Kelas shell; IndexedDB holds today's data and the offline queue, synced by `client_uuid` through the web session and CSRF (D-016, D-051, D-289). A "Versi baru tersedia" banner reloads after syncing (D-321). Details are in [section 4.5](#45-in-class-di-kelas-offline-sync-attendance-journal-observation-class-tools).
 
 ### 5.7 File storage
 
-Files holding pupils' personal data stay on the VPS disk in Indonesia, in the app's backed-up volume; letterheads, exports, and uploads live there too. Cloudflare R2 holds only files without personal data and the encrypted backups (D-114, D-400). Exports are cached in `document_exports` by content hash and served through an authorized route, never a public URL. Disk use is bounded by retention settings (D-318) and the 7-day Berkas file life (D-278); portfolio photo limits are still to be designed.
+Files holding pupils' personal data (evidence, imports, exports with names) live in IDCloudHost Object Storage in Indonesia, not on the VPS disk; the encrypted backups go there too. Cloudflare R2 holds only files without personal data and the monthly encrypted second copy of the backups; staging uses Backblaze B2. The code works with any S3-compatible store (D-484). Exports are cached in `document_exports` by content hash and served through an authorized route, never a public URL. Storage use is bounded by retention settings (D-318) and the 7-day Berkas file life (D-278); portfolio photo limits are still to be designed.
 
 ### 5.8 Security boundaries in short
 
@@ -735,7 +729,7 @@ Three guards with separate tables and host-only cookies; login-only; fail-closed
 
 SIGRAK is configured from the panel with as little hardcoding as possible (D-557). Every setting (feature switch, limit, on-screen text, template, role power) is an entry in one registry with its key, type, code default, allowed levels, who may change it and whether it has a preview. A value may be set globally, per region, per school or per user; the nearest level wins unless a higher level locked it (D-558). Code reads a setting through the registry, never a fixed value, and a new feature names its settings there first. Staff changes other than Pemilik's are proposals that Pemilik approves (D-561); every change has a summary, a version history and restore (D-560). Only encryption, server secrets and server tuning stay in code and env, and env wins where both exist (D-431). Legal floors and security safeguards are settings only Pemilik changes; Pemilik always has 2FA (D-568). The model is in [`configuration-model.md`](../drafts/configuration-model.md); the list of settings is in [`settings-inventory.md`](../drafts/settings-inventory.md). The whole system is built before R5 (D-566).
 
-Read more: the detailed stack docs (architecture, server setup, coding standards, export and localization, monitoring, local setup) are rewritten for the new stack in phase R4. Decisions: D-048…D-055, D-074…D-083, D-093, D-094, D-163, D-164, D-388…D-391, D-398…D-400, D-402.
+Read more: the detailed stack docs (architecture, server setup, coding standards, export and localization, monitoring, local setup) are rewritten for the new stack in phase R4. Decisions: D-048…D-054, D-080…D-083, D-093, D-164, D-388…D-391, D-398, D-402, D-450, D-451, D-478, D-480, D-484.
 
 ## 6. Data model tour
 
@@ -771,15 +765,15 @@ meetings ─< journals ;  assessments ─< assessment_items ─< scores
 documents (tka_package) ─> exam_sessions ─< exam_items, participants
 ```
 
-- **Accounts and schools (Built).** `regions`, `schools`, `users` (no role column), `school_memberships` (role ∈ principal, operator, teacher; one active principal per school), `supervisor_assignments`, `staff_users`, `invitations` (token hash, `invited_by` or `invited_by_staff_id`), and the reference table `school_directory_entries`.
-- **School year (Built).** `academic_years`, `classes`, `teaching_assignments` (unique class and subject; `teacher_id NOT NULL`), `timetable_slots` (kind lesson, break, ceremony, activity; teacher through the assignment).
-- **Students (Designed).** `students` (a record, never an account; `religion` sensitive) and `enrollments` (one active enrollment per student per year; covers transfers and promotion).
-- **Curriculum (Built).** `curriculum_versions`, `subjects`, `subject_allocations`, `learning_outcomes`, `topics`, `focus_items`, `learning_objectives`, `focus_item_objectives`, `region_subjects`, `school_subjects`. Designed: `school_topic_changes`, `curriculum_validations`.
-- **Calendar and meetings (Designed).** `calendars`, `calendar_events` (with `class_id`), `national_holidays`, `meetings` (status derived from the journal), `meeting_schedule_history`.
-- **Content (Designed).** `templates`, `template_versions` (immutable once used), `generations` (unique user and client token), `generation_steps` (output written once by compare-and-set), `documents`, `document_revisions`, `document_comments`, `document_exports`, `template_feature_requests`; later `question_items`, `document_approvals`.
-- **AI (Designed).** `ai_credentials` (no `school_id`: keys belong to the teacher), `ai_credential_cooldowns`, `ai_usage_logs` (no key, no prompt text).
-- **Administration (Designed).** `journals`, `attendance_records`, `student_notes`, `assessment_plans`, `assessments`, `assessment_items`, `scores`, `report_descriptions`, `report_cards`, `report_extracurriculars`, `class_finance_entries`, inventory, rosters, Kabar, Pengingat, supervisions, school books and programmes, `school_print_settings`, `letterheads`, `subscriptions`, `school_addons`.
-- **Exam (Designed).** `exam_sessions`, `exam_items` (frozen snapshot), `exam_participants`, `exam_answers` (upsert only when `client_seq` is higher), `exam_results`, `exam_events` (append-only).
+- **Accounts and schools.** `regions`, `schools`, `users` (no role column), `school_memberships` (role ∈ principal, operator, teacher; one active principal per school), `supervisor_assignments`, `staff_users`, `invitations` (token hash, `invited_by` or `invited_by_staff_id`), and the reference table `school_directory_entries`.
+- **School year.** `academic_years`, `classes`, `teaching_assignments` (unique class and subject; `teacher_id NOT NULL`), `timetable_slots` (kind lesson, break, ceremony, activity; teacher through the assignment).
+- **Students.** `students` (a record, never an account; `religion` sensitive) and `enrollments` (one active enrollment per student per year; covers transfers and promotion).
+- **Curriculum.** `curriculum_versions`, `subjects`, `subject_allocations`, `learning_outcomes`, `topics`, `focus_items`, `learning_objectives`, `focus_item_objectives`, `region_subjects`, `school_subjects`, `school_topic_changes`, `curriculum_validations`.
+- **Calendar and meetings.** `calendars`, `calendar_events` (with `class_id`), `national_holidays`, `meetings` (status derived from the journal), `meeting_schedule_history`.
+- **Content.** `templates`, `template_versions` (immutable once used), `generations` (unique user and client token), `generation_steps` (output written once by compare-and-set), `documents`, `document_revisions`, `document_comments`, `document_exports`, `template_feature_requests`; later `question_items`, `document_approvals`.
+- **AI.** `ai_credentials` (no `school_id`: keys belong to the teacher), `ai_credential_cooldowns`, `ai_usage_logs` (no key, no prompt text).
+- **Administration.** `journals`, `attendance_records`, `student_notes`, `assessment_plans`, `assessments`, `assessment_items`, `scores`, `report_descriptions`, `report_cards`, `report_extracurriculars`, `class_finance_entries`, inventory, rosters, Kabar, Pengingat, supervisions, school books and programmes, `school_print_settings`, `letterheads`, `subscriptions`, `school_addons`.
+- **Exam.** `exam_sessions`, `exam_items` (frozen snapshot), `exam_participants`, `exam_answers` (upsert only when `client_seq` is higher), `exam_results`, `exam_events` (append-only).
 
 **Snapshots across boundaries.** Bank Soal items are copied into `assessment_items`; a TKA package is copied into `exam_items`; a generation stores its specification and step outputs. Later edits to a source never change a running exam or a past score.
 
@@ -799,7 +793,7 @@ documents (tka_package) ─> exam_sessions ─< exam_items, participants
 | Levels | `schools.level` | Versioned Profil Jenjang (D-356) |
 | Taxonomy | — | `docs/data/taxonomy/` codes with `since` and `retired_in` (D-357) |
 
-Read more: [`data-model.md`](data-model.md), [`docs/drafts/legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md) §4, D-007, D-085, D-165, D-182, D-226, D-240, D-241, D-247…D-249, D-354…D-357.
+Read more: [`data-model.md`](data-model.md), [`docs/drafts/legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md) §4, D-085, D-165, D-182, D-226, D-240, D-241, D-247…D-249, D-354…D-357, D-398.
 
 ## 7. AI layer and child data protection
 
@@ -846,9 +840,9 @@ Names on paper are read on the teacher's device, never by an AI provider (D-347)
 
 Console-only adapters for an OpenAI-compatible API and one more commercial provider exist for Tim SIGRAK's own work (D-326). They never change the teacher's key model. See [section 4.10](#410-internal-console-and-business).
 
-**Status:** **Designed** (P5-04). Nothing in the AI module is built yet.
+**Slices:** P5-04. Each feature's state is in the [feature inventory](../agent/feature-inventory.md).
 
-Read more: [`ai-provider-engine.md`](ai-provider-engine.md), D-012, D-022…D-024, D-036, D-050, D-116…D-119, D-124, D-128, D-152, D-213, D-315, D-326, D-347, D-350.
+Read more: [`ai-provider-engine.md`](ai-provider-engine.md), D-012, D-023, D-024, D-036, D-116…D-119, D-124, D-128, D-152, D-213, D-315, D-326, D-347, D-350, D-451.
 
 ## 8. Exports, localization, and UI writing
 
@@ -856,9 +850,9 @@ Read more: [`ai-provider-engine.md`](ai-provider-engine.md), D-012, D-022…D-02
 
 - All user-visible text lives in the `lang/id` translation files, one file per area, with English keys that name the meaning (`journals.saved`). There are no string literals in code or templates, and there is no `lang/en`; locale and fallback are both `id` (TR-1…TR-8).
 - `common`, `nav`, `terms`, and `enums` are always shared. A page adds only the files it needs; server-only files (`export`, `mail`, `notifications`, `validation`) never reach the browser (D-097). The front end reads text through one `t('key', params)` helper (D-080).
-- The glossary of standard terms lives in the `terms` file, and a test rejects banned old terms in any value (D-098). An audit command reports missing, unused, and hard-coded strings; missing keys fail CI (D-100).
-- Validation messages are written in SIGRAK's voice (D-101). Database notifications store a key and parameters, so copy changes reach old notifications (D-102).
-- **Built:** the translation sharing and filled `auth`, `account`, `school`, `classes`, `timetable`, and `validation` files; R1 ports these strings to the new app.
+- The glossary of standard terms lives in the `terms` file, and a test rejects banned old terms in any value (D-098).
+- Validation messages are written in SIGRAK's voice. Database notifications store a key and parameters, so copy changes reach old notifications (D-102).
+- The language files are written fresh on the new stack; nothing is carried over from the removed build (D-411).
 
 ### 8.2 UI writing
 
@@ -897,7 +891,7 @@ All formatting goes through one Indonesian formatting helper on the server and o
 ### 8.5 PDF, DOCX, Excel, CSV
 
 - **Common (XP-1…XP-5).** Rendered from content JSON or query data, never a screenshot; on the `exports` queue when it may take more than about 2 seconds; every label from the `export` translation file; never more data than the user can see in the app; religion only for those allowed to see it.
-- **PDF (Typst after the spike, D-399).** One template per PDF. Paper A4 (default) or F4 (215 × 330 mm, D-109). The letterhead is **one uploaded image** (school default, or the teacher's own), placed at the top of the first page, at most 4 cm high (D-031); a school without one can press "Buat kop otomatis" (D-284). Print font Arial or Times New Roman, rendered as Liberation Sans or Serif; Arabic in Noto Naskh Arabic; math in KaTeX fonts (D-105, D-125). Page numbers "Halaman X dari Y"; signers as text; headings repeat on each page; no watermark. Print rules: a shared black-and-white cover for book-type documents, three school-editable margin profiles plus a duplex option, landscape for tables with 9 or more columns, and a "NIHIL" row for empty tables (D-283).
+- **PDF (Typst, D-450).** One template per PDF. Paper A4 (default) or F4 (215 × 330 mm, D-125). The letterhead is **one uploaded image** (school default, or the teacher's own), placed at the top of the first page, at most 4 cm high (D-031); a school without one can press "Buat kop otomatis" (D-284). Print font Arial or Times New Roman, rendered as Liberation Sans or Serif; Arabic in Noto Naskh Arabic; math in New Computer Modern Math (D-125, D-450). Page numbers "Halaman X dari Y"; signers as text; headings repeat on each page; no watermark. Print rules: a shared black-and-white cover for book-type documents, three school-editable margin profiles plus a duplex option, landscape for tables with 9 or more columns, and a "NIHIL" row for empty tables (D-283).
 - **DOCX.** SIGRAK's own layout per template, built in code; letterhead in the first-page header; `id-ID` language; Word heading styles; no uploaded Word templates (XP-15…XP-19).
 - **Excel.** Indonesian headings and sheet names; real cell types (numbers, Excel dates, "Ya"/"Tidak"); NISN, NIP, and NPSN as text; a separate "Info" sheet; protection against formula injection (XP-20…XP-23).
 - **CSV.** `;` separator, UTF-8 with BOM, CRLF, comma decimals; XLSX is the default (D-103).
@@ -905,9 +899,9 @@ All formatting goes through one Indonesian formatting helper on the server and o
 - **File names.** `<kind>-<context>-<date>.<ext>`, at most 80 characters, no student or teacher names (`rapor-kelas-6a-no-07-semester-1.pdf`) (D-107, XP-31…XP-34).
 - **Arabic and RTL.** `dir="auto"` and `<bdi>` for mixed text, separate RTL blocks for `arabic_passages`, RTL runs in DOCX, RTL reading order in Excel (LOC-32…XP-38).
 
-**Built:** the Sebaran sekolah Excel export. Everything else in this chapter is **Designed** and lands with P5-04 onward.
+Each feature's state in this chapter is in the [feature inventory](../agent/feature-inventory.md); most of it lands with P5-04 onward.
 
-Read more: [`design-system.md`](design-system.md); the export and localization doc for the new stack comes in phase R4. Decisions: D-031, D-097…D-109, D-125, D-149…D-151, D-280, D-283, D-284.
+Read more: [`design-system.md`](design-system.md); the export and localization doc for the new stack comes in phase R4. Decisions: D-031, D-097…D-108, D-125, D-149…D-151, D-280, D-283, D-284.
 
 ## 9. Infrastructure and operations
 
@@ -925,17 +919,17 @@ Read more: [`design-system.md`](design-system.md); the export and localization d
 | Mail | Gmail SMTP with an App Password, transactional only | D-110 |
 | Notifications | Web Push for the PWA; no Firebase | D-397 |
 
-**Cloudflare Tunnel.** The VPS has **no public IP**. The tunnel routes the app hostnames and SSH to local services. SSH and `admin.` sit behind Cloudflare Access. The real client IP comes from `CF-Connecting-IP`, trusted only from the tunnel. Authenticated HTML is never cached by Cloudflare (D-088).
+**Cloudflare Tunnel.** The VPS takes no inbound traffic on its public IPv4, which serves outgoing connections only (D-496, D-512). The tunnel routes the app hostnames and SSH to local services. SSH and `admin.` sit behind Cloudflare Access. The real client IP comes from `CF-Connecting-IP`, trusted only from the tunnel. Authenticated HTML is never cached by Cloudflare (D-088).
 
 **Secrets and deploys.** Secrets follow the Fondasi app contract: `stack.env` on the server plus the password manager, never in git (F-005). After deploys that bring new reference data, run the curriculum and school-directory imports. The deploy steps are written in R3 and R4.
 
 ### 9.2 Staging
 
-Staging is its own Compose project on the production VPS, with `staging-app.`, `staging-ujian.`, and `staging-admin.sigrak.com` behind Cloudflare Access and seeded data only (D-095, D-391).
+Staging runs on its own VPS at `sigrak.web.id`, not on the production VPS, with its own tunnel and synthetic sample data only (D-088, D-497).
 
 ### 9.3 Backups and recovery
 
-- Local backups keep 7 days; encrypted off-site backups on R2 keep 30 days; once a month an encrypted copy also goes to the owner's own disk and to a second provider (D-404).
+- Local backups keep 7 days; encrypted off-site backups in IDCloudHost Object Storage keep 30 days; once a month an encrypted copy also goes to Cloudflare R2 and to the owner's own disk (D-404, D-484).
 - At most five minutes of data may be lost (RPO ≤ 5 min, through WAL archiving) and service must be back within one hour (RTO ≤ 1 h) (D-405).
 - A **cold standby VPS** of the same spec is restored from backups with Fondasi `setup.sh` and `check.sh`; hostnames move between tunnels on failover (D-391). Recovery is rehearsed on a schedule (R3 runbook).
 - Encryption keys stay in the password manager, never in a backup.
@@ -943,16 +937,16 @@ Staging is its own Compose project on the production VPS, with `staging-app.`, `
 ### 9.4 Monitoring
 
 - Errors go to GlitchTip on the VPS (D-403).
-- Server health checks and alerts are set up again in R3 following Fondasi. The earlier design is the starting point: a push-based dead man's switch that suits a server without a public IP, an outside uptime check, two failures in a row before an alert, and alerts to the owner only (D-129…D-138).
+- Better Stack runs the outside uptime checks, the status page, and heartbeats as the dead man's switch; Uptime Kuma and Netdata watch the VPS from inside; alerts go by Telegram and Slack (D-426). Server alerts go to the owner only (D-129).
 - The console's *Kesehatan Sistem* page will show queues, failed jobs, disk, generations, AI errors, and the last backup; alerts stay with the server monitoring (D-316).
 
-**Status:** R3 (infrastructure per Fondasi: Compose per environment, `cloudflared`, R2, backups, GlitchTip, monitoring, recovery runbook and standby VPS) is planned. The owner set the server mail keys on 2026-11-07.
+**Status:** R3 (infrastructure per Fondasi: Compose per environment, `cloudflared`, object storage, backups, GlitchTip, monitoring, recovery runbook and standby VPS) is planned. The owner set the server mail keys on 2026-11-07.
 
 ### 9.5 Local development
 
 The local setup for the new stack comes with the R0-05 skeleton and the R4 local-setup doc. Local hosts stay `app.`, `ujian.`, and `admin.sigrak.localhost` (D-164). Before a push, run the same checks CI runs ([section 10.5](#105-coding-standards-tests-and-ci)).
 
-Read more: the server setup, monitoring, and local setup docs for the new stack come in phase R4. Decisions: D-069, D-088, D-095, D-110, D-129…D-138, D-391, D-396…D-398, D-400, D-403…D-405.
+Read more: the server setup, monitoring, and local setup docs for the new stack come in phase R4. Decisions: D-069, D-088, D-110, D-129, D-133, D-391, D-396…D-398, D-403…D-405, D-426, D-484, D-496, D-497, D-508, D-512.
 
 ## 10. How we work
 
@@ -1004,7 +998,7 @@ The coding standards for the new stack are written in phase R4. These rules hold
 - **Database.** One table per migration; never edit a migration on `main`; migrations are forward-only (D-085); `CHECK` constraints from enums; no soft deletes; seeders for reference data are idempotent upserts.
 - **Tenancy.** Every school-owned record goes through the school scope (an architecture test fails otherwise), with row-level security as the second wall (D-398); the scope is bypassed only in the staff console and in jobs or commands that name the school, each with a comment; a foreign `public_id` gives 404, not 403; one IDOR test per resource and action.
 - **Front end.** Pages per route, props built server-side (never a whole record), `public_id`s only, user and AI text never rendered as HTML, Tailwind tokens only, no CDN.
-- **Tests.** Japa (D-388) against the real database engine, not SQLite (D-079). No real AI calls and no stray outgoing HTTP; recorded Gemini fixtures; the PDF engine faked in CI. Factories produce valid rows within one school; fake Indonesian names, never real people's data. A bug fix comes with a failing test.
+- **Tests.** Japa (D-388) against the real database engine, not SQLite (D-398, D-468). No real AI calls and no stray outgoing HTTP; recorded Gemini fixtures; the PDF engine faked in CI. Factories produce valid rows within one school; fake Indonesian names, never real people's data. A bug fix comes with a failing test.
 - **CI.** GitHub Actions on every push and pull request to `main` (D-084): dependency audit, lint, type check, tests, and the build. A PR merges only when green. The exact jobs come with the R0-05 skeleton.
 - **Commits and PRs.** English, imperative, subject at most 72 characters; one task per branch and PR; the PR says what changed, why (task and decision IDs), how it was tested, with phone and laptop screenshots for UI; never commit `.env`, keys, real student data, dumps, or build output.
 - **Dependencies.** Lock files committed; exact pins for output-affecting front-end libraries; Docker images pinned to a tag; a new dependency needs a reason, its licence, and its maintenance state.
@@ -1013,11 +1007,11 @@ The coding standards for the new stack are written in phase R4. These rules hold
 
 Before any research (a regulation, a field or journal study, a benchmark, a vendor's terms), check [`docs/final/research-digest.md`](research-digest.md). Use a listed finding and follow its link; re-check only when it is old, marked secondary or unverified, or touches money, law, or a vendor's terms. After researching, add the findings there in the same shape (source, date checked, verification level, finding, implication, decisions, repo doc) and put the detail in the task's draft (D-362).
 
-Read more: [`docs/agent/WORKFLOW.md`](../agent/WORKFLOW.md), [`docs/agent/PROGRESS.md`](../agent/PROGRESS.md), [`scripts/docs-pdf/README.md`](../../scripts/docs-pdf/README.md), D-001, D-002, D-006, D-074…D-085, D-148, D-149, D-156, D-360…D-362, D-388.
+Read more: [`docs/agent/WORKFLOW.md`](../agent/WORKFLOW.md), [`docs/agent/PROGRESS.md`](../agent/PROGRESS.md), [`scripts/docs-pdf/README.md`](../../scripts/docs-pdf/README.md), D-001, D-002, D-006, D-080…D-085, D-148, D-149, D-156, D-360…D-362, D-388.
 
 ## 11. Roadmap
 
-**Phase R comes first.** Since 2026-11-27 the overhaul (D-388…D-410) is active, with a feature freeze of about 8–12 weeks (D-406). R0 holds the decisions, the Fondasi setup, this doc cleanup, the Bahasa Inggris transition, and the spikes (skeleton, AI job with server-sent events, Typst, a light load test). R1 ports the foundation, R2 the staff console, R3 the infrastructure, R4 writes the new stack docs and updates this handbook, and R5 rebuilds the Phase 5 slices in the D-392 order. The Phase 4 and Phase 5 tables below record the plan as it stood before phase R; data and doc tasks that need no code go on during the freeze. The live status is in [`docs/agent/PROGRESS.md`](../agent/PROGRESS.md).
+**Phase R comes first.** Since 2026-11-27 the overhaul (D-388…D-410) is active, with a feature freeze of about 8–12 weeks (D-406). R0 holds the decisions, the Fondasi setup, this doc cleanup, the Bahasa Inggris transition, and the spikes (skeleton, AI job with server-sent events, Typst, a light load test). R1 rebuilds the foundation, R2 the staff console, R3 the infrastructure, R4 writes the new stack docs and updates this handbook, and R5 rebuilds the Phase 5 slices in the D-392 order. The Phase 4 and Phase 5 tables below record the plan as it stood before phase R; data and doc tasks that need no code go on during the freeze. The live status is in [`docs/agent/PROGRESS.md`](../agent/PROGRESS.md); each feature's state is in the [feature inventory](../agent/feature-inventory.md) (D-546).
 
 ### 11.1 Phase 4: open design and data tasks
 
@@ -1055,7 +1049,7 @@ The owner confirmed the order (D-162): foundation, content core, more templates,
 | P5-01 | Project scaffold and CI | Done | — |
 | P5-02 | Server, staging, and monitoring setup | Todo | — |
 | P5-03 | Foundation: auth, invitations, schools and roles, years and classes, curriculum import, timetable, school directory, copy classes | Done except P5-03i, P5-03j | P5-01 |
-| P5-03i | Calendar (D-252…D-261, D-323) | Todo | P5-03e |
+| P5-03i | Calendar (D-253…D-261, D-323) | Todo | P5-03e |
 | P5-03j | Draft timetable generator (D-262) | Todo | P5-03i |
 | P5-04 | Content core: AI provider engine, template engine, RPM, Dokumen Saya, PDF/DOCX export | Todo | P5-03 incl. P5-03i, D-355 minimum |
 | P5-05 | Bank Soal, LKPD, Quiz Battle | Todo | P5-04 |
@@ -1087,9 +1081,9 @@ Done on 2026-11-11: P5-03i (calendar), P5-03j (draft timetable), the D-355 versi
 1. **P5-04, the content core** (rebuilt in R5 after the foundation), with the decisions added by P4-13 (D-267, D-269, D-270, D-272…D-277, D-283…D-285) and the console parts D-315 and D-316, plus the Dasar Kebijakan panel and the first Cek Keselarasan rules on the RPM (D-358).
 2. In parallel, data and doc work that unblocks later slices: the curriculum curation P4-29…P4-31, the four missing regulation PDFs (P4-32), and Tim Validasi review of the catalogs, taxonomy, calendar, and regulation data. Open owner questions are collected in `docs/drafts/open-questions.md`.
 
-Additions by slice from the legacy upgrade are listed in `legacy-upgrade-01.md` §5: P5-05 gets D-293, D-294, D-296; P5-07 gets D-263…D-271 (teacher side), D-278, D-280, D-289, D-297…D-303, D-321; P5-08 gets D-286…D-292, D-295, D-301, D-304; P5-09 gets the portal views and D-279, D-281, D-282, D-304 (mutasi), D-306…D-313; the console gets D-314 and D-317…D-320.
+Additions by slice from the legacy upgrade are listed in `legacy-upgrade-01.md` §5: P5-05 gets D-293, D-294, D-296; P5-07 gets D-263…D-271 (teacher side), D-278, D-280, D-289, D-297…D-303, D-321; P5-08 gets D-286…D-292, D-295, D-301, D-304; P5-09 gets the portal views and D-279, D-281, D-304 (mutasi), D-306…D-313; the console gets D-314 and D-317…D-320.
 
-Read more: [`docs/agent/PROGRESS.md`](../agent/PROGRESS.md), [`docs/agent/tasks/P5-03-foundation.md`](../agent/tasks/P5-03-foundation.md), [`docs/drafts/legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md) §5, D-162, D-252, D-355.
+Read more: [`docs/agent/PROGRESS.md`](../agent/PROGRESS.md), [`docs/agent/tasks/P5-03-foundation.md`](../agent/tasks/P5-03-foundation.md), [`docs/drafts/legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md) §5, D-162, D-355, D-406.
 
 ## 12. Decision map
 
@@ -1098,18 +1092,18 @@ Decisions live in the area files of [`docs/agent/decisions/`](../agent/decisions
 | Range | Topic | In one line |
 |---|---|---|
 | D-001…D-006 | Repository rules | No AI attribution, language policy, core stack, docs pipeline |
-| D-007…D-037 | Product foundation | First database and front end (superseded by D-398, D-389), scope, users, games, teacher keys, templates, exams, documents, religion |
+| D-009…D-037 | Product foundation | Scope, users, games, teacher keys, templates, exams, documents, religion |
 | D-038…D-047 | Curriculum and TKA data | MI allocation, MI CP shape, TKA categories, forms, scoring |
-| D-048…D-055 | Architecture | One codebase, three hosts and guards, modules, jobs, Redis, exam limits |
-| D-056…D-073 | Server | First server stack (superseded by D-391, D-398, D-399), deploys, backups, domain, VPS |
-| D-074…D-085 | Code and CI | Test and lint tools (tests now Japa, D-388), TypeScript, actions, real-database tests, CI, forward-only migrations |
-| D-086…D-096 | Owner choices | Ubuntu 24.04, VPS size, tunnel, TKA as practice, Mode Contoh, manual payment, PWA, staging |
+| D-048…D-054 | Architecture | One codebase, three hosts and guards, modules, jobs, Redis, exam limits |
+| D-065…D-070 | Server | Backups, domain, VPS provider |
+| D-080…D-085 | Code and CI | Translations, exact pins, CI, forward-only migrations |
+| D-088…D-093 | Owner choices | Tunnel, TKA as practice, Mode Contoh, manual payment, PWA |
 | D-097…D-110 | Localization and print | Translation groups, glossary, CSV, rupiah, fonts, F4, file names, mail |
 | D-111…D-128 | Data review and AI | AN competencies, Tim Validasi, storage, model, backup keys, approvals, KBC, daily counter |
 | D-129…D-147 | Monitoring and religion data | Healthchecks.io, thresholds, religion and MI TP/ATP versions |
 | D-148…D-156 | Repo identity and docs | Only `main`, owner author, Indonesian URLs, imports, Templat, revisions, translations |
 | D-157…D-162 | Business and order | Prices, add-ons, trials, Buku Induk on hold, v1 build order |
-| D-163…D-170 | Scaffold and foundation | Route names per front end, hosts from env, WIB, local hosts, staff roles, supervisor scope, school directory |
+| D-164…D-170 | Scaffold and foundation | Hosts from env, WIB, supervisor scope, school directory |
 | D-171…D-181 | Game kelas | IFP mode, class results, Kode Tayang, Kartu Jawab, templates, content packs |
 | D-182…D-184 | Auth | Invitations, passwords, supervisor accounts later |
 | D-203…D-209 | Official 2025 documents | Regulation data, optional content, rapor rows, Fase A, 7 KAIH, KKA, KSP |
@@ -1117,7 +1111,7 @@ Decisions live in the area files of [`docs/agent/decisions/`](../agent/decisions
 | D-222…D-225 | Teacher supervision | 18 instruments, scales, principal-only observation, murid feedback |
 | D-226…D-234 | Curriculum import | CP table, subjects, import rules, class subjects, muatan lokal, Kode Tayang path |
 | D-240…D-251 | School year and timetable | Assignments, years, classes, copy classes, timetable rules |
-| D-252…D-262 | Calendar | Holidays, region calendars, class events, effective days, conflicts, draft timetable |
+| D-253…D-262 | Calendar | Holidays, region calendars, class events, effective days, conflicts, draft timetable |
 | D-263…D-277 | Completeness and RPM flow | One completeness service, journal outcomes, JP balance, readiness, shifts |
 | D-278…D-285 | Berkas and print | Berkas Administrasi, merge, pengesahan, print rules, kop otomatis, sound |
 | D-286…D-296 | Assessment and rapor | Pindai LJK, offline scope, weights, remedial, leger lock, Bank Soal, LKPD blocks |
@@ -1131,7 +1125,7 @@ Decisions live in the area files of [`docs/agent/decisions/`](../agent/decisions
 | D-352…D-359 | Policy foundation | Position, rule strength, versioning, Profil Jenjang, taxonomy, panel, KMA 512 |
 | D-360…D-362 | Repository and docs | Legacy brand removed, this handbook, research digest |
 | D-363…D-367 | SIGRAK curriculum and catalogs | One curriculum format, curation per subject, crosswalk, SD allocation from the structure, catalogs |
-| D-368…D-372 | Owner answers 2026-11-10 | KBC for SD off by default, OMR in the browser, handwritten answers on the phone, TKA four levels, P4-13 closed |
+| D-368…D-371 | Owner answers 2026-11-10 | KBC for SD off by default, OMR in the browser, handwritten answers on the phone, TKA four levels |
 | D-388…D-421 | Phase R overhaul | AdonisJS 7, React 19 + Inertia, PostgreSQL 19 (D-412), Ubuntu 26.04 (D-413), nginx and Compose (D-414, D-415), server access and tmux (D-416…D-419), CalVer (D-420), VPS with staging and cold standby, chatbot, Typst, backups, Fondasi, old stack removed, Bahasa Inggris transition |
 
 ### 12.1 Where final docs and later decisions differ
@@ -1233,7 +1227,7 @@ The stack docs (architecture, server setup, coding standards, export and localiz
 | Draft | Content |
 |---|---|
 | [`policy-innovation-layers.md`](../drafts/policy-innovation-layers.md) | Layers, rule strength, versioning, Profil Jenjang, taxonomy (D-352…D-359) |
-| [`legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md) | Legacy app upgrade map to D-252…D-328, doc and task changes |
+| [`legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md) | Legacy app upgrade map to D-253…D-328, doc and task changes |
 | [`administration-features.md`](../drafts/administration-features.md) | 2025–2026 rules and administration features (D-210…D-221) |
 | [`teacher-supervision-instruments.md`](../drafts/teacher-supervision-instruments.md) | The 18 supervision instruments (D-222…D-225) |
 | [`assessment-landscape.md`](../drafts/assessment-landscape.md) | Peta Asesmen and new instruments (D-344…D-351) |
@@ -1246,4 +1240,4 @@ The stack docs (architecture, server setup, coding standards, export and localiz
 
 **Data:** [`docs/data/curriculum/README.md`](../data/curriculum/README.md) (curriculum files and provenance), [`docs/data/regulations/README.md`](../data/regulations/README.md) (official 2025 rules as data), [`docs/data/catalogs/README.md`](../data/catalogs/README.md) (SIGRAK catalogs, D-367), `docs/data/schools/` (school directory), `docs/data/tka/` (TKA framework). Planned: `docs/data/taxonomy/`, `docs/data/assessment/`, `docs/data/catalogs/`.
 
-**Agent files:** [`CONTEXT.md`](../agent/CONTEXT.md), [`PROGRESS.md`](../agent/PROGRESS.md), [`BACKLOG.md`](../agent/BACKLOG.md), [`DECISIONS.md`](../agent/DECISIONS.md) with [`decisions/`](../agent/decisions/), [`WORKFLOW.md`](../agent/WORKFLOW.md), and the task files in [`docs/agent/tasks/`](../agent/tasks/).
+**Agent files:** [`CONTEXT.md`](../agent/CONTEXT.md), [`PROGRESS.md`](../agent/PROGRESS.md), [`feature-inventory.md`](../agent/feature-inventory.md) (each feature's implementation, verification, and requirement state, D-546), [`BACKLOG.md`](../agent/BACKLOG.md), [`DECISIONS.md`](../agent/DECISIONS.md) with [`decisions/`](../agent/decisions/), [`WORKFLOW.md`](../agent/WORKFLOW.md), and the task files in [`docs/agent/tasks/`](../agent/tasks/).
