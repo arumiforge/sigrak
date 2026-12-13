@@ -19,14 +19,15 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 |---|---|---|---|---|---|
 | R3-10 | First server trial on the production VPS (owner, D-485) | in-progress (`sigrak-1` live at S9; ops stack and load test remain; GlitchTip 7 from #116 not tried on `sigrak-1` yet) | igi/vigilant-heisenberg-0zayzd | R3-09 | `tasks/R3-00-*.md` |
 | RS-73 | Configuration core (D-557, D-558, D-560…D-562, D-567): registry, resolver, change flow with Pemilik approval and 2FA, history, schedule, school log, packages; high tier; split into parts a–f in the task file | in-progress (part d next) | — | RS-71 part b, RS-72 | `tasks/RS-73-configuration-core.md` |
+| RS-61 | Owner review round (D-547): a short review sheet per item for P2-09, P2-10, P4-22 and the RS-15 flags (one PR per data set; reviewer `Pemilik SIGRAK`, sets to `active`, subjects `curated`), and RS-06, RS-07, RS-09, RS-16, RS-42, RS-55 | in-progress (part a: P2-09, P2-10) | rs/rs-61a-owner-review | RS-56 | data sets in `docs/data/`, the task files |
 | R3 | Infrastructure per Fondasi and `docs/server/`: compose, nginx, setup scripts, tunnel and Access, backups, monitoring, DR and standby, supply chain, and the 2026-11-27 ops decisions (D-403…D-432, D-440); proposals still ☐ in `docs/server/rekomendasi-tambahan.md` only after the owner decides | in-progress | r3/r3-00-plan | R2 | split in `tasks/R3-00-infrastructure-plan.md` |
 
 ## Review and blocked
 
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
-| P2-09 | TP and ATP for five SD religion subjects | review | p2/p2-01-verify-religion-cp | P2-01 | `docs/data/curriculum/tp-atp-pendidikan-agama-sd-2026.json` |
-| P2-10 | TP and ATP for five MI Kemenag subjects | review | p2/p2-01-verify-religion-cp | P2-02, P2-09 | `docs/data/curriculum/tp-atp-pai-bahasa-arab-mi-2026.json` |
+| P2-09 | TP and ATP for five SD religion subjects | review (owner signed off 2026-12-13; data PR #149, RS-61) | p2/p2-01-verify-religion-cp | P2-01 | `docs/data/curriculum/tp-atp-pendidikan-agama-sd-2026.json` |
+| P2-10 | TP and ATP for five MI Kemenag subjects | review (owner signed off 2026-12-13; data PR #150, RS-61) | p2/p2-01-verify-religion-cp | P2-02, P2-09 | `docs/data/curriculum/tp-atp-pai-bahasa-arab-mi-2026.json` |
 | P4-22 | Data: `docs/data/taxonomy/` seed (facets A–H, codes, strengths, crosswalks) + regulation registry JSON, Tim Validasi review | review (owner now, Tim Validasi later; RS-61, D-547) | p4/p4-22-taxonomy-seed | P4-21 answers | `docs/data/taxonomy/` |
 | RS-42 | `setup.sh` sees the tunnel session behind `sudo` and inside tmux; `sigrak-setup.sh` blocks a built-in balloon driver through the kernel command line; IP allowlist sync waits for the first deploy | review | rs/rs-42-tunnel-session-balloon | RS-41 | `deploy/server/base/setup.sh`, `deploy/server/sigrak-setup.sh`, `deploy/server/files/usr/local/sbin/sigrak-host-resources` |
 | RS-06 | Marketing site: sitemap, page drafts and legal drafts (`/syarat-penggunaan`, `/kebijakan-privasi`, `/perlindungan-data-murid` under UU PDP; versioned, "berlaku sejak"); lawyer review before launch, offline by the developer (D-435, D-444) | review (owner answered, D-459, D-460; three small items left in its README) | rs/rs-18-layers-r0-08-gate | — | `docs/drafts/marketing-site.md`, legal drafts |
@@ -41,7 +42,6 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
-| RS-61 | Owner review round (D-547): a short review sheet per item for P2-09, P2-10, P4-22 and the RS-15 flags (one PR per data set; reviewer `Pemilik SIGRAK`, sets to `active`, subjects `curated`), and RS-06, RS-07, RS-09, RS-16, RS-42, RS-55 | todo | — | RS-56 | data sets in `docs/data/`, the task files |
 | RS-59 | Enforcement (D-543): permission rules in `.claude/settings.json` (deny push to `main` and force push, ask before writes under `docs/sources/`, role scopes); `.github/pull_request_template.md` with tier, task, decisions, checks, review section and screenshots (RS-50 adds its lines); owner guide for the GitHub ruleset on `main` | todo | — | RS-58 | `.claude/settings.json`, `.github/`, owner guide |
 | RS-60 | Feature inventory (D-546), pilot 1 (medium tier), run as a dynamic workflow (RS-56 plan): `docs/agent/feature-inventory.md` with implementation, verification and requirement status per feature; absorbs RS-43 (the handbook's 72 citations of removed IDs, resolved with *Removed IDs* in `DECISIONS.md`, and old-stack wording: VPS-disk storage, 7-day trial, Typst "after the spike"; the handbook links to the inventory) | todo | — | RS-58 | `docs/agent/feature-inventory.md`, `docs/final/developer-handbook.md`, `docs/pdf/src/` |
 
