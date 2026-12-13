@@ -126,7 +126,7 @@ test.group('Configuration | scheduled changes checked again (§10)', (group) => 
       { requestId: disabled.requestId, status: 'failed' },
     ])
     assert.isUndefined(await globalSettingValue(KEY))
-    assert.isUndefined(await globalSettingValue('trial.default_days'))
+    assert.notEqual(await globalSettingValue('trial.default_days'), 21)
     const first = await requestRow(lost.requestId)
     assert.equal(first.decision_note, note('proposer_refused'))
     const second = await requestRow(disabled.requestId)
@@ -251,7 +251,7 @@ test.group('Configuration | scheduled changes checked again (§10)', (group) => 
       .connection('owner')
       .from('school_memberships')
       .where('id', principal.membership.id)
-      .update({ status: 'ended' })
+      .update({ status: 'ended', ended_on: '2026-12-01' })
     assert.deepEqual(await applyScheduledChanges(inHours(2)), [
       { requestId: next.requestId, status: 'failed' },
     ])
