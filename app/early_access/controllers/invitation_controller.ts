@@ -9,6 +9,7 @@ import {
   NpsnTakenError,
   OutsideInvitationRegionError,
   QuotaFullError,
+  LevelNotOfferedError,
   UnknownRegionError,
 } from '#early_access/errors'
 import { backWithErrors, missingSchoolFields, privacyUrl } from '#early_access/http'
@@ -60,6 +61,10 @@ export default class InvitationController {
     if (invitation.kind === 'school' && (found?.taken || (await npsnTaken(data.npsn)))) {
       return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
     }
+    // SMP/MTs and any other level not offered yet are refused (D-520, D-618).
+    if (found && !found.offered) {
+      return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.level_not_offered') })
+    }
     if (!found || found.regionId === null) {
       const missing = missingSchoolFields(ctx, data)
       if (Object.keys(missing).length > 0) return backWithErrors(ctx, path, missing)
@@ -90,6 +95,11 @@ export default class InvitationController {
       }
       if (error instanceof NpsnTakenError) {
         return backWithErrors(ctx, path, { npsn: ctx.i18n.t('early_access.apply.npsn_taken') })
+      }
+      if (error instanceof LevelNotOfferedError) {
+        return backWithErrors(ctx, path, {
+          npsn: ctx.i18n.t('early_access.apply.level_not_offered'),
+        })
       }
       if (error instanceof UnknownRegionError) {
         return backWithErrors(ctx, path, {

@@ -20,7 +20,7 @@ import {
   RegionNotAllowedError,
   UnknownRegionError,
 } from '#early_access/errors'
-import { resolveSchool, type SchoolChoice } from '#early_access/home_school'
+import { requireLevel, resolveSchool, type SchoolChoice } from '#early_access/home_school'
 import { insideRegion, mayUseRegion, placeOf, scopeRegion } from '#early_access/places'
 import {
   provisionSchool,
@@ -170,7 +170,7 @@ function schoolInputOf(choice: SchoolChoice, district: Region | null, address: s
   return {
     name: choice.schoolName,
     npsn: choice.npsn,
-    level: choice.level ?? 'sd',
+    level: requireLevel(choice.level),
     regionId: choice.regionId,
     districtId: choice.districtId,
     districtName: district?.name ?? null,

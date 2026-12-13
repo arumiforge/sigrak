@@ -21,6 +21,24 @@ import { addItems, createPackage, keys, layerFixtures, resolveFor } from '#tests
 import { ClassSubjects } from '../../../app/school_year/class_subjects.js'
 import { useCurriculum } from '../school_year/fixtures.js'
 
+/** Every SQL statement the level migration's `up()` sends, without running it. */
+async function migrationSql() {
+  const { default: Migration } =
+    await import('../../../database/migrations/1765200000001_create_school_levels_tables.js')
+  const statements: string[] = []
+  const recorder = {
+    debug: false,
+    schema: {
+      raw(sql: string) {
+        statements.push(sql)
+        return this
+      },
+    },
+  }
+  await new Migration(recorder as never, 'level migration').up()
+  return statements
+}
+
 /**
  * The level reference (D-618): `levels.json` and the `school_levels`
  * and `curriculum_phases` rows agree, the level service reads the
@@ -29,6 +47,39 @@ import { useCurriculum } from '../school_year/fixtures.js'
  */
 test.group('Levels | reference', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
+
+  test("the migration's literal rows equal levels.json", async ({ assert }) => {
+    // Runs the migration's own INSERT statements into temporary tables of the
+    // same shape (they shadow the real ones inside this transaction), so the
+    // rows written on a real server are compared with the file, not with the
+    // rows the test bootstrap refills from it.
+    const statements = await migrationSql()
+    const inserts = (table: string) => {
+      const found = statements.filter((sql) => sql.trim().startsWith(`INSERT INTO ${table} `))
+      assert.lengthOf(found, 1, table)
+      return found[0]
+    }
+    const rows = levelRows()
+    const trx = await db.connection('owner').transaction()
+    try {
+      for (const table of ['school_levels', 'curriculum_phases']) {
+        await trx.rawQuery(
+          `CREATE TEMPORARY TABLE ${table} (LIKE public.${table} INCLUDING ALL) ON COMMIT DROP`
+        )
+        await trx.rawQuery(inserts(table))
+      }
+      const levels = await trx.rawQuery(
+        'SELECT code, first_grade, last_grade, final_grade, offered, sort FROM pg_temp.school_levels ORDER BY sort'
+      )
+      const phases = await trx.rawQuery(
+        'SELECT code, first_grade, last_grade FROM pg_temp.curriculum_phases ORDER BY code'
+      )
+      assert.deepEqual(levels.rows, rows.schoolLevels)
+      assert.deepEqual(phases.rows, rows.curriculumPhases)
+    } finally {
+      await trx.rollback()
+    }
+  })
 
   test('levels.json equals the school_levels and curriculum_phases rows', async ({ assert }) => {
     const owner = db.connection('owner')
@@ -68,6 +119,37 @@ test.group('Levels | reference', (group) => {
     assert.equal(phaseOfGrade(5), 'C')
     assert.equal(phaseOfGrade(8), 'D')
     assert.deepEqual(gradesOfPhase('B'), [3, 4])
+  })
+
+  test('the app connection only reads school_levels and curriculum_phases', async ({ assert }) => {
+    const app = db.connection()
+    assert.lengthOf(await app.from('school_levels').select('code'), SCHOOL_LEVELS.length)
+    await assert.rejects(
+      () =>
+        app.table('school_levels').insert({
+          code: 'sma',
+          first_grade: 10,
+          last_grade: 12,
+          final_grade: 12,
+          offered: false,
+          sort: 9,
+        }),
+      /permission denied/
+    )
+    await assert.rejects(
+      () => app.from('school_levels').where('code', 'smp').update({ offered: true }),
+      /permission denied/
+    )
+    await assert.rejects(
+      () => app.table('curriculum_phases').insert({ code: 'E', first_grade: 10, last_grade: 10 }),
+      /permission denied/
+    )
+    await assert.rejects(
+      () => app.from('curriculum_phases').where('code', 'A').update({ last_grade: 3 }),
+      /permission denied/
+    )
+    const smp = await db.connection('owner').from('school_levels').where('code', 'smp').first()
+    assert.isFalse(smp.offered)
   })
 
   test('an unknown level in a staff scope is refused by the form and the database', async ({

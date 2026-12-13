@@ -276,6 +276,7 @@
     "proposal_not_open": "Usulan ini sudah diputuskan atau ditarik.",
     "action_unknown": "Jenis usulan ini tidak dikenal.",
     "package_required": "Pilih paket yang diubah.",
+    "levels_required": "Pilih paling sedikit satu jenjang.",
     "package_retired": "Paket ini sudah tidak berlaku.",
     "school_year": "Tulis tahun ajaran seperti 2026/2027.",
     "official_at_district": "Kecamatan hanya punya kesepakatan, bukan aturan resmi.",

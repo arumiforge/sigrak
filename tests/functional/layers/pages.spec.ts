@@ -280,4 +280,33 @@ test.group('Layers | pages', (group) => {
       .first()
     assert.include(pkg, { layer: 'regency', kind: 'local_agreement', status: 'active' })
   })
+
+  test('Usulan wilayah: a new package with every level cleared is refused, not saved as all', async ({
+    client,
+    assert,
+  }) => {
+    await layerFixtures()
+    await publishedCatalog()
+    const support = await staff(client, 'support')
+    const kudus = await db
+      .connection('owner')
+      .from('regions')
+      .where('kemendagri_code', '33.19')
+      .firstOrFail()
+
+    const response = await post(client, support.session, '/usulan-wilayah', {
+      domain: 'extracurricular',
+      region_id: kudus.id,
+      action: 'create_package',
+      kind: 'local_agreement',
+      name: 'Kesepakatan tanpa jenjang',
+      line: 'all',
+      applies_from_school_year: '2026/2027',
+      evidence_document: 'Notulen K3S Kudus',
+    })
+    assert.equal(response.header('location'), '/usulan-wilayah')
+    const page = await get(client, support.session, '/usulan-wilayah').withInertia()
+    assert.equal((page.inertiaProps as any).errors.levels, 'Pilih paling sedikit satu jenjang.')
+    assert.lengthOf(await db.connection('owner').from('layer_proposals'), 0)
+  })
 })

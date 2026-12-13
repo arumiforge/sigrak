@@ -10,6 +10,7 @@ import { REGION_LAYERS, type Evidence } from '../types.js'
 import { areaDecisionValidator, areaProposalValidator } from '../validators.js'
 import { runAndRedirect } from './respond.js'
 import { offeredLevels } from '#levels/level_service'
+import { backWithFieldError } from '#accounts/http'
 
 const PATH = '/usulan-wilayah'
 
@@ -128,6 +129,10 @@ export default class AreaProposalsController {
   async store(ctx: HttpContext) {
     const staff = layerStaff(ctx)
     const input = await ctx.request.validateUsing(areaProposalValidator)
+    // A new package names its levels; clearing every box is refused, not read as "all" (D-618).
+    if (input.action === 'create_package' && !input.levels?.length) {
+      return backWithFieldError(ctx, PATH, 'levels', ctx.i18n.t('layers.errors.levels_required'))
+    }
     const evidence: Evidence = {
       regulation_code: input.evidence_regulation ?? null,
       document_title: input.evidence_document ?? null,
@@ -150,7 +155,7 @@ export default class AreaProposalsController {
             kind: input.kind,
             name: input.name,
             line: input.line ?? 'all',
-            levels: input.levels?.length ? input.levels : offeredLevels(),
+            levels: input.levels ?? [],
             applies_from_school_year: input.applies_from_school_year ?? currentSchoolYear(),
           }
         : input.action === 'add'

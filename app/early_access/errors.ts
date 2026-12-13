@@ -57,3 +57,16 @@ export class RegionNotAllowedError extends EarlyAccessError {
   static status = 403
   static code = 'E_EARLY_ACCESS_REGION_NOT_ALLOWED'
 }
+
+/** The school's level is one SIGRAK does not offer yet, e.g. SMP/MTs before the joint launch (D-520, D-618). */
+export class LevelNotOfferedError extends EarlyAccessError {
+  static code = 'E_EARLY_ACCESS_LEVEL_NOT_OFFERED'
+}
+
+/** A school is provisioned without a level; every school names its level (D-618). */
+export class SchoolLevelMissingError extends EarlyAccessError {
+  static code = 'E_EARLY_ACCESS_LEVEL_MISSING'
+  constructor() {
+    super('A school cannot be provisioned without its level.')
+  }
+}

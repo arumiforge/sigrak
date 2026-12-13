@@ -5,6 +5,9 @@ import StaffActivityLog from '#models/staff_activity_log'
 import User from '#models/user'
 import { EarlyAccessReceivedMail } from '#mails/early_access_mails'
 import { Turnstile } from '#services/turnstile'
+import { apply } from '#early_access/applications'
+import { LevelNotOfferedError } from '#early_access/errors'
+import { resolveSchool } from '#early_access/home_school'
 import { createSchool, createTeacher, testRegions, visit } from '#tests/helpers'
 import { fakeMail, guest, inertiaPage, postForm } from '#tests/accounts'
 import {
@@ -320,9 +323,66 @@ test.group('Early access | apply', (group) => {
       regionName: 'Uji',
       districtName: 'Uji',
       taken: false,
+      offered: true,
     })
     const missing = await visit(client, 'app', '/daftar/npsn/20300009')
     assert.deepEqual(missing.body(), { found: false })
+  })
+})
+
+test.group('Early access | levels not offered yet (D-520, D-618)', (group) => {
+  earlyAccessGroup(group)
+  group.each.setup(() => turnEarlyAccess(true))
+
+  test('a school or teacher with an SMP directory NPSN is refused with a plain message', async ({
+    client,
+    assert,
+  }) => {
+    const smp = await directorySchool('20399050', 'SMP Negeri Uji 1', undefined, 'smp')
+
+    const lookup = await visit(client, 'app', `/daftar/npsn/${smp.npsn}`)
+    assert.equal(lookup.body().level, 'smp')
+    assert.isFalse(lookup.body().offered)
+
+    const { session } = await applyAs(client, {
+      applicant_kind: 'school',
+      npsn: smp.npsn,
+      name: 'Bu Operator',
+      email: 'operator@uji.test',
+      whatsapp: '081200000005',
+      consent: 'on',
+    })
+    const page = await inertiaPage(client, session, '/daftar')
+    assert.equal(page.inertiaProps.errors.npsn, 'SIGRAK belum melayani jenjang sekolah ini.')
+
+    const teacher = await applyAs(client, { ...TEACHER, npsn: smp.npsn })
+    const teacherPage = await inertiaPage(client, teacher.session, '/daftar')
+    assert.equal(teacherPage.inertiaProps.errors.npsn, 'SIGRAK belum melayani jenjang sekolah ini.')
+    assert.lengthOf(await EarlyAccessApplication.all(), 0)
+  })
+
+  test('resolving a directory school of a level not offered throws', async ({ assert }) => {
+    const mts = await directorySchool('20399051', 'MTs Negeri Uji 1', undefined, 'mts')
+    await assert.rejects(
+      () => resolveSchool({ npsn: mts.npsn, schoolName: null, level: null, regionId: null }),
+      LevelNotOfferedError
+    )
+    await assert.rejects(
+      () =>
+        apply({
+          kind: 'school',
+          name: 'Bu Operator',
+          email: 'operator@uji.test',
+          whatsapp: '+6281200000006',
+          npsn: mts.npsn,
+          schoolName: null,
+          level: null,
+          regionId: null,
+          message: null,
+        }),
+      LevelNotOfferedError
+    )
+    assert.lengthOf(await EarlyAccessApplication.all(), 0)
   })
 })
 
@@ -374,7 +434,6 @@ test.group('Early access | Turnstile and limits', (group) => {
   test('one email applies at most three times an hour', async ({ assert, cleanup }) => {
     const restore = Turnstile.fake(async () => ({ success: true }))
     cleanup(restore)
-    const { apply } = await import('#early_access/applications')
     const school = await directorySchool()
     const input = {
       kind: 'teacher' as const,
