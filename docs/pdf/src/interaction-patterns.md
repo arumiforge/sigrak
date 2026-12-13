@@ -1,10 +1,10 @@
 # Pola Interaksi
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/interaction-patterns.md</code> pada 30 November 2026. Teks UI berbahasa Indonesia dikutip apa adanya.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/interaction-patterns.md</code> pada 13 Desember 2026. Teks UI berbahasa Indonesia dikutip apa adanya.</p>
 
 - **Status:** final (arahan pemilik D-501, 2026-11-30)
 - **Tugas:** RS-34
-- **Terakhir diperbarui:** 2026-11-30 (UX-05: tabel data dibangun, "Sudah dibangun (UX-05)" di bagian Tabel data); 2026-11-30 (UX-04: palet dan pintasan dibangun, D-506); 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
+- **Terakhir diperbarui:** 2026-12-13 (RS-72: sumber palet dan navigasi konsol, D-565, D-569); 2026-11-30 (UX-05: tabel data dibangun, "Sudah dibangun (UX-05)" di bagian Tabel data); 2026-11-30 (UX-04: palet dan pintasan dibangun, D-506); 2026-11-30 (sakelar *Pintasan keyboard*, tooltip dan popover, grafik, D-503)
 - **Terkait:** `design-system.md` (tampilan, animasi, token), `docs/fondasi/feedback.md` (tingkat umpan balik), `docs/fondasi/ui.md`, skill `sigrak-ui` dan `sigrak-feedback`
 
 ## Tujuan
@@ -30,21 +30,33 @@ Paket baru dikunci versinya secara persis, menunggu satu hari setelah rilis (D-4
 
 ## Palet perintah
 
-Dibuka dengan `Mod+K` di mana pun dalam aplikasi dan konsol (dan tombol cari di header pada ponsel). Di admin., grup Cari mencari Sekolah, Pengguna, Staf, dan Permintaan bantuan, masing-masing hanya jika staf berhak melihatnya (D-506). Dibangun di atas `cmdk` dari komponen `command` studio, tampil pada elevasi 5 dengan latar kaca; di ponsel berupa sheet Vaul setinggi layar.
+Dibuka dengan `Mod+K` di mana pun dalam aplikasi dan konsol (dan tombol cari di header pada ponsel). Di admin., grup Cari mencari Sekolah (nama, NPSN), Pengguna, Staf, dan Permintaan bantuan, nanti juga Wilayah dan Usulan perubahan, masing-masing hanya jika staf berhak melihatnya (D-506, D-565). Dibangun di atas `cmdk` dari komponen `command` studio, tampil pada elevasi 5 dengan latar kaca; di ponsel berupa sheet Vaul setinggi layar.
 
 | Kelompok | Yang ditemukan | Sumber |
 |---|---|---|
-| Pergi ke | Setiap halaman yang boleh dibuka peran tersebut (menu, pengaturan, halaman portal) | Konfigurasi navigasi (`inertia/lib/navigation.ts`), disaring menurut peran |
+| Pergi ke | Setiap halaman yang boleh dibuka peran tersebut (menu, pengaturan, halaman portal); di admin. juga "Semua layanan" | Konfigurasi navigasi (`inertia/lib/navigation.ts`), disaring menurut peran |
 | Buat | Aksi membuat: Buat RPM, Buat LKPD, Tambah murid, Tambah acara, … | Daftar aksi, disaring menurut izin dan paket (D-500) |
 | Cari | Murid, kelas, dokumen, staf, Kabar, entri kalender | Endpoint pencarian di server, dibatasi tenant dan izin; jeda 150 ms |
 | Terakhir dibuka | 8 data dan halaman terakhir yang dibuka pengguna ini, lewat palet atau navigasi biasa (D-506) | Disimpan per pengguna di server (`recent_items`, per sekolah di app.); pengguna dapat menghapusnya |
 | Bantuan | Minta bantuan dan Pintasan keyboard; artikel Panduan dan "Tanya asisten" (meneruskan pertanyaan ke chatbot, D-393) bergabung setelah fiturnya ada (D-506) | Indeks bantuan |
+| Pengaturan (admin.) | Pengaturan menurut label, kunci, sinonim, atau grup: "masa uji coba" membuka pengaturan itu di editor, kolomnya disorot, dalam konteks yang sedang aktif; barisnya menampilkan grup dan asal nilainya ("Ikut Global") (D-565) | Registri konfigurasi, disaring menurut wewenang dan cakupan staf |
+| Tindakan (admin.) | Tindakan yang dimiliki staf: Matikan fitur…, Ganti konteks…, Buat paket pengaturan, Buka Persetujuan (D-565) | Daftar aksi, disaring menurut wewenang dan cakupan |
 | Perintah halaman | Aksi halaman yang sedang dibuka (Ekspor, Pilih semua, Ubah tampilan) | Didaftarkan halaman selama terbuka |
 
-- Hasil hanya menampilkan yang sudah boleh dilihat pengguna; pemeriksaannya di server, tidak pernah di klien.
+- Hasil hanya menampilkan yang sudah boleh dilihat pengguna; pemeriksaannya di server, tidak pernah di klien. Pengaturan atau tindakan di luar wewenang staf tidak pernah muncul.
+- Tindakan tidak pernah langsung menerapkan perubahan dari palet: tindakan membuka Ringkasan perubahan yang sama seperti di halamannya (D-560).
 - Pencocokan bersifat luwes: sinonim bahasa Indonesia dan istilah lama menemukan nama baru ("absensi" menemukan Kehadiran, "modul ajar" menemukan RPM), tanpa menampilkan kata terlarang sebagai hasil.
 - Setiap hasil menampilkan kotak ikon, kelompok, dan pintasannya (bila ada). Enter membuka; `Mod+Enter` membuka di sheet samping bila tujuannya mendukung.
 - Kueri kosong menampilkan Terakhir dibuka dan perintah halaman; bila tidak ada hasil, tampil "Tidak ada hasil untuk …" dan tautan untuk mencari di Panduan.
+
+## Navigasi konsol (admin.)
+
+Konsol staf menambah empat cara untuk menemukan halaman dan mengetahui posisi Anda (D-565, D-569, `docs/drafts/admin-panel.md` §2, §3, §5):
+
+- **"Semua layanan":** tombol di bagian atas sidebar dan perintah di palet. Tombol ini membuka panel lebar (desktop) atau sheet setinggi layar (ponsel). Kolom pencarian langsung aktif, lalu tampil setiap layanan yang boleh dibuka staf, dikelompokkan per kolom grup, masing-masing dengan kotak ikon, nama, dan deskripsi satu baris. Pencarian juga mencocokkan kata kunci palet. `Esc` menutupnya.
+- **Favorit:** bintang di setiap layanan dalam "Semua layanan" ("Sematkan ke favorit" / "Lepas dari favorit"). Layanan yang disematkan tampil di bawah "Favorit" di sidebar, sesuai urutan yang diseret orang itu; dengan keyboard, pakai "Naikkan" dan "Turunkan" di menu item. Disimpan per orang di `user_settings` (D-569). Bila kosong: "Sematkan layanan yang sering Anda buka dari Semua layanan."
+- **Breadcrumb:** grup › layanan › data › tab di bawah bilah atas; di ponsel hanya tautan induk ("‹ Sakelar fitur").
+- **Pemilih konteks:** di bilah atas, selalu menampilkan konteks aktif (Global, sebuah wilayah, atau sebuah sekolah) dengan ikon, penanda warna, dan nama lengkap (lihat `design-system.md`, bagian Warna kategori). Setiap halaman mengikutinya; halaman tanpa level menampilkan "Sama untuk semua konteks". Konteks menjadi bagian URL (`?konteks=wilayah-3319`, `?konteks=sekolah-…`), sehingga tautan dan tombol kembali tetap membawanya, dan konteks terakhir diingat per orang (D-569). Mengganti konteks saat ada perubahan yang belum disimpan akan meminta konfirmasi dulu.
 
 ## Pintasan keyboard
 

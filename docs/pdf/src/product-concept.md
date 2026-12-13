@@ -1,6 +1,6 @@
 # Konsep Produk SIGRAK
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 7 Desember 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 13 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-02; keputusan berikutnya diterapkan di P4-24 (D-210…D-371)
@@ -182,7 +182,8 @@ Nama menunya *Kehadiran*, dengan path `/kehadiran`; pencarian bantuan tetap mene
 
 Konsol internal untuk Tim SIGRAK adalah panel terpisah dengan login sendiri. Konsol ini bukan bagian dari aplikasi sekolah.
 
-- **Peran staf (D-314, D-338, D-339, D-343).** Sebelas peran, semuanya aktif: Pemilik, Admin, Validator, Penyusun Konten, Kurator Kurikulum, Support, Pemasaran, Penjualan, Koordinator Wilayah, Keuangan, Teknis. Wewenang ditetapkan di kode, dengan matriks yang hanya bisa dibaca di halaman *Peran* (D-481); admin hanya mengubah cakupan tiap orang (daerah, jenjang, bidang), dan perubahannya dicatat. Kode saat ini masih punya tiga peran (admin, support, content) sampai irisan konsol. Masuk dua langkah dengan aplikasi autentikator (TOTP) wajib untuk Pemilik dan Admin.
+- **Konfigurasi lebih dulu (D-557…D-566).** Hampir tidak ada yang dipatok di kode. Sakelar fitur, teks di layar, batas, templat, peran, dan pengaturan lain diubah di panel; setiap pengaturan punya nilai bawaan di kode. Nilai pengaturan bisa berlaku global, per wilayah, per sekolah, atau per pengguna (D-558). Setiap perubahan oleh staf selain Pemilik menjadi *usulan* dan baru berlaku setelah Pemilik menyetujuinya di *Persetujuan* (D-561). Setiap perubahan menampilkan ringkasan sebelum disimpan, punya riwayat versi yang bisa dipulihkan, serta bisa dipratinjau dan dijadwalkan (D-560). Sekolah mengubah pengaturannya sendiri di *Pengaturan sekolah* di aplikasi (D-565). Hanya enkripsi, rahasia server, dan penyetelan server yang tetap di kode dan env. Modelnya ada di `configuration-model.md`.
+- **Peran staf (D-314, D-338, D-339, D-343).** Sebelas peran, semuanya aktif: Pemilik, Admin, Validator, Penyusun Konten, Kurator Kurikulum, Support, Pemasaran, Penjualan, Koordinator Wilayah, Keuangan, Teknis. Pemilik dan Admin mengubah wewenang tiap peran serta cakupan tiap orang (daerah, jenjang, bidang) di halaman *Peran* (D-481). Admin tidak pernah mengubah peran atau wewenangnya sendiri, juga tidak mengubah peran Pemilik. Perubahan oleh Admin menunggu persetujuan Pemilik (D-561). Setiap perubahan dicatat dan bisa dipulihkan. Kode saat ini masih punya tiga peran (admin, support, content) sampai irisan konsol. Masuk dua langkah dengan aplikasi autentikator (TOTP) wajib untuk Pemilik dan Admin; Pemilik selalu memakainya (D-568).
 - **Model AI (D-315, D-326).** Model aktif dan cadangannya per keperluan, diuji dengan kunci milik Tim SIGRAK. Adaptor yang kompatibel dengan OpenAI dan adaptor Anthropic melayani pekerjaan Tim SIGRAK sendiri; kunci guru tetap hanya Gemini.
 - **Kesehatan Sistem (D-316):** antrean, job gagal, disk, jumlah pembuatan, galat AI, cadangan terakhir.
 - **Kurikulum (D-317, D-367):** bandingkan, terbitkan, kembalikan ke versi sebelumnya, laporan dampak, audit JP; katalog aplikasi lama diimpor sekali setelah ditinjau.

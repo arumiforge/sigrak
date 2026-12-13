@@ -1,7 +1,7 @@
 # SIGRAK Developer Handbook
 
 - **Status:** final (owner request 2026-11-09, D-361)
-- **Last updated:** 2026-12-13 (Game kelas summary is session information, never evidence, D-172 and D-532; third-party ideas, D-550); 2026-11-30 (libraries per D-503, studio files per D-494, interaction patterns linked); 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
+- **Last updated:** 2026-12-13 (configuration first and editable staff powers, D-314, D-338, D-557, D-561; Game kelas summary is session information, never evidence, D-172 and D-532; third-party ideas, D-550); 2026-11-30 (libraries per D-503, studio files per D-494, interaction patterns linked); 2026-11-29 (RS-26: look is modern minimal with system blue, D-495); 2026-11-28 (D-452: CP per element, KKA, kepanduan, AN for MI; earlier: shadcn/studio Pro and Hugeicons Pro styles, D-434; R0-03: old stack removed, new stack D-388…D-409; Bahasa Inggris transition D-410)
 - **Audience:** every new developer or agent who joins SIGRAK, before they read any other document. The Indonesian PDF of this handbook, `docs/pdf/developer-handbook.pdf`, is the one complete reading for a new developer (D-361).
 - **Indonesian PDF:** [`docs/pdf/developer-handbook.pdf`](../pdf/developer-handbook.pdf), translated in [`docs/pdf/src/developer-handbook.md`](../pdf/src/developer-handbook.md)
 
@@ -141,7 +141,7 @@ Staff use a separate console at `admin.sigrak.com` (rebuilt on the new stack in 
 
 - **Built:** three staff roles, `admin`, `support`, and `content` (D-167). A command-line task makes the first admin on a server.
 - **Designed:** eleven roles, all active from the start (D-339): Pemilik (`owner`), Admin (`admin`), Validator (`validator`, Tim Validasi SIGRAK), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), and Teknis (`engineer`). A person may hold several roles, each with its own scope, so `staff_role_assignments` replaces `staff_users.role`. Prices and AI models move from admin to owner.
-- **Powers stay in code, scopes are data.** The admin edits only each person's scope: region (province, kabupaten, kecamatan) or a named school list, level (SD/MI), and field (subject group or religion). Scope changes are logged (D-338). The console shows a read-only matrix on the "Peran" page (D-481); an editable permission matrix was rejected (D-314).
+- **Powers and scopes are editable.** Code holds the list of powers and the starting matrix; Pemilik and Admin edit which role holds which power, and each person's scope: region (province, kabupaten, kecamatan) or a named school list, level (SD/MI), and field (subject group or religion), on the "Peran" page (D-314, D-338, D-481). Safeguards: an Admin never changes their own roles, powers or scopes, nor the Pemilik role; every change by anyone other than Pemilik waits for Pemilik's approval (D-561); every change is logged and can be restored (D-560). Details: [`configuration-model.md`](../drafts/configuration-model.md) §13.
 - **Separation of duty.** A validator never signs off their own work (D-339). The person who records a payment is not the one who confirms it (D-340).
 - **Support access** to a school's view is read-only, covered by the MoU each school signs, with religion and health data hidden; Tim SIGRAK keeps one internal row per support session, not per page view, and no log is shown to schools (D-341). This replaces the school-granted, time-limited access first proposed in `docs/drafts/internal-roles.md` §4.
 - **Two-factor sign-in** uses an authenticator app (TOTP). It is required for Pemilik and Admin and optional for other staff; there are no recovery codes, and an admin resets a lost 2FA, with every reset logged (D-343).
@@ -624,7 +624,7 @@ Principal and supervisor can comment on any document (`document_comments`).
 
 **Who:** Tim SIGRAK.
 
-**The console.** The staff console at the root of `admin.sigrak.com`, sign-in at `/masuk`, behind the `staff` guard and Cloudflare Access; operations views sit behind the same guard on the same host (D-055, D-164). Phase R2 rebuilds it on the new stack. Staff powers are fixed in code and listed on the read-only "Peran" page (D-314, D-481).
+**The console.** The staff console at the root of `admin.sigrak.com`, sign-in at `/masuk`, behind the `staff` guard and Cloudflare Access; operations views sit behind the same guard on the same host (D-055, D-164). Phase R2 rebuilds it on the new stack. Pemilik and Admin edit staff powers and scopes on the "Peran" page; Admin's changes wait for Pemilik's approval (D-314, D-481, D-561).
 
 | Console feature | Status | Decision |
 |---|---|---|
@@ -730,6 +730,10 @@ Files holding pupils' personal data stay on the VPS disk in Indonesia, in the ap
 ### 5.8 Security boundaries in short
 
 Three guards with separate tables and host-only cookies; login-only; fail-closed tenancy with a school scope in the app and row-level security in the database (D-398), policies on every action, and an IDOR test per resource; roles from memberships; sensitive data rules ([section 2.6](#26-visibility-of-sensitive-data)); write-only AI keys; prompt privacy; AI output rendered as text only; exam isolation; no-network game files; PDF rendering without network access; Cloudflare WAF and no public IP. The full table comes with the R4 architecture doc.
+
+### 5.9 Configuration first
+
+SIGRAK is configured from the panel with as little hardcoding as possible (D-557). Every setting (feature switch, limit, on-screen text, template, role power) is an entry in one registry with its key, type, code default, allowed levels, who may change it and whether it has a preview. A value may be set globally, per region, per school or per user; the nearest level wins unless a higher level locked it (D-558). Code reads a setting through the registry, never a fixed value, and a new feature names its settings there first. Staff changes other than Pemilik's are proposals that Pemilik approves (D-561); every change has a summary, a version history and restore (D-560). Only encryption, server secrets and server tuning stay in code and env, and env wins where both exist (D-431). Legal floors and security safeguards are settings only Pemilik changes; Pemilik always has 2FA (D-568). The model is in [`configuration-model.md`](../drafts/configuration-model.md); the list of settings is in [`settings-inventory.md`](../drafts/settings-inventory.md). The whole system is built before R5 (D-566).
 
 Read more: the detailed stack docs (architecture, server setup, coding standards, export and localization, monitoring, local setup) are rewritten for the new stack in phase R4. Decisions: D-048…D-055, D-074…D-083, D-093, D-094, D-163, D-164, D-388…D-391, D-398…D-400, D-402.
 
@@ -1119,10 +1123,10 @@ Decisions live in the area files of [`docs/agent/decisions/`](../agent/decisions
 | D-286…D-296 | Assessment and rapor | Pindai LJK, offline scope, weights, remedial, leger lock, Bank Soal, LKPD blocks |
 | D-297…D-307 | Kelas Saya | Piket, class cash, contributions, savings, Kehadiran, drafts, catalogs, transfer |
 | D-308…D-313 | Supervision portals | PKKS, sekolah binaan requests, follow-up, Pengingat, suggested scores |
-| D-314…D-321 | Console | Fixed roles, AI model per purpose, system health, curriculum console, retention |
+| D-314…D-321 | Console | Editable role matrix, AI model per purpose, system health, curriculum console, retention |
 | D-322…D-328 | Legacy upgrade wrap-up | Not carried over, Jawa Tengah calendar, regional instruments, LJK layout, console adapters |
 | D-329…D-337 | LKPD | Patterns in waves, QR, student session later, Wave 1, local context, embeds |
-| D-338…D-343 | Internal roles | Scopes, eleven roles, payments, support access, partners, 2FA |
+| D-338…D-343 | Internal roles | Editable powers and scopes, eleven roles, payments, support access, partners, 2FA |
 | D-344…D-351 | Assessment landscape | Peta Asesmen, instruments, AI without student data, GPK, offline, Wave A |
 | D-352…D-359 | Policy foundation | Position, rule strength, versioning, Profil Jenjang, taxonomy, panel, KMA 512 |
 | D-360…D-362 | Repository and docs | Legacy brand removed, this handbook, research digest |

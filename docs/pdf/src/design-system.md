@@ -1,6 +1,6 @@
 # Sistem Desain dan Penulisan UI
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/design-system.md</code> pada 7 Desember 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/design-system.md</code> pada 13 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-06
@@ -77,8 +77,11 @@ Nilai di `tokens.css` ditulis dalam OKLCH; tabel memuat hex sRGB dan warna siste
 | `--chart-1…5` | #007AFF, #D97300, #0896AD, #D30F45, #8944AB | #0A84FF, #DB8910, #1AB1C9, #D30F45, #A23ED2 | systemBlue, systemOrange, systemTeal, systemPink, systemPurple | Seri grafik, sesuai urutan ini |
 | `--sidebar-*` | seperti card, primary, accent, border, ring | seperti card, primary, accent, border, ring | — | Sidebar (kontrak studio) |
 | `--overlay` | hitam 40 % | hitam 60 % | — | Di belakang dialog dan sheet |
+| `--env-staging` (dan `-foreground`) | #FFB800, teks #1C1C1E | #E0A100, teks #000000 | amber, di antara systemOrange dan systemYellow | Hanya untuk bilah staging di konsol staf (D-569), dengan garis miring dan kata "Staging" |
 
 **Warna info:** nila sistem (systemIndigo). Warnanya tenang dan sejuk, jelas berbeda dari biru utama bagi kebanyakan pembaca, dan tetap terpisah dari hijau success bagi buta warna merah-hijau (teal sistem akan terlalu dekat dengan hijau). Nilai bawaan Apple sudah lolos AA di atas putih. Status selalu disertai label teks, jadi tidak ada pembaca yang bergantung pada beda nila dan biru.
+
+**Warna staging:** isian amber, bukan warna status, supaya bilah staging tidak terbaca sebagai peringatan tentang halaman (D-569, `docs/drafts/admin-panel.md` §2). Nilainya diturunkan di sini, bukan diambil dari Apple: rona di antara `--warning` (oranye) dan `--category-3` (kuning), lebih terang daripada `--warning` terang karena dipakai sebagai isian, bukan teks. Kontras teks di atasnya 9,81:1 (terang) dan 9,27:1 (gelap), dihitung manual; `scripts/design-tokens/contrast.mjs` menambahkan pasangan ini saat token dibuat. Garis miring dan kata "Staging" membuatnya tetap jelas tanpa warna (D-263). Menunggu konfirmasi pemilik (D-569).
 
 **Grafik:** lima warna Apple dengan urutan tetap, digeser terang-gelapnya bila perlu, sehingga seri yang bersebelahan tetap terpisah bagi protanopia, deuteranopia, dan tritanopia (OKLab ΔE ≥ 15 terang, ≥ 17 gelap), dua seri mana pun tetap terpisah bagi buta warna merah-hijau (ΔE ≥ 7), dan setiap tanda punya kontras 3:1 terhadap kartu; diperiksa dengan validator palet buta warna. Grafik selalu memakai legenda atau label langsung, tidak pernah hanya warna.
 
@@ -99,6 +102,14 @@ Delapan warna kategori untuk jenis templat, mata pelajaran, dan kelompok menu (D
 | `--category-other` | #606065 | #AAAAAF | systemGray, "Lainnya" |
 
 Syarat teks AA di mode terang mendorong semua rona ke kecerahan yang sama, jadi beberapa rona tetap berdekatan (OKLab ΔE terkecil sekitar 4, antara `--category-3` dan `--category-6` di mode terang). Hal ini diterima karena D-503 menjadikan ikon dan label sebagai petunjuk utama; warna hanya menguatkan. Cara pakai: `text-category-3` untuk ikon atau label, `bg-category-3/14` untuk isian kotak atau lencana.
+
+**Penanda pemilih konteks (konsol staf, D-569):** pemilih konteks di bilah atas menandai konteks aktif dengan titik warna dan garis 3 px di bawah bilah atas. Warna hanya menguatkan ikon dan nama levelnya (`docs/drafts/admin-panel.md` §5). Menunggu konfirmasi pemilik (D-569).
+
+| Konteks | Token | Ikon |
+|---|---|---|
+| Global | `--primary` | bola dunia |
+| Wilayah | `--category-4` | peta |
+| Sekolah | `--category-5` | sekolah |
 
 ### Penyimpangan dari nilai Apple
 

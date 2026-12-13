@@ -1,10 +1,10 @@
 # Model Data
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/data-model.md</code> pada 30 November 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/data-model.md</code> pada 13 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-05; diselaraskan dengan keputusan berikutnya di P4-14, P4-20, P4-24
-- **Terakhir diperbarui:** 2026-12-01 (UX-05: Arsip pada `events` dan `stories`, D-510); 2026-11-30 (UX-04: `recent_items`, sakelar *Pintasan keyboard* sudah berfungsi, D-506; UX-01: `user_settings` dengan sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-28 (CP resmi per elemen, ringkasan SIGRAK, `outside_cp`, KKA, D-452; sebelumnya: R0-03: tipe data dan row-level security PostgreSQL 18, D-398, D-407; `subjects.transition`, D-410; sebelumnya: P5-03i…l, usulan kalender D-380)
+- **Terakhir diperbarui:** 2026-12-13 (RS-72: wewenang staf yang bisa diubah, rencana tabel konfigurasi, D-314, D-557); 2026-12-01 (UX-05: Arsip pada `events` dan `stories`, D-510); 2026-11-30 (UX-04: `recent_items`, sakelar *Pintasan keyboard* sudah berfungsi, D-506; UX-01: `user_settings` dengan sakelar *Animasi* dan *Pintasan keyboard*, D-503); 2026-11-28 (CP resmi per elemen, ringkasan SIGRAK, `outside_cp`, KKA, D-452; sebelumnya: R0-03: tipe data dan row-level security PostgreSQL 18, D-398, D-407; `subjects.transition`, D-410; sebelumnya: P5-03i…l, usulan kalender D-380)
 - **Sumber:** `Catatan_Pengembang_Aplikasi_Lama_Design_System_Data_dan_AI.md`, `Pemetaan_Data_Materi_Aplikasi_Lama_untuk_Refactor_RPM_Generator.md`, `Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf` (semuanya di `docs/sources/`)
 
 ## Tujuan
@@ -51,7 +51,7 @@ Ini adalah model relasional SIGRAK di PostgreSQL 18 (D-398), direvisi dari catat
 | `supervisor_assignments` | `user_id` FK, `school_id` FK, `started_on`, `ended_on` nullable, status permintaan (diminta, disetujui, ditolak) | Cakupan hanya-baca untuk pengawas/korwil. Pengawas mengajukan sekolah binaan dan Tim SIGRAK menyetujui atau menolak; staf tetap bisa menugaskan dan mencabut langsung. Data sekolah baru terbuka setelah disetujui (D-309) |
 | `invitations` | `public_id`, `school_id`, `email`, `role`, `token_hash` (SHA-256, unik), `expires_at` (7 hari), `accepted_at` nullable, `invited_by` FK users nullable, `invited_by_staff_id` FK `staff_users` nullable (undangan dari konsol) | Satu-satunya jalan masuk ke sekolah. Tidak ada kata sandi bawaan bersama. Mengundang ulang sekolah, email, dan peran yang sama memperbarui baris yang masih terbuka (D-182) |
 | `staff_users` | `name`, `email`, `password`, `role` ∈ {`admin`,`support`,`content`} (saat ini), rahasia 2FA TOTP (terenkripsi) dan waktu konfirmasinya | Akun internal Tim SIGRAK untuk konsol internal, dengan **guard dan tabel terpisah**, agar akun sekolah tidak pernah bisa menjadi staf. `role` digantikan `staff_role_assignments` (D-339); kode tetap memakai tiga peran sampai irisan konsol. TOTP wajib untuk `owner` dan `admin`, opsional untuk yang lain; tanpa kode pemulihan, admin mereset 2FA dan setiap reset dicatat (D-343) |
-| `staff_role_assignments` | `staff_user_id` FK CASCADE, `role` ∈ {`owner`,`admin`,`validator`,`content`,`curriculum`,`support`,`marketing`,`sales`,`regional_lead`,`finance`,`engineer`}, cakupan: wilayah (provinsi, kabupaten, kecamatan) atau daftar sekolah, jenjang (SD/MI), bidang (kelompok mata pelajaran atau agama) | Satu baris per peran yang dipegang seseorang, masing-masing dengan cakupannya sendiri (D-338, D-339). Wewenang tiap peran tetap di kode (D-314); hanya cakupan yang diubah, dan setiap perubahan dicatat |
+| `staff_role_assignments` | `staff_user_id` FK CASCADE, `role` ∈ {`owner`,`admin`,`validator`,`content`,`curriculum`,`support`,`marketing`,`sales`,`regional_lead`,`finance`,`engineer`}, cakupan: wilayah (provinsi, kabupaten, kecamatan) atau daftar sekolah, jenjang (SD/MI), bidang (kelompok mata pelajaran atau agama) | Satu baris per peran yang dipegang seseorang, masing-masing dengan cakupannya sendiri (D-338, D-339). Pemilik dan Admin mengubah cakupan di sini. Wewenang tiap peran disimpan sebagai data yang bisa diubah di `role_powers` (rencana, RS-74), diisi awal dari matriks awal di kode (D-314). Perubahan oleh Admin menunggu persetujuan Pemilik (D-561); setiap perubahan dicatat dan bisa dipulihkan (D-560) |
 | Sesi support | `staff_user_id`, `school_id`, `started_at`, `ended_at` | Satu baris internal per sesi support, bukan per tampilan halaman; tidak ditampilkan ke sekolah (D-341) |
 | `school_transfer_requests` | `user_id`, `from_school_id`, `to_school_id`, `status`, `decided_by` nullable | "Pindah Sekolah", disetujui sekolah tujuan. Sekolah lama menyimpan datanya dan salinan hanya-baca dokumen guru; guru membawa salinan dokumennya sendiri, kunci AI, dan paketnya (D-307) |
 
@@ -216,6 +216,24 @@ Butir Bank Soal tetap berada di `content` dokumen (satu sumber untuk tampilan). 
 | Permintaan bantuan | `user_id`, `school_id` nullable, isi, `status` ∈ {`new`,`in_progress`,`done`} (Baru, Diproses, Selesai) | Terlihat oleh pengirim; setiap perubahan status mengirim Kabar (D-320) |
 | Pesan kontak | `name`, `role`, `school` nullable, tepat satu dari `email` / `whatsapp` (`+628…`), `topic`, `message`, `status` ∈ {`new`,`answered`}, `answered_at`, `answered_by_staff_id` | Dari formulir sigrak.com/kontak (UX-12c); tanpa sekolah, tanpa RLS, IP tidak disimpan. Kotak masuk konsol Pesan kontak (`help_requests.manage`). Dihapus 180 hari setelah ditandai dijawab, atau 365 hari setelah masuk bila tidak pernah ditandai (`contact-messages-prune`) |
 | Pengaturan masa simpan | jenis data, masa simpan, log perubahan | Diatur admin, mulai dari D-118 dan D-153. Batas bawah: rapor, leger, data kelulusan, dan buku induk tidak pernah dihapus otomatis; hasil supervisi dan PKKS disimpan paling sedikit 5 tahun (D-318) |
+
+### Konfigurasi (rencana, RS-73…RS-76)
+
+Konfigurasi lebih dulu (D-557…D-561): setiap pengaturan punya tipe dan nilai bawaan di kode, dan tercatat di satu registri. Nilai, usulan, dan versinya disimpan di tabel di bawah. Ini sketsa, bukan migrasi; kolom dan aturan lengkapnya ada di `configuration-model.md` §17. Tabel yang punya `school_id` memakai RLS (D-398).
+
+| Tabel | Kegunaan | Tugas |
+|---|---|---|
+| `setting_values` | Satu nilai per kunci pengaturan dan tingkat (global, provinsi, kabupaten, kecamatan, sekolah, pengguna), dengan penanda kunci dan versi; rahasia disimpan terenkripsi (D-558) | RS-73 |
+| `setting_change_requests`, `setting_change_items` | Satu *usulan* beserta butir yang berubah, nilai lama → baru; baru diterapkan setelah Pemilik menyetujui, dan setelah kepala sekolah menyetujui untuk perubahan penting di sekolah (D-561) | RS-73 |
+| `config_versions` | Riwayat setiap pengaturan, sakelar, teks, templat, dan wewenang yang hanya bisa ditambah, untuk pemulihan (D-560) | RS-73 |
+| `config_stamps` | Penanda perubahan per cakupan untuk menyegarkan cache | RS-73 |
+| `setting_packages` | Pengaturan yang diekspor dari satu lingkungan dan diimpor ke lingkungan lain (D-567) | RS-73 |
+| `feature_targets` | Sakelar fitur untuk seluruh SIGRAK, paket, jenjang, wilayah, sekolah, atau peluncuran bertahap (D-559) | RS-74 |
+| `role_powers` | Wewenang yang dipegang tiap peran staf, bisa diubah di halaman "Peran" (D-314) | RS-74 |
+| `text_overrides` | Teks dan istilah UI yang diganti secara global atau per sekolah (D-563) | RS-75 |
+| `template_versions` | Tabel templat konten AI di atas, diperluas untuk templat pesan dan dokumen, per sekolah atau wilayah bila diizinkan (D-564) | RS-76 |
+
+`app_settings`, `integration_settings`, `ai_purpose_models`, dan `user_settings` nanti dilebur ke `setting_values` (`configuration-model.md` §5).
 
 ## Latihan ujian TKA (CBT)
 
