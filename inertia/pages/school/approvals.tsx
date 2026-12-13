@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Form, router } from '@inertiajs/react'
+import { Form, Link, router } from '@inertiajs/react'
 import { RequestCard, type ChangeRequest } from '~/components/configuration/change_list'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -13,15 +13,18 @@ import { useT } from '~/lib/i18n'
 
 type Props = {
   waiting: ChangeRequest[]
+  /** Approved changes that wait for their start time (§10). */
+  scheduled: ChangeRequest[]
   decided: ChangeRequest[]
 }
 
 /**
  * Sekolah /persetujuan (RS-73 part b, configuration-model §7.1): the
  * operators' changes of settings that need the principal, approved or
- * rejected one by one; nothing applies before. Principal only.
+ * rejected one by one; nothing applies before. Principal only. An
+ * approved change with a start time waits under "Terjadwal" (part d).
  */
-export default function SchoolApprovals({ waiting, decided }: Props) {
+export default function SchoolApprovals({ waiting, scheduled, decided }: Props) {
   const t = useT()
   const [rejecting, setRejecting] = useState<number | null>(null)
   const [note, setNote] = useState('')
@@ -48,6 +51,14 @@ export default function SchoolApprovals({ waiting, decided }: Props) {
       <PageHeader
         title={t('configuration.approvals.title')}
         description={t('configuration.approvals.intro_school')}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/log-pengaturan" data-testid="log-link">
+              <Icon name="activity" size={16} />
+              {t('configuration.log.title')}
+            </Link>
+          </Button>
+        }
       />
 
       <div className="max-w-3xl space-y-8">
@@ -98,6 +109,26 @@ export default function SchoolApprovals({ waiting, decided }: Props) {
                       </>
                     }
                   />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="scheduled-title" className="space-y-3">
+          <h2 id="scheduled-title" className="text-lg font-bold">
+            {t('configuration.approvals.scheduled')}{' '}
+            <span className="font-normal text-muted-foreground tabular-nums">
+              ({formatNumber(scheduled.length)})
+            </span>
+          </h2>
+          {scheduled.length === 0 ? (
+            <EmptyState compact description={t('configuration.approvals.empty_scheduled')} />
+          ) : (
+            <ul className="space-y-3">
+              {scheduled.map((request) => (
+                <li key={request.id}>
+                  <RequestCard request={request} />
                 </li>
               ))}
             </ul>

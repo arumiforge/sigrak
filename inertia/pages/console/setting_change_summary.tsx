@@ -46,6 +46,8 @@ type Item = {
 type Props = {
   items: Item[]
   route: Route
+  /** The draft brings an older version back (Riwayat versi, §9). */
+  restore: boolean
   twoFactorEnabled: boolean
   returnTo: string
 }
@@ -55,9 +57,16 @@ type Props = {
  * every change of the draft as old → next with its scope, the source
  * it overrides and the schools affected, and what happens next. Pemilik
  * applies it with a fresh authenticator code; other staff send it to
- * Pemilik. "Batal" drops the draft and goes back to the form.
+ * Pemilik. "Batal" drops the draft and goes back to the form. An
+ * optional start time (WIB, part d §10) schedules the change.
  */
-export default function SettingChangeSummary({ items, route, twoFactorEnabled, returnTo }: Props) {
+export default function SettingChangeSummary({
+  items,
+  route,
+  restore,
+  twoFactorEnabled,
+  returnTo,
+}: Props) {
   const t = useT()
   const needsCode = route === 'owner_confirm'
   const blocked = needsCode && !twoFactorEnabled
@@ -71,6 +80,14 @@ export default function SettingChangeSummary({ items, route, twoFactorEnabled, r
       />
 
       <div className="max-w-2xl space-y-4">
+        {restore && (
+          <Alert variant="info" role="status" data-testid="restore-note">
+            <AlertDescription>
+              <p>{t('configuration.summary_schedule.restore_note')}</p>
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Section title={t('configuration.summary.setting')}>
           <ul className="divide-y">
             {items.map((item, index) => (
@@ -139,6 +156,15 @@ export default function SettingChangeSummary({ items, route, twoFactorEnabled, r
                 <FormField label={t('configuration.summary.reason')} error={errors.reason}>
                   {(field) => <Textarea {...field} name="reason" maxLength={500} rows={3} />}
                 </FormField>
+                <TextField
+                  label={t('configuration.summary_schedule.label')}
+                  hint={t('configuration.summary_schedule.help')}
+                  name="starts_at"
+                  type="datetime-local"
+                  className="max-w-64"
+                  error={errors.starts_at}
+                  data-testid="starts-at"
+                />
                 {needsCode && (
                   <TextField
                     label={t('configuration.summary.code')}

@@ -3,6 +3,8 @@ import { postForm, type Session } from '#tests/accounts'
 import db from '@adonisjs/lucid/services/db'
 import { settings } from '#configuration/settings'
 import { secretValues } from '#configuration/secrets'
+import type StaffUser from '#models/staff_user'
+import { currentCode } from '#tests/helpers'
 
 /**
  * Test helpers for global setting values (RS-73): written and read on
@@ -53,6 +55,22 @@ export async function confirmChange(
 /** Staff changes apply without the Pemilik (the approvals switch off). */
 export async function staffChangesApplyDirectly() {
   await setGlobalSetting('approvals.staff_changes_need_owner', false)
+}
+
+/**
+ * A Pemilik code that is accepted again in the same 30-second period:
+ * forgets the step last used, so a test can confirm more than one
+ * change without waiting for the next code.
+ */
+export async function freshOwnerCode(staff: StaffUser) {
+  await db
+    .connection('owner')
+    .from('staff_users')
+    .where('id', staff.id)
+    .update({ two_factor_last_step: null })
+  staff.twoFactorLastStep = null
+  staff.$original.twoFactorLastStep = null
+  return currentCode(staff)
 }
 
 /** Stores a secret-bearing global value encrypted, as the change flow does (part c). */

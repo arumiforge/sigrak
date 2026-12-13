@@ -1,0 +1,375 @@
+import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import type StaffUser from '#models/staff_user'
+import {
+  applySchoolScope,
+  hasRole,
+  loadStaffAccess,
+  regionScopeOf,
+  schoolScopeOf,
+} from '#staff/access'
+import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
+import {
+  ChangeRefusedException,
+  clientFor,
+  structuralRefusal,
+  targetOf,
+  type ChangeInput,
+  type Proposer,
+  type Target,
+} from './changes.js'
+import { registry } from './registry.js'
+import { hasSecret, type RowLevel, type SettingValue } from './types.js'
+
+/**
+ * Riwayat versi, restore and the school's settings log (RS-73 part d,
+ * D-560, D-562, D-573; docs/drafts/configuration-model.md §9, §11.2).
+ *
+ * - The console's history lists `config_versions` (staff transaction).
+ * - A restore is an usulan perubahan: `restoreInputs` turns one version,
+ *   or every version one change request wrote, back into change inputs
+ *   that go through the same summary, route and approval (`propose` with
+ *   `restoreOf`). It writes a new version and never touches history. A
+ *   secret is never restored (only its marker is versioned): the current
+ *   secret stays. An entry that no longer exists, a level the entry no
+ *   longer allows or a value its type no longer takes is refused
+ *   (`restore_unavailable`).
+ * - The school's log reads under RLS: its own school's versions and the
+ *   Global and Wilayah versions on its chain for entries a school can
+ *   hold (never secret or Pemilik-only ones), plus the operator changes
+ *   the principal rejected. Staff show as "Tim SIGRAK" with their role,
+ *   never by name (D-568).
+ */
+
+interface VersionRow {
+  id: number
+  subject_key: string
+  level: RowLevel
+  region_id: number | null
+  school_id: number | null
+  user_id: number | null
+  staff_user_id: number | null
+  version: number
+  value: SettingValue | null
+  old_value: SettingValue | null
+  cleared: boolean
+  locked: boolean
+  actor_staff_id: number | null
+  actor_staff_role: string | null
+  actor_user_id: number | null
+  change_request_id: number | null
+  created_at: Date | string
+}
+
+export interface VersionView {
+  id: number
+  key: string
+  target: Target
+  /** The school's or region's name; null for Global. */
+  scopeName: string | null
+  version: number
+  value: SettingValue | null
+  oldValue: SettingValue | null
+  cleared: boolean
+  locked: boolean
+  secret: boolean
+  actorName: string | null
+  approverName: string | null
+  changeRequestId: number | null
+  createdAt: string
+  /** The entry still exists, holds no secret, and the value still fits it. */
+  restorable: boolean
+}
+
+function iso(value: Date | string) {
+  return new Date(value).toISOString()
+}
+
+/** Whether a version can be brought back as it is (rights are checked by the usulan). */
+function restorable(
+  row: Pick<VersionRow, 'subject_key' | 'level' | 'value' | 'cleared' | 'locked'>
+) {
+  if (!registry.has(row.subject_key)) return false
+  const entry = registry.get(row.subject_key)
+  if (hasSecret(entry.type)) return false
+  return (
+    structuralRefusal(entry, row.level, {
+      value: row.value ?? undefined,
+      clear: row.cleared,
+      locked: row.locked,
+    }) === null
+  )
+}
+
+const PAGE_SIZE = 50
+
+/**
+ * The console's Riwayat versi, newest first, optionally for one key.
+ * Every staff member who sees the settings sees it; a school's or a
+ * region's values only within their area (Pemilik sees all). Values of
+ * secret entries are markers only.
+ */
+export async function consoleHistory(
+  staff: StaffUser,
+  filter: { key?: string | null; page?: number } = {}
+) {
+  await loadStaffAccess(staff)
+  const page = Math.max(1, Math.floor(filter.page ?? 1))
+  return staffTransaction(async (client) => {
+    const query = client
+      .from('config_versions as v')
+      .leftJoin('staff_users as a', 'a.id', 'v.actor_staff_id')
+      .leftJoin('staff_users as p', 'p.id', 'v.approved_by_staff_id')
+      .leftJoin('users as u', 'u.id', 'v.actor_user_id')
+      .leftJoin('users as pu', 'pu.id', 'v.approved_by_user_id')
+      .leftJoin('schools as sc', 'sc.id', 'v.school_id')
+      .leftJoin('regions as rg', 'rg.id', 'v.region_id')
+      .where('v.subject_kind', 'setting')
+      .whereNot('v.level', 'user')
+    // A school's own values only within the staff member's school area; a
+    // region's only for a region in it or below it (Global for everyone).
+    if (!hasRole(staff, 'owner')) {
+      const scope = schoolScopeOf(staff, 'settings.view')
+      const regions = regionScopeOf(staff, 'settings.view')
+      query.where((outer) => {
+        outer
+          .where('v.level', 'global')
+          .orWhere((inner) => applySchoolScope(inner.where('v.level', 'school'), scope, 'sc'))
+          .orWhere((inner) => {
+            inner.whereIn('v.level', ['province', 'regency', 'district'])
+            if (regions === null) return
+            inner.whereRaw(
+              `v.region_id IN (SELECT r.id FROM regions r LEFT JOIN regions up ON up.id = r.parent_id
+                 WHERE r.id = ANY(?::bigint[]) OR r.parent_id = ANY(?::bigint[])
+                   OR up.parent_id = ANY(?::bigint[]))`,
+              [regions, regions, regions]
+            )
+          })
+      })
+    }
+    if (filter.key) query.where('v.subject_key', filter.key)
+    const rows = (await query
+      .orderBy('v.created_at', 'desc')
+      .orderBy('v.id', 'desc')
+      .offset((page - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE + 1)
+      .select(
+        'v.*',
+        'a.name as actor_staff_name',
+        'p.name as approver_staff_name',
+        'u.name as actor_user_name',
+        'pu.name as approver_user_name',
+        'sc.name as school_name',
+        'rg.name as region_name'
+      )) as (VersionRow & {
+      actor_staff_name: string | null
+      approver_staff_name: string | null
+      actor_user_name: string | null
+      approver_user_name: string | null
+      school_name: string | null
+      region_name: string | null
+    })[]
+    const versions: VersionView[] = rows.slice(0, PAGE_SIZE).map((row) => ({
+      id: Number(row.id),
+      key: row.subject_key,
+      target: targetOf(row),
+      scopeName: row.school_name ?? row.region_name ?? null,
+      version: row.version,
+      value: row.value,
+      oldValue: row.old_value,
+      cleared: row.cleared,
+      locked: row.locked,
+      secret: registry.has(row.subject_key) && hasSecret(registry.get(row.subject_key).type),
+      actorName: row.actor_staff_name ?? row.actor_user_name ?? null,
+      approverName: row.approver_staff_name ?? row.approver_user_name ?? null,
+      changeRequestId: row.change_request_id ? Number(row.change_request_id) : null,
+      createdAt: iso(row.created_at),
+      restorable: restorable(row),
+    }))
+    return { versions, page, hasMore: rows.length > PAGE_SIZE }
+  })
+}
+
+/**
+ * The change inputs that bring back one version (`versionId`) or every
+ * version one change request wrote (`requestId`, "pulihkan seluruh
+ * perubahan"). Secret entries are left out (the current secret stays);
+ * nothing left, or an entry that can no longer take the value, refuses
+ * with `restore_unavailable`. A school proposer reads only its own
+ * school's rows (RLS); `checkItem` refuses any other target when the
+ * usulan is made. Returns the inputs and the version the restore
+ * records (`restoreOf`).
+ */
+export async function restoreInputs(
+  proposer: Proposer,
+  ref: { versionId: number } | { requestId: number }
+): Promise<{ inputs: ChangeInput[]; restoreOf: number }> {
+  if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
+  const rows = await clientFor(proposer, async (client) => {
+    const query = client
+      .from('config_versions')
+      .where('subject_kind', 'setting')
+      .whereNot('level', 'user')
+      .orderBy('id', 'asc')
+      .select('*')
+    if ('versionId' in ref) query.where('id', ref.versionId)
+    else query.where('change_request_id', ref.requestId)
+    if (proposer.kind === 'school') query.where({ level: 'school', school_id: proposer.schoolId })
+    return (await query) as VersionRow[]
+  })
+  if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
+  const inputs: ChangeInput[] = []
+  for (const row of rows) {
+    const known = registry.has(row.subject_key)
+    if (known && hasSecret(registry.get(row.subject_key).type)) continue
+    if (!restorable(row)) throw new ChangeRefusedException('restore_unavailable', row.subject_key)
+    const target = targetOf(row)
+    inputs.push(
+      row.cleared
+        ? { key: row.subject_key, target, clear: true }
+        : {
+            key: row.subject_key,
+            target,
+            value: row.value as SettingValue,
+            locked: row.locked,
+          }
+    )
+  }
+  if (inputs.length === 0) throw new ChangeRefusedException('restore_unavailable')
+  return { inputs, restoreOf: Number(rows[0].id) }
+}
+
+/* ----------------------------------------------------------------------
+ * The school's settings log (§11.2)
+ * -------------------------------------------------------------------- */
+
+export interface SchoolLogEntry {
+  /** `applied`: a version; `rejected`: an operator change the principal turned down. */
+  kind: 'applied' | 'rejected'
+  key: string
+  /** Where the change was made: the school itself, its region or Global. */
+  scope: 'school' | 'region' | 'global'
+  /** A school user by name, or Tim SIGRAK with the staff role. */
+  actor: { kind: 'school'; name: string | null } | { kind: 'staff'; role: string | null }
+  old: SettingValue | null
+  next: SettingValue | null
+  cleared: boolean
+  at: string
+  /** The principal's note on a rejection. */
+  note: string | null
+}
+
+/** Keys a school's log may show: entries a school can hold, never secret or Pemilik-only. */
+function schoolKeys() {
+  return registry
+    .all()
+    .filter(
+      (entry) => entry.levels.includes('school') && !entry.ownerOnly && !hasSecret(entry.type)
+    )
+    .map((entry) => entry.key)
+}
+
+async function chainOf(client: QueryClientContract, schoolId: number) {
+  const school = (await client
+    .from('schools as s')
+    .leftJoin('regions as r', 'r.id', 's.region_id')
+    .where('s.id', schoolId)
+    .select('s.region_id', 's.district_id', 'r.parent_id as province_id')
+    .first()) as
+    { region_id: number | null; district_id: number | null; province_id: number | null } | undefined
+  return [
+    school?.province_id ? { level: 'province', id: Number(school.province_id) } : null,
+    school?.region_id ? { level: 'regency', id: Number(school.region_id) } : null,
+    school?.district_id ? { level: 'district', id: Number(school.district_id) } : null,
+  ].filter((scope): scope is { level: string; id: number } => scope !== null)
+}
+
+/**
+ * The school's settings log for its operator and principal, newest
+ * first, in the school's own tenant transaction (RLS on `school_id`,
+ * D-429).
+ */
+export async function schoolLog(schoolId: number, userId: number, limit = 100) {
+  const keys = schoolKeys()
+  if (keys.length === 0) return []
+  return tenantTransaction(
+    async (client) => {
+      const chain = await chainOf(client, schoolId)
+      const versions = (await client
+        .from('config_versions as v')
+        .leftJoin('users as u', 'u.id', 'v.actor_user_id')
+        .where('v.subject_kind', 'setting')
+        .whereIn('v.subject_key', keys)
+        .where((query) => {
+          query
+            .where((q) => q.where('v.level', 'school').where('v.school_id', schoolId))
+            .orWhere('v.level', 'global')
+          for (const scope of chain) {
+            query.orWhere((q) => q.where('v.level', scope.level).where('v.region_id', scope.id))
+          }
+        })
+        .orderBy('v.created_at', 'desc')
+        .orderBy('v.id', 'desc')
+        .limit(limit)
+        .select('v.*', 'u.name as actor_user_name')) as (VersionRow & {
+        actor_user_name: string | null
+      })[]
+
+      const rejected = (await client
+        .from('setting_change_requests as r')
+        .join('setting_change_items as i', 'i.change_request_id', 'r.id')
+        .leftJoin('users as u', 'u.id', 'r.principal_decided_by')
+        .where('r.school_id', schoolId)
+        .where('r.status', 'rejected')
+        .whereNotNull('r.principal_decided_by')
+        .whereIn('i.subject_key', keys)
+        .orderBy('r.principal_decided_at', 'desc')
+        .limit(limit)
+        .select(
+          'i.subject_key',
+          'i.old_value',
+          'i.new_value',
+          'i.clears',
+          'r.principal_decided_at',
+          'r.decision_note',
+          'u.name as principal_name'
+        )) as {
+        subject_key: string
+        old_value: SettingValue | null
+        new_value: SettingValue | null
+        clears: boolean
+        principal_decided_at: Date | string
+        decision_note: string | null
+        principal_name: string | null
+      }[]
+
+      const entries: SchoolLogEntry[] = [
+        ...versions.map((row): SchoolLogEntry => ({
+          kind: 'applied',
+          key: row.subject_key,
+          scope: row.level === 'school' ? 'school' : row.level === 'global' ? 'global' : 'region',
+          actor: row.actor_staff_id
+            ? { kind: 'staff', role: row.actor_staff_role }
+            : { kind: 'school', name: row.actor_user_name ?? null },
+          old: row.old_value,
+          next: row.cleared ? null : row.value,
+          cleared: row.cleared,
+          at: iso(row.created_at),
+          note: null,
+        })),
+        ...rejected.map((row): SchoolLogEntry => ({
+          kind: 'rejected',
+          key: row.subject_key,
+          scope: 'school',
+          actor: { kind: 'school', name: row.principal_name },
+          old: row.old_value,
+          next: row.clears ? null : row.new_value,
+          cleared: row.clears,
+          at: iso(row.principal_decided_at),
+          note: row.decision_note,
+        })),
+      ]
+      return entries.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)
+    },
+    { schoolId, userId }
+  )
+}

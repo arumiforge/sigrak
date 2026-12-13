@@ -99,7 +99,8 @@
     "good_practices": "Bank Praktik Baik",
     "forum": "Forum Masalah→Solusi",
     "ip_allowlist": "Daftar IP sekolah",
-    "approvals": "Persetujuan"
+    "approvals": "Persetujuan",
+    "setting_history": "Riwayat versi"
   },
   "news_unread": "Kabar, {count} belum dibaca",
   "notifications": {
@@ -119,5 +120,6 @@
     "minutes_ago": "{count} menit lalu",
     "hours_ago": "{count} jam lalu"
   },
-  "approvals": "Persetujuan"
+  "approvals": "Persetujuan",
+  "setting_log": "Log pengaturan"
 }

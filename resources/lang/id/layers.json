@@ -178,6 +178,7 @@
       "draft": "Draf",
       "submitted": "Menunggu",
       "returned": "Dikembalikan",
+      "pending_owner": "Menunggu pemilik",
       "approved": "Disetujui",
       "rejected": "Ditolak",
       "withdrawn": "Ditarik"
@@ -247,6 +248,7 @@
     "retired": "Dihapus dari daftar sekolah.",
     "proposed": "Usulan terkirim. Operator sekolah akan memutuskan.",
     "approved": "Usulan disetujui.",
+    "approved_pending_owner": "Usulan disetujui wilayah. Perubahan berlaku setelah Pemilik menyetujuinya di Persetujuan.",
     "rejected": "Usulan ditolak.",
     "returned": "Usulan dikembalikan ke pengusul.",
     "withdrawn": "Usulan ditarik.",

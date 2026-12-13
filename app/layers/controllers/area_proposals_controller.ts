@@ -119,8 +119,10 @@ export default class AreaProposalsController {
       })),
       waiting: proposals.filter((p) => p.status === 'submitted').map(present),
       returned: proposals.filter((p) => p.status === 'returned').map(present),
+      // Approved by the area, waiting for Pemilik's final approval (§7.1).
+      pendingOwner: proposals.filter((p) => p.status === 'pending_owner').map(present),
       decided: proposals
-        .filter((p) => !['submitted', 'returned'].includes(p.status))
+        .filter((p) => !['submitted', 'returned', 'pending_owner'].includes(p.status))
         .slice(0, 20)
         .map(present),
     })
@@ -180,11 +182,16 @@ export default class AreaProposalsController {
     const staff = layerStaff(ctx)
     const { note, evidence_checked: evidenceChecked } =
       await ctx.request.validateUsing(areaDecisionValidator)
-    return runAndRedirect(ctx, PATH, 'layers.toasts.approved', () =>
-      AreaProposals.approve(staff, ctx.params.proposal, {
-        evidenceChecked: evidenceChecked ?? false,
-        note: note ?? null,
-      })
+    return runAndRedirect(
+      ctx,
+      PATH,
+      (result: { pendingOwner?: boolean }) =>
+        result?.pendingOwner ? 'layers.toasts.approved_pending_owner' : 'layers.toasts.approved',
+      () =>
+        AreaProposals.approve(staff, ctx.params.proposal, {
+          evidenceChecked: evidenceChecked ?? false,
+          note: note ?? null,
+        })
     )
   }
 

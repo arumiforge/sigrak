@@ -99,6 +99,14 @@ const appItems = {
     icon: 'done',
     section: 'nav.sections.school',
   },
+  setting_log: {
+    // Log pengaturan (RS-73 part d): what changed in the school's settings.
+    key: 'setting_log',
+    href: '/log-pengaturan',
+    label: 'nav.setting_log',
+    icon: 'activity',
+    section: 'nav.sections.school',
+  },
   ai_demo: { key: 'ai_demo', href: '/coba-ai', label: 'nav.ai_demo', icon: 'lab' },
 } satisfies Record<string, NavItem>
 
@@ -120,11 +128,12 @@ const appMenus: Record<SchoolRole | 'none', AppItemKey[]> = {
     'teachers',
     'timetable',
     'school_years',
+    'setting_log',
     'extracurricular',
     'packages',
     'proposals',
   ],
-  principal: ['calendar', 'approvals', 'extracurricular', 'packages', 'proposals'],
+  principal: ['calendar', 'approvals', 'setting_log', 'extracurricular', 'packages', 'proposals'],
   teacher: ['calendar', 'my_timetable', 'extracurricular', 'proposals'],
   none: ['calendar'],
 }
@@ -315,6 +324,15 @@ const consoleItems: NavItem[] = [
     href: '/persetujuan',
     label: 'nav.console.approvals',
     icon: 'done',
+    section: 'nav.sections.console_system',
+    ability: 'settings.view',
+  },
+  {
+    // Riwayat versi and restore (RS-73 part d).
+    key: 'setting_history',
+    href: '/pengaturan/riwayat',
+    label: 'nav.console.setting_history',
+    icon: 'activity',
     section: 'nav.sections.console_system',
     ability: 'settings.view',
   },

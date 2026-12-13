@@ -10,6 +10,7 @@ import type { StaffRole } from '#staff/roles'
 import { PASSWORD, createStaff, login, visit } from '#tests/helpers'
 import { createMember } from '#tests/tenancy'
 import { createPackage, layerFixtures, publishedCatalog } from '#tests/layers'
+import { freshOwnerCode } from '#tests/settings'
 
 type Session = { area: Area; sessionId: string; csrf: string }
 
@@ -267,6 +268,25 @@ test.group('Layers | pages', (group) => {
     await post(client, admin.session, `/usulan-wilayah/${proposal.public_id}/setujui`, {
       evidence_checked: 'true',
     })
+    // With the approval switch on (the default) the Pemilik has the last word (RS-73 part d).
+    const waiting = await db
+      .connection('owner')
+      .from('layer_proposals')
+      .where('id', proposal.id)
+      .first()
+    assert.equal(waiting.status, 'pending_owner')
+    const request = await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where({ origin: 'layer', layer_proposal_id: proposal.id })
+      .firstOrFail()
+    const owner = await staff(client, 'owner')
+    const decided = await post(client, owner.session, '/persetujuan/setujui', {
+      'ids[]': request.id,
+      'code': await freshOwnerCode(owner.account),
+    })
+    assert.equal(decided.header('location'), '/persetujuan')
+
     const approved = await db
       .connection('owner')
       .from('layer_proposals')

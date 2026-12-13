@@ -18,6 +18,8 @@ import { spring } from '~/lib/motion'
 
 type Props = {
   waiting: ChangeRequest[]
+  /** Approved changes that wait for their start time (§10). */
+  scheduled: ChangeRequest[]
   decided: ChangeRequest[]
   can: { decide: boolean; propose: boolean }
   staffId: number
@@ -31,9 +33,13 @@ type Dialog = 'approve' | 'reject' | null
  * changes waiting for Pemilik and the last decided ones. Pemilik picks
  * several and approves them with one authenticator code, or rejects
  * them with a note; a proposer may withdraw their own waiting change.
+ * Scheduled changes (part d) wait in their own list until they apply;
+ * Pemilik or the proposer may cancel them. Layer requests are withdrawn
+ * on Usulan wilayah, never here.
  */
 export default function ConsoleApprovals({
   waiting,
+  scheduled,
   decided,
   can,
   staffId,
@@ -81,6 +87,14 @@ export default function ConsoleApprovals({
           can.decide
             ? t('configuration.approvals.intro_owner')
             : t('configuration.approvals.intro_staff')
+        }
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/pengaturan/riwayat" data-testid="history-link">
+              <Icon name="activity" size={16} />
+              {t('configuration.history.title')}
+            </Link>
+          </Button>
         }
       />
 
@@ -143,25 +157,42 @@ export default function ConsoleApprovals({
                       ) : undefined
                     }
                     actions={
-                      request.proposedByStaffId === staffId ? (
-                        <Form
-                          action={`/persetujuan/${request.id}/tarik`}
-                          method="post"
-                          options={{ preserveScroll: true }}
-                        >
-                          {({ processing: withdrawing }) => (
-                            <Button
-                              type="submit"
-                              variant="outline"
-                              size="sm"
-                              disabled={withdrawing}
-                              data-testid={`withdraw-${request.id}`}
-                            >
-                              <Icon name="undo" size={16} />
-                              {t('configuration.approvals.withdraw')}
-                            </Button>
-                          )}
-                        </Form>
+                      request.origin !== 'layer' && request.proposedByStaffId === staffId ? (
+                        <WithdrawButton
+                          id={request.id}
+                          label={t('configuration.approvals.withdraw')}
+                        />
+                      ) : undefined
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="scheduled-title" className="space-y-3">
+          <h2 id="scheduled-title" className="text-lg font-bold">
+            {t('configuration.approvals.scheduled')}{' '}
+            <span className="font-normal text-muted-foreground tabular-nums">
+              ({formatNumber(scheduled.length)})
+            </span>
+          </h2>
+          {scheduled.length === 0 ? (
+            <EmptyState compact description={t('configuration.approvals.empty_scheduled')} />
+          ) : (
+            <ul className="space-y-3">
+              {scheduled.map((request) => (
+                <li key={request.id}>
+                  <RequestCard
+                    request={request}
+                    actions={
+                      request.origin !== 'layer' &&
+                      (can.decide || request.proposedByStaffId === staffId) ? (
+                        <WithdrawButton
+                          id={request.id}
+                          label={t('configuration.approvals.withdraw_scheduled')}
+                        />
                       ) : undefined
                     }
                   />
@@ -334,5 +365,25 @@ export default function ConsoleApprovals({
         </form>
       </ResponsiveDialog>
     </>
+  )
+}
+
+/** Takes back a waiting change, or cancels a scheduled one (same route, §7.2, §10). */
+function WithdrawButton({ id, label }: { id: number; label: string }) {
+  return (
+    <Form action={`/persetujuan/${id}/tarik`} method="post" options={{ preserveScroll: true }}>
+      {({ processing }) => (
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          disabled={processing}
+          data-testid={`withdraw-${id}`}
+        >
+          <Icon name="undo" size={16} />
+          {label}
+        </Button>
+      )}
+    </Form>
   )
 }
