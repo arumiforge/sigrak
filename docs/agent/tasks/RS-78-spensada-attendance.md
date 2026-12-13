@@ -92,7 +92,7 @@ Rules: `docs/sources/spensada/` stays as received; `reference/` is evidence only
 ## Result
 
 - Mapping: `docs/drafts/spensada-mapping.md` (EXISTS 7, EXTEND 28, NEW 34, CONFLICT 15, DROP 0).
-- Ten interview rounds; every conflict and open point answered. Decisions D-600…D-614; rewritten in place: D-010, D-029, D-182, D-183, D-215, D-303, D-304, D-348, D-522.
+- Ten interview rounds; every conflict and open point answered. Decisions D-600…D-614; rewritten in place: D-010, D-016, D-029, D-182, D-183, D-215, D-303, D-304, D-322, D-348, D-522.
 - Settled by SIGRAK rules without asking: CSV with `;` (D-103), file names (D-107), the semester gap as a calendar holiday (D-380), the pack's thresholds as school settings with its values as defaults (D-557).
 - Build tasks RS-90…RS-100 in `BACKLOG.md`; RS-47 keeps per-lesson attendance only; the pilot note is on RS-66.
 - Design gaps left for RS-90: dated enrolments, the scan table's unique key with partitioning (D-520), grades 7–9 (RS-45), the Jawa Tengah SMP/MTs calendar data (RS-93).
