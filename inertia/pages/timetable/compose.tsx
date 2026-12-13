@@ -192,10 +192,13 @@ function SettingsForm({
   formDefaults: Props['formDefaults']
 }) {
   const t = useT()
-  // The setting's days, plus a saved day that still has lessons.
+  // The setting's days, plus a saved day that still holds data (lessons or
+  // an opening row), so saving never drops it silently.
   const days = shownWeekdays(
     formDefaults?.weekdays,
-    frame.days.filter((day) => day.lessons > 0).map((day) => day.weekday)
+    frame.days
+      .filter((day) => day.lessons > 0 || day.opening !== null)
+      .map((day) => day.weekday)
   )
   const openingMinutes = openingMinutesOf(formDefaults)
   const [switches, setSwitches] = useState(preferences)
