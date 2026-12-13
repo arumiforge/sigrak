@@ -162,6 +162,12 @@ export default await Env.create(new URL('../', import.meta.url), {
   // RS-31). Set in staging's stack.env only; never committed.
   STAGING_DEMO_PASSWORD: Env.schema.secret.optional(),
 
+  // Setting packages (D-567, D-575): the HMAC key that signs a package
+  // exported on staging and checks it on production; the same random
+  // value (at least 32 characters) on both servers. Empty or shorter:
+  // export and import are refused (app/configuration/packages.ts).
+  CONFIG_PACKAGE_KEY: Env.schema.secret.optional(),
+
   // Kesehatan sistem (R2-04): the data volume whose free space the page
   // shows, and the marker file the backup job writes after each success.
   SYSTEM_DATA_PATH: Env.schema.string.optional(),

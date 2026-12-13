@@ -245,8 +245,11 @@ const navigationEntries: SettingEntry[] = [
   },
 ]
 
+/** A plain CSS length for `theme.tokens.radius` (D-575): a number with `rem` or `px`. */
+export const THEME_RADIUS = /^\d+(\.\d+)?(rem|px)$/
+
 /** The colour tokens of one mode that the panel may change (inertia/css/tokens.css). */
-const TOKEN_FIELDS = [
+export const TOKEN_FIELDS = [
   'primary',
   'primary_foreground',
   'secondary',
@@ -398,6 +401,14 @@ const brandThemeEntries: SettingEntry[] = [
     schoolApproval: 'none',
     preview: 'none',
     group: 'settings',
+    // D-575: written into the page's <style> (app/configuration/shared/theme.ts),
+    // so the radius is only a plain length; colours are `#rrggbb` by type.
+    allowed: (value) =>
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value) &&
+      typeof value.radius === 'string' &&
+      THEME_RADIUS.test(value.radius),
     contrastPairs: [
       ...tokenPairs('light', '#F2F2F7', '#FFFFFF'),
       ...tokenPairs('dark', '#000000', '#1C1C1E'),

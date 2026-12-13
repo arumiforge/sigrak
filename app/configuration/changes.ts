@@ -450,13 +450,20 @@ async function checkRight(proposer: Proposer, entry: SettingEntry, target: Targe
   }
 }
 
+/**
+ * A package import (§12, D-575) always needs Pemilik: Pemilik's own
+ * import is confirmed with a fresh code, anyone else's waits as
+ * `pending_owner` whatever `approvals.staff_changes_need_owner` says.
+ */
 async function routeOf(
   proposer: Proposer,
   entries: SettingEntry[],
-  client?: QueryClientContract
+  client?: QueryClientContract,
+  viaPackage = false
 ): Promise<Route> {
   if (proposer.kind === 'staff') {
     if (isOwner(proposer.staff)) return 'owner_confirm'
+    if (viaPackage) return 'pending_owner'
     return (await ownerApprovalNeeded(client)) ? 'pending_owner' : 'apply'
   }
   if (proposer.role === 'principal') return 'apply'
@@ -579,10 +586,16 @@ export function clientFor<T>(
 /**
  * Checks the items and returns what the Ringkasan perubahan shows,
  * without writing anything. Refuses a change that changes nothing.
+ * `viaPackage`: the items come from a setting package (route of §12).
  */
-export async function summarize(proposer: Proposer, given: ChangeInput[]): Promise<Summary> {
+export async function summarize(
+  proposer: Proposer,
+  given: ChangeInput[],
+  options: { viaPackage?: boolean } = {}
+): Promise<Summary> {
   const inputs = normalise(given)
   if (inputs.length === 0) throw new ChangeRefusedException('empty')
+  if (options.viaPackage && proposer.kind !== 'staff') throw new ChangeRefusedException('not_allowed')
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const entries: SettingEntry[] = []
   for (const input of inputs) entries.push(await checkItem(proposer, input))
@@ -595,7 +608,61 @@ export async function summarize(proposer: Proposer, given: ChangeInput[]): Promi
     return list
   })
   if (items.every((item) => item.unchanged)) throw new ChangeRefusedException('no_change')
-  return { items, route: await routeOf(proposer, entries) }
+  return { items, route: await routeOf(proposer, entries, undefined, options.viaPackage) }
+}
+
+/**
+ * Why each item of a setting package may not join the import's usulan
+ * (§12, D-575), or null when it may; nothing is written. The same
+ * checks as a hand-made change by this staff member: the registry's
+ * level, type, safety rule, contrast and lock (`structuralRefusal`),
+ * the importer's right (`owner_only`, `no_power`, `out_of_scope`), a
+ * lock set above the target (`locked_above`, also for a Wilayah target
+ * under a Global lock) and a value and lock equal to what the target
+ * holds (`no_change`). Keys must be in the registry (the caller sorts
+ * unknown and non-portable ones out first).
+ */
+export async function packageItemRefusals(
+  staff: StaffUser,
+  inputs: ChangeInput[]
+): Promise<(Refusal | null)[]> {
+  await loadStaffAccess(staff)
+  const proposer: Proposer = { kind: 'staff', staff }
+  const out: (Refusal | null)[] = []
+  const passed: number[] = []
+  for (const [index, input] of inputs.entries()) {
+    const entry = entryOf(input.key)
+    const refusal = structuralRefusal(entry, input.target.level, input)
+    if (refusal) {
+      out.push(refusal)
+      continue
+    }
+    try {
+      await checkRight(proposer, entry, input.target)
+      out.push(null)
+      passed.push(index)
+    } catch (error) {
+      if (!(error instanceof ChangeRefusedException)) throw error
+      out.push(error.reason)
+    }
+  }
+  await staffTransaction(async (client) => {
+    for (const index of passed) {
+      const input = inputs[index]
+      const entry = registry.get(input.key)
+      if (input.target.level !== 'global' && entry.lockable) {
+        const own = (row: ValueRow) =>
+          row.level === input.target.level && row.scopeId === scopeIdOf(input.target)
+        const above = (await chainRows(client, entry, input.target)).filter((row) => !own(row))
+        if (resolveSetting(entry, above).lockedAt !== null) {
+          out[index] = 'locked_above'
+          continue
+        }
+      }
+      if ((await summaryItem(client, entry, input)).unchanged) out[index] = 'no_change'
+    }
+  })
+  return out
 }
 
 /* ----------------------------------------------------------------------
@@ -619,6 +686,14 @@ export interface ProposeOptions {
    * server code from `restoreInputs` (a session draft), never from a form.
    */
   restoreOf?: number | null
+  /**
+   * A package import (§12, D-575): the `setting_packages` row (direction
+   * `import`) the items came from. Set only by server code from the
+   * import's session draft, never from a form. The request gets origin
+   * `package` and always needs Pemilik (`routeOf`); the package row
+   * points back at it.
+   */
+  packageId?: number | null
 }
 
 export interface Proposed {
@@ -661,7 +736,9 @@ export async function propose(
   if (startsAt && startsAt.getTime() > latestStart().getTime()) {
     throw new ChangeRefusedException('schedule_too_far')
   }
-  const summary = await summarize(proposer, inputs)
+  const packageId = options.packageId ?? null
+  const viaPackage = packageId !== null
+  const summary = await summarize(proposer, inputs, { viaPackage })
   if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
     await requireCode(proposer.staff, options.code)
   }
@@ -671,7 +748,8 @@ export async function propose(
       summary.route = await routeOf(
         proposer,
         inputs.map((input) => entryOf(input.key)),
-        client
+        client,
+        viaPackage
       )
     }
     const status =
@@ -686,8 +764,16 @@ export async function propose(
       .insert({
         status: status === 'applied' ? 'approved' : status,
         // A school's request stays `school` (a table check); its restore shows by the version it brings back.
-        origin: proposer.kind === 'school' ? 'school' : options.restoreOf ? 'restore' : 'console',
+        origin:
+          proposer.kind === 'school'
+            ? 'school'
+            : viaPackage
+              ? 'package'
+              : options.restoreOf
+                ? 'restore'
+                : 'console',
         restore_of_version_id: options.restoreOf ?? null,
+        package_id: packageId,
         starts_at: startsAt,
         proposed_by_staff_id: proposer.kind === 'staff' ? proposer.staff.id : null,
         proposed_by_user_id: proposer.kind === 'school' ? proposer.userId : null,
@@ -709,6 +795,18 @@ export async function propose(
         updated_at: now,
       })
       .returning('id')) as { id: number }[]
+
+    if (viaPackage && proposer.kind === 'staff') {
+      // One usulan per imported package, from the staff member who imported it.
+      const linked = await client
+        .from('setting_packages')
+        .where({ id: packageId, direction: 'import', created_by_staff_id: proposer.staff.id })
+        .whereNull('change_request_id')
+        .update({ change_request_id: request.id })
+      if (Number(Array.isArray(linked) ? linked[0] : linked) !== 1) {
+        throw new ChangeRefusedException('not_allowed')
+      }
+    }
 
     for (const input of inputs) {
       const columns = columnsOf(input.target)
@@ -739,6 +837,7 @@ export async function propose(
           changes: changesOf(summary.items),
           ...(startsAt ? { starts_at: startsAt.toISOString() } : {}),
           ...(options.restoreOf ? { restore_of: options.restoreOf } : {}),
+          ...(viaPackage ? { package: packageId } : {}),
         },
         client
       )

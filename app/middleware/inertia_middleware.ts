@@ -13,6 +13,7 @@ import { betaUntilFor } from '#early_access/beta'
 import { touchLastActive } from '#accounts/last_active'
 import { interfaceSettingsFor } from '#configuration/shared/display'
 import { navigationSettingsFor } from '#configuration/shared/navigation'
+import { themeStyle } from '#configuration/shared/theme'
 
 /**
  * Who is signed in, in the shape every layout needs. Only the guard of
@@ -43,6 +44,12 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     // The account is in use (retention of approved applications, D-502).
     if (appUser) await touchLastActive(appUser)
     const { display, preferences } = await interfaceSettingsFor(auth?.user)
+    /**
+     * The changed `theme.tokens` (D-575) for the server template only
+     * (inertia_layout.edge writes them into a nonce'd <style>); never a
+     * page prop. An Inertia visit draws no template, so it skips the read.
+     */
+    if (!request?.header('x-inertia')) ctx.view.share({ themeStyle: await themeStyle() })
 
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),

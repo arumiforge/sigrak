@@ -100,7 +100,8 @@
     "forum": "Forum Masalah→Solusi",
     "ip_allowlist": "Daftar IP sekolah",
     "approvals": "Persetujuan",
-    "setting_history": "Riwayat versi"
+    "setting_history": "Riwayat versi",
+    "setting_packages": "Paket pengaturan"
   },
   "news_unread": "Kabar, {count} belum dibaca",
   "notifications": {

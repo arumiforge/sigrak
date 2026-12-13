@@ -132,6 +132,12 @@ export const ABILITY_GROUPS = {
     'settings.view',
     'settings.manage',
     /**
+     * Paket pengaturan (D-567, D-575): export chosen values on staging,
+     * import a package on production as one usulan for Pemilik.
+     */
+    'config_packages.export',
+    'config_packages.import',
+    /**
      * SIGRAK community links (D-502, D-504): Admin every link;
      * Koordinator wilayah only WhatsApp group links of their regions.
      */

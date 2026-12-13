@@ -218,8 +218,9 @@ export function RequestCard({
   const when = useFormatWhen()
   return (
     <article
+      id={`usulan-${request.id}`}
       aria-labelledby={`request-${request.id}-title`}
-      className="rounded-xl border bg-card p-4 shadow-xs sm:p-5"
+      className="scroll-mt-24 rounded-xl border bg-card p-4 shadow-xs sm:p-5"
       data-testid={`request-${request.id}`}
     >
       <div className="flex gap-3">

@@ -1,0 +1,102 @@
+{
+  "title": "Paket pengaturan",
+  "intro": "Pengaturan yang sudah dicoba di server uji coba bisa dibawa ke server utama sebagai satu paket. Rahasia dan nilai khusus server tidak pernah ikut. Paket yang diimpor menjadi satu usulan, dan usulan itu baru berlaku setelah pemilik menyetujuinya.",
+  "scope": {
+    "global": "Global",
+    "province": "Provinsi",
+    "regency": "Kabupaten/kota",
+    "district": "Kecamatan",
+    "school": "Sekolah",
+    "with_name": "{level}: {name}",
+    "region_code": "Kode wilayah {code}",
+    "npsn": "NPSN {code}"
+  },
+  "export": {
+    "title": "Ekspor",
+    "intro": "Pilih pengaturan yang mau dibawa, lalu pilih Unduh paket. Anda akan mendapat satu berkas JSON untuk diimpor di server utama.",
+    "caption": "Pengaturan yang bisa diekspor",
+    "select_all_label": "Pilih semua ({count})",
+    "select_column": "Pilih",
+    "setting": "Pengaturan",
+    "scope": "Berlaku untuk",
+    "value": "Nilai",
+    "locked": "Dikunci",
+    "locked_help": "Tingkat di bawahnya tidak bisa mengubah nilai ini. Kuncinya ikut dibawa.",
+    "selected": "{count} dipilih",
+    "none_selected": "Belum ada yang dipilih",
+    "download": "Unduh paket",
+    "downloading": "Menyiapkan paket…",
+    "empty": "Belum ada pengaturan tersimpan yang bisa dibawa. Pengaturan yang masih memakai nilai bawaan tidak perlu diekspor.",
+    "download_failed": "Paket belum berhasil diunduh. Muat ulang halaman, lalu coba lagi.",
+    "blocked_title": "Ekspor tidak tersedia",
+    "blocked": {
+      "production": "Ini server utama. Buat paket di server uji coba, lalu impor berkasnya di sini.",
+      "no_key": "Kunci paket belum diatur di server ini. Minta tim teknis mengaturnya dengan nilai yang sama di server uji coba dan server utama.",
+      "no_power": "Anda belum punya izin untuk mengekspor paket. Minta pemilik menambahkan izin ini ke peran Anda."
+    }
+  },
+  "import": {
+    "title": "Impor",
+    "intro": "Unggah berkas paket dari server uji coba. Anda akan melihat ringkasan perubahannya dulu, lalu usulan dikirim ke pemilik.",
+    "file_label": "Berkas paket",
+    "file_hint": "Berkas JSON dari bagian Ekspor, paling besar 1 MB.",
+    "too_large": "Berkas ini lebih dari 1 MB. Pilih berkas paket dari bagian Ekspor.",
+    "submit": "Periksa paket",
+    "checking": "Memeriksa paket…",
+    "blocked_title": "Impor tidak tersedia",
+    "blocked": {
+      "no_key": "Kunci paket belum diatur di server ini. Minta tim teknis mengaturnya dengan nilai yang sama di server uji coba dan server utama.",
+      "no_power": "Anda belum punya izin untuk mengimpor paket. Minta pemilik menambahkan izin ini ke peran Anda."
+    }
+  },
+  "history": {
+    "title": "Riwayat paket",
+    "intro": "Paket yang terakhir diekspor dan diimpor di server ini.",
+    "caption": "Riwayat paket pengaturan",
+    "when": "Waktu",
+    "when_value": "{datetime} WIB",
+    "direction": "Arah",
+    "directions": {
+      "export": "Ekspor",
+      "import": "Impor"
+    },
+    "who": "Oleh",
+    "contents": "Isi",
+    "item_count": "{count} pengaturan",
+    "skipped_count": "{count} dilewati",
+    "request": "Usulan",
+    "request_link": "Usulan #{id}",
+    "no_request": "Tidak ada usulan",
+    "empty": "Belum ada paket yang diekspor atau diimpor di server ini."
+  },
+  "summary": {
+    "package_title": "Usulan dari paket pengaturan",
+    "package_note": "Usulan ini dibuat dari paket yang diimpor. Usulan dari paket selalu menunggu persetujuan pemilik dengan kode autentikator yang baru.",
+    "skipped_title": "Dilewati",
+    "skipped_intro": "Pengaturan ini ada di paket, tetapi tidak masuk usulan. Nilainya di server ini tidak berubah.",
+    "skipped_count": "{count} pengaturan dilewati",
+    "reason_label": "Alasan"
+  },
+  "messages": {
+    "exported": "Paket sudah diunduh. Impor berkasnya di server utama.",
+    "imported": "Paket sudah dibaca. Periksa ringkasan perubahannya, lalu kirim.",
+    "production": "Paket tidak bisa dibuat di server utama. Buat paket di server uji coba.",
+    "no_key": "Kunci paket belum diatur di server ini. Minta tim teknis mengaturnya, lalu coba lagi.",
+    "no_power": "Anda belum punya izin untuk ini. Minta pemilik menambahkan izin paket pengaturan ke peran Anda.",
+    "bad_file": "Berkas ini bukan paket pengaturan SIGRAK. Pilih berkas dari bagian Ekspor, lalu coba lagi.",
+    "bad_signature": "Isi paket ini sudah berubah, atau paket dibuat dengan kunci lain. Buat paket baru di server uji coba, lalu impor lagi.",
+    "wrong_format_version": "Paket ini dibuat oleh versi SIGRAK yang berbeda. Buat paket baru di server uji coba, lalu impor lagi.",
+    "too_large": "Berkas paket lebih dari 1 MB. Bagi pengaturannya ke beberapa paket yang lebih kecil.",
+    "too_many_items": "Paket berisi lebih dari 500 pengaturan. Bagi pengaturannya ke beberapa paket yang lebih kecil.",
+    "nothing_to_import": "Tidak ada yang perlu diimpor. Semua pengaturan di paket sudah sama dengan server ini atau dilewati.",
+    "nothing_selected": "Pilih minimal satu pengaturan untuk diekspor."
+  },
+  "reasons": {
+    "unknown_key": "Pengaturan ini tidak dikenal di server ini.",
+    "not_portable": "Pengaturan ini tidak boleh dibawa lewat paket.",
+    "scope_not_found": "Wilayah atau sekolahnya tidak ada di server ini.",
+    "invalid_value": "Nilainya tidak sesuai aturan pengaturan ini.",
+    "no_change": "Nilainya sudah sama dengan di server ini.",
+    "locked_above": "Tingkat di atasnya mengunci pengaturan ini."
+  }
+}
