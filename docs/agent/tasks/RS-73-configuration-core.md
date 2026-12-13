@@ -1,9 +1,9 @@
 # RS-73 — Configuration core
 
 - **Phase:** R (side task, before R5, D-566)
-- **Status:** in-progress (part f next)
+- **Status:** in-progress (part f, last part)
 - **Tier:** high (D-542): new tables with row-level security, the change and approval path for every setting, Pemilik's 2FA step, secrets
-- **Owner:** — (part f next)
+- **Owner:** igi/jolly-rubin-yibkp6 (part f)
 - **Agents and skills:** orchestrator (main session); `database` (migrations, RLS), `backend` (services, readers, tests), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-web` (permissions, secrets, audit), `sigrak-review`
 - **Approver:** developer (code, D-541); owner for the defaults marked "owner to confirm"
 - **Approving PR:** one per part (below)
@@ -33,7 +33,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 | c | **Integrations and AI models folded in:** `integration_settings` per field with `secret` entries (`value_encrypted`, `••••` + last 4, never in audit or history) and `ai_purpose_models` as `ai.purpose.<purpose>.models` (§5); their console pages through the flow; env wins as today. From the part a review: mask `from`/`to` of secret entries in `staff_activity_logs`; revoke column SELECT on `setting_values.value_encrypted` from `sigrak_app` and `sigrak_staff_readonly` | done | #142 |
 | d | **History, restore, schedule, school log, layer proposals:** Riwayat versi and restore as an usulan (§9), `starts_at` with the `ApplyScheduledChanges` job (§10), the school's log under RLS (§11.2), layer proposals to `pending_owner` after the area approval (§7.1). From part b: a principal's rejection in the school log | done | #143 |
 | e | **Inventory wired in:** the remaining entries of `settings-inventory.md` whose build task is RS-73 added to the registry per area and their hard-coded readers switched to `settings.get`, one sub-agent per area in parallel; each area keeps its tests green. From the part a review: read the stamps once for several keys of one scope (the three display keys today) | done | #152 |
-| f | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built. From part e: `theme.tokens` written into `resources/views/inertia_layout.edge` with the theme class set before the page draws (D-574) | todo | — |
+| f | **Packages and closing:** `setting_packages` export on staging and import on production as one usulan (§12), the secret scan test (§18), the plan to drop the old tables one release later (§5), doc sync of `data-model.md`, `developer-handbook.md` §5.9 and their PDFs to what was built. From part e: `theme.tokens` written into `resources/views/inertia_layout.edge` with the theme class set before the page draws (D-574) | in-progress | — |
 
 ## Output
 
