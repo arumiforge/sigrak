@@ -521,9 +521,7 @@ export default class SettingChangesController {
       subject: feature ? 'feature' : 'setting',
       can: {
         // As `#restore` accepts (`mayActOn` with `restore`): every version on the page is of one subject.
-        restore:
-          owner ||
-          staffCan(staff, feature ? FEATURE_POWER.restore : SETTING_POWER.restore),
+        restore: owner || staffCan(staff, feature ? FEATURE_POWER.restore : SETTING_POWER.restore),
       },
     })
   }

@@ -71,7 +71,4 @@ export const tableViewsThrottle = perAccount('table_views', 'limits.table_views_
  * staff member's area, so it is limited per account (D-479); the page
  * debounces its calls.
  */
-export const featureCountThrottle = perAccount(
-  'feature_count',
-  'limits.feature_count_per_account'
-)
+export const featureCountThrottle = perAccount('feature_count', 'limits.feature_count_per_account')

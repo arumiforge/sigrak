@@ -647,8 +647,7 @@ export function countScopeOf(staff: StaffUser): SchoolScope | null {
   return scope.all ? null : scope
 }
 
-const idText = (ref: string | null | undefined) =>
-  ref && /^\d{1,18}$/.test(ref) ? ref : null
+const idText = (ref: string | null | undefined) => (ref && /^\d{1,18}$/.test(ref) ? ref : null)
 
 /**
  * Which region and school refs of `items` lie in the viewer's area
