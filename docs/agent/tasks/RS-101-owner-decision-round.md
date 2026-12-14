@@ -39,6 +39,14 @@ Put every item that waits on the owner in one list, interview the owner in short
 | 1 | RS-06 | Default school trial at sign-up | 30 days (console setting) | D-651 |
 | 1 | RS-42 | Close after the reboot check on `sigrak-1`; keep balloon blocked? | Owner checks; close; keep blocked | D-497 confirmed in place |
 | 1 | RS-55 Q13 | Fetch the official PDFs? | Yes, the owner downloads later | RS-102; RS-55 done |
+| 2 | D-571 | Approval switch on from the start? | Yes, on | Confirm D-571 (product.md, see below) |
+| 2 | D-578 | Who edits the power matrix? | **Only Pemilik** (changes the default: Admin gets no `access.manage`) | Rewrite D-578; code change RS-104 |
+| 2 | D-570 | Unset quotas and prices ship as "no cap" or today's code value? | Yes; the owner fills them before launch | Confirm D-570; RS-103 |
+| 2 | D-574 | Exam on a national holiday | **Warning only** (changes the default of D-574; D-260 becomes a warning by default) | Rewrite D-574; code change RS-104 |
+| 2 | D-573 | Calendar layer proposals still wait for Pemilik? | Yes | Confirm D-573 |
+| 2 | D-573 | Scheduling horizon | 12 months | Confirm D-573 |
+| 2 | D-569 | Pemilik email only for "Darurat" requests | Yes | Confirm D-569 |
+| 2 | D-568…D-579 | All other defaults | Accepted as they stand | D-568, D-569, D-570, D-571, D-572, D-573, D-574, D-578, D-579 → Accepted |
 
 ## Decisions waiting for `product.md`
 
@@ -53,6 +61,12 @@ Reason: enough for follow-up with schools and the next year's events, no longer 
 Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14) · refines D-159
 The Game kelas trial of D-159 becomes a console setting with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial.
 Reason: both can change without a release (D-557); 30 days covers one cycle of lesson plans and assessment.
+
+### Status changes for D-568…D-579 (owner, round 2)
+
+- D-568, D-569, D-570, D-571, D-572, D-573, D-579: status line becomes `Accepted · 2026-12-14 · … · owner confirmed the default (RS-101 interview)`; text unchanged.
+- D-574: Accepted with one change: an exam on a national holiday gives a warning by default instead of being refused; the setting can still switch it to "refuse". D-260 follows (refuse → warning by default).
+- D-578: Accepted with one change: only Pemilik edits the power matrix. Admin gets no `access.manage`; the "changes by non-Pemilik wait for Pemilik" and "a non-Pemilik's `access.manage` must reach every school" rules go. Pemilik can still grant `access.manage` to another role later through the matrix.
 
 ## Done when
 
