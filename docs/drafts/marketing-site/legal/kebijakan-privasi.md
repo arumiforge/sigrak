@@ -111,14 +111,14 @@ Penjelasan lengkap ada di halaman [Kebijakan AI](/kebijakan-ai).
 | Riwayat pemakaian AI                  | 1 bulan                                                                                      |
 | Data pembayaran                       | [Jumlah] tahun, sesuai kewajiban pencatatan keuangan                                         |
 | Permintaan bantuan                    | [Jumlah] bulan setelah selesai                                                               |
-| Formulir kontak                       | [Jumlah] bulan setelah pesan dijawab                                                         |
+| Formulir kontak                       | 12 bulan setelah pesan dijawab                                                               |
 | Lamaran akses awal yang menunggu      | Sampai lamaran diputuskan                                                                    |
 | Lamaran akses awal yang ditolak       | 90 hari setelah keputusan, lalu dihapus                                                      |
 | Nomor WhatsApp pada tautan undangan yang tidak dipakai | 90 hari setelah tautan dicabut atau habis masa berlakunya, lalu dihapus |
 | Nomor WhatsApp pada tautan undangan yang dipakai | Sama seperti lamaran yang disetujui |
 | Lamaran akses awal yang disetujui, termasuk nomor WhatsApp | Paling lama 5 tahun setelah akun tidak aktif lagi, lalu dibuat anonim. Akun tidak aktif lagi sejak saat paling akhir dari: terakhir memakai aplikasi, akhir masa akses awal gratis, atau akhir paket berbayar |
-| Pendaftaran acara                     | [Jumlah] bulan setelah acara selesai                                                         |
-| Alamat IP untuk pembatasan kiriman    | [Lama penyimpanan data pembatasan kiriman, misalnya 24 jam]                                  |
+| Pendaftaran acara                     | 12 bulan setelah acara selesai                                                               |
+| Alamat IP untuk pembatasan kiriman    | 24 jam                                                                                       |
 | Pertanyaan di asisten tanya jawab situs | 30 hari, dengan NIK dan nomor telepon disamarkan sebelum disimpan                          |
 | Catatan keamanan                      | [Jumlah] hari                                                                                |
 | Cadangan terenkripsi                  | 7 hari di server, 30 hari di penyimpanan cadangan, dan salinan bulanan selama [jumlah] bulan |

@@ -1,13 +1,13 @@
 # Buku Induk and Dapodik Sync
 
-- **Status:** draft, on hold: upcoming, not in v1 (D-161)
+- **Status:** draft for the R5 build: in v1, built in R5 right after the pupil data task RS-91 (D-654)
 - **Task:** P4-01
-- **Last updated:** 2026-11-01
-- **Add-on:** Buku Induk and Dapodik sync (D-158), for schools with Sigrak Sekolah
+- **Last updated:** 2026-12-14
+- **Add-on:** Buku Induk and Dapodik sync, the Rp50.000 add-on of D-158, for schools with Sigrak Sekolah
 
 ## Purpose
 
-Schools already keep their official data in Dapodik. This add-on lets the operator bring that data into SIGRAK without retyping it: they export Excel files from Dapodik and upload them, and SIGRAK recognizes the files, checks every row, shows what will change, and applies it after one confirmation. The same data fills the **Buku Induk** (the student master book) and the staff records (pangkat and gaji berkala).
+Schools already keep their official data in Dapodik. This add-on lets the operator bring that data into SIGRAK without retyping it: they export Excel files from Dapodik and upload them, and SIGRAK recognizes the files, checks every row, shows what will change, and applies it after one confirmation. The same data fills the **Buku Induk** (the student master book) and the staff records (pangkat and gaji berkala). Buku Induk, the file-based Dapodik sync and the KGB and kepangkatan history are all in v1 (D-654).
 
 The operator never maps columns or edits spreadsheets. If a file is not recognized or a row is wrong, SIGRAK says so in plain Indonesian.
 
@@ -19,11 +19,11 @@ Items marked *proposed* need owner approval and are listed under Decisions to re
 |---|---|---|
 | Students, parents and guardian, current rombel | Dapodik: Peserta Didik → Unduh → Daftar PD (Excel) | One file covers students and their class ("Rombel Saat Ini"), so no separate rombel file is needed |
 | Staff (guru and tenaga kependidikan), pangkat/golongan | Dapodik: the PTK list export (Excel) | Includes staff who have no SIGRAK account, such as the school guard |
-| Riwayat kepangkatan and gaji berkala (KGB) | Not yet known to be exportable by the operator | In current Dapodik versions, KGB history is entered through each PTK's own login. Until a Dapodik export is confirmed, SIGRAK accepts its own Excel template for this, with Indonesian headings (D-150) |
-| Ekstrakurikuler and members | Not yet known | Same fallback: a SIGRAK template, or entry in SIGRAK |
+| Riwayat kepangkatan and gaji berkala (KGB) | Not yet known to be exportable by the operator; the owner's sample exports answer this (RS-105) | In current Dapodik versions, KGB history is entered through each PTK's own login. Until a Dapodik export is confirmed, SIGRAK accepts its own Excel template for this, with Indonesian headings (D-150) |
+| Ekstrakurikuler and members | Not yet known; the owner's sample exports answer this (RS-105) | Same fallback: a SIGRAK template, or entry in SIGRAK |
 | Buku Induk extras that Dapodik lacks (date of leaving, reason, notes) | Entered in SIGRAK | Never overwritten by an import |
 
-The Dapodik 2026 column layout is not published. The column map is fixed from anonymized sample exports supplied by the owner (open question 1), and each recognized layout is stored with the Dapodik version it came from, so a later Dapodik change only adds a new map.
+The Dapodik 2026 column layout is not published. The column map is fixed from anonymized sample exports supplied by the owner (task RS-105), and each recognized layout is stored with the Dapodik version it came from, so a later Dapodik change only adds a new map.
 
 ## Import flow
 
@@ -85,6 +85,7 @@ NIK is stored with the `encrypted` cast plus a keyed hash for matching, the same
 
 - **Per student:** one Buku Induk page with identity, parents and guardian, education history (date entered, previous school, class each year), progress (one row per semester), and leaving details (date, reason, destination school).
 - **Progress per semester** comes from the Rapor add-on when the school has it; otherwise those rows stay empty for manual entry.
+- **Layout:** SIGRAK's own layout. No local dinas or Kemenag office requires a specific Buku Induk layout (D-654).
 - **Outputs:** a PDF page per student or for a whole class through the PDF engine (Typst after the spike, D-399), with the school letterhead (D-031), and an Excel list with Indonesian headings (D-150).
 - **Staff list:** each PTK with pangkat/golongan, TMT, and the computed date of the next KGB (2 years after the last TMT KGB) and the next regular promotion (4 years after the last TMT pangkat). These dates are estimates, labeled as such, for planning only.
 
@@ -94,7 +95,7 @@ NIK is stored with the `encrypted` cast plus a keyed hash for matching, the same
 |---|---|
 | Operator | Everything, runs imports |
 | Principal | Everything, read-only, plus the import history |
-| Homeroom teacher | Buku Induk pages of their own class's students, read-only, without NIK |
+| Homeroom teacher | Buku Induk pages of their own class's students, read-only, without NIK (confirmed, D-654) |
 | Other teachers | Nothing beyond the student list they already have |
 | A teacher | Their own staff record |
 | Supervisor | Nothing (no student-level data, as today) |
@@ -124,16 +125,16 @@ All school-owned tables carry `school_id` and go through the school scope. The i
 4. The field lists above: what is kept, and what is never stored.
 5. NIK stored encrypted with a keyed hash for matching, masked in the UI.
 6. Uploaded files are deleted after parsing; preview rows are deleted after 30 days.
-7. Access rules above, including read-only Buku Induk for the homeroom teacher.
+7. Access rules above. Read-only Buku Induk without NIK for the homeroom teacher is already decided (D-654).
 8. New school-data module.
 
 ## Open questions
 
-- [ ] **Sample files (owner).** Send one Daftar PD export and one PTK export from Dapodik 2026, with names and numbers replaced by dummy values, so the column map can be fixed.
-- [ ] **KGB and kepangkatan history (owner).** Can the operator export riwayat gaji berkala and kepangkatan from Dapodik? If not, the SIGRAK template is used.
-- [ ] **Ekstrakurikuler (owner).** Does Dapodik export ekstrakurikuler members? If not, entry stays in SIGRAK.
-- [ ] **Buku Induk format (owner).** Does the local dinas or Kemenag office require a specific Buku Induk layout? If yes, send a blank copy.
-- [ ] **Homeroom access (owner).** Confirm that homeroom teachers may view their students' Buku Induk pages, without NIK.
+- [ ] **Sample files (owner, RS-105).** The owner will send one Daftar PD export and one PTK export from Dapodik 2026, with names and numbers replaced by dummy values, so the column map can be fixed (D-654).
+- [ ] **KGB and kepangkatan history (RS-105).** Can the operator export riwayat gaji berkala and kepangkatan from Dapodik? The sample exports answer this. If not, the SIGRAK template is used.
+- [ ] **Ekstrakurikuler (RS-105).** Does Dapodik export ekstrakurikuler members? The sample exports answer this. If not, entry stays in SIGRAK.
+- [x] **Buku Induk format (owner).** No required local dinas or Kemenag layout; SIGRAK's own layout is used (D-654).
+- [x] **Homeroom access (owner).** Confirmed: homeroom teachers may view their own pupils' Buku Induk pages, read-only, without NIK (D-654).
 
 ## Sources
 

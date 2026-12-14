@@ -52,7 +52,7 @@ Sigrak dikelola oleh [Nama PT], beralamat di [Alamat PT] ("kami"). Anda dapat me
 ## 5. Uji coba, paket, dan pembayaran
 
 1. Guru bisa mencoba semua fitur guru tanpa biaya. Lama uji coba tertera di aplikasi saat Anda mendaftar. Kami dapat memperpanjang atau mengubah lama uji coba, untuk satu guru atau untuk semua guru di satu sekolah. Uji coba hanya sekali untuk setiap guru, kecuali kami memperpanjangnya.
-2. Guru bisa mencoba Game kelas selama 7 hari, satu kali, walaupun sekolahnya belum menyalakan fitur tambahan itu.
+2. Guru bisa mencoba Game kelas selama 7 hari, satu kali, walaupun sekolahnya belum menyalakan fitur tambahan itu. Kami dapat mengubah lama uji coba ini. Lama yang berlaku tertera di aplikasi.
 3. Paket berlaku per tahun ajaran, dari 1 Juli sampai 30 Juni. Harga yang berlaku tercantum di halaman Harga saat Anda membayar. [Ketentuan bila paket dibeli di tengah tahun ajaran].
 4. Pembayaran dilakukan lewat cara yang tercantum di aplikasi. Paket aktif setelah kami memeriksa dan menerima pembayaran Anda.
 5. Bila paket berakhir atau uji coba selesai tanpa langganan, Anda masih bisa melihat dan mengunduh data Anda. Membuat dan mengubah data perlu paket aktif.
