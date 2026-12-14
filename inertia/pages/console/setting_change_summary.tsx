@@ -79,6 +79,7 @@ type SkipReason =
   | 'invalid_value'
   | 'no_change'
   | 'locked_above'
+  | 'already_open'
 
 /** The usulan was built from an imported setting package (RS-73 part f). */
 type PackageImport = {

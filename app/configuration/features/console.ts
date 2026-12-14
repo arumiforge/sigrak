@@ -116,7 +116,7 @@ export interface PendingItem {
   /** The viewer proposed it (may withdraw it on Persetujuan). */
   mine: boolean
   createdAt: string
-  target: FeatureTargetView
+  featureTarget: FeatureTargetView
   /** The proposed value: on/off, a percent, or null for a clear. */
   next: FeatureValue | null
   clears: boolean
@@ -459,8 +459,6 @@ export async function featureDetail(staff: StaffUser, entry: FeatureEntry) {
   })
   const schoolCount = data.all.filter((row) => row.kind === 'school').length
   const env = featureEnvOf(entry)
-  const envSource = env.env ?? (env.envOff ? { name: env.envOff.name, value: false } : null)
-  const envName = entry.env ?? entry.envOff ?? null
   const feature = {
     ...listItem(entry, data.all, schoolCount, {
       planRole: roleOf(entry),
@@ -471,8 +469,8 @@ export async function featureDetail(staff: StaffUser, entry: FeatureEntry) {
     targets: [...entry.targets],
     /** "Bawaan SIGRAK": the code default. */
     default: featureDefault(entry),
-    /** The env var that can hold the switch, and its on/off when set (null when unset). */
-    env: envName ? { name: envName, state: envSource ? envSource.value : null } : null,
+    /** The env var that decides the switch now (set to on/off); null when none does. */
+    env: env.env?.name ?? env.envOff?.name ?? null,
   }
   const targets: FeatureTargetItem[] = data.shown
     .map((row) => ({
@@ -506,7 +504,7 @@ export async function featureDetail(staff: StaffUser, entry: FeatureEntry) {
       proposedByName: row.proposer_name ?? null,
       mine: Number(row.proposed_by_staff_id) === staff.id,
       createdAt: new Date(row.created_at).toISOString(),
-      target: {
+      featureTarget: {
         kind,
         ref:
           kind === 'plan' || kind === 'level'
@@ -528,7 +526,12 @@ export async function featureDetail(staff: StaffUser, entry: FeatureEntry) {
     targets,
     pending,
     count: await liveCount(entry, data.all),
-    options: { plans: [...PLAN_CODES], levels: [...SCHOOL_LEVELS] },
+    options: {
+      plans: [...PLAN_CODES],
+      levels: [...SCHOOL_LEVELS],
+      regionSearchUrl: '/sakelar-fitur/cari-wilayah',
+      schoolSearchUrl: '/sakelar-fitur/cari-sekolah',
+    },
   }
 }
 
@@ -566,6 +569,61 @@ export function draftRows(entry: FeatureEntry, targets: readonly DraftTarget[]):
     })
   }
   return rows
+}
+
+/** One change of the draft as the detail page sends it (`FeatureChangeInput` without the key). */
+export interface DraftChange {
+  target: { kind: TargetKind; ref?: string; regionId?: number; schoolId?: number }
+  state?: boolean
+  percent?: number
+  clear?: boolean
+  locked?: boolean
+}
+
+/**
+ * The stored targets with the draft's changes applied, as evaluator
+ * rows: a change replaces or clears the target it names.
+ */
+export function rowsWithChanges(
+  entry: FeatureEntry,
+  stored: readonly TargetRow[],
+  changes: readonly DraftChange[]
+): TargetRow[] {
+  const idOf = (kind: TargetKind, ref: string | null) => `${kind}:${ref ?? ''}`
+  const rows = new Map(stored.map((row) => [idOf(row.kind, row.ref), row]))
+  for (const change of changes) {
+    const { kind } = change.target
+    const raw =
+      kind === 'region'
+        ? (change.target.regionId ?? change.target.ref)
+        : kind === 'school'
+          ? (change.target.schoolId ?? change.target.ref)
+          : kind === 'plan' || kind === 'level'
+            ? change.target.ref
+            : null
+    const ref = raw === null || raw === undefined ? null : String(raw)
+    const id = idOf(kind, ref)
+    if (change.clear) {
+      rows.delete(id)
+      continue
+    }
+    const [row] = draftRows(entry, [
+      { kind, ref, state: change.state, percent: change.percent, locked: change.locked },
+    ])
+    if (row) rows.set(id, row)
+  }
+  return [...rows.values()]
+}
+
+/** A switch's stored targets as evaluator rows (for the live count of a change list). */
+export async function storedRows(entry: FeatureEntry) {
+  return staffTransaction(async (client) => {
+    const rows = (await client
+      .from('feature_targets')
+      .where('feature_key', entry.key)
+      .select('feature_key', 'target_kind', 'target_ref', 'state', 'percent', 'locked')) as StoredRow[]
+    return rows.map(toTargetRow)
+  })
 }
 
 /**
@@ -667,7 +725,8 @@ export async function searchRegions(staff: StaffUser, q: string) {
       id: Number(row.id),
       ref: String(row.id),
       name: row.name,
-      level: row.level,
+      /** The region layer: `province`, `regency` or `district`. */
+      kind: row.level,
       parentName: row.parent_name,
     }))
   })

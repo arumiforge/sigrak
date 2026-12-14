@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.json", "include": ["**/*", "/tmp/claude-0/s/485774416855/scratchpad/tc/pages.d.ts"], "exclude": ["inertia/**","node_modules/**","build/**","vendor/**",".adonisjs/server/pages.d.ts"] }

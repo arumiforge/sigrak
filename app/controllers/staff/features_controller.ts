@@ -16,9 +16,11 @@ import {
   featureOfName,
   featureRights,
   liveCount,
+  rowsWithChanges,
   searchRegions,
   searchSchools,
   siteView,
+  storedRows,
 } from '#configuration/features/console'
 import { TARGET_KINDS, type FeatureEntry } from '#configuration/features/entries'
 import { draftChange, refusalMessage } from '#controllers/staff/setting_changes_controller'
@@ -46,25 +48,27 @@ const targetSchema = vine.object({
   schoolId: vine.number().withoutDecimals().min(1).optional(),
 })
 
+const changeSchema = vine.object({
+  target: targetSchema,
+  state: vine.boolean().optional(),
+  percent: vine.number().withoutDecimals().min(0).max(100).optional(),
+  clear: vine.boolean().optional(),
+  locked: vine.boolean().optional(),
+})
+
 const updateValidator = vine.compile(
   vine.object({
-    changes: vine
-      .array(
-        vine.object({
-          target: targetSchema,
-          state: vine.boolean().optional(),
-          percent: vine.number().withoutDecimals().min(0).max(100).optional(),
-          clear: vine.boolean().optional(),
-          locked: vine.boolean().optional(),
-        })
-      )
-      .minLength(1)
-      .maxLength(100),
+    changes: vine.array(changeSchema).minLength(1).maxLength(100),
   })
 )
 
+/**
+ * The live count takes the page's change list (`changes`, applied over
+ * the stored targets) or a whole target set (`targets`).
+ */
 const countValidator = vine.compile(
   vine.object({
+    changes: vine.array(changeSchema).maxLength(MAX_TARGETS).optional(),
     targets: vine
       .array(
         vine.object({
@@ -75,7 +79,8 @@ const countValidator = vine.compile(
           locked: vine.boolean().optional(),
         })
       )
-      .maxLength(MAX_TARGETS),
+      .maxLength(MAX_TARGETS)
+      .optional(),
   })
 )
 
@@ -192,8 +197,11 @@ export default class FeaturesController {
   async count(ctx: HttpContext) {
     await authorizeStaff(ctx, 'features.view')
     const entry = this.#entry(ctx)
-    const { targets } = await ctx.request.validateUsing(countValidator)
-    return ctx.response.json(await liveCount(entry, draftRows(entry, targets)))
+    const { changes, targets } = await ctx.request.validateUsing(countValidator)
+    const rows = targets
+      ? draftRows(entry, targets)
+      : rowsWithChanges(entry, await storedRows(entry), changes ?? [])
+    return ctx.response.json(await liveCount(entry, rows))
   }
 
   /**
@@ -237,14 +245,14 @@ export default class FeaturesController {
   async searchRegions(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'features.manage')
     const { q } = await ctx.request.validateUsing(searchValidator, { data: ctx.request.qs() })
-    return ctx.response.json({ items: await searchRegions(staff, q) })
+    return ctx.response.json({ regions: await searchRegions(staff, q) })
   }
 
   /** Schools the staff member may target, by name or NPSN (JSON). */
   async searchSchools(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'features.manage')
     const { q } = await ctx.request.validateUsing(searchValidator, { data: ctx.request.qs() })
-    return ctx.response.json({ items: await searchSchools(staff, q) })
+    return ctx.response.json({ schools: await searchSchools(staff, q) })
   }
 
   /**

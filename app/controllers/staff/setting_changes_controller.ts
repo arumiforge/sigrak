@@ -17,7 +17,12 @@ import {
 import { consoleHistory, restoreInputs } from '#configuration/history'
 import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
-import { featureLabelOf, isFeatureInput } from '#configuration/features/targets'
+import { featureRegistry } from '#configuration/features/registry'
+import {
+  featureLabelOf,
+  featureTargetView,
+  isFeatureInput,
+} from '#configuration/features/targets'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import {
   hasSecret,
@@ -157,6 +162,8 @@ const historyValidator = vine.compile(
   vine.object({
     key: vine.string().trim().maxLength(120).optional(),
     page: vine.number().withoutDecimals().min(1).max(10000).optional(),
+    /** `feature`: the switch versions (RS-74 part b), for staff with `features.view`. */
+    subject: vine.enum(['setting', 'feature'] as const).optional(),
   })
 )
 
@@ -395,27 +402,50 @@ export default class SettingChangesController {
     return ctx.response.redirect().toPath(APPROVALS_PATH)
   }
 
-  /** Riwayat versi: every applied version, newest first, optionally for one key. */
+  /**
+   * Riwayat versi: every applied version, newest first, optionally for
+   * one key. `subject=feature` lists the switch versions (RS-74 part b,
+   * `features.view`); each version then carries its switch target.
+   */
   async history(ctx: HttpContext) {
-    const staff = await authorizeStaff(ctx, 'settings.view')
-    const { key, page } = await ctx.request.validateUsing(historyValidator, {
+    const { key, page, subject } = await ctx.request.validateUsing(historyValidator, {
       data: ctx.request.qs(),
     })
+    const feature = subject === 'feature'
+    const staff = await authorizeStaff(ctx, feature ? 'features.view' : 'settings.view')
     // An unknown key is ignored, not echoed back.
-    const known = key && registry.has(key) ? key : null
-    const history = await consoleHistory(staff, { key: known, page })
+    const known = key && (feature ? featureRegistry.has(key) : registry.has(key)) ? key : null
+    const history = await consoleHistory(staff, {
+      key: known,
+      page,
+      subject: feature ? 'feature' : 'setting',
+    })
     const owner = hasRole(staff, 'owner')
     return ctx.inertia.render('console/setting_history', {
       versions: history.versions.map((version) => ({
         ...version,
-        label: labelOf(version.key, version.target),
+        label: version.feature
+          ? featureLabelOf(version.key, version.feature)
+          : labelOf(version.key, version.target),
+        subject: (version.feature ? 'feature' : 'setting') as 'setting' | 'feature',
+        featureTarget: version.feature
+          ? featureTargetView(
+              version.feature,
+              version.feature.kind === 'region' || version.feature.kind === 'school'
+                ? version.scopeName
+                : null
+            )
+          : null,
         value: shown(ctx, version.value),
         oldValue: shown(ctx, version.oldValue),
       })),
       page: history.page,
       hasMore: history.hasMore,
       key: known,
-      can: { restore: owner || staffCan(staff, 'settings.manage') },
+      subject: feature ? 'feature' : 'setting',
+      can: {
+        restore: owner || staffCan(staff, feature ? 'features.manage' : 'settings.manage'),
+      },
     })
   }
 
