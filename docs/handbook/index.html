@@ -262,7 +262,7 @@ label.step{cursor:pointer}
 <body>
 <header class="hero">
   <div class="in">
-    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 12 Des 2026 · versi 6</div>
+    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 14 Des 2026 · versi 7</div>
     <h1>Handbook SIGRAK: stack dan server</h1>
     <p class="lede">Ringkasan semua keputusan perombakan total: stack baru, server, akses, backup, AI, dan rencana kerja. Untuk dibaca dan diputuskan pemilik. Isi pendidikan SIGRAK (kurikulum, fitur guru) menyusul di bagian lain nanti.</p>
     <div class="specs">
@@ -488,7 +488,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 </div></section>
 
 <section class="sec" id="produk"><div class="in">
-  <div class="sec-head"><div><div class="eb">14</div><h2>Situs publik, tim, dan alat kerja</h2><p>Keputusan 27 November 2026 (D-433…D-440) dan 12 Desember 2026 (D-540…D-547). Masing-masing dikerjakan di sesi tersendiri (RS-01…RS-14 dan RS-56…RS-63 di <code>PROGRESS.md</code>).</p></div></div>
+  <div class="sec-head"><div><div class="eb">14</div><h2>Situs publik, tim, dan alat kerja</h2><p>Keputusan 27 November 2026 (D-433…D-440), 12 Desember 2026 (D-540…D-547), dan 14 Desember 2026 (D-576…D-580). Masing-masing dikerjakan di sesi tersendiri (RS-01…RS-14, RS-56…RS-63, dan RS-74 di <code>PROGRESS.md</code>).</p></div></div>
   <div class="g2">
     <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Situs <code>sigrak.com</code></h3><ul class="clean small">
       <li><strong>Produk:</strong> <code>/</code>, <code>/fitur</code>, <code>/untuk-guru</code>, <code>/untuk-kepala-sekolah</code>, <code>/untuk-operator</code>, <code>/untuk-pengawas</code>, <code>/sd</code>, <code>/madrasah</code>, <code>/harga</code>.</li>
@@ -514,6 +514,23 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li>Selama pengembang masih memakai akun GitHub pemilik, persetujuannya ditulis di bagian tinjauan PR (D-541).</li>
       <li>Spesifikasi Master v1.1 tetap di luar repo; bagian yang dipakai tercatat di D-540…D-547.</li></ul></div>
   </div>
+  <div class="g2" style="margin-top:14px">
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Sakelar fitur (D-576, D-577)</h3><ul class="clean small">
+      <li><strong>Halaman:</strong> "Sakelar fitur" di konsol. Satu sakelar menyalakan atau mematikan satu fitur untuk seluruh SIGRAK, satu paket, satu jenjang, satu wilayah, satu sekolah, atau sebagian sekolah secara bertahap.</li>
+      <li><strong>Persetujuan:</strong> perubahan dari staf lain selalu menunggu persetujuan Anda. Perubahan Anda sendiri berlaku setelah Anda memasukkan kode 2FA baru.</li>
+      <li><strong>Matikan darurat:</strong> mematikan satu fitur untuk semua sekolah sekaligus. Anda menerapkannya langsung dengan kode 2FA; staf lain mengirim usulan mendesak yang menunggu Anda.</li>
+      <li><strong>Paket langganan:</strong> sampai pencatatan paket dibangun di R5, setiap sekolah dianggap memiliki semua paket dan fitur tambahan.</li>
+      <li><strong>Sudah menjadi sakelar:</strong> akses awal, daftar mandiri, minta bantuan, dan peta uji coba. Tanda "Segera hadir" dan tautan di <code>sigrak.com</code> diatur di tab "Situs publik".</li>
+      <li><strong>Status:</strong> Anda setujui pada 14 Desember 2026.</li></ul></div>
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Peran dan cakupan staf (D-578…D-580)</h3><ul class="clean small">
+      <li><strong>Peran:</strong> wewenang tiap peran disimpan sebagai data dan diubah di halaman "Peran". Tombol "Kembalikan ke matriks awal" mengusulkan susunan awal lagi.</li>
+      <li><strong>Anda tidak bisa terkunci:</strong> kolom Pemilik tetap di kode. Anda memegang semua wewenang kecuali mencatat pembayaran. Selalu ada paling sedikit satu Pemilik aktif yang memakai 2FA.</li>
+      <li><strong>Hanya Pemilik</strong> yang memberi atau mencabut peran Pemilik, menonaktifkan akun Pemilik, mengirim tautan kata sandinya, atau mereset 2FA-nya (D-579).</li>
+      <li><strong>Usulan:</strong> Admin boleh mengusulkan perubahan wewenang dan cakupan; semuanya menunggu persetujuan Anda. Selain Anda, tidak ada yang bisa mengubah peran atau cakupannya sendiri.</li>
+      <li><strong>Cakupan staf</strong> (wilayah, sekolah, jenjang, bidang) kini lewat Ringkasan perubahan dan persetujuan Anda, lengkap dengan riwayat dan pemulihan. Memberi dan mencabut peran tetap langsung dan dicatat.</li>
+      <li><strong>Jenjang untuk cakupan</strong> adalah pengaturan, bawaan SD dan MI. SMP dan MTs Anda tambahkan saat peluncurannya.</li>
+      <li><strong>Status:</strong> sudah berlaku sebagai bawaan, menunggu konfirmasi Anda.</li></ul></div>
+  </div>
 </div></section>
 
 <section class="sec" id="terbuka"><div class="in">
@@ -523,12 +540,14 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
     <div class="dq"><div class="h"><span class="k">T2</span><h4>Penyedia AI mana yang boleh menerima data sekolah, dengan syarat apa?</h4></div><p class="small muted">Apakah nama murid harus disamarkan dulu sebelum dikirim.</p></div>
     <div class="dq"><div class="h"><span class="k">T3</span><h4>Backup terenkripsi di luar Indonesia (R2, penyedia kedua)</h4></div><p class="small muted">Perlu cek pengacara untuk klien sekolah negeri.</p></div>
         <div class="dq"><div class="h"><span class="k">T6</span><h4>Tindakan pemilik</h4></div><p class="small muted">setelah perpindahan selesai, ganti baris setup script transisi di environment cloud dengan baris <code>sigrak</code> di <code>docs/agent/cloud-environment.md</code> · unggah zip Hugeicons Pro dan shadcn/studio Pro ke sesi · atur Slack untuk Better Stack · hapus branch yang sudah di-merge · konfirmasi brief 001 (rapat KKG).</p></div>
+    <div class="dq"><div class="h"><span class="k">T7</span><h4>Konfirmasi aturan peran dan cakupan staf</h4></div><p class="small muted">D-578, D-579, dan D-580 sudah berlaku sebagai bawaan. Konfirmasi atau ubah. Pilih juga apakah memberi dan mencabut peran staf ikut menjadi usulan yang menunggu persetujuan Anda (RS-80).</p></div>
   </div>
 </div></section>
 
 <section class="sec" id="riwayat"><div class="in">
   <div class="sec-head"><div><div class="eb">16</div><h2>Riwayat handbook</h2></div></div>
   <ul class="clean small">
+    <li><strong>v7 · 14 Des 2026:</strong> sakelar fitur (D-576, D-577, disetujui) serta peran dan cakupan staf (D-578…D-580, menunggu konfirmasi) ditambahkan ke bagian 14; pertanyaan T7 di bagian 15.</li>
     <li><strong>v6 · 12 Des 2026:</strong> cara kerja tim dan agen dari wawancara RS-56 (D-540…D-547): 13 agen peran, persetujuan per bidang, empat tingkat risiko, tugas pemilik; bagian 14 bertambah. Log keputusan dipisah per bidang di <code>docs/agent/decisions/</code> (RS-57, D-545).</li>
     <li><strong>v5 · 27 Nov 2026:</strong> pindah ke repo privat <code>arumiforge/sigrak</code> (D-423); keputusan D-424…D-441: Ubuntu Pro, Portainer, pemantauan, keamanan, database, backup, email, situs pemasaran di VPS, situs catatan, peta, HaKI, alur masalah→solusi, Plane; bagian 12 berisi keputusan, bagian 14 baru.</li>
     <li><strong>v4 · 27 Nov 2026:</strong> pnpm menggantikan npm (D-422): versi dikunci, skrip instalasi hanya untuk paket yang diizinkan, versi baru menunggu satu hari.</li>
