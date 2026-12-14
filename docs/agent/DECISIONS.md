@@ -7,7 +7,7 @@ Guide to the decision log (D-433, D-545). The entries live in five area files in
 | [`decisions/product.md`](decisions/product.md) | What SIGRAK is and does for its users: scope, users and roles, features, plans and prices, positioning and brand, UI/UX, copy and spelling, public site, chatbot, maps | 258 |
 | [`decisions/domain.md`](decisions/domain.md) | Education rules and data: curriculum, religious education, TKA and assessment, report cards, calendars, supervision instruments, regulations, taxonomy and layers, Profil Jenjang, reference data and its validation | 89 |
 | [`decisions/stack.md`](decisions/stack.md) | How the software is built: frameworks, versions, architecture, database and tenancy, queues, AI engine, PDF and exports, formats, translations, tests and CI | 56 |
-| [`decisions/operations.md`](decisions/operations.md) | How SIGRAK runs live: servers, Docker and nginx, Cloudflare, domains, deploys and releases, backups, monitoring, mail, storage, hardening and supply-chain checks, staging, ops guides | 46 |
+| [`decisions/operations.md`](decisions/operations.md) | How SIGRAK runs live: servers, Docker and nginx, Cloudflare, domains, deploys and releases, backups, monitoring, mail, storage, hardening and supply-chain checks, staging, ops guides | 47 |
 | [`decisions/process.md`](decisions/process.md) | How people and agents work on the repository: language and attribution, branches and PRs, docs pipeline, decision log and tasks, agent roles, tiers, reviews and approvals, Codex, Fondasi | 40 |
 
 ## How to use it

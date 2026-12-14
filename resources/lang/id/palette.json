@@ -97,6 +97,7 @@
       "settings": "pengaturan umum, konfigurasi",
       "approvals": "setujui, tolak, usulan perubahan, ringkasan perubahan",
       "setting_history": "riwayat versi, pulihkan, nilai lama, versi pengaturan",
+      "setting_packages": "paket pengaturan, ekspor, impor, unduh paket, server uji coba, server utama",
       "integrations": "layanan luar, kunci layanan, surel, whatsapp, api key",
       "ai_models": "penyedia ai, model bahasa, chatbot",
       "community_links": "grup whatsapp, komunitas, tautan grup",

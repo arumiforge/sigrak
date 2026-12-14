@@ -181,6 +181,10 @@
       "view": "Lihat pengaturan konsol",
       "manage": "Ubah pengaturan konsol"
     },
+    "config_packages": {
+      "export": "Ekspor paket pengaturan",
+      "import": "Impor paket pengaturan"
+    },
     "community_links": {
       "manage": "Kelola tautan komunitas (Koordinator wilayah: grup WhatsApp di wilayahnya)"
     },

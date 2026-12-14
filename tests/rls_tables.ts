@@ -36,6 +36,7 @@ export const RLS_TABLES = [
   'school_package_choices',
   'setting_change_items',
   'setting_change_requests',
+  'setting_packages',
   'setting_values',
   'supervisor_assignments',
   'support_sessions',

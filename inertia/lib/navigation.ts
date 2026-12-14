@@ -29,10 +29,11 @@ export type NavItem = {
   available?: boolean
   /**
    * Console only: the staff ability that opens the page (app/staff/
-   * abilities.ts); the item is hidden from staff without it. The
-   * server checks again on every request.
+   * abilities.ts), or a list of which any one opens it; the item is
+   * hidden from staff without it. The server checks again on every
+   * request.
    */
-  ability?: string
+  ability?: string | readonly string[]
 }
 
 const appItems = {
@@ -342,6 +343,14 @@ const consoleItems = {
     icon: 'activity',
     ability: 'settings.view',
   },
+  setting_packages: {
+    // Paket pengaturan (RS-73 part f, D-575): export on staging, import on production.
+    key: 'setting_packages',
+    href: '/pengaturan/paket',
+    label: 'nav.console.setting_packages',
+    icon: 'packages',
+    ability: ['config_packages.export', 'config_packages.import'],
+  },
   integrations: {
     key: 'integrations',
     href: '/pengaturan/integrasi',
@@ -427,9 +436,14 @@ export function consoleNav(
       return [{ ...item, section: `nav.sections.console_${section}` }]
     })
   )
-  return [consoleHome, ...grouped]
-    .filter(visible)
-    .filter((item) => !item.ability || abilities.includes(item.ability))
+  return [consoleHome, ...grouped].filter(visible).filter((item) => opens(item, abilities))
+}
+
+/** Whether a staff member with these abilities may open the item. */
+function opens(item: NavItem, abilities: readonly string[]) {
+  if (!item.ability) return true
+  const needed: readonly string[] = typeof item.ability === 'string' ? [item.ability] : item.ability
+  return needed.some((ability) => abilities.includes(ability))
 }
 
 /** The path part of an Inertia URL ("/kelas?tahun=…" → "/kelas"). */

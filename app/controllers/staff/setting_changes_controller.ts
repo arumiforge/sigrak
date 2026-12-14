@@ -15,6 +15,7 @@ import {
   type Summary,
 } from '#configuration/changes'
 import { consoleHistory, restoreInputs } from '#configuration/history'
+import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import {
@@ -63,6 +64,14 @@ interface Draft {
   expiresAt: number
   /** Set by "Pulihkan" only: the version this draft brings back. */
   restoreOf?: number
+  /** Set by a package import only (§12, D-575): the `setting_packages` row; always needs Pemilik. */
+  packageId?: number
+}
+
+/** Where a draft comes from besides a form: a restore or a package import. */
+export interface DraftOrigin {
+  restoreOf?: number
+  packageId?: number
 }
 
 function isSecretKey(key: string) {
@@ -179,11 +188,12 @@ export async function draftChange(
   staff: StaffUser,
   inputs: ChangeInput[],
   returnTo: string,
-  restoreOf?: number
+  origin: DraftOrigin = {}
 ) {
+  const { restoreOf, packageId } = origin
   let summary: Summary
   try {
-    summary = await summarize({ kind: 'staff', staff }, inputs)
+    summary = await summarize({ kind: 'staff', staff }, inputs, { viaPackage: Boolean(packageId) })
   } catch (error) {
     if (!(error instanceof ChangeRefusedException)) throw error
     ctx.session.flash('error', refusalMessage(ctx, error))
@@ -200,6 +210,7 @@ export async function draftChange(
     returnTo,
     expiresAt: Date.now() + draftLifetimeMs(),
     ...(restoreOf ? { restoreOf } : {}),
+    ...(packageId ? { packageId } : {}),
   } satisfies Draft)
   return ctx.response.redirect().toPath(SUMMARY_PATH)
 }
@@ -234,17 +245,25 @@ export default class SettingChangesController {
     if (!inputs) return this.#expired(ctx, draft)
     let summary: Summary
     try {
-      summary = await summarize({ kind: 'staff', staff }, inputs)
+      summary = await summarize({ kind: 'staff', staff }, inputs, {
+        viaPackage: Boolean(draft.packageId),
+      })
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.forget(DRAFT_KEY)
       ctx.session.flash('error', refusalMessage(ctx, error))
       return ctx.response.redirect().toPath(draft.returnTo)
     }
+    const packageImport = draft.packageId ? await importNotice(staff, draft.packageId) : null
     return ctx.inertia.render('console/setting_change_summary', {
       items: itemsOf(ctx, summary),
       route: summary.route,
       restore: Boolean(draft.restoreOf),
+      /**
+       * A package import (D-575): the items it skipped with their reasons,
+       * when the file was made and the environment it came from.
+       */
+      packageImport,
       twoFactorEnabled: twoFactorEnabled(staff),
       returnTo: draft.returnTo,
     })
@@ -263,6 +282,7 @@ export default class SettingChangesController {
         code,
         startsAt: wibDate(startsAt),
         restoreOf: draft.restoreOf ?? null,
+        packageId: draft.packageId ?? null,
       })
       ctx.session.forget(DRAFT_KEY)
       if (result.status === 'scheduled') {
@@ -403,7 +423,7 @@ export default class SettingChangesController {
     const staff = await authorizeStaff(ctx, 'settings.view')
     try {
       const { inputs, restoreOf } = await restoreInputs({ kind: 'staff', staff }, ref)
-      return await draftChange(ctx, staff, inputs, HISTORY_PATH, restoreOf)
+      return await draftChange(ctx, staff, inputs, HISTORY_PATH, { restoreOf })
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.flash('error', refusalMessage(ctx, error))

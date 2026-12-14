@@ -1,18 +1,21 @@
-import { Form, Link, router } from '@inertiajs/react'
+import { Form, Link, router, usePage } from '@inertiajs/react'
 import {
   ChangeRow,
   ChangeWarning,
   type SettingValue,
   type Target,
 } from '~/components/configuration/change_list'
+import { useScopeText, useSettingName } from '~/components/configuration/package_parts'
 import { FormField } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
 import { Section } from '~/components/section'
 import { TextField } from '~/components/text_field'
-import { Alert, AlertActions, AlertDescription } from '~/components/ui/alert'
+import { Alert, AlertActions, AlertDescription, AlertTitle } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
+import { Icon } from '~/components/icon'
 import { Textarea } from '~/components/ui/textarea'
-import { formatNumber } from '~/lib/format'
+import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
+import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
 
 type Route = 'owner_confirm' | 'pending_owner' | 'pending_principal' | 'apply'
@@ -61,6 +64,26 @@ type Item = {
   schools: number
 }
 
+/** Why an item of an imported package did not join the usulan (D-575). */
+type SkipReason =
+  | 'unknown_key'
+  | 'not_portable'
+  | 'no_right'
+  | 'scope_not_found'
+  | 'invalid_value'
+  | 'no_change'
+  | 'locked_above'
+
+/** The usulan was built from an imported setting package (RS-73 part f). */
+type PackageImport = {
+  packageId: number
+  /** When the package was exported (ISO). */
+  createdAt: string
+  /** `APP_ENV` of the server that exported it (`staging` in practice). */
+  sourceEnv: string
+  skipped: { key: string; scopeCode: string | null; scopeLevel: string; reason: SkipReason }[]
+}
+
 type Props = {
   items: Item[]
   route: Route
@@ -68,6 +91,8 @@ type Props = {
   restore: boolean
   twoFactorEnabled: boolean
   returnTo: string
+  /** Set when the draft comes from Paket pengaturan; it always waits for Pemilik. */
+  packageImport?: PackageImport | null
 }
 
 /**
@@ -76,7 +101,9 @@ type Props = {
  * it overrides and the schools affected, and what happens next. Pemilik
  * applies it with a fresh authenticator code; other staff send it to
  * Pemilik. "Batal" drops the draft and goes back to the form. An
- * optional start time (WIB, part d §10) schedules the change.
+ * optional start time (WIB, part d §10) schedules the change. A draft
+ * from an imported package (part f, D-575) says so and lists the items
+ * that were skipped, with the reason.
  */
 export default function SettingChangeSummary({
   items,
@@ -84,6 +111,7 @@ export default function SettingChangeSummary({
   restore,
   twoFactorEnabled,
   returnTo,
+  packageImport = null,
 }: Props) {
   const t = useT()
   const needsCode = route === 'owner_confirm'
@@ -98,6 +126,8 @@ export default function SettingChangeSummary({
       />
 
       <div className="max-w-2xl space-y-4">
+        {packageImport && <PackageNotice packageImport={packageImport} />}
+
         {restore && (
           <Alert variant="info" role="status" data-testid="restore-note">
             <AlertDescription>
@@ -224,6 +254,80 @@ export default function SettingChangeSummary({
           </Form>
         </Section>
       </div>
+    </>
+  )
+}
+
+/**
+ * The usulan comes from a package: where and when it was made, that it
+ * waits for Pemilik, and what was left out.
+ */
+function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
+  const t = useT()
+  const { messages } = usePage().props
+  const settingName = useSettingName()
+  const scopeText = useScopeText()
+  const { skipped, createdAt, sourceEnv } = packageImport
+  const source = messages[`setting_packages.summary.source_env.${sourceEnv}`] ?? sourceEnv
+
+  return (
+    <>
+      <Alert variant="info" icon="packages" role="status" data-testid="package-note">
+        <AlertTitle>{t('setting_packages.summary.package_title')}</AlertTitle>
+        <AlertDescription>
+          <p data-testid="package-origin">
+            {t('setting_packages.summary.package_origin_note', {
+              source,
+              date: formatDate(toJakartaDate(createdAt)),
+              time: formatTime(createdAt),
+            })}
+          </p>
+          <p>{t('setting_packages.summary.package_note')}</p>
+        </AlertDescription>
+      </Alert>
+
+      {skipped.length > 0 && (
+        <Section
+          title={t('setting_packages.summary.skipped_title')}
+          description={t('setting_packages.summary.skipped_intro')}
+          actions={
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {t('setting_packages.summary.skipped_count', {
+                count: formatNumber(skipped.length),
+              })}
+            </span>
+          }
+        >
+          <ul className="divide-y" data-testid="package-skipped">
+            {skipped.map((item, index) => {
+              const scope = scopeText(item.scopeLevel, null, item.scopeCode)
+              return (
+                <li
+                  key={`${item.key}-${item.scopeCode ?? ''}-${index}`}
+                  className="py-3 first:pt-0 last:pb-0"
+                >
+                  <p className="font-semibold break-words">{settingName(item.key)}</p>
+                  <p className="text-sm break-words">
+                    {scope.scope}
+                    {scope.code && (
+                      <span className="text-muted-foreground tabular-nums"> · {scope.code}</span>
+                    )}
+                  </p>
+                  <p className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground">
+                    <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+                    <span>
+                      <span className="sr-only">
+                        {t('setting_packages.summary.reason_label')}:{' '}
+                      </span>
+                      {t(`setting_packages.reasons.${item.reason}`)}
+                    </span>
+                  </p>
+                </li>
+              )
+            })}
+          </ul>
+        </Section>
+      )}
     </>
   )
 }

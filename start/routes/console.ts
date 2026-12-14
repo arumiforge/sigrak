@@ -21,6 +21,7 @@ const UsersController = () => import('#controllers/staff/users_controller')
 const SettingsController = () => import('#controllers/staff/settings_controller')
 const IpAllowlistController = () => import('#staff/controllers/ip_allowlist_controller')
 const SettingChangesController = () => import('#controllers/staff/setting_changes_controller')
+const SettingPackagesController = () => import('#controllers/staff/setting_packages_controller')
 
 const id = router.matchers.number()
 const uuid = router.matchers.uuid()
@@ -115,6 +116,16 @@ router
       ])
       .as('setting_changes.restore_request')
       .where('request', id)
+    // Paket pengaturan (RS-73 part f, D-575): export on staging, import on production.
+    router
+      .get('/pengaturan/paket', [SettingPackagesController, 'index'])
+      .as('setting_packages.index')
+    router
+      .post('/pengaturan/paket/ekspor', [SettingPackagesController, 'export'])
+      .as('setting_packages.export')
+    router
+      .post('/pengaturan/paket/impor', [SettingPackagesController, 'import'])
+      .as('setting_packages.import')
     router.get('/persetujuan', [SettingChangesController, 'approvals']).as('approvals.index')
     router
       .post('/persetujuan/setujui', [SettingChangesController, 'approve'])
@@ -137,5 +148,6 @@ router
       'early_access',
       'configuration',
       'settings',
+      'setting_packages',
     ]),
   ])

@@ -5,8 +5,16 @@
   reads html[data-motion] next to prefers-reduced-motion (app.css) and
   inertia/app.tsx keeps it in step on later visits.
 --}}
+{{--
+  The person's theme (Akun > Tampilan, display.theme) lands on <html> the
+  same way: `light` or `dark` as a class, nothing for "device", so the
+  first paint has the right colours; inertia/lib/preferences.ts keeps it
+  in step later. Only those two words are ever written.
+--}}
 @let(display = page && page.props ? page.props.display : null)
-<html lang="id" data-motion="{{ display && display.motion ? display.motion : 'device' }}">
+@let(preferences = page && page.props ? page.props.preferences : null)
+@let(themeClass = preferences && (preferences.theme === 'light' || preferences.theme === 'dark') ? preferences.theme : null)
+<html lang="id" data-motion="{{ display && display.motion ? display.motion : 'device' }}"{{{ themeClass === 'dark' ? ' class="dark"' : themeClass === 'light' ? ' class="light"' : '' }}}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -38,6 +46,15 @@
     @viteReactRefresh({ nonce: cspNonce })
     @vite(['inertia/app.tsx'], { nonce: cspNonce })
     @inertiaHead()
+    {{--
+      Theme colours and radius changed in the console (theme.tokens,
+      D-575): only the values that differ from tokens.css, each checked
+      again as #rrggbb or a plain length when the block is built
+      (app/configuration/shared/theme.ts); nothing for the default theme.
+    --}}
+    @if(themeStyle)
+      <style nonce="{{ cspNonce }}">{{{ themeStyle }}}</style>
+    @end
     {{--
       Scroll-in reveals start hidden in the server HTML (Motion's initial
       state); without JavaScript they show at once.

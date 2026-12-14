@@ -117,6 +117,8 @@ import dragHandleSvg from '~/icons/hugeicons/rounded-stroke/edit-formatting/vert
 import arrowUpSvg from '~/icons/hugeicons/rounded-stroke/arrows-round/arrow-up-02-round.svg?raw'
 import arrowDownSvg from '~/icons/hugeicons/rounded-stroke/arrows-round/arrow-down-02-round.svg?raw'
 import cloudUploadSvg from '~/icons/hugeicons/rounded-stroke/download-upload/cloud-upload.svg?raw'
+import downloadSvg from '~/icons/hugeicons/rounded-stroke/download-upload/download-01.svg?raw'
+import uploadSvg from '~/icons/hugeicons/rounded-stroke/download-upload/upload-01.svg?raw'
 import offlineSvg from '~/icons/hugeicons/rounded-stroke/wifi-signal/wifi-off-02.svg?raw'
 import callSvg from '~/icons/hugeicons/rounded-stroke/communications/call.svg?raw'
 import keyboardSvg from '~/icons/hugeicons/rounded-stroke/devices/keyboard.svg?raw'
@@ -227,6 +229,8 @@ const strokeIcons = {
   'arrow-up': arrowUpSvg,
   'arrow-down': arrowDownSvg,
   'cloud-upload': cloudUploadSvg,
+  'download': downloadSvg,
+  'upload': uploadSvg,
   'offline': offlineSvg,
   'call': callSvg,
   'keyboard': keyboardSvg,

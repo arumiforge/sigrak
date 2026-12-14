@@ -9,6 +9,7 @@ import {
   SETTING_LABELS_NAMESPACE,
   aliasSettingLabels,
 } from '#configuration/labels'
+import { ABILITY_GROUPS, STAFF_ABILITIES } from '#staff/abilities'
 
 /**
  * Checks that keep resources/lang/id complete and plain (design system,
@@ -404,6 +405,15 @@ test.group('Translations: lang/id files', () => {
       }
     }
     assert.deepEqual(problems, [])
+  })
+
+  test('every staff ability and ability group has a label (access matrix)', ({ assert }) => {
+    const { messages } = loadLang()
+    const missing = [
+      ...STAFF_ABILITIES.map((ability) => `staff.abilities.${ability}`),
+      ...Object.keys(ABILITY_GROUPS).map((group) => `staff.ability_groups.${group}`),
+    ].filter((key) => !(key in messages))
+    assert.deepEqual(missing, [])
   })
 
   test('the product name is written "SIGRAK" (D-469)', ({ assert }) => {
