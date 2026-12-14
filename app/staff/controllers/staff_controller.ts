@@ -11,7 +11,14 @@ import {
   staffScopeVersionsOf,
 } from '#configuration/staff_scopes'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
-import { authorizeStaff, hasRole, schoolScopeOf, staffCan } from '../access.js'
+import {
+  authorizeStaff,
+  currentStaff,
+  hasRole,
+  schoolScopeOf,
+  staffCan,
+  StaffForbiddenException,
+} from '../access.js'
 import {
   requiresTwoFactor,
   twoFactorEnabled,
@@ -69,6 +76,14 @@ async function schoolsById(ids: number[]) {
       { id: Number(row.id), name: row.name, npsn: row.npsn },
     ])
   )
+}
+
+/** The form field a refused staff change belongs to. */
+function refusedField(error: StaffChangeRefusedException) {
+  if (error.reason === 'email_taken') return 'email'
+  if (error.reason === 'scope_levels') return 'levels'
+  if (error.reason === 'scope_fields') return 'fields'
+  return 'role'
 }
 
 const scopeInput = (input: {
@@ -231,8 +246,12 @@ export default class StaffController {
       return ctx.response.redirect().toPath(`/staf/${created.id}`)
     } catch (error) {
       if (error instanceof StaffChangeRefusedException) {
-        const field = error.reason === 'email_taken' ? 'email' : 'role'
-        return backWithFieldError(ctx, '/staf', field, ctx.i18n.t(`staff.errors.${error.reason}`))
+        return backWithFieldError(
+          ctx,
+          '/staf',
+          refusedField(error),
+          ctx.i18n.t(`staff.errors.${error.reason}`)
+        )
       }
       throw error
     }
@@ -305,10 +324,15 @@ export default class StaffController {
 
   /**
    * Regions (any level) and schools for the scope picker, as JSON.
-   * Reference data and school names only; ability `staff.manage`.
+   * Reference data and school names only; ability `staff.manage` or
+   * `access.manage`.
    */
   async scopeOptions(ctx: HttpContext) {
-    await authorizeStaff(ctx, 'staff.manage')
+    // Granting a role (`staff.manage`) and editing a scope (`access.manage`) both pick places (D-578).
+    const actor = await currentStaff(ctx)
+    if (!staffCan(actor, 'staff.manage') && !staffCan(actor, 'access.manage')) {
+      throw new StaffForbiddenException()
+    }
     const { wilayah, sekolah } = await ctx.request.validateUsing(scopeSearchValidator, {
       data: ctx.request.qs(),
     })
@@ -402,7 +426,12 @@ export default class StaffController {
       ctx.session.flash('success', await work(id))
     } catch (error) {
       if (!(error instanceof StaffChangeRefusedException)) throw error
-      ctx.session.flash('error', ctx.i18n.t(`staff.errors.${error.reason}`))
+      const message = ctx.i18n.t(`staff.errors.${error.reason}`)
+      // A level or field not offered is the scope field's error (grant); the others a flash.
+      if (error.reason === 'scope_levels' || error.reason === 'scope_fields') {
+        return backWithFieldError(ctx, back, refusedField(error), message)
+      }
+      ctx.session.flash('error', message)
     }
     return ctx.response.redirect().toPath(back)
   }

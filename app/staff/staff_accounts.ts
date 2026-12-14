@@ -45,7 +45,16 @@ export class StaffChangeRefusedException extends Exception {
   static code = 'E_STAFF_CHANGE_REFUSED'
 
   /** Lang key under `staff.errors.*` the page shows. */
-  constructor(readonly reason: 'self' | 'last_owner' | 'high_role' | 'email_taken' | 'role_held') {
+  constructor(
+    readonly reason:
+      | 'self'
+      | 'last_owner'
+      | 'high_role'
+      | 'email_taken'
+      | 'role_held'
+      | 'scope_levels'
+      | 'scope_fields'
+  ) {
     super(`Staff change refused: ${reason}`)
   }
 }
@@ -119,7 +128,8 @@ const uniqueNumbers = (values: number[] | undefined) =>
  * school ids that exist, levels from `staff.scope_levels` and fields
  * from `staff.scope_fields` (D-580). A level or field taken off those
  * lists stays when the assignment already holds it (`held`), until a
- * change leaves it out.
+ * change leaves it out; any other level or field is refused
+ * (`scope_levels`, `scope_fields`).
  */
 export async function cleanScope(
   role: StaffRole,
@@ -143,20 +153,22 @@ export async function cleanScope(
     const found = await client.from('schools').whereIn('id', schoolIds).select('id')
     schoolIds = found.map((row: { id: number }) => Number(row.id)).sort((a, b) => a - b)
   }
+  // A level or field neither offered nor held is refused, never dropped: dropping the
+  // last one would turn "only X" into "everything" (D-580).
   const offered = rule.levels ? await scopeLevelOptions(client) : []
   const levels = rule.levels
-    ? (SCHOOL_LEVELS.filter(
-        (level) =>
-          input.levels?.includes(level) && (offered.includes(level) || held?.levels.includes(level))
-      ) as SchoolLevel[])
+    ? (SCHOOL_LEVELS.filter((level) => input.levels?.includes(level)) as SchoolLevel[])
     : []
+  if (levels.some((level) => !offered.includes(level) && !held?.levels.includes(level))) {
+    throw new StaffChangeRefusedException('scope_levels')
+  }
   const listed = rule.fields ? await scopeFieldOptions(client) : []
   const fields = rule.fields
-    ? (SCOPE_FIELDS.filter(
-        (field) =>
-          input.fields?.includes(field) && (listed.includes(field) || held?.fields.includes(field))
-      ) as ScopeField[])
+    ? (SCOPE_FIELDS.filter((field) => input.fields?.includes(field)) as ScopeField[])
     : []
+  if (fields.some((field) => !listed.includes(field) && !held?.fields.includes(field))) {
+    throw new StaffChangeRefusedException('scope_fields')
+  }
   return { regionIds, schoolIds, levels, fields }
 }
 

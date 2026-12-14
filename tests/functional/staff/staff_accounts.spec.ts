@@ -31,6 +31,7 @@ import {
   visit,
 } from '#tests/helpers'
 import { fakeMail, inertiaPage, postForm, signIn, tokenOf, type Session } from '#tests/accounts'
+import { setGlobalSetting } from '#tests/settings'
 
 /**
  * Staf, Log aktivitas and Peran (R2-01): creating staff with a
@@ -394,6 +395,83 @@ test.group('Staff | accounts, roles and guards', (group) => {
     ).withInertia()
     assert.isTrue(second.inertiaProps.valid)
     assert.lengthOf(await actionsWhere('action', 'staff.link_resend'), 2)
+  })
+
+  test('a grant naming a level or field not offered is refused on the field', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['support'])
+    // Default `staff.scope_levels`: SD and MI; SMP is not offered yet (D-619).
+    await assert.rejects(
+      () => grantRole(admin, member.id, 'content', { levels: ['smp'] }),
+      /scope_levels/
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+
+    const session = await signIn(client, 'admin', admin.email)
+    const page = `/staf/${member.id}`
+    const refused = await postForm(
+      client,
+      session,
+      `${page}/peran`,
+      { 'role': 'content', 'levels[0]': 'smp' },
+      page
+    )
+    assert.equal(refused.response.header('location'), page)
+    const shown = await inertiaPage(client, refused.session, page)
+    assert.equal(
+      shown.inertiaProps.errors.levels,
+      'Ada jenjang yang tidak bisa dipilih. Pilih jenjang dari daftar yang tersedia.'
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+
+    await setGlobalSetting('staff.scope_fields', ['mathematics'])
+    await assert.rejects(
+      () => grantRole(admin, member.id, 'validator', { fields: ['islamic'] }),
+      /scope_fields/
+    )
+    await grantRole(admin, member.id, 'validator', { levels: ['mi'], fields: ['mathematics'] })
+    assert.deepEqual(await rolesFromDb(member), ['support', 'validator'])
+  })
+
+  test('the scope picker answers staff.manage or access.manage holders only', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    await testRegions()
+    const path = '/staf/pilihan-cakupan?wilayah=Uji'
+    const support = await createStaff(['support'])
+    const session = await signIn(client, 'admin', support.email)
+    assert.equal(await statusOf(client, session, path), 403)
+
+    // A matrix that gives Support access.manage (the scope dialog's power) but not staff.manage.
+    cleanup(async () => {
+      powerMatrix.reset()
+      await db.connection('owner').from('role_powers').where('role', 'support').delete()
+    })
+    await db
+      .connection('owner')
+      .table('role_powers')
+      .insert({
+        role: 'support',
+        ability: 'access.manage',
+        granted: true,
+        version: 1,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      .onConflict(['role', 'ability'])
+      .merge(['granted'])
+    await powerMatrix.reload()
+    const response = await get(client, session, path)
+    assert.equal(response.status(), 200)
+    assert.include(
+      response.body().regions.map((region: { name: string }) => region.name),
+      'Uji'
+    )
   })
 
   test('only staff.view and staff.manage holders open and change Staf', async ({

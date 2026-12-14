@@ -520,7 +520,9 @@
     "last_owner": "Harus tetap ada satu Pemilik aktif yang memakai verifikasi dua langkah. Tambahkan dulu Pemilik lain yang sudah memakainya.",
     "high_role": "Hanya Pemilik yang bisa memberi, mencabut, atau mengubah peran Pemilik dan Admin.",
     "email_taken": "Email ini sudah dipakai akun staf lain.",
-    "role_held": "Staf ini sudah punya peran itu."
+    "role_held": "Staf ini sudah punya peran itu.",
+    "scope_levels": "Ada jenjang yang tidak bisa dipilih. Pilih jenjang dari daftar yang tersedia.",
+    "scope_fields": "Ada bidang yang tidak bisa dipilih. Pilih bidang dari daftar yang tersedia."
   },
   "toasts": {
     "created": "Akun dibuat. Tautan kata sandi sudah dikirim ke {email}.",
@@ -543,5 +545,14 @@
     "action": "Buat kata sandi",
     "expires": "Tautan ini hanya bisa dipakai sekali, sampai {expires_at} WIB.",
     "ignore": "Kalau Anda tidak merasa bergabung dengan Tim SIGRAK, abaikan email ini."
+  },
+  "scope_history": {
+    "eyebrow": "Riwayat versi",
+    "title": "Riwayat cakupan staf",
+    "intro": "Setiap perubahan cakupan staf yang sudah berlaku. Pilih Pulihkan untuk mengusulkan cakupan lama lagi.",
+    "filter": "Cakupan staf",
+    "all": "Semua cakupan staf",
+    "column": "Cakupan staf",
+    "caption": "Riwayat versi cakupan staf, terbaru di atas"
   }
 }

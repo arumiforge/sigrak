@@ -15,7 +15,7 @@ import {
   phasesOf,
 } from '#levels/level_service'
 import { SCHOOL_LEVELS } from '#levels/school_levels'
-import { scopeValidator } from '#staff/validators'
+import { scopeChangeValidator } from '#staff/validators'
 import { createStaff, setStaffRoles } from '#tests/helpers'
 import { levelRows } from '#tests/levels'
 import { addItems, createPackage, keys, layerFixtures, resolveFor } from '#tests/layers'
@@ -266,8 +266,8 @@ test.group('Levels | reference', (group) => {
   test('an unknown level in a staff scope is refused by the form and the database', async ({
     assert,
   }) => {
-    await assert.rejects(() => scopeValidator.validate({ levels: ['sma'] }))
-    const valid = await scopeValidator.validate({ levels: ['smp', 'mi'] })
+    await assert.rejects(() => scopeChangeValidator.validate({ levels: ['sma'] }))
+    const valid = await scopeChangeValidator.validate({ levels: ['smp', 'mi'] })
     assert.deepEqual(valid.levels, ['smp', 'mi'])
 
     const staff = await createStaff(['content'])

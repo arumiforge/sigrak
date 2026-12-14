@@ -954,11 +954,10 @@ async function staffScopeSummaryItems(
   for (const input of inputs) {
     const state = states.get(input.key)
     if (!state?.scope) throw new ChangeRefusedException('role_gone', input.key)
-    cleaned.push({
-      input,
-      state,
-      next: await cleanedScopeFor(client, input.role, input.scope, state.scope),
-    })
+    const next = await cleanedScopeFor(client, input.role, input.scope, state.scope)
+    // A level or field neither offered nor held: refused, never dropped (D-580).
+    if (!next) throw new ChangeRefusedException('invalid_value', input.key)
+    cleaned.push({ input, state, next })
   }
   const name = await staffScopeNamer(
     client,
@@ -1550,6 +1549,7 @@ async function insertStaffScopeItem(
     throw new ChangeRefusedException('changed_meanwhile', input.key)
   }
   const next = await cleanedScopeFor(client, input.role, input.scope, scope)
+  if (!next) throw new ChangeRefusedException('invalid_value', input.key)
   await client.table('setting_change_items').insert({
     change_request_id: requestId,
     subject_kind: 'staff_scope',
@@ -1856,6 +1856,13 @@ async function applyRequest(
         normalScope(item.new_value as never),
         scope
       )
+      // Cleaned again, the scope must still be the one Pemilik approved: a level taken off
+      // `staff.scope_levels`, or a region or school gone meanwhile (an emptied list would
+      // mean "everything"), closes it as stale instead (D-580).
+      if (!to || !sameScope(to, item.new_value as never)) {
+        await closeRequest(client, requestId, 'stale', null)
+        return 'stale'
+      }
       versions.push({
         columns: item,
         key: item.subject_key,

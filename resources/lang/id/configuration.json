@@ -176,7 +176,7 @@
     "owner_column": "Wewenang Pemilik tidak bisa diubah.",
     "own_role": "Anda tidak bisa mengubah wewenang peran Anda sendiri. Minta Pemilik.",
     "power_floor": "Semua peran harus tetap bisa melihat halaman Peran.",
-    "own_account": "Anda tidak bisa mengubah cakupan akun Anda sendiri. Minta Pemilik.",
+    "own_account": "Anda tidak bisa mengubah cakupan akun Anda sendiri.",
     "owner_account": "Hanya Pemilik yang bisa mengubah cakupan akun Pemilik.",
     "high_account": "Anda tidak punya izin untuk mengubah cakupan akun dengan peran tinggi.",
     "role_gone": "Akun ini sudah tidak memegang peran tersebut."

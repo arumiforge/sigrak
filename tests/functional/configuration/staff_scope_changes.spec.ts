@@ -129,7 +129,8 @@ test.group('Configuration | staff scopes, change flow', (group) => {
       staffName: 'Validator Uji',
       role: 'validator',
       scope: {
-        regions: [{ id: regency.id, name: 'Uji' }],
+        // Kind and parent, for "Kabupaten Uji, Jawa Tengah".
+        regions: [{ id: regency.id, name: 'Uji', kind: 'kabupaten', parentName: 'Jawa Tengah' }],
         schools: [],
         levels: ['mi'],
         fields: ['islamic'],
@@ -357,6 +358,41 @@ test.group('Configuration | staff scopes, change flow', (group) => {
     assert.include(await requestNote(second.requestId), 'Pemilik')
   })
 
+  test('on apply: a level taken off staff.scope_levels while it waits makes it stale', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['validator'])
+    // "Only MI" was asked for and is what Pemilik sees.
+    const sent = await propose(staffOf(admin), [
+      scopeChange(member, 'validator', { levels: ['mi'] }),
+    ])
+    assert.equal(sent.status, 'pending_owner')
+    await setGlobalSetting('staff.scope_levels', ['sd'])
+    const [stale] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    // Never applied as an empty list ("every level").
+    assert.equal(stale.status, 'stale')
+    const kept = (await assignment(member, 'validator'))!
+    assert.deepEqual([kept.levels, kept.scope_version], [[], 0])
+
+    // A region gone meanwhile: the list would empty, so it goes stale too.
+    const { district } = await testRegions()
+    const area = await propose(staffOf(admin), [
+      scopeChange(member, 'validator', { regionIds: [district.id] }),
+    ])
+    await db.connection('owner').from('regions').where('id', district.id).delete()
+    const [gone] = await decideAsOwner(owner, [area.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(gone.status, 'stale')
+    assert.deepEqual((await assignment(member, 'validator'))!.region_ids, [])
+  })
+
   test('the settings limit levels and fields; held ones stay until edited', async ({ assert }) => {
     const owner = await createStaff(['owner'])
     const member = await createStaff(['validator'], { levels: ['mi'], fields: ['islamic'] })
@@ -365,23 +401,50 @@ test.group('Configuration | staff scopes, change flow', (group) => {
     const summary = await summarize(staffOf(owner), [
       scopeChange(member, 'validator', {
         levels: ['sd', 'mi'],
-        fields: ['mathematics', 'islamic', 'science_social'],
+        fields: ['mathematics', 'islamic'],
       }),
     ])
-    // `mi` and `islamic` are held, so they stay; `science_social` is not offered.
+    // `mi` and `islamic` are held, so they stay.
     assert.deepEqual(summary.items[0].next, {
       regionIds: [],
       schoolIds: [],
       levels: ['sd', 'mi'],
       fields: ['mathematics', 'islamic'],
     })
+    // A field neither offered nor held is refused, never dropped.
+    assert.equal(
+      await refusal(
+        summarize(staffOf(owner), [
+          scopeChange(member, 'validator', { fields: ['mathematics', 'science_social'] }),
+        ])
+      ),
+      'invalid_value'
+    )
+    // For an account that holds neither, "only MI" or "only Islamic" would become "everything".
     const other = await createStaff(['validator'])
+    const admin = await createStaff(['admin'])
+    for (const scope of [{ levels: ['mi'] }, { fields: ['islamic'] }]) {
+      assert.equal(
+        await refusal(summarize(staffOf(owner), [scopeChange(other, 'validator', scope)])),
+        'invalid_value',
+        JSON.stringify(scope)
+      )
+      assert.equal(
+        await refusal(propose(staffOf(admin), [scopeChange(other, 'validator', scope)])),
+        'invalid_value',
+        JSON.stringify(scope)
+      )
+    }
     const fresh = await summarize(staffOf(owner), [
-      scopeChange(other, 'validator', { levels: ['sd', 'mi'], fields: ['islamic', 'mathematics'] }),
+      scopeChange(other, 'validator', { levels: ['sd'], fields: ['mathematics'] }),
     ])
     assert.deepEqual(
       [fresh.items[0].staffScope?.scope.levels, fresh.items[0].staffScope?.scope.fields],
       [['sd'], ['mathematics']]
+    )
+    assert.lengthOf(
+      await db.connection('owner').from('setting_change_items').where('is_open', true),
+      0
     )
   })
 })
@@ -414,7 +477,9 @@ test.group('Staff | scope on the Staf page', (group) => {
     assert.isTrue(props.can.scope)
     assert.deepEqual(props.levelOptions, ['sd', 'mi'])
     const validator = props.assignments.find((row) => row.role === 'validator')!
-    assert.deepEqual(validator.pending?.scope.regions, [{ id: regency.id, name: 'Uji' }])
+    assert.deepEqual(validator.pending?.scope.regions, [
+      { id: regency.id, name: 'Uji', kind: 'kabupaten', parentName: 'Jawa Tengah' },
+    ])
     assert.deepEqual(
       [validator.editable, validator.lockReason, validator.scopeVersion],
       [true, null, 0]

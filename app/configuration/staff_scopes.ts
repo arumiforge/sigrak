@@ -1,7 +1,7 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type StaffUser from '#models/staff_user'
 import { hasRole, staffCan } from '#staff/access'
-import { cleanScope, type ScopeInput } from '#staff/staff_accounts'
+import { cleanScope, StaffChangeRefusedException, type ScopeInput } from '#staff/staff_accounts'
 import {
   HIGH_ROLES,
   isStaffRole,
@@ -320,14 +320,21 @@ export async function staffScopeVersionsOf(
 /**
  * The scope to store for an assignment: `cleanScope` with the settings
  * of D-580, keeping the levels and fields the assignment already holds.
+ * Null when it names a level or field neither offered nor held (the
+ * change flow refuses it as `invalid_value`, or closes a waiting one).
  */
 export async function cleanedScopeFor(
   client: QueryClientContract,
   role: StaffRole,
   scope: ScopeInput,
   held: StaffScopeValue | null
-): Promise<StaffScopeValue> {
-  return normalScope(await cleanScope(role, scope, client, held ?? undefined))
+): Promise<StaffScopeValue | null> {
+  try {
+    return normalScope(await cleanScope(role, scope, client, held ?? undefined))
+  } catch (error) {
+    if (error instanceof StaffChangeRefusedException) return null
+    throw error
+  }
 }
 
 /**
@@ -395,8 +402,15 @@ export interface NamedRef {
   name: string
 }
 
+/** A region with what its label needs ("Kabupaten Kudus, Jawa Tengah"), as the scope picker's. */
+export interface NamedRegion extends NamedRef {
+  /** `province`, `kabupaten`, `kota` or `district`; null for a region deleted since. */
+  kind: string | null
+  parentName: string | null
+}
+
 export interface NamedScope {
-  regions: NamedRef[]
+  regions: NamedRegion[]
   schools: NamedRef[]
   levels: string[]
   fields: string[]
@@ -415,7 +429,8 @@ export interface StaffScopeView {
 
 /**
  * Names for many scope items in one batch: the staff members, regions
- * and schools they name, three queries per list. Returns a function
+ * (with kind and parent, for "Kabupaten Kudus, Jawa Tengah") and schools
+ * they name, three queries per list. Returns a function
  * that builds each item's `staffScope`.
  */
 export async function staffScopeNamer(
@@ -445,8 +460,24 @@ export async function staffScopeNamer(
         >)
       : Promise.resolve([]),
     regionIds.length > 0
-      ? (client.from('regions').whereIn('id', regionIds).select('id', 'name') as Promise<
-          { id: number; name: string }[]
+      ? (client
+          .from('regions as r')
+          .leftJoin('regions as p', 'p.id', 'r.parent_id')
+          .whereIn('r.id', regionIds)
+          .select(
+            'r.id',
+            'r.name',
+            'r.level',
+            'r.regency_kind',
+            'p.name as parent_name'
+          ) as Promise<
+          {
+            id: number
+            name: string
+            level: string
+            regency_kind: string | null
+            parent_name: string | null
+          }[]
         >)
       : Promise.resolve([]),
     schoolIds.length > 0
@@ -456,14 +487,27 @@ export async function staffScopeNamer(
       : Promise.resolve([]),
   ])
   const staffNames = new Map(staff.map((row) => [Number(row.id), row.name]))
-  const regionNames = new Map(regions.map((row) => [Number(row.id), row.name]))
+  const regionViews = new Map(
+    regions.map((row) => [
+      Number(row.id),
+      {
+        name: row.name,
+        // A regency is a kabupaten or a kota (as the scope picker's `regionView`).
+        kind: row.level === 'regency' ? (row.regency_kind ?? 'kabupaten') : row.level,
+        parentName: row.parent_name,
+      },
+    ])
+  )
   const schoolNames = new Map(schools.map((row) => [Number(row.id), row.name]))
   const named = (value: unknown): NamedScope | null => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
     const scope = normalScope(value as ScopeInput)
     // A place deleted since keeps its id, named "#<id>".
     return {
-      regions: scope.regionIds.map((id) => ({ id, name: regionNames.get(id) ?? `#${id}` })),
+      regions: scope.regionIds.map((id) => {
+        const region = regionViews.get(id)
+        return region ? { id, ...region } : { id, name: `#${id}`, kind: null, parentName: null }
+      }),
       schools: scope.schoolIds.map((id) => ({ id, name: schoolNames.get(id) ?? `#${id}` })),
       levels: scope.levels,
       fields: scope.fields,
