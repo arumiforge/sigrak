@@ -5,8 +5,8 @@ import { IconBox } from '~/components/patterns/icon_box'
 import { CATEGORY_TONES } from '~/components/patterns/icon_box_tones'
 import { PageHero } from '~/components/marketing/page_hero'
 import { PublicHead } from '~/components/marketing/public_head'
-import { shipped, type ShippedFeature } from '~/components/marketing/ship_status'
-import { usePrices } from '~/components/marketing/site'
+import type { ShippedFeature } from '~/components/marketing/ship_status'
+import { usePrices, useShipped } from '~/components/marketing/site'
 import type { AddOn } from '~/components/public_tools/price_quote'
 import { useT } from '~/lib/i18n'
 
@@ -165,6 +165,7 @@ const upcoming = ['student_book', 'parents', 'fees', 'meals', 'library'] as cons
 export default function Features() {
   const t = useT()
   const { addOns } = usePrices()
+  const isShipped = useShipped()
 
   return (
     <>
@@ -261,7 +262,7 @@ export default function Features() {
                     <Reveal key={entry.key} index={index} className="space-y-1">
                       <dt className="flex flex-wrap items-center gap-2 font-bold">
                         {t(`marketing.features.names.${entry.key}`)}
-                        {!shipped[entry.key] && <Tag>{t('marketing.site.soon')}</Tag>}
+                        {!isShipped(entry.key) && <Tag>{t('marketing.site.soon')}</Tag>}
                         {entry.addOn && addOns.includes(entry.addOn) && (
                           <Tag tone="info" href="/harga#fitur-tambahan">
                             {t('marketing.site.add_on')}:{' '}

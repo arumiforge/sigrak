@@ -253,6 +253,12 @@ export async function consoleHistory(
   })
 }
 
+/** What a version changes: a setting key, or a switch key (`subject: 'feature'`). */
+export interface RestoreSubject {
+  subject?: 'feature'
+  key: string
+}
+
 /**
  * The change inputs that bring back one version (`versionId`) or every
  * version one change request wrote (`requestId`, "pulihkan seluruh
@@ -262,10 +268,16 @@ export async function consoleHistory(
  * school's rows (RLS); `checkItem` refuses any other target when the
  * usulan is made. Returns the inputs and the version the restore
  * records (`restoreOf`).
+ *
+ * `checkSubjects` runs on the versions' subjects (the switch key without
+ * its target) before anything else is checked, also with none found; it
+ * throws to refuse, so a caller without the power learns nothing from
+ * `restore_unavailable` (RS-74 review).
  */
 export async function restoreInputs(
   proposer: Proposer,
-  ref: { versionId: number } | { requestId: number }
+  ref: { versionId: number } | { requestId: number },
+  checkSubjects?: (subjects: RestoreSubject[]) => void
 ): Promise<{ inputs: AnyChangeInput[]; restoreOf: number }> {
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const rows = await clientFor(proposer, async (client) => {
@@ -281,6 +293,13 @@ export async function restoreInputs(
     if (proposer.kind === 'school') query.where({ level: 'school', school_id: proposer.schoolId })
     return (await query) as VersionRow[]
   })
+  checkSubjects?.(
+    rows.map((row) =>
+      row.subject_kind === 'feature'
+        ? { subject: 'feature' as const, key: row.subject_key.split(':')[0] }
+        : { key: row.subject_key }
+    )
+  )
   if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
   const inputs: AnyChangeInput[] = []
   for (const row of rows) {

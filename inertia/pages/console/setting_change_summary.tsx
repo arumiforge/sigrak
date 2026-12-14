@@ -79,6 +79,7 @@ type SkipReason =
   | 'invalid_value'
   | 'no_change'
   | 'locked_above'
+  | 'already_open'
 
 /** The usulan was built from an imported setting package (RS-73 part f). */
 type PackageImport = {
@@ -142,7 +143,13 @@ export default function SettingChangeSummary({
           </Alert>
         )}
 
-        <Section title={t('configuration.summary.setting')}>
+        <Section
+          title={
+            items.length > 0 && items.every((item) => item.subject === 'feature')
+              ? t('configuration.summary.feature_items')
+              : t('configuration.summary.setting')
+          }
+        >
           <ul className="divide-y">
             {items.map((item, index) => (
               <ChangeRow
@@ -158,10 +165,13 @@ export default function SettingChangeSummary({
                 locked={item.locked}
                 notes={
                   <>
-                    <p>
-                      {t('configuration.summary.source')}:{' '}
-                      {t(`configuration.source.${sourceKey(item.source)}`)}
-                    </p>
+                    {/* A switch target holds its own value; where it came from says nothing more. */}
+                    {item.subject !== 'feature' && (
+                      <p>
+                        {t('configuration.summary.source')}:{' '}
+                        {t(`configuration.source.${sourceKey(item.source)}`)}
+                      </p>
+                    )}
                     {item.schools > 0 && (
                       <p>
                         {t(

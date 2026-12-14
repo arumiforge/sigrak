@@ -22,6 +22,7 @@ export const controllers = {
     Teachers: () => import('#controllers/school/teachers_controller'),
   },
   staff: {
+    Features: () => import('#controllers/staff/features_controller'),
     Home: () => import('#controllers/staff/home_controller'),
     Schools: () => import('#controllers/staff/schools_controller'),
     Session: () => import('#controllers/staff/session_controller'),

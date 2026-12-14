@@ -3,6 +3,7 @@
     "title": "Ringkasan perubahan",
     "intro": "Periksa perubahan ini sebelum disimpan.",
     "setting": "Pengaturan",
+    "feature_items": "Sakelar fitur",
     "scope": "Berlaku untuk",
     "current": "Sekarang",
     "next": "Menjadi",
@@ -62,6 +63,8 @@
   "value": {
     "on": "Aktif",
     "off": "Nonaktif",
+    "feature_off": "Mati",
+    "feature_unset": "Tidak diatur",
     "days": "{count} hari",
     "empty": "Kosong",
     "secret_set": "Tersimpan",
@@ -140,7 +143,9 @@
     "draft_expired": "Perubahan yang belum dikonfirmasi sudah kedaluwarsa. Isi formulirnya lagi.",
     "scheduled": "Perubahan disimpan dan akan berlaku pada waktu yang Anda pilih.",
     "scheduled_approved": "{count} perubahan disetujui dan akan berlaku sesuai jadwal.",
-    "schedule_cancelled": "Jadwal perubahan dibatalkan. Nilai pengaturan tidak berubah."
+    "schedule_cancelled": "Jadwal perubahan dibatalkan. Nilai pengaturan tidak berubah.",
+    "emergency_applied": "Fitur dimatikan untuk semua sekolah dan dikunci.",
+    "emergency_sent": "Permintaan mematikan fitur dikirim ke pemilik sebagai usulan mendesak."
   },
   "refused": {
     "changed_meanwhile": "Pengaturan ini baru saja diubah orang lain. Muat ulang halaman, lalu coba lagi.",

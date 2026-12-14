@@ -64,3 +64,11 @@ export const paletteSearchThrottle = perAccount(
 export const recentItemsThrottle = perAccount('recent_items', 'limits.recent_items_per_account')
 
 export const tableViewsThrottle = perAccount('table_views', 'limits.table_views_per_account')
+
+/**
+ * The live count of Sakelar fitur (`/sakelar-fitur/:name/hitung`, RS-74
+ * review): each call evaluates the switch over every school in the
+ * staff member's area, so it is limited per account (D-479); the page
+ * debounces its calls.
+ */
+export const featureCountThrottle = perAccount('feature_count', 'limits.feature_count_per_account')

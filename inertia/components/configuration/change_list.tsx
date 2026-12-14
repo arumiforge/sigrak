@@ -213,12 +213,18 @@ export function ChangeRow({
   const t = useT()
   const formatByKind = useFormatValue()
   const rollout = featureTarget?.kind === 'rollout'
+  const switchItem = subject === 'feature'
+  // A switch target reads like the Sakelar fitur page: Aktif, Mati, Tidak diatur.
   const format = (value: SettingValue | null, kind?: string) =>
     rollout && typeof value === 'number'
       ? t('configuration.value.percent', { count: formatNumber(value) })
-      : formatValue
-        ? formatValue(value)
-        : formatByKind(value, kind)
+      : switchItem && (value === null || value === undefined)
+        ? t('configuration.value.feature_unset')
+        : switchItem && value === false
+          ? t('configuration.value.feature_off')
+          : formatValue
+            ? formatValue(value)
+            : formatByKind(value, kind)
   const label = useItemLabel()
   const targetText = useTargetText()
   const feature = subject === 'feature'

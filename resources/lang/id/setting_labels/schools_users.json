@@ -132,6 +132,10 @@
       "label": "Batas simpan tampilan tabel",
       "help": "Jumlah permintaan tampilan tabel tersimpan per menit untuk satu akun."
     },
+    "feature_count_per_account": {
+      "label": "Batas hitung sakelar fitur",
+      "help": "Jumlah hitungan sekolah di halaman Sakelar fitur per menit untuk satu akun."
+    },
     "error_relay_per_ip": {
       "label": "Batas laporan galat peramban per alamat IP",
       "help": "Jumlah laporan galat dari peramban per menit dari satu alamat IP."

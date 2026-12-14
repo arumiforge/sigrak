@@ -227,6 +227,13 @@ export const schoolsUsersEntries: SettingEntry[] = [
   },
   {
     ...staffSetting,
+    key: 'limits.feature_count_per_account',
+    type: { kind: 'positive_count' },
+    // RS-74 review, D-479: the live count of Sakelar fitur; the page debounces its calls.
+    default: 60,
+  },
+  {
+    ...staffSetting,
     key: 'limits.error_relay_per_ip',
     type: { kind: 'positive_count' },
     // The browser error relay (D-479 flood brake).

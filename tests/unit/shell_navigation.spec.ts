@@ -7,7 +7,15 @@ import {
 } from '#configuration/registry/appearance'
 import { defaultOf } from '#configuration/types'
 
-type NavItem = { key: string; href: string; label: string; icon: string; section?: string }
+type NavItem = {
+  key: string
+  href: string
+  label: string
+  icon: string
+  section?: string
+  feature?: string
+}
+type Flags = Partial<Record<string, boolean>>
 type Crumb = { label: string; href?: string }
 
 /**
@@ -22,8 +30,12 @@ const navigation = (await import(modulePath)) as {
     pageTitle: string | null,
     translate: (key: string) => string
   ) => Crumb[]
-  appNavFor: (role: string | null, menus?: Record<string, string[]>) => NavItem[]
-  consoleNav: (abilities?: readonly string[], sections?: Record<string, string[]>) => NavItem[]
+  appNavFor: (role: string | null, menus?: Record<string, string[]>, features?: Flags) => NavItem[]
+  consoleNav: (
+    abilities?: readonly string[],
+    sections?: Record<string, string[]>,
+    features?: Flags
+  ) => NavItem[]
   CONSOLE_SECTIONS: readonly string[]
 }
 const { crumbsFor } = navigation
@@ -139,5 +151,45 @@ test.group('Shell menus from the settings (nav.*, RS-73)', () => {
         ['forum', 'nav.sections.console_content'],
       ]
     )
+  })
+})
+
+test.group('Shell menus and feature switches (RS-74, D-577)', () => {
+  const every = { includes: () => true } as unknown as string[]
+  const allSections = () => ({ schools: [...CONSOLE_NAV_ITEMS, 'features'] })
+
+  test('Sakelar fitur is a console item for features.view', ({ assert }) => {
+    const item = navigation
+      .consoleNav(['features.view'], allSections())
+      .find((entry) => entry.key === 'features')
+    assert.equal(item?.href, '/sakelar-fitur')
+    assert.equal(item?.label, 'nav.console.features')
+    assert.isUndefined(
+      navigation.consoleNav(['settings.view'], allSections()).find((e) => e.key === 'features')
+    )
+  })
+
+  test('an item whose switch is off is dropped; on or missing keeps it', ({ assert }) => {
+    const keys = (features?: Flags) =>
+      navigation.consoleNav(every, allSections(), features).map((item) => item.key)
+    assert.include(keys(), 'map_trial')
+    assert.include(keys({ 'features.map_trial': true }), 'map_trial')
+    assert.include(keys({}), 'map_trial')
+    assert.notInclude(keys({ 'features.map_trial': false }), 'map_trial')
+    // Items without a switch never depend on the map.
+    assert.include(keys({ 'features.map_trial': false }), 'features')
+  })
+
+  test('app menus follow the same rule', ({ assert }) => {
+    const menus = { operator: [...APP_NAV_ITEMS] }
+    const gated = navigation
+      .appNavFor('operator', menus)
+      .filter((item) => item.feature)
+      .map((item) => item.feature as string)
+    const off = Object.fromEntries(gated.map((key) => [key, false]))
+    const shown = navigation.appNavFor('operator', menus, off).map((item) => item.key)
+    for (const item of navigation.appNavFor('operator', menus)) {
+      assert.equal(shown.includes(item.key), !item.feature, item.key)
+    }
   })
 })

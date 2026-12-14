@@ -1,8 +1,11 @@
 /**
  * Which features named on the public site have shipped
  * (docs/drafts/marketing-site/README.md "Before launch: ship check"):
- * a claim whose slice has not shipped carries "Segera hadir". Flip an
- * entry to `true` in the same PR that ships its slice. State on
+ * a claim whose slice has not shipped carries "Segera hadir". Since
+ * RS-74 (D-577) the answer is the `site.shipped` setting, changed on
+ * Sakelar fitur > Situs publik and sent in the `site` prop (`useShipped`
+ * of site.ts); this list is the type of its keys and the fallback for a
+ * feature the prop does not name. State on
  * 2026-11-30: slice 1 (foundation: accounts and invitations, school
  * year, classes, timetable, calendar, curriculum) is in; the content
  * core and later slices are not.

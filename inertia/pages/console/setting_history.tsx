@@ -1,8 +1,12 @@
 import { Form, Link, usePage } from '@inertiajs/react'
+import { useState } from 'react'
 import {
   useFormatValue,
   useFormatWhen,
-  useSettingLabel,
+  useItemLabel,
+  useTargetText,
+  type FeatureTarget,
+  type ItemSubject,
   type SettingValue,
 } from '~/components/configuration/change_list'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
@@ -11,6 +15,7 @@ import { EmptyState } from '~/components/patterns/empty_state'
 import { FormField, controlClass } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
 import { Button } from '~/components/ui/button'
+import { historyHref } from '~/components/configuration/feature_draft'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 
@@ -20,8 +25,15 @@ type Level = 'global' | 'province' | 'regency' | 'district' | 'school'
 type Version = {
   id: number
   key: string
-  /** The audit key (`trial.default_days @ global`); the page shows `settings.<key>.label`. */
+  /**
+   * The audit key (`trial.default_days @ global`); the page shows
+   * `settings.<key>.label`, or `features.<name>.label` for a switch.
+   */
   label: string
+  /** A setting or a switch target (RS-74, D-577); missing means a setting. */
+  subject?: ItemSubject
+  /** A switch version's target (`subject: 'feature'`), else null. */
+  featureTarget?: FeatureTarget | null
   target: { level: Level | string; schoolId?: number; regionId?: number }
   scopeName: string | null
   version: number
@@ -43,17 +55,15 @@ type Props = {
   hasMore: boolean
   /** The key filter. React keeps a `key` prop to itself, so it is read from the page props. */
   key: string | null
+  /** What the `key` filter names: a setting or a switch (missing means a setting). */
+  subject?: ItemSubject
   can: { restore: boolean }
 }
 
 const PATH = '/pengaturan/riwayat'
 
-function pageHref(page: number, key: string | null) {
-  const params = new URLSearchParams()
-  if (key) params.set('key', key)
-  if (page > 1) params.set('page', String(page))
-  const query = params.toString()
-  return query ? `${PATH}?${query}` : PATH
+function pageHref(page: number, key: string | null, subject?: ItemSubject) {
+  return historyHref(key, subject, page)
 }
 
 /**
@@ -63,12 +73,15 @@ function pageHref(page: number, key: string | null) {
  * Ringkasan and approval; it writes a new version and history stays.
  * A secret is never restored. Restore needs `settings.manage` or Pemilik.
  */
-export default function SettingHistory({ versions, page, hasMore, can }: Props) {
+export default function SettingHistory({ versions, page, hasMore, subject, can }: Props) {
   const t = useT()
   const key = (usePage().props as unknown as Pick<Props, 'key'>).key ?? null
   const format = useFormatValue()
   const when = useFormatWhen()
-  const settingLabel = useSettingLabel()
+  const itemLabel = useItemLabel()
+  const targetText = useTargetText()
+  const percent = (value: SettingValue | null) =>
+    t('configuration.value.percent', { count: formatNumber(value as number) })
 
   // "Pulihkan seluruh perubahan ini" once per change, on its newest row.
   const firstOfRequest = new Set<number>()
@@ -80,10 +93,34 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
   }
 
   const keys = [...new Set([...(key ? [key] : []), ...versions.map((version) => version.key)])]
+  // A key is labelled as a switch when its versions are switch targets.
+  const featureKeys = new Set(
+    versions.filter((version) => version.subject === 'feature').map((version) => version.key)
+  )
+  if (key && subject === 'feature') featureKeys.add(key)
+  const subjectOfKey = (option: string): ItemSubject =>
+    featureKeys.has(option) ? 'feature' : 'setting'
+  // The filter sends `subject=feature` with a switch key, so the server reads it as a switch.
+  const [selectedKey, setSelectedKey] = useState(key ?? '')
+  const [keyBase, setKeyBase] = useState(key)
+  if (keyBase !== key) {
+    setKeyBase(key)
+    setSelectedKey(key ?? '')
+  }
 
   function scope(version: Version) {
+    if (version.subject === 'feature' && version.featureTarget) {
+      return targetText({ level: 'global' }, version.featureTarget)
+    }
     const level = t(`configuration.scope.${version.target.level}`)
     return version.scopeName ? `${level}: ${version.scopeName}` : level
+  }
+
+  /** A rollout target's value is a percent ("25%"); everything else as usual. */
+  function valueText(version: Version, value: SettingValue | null) {
+    return version.featureTarget?.kind === 'rollout' && typeof value === 'number'
+      ? percent(value)
+      : format(value)
   }
 
   const columns: DataColumn<Version>[] = [
@@ -93,7 +130,7 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
       primary: true,
       cell: (version) => (
         <span className="break-words">
-          <span className="font-semibold">{settingLabel(version.key)}</span>{' '}
+          <span className="font-semibold">{itemLabel(version.key, version.subject)}</span>{' '}
           <span className="text-muted-foreground tabular-nums">
             · {t('configuration.history.version', { version: formatNumber(version.version) })}
           </span>
@@ -114,12 +151,18 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
           <p className="flex flex-wrap items-center gap-2 text-sm">
             <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
               <span className="sr-only">{t('configuration.history.old')}: </span>
-              {format(version.oldValue)}
+              {valueText(version, version.oldValue)}
             </span>
             <Icon name="arrow-right" size={16} className="shrink-0 text-muted-foreground" />
             <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
               <span className="sr-only">{t('configuration.history.new')}: </span>
-              {version.cleared ? t('configuration.history.cleared') : format(version.value)}
+              {version.cleared
+                ? t(
+                    version.subject === 'feature'
+                      ? 'configuration.summary.feature_cleared'
+                      : 'configuration.history.cleared'
+                  )
+                : valueText(version, version.value)}
             </span>
           </p>
           {version.locked && (
@@ -214,19 +257,23 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
               <select
                 {...field}
                 name="key"
-                defaultValue={key ?? ''}
+                value={selectedKey}
+                onChange={(event) => setSelectedKey(event.target.value)}
                 className={controlClass}
                 data-testid="history-key"
               >
                 <option value="">{t('configuration.history.all_keys')}</option>
                 {keys.map((option) => (
                   <option key={option} value={option}>
-                    {settingLabel(option)}
+                    {itemLabel(option, subjectOfKey(option))}
                   </option>
                 ))}
               </select>
             )}
           </FormField>
+          {selectedKey && subjectOfKey(selectedKey) === 'feature' && (
+            <input type="hidden" name="subject" value="feature" />
+          )}
           <Button type="submit">{t('configuration.history.filter_apply')}</Button>
         </Form>
       ) : null}
@@ -246,7 +293,7 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
         >
           {page > 1 ? (
             <Button asChild variant="outline">
-              <Link href={pageHref(page - 1, key)} data-testid="history-newer">
+              <Link href={pageHref(page - 1, key, subject)} data-testid="history-newer">
                 <Icon name="chevron-left" size={16} />
                 {t('configuration.history.newer')}
               </Link>
@@ -256,7 +303,7 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
           )}
           {hasMore && (
             <Button asChild variant="outline">
-              <Link href={pageHref(page + 1, key)} data-testid="history-more">
+              <Link href={pageHref(page + 1, key, subject)} data-testid="history-more">
                 {t('configuration.history.more')}
                 <Icon name="chevron-right" size={16} />
               </Link>

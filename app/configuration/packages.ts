@@ -10,9 +10,19 @@ import {
   loadStaffAccess,
   regionScopeOf,
   schoolScopeOf,
+  staffCan,
 } from '#staff/access'
+import type { StaffAbility } from '#staff/abilities'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
-import { packageItemRefusals, type ChangeInput, type Refusal, type Target } from './changes.js'
+import { packageItemRefusals, type AnyChangeInput, type Refusal, type Target } from './changes.js'
+import { TARGET_KINDS, type FeatureEntry, type TargetKind } from './features/entries.js'
+import { featureRegistry } from './features/registry.js'
+import {
+  REGION_TARGET_LEVELS,
+  type FeatureChangeInput,
+  type FeatureTarget,
+  type FeatureTargetView,
+} from './features/targets.js'
 import { registry } from './registry.js'
 import { levelOf } from './resolve.js'
 import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
@@ -56,6 +66,16 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
  * import row keeps only the items that may travel on this server
  * (`travels`); unknown, secret, env-backed and person-level items are
  * listed as skipped by key and their values are never stored.
+ *
+ * Switch targets (RS-74 part b, D-577) travel in the same file, format
+ * version 1: an item with `subject: 'feature'` holds the feature key,
+ * the target (`kind` and `ref` as a stable code: plan code, level code,
+ * Kemendagri region code, NPSN; null for global and rollout), `state`
+ * (on/off, null for a rollout), `percent` (only a rollout), `locked`
+ * and `base_version`. An item without `subject` is a setting. A switch
+ * with an env name never travels (D-575). Import checks a switch item
+ * like a hand-made switch change, and skips one whose target has an
+ * open usulan (`already_open`).
  */
 
 export const PACKAGE_FORMAT_VERSION = 1
@@ -83,11 +103,28 @@ export interface PackageItem {
   base_version: number
 }
 
+/** A switch target in a package (D-577). */
+export interface FeaturePackageItem {
+  subject: 'feature'
+  key: string
+  target: { kind: TargetKind; ref: string | null }
+  state: 'on' | 'off' | null
+  percent: number | null
+  locked: boolean
+  base_version: number
+}
+
+export type AnyPackageItem = PackageItem | FeaturePackageItem
+
+export function isFeaturePackageItem(item: AnyPackageItem): item is FeaturePackageItem {
+  return (item as { subject?: unknown }).subject === 'feature'
+}
+
 export interface PackageFile {
   format_version: number
   source_env: string
   created_at: string
-  items: PackageItem[]
+  items: AnyPackageItem[]
   checksum: string
   signature: string
 }
@@ -130,14 +167,18 @@ export const SKIP_REASONS = [
   'invalid_value',
   'no_change',
   'locked_above',
+  'already_open',
 ] as const
 export type SkipReason = (typeof SKIP_REASONS)[number]
 
 export interface SkippedItem {
   key: string
   scopeCode: string | null
+  /** A setting's level, or a switch target's kind (`global`, `plan`, `level`, `region`, `school`, `rollout`). */
   scopeLevel: string
   reason: SkipReason
+  /** A switch item (D-577); absent for a setting. */
+  subject?: 'feature'
 }
 
 /* ----------------------------------------------------------------------
@@ -210,7 +251,7 @@ function sameHex(a: string, b: string) {
 }
 
 /** A signed package of `items` made now on this server. */
-export function signPackage(items: PackageItem[], key: string, now = new Date()): PackageFile {
+export function signPackage(items: AnyPackageItem[], key: string, now = new Date()): PackageFile {
   const header = {
     format_version: PACKAGE_FORMAT_VERSION,
     source_env: currentEnvironment(),
@@ -233,6 +274,16 @@ const FILE_FIELDS = [
   'signature',
 ].sort()
 const ITEM_FIELDS = ['key', 'level', 'scope', 'value', 'locked', 'base_version'].sort()
+const FEATURE_ITEM_FIELDS = [
+  'subject',
+  'key',
+  'target',
+  'state',
+  'percent',
+  'locked',
+  'base_version',
+].sort()
+const TARGET_FIELDS = ['kind', 'ref'].sort()
 const SCOPE_CODE = /^[0-9A-Za-z.]{1,20}$/
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -322,6 +373,13 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
   // Signed by a server holding the key; still read strictly.
   const seen = new Set<string>()
   for (const item of file.items as unknown[]) {
+    if (isRecord(item) && 'subject' in item) {
+      if (!isFeatureItem(item)) throw new PackageRefusedException('bad_file')
+      const id = canonicalJson(['feature', item.key, item.target.kind, item.target.ref])
+      if (seen.has(id)) throw new PackageRefusedException('bad_file')
+      seen.add(id)
+      continue
+    }
     if (
       !isRecord(item) ||
       !hasExactly(item, ITEM_FIELDS) ||
@@ -344,6 +402,30 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
   return file
 }
 
+/** The strict shape of a switch item (values are judged on import). */
+function isFeatureItem(
+  item: Record<string, unknown>
+): item is Record<string, unknown> & FeaturePackageItem {
+  const target = item.target
+  return (
+    hasExactly(item, FEATURE_ITEM_FIELDS) &&
+    item.subject === 'feature' &&
+    typeof item.key === 'string' &&
+    item.key.length > 0 &&
+    item.key.length <= 120 &&
+    isRecord(target) &&
+    hasExactly(target, TARGET_FIELDS) &&
+    typeof target.kind === 'string' &&
+    (TARGET_KINDS as readonly string[]).includes(target.kind) &&
+    (target.ref === null || (typeof target.ref === 'string' && SCOPE_CODE.test(target.ref))) &&
+    (item.state === null || item.state === 'on' || item.state === 'off') &&
+    (item.percent === null || Number.isSafeInteger(item.percent)) &&
+    typeof item.locked === 'boolean' &&
+    Number.isSafeInteger(item.base_version) &&
+    (item.base_version as number) >= 0
+  )
+}
+
 /* ----------------------------------------------------------------------
  * What travels
  * -------------------------------------------------------------------- */
@@ -356,6 +438,22 @@ export function travels(entry: SettingEntry, level: string) {
   if (hasSecret(entry.type) || entry.env) return false
   if (!(PACKAGE_LEVELS as readonly string[]).includes(level)) return false
   return entry.levels.includes(levelOf(level as PackageLevel))
+}
+
+/**
+ * Whether targets of a switch of this kind may travel (D-575, D-577): no
+ * env name (server-specific) and a kind the switch takes.
+ */
+export function featureTravels(entry: FeatureEntry, kind: string) {
+  if (entry.env || entry.envOff) return false
+  return (entry.targets as readonly string[]).includes(kind)
+}
+
+/** A registered switch whose targets of `kind` may travel, else null. */
+function travellingFeature(key: string, kind: string) {
+  if (!featureRegistry.has(key)) return null
+  const entry = featureRegistry.get(key)
+  return featureTravels(entry, kind) ? entry : null
 }
 
 interface StoredRow {
@@ -372,13 +470,18 @@ interface StoredRow {
 }
 
 export interface ExportableValue {
+  /** A setting row's id, or `f<id>` for a switch target (D-577). */
   id: string
   key: string
+  /** A setting's level; for a switch, the level its target is kept at (Global for plan, level and rollout). */
   scopeLevel: PackageLevel
   scopeName: string | null
   scopeCode: string | null
   valuePreview: string
   locked: boolean
+  subject: 'setting' | 'feature'
+  /** A switch target (kind, ref as stored, region or school name); null for a setting. */
+  featureTarget: FeatureTargetView | null
 }
 
 const PREVIEW_LENGTH = 120
@@ -412,25 +515,11 @@ async function storedValues(client: QueryClientContract, staff: StaffUser, ids?:
     .whereNull('v.user_id')
     .whereNull('v.staff_user_id')
   if (ids) query.whereIn('v.id', ids)
-  if (!hasRole(staff, 'owner')) {
-    const scope = schoolScopeOf(staff, 'config_packages.export')
-    const regions = regionScopeOf(staff, 'config_packages.export')
-    query.where((outer) => {
-      outer
-        .where('v.level', 'global')
-        .orWhere((inner) => applySchoolScope(inner.where('v.level', 'school'), scope, 'sc'))
-        .orWhere((inner) => {
-          inner.whereIn('v.level', ['province', 'regency', 'district'])
-          if (regions === null) return
-          inner.whereRaw(
-            `v.region_id IN (SELECT r.id FROM regions r LEFT JOIN regions up ON up.id = r.parent_id
-               WHERE r.id = ANY(?::bigint[]) OR r.parent_id = ANY(?::bigint[])
-                 OR up.parent_id = ANY(?::bigint[]))`,
-            [regions, regions, regions]
-          )
-        })
-    })
-  }
+  exportArea(query, staff, 'v.region_id', {
+    global: (q) => q.where('v.level', 'global'),
+    school: (q) => q.where('v.level', 'school'),
+    region: (q) => q.whereIn('v.level', ['province', 'regency', 'district']),
+  })
   const rows = (await query.select(
     'v.id',
     'v.key',
@@ -459,19 +548,196 @@ function codeOf(row: StoredRow) {
   return (row.level === 'school' ? row.npsn : row.region_code) || null
 }
 
+/**
+ * A non-Pemilik's export area, as on Riwayat versi: Global rows for
+ * everyone, school rows (schools joined as `sc`) within the power's
+ * school area, region rows for a region in or below its regions.
+ * `kinds` marks a row as Global, school or region on the query.
+ */
+function exportArea(
+  query: any,
+  staff: StaffUser,
+  regionColumn: string,
+  kinds: { global: (q: any) => void; school: (q: any) => void; region: (q: any) => void },
+  power: StaffAbility = 'config_packages.export'
+) {
+  if (hasRole(staff, 'owner')) return
+  const scope = schoolScopeOf(staff, power)
+  const regions = regionScopeOf(staff, power)
+  query.where((outer: any) => {
+    outer
+      .where((inner: any) => kinds.global(inner))
+      .orWhere((inner: any) => {
+        kinds.school(inner)
+        applySchoolScope(inner, scope, 'sc')
+      })
+      .orWhere((inner: any) => {
+        kinds.region(inner)
+        if (regions === null) return
+        inner.whereRaw(
+          `${regionColumn} IN (SELECT r.id FROM regions r LEFT JOIN regions up ON up.id = r.parent_id
+             WHERE r.id = ANY(?::bigint[]) OR r.parent_id = ANY(?::bigint[])
+               OR up.parent_id = ANY(?::bigint[]))`,
+          [regions, regions, regions]
+        )
+      })
+  })
+}
+
+interface StoredTargetRow {
+  id: number | string
+  feature_key: string
+  target_kind: TargetKind
+  target_ref: string | null
+  state: 'on' | 'off' | null
+  percent: number | null
+  locked: boolean
+  version: number
+  region_level: PackageLevel | null
+  region_code: string | null
+  region_name: string | null
+  npsn: string | null
+  school_name: string | null
+}
+
+/** The stable code of a switch target: plan or level code, Kemendagri code, NPSN; null for global and rollout. */
+function featureCodeOf(row: StoredTargetRow) {
+  switch (row.target_kind) {
+    case 'plan':
+    case 'level':
+      return row.target_ref
+    case 'region':
+      return row.region_code || null
+    case 'school':
+      return row.npsn || null
+    default:
+      return null
+  }
+}
+
+/** The level a switch target is kept at (`features/targets.ts`). */
+function featureLevelOf(row: StoredTargetRow): PackageLevel {
+  if (row.target_kind === 'school') return 'school'
+  if (row.target_kind === 'region') return row.region_level ?? 'regency'
+  return 'global'
+}
+
+/** The view power of a switch target (D-575: export checks each entry's own view power). */
+const FEATURE_VIEW: StaffAbility = 'features.view'
+
+const KIND_ORDER: Record<TargetKind, number> = {
+  global: 0,
+  plan: 1,
+  level: 2,
+  region: 3,
+  school: 4,
+  rollout: 5,
+}
+
+/**
+ * The switch targets that may travel (D-577), optionally only `ids`
+ * (feature_targets ids). Only Pemilik and staff who also hold
+ * `features.view` export switches, and a non-Pemilik sees school and
+ * region targets within both the export power's and `features.view`'s
+ * area (D-575: each entry's own view power); a region without its code
+ * or a school without an NPSN stays out.
+ */
+async function storedTargets(
+  client: QueryClientContract,
+  staff: StaffUser,
+  ids?: string[]
+): Promise<StoredTargetRow[]> {
+  if (!hasRole(staff, 'owner') && !staffCan(staff, FEATURE_VIEW)) return []
+  const query = client
+    .from('feature_targets as t')
+    .leftJoin('regions as rg', 'rg.id', 't.region_id')
+    .leftJoin('schools as sc', 'sc.id', 't.school_id')
+  if (ids) query.whereIn('t.id', ids)
+  const kinds = {
+    global: (q: any) => q.whereIn('t.target_kind', ['global', 'plan', 'level', 'rollout']),
+    school: (q: any) => q.where('t.target_kind', 'school'),
+    region: (q: any) => q.where('t.target_kind', 'region'),
+  }
+  exportArea(query, staff, 't.region_id', kinds)
+  exportArea(query, staff, 't.region_id', kinds, FEATURE_VIEW)
+  const rows = (await query.select(
+    't.id',
+    't.feature_key',
+    't.target_kind',
+    't.target_ref',
+    't.state',
+    't.percent',
+    't.locked',
+    't.version',
+    'rg.level as region_level',
+    'rg.kemendagri_code as region_code',
+    'rg.name as region_name',
+    'sc.npsn',
+    'sc.name as school_name'
+  )) as StoredTargetRow[]
+  return rows
+    .filter((row) => travellingFeature(row.feature_key, row.target_kind) !== null)
+    .filter(
+      (row) =>
+        row.target_kind === 'global' || row.target_kind === 'rollout' || featureCodeOf(row) !== null
+    )
+    .filter(
+      (row) =>
+        row.target_kind !== 'region' ||
+        (REGION_TARGET_LEVELS as readonly string[]).includes(row.region_level ?? '')
+    )
+    .sort(
+      (a, b) =>
+        a.feature_key.localeCompare(b.feature_key) ||
+        KIND_ORDER[a.target_kind] - KIND_ORDER[b.target_kind] ||
+        (featureCodeOf(a) ?? '').localeCompare(featureCodeOf(b) ?? '')
+    )
+}
+
+function featurePreview(row: StoredTargetRow) {
+  if (row.state === null) return `${Number(row.percent)}%`
+  return row.state
+}
+
 /** The values the export picker lists. */
 export async function exportableValues(staff: StaffUser): Promise<ExportableValue[]> {
   await loadStaffAccess(staff)
-  const rows = await staffReadTransaction((client) => storedValues(client, staff))
-  return rows.map((row) => ({
-    id: String(row.id),
-    key: row.key,
-    scopeLevel: row.level,
-    scopeName: row.level === 'school' ? row.school_name : row.region_name,
-    scopeCode: codeOf(row),
-    valuePreview: previewOf(row.value),
-    locked: row.locked,
+  const { rows, targets } = await staffReadTransaction(async (client) => ({
+    rows: await storedValues(client, staff),
+    targets: await storedTargets(client, staff),
   }))
+  return [
+    ...rows.map((row) => ({
+      id: String(row.id),
+      key: row.key,
+      scopeLevel: row.level,
+      scopeName: row.level === 'school' ? row.school_name : row.region_name,
+      scopeCode: codeOf(row),
+      valuePreview: previewOf(row.value),
+      locked: row.locked,
+      subject: 'setting' as const,
+      featureTarget: null,
+    })),
+    ...targets.map((row) => {
+      const refName =
+        row.target_kind === 'school'
+          ? row.school_name
+          : row.target_kind === 'region'
+            ? row.region_name
+            : null
+      return {
+        id: `f${row.id}`,
+        key: row.feature_key,
+        scopeLevel: featureLevelOf(row),
+        scopeName: refName,
+        scopeCode: featureCodeOf(row),
+        valuePreview: featurePreview(row),
+        locked: row.locked,
+        subject: 'feature' as const,
+        featureTarget: { kind: row.target_kind, ref: row.target_ref, refName },
+      }
+    }),
+  ]
 }
 
 /* ----------------------------------------------------------------------
@@ -491,21 +757,42 @@ export async function exportPackage(
   const key = packageKey()
   if (!key) throw new PackageRefusedException('no_key')
   const wanted = [...new Set(ids.filter((id) => /^\d{1,18}$/.test(id)))]
-  if (wanted.length === 0) throw new PackageRefusedException('nothing_selected')
-  if (wanted.length > MAX_PACKAGE_ITEMS) throw new PackageRefusedException('too_many_items')
+  // Switch targets are picked as `f<id>` (D-577).
+  const wantedTargets = [
+    ...new Set(ids.filter((id) => /^f\d{1,18}$/.test(id)).map((id) => id.slice(1))),
+  ]
+  if (wanted.length + wantedTargets.length === 0) {
+    throw new PackageRefusedException('nothing_selected')
+  }
+  if (wanted.length + wantedTargets.length > MAX_PACKAGE_ITEMS) {
+    throw new PackageRefusedException('too_many_items')
+  }
   await loadStaffAccess(staff)
 
   return staffTransaction(async (client) => {
-    const rows = await storedValues(client, staff, wanted)
-    if (rows.length === 0) throw new PackageRefusedException('nothing_selected')
-    const items: PackageItem[] = rows.map((row) => ({
-      key: row.key,
-      level: row.level,
-      scope: codeOf(row),
-      value: row.value,
-      locked: row.locked,
-      base_version: Number(row.version),
-    }))
+    const rows = wanted.length > 0 ? await storedValues(client, staff, wanted) : []
+    const targets =
+      wantedTargets.length > 0 ? await storedTargets(client, staff, wantedTargets) : []
+    if (rows.length + targets.length === 0) throw new PackageRefusedException('nothing_selected')
+    const items: AnyPackageItem[] = [
+      ...rows.map((row) => ({
+        key: row.key,
+        level: row.level,
+        scope: codeOf(row),
+        value: row.value,
+        locked: row.locked,
+        base_version: Number(row.version),
+      })),
+      ...targets.map((row): FeaturePackageItem => ({
+        subject: 'feature',
+        key: row.feature_key,
+        target: { kind: row.target_kind, ref: featureCodeOf(row) },
+        state: row.state,
+        percent: row.state === null ? Number(row.percent) : null,
+        locked: row.locked,
+        base_version: Number(row.version),
+      })),
+    ]
     const file = signPackage(items, key)
     const [stored] = (await client
       .table('setting_packages')
@@ -548,21 +835,35 @@ const REFUSAL_REASONS: Partial<Record<Refusal, SkipReason>> = {
   not_lockable: 'invalid_value',
   locked_above: 'locked_above',
   no_change: 'no_change',
+  already_open: 'already_open',
+  unknown_setting: 'unknown_key',
 }
 
-/** Region ids by `level:code` and school ids by NPSN for the items' scopes. */
-async function scopesOf(client: QueryClientContract, items: PackageItem[]) {
+/**
+ * Region ids by `level:code` and school ids by NPSN for the items'
+ * scopes; a switch's region target by `any:code` (its code names the
+ * region at any layer).
+ */
+async function scopesOf(client: QueryClientContract, all: AnyPackageItem[]) {
+  const items = all.filter((item): item is PackageItem => !isFeaturePackageItem(item))
+  const targets = all.filter(isFeaturePackageItem)
   const regionCodes = [
-    ...new Set(
-      items
+    ...new Set([
+      ...items
         .filter((item) => ['province', 'regency', 'district'].includes(item.level) && item.scope)
-        .map((item) => item.scope as string)
-    ),
+        .map((item) => item.scope as string),
+      ...targets
+        .filter((item) => item.target.kind === 'region' && item.target.ref)
+        .map((item) => item.target.ref as string),
+    ]),
   ]
   const npsns = [
-    ...new Set(
-      items.filter((item) => item.level === 'school' && item.scope).map((item) => item.scope!)
-    ),
+    ...new Set([
+      ...items.filter((item) => item.level === 'school' && item.scope).map((item) => item.scope!),
+      ...targets
+        .filter((item) => item.target.kind === 'school' && item.target.ref)
+        .map((item) => item.target.ref as string),
+    ]),
   ]
   const regions = new Map<string, number>()
   const schools = new Map<string, number>()
@@ -576,7 +877,12 @@ async function scopesOf(client: QueryClientContract, items: PackageItem[]) {
       level: string
       kemendagri_code: string
     }[]
-    for (const row of rows) regions.set(`${row.level}:${row.kemendagri_code}`, Number(row.id))
+    for (const row of rows) {
+      regions.set(`${row.level}:${row.kemendagri_code}`, Number(row.id))
+      if ((REGION_TARGET_LEVELS as readonly string[]).includes(row.level)) {
+        regions.set(`any:${row.kemendagri_code}`, Number(row.id))
+      }
+    }
   }
   if (npsns.length > 0) {
     const rows = (await client.from('schools').whereIn('npsn', npsns).select('id', 'npsn')) as {
@@ -602,6 +908,63 @@ function targetFor(
   return regionId ? { level: item.level, regionId } : null
 }
 
+/**
+ * The change input of a switch item, or why it is skipped: the target's
+ * stable code resolved on this server, the state or percent the kind
+ * takes (`invalid_value` otherwise).
+ */
+function featureInputFor(
+  item: FeaturePackageItem,
+  scopes: { regions: Map<string, number>; schools: Map<string, number> }
+): FeatureChangeInput | SkipReason {
+  const { kind, ref } = item.target
+  let target: FeatureTarget
+  switch (kind) {
+    case 'global':
+    case 'rollout':
+      if (ref !== null) return 'scope_not_found'
+      target = { kind }
+      break
+    case 'plan':
+    case 'level':
+      if (ref === null) return 'scope_not_found'
+      target = { kind, ref }
+      break
+    case 'region': {
+      const regionId = ref === null ? undefined : scopes.regions.get(`any:${ref}`)
+      if (!regionId) return 'scope_not_found'
+      target = { kind, regionId }
+      break
+    }
+    case 'school': {
+      const schoolId = ref === null ? undefined : scopes.schools.get(ref)
+      if (!schoolId) return 'scope_not_found'
+      target = { kind, schoolId }
+      break
+    }
+    default:
+      return 'not_portable'
+  }
+  if (kind === 'rollout') {
+    if (item.state !== null || item.percent === null) return 'invalid_value'
+    return { subject: 'feature', key: item.key, target, percent: item.percent, locked: item.locked }
+  }
+  if (item.state === null || item.percent !== null) return 'invalid_value'
+  return {
+    subject: 'feature',
+    key: item.key,
+    target,
+    state: item.state === 'on',
+    locked: item.locked,
+  }
+}
+
+/** Whether an item of the file may travel to this server (kept in the import row). */
+function travelsHere(item: AnyPackageItem) {
+  if (isFeaturePackageItem(item)) return travellingFeature(item.key, item.target.kind) !== null
+  return registry.has(item.key) && travels(registry.get(item.key), item.level)
+}
+
 /** The Ringkasan's notice for an import (prop `packageImport`). */
 export interface PackageImportNotice {
   packageId: number
@@ -615,7 +978,7 @@ export interface PackageImportNotice {
 export interface ImportedPackage {
   packageId: number
   /** The change inputs for the Ringkasan (base version set by the draft). */
-  inputs: ChangeInput[]
+  inputs: AnyChangeInput[]
   skipped: SkippedItem[]
 }
 
@@ -633,12 +996,36 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
   await loadStaffAccess(staff)
 
   const skipped: SkippedItem[] = []
-  const skip = (item: PackageItem, reason: SkipReason) =>
-    skipped.push({ key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason })
+  const skip = (item: AnyPackageItem, reason: SkipReason) =>
+    skipped.push(
+      isFeaturePackageItem(item)
+        ? {
+            key: item.key,
+            scopeCode: item.target.ref,
+            scopeLevel: item.target.kind,
+            reason,
+            subject: 'feature',
+          }
+        : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
+    )
 
-  const candidates: { item: PackageItem; input: ChangeInput }[] = []
+  const candidates: { item: AnyPackageItem; input: AnyChangeInput }[] = []
   const scopes = await staffReadTransaction((client) => scopesOf(client, file.items))
   for (const item of file.items) {
+    if (isFeaturePackageItem(item)) {
+      if (!featureRegistry.has(item.key)) {
+        skip(item, 'unknown_key')
+        continue
+      }
+      if (!travellingFeature(item.key, item.target.kind)) {
+        skip(item, 'not_portable')
+        continue
+      }
+      const input = featureInputFor(item, scopes)
+      if (typeof input === 'string') skip(item, input)
+      else candidates.push({ item, input })
+      continue
+    }
     if (!registry.has(item.key)) {
       skip(item, 'unknown_key')
       continue
@@ -662,7 +1049,7 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
     staff,
     candidates.map((candidate) => candidate.input)
   )
-  const inputs: ChangeInput[] = []
+  const inputs: AnyChangeInput[] = []
   for (const [index, { item, input }] of candidates.entries()) {
     const refusal = refusals[index]
     if (refusal === null) inputs.push(input)
@@ -671,9 +1058,7 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
   if (inputs.length === 0) throw new PackageRefusedException('nothing_to_import')
 
   // Only items that may travel here are kept; the others are in `skipped` by key, no value.
-  const kept = file.items.filter(
-    (item) => registry.has(item.key) && travels(registry.get(item.key), item.level)
-  )
+  const kept = file.items.filter(travelsHere)
   const fileCreatedAt = new Date(file.created_at).toISOString()
   const packageId = await staffTransaction(async (client) => {
     const [stored] = (await client

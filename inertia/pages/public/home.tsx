@@ -14,8 +14,8 @@ import {
 import { IconBox } from '~/components/patterns/icon_box'
 import { categoryTone } from '~/components/patterns/icon_box_tones'
 import { PublicHead } from '~/components/marketing/public_head'
-import { shipped, type ShippedFeature } from '~/components/marketing/ship_status'
-import { primaryCtaKey, usePriceParams, useSite } from '~/components/marketing/site'
+import type { ShippedFeature } from '~/components/marketing/ship_status'
+import { primaryCtaKey, usePriceParams, useShipped, useSite } from '~/components/marketing/site'
 import { siteLinks } from '~/components/marketing/site_links'
 import hariPagi from '~/images/langkah/hari-pagi.svg?url'
 import hariSetelahPelajaran from '~/images/langkah/hari-setelah-pelajaran.svg?url'
@@ -156,6 +156,7 @@ const people: { name: string; body: string; icon: IconName; href: string }[] = [
 export default function Home() {
   const t = useT()
   const site = useSite()
+  const isShipped = useShipped()
   const prices = usePriceParams(t)
 
   return (
@@ -310,7 +311,7 @@ export default function Home() {
                     <Link href={`/fitur#${item.anchor}`} className="after:absolute after:inset-0">
                       {t(item.name)}
                     </Link>
-                    {!shipped[item.feature] && <Tag>{t('marketing.site.soon')}</Tag>}
+                    {!isShipped(item.feature) && <Tag>{t('marketing.site.soon')}</Tag>}
                     {item.addOn && <Tag tone="info">{t('marketing.site.add_on')}</Tag>}
                   </h3>
                   <p className="text-pretty text-muted-foreground">{t(item.body)}</p>

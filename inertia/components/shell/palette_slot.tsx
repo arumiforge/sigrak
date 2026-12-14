@@ -4,6 +4,7 @@ import { CommandCenter } from '~/components/command/command_center'
 import { Icon } from '~/components/icon'
 import { Shortcut } from '~/components/ui/kbd'
 import { useT } from '~/lib/i18n'
+import { useFeatureFlags } from '~/lib/features'
 import { appNavFor, consoleNav } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
 
@@ -93,10 +94,12 @@ export function PaletteTrigger({ className }: { className?: string }) {
  */
 export function PaletteMount() {
   const { viewer, area, role, staffAbilities, navigation } = usePage().props
+  const features = useFeatureFlags()
   if (!viewer) return null
+  // The same items as the sidebar, so a switched-off page is not in "Pergi ke" either (D-577).
   const items =
     area === 'admin'
-      ? consoleNav(staffAbilities, navigation?.consoleSections)
-      : appNavFor(role, navigation?.appMenus)
+      ? consoleNav(staffAbilities, navigation?.consoleSections, features)
+      : appNavFor(role, navigation?.appMenus, features)
   return <CommandCenter items={items} />
 }

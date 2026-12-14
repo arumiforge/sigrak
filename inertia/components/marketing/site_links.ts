@@ -5,10 +5,12 @@ import type { IconName } from '~/components/icon'
  * (docs/drafts/marketing-site/sitemap.md "Navigation" and "Footer").
  *
  * `route` is the route name in start/routes/publishing.ts and `href` its
- * path; tests/unit/site_links.spec.ts checks that every ready link points
- * at a real public route with that path. A link with `ready: false` is
- * hidden everywhere, so the site never shows a link to a page that does
- * not exist yet; flip it to `true` in the PR that builds the page. The
+ * path. Which links show is the `site.links` setting (RS-74, D-577),
+ * sent in the `site` prop: the server sends a link as shown only when it
+ * is set to show and its route exists in this release. `ready` is the
+ * fallback while the prop has no answer for a link (and the setting's
+ * default): a link with `ready: false` is hidden, so the site never
+ * shows a link to a page that does not exist yet. The
  * status page is outside the app (`external: 'status'`, the URL comes
  * from the `site` prop). Which links each menu and footer column shows,
  * and in what order, is the `site.menus` setting (RS-73), sent in the
@@ -22,9 +24,13 @@ export type SiteLink = {
   label: string
   hint?: string
   icon: IconName
+  /** Fallback visibility while `site.links` has no answer for the link. */
   ready: boolean
   external?: 'status'
 }
+
+/** `site.links` as the `site` prop sends it: link key → shown. */
+export type LinkVisibility = Partial<Record<string, boolean>>
 
 export type SiteLinkGroup = { label: string; links: SiteLink[] }
 
@@ -144,15 +150,20 @@ export function footerGroups(menus: SiteMenusValue): SiteLinkGroup[] {
   return groupsOf(menus.footer, (group) => `marketing.footer.${group}`)
 }
 
-/** Only the links whose page exists. */
-export function readyLinks(links: SiteLink[]) {
-  return links.filter((entry) => entry.ready)
+/** Whether the site shows a link: `site.links` when it names the link, else `ready`. */
+export function linkShown(entry: SiteLink, visibility?: LinkVisibility) {
+  return visibility?.[entry.key] ?? entry.ready
 }
 
-/** Groups with at least one ready link, each holding only its ready links. */
-export function readyGroups(groups: SiteLinkGroup[]) {
+/** Only the links the site shows. */
+export function readyLinks(links: SiteLink[], visibility?: LinkVisibility) {
+  return links.filter((entry) => linkShown(entry, visibility))
+}
+
+/** Groups with at least one shown link, each holding only its shown links. */
+export function readyGroups(groups: SiteLinkGroup[], visibility?: LinkVisibility) {
   return groups
-    .map((group) => ({ ...group, links: readyLinks(group.links) }))
+    .map((group) => ({ ...group, links: readyLinks(group.links, visibility) }))
     .filter((group) => group.links.length > 0)
 }
 

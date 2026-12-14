@@ -14,6 +14,24 @@ import { touchLastActive } from '#accounts/last_active'
 import { interfaceSettingsFor } from '#configuration/shared/display'
 import { navigationSettingsFor } from '#configuration/shared/navigation'
 import { themeStyle } from '#configuration/shared/theme'
+import { features } from '#configuration/features/service'
+
+/** The switches that gate a menu entry, shared as the `features` prop (D-577). */
+const MENU_FEATURES = ['features.help_requests', 'features.map_trial'] as const
+
+/**
+ * The menu switches for this request (`features.of(ctx)`, one answer
+ * per request): on app. for the active school and user, on admin.
+ * without a school. Empty on the other hosts.
+ */
+async function menuFeatures(ctx: HttpContext, area: string | null) {
+  if (area !== 'app' && area !== 'admin') return {}
+  const context = features.of(ctx)
+  const entries = await Promise.all(
+    MENU_FEATURES.map(async (key) => [key, await features.enabled(key, context)] as const)
+  )
+  return Object.fromEntries(entries) as Record<string, boolean>
+}
 
 /**
  * Who is signed in, in the shape every layout needs. Only the guard of
@@ -101,6 +119,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       supportSession: () => supportSessionProp(auth?.user),
       /** The area's menus and `G` letters (settings `nav.*`, RS-73). */
       navigation: () => navigationSettingsFor(areaForHost(request?.hostname()) ?? null),
+      /** Menu switches by full key (`features.help_requests`, `features.map_trial`), D-577. */
+      features: () => menuFeatures(ctx, areaForHost(request?.hostname())),
       messages: messagesFor(locale, [...SHARED_NAMESPACES, ...(ctx.translationNamespaces ?? [])]),
     }
   }
