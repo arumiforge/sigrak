@@ -114,7 +114,7 @@ function iso(value: Date | string) {
 }
 
 /** A LIKE pattern's literal part: `\`, `%` and `_` escaped (escape character `\`). */
-function escapeLike(text: string) {
+export function escapeLike(text: string) {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`)
 }
 

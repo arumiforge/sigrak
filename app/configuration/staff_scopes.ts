@@ -320,8 +320,9 @@ export async function staffScopeVersionsOf(
 /**
  * The scope to store for an assignment: `cleanScope` with the settings
  * of D-580, keeping the levels and fields the assignment already holds.
- * Null when it names a level or field neither offered nor held (the
- * change flow refuses it as `invalid_value`, or closes a waiting one).
+ * Null when it names a level or field neither offered nor held, a
+ * missing or village region or a missing school (the change flow
+ * refuses it as `scope_value`, or closes a waiting one as stale).
  */
 export async function cleanedScopeFor(
   client: QueryClientContract,

@@ -157,6 +157,8 @@ router
       'setting_packages',
       // Role-power items on Ringkasan, Riwayat and Persetujuan name the role as `staff.roles.<role>` (D-578).
       'staff',
+      // Staff scope items name their regions with the kind word (Kabupaten, Kecamatan…), D-580.
+      'regions',
     ]),
   ])
 

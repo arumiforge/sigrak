@@ -179,7 +179,8 @@
     "own_account": "Anda tidak bisa mengubah cakupan akun Anda sendiri.",
     "owner_account": "Hanya Pemilik yang bisa mengubah cakupan akun Pemilik.",
     "high_account": "Anda tidak punya izin untuk mengubah cakupan akun dengan peran tinggi.",
-    "role_gone": "Akun ini sudah tidak memegang peran tersebut."
+    "role_gone": "Akun ini sudah tidak memegang peran tersebut.",
+    "scope_value": "Ada jenjang, bidang, wilayah, atau sekolah yang tidak bisa dipilih. Pilih lagi dari daftar yang tersedia."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",

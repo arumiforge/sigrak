@@ -26,7 +26,7 @@ import type { StaffRole } from '#staff/roles'
 import type { ScopeInput } from '#staff/staff_accounts'
 import env from '#start/env'
 import { inertiaPage, postForm, signIn } from '#tests/accounts'
-import { createStaff, setStaffRoles, testRegions } from '#tests/helpers'
+import { createSchool, createStaff, setStaffRoles, testRegions, testVillage } from '#tests/helpers'
 import { freshOwnerCode, setGlobalSetting, staffChangesApplyDirectly } from '#tests/settings'
 
 /**
@@ -393,6 +393,41 @@ test.group('Configuration | staff scopes, change flow', (group) => {
     assert.deepEqual((await assignment(member, 'validator'))!.region_ids, [])
   })
 
+  test('a village or a missing school is refused as scope_value, never dropped', async ({
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const village = await testVillage()
+    const school = await createSchool('SD Uji Cakupan')
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['sales'], { regionIds: [regency.id] })
+    const asked: ScopeInput[] = [
+      { regionIds: [village.id] },
+      { regionIds: [regency.id, 999_999] },
+      { regionIds: [regency.id], schoolIds: [school.id, school.id + 1000] },
+    ]
+    for (const scope of asked) {
+      for (const work of [
+        summarize(staffOf(owner), [scopeChange(member, 'sales', scope)]),
+        propose(staffOf(admin), [scopeChange(member, 'sales', scope)]),
+      ]) {
+        assert.equal(await refusal(work), 'scope_value', JSON.stringify(scope))
+      }
+    }
+    assert.deepEqual((await assignment(member, 'sales'))!.region_ids.map(Number), [regency.id])
+    // Regions and schools that exist are kept.
+    const summary = await summarize(staffOf(owner), [
+      scopeChange(member, 'sales', { regionIds: [regency.id], schoolIds: [school.id] }),
+    ])
+    assert.deepEqual(summary.items[0].next, {
+      regionIds: [regency.id],
+      schoolIds: [school.id],
+      levels: [],
+      fields: [],
+    })
+  })
+
   test('the settings limit levels and fields; held ones stay until edited', async ({ assert }) => {
     const owner = await createStaff(['owner'])
     const member = await createStaff(['validator'], { levels: ['mi'], fields: ['islamic'] })
@@ -418,7 +453,7 @@ test.group('Configuration | staff scopes, change flow', (group) => {
           scopeChange(member, 'validator', { fields: ['mathematics', 'science_social'] }),
         ])
       ),
-      'invalid_value'
+      'scope_value'
     )
     // For an account that holds neither, "only MI" or "only Islamic" would become "everything".
     const other = await createStaff(['validator'])
@@ -426,12 +461,12 @@ test.group('Configuration | staff scopes, change flow', (group) => {
     for (const scope of [{ levels: ['mi'] }, { fields: ['islamic'] }]) {
       assert.equal(
         await refusal(summarize(staffOf(owner), [scopeChange(other, 'validator', scope)])),
-        'invalid_value',
+        'scope_value',
         JSON.stringify(scope)
       )
       assert.equal(
         await refusal(propose(staffOf(admin), [scopeChange(other, 'validator', scope)])),
-        'invalid_value',
+        'scope_value',
         JSON.stringify(scope)
       )
     }

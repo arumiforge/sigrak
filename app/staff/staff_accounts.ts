@@ -54,6 +54,8 @@ export class StaffChangeRefusedException extends Exception {
       | 'role_held'
       | 'scope_levels'
       | 'scope_fields'
+      | 'scope_regions'
+      | 'scope_schools'
   ) {
     super(`Staff change refused: ${reason}`)
   }
@@ -124,12 +126,15 @@ const uniqueNumbers = (values: number[] | undefined) =>
   )
 
 /**
- * The scope a role keeps: only the parts the role uses, region and
- * school ids that exist, levels from `staff.scope_levels` and fields
- * from `staff.scope_fields` (D-580). A level or field taken off those
- * lists stays when the assignment already holds it (`held`), until a
- * change leaves it out; any other level or field is refused
- * (`scope_levels`, `scope_fields`).
+ * The scope a role keeps: only the parts the role uses, region ids of
+ * a province, kabupaten/kota or kecamatan, school ids that exist,
+ * levels from `staff.scope_levels` and fields from `staff.scope_fields`
+ * (D-580). A level or field taken off those lists stays when the
+ * assignment already holds it (`held`), until a change leaves it out;
+ * any other level or field is refused (`scope_levels`, `scope_fields`),
+ * and so is a missing or village region (`scope_regions`) or a missing
+ * school (`scope_schools`): dropping the last one would turn "only X"
+ * into "everything".
  */
 export async function cleanScope(
   role: StaffRole,
@@ -138,8 +143,10 @@ export async function cleanScope(
   held?: { levels: readonly string[]; fields: readonly string[] }
 ) {
   const rule = ROLE_SCOPES[role]
-  let regionIds = rule.area === 'none' ? [] : uniqueNumbers(input.regionIds)
-  let schoolIds = rule.schools ? uniqueNumbers(input.schoolIds) : []
+  const regionIds = rule.area === 'none' ? [] : uniqueNumbers(input.regionIds)
+  const schoolIds = rule.schools ? uniqueNumbers(input.schoolIds) : []
+  // A region, school, level or field that cannot be named is refused, never dropped:
+  // dropping the last one would turn "only X" into "everything" (D-580).
   if (regionIds.length > 0) {
     // Province, kabupaten/kota or kecamatan; never a village (D-492).
     const found = await client
@@ -147,14 +154,12 @@ export async function cleanScope(
       .whereIn('id', regionIds)
       .whereIn('level', ['province', 'regency', 'district'])
       .select('id')
-    regionIds = found.map((row: { id: number }) => Number(row.id)).sort((a, b) => a - b)
+    if (found.length !== regionIds.length) throw new StaffChangeRefusedException('scope_regions')
   }
   if (schoolIds.length > 0) {
     const found = await client.from('schools').whereIn('id', schoolIds).select('id')
-    schoolIds = found.map((row: { id: number }) => Number(row.id)).sort((a, b) => a - b)
+    if (found.length !== schoolIds.length) throw new StaffChangeRefusedException('scope_schools')
   }
-  // A level or field neither offered nor held is refused, never dropped: dropping the
-  // last one would turn "only X" into "everything" (D-580).
   const offered = rule.levels ? await scopeLevelOptions(client) : []
   const levels = rule.levels
     ? (SCHOOL_LEVELS.filter((level) => input.levels?.includes(level)) as SchoolLevel[])

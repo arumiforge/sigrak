@@ -10,6 +10,7 @@ import {
   staffScopeNamer,
   staffScopeVersionsOf,
 } from '#configuration/staff_scopes'
+import { escapeLike } from '#configuration/history'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import {
   authorizeStaff,
@@ -83,8 +84,18 @@ function refusedField(error: StaffChangeRefusedException) {
   if (error.reason === 'email_taken') return 'email'
   if (error.reason === 'scope_levels') return 'levels'
   if (error.reason === 'scope_fields') return 'fields'
+  if (error.reason === 'scope_regions') return 'region_ids'
+  if (error.reason === 'scope_schools') return 'school_ids'
   return 'role'
 }
+
+/** Refusals that belong to a scope field of the grant form. */
+const SCOPE_REFUSALS = new Set<StaffChangeRefusedException['reason']>([
+  'scope_levels',
+  'scope_fields',
+  'scope_regions',
+  'scope_schools',
+])
 
 const scopeInput = (input: {
   region_ids?: number[]
@@ -343,7 +354,7 @@ export default class StaffController {
           .where('r.status', 'active')
           // Staff scopes stop at the kecamatan (D-492).
           .whereIn('r.level', ['province', 'regency', 'district'])
-          .whereILike('r.name', `%${wilayah}%`)
+          .whereILike('r.name', `%${escapeLike(wilayah)}%`)
           .orderByRaw(`array_position(ARRAY['province', 'regency', 'district'], r.level::text)`)
           .orderBy('r.name', 'asc')
           .limit(20)
@@ -352,7 +363,9 @@ export default class StaffController {
     const schools = sekolah
       ? await db
           .from('schools')
-          .where((where) => where.whereILike('name', `%${sekolah}%`).orWhere('npsn', sekolah))
+          .where((where) =>
+            where.whereILike('name', `%${escapeLike(sekolah)}%`).orWhere('npsn', sekolah)
+          )
           .orderBy('name', 'asc')
           .limit(20)
           .select('id', 'name', 'npsn')
@@ -427,8 +440,8 @@ export default class StaffController {
     } catch (error) {
       if (!(error instanceof StaffChangeRefusedException)) throw error
       const message = ctx.i18n.t(`staff.errors.${error.reason}`)
-      // A level or field not offered is the scope field's error (grant); the others a flash.
-      if (error.reason === 'scope_levels' || error.reason === 'scope_fields') {
+      // A region, school, level or field refused is the scope field's error (grant); the others a flash.
+      if (SCOPE_REFUSALS.has(error.reason)) {
         return backWithFieldError(ctx, back, refusedField(error), message)
       }
       ctx.session.flash('error', message)

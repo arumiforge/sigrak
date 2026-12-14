@@ -1008,6 +1008,7 @@ const REFUSAL_REASONS: Partial<Record<Refusal, SkipReason>> = {
   owner_column: 'no_right',
   own_role: 'no_right',
   power_floor: 'invalid_value',
+  scope_value: 'invalid_value',
 }
 
 /**

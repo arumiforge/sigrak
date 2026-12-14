@@ -28,6 +28,7 @@ import {
   login,
   setStaffRoles,
   testRegions,
+  testVillage,
   visit,
 } from '#tests/helpers'
 import { fakeMail, inertiaPage, postForm, signIn, tokenOf, type Session } from '#tests/accounts'
@@ -436,6 +437,77 @@ test.group('Staff | accounts, roles and guards', (group) => {
     assert.deepEqual(await rolesFromDb(member), ['support', 'validator'])
   })
 
+  test('a grant or new account naming a village or a missing school is refused on the field', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const village = await testVillage()
+    const school = await createSchool('SD Uji Cakupan')
+    const missingSchool = school.id + 1000
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['support'])
+    // Never dropped: "only this village" would otherwise become "everywhere" (D-580).
+    await assert.rejects(
+      () => grantRole(admin, member.id, 'sales', { regionIds: [regency.id, village.id] }),
+      /scope_regions/
+    )
+    await assert.rejects(
+      () => grantRole(admin, member.id, 'sales', { regionIds: [999_999] }),
+      /scope_regions/
+    )
+    await assert.rejects(
+      () =>
+        grantRole(admin, member.id, 'sales', {
+          regionIds: [regency.id],
+          schoolIds: [school.id, missingSchool],
+        }),
+      /scope_schools/
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+
+    const session = await signIn(client, 'admin', admin.email)
+    const page = `/staf/${member.id}`
+    const refused = await postForm(
+      client,
+      session,
+      `${page}/peran`,
+      { 'role': 'sales', 'region_ids[0]': village.id },
+      page
+    )
+    assert.equal(refused.response.header('location'), page)
+    const shown = await inertiaPage(client, refused.session, page)
+    assert.equal(
+      shown.inertiaProps.errors.region_ids,
+      'Ada wilayah yang tidak bisa dipilih. Pilih provinsi, kabupaten/kota, atau kecamatan dari daftar yang tersedia.'
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+
+    const created = await postForm(
+      client,
+      session,
+      '/staf',
+      {
+        'name': 'Sari Penjualan',
+        'email': 'sari-cakupan@uji.test',
+        'role': 'sales',
+        'region_ids[0]': regency.id,
+        'school_ids[0]': missingSchool,
+      },
+      '/staf'
+    )
+    assert.equal(created.response.header('location'), '/staf')
+    const list = await inertiaPage(client, created.session, '/staf')
+    assert.equal(
+      list.inertiaProps.errors.school_ids,
+      'Ada sekolah yang tidak ditemukan. Pilih sekolah dari daftar yang tersedia.'
+    )
+    assert.isNull(await StaffUser.findBy('email', 'sari-cakupan@uji.test'))
+
+    await grantRole(admin, member.id, 'sales', { regionIds: [regency.id], schoolIds: [school.id] })
+    assert.deepEqual(await rolesFromDb(member), ['sales', 'support'])
+  })
+
   test('the scope picker answers staff.manage or access.manage holders only', async ({
     client,
     assert,
@@ -472,6 +544,18 @@ test.group('Staff | accounts, roles and guards', (group) => {
       response.body().regions.map((region: { name: string }) => region.name),
       'Uji'
     )
+    // `%`, `_` and `\` are searched as typed, never as wildcards.
+    await createSchool('SD Uji Wildcard')
+    for (const term of ['%%', '__', '\\\\']) {
+      const query = encodeURIComponent(term)
+      const found = await get(
+        client,
+        session,
+        `/staf/pilihan-cakupan?wilayah=${query}&sekolah=${query}`
+      )
+      assert.equal(found.status(), 200, term)
+      assert.deepEqual([found.body().regions, found.body().schools], [[], []], term)
+    }
   })
 
   test('only staff.view and staff.manage holders open and change Staf', async ({

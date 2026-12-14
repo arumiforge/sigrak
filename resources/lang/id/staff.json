@@ -522,7 +522,9 @@
     "email_taken": "Email ini sudah dipakai akun staf lain.",
     "role_held": "Staf ini sudah punya peran itu.",
     "scope_levels": "Ada jenjang yang tidak bisa dipilih. Pilih jenjang dari daftar yang tersedia.",
-    "scope_fields": "Ada bidang yang tidak bisa dipilih. Pilih bidang dari daftar yang tersedia."
+    "scope_fields": "Ada bidang yang tidak bisa dipilih. Pilih bidang dari daftar yang tersedia.",
+    "scope_regions": "Ada wilayah yang tidak bisa dipilih. Pilih provinsi, kabupaten/kota, atau kecamatan dari daftar yang tersedia.",
+    "scope_schools": "Ada sekolah yang tidak ditemukan. Pilih sekolah dari daftar yang tersedia."
   },
   "toasts": {
     "created": "Akun dibuat. Tautan kata sandi sudah dikirim ke {email}.",

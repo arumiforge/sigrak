@@ -242,6 +242,8 @@ export const REFUSALS = [
   'high_account',
   /** The staff member no longer holds the role (D-580). */
   'role_gone',
+  /** A scope names a level, field, region or school it cannot name (D-580). */
+  'scope_value',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -955,8 +957,9 @@ async function staffScopeSummaryItems(
     const state = states.get(input.key)
     if (!state?.scope) throw new ChangeRefusedException('role_gone', input.key)
     const next = await cleanedScopeFor(client, input.role, input.scope, state.scope)
-    // A level or field neither offered nor held: refused, never dropped (D-580).
-    if (!next) throw new ChangeRefusedException('invalid_value', input.key)
+    // A level or field neither offered nor held, or a region or school that cannot be
+    // named: refused, never dropped (D-580).
+    if (!next) throw new ChangeRefusedException('scope_value', input.key)
     cleaned.push({ input, state, next })
   }
   const name = await staffScopeNamer(
@@ -1549,7 +1552,7 @@ async function insertStaffScopeItem(
     throw new ChangeRefusedException('changed_meanwhile', input.key)
   }
   const next = await cleanedScopeFor(client, input.role, input.scope, scope)
-  if (!next) throw new ChangeRefusedException('invalid_value', input.key)
+  if (!next) throw new ChangeRefusedException('scope_value', input.key)
   await client.table('setting_change_items').insert({
     change_request_id: requestId,
     subject_kind: 'staff_scope',
