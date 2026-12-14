@@ -15,12 +15,7 @@ import { IconBox } from '~/components/patterns/icon_box'
 import { categoryTone } from '~/components/patterns/icon_box_tones'
 import { PublicHead } from '~/components/marketing/public_head'
 import type { ShippedFeature } from '~/components/marketing/ship_status'
-import {
-  primaryCtaKey,
-  usePriceParams,
-  useShipped,
-  useSite,
-} from '~/components/marketing/site'
+import { primaryCtaKey, usePriceParams, useShipped, useSite } from '~/components/marketing/site'
 import { siteLinks } from '~/components/marketing/site_links'
 import hariPagi from '~/images/langkah/hari-pagi.svg?url'
 import hariSetelahPelajaran from '~/images/langkah/hari-setelah-pelajaran.svg?url'

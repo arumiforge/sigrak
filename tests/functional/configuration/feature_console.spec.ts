@@ -82,6 +82,7 @@ test.group('Configuration | Sakelar fitur console', (group) => {
     const admin = await createStaff(['admin'])
     const session = await signIn(client, 'admin', admin.email)
     const list = await inertiaPage(client, session, LIST)
+    if (list.status() !== 200) console.log("DEBUG", list.text().slice(0, 3000))
     assert.equal(list.status(), 200)
     const props = list.inertiaProps as any
     assert.lengthOf(props.features, 4)
