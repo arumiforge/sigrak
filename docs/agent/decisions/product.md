@@ -1575,3 +1575,12 @@ Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part d · fills
 - **Early access:** the role's own scope rule decides, with no fixed list of unscoped roles: Pemilik reaches every region; an Admin with an area reaches only that area.
 - **Packages:** staff scopes never travel, since staff accounts differ between staging and production; an import item with this subject is refused as unknown.
 Reason: scopes are powers too (D-314); the smallest safe rule is the one already used for the power matrix.
+
+### D-581 — Text and term overrides: storage, checks and approval
+Open (default in force, owner to confirm) · 2026-12-14 · RS-75 part a · fills gaps in D-558, D-563, D-568, `docs/drafts/configuration-model.md` §14, §16
+- **Item:** an override is a change item `text` with the lang key as key, at Global or school level; its value is the new text, and clearing it is the reset ("Kembalikan ke bawaan"). Versions, audit, Riwayat versi, Pulihkan and Jadwalkan work as for settings. Stored in `text_overrides` with the sha256 of the lang-file text at save.
+- **Rights:** Global overrides of any key with `texts.manage`; every non-Pemilik change waits for Pemilik (D-561). At school level only keys the registry marks `term` (to start `common.terms.homeroom_teacher.*`); the operator's change waits for the principal (a term changes what every user of the school reads), the principal's applies at once. Tim SIGRAK may set a school's term for that school within their scope, waiting for Pemilik.
+- **Checks:** one module (`app/services/i18n/copy_checks.ts`) holds the EYD V and plain-copy rules that the translation tests run; the save path runs it on propose, approve and apply and refuses a failing text with the rule's message. The `{placeholders}` must be exactly the default's set.
+- **Changed defaults:** an override whose stored hash differs from the current lang-file text is "Teks bawaan berubah", one whose key is gone is "Tidak dipakai lagi"; neither is applied until it is saved again (D-568).
+- **Delivery:** overrides are merged into the Inertia `messages` prop on the server (school terms over global overrides over the file), cached per `texts` stamp, instead of a separate bundle the browser refetches (§16); the prop is sent on every page already, so no second request or browser cache is needed. Server-side text (mail, PDF) reads the same merged messages.
+Reason: the smallest rule that reuses the change flow, keeps EYD V enforced and never shows text written for an older default.
