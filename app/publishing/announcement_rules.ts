@@ -2,6 +2,7 @@ import db from '@adonisjs/lucid/services/db'
 import type StaffUser from '#models/staff_user'
 import type StaffRoleAssignment from '#models/staff_role_assignment'
 import { grantsFor, staffCan } from '#staff/access'
+import { roleHas } from '#staff/powers'
 import { ROLE_SCOPES, type StaffRole } from '#staff/roles'
 
 /**
@@ -13,9 +14,10 @@ import { ROLE_SCOPES, type StaffRole } from '#staff/roles'
  * - `announcements.write` (Kurator kurikulum, Support, Pemasaran,
  *   Penjualan, Koordinator wilayah, Teknis): Kabar in the app whose
  *   targets lie inside the role's scope, and only the kinds the role
- *   may write: Kurator kurikulum only curriculum notices, Teknis only
- *   maintenance notices (R2-01 open question), the others general
- *   news and events.
+ *   may write, which the `announcements.kind_*` powers of the Peran
+ *   matrix name (D-578): to start, Kurator kurikulum only curriculum
+ *   notices, Teknis only maintenance notices, the others general news
+ *   and events.
  * - `announcements.public` (Pemasaran besides the two above): also on
  *   sigrak.com/kabar. A public Kabar has no targets.
  *
@@ -34,15 +36,13 @@ export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number]
 export const TARGET_ROLES = ['principal', 'operator', 'teacher', 'supervisor'] as const
 export type TargetRole = (typeof TARGET_ROLES)[number]
 
-/** Roles with `announcements.write` limited to some kinds; the rest write DEFAULT_KINDS. */
-const KINDS_BY_ROLE: Partial<Record<StaffRole, readonly AnnouncementKind[]>> = {
-  curriculum: ['curriculum'],
-  engineer: ['maintenance'],
-}
-const DEFAULT_KINDS: readonly AnnouncementKind[] = ['general', 'event']
-
+/**
+ * The kinds a role may write: its `announcements.kind_*` powers on the
+ * Peran matrix (D-578). `announcements.manage` allows every kind on
+ * its own (see refusalFor and writableKinds).
+ */
 export function kindsForRole(role: StaffRole): readonly AnnouncementKind[] {
-  return KINDS_BY_ROLE[role] ?? DEFAULT_KINDS
+  return ANNOUNCEMENT_KINDS.filter((kind) => roleHas(role, `announcements.kind_${kind}`))
 }
 
 /** What a Kabar is, as far as the rules care. */

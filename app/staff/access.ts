@@ -6,15 +6,17 @@ import StaffUser from '#models/staff_user'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import type StaffRoleAssignment from '#models/staff_role_assignment'
 import type { StaffAbility } from './abilities.js'
-import { POWERS, roleHas } from './powers.js'
+import { powersOfRole, roleHas } from './powers.js'
+import { powerMatrix } from './power_matrix.js'
 import { ROLE_SCOPES, type ScopeField, type StaffRole } from './roles.js'
 import type { SchoolLevel } from '#levels/school_levels'
 
 /**
  * Staff authorisation (D-314, D-338): a staff member may do something
  * when one of their role assignments grants the ability and that
- * assignment's scope covers the thing. Powers come from code
- * (powers.ts), scopes from data (staff_role_assignments).
+ * assignment's scope covers the thing. Powers come from the Peran
+ * matrix (powers.ts, with stored `role_powers` cells, D-578), scopes
+ * from data (staff_role_assignments).
  *
  * Every helper reads the assignments loaded on the StaffUser
  * (`roleAssignments`). The staff auth middleware loads them once per
@@ -29,9 +31,16 @@ export class StaffForbiddenException extends Exception {
   static message = 'This staff member may not do this.'
 }
 
-/** Loads the roles and scopes of `staff` when they are not loaded yet. */
+/**
+ * Loads the roles and scopes of `staff` when they are not loaded yet,
+ * and with them the current Peran matrix (one stamp read; the rows only
+ * when the matrix changed, power_matrix.ts).
+ */
 export async function loadStaffAccess(staff: StaffUser) {
-  if (!staff.$preloaded.roleAssignments) await staff.load('roleAssignments')
+  if (!staff.$preloaded.roleAssignments) {
+    await powerMatrix.check()
+    await staff.load('roleAssignments')
+  }
   return staff
 }
 
@@ -65,7 +74,7 @@ export function abilitiesOf(staff: StaffUser): StaffAbility[] {
   if (staff.disabledAt) return []
   const all = new Set<StaffAbility>()
   for (const assignment of assignmentsOf(staff)) {
-    for (const ability of POWERS[assignment.role]) all.add(ability)
+    for (const ability of powersOfRole(assignment.role)) all.add(ability)
   }
   return [...all].sort()
 }
@@ -258,6 +267,37 @@ export function regionScopeOf(staff: StaffUser, ability: StaffAbility): number[]
     return null
   }
   return [...new Set(scope.areas.flatMap((area) => area.regionIds))]
+}
+
+/**
+ * The one region rule of settings and switches (D-578): `ability` may
+ * set a value or a switch target for this region when a grant of it
+ * without a level limit has no area, or names this region or one above
+ * it (a kabupaten grant reaches its kecamatan). Named schools never
+ * reach a region. Regions are read only to decide.
+ */
+export async function regionWithinScope(
+  staff: StaffUser,
+  ability: StaffAbility,
+  regionId: number
+): Promise<boolean> {
+  const named = new Set<number>()
+  for (const assignment of grantsFor(staff, ability)) {
+    const area = areaOf(assignment)
+    if (area.emptyRequired || area.levels.length > 0) continue
+    if (area.unlimitedArea) return true
+    for (const id of area.regionIds) named.add(Number(id))
+  }
+  if (named.size === 0) return false
+  if (named.has(regionId)) return true
+  const row = (await db
+    .from('regions as r')
+    .leftJoin('regions as p', 'p.id', 'r.parent_id')
+    .where('r.id', regionId)
+    .select('r.parent_id', 'p.parent_id as grandparent_id')
+    .first()) as { parent_id: number | null; grandparent_id: number | null } | undefined
+  if (!row) return false
+  return [row.parent_id, row.grandparent_id].some((id) => id !== null && named.has(Number(id)))
 }
 
 /* ----------------------------------------------------------------------
