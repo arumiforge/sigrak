@@ -69,4 +69,4 @@ Only regulations that SIGRAK data cites, or that amend or implement a cited one,
 - DPL sub-dimensions are not seeded; no repo source lists them (check Permendikdasmen 10/2025 after P4-23).
 - CP elements are free text in the curriculum files (`topics[].element`); element codes are still to be designed.
 - Articles are missing where only a mirror or summary was read (`article: null`).
-- Region codes (`WILAYAH`) need the official region list as data.
+- Region codes (`WILAYAH`) come from the national region set in `docs/data/wilayah/` (Kemendagri codes, D-492), with SIGRAK's own fields in `docs/data/regions/`; that set is checked against a community transcription of the decree, not the official annex.
