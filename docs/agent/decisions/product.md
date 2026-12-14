@@ -1519,3 +1519,13 @@ Accepted · 2026-12-13 · RS-45 follow-up · owner's choice (interview)
 - A Tim Validasi, Tim Konten, Tim Kurikulum or Peneliti assignment whose levels are left empty covers every level in `school_levels`, SMP and MTs included once they are offered (`app/staff/access.ts`, `app/publishing/announcement_rules.ts`). No migration narrows existing assignments to SD/MI.
 - Before SMP/MTs are offered, the owner reviews the assignments that will gain them: on each server, `SELECT role, count(*) FROM staff_role_assignments WHERE role IN ('validator','content','curriculum','researcher') AND cardinality(levels) = 0 GROUP BY role;`, and narrows any that should stay SD/MI in the staff console.
 Reason: owner's answer; the staff form already says "Kosongkan untuk semua jenjang".
+
+### D-576 — Feature switch defaults
+Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part a · fills gaps in D-211, D-559, D-568, `docs/drafts/configuration-model.md` §6
+- **Plans before subscriptions:** plan codes are `guru`, `sekolah` and `pengawas` (admin-panel.md §11). Until R5 records a school's plan and add-ons (D-477), the plan cap of §6.1 step 6 is not applied: every school counts as holding every plan and add-on, as today. A plan target (on/off for a plan) already works for schools whose plan is known.
+- **Core or add-on:** each feature's mapping (D-211) is one setting, `features.plan_mapping` (global, `features.manage`, through the change flow), starting from the D-158 add-on list; features not listed are core.
+- **Several levels:** a school with more than one level (for example SD and MI, `school_levels`) takes the level step's answer as off when any of its levels has an explicit off, else on when any has an explicit on.
+- **No school:** for a teacher without a school, the school, region and level steps are skipped and the rollout hashes on the person (§6.2).
+- **Moved settings:** `features.early_access` moves from a boolean setting to a switch; its stored Global value becomes the Global target, and its env (`EARLY_ACCESS`) still wins as the hard-off or hard-on of step 1. Self sign-up, help requests and the map trial page get switches that start on, as they behave today.
+- **Power:** switch changes need `features.manage` (Pemilik and Admin today); `features.view` shows them. Pemilik's change applies with a fresh code, everyone else's waits for Pemilik (D-561).
+Reason: part a needs one safe rule for each of these so code can ask `features.enabled`; the owner can change any of them later.
