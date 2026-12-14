@@ -520,8 +520,15 @@ export default class SettingChangesController {
       key: known,
       subject: feature ? 'feature' : 'setting',
       can: {
-        // As `#restore` accepts (`mayActOn` with `restore`): every version on the page is of one subject.
-        restore: owner || staffCan(staff, feature ? FEATURE_POWER.restore : SETTING_POWER.restore),
+        // As `#restore` accepts (`mayActOn` with `restore`): every version on the page is of one
+        // subject; a page filtered to a `site.*` key takes either power.
+        restore:
+          owner ||
+          staffCan(staff, feature ? FEATURE_POWER.restore : SETTING_POWER.restore) ||
+          (!feature &&
+            known !== null &&
+            isSiteKey(known) &&
+            staffCan(staff, FEATURE_POWER.restore)),
       },
     })
   }
@@ -539,7 +546,21 @@ export default class SettingChangesController {
   async #restore(ctx: HttpContext, ref: { versionId: number } | { requestId: number }) {
     const staff = await draftStaff(ctx, 'restore')
     try {
-      const { inputs, restoreOf } = await restoreInputs({ kind: 'staff', staff }, ref)
+      // The power for the versions' subjects first (403), before any
+      // restorable check could tell a version's state; with none found,
+      // only staff who may restore every subject hear `restore_unavailable`.
+      const { inputs, restoreOf } = await restoreInputs(
+        { kind: 'staff', staff },
+        ref,
+        (subjects) => {
+          const allowed =
+            subjects.length > 0
+              ? mayActOn(staff, subjects, 'restore')
+              : hasRole(staff, 'owner') ||
+                (staffCan(staff, SETTING_POWER.restore) && staffCan(staff, FEATURE_POWER.restore))
+          if (!allowed) throw new StaffForbiddenException()
+        }
+      )
       if (!mayActOn(staff, inputs, 'restore')) throw new StaffForbiddenException()
       return await draftChange(ctx, staff, inputs, HISTORY_PATH, { restoreOf })
     } catch (error) {

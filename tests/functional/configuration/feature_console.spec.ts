@@ -17,8 +17,8 @@ import { siteProps } from '#publishing/site'
 import type { StaffAbility } from '#staff/abilities'
 import { POWERS } from '#staff/powers'
 import type { StaffRole } from '#staff/roles'
-import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
-import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
+import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
+import { createSchool, createStaff, setStaffRoles, testRegions, visit } from '#tests/helpers'
 import {
   featureTargetRow,
   freshOwnerCode,
@@ -43,20 +43,22 @@ async function postJson(
   client: ApiClient,
   session: Session,
   path: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  accept?: 'application/json'
 ) {
   const page = await visit(client, session.area, LIST, cookieOf(session))
   const token = page.cookie('XSRF-TOKEN')?.value as string | undefined
   if (!token) throw new Error('No CSRF cookie')
   const name = sessionCookieNames[session.area]
   const sessionId = (page.cookie(name)?.value as string) ?? session.sessionId
-  const response = await client
+  const request = client
     .post(path)
     .header('host', hosts[session.area])
     .header('x-csrf-token', token)
     .withCookie(name, sessionId)
-    .json(data)
-    .redirects(0)
+  // The live count asks for JSON, so a limited call gets a JSON 429.
+  if (accept) request.header('accept', accept)
+  const response = await request.json(data).redirects(0)
   const next = (response.cookie(name)?.value as string) ?? sessionId
   return { response, session: { area: session.area, sessionId: next } as Session }
 }
@@ -452,7 +454,13 @@ test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
     await withPowers('validator', { add: ['features.view'] }, async () => {
       const viewer = await createStaff(['validator'])
       const session = await signIn(client, 'admin', viewer.email)
-      const counted = await postJson(client, session, `${DETAIL}/hitung`, { targets: [] })
+      const counted = await postJson(
+        client,
+        session,
+        `${DETAIL}/hitung`,
+        { targets: [] },
+        'application/json'
+      )
       assert.equal(counted.response.status(), 200)
       const off = await postJson(client, counted.session, `${DETAIL}/darurat`, { reason: 'Uji' })
       assert.equal(off.response.status(), 403)
@@ -601,4 +609,170 @@ test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
     assert.isTrue(item.next.good_practice)
     assert.notProperty(item.next, 'dropped_link')
   })
+
+  test('restore refuses with 403 by subject before telling anything about the version', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const first = await propose(
+      { kind: 'staff', staff: owner },
+      [
+        { key: COUNT_LIMIT, target: { level: 'global' }, value: 30 },
+        { subject: 'feature', key: HELP, target: { kind: 'global' }, state: false },
+      ],
+      { code: await freshOwnerCode(owner) }
+    )
+    await propose(
+      { kind: 'staff', staff: owner },
+      [
+        { key: COUNT_LIMIT, target: { level: 'global' }, value: 40 },
+        { subject: 'feature', key: HELP, target: { kind: 'global' }, state: true },
+      ],
+      { code: await freshOwnerCode(owner) }
+    )
+    const settingVersion = await versionId('setting', COUNT_LIMIT)
+    const featureVersion = await versionId('feature', HELP)
+    const mixed = `/pengaturan/riwayat/perubahan/${first.requestId}/pulihkan`
+
+    // Features only: a setting version, a missing one and the mixed change are all 403, no key.
+    await withPowers('validator', { add: ['features.view', 'features.manage'] }, async () => {
+      const staff = await createStaff(['validator'])
+      const session = await signIn(client, 'admin', staff.email)
+      for (const path of [
+        `/pengaturan/riwayat/${settingVersion}/pulihkan`,
+        '/pengaturan/riwayat/999999/pulihkan',
+        mixed,
+      ]) {
+        const refused = await postForm(client, session, path, {}, '/')
+        assert.equal(refused.response.status(), 403, path)
+        assert.notInclude(refused.response.text(), COUNT_LIMIT)
+      }
+    })
+
+    // Settings only: a switch version and the mixed change are 403.
+    await withPowers('admin', { remove: ['features.view', 'features.manage'] }, async () => {
+      const staff = await createStaff(['admin'])
+      const session = await signIn(client, 'admin', staff.email)
+      for (const path of [`/pengaturan/riwayat/${featureVersion}/pulihkan`, mixed]) {
+        const refused = await postForm(client, session, path, {}, '/')
+        assert.equal(refused.response.status(), 403, path)
+      }
+    })
+
+    // Both powers: the mixed change becomes one draft with both items.
+    const admin = await createStaff(['admin'])
+    const session = await signIn(client, 'admin', admin.email)
+    const restored = await postForm(client, session, mixed, {}, '/')
+    assert.equal(restored.response.header('location'), '/pengaturan/ringkasan')
+    const summary = await inertiaPage(client, restored.session, '/pengaturan/ringkasan')
+    const items = summary.inertiaProps.items as { subject: string }[]
+    assert.sameMembers(
+      items.map((item) => item.subject),
+      ['setting', 'feature']
+    )
+  })
+
+  test('confirm needs the power for every item of the draft', async ({ client, assert }) => {
+    // A setting draft, then the account keeps only the feature powers.
+    const admin = await createStaff(['admin'])
+    const session = await signIn(client, 'admin', admin.email)
+    const draft = await postForm(
+      client,
+      session,
+      '/pengaturan/batas-tambah-hari',
+      { days: 30 },
+      '/pengaturan'
+    )
+    assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
+    await withPowers('validator', { add: ['features.view', 'features.manage'] }, async () => {
+      await setStaffRoles(admin, ['validator'])
+      const look = await visit(client, 'admin', '/pengaturan/ringkasan', cookieOf(draft.session))
+      assert.equal(look.status(), 403)
+      const confirmed = await postForm(client, draft.session, '/pengaturan/ringkasan', {}, '/')
+      assert.equal(confirmed.response.status(), 403)
+    })
+    assert.lengthOf(await requests(), 0)
+
+    // A switch draft, then the account keeps only features.view.
+    const other = await createStaff(['admin'])
+    const otherSession = await signIn(client, 'admin', other.email)
+    const switchDraft = await postJson(client, otherSession, DETAIL, {
+      changes: [{ target: { kind: 'global' }, state: false }],
+    })
+    assert.equal(switchDraft.response.header('location'), '/pengaturan/ringkasan')
+    await withPowers('validator', { add: ['features.view'] }, async () => {
+      await setStaffRoles(other, ['validator'])
+      // `look` passes with features.view; confirming needs features.manage.
+      const confirmed = await postForm(
+        client,
+        switchDraft.session,
+        '/pengaturan/ringkasan',
+        {},
+        '/'
+      )
+      assert.equal(confirmed.response.status(), 403)
+    })
+    assert.lengthOf(await requests(), 0)
+    assert.isUndefined(await featureTargetRow(HELP, 'global'))
+  })
+
+  test('Persetujuan shows a features-only role its own usulan only', async ({ client, assert }) => {
+    await withPowers('validator', { add: ['features.view', 'features.manage'] }, async () => {
+      const mine = await createStaff(['validator'])
+      const theirs = await createStaff(['validator'])
+      const own = await propose(
+        { kind: 'staff', staff: mine },
+        [{ subject: 'feature', key: HELP, target: { kind: 'global' }, state: false }],
+        {}
+      )
+      await propose(
+        { kind: 'staff', staff: theirs },
+        [{ subject: 'feature', key: MAP, target: { kind: 'global' }, state: false }],
+        {}
+      )
+      assert.equal(own.status, 'pending_owner')
+      const session = await signIn(client, 'admin', mine.email)
+      const page = await inertiaPage(client, session, '/persetujuan')
+      assert.equal(page.status(), 200)
+      const waiting = (page.inertiaProps as any).waiting as { id: number }[]
+      assert.deepEqual(
+        waiting.map((request) => request.id),
+        [own.requestId]
+      )
+    })
+  })
+
+  test('the live count is limited per account', async ({ client, assert }) => {
+    await setGlobalSetting(COUNT_LIMIT, 2)
+    const admin = await createStaff(['admin'])
+    let session = await signIn(client, 'admin', admin.email)
+    const statuses: number[] = []
+    for (let call = 0; call < 3; call += 1) {
+      const counted = await postJson(
+        client,
+        session,
+        `${DETAIL}/hitung`,
+        { targets: [] },
+        'application/json'
+      )
+      statuses.push(counted.response.status())
+      session = counted.session
+    }
+    assert.deepEqual(statuses, [200, 200, 429])
+  })
 })
+
+const COUNT_LIMIT = 'limits.feature_count_per_account'
+
+/** The id of the newest version of a subject key (a switch's with any target). */
+async function versionId(kind: 'setting' | 'feature', key: string) {
+  const row = (await db
+    .connection('owner')
+    .from('config_versions')
+    .where('subject_kind', kind)
+    .where((inner) => inner.where('subject_key', key).orWhere('subject_key', 'like', `${key}:%`))
+    .orderBy('id', 'desc')
+    .first()) as { id: number | string }
+  return Number(row.id)
+}

@@ -650,9 +650,10 @@ export function countScopeOf(staff: StaffUser): SchoolScope | null {
 const idText = (ref: string | null | undefined) => (ref && /^\d{1,18}$/.test(ref) ? ref : null)
 
 /**
- * Which region and school refs of `items` lie in the viewer's area
- * (as on the detail page): a region in or below the power's regions,
- * a school within its school scope. Other kinds always pass.
+ * Which region and school refs of `items` lie in the viewer's area:
+ * a region in or below the power's regions (as on the detail page) or
+ * above a school of the area, a school within its school scope. Other
+ * kinds always pass.
  */
 async function refsInArea(
   staff: StaffUser,
@@ -670,16 +671,28 @@ async function refsInArea(
     let regionIds = new Set<string>()
     if (regionRefs.length > 0) {
       if (regions === null) regionIds = new Set(regionRefs)
-      else if (regions.length > 0) {
+      else {
         const rows = (await client
           .from('regions as r')
           .leftJoin('regions as up', 'up.id', 'r.parent_id')
           .whereRaw('r.id = ANY(?::bigint[])', [regionRefs])
           .where((inner) => {
-            inner
-              .whereRaw('r.id = ANY(?::bigint[])', [regions])
-              .orWhereRaw('r.parent_id = ANY(?::bigint[])', [regions])
-              .orWhereRaw('up.parent_id = ANY(?::bigint[])', [regions])
+            if (regions.length > 0) {
+              inner
+                .whereRaw('r.id = ANY(?::bigint[])', [regions])
+                .orWhereRaw('r.parent_id = ANY(?::bigint[])', [regions])
+                .orWhereRaw('up.parent_id = ANY(?::bigint[])', [regions])
+            }
+            // A region above the area (the province over a regency, or
+            // the regions of a school list) holds schools in it, so it
+            // counts too.
+            inner.orWhereExists((exists) => {
+              exists.from('schools as sa').whereRaw(
+                `(sa.region_id = r.id OR sa.district_id = r.id
+                    OR sa.region_id IN (SELECT c.id FROM regions c WHERE c.parent_id = r.id))`
+              )
+              applySchoolScope(exists, scope, 'sa')
+            })
           })
           .select('r.id')) as { id: number | string }[]
         regionIds = new Set(rows.map((row) => String(row.id)))
