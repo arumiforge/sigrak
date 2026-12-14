@@ -245,8 +245,8 @@ Accepted · 2026-11-30 · RS-29 · owner's choice (interview 2026-11-30)
 Reason: the owner changed the VPS; the numbers decide the next sizing and the R3-10 trial.
 
 ### D-497 — Balloon blocked during the trial; staging on its own VPS at sigrak.web.id
-Accepted · 2026-11-30 · RS-29 · owner's choice (2026-11-30)
-- **Balloon:** during the trial the guest refuses memory ballooning by default (`virtio_balloon` blacklisted by `sigrak-setup.sh`); the owner decides after a few days of the periodic host-resource check whether to keep it. Reversible with `BLOCK_BALLOON=0`.
+Accepted · 2026-12-14 · RS-29, RS-42 · owner's choice (2026-11-30; balloon kept, interview 2026-12-14)
+- **Balloon:** the guest refuses memory ballooning (`virtio_balloon` blocked by `sigrak-setup.sh` through the kernel command line); the owner keeps it blocked. Reversible with `BLOCK_BALLOON=0`.
 - **Domains:** production `sigrak.com`; staging `sigrak.web.id` (bought by the owner).
 - **Staging server:** staging runs on its own VPS, not as a second stack on the production VPS. `sigrak-setup.sh` prepares one environment per server.
 - **Staging data:** staging holds only synthetic sample data that looks like a busy SIGRAK (many schools, roles and records across every feature), so no real data is ever copied to staging.
@@ -303,3 +303,8 @@ Accepted · 2026-12-14 · RS-73 part f · owner confirmed the default · fills g
 - **Old tables:** `app_settings`, `user_settings`, `integration_settings` and `ai_purpose_models` stay read-only for one release; RS-79 drops them in the first release after the one that ships RS-73 is live on production, after a check that every row was copied. Their unused models go now.
 - **Theme in the page:** the server page writes only the `theme.tokens` values that differ from the code default (the default theme stays exactly `tokens.css`), and sets the person's theme class (`light`, `dark`, none for "device") on `<html>` before the page draws. `radius` takes only a plain length (a number with `rem` or `px`).
 Reason: each needs a safe rule so part f can ship; the owner can change any of them later.
+
+### D-652 — Failover to the standby after 15 minutes
+Accepted · 2026-12-14 · RS-09, RS-101 · owner's choice (interview 2026-12-14) · follows D-465
+When `sigrak-1` is down, the incident runbook waits 15 minutes before moving to the standby `sigrak-2` (`docs/server/runbook-insiden.md`).
+Reason: long enough for a short outage to recover on its own, short enough for schools in session.
