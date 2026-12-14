@@ -314,7 +314,7 @@ Versions checked 2026-10-30; monitoring tools 2026-10-31. Rows that only concern
 | Jawa Tengah kaldik 2026/2027 (Perkadin 400.3/23862/2026, 29 May 2026): SD/MI effective days 207 (5-day) and 254 (6-day; 134 + 120) | PDF supplied by the owner | official | D-323 (6-day only; Maulid on 25 Aug 2026) |
 | National holidays and cuti bersama 2026/2027 (25 dates) and 2027/2028 (5 dates) | Legacy app public assets, 2026-11-09 | unverified until checked against the SKB 3 Menteri | D-253, D-254: check online with source URLs before import |
 | Region calendars are set by provincial or district dinas; madrasah follow Kepdirjen Pendis 4860/2026 | P4-04 rules report | secondary | D-256, D-257 |
-| Legacy catalog data (kokurikuler examples, ekstrakurikuler, class inventory, administration components, form choices) | Legacy app public assets, 2026-11-09 | draft, D-113 review; curated into `docs/data/catalogs/` (D-367) | [`usulan-01/data`](../sources/usulan-01/data/README.md), [`docs/data/catalogs/`](../data/catalogs/README.md), [`legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md) |
+| Legacy catalog data (kokurikuler examples, ekstrakurikuler, class inventory, administration components, form choices) | Legacy app public assets, 2026-11-09 | active since 2026-12-14 (owner sign-off, D-547); curated into `docs/data/catalogs/` (D-367) | [`usulan-01/data`](../sources/usulan-01/data/README.md), [`docs/data/catalogs/`](../data/catalogs/README.md), [`legacy-upgrade-01.md`](../drafts/legacy-upgrade-01.md) |
 
 ## 16. Open research gaps
 

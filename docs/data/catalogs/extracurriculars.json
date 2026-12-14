@@ -3,11 +3,12 @@
     "catalog": "extracurriculars",
     "title": "Katalog ekstrakurikuler",
     "version": "SIGRAK-KAT-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/catalogs-profiles.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the catalog in the console Validator (RS-62)."
     },
     "source_ref": "docs/sources/usulan-01/data/katalog-ekstrakurikuler.json",
     "source_sha256": "8c6203fa5512c69ba8b73dacfc78a3b739d61e96e4b150cdf9f3d23ab4a762cc",
