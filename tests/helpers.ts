@@ -50,6 +50,31 @@ export async function testRegions() {
   }
 }
 
+/** A village under the test kecamatan; staff scopes never name one (D-492). */
+export async function testVillage() {
+  await testRegions()
+  await seedRegionList(db.connection('owner'), {
+    kemendagriCode: '33',
+    dapodikCode: '030000',
+    name: 'Jawa Tengah',
+    children: [
+      {
+        kemendagriCode: '33.99',
+        name: 'Uji',
+        regencyKind: 'kabupaten',
+        children: [
+          {
+            kemendagriCode: '33.99.01',
+            name: 'Uji',
+            children: [{ kemendagriCode: '33.99.01.2001', name: 'Desa Uji' }],
+          },
+        ],
+      },
+    ],
+  })
+  return Region.findByOrFail('kemendagriCode', '33.99.01.2001')
+}
+
 export async function createSchool(name: string) {
   const { regency, district } = await testRegions()
   return School.create({

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { usePage } from '@inertiajs/react'
 import { FormField, controlClass } from '~/components/patterns/form_field'
 import { Icon } from '~/components/icon'
 import { useT } from '~/lib/i18n'
@@ -44,10 +45,51 @@ export function hasScopeParts(rule: RoleScopeRule) {
   return rule.area !== 'none' || rule.levels || rule.fields
 }
 
+/** A scope part's error from the server, shown at that part (feedback.md tier 3). */
+export type ScopeErrors = Partial<Record<'regions' | 'schools' | 'levels' | 'fields', string>>
+
+const ERROR_FIELDS: [keyof ScopeErrors, string[]][] = [
+  ['regions', ['region_ids', 'regionIds', 'regions']],
+  ['schools', ['school_ids', 'schoolIds', 'schools']],
+  ['levels', ['levels']],
+  ['fields', ['fields']],
+]
+
+/**
+ * The scope errors among a form's field errors: `region_ids`,
+ * `region_ids.0`, `levels` and the like, one message per part.
+ */
+export function scopeErrorsOf(errors: Record<string, string | undefined> | undefined): ScopeErrors {
+  const out: ScopeErrors = {}
+  for (const [key, message] of Object.entries(errors ?? {})) {
+    if (!message) continue
+    for (const [part, names] of ERROR_FIELDS) {
+      if (!out[part] && names.some((name) => key === name || key.startsWith(`${name}.`))) {
+        out[part] = message
+      }
+    }
+  }
+  return out
+}
+
+/** Moves focus to the first field marked invalid inside `root`, after the page shows the errors. */
+export function focusFirstInvalid(root: HTMLElement | null) {
+  requestAnimationFrame(() => {
+    root?.querySelector<HTMLElement>('[aria-invalid="true"], [data-scope-error]')?.focus()
+  })
+}
+
+/**
+ * A region as people read it: "Kabupaten Kudus, Jawa Tengah". A region
+ * without a kind (deleted since), or a page that did not load the
+ * `regions` texts, shows the name alone, never a text key.
+ */
 export function useRegionLabel() {
   const t = useT()
-  return (region: RegionOption) => {
-    const label = t(`regions.kinds.${region.kind}`, { name: region.name })
+  const { messages } = usePage().props
+  return (region: { name: string; kind?: string | null; parentName?: string | null }) => {
+    const key = `regions.kinds.${region.kind}`
+    const label = region.kind && messages[key] ? t(key, { name: region.name }) : region.name
     return region.parentName ? `${label}, ${region.parentName}` : label
   }
 }
@@ -128,10 +170,12 @@ function Picker<T extends { id: number }>({
   chosen,
   optionLabel,
   onPick,
+  error,
 }: {
   kind: 'wilayah' | 'sekolah'
   label: string
   hint: string
+  error?: string
   chosen: T[]
   optionLabel: (item: T) => string
   onPick: (item: T) => void
@@ -144,7 +188,7 @@ function Picker<T extends { id: number }>({
 
   return (
     <div className="space-y-2">
-      <FormField label={label} hint={hint}>
+      <FormField label={label} hint={hint} error={error}>
         {(field) => (
           <input
             {...field}
@@ -190,17 +234,22 @@ function CheckboxGroup({
   options,
   value,
   onChange,
+  error,
 }: {
   legend: string
   hint: string
   options: { value: string; label: string }[]
   value: string[]
   onChange: (value: string[]) => void
+  error?: string
 }) {
+  const id = useId()
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="space-y-2" aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}>
       <legend className="text-sm font-semibold">{legend}</legend>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        {hint}
+      </p>
       <div className="grid gap-1 sm:grid-cols-2">
         {options.map((option) => (
           <label
@@ -209,6 +258,7 @@ function CheckboxGroup({
           >
             <input
               type="checkbox"
+              aria-invalid={error ? true : undefined}
               className="size-5 accent-primary"
               checked={value.includes(option.value)}
               onChange={(event) =>
@@ -223,6 +273,11 @@ function CheckboxGroup({
           </label>
         ))}
       </div>
+      {error && (
+        <p id={`${id}-error`} className="text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
     </fieldset>
   )
 }
@@ -233,6 +288,7 @@ export function ScopeEditor({
   levelOptions,
   value,
   onChange,
+  errors = {},
 }: {
   rule: RoleScopeRule
   fields: readonly string[]
@@ -240,18 +296,45 @@ export function ScopeEditor({
   levelOptions: readonly SchoolLevel[]
   value: ScopeValue
   onChange: (value: ScopeValue) => void
+  /** The server's errors per part (`scopeErrorsOf`). */
+  errors?: ScopeErrors
 }) {
   const t = useT()
   const regionLabel = useRegionLabel()
   const schoolLabel = (school: SchoolOption) =>
     school.npsn ? `${school.name} (${school.npsn})` : school.name
+  // An error on a part this role does not show still reaches the person, above the editor.
+  const shown = {
+    regions: rule.area !== 'none',
+    schools: rule.schools,
+    levels: rule.levels,
+    fields: rule.fields,
+  }
+  const stray = (Object.keys(errors) as (keyof ScopeErrors)[])
+    .filter((part) => errors[part] && !shown[part])
+    .map((part) => errors[part] as string)
+  const strayErrors = stray.length > 0 && (
+    <div tabIndex={-1} data-scope-error className="space-y-1 outline-none">
+      {[...new Set(stray)].map((message) => (
+        <p key={message} className="text-sm font-medium text-destructive">
+          {message}
+        </p>
+      ))}
+    </div>
+  )
 
   if (!hasScopeParts(rule)) {
-    return <p className="text-sm text-muted-foreground">{t('staff.scope.no_scope')}</p>
+    return (
+      <div className="space-y-2">
+        {strayErrors}
+        <p className="text-sm text-muted-foreground">{t('staff.scope.no_scope')}</p>
+      </div>
+    )
   }
 
   return (
     <div className="space-y-5">
+      {strayErrors}
       {rule.area !== 'none' && (
         <div className="space-y-2">
           <p
@@ -270,6 +353,7 @@ export function ScopeEditor({
             kind="wilayah"
             label={t('staff.scope.region_search')}
             hint={t('staff.scope.region_search_hint')}
+            error={errors.regions}
             chosen={value.regions}
             optionLabel={regionLabel}
             onPick={(region) => onChange({ ...value, regions: [...value.regions, region] })}
@@ -289,6 +373,7 @@ export function ScopeEditor({
             kind="sekolah"
             label={t('staff.scope.school_search')}
             hint={t('staff.scope.school_search_hint')}
+            error={errors.schools}
             chosen={value.schools}
             optionLabel={schoolLabel}
             onPick={(school) => onChange({ ...value, schools: [...value.schools, school] })}
@@ -315,6 +400,7 @@ export function ScopeEditor({
           }))}
           value={value.levels}
           onChange={(levels) => onChange({ ...value, levels })}
+          error={errors.levels}
         />
       )}
       {rule.fields && (
@@ -324,6 +410,7 @@ export function ScopeEditor({
           options={fields.map((field) => ({ value: field, label: t(`staff.fields.${field}`) }))}
           value={value.fields}
           onChange={(selected) => onChange({ ...value, fields: selected })}
+          error={errors.fields}
         />
       )}
     </div>
@@ -331,10 +418,16 @@ export function ScopeEditor({
 }
 
 /** A one-line summary of a scope for lists ("Kabupaten Uji · SD"). */
-export function ScopeSummary({ rule, value }: { rule: RoleScopeRule; value: ScopeValue }) {
+export function ScopeSummary({
+  rule,
+  value,
+}: {
+  rule: RoleScopeRule | undefined
+  value: ScopeValue
+}) {
   const t = useT()
   const regionLabel = useRegionLabel()
-  if (!hasScopeParts(rule)) return <span>{t('staff.scope.no_scope')}</span>
+  if (!rule || !hasScopeParts(rule)) return <span>{t('staff.scope.no_scope')}</span>
   const parts: string[] = []
   if (rule.area !== 'none') {
     const places = [...value.regions.map(regionLabel), ...value.schools.map((s) => s.name)]

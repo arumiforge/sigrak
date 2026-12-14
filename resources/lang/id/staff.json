@@ -290,7 +290,21 @@
     "edit_scope": "Ubah cakupan",
     "edit_scope_label": "Ubah cakupan {role}",
     "edit_scope_title": "Cakupan {role}",
-    "save_scope": "Simpan cakupan",
+    "save_scope": "Tinjau perubahan",
+    "scope_flow_note": "Anda akan melihat ringkasan perubahan sebelum menyimpannya. Perubahan dari staf selain Pemilik menunggu persetujuan Pemilik.",
+    "scope_waiting": "Menunggu persetujuan",
+    "scope_current": "Sekarang",
+    "scope_proposed": "Usulan",
+    "scope_waiting_note": "Cakupan baru berlaku setelah Pemilik menyetujui usulan ini. Cakupan bisa diubah lagi setelah usulan itu diputuskan.",
+    "scope_waiting_link": "Buka Persetujuan",
+    "scope_history": "Riwayat cakupan",
+    "scope_history_label": "Riwayat cakupan {role}",
+    "scope_lock": {
+      "self": "Anda tidak bisa mengubah cakupan peran Anda sendiri.",
+      "owner": "Hanya Pemilik yang bisa mengubah cakupan akun Pemilik.",
+      "high": "Cakupan akun Pemilik atau Admin hanya bisa diubah oleh staf yang boleh mengelola akun Pemilik dan Admin.",
+      "area": "Cakupan staf hanya bisa diubah oleh Pemilik atau staf yang wewenangnya menjangkau semua sekolah."
+    },
     "revoke": "Cabut",
     "revoke_label": "Cabut peran {role}",
     "revoke_title": "Cabut peran {role} dari {name}?",
@@ -506,12 +520,15 @@
     "last_owner": "Harus tetap ada satu Pemilik aktif yang memakai verifikasi dua langkah. Tambahkan dulu Pemilik lain yang sudah memakainya.",
     "high_role": "Hanya Pemilik yang bisa memberi, mencabut, atau mengubah peran Pemilik dan Admin.",
     "email_taken": "Email ini sudah dipakai akun staf lain.",
-    "role_held": "Staf ini sudah punya peran itu."
+    "role_held": "Staf ini sudah punya peran itu.",
+    "scope_levels": "Ada jenjang yang tidak bisa dipilih. Pilih jenjang dari daftar yang tersedia.",
+    "scope_fields": "Ada bidang yang tidak bisa dipilih. Pilih bidang dari daftar yang tersedia.",
+    "scope_regions": "Ada wilayah yang tidak bisa dipilih. Pilih provinsi, kabupaten/kota, atau kecamatan dari daftar yang tersedia.",
+    "scope_schools": "Ada sekolah yang tidak ditemukan. Pilih sekolah dari daftar yang tersedia."
   },
   "toasts": {
     "created": "Akun dibuat. Tautan kata sandi sudah dikirim ke {email}.",
     "granted": "Peran {role} sudah diberikan.",
-    "scope_saved": "Cakupan {role} sudah disimpan.",
     "revoked": "Peran {role} sudah dicabut.",
     "disabled": "Akun sudah dinonaktifkan.",
     "enabled": "Akun sudah diaktifkan lagi.",
@@ -530,5 +547,14 @@
     "action": "Buat kata sandi",
     "expires": "Tautan ini hanya bisa dipakai sekali, sampai {expires_at} WIB.",
     "ignore": "Kalau Anda tidak merasa bergabung dengan Tim SIGRAK, abaikan email ini."
+  },
+  "scope_history": {
+    "eyebrow": "Riwayat versi",
+    "title": "Riwayat cakupan staf",
+    "intro": "Setiap perubahan cakupan staf yang sudah berlaku. Pilih Pulihkan untuk mengusulkan cakupan lama lagi.",
+    "filter": "Cakupan staf",
+    "all": "Semua cakupan staf",
+    "column": "Cakupan staf",
+    "caption": "Riwayat versi cakupan staf, terbaru di atas"
   }
 }

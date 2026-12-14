@@ -272,12 +272,20 @@ test.group('Regions | national import', (group) => {
     const megawon = await region('33.19.03.2012')
     const scope = await db
       .connection('owner')
-      .transaction((trx) =>
-        cleanScope('regional_lead', { regionIds: [kudus.id, jati.id, megawon.id] }, trx)
-      )
+      .transaction((trx) => cleanScope('regional_lead', { regionIds: [kudus.id, jati.id] }, trx))
     assert.deepEqual(
       scope.regionIds,
       [kudus.id, jati.id].sort((a, b) => a - b)
+    )
+    // A village is refused, never dropped (D-580).
+    await assert.rejects(
+      () =>
+        db
+          .connection('owner')
+          .transaction((trx) =>
+            cleanScope('regional_lead', { regionIds: [kudus.id, jati.id, megawon.id] }, trx)
+          ),
+      /scope_regions/
     )
   })
 })

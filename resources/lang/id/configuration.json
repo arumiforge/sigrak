@@ -29,7 +29,8 @@
       "apply_note": "Perubahan langsung berlaku."
     },
     "confirm_title": "Simpan atau kirim",
-    "role_power_items": "Wewenang peran"
+    "role_power_items": "Wewenang peran",
+    "staff_scope_items": "Cakupan staf"
   },
   "scope": {
     "global": "Semua sekolah",
@@ -174,7 +175,12 @@
     "locked_above": "Pengaturan ini dikunci oleh Tim SIGRAK atau wilayah, jadi sekolah tidak bisa mengubahnya.",
     "owner_column": "Wewenang Pemilik tidak bisa diubah.",
     "own_role": "Anda tidak bisa mengubah wewenang peran Anda sendiri. Minta Pemilik.",
-    "power_floor": "Semua peran harus tetap bisa melihat halaman Peran."
+    "power_floor": "Semua peran harus tetap bisa melihat halaman Peran.",
+    "own_account": "Anda tidak bisa mengubah cakupan akun Anda sendiri.",
+    "owner_account": "Hanya Pemilik yang bisa mengubah cakupan akun Pemilik.",
+    "high_account": "Anda tidak punya izin untuk mengubah cakupan akun dengan peran tinggi.",
+    "role_gone": "Akun ini sudah tidak memegang peran tersebut.",
+    "scope_value": "Ada jenjang, bidang, wilayah, atau sekolah yang tidak bisa dipilih. Pilih lagi dari daftar yang tersedia."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -183,7 +189,11 @@
     "owner_inactive": "Perubahan terjadwal tidak diterapkan karena akun Pemilik yang menyetujuinya sudah tidak aktif.",
     "locked_above": "Perubahan tidak diterapkan karena pengaturan ini sudah dikunci oleh Tim SIGRAK atau wilayah.",
     "error": "Perubahan terjadwal belum berhasil diterapkan karena ada kendala pada sistem. Usulkan lagi jika masih perlu.",
-    "own_role": "Perubahan wewenang tidak diterapkan karena pengusul kini memegang peran yang diubah."
+    "own_role": "Perubahan wewenang tidak diterapkan karena pengusul kini memegang peran yang diubah.",
+    "own_account": "Perubahan cakupan tidak diterapkan karena akun itu milik pengusul sendiri.",
+    "owner_account": "Perubahan cakupan tidak diterapkan karena akun itu kini akun Pemilik.",
+    "high_account": "Perubahan cakupan tidak diterapkan karena akun itu kini memegang peran tinggi dan pengusul tidak berhak mengubahnya.",
+    "role_gone": "Perubahan cakupan tidak diterapkan karena akun itu sudah tidak memegang peran tersebut."
   },
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",
@@ -337,5 +347,18 @@
     "scope": "Semua staf dengan peran ini",
     "granted": "Diberi",
     "revoked": "Dicabut"
+  },
+  "staff_scope": {
+    "label": "Cakupan {role} — {name}",
+    "label_no_name": "Cakupan {role}",
+    "scope": "Satu akun staf",
+    "regions": "Wilayah",
+    "schools": "Sekolah",
+    "levels": "Jenjang",
+    "fields": "Bidang",
+    "all_regions": "Semua wilayah",
+    "no_school": "Tidak menjangkau sekolah mana pun",
+    "unnamed_regions": "{count} wilayah lain",
+    "unnamed_schools": "{count} sekolah lain"
   }
 }

@@ -1,4 +1,5 @@
-import { STAFF_ROLES } from '#staff/roles'
+import { SCOPE_FIELDS, STAFF_ROLES } from '#staff/roles'
+import { SCHOOL_LEVELS } from '#levels/school_levels'
 import type { SettingEntry, SettingType } from '../types.js'
 
 /**
@@ -103,6 +104,21 @@ export const schoolsUsersEntries: SettingEntry[] = [
     type: { kind: 'duration_days' },
     // The staff "atur kata sandi" link, 7 days (R2-01).
     default: 7,
+  },
+  {
+    ...ownerSafeguard,
+    key: 'staff.scope_levels',
+    type: { kind: 'non_empty_list', of: { kind: 'enum', values: SCHOOL_LEVELS } },
+    // D-580: the levels a staff scope may name; SMP and MTs join with the launch (D-619 review).
+    default: ['sd', 'mi'],
+  },
+  {
+    ...staffSetting,
+    key: 'staff.scope_fields',
+    type: { kind: 'non_empty_list', of: { kind: 'enum', values: SCOPE_FIELDS } },
+    // D-580: the fields a staff scope may name, a subset of the code list; waits for Pemilik.
+    changeBy: { staff: 'access.manage' },
+    default: () => [...SCOPE_FIELDS],
   },
   {
     ...staffSetting,

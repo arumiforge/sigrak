@@ -165,16 +165,16 @@ export function changesOf(key: string, rows: readonly TargetRow[], draft: Draft)
 
 /**
  * Riwayat versi's URL for a key; a switch key carries `subject=feature`
- * (D-577), and the Peran matrix's versions `subject=role_power` with or
- * without a cell key (D-578).
+ * (D-577), the Peran matrix's versions `subject=role_power` and staff
+ * scopes `subject=staff_scope` (D-580), with or without a key.
  */
 export function historyHref(
   key: string | null,
-  subject: 'setting' | 'feature' | 'role_power' = 'setting',
+  subject: 'setting' | 'feature' | 'role_power' | 'staff_scope' = 'setting',
   page = 1
 ) {
   const params = new URLSearchParams()
-  if (subject === 'role_power') params.set('subject', 'role_power')
+  if (subject === 'role_power' || subject === 'staff_scope') params.set('subject', subject)
   else if (key && subject === 'feature') params.set('subject', 'feature')
   if (key) params.set('key', key)
   if (page > 1) params.set('page', String(page))

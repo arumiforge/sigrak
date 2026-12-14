@@ -3,7 +3,23 @@ import db from '@adonisjs/lucid/services/db'
 import StaffUser from '#models/staff_user'
 import type StaffRoleAssignment from '#models/staff_role_assignment'
 import { backWithFieldError } from '#accounts/http'
-import { authorizeStaff, hasRole, staffCan } from '../access.js'
+import { draftChange } from '#controllers/staff/setting_changes_controller'
+import {
+  staffScopeInput,
+  staffScopeKey,
+  staffScopeNamer,
+  staffScopeVersionsOf,
+} from '#configuration/staff_scopes'
+import { escapeLike } from '#configuration/history'
+import { staffReadTransaction } from '#tenancy/tenant_transaction'
+import {
+  authorizeStaff,
+  currentStaff,
+  hasRole,
+  schoolScopeOf,
+  staffCan,
+  StaffForbiddenException,
+} from '../access.js'
 import {
   requiresTwoFactor,
   twoFactorEnabled,
@@ -16,25 +32,21 @@ import {
   resendPasswordLink,
   revokeRole,
   setDisabled,
+  scopeFieldOptions,
+  scopeLevelOptions,
   StaffChangeRefusedException,
-  updateScope,
   type ScopeInput,
 } from '../staff_accounts.js'
-import {
-  HIGH_ROLES,
-  ROLE_SCOPES,
-  SCOPE_FIELDS,
-  STAFF_ROLES,
-  isStaffRole,
-  type StaffRole,
-} from '../roles.js'
+import { HIGH_ROLES, ROLE_SCOPES, STAFF_ROLES, isStaffRole, type StaffRole } from '../roles.js'
 import {
   createStaffValidator,
   grantRoleValidator,
+  scopeChangeValidator,
   scopeSearchValidator,
-  scopeValidator,
 } from '../validators.js'
-import { offeredLevels } from '#levels/level_service'
+
+/** Why the actor may not propose the scope of an assignment (D-580), as the page shows it. */
+type ScopeLock = 'self' | 'owner' | 'high' | 'area' | null
 
 type RegionRow = { id: number; name: string; level: string; regency_kind: string | null }
 
@@ -66,6 +78,24 @@ async function schoolsById(ids: number[]) {
     ])
   )
 }
+
+/** The form field a refused staff change belongs to. */
+function refusedField(error: StaffChangeRefusedException) {
+  if (error.reason === 'email_taken') return 'email'
+  if (error.reason === 'scope_levels') return 'levels'
+  if (error.reason === 'scope_fields') return 'fields'
+  if (error.reason === 'scope_regions') return 'region_ids'
+  if (error.reason === 'scope_schools') return 'school_ids'
+  return 'role'
+}
+
+/** Refusals that belong to a scope field of the grant form. */
+const SCOPE_REFUSALS = new Set<StaffChangeRefusedException['reason']>([
+  'scope_levels',
+  'scope_fields',
+  'scope_regions',
+  'scope_schools',
+])
 
 const scopeInput = (input: {
   region_ids?: number[]
@@ -111,9 +141,10 @@ export default class StaffController {
       })),
       grantable: this.#grantable(actor),
       roleScopes: ROLE_SCOPES,
-      fields: [...SCOPE_FIELDS],
-      // Levels the scope editor offers (D-618); an empty list means every level.
-      levelOptions: offeredLevels(),
+      // The fields and levels a scope may name (`staff.scope_fields`, `staff.scope_levels`, D-580).
+      fields: await scopeFieldOptions(),
+      // An empty level list means every level (D-619).
+      levelOptions: await scopeLevelOptions(),
       can: { manage: staffCan(actor, 'staff.manage') },
     })
   }
@@ -132,6 +163,19 @@ export default class StaffController {
     const high = HIGH_ROLES.some((role) => hasRole(member, role))
     const manageHigh = staffCan(actor, 'staff.manage_high')
     const editable = staffCan(actor, 'staff.manage') && !self && (manageHigh || !high)
+    // Scopes go through the change flow (D-580): Pemilik, or `access.manage` reaching every school.
+    const owner = hasRole(actor, 'owner')
+    const mayProposeScopes = owner || staffCan(actor, 'access.manage')
+    const scopeLock: ScopeLock = self
+      ? 'self'
+      : hasRole(member, 'owner') && !owner
+        ? 'owner'
+        : high && !manageHigh
+          ? 'high'
+          : !owner && !schoolScopeOf(actor, 'access.manage').all
+            ? 'area'
+            : null
+    const scopeState = await this.#scopeState(member.id, assignments)
 
     const recent = await db
       .from('staff_activity_logs as l')
@@ -167,7 +211,12 @@ export default class StaffController {
         schools: assignment.schoolIds.map((id) => schools.get(id)).filter((s) => s !== undefined),
         levels: assignment.levels,
         fields: assignment.fields,
-        editable: editable && (manageHigh || !HIGH_ROLES.includes(assignment.role)),
+        // "Ubah cakupan" (D-580): open when the actor may propose this scope now.
+        editable: mayProposeScopes && scopeLock === null,
+        lockReason: mayProposeScopes ? scopeLock : null,
+        // The open usulan on this scope (one at a time), with names; null when none waits.
+        pending: scopeState.pending.get(assignment.role) ?? null,
+        scopeVersion: scopeState.versions.get(assignment.role) ?? 0,
       })),
       recent: recent.map(
         (row: {
@@ -186,10 +235,11 @@ export default class StaffController {
       ),
       grantable: editable ? this.#grantable(actor).filter((role) => !hasRole(member, role)) : [],
       roleScopes: ROLE_SCOPES,
-      fields: [...SCOPE_FIELDS],
-      // Levels the scope editor offers (D-618); an empty list means every level.
-      levelOptions: offeredLevels(),
-      can: { edit: editable, self },
+      // The fields and levels a scope may name (`staff.scope_fields`, `staff.scope_levels`, D-580).
+      fields: await scopeFieldOptions(),
+      // An empty level list means every level (D-619).
+      levelOptions: await scopeLevelOptions(),
+      can: { edit: editable, self, scope: mayProposeScopes },
     })
   }
 
@@ -207,8 +257,12 @@ export default class StaffController {
       return ctx.response.redirect().toPath(`/staf/${created.id}`)
     } catch (error) {
       if (error instanceof StaffChangeRefusedException) {
-        const field = error.reason === 'email_taken' ? 'email' : 'role'
-        return backWithFieldError(ctx, '/staf', field, ctx.i18n.t(`staff.errors.${error.reason}`))
+        return backWithFieldError(
+          ctx,
+          '/staf',
+          refusedField(error),
+          ctx.i18n.t(`staff.errors.${error.reason}`)
+        )
       }
       throw error
     }
@@ -225,14 +279,24 @@ export default class StaffController {
     })
   }
 
+  /**
+   * "Ubah cakupan" drafts a change (D-580) and opens the Ringkasan:
+   * Pemilik applies it with a fresh code, anyone else's waits for
+   * Pemilik. The change flow checks the right and the guards; a refusal
+   * comes back to this page.
+   */
   async scope(ctx: HttpContext) {
-    const actor = await authorizeStaff(ctx, 'staff.manage')
+    const actor = await authorizeStaff(ctx, 'access.manage')
     const role = this.#role(ctx)
-    const input = await ctx.request.validateUsing(scopeValidator)
-    return this.#change(ctx, async (id) => {
-      await updateScope(actor, id, role, scopeInput(input))
-      return ctx.i18n.t('staff.toasts.scope_saved', { role: ctx.i18n.t(`staff.roles.${role}`) })
-    })
+    const member = await StaffUser.findOrFail(Number(ctx.params.staff))
+    const input = await ctx.request.validateUsing(scopeChangeValidator)
+    const change = staffScopeInput(member.id, role, scopeInput(input))
+    return draftChange(
+      ctx,
+      actor,
+      [input.base_version === undefined ? change : { ...change, baseVersion: input.base_version }],
+      `/staf/${member.id}`
+    )
   }
 
   async revoke(ctx: HttpContext) {
@@ -271,10 +335,15 @@ export default class StaffController {
 
   /**
    * Regions (any level) and schools for the scope picker, as JSON.
-   * Reference data and school names only; ability `staff.manage`.
+   * Reference data and school names only; ability `staff.manage` or
+   * `access.manage`.
    */
   async scopeOptions(ctx: HttpContext) {
-    await authorizeStaff(ctx, 'staff.manage')
+    // Granting a role (`staff.manage`) and editing a scope (`access.manage`) both pick places (D-578).
+    const actor = await currentStaff(ctx)
+    if (!staffCan(actor, 'staff.manage') && !staffCan(actor, 'access.manage')) {
+      throw new StaffForbiddenException()
+    }
     const { wilayah, sekolah } = await ctx.request.validateUsing(scopeSearchValidator, {
       data: ctx.request.qs(),
     })
@@ -285,7 +354,7 @@ export default class StaffController {
           .where('r.status', 'active')
           // Staff scopes stop at the kecamatan (D-492).
           .whereIn('r.level', ['province', 'regency', 'district'])
-          .whereILike('r.name', `%${wilayah}%`)
+          .whereILike('r.name', `%${escapeLike(wilayah)}%`)
           .orderByRaw(`array_position(ARRAY['province', 'regency', 'district'], r.level::text)`)
           .orderBy('r.name', 'asc')
           .limit(20)
@@ -294,7 +363,9 @@ export default class StaffController {
     const schools = sekolah
       ? await db
           .from('schools')
-          .where((where) => where.whereILike('name', `%${sekolah}%`).orWhere('npsn', sekolah))
+          .where((where) =>
+            where.whereILike('name', `%${escapeLike(sekolah)}%`).orWhere('npsn', sekolah)
+          )
           .orderBy('name', 'asc')
           .limit(20)
           .select('id', 'name', 'npsn')
@@ -306,6 +377,44 @@ export default class StaffController {
         name: row.name,
         npsn: row.npsn,
       })),
+    })
+  }
+
+  /**
+   * The open scope usulan per role of one staff member (its scope with
+   * names) and each assignment's scope version, read as staff (the
+   * change items are staff-only).
+   */
+  async #scopeState(staffId: number, assignments: StaffRoleAssignment[]) {
+    return staffReadTransaction(async (client) => {
+      const keys = assignments.map((assignment) => staffScopeKey(staffId, assignment.role))
+      const open = (await client
+        .from('setting_change_items')
+        .where({ subject_kind: 'staff_scope', is_open: true })
+        .whereIn('subject_key', keys)
+        .select('subject_key', 'new_value')) as { subject_key: string; new_value: unknown }[]
+      const name = await staffScopeNamer(
+        client,
+        open.map((row) => ({ key: row.subject_key, scope: row.new_value }))
+      )
+      const versions = await staffScopeVersionsOf(
+        client,
+        assignments.map((assignment) => ({ staffId, role: assignment.role }))
+      )
+      const pending = new Map<StaffRole, { scope: NonNullable<ReturnType<typeof name>>['scope'] }>()
+      for (const row of open) {
+        const view = name({ key: row.subject_key, scope: row.new_value })
+        if (view) pending.set(view.role, { scope: view.scope })
+      }
+      return {
+        pending,
+        versions: new Map(
+          assignments.map((assignment) => [
+            assignment.role,
+            versions.get(staffScopeKey(staffId, assignment.role))?.version ?? 0,
+          ])
+        ),
+      }
     })
   }
 
@@ -330,7 +439,12 @@ export default class StaffController {
       ctx.session.flash('success', await work(id))
     } catch (error) {
       if (!(error instanceof StaffChangeRefusedException)) throw error
-      ctx.session.flash('error', ctx.i18n.t(`staff.errors.${error.reason}`))
+      const message = ctx.i18n.t(`staff.errors.${error.reason}`)
+      // A region, school, level or field refused is the scope field's error (grant); the others a flash.
+      if (SCOPE_REFUSALS.has(error.reason)) {
+        return backWithFieldError(ctx, back, refusedField(error), message)
+      }
+      ctx.session.flash('error', message)
     }
     return ctx.response.redirect().toPath(back)
   }

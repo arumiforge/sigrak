@@ -57,6 +57,14 @@
     "setup_link_valid_days": {
       "label": "Masa berlaku tautan kata sandi Tim SIGRAK",
       "help": "Berapa hari tautan untuk membuat kata sandi akun konsol bisa dipakai."
+    },
+    "scope_levels": {
+      "label": "Jenjang yang bisa dipilih untuk cakupan staf",
+      "help": "Jenjang yang muncul saat cakupan peran Tim SIGRAK diubah. Jenjang yang dihapus dari daftar tetap ada pada cakupan yang sudah memilikinya sampai cakupan itu diubah."
+    },
+    "scope_fields": {
+      "label": "Bidang yang bisa dipilih untuk cakupan staf",
+      "help": "Bidang yang muncul saat cakupan peran Tim SIGRAK diubah. Bidang yang dihapus dari daftar tetap ada pada cakupan yang sudah memilikinya sampai cakupan itu diubah."
     }
   },
   "console": {
