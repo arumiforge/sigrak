@@ -21,7 +21,9 @@ import { dropRls, staffPolicy } from '#tenancy/rls'
  *   (`access.manage`, `texts.manage`, `message_templates.manage`,
  *   `document_templates.manage`, the four `announcements.kind_*`) with
  *   their starting holders. `tests/functional/configuration/role_powers.spec.ts`
- *   keeps the snapshot equal to `POWERS`.
+ *   checks fixed facts about the snapshot (no owner, known abilities,
+ *   `access.view` for every role); later changes to a seeded cell need a
+ *   forward migration or an usulan (D-579).
  * - A cell without a row takes its `POWERS` value in code (D-578): a
  *   power added in code later starts with its code default until someone
  *   changes it, and an emptied table (tests truncate every table) means
