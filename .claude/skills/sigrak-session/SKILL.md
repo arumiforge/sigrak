@@ -42,7 +42,7 @@ Follows SIGRAK's copy of Fondasi's agent workflow (`docs/fondasi/agent-workflow.
 - Cloud session: run independent commands as parallel tool calls or in the background, and independent parts of the
   task as parallel sub-agents in one message; one test run at a time against `sigrak_test` (D-442).
 - Conventional Commits, small and often, pushed often; no AI attribution anywhere. Verify (tests, lint, build,
-  screenshots at 360 and 1280 px for UI) before claiming done. PRs into `main`; never merge unless the owner asks.
+  screenshots at 360 and 1280 px for UI) before claiming done. PRs into `main`; merge only when the owner asks and allows the guard's prompt (D-541, D-624).
 - Review by tier (D-542): medium and high get a reviewer run as a separate agent given only the diff, the task file and the decisions it cites, never this session;
   its report goes in the PR body. High also needs `security` and the human of the area in the PR (D-541).
 - PR bodies carry no AI footer. A cloud session's proxy appends one on every PR write and the `pr-footer` workflow

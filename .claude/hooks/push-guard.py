@@ -6,12 +6,15 @@ reads each git and gh command (also inside if/for/{ }, bash -c, eval, $( ), back
 shell) and does what D-624 says:
   refuses  a push to main (named, HEAD:main, refs/heads/main, a wildcard refspec, or a bare push from main), a force
            push (--force, -f, --force-with-lease, --force-if-includes, +refspec, --mirror, --all), deleting main,
-           a push through xargs, and merges by an agent (gh pr merge; gh api pull merge, auto-merge, GraphQL ref
-           writes, writes to refs/heads/main, the contents API on main);
-  asks     before a command that changes files under docs/sources/.
+           a push through xargs, and writes that bypass a PR (GraphQL ref writes, writes to refs/heads/main, the
+           merges API, the contents API on main);
+  asks     before a PR merge (gh pr merge; gh api pull merge or auto-merge, the PR number written out or as a
+           variable or substitution; GraphQL mergePullRequest, enablePullRequestAutoMerge), so the owner allows each
+           merge they asked for (D-541), and before a command that changes files under docs/sources/.
+A refusal anywhere in the command wins over a question.
 The normal flow stays open: pushing a task branch, `git push -u origin <branch>`, opening and editing PRs with gh api.
 Here-document bodies not fed to a shell and single-quoted text are data. It is a guardrail, not a wall: commands hidden
-in script files, variables or aliases are not read. Exit code 2 refuses and shows the reason.
+in script files, variables (other than the PR number) or aliases are not read. Exit code 2 refuses and shows the reason.
 """
 import json
 import os
@@ -31,9 +34,14 @@ FILE_WRITE = re.compile(
     r"apply|clean)\b|\s--(?:fix|write)\b")
 
 
+ASKS = []  # questions found while reading; asked once at the end unless something is refused first
+MERGE_ASK = ("This command merges a pull request into main. Merging approves the PR's head commit (D-541): allow it "
+             "only if you asked for this merge in the conversation (D-624).")
+
+
 def refuse(reason):
-    print(f"push-guard (D-624): {reason}. Push the task branch and open a PR into main; only the owner merges (D-541).",
-          file=sys.stderr)
+    print(f"push-guard (D-624): {reason}. Push the task branch and open a PR into main; the owner merges it, or allows "
+          f"a merge they asked for (D-541).", file=sys.stderr)
     sys.exit(2)
 
 
@@ -172,14 +180,17 @@ def check_gh(words):
         while k < len(rest) and rest[k].startswith("-"):
             k += 2 if rest[k] in ("-R", "--repo") else 1
         if k < len(rest) and rest[k] == "merge":
-            refuse("merging is the owner's step")
+            ASKS.append(MERGE_ASK)
     if len(words) < 2 or words[1] != "api":
         return
     text = " ".join(words[2:])
     put = re.search(r"(?:-X|--method)[\s=]*PUT\b", text, re.I)
-    if (put and re.search(r"pulls/\d+/(?:merge|ccr/auto_merge)\b", text)) or re.search(
-            r"\b(?:mergePullRequest|enablePullRequestAutoMerge|mergeBranch|createCommitOnBranch|updateRefs?|deleteRef)\b", text):
-        refuse("merging is the owner's step")
+    # The PR segment is any path segment, so `$n`, `${n}`, `"$n"` and substitutions (read as SUBST) count too.
+    if (put and re.search(r"pulls/[^/\s]+/(?:merge|ccr/auto_merge)\b", text)) or re.search(
+            r"\b(?:mergePullRequest|enablePullRequestAutoMerge)\b", text):
+        ASKS.append(MERGE_ASK)
+    if re.search(r"\b(?:mergeBranch|createCommitOnBranch|updateRefs?|deleteRef)\b", text):
+        refuse("writing a branch through GraphQL bypasses the pull request")
     if re.search(r"git/refs/heads/" + PROTECTED + r"\b", text) and re.search(
             r"(?:-X|--method)[\s=]*(?:PATCH|DELETE|POST|PUT)\b", text, re.I):
         refuse("writing the main ref through the API")
@@ -212,7 +223,8 @@ def main():
         pending += re.findall(r"\$\(([^()]*)\)", unquoted) + re.findall(r"`([^`]*)`", unquoted)
         # Outside single quotes, a substitution stands for one unknown word, so `$(…):main` still names main.
         parts = re.split(r"('[^']*')", line)
-        line = "".join(p if p.startswith("'") else re.sub(r"\$\([^()]*\)|`[^`]*`", "SUBST", p) for p in parts)
+        line = "".join(p if p.startswith("'") else re.sub(r"\$\(\([^()]*\)\)|\$\([^()]*\)|`[^`]*`", "SUBST", p)
+                       for p in parts)
         here = cwd
         for words in segments(line):
             words, via_xargs = strip_prefix(words)
@@ -233,7 +245,10 @@ def main():
             elif name == "gh":
                 check_gh(words)
     if SOURCES in command and FILE_WRITE.search(command):
-        ask("This command may change files under docs/sources/, the owner's material kept as received (D-360, D-543).")
+        ASKS.append("This command may change files under docs/sources/, the owner's material kept as received "
+                    "(D-360, D-543).")
+    if ASKS:
+        ask(" ".join(dict.fromkeys(ASKS)))
 
 
 if __name__ == "__main__":

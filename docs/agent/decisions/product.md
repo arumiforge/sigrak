@@ -198,13 +198,8 @@ Reason: owner's decision.
 
 ### D-159 — Game kelas trial for teachers
 Accepted · 2026-11-01 · exception to D-158
-A teacher may try Game kelas (Quiz Battle, Tayangkan, Unduh game) for 7 days, once per teacher, even when the school has not switched the add-on on. Every other add-on needs the school. After the trial, an unpaid teacher can still only view and download (D-157).
+A teacher may try Game kelas (Quiz Battle, Tayangkan, Unduh game) for the trial length set in the console (default 7 days, D-651), once per teacher, even when the school has not switched the add-on on. Every other add-on needs the school. After the trial, an unpaid teacher can still only view and download (D-157).
 Reason: owner's decision; lets teachers see games in class before asking the school to buy the add-on.
-
-### D-161 — Buku Induk and Dapodik sync held as upcoming
-Accepted · 2026-11-01
-Buku Induk, Dapodik sync, and KGB and kepangkatan history are not in v1. The app may show them as upcoming. The design draft `docs/drafts/buku-induk-dapodik.md` (P4-01) is kept on hold, with its open questions, until the owner restarts it.
-Reason: owner's decision.
 
 ### D-162 — v1 build order
 Accepted · 2026-11-01
@@ -419,7 +414,7 @@ Reason: all six religions are in the structure at 3 JP, but a class only teaches
 
 ### D-260 — One conflict checker, rules added per slice
 Accepted · 2026-11-09 · P5-03i · owner's choice
-`app/Calendar/ConflictChecker` checks every dated item with the same messages. P5-03i covers calendar events and the timetable; supervision schedules and Agenda & Rapat add their rules in P5-09. Refused: an assessment (STS/SAS) on a national holiday or an active joint-leave day. Warning only: an event on a Sunday or outside the class's school days, an event at the same time as a meeting (rapat), supervision on a non-effective day.
+`app/Calendar/ConflictChecker` checks every dated item with the same messages. P5-03i covers calendar events and the timetable; supervision schedules and Agenda & Rapat add their rules in P5-09. Refused: an assessment (STS/SAS) on an active joint-leave day. An assessment on a national holiday gives a warning by default; the setting `calendar.exam_on_national_holiday` can switch it to refuse (D-574). Warning only: an event on a Sunday or outside the class's school days, an event at the same time as a meeting (rapat), supervision on a non-effective day.
 Reason: one place for clash rules without holding the calendar back until P5-09.
 
 ### D-261 — Calendar change impact preview
@@ -1336,7 +1331,7 @@ The whole configuration system and the panel of D-557…D-565 are built before R
 Reason: the owner wants the base in place before features are built on it.
 
 ### D-568 — Configuration model gaps
-Open (default in force, owner to confirm) · 2026-12-13 · RS-71 part b · fills gaps in and refines D-557…D-567, `docs/drafts/configuration-model.md` §19
+Accepted · 2026-12-14 · RS-71 part b · fills gaps in and refines D-557…D-567, `docs/drafts/configuration-model.md` §19 · owner confirmed the default (RS-101 interview)
 - **Region:** Wilayah values apply at all three region layers, kecamatan included.
 - **Pemilik 2FA:** Pemilik always has 2FA as a code rule (D-561 needs it); the 2FA setting of D-557 covers the other roles. A fresh code is asked for Pemilik's own changes and for each approval (one per bulk approval).
 - **Type checks:** "no min–max ranges" (D-557) still keeps structural types: counts that must be at least 1 (sign-in attempts) and lists that must not be empty (AI models); the AI model maximum of 5 is dropped.
@@ -1350,7 +1345,7 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-71 part b · fills
 Reason: the interview left these open; the drafts need a safe rule for each until the owner confirms.
 
 ### D-569 — Admin panel gaps
-Open (default in force, owner to confirm) · 2026-12-13 · RS-71 part b · fills gaps in D-565, `docs/drafts/admin-panel.md`
+Accepted · 2026-12-14 · RS-71 part b · fills gaps in D-565, `docs/drafts/admin-panel.md` · owner confirmed the default (RS-101 interview)
 - **Groups:** the five groups of D-565 plus Bantuan and "Tim dan akses", and "Persetujuan" at the top of the sidebar. On-screen labels use "dan", never "&", because the translation tests reject it.
 - **Colours:** a new token `--env-staging` (amber) for the staging bar; the context picker marks Global with `--primary`, Wilayah with `--category-4`, Sekolah with `--category-5`.
 - **State:** the active context lives in the URL (`?konteks=…`); favourites are stored per person in `user_settings`.
@@ -1358,7 +1353,7 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-71 part b · fills
 Reason: the interview left these open; the drafts need a safe rule for each until the owner confirms.
 
 ### D-570 — Settings inventory defaults
-Open (default in force, owner to confirm) · 2026-12-13 · RS-72 · fills gaps in D-557, D-558, D-568, `docs/drafts/settings-inventory.md`
+Accepted · 2026-12-14 · RS-72 · fills gaps in D-557, D-558, D-568, `docs/drafts/settings-inventory.md` · owner confirmed the default (RS-101 interview)
 - **Types:** the registry adds durations in seconds, minutes, hours, months and years, time of day, weekday, day of month, size in MB, rupiah amounts, scores 0–100, colours, files, integer choices and references to regions and subjects; a field `appliesOn` marks values read only at server start ("Berlaku setelah server dimulai ulang"); colour settings pass a WCAG AA contrast check on save.
 - **Powers:** new `prices.manage` and `system_health.manage`; public-site flags and links use `features.manage`.
 - **No business ranges (D-557):** list-size caps (chatbot keys, team keys, models per purpose), timetable form bounds and the 365-day trial cap are dropped; only structural checks stay; text length caps that protect a database column stay in code.
@@ -1369,7 +1364,7 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-72 · fills gaps i
 Reason: the inventory raised these points; the build tasks RS-73…RS-77 need a safe rule for each until the owner confirms.
 
 ### D-571 — Change flow defaults
-Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part b · fills gaps in D-561, D-568, `docs/drafts/configuration-model.md` §7, §8
+Accepted · 2026-12-14 · RS-73 part b · fills gaps in D-561, D-568, `docs/drafts/configuration-model.md` §7, §8 · owner confirmed the default (RS-101 interview)
 - **Approval switch:** `approvals.staff_changes_need_owner` (global, Pemilik-only) is on by default: a change by any other staff member waits in Persetujuan until Pemilik approves it. Off, staff with the right power apply their own changes at once; Pemilik-only settings stay Pemilik's either way.
 - **Codes:** Pemilik's change and Pemilik's approval each need one fresh authenticator code per batch; a rejection needs none. A code period that was used once (also for signing in) never counts again.
 - **Draft:** what a settings form sends is held in the session as a draft until Ringkasan perubahan is confirmed or cancelled; nothing is written before.
@@ -1379,7 +1374,7 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part b · fills
 Reason: the change flow needs a safe rule for each point now; the owner can turn the switch off or change any of these later.
 
 ### D-572 — Integrations and AI models as settings
-Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part c · fills gaps in D-557, D-559, D-560, `docs/drafts/configuration-model.md` §5
+Accepted · 2026-12-14 · RS-73 part c · fills gaps in D-557, D-559, D-560, `docs/drafts/configuration-model.md` §5 · owner confirmed the default (RS-101 interview)
 - **AI models per purpose:** `ai.purpose.<purpose>.models` holds the active model and its fallbacks with no upper limit; the old maximum of five goes, as a business range (D-559). At least one model stays, as a type rule.
 - **Integrations:** mail, chatbot, storage, Turnstile and Tim SIGRAK's test keys are one setting per field, global only, changed through the change flow like any other setting (Pemilik with a fresh code, other staff wait in Persetujuan). A list of keys (chatbot keys, test keys) is one secret setting, stored encrypted whole.
 - **Secrets:** shown only as "set" plus the last four characters; Ringkasan perubahan, Persetujuan, the version history and the staff log say only "Diganti" or "Dihapus". Only the full staff database role can read the encrypted column; the app's school role and read-only support cannot.
@@ -1387,7 +1382,7 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part c · fills
 Reason: D-557 puts every value in the registry; the five-model cap was a business range with no rule behind it, and secrets need one safe path for every integration.
 
 ### D-573 — History, restore, schedule, school log and layer approval
-Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part d · fills gaps in D-560, D-562, D-568, D-571, `docs/drafts/configuration-model.md` §7.1, §9, §10, §11.2
+Accepted · 2026-12-14 · RS-73 part d · fills gaps in D-560, D-562, D-568, D-571, `docs/drafts/configuration-model.md` §7.1, §9, §10, §11.2 · owner confirmed the default (RS-101 interview)
 - **Schedule:** a change may carry a start time (WIB), which must lie in the future and at most 12 months ahead. Approved before it, the change waits as "Terjadwal" and a job applies it within a minute of the start; approved after it, it applies at once. The proposer or Pemilik may cancel a scheduled change until it applies, and the cancel is logged. A scheduled change still blocks a second proposal on the same setting and target; Pemilik's own change supersedes it.
 - **Restore:** "Pulihkan" brings back one version, or every version one change wrote, as a new proposal through the same Ringkasan and approval; it writes a new version and never edits history. A secret is never restored (the current secret stays). A setting that no longer exists, or whose type or levels no longer take the old value, cannot be restored. Restoring the current value is "no change".
 - **School log:** operators and principals see their school's own changes, Global and Wilayah changes on their school's chain for settings a school can hold (never secret or Pemilik-only ones), and the operator changes the principal rejected. Tim SIGRAK shows by role, never by name; school users by name. The database lets a school read Global and Wilayah history rows without secret markers (like current values); the chain and key filter is applied in the app.
@@ -1396,13 +1391,13 @@ Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part d · fills
 Reason: §9, §10 and §11.2 leave these details open; each needs one safe rule now, and the owner can change any of them later.
 
 ### D-574 — Area settings: what is wired, what waits
-Open (default in force, owner to confirm) · 2026-12-13 · RS-73 part e · fills gaps in D-557, D-570, D-573, `docs/drafts/settings-inventory.md`
+Accepted · 2026-12-14 · RS-73 part e · fills gaps in D-557, D-570, D-573, `docs/drafts/settings-inventory.md` · owner's choice (RS-101 interview): an exam on a national holiday warns by default
 - **Not in the registry yet:** `storage.private.s3.*` stays env only (personal data, D-484); `storage.{private,public}.driver` waits for an "auto" value so existing installs keep their bucket; `display.category_hues` and `maps.count_colours` wait for a fixed list to key them on and colours that pass the contrast check; `staff.scope_levels` and `staff.scope_fields` go to RS-74. `theme.tokens` is stored and checked for contrast but not yet written into the page (the server page template reads it in part f).
 - **Partial readers:** `locale.timezone` is read by the scheduler, the public site and new code; the other readers follow when their module is touched. `lists.page_size` applies where lists show 50 today; other list sizes go to RS-77. `currentSchoolYear()` keeps a 1 July start until the school-year matching is designed; calendar and Tahun Ajaran fallbacks read the start-date settings.
 - **When values apply:** job times within 10 minutes (the scheduler's sync); the upload limit and other `appliesOn: 'restart'` values at the next server start; a changed rate-limit window applies to new counters, and counters already running keep their old window.
 - **School changes:** an operator proposes through Ringkasan; the change applies at once, goes to the principal, or waits as Terjadwal (start time at most 12 months ahead, as for staff). The proposer withdraws a waiting or scheduled change; the active principal may also cancel any scheduled change of the school ("Batalkan jadwal"), and the log names who cancelled. "Pulihkan" for schools comes later.
 - **Gemini address:** `integrations.gemini.base_url` is Pemilik-only and takes only an https address on googleapis.com; a bad stored value falls back to the default, so teachers' keys never go elsewhere. `ip_allowlist.max_days` is Pemilik-only too.
-- **Exam on a holiday:** `calendar.exam_on_national_holiday` may refuse (default, D-260) or only warn.
+- **Exam on a holiday:** `calendar.exam_on_national_holiday` warns (default) or refuses (D-260).
 Reason: each of these needs a safe rule now so the readers can move to `settings.get`; the owner can change any of them later.
 
 ### D-600 — Kehadiran harian from Spensada: place, schedule, scope and plan
@@ -1544,20 +1539,20 @@ Accepted · 2026-12-14 · RS-74 part b · owner confirmed the default · fills g
 Reason: part b needs one safe rule for each of these to ship the screen; the owner can change any of them later.
 
 ### D-578 — Editable power matrix, safeguards and one region rule
-Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c · fills gaps in D-314, D-561, D-568 *Safeguards*, D-575, D-576, D-577, `docs/drafts/configuration-model.md` §13
+Accepted · 2026-12-14 · RS-74 part c · fills gaps in D-314, D-561, D-568 *Safeguards*, D-575, D-576, D-577, `docs/drafts/configuration-model.md` §13 · owner's choice (RS-101 interview): only Pemilik edits the power matrix
 - **Matrix as data:** `role_powers` holds one row per role and power with granted yes or no, seeded from the code matrix; a power added in code later starts with its code default until someone changes it. "Kembalikan ke matriks awal" proposes the code matrix. A change applies on the next request.
 - **Pemilik column:** fixed in code and not stored: Pemilik holds every power except recording a payment (D-340), so no matrix edit can lock the owner out. At least one active Pemilik with 2FA always remains: disabling, removing the role from, or resetting the 2FA of the last one is refused.
-- **Who edits:** Pemilik and Admin (new power `access.manage`). Every change by anyone other than Pemilik waits for Pemilik, whatever `approvals.staff_changes_need_owner` says (D-314); Pemilik confirms with a fresh code. Nobody but Pemilik changes a role they hold themselves, and "Lihat Peran" (`access.view`) stays with every role.
+- **Who edits:** only Pemilik (power `access.manage`, which no other role holds by default); Pemilik confirms with a fresh code. Pemilik may later grant `access.manage` to another role through the matrix. Nobody but Pemilik changes a role they hold themselves, and "Lihat Peran" (`access.view`) stays with every role.
 - **Separation of duties:** D-339 and D-340 stay code checks that no matrix edit can turn off.
-- **Reach and pages:** a non-Pemilik's `access.manage` must reach every school (an area-limited grant cannot change the matrix). Opening Ringkasan or Persetujuan for role-power items needs `access.manage`; Riwayat versi of role powers needs `access.view`. An usulan whose proposer has meanwhile gained the role it changes fails at apply. "Kembalikan ke matriks awal" by a non-Pemilik skips the roles they hold and says how many cells were skipped.
-- **New powers:** `access.manage`, `texts.manage`, `message_templates.manage` and `document_templates.manage` for Pemilik and Admin (used from RS-75 and RS-76). Kabar kinds become four powers (general, event, curriculum, maintenance) with today's holders. Problem status moves already name powers; the school roles that edit or propose area layers are school roles, outside the staff matrix, and stay in code.
+- **Reach and pages:** Opening Ringkasan or Persetujuan for role-power items needs `access.manage`; Riwayat versi of role powers needs `access.view`. An usulan whose proposer has meanwhile gained the role it changes fails at apply. "Kembalikan ke matriks awal" by a non-Pemilik skips the roles they hold and says how many cells were skipped.
+- **New powers:** `access.manage` (Pemilik only, see *Who edits*); `texts.manage`, `message_templates.manage` and `document_templates.manage` for Pemilik and Admin (used from RS-75 and RS-76). Kabar kinds become four powers (general, event, curriculum, maintenance) with today's holders. Problem status moves already name powers; the school roles that edit or propose area layers are school roles, outside the staff matrix, and stay in code.
 - **Packages:** role powers travel in setting packages like switches; export checks each entry's own view power (a setting its group's view power, a switch `features.view`, a role power `access.view`).
 - **One region rule:** a staff member may set a Wilayah value or a switch target for a region when a grant of the power without a level limit has no area, or names that region or one above it (a kabupaten grant reaches its kecamatan). Settings and switches follow the same rule.
 - **History of public-site flags:** Riwayat versi filtered to a `site.*` setting opens with `features.view` as well as `settings.view`.
 Reason: part c needs one safe rule for each of these to make the matrix editable; the owner can change any of them later.
 
 ### D-579 — Only Pemilik grants the Pemilik role
-Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c, security review · fills gaps in D-578, D-340
+Accepted · 2026-12-14 · RS-74 part c, security review · fills gaps in D-578, D-340 · owner confirmed the default (RS-101 interview)
 - Granting or removing the `owner` role, and disabling a Pemilik account, sending it a password link or resetting its 2FA, need the actor to be Pemilik, in code, whatever the matrix says. `staff.manage_high` stays an editable cell for the other high roles (D-578), but holding it never lets a non-Pemilik create a Pemilik.
 - Seeded `role_powers` rows override `POWERS`: taking a seeded power away from a role later needs a forward migration or an usulan, not only a code change (noted in `app/staff/powers.ts`).
 - Jobs that check staff powers outside a request refresh the matrix first (`powerMatrix.check()`).
@@ -1565,9 +1560,9 @@ Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c, securit
 Reason: the security review of part c found that an editable `staff.manage_high` would let a matrix change hand out Pemilik; a code rule is the smallest safe fix and keeps the matrix editable.
 
 ### D-580 — Staff scopes through the change flow
-Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part d · fills gaps in D-338, D-574, D-578, `docs/drafts/configuration-model.md` §13
+Accepted · 2026-12-14 · RS-74 part d · fills gaps in D-338, D-574, D-578, `docs/drafts/configuration-model.md` §13 · owner confirmed the default (2026-12-14), with the rights of D-578 as confirmed
 - **Item:** changing the scope of one role a staff member holds is a change item `staff_scope` with key `<staff id>:<role>` at Global level; its value is the whole cleaned scope (regions, schools, levels, fields). Applying it writes the assignment and bumps its `scope_version`; versions, audit, Riwayat versi, Pulihkan (while the assignment exists) and Jadwalkan work as for role powers.
-- **Rights:** Pemilik, or `access.manage` reaching every school (as for role powers, D-578). Every non-Pemilik change waits for Pemilik. Refused on propose, apply and schedule: one's own assignments, a Pemilik's assignments unless the proposer is Pemilik (D-579), an account with a high role without `staff.manage_high`, and a role the person no longer holds.
+- **Rights:** Pemilik, or a role Pemilik has granted `access.manage` (D-578; no role but Pemilik holds it by default). Every non-Pemilik change waits for Pemilik. Refused on propose, apply and schedule: one's own assignments, a Pemilik's assignments unless the proposer is Pemilik (D-579), an account with a high role without `staff.manage_high`, and a role the person no longer holds.
 - **Grants and removals:** granting a role (with its starting scope) and removing one stay direct actions under `staff.manage`, logged, as in R2-01. Making them usulan too is follow-up task RS-80, for the owner to pick.
 - **Settings:** `staff.scope_levels` (Pemilik only, default SD and MI, the levels a scope may name; the owner adds SMP and MTs with the joint launch, after the D-619 review) and `staff.scope_fields` (`access.manage`, waits for Pemilik, default every field in code, a subset of the code list because each field has a label and a meaning). A level or field taken off the list stays on the assignments that already hold it, also when their scope is edited; it is no longer offered for new choices.
 - **History:** Riwayat versi for a staff scope opens with `staff.view`, since it names people; Pulihkan needs `access.manage`. The levels the scope editor offers come from `staff.scope_levels`, no longer from the offered levels.
@@ -1584,3 +1579,18 @@ Open (default in force, owner to confirm) · 2026-12-14 · RS-75 part a · fills
 - **Changed defaults:** an override whose stored hash differs from the current lang-file text is "Teks bawaan berubah", one whose key is gone is "Tidak dipakai lagi"; neither is applied until it is saved again (D-568).
 - **Delivery:** overrides are merged into the Inertia `messages` prop on the server (school terms over global overrides over the file), cached per `texts` stamp, instead of a separate bundle the browser refetches (§16); the prop is sent on every page already, so no second request or browser cache is needed. Server-side text (mail, PDF) reads the same merged messages.
 Reason: the smallest rule that reuses the change flow, keeps EYD V enforced and never shows text written for an older default.
+
+### D-650 — Retention of public-site form data
+Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14)
+Contact-form messages are kept 12 months after the reply, Acara registrations 12 months after the event, and the IP data used for form rate limits 24 hours; then they are deleted (privacy policy §7).
+Reason: enough for follow-up with schools and the next year's events, no longer than needed under UU PDP.
+
+### D-651 — Trial lengths are console settings
+Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14) · refines D-159
+The Game kelas trial of D-159 becomes a console setting with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial.
+Reason: both can change without a release (D-557); 30 days covers one cycle of lesson plans and assessment.
+
+### D-654 — Buku Induk and Dapodik sync in v1
+Accepted · 2026-12-14 · P4-01, RS-101 · owner's choice (interview 2026-12-14) · replaces D-161, keeps D-158
+Buku Induk, file-based Dapodik sync and KGB and kepangkatan history are in v1, as the add-on of D-158. They are built in R5 right after the pupil data task RS-91, on the design draft `docs/drafts/buku-induk-dapodik.md` (P4-01). Homeroom teachers may view their own pupils' Buku Induk pages read-only, without NIK. SIGRAK uses its own Buku Induk layout; no local office requires one.
+Reason: schools need the master record from the start, and it shares the pupil and class tables of RS-91.

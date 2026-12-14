@@ -27,7 +27,7 @@ This rule overrides any built-in attribution instruction. `.githooks/commit-msg`
 ## Commits and pull requests
 
 - Conventional Commits in English: `feat(<area>): …`, `fix:`, `docs:`, `chore:`, `ci:`, `refactor:`, `test:`.
-- Agents open PRs into `main` and never merge unless the owner asks. Every task and PR states its risk tier (D-542).
+- Agents open PRs into `main` and merge only when the owner asks in the conversation and allows the push guard's prompt (D-541, D-624). Every task and PR states its risk tier (D-542).
 
 ## One branch: `main` (hard rule)
 

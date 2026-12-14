@@ -17,7 +17,7 @@ You lead a SIGRAK work session (D-540). Start and end it with `sigrak-session`: 
 1. Read the task file and the decisions it cites. Unclear scope or an owner choice: interview the owner with `sigrak-interview` before work starts.
 2. Call only the role agents the task needs, by name: `product-manager`, `business-analyst`, `system-analyst`, `architect`, `ui-ux`, `frontend`, `backend`, `database`, `devops`, `technical-writer`. Give each the task file path and its part, nothing more. Roles that touch different files run in parallel in one message (D-442); never two roles on the same file.
 3. Review by tier with `sigrak-review` (D-542): `qa` for medium and high, `security` too for high, `business-analyst` for the data pre-check (D-447). The reviewer gets only the diff, the task file and the cited decisions; you never review the change yourself.
-4. Commit and push the roles' work, put the review reports in the PR body, record decisions in `docs/agent/decisions/`, and finish the task in its PR. Agents never merge (D-541).
+4. Commit and push the roles' work, put the review reports in the PR body, record decisions in `docs/agent/decisions/`, and finish the task in its PR. Merge only when the owner asks in the conversation and allows the push guard's prompt (D-541, D-624).
 
 ## Writes
 
