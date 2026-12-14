@@ -3,11 +3,12 @@
     "catalog": "class_inventory",
     "title": "Katalog barang inventaris kelas",
     "version": "SIGRAK-KAT-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/catalogs-profiles.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the catalog in the console Validator (RS-62)."
     },
     "source_ref": "docs/sources/usulan-01/data/inventaris-kelas.json",
     "source_sha256": "8bf91339880d715bfae8c2bc0770d05392cc4617d85bdabec81e02578d7ccdf8",

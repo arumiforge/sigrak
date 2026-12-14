@@ -1,6 +1,6 @@
-# SIGRAK catalogs (draft)
+# SIGRAK catalogs (active)
 
-Option lists and catalogs SIGRAK offers schools and teachers, curated from the owner's usulan-01 material (`docs/sources/usulan-01/data/`) on 2026-11-09 (D-305, D-367, task P4-15). Every file is `status: draft`: Tim Validasi SIGRAK reviews it before any seeder reads it (D-113).
+Option lists and catalogs SIGRAK offers schools and teachers, curated from the owner's usulan-01 material (`docs/sources/usulan-01/data/`) on 2026-11-09 (D-305, D-367, task P4-15). Every file is `status: active`: the owner (`Pemilik SIGRAK`) signed them off on 2026-12-14 after the D-447 pre-check (`docs/drafts/data-precheck/catalogs-profiles.md`) and the review sheet `docs/drafts/owner-review/RS-15-data.md` (RS-61, D-547); Tim Validasi SIGRAK re-checks them later in the console Validator (RS-62).
 
 ## Files
 
@@ -36,8 +36,8 @@ These usulan-01 files stay in `docs/sources/` and are not converted here:
 
 | File | sha256 |
 |---|---|
-| `admin-document-components.json` | `d5150db712e88c69e0294ebb855fd15c6418fd9f165ec9c868995fa9ebc605e6` |
-| `class-inventory.json` | `a906fe6f8977b79f4d2afe03454d57337215aadaa30d57891467df55ad25354d` |
-| `cocurricular-themes.json` | `c6591a1f4b671923a142cfe2d55b1f710b778f14088e064be8d29fc8bf96a4ef` |
-| `extracurriculars.json` | `bc2a4fda966a768b70baab3e42da6a87da0115b8d9d7d63e32df4e50fc5cba0e` |
-| `form-options.json` | `34144cfd1a5f1ad6da4d1cfa32a7c2ca6c9bb3fbc1c5c92193745850d6f93c2f` |
+| `admin-document-components.json` | `459da4941920495ee6541d7a136d158e0bf0db9dffbc6df36403f897aadd18f5` |
+| `class-inventory.json` | `c96e99b4f2d17761db1e5c6a7f680a416de63944c61804d85704272c99a29a50` |
+| `cocurricular-themes.json` | `c6028407128a15661d2c71df55fd052e6cf04619ea1edad68504b4564455206c` |
+| `extracurriculars.json` | `1fa6d8726022edd0ca3a87a5914c940de003a64389726dab546f6fe3fe65820f` |
+| `form-options.json` | `23350a5915426c526a4174193ed00bff1ef0edd0ac96003bff5837bc97313e06` |

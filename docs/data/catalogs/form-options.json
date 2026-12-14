@@ -3,11 +3,12 @@
     "catalog": "form_options",
     "title": "Pilihan isian formulir",
     "version": "SIGRAK-KAT-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/catalogs-profiles.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the catalog in the console Validator (RS-62)."
     },
     "source_ref": "docs/sources/usulan-01/data/pilihan-isian.json",
     "source_sha256": "86f7d97ecd0a0e639838df34a9c5ad2c7a2211fbf71ec53b1cffcfafbeedd00d",
@@ -719,7 +720,8 @@
           "label": "Sisa dari kesepakatan",
           "legacy_label": "Kurang bayar",
           "type": "rupiah_computed",
-          "required": false
+          "required": false,
+          "note": "Hanya tampil jika nominal kesepakatan diisi. Kata 'tunggakan', 'kurang bayar', dan 'belum lunas' tidak dipakai (D-300)."
         }
       ]
     }
