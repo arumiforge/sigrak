@@ -23,7 +23,8 @@ import { offeredLevels } from '../levels/level_service.js'
  * Nothing is fetched from outside: the online SKB check happened when
  * the file was made, and its record (sources, check date, differences)
  * is part of the file. A package is created as `draft` and stays so
- * until staff activate it after Tim Validasi's sign-off (D-113);
+ * until staff activate it after the data set's sign-off by the owner
+ * (`Pemilik SIGRAK`, D-547; Tim Validasi SIGRAK re-checks later, RS-62);
  * importing again only writes what changed (new revisions, retired
  * items), so it is safe to repeat.
  */
