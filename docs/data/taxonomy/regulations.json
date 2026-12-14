@@ -3,11 +3,13 @@
     "registry": "regulations",
     "title": "Registri regulasi SIGRAK",
     "version": "TAX-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-reg.md (RS-61, RS-101 interview 2026-12-14). PERMENDIKBUDRISTEK-17-2021 stays pending. The 12 entries with no copy in docs/sources/ (source_file null) keep their verification label and are never quoted word for word until the official copy is read."
     },
     "decisions": [
       "D-354",
@@ -145,7 +147,8 @@
       "source_url": null,
       "verification": "official_copy",
       "data_files": [
-        "docs/data/regulations/curriculum-structure-permendikdasmen-13-2025.json"
+        "docs/data/regulations/curriculum-structure-permendikdasmen-13-2025.json",
+        "docs/data/regulations/curriculum-structure-smp-permendikdasmen-13-2025.json"
       ],
       "pending_p4_23": false,
       "notes": "Berita Negara 2025 Nomor 503."
@@ -440,6 +443,29 @@
       "notes": "Wali kelas 2 JTM in SD (D-212). Short title; take the full title from the official copy."
     },
     {
+      "code": "PERMENDIKDASMEN-22-2026",
+      "kind": "permen",
+      "number": "22 Tahun 2026",
+      "title": "Pedoman Penetapan Muatan Lokal pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+      "issuer": "Menteri Pendidikan Dasar dan Menengah",
+      "ministry": "kemendikdasmen",
+      "layer": "L1",
+      "year": 2026,
+      "issued_on": "2026-09-03",
+      "promulgated_on": "2026-09-08",
+      "effective_on": "2026-09-08",
+      "status": "in_force",
+      "source_file": "docs/sources/Permendikdasmen_No_22_Tahun_2026_Pedoman_Penetapan_Muatan_Lokal.pdf",
+      "sha256": "acb58d8394540c878e91030c635b1f334fc69ebdd5466c7bc9487d14f73a35f5",
+      "source_url": null,
+      "verification": "official_copy",
+      "data_files": [
+        "docs/data/regulations/local-content-permendikdasmen-22-2026.json"
+      ],
+      "pending_p4_23": false,
+      "notes": "Muatan lokal is set by the kepala daerah (Pasal 9); no JP figures: the muatan lokal rules of 12/2024 as amended by 13/2025 stay where they do not conflict (Pasal 13). Revokes Permendikbud 79/2014 (Muatan Lokal Kurikulum 2013; not registered) (Pasal 14). In force on promulgation (Pasal 15). Berita Negara 2026 Nomor 620; promulgation date and BN number are stamped as images (extract flag F2). Madrasah are not named (extract flag F1). Official copy: the e-signed promulgated PDF supplied by the owner on 2026-12-10 (download URL not given)."
+    },
+    {
       "code": "KEPMENDIKDASMEN-126-P-2025",
       "kind": "kepmen",
       "number": "126/P/2025",
@@ -691,6 +717,75 @@
       ],
       "pending_p4_23": false,
       "notes": "Undated slides."
+    },
+    {
+      "code": "SE-MENDIKDASMEN-1-2026",
+      "kind": "surat_edaran",
+      "number": "1 Tahun 2026",
+      "title": "Penyelenggaraan Pembelajaran pada Satuan Pendidikan Terdampak Bencana",
+      "issuer": "Menteri Pendidikan Dasar dan Menengah",
+      "ministry": "kemendikdasmen",
+      "layer": "L2",
+      "year": 2026,
+      "issued_on": "2026-01-02",
+      "promulgated_on": null,
+      "effective_on": "2026-01-02",
+      "status": "in_force",
+      "source_file": "docs/sources/SE_Mendikdasmen_No_1_Tahun_2026_Pembelajaran_pada_Satuan_Pendidikan_Terdampak_Bencana.pdf",
+      "sha256": "c9242e5d138ffcc8b7c6c7c8b30bea0bebc127cce7495e03239640f80e00a381",
+      "source_url": "https://www.kemendikdasmen.go.id/download/file/1555",
+      "verification": "official_copy",
+      "data_files": [
+        "docs/data/regulations/disaster-learning-se-mendikdasmen-1-2026.json"
+      ],
+      "pending_p4_23": false,
+      "notes": "Circular on learning in disaster-hit schools; the school need not complete all CP for promotion or graduation. Legal basis (PDF pp. 1-2) also names PP 17/2010 as amended by PP 66/2010 and Permendikbud 33/2019 (not registered), and Permendikbudristek 16/2022, revoked by Permendikdasmen 1/2026 three days later (extract flag F1). Madrasah not named; no end date (flags F2, F3). In force on setting: effective_on comes from the BKPDM publication, not the circular itself. Official copy: signed and stamped scan without a text layer from www.kemendikdasmen.go.id (announcement 14475)."
+    },
+    {
+      "code": "SE-MENDIKDASMEN-18-2026",
+      "kind": "surat_edaran",
+      "number": "18 Tahun 2026",
+      "title": "Pembatasan Penggunaan Gawai di Satuan Pendidikan",
+      "issuer": "Menteri Pendidikan Dasar dan Menengah",
+      "ministry": "kemendikdasmen",
+      "layer": "L2",
+      "year": 2026,
+      "issued_on": "2026-07-10",
+      "promulgated_on": null,
+      "effective_on": null,
+      "status": "in_force",
+      "source_file": "docs/sources/SE_Mendikdasmen_No_18_Tahun_2026_Pembatasan_Penggunaan_Gawai_di_Satuan_Pendidikan.pdf",
+      "sha256": "b4688afde6b30ce5422bb13d59e8ab4393db376fe58478ca459067de7068a25d",
+      "source_url": "https://www.kemendikdasmen.go.id/download/file/1978",
+      "verification": "official_copy",
+      "data_files": [
+        "docs/data/regulations/device-limits-se-mendikdasmen-18-2026.json"
+      ],
+      "pending_p4_23": false,
+      "notes": "Limits pupils' devices at school (limiting, not banning); school heads are encouraged to adjust the tata tertib; school-provided devices are excluded. Legal basis (PDF p. 2) also names UU 35/2014 and PP 17/2025 (not registered). Madrasah not named (extract flag F2). Effective date not stated in the extract. Official copy: signed and stamped scan with an OCR text layer from www.kemendikdasmen.go.id (announcement 15755)."
+    },
+    {
+      "code": "SKB-TEKNOLOGI-DIGITAL-KA-2026",
+      "kind": "other",
+      "number": "400.1-492 Tahun 2026; 211 Tahun 2026; 2/KB/2026; 1/M/KB/2026; 117 Tahun 2026; 4/SKB/F1/2026; 2 Tahun 2026",
+      "title": "Pedoman Pemanfaatan dan Pembelajaran Teknologi Digital dan Kecerdasan Artifisial di Jalur Pendidikan Formal, Nonformal, dan Informal",
+      "issuer": "Menteri Dalam Negeri, Menteri Agama, Menteri Pendidikan Dasar dan Menengah, Menteri Pendidikan Tinggi, Sains, dan Teknologi, Menteri Komunikasi dan Digital, Menteri Kependudukan dan Pembangunan Keluarga/Kepala Badan Kependudukan dan Keluarga Berencana Nasional, dan Menteri Pemberdayaan Perempuan dan Perlindungan Anak",
+      "ministry": "other",
+      "layer": "L2",
+      "year": 2026,
+      "issued_on": "2026-03-12",
+      "promulgated_on": null,
+      "effective_on": "2026-03-12",
+      "status": "in_force",
+      "source_file": "docs/sources/SKB_7_Menteri_2026_Pedoman_Pemanfaatan_dan_Pembelajaran_Teknologi_Digital_dan_Kecerdasan_Artifisial.pdf",
+      "sha256": "02fd20e7c39c7f1a76a31fc4fc28f2bc0b49a88b98bd3bbecea681427ba30e6d",
+      "source_url": "https://www.kemendikdasmen.go.id/download/file/1697",
+      "verification": "official_copy",
+      "data_files": [
+        "docs/data/regulations/digital-ai-guideline-skb-2026.json"
+      ],
+      "pending_p4_23": false,
+      "notes": "Joint decree (SKB) of seven ministers; binds sekolah and madrasah (Menag signs). One number per minister in the order of the title; that 2/KB/2026 is Mendikdasmen's follows that order only (extract flag F1). Code kept from the extract (regulation_code), since the decree has seven numbers. Mengingat not extracted, so no relations. Official copy: signed scan with an OCR text layer from www.kemendikdasmen.go.id (announcement 14932); quotes may carry OCR slips (flag F2)."
     },
     {
       "code": "KMA-450-2024",
@@ -1117,6 +1212,104 @@
       "type": "references",
       "articles": null,
       "note": "The guide lists the Perdirjen as further reading (PDF p. 2)."
+    },
+    {
+      "from": "PERMENDIKDASMEN-22-2026",
+      "to": "PERMENDIKBUDRISTEK-12-2024",
+      "type": "references",
+      "articles": "Pasal 13",
+      "note": "Pasal 13 (PDF p. 6): the muatan lokal rules of 12/2024 as amended by 13/2025 stay where they do not conflict with 22/2026."
+    },
+    {
+      "from": "PERMENDIKDASMEN-22-2026",
+      "to": "PERMENDIKDASMEN-13-2025",
+      "type": "references",
+      "articles": "Pasal 13",
+      "note": "Pasal 13 (PDF p. 6): the muatan lokal rules of 12/2024 as amended by 13/2025 stay where they do not conflict with 22/2026."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-1-2026",
+      "to": "PERMENDIKBUDRISTEK-16-2022",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF pp. 1-2; a circular gives guidance, so references, not implements. 16/2022 was revoked by Permendikdasmen 1/2026 from 2026-01-05."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-1-2026",
+      "to": "PERMENDIKBUDRISTEK-21-2022",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF pp. 1-2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-1-2026",
+      "to": "PERMENDIKBUDRISTEK-12-2024",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF pp. 1-2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-1-2026",
+      "to": "PERMENDIKDASMEN-13-2025",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF pp. 1-2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-1-2026",
+      "to": "PERMENDIKDASMEN-10-2025",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF pp. 1-2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-1-2026",
+      "to": "PERMENDIKDASMEN-12-2025",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF pp. 1-2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-1-2026",
+      "to": "PERMENDIKDASMEN-26-2025",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF pp. 1-2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-18-2026",
+      "to": "UU-20-2003",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF p. 2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-18-2026",
+      "to": "UU-27-2022",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF p. 2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-18-2026",
+      "to": "PERMENDIKDASMEN-6-2026",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF p. 2; a circular gives guidance, so references, not implements. The circular asks school heads to adjust the tata tertib."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-18-2026",
+      "to": "KEPMENDIKDASMEN-126-P-2025",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF p. 2; a circular gives guidance, so references, not implements."
+    },
+    {
+      "from": "SE-MENDIKDASMEN-18-2026",
+      "to": "KEPMENDIKDASMEN-127-P-2025",
+      "type": "references",
+      "articles": null,
+      "note": "Legal basis (Mengingat) of the circular, PDF p. 2; a circular gives guidance, so references, not implements."
     }
   ]
 }
