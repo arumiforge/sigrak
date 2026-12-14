@@ -2,7 +2,7 @@
 
 - **Status:** draft (owner review)
 - **Task:** P1-08 (started); kept up to date by every task
-- **Last updated:** 2026-11-27 (owner interview: D-443…D-449 answered)
+- **Last updated:** 2026-12-14 (owner decision round RS-101: e-Rapor format stays after the Asesmen slice per D-144; SK Dirjen Pendis 9941/2025 closed, the copies suffice after D-622)
 
 ## Purpose
 
@@ -28,13 +28,11 @@ One list of every unresolved open question from the drafts, task files, and PRs,
 
 | Question | Source | Who answers |
 |---|---|---|
-| Report card export format required by e-Rapor (columns and file type) | [data-model.md](../final/data-model.md#open-questions) | owner (later, D-144) |
 
 ## Religion and curriculum
 
 | Question | Source | Who answers |
 |---|---|---|
-| An official-channel copy of SK Dirjen Pendis 9941/2025. Low priority: a second copy from another source (2026-10-31) has identical text, but neither comes from kemenag.go.id | [religious-education.md](../final/religious-education.md#open-questions) | owner + team |
 | SD religion JP: confirm that the national structure has one "Pendidikan Agama dan Budi Pekerti" row (3 JP per week) for every religion | [religious-education.md](../final/religious-education.md#sd-six-religion-subjects-d-034) | team |
 | Known curriculum data issues: Matematika grade 4 semester 2 (80 of 90 JP), Keterampilan Tata Boga target, TP↔fokus links | [data-model.md](../final/data-model.md#curriculum) | team, with the curriculum owner |
 

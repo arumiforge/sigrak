@@ -157,7 +157,7 @@ sudo rm /opt/apps/sigrak/production/flags/maintenance      # off
 1. Cek panel penyedia VPS: apakah mesin menyala? Ada pengumuman gangguan dari penyedia?
 2. Bila mesin mati atau macet, nyalakan ulang dari panel. Kontainer hidup sendiri (`restart: unless-stopped`). Setelah menyala, jalankan `check.sh` dan `check-app`.
 3. Hubungi support penyedia secara tertulis, minta perkiraan waktu.
-4. Bila VPS belum kembali dalam `<batas menit sebelum pindah>` menit, mulai pindah ke VPS cadangan `sigrak-2` mengikuti [pemulihan-darurat.md](pemulihan-darurat.md). Target: layanan kembali dalam 1 jam, data hilang paling banyak 5 menit (D-405). Pindah hostname di tunnel dijelaskan di [cloudflare-access.md](cloudflare-access.md) bagian 5.
+4. Bila VPS belum kembali dalam 15 menit (D-652), mulai pindah ke VPS cadangan `sigrak-2` mengikuti [pemulihan-darurat.md](pemulihan-darurat.md). Target: layanan kembali dalam 1 jam, data hilang paling banyak 5 menit (D-405). Pindah hostname di tunnel dijelaskan di [cloudflare-access.md](cloudflare-access.md) bagian 5.
 
 ### 6. Gangguan Cloudflare
 
@@ -369,4 +369,3 @@ Ditandai `<…>` di atas. Nilai dari skrip dan konfigurasi R3 sudah diisi (R3-09
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<domain>`                                     | hostname SSH dan Cockpit dari [cloudflare-access.md](cloudflare-access.md)                                                                  |
 | `<prosedur rotasi APP_KEY>`                    | pengembang (belum ada; sampai ada, `APP_KEY` tidak diganti)                                                                                 |
-| `<batas menit sebelum pindah>` ke VPS cadangan | pemilik (usulan: 15 menit; latihan lokal R3-09 memulihkan dalam hitungan menit, jadi sisa waktu dipakai untuk menyiapkan VPS, lihat [pemulihan-darurat.md](pemulihan-darurat.md)) |

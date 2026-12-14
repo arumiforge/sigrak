@@ -1,7 +1,7 @@
 # RS-55 — Policy scan 2026: STEM and uncovered Kemendikdasmen/Kemenag policies
 
 - **Phase:** R (side task)
-- **Status:** review
+- **Status:** done
 - **Owner:** igi/amazing-allen-rveo2n
 - **Depends on:** —
 - **Can run in parallel with:** RS-45…RS-54 (touches only the files below)
@@ -41,3 +41,4 @@ Find the Kemendikdasmen and Kemenag (MI/MTs) policies issued or in force from mi
 - Digest: §2 rows for 14/2026 (BSANP, not BAN-PDM) and 23/2026 corrected, §6 AKMI row updated (stopped in 2025), seven new §16 gaps, §17 row.
 - Not reached from the work environment: jdih.kemendikdasmen.go.id, peraturan.go.id, kurikulum, pusmendik, repositori, jdih.kemenag.go.id, pendis.kemenag.go.id; so 22/2026, 21/2026, 12/2026, 20/2026, 28/2026, the STEM guide and Kemenag decrees stay mirror or secondary (Q13).
 - No registry entries added (Q12) and no decisions recorded.
+- 2026-12-14 (RS-101): Q13 answered: the owner downloads the official PDFs of 28/2026, Kepmendikdasmen 198/2026 and 63/2026, the STEM guide and the BSKAP disaster juknis from an Indonesian connection (task RS-102); until then those items stay mirror or secondary. Approving PR: RS-101's PR.
