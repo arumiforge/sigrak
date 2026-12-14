@@ -2,8 +2,14 @@
   "dataset": "region_calendar",
   "code": "KALDIK-JATENG-2026-2027-6H",
   "name": "Kalender Pendidikan Jawa Tengah 2026/2027 (6 hari)",
-  "status": "draft",
+  "status": "active",
   "verify_by": "Tim Validasi SIGRAK (D-113)",
+  "review": {
+    "reviewer": "Pemilik SIGRAK",
+    "status": "approved",
+    "reviewed_on": "2026-12-14",
+    "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/calendar.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). The guide's inner inconsistencies stay in notes, decided by D-323. Tim Validasi SIGRAK re-checks the set in the console Validator (RS-62)."
+  },
   "region": {
     "province": "Jawa Tengah",
     "regency": null

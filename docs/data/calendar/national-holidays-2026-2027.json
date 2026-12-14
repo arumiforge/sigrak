@@ -1,8 +1,14 @@
 {
   "dataset": "national_holidays",
   "code": "LIBUR-NASIONAL-SKB-2026-2027",
-  "status": "draft",
+  "status": "active",
   "verify_by": "Tim Validasi SIGRAK (D-113, D-254)",
+  "review": {
+    "reviewer": "Pemilik SIGRAK",
+    "status": "approved",
+    "reviewed_on": "2026-12-14",
+    "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/calendar.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). The open points stay in check.unresolved: the final Idul Fitri and Idul Adha 1448 H dates follow the Minister of Religious Affairs' decision (sidang isbat). Tim Validasi SIGRAK re-checks the set in the console Validator (RS-62)."
+  },
   "check": {
     "checked_on": "2026-11-10",
     "method": "online check of the official SKB (D-254)",
