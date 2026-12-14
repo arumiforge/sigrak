@@ -8,7 +8,9 @@
     "next": "Menjadi",
     "source": "Asal nilai sekarang",
     "schools": "{count} sekolah terdampak",
+    "schools_reached": "Menjangkau sekitar {count} sekolah",
     "cleared": "Ikut tingkat di atasnya",
+    "feature_cleared": "Tidak diatur lagi di sini",
     "locked": "Dikunci untuk tingkat di bawahnya",
     "env_wins_note": "Server sedang mengatur nilai ini. Perubahan disimpan, tetapi belum berlaku selama pengaturan server masih ada.",
     "reason": "Alasan (tidak wajib)",
@@ -33,6 +35,20 @@
     "district": "Kecamatan",
     "school": "Satu sekolah"
   },
+  "feature_target": {
+    "global": "Semua",
+    "plan": "Paket",
+    "level": "Jenjang",
+    "region": "Wilayah",
+    "school": "Sekolah",
+    "rollout": "Bertahap",
+    "with_ref": "{kind}: {ref}",
+    "plans": {
+      "guru": "Guru",
+      "sekolah": "Sekolah",
+      "pengawas": "Pengawas"
+    }
+  },
   "source": {
     "env": "Pengaturan server",
     "default": "Bawaan SIGRAK",
@@ -52,7 +68,8 @@
     "secret_cleared": "Dihapus",
     "keys_added": "Kunci ditambahkan: {keys}.",
     "keys_removed": "Kunci dihapus: {keys}.",
-    "key_last4": "berakhiran {last4}"
+    "key_last4": "berakhiran {last4}",
+    "percent": "{count}%"
   },
   "approvals": {
     "title": "Persetujuan",
