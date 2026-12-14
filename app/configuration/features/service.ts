@@ -213,7 +213,8 @@ async function read(
   let common = shared
   if (!common || now - common.checkedAt >= ttl) {
     const latest = await currentStamp()
-    if (common && common.stamp === latest) common.checkedAt = now
+    // A copy: an answer that may not be kept never touches the shared entry.
+    if (common && common.stamp === latest) common = { ...common, checkedAt: now }
     else common = await loadShared(latest)
   }
 
@@ -312,6 +313,8 @@ export const features = {
   /** The answer with the step that decided it and whether the plan cap applied. */
   async evaluate(key: string, context: FeatureContext = {}): Promise<Evaluation> {
     const entry = featureRegistry.get(key)
+    // The other-school guard runs first, also for an env answer (D-576).
+    const { client, full } = placeOf(context)
     const fromEnv = featureEnvOf(entry)
     if (fromEnv.env || fromEnv.envOff) return envAnswer(entry, context, fromEnv)
     const answerKey = `${key}|${subjectKey(context)}`
@@ -319,7 +322,6 @@ export const features = {
     const memoised = memo?.get(answerKey)
     if (memoised) return structuredClone(memoised)
 
-    const { client, full } = placeOf(context)
     let evaluation: Evaluation
     try {
       if (client) {

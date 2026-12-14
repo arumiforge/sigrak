@@ -631,6 +631,8 @@ test.group('Configuration | feature switches, review fixes', (group) => {
     const [item] = summary.inertiaProps.items as { subject: string; featureTarget: unknown }[]
     assert.equal(item.subject, 'feature')
     assert.deepEqual(item.featureTarget, { kind: 'global', ref: null, refName: null })
+    // The console pages get the switch labels.
+    assert.isString(summary.inertiaProps.messages['features.early_access.label'])
 
     // A waiting school target shows the school's name on Persetujuan.
     const { a } = await createTwoSchools()
