@@ -159,7 +159,12 @@ export async function postJson<T>(url: string, body: unknown, signal?: AbortSign
 }
 
 export type RegionOption = { id: number; name: string; kind: string; parentName: string | null }
-export type SchoolOption = { id: number; name: string; npsn: string | null }
+export type SchoolOption = {
+  id: number
+  name: string
+  npsn: string | null
+  regionName?: string | null
+}
 
 /** The list in a search answer: a plain array, or `{ regions }`, `{ schools }`, `{ results }`. */
 function listOf<T>(body: unknown, field: 'regions' | 'schools'): T[] {

@@ -837,7 +837,14 @@ function SchoolSearch({
             <ResultButton
               key={school.id}
               title={school.name}
-              sub={school.npsn ? t('console.feature_switches.npsn', { npsn: school.npsn }) : null}
+              sub={
+                [
+                  school.npsn ? t('console.feature_switches.npsn', { npsn: school.npsn }) : null,
+                  school.regionName,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || null
+              }
               taken={taken.includes(String(school.id))}
               onClick={() => {
                 onPick(school, school.name)

@@ -10,7 +10,13 @@ import { sessionCookieNames } from '#config/session'
 import { settings } from '#configuration/settings'
 import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, visit } from '#tests/helpers'
-import { confirmChange, freshOwnerCode, globalSecretValue, setGlobalSetting } from '#tests/settings'
+import {
+  confirmChange,
+  freshOwnerCode,
+  globalSecretValue,
+  setFeatureTarget,
+  setGlobalSetting,
+} from '#tests/settings'
 import { createMember } from '#tests/tenancy'
 
 /**
@@ -172,7 +178,14 @@ test.group('Configuration | secret scan', (group) => {
     assert.equal(decided.status, 'applied')
 
     // The pages that show settings.
-    for (const path of [INTEGRATIONS, '/persetujuan', '/pengaturan/riwayat', '/pengaturan/paket']) {
+    for (const path of [
+      INTEGRATIONS,
+      '/persetujuan',
+      '/pengaturan/riwayat',
+      '/pengaturan/paket',
+      '/sakelar-fitur',
+      '/sakelar-fitur/help-requests',
+    ]) {
       await page(ownerSession, path)
       await page(adminSession, path)
     }
@@ -184,8 +197,9 @@ test.group('Configuration | secret scan', (group) => {
     assert.equal(refused.status(), 403)
     await page(operatorSession, '/log-pengaturan')
 
-    // A package of every exportable value, then its import.
+    // A package of every exportable value and switch target (D-577), then its import.
     await setGlobalSetting('display.table_density', 'compact')
+    await setFeatureTarget('features.map_trial', 'global', false, { locked: true })
     const packagesPage = await page(ownerSession, '/pengaturan/paket')
     const ids = (packagesPage.inertiaProps.exportable as { id: string; key: string }[]).map(
       (item) => item.id
@@ -204,6 +218,7 @@ test.group('Configuration | secret scan', (group) => {
     assert.equal(exported.status(), 200)
     const file = exported.text()
     seen.push(file)
+    assert.include(file, '"subject":"feature"')
 
     await db
       .connection('owner')
@@ -211,6 +226,7 @@ test.group('Configuration | secret scan', (group) => {
       .where({ key: 'display.table_density', level: 'global' })
       .delete()
     settings.clearCache()
+    await setFeatureTarget('features.map_trial', 'global', null)
     const importCsrf = await csrf(client, ownerSession)
     const imported = await client
       .post('/pengaturan/paket/impor')

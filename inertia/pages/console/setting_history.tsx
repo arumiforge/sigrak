@@ -53,6 +53,8 @@ type Props = {
   hasMore: boolean
   /** The key filter. React keeps a `key` prop to itself, so it is read from the page props. */
   key: string | null
+  /** What the `key` filter names: a setting or a switch (missing means a setting). */
+  subject?: ItemSubject
   can: { restore: boolean }
 }
 
@@ -73,7 +75,7 @@ function pageHref(page: number, key: string | null) {
  * Ringkasan and approval; it writes a new version and history stays.
  * A secret is never restored. Restore needs `settings.manage` or Pemilik.
  */
-export default function SettingHistory({ versions, page, hasMore, can }: Props) {
+export default function SettingHistory({ versions, page, hasMore, subject, can }: Props) {
   const t = useT()
   const key = (usePage().props as unknown as Pick<Props, 'key'>).key ?? null
   const format = useFormatValue()
@@ -97,6 +99,7 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
   const featureKeys = new Set(
     versions.filter((version) => version.subject === 'feature').map((version) => version.key)
   )
+  if (key && subject === 'feature') featureKeys.add(key)
   const subjectOfKey = (option: string): ItemSubject =>
     featureKeys.has(option) ? 'feature' : 'setting'
 

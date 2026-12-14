@@ -8,7 +8,14 @@ import env from '#start/env'
 import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
 import { ChangeRefusedException, propose } from '#configuration/changes'
-import { signPackage, type PackageFile, type PackageItem } from '#configuration/packages'
+import {
+  signPackage,
+  type AnyPackageItem,
+  type FeaturePackageItem,
+  type PackageFile,
+  type PackageItem,
+} from '#configuration/packages'
+import { features } from '#configuration/features/service'
 import { registerTestEntry } from '#configuration/registry'
 import { settings } from '#configuration/settings'
 import type { SettingEntry } from '#configuration/types'
@@ -20,6 +27,7 @@ import { createStaff, currentCode, testRegions, visit } from '#tests/helpers'
 import {
   confirmChange,
   freshOwnerCode,
+  setFeatureTarget,
   setGlobalSecret,
   staffChangesApplyDirectly,
 } from '#tests/settings'
@@ -75,6 +83,26 @@ const NEWER: SettingEntry = { ...FLAG, key: 'test_only.package_newer' }
 const NPSN_A = '20399001'
 const NPSN_B = '20399002'
 const NPSN_C = '20399003'
+
+const HELP = 'features.help_requests'
+const MAP = 'features.map_trial'
+
+/** A switch item of a package file, without `base_version`. */
+function switchItem(
+  key: string,
+  kind: FeaturePackageItem['target']['kind'],
+  ref: string | null,
+  value: { state?: 'on' | 'off'; percent?: number; locked?: boolean }
+): Omit<FeaturePackageItem, 'base_version'> {
+  return {
+    subject: 'feature',
+    key,
+    target: { kind, ref },
+    state: value.state ?? null,
+    percent: value.percent ?? null,
+    locked: value.locked ?? false,
+  }
+}
 
 const message = (code: string) => i18nManager.locale('id').t(`setting_packages.messages.${code}`)
 
@@ -910,5 +938,178 @@ test.group('Configuration | setting packages', (group) => {
     const [request] = await requests()
     assert.equal(request.status, 'applied')
     assert.equal(request.origin, 'package')
+  })
+  test('switch targets travel: exported by choice, imported like a hand-made switch change', async ({
+    client,
+    assert,
+  }) => {
+    features.clearCache()
+    const owner = await createStaff(['owner'])
+    const { regency } = await testRegions()
+    const schoolA = await createSchoolIn('SD Paket A', NPSN_A, '33.99.01')
+    await setFeatureTarget(HELP, 'level', false, { ref: 'sd' })
+    await setFeatureTarget(HELP, 'region', false, { ref: regency.id, locked: true })
+    await setFeatureTarget(HELP, 'school', true, { ref: schoolA.id })
+    await setFeatureTarget(HELP, 'rollout', 30)
+    await setFeatureTarget(MAP, 'global', false, { locked: true })
+    // A switch held by an env name never travels (D-431).
+    await setFeatureTarget('features.early_access', 'global', true)
+    let session = await signIn(client, 'admin', owner.email)
+
+    const page = await inertiaPage(client, session, PAGE)
+    const switches = (
+      page.inertiaProps.exportable as {
+        id: string
+        key: string
+        subject: string
+        featureTarget: { kind: string; ref: string | null; refName: string | null } | null
+      }[]
+    ).filter((item) => item.subject === 'feature')
+    assert.sameMembers(
+      switches.map((item) => `${item.key}@${item.featureTarget!.kind}`),
+      [`${HELP}@level`, `${HELP}@region`, `${HELP}@school`, `${HELP}@rollout`, `${MAP}@global`]
+    )
+    assert.isTrue(switches.every((item) => /^f\d+$/.test(item.id)))
+    const school = switches.find((item) => item.featureTarget!.kind === 'school')!
+    assert.equal(school.featureTarget!.refName, 'SD Paket A')
+
+    const response = await postExport(
+      client,
+      session,
+      switches.map((item) => item.id)
+    )
+    assert.equal(response.status(), 200)
+    const file = JSON.parse(response.text()) as PackageFile
+    assert.equal(file.format_version, 1)
+    const items = file.items as FeaturePackageItem[]
+    assert.isTrue(items.every((item) => Number.isSafeInteger(item.base_version)))
+    assert.sameDeepMembers(
+      items.map(({ base_version: _version, ...rest }) => rest),
+      [
+        switchItem(HELP, 'level', 'sd', { state: 'off' }),
+        switchItem(HELP, 'region', '33.99', { state: 'off', locked: true }),
+        switchItem(HELP, 'school', NPSN_A, { state: 'on' }),
+        switchItem(HELP, 'rollout', null, { percent: 30 }),
+        switchItem(MAP, 'global', null, { state: 'off', locked: true }),
+      ]
+    )
+
+    // Production: no targets yet.
+    await db.connection('owner').from('feature_targets').delete()
+    features.clearCache()
+    const imported = await postImport(client, session, response.text())
+    session = imported.session
+    assert.equal(imported.response.header('location'), SUMMARY)
+    const summary = await inertiaPage(client, session, SUMMARY)
+    assert.equal(summary.inertiaProps.route, 'owner_confirm')
+    assert.lengthOf(summary.inertiaProps.items, 5)
+    assert.isTrue(
+      (summary.inertiaProps.items as { subject: string }[]).every(
+        (item) => item.subject === 'feature'
+      )
+    )
+    assert.deepEqual(summary.inertiaProps.packageImport.skipped, [])
+    await confirmChange(client, session, { code: await freshOwnerCode(owner) })
+    const [request] = await requests()
+    assert.equal(request.status, 'applied')
+    assert.equal(request.origin, 'package')
+
+    const rows = await db
+      .connection('owner')
+      .from('feature_targets')
+      .select('feature_key', 'target_kind', 'target_ref', 'state', 'percent', 'locked')
+    assert.sameDeepMembers(
+      rows.map((row) => [
+        row.feature_key,
+        row.target_kind,
+        row.target_ref,
+        row.state,
+        row.percent === null ? null : Number(row.percent),
+        row.locked,
+      ]),
+      [
+        [HELP, 'level', 'sd', 'off', null, false],
+        [HELP, 'region', String(regency.id), 'off', null, true],
+        [HELP, 'school', String(schoolA.id), 'on', null, false],
+        [HELP, 'rollout', null, null, 30, false],
+        [MAP, 'global', null, 'off', null, true],
+      ]
+    )
+  })
+
+  test('switch items are checked like a hand-made change: unknown, not portable, no right, open', async ({
+    client,
+    assert,
+  }) => {
+    features.clearCache()
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const { regency } = await testRegions()
+    const schoolA = await createSchoolIn('SD Paket A', NPSN_A, '33.99.01')
+    await setFeatureTarget(HELP, 'level', true, { ref: 'mi' })
+    // An open usulan on school A's target.
+    await propose({ kind: 'staff', staff: admin }, [
+      { subject: 'feature', key: HELP, target: { kind: 'school', schoolId: schoolA.id }, state: false },
+    ])
+    const file = signPackage(
+      [
+        { ...switchItem('features.not_here', 'global', null, { state: 'off' }), base_version: 0 },
+        {
+          ...switchItem('features.early_access', 'global', null, { state: 'on' }),
+          base_version: 0,
+        },
+        { ...switchItem(MAP, 'region', '33.99', { state: 'off' }), base_version: 0 },
+        { ...switchItem(HELP, 'school', NPSN_C, { state: 'off' }), base_version: 0 },
+        { ...switchItem(HELP, 'level', 'xx', { state: 'off' }), base_version: 0 },
+        { ...switchItem(HELP, 'rollout', null, { state: 'on' }), base_version: 0 },
+        { ...switchItem(HELP, 'level', 'mi', { state: 'on' }), base_version: 1 },
+        { ...switchItem(HELP, 'school', NPSN_A, { state: 'off' }), base_version: 0 },
+        { ...switchItem(HELP, 'region', '33.99', { state: 'off' }), base_version: 0 },
+      ] as AnyPackageItem[],
+      KEY
+    )
+    let session = await signIn(client, 'admin', owner.email)
+    const imported = await postImport(client, session, JSON.stringify(file))
+    session = imported.session
+    assert.equal(imported.response.header('location'), SUMMARY)
+    const summary = await inertiaPage(client, session, SUMMARY)
+    assert.lengthOf(summary.inertiaProps.items, 1)
+    const skipped = (reason: string, key: string, kind: string, code: string | null) => ({
+      key,
+      scopeCode: code,
+      scopeLevel: kind,
+      reason,
+      subject: 'feature',
+    })
+    assert.sameDeepMembers(summary.inertiaProps.packageImport.skipped, [
+      skipped('unknown_key', 'features.not_here', 'global', null),
+      skipped('not_portable', 'features.early_access', 'global', null),
+      skipped('not_portable', MAP, 'region', '33.99'),
+      skipped('scope_not_found', HELP, 'school', NPSN_C),
+      skipped('invalid_value', HELP, 'level', 'xx'),
+      skipped('invalid_value', HELP, 'rollout', null),
+      skipped('no_change', HELP, 'level', 'mi'),
+      skipped('already_open', HELP, 'school', NPSN_A),
+    ])
+
+    // An Admin limited to the regency: Global is not theirs; the regency is, and waits for Pemilik.
+    const regional = await createStaff(['admin'], { regionIds: [regency.id] })
+    let regionalSession = await signIn(client, 'admin', regional.email)
+    const own = signPackage(
+      [
+        { ...switchItem(HELP, 'global', null, { state: 'off' }), base_version: 0 },
+        { ...switchItem(HELP, 'region', '33.99', { state: 'off' }), base_version: 0 },
+      ] as AnyPackageItem[],
+      KEY
+    )
+    const ownImport = await postImport(client, regionalSession, JSON.stringify(own))
+    regionalSession = ownImport.session
+    assert.equal(ownImport.response.header('location'), SUMMARY)
+    const ownSummary = await inertiaPage(client, regionalSession, SUMMARY)
+    assert.equal(ownSummary.inertiaProps.route, 'pending_owner')
+    assert.lengthOf(ownSummary.inertiaProps.items, 1)
+    assert.deepEqual(ownSummary.inertiaProps.packageImport.skipped, [
+      skipped('no_right', HELP, 'global', null),
+    ])
   })
 })

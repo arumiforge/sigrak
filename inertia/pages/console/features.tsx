@@ -29,8 +29,11 @@ type ShippedRow = { key: string; value: boolean; labelKey: string }
 type LinkRow = { key: string; value: boolean; labelKey: string; routeExists: boolean }
 
 type Props = {
-  /** Null when the list could not be read (error panel with "Coba lagi"). */
-  features: FeatureListItem[] | null
+  /**
+   * The switches; null when the list could not be read (error panel with
+   * "Coba lagi"). Not `features`: that name is the shared on/off map.
+   */
+  switches: FeatureListItem[] | null
   site: { shipped: ShippedRow[]; links: LinkRow[]; waiting: number }
   can: { manage: boolean; owner: boolean; twoFactor: boolean }
 }
@@ -43,7 +46,7 @@ const SITE_PATH = '/situs-publik'
  * "Segera hadir" tags and links. Changes open the Ringkasan; the list
  * itself only reads.
  */
-export default function FeatureSwitches({ features, site, can }: Props) {
+export default function FeatureSwitches({ switches, site, can }: Props) {
   const t = useT()
   const [tab, setTab] = useState('app')
 
@@ -59,7 +62,7 @@ export default function FeatureSwitches({ features, site, can }: Props) {
           <TabsTrigger value="site">{t('console.feature_switches.tabs.site')}</TabsTrigger>
         </TabsList>
         <TabsContent value="app">
-          <FeatureList features={features} />
+          <FeatureList features={switches} />
         </TabsContent>
         <TabsContent value="site">
           <SiteSwitches site={site} canManage={can.manage} />
@@ -85,7 +88,7 @@ function FeatureList({ features }: { features: FeatureListItem[] | null }) {
             loading={retrying}
             onClick={() =>
               router.reload({
-                only: ['features'],
+                only: ['switches'],
                 onStart: () => setRetrying(true),
                 onFinish: () => setRetrying(false),
               })
