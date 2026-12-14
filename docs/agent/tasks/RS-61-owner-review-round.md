@@ -1,9 +1,9 @@
 # RS-61 — Owner review round
 
 - **Phase:** RS
-- **Status:** in-progress (part a)
+- **Status:** in-progress (part c)
 - **Tier:** per PR (D-542): curriculum data status changes are high; docs-only items are low
-- **Owner:** rs/rs-61a-owner-review (part a)
+- **Owner:** igi/wizardly-bell-1oi60t (part c)
 - **Agents and skills:** `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review`; `business-analyst` (pre-check, D-447), `qa` and `security` (high-tier PRs)
 - **Approver:** owner (`Pemilik SIGRAK`, D-547); Tim Validasi SIGRAK re-checks the data later in the console Validator (RS-62)
 - **Approving PR:** one per part; see *Parts*
@@ -21,7 +21,7 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 |---|---|---|---|
 | a | P2-09 (SD religions, `sigrak-sd-2026-r1-agama.json`), P2-10 (MI, `sigrak-mi-2026-r1.json`) | in-progress | #146 claim, sheets, answers, D-622; #149 P2-09 data; #150 P2-10 data and MI CP |
 | b | P4-22 (taxonomy and regulation registry) | answered (RS-101, 2026-12-14); data PRs next | sheets `docs/drafts/owner-review/P4-22-*.md` in the RS-101 PR |
-| c | RS-15 flags on the other sets (SD general CP and topics, calendars, regulations, catalogs) | answered (RS-101, 2026-12-14); pre-check of the official SD CP file, then data PRs | sheet `docs/drafts/owner-review/RS-15-data.md` in the RS-101 PR |
+| c | RS-15 flags on the other sets (SD general CP and topics, calendars, regulations, catalogs) | in-progress (igi/wizardly-bell-1oi60t): pre-check of the official SD CP file, then one data PR per set | claim PR; data PRs listed in *Result* |
 | d | RS-06, RS-07, RS-09, RS-16, RS-42, RS-55 | done (RS-101, 2026-12-14) | RS-101 PR |
 
 ## Read first
