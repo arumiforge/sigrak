@@ -5,11 +5,13 @@
     "facet_name": "Administration",
     "title": "Taksonomi SIGRAK — Faset H: Administrasi",
     "version": "TAX-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-b.md (RS-61, RS-101 interview 2026-12-14). Tim Validasi SIGRAK reads Permendikdasmen 11/2025 for `TUGAS-GURU.WALI-KELAS` later."
     },
     "decisions": [
       "D-353",
@@ -32,7 +34,7 @@
         "decision": "D-348",
         "note": "School roles stay four; GPK is an assignment."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -49,7 +51,7 @@
         "source": "sigrak",
         "decision": "D-348"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -66,7 +68,7 @@
         "source": "sigrak",
         "decision": "D-348"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -83,7 +85,7 @@
         "source": "sigrak",
         "decision": "D-348"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -100,7 +102,7 @@
         "source": "sigrak",
         "decision": "D-348"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -119,7 +121,7 @@
         "pages": null,
         "note": "Wali kelas JTM: SD 2, MI 6 (D-212; KMA 736/2026)."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -136,7 +138,7 @@
         "source": "sigrak",
         "decision": "D-032"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -153,7 +155,7 @@
         "source": "sigrak",
         "decision": "D-032"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -177,7 +179,7 @@
         ],
         "note": "In SD the class role belongs to the guru kelas (Permendikdasmen 6/2026 Pasal 18 ayat (3) huruf a, p. 9; D-383); the UI term comes from the Profil Jenjang. Whether 11/2025 names a wali kelas for SD is still to be read."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -194,7 +196,7 @@
         "source": "sigrak",
         "decision": "D-348"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -211,7 +213,7 @@
         "source": "sigrak",
         "decision": "D-216"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -228,7 +230,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -245,7 +247,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -262,7 +264,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -279,7 +281,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -296,7 +298,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -313,7 +315,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -330,7 +332,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -347,7 +349,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -364,7 +366,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -381,7 +383,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -398,7 +400,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -415,7 +417,7 @@
         "source": "sigrak",
         "decision": "D-339"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -432,7 +434,7 @@
         "source": "sigrak",
         "decision": "D-210"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -451,7 +453,7 @@
         "pages": null,
         "note": "UI term 'murid' (D-210)."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
@@ -474,7 +476,7 @@
         "source": "sigrak",
         "decision": "D-215"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -493,7 +495,7 @@
         "pages": null,
         "note": "Term used by 12/2024, 13/2025, and the 2025 guides."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -510,7 +512,7 @@
         "decision": "D-357",
         "note": "Berkas Administrasi components are in the catalog (DOKUMEN-BERKAS)."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -529,7 +531,7 @@
         "pages": null,
         "note": "Set by the principal; also Panduan KSP 2025."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -546,7 +548,7 @@
         "source": "sigrak",
         "decision": "D-221"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -570,7 +572,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -588,7 +590,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -606,7 +608,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -624,7 +626,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -642,7 +644,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -659,7 +661,7 @@
         "source": "sigrak",
         "decision": "D-367"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -685,7 +687,7 @@
         "pages": null,
         "note": "Observation and post-observation follow Perdirjen GTK 7607/2023; the two telaah instruments are optional SIGRAK instruments (D-452). Regional variants per D-324, D-327; detail in docs/drafts/teacher-supervision-instruments.md."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -715,7 +717,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -749,7 +751,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -767,7 +769,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -785,7 +787,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],

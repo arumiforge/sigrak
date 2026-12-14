@@ -316,7 +316,7 @@ Versi dicek 2026-10-30; alat pemantauan 2026-10-31. Baris yang hanya menyangkut 
 | Kaldik Jawa Tengah 2026/2027 (Perkadin 400.3/23862/2026, 29 Mei 2026): hari efektif SD/MI 207 (5 hari) dan 254 (6 hari; 134 + 120) | PDF dari pemilik | resmi | D-323 (hanya versi 6 hari; Maulid 25 Agu 2026) |
 | Libur nasional dan cuti bersama 2026/2027 (25 tanggal) dan 2027/2028 (5 tanggal) | Aset publik aplikasi lama, 2026-11-09 | belum terverifikasi sampai dicocokkan dengan SKB 3 Menteri | D-253, D-254: dicek daring beserta URL sumbernya sebelum impor |
 | Kalender wilayah ditetapkan dinas provinsi atau kabupaten; madrasah mengikuti Kepdirjen Pendis 4860/2026 | Laporan aturan P4-04 | sekunder | D-256, D-257 |
-| Data katalog aplikasi lama (contoh kokurikuler, ekstrakurikuler, inventaris kelas, komponen administrasi, pilihan isian) | Aset publik aplikasi lama, 2026-11-09 | draf, ditinjau sesuai D-113; dikurasi ke `docs/data/catalogs/` (D-367) | `docs/sources/usulan-01/data/README.md`, `docs/data/catalogs/README.md`, `docs/drafts/legacy-upgrade-01.md` |
+| Data katalog aplikasi lama (contoh kokurikuler, ekstrakurikuler, inventaris kelas, komponen administrasi, pilihan isian) | Aset publik aplikasi lama, 2026-11-09 | aktif sejak 14 Desember 2026 (disahkan Pemilik SIGRAK, D-547); dikurasi ke `docs/data/catalogs/` (D-367) | `docs/sources/usulan-01/data/README.md`, `docs/data/catalogs/README.md`, `docs/drafts/legacy-upgrade-01.md` |
 
 ## 16. Celah riset yang masih terbuka
 

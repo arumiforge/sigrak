@@ -5,7 +5,7 @@ Curriculum source files for the curriculum importer (the import command and load
 | File                                                                                               | Version code                   | What it holds                                                                                                                                                                                                                                                                                    |
 | -------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`subjects.json`](subjects.json)                                                                   | —                              | Subject catalogue: codes, names, aliases (D-227); `transition` for a subject phased in by school year (Bahasa Inggris SD/MI grades 3–6: elective by school readiness until 2026/2027, compulsory from 2027/2028, D-410); `kind: elective` with `grades` and `delivery` for Koding dan KA (D-452) |
-| [`cp-umum-sd-bskap-046-2025.json`](cp-umum-sd-bskap-046-2025.json)                                 | `CP-UMUM-SD-BSKAP-046-2025`    | Official CP, Fase A–C, of the general SD subjects with a national CP (Kepka BSKAP 046/H/KR/2025), per subject, phase and element; element codes for PAI (D-452)                                                                                                                                  |
+| [`cp-umum-sd-bskap-046-2025.json`](cp-umum-sd-bskap-046-2025.json)                                 | `CP-UMUM-SD-BSKAP-046-2025`    | Official CP, Fase A–C, of the general SD subjects with a national CP (Kepka BSKAP 046/H/KR/2025), per subject, phase and element; element codes for PAI (D-452); signed off by Pemilik SIGRAK on 2026-12-14 (D-547)                                                                              |
 | [`cp-pendidikan-agama-sd-bkpdm-020-2026.json`](cp-pendidikan-agama-sd-bkpdm-020-2026.json)         | `CP-PABP-BKPDM-020-2026`       | CP for the six SD religion subjects                                                                                                                                                                                                                                                              |
 | [`cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json`](cp-pai-bahasa-arab-mi-sk-dirjen-9941-2025.json) | `CP-PAI-BA-MADRASAH-9941-2025` | CP for MI's Kemenag subjects; signed off by Pemilik SIGRAK on 2026-12-13 (D-547, D-622)                                                                                                                                                                                                          |
 | [`mi-allocation-kma-1503-2025.json`](mi-allocation-kma-1503-2025.json)                             | `ALOKASI-MI-KMA-1503-2025`     | MI JP allocation                                                                                                                                                                                                                                                                                 |
@@ -13,7 +13,7 @@ Curriculum source files for the curriculum importer (the import command and load
 | [`cp-pendidikan-agama-smp-bkpdm-020-2026.json`](cp-pendidikan-agama-smp-bkpdm-020-2026.json) | `CP-PABP-SMP-BKPDM-020-2026` | Draft (RS-46): CP Fase D for the six SMP religion subjects, transcribed from page images (scanned source) |
 | [`cp-pai-bahasa-arab-mts-sk-dirjen-9941-2025.json`](cp-pai-bahasa-arab-mts-sk-dirjen-9941-2025.json) | `CP-PAI-BA-MTS-9941-2025` | Draft (RS-46): CP Fase D for MTs's Kemenag subjects |
 | [`mts-allocation-kma-1503-2025.json`](mts-allocation-kma-1503-2025.json) | `ALOKASI-MTS-KMA-1503-2025` | Draft (RS-46): MTs JP allocation (KMA 1503/2025 BAB III C, Tabel 6–8), read from page images |
-| [`sigrak-sd-2026-r1-umum.json`](sigrak-sd-2026-r1-umum.json)                                       | `SIGRAK-SD-2026-R1`            | General SD subjects, PAI, muatan lokal, KKA (elective subject for grades 5–6, D-452): topics, TP, ATP, fokus, JP                                                                                                                                                                                 |
+| [`sigrak-sd-2026-r1-umum.json`](sigrak-sd-2026-r1-umum.json)                                       | `SIGRAK-SD-2026-R1`            | General SD subjects, PAI, muatan lokal, KKA (elective subject for grades 5–6, D-452): topics, TP, ATP, fokus, JP; signed off by Pemilik SIGRAK on 2026-12-14 (D-547)                                                                                                                             |
 | [`sigrak-sd-2026-r1-agama.json`](sigrak-sd-2026-r1-agama.json)                                     | `SIGRAK-SD-2026-R1`            | The five other SD religions: topics, TP, ATP, fokus, JP                                                                                                                                                                                                                                          |
 | [`sigrak-mi-2026-r1.json`](sigrak-mi-2026-r1.json)                                                 | `SIGRAK-MI-2026-R1`            | The five MI Kemenag subjects: topics, TP, ATP, fokus, JP                                                                                                                                                                                                                                         |
 | [`crosswalk-legacy-2026.json`](crosswalk-legacy-2026.json)                                         | —                              | Team only, **never imported**: old codes → SIGRAK codes (D-365)                                                                                                                                                                                                                                  |
@@ -28,7 +28,7 @@ Provenance: converted on 2026-11-09 by [`scripts/curriculum/convert_legacy_topic
 
 | File                           | Topics | TP    | Fokus | sha256                                                             |
 | ------------------------------ | ------ | ----- | ----- | ------------------------------------------------------------------ |
-| `sigrak-sd-2026-r1-umum.json`  | 432    | 1,372 | 2,021 | `7a8b136dc4d3d1005753e64bba7dbdcdea6a084bd30774e7f3d0ea8d74075e57` |
+| `sigrak-sd-2026-r1-umum.json`  | 432    | 1,372 | 2,021 | `f5008a69b3ffcf2cb588f0862763ea9730dbba8c1c3bce69c45105721eb675d9` |
 | `sigrak-sd-2026-r1-agama.json` | 300    | 765   | 1,060 | `81cad555b9e76f401d4071ab703cb575a2e30903aea6c63a3121ce9dbe7bd7e6` |
 | `sigrak-mi-2026-r1.json`       | 224    | 558   | 988   | `e5cc13666495227be0488a33c36d1d5cfb6c529cc236a37104c9aad5ee4836ca` |
 | `crosswalk-legacy-2026.json`   | 956    | 2,695 | 4,069 | `3bd23ab67bba5fde511fa77cef6c74b590dd21d92535bccaca82d3028ccbf4eb` |
@@ -49,18 +49,18 @@ Schema change in `sigrak-sd-2026-r1-umum.json` (2026-11-28, RS-17, recorded in i
 - `topics[].cp_text` is renamed `cp_summary`, same text. It is the teacher-friendly "Ringkasan SIGRAK" (`field_labels`), never shown as the official CP. An importer that still reads `cp_text` must read `cp_summary`. The religion and MI topic files still use `cp_text` until they move over.
 - `topics[].element_codes` (after `element`) lists the official elements a topic covers; `null` for muatan lokal (BJW, SSD, KTB). `element` now repeats the official names joined by `; `, except for the PJOK topics marked `element_not_in_cp`, which keep their old names.
 - `subjects[].cp_version_code` names the CP set (`null` for muatan lokal); KKA has a `note`.
-- `topics[].outside_cp` (only on marked topics) is a list of marks for content outside the decree's CP. Each mark is `{kind, field, reason, source_ref, precheck_flag, severity}`: `kind` ∈ {`no_cp_in_phase`, `element_not_in_cp`, `content_not_in_cp`, `content_in_later_phase`}, `field` ∈ {`topic`, `element`, `cp_summary`}, `precheck_flag` is the row in [`sd-cp-general.md`](../../drafts/data-precheck/sd-cp-general.md), `severity` is copied from it. The marked content is unchanged until it is reviewed. 119 topics are marked: Bahasa Inggris grades 1–2 (20), PAI tajwid in the summaries (60), PJOK older elements and strands (11), and later-phase or extra content in PP, MTK, Seni Musik, Seni Rupa, Bahasa Indonesia, KKA and IPAS (28).
+- `topics[].outside_cp` (only on marked topics) is a list of marks for content outside the decree's CP. Each mark is `{kind, field, reason, source_ref, precheck_flag, severity}`: `kind` ∈ {`no_cp_in_phase`, `element_not_in_cp`, `content_not_in_cp`, `content_in_later_phase`}, `field` ∈ {`topic`, `element`, `cp_summary`}, `precheck_flag` is the row in [`sd-cp-general.md`](../../drafts/data-precheck/sd-cp-general.md), `severity` is copied from it. The marked content is unchanged until it is reviewed; teachers see it labelled "Di luar CP" (`field_labels.outside_cp`) with its reason, and Tim Validasi SIGRAK decides per topic (RS-61, RS-62). 118 topics are marked: Bahasa Inggris grades 1–2 (20), PAI tajwid in the summaries (60), PJOK older elements and strands (11), and later-phase or extra content in PP, MTK, Seni Musik, Seni Rupa, Bahasa Indonesia, KKA and IPAS (27).
 - `allocations[]` rows may carry `status` (`optional` = SIGRAK content a school switches on, D-204; `elective` = mata pelajaran pilihan) and `basis`. New rows: Bahasa Inggris grades 1–2 (optional), KKA grades 5–6 (elective, 72 and 64 JP a year), Tata Boga grades 3–6 (optional, 2 JP a week; D-458 later made these a SIGRAK suggestion, not a target).
 
 In `subjects.json`, `kind: elective` is new: a mata pelajaran pilihan the school may offer. Koding dan KA uses it with `grades: [5, 6]` and `delivery` (`subject` or `cocurricular`, chosen by the school, Kepmendikdasmen 127/P/2025), and supersedes D-208. It corresponds to `JENIS-MAPEL.PILIHAN` in the taxonomy. No subject uses `cocurricular` any more.
 
 Other fixes from the pre-check: ATP codes of Bahasa Inggris grades 1–2, Bahasa Jawa and KKA grade 6 now follow `ATP-<subject>-K<grade>-BAB-<nn>` (75 codes); Bahasa Inggris grades 1–2 have their weekly distribution; Tata Boga semesters of 18 weeks carry 36 JP (2 × 18) and KTB-K6-04's ATP details match its 28 JP over 14 weeks; element names follow the decree. The known issue "Matematika grade 4 semester 2" is closed: the data has 90 JP (35 + 35 + 20).
 
-| File (status `draft`)            | Bytes     | sha256                                                             |
-| -------------------------------- | --------- | ------------------------------------------------------------------ |
-| `cp-umum-sd-bskap-046-2025.json` | 109,437   | `056b35500816f37cf33c26288735f334209bb1013b7954e775c18f435a32baa6` |
-| `sigrak-sd-2026-r1-umum.json`    | 2,450,068 | `7a8b136dc4d3d1005753e64bba7dbdcdea6a084bd30774e7f3d0ea8d74075e57` |
-| `subjects.json`                  | 9,384     | `0b753839eb45fcefd2f56890e57cdb0be1c0edc85f96ca7835c05d4164563d1b` |
+| File (status)                             | Bytes     | sha256                                                             |
+| ----------------------------------------- | --------- | ------------------------------------------------------------------ |
+| `cp-umum-sd-bskap-046-2025.json` (active) | 109,767   | `3cff337eb1886e3401c802d7d4ee0d25f34b22dda292f50aeb0fe94a5b403bda` |
+| `sigrak-sd-2026-r1-umum.json` (active)    | 2,483,380 | `f5008a69b3ffcf2cb588f0862763ea9730dbba8c1c3bce69c45105721eb675d9` |
+| `subjects.json` (draft)                   | 9,406     | `86f7a88bc9fdd46cf131d6c85d037e86ee17a88256e4f08ad4d75c30d540ae0b` |
 
 ## Owner's curriculum choices (D-458)
 
@@ -76,18 +76,17 @@ Known gaps (for P4-30):
 - **Seni Tari and Seni Teater** have allocation rows but no topics. A class whose school picks either branch has no SIGRAK topics yet.
 - **Seni Musik and Seni Rupa topic JP** still hold the old split of one semester target between the two branches (for example grade 1 semester 1: 27 + 27 JP against 54 each). The import reports these rows as short until the JP, week ranges and fokus estimates are scaled to the branch track.
 
-| File (status `draft`)         | Bytes     | sha256                                                             |
+| File (status `active`)        | Bytes     | sha256                                                             |
 | ----------------------------- | --------- | ------------------------------------------------------------------ |
-| `sigrak-sd-2026-r1-umum.json` | 2,481,962 | `b82293897d49636ec2e73c22682046c045670b842962ad676faf36372653c181` |
+| `sigrak-sd-2026-r1-umum.json` | 2,483,380 | `f5008a69b3ffcf2cb588f0862763ea9730dbba8c1c3bce69c45105721eb675d9` |
 
 ## Curation per subject (D-364)
 
 `curation.status` ∈ {`converted`, `in_review`, `curated`}, with `since`, `reviewed_by`, `reviewed_on`, and `note`. Only `curated` subjects are active for teachers (enforced from P5-04). The import keeps each subject's curation in the version's file meta.
 
-| Status                                          | Subjects                                                   |
-| ----------------------------------------------- | ---------------------------------------------------------- |
-| `converted` (not yet reviewed)                  | PP, BIN, MTK, BIG, PJOK, PAI, SB, BJW, SSD, IPAS, KKA, KTB |
-| `curated` (signed off by Pemilik SIGRAK, D-547) | PAKR, PAKT, PAH, PAB, PAKH, QH, AA, FIK, SKI, BAR          |
+| Status                                          | Subjects                                                                                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `curated` (signed off by Pemilik SIGRAK, D-547) | PAKR, PAKT, PAH, PAB, PAKH; QH, AA, FIK, SKI, BAR; PP, BIN, MTK, BIG, PJOK, PAI, SB, BJW, SSD, IPAS, KKA, KTB (2026-12-14, topics marked `outside_cp` show "Di luar CP") |
 
 Checklist before a subject becomes `curated`: CP matches the official decree; the TP cover the CP; ATP order and JP match Permendikdasmen 13/2025 (SD) or KMA 1503/2025 (MI); every fokus is linked to its TP; known issues closed; references recorded (the book title per grade; page numbers may follow, D-622). Curation tasks: P4-29 (SD core), P4-30 (SD others), P4-31 (religions SD and MI).
 

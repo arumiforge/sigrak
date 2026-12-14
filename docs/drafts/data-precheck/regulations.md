@@ -96,3 +96,27 @@ No change is needed until an official copy is obtained.
 - **BN number of Permendikbudristek 16/2022 and 5/2022 (flag 10):** needs JDIH or peraturan.go.id, which could not be reached.
 - **Source URLs not re-fetched:** the Batang and Musi Banyuasin mirror URLs and the BPMP Babel Kepka 046 URL were not fetched again. The hashes on disk were compared only with the values recorded in the JSON.
 - **Free-text summaries:** of the 193 `summary` fields and the notes, only those behind app rules were checked (listed in the method). The rest were not read line by line against the source.
+
+## Re-check 2026-12-14 (RS-61 part c)
+
+Confirming pre-check before the owner's sign-off (D-447, D-547). Read-only: no data file was changed.
+
+- **Scope:** the 18 files of the table above. The folder now holds 23 JSON files; the 5 others are not covered here and stay `draft`: four RS-55 extracts with their own `precheck_flags` (`device-limits-se-mendikdasmen-18-2026.json`, `digital-ai-guideline-skb-2026.json`, `disaster-learning-se-mendikdasmen-1-2026.json`, `local-content-permendikdasmen-22-2026.json`) and the RS-46 SMP extract `curriculum-structure-smp-permendikdasmen-13-2025.json`.
+- **Method:** SHA-256 of all 18 source PDFs recomputed against `source.sha256`; each flagged JSON path read; the printed wording re-read with `pdftotext` on the cited page (slides pp. 6, 42, 43, 50; KKA paper p. 91; Panduan Kokurikuler pp. 37, 61; 26/2025 p. 1; 1/2026 p. 9). The 18 files searched for stale notes ("not yet in", "per secondary", "not re-read", TODO).
+
+| # | Old severity | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | medium | fixed | `$.subject_examples.items[2].example` reads "pengukuran untuk makanan sehat dan bergizi", as on p. 42 |
+| 2 | medium | fixed | `$.subject_examples.items[5].example` reads "memberikan solusi permasalahan tersebut", as on p. 43 |
+| 3 | medium | fixed | Merefleksi step 2 has "dan salah satu narasumber"; Penutup step 2 has no "salah satu"; both as on p. 50 |
+| 4 | medium | fixed | "membandingkan nilai perubahan sekolah …" without "mutu", `pages: [91]`, as on p. 91 |
+| 5 | low | fixed | "pembelajar yang aktif termotivasi secara intrinsik", as on p. 6 |
+| 6 | low | fixed | `distribution_rules[2]` and `[5]` `text` are now verbatim spans of pp. 37 and 61; the paraphrase moved to `summary` |
+| 7 | low | fixed | `implemented_by` points to `safe-school-culture-guide-kepmendikdasmen-17-2026.json`; no "not yet in docs/sources" |
+| 8 | low | fixed | `implements` ends "(konsiderans huruf c, p. 1)"; p. 1 has "melaksanakan ketentuan Pasal 31 Peraturan Pemerintah Nomor 57 Tahun 2021" |
+| 9 | low | fixed | `legal_basis_cited[2].note` and an `open_points` entry record the revocation by 1/2026 Pasal 20 huruf b and link the extract |
+| 10 | low (unsure) | fixed (kept as printed) | `revokes` keeps "Tahun 2022 Nomor 161" as on p. 9; an `open_points` entry asks Tim Validasi to check the BN number at JDIH |
+
+New flags: none. All 18 hashes match. No stale note found. The "Could not check" items above (official copies of the three mirror files, Permendikbudristek 17/2021, BN 2022/161) remain open for Tim Validasi; none blocks activation.
+
+Result: 0 high, 0 open flags. The 18 sets can move to `active` with the owner's sign-off.

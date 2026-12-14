@@ -5,11 +5,13 @@
     "facet_name": "Context",
     "title": "Taksonomi SIGRAK — Faset G: Konteks daerah",
     "version": "TAX-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-b.md (RS-61, RS-101 interview 2026-12-14)."
     },
     "decisions": [
       "D-353",
@@ -30,9 +32,9 @@
       "source_ref": {
         "source": "sigrak",
         "decision": "D-357",
-        "note": "Province and kabupaten/kota use the official region codes; the dataset is not in the repo yet."
+        "note": "Province and kabupaten/kota use the official Kemendagri region codes from SIGRAK's national region set docs/data/wilayah/ (imported into the regions table, D-492); SIGRAK's own fields (Dapodik codes, names) are in docs/data/regions/."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -49,7 +51,7 @@
         "source": "sigrak",
         "decision": "D-357"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -66,7 +68,7 @@
         "source": "sigrak",
         "decision": "D-357"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -111,7 +113,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -147,7 +149,7 @@
         "source": "sigrak",
         "decision": "D-333"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -164,7 +166,7 @@
         "source": "sigrak",
         "decision": "D-333"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -182,7 +184,7 @@
         "decision": "D-333",
         "note": "Konteks Daerah items are added per school or region (scope: school)."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -199,7 +201,7 @@
         "source": "sigrak",
         "decision": "D-333"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -216,7 +218,7 @@
         "source": "sigrak",
         "decision": "D-333"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -233,7 +235,7 @@
         "source": "sigrak",
         "decision": "D-333"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -250,7 +252,7 @@
         "source": "sigrak",
         "decision": "D-333"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -267,7 +269,7 @@
         "source": "sigrak",
         "decision": "D-333"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -286,7 +288,7 @@
         "pages": null,
         "note": "Reference calendar for Kudus, Pati, Jepara (D-323); other regions add their own."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],

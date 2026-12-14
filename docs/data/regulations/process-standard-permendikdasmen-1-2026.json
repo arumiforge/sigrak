@@ -1,7 +1,13 @@
 {
   "dataset": "process_standard",
   "version_code": "STANDAR-PROSES-PERMENDIKDASMEN-1-2026",
-  "status": "draft",
+  "status": "active",
+  "review": {
+    "reviewer": "Pemilik SIGRAK",
+    "status": "approved",
+    "reviewed_on": "2026-12-14",
+    "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/regulations.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the extract in the console Validator (RS-62)."
+  },
   "level": "SD/MI",
   "phases": [
     "A",
