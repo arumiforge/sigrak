@@ -1555,3 +1555,11 @@ Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c · fills
 - **One region rule:** a staff member may set a Wilayah value or a switch target for a region when a grant of the power without a level limit has no area, or names that region or one above it (a kabupaten grant reaches its kecamatan). Settings and switches follow the same rule.
 - **History of public-site flags:** Riwayat versi filtered to a `site.*` setting opens with `features.view` as well as `settings.view`.
 Reason: part c needs one safe rule for each of these to make the matrix editable; the owner can change any of them later.
+
+### D-579 — Only Pemilik grants the Pemilik role
+Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c, security review · fills gaps in D-578, D-340
+- Granting or removing the `owner` role needs the actor to be Pemilik, in code, whatever the matrix says. `staff.manage_high` stays an editable cell for the other high roles (D-578), but holding it never lets a non-Pemilik create a Pemilik.
+- Seeded `role_powers` rows override `POWERS`: taking a seeded power away from a role later needs a forward migration or an usulan, not only a code change (noted in `app/staff/powers.ts`).
+- Jobs that check staff powers outside a request refresh the matrix first (`powerMatrix.check()`).
+- The D-340 payment checks (the recorder never confirms) and their test that grants the conflicting power through the matrix belong to the payments task (P5-10 *Done when*).
+Reason: the security review of part c found that an editable `staff.manage_high` would let a matrix change hand out Pemilik; a code rule is the smallest safe fix and keeps the matrix editable.
