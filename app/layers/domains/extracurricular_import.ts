@@ -12,9 +12,9 @@ import { offeredLevels } from '../../levels/level_service.js'
  * (`origin = sigrak`, `force = free`), `offer_groups.scouting` →
  * `layer_group_rules` (min 1, default Pramuka).
  *
- * The package is created as `draft` and stays draft: the catalog is
- * under Tim Validasi review (D-113, D-447), and staff activate it after
- * sign-off (`--activate`). Running it again changes nothing that is
+ * The package is still created as `draft`; staff activate it with
+ * `--activate` once the catalog is signed off (owner sign-off, D-547;
+ * Tim Validasi re-checks in RS-62). Running it again changes nothing that is
  * already the same; an item whose fields changed gets a new revision.
  */
 
