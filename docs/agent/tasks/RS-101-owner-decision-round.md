@@ -58,32 +58,6 @@ Put every item that waits on the owner in one list, interview the owner in short
 | 4 | SK 9941/2025 | Keep looking for an official copy? | No, the copies suffice (D-622) | open-questions row removed |
 | 4 | Fondasi | Staff console host and agent file layout exception | Record it | D-655 |
 
-## Decisions waiting for `product.md`
-
-`docs/agent/decisions/product.md` is held by the open PR #160 (RS-74 part d). These entries go to the bottom of `product.md` once #160 is merged (this PR, rebased), and are listed in this PR's body until then.
-
-### D-650 — Retention of public-site form data
-Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14)
-Contact-form messages are kept 12 months after the reply, Acara registrations 12 months after the event, and the IP data used for form rate limits 24 hours; then they are deleted (privacy policy §7).
-Reason: enough for follow-up with schools and the next year's events, no longer than needed under UU PDP.
-
-### D-651 — Trial lengths are console settings
-Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14) · refines D-159
-The Game kelas trial of D-159 becomes a console setting with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial.
-Reason: both can change without a release (D-557); 30 days covers one cycle of lesson plans and assessment.
-
-### D-654 — Buku Induk and Dapodik sync in v1
-Accepted · 2026-12-14 · P4-01, RS-101 · owner's choice (interview 2026-12-14) · replaces D-161, keeps D-158
-Buku Induk, file-based Dapodik sync and KGB and kepangkatan history are in v1, as the add-on of D-158. They are built in R5 right after the pupil data task RS-91, on the design draft `docs/drafts/buku-induk-dapodik.md` (P4-01). Homeroom teachers may view their own pupils' Buku Induk pages read-only, without NIK. SIGRAK uses its own Buku Induk layout; no local office requires one.
-Reason: schools need the master record from the start, and it shares the pupil and class tables of RS-91.
-When filed, D-161 moves to *Removed IDs* in `DECISIONS.md` as `D-161 → D-654`.
-
-### Status changes for D-568…D-579 (owner, round 2)
-
-- D-568, D-569, D-570, D-571, D-572, D-573, D-579: status line becomes `Accepted · 2026-12-14 · … · owner confirmed the default (RS-101 interview)`; text unchanged.
-- D-574: Accepted with one change: an exam on a national holiday gives a warning by default instead of being refused; the setting can still switch it to "refuse". D-260 follows (refuse → warning by default).
-- D-578: Accepted with one change: only Pemilik edits the power matrix. Admin gets no `access.manage`; the "changes by non-Pemilik wait for Pemilik" and "a non-Pemilik's `access.manage` must reach every school" rules go. Pemilik can still grant `access.manage` to another role later through the matrix.
-
 ## Done when
 
 - [x] Owner list given and order agreed
@@ -96,7 +70,7 @@ Approving PR: #161 (the owner's merge approves it, D-544).
 
 - Four rounds on 2026-12-14: quick closures, the configuration defaults D-568…D-579, the P4-22 and RS-15 data reviews, server and deferred items.
 - Filed: D-652 (failover 15 min), D-653 (secret scanning, CSP reports), D-655 (Fondasi exception); D-431 rewritten (mail from the console); D-497 and D-144 confirmed.
-- Waiting for `product.md` (held by #160): D-650, D-651, D-654 and the D-568…D-579 status changes above; filed by RS-107 after #160 merges.
+- Filed later in `product.md` by RS-107: D-650, D-651, D-654 and the D-568…D-579 status changes (D-574 warning only, D-578 only Pemilik).
 - Closed: RS-06, RS-07, RS-09, RS-16, RS-42, RS-55; open-questions rows for e-Rapor and SK 9941/2025. P4-01 unblocked.
 - New: RS-102 (owner PDFs), RS-103 (quota and price sheet), RS-104 (D-578 and D-574 code), RS-105 (owner Dapodik samples), RS-106 (mail settings in the console), RS-107 (file the product decisions).
 - Next: RS-61 part b and c data PRs, RS-107, RS-104.
