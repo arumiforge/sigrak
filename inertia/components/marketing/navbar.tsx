@@ -22,6 +22,7 @@ import {
 } from '~/components/ui/drawer'
 import { primaryCtaKey, useSite, type SiteProps } from '~/components/marketing/site'
 import {
+  linkShown,
   navMenus,
   readyGroups,
   siteLinks,
@@ -130,16 +131,18 @@ export function SiteNavbar() {
             <li>
               <MegaMenu menu={product} featured />
             </li>
-            <li>
-              <Button variant="ghost" asChild>
-                <SiteAnchor
-                  entry={siteLinks.pricing}
-                  className="aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
-                >
-                  {t('marketing.nav.pricing')}
-                </SiteAnchor>
-              </Button>
-            </li>
+            {linkShown(siteLinks.pricing, site.links) && (
+              <li>
+                <Button variant="ghost" asChild>
+                  <SiteAnchor
+                    entry={siteLinks.pricing}
+                    className="aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+                  >
+                    {t('marketing.nav.pricing')}
+                  </SiteAnchor>
+                </Button>
+              </li>
+            )}
             {rest.map((menu) => (
               <li key={menu.label}>
                 <MegaMenu menu={menu} />
@@ -165,7 +168,8 @@ export function SiteNavbar() {
 /** One mega menu: a column per group, a short line under each link. */
 function MegaMenu({ menu, featured = false }: { menu: SiteMenu; featured?: boolean }) {
   const t = useT()
-  const groups = readyGroups(menu.groups)
+  const site = useSite()
+  const groups = readyGroups(menu.groups, site.links)
   if (groups.length === 0) return null
 
   return (
@@ -265,7 +269,7 @@ function MobileMenu() {
           className="-mx-1 flex flex-col gap-1 overflow-y-auto px-1 pb-4"
         >
           {navMenus(site.menus).map((menu, index) => {
-            const groups = readyGroups(menu.groups)
+            const groups = readyGroups(menu.groups, site.links)
             if (groups.length === 0) return null
             return (
               <div key={menu.label}>
@@ -312,7 +316,7 @@ function MobileMenu() {
                     ))}
                   </div>
                 </details>
-                {index === 0 && (
+                {index === 0 && linkShown(siteLinks.pricing, site.links) && (
                   <DrawerClose asChild>
                     <SiteAnchor
                       entry={siteLinks.pricing}

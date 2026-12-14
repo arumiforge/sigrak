@@ -2,6 +2,7 @@ import type { IconName } from '~/components/icon'
 import type { PaletteArea } from '~/components/command/actions'
 import { keywordsFor } from '~/components/command/palette_logic'
 import { openShortcutSheet } from '~/lib/command_ui'
+import { featureOn, HELP_REQUESTS_FEATURE, type FeatureFlags } from '~/lib/features'
 
 /**
  * The "Bantuan" group of the command palette (D-506). Each source gives
@@ -32,13 +33,15 @@ export type HelpContext = {
   query: string
   t: (key: string, values?: Record<string, string | number>) => string
   messages: Record<string, string>
+  /** Shared prop `features` (RS-74): Minta bantuan is left out while its switch is off. */
+  features?: FeatureFlags
 }
 
 export type HelpSource = (context: HelpContext) => PaletteEntry[]
 
 /** app.: the Minta bantuan form, with the open page attached (R2-06). */
-const askForHelp: HelpSource = ({ area, url, query, t, messages }) =>
-  area === 'app'
+const askForHelp: HelpSource = ({ area, url, query, t, messages, features }) =>
+  area === 'app' && featureOn(features, HELP_REQUESTS_FEATURE)
     ? [
         {
           id: 'help:ask',

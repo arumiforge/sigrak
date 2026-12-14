@@ -281,7 +281,13 @@ test.group('Configuration | setting packages', (group) => {
       assert.match(file.checksum, /^[0-9a-f]{64}$/)
       assert.match(file.signature, /^[0-9a-f]{64}$/)
       assert.sameDeepMembers(
-        file.items.map((item) => [item.key, item.level, item.scope, item.value, item.locked]),
+        (file.items as PackageItem[]).map((item) => [
+          item.key,
+          item.level,
+          item.scope,
+          item.value,
+          item.locked,
+        ]),
         [
           [FLAG.key, 'global', null, true, false],
           [FLAG.key, 'province', '33', false, true],
@@ -697,7 +703,7 @@ test.group('Configuration | setting packages', (group) => {
     assert.equal(response.status(), 200)
     const exported = JSON.parse(response.text()) as PackageFile
     assert.sameDeepMembers(
-      exported.items.map((item) => [item.key, item.level, item.scope]),
+      (exported.items as PackageItem[]).map((item) => [item.key, item.level, item.scope]),
       [
         [FLAG.key, 'global', null],
         [TEXT.key, 'regency', '33.99'],

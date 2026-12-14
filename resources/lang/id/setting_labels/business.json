@@ -83,6 +83,14 @@
     "menus": {
       "label": "Menu situs publik",
       "help": "Urutan dan kelompok tautan di menu atas dan kaki halaman sigrak.com."
+    },
+    "shipped": {
+      "label": "Fitur yang sudah tersedia di situs",
+      "help": "Fitur yang belum tersedia diberi tanda Segera hadir di sigrak.com."
+    },
+    "links": {
+      "label": "Tautan yang tampil di situs",
+      "help": "Tautan menu atas dan kaki halaman sigrak.com. Tautan hanya tampil jika halamannya sudah ada."
     }
   }
 }

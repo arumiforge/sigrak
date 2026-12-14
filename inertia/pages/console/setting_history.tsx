@@ -2,7 +2,10 @@ import { Form, Link, usePage } from '@inertiajs/react'
 import {
   useFormatValue,
   useFormatWhen,
-  useSettingLabel,
+  useItemLabel,
+  useTargetText,
+  type FeatureTarget,
+  type ItemSubject,
   type SettingValue,
 } from '~/components/configuration/change_list'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
@@ -20,8 +23,15 @@ type Level = 'global' | 'province' | 'regency' | 'district' | 'school'
 type Version = {
   id: number
   key: string
-  /** The audit key (`trial.default_days @ global`); the page shows `settings.<key>.label`. */
+  /**
+   * The audit key (`trial.default_days @ global`); the page shows
+   * `settings.<key>.label`, or `features.<name>.label` for a switch.
+   */
   label: string
+  /** A setting or a switch target (RS-74, D-577); missing means a setting. */
+  subject?: ItemSubject
+  /** A switch version's target (`subject: 'feature'`), else null. */
+  featureTarget?: FeatureTarget | null
   target: { level: Level | string; schoolId?: number; regionId?: number }
   scopeName: string | null
   version: number
@@ -68,7 +78,10 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
   const key = (usePage().props as unknown as Pick<Props, 'key'>).key ?? null
   const format = useFormatValue()
   const when = useFormatWhen()
-  const settingLabel = useSettingLabel()
+  const itemLabel = useItemLabel()
+  const targetText = useTargetText()
+  const percent = (value: SettingValue | null) =>
+    t('configuration.value.percent', { count: formatNumber(value as number) })
 
   // "Pulihkan seluruh perubahan ini" once per change, on its newest row.
   const firstOfRequest = new Set<number>()
@@ -80,10 +93,26 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
   }
 
   const keys = [...new Set([...(key ? [key] : []), ...versions.map((version) => version.key)])]
+  // A key is labelled as a switch when its versions are switch targets.
+  const featureKeys = new Set(
+    versions.filter((version) => version.subject === 'feature').map((version) => version.key)
+  )
+  const subjectOfKey = (option: string): ItemSubject =>
+    featureKeys.has(option) ? 'feature' : 'setting'
 
   function scope(version: Version) {
+    if (version.subject === 'feature' && version.featureTarget) {
+      return targetText({ level: 'global' }, version.featureTarget)
+    }
     const level = t(`configuration.scope.${version.target.level}`)
     return version.scopeName ? `${level}: ${version.scopeName}` : level
+  }
+
+  /** A rollout target's value is a percent ("25%"); everything else as usual. */
+  function valueText(version: Version, value: SettingValue | null) {
+    return version.featureTarget?.kind === 'rollout' && typeof value === 'number'
+      ? percent(value)
+      : format(value)
   }
 
   const columns: DataColumn<Version>[] = [
@@ -93,7 +122,7 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
       primary: true,
       cell: (version) => (
         <span className="break-words">
-          <span className="font-semibold">{settingLabel(version.key)}</span>{' '}
+          <span className="font-semibold">{itemLabel(version.key, version.subject)}</span>{' '}
           <span className="text-muted-foreground tabular-nums">
             · {t('configuration.history.version', { version: formatNumber(version.version) })}
           </span>
@@ -114,12 +143,18 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
           <p className="flex flex-wrap items-center gap-2 text-sm">
             <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
               <span className="sr-only">{t('configuration.history.old')}: </span>
-              {format(version.oldValue)}
+              {valueText(version, version.oldValue)}
             </span>
             <Icon name="arrow-right" size={16} className="shrink-0 text-muted-foreground" />
             <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
               <span className="sr-only">{t('configuration.history.new')}: </span>
-              {version.cleared ? t('configuration.history.cleared') : format(version.value)}
+              {version.cleared
+                ? t(
+                    version.subject === 'feature'
+                      ? 'configuration.summary.feature_cleared'
+                      : 'configuration.history.cleared'
+                  )
+                : valueText(version, version.value)}
             </span>
           </p>
           {version.locked && (
@@ -221,7 +256,7 @@ export default function SettingHistory({ versions, page, hasMore, can }: Props) 
                 <option value="">{t('configuration.history.all_keys')}</option>
                 {keys.map((option) => (
                   <option key={option} value={option}>
-                    {settingLabel(option)}
+                    {itemLabel(option, subjectOfKey(option))}
                   </option>
                 ))}
               </select>

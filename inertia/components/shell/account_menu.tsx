@@ -52,8 +52,11 @@ export function AccountMenu({
   role?: SchoolRole | null
   accountHref?: string | null
   canSwitchRole?: boolean
-  /** Minta bantuan with the current page attached, and unread replies. */
-  help?: { askHref: string; unread: number }
+  /**
+   * Minta bantuan with the current page attached (null while the help
+   * request switch is off, RS-74; Bantuan saya stays), and unread replies.
+   */
+  help?: { askHref: string | null; unread: number }
 }) {
   const t = useT()
 
@@ -115,12 +118,14 @@ export function AccountMenu({
         )}
         {help && (
           <>
-            <DropdownMenuItem asChild>
-              <Link href={help.askHref} data-testid="ask-help">
-                <Icon name="help" />
-                {t('nav.request_help')}
-              </Link>
-            </DropdownMenuItem>
+            {help.askHref && (
+              <DropdownMenuItem asChild>
+                <Link href={help.askHref} data-testid="ask-help">
+                  <Icon name="help" />
+                  {t('nav.request_help')}
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild>
               <Link href="/bantuan-saya" data-testid="my-help">
                 <Icon name="inbox" />

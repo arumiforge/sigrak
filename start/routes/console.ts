@@ -22,9 +22,12 @@ const SettingsController = () => import('#controllers/staff/settings_controller'
 const IpAllowlistController = () => import('#staff/controllers/ip_allowlist_controller')
 const SettingChangesController = () => import('#controllers/staff/setting_changes_controller')
 const SettingPackagesController = () => import('#controllers/staff/setting_packages_controller')
+const FeaturesController = () => import('#controllers/staff/features_controller')
 
 const id = router.matchers.number()
 const uuid = router.matchers.uuid()
+/** A feature's URL name: `help-requests` for `features.help_requests` (D-577). */
+const featureName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 router
   .group(() => {
@@ -151,5 +154,50 @@ router
       'features',
       'settings',
       'setting_packages',
+    ]),
+  ])
+
+// Sakelar fitur (RS-74 part b, D-577): `features.view` to read, `features.manage` to change.
+router
+  .group(() => {
+    router.get('/sakelar-fitur', [FeaturesController, 'index']).as('console.features.index')
+    // The searches before `:name`, so they are never read as a feature name.
+    router
+      .get('/sakelar-fitur/cari-wilayah', [FeaturesController, 'searchRegions'])
+      .as('console.features.search_regions')
+    router
+      .get('/sakelar-fitur/cari-sekolah', [FeaturesController, 'searchSchools'])
+      .as('console.features.search_schools')
+    router
+      .get('/sakelar-fitur/:name', [FeaturesController, 'show'])
+      .as('console.features.show')
+      .where('name', featureName)
+    router
+      .post('/sakelar-fitur/:name', [FeaturesController, 'update'])
+      .as('console.features.update')
+      .where('name', featureName)
+    router
+      .post('/sakelar-fitur/:name/hitung', [FeaturesController, 'count'])
+      .as('console.features.count')
+      .where('name', featureName)
+    router
+      .post('/sakelar-fitur/:name/darurat', [FeaturesController, 'emergency'])
+      .as('console.features.emergency')
+      .where('name', featureName)
+    router.post('/situs-publik', [FeaturesController, 'updateSite']).as('console.site.update')
+  })
+  .domain(hosts.admin)
+  .as('admin')
+  .use([
+    middleware.auth({ guard: 'staff' }),
+    middleware.translations([
+      'auth',
+      'areas',
+      'console',
+      'configuration',
+      'features',
+      'settings',
+      // Labels of `site.shipped` (`marketing.features.names.*`) and `site.links` (`marketing.nav.*`).
+      'marketing',
     ]),
   ])

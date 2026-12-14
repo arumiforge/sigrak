@@ -103,6 +103,7 @@
     "scope_not_found": "Wilayah atau sekolahnya tidak ada di server ini.",
     "invalid_value": "Nilainya tidak sesuai aturan pengaturan ini.",
     "no_change": "Nilainya sudah sama dengan di server ini.",
-    "locked_above": "Tingkat di atasnya mengunci pengaturan ini."
+    "locked_above": "Tingkat di atasnya mengunci pengaturan ini.",
+    "already_open": "Sudah ada usulan untuk pengaturan atau sakelar ini yang masih menunggu."
   }
 }

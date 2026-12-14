@@ -153,6 +153,9 @@ import bookmarkSvg from '~/icons/hugeicons/rounded-stroke/bookmark-favorite/book
 import bookmarkSolidSvg from '~/icons/hugeicons/rounded-solid/bookmark-favorite/bookmark-02.svg?raw'
 import editSvg from '~/icons/hugeicons/rounded-stroke/edit-formatting/edit-02.svg?raw'
 import archiveSvg from '~/icons/hugeicons/rounded-stroke/files-folders/archive-02.svg?raw'
+import toggleSvg from '~/icons/hugeicons/rounded-stroke/settings/toggle-on.svg?raw'
+import toggleSolidSvg from '~/icons/hugeicons/rounded-solid/settings/toggle-on.svg?raw'
+import emergencyOffSvg from '~/icons/hugeicons/rounded-stroke/image-camera-video/flash-off.svg?raw'
 
 /** SIGRAK icon names → Rounded Stroke file. */
 const strokeIcons = {
@@ -259,6 +262,8 @@ const strokeIcons = {
   'pin': pinSvg,
   'bookmark': bookmarkSvg,
   'edit': editSvg,
+  'toggle': toggleSvg,
+  'emergency-off': emergencyOffSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons
@@ -267,6 +272,7 @@ export const iconNames = Object.keys(strokeIcons) as IconName[]
 
 /** Rounded Solid twins, for the icons that can mark an active item. */
 const solidIcons: Partial<Record<IconName, string>> = {
+  'toggle': toggleSolidSvg,
   'calendar': calendarSolidSvg,
   'timetable': timetableSolidSvg,
   'school-years': schoolYearsSolidSvg,

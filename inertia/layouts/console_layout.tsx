@@ -12,6 +12,7 @@ import { SupportSessionBanner } from '~/components/help/support_session_banner'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { useT } from '~/lib/i18n'
+import { useFeatureFlags } from '~/lib/features'
 import { consoleNav, crumbsFor } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
 
@@ -40,7 +41,8 @@ function ConsoleShell({ children }: { children: ReactNode }) {
     props: { viewer, staffAbilities, navigation },
     url,
   } = usePage()
-  const items = consoleNav(staffAbilities, navigation?.consoleSections)
+  const features = useFeatureFlags()
+  const items = consoleNav(staffAbilities, navigation?.consoleSections, features)
   const { collapsed, toggle } = useSidebarCollapse()
   const pageTitle = useCurrentPageTitle()
   const crumbs = crumbsFor(items, url, pageTitle, t)

@@ -1,4 +1,5 @@
 import type { IconName } from '~/components/icon'
+import type { FeatureFlags } from '~/lib/features'
 
 /**
  * The one role-aware menu config of the shell (R1-12, D-473). Labels
@@ -34,6 +35,12 @@ export type NavItem = {
    * request.
    */
   ability?: string | readonly string[]
+  /**
+   * The feature switch behind the item (`features.<name>`, RS-74,
+   * D-577): the item is hidden when the shared prop `features` says the
+   * switch is off for the person's school or the person.
+   */
+  feature?: string
 }
 
 const appItems = {
@@ -136,6 +143,15 @@ export type NavSettings = {
 
 const visible = (item: NavItem) => item.available !== false
 
+/**
+ * The items whose feature switch is not off (`featureOn` of
+ * lib/features.ts, repeated here so the unit tests load this file in
+ * Node with type imports only).
+ */
+function switchedOn(items: NavItem[], features: FeatureFlags | undefined) {
+  return items.filter((item) => !item.feature || features?.[item.feature] !== false)
+}
+
 /** Known keys of `table`, in the given order, each once. */
 function pick(table: Readonly<Record<string, NavItem>>, keys: readonly string[] = []) {
   const seen = new Set<string>()
@@ -148,10 +164,15 @@ function pick(table: Readonly<Record<string, NavItem>>, keys: readonly string[] 
 
 /**
  * The app. menu of a role (`appMenus` of the settings); without a
- * school (a teacher who signed up alone, D-459) the `none` list.
+ * school (a teacher who signed up alone, D-459) the `none` list. Items
+ * behind a switch that is off (shared prop `features`) are left out.
  */
-export function appNavFor(role: SchoolRole | null, menus: NavSettings['appMenus'] = {}): NavItem[] {
-  return pick(appItems, menus[role ?? 'none']).filter(visible)
+export function appNavFor(
+  role: SchoolRole | null,
+  menus: NavSettings['appMenus'] = {},
+  features?: FeatureFlags
+): NavItem[] {
+  return switchedOn(pick(appItems, menus[role ?? 'none']).filter(visible), features)
 }
 
 /** At most five bottom slots; with more items the fifth is "Lainnya". */
@@ -351,6 +372,14 @@ const consoleItems = {
     icon: 'packages',
     ability: ['config_packages.export', 'config_packages.import'],
   },
+  features: {
+    // Sakelar fitur (RS-74 part b, D-577): who gets which feature, and the public-site flags.
+    key: 'features',
+    href: '/sakelar-fitur',
+    label: 'nav.console.features',
+    icon: 'toggle',
+    ability: 'features.view',
+  },
   integrations: {
     key: 'integrations',
     href: '/pengaturan/integrasi',
@@ -387,6 +416,7 @@ const consoleItems = {
     label: 'nav.console.map_trial',
     icon: 'map',
     ability: 'system_health.view',
+    feature: 'features.map_trial',
   },
   ip_allowlist: {
     key: 'ip_allowlist',
@@ -422,11 +452,13 @@ const consoleItems = {
  * The console menu for a staff member's abilities (shared prop
  * `staffAbilities`) and the group settings: Ringkasan first, then each
  * group's items with the group as their section. An item listed in two
- * groups shows in the first; items without an ability show to everyone.
+ * groups shows in the first; items without an ability show to everyone;
+ * items behind a switch that is off (shared prop `features`) are left out.
  */
 export function consoleNav(
   abilities: readonly string[] = [],
-  sections: NavSettings['consoleSections'] = {}
+  sections: NavSettings['consoleSections'] = {},
+  features?: FeatureFlags
 ): NavItem[] {
   const seen = new Set<string>()
   const grouped = CONSOLE_SECTIONS.flatMap((section) =>
@@ -436,7 +468,10 @@ export function consoleNav(
       return [{ ...item, section: `nav.sections.console_${section}` }]
     })
   )
-  return [consoleHome, ...grouped].filter(visible).filter((item) => opens(item, abilities))
+  return switchedOn(
+    [consoleHome, ...grouped].filter(visible).filter((item) => opens(item, abilities)),
+    features
+  )
 }
 
 /** Whether a staff member with these abilities may open the item. */

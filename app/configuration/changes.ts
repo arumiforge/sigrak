@@ -565,7 +565,12 @@ async function checkFeatureRight(proposer: Proposer, key: string, target: Featur
  * whatever `approvals.staff_changes_need_owner` says, and only staff
  * whose power reaches every school may propose them.
  */
-const SWITCH_LIKE_SETTINGS: ReadonlySet<string> = new Set(['features.plan_mapping'])
+const SWITCH_LIKE_SETTINGS: ReadonlySet<string> = new Set([
+  'features.plan_mapping',
+  // The public-site flags on Sakelar fitur wait for Pemilik like switches (D-577).
+  'site.shipped',
+  'site.links',
+])
 
 /** A switch item, or a setting routed like one (`features.plan_mapping`). */
 function routedLikeSwitch(input: AnyChangeInput) {
@@ -838,16 +843,45 @@ function settingEntries(entries: (SettingEntry | null)[]) {
  * package's other items are not applied first, so an item under a lock
  * that a higher item of the same package would lift is still
  * `locked_above` (D-575).
+ *
+ * Switch items (RS-74 part b, D-577) are checked like a hand-made switch
+ * change: the registry's target kinds, value and lock
+ * (`featureStructuralRefusal`; an unknown key is `unknown_setting`), the
+ * importer's right (`checkFeatureRight`), a region or school that cannot
+ * hold a target (`invalid_value`), an open usulan on the same target
+ * (`already_open`) and a value and lock equal to the target's own
+ * (`no_change`).
  */
 export async function packageItemRefusals(
   staff: StaffUser,
-  inputs: ChangeInput[]
+  inputs: AnyChangeInput[]
 ): Promise<(Refusal | null)[]> {
   await loadStaffAccess(staff)
   const proposer: Proposer = { kind: 'staff', staff }
   const out: (Refusal | null)[] = []
   const passed: number[] = []
   for (const [index, input] of inputs.entries()) {
+    if (isFeatureInput(input)) {
+      const entry = featureRegistry.has(input.key) ? featureRegistry.get(input.key) : null
+      const structural = featureStructuralRefusal(entry, input.target, {
+        value: input.clear ? undefined : valueOfInput(input),
+        clear: input.clear,
+        locked: input.locked,
+      })
+      if (structural) {
+        out.push(structural)
+        continue
+      }
+      try {
+        await checkFeatureRight(proposer, input.key, input.target)
+        out.push(null)
+        passed.push(index)
+      } catch (error) {
+        if (!(error instanceof ChangeRefusedException)) throw error
+        out.push(error.reason)
+      }
+      continue
+    }
     const entry = entryOf(input.key)
     const refusal = structuralRefusal(entry, input.target.level, input)
     if (refusal) {
@@ -866,6 +900,29 @@ export async function packageItemRefusals(
   await staffTransaction(async (client) => {
     for (const index of passed) {
       const input = inputs[index]
+      if (isFeatureInput(input)) {
+        const columns = await featureColumnsOf(client, input.target)
+        if (!columns) {
+          out[index] = 'invalid_value'
+          continue
+        }
+        const open = await whereTarget(
+          client.from('setting_change_items').where({
+            subject_kind: 'feature',
+            subject_key: subjectKeyOf(input.key, input.target),
+            is_open: true,
+          }),
+          columns
+        )
+          .select('id')
+          .first()
+        if (open) {
+          out[index] = 'already_open'
+          continue
+        }
+        if ((await featureSummaryItem(client, input)).unchanged) out[index] = 'no_change'
+        continue
+      }
       const entry = registry.get(input.key)
       if (input.target.level !== 'global' && entry.lockable) {
         const own = (row: ValueRow) =>

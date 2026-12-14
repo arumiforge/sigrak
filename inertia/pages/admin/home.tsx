@@ -4,6 +4,7 @@ import { PageHeader } from '~/components/patterns/page_header'
 import { DeferredSection, SkeletonCards } from '~/components/patterns/skeletons'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { useFeatureFlags } from '~/lib/features'
 import { consoleNav, groupBySection } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
 
@@ -84,8 +85,11 @@ function Attention({ items }: { items: AttentionItem[] }) {
 export default function AdminHome({ attention }: Props) {
   const t = useT()
   const { viewer, staffAbilities, navigation } = usePage().props
+  const features = useFeatureFlags()
   const groups = groupBySection(
-    consoleNav(staffAbilities, navigation?.consoleSections).filter((item) => item.href !== '/')
+    consoleNav(staffAbilities, navigation?.consoleSections, features).filter(
+      (item) => item.href !== '/'
+    )
   )
 
   return (

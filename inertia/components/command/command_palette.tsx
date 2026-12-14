@@ -37,6 +37,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/compone
 import { Kbd, keyLabel, Shortcut } from '~/components/ui/kbd'
 import { Skeleton } from '~/components/ui/skeleton'
 import { closeCommandLayer, takeOpener, useCommandLayer } from '~/lib/command_ui'
+import { useFeatureFlags } from '~/lib/features'
 import { useT } from '~/lib/i18n'
 import { useIsDesktop } from '~/lib/media'
 import { variants } from '~/lib/motion'
@@ -203,6 +204,7 @@ function PaletteBody({
   const t = useT()
   const { props, url } = usePage()
   const { messages } = props
+  const features = useFeatureFlags()
   const area: PaletteArea = props.area === 'admin' ? 'admin' : 'app'
   const queryClient = useQueryClient()
   const pageCommands = useRegisteredPageCommands()
@@ -305,7 +307,7 @@ function PaletteBody({
     }))
   )
 
-  const allHelp = helpEntries({ area, url, query: typed, t, messages })
+  const allHelp = helpEntries({ area, url, query: typed, t, messages, features })
   const helpRows = rank(allHelp)
 
   /* Server search ----------------------------------------------------- */

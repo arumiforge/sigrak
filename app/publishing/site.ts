@@ -1,9 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import router from '@adonisjs/core/services/router'
 import { DateTime } from 'luxon'
 import env from '#start/env'
 import { areaUrl, publicHost } from '#config/hosts'
 import { earlyAccessEnabled } from '#early_access/settings'
 import { settings } from '#configuration/settings'
+import { SITE_LINKS_DEFAULT, SITE_SHIPPED_DEFAULT } from '#configuration/registry/business'
 import { appVersion } from '#healthz/version'
 import { indexingAllowed } from './search_engines.js'
 
@@ -25,12 +27,40 @@ const SITE_KEYS = [
   'site.menus',
   'brand.share_image',
   'locale.timezone',
+  'site.shipped',
+  'site.links',
 ] as const
+
+/** Links that leave sigrak.com and so need no route here. */
+const EXTERNAL_LINKS: ReadonlySet<string> = new Set(['status'])
+
+/** Whether a link's page exists on sigrak.com (`public.<key>`), D-577. */
+export function siteLinkRouteExists(key: string) {
+  return EXTERNAL_LINKS.has(key) || router.has(`public.${key}`)
+}
+
+/**
+ * `site.shipped` and `site.links` (D-577): the stored map over the
+ * default, since a stored map may name only some keys.
+ */
+export function siteFlagsOf(shipped: unknown, links: unknown) {
+  return {
+    shipped: { ...SITE_SHIPPED_DEFAULT, ...((shipped as Record<string, boolean> | null) ?? {}) },
+    links: { ...SITE_LINKS_DEFAULT, ...((links as Record<string, boolean> | null) ?? {}) },
+  }
+}
+
+/** The two public-site settings now (read by Sakelar fitur and the public prop). */
+export async function siteFlags() {
+  const values = await settings.getMany(['site.shipped', 'site.links'] as const)
+  return siteFlagsOf(values['site.shipped'], values['site.links'])
+}
 
 export async function siteProps() {
   const scheme = env.get('APP_SCHEME')
   const release = appVersion().version
   const values = await settings.getMany(SITE_KEYS)
+  const flags = siteFlagsOf(values['site.shipped'], values['site.links'])
   return {
     signUpUrl: areaUrl('app', '/daftar'),
     loginUrl: areaUrl('app', '/masuk'),
@@ -55,6 +85,15 @@ export async function siteProps() {
     },
     /** Link keys by menu and group, in order (inertia/components/marketing/site_links.ts). */
     menus: values['site.menus'],
+    /** Feature key → shipped (`site.shipped`); the others show "Segera hadir" (D-577). */
+    shipped: flags.shipped,
+    /** Link key → shown: visible in `site.links` and its page exists (D-577). */
+    links: Object.fromEntries(
+      Object.entries(flags.links).map(([key, visible]) => [
+        key,
+        visible && siteLinkRouteExists(key),
+      ])
+    ),
   }
 }
 

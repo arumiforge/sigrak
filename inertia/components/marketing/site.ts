@@ -1,13 +1,20 @@
 import { usePage } from '@inertiajs/react'
-import type { SiteMenusValue } from '~/components/marketing/site_links'
+import { shipped as shippedFallback, type ShippedFeature } from '~/components/marketing/ship_status'
+import {
+  linkShown,
+  type LinkVisibility,
+  type SiteLink,
+  type SiteMenusValue,
+} from '~/components/marketing/site_links'
 import { tierPrices, type Prices, type SitePrices } from '~/components/public_tools/price_quote'
 import { formatCurrency } from '~/lib/format'
 
 /**
  * What every public page receives from the server
  * (app/publishing/site.ts `siteProps`): the app links, whether early
- * access is on (which changes the main call to action), the prices and
- * the order of the navbar and footer links.
+ * access is on (which changes the main call to action), the prices,
+ * the order of the navbar and footer links, which features have shipped
+ * and which links show (RS-74, D-577).
  */
 export type SiteProps = {
   /** app.sigrak.com/daftar: the sign-up, or the beta application while early access is on. */
@@ -29,10 +36,30 @@ export type SiteProps = {
   prices: SitePrices
   /** `site.menus`: link keys by menu and group, in order. */
   menus: SiteMenusValue
+  /** `site.shipped`: feature → shipped; a feature it does not name falls back to ship_status.ts. */
+  shipped?: Partial<Record<ShippedFeature, boolean>>
+  /** `site.links`: link key → shown (set to show and the page exists); else the link's `ready`. */
+  links?: LinkVisibility
 }
 
 export function useSite(): SiteProps {
   return (usePage().props as unknown as { site: SiteProps }).site
+}
+
+/**
+ * Whether a feature named on the site has shipped (no "Segera hadir"):
+ * `site.shipped` from the server, else the fallback of ship_status.ts.
+ * No feature means nothing to mark.
+ */
+export function useShipped(): (feature?: ShippedFeature) => boolean {
+  const site = useSite()
+  return (feature) => !feature || (site.shipped?.[feature] ?? shippedFallback[feature])
+}
+
+/** Whether the site shows a link (`site.links`, else its `ready`). */
+export function useLinkShown(): (entry: SiteLink) => boolean {
+  const site = useSite()
+  return (entry) => linkShown(entry, site.links)
 }
 
 /** The main call to action's label key: "Daftar akses awal" or "Coba gratis". */

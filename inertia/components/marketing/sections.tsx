@@ -6,8 +6,8 @@ import { IconBox } from '~/components/patterns/icon_box'
 import { categoryTone, type IconBoxTone } from '~/components/patterns/icon_box_tones'
 import { Button } from '~/components/ui/button'
 import { HeroBackdrop, Reveal, Tag, TickItem } from '~/components/marketing/parts'
-import { shipped, type ShippedFeature } from '~/components/marketing/ship_status'
-import { primaryCtaKey, useSite } from '~/components/marketing/site'
+import type { ShippedFeature } from '~/components/marketing/ship_status'
+import { primaryCtaKey, useLinkShown, useShipped, useSite } from '~/components/marketing/site'
 import { siteLinks } from '~/components/marketing/site_links'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
@@ -18,13 +18,14 @@ import { cn } from '~/lib/utils'
  * reader's day (sitemap.md "Ground rules"): a hero with a scene, text
  * beside a panel (alternating sides), numbered steps, a grid of named
  * parts, a plain note box and a closing band. Every claim whose slice
- * has not shipped carries "Segera hadir" (ship_status.ts).
+ * has not shipped carries "Segera hadir" (`site.shipped`, useShipped).
  */
 
 /** "Segera hadir" next to a heading while the feature's slice has not shipped. */
 export function SoonTag({ feature }: { feature?: ShippedFeature }) {
   const t = useT()
-  if (!feature || shipped[feature]) return null
+  const isShipped = useShipped()
+  if (isShipped(feature)) return null
   return <Tag>{t('marketing.site.soon')}</Tag>
 }
 
@@ -54,7 +55,8 @@ export function TrialButton({ variant = 'default' }: { variant?: 'default' | 'se
  */
 export function ContactButton({ variant = 'default' }: { variant?: 'default' | 'secondary' }) {
   const t = useT()
-  if (!siteLinks.contact.ready) return <TrialButton variant={variant} />
+  const shown = useLinkShown()
+  if (!shown(siteLinks.contact)) return <TrialButton variant={variant} />
   return (
     <Button
       asChild

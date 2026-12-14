@@ -144,5 +144,174 @@
       "ends_on_far": "Paling lama {days} hari dari hari ini.",
       "not_active": "IP ini sudah tidak ada di daftar."
     }
+  },
+  "feature_switches": {
+    "title": "Sakelar fitur",
+    "intro": "Atur siapa yang mendapat setiap fitur: semua sekolah, paket, jenjang, wilayah, sekolah tertentu, atau bertahap.",
+    "tabs": {
+      "app": "Fitur aplikasi",
+      "site": "Situs publik"
+    },
+    "columns": {
+      "feature": "Fitur",
+      "group": "Kelompok",
+      "status": "Status",
+      "plan": "Paket",
+      "last_change": "Perubahan terakhir"
+    },
+    "list_caption": "Daftar fitur dengan sakelar",
+    "empty": "Belum ada fitur dengan sakelar.",
+    "error": "Sakelar fitur belum bisa dimuat.",
+    "retry": "Coba lagi",
+    "open": "Buka {name}",
+    "groups": {
+      "schools_users": "Sekolah dan pengguna",
+      "content_curriculum": "Konten dan kurikulum",
+      "business": "Bisnis",
+      "settings": "Pengaturan",
+      "system": "Sistem"
+    },
+    "summary": {
+      "all_on": "Aktif untuk semua",
+      "all_off": "Mati untuk semua",
+      "emergency_off": "Mati darurat",
+      "rollout": "Bertahap {percent}% sekolah",
+      "regions": "Aktif di {count} wilayah",
+      "schools": "Aktif di {count} sekolah",
+      "mixed": "Diatur per sasaran",
+      "env": "Diatur server"
+    },
+    "plan_role": {
+      "core": "Semua paket",
+      "add_on": "Fitur tambahan: {name}"
+    },
+    "add_ons": {
+      "tka": "Simulasi TKA",
+      "games": "Game kelas",
+      "report": "Rapor",
+      "finance": "Keuangan kelas",
+      "school_book": "Buku sekolah",
+      "student_book": "Buku induk"
+    },
+    "last_change": "{when} oleh {name}",
+    "last_change_unknown": "{when}",
+    "never_changed": "Belum pernah diubah",
+    "waiting": "Menunggu",
+    "waiting_count": "{count} usulan menunggu",
+    "env_note": "Server mengatur fitur ini. Perubahan di sini baru berlaku jika pengaturan server dilepas.",
+    "env_note_named": "Server mengatur fitur ini lewat {env}. Perubahan di sini baru berlaku jika pengaturan server dilepas.",
+    "detail": {
+      "back": "Sakelar fitur",
+      "who_title": "Siapa yang mendapat fitur ini",
+      "who_intro": "Urutan yang menang: mati darurat, lalu sekolah, wilayah, jenjang, paket, dan bertahap. Yang tidak diatur di mana pun ikut bawaan.",
+      "default": "Bawaan SIGRAK: {value}",
+      "count": "Aktif untuk {on} dari {total} sekolah",
+      "count_now": "Sekarang",
+      "count_draft": "Dengan perubahan ini",
+      "count_loading": "Menghitung sekolah…",
+      "count_failed": "Jumlah sekolah belum bisa dihitung.",
+      "count_note": "Hanya sekolah aktif yang dihitung.",
+      "pending_banner": "Ada usulan untuk fitur ini yang menunggu pemilik. Sasaran baru bisa diubah setelah usulan itu selesai.",
+      "pending_link": "Lihat usulan",
+      "read_only": "Anda bisa melihat sakelar ini, tetapi belum bisa mengubahnya.",
+      "kind_not_allowed": "Wewenang Anda belum mencakup sasaran ini.",
+      "proposed": "Diusulkan: {value}",
+      "proposed_cleared": "Diusulkan: tidak diatur lagi",
+      "unsaved": "{count} perubahan belum disimpan",
+      "discard": "Batalkan perubahan",
+      "review": "Lihat ringkasan",
+      "history": "Riwayat versi"
+    },
+    "choice": {
+      "on": "Aktif",
+      "off": "Mati",
+      "unset": "Tidak diatur"
+    },
+    "choice_label": "{target}: pilih Aktif, Mati, atau Tidak diatur",
+    "blocks": {
+      "global": {
+        "title": "Semua",
+        "intro": "Aktif atau mati untuk semua sekolah. Mati untuk semua selalu terkunci."
+      },
+      "plan": {
+        "title": "Paket",
+        "intro": "Aktif atau mati untuk sekolah dengan paket tertentu. Paket tidak bisa menyalakan fitur tambahan yang tidak dibeli."
+      },
+      "level": {
+        "title": "Jenjang",
+        "intro": "Aktif atau mati untuk satu jenjang."
+      },
+      "region": {
+        "title": "Wilayah",
+        "intro": "Aktif atau mati untuk provinsi, kabupaten, kota, atau kecamatan. Wilayah terkecil yang menang."
+      },
+      "school": {
+        "title": "Sekolah",
+        "intro": "Aktif atau mati untuk satu sekolah. Pilihan sekolah menang atas wilayah, jenjang, dan paket."
+      },
+      "rollout": {
+        "title": "Bertahap",
+        "intro": "Persentase sekolah yang mendapat fitur ini jika sasaran lain tidak mengaturnya. Sekolah yang sudah masuk tetap masuk saat persentase dinaikkan."
+      }
+    },
+    "plans": {
+      "guru": "SIGRAK Guru",
+      "sekolah": "SIGRAK Sekolah",
+      "pengawas": "SIGRAK Pengawas"
+    },
+    "lock": "Kunci untuk sasaran di bawahnya",
+    "lock_hint": "Sekolah dan wilayah di bawahnya tidak bisa mengubah pilihan ini.",
+    "global_off_locked": "Mati untuk semua selalu terkunci.",
+    "rollout_label": "Persentase sekolah",
+    "rollout_set": "Atur bertahap",
+    "rollout_unset": "Jangan atur bertahap",
+    "rollout_none": "Bertahap tidak diatur.",
+    "rollout_value": "{count}% sekolah",
+    "region_search": "Tambah wilayah",
+    "region_search_hint": "Ketik paling sedikit 2 huruf nama provinsi, kabupaten, kota, atau kecamatan.",
+    "school_search": "Tambah sekolah",
+    "school_search_hint": "Ketik paling sedikit 2 huruf nama sekolah atau NPSN.",
+    "search_loading": "Mencari…",
+    "search_empty": "Tidak ada yang cocok dengan \"{term}\".",
+    "search_failed": "Pencarian belum berhasil. Coba ketik lagi.",
+    "already_added": "Sudah ada di daftar",
+    "region_kinds": {
+      "province": "Provinsi {name}",
+      "kabupaten": "Kabupaten {name}",
+      "kota": "Kota {name}",
+      "regency": "Kabupaten/Kota {name}",
+      "district": "Kecamatan {name}"
+    },
+    "npsn": "NPSN {npsn}",
+    "no_regions": "Belum ada wilayah yang diatur.",
+    "no_schools": "Belum ada sekolah yang diatur.",
+    "remove": "Hapus {name} dari daftar",
+    "emergency": {
+      "button": "Matikan darurat",
+      "already": "Fitur ini sudah mati darurat.",
+      "title": "Matikan {name} untuk semua sekolah?",
+      "body_owner": "Fitur langsung mati untuk semua sekolah dan terkunci. Data tetap tersimpan. Untuk menyalakan lagi, ubah sasaran Semua atau pulihkan dari Riwayat versi.",
+      "body_staff": "Fitur mati untuk semua sekolah dan terkunci. Data tetap tersimpan.",
+      "staff_note": "Fitur baru mati setelah pemilik menyetujui.",
+      "two_factor_missing": "Aktifkan verifikasi dua langkah dulu untuk mematikan fitur ini.",
+      "confirm_owner": "Matikan sekarang",
+      "confirm_staff": "Kirim usulan darurat"
+    },
+    "site": {
+      "intro": "Atur tanda Segera hadir dan tautan yang tampil di sigrak.com. Perubahan berlaku setelah pemilik menyetujui.",
+      "shipped_title": "Fitur di situs",
+      "shipped_intro": "Fitur yang belum tersedia diberi tanda Segera hadir.",
+      "shipped_on": "Sudah tersedia",
+      "shipped_off": "Segera hadir",
+      "shipped_toggle": "Sudah tersedia",
+      "links_title": "Tautan menu dan kaki halaman",
+      "links_intro": "Tautan hanya tampil jika halamannya sudah ada.",
+      "link_shown": "Tampil",
+      "link_hidden": "Disembunyikan",
+      "link_no_page": "Halamannya belum ada di versi ini.",
+      "save": "Lihat ringkasan",
+      "waiting": "Ada {count} usulan untuk situs publik yang menunggu pemilik. Ubah lagi setelah usulan itu selesai.",
+      "empty": "Belum ada pengaturan situs publik."
+    }
   }
 }

@@ -13,6 +13,7 @@ import { ShellStateProvider, useCurrentPageTitle } from '~/components/shell/shel
 import { ShellSidebar, useSidebarCollapse } from '~/components/shell/sidebar'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { useT } from '~/lib/i18n'
+import { featureOn, HELP_REQUESTS_FEATURE, useFeatureFlags } from '~/lib/features'
 import { appNavFor, crumbsFor, pathOf } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
 
@@ -42,7 +43,8 @@ function AppShell({ children }: { children: ReactNode }) {
     props: { viewer, role, kabarUnread, helpUnread, navigation },
     url,
   } = usePage()
-  const items = appNavFor(role, navigation?.appMenus)
+  const features = useFeatureFlags()
+  const items = appNavFor(role, navigation?.appMenus, features)
   const { collapsed, toggle } = useSidebarCollapse()
   const pageTitle = useCurrentPageTitle()
   const crumbs = crumbsFor(items, url, pageTitle, t)
@@ -91,7 +93,9 @@ function AppShell({ children }: { children: ReactNode }) {
                   accountHref="/akun"
                   canSwitchRole={role !== null}
                   help={{
-                    askHref: `/minta-bantuan?halaman=${encodeURIComponent(url)}`,
+                    askHref: featureOn(features, HELP_REQUESTS_FEATURE)
+                      ? `/minta-bantuan?halaman=${encodeURIComponent(url)}`
+                      : null,
                     unread: helpUnread ?? 0,
                   }}
                 />

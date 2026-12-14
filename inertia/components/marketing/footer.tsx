@@ -15,7 +15,7 @@ import { useT } from '~/lib/i18n'
 export function SiteFooter() {
   const t = useT()
   const site = useSite()
-  const columns = readyGroups(footerGroups(site.menus))
+  const columns = readyGroups(footerGroups(site.menus), site.links)
 
   return (
     <footer className="relative mt-auto border-t bg-card">

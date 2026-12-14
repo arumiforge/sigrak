@@ -55,6 +55,78 @@ export const SITE_LINK_KEYS = [
   'student_data',
 ] as const
 
+/**
+ * Links whose page is not built yet start hidden (`site.links`, D-577);
+ * the other links start visible. Was `ready: false` in
+ * inertia/components/marketing/site_links.ts.
+ */
+const SITE_LINKS_HIDDEN: readonly string[] = [
+  'good_practice',
+  'whats_new',
+  'guides',
+  'partners',
+  'careers',
+]
+
+/** `site.links` default: link key → shown (D-577). */
+export const SITE_LINKS_DEFAULT: Readonly<Record<string, boolean>> = Object.fromEntries(
+  SITE_LINK_KEYS.map((key) => [key, !SITE_LINKS_HIDDEN.includes(key)])
+)
+
+/**
+ * `site.shipped` default (D-577): which features named on sigrak.com
+ * have shipped; one not shipped carries "Segera hadir" (label
+ * `marketing.features.names.<key>`). State on 2026-11-30 as in
+ * inertia/components/marketing/ship_status.ts: slice 1 is in.
+ */
+export const SITE_SHIPPED_DEFAULT: Readonly<Record<string, boolean>> = {
+  // Buat (slice 2–4)
+  rpm: false,
+  cocurricular: false,
+  question_bank: false,
+  worksheet: false,
+  quiz: false,
+  tka_package: false,
+  instruments: false,
+  curriculum: true,
+  fix_part: false,
+  policy: false,
+  // Di Kelas (slice 5)
+  attendance: false,
+  journal: false,
+  notes: false,
+  observation: false,
+  offline_rpm: false,
+  // Asesmen (slice 6)
+  plan: false,
+  scores: false,
+  scan: false,
+  analysis: false,
+  report: false,
+  tka: false,
+  // Kelas Saya
+  pupils: false,
+  timetable: true,
+  duty: false,
+  extracurricular: false,
+  finance: false,
+  inventory: false,
+  parents: false,
+  // Portals (slice 7; the operator's start-of-year work is slice 1)
+  principal: false,
+  operator: true,
+  supervisor: false,
+  // Dokumen dan cetak (slice 2)
+  letterhead: false,
+  paper: false,
+  download: false,
+  my_documents: false,
+  admin_files: false,
+}
+
+/** The features `site.shipped` names, in the order of the default. */
+export const SITE_SHIPPED_KEYS: readonly string[] = Object.keys(SITE_SHIPPED_DEFAULT)
+
 /** Group headings of the mega menus (`marketing.nav.<group>`). */
 export const SITE_NAV_GROUPS = [
   'for_whom',
@@ -344,6 +416,35 @@ export const businessEntries: SettingEntry[] = [
     levels: ['global'],
     lockable: false,
     changeBy: { staff: 'settings.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'business',
+  },
+  {
+    // D-577: "Segera hadir" per feature named on sigrak.com. A map, so a release that names a new
+    // feature keeps the stored answers; keys the release does not know are refused.
+    // Waits for Pemilik like a switch (SWITCH_LIKE_SETTINGS in changes.ts).
+    key: 'site.shipped',
+    type: { kind: 'map', key: { kind: 'enum', values: SITE_SHIPPED_KEYS }, of: { kind: 'boolean' } },
+    default: { ...SITE_SHIPPED_DEFAULT },
+    levels: ['global'],
+    lockable: false,
+    changeBy: { staff: 'features.manage' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'business',
+  },
+  {
+    // D-577: which navbar and footer links show; a link shows only when its page exists too
+    // (`siteProps`). Waits for Pemilik like a switch.
+    key: 'site.links',
+    type: { kind: 'map', key: { kind: 'enum', values: SITE_LINK_KEYS }, of: { kind: 'boolean' } },
+    default: { ...SITE_LINKS_DEFAULT },
+    levels: ['global'],
+    lockable: false,
+    changeBy: { staff: 'features.manage' },
     ownerOnly: false,
     schoolApproval: 'none',
     preview: 'none',
