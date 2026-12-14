@@ -223,8 +223,8 @@ export function ChangeRow({
         : switchItem && value === false
           ? t('configuration.value.feature_off')
           : formatValue
-        ? formatValue(value)
-        : formatByKind(value, kind)
+            ? formatValue(value)
+            : formatByKind(value, kind)
   const label = useItemLabel()
   const targetText = useTargetText()
   const feature = subject === 'feature'
