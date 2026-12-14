@@ -248,14 +248,14 @@ export function ChangeRow({
     powerItem && typeof value === 'boolean'
       ? t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
       : rollout && typeof value === 'number'
-      ? t('configuration.value.percent', { count: formatNumber(value) })
-      : switchItem && (value === null || value === undefined)
-        ? t('configuration.value.feature_unset')
-        : switchItem && value === false
-          ? t('configuration.value.feature_off')
-          : formatValue
-            ? formatValue(value)
-            : formatByKind(value, kind)
+        ? t('configuration.value.percent', { count: formatNumber(value) })
+        : switchItem && (value === null || value === undefined)
+          ? t('configuration.value.feature_unset')
+          : switchItem && value === false
+            ? t('configuration.value.feature_off')
+            : formatValue
+              ? formatValue(value)
+              : formatByKind(value, kind)
   const label = useItemLabel()
   const targetText = useTargetText()
   const feature = subject === 'feature'

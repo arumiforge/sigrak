@@ -139,7 +139,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
       primary: true,
       cell: (version) => (
         <span className="break-words">
-          <span className="font-semibold">{itemLabel(version.key, version.subject, version.rolePower)}</span>{' '}
+          <span className="font-semibold">
+            {itemLabel(version.key, version.subject, version.rolePower)}
+          </span>{' '}
           <span className="text-muted-foreground tabular-nums">
             · {t('configuration.history.version', { version: formatNumber(version.version) })}
           </span>
