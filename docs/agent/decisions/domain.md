@@ -332,7 +332,7 @@ Reason: SD and MI share the national standards and differ in a few domains; data
 
 ### D-357 — Master taxonomy
 Accepted · 2026-11-09 · P4-21 · owner's choice (PQ6)
-One master taxonomy in `docs/data/taxonomy/` (`status: draft` until Tim Validasi review, D-113) with facets A Policy, B Curriculum structure, C Profile and character, D Learning, E Assessment (Peta Asesmen, D-344), F Content, G Context, H Administration. Each node has a stable code, Indonesian label, parent, level scope, source, strength, status, and version, plus crosswalks between versions (e.g. Profil Pelajar Pancasila → 8 DPL, P5 → kokurikuler). Closed lists only where a rule fixes them; schools may add local items to open lists. Seed data is task P4-22; it joins the legacy app catalogs (P4-15) instead of duplicating them.
+One master taxonomy in `docs/data/taxonomy/` (`active` since the owner's sign-off on 2026-12-14, D-547; Tim Validasi re-checks it later, RS-62) with facets A Policy, B Curriculum structure, C Profile and character, D Learning, E Assessment (Peta Asesmen, D-344), F Content, G Context, H Administration. Each node has a stable code, Indonesian label, parent, level scope, source, strength, status, and version, plus crosswalks between versions (e.g. Profil Pelajar Pancasila → 8 DPL, P5 → kokurikuler). Closed lists only where a rule fixes them; schools may add local items to open lists. Seed data is task P4-22; it joins the legacy app catalogs (P4-15) instead of duplicating them.
 Reason: one name and code per concept lets features tag content and show which standard an innovation serves.
 
 ### D-359 — KMA 512/2026 is the KBC source
