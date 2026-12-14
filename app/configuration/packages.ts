@@ -10,7 +10,9 @@ import {
   loadStaffAccess,
   regionScopeOf,
   schoolScopeOf,
+  staffCan,
 } from '#staff/access'
+import type { StaffAbility } from '#staff/abilities'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { packageItemRefusals, type AnyChangeInput, type Refusal, type Target } from './changes.js'
 import { TARGET_KINDS, type FeatureEntry, type TargetKind } from './features/entries.js'
@@ -556,11 +558,12 @@ function exportArea(
   query: any,
   staff: StaffUser,
   regionColumn: string,
-  kinds: { global: (q: any) => void; school: (q: any) => void; region: (q: any) => void }
+  kinds: { global: (q: any) => void; school: (q: any) => void; region: (q: any) => void },
+  power: StaffAbility = 'config_packages.export'
 ) {
   if (hasRole(staff, 'owner')) return
-  const scope = schoolScopeOf(staff, 'config_packages.export')
-  const regions = regionScopeOf(staff, 'config_packages.export')
+  const scope = schoolScopeOf(staff, power)
+  const regions = regionScopeOf(staff, power)
   query.where((outer: any) => {
     outer
       .where((inner: any) => kinds.global(inner))
@@ -619,6 +622,9 @@ function featureLevelOf(row: StoredTargetRow): PackageLevel {
   return 'global'
 }
 
+/** The view power of a switch target (D-575: export checks each entry's own view power). */
+const FEATURE_VIEW: StaffAbility = 'features.view'
+
 const KIND_ORDER: Record<TargetKind, number> = {
   global: 0,
   plan: 1,
@@ -630,21 +636,30 @@ const KIND_ORDER: Record<TargetKind, number> = {
 
 /**
  * The switch targets that may travel (D-577), optionally only `ids`
- * (feature_targets ids). A non-Pemilik sees school and region targets
- * within the export power's area; a region without its code or a school
- * without an NPSN stays out.
+ * (feature_targets ids). Only Pemilik and staff who also hold
+ * `features.view` export switches, and a non-Pemilik sees school and
+ * region targets within both the export power's and `features.view`'s
+ * area (D-575: each entry's own view power); a region without its code
+ * or a school without an NPSN stays out.
  */
-async function storedTargets(client: QueryClientContract, staff: StaffUser, ids?: string[]) {
+async function storedTargets(
+  client: QueryClientContract,
+  staff: StaffUser,
+  ids?: string[]
+): Promise<StoredTargetRow[]> {
+  if (!hasRole(staff, 'owner') && !staffCan(staff, FEATURE_VIEW)) return []
   const query = client
     .from('feature_targets as t')
     .leftJoin('regions as rg', 'rg.id', 't.region_id')
     .leftJoin('schools as sc', 'sc.id', 't.school_id')
   if (ids) query.whereIn('t.id', ids)
-  exportArea(query, staff, 't.region_id', {
-    global: (q) => q.whereIn('t.target_kind', ['global', 'plan', 'level', 'rollout']),
-    school: (q) => q.where('t.target_kind', 'school'),
-    region: (q) => q.where('t.target_kind', 'region'),
-  })
+  const kinds = {
+    global: (q: any) => q.whereIn('t.target_kind', ['global', 'plan', 'level', 'rollout']),
+    school: (q: any) => q.where('t.target_kind', 'school'),
+    region: (q: any) => q.where('t.target_kind', 'region'),
+  }
+  exportArea(query, staff, 't.region_id', kinds)
+  exportArea(query, staff, 't.region_id', kinds, FEATURE_VIEW)
   const rows = (await query.select(
     't.id',
     't.feature_key',

@@ -15,6 +15,7 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import { hosts } from '#config/hosts'
+import { featureCountThrottle } from '#start/limiter'
 
 const SchoolsController = () => import('#controllers/staff/schools_controller')
 const UsersController = () => import('#controllers/staff/users_controller')
@@ -180,6 +181,8 @@ router
       .post('/sakelar-fitur/:name/hitung', [FeaturesController, 'count'])
       .as('console.features.count')
       .where('name', featureName)
+      // Per account (D-479): each call evaluates the switch over many schools.
+      .use(featureCountThrottle)
     router
       .post('/sakelar-fitur/:name/darurat', [FeaturesController, 'emergency'])
       .as('console.features.emergency')

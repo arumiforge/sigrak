@@ -9,7 +9,10 @@ import {
   type FeatureTarget,
 } from '#configuration/changes'
 import {
+  countScopeOf,
+  draftChangesInArea,
   draftRows,
+  draftRowsInArea,
   featureDetail,
   featureList,
   featureNameOf,
@@ -197,15 +200,27 @@ export default class FeaturesController {
     return draftChange(ctx, staff, inputs, returnTo)
   }
 
-  /** The live count `{ on, total }` of a draft target set (the whole set); writes nothing. */
+  /**
+   * The live count `{ on, total }` of a draft target set (the whole set);
+   * writes nothing. Staff whose `features.view` does not reach every
+   * school get their area's count: only the schools in it, and only the
+   * draft's region and school targets inside it (`countScopeOf`).
+   */
   async count(ctx: HttpContext) {
-    await authorizeStaff(ctx, 'features.view')
+    const staff = await authorizeStaff(ctx, 'features.view')
     const entry = this.#entry(ctx)
     const { changes, targets } = await ctx.request.validateUsing(countValidator)
-    const rows = targets
-      ? draftRows(entry, targets)
-      : rowsWithChanges(entry, await storedRows(entry), changes ?? [])
-    return ctx.response.json(await liveCount(entry, rows))
+    const scope = countScopeOf(staff)
+    let rows
+    if (targets) {
+      const drafted = draftRows(entry, targets)
+      rows = scope ? await draftRowsInArea(staff, scope, drafted) : drafted
+    } else {
+      const list = changes ?? []
+      const kept = scope ? await draftChangesInArea(staff, scope, list) : list
+      rows = rowsWithChanges(entry, await storedRows(entry), kept)
+    }
+    return ctx.response.json(await liveCount(entry, rows, scope))
   }
 
   /**

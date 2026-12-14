@@ -534,7 +534,8 @@ export async function featureDetail(staff: StaffUser, entry: FeatureEntry) {
     feature,
     targets,
     pending,
-    count: await liveCount(entry, data.all),
+    // The count now, within the viewer's area as `/hitung` answers it.
+    count: await liveCount(entry, data.all, countScopeOf(staff)),
     options: {
       plans: [...PLAN_CODES],
       levels: [...SCHOOL_LEVELS],
@@ -602,15 +603,7 @@ export function rowsWithChanges(
   const rows = new Map(stored.map((row) => [idOf(row.kind, row.ref), row]))
   for (const change of changes) {
     const { kind } = change.target
-    const raw =
-      kind === 'region'
-        ? (change.target.regionId ?? change.target.ref)
-        : kind === 'school'
-          ? (change.target.schoolId ?? change.target.ref)
-          : kind === 'plan' || kind === 'level'
-            ? change.target.ref
-            : null
-    const ref = raw === null || raw === undefined ? null : String(raw)
+    const ref = changeRefOf(change)
     const id = idOf(kind, ref)
     if (change.clear) {
       rows.delete(id)
@@ -622,6 +615,108 @@ export function rowsWithChanges(
     if (row) rows.set(id, row)
   }
   return [...rows.values()]
+}
+
+/** The `ref` a draft change names: plan or level code, region or school id as text; null otherwise. */
+function changeRefOf(change: DraftChange): string | null {
+  const { kind } = change.target
+  const raw =
+    kind === 'region'
+      ? (change.target.regionId ?? change.target.ref)
+      : kind === 'school'
+        ? (change.target.schoolId ?? change.target.ref)
+        : kind === 'plan' || kind === 'level'
+          ? change.target.ref
+          : null
+  return raw === null || raw === undefined ? null : String(raw)
+}
+
+/**
+ * The area of the live count (RS-74 review): null for Pemilik and staff
+ * whose `features.view` reaches every school (national totals), else
+ * that power's school scope. A scoped count counts only the schools in
+ * the area and takes only draft targets inside it, so it tells nothing
+ * about schools or regions elsewhere.
+ */
+export function countScopeOf(staff: StaffUser): SchoolScope | null {
+  if (hasRole(staff, 'owner')) return null
+  const scope = schoolScopeOf(staff, POWER_VIEW)
+  return scope.all ? null : scope
+}
+
+const idText = (ref: string | null | undefined) =>
+  ref && /^\d{1,18}$/.test(ref) ? ref : null
+
+/**
+ * Which region and school refs of `items` lie in the viewer's area
+ * (as on the detail page): a region in or below the power's regions,
+ * a school within its school scope. Other kinds always pass.
+ */
+async function refsInArea(
+  staff: StaffUser,
+  scope: SchoolScope,
+  items: readonly { kind: TargetKind; ref: string | null }[]
+) {
+  const regionRefs = [
+    ...new Set(items.filter((item) => item.kind === 'region').map((item) => idText(item.ref))),
+  ].filter((ref): ref is string => ref !== null)
+  const schoolRefs = [
+    ...new Set(items.filter((item) => item.kind === 'school').map((item) => idText(item.ref))),
+  ].filter((ref): ref is string => ref !== null)
+  const regions = regionScopeOf(staff, POWER_VIEW)
+  return staffTransaction(async (client) => {
+    let regionIds = new Set<string>()
+    if (regionRefs.length > 0) {
+      if (regions === null) regionIds = new Set(regionRefs)
+      else if (regions.length > 0) {
+        const rows = (await client
+          .from('regions as r')
+          .leftJoin('regions as up', 'up.id', 'r.parent_id')
+          .whereRaw('r.id = ANY(?::bigint[])', [regionRefs])
+          .where((inner) => {
+            inner
+              .whereRaw('r.id = ANY(?::bigint[])', [regions])
+              .orWhereRaw('r.parent_id = ANY(?::bigint[])', [regions])
+              .orWhereRaw('up.parent_id = ANY(?::bigint[])', [regions])
+          })
+          .select('r.id')) as { id: number | string }[]
+        regionIds = new Set(rows.map((row) => String(row.id)))
+      }
+    }
+    let schoolIds = new Set<string>()
+    if (schoolRefs.length > 0) {
+      const query = client.from('schools as sc').whereRaw('sc.id = ANY(?::bigint[])', [schoolRefs])
+      applySchoolScope(query, scope, 'sc')
+      const rows = (await query.select('sc.id')) as { id: number | string }[]
+      schoolIds = new Set(rows.map((row) => String(row.id)))
+    }
+    return (item: { kind: TargetKind; ref: string | null }) => {
+      if (item.kind === 'region') return item.ref !== null && regionIds.has(item.ref)
+      if (item.kind === 'school') return item.ref !== null && schoolIds.has(item.ref)
+      return true
+    }
+  })
+}
+
+/** A draft target set without the region and school targets outside the viewer's area. */
+export async function draftRowsInArea(
+  staff: StaffUser,
+  scope: SchoolScope,
+  rows: readonly TargetRow[]
+) {
+  const inArea = await refsInArea(staff, scope, rows)
+  return rows.filter((row) => inArea(row))
+}
+
+/** A draft change list without the changes to region and school targets outside the viewer's area. */
+export async function draftChangesInArea<Change extends DraftChange>(
+  staff: StaffUser,
+  scope: SchoolScope,
+  changes: readonly Change[]
+) {
+  const items = changes.map((change) => ({ kind: change.target.kind, ref: changeRefOf(change) }))
+  const inArea = await refsInArea(staff, scope, items)
+  return changes.filter((_, index) => inArea(items[index]))
 }
 
 /** A switch's stored targets as evaluator rows (for the live count of a change list). */
@@ -644,11 +739,16 @@ export async function storedRows(entry: FeatureEntry) {
 
 /**
  * How many schools a target set turns the switch on for (D-577): the
- * evaluator over every school, in batches with the level and region
- * chain from one query each. Writes nothing. Plans are not recorded per
- * school before R5, so plan targets are left out and every add-on is held.
+ * evaluator over every school (with `scope`, only the schools in it),
+ * in batches with the level and region chain from one query each.
+ * Writes nothing. Plans are not recorded per school before R5, so plan
+ * targets are left out and every add-on is held.
  */
-export async function liveCount(entry: FeatureEntry, rows: readonly TargetRow[]) {
+export async function liveCount(
+  entry: FeatureEntry,
+  rows: readonly TargetRow[],
+  scope: SchoolScope | null = null
+) {
   const env = featureEnvOf(entry)
   const input = {
     key: entry.key,
@@ -662,10 +762,13 @@ export async function liveCount(entry: FeatureEntry, rows: readonly TargetRow[])
     let total = 0
     let after = 0
     for (;;) {
-      const batch = (await client
+      const query = client
         .from('schools as s')
         .leftJoin('regions as r', 'r.id', 's.region_id')
         .where('s.id', '>', after)
+      // A scoped viewer counts only the schools in their area (`countScopeOf`).
+      if (scope) applySchoolScope(query, scope, 's')
+      const batch = (await query
         .orderBy('s.id', 'asc')
         .limit(COUNT_BATCH)
         .select(

@@ -26,7 +26,14 @@ import {
   type KeyListEntry,
   type SettingValue,
 } from '#configuration/types'
-import { authorizeStaff, hasRole, staffCan } from '#staff/access'
+import {
+  authorizeStaff,
+  currentStaff,
+  hasRole,
+  staffCan,
+  StaffForbiddenException,
+} from '#staff/access'
+import type { StaffAbility } from '#staff/abilities'
 import { twoFactorEnabled } from '#staff/two_factor'
 
 /**
@@ -230,6 +237,65 @@ export async function draftChange(
   return ctx.response.redirect().toPath(SUMMARY_PATH)
 }
 
+/**
+ * Who may act on a draft or a restore (RS-74 review): settings need the
+ * settings power; a switch the features power; a public-site setting
+ * (`site.*`, changed with `features.manage`, D-577) either. `look`
+ * opens or drops the Ringkasan, `send` confirms it, `restore` turns a
+ * version into a draft (the same power as "Pulihkan" on Riwayat versi).
+ * Pemilik always. `summarize` and `propose` still check each target.
+ */
+type DraftAction = 'look' | 'send' | 'restore'
+
+const SETTING_POWER: Record<DraftAction, StaffAbility> = {
+  look: 'settings.view',
+  send: 'settings.view',
+  restore: 'settings.manage',
+}
+
+const FEATURE_POWER: Record<DraftAction, StaffAbility> = {
+  look: 'features.view',
+  send: 'features.manage',
+  restore: 'features.manage',
+}
+
+function isSiteKey(key: string) {
+  return key.startsWith('site.')
+}
+
+/** Whether `staff` may take `action` on every item (an empty list never). */
+export function mayActOn(
+  staff: StaffUser,
+  inputs: readonly { key: string; subject?: unknown }[],
+  action: DraftAction
+) {
+  if (hasRole(staff, 'owner')) return true
+  if (inputs.length === 0) return false
+  const setting = staffCan(staff, SETTING_POWER[action])
+  const feature = staffCan(staff, FEATURE_POWER[action])
+  return inputs.every((input) =>
+    isFeatureInput(input) ? feature : isSiteKey(input.key) ? setting || feature : setting
+  )
+}
+
+/** The signed-in staff member when they hold any power that opens a draft; a 403 otherwise. */
+async function draftStaff(ctx: HttpContext, action: DraftAction) {
+  const staff = await currentStaff(ctx)
+  if (
+    !hasRole(staff, 'owner') &&
+    !staffCan(staff, SETTING_POWER[action]) &&
+    !staffCan(staff, FEATURE_POWER[action])
+  ) {
+    throw new StaffForbiddenException()
+  }
+  return staff
+}
+
+/** Refuses (403) a draft whose items the staff member may not take `action` on. */
+function assertMayActOn(staff: StaffUser, draft: Draft, action: DraftAction) {
+  if (!mayActOn(staff, draft.inputs, action)) throw new StaffForbiddenException()
+}
+
 function draftOf(ctx: HttpContext): Draft | null {
   const draft = ctx.session.get(DRAFT_KEY) as Draft | undefined
   return draft && Array.isArray(draft.inputs) ? draft : null
@@ -261,9 +327,10 @@ function itemsOf(ctx: HttpContext, summary: Summary) {
 
 export default class SettingChangesController {
   async summary(ctx: HttpContext) {
-    const staff = await authorizeStaff(ctx, 'settings.view')
+    const staff = await draftStaff(ctx, 'look')
     const draft = draftOf(ctx)
-    if (!draft) return ctx.response.redirect().toPath('/pengaturan')
+    if (!draft) return ctx.response.redirect().toPath(this.#home(staff))
+    assertMayActOn(staff, draft, 'look')
     const inputs = openDraft(staff, draft)
     if (!inputs) return this.#expired(ctx, draft)
     let summary: Summary
@@ -293,9 +360,10 @@ export default class SettingChangesController {
   }
 
   async confirm(ctx: HttpContext) {
-    const staff = await authorizeStaff(ctx, 'settings.view')
+    const staff = await draftStaff(ctx, 'send')
     const draft = draftOf(ctx)
-    if (!draft) return ctx.response.redirect().toPath('/pengaturan')
+    if (!draft) return ctx.response.redirect().toPath(this.#home(staff))
+    assertMayActOn(staff, draft, 'send')
     const { reason, code, starts_at: startsAt } = await ctx.request.validateUsing(confirmValidator)
     const inputs = openDraft(staff, draft)
     if (!inputs) return this.#expired(ctx, draft)
@@ -343,14 +411,16 @@ export default class SettingChangesController {
   }
 
   async cancel(ctx: HttpContext) {
-    await authorizeStaff(ctx, 'settings.view')
+    // Dropping one's own draft needs only a power that opens one.
+    const staff = await draftStaff(ctx, 'look')
     const draft = draftOf(ctx)
     ctx.session.forget(DRAFT_KEY)
-    return ctx.response.redirect().toPath(draft?.returnTo ?? '/pengaturan')
+    return ctx.response.redirect().toPath(draft?.returnTo ?? this.#home(staff))
   }
 
   async approvals(ctx: HttpContext) {
-    const staff = await authorizeStaff(ctx, 'settings.view')
+    // A switch usulan lands here too; staff other than Pemilik see only their own.
+    const staff = await draftStaff(ctx, 'look')
     const requests = await consoleRequests(staff)
     const owner = hasRole(staff, 'owner')
     return ctx.inertia.render('console/approvals', {
@@ -450,7 +520,10 @@ export default class SettingChangesController {
       key: known,
       subject: feature ? 'feature' : 'setting',
       can: {
-        restore: owner || staffCan(staff, feature ? 'features.manage' : 'settings.manage'),
+        // As `#restore` accepts (`mayActOn` with `restore`): every version on the page is of one subject.
+        restore:
+          owner ||
+          staffCan(staff, feature ? FEATURE_POWER.restore : SETTING_POWER.restore),
       },
     })
   }
@@ -466,15 +539,23 @@ export default class SettingChangesController {
   }
 
   async #restore(ctx: HttpContext, ref: { versionId: number } | { requestId: number }) {
-    const staff = await authorizeStaff(ctx, 'settings.view')
+    const staff = await draftStaff(ctx, 'restore')
     try {
       const { inputs, restoreOf } = await restoreInputs({ kind: 'staff', staff }, ref)
+      if (!mayActOn(staff, inputs, 'restore')) throw new StaffForbiddenException()
       return await draftChange(ctx, staff, inputs, HISTORY_PATH, { restoreOf })
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.flash('error', refusalMessage(ctx, error))
       return ctx.response.redirect().toPath(HISTORY_PATH)
     }
+  }
+
+  /** Where a staff member without a draft goes: settings, or Sakelar fitur without the settings power. */
+  #home(staff: StaffUser) {
+    return hasRole(staff, 'owner') || staffCan(staff, 'settings.view')
+      ? '/pengaturan'
+      : '/sakelar-fitur'
   }
 
   /** A draft older than its lifetime (two hours), or whose secret no longer opens: start again. */
@@ -496,7 +577,8 @@ export default class SettingChangesController {
   }
 
   async withdraw(ctx: HttpContext) {
-    const staff = await authorizeStaff(ctx, 'settings.view')
+    // `withdraw` takes back only the staff member's own usulan.
+    const staff = await draftStaff(ctx, 'look')
     try {
       await withdraw({ kind: 'staff', staff }, Number(ctx.params.request))
       ctx.session.flash('success', ctx.i18n.t('configuration.flash.withdrawn'))
