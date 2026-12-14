@@ -1,9 +1,9 @@
 # RS-61 — Owner review round
 
 - **Phase:** RS
-- **Status:** in-progress (part b)
+- **Status:** in-progress (part c next; parts a, b and d done)
 - **Tier:** per PR (D-542): curriculum data status changes are high (the four P4-22 data PRs too: taxonomy codes and the registry are curriculum data and academic rules); docs-only items are low
-- **Owner:** igi/focused-babbage-6vswsh (part b claim and closing); data PRs on `rs/rs-61b-*`
+- **Owner:** — (part c open; part b was igi/focused-babbage-6vswsh)
 - **Agents and skills:** `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review`; `business-analyst` (pre-check, D-447), `qa` and `security` (high-tier PRs)
 - **Approver:** owner (`Pemilik SIGRAK`, D-547); Tim Validasi SIGRAK re-checks the data later in the console Validator (RS-62)
 - **Approving PR:** one per part; see *Parts*
@@ -20,7 +20,7 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 | Part | Items | Status | PRs |
 |---|---|---|---|
 | a | P2-09 (SD religions, `sigrak-sd-2026-r1-agama.json`), P2-10 (MI, `sigrak-mi-2026-r1.json`) | done | #146 claim, sheets, answers, D-622; #149 P2-09 data; #150 P2-10 data and MI CP |
-| b | P4-22 (taxonomy and regulation registry): one data PR per sheet — facets A–C (`P4-22-a`), facet E (`P4-22-e`), facets D, F, G, H (`P4-22-b`), registry (`P4-22-reg`) | in-progress | claim and closing PR on `igi/focused-babbage-6vswsh`; data PRs on `rs/rs-61b-taxonomy-a`, `rs/rs-61b-taxonomy-e`, `rs/rs-61b-taxonomy-b`, `rs/rs-61b-registry` |
+| b | P4-22 (taxonomy and regulation registry): one data PR per sheet — facets A–C (`P4-22-a`), facet E (`P4-22-e`), facets D, F, G, H (`P4-22-b`), registry (`P4-22-reg`) | done (2026-12-14) | #163 claim and closing (merge last); #169 facets A–C; #164 facet E (merge first of the data PRs); #165 facets D, F, G, H; #170 registry |
 | c | RS-15 flags on the other sets (SD general CP and topics, calendars, regulations, catalogs) | answered (RS-101, 2026-12-14); pre-check of the official SD CP file, then data PRs | sheet `docs/drafts/owner-review/RS-15-data.md` in the RS-101 PR |
 | d | RS-06, RS-07, RS-09, RS-16, RS-42, RS-55 | done (RS-101, 2026-12-14) | RS-101 PR |
 
@@ -41,7 +41,7 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 - [x] Review sheets written and the owner's answers recorded (2026-12-13, D-622)
 - [x] P2-09 data PR #149: changes applied, qa and security reports in the PR body; owner confirms by merging
 - [x] P2-10 data PR #150: same
-- [ ] P2-09 and P2-10 rows removed from `PROGRESS.md` once approved
+- [x] P2-09 and P2-10 rows removed from `PROGRESS.md` once approved
 
 ## Interview (part a)
 
@@ -71,8 +71,22 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 
 ## Next session
 
-Part b in progress (this session): four data PRs for P4-22, then the closing PR sets P4-22 done. Part c next: D-447 pre-check of the official SD CP file (`cp-umum-sd-bskap-046-2025.json`), then one data PR per set as in the interview above.
+Parts a, b and d are done. Next: part c. A `business-analyst` agent pre-checks the official SD CP file `cp-umum-sd-bskap-046-2025.json` (D-447). If it finds no high flag, the set becomes `active` and its 12 subjects `curated` without asking the owner again; a high flag goes back to the owner. Then one data PR per set, following the interview above: the SD general CP, the 118 `outside_cp` topics (they keep the "Di luar CP" label with its reason, D-452), the regulation extracts (the 5 newer ones stay `draft`), calendars, catalogs and Profil Jenjang (with fixes #7, #10 and #11). Each data PR gets the business-analyst pre-check, `qa` and `security` (high tier), as in part b. The sheet is `docs/drafts/owner-review/RS-15-data.md`.
+
+Starter prompt:
+
+```text
+Run the sigrak-session skill and take task RS-61 part c (docs/agent/tasks/RS-61-owner-review-round.md).
+Context budget (D-556): stay under 300K. Do only part c here: the RS-15 data PRs per the owner's answers in the section "Interview (parts b and c, RS-101, 2026-12-14)", one PR per data set, reviewer "Pemilik SIGRAK". Sheet: docs/drafts/owner-review/RS-15-data.md.
+First a business-analyst pre-check (D-447) of cp-umum-sd-bskap-046-2025.json; no high flag means active and 12 subjects curated, a high flag goes back to me.
+Data pre-check by business-analyst before each status change; qa and security for each data PR (high tier). Heavy reading and checks go to sub-agents that return only conclusions; read files by excerpt.
+Carry on from "Next session" in the task file; do not re-read what it marks as done.
+At about 200K: commit, push, write "Next session" in the task file and give me the starter prompt for the next session.
+Reply to me in Indonesian.
+```
 
 ## Result
 
-Part a: the owner signed off P2-09 (five SD religion sets) and P2-10 (five MI Kemenag sets and the MI CP) on 2026-12-13. Rule recorded as D-622. Data PRs: #149 (SD agama, `active`, PAKR PAKT PAH PAB PAKH `curated`) and #150 (MI, QH AA FIK SKI BAR `curated`, CP verified). qa: approve with notes; security: pass with notes; the notes were fixed in both PRs. Parts b–d are open.
+Part a: the owner signed off P2-09 (five SD religion sets) and P2-10 (five MI Kemenag sets and the MI CP) on 2026-12-13. Rule recorded as D-622. Data PRs: #149 (SD agama, `active`, PAKR PAKT PAH PAB PAKH `curated`) and #150 (MI, QH AA FIK SKI BAR `curated`, CP verified). qa: approve with notes; security: pass with notes; the notes were fixed in both PRs.
+
+Part b: the owner signed off P4-22 on 2026-12-14 (RS-101 interview). Four data PRs: #169 (facets A–C, 119 nodes, P3→DPL links marked "perkiraan"), #164 (facet E, 83 core codes locked for P4-19), #165 (facets D, F, G, H, 124 nodes, `WILAYAH` note fixed), #170 (registry: 4 new entries and the SMP extract of 13/2025, 44 entries and 44 relations, `PERMENDIKBUDRISTEK-17-2021` pending, no word-for-word quotes from the 12 entries without a copy). Reviews: business-analyst pre-check pass (registry pass with notes), qa approve with notes (the registry finding is fixed), security pass. D-357 is rewritten for the active status. Approving PRs: #164, #165, #169, #170, then #163.
