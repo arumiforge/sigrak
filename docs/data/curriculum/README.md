@@ -28,7 +28,7 @@ Provenance: converted on 2026-11-09 by [`scripts/curriculum/convert_legacy_topic
 
 | File                           | Topics | TP    | Fokus | sha256                                                             |
 | ------------------------------ | ------ | ----- | ----- | ------------------------------------------------------------------ |
-| `sigrak-sd-2026-r1-umum.json`  | 432    | 1,372 | 2,021 | `df1e1bf376985ad043cd4b251f33410da2781353dfcccebc85b4b35f8cc0a750` |
+| `sigrak-sd-2026-r1-umum.json`  | 432    | 1,372 | 2,021 | `f5008a69b3ffcf2cb588f0862763ea9730dbba8c1c3bce69c45105721eb675d9` |
 | `sigrak-sd-2026-r1-agama.json` | 300    | 765   | 1,060 | `81cad555b9e76f401d4071ab703cb575a2e30903aea6c63a3121ce9dbe7bd7e6` |
 | `sigrak-mi-2026-r1.json`       | 224    | 558   | 988   | `e5cc13666495227be0488a33c36d1d5cfb6c529cc236a37104c9aad5ee4836ca` |
 | `crosswalk-legacy-2026.json`   | 956    | 2,695 | 4,069 | `3bd23ab67bba5fde511fa77cef6c74b590dd21d92535bccaca82d3028ccbf4eb` |
@@ -49,7 +49,7 @@ Schema change in `sigrak-sd-2026-r1-umum.json` (2026-11-28, RS-17, recorded in i
 - `topics[].cp_text` is renamed `cp_summary`, same text. It is the teacher-friendly "Ringkasan SIGRAK" (`field_labels`), never shown as the official CP. An importer that still reads `cp_text` must read `cp_summary`. The religion and MI topic files still use `cp_text` until they move over.
 - `topics[].element_codes` (after `element`) lists the official elements a topic covers; `null` for muatan lokal (BJW, SSD, KTB). `element` now repeats the official names joined by `; `, except for the PJOK topics marked `element_not_in_cp`, which keep their old names.
 - `subjects[].cp_version_code` names the CP set (`null` for muatan lokal); KKA has a `note`.
-- `topics[].outside_cp` (only on marked topics) is a list of marks for content outside the decree's CP. Each mark is `{kind, field, reason, source_ref, precheck_flag, severity}`: `kind` ∈ {`no_cp_in_phase`, `element_not_in_cp`, `content_not_in_cp`, `content_in_later_phase`}, `field` ∈ {`topic`, `element`, `cp_summary`}, `precheck_flag` is the row in [`sd-cp-general.md`](../../drafts/data-precheck/sd-cp-general.md), `severity` is copied from it. The marked content is unchanged until it is reviewed; teachers see it labelled "Di luar CP" (`field_labels.outside_cp`) with its reason, and Tim Validasi SIGRAK decides per topic (RS-61, RS-62). 119 topics are marked: Bahasa Inggris grades 1–2 (20), PAI tajwid in the summaries (60), PJOK older elements and strands (11), and later-phase or extra content in PP, MTK, Seni Musik, Seni Rupa, Bahasa Indonesia, KKA and IPAS (28).
+- `topics[].outside_cp` (only on marked topics) is a list of marks for content outside the decree's CP. Each mark is `{kind, field, reason, source_ref, precheck_flag, severity}`: `kind` ∈ {`no_cp_in_phase`, `element_not_in_cp`, `content_not_in_cp`, `content_in_later_phase`}, `field` ∈ {`topic`, `element`, `cp_summary`}, `precheck_flag` is the row in [`sd-cp-general.md`](../../drafts/data-precheck/sd-cp-general.md), `severity` is copied from it. The marked content is unchanged until it is reviewed; teachers see it labelled "Di luar CP" (`field_labels.outside_cp`) with its reason, and Tim Validasi SIGRAK decides per topic (RS-61, RS-62). 118 topics are marked: Bahasa Inggris grades 1–2 (20), PAI tajwid in the summaries (60), PJOK older elements and strands (11), and later-phase or extra content in PP, MTK, Seni Musik, Seni Rupa, Bahasa Indonesia, KKA and IPAS (27).
 - `allocations[]` rows may carry `status` (`optional` = SIGRAK content a school switches on, D-204; `elective` = mata pelajaran pilihan) and `basis`. New rows: Bahasa Inggris grades 1–2 (optional), KKA grades 5–6 (elective, 72 and 64 JP a year), Tata Boga grades 3–6 (optional, 2 JP a week; D-458 later made these a SIGRAK suggestion, not a target).
 
 In `subjects.json`, `kind: elective` is new: a mata pelajaran pilihan the school may offer. Koding dan KA uses it with `grades: [5, 6]` and `delivery` (`subject` or `cocurricular`, chosen by the school, Kepmendikdasmen 127/P/2025), and supersedes D-208. It corresponds to `JENIS-MAPEL.PILIHAN` in the taxonomy. No subject uses `cocurricular` any more.
@@ -59,8 +59,8 @@ Other fixes from the pre-check: ATP codes of Bahasa Inggris grades 1–2, Bahasa
 | File (status)                             | Bytes     | sha256                                                             |
 | ----------------------------------------- | --------- | ------------------------------------------------------------------ |
 | `cp-umum-sd-bskap-046-2025.json` (active) | 109,767   | `3cff337eb1886e3401c802d7d4ee0d25f34b22dda292f50aeb0fe94a5b403bda` |
-| `sigrak-sd-2026-r1-umum.json` (active)    | 2,483,061 | `df1e1bf376985ad043cd4b251f33410da2781353dfcccebc85b4b35f8cc0a750` |
-| `subjects.json` (draft)                   | 9,384     | `0b753839eb45fcefd2f56890e57cdb0be1c0edc85f96ca7835c05d4164563d1b` |
+| `sigrak-sd-2026-r1-umum.json` (active)    | 2,483,380 | `f5008a69b3ffcf2cb588f0862763ea9730dbba8c1c3bce69c45105721eb675d9` |
+| `subjects.json` (draft)                   | 9,406     | `86f7a88bc9fdd46cf131d6c85d037e86ee17a88256e4f08ad4d75c30d540ae0b` |
 
 ## Owner's curriculum choices (D-458)
 
@@ -78,7 +78,7 @@ Known gaps (for P4-30):
 
 | File (status `active`)        | Bytes     | sha256                                                             |
 | ----------------------------- | --------- | ------------------------------------------------------------------ |
-| `sigrak-sd-2026-r1-umum.json` | 2,483,061 | `df1e1bf376985ad043cd4b251f33410da2781353dfcccebc85b4b35f8cc0a750` |
+| `sigrak-sd-2026-r1-umum.json` | 2,483,380 | `f5008a69b3ffcf2cb588f0862763ea9730dbba8c1c3bce69c45105721eb675d9` |
 
 ## Curation per subject (D-364)
 

@@ -7662,7 +7662,7 @@
         "since": "2026-12-14",
         "reviewed_by": "Pemilik SIGRAK",
         "reviewed_on": "2026-12-14",
-        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62). Known issue closed: grade 4 semester 2 is 90 JP (K4-04...06 = 35 + 35 + 20, see their v5.20.545 note), checked in pre-check RS-15."
       },
       "allocations": [
         {
@@ -28024,7 +28024,7 @@
         "since": "2026-12-14",
         "reviewed_by": "Pemilik SIGRAK",
         "reviewed_on": "2026-12-14",
-        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62). D-458: one art branch per class, each with its own allocation track (allocations[].art_branch); topic JP are not yet scaled to it. Seni Tari and Seni Teater have no topics yet (data gap)."
       },
       "allocations": [
         {
