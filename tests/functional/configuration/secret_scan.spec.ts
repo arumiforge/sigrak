@@ -218,7 +218,7 @@ test.group('Configuration | secret scan', (group) => {
     assert.equal(exported.status(), 200)
     const file = exported.text()
     seen.push(file)
-    assert.include(file, '"subject":"feature"')
+    assert.match(file, /"subject": ?"feature"/)
 
     await db
       .connection('owner')
