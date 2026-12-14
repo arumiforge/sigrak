@@ -59,3 +59,20 @@ Known point, confirmed (not counted): with the app rule the file gives 254 / 134
 - **Final dates of Idul Fitri and Idul Adha 1448 H:** they depend on the Minister of Religious Affairs' isbat decisions (SKB 2027 Diktum KEDUA); no such KMA is in the repo or was fetched.
 - **Colour coding of every Lampiran X cell:** read by eye from 80 dpi images. Shaded days agree with the file, but small icons (MPLS days, upacara) were not checked cell by cell.
 - **The SKB copies** were fetched for this check only and are not in `docs/sources/`. Their hashes match the file's record, but a later reader cannot re-check them from the repo.
+
+## Re-check 2026-12-14 (RS-61 part c)
+
+Confirming pre-check before the owner's sign-off (D-447, D-547). Read-only: no data file was changed.
+
+- **Method:** SHA-256 of `Pedoman_Kalender_Pendidikan_Prov_Jawa_Tengah_2026_2027.pdf` recomputed against `source.sha256` (match). Pasal 5, 22 ayat (1) and 29 re-read with `pdftotext` (pp. 11, 16–18). Python (`-I`) re-checked the 30 national days (21 `national_holiday`, 9 `joint_leave`; no duplicates) and rebuilt the effective-day count with the app rule: 254 / 134 / 120, months as in the first check (May 22, June 15). The `joint_leave_school_days` titles were compared with the national file's names.
+
+| # | Old severity | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Medium | fixed | `notes[1]` points to `docs/data/calendar/national-holidays-2026-2027.json` (D-253, D-254); no `usulan-01` pointer left in the file |
+| 2 | Low | fixed | `notes[7]` names Pasal 22 ayat (1) as the basis and says the Lampiran X headers "only partly support it" |
+| 3 | Low | fixed (by note) | `assessment_windows[1]` keeps `exam_type` `sas`, with a `note` and `notes[12]`: the app has only `sts`, `sas`, `other` (D-269), so `sas` covers both; the README says the same |
+| 4 | Low | fixed | the five titles are "Cuti Bersama " + the national file's SKB name (for example "Cuti Bersama Idul Fitri 1448 Hijriah", "Cuti Bersama Hari Raya Waisak 2571 BE"); dates match national `joint_leave` days |
+
+New flags: none. Still open, not blocking: the final Idul Fitri and Idul Adha 1448 H dates (KMA after isbat; admins update them in the console, D-253), and the SKB PDFs are recorded by URL and SHA-256 only, not stored in `docs/sources/`.
+
+Result: 0 high, 0 open flags. Both calendar files can move to `active` with the owner's sign-off.
