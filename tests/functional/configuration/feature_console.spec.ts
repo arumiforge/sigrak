@@ -82,7 +82,6 @@ test.group('Configuration | Sakelar fitur console', (group) => {
     const admin = await createStaff(['admin'])
     const session = await signIn(client, 'admin', admin.email)
     const list = await inertiaPage(client, session, LIST)
-    if (list.status() !== 200) console.log("DEBUG", list.text().slice(0, 3000))
     assert.equal(list.status(), 200)
     const props = list.inertiaProps as any
     assert.lengthOf(props.features, 4)
@@ -145,6 +144,7 @@ test.group('Configuration | Sakelar fitur console', (group) => {
   })
 
   test('the live count answers for a draft and writes nothing', async ({ client, assert }) => {
+    const { regency } = await testRegions()
     const a = await createSchool('SD Uji Hitung A')
     await createSchool('SD Uji Hitung B')
     const admin = await createStaff(['admin'])
@@ -156,7 +156,8 @@ test.group('Configuration | Sakelar fitur console', (group) => {
     assert.equal(off.response.status(), 200)
     assert.deepEqual(off.response.body(), { on: 0, total: 2 })
 
-    await setFeatureTarget(HELP, 'global', false)
+    // A school target wins over its region's unlocked one.
+    await setFeatureTarget(HELP, 'region', false, { ref: regency.id })
     const changed = await postJson(client, off.session, `${DETAIL}/hitung`, {
       changes: [{ target: { kind: 'school', schoolId: a.id }, state: true }],
     })

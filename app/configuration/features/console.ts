@@ -246,10 +246,12 @@ async function lastChanges(client: QueryClientContract, staff: StaffUser, key?: 
   if (key) whereFeatureKey(query, 'v.subject_key', key)
   applyArea(query, staff, 'v.region_id', byLevel('v'))
   const rows = (await query
-    .distinctOn(client.raw(featureKeyExpr('v.subject_key')) as any)
     .orderByRaw(`${featureKeyExpr('v.subject_key')}, v.created_at DESC, v.id DESC`)
     .select(
-      client.raw(`${featureKeyExpr('v.subject_key')} as feature_key`),
+      // DISTINCT ON takes an expression here, which `distinctOn` does not.
+      client.raw(
+        `DISTINCT ON (${featureKeyExpr('v.subject_key')}) ${featureKeyExpr('v.subject_key')} as feature_key`
+      ),
       'v.created_at',
       'a.name as actor_name'
     )) as { feature_key: string; created_at: Date | string; actor_name: string | null }[]
