@@ -1521,7 +1521,7 @@ Accepted · 2026-12-13 · RS-45 follow-up · owner's choice (interview)
 Reason: owner's answer; the staff form already says "Kosongkan untuk semua jenjang".
 
 ### D-576 — Feature switch defaults
-Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part a · fills gaps in D-211, D-559, D-568, `docs/drafts/configuration-model.md` §6
+Accepted · 2026-12-14 · RS-74 part a · owner confirmed the default · fills gaps in D-211, D-559, D-568, `docs/drafts/configuration-model.md` §6
 - **Plans before subscriptions:** plan codes are `guru`, `sekolah` and `pengawas` (admin-panel.md §11). Until R5 records a school's plan and add-ons (D-477), the plan cap of §6.1 step 6 is not applied: every school counts as holding every plan and add-on, as today. A plan target (on/off for a plan) already works for schools whose plan is known.
 - **Core or add-on:** each feature's mapping (D-211) is one setting, `features.plan_mapping` (global, `features.manage`, through the change flow); features not listed are core. It starts empty because none of the D-158 add-ons has a switch yet; each D-158 add-on is entered as such when its R5 slice adds its switch.
 - **Several levels:** a school with more than one level (for example SD and MI, `school_levels`) takes the level step's answer as off when any of its levels has an explicit off, else on when any has an explicit on.
