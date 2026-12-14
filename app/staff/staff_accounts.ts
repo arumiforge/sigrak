@@ -26,8 +26,8 @@ import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
  * - nobody changes their own roles, scope or account status;
  * - only `staff.manage_high` grants or removes a high role, or changes
  *   the roles or status of someone who holds one;
- * - only Pemilik grants or removes `owner`, whatever the matrix says
- *   (D-579);
+ * - only Pemilik grants or removes `owner`, or changes anything about
+ *   an account that holds it, whatever the matrix says (D-579);
  * - the last active owner cannot lose the role or be disabled.
  */
 
@@ -59,12 +59,13 @@ function refuseSelf(actor: StaffUser, target: StaffUser) {
 /**
  * Changing anything about `target` that touches a high role, or any
  * account that holds one, needs `staff.manage_high`. Granting or
- * removing `owner` needs the actor to be Pemilik in code: an edited
- * matrix may hand `staff.manage_high` to another role, never the
- * power to make a Pemilik (D-579).
+ * removing `owner`, or any change to an account that holds it
+ * (roles, scope, status, password link), needs the actor to be Pemilik
+ * in code: an edited matrix may hand `staff.manage_high` to another
+ * role, never power over a Pemilik (D-579).
  */
 function refuseHigh(actor: StaffUser, target: StaffUser, role?: StaffRole) {
-  if (role === 'owner' && !hasRole(actor, 'owner')) {
+  if ((role === 'owner' || hasRole(target, 'owner')) && !hasRole(actor, 'owner')) {
     throw new StaffChangeRefusedException('high_role')
   }
   if (staffCan(actor, 'staff.manage_high')) return

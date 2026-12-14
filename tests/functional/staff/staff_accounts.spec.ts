@@ -12,16 +12,19 @@ import {
   createFirstOwner,
   createStaff as createStaffAccount,
   grantRole,
+  resendPasswordLink,
   revokeRole,
   setDisabled,
   StaffChangeRefusedException,
 } from '#staff/staff_accounts'
 import { powerMatrix } from '#staff/power_matrix'
+import { resetTwoFactor } from '#staff/two_factor'
 import { rolesOf } from '#staff/access'
 import {
   PASSWORD,
   createSchool,
   createStaff,
+  enrolTwoFactor,
   login,
   setStaffRoles,
   testRegions,
@@ -263,7 +266,7 @@ test.group('Staff | accounts, roles and guards', (group) => {
     assert.deepEqual(await rolesFromDb(member), ['admin', 'support'])
   })
 
-  test('staff.manage_high from the matrix never lets a non-Pemilik grant owner', async ({
+  test('staff.manage_high from the matrix never gives power over owner or a Pemilik', async ({
     assert,
     cleanup,
   }) => {
@@ -301,9 +304,23 @@ test.group('Staff | accounts, roles and guards', (group) => {
     assert.deepEqual(await rolesFromDb(owner), ['owner'])
     assert.isNull(await StaffUser.findBy('email', 'calon-p@uji.test'))
 
-    // The granted cell still works for the other high roles.
+    // Nothing else on a Pemilik account either: status, roles, password link, 2FA.
+    await enrolTwoFactor(owner)
+    await assert.rejects(() => setDisabled(admin, owner.id, true), /high_role/)
+    await assert.rejects(() => grantRole(admin, owner.id, 'support'), /high_role/)
+    await assert.rejects(() => resendPasswordLink(admin, owner), /high_role/)
+    await assert.rejects(() => resetTwoFactor(admin, owner.id), /high_role/)
+    await owner.refresh()
+    assert.isNull(owner.disabledAt)
+    assert.isNotNull(owner.twoFactorSecret)
+    assert.deepEqual(await rolesFromDb(owner), ['owner'])
+
+    // The granted cell still works for the other high roles and other accounts.
     await grantRole(admin, member.id, 'admin')
     assert.deepEqual(await rolesFromDb(member), ['admin', 'support'])
+    await setDisabled(admin, member.id, true)
+    await member.refresh()
+    assert.isNotNull(member.disabledAt)
   })
 
   test('the last active owner keeps the role and the account', async ({ assert }) => {

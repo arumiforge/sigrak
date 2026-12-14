@@ -292,7 +292,8 @@ function clearSecret(staff: StaffUser) {
  * authenticator so they enrol again at their next sign-in. Needs
  * `staff.reset_2fa`; never on oneself; an account that holds Pemilik
  * or Admin only by someone with `staff.manage_high` (the same rule as
- * its roles, so an admin cannot weaken an owner's sign-in). Every open
+ * its roles, so an admin cannot weaken an owner's sign-in), and a
+ * Pemilik's only by a Pemilik (D-579). Every open
  * session of the target ends (D-482). Logged.
  */
 export async function resetTwoFactor(actor: StaffUser, targetId: number) {
@@ -307,6 +308,10 @@ export async function resetTwoFactor(actor: StaffUser, targetId: number) {
     if (actor.id === target.id) throw new TwoFactorRefusedException('self')
     // The high-role rule of the account's roles, whoever must use 2FA.
     if (HIGH_ROLES.some((role) => hasRole(target, role)) && !staffCan(actor, 'staff.manage_high')) {
+      throw new TwoFactorRefusedException('high_role')
+    }
+    // A Pemilik's 2FA is reset only by a Pemilik, whatever the matrix says (D-579).
+    if (hasRole(target, 'owner') && !hasRole(actor, 'owner')) {
       throw new TwoFactorRefusedException('high_role')
     }
     if (!target.twoFactorSecret) throw new TwoFactorRefusedException('not_enrolled')
