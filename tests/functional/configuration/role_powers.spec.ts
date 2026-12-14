@@ -287,3 +287,150 @@ test.group('Configuration | role powers table', (group) => {
     }
   })
 })
+
+test.group('Configuration | role power history and schools', (group) => {
+  group.each.setup(() => testUtils.db('owner').truncate())
+
+  /** One history row written directly. */
+  function versionRow(
+    subjectKind: string,
+    subjectKey: string,
+    scope: { level: string; school_id?: number }
+  ) {
+    return {
+      subject_kind: subjectKind,
+      subject_key: subjectKey,
+      level: scope.level,
+      school_id: scope.school_id ?? null,
+      version: 1,
+      value: JSON.stringify(true),
+      old_value: JSON.stringify(false),
+      created_at: new Date(),
+    }
+  }
+
+  test('a school reads only setting history, never role power or switch versions', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const owner = db.connection('owner')
+    await owner
+      .table('config_versions')
+      .multiInsert([
+        versionRow('setting', 'trial.default_days', { level: 'global' }),
+        versionRow('role_power', 'admin:staff.view', { level: 'global' }),
+        versionRow('feature', 'features.map_trial', { level: 'global' }),
+        versionRow('feature', 'features.map_trial:plan:guru', { level: 'global' }),
+        versionRow('setting', 'trial.default_days', { level: 'school', school_id: a.school.id }),
+        versionRow('feature', 'features.map_trial', { level: 'school', school_id: a.school.id }),
+        versionRow('setting', 'trial.default_days', { level: 'school', school_id: b.school.id }),
+      ])
+
+    const seenBy = (school: typeof a.school) =>
+      asSchool(school, async () => {
+        const result = await SchoolContext.current()!.trx!.rawQuery(
+          `SELECT subject_kind, level, school_id FROM config_versions ORDER BY id`
+        )
+        return result.rows.map(
+          (row: { subject_kind: string; level: string; school_id: string | null }) =>
+            `${row.subject_kind}:${row.level}:${row.school_id ?? '-'}`
+        )
+      })
+
+    assert.deepEqual(await seenBy(a.school), ['setting:global:-', `setting:school:${a.school.id}`])
+    assert.deepEqual(await seenBy(b.school), ['setting:global:-', `setting:school:${b.school.id}`])
+    // Nor without a school.
+    const bare = await db
+      .connection(TENANT_CONNECTION)
+      .transaction((trx) =>
+        trx.rawQuery(
+          `SELECT count(*)::int AS count FROM config_versions WHERE subject_kind <> 'setting'`
+        )
+      )
+    assert.equal(bare.rows[0].count, 0)
+
+    // Staff and read-only staff still read every subject.
+    const staffSeen = await staffTransaction(async (trx) => {
+      const result = await trx.rawQuery(`SELECT count(*)::int AS count FROM config_versions`)
+      return result.rows[0].count
+    })
+    assert.equal(staffSeen, 7)
+    const readOnlySeen = await db.connection(TENANT_CONNECTION).transaction(async (trx) => {
+      await trx.rawQuery(`SET LOCAL ROLE ${STAFF_READ_ROLE}`)
+      const result = await trx.rawQuery(
+        `SELECT count(*)::int AS count FROM config_versions WHERE subject_kind = 'role_power'`
+      )
+      return result.rows[0].count
+    })
+    assert.equal(readOnlySeen, 1)
+
+    // A school still writes its own setting versions, never another subject.
+    const writeAsA = (subjectKind: string) =>
+      refusal(() =>
+        asSchool(a.school, async () => {
+          await SchoolContext.current()!.trx!.rawQuery(
+            `INSERT INTO config_versions (subject_kind, subject_key, level, school_id, version, value, created_at)
+               VALUES (?, 'trial.default_days', 'school', ?, 2, '14'::jsonb, now())`,
+            [subjectKind, a.school.id]
+          )
+        })
+      )
+    assert.equal(await writeAsA('setting'), '')
+    assert.match(await writeAsA('feature'), /row-level security/)
+    assert.match(await writeAsA('role_power'), /row-level security/)
+  })
+
+  test('a school sees only the setting items of its own requests and adds no other subject', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const owner = db.connection('owner')
+    const [request] = (await owner
+      .table('setting_change_requests')
+      .insert({
+        status: 'pending_principal',
+        origin: 'school',
+        school_id: a.school.id,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      .returning('id')) as { id: number }[]
+    const item = (subjectKind: string, subjectKey: string) => ({
+      change_request_id: request.id,
+      subject_kind: subjectKind,
+      subject_key: subjectKey,
+      level: 'school',
+      school_id: a.school.id,
+      base_version: 0,
+      new_value: JSON.stringify(true),
+    })
+    await owner
+      .table('setting_change_items')
+      .multiInsert([item('setting', 'trial.default_days'), item('feature', 'features.map_trial')])
+
+    const seen = await asSchool(a.school, async () => {
+      const result = await SchoolContext.current()!.trx!.rawQuery(
+        `SELECT subject_kind FROM setting_change_items`
+      )
+      return result.rows.map((row: { subject_kind: string }) => row.subject_kind)
+    })
+    assert.deepEqual(seen, ['setting'])
+
+    const addAsA = (subjectKind: string, subjectKey: string) =>
+      refusal(() =>
+        asSchool(a.school, async () => {
+          await SchoolContext.current()!.trx!.rawQuery(
+            `INSERT INTO setting_change_items
+               (change_request_id, subject_kind, subject_key, level, school_id, base_version, new_value)
+             VALUES (?, ?, ?, 'school', ?, 0, 'true'::jsonb)`,
+            [request.id, subjectKind, subjectKey, a.school.id]
+          )
+        })
+      )
+    assert.match(await addAsA('feature', 'features.help_requests'), /row-level security/)
+    assert.match(
+      await addAsA('role_power', 'admin:staff.view'),
+      /row-level security|check constraint/
+    )
+  })
+})
