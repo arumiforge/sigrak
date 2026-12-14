@@ -9,7 +9,7 @@
       "status": "approved",
       "reviewed_on": "2026-12-14",
       "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
-      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-reg.md (RS-61, RS-101 interview 2026-12-14). PERMENDIKBUDRISTEK-17-2021 stays pending. Entries whose verification is not official_copy keep their label and are never quoted word for word until the official copy is read."
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-reg.md (RS-61, RS-101 interview 2026-12-14). PERMENDIKBUDRISTEK-17-2021 stays pending. The 12 entries with no copy in docs/sources/ (source_file null) keep their verification label and are never quoted word for word until the official copy is read."
     },
     "decisions": [
       "D-354",
@@ -739,7 +739,7 @@
         "docs/data/regulations/disaster-learning-se-mendikdasmen-1-2026.json"
       ],
       "pending_p4_23": false,
-      "notes": "Circular on learning in disaster-hit schools; the school need not complete all CP for promotion or graduation. Legal basis (PDF pp. 1-2) also names PP 17/2010 as amended by PP 66/2010 and Permendikbud 33/2019 (not registered), and Permendikbudristek 16/2022, revoked by Permendikdasmen 1/2026 three days later (extract flag F1). Madrasah not named; no end date (flags F2, F3). In force on setting. Official copy: signed and stamped scan without a text layer from www.kemendikdasmen.go.id (announcement 14475)."
+      "notes": "Circular on learning in disaster-hit schools; the school need not complete all CP for promotion or graduation. Legal basis (PDF pp. 1-2) also names PP 17/2010 as amended by PP 66/2010 and Permendikbud 33/2019 (not registered), and Permendikbudristek 16/2022, revoked by Permendikdasmen 1/2026 three days later (extract flag F1). Madrasah not named; no end date (flags F2, F3). In force on setting: effective_on comes from the BKPDM publication, not the circular itself. Official copy: signed and stamped scan without a text layer from www.kemendikdasmen.go.id (announcement 14475)."
     },
     {
       "code": "SE-MENDIKDASMEN-18-2026",
