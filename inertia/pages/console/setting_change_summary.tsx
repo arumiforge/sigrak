@@ -8,7 +8,7 @@ import {
   type SettingValue,
   type Target,
 } from '~/components/configuration/change_list'
-import { useScopeText, useSettingName } from '~/components/configuration/package_parts'
+import { usePackageItemName, usePackageScope } from '~/components/configuration/package_parts'
 import { FormField } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
 import { Section } from '~/components/section'
@@ -91,7 +91,16 @@ type PackageImport = {
   createdAt: string
   /** `APP_ENV` of the server that exported it (`staging` in practice). */
   sourceEnv: string
-  skipped: { key: string; scopeCode: string | null; scopeLevel: string; reason: SkipReason }[]
+  skipped: {
+    key: string
+    scopeCode: string | null
+    /** A setting's level, or a switch target's kind. */
+    scopeLevel: string
+    reason: SkipReason
+    /** A switch (D-577) or a role power (D-578); absent for a setting. */
+    subject?: 'feature' | 'role_power'
+    rolePower?: RolePower | null
+  }[]
 }
 
 type Props = {
@@ -294,8 +303,8 @@ export default function SettingChangeSummary({
 function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
   const t = useT()
   const { messages } = usePage().props
-  const settingName = useSettingName()
-  const scopeText = useScopeText()
+  const itemName = usePackageItemName()
+  const packageScope = usePackageScope()
   const { skipped, createdAt, sourceEnv } = packageImport
   const source = messages[`setting_packages.summary.source_env.${sourceEnv}`] ?? sourceEnv
 
@@ -329,13 +338,16 @@ function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
         >
           <ul className="divide-y" data-testid="package-skipped">
             {skipped.map((item, index) => {
-              const scope = scopeText(item.scopeLevel, null, item.scopeCode)
+              const subject = item.subject ?? 'setting'
+              const scope = packageScope(subject, item.scopeLevel, null, item.scopeCode)
               return (
                 <li
                   key={`${item.key}-${item.scopeCode ?? ''}-${index}`}
                   className="py-3 first:pt-0 last:pb-0"
                 >
-                  <p className="font-semibold break-words">{settingName(item.key)}</p>
+                  <p className="font-semibold break-words">
+                    {itemName(item.key, subject, item.rolePower)}
+                  </p>
                   <p className="text-sm break-words">
                     {scope.scope}
                     {scope.code && (

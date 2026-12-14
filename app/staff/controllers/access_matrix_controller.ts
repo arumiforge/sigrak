@@ -4,7 +4,7 @@ import { rolePowerInput, type RolePowerChangeInput } from '#configuration/role_p
 import { draftChange } from '#controllers/staff/setting_changes_controller'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { ABILITY_GROUPS, STAFF_ABILITIES, isStaffAbility } from '../abilities.js'
-import { authorizeStaff, rolesOf, staffCan } from '../access.js'
+import { authorizeStaff, rolesOf, schoolScopeOf } from '../access.js'
 import { POWERS, defaultHas, roleHas } from '../powers.js'
 import { ROLE_SCOPES, STAFF_ROLES, isStaffRole, type StaffRole } from '../roles.js'
 
@@ -71,7 +71,9 @@ export default class AccessMatrixController {
     const staff = await authorizeStaff(ctx, 'access.view')
     const ownRoles = rolesOf(staff)
     const owner = ownRoles.includes('owner')
-    const manage = owner || staffCan(staff, 'access.manage')
+    // A non-Pemilik's access.manage must reach every school (D-578); an
+    // area-limited grant sees the page read-only.
+    const manage = owner || schoolScopeOf(staff, 'access.manage').all
     const open = await openCells()
     let differsFromDefault = 0
     for (const role of STAFF_ROLES) {

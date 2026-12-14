@@ -10,10 +10,13 @@ import StaffInvitationMail from '#mails/staff_invitation_mail'
 import { hashToken } from '#accounts/tokens'
 import {
   createFirstOwner,
+  createStaff as createStaffAccount,
+  grantRole,
   revokeRole,
   setDisabled,
   StaffChangeRefusedException,
 } from '#staff/staff_accounts'
+import { powerMatrix } from '#staff/power_matrix'
 import { rolesOf } from '#staff/access'
 import {
   PASSWORD,
@@ -257,6 +260,49 @@ test.group('Staff | accounts, roles and guards', (group) => {
     // An owner may.
     const asOwner = await signIn(client, 'admin', owner.email)
     await postForm(client, asOwner, `${page}/peran`, { role: 'admin' }, page)
+    assert.deepEqual(await rolesFromDb(member), ['admin', 'support'])
+  })
+
+  test('staff.manage_high from the matrix never lets a non-Pemilik grant owner', async ({
+    assert,
+    cleanup,
+  }) => {
+    // D-579: the matrix may hand staff.manage_high to Admin; owner stays Pemilik's.
+    cleanup(async () => {
+      powerMatrix.reset()
+      await db.connection('owner').from('role_powers').where('role', 'admin').delete()
+    })
+    await db
+      .connection('owner')
+      .table('role_powers')
+      .insert({
+        role: 'admin',
+        ability: 'staff.manage_high',
+        granted: true,
+        version: 1,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      .onConflict(['role', 'ability'])
+      .merge(['granted'])
+    await powerMatrix.reload()
+
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['support'])
+
+    await assert.rejects(() => grantRole(admin, member.id, 'owner'), /high_role/)
+    await assert.rejects(() => revokeRole(admin, owner.id, 'owner'), /high_role/)
+    await assert.rejects(
+      () => createStaffAccount(admin, { name: 'Calon', email: 'calon-p@uji.test', role: 'owner' }),
+      /high_role/
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+    assert.deepEqual(await rolesFromDb(owner), ['owner'])
+    assert.isNull(await StaffUser.findBy('email', 'calon-p@uji.test'))
+
+    // The granted cell still works for the other high roles.
+    await grantRole(admin, member.id, 'admin')
     assert.deepEqual(await rolesFromDb(member), ['admin', 'support'])
   })
 

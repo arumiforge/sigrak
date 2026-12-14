@@ -21,6 +21,15 @@ import type { StaffRole } from './roles.js'
  * app/staff/roles.ts and access.ts); "read only" cells are the `.view`
  * keys. Student data is in no role; teachers' documents only through a
  * support session.
+ *
+ * Seeded rows override POWERS (D-579): migration
+ * 1765700000001_create_role_powers_table.ts stored a row for every role
+ * but owner and every ability known then, so editing this file changes
+ * only cells without a row (a power added later). Changing the starting
+ * holder of an existing cell, or revoking a seeded power, needs a
+ * forward migration (update only untouched rows: `version = 1 AND
+ * change_request_id IS NULL`) or an usulan through Peran; never edit
+ * the applied seed (D-085).
  */
 
 /** Every staff member: the Peran page and area proposals (R1-07: every staff role). */

@@ -70,7 +70,7 @@
     "high_role": "Hanya Pemilik yang bisa mengatur ulang 2FA akun Pemilik dan Admin.",
     "not_enrolled": "Staf ini belum memasang 2FA.",
     "required": "Verifikasi dua langkah wajib untuk peran Pemilik dan Admin.",
-    "last_owner": "2FA Pemilik terakhir yang aktif dengan 2FA tidak bisa diatur ulang. Tambahkan Pemilik lain dulu."
+    "last_owner": "Verifikasi dua langkah Pemilik ini tidak bisa diatur ulang karena harus tetap ada satu Pemilik aktif yang memakainya. Tambahkan dulu Pemilik lain yang sudah memakainya."
   },
   "toasts": {
     "enabled": "Verifikasi dua langkah sudah aktif.",

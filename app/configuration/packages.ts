@@ -212,6 +212,8 @@ export interface SkippedItem {
   reason: SkipReason
   /** A switch item (D-577) or a role power (D-578); absent for a setting. */
   subject?: 'feature' | 'role_power'
+  /** A role-power item's Peran cell; null when its key names no known cell. Only with `subject: 'role_power'`. */
+  rolePower?: { role: StaffRole; ability: StaffAbility } | null
 }
 
 /* ----------------------------------------------------------------------
@@ -594,7 +596,7 @@ async function storedValues(client: QueryClientContract, staff: StaffUser, ids?:
   )) as StoredRow[]
   return rows
     .filter((row) => registry.has(row.key) && travels(registry.get(row.key), row.level))
-    .filter((row) => mayView(staff, settingViewPower(registry.get(row.key))))
+    .filter((row) => mayViewAny(staff, settingViewPowers(registry.get(row.key))))
     .filter((row) => row.level === 'global' || codeOf(row) !== null)
     .sort(
       (a, b) =>
@@ -608,20 +610,26 @@ async function storedValues(client: QueryClientContract, staff: StaffUser, ids?:
 const OWN_VIEW_GROUPS = ['integrations', 'ai_models'] as const
 
 /**
- * The view power of a setting (D-578): `features.view` for a public-site
- * setting (`site.*`), `integrations.view` or `ai_models.view` for an
- * entry those pages change, else `settings.view`.
+ * The view powers of a setting, any one of which lets it be exported
+ * (D-578): a public-site setting (`site.*`) with `settings.view` or
+ * `features.view`, as its history opens with either (D-577, D-578);
+ * `integrations.view` or `ai_models.view` for an entry those pages
+ * change; else `settings.view`.
  */
-export function settingViewPower(entry: SettingEntry): StaffAbility {
-  if (entry.key.startsWith('site.')) return 'features.view'
+export function settingViewPowers(entry: SettingEntry): StaffAbility[] {
+  if (entry.key.startsWith('site.')) return ['settings.view', 'features.view']
   const prefix = entry.changeBy.staff?.split('.')[0]
   const own = OWN_VIEW_GROUPS.find((group) => group === prefix)
   const power = own ? `${own}.view` : 'settings.view'
-  return isStaffAbility(power) ? power : 'settings.view'
+  return [isStaffAbility(power) ? power : 'settings.view']
 }
 
 function mayView(staff: StaffUser, power: StaffAbility) {
   return hasRole(staff, 'owner') || staffCan(staff, power)
+}
+
+function mayViewAny(staff: StaffUser, powers: StaffAbility[]) {
+  return powers.some((power) => mayView(staff, power))
 }
 
 function codeOf(row: StoredRow) {
@@ -773,6 +781,12 @@ async function storedTargets(
         KIND_ORDER[a.target_kind] - KIND_ORDER[b.target_kind] ||
         (featureCodeOf(a) ?? '').localeCompare(featureCodeOf(b) ?? '')
     )
+}
+
+/** The Peran cell a role-power key names (an owner cell too, for its skipped line), or null. */
+function rolePowerOfKey(key: string): { role: StaffRole; ability: StaffAbility } | null {
+  const cell = parseRolePowerKey(key)
+  return cell ? { role: cell.role, ability: cell.ability } : null
 }
 
 /** The view power of a role power (D-578). */
@@ -1138,7 +1152,14 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
   const skip = (item: AnyPackageItem, reason: SkipReason) =>
     skipped.push(
       isRolePowerPackageItem(item)
-        ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason, subject: 'role_power' }
+        ? {
+            key: item.key,
+            scopeCode: null,
+            scopeLevel: 'global',
+            reason,
+            subject: 'role_power',
+            rolePower: rolePowerOfKey(item.key),
+          }
         : isFeaturePackageItem(item)
           ? {
               key: item.key,
@@ -1273,7 +1294,13 @@ export async function importNotice(
   const fileCreatedAt = row.summary?.file_created_at
   return {
     packageId,
-    skipped: Array.isArray(row.summary?.skipped) ? row.summary.skipped : [],
+    skipped: Array.isArray(row.summary?.skipped)
+      ? row.summary.skipped.map((item) =>
+          item.subject === 'role_power' && item.rolePower === undefined
+            ? { ...item, rolePower: rolePowerOfKey(item.key) }
+            : item
+        )
+      : [],
     createdAt:
       typeof fileCreatedAt === 'string' && !Number.isNaN(Date.parse(fileCreatedAt))
         ? new Date(fileCreatedAt).toISOString()

@@ -24,8 +24,10 @@ import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
  * transaction. The guards:
  *
  * - nobody changes their own roles, scope or account status;
- * - only an owner (`staff.manage_high`) grants or removes `owner` or
- *   `admin`, or changes the roles or status of someone who holds one;
+ * - only `staff.manage_high` grants or removes a high role, or changes
+ *   the roles or status of someone who holds one;
+ * - only Pemilik grants or removes `owner`, whatever the matrix says
+ *   (D-579);
  * - the last active owner cannot lose the role or be disabled.
  */
 
@@ -56,9 +58,15 @@ function refuseSelf(actor: StaffUser, target: StaffUser) {
 
 /**
  * Changing anything about `target` that touches a high role, or any
- * account that holds one, needs `staff.manage_high`.
+ * account that holds one, needs `staff.manage_high`. Granting or
+ * removing `owner` needs the actor to be Pemilik in code: an edited
+ * matrix may hand `staff.manage_high` to another role, never the
+ * power to make a Pemilik (D-579).
  */
 function refuseHigh(actor: StaffUser, target: StaffUser, role?: StaffRole) {
+  if (role === 'owner' && !hasRole(actor, 'owner')) {
+    throw new StaffChangeRefusedException('high_role')
+  }
   if (staffCan(actor, 'staff.manage_high')) return
   const touchesHigh =
     (role !== undefined && HIGH_ROLES.includes(role)) ||
@@ -225,6 +233,9 @@ export async function createStaff(
 ) {
   refuseWithoutManage(actor)
   if (HIGH_ROLES.includes(input.role) && !staffCan(actor, 'staff.manage_high')) {
+    throw new StaffChangeRefusedException('high_role')
+  }
+  if (input.role === 'owner' && !hasRole(actor, 'owner')) {
     throw new StaffChangeRefusedException('high_role')
   }
   const { staff, link } = await db.transaction(async (trx) => {

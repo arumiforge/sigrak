@@ -17,6 +17,14 @@ import { isStaffRole } from './roles.js'
  * When the database cannot be read the last loaded matrix stays (the
  * code matrix before any load succeeded) and a warning is logged; the
  * next check tries again.
+ *
+ * Outside a request (a queue job, a scheduled task, an ace command) no
+ * middleware refreshes the matrix: code there that checks staff powers
+ * (`staffCan`, `roleHas`, `grantsFor`, `kindsForRole`, ...) must call
+ * `powerMatrix.check()` first (D-579), or go through `loadStaffAccess`,
+ * which checks before it loads the roles. Today the only such path is
+ * `applyScheduledChanges` (app/configuration/changes.ts), which loads
+ * every approver and proposer with `loadStaffAccess`.
  */
 
 const STAMP_KEY = 'powers'

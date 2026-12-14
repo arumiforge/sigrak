@@ -16,6 +16,7 @@ import {
   type MatrixCell,
   type RoleColumn,
 } from '~/components/configuration/access_draft'
+import { historyHref } from '~/components/configuration/feature_draft'
 import { Icon } from '~/components/icon'
 import { ConfirmDialog } from '~/components/patterns/confirm_dialog'
 import { PageHeader } from '~/components/patterns/page_header'
@@ -128,13 +129,21 @@ export default function ConsoleAccessMatrix({
           </span>
         }
         actions={
-          editing && differsFromDefault > 0 ? (
-            <ResetToDefault
-              differs={differsFromDefault}
-              hasDraft={changes.length > 0}
-              disabled={sending}
-            />
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="ghost">
+              <Link href={historyHref(null, 'role_power')} data-testid="matrix-history">
+                <Icon name="activity" size={16} />
+                {t('console.access_matrix.history_link')}
+              </Link>
+            </Button>
+            {editing && differsFromDefault > 0 && (
+              <ResetToDefault
+                differs={differsFromDefault}
+                hasDraft={changes.length > 0}
+                disabled={sending}
+              />
+            )}
+          </div>
         }
       />
 

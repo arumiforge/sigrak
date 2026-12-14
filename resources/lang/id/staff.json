@@ -503,7 +503,7 @@
   },
   "errors": {
     "self": "Peran dan status akun Anda sendiri hanya bisa diubah oleh admin lain.",
-    "last_owner": "Ini Pemilik terakhir yang aktif dengan 2FA. Tambahkan Pemilik lain dan minta ia memasang 2FA dulu.",
+    "last_owner": "Harus tetap ada satu Pemilik aktif yang memakai verifikasi dua langkah. Tambahkan dulu Pemilik lain yang sudah memakainya.",
     "high_role": "Hanya Pemilik yang bisa memberi, mencabut, atau mengubah peran Pemilik dan Admin.",
     "email_taken": "Email ini sudah dipakai akun staf lain.",
     "role_held": "Staf ini sudah punya peran itu."

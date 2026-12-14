@@ -126,6 +126,53 @@ export async function rolePowerVersionOf(
   return { version: Number(history?.version ?? 0), row: null }
 }
 
+/**
+ * `rolePowerVersionOf` for many cells at once (Ringkasan, Persetujuan
+ * and package checks): one query for the rows and one for the history
+ * maxima of the cells without a row, keyed by `<role>:<ability>`. Not
+ * locked; the apply path keeps the per-cell `forUpdate` read.
+ */
+export async function rolePowerVersionsOf(
+  client: QueryClientContract,
+  cells: { role: StaffRole; ability: StaffAbility }[]
+): Promise<Map<string, { version: number; row: StoredCell | null }>> {
+  const keys = [...new Set(cells.map((cell) => rolePowerKey(cell.role, cell.ability)))]
+  const out = new Map<string, { version: number; row: StoredCell | null }>()
+  if (keys.length === 0) return out
+  const roles = [...new Set(cells.map((cell) => cell.role))]
+  const abilities = [...new Set(cells.map((cell) => cell.ability))]
+  const rows = (await client
+    .from('role_powers')
+    .whereIn('role', roles)
+    .whereIn('ability', abilities)
+    .select('role', 'ability', 'granted', 'version')) as (StoredCell & {
+    role: string
+    ability: string
+  })[]
+  for (const row of rows) {
+    const key = rolePowerKey(row.role, row.ability)
+    if (!keys.includes(key)) continue
+    out.set(key, {
+      version: Number(row.version),
+      row: { granted: row.granted, version: Number(row.version) },
+    })
+  }
+  const missing = keys.filter((key) => !out.has(key))
+  if (missing.length > 0) {
+    const history = (await client
+      .from('config_versions')
+      .where('subject_kind', 'role_power')
+      .whereIn('subject_key', missing)
+      .where('level', 'global')
+      .groupBy('subject_key')
+      .select('subject_key')
+      .max('version as version')) as { subject_key: string; version: number | null }[]
+    const maxima = new Map(history.map((row) => [row.subject_key, Number(row.version ?? 0)]))
+    for (const key of missing) out.set(key, { version: maxima.get(key) ?? 0, row: null })
+  }
+  return out
+}
+
 /** Whether a cell is granted: its row, else the code default. */
 export function rolePowerValueOf(role: StaffRole, ability: StaffAbility, row: StoredCell | null) {
   return row ? row.granted : defaultHas(role, ability)

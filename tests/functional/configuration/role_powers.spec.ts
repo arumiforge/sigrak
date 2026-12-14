@@ -6,7 +6,6 @@ import { STAFF_READ_ROLE, TENANT_CONNECTION } from '#tenancy/database_roles'
 import { SchoolContext } from '#tenancy/school_context'
 import { staffTransaction } from '#tenancy/tenant_transaction'
 import { STAFF_ABILITIES } from '#staff/abilities'
-import { POWERS } from '#staff/powers'
 import { STAFF_ROLES } from '#staff/roles'
 import {
   MATRIX_ROLES,
@@ -16,8 +15,8 @@ import {
 
 /**
  * The `role_powers` table (RS-74 part c, D-578, configuration-model
- * §13, §16, §17): the starting matrix seeded from a literal snapshot
- * equal to `POWERS`, no owner column, the `powers` stamp, and the walls
+ * §13, §16, §17): the starting matrix seeded from a frozen literal
+ * snapshot, no owner column, the `powers` stamp, and the walls
  * (schools see nothing, staff write, read-only staff read).
  */
 
@@ -54,21 +53,27 @@ async function writeRaw(role: string, ability: string, granted = true) {
 test.group('Configuration | role powers table', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
 
-  test('the seed snapshot is the code matrix for every role but owner', ({ assert }) => {
-    assert.deepEqual(
-      [...MATRIX_ROLES].sort(),
-      STAFF_ROLES.filter((role) => role !== 'owner').sort()
-    )
-    assert.deepEqual([...ROLE_POWER_SEED.abilities].sort(), [...STAFF_ABILITIES].sort())
+  test('the seed snapshot stays a frozen starting matrix without owner', ({ assert }) => {
+    // The seed is applied and forward-only (D-085): this test never asks
+    // for it to follow POWERS. Later changes to a seeded cell go through a
+    // forward migration or an usulan (D-579, app/staff/powers.ts).
+    assert.lengthOf(MATRIX_ROLES, 11)
+    assert.notInclude(MATRIX_ROLES as readonly string[], 'owner')
+    assert.notProperty(ROLE_POWER_SEED.granted, 'owner')
     for (const role of MATRIX_ROLES) {
-      assert.deepEqual(
-        [...ROLE_POWER_SEED.granted[role]].sort(),
-        [...POWERS[role]].sort(),
-        `granted cells of ${role}`
-      )
+      assert.include(STAFF_ROLES as readonly string[], role, `${role} is a staff role`)
+    }
+    assert.equal(new Set(ROLE_POWER_SEED.abilities).size, ROLE_POWER_SEED.abilities.length)
+    for (const ability of ROLE_POWER_SEED.abilities) {
+      assert.include(STAFF_ABILITIES as readonly string[], ability, `${ability} is known today`)
+    }
+    for (const role of MATRIX_ROLES) {
       for (const ability of ROLE_POWER_SEED.granted[role]) {
-        assert.include(ROLE_POWER_SEED.abilities, ability, `${role}: ${ability} is a known ability`)
+        assert.include(ROLE_POWER_SEED.abilities, ability, `${role}: ${ability} is seeded`)
       }
+      // Frozen safety facts of the starting matrix (D-578, D-579).
+      assert.include(ROLE_POWER_SEED.granted[role], 'access.view', `${role} sees Peran`)
+      assert.notInclude(ROLE_POWER_SEED.granted[role], 'staff.manage_high', `${role}`)
     }
   })
 

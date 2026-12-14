@@ -26,6 +26,7 @@ import {
   rolePowerStructuralRefusal,
   rolePowerValueOf,
   rolePowerVersionOf,
+  rolePowerVersionsOf,
   writeRolePower,
   type RolePowerChangeInput,
 } from './role_powers.js'
@@ -819,9 +820,11 @@ async function featureSummaryItem(
  */
 async function rolePowerSummaryItem(
   client: QueryClientContract,
-  input: RolePowerChangeInput
+  input: RolePowerChangeInput,
+  states?: Map<string, { version: number; row: { granted: boolean; version: number } | null }>
 ): Promise<SummaryItem> {
-  const { version, row } = await rolePowerVersionOf(client, input.role, input.ability)
+  const { version, row } =
+    states?.get(input.key) ?? (await rolePowerVersionOf(client, input.role, input.ability))
   const current = rolePowerValueOf(input.role, input.ability, row)
   return {
     key: input.key,
@@ -898,10 +901,11 @@ export async function summarize(
       client,
       inputs.filter(isFeatureInput).map((input) => input.target)
     )
+    const cells = await rolePowerVersionsOf(client, inputs.filter(isRolePowerInput))
     for (const [index, input] of inputs.entries()) {
       const entry = entries[index]
       if (isRolePowerInput(input)) {
-        list.push(await rolePowerSummaryItem(client, input))
+        list.push(await rolePowerSummaryItem(client, input, cells))
         continue
       }
       if (isFeatureInput(input) || !entry) {
@@ -1021,19 +1025,32 @@ export async function packageItemRefusals(
     }
   }
   await staffTransaction(async (client) => {
+    const passedCells = passed
+      .map((index) => inputs[index])
+      .filter((input): input is RolePowerChangeInput => isRolePowerInput(input))
+    const cells = await rolePowerVersionsOf(client, passedCells)
+    const openCells = new Set(
+      passedCells.length === 0
+        ? []
+        : (
+            (await client
+              .from('setting_change_items')
+              .where({ subject_kind: 'role_power', is_open: true })
+              .whereIn(
+                'subject_key',
+                passedCells.map((input) => input.key)
+              )
+              .select('subject_key')) as { subject_key: string }[]
+          ).map((row) => row.subject_key)
+    )
     for (const index of passed) {
       const input = inputs[index]
       if (isRolePowerInput(input)) {
-        const open = await client
-          .from('setting_change_items')
-          .where({ subject_kind: 'role_power', subject_key: input.key, is_open: true })
-          .select('id')
-          .first()
-        if (open) {
+        if (openCells.has(input.key)) {
           out[index] = 'already_open'
           continue
         }
-        const summary = await rolePowerSummaryItem(client, input)
+        const summary = await rolePowerSummaryItem(client, input, cells)
         if (summary.unchanged) out[index] = 'no_change'
         continue
       }
@@ -2588,6 +2605,17 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       return parsed ? [parsed.target] : []
     })
   )
+  // Open role-power cells: rows and history maxima read once for the list.
+  const cellNow = await rolePowerVersionsOf(
+    client,
+    items.flatMap((item) => {
+      const parsed =
+        item.subject_kind === 'role_power' && item.is_open
+          ? parseRolePowerKey(item.subject_key)
+          : null
+      return parsed ? [parsed] : []
+    })
+  )
   const views: RequestView[] = []
   for (const request of requests) {
     const layer = layers.find((row) => Number(row.id) === Number(request.layer_proposal_id))
@@ -2597,9 +2625,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       if (item.subject_kind === 'role_power') {
         const parsed = parseRolePowerKey(item.subject_key)
         if (!parsed) continue
-        const now = item.is_open
-          ? await rolePowerVersionOf(client, parsed.role, parsed.ability)
-          : null
+        const now = item.is_open ? (cellNow.get(item.subject_key) ?? null) : null
         list.push({
           key: item.subject_key,
           target: { level: 'global' },

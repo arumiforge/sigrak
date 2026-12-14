@@ -449,14 +449,90 @@ test.group('Configuration | role powers, packages', (group) => {
     const imported = await importPackage(admin, Buffer.from(JSON.stringify(signed)))
     assert.deepEqual(imported.inputs, [cell('finance', 'staff.view', true)])
     assert.deepEqual(
-      imported.skipped.map((item) => [item.key, item.reason, item.subject]),
+      imported.skipped.map((item) => [item.key, item.reason, item.subject, item.rolePower]),
       [
-        ['finance:nothing.here', 'unknown_key', 'role_power'],
-        ['owner:schools.view', 'no_right', 'role_power'],
-        ['support:reports.view', 'no_right', 'role_power'],
-        ['finance:access.view', 'invalid_value', 'role_power'],
+        ['finance:nothing.here', 'unknown_key', 'role_power', null],
+        ['owner:schools.view', 'no_right', 'role_power', { role: 'owner', ability: 'schools.view' }],
+        [
+          'support:reports.view',
+          'no_right',
+          'role_power',
+          { role: 'support', ability: 'reports.view' },
+        ],
+        [
+          'finance:access.view',
+          'invalid_value',
+          'role_power',
+          { role: 'finance', ability: 'access.view' },
+        ],
       ]
     )
+  })
+
+  test('export lists each entry only with its own view power', async ({ assert, cleanup }) => {
+    const PLAIN: SettingEntry = {
+      key: 'test_only.export_view_flag',
+      type: { kind: 'boolean' },
+      default: false,
+      levels: ['global'],
+      lockable: false,
+      changeBy: { staff: 'settings.manage' },
+      ownerOnly: false,
+      schoolApproval: 'none',
+      preview: 'none',
+      group: 'settings',
+    }
+    cleanup(registerTestEntry(PLAIN))
+    for (const key of [PLAIN.key, 'site.links']) {
+      await db
+        .connection('owner')
+        .table('setting_values')
+        .insert({
+          key,
+          level: 'global',
+          value: JSON.stringify(key === PLAIN.key ? true : {}),
+          locked: false,
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+    }
+    // Engineer gets the export power through the matrix, but neither
+    // Peran (access.view) nor settings.view nor features.view.
+    await writeCell('engineer', 'config_packages.export', true, 2)
+    await writeCell('engineer', 'access.view', false, 2)
+    await writeCell('finance', 'staff.view', true, 2)
+    await powerMatrix.check()
+    const engineer = await freshStaff(await createStaff(['engineer']))
+    const listed = async () =>
+      (await exportableValues(engineer)).map((row) => `${row.subject}:${row.key}`).sort()
+
+    assert.isTrue(staffCan(engineer, 'config_packages.export'))
+    assert.deepEqual(await listed(), [])
+
+    // site.* travels with features.view ...
+    await writeCell('engineer', 'features.view', true, 2)
+    await powerMatrix.check()
+    assert.deepEqual(await listed(), ['setting:site.links'])
+
+    // ... or with settings.view, which also opens the plain settings.
+    await db
+      .connection('owner')
+      .from('role_powers')
+      .where({ role: 'engineer', ability: 'features.view' })
+      .delete()
+    await writeCell('engineer', 'settings.view', true, 2)
+    await powerMatrix.check()
+    assert.deepEqual(await listed(), ['setting:site.links', `setting:${PLAIN.key}`].sort())
+
+    // Peran's view power brings the role-power cells.
+    await db
+      .connection('owner')
+      .from('role_powers')
+      .where({ role: 'engineer', ability: 'access.view' })
+      .delete()
+    await powerMatrix.check()
+    const all = await listed()
+    assert.includeMembers(all, ['role_power:finance:staff.view'])
   })
 
   test('a malformed role-power item refuses the file', async ({ assert }) => {
@@ -574,6 +650,15 @@ test.group('Staff | Peran page', (group) => {
       pendingValue: false,
     })
     assert.isFalse(row('payments.record').cells.owner.granted)
+  })
+
+  test('an area-limited access.manage sees the page read-only', async ({ client, assert }) => {
+    const { regency } = await testRegions()
+    const admin = await createStaff(['admin'], { regionIds: [regency.id] })
+    const session = await signIn(client, 'admin', admin.email)
+    const props = (await inertiaPage(client, session, PAGE)).inertiaProps as any
+    assert.deepEqual(props.can, { manage: false, owner: false })
+    assert.isTrue(props.roles.every((column: { editable: boolean }) => !column.editable))
   })
 
   test('POST /peran opens the Ringkasan; a forged cell is refused there', async ({

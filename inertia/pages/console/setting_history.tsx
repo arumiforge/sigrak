@@ -83,6 +83,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const when = useFormatWhen()
   const itemLabel = useItemLabel()
   const targetText = useTargetText()
+  // The Peran list (`subject=role_power`) reads about roles and keeps its subject in the filter.
+  const powerList = subject === 'role_power'
   const percent = (value: SettingValue | null) =>
     t('configuration.value.percent', { count: formatNumber(value as number) })
 
@@ -135,7 +137,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const columns: DataColumn<Version>[] = [
     {
       id: 'setting',
-      header: t('configuration.history.setting'),
+      header: t(powerList ? 'configuration.history.power' : 'configuration.history.setting'),
       primary: true,
       cell: (version) => (
         <span className="break-words">
@@ -253,8 +255,14 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
     <>
       <PageHeader
         title={t('configuration.history.title')}
-        description={t('configuration.history.intro')}
-        back={{ href: '/persetujuan', label: t('configuration.approvals.title') }}
+        description={t(
+          powerList ? 'configuration.history.power_intro' : 'configuration.history.intro'
+        )}
+        back={
+          powerList
+            ? { href: '/peran', label: t('nav.console.access') }
+            : { href: '/persetujuan', label: t('configuration.approvals.title') }
+        }
       />
 
       {keys.length > 1 || key ? (
@@ -263,7 +271,12 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
           method="get"
           className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4 shadow-xs"
         >
-          <FormField label={t('configuration.history.filter_key')} className="min-w-60 flex-1">
+          <FormField
+            label={t(
+              powerList ? 'configuration.history.filter_power' : 'configuration.history.filter_key'
+            )}
+            className="min-w-60 flex-1"
+          >
             {(field) => (
               <select
                 {...field}
@@ -273,7 +286,13 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
                 className={controlClass}
                 data-testid="history-key"
               >
-                <option value="">{t('configuration.history.all_keys')}</option>
+                <option value="">
+                  {t(
+                    powerList
+                      ? 'configuration.history.all_powers'
+                      : 'configuration.history.all_keys'
+                  )}
+                </option>
                 {keys.map((option) => (
                   <option key={option} value={option}>
                     {itemLabel(option, subjectOfKey(option))}
@@ -282,8 +301,13 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               </select>
             )}
           </FormField>
-          {selectedKey && subjectOfKey(selectedKey) !== 'setting' && (
-            <input type="hidden" name="subject" value={subjectOfKey(selectedKey)} />
+          {powerList ? (
+            <input type="hidden" name="subject" value="role_power" />
+          ) : (
+            selectedKey &&
+            subjectOfKey(selectedKey) !== 'setting' && (
+              <input type="hidden" name="subject" value={subjectOfKey(selectedKey)} />
+            )
           )}
           <Button type="submit">{t('configuration.history.filter_apply')}</Button>
         </Form>
@@ -293,7 +317,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
         rows={versions}
         columns={columns}
         getRowId={(version) => String(version.id)}
-        caption={t('configuration.history.caption')}
+        caption={t(
+          powerList ? 'configuration.history.power_caption' : 'configuration.history.caption'
+        )}
         empty={<EmptyState icon="activity" description={t('configuration.history.empty')} />}
       />
 
@@ -346,8 +372,9 @@ function RestoreButton({
           variant={variant}
           disabled={processing}
           data-testid={testId}
+          className="h-auto min-h-8 max-w-full justify-start py-1.5 text-left whitespace-normal"
         >
-          <Icon name="undo" size={16} />
+          <Icon name="undo" size={16} className="shrink-0" />
           {label}
         </Button>
       )}

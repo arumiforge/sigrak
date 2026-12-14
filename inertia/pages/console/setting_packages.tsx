@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { Form, Link, router } from '@inertiajs/react'
 import { RequestStatusChip } from '~/components/configuration/change_list'
-import { useScopeText, useSettingName } from '~/components/configuration/package_parts'
+import type { FeatureTarget, RolePower } from '~/components/configuration/change_list'
+import {
+  PACKAGE_SUBJECTS,
+  usePackageItemName,
+  usePackageScope,
+  usePackageValueText,
+  type PackageSubject,
+} from '~/components/configuration/package_parts'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -19,7 +26,11 @@ import { cn } from '~/lib/utils'
 
 type Level = 'global' | 'province' | 'regency' | 'district' | 'school'
 
-/** A stored value that may travel (D-575): Global, Wilayah or school, with its lock. */
+/**
+ * A stored value that may travel (D-575): a setting at Global, Wilayah or
+ * school with its lock, a switch target (D-577) or a Peran cell that
+ * differs from the code matrix (D-578).
+ */
 type Exportable = {
   id: string
   key: string
@@ -29,6 +40,11 @@ type Exportable = {
   scopeCode: string | null
   valuePreview: string
   locked: boolean
+  subject?: PackageSubject
+  /** A switch target; null otherwise. */
+  featureTarget?: FeatureTarget | null
+  /** A Peran cell; null otherwise. */
+  rolePower?: RolePower | null
 }
 
 /** One row of `setting_packages`, newest first. */
@@ -171,8 +187,9 @@ function ExportSection({
   rows: Exportable[]
 }) {
   const t = useT()
-  const settingName = useSettingName()
-  const scopeText = useScopeText()
+  const itemName = usePackageItemName()
+  const packageScope = usePackageScope()
+  const valueText = usePackageValueText()
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -189,6 +206,12 @@ function ExportSection({
       return next
     })
   const toggleAll = () => setSelected(all ? new Set() : new Set(rows.map((row) => row.id)))
+  // Settings, switches and role powers each under their own heading once more than one kind is listed.
+  const groups = PACKAGE_SUBJECTS.map((group) => ({
+    ...group,
+    rows: rows.filter((row) => (row.subject ?? 'setting') === group.subject),
+  })).filter((group) => group.rows.length > 0)
+  const showHeadings = groups.length > 1
 
   async function download() {
     if (chosen.length === 0 || busy) return
@@ -227,7 +250,13 @@ function ExportSection({
   }
 
   const scopeCell = (row: Exportable) => {
-    const text = scopeText(row.scopeLevel, row.scopeName, row.scopeCode)
+    const text = packageScope(
+      row.subject ?? 'setting',
+      row.scopeLevel,
+      row.scopeName,
+      row.scopeCode,
+      row.featureTarget
+    )
     return (
       <>
         <span className="block break-words">{text.scope}</span>
@@ -240,7 +269,7 @@ function ExportSection({
   const valueCell = (row: Exportable) => (
     <span className="flex flex-wrap items-center gap-2">
       <span className="max-w-full rounded-md border bg-muted px-2 py-0.5 break-words">
-        {row.valuePreview}
+        {valueText(row.valuePreview, row.subject)}
       </span>
       {row.locked && (
         <Badge variant="outline" title={t('setting_packages.export.locked_help')}>
@@ -278,7 +307,7 @@ function ExportSection({
                 <span className="sr-only">{t('setting_packages.export.select_column')}</span>
               </th>
               <th scope="col" className="px-3 py-2">
-                {t('setting_packages.export.setting')}
+                {t('setting_packages.export.item')}
               </th>
               <th scope="col" className="px-3 py-2">
                 {t('setting_packages.export.scope')}
@@ -288,68 +317,102 @@ function ExportSection({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y">
-            {rows.map((row) => {
-              const checked = selected.has(row.id)
-              return (
-                <tr
-                  key={row.id}
-                  className={cn('align-top transition-colors', checked && 'bg-primary/5')}
-                  data-testid={`package-row-${row.id}`}
-                >
-                  <td className="px-3 py-3">
-                    <Checkbox
-                      id={`package-${row.id}`}
-                      checked={checked}
-                      onCheckedChange={() => toggle(row.id)}
-                    />
-                  </td>
-                  <td className="px-3 py-3">
-                    <label htmlFor={`package-${row.id}`} className="font-semibold break-words">
-                      {settingName(row.key)}
-                    </label>
-                  </td>
-                  <td className="px-3 py-3">{scopeCell(row)}</td>
-                  <td className="px-3 py-3">{valueCell(row)}</td>
+          {groups.map((group) => (
+            <tbody
+              key={group.subject}
+              className="divide-y border-t first:border-t-0"
+              data-testid={`package-group-${group.subject}`}
+            >
+              {showHeadings && (
+                <tr className="bg-muted/30">
+                  <th
+                    scope="colgroup"
+                    colSpan={4}
+                    className="px-3 py-2 text-left text-sm font-semibold text-foreground"
+                  >
+                    {t(group.headingKey)}
+                  </th>
                 </tr>
-              )
-            })}
-          </tbody>
+              )}
+              {group.rows.map((row) => {
+                const checked = selected.has(row.id)
+                return (
+                  <tr
+                    key={row.id}
+                    className={cn('align-top transition-colors', checked && 'bg-primary/5')}
+                    data-testid={`package-row-${row.id}`}
+                  >
+                    <td className="px-3 py-3">
+                      <Checkbox
+                        id={`package-${row.id}`}
+                        checked={checked}
+                        onCheckedChange={() => toggle(row.id)}
+                      />
+                    </td>
+                    <td className="px-3 py-3">
+                      <label htmlFor={`package-${row.id}`} className="font-semibold break-words">
+                        {itemName(row.key, row.subject, row.rolePower)}
+                      </label>
+                    </td>
+                    <td className="px-3 py-3">{scopeCell(row)}</td>
+                    <td className="px-3 py-3">{valueCell(row)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          ))}
         </table>
       </div>
 
-      {/* Phone: cards. */}
-      <ul
-        className="flex flex-col gap-3 sm:hidden"
-        aria-label={t('setting_packages.export.caption')}
-      >
-        {rows.map((row) => {
-          const checked = selected.has(row.id)
+      {/* Phone: cards, grouped like the table. */}
+      <div className="flex flex-col gap-5 sm:hidden">
+        {groups.map((group) => {
+          const heading = `package-card-group-${group.subject}`
           return (
-            <li
-              key={row.id}
-              className={cn(
-                'flex gap-3 rounded-xl border bg-card p-4 shadow-xs transition-colors',
-                checked && 'border-primary/60 bg-primary/5'
+            <section key={group.subject} aria-labelledby={showHeadings ? heading : undefined}>
+              {showHeadings && (
+                <h3 id={heading} className="mb-2 text-sm font-semibold text-foreground">
+                  {t(group.headingKey)}
+                </h3>
               )}
-            >
-              <Checkbox
-                id={`package-card-${row.id}`}
-                checked={checked}
-                onCheckedChange={() => toggle(row.id)}
-                className="mt-0.5"
-              />
-              <div className="min-w-0 flex-1 space-y-2 text-sm">
-                <label htmlFor={`package-card-${row.id}`} className="block font-bold break-words">
-                  {settingName(row.key)}
-                </label>
-                <div>{scopeCell(row)}</div>
-                <div>{valueCell(row)}</div>
-              </div>
-            </li>
+              <ul
+                className="flex flex-col gap-3"
+                aria-label={showHeadings ? undefined : t('setting_packages.export.caption')}
+              >
+                {group.rows.map((row) => {
+                  const checked = selected.has(row.id)
+                  return (
+                    <li
+                      key={row.id}
+                      className={cn(
+                        'flex gap-3 rounded-xl border bg-card p-4 shadow-xs transition-colors',
+                        checked && 'border-primary/60 bg-primary/5'
+                      )}
+                    >
+                      <Checkbox
+                        id={`package-card-${row.id}`}
+                        checked={checked}
+                        onCheckedChange={() => toggle(row.id)}
+                        className="mt-0.5"
+                      />
+                      <div className="min-w-0 flex-1 space-y-2 text-sm">
+                        <label
+                          htmlFor={`package-card-${row.id}`}
+                          className="block font-bold break-words"
+                        >
+                          {itemName(row.key, row.subject, row.rolePower)}
+                        </label>
+                        <div>{scopeCell(row)}</div>
+                        <div>{valueCell(row)}</div>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           )
         })}
-      </ul>
+      </div>
 
       {failed && (
         <Alert variant="destructive" role="alert" className="mt-4">

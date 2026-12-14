@@ -318,6 +318,7 @@
   "access_matrix": {
     "intro": "Apa yang boleh dilakukan tiap peran. Setiap perubahan ditinjau dulu di ringkasan. Usulan dari staf selain Pemilik berlaku setelah Pemilik menyetujuinya.",
     "caption": "Wewenang tiap peran",
+    "history_link": "Lihat riwayat perubahan",
     "ability": "Wewenang",
     "cell_label": "{role}: {ability}",
     "differs_count": "{count} wewenang berbeda dari matriks awal",
