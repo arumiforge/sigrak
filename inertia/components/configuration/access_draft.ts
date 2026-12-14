@@ -46,6 +46,20 @@ export type AccessDraft = Record<string, boolean>
 
 export type AccessChange = { role: string; ability: string; granted: boolean }
 
+/** A role power change item's cell (`subject: 'role_power'`, key `<role>:<ability>`). */
+export type RolePower = { role: string; ability: string }
+
+/**
+ * The cell of a role power item: the `rolePower` the server sent, else
+ * parsed from the key `<role>:<ability>`; null for a key of another shape.
+ */
+export function rolePowerOf(key: string, rolePower?: RolePower | null): RolePower | null {
+  if (rolePower) return rolePower
+  const at = key.indexOf(':')
+  if (at <= 0 || at === key.length - 1) return null
+  return { role: key.slice(0, at), ability: key.slice(at + 1) }
+}
+
 /** "admin:schools.manage". */
 export function cellId(role: string, ability: string): string {
   return `${role}:${ability}`

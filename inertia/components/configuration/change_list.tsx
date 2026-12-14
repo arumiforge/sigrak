@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
+import { rolePowerOf, type RolePower } from '~/components/configuration/access_draft'
 import { Icon } from '~/components/icon'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
@@ -23,16 +24,7 @@ export type Target =
 /** What an item changes: a setting, a feature switch (D-576) or a Peran cell (D-578). */
 export type ItemSubject = 'setting' | 'feature' | 'role_power'
 
-/** A role power item's cell (`subject: 'role_power'`, key `<role>:<ability>`). */
-export type RolePower = { role: string; ability: string }
-
-/** The cell of a role power item: the sent `rolePower`, else parsed from `<role>:<ability>`. */
-export function rolePowerOf(key: string, rolePower?: RolePower | null): RolePower | null {
-  if (rolePower) return rolePower
-  const at = key.indexOf(':')
-  if (at <= 0 || at === key.length - 1) return null
-  return { role: key.slice(0, at), ability: key.slice(at + 1) }
-}
+export type { RolePower } from '~/components/configuration/access_draft'
 
 /**
  * A switch item's target as the controllers send it: `ref` is the plan

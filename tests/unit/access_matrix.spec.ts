@@ -33,6 +33,19 @@ const draftModule = (await import(
   heldBy: (role: string, groups: Group[]) => Group[]
   heldCount: (role: string, groups: Group[]) => number
   lockNoteOf: (roles: Column[], owner: boolean) => 'staff' | 'owner' | null
+  rolePowerOf: (
+    key: string,
+    rolePower?: { role: string; ability: string } | null
+  ) => { role: string; ability: string } | null
+}
+const featureDraft = (await import(
+  `../../inertia/${'components/configuration/feature_draft.ts'}`
+)) as {
+  historyHref: (
+    key: string | null,
+    subject?: 'setting' | 'feature' | 'role_power',
+    page?: number
+  ) => string
 }
 
 const cell = (granted: boolean, over: Partial<Cell> = {}): Cell => ({
@@ -162,6 +175,33 @@ test.group('Peran | phone view and notes', () => {
         roles.map((column) => ({ ...column, lockReason: null })),
         false
       )
+    )
+  })
+})
+
+test.group('Peran | role power items', () => {
+  test('an item names its cell from rolePower, else from the key', ({ assert }) => {
+    assert.deepEqual(draftModule.rolePowerOf('admin:schools.manage'), {
+      role: 'admin',
+      ability: 'schools.manage',
+    })
+    assert.deepEqual(
+      draftModule.rolePowerOf('ignored', { role: 'support', ability: 'users.view' }),
+      { role: 'support', ability: 'users.view' }
+    )
+    assert.isNull(draftModule.rolePowerOf('schools.manage'))
+    assert.isNull(draftModule.rolePowerOf(':schools.manage'))
+    assert.isNull(draftModule.rolePowerOf('admin:'))
+  })
+
+  test('Riwayat versi lists Peran versions with subject=role_power', ({ assert }) => {
+    assert.equal(
+      featureDraft.historyHref('admin:schools.manage', 'role_power'),
+      '/pengaturan/riwayat?subject=role_power&key=admin%3Aschools.manage'
+    )
+    assert.equal(
+      featureDraft.historyHref(null, 'role_power', 2),
+      '/pengaturan/riwayat?subject=role_power&page=2'
     )
   })
 })
