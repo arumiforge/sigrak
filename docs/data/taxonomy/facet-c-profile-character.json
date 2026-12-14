@@ -5,11 +5,13 @@
     "facet_name": "Profile and character",
     "title": "Taksonomi SIGRAK — Faset C: Profil dan karakter",
     "version": "TAX-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-a.md (RS-61, RS-101 interview 2026-12-14). Owner answers: the two approximate P3 → DPL links (P3.BERKEBINEKAAN-GLOBAL → DPL.02, P3.BERGOTONG-ROYONG → DPL.05) stay, marked \"perkiraan\"; DPL sub-dimensions stay unseeded; missing articles (article: null) stay as they are; Tim Validasi fills them later."
     },
     "decisions": [
       "D-353",
@@ -46,7 +48,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
@@ -87,7 +89,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
@@ -127,14 +129,14 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
         {
           "from": "P3.BERKEBINEKAAN-GLOBAL",
           "type": "approximate",
-          "note": "SIGRAK reading, not an official mapping; Tim Validasi to confirm."
+          "note": "Perkiraan: SIGRAK reading, not an official mapping; accepted by Pemilik SIGRAK on 2026-12-14 (D-547), Tim Validasi re-checks."
         }
       ],
       "key": "citizenship"
@@ -168,7 +170,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
@@ -208,7 +210,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
@@ -248,14 +250,14 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
         {
           "from": "P3.BERGOTONG-ROYONG",
           "type": "approximate",
-          "note": "SIGRAK reading, not an official mapping; Tim Validasi to confirm."
+          "note": "Perkiraan: SIGRAK reading, not an official mapping; accepted by Pemilik SIGRAK on 2026-12-14 (D-547), Tim Validasi re-checks."
         }
       ],
       "key": "collaboration"
@@ -289,7 +291,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
@@ -329,7 +331,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -364,7 +366,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -385,7 +387,7 @@
         ],
         "note": "Term of the original 12/2024 text (projek penguatan profil pelajar Pancasila); 13/2025 replaced the list with the 8 DPL in the same article."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -404,7 +406,7 @@
           7
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -423,7 +425,7 @@
           7
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -442,7 +444,7 @@
           7
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -461,7 +463,7 @@
           7
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -480,7 +482,7 @@
           7
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -499,7 +501,7 @@
           7
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -519,7 +521,7 @@
         ],
         "note": "Gerakan 7 KAIH is a kokurikuler form; the seven habits live in the catalog (D-207 label 'Tidur Cepat')."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -548,7 +550,7 @@
         ],
         "note": "Diktum KESATU: schools under the Ministry of Religious Affairs and religion teachers in general schools implement KBC; the five values are on p. 9. For SD religion teachers the fields are off by default and an admin can switch them on (D-368), which narrows Diktum KESATU."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -568,7 +570,7 @@
           9
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -588,7 +590,7 @@
           9
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -608,7 +610,7 @@
           9
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -628,7 +630,7 @@
           9
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -648,7 +650,7 @@
           9
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -671,7 +673,7 @@
           11
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -694,7 +696,7 @@
           11
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -717,7 +719,7 @@
           11
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -740,7 +742,7 @@
           11
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -763,7 +765,7 @@
           11
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -786,7 +788,7 @@
           11
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -809,7 +811,7 @@
           11
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -830,7 +832,7 @@
           24
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -851,7 +853,7 @@
           24
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -872,7 +874,7 @@
           24
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -893,7 +895,7 @@
           24
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -912,7 +914,7 @@
         "pages": null,
         "note": "Documents it requires (tata tertib, kesepakatan kelas, SOP pengaduan) are in facet H."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],

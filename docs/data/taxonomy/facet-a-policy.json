@@ -5,11 +5,13 @@
     "facet_name": "Policy",
     "title": "Taksonomi SIGRAK — Faset A: Kebijakan",
     "version": "TAX-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-a.md (RS-61, RS-101 interview 2026-12-14). Owner answers: Missing articles (article: null) stay as they are; Tim Validasi fills them later."
     },
     "decisions": [
       "D-353",
@@ -31,7 +33,7 @@
         "decision": "D-353",
         "note": "Layers L0–L6 of policy-innovation-layers.md §2."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -48,7 +50,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -65,7 +67,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -82,7 +84,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -99,7 +101,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -116,7 +118,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -133,7 +135,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -150,7 +152,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -168,7 +170,7 @@
         "decision": "D-353",
         "note": "§2.1; extends the force tags of D-203."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -185,7 +187,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -203,7 +205,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -221,7 +223,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -239,7 +241,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -257,7 +259,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -275,7 +277,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -293,7 +295,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -311,7 +313,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -329,7 +331,7 @@
         "source": "sigrak",
         "decision": "D-353"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -348,7 +350,7 @@
         "decision": "D-354",
         "note": "Kinds of policy-innovation-layers.md §6.2, plus perka and perdirjen (see README)."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -365,7 +367,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -382,7 +384,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -399,7 +401,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -416,7 +418,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -433,7 +435,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -450,7 +452,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -467,7 +469,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -484,7 +486,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -501,7 +503,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -518,7 +520,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -535,7 +537,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -552,7 +554,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -569,7 +571,7 @@
         "source": "sigrak",
         "decision": "D-354"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -588,7 +590,7 @@
         "pages": null,
         "note": "Eight standards; PP 57/2021 as amended by PP 4/2022. Article to be cited from the official copy."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -606,7 +608,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -624,7 +626,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -642,7 +644,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -660,7 +662,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -679,7 +681,7 @@
         "pages": null,
         "note": "SIGRAK has not registered the ministerial regulation for this standard; only the PP is cited."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -698,7 +700,7 @@
         "pages": null,
         "note": "SIGRAK has not registered the ministerial regulation for this standard; only the PP is cited."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -716,7 +718,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -735,7 +737,7 @@
         "pages": null,
         "note": "SIGRAK has not registered the ministerial regulation for this standard; only the PP is cited."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],

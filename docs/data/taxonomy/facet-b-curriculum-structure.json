@@ -5,11 +5,13 @@
     "facet_name": "Curriculum structure",
     "title": "Taksonomi SIGRAK — Faset B: Struktur kurikulum",
     "version": "TAX-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-a.md (RS-61, RS-101 interview 2026-12-14). Owner answers: Missing articles (article: null) stay as they are; Tim Validasi fills them later."
     },
     "decisions": [
       "D-353",
@@ -32,7 +34,7 @@
         "decision": "D-356",
         "note": "SIGRAK serves SD and MI; each has a Profil Jenjang."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -49,7 +51,7 @@
         "source": "sigrak",
         "decision": "D-356"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -67,7 +69,7 @@
         "source": "sigrak",
         "decision": "D-356"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -89,7 +91,7 @@
         ],
         "note": "Fase A–C for SD/MI: Fase A kelas I–II (huruf b), Fase B kelas III–IV (huruf c), Fase C kelas V–VI (huruf d)."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -109,7 +111,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -133,7 +135,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -154,7 +156,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -175,7 +177,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -199,7 +201,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -220,7 +222,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -241,7 +243,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -265,7 +267,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -286,7 +288,7 @@
           5
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -305,7 +307,7 @@
         "decision": "D-253",
         "note": "Two semesters per school year, as in the kalender pendidikan (D-253)."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -322,7 +324,7 @@
         "source": "sigrak",
         "decision": "D-253"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -339,7 +341,7 @@
         "source": "sigrak",
         "decision": "D-253"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -358,7 +360,7 @@
         "pages": null,
         "note": "Pasal 7 is referenced, not amended, by Permendikdasmen 13/2025."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -376,7 +378,7 @@
         "article": "Pasal 7",
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -397,7 +399,7 @@
           4
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [
@@ -428,7 +430,7 @@
           4
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -459,7 +461,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -479,7 +481,7 @@
           3
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -499,7 +501,7 @@
           3
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -519,7 +521,7 @@
           3
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -549,7 +551,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -573,7 +575,7 @@
         "source": "sigrak",
         "decision": "D-367"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -597,7 +599,7 @@
         "source": "sigrak",
         "decision": "D-367"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -625,7 +627,7 @@
         ],
         "note": "At least one kepramukaan or other kepanduan must be offered (D-210, D-216, D-452). Pramuka is on by default and may be replaced by another kepanduan, but one must stay: catalog offer_groups[key=scouting] (min 1). The rest of the list is the school's."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -658,7 +660,7 @@
           21
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -676,7 +678,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -694,7 +696,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -712,7 +714,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -751,7 +753,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -783,7 +785,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -824,7 +826,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -858,7 +860,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -880,7 +882,7 @@
         "article": null,
         "pages": null
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -899,7 +901,7 @@
         "decision": "D-363",
         "note": "Example defaults derived from official guides (D-020)."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -925,7 +927,7 @@
         "source": "sigrak",
         "decision": "D-363"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -951,7 +953,7 @@
         "source": "sigrak",
         "decision": "D-363"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -969,7 +971,7 @@
         "source": "sigrak",
         "decision": "D-363"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -997,7 +999,7 @@
         "pages": null,
         "note": "Term of the original 12/2024 text, before 13/2025. Article to be cited after P4-23."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
@@ -1015,7 +1017,7 @@
         "pages": null,
         "note": "Madrasah term before KMA 1503/2025."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": "TAX-2026-R1",
       "crosswalk": []
