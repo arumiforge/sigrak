@@ -452,7 +452,12 @@ test.group('Configuration | role powers, packages', (group) => {
       imported.skipped.map((item) => [item.key, item.reason, item.subject, item.rolePower]),
       [
         ['finance:nothing.here', 'unknown_key', 'role_power', null],
-        ['owner:schools.view', 'no_right', 'role_power', { role: 'owner', ability: 'schools.view' }],
+        [
+          'owner:schools.view',
+          'no_right',
+          'role_power',
+          { role: 'owner', ability: 'schools.view' },
+        ],
         [
           'support:reports.view',
           'no_right',
@@ -482,7 +487,10 @@ test.group('Configuration | role powers, packages', (group) => {
       preview: 'none',
       group: 'settings',
     }
-    cleanup(registerTestEntry(PLAIN))
+    const forget = registerTestEntry(PLAIN)
+    cleanup(() => {
+      forget()
+    })
     for (const key of [PLAIN.key, 'site.links']) {
       await db
         .connection('owner')
@@ -503,8 +511,10 @@ test.group('Configuration | role powers, packages', (group) => {
     await writeCell('finance', 'staff.view', true, 2)
     await powerMatrix.check()
     const engineer = await freshStaff(await createStaff(['engineer']))
-    const listed = async () =>
-      (await exportableValues(engineer)).map((row) => `${row.subject}:${row.key}`).sort()
+    const listed = async () => {
+      const rows = await exportableValues(engineer)
+      return rows.map((row) => `${row.subject}:${row.key}`).sort()
+    }
 
     assert.isTrue(staffCan(engineer, 'config_packages.export'))
     assert.deepEqual(await listed(), [])
@@ -656,7 +666,8 @@ test.group('Staff | Peran page', (group) => {
     const { regency } = await testRegions()
     const admin = await createStaff(['admin'], { regionIds: [regency.id] })
     const session = await signIn(client, 'admin', admin.email)
-    const props = (await inertiaPage(client, session, PAGE)).inertiaProps as any
+    const page = await inertiaPage(client, session, PAGE)
+    const props = page.inertiaProps as any
     assert.deepEqual(props.can, { manage: false, owner: false })
     assert.isTrue(props.roles.every((column: { editable: boolean }) => !column.editable))
   })
