@@ -1,4 +1,4 @@
-import app from '@adonisjs/core/services/app'
+import { FEATURE_ENTRIES, FEATURE_KEYS } from '../features/entries.js'
 import type { SettingEntry } from '../types.js'
 
 /**
@@ -249,19 +249,25 @@ export const businessEntries: SettingEntry[] = [
     group: 'business',
   },
   {
-    // Becomes a feature switch with targets in RS-74 (D-559).
-    key: 'features.early_access',
-    type: { kind: 'boolean' },
-    // D-498: on in production, off elsewhere, unless env says otherwise.
-    default: () => app.inProduction,
+    // D-211, D-576: which feature is core and which is an add-on (a D-158 code); a feature
+    // not listed is core. Starts from the entries' `addOn`; the plan cap reads it (§6.1).
+    key: 'features.plan_mapping',
+    type: {
+      kind: 'map',
+      key: { kind: 'enum', values: FEATURE_KEYS },
+      of: { kind: 'enum', values: ['core', ...ADD_ON_CODES] },
+    },
+    default: () =>
+      Object.fromEntries(
+        FEATURE_ENTRIES.flatMap((entry) => (entry.addOn ? [[entry.key, entry.addOn]] : []))
+      ),
     levels: ['global'],
     lockable: false,
-    changeBy: { staff: 'settings.manage' },
+    changeBy: { staff: 'features.manage' },
     ownerOnly: false,
     schoolApproval: 'none',
     preview: 'none',
     group: 'business',
-    env: 'EARLY_ACCESS',
   },
   // D-157 per school year; SMP/MTs not decided yet (D-524), so no tier value.
   priceEntry('prices.teacher', tierPrice, { sd_mi: 60_000 }),

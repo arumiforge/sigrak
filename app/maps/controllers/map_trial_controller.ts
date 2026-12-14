@@ -1,5 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import vine from '@vinejs/vine'
+import { Exception } from '@adonisjs/core/exceptions'
+import { features } from '#configuration/features/service'
 import { settings } from '#configuration/settings'
 import { RegionLookup } from '#regions/region_lookup'
 import { authorizeStaff } from '#staff/access'
@@ -12,9 +14,20 @@ import { archiveUrl, boundsOf, readTileIndex, serveArchive } from '../tile_archi
  * from PMTiles with synthetic counts per village ("data contoh") and
  * the "<5" rule. Staff with `system_health.view` only (owner, admin,
  * engineer: the technical roles); no new ability for a trial page.
+ * The Global switch `features.map_trial` (RS-74, D-576) closes the page
+ * and its tiles: off, every route answers 404.
  */
 
 const ABILITY = 'system_health.view'
+
+/** The trial page's ability, then its switch (Global only: no school context). */
+async function authorize(ctx: HttpContext) {
+  const staff = await authorizeStaff(ctx, ABILITY)
+  if (!(await features.enabled('features.map_trial'))) {
+    throw new Exception('Not found', { status: 404, code: 'E_FEATURE_OFF' })
+  }
+  return staff
+}
 
 /** Lower bounds of the colour steps after the first, per level (`maps.count_breaks`). */
 type CountBreaks = { village: number[]; district: number[]; regency: number[] }
@@ -34,7 +47,7 @@ const regionSearchValidator = vine.create({
 
 export default class MapTrialController {
   async index(ctx: HttpContext) {
-    const staff = await authorizeStaff(ctx, ABILITY)
+    const staff = await authorize(ctx)
     const view = ctx.request.qs().tampilan === 'sekolah' ? 'own' : 'shared'
     const index = await readTileIndex()
     const [firstProvince] = await provincesShown()
@@ -72,7 +85,7 @@ export default class MapTrialController {
 
   /** GET /peta-uji-coba/ubin/{file}: an archive with Range support. */
   async tiles(ctx: HttpContext) {
-    await authorizeStaff(ctx, ABILITY)
+    await authorize(ctx)
     return serveArchive(ctx, ctx.params.file)
   }
 
@@ -81,7 +94,7 @@ export default class MapTrialController {
    * region inside the provinces shown with their bounds, for the search.
    */
   async regions(ctx: HttpContext) {
-    await authorizeStaff(ctx, ABILITY)
+    await authorize(ctx)
     const { induk, cari } = await ctx.request.validateUsing(regionSearchValidator, {
       data: ctx.request.qs(),
     })

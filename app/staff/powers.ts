@@ -83,6 +83,9 @@ const admin: StaffAbility[] = [
   'forum.manage',
   'settings.view',
   'settings.manage',
+  // D-576: Pemilik and Admin keep the feature switches.
+  'features.view',
+  'features.manage',
   // D-575: setting packages go with the roles that change settings.
   'config_packages.export',
   'config_packages.import',

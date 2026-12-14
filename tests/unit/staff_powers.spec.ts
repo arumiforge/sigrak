@@ -77,6 +77,8 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'forum.manage',
     'settings.view',
     'settings.manage',
+    'features.view',
+    'features.manage',
     'config_packages.export',
     'config_packages.import',
     'community_links.manage',

@@ -2,6 +2,7 @@ import type { ApiClient } from '@japa/api-client'
 import { postForm, type Session } from '#tests/accounts'
 import db from '@adonisjs/lucid/services/db'
 import { settings } from '#configuration/settings'
+import { features } from '#configuration/features/service'
 import { secretValues } from '#configuration/secrets'
 import type StaffUser from '#models/staff_user'
 import { currentCode } from '#tests/helpers'
@@ -20,6 +21,67 @@ export async function setGlobalSetting(key: string, value: unknown) {
     [key, JSON.stringify(value)]
   )
   settings.clearCache()
+}
+
+/**
+ * Writes one feature target on the owner connection (RS-74), past RLS
+ * and the change flow, and empties the switch cache. `value`: on/off,
+ * a rollout percent, or null to remove the target. `ref`: the plan or
+ * level code, region or school id; none for `global` and `rollout`.
+ */
+export async function setFeatureTarget(
+  key: string,
+  kind: 'global' | 'plan' | 'level' | 'region' | 'school' | 'rollout',
+  value: boolean | number | null,
+  options: { ref?: string | number; locked?: boolean } = {}
+) {
+  const ref = options.ref === undefined ? null : String(options.ref)
+  const owner = db.connection('owner')
+  if (value === null) {
+    const query = owner.from('feature_targets').where({ feature_key: key, target_kind: kind })
+    if (ref === null) query.whereNull('target_ref')
+    else query.where('target_ref', ref)
+    await query.delete()
+  } else {
+    await owner.rawQuery(
+      `INSERT INTO feature_targets (feature_key, target_kind, target_ref, state, percent, locked,
+         created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, now(), now())
+       ON CONFLICT ON CONSTRAINT feature_targets_unique_target DO UPDATE
+         SET state = EXCLUDED.state, percent = EXCLUDED.percent, locked = EXCLUDED.locked,
+           version = feature_targets.version + 1, updated_at = now()`,
+      [
+        key,
+        kind,
+        ref,
+        typeof value === 'boolean' ? (value ? 'on' : 'off') : null,
+        typeof value === 'number' ? value : null,
+        Boolean(options.locked),
+      ] as (string | number | boolean)[]
+    )
+  }
+  features.clearCache()
+}
+
+/** The stored target row of a feature, undefined when none is set. */
+export async function featureTargetRow(
+  key: string,
+  kind: string,
+  ref: string | number | null = null
+) {
+  const query = db
+    .connection('owner')
+    .from('feature_targets')
+    .where({ feature_key: key, target_kind: kind })
+  if (ref === null) query.whereNull('target_ref')
+  else query.where('target_ref', String(ref))
+  const row = (await query.first()) as {
+    state: string | null
+    percent: number | null
+    locked: boolean
+    version: number
+  } | null
+  return row ?? undefined
 }
 
 /** The stored global value of a key, undefined when none is set. */

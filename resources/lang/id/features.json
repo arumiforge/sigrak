@@ -1,0 +1,18 @@
+{
+  "early_access": {
+    "label": "Akses awal",
+    "help": "Pendaftaran umum lewat formulir akses awal."
+  },
+  "self_sign_up": {
+    "label": "Daftar mandiri",
+    "help": "Guru bisa membuat akun sendiri di halaman Daftar saat akses awal tidak aktif."
+  },
+  "help_requests": {
+    "label": "Minta bantuan",
+    "help": "Pengguna sekolah bisa mengirim permintaan bantuan ke Tim SIGRAK. Bantuan saya tetap bisa dibuka."
+  },
+  "map_trial": {
+    "label": "Peta uji coba",
+    "help": "Halaman peta uji coba di konsol untuk tim teknis."
+  }
+}

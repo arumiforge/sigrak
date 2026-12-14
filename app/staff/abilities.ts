@@ -131,6 +131,9 @@ export const ABILITY_GROUPS = {
     /** Console settings such as the default trial length (D-459). */
     'settings.view',
     'settings.manage',
+    /** Sakelar fitur (D-559, D-576): switches and the core/add-on mapping (D-211). */
+    'features.view',
+    'features.manage',
     /**
      * Paket pengaturan (D-567, D-575): export chosen values on staging,
      * import a package on production as one usulan for Pemilik.

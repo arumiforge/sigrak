@@ -314,7 +314,7 @@ test.group('Configuration | restore (§9)', (group) => {
 
     const { inputs, restoreOf } = await restoreInputs(staffOf(owner), { requestId: firstId })
     assert.deepEqual(
-      inputs.map((input) => [input.key, input.value]),
+      inputs.map((input) => [input.key, 'value' in input ? input.value : undefined]),
       [
         [PLAIN_ENTRY.key, 'pertama'],
         [KEY, 21],

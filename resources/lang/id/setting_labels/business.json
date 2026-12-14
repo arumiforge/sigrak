@@ -46,9 +46,9 @@
     }
   },
   "features": {
-    "early_access": {
-      "label": "Akses awal",
-      "help": "Pendaftaran umum lewat formulir akses awal."
+    "plan_mapping": {
+      "label": "Pembagian fitur inti dan tambahan",
+      "help": "Fitur yang tidak tercantum termasuk fitur inti. Fitur tambahan hanya aktif untuk sekolah yang memilikinya."
     }
   },
   "prices": {

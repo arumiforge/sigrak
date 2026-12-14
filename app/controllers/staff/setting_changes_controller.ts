@@ -9,7 +9,7 @@ import {
   propose,
   summarize,
   withdraw,
-  type ChangeInput,
+  type AnyChangeInput,
   type Proposed,
   type RequestView,
   type Summary,
@@ -17,6 +17,7 @@ import {
 import { consoleHistory, restoreInputs } from '#configuration/history'
 import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
+import { featureLabelOf, isFeatureInput } from '#configuration/features/targets'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import {
   hasSecret,
@@ -55,7 +56,7 @@ const APPROVALS_PATH = '/persetujuan'
 const HISTORY_PATH = '/pengaturan/riwayat'
 
 /** A draft item; a secret's value is in `sealed`, never in `value`. */
-type DraftInput = ChangeInput & { sealed?: string }
+type DraftInput = AnyChangeInput & { sealed?: string }
 
 interface Draft {
   inputs: DraftInput[]
@@ -78,8 +79,9 @@ function isSecretKey(key: string) {
   return registry.has(key) && hasSecret(registry.get(key).type)
 }
 
-function sealDraft(staff: StaffUser, inputs: ChangeInput[]): DraftInput[] {
+function sealDraft(staff: StaffUser, inputs: AnyChangeInput[]): DraftInput[] {
   return inputs.map((input) => {
+    if (isFeatureInput(input)) return input
     if (input.clear || input.value === undefined || !isSecretKey(input.key)) return input
     const { value, ...rest } = input
     return { ...rest, sealed: secretValues.sealDraft(staff.id, value) }
@@ -87,11 +89,11 @@ function sealDraft(staff: StaffUser, inputs: ChangeInput[]): DraftInput[] {
 }
 
 /** The draft's inputs with their secrets decrypted; null when expired or one no longer opens. */
-function openDraft(staff: StaffUser, draft: Draft): ChangeInput[] | null {
+function openDraft(staff: StaffUser, draft: Draft): AnyChangeInput[] | null {
   if (typeof draft.expiresAt !== 'number' || Date.now() > draft.expiresAt) return null
-  const inputs: ChangeInput[] = []
+  const inputs: AnyChangeInput[] = []
   for (const { sealed, ...input } of draft.inputs) {
-    if (sealed === undefined) {
+    if (sealed === undefined || isFeatureInput(input)) {
       inputs.push(input)
       continue
     }
@@ -186,7 +188,7 @@ export function refusalMessage(ctx: HttpContext, error: ChangeRefusedException) 
 export async function draftChange(
   ctx: HttpContext,
   staff: StaffUser,
-  inputs: ChangeInput[],
+  inputs: AnyChangeInput[],
   returnTo: string,
   origin: DraftOrigin = {}
 ) {
@@ -223,8 +225,13 @@ function draftOf(ctx: HttpContext): Draft | null {
 function itemsOf(ctx: HttpContext, summary: Summary) {
   return summary.items.map((item) => ({
     key: item.key,
-    label: labelOf(item.key, item.target),
-    type: registry.get(item.key).type.kind,
+    label: item.feature ? featureLabelOf(item.key, item.feature) : labelOf(item.key, item.target),
+    // A switch shows as on/off, a rollout as a number of percent (RS-74).
+    type: item.feature
+      ? item.feature.kind === 'rollout'
+        ? 'count'
+        : 'boolean'
+      : registry.get(item.key).type.kind,
     target: item.target,
     current: shown(ctx, item.current),
     next: shown(ctx, item.next),

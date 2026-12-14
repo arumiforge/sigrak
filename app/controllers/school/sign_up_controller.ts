@@ -6,6 +6,7 @@ import { signUpValidator } from '#validators/accounts'
 import { Turnstile, turnstileProblem } from '#services/turnstile'
 import { backWithErrors } from '#early_access/http'
 import { earlyAccessEnabled } from '#early_access/settings'
+import { requireFeature } from '#configuration/features/http'
 import ApplyController from '#early_access/controllers/apply_controller'
 
 /**
@@ -17,15 +18,23 @@ import ApplyController from '#early_access/controllers/apply_controller'
  * The instant sign-up is guarded by the same Turnstile check as /masuk
  * and the beta application (D-504): the console switch and keys,
  * checked on the server before anything else.
+ *
+ * The switch `features.self_sign_up` (RS-74, D-576) closes the instant
+ * sign-up: off, the page answers 404 (the beta application, while
+ * early access is on, stays open).
  */
+const SWITCH = 'features.self_sign_up'
+
 export default class SignUpController {
   async create(ctx: HttpContext) {
     if (await earlyAccessEnabled()) return new ApplyController().create(ctx)
+    await requireFeature(ctx, SWITCH)
     return ctx.inertia.render('auth/sign_up', { turnstile: await Turnstile.widget() })
   }
 
   async store(ctx: HttpContext) {
     if (await earlyAccessEnabled()) return new ApplyController().store(ctx)
+    await requireFeature(ctx, SWITCH)
     const problem = await turnstileProblem(ctx)
     if (problem) return backWithErrors(ctx, '/daftar', { turnstile: problem })
     const data = await ctx.request.validateUsing(signUpValidator)

@@ -181,6 +181,10 @@
       "view": "Lihat pengaturan konsol",
       "manage": "Ubah pengaturan konsol"
     },
+    "features": {
+      "view": "Lihat sakelar fitur",
+      "manage": "Ubah sakelar fitur"
+    },
     "config_packages": {
       "export": "Ekspor paket pengaturan",
       "import": "Impor paket pengaturan"

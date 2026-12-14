@@ -43,6 +43,9 @@ export const configureSuite: Config['configureSuite'] = (suite) => {
   const clearSettings = async () => {
     const { settings } = await import('#configuration/settings')
     settings.clearCache()
+    // Switches too (RS-74): the `features` stamp has no TRUNCATE trigger.
+    const { features } = await import('#configuration/features/service')
+    features.clearCache()
   }
   // A truncate empties the level reference tables too (D-618): put the
   // rows from levels.json back before each test.

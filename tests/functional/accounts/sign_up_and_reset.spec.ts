@@ -9,6 +9,7 @@ import PasswordResetMail from '#mails/password_reset_mail'
 import { hashToken } from '#accounts/tokens'
 import { PASSWORD, createSchool, createTeacher } from '#tests/helpers'
 import { fakeMail, guest, inertiaPage, postForm, signIn, tokenOf } from '#tests/accounts'
+import { setFeatureTarget } from '#tests/settings'
 
 const SIGN_UP = {
   name: 'Bu Guru Mandiri',
@@ -21,6 +22,19 @@ test.group('Accounts | self sign-up (D-459)', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => limiter.clear(['memory']))
   group.each.setup(() => fakeMail().restore)
+
+  test('with the self_sign_up switch off the page and the form answer 404 (RS-74)', async ({
+    client,
+    assert,
+  }) => {
+    const visitor = await guest(client, 'app', '/daftar')
+    await setFeatureTarget('features.self_sign_up', 'global', false)
+    const page = await inertiaPage(client, visitor, '/daftar')
+    page.assertStatus(404)
+    const { response } = await postForm(client, visitor, '/daftar', SIGN_UP, '/masuk')
+    assert.equal(response.status(), 404)
+    assert.isNull(await User.findBy('email', 'mandiri@uji.test'))
+  })
 
   test('a teacher signs up alone, is signed in and starts the default trial', async ({
     client,

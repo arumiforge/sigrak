@@ -7,7 +7,15 @@ import User from '#models/user'
 import { trialOf, trialStatus } from '#accounts/trial'
 import { createSchool, createTeacher, testRegions } from '#tests/helpers'
 import { createStaffWithRole, inertiaPage, postForm, signIn } from '#tests/accounts'
-import { confirmChange, setGlobalSetting, staffChangesApplyDirectly } from '#tests/settings'
+import { decideAsOwner } from '#configuration/changes'
+import { createStaff } from '#tests/helpers'
+import {
+  confirmChange,
+  featureTargetRow,
+  freshOwnerCode,
+  setGlobalSetting,
+  staffChangesApplyDirectly,
+} from '#tests/settings'
 import { earlyAccessGroup, otherRegency, settingValue } from './fixtures.js'
 
 /**
@@ -246,7 +254,7 @@ test.group('Early access | beta month and trial', (group) => {
 test.group('Early access | settings', (group) => {
   earlyAccessGroup(group)
 
-  test('admin turns early access on and changes the quotas; each change is logged', async ({
+  test('admin turns early access on (Pemilik approves) and changes the quotas; each change is logged', async ({
     client,
     assert,
   }) => {
@@ -267,8 +275,26 @@ test.group('Early access | settings', (group) => {
       '/pengaturan'
     )
     await confirmChange(client, session)
-    assert.isTrue(await settingValue('features.early_access'))
+    // A switch always waits for Pemilik (D-576); the quota applies at once.
+    assert.isUndefined(await featureTargetRow('features.early_access', 'global'))
     assert.equal(await settingValue('early_access.quota.school'), 25)
+    const waiting = (await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where('status', 'pending_owner')
+      .select('id')) as { id: number }[]
+    assert.lengthOf(waiting, 1)
+
+    const owner = await createStaff(['owner'])
+    const [decided] = await decideAsOwner(owner, [Number(waiting[0].id)], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'applied')
+    const stored = await featureTargetRow('features.early_access', 'global')
+    assert.equal(stored?.state, 'on')
+    const after = await inertiaPage(client, session, '/pengaturan')
+    assert.isTrue(after.inertiaProps.earlyAccess.enabled)
 
     const logs = await StaffActivityLog.query()
       .where('action', 'setting_change.applied')
@@ -276,8 +302,8 @@ test.group('Early access | settings', (group) => {
     assert.deepEqual(
       logs.map((log) => (log.changes as { changes: unknown }).changes),
       [
-        { 'features.early_access @ global': [false, true] },
         { 'early_access.quota.school @ global': [20, 25] },
+        { 'features.early_access @ global': [false, true] },
       ]
     )
   })
@@ -293,6 +319,6 @@ test.group('Early access | settings', (group) => {
       '/'
     )
     assert.equal(response.status(), 403)
-    assert.isUndefined(await settingValue('features.early_access'))
+    assert.isUndefined(await featureTargetRow('features.early_access', 'global'))
   })
 })

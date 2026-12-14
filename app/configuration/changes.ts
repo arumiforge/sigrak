@@ -11,6 +11,27 @@ import { checkCode, twoFactorEnabled } from '#staff/two_factor'
 import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 import { STAFF_ROLES } from '#staff/roles'
 import { registry } from './registry.js'
+import { featureRegistry } from './features/registry.js'
+import { features } from './features/service.js'
+import {
+  featureColumnsOf,
+  featureSchoolsReached,
+  featureValueOf,
+  featureVersionOf,
+  writeFeatureTarget,
+  type FeatureColumns,
+} from './features/flow.js'
+import {
+  featureLabelOf,
+  featureStructuralRefusal,
+  isFeatureInput,
+  subjectKeyOf,
+  targetOfRow,
+  valueOfInput,
+  type FeatureChangeInput,
+  type FeatureTarget,
+  type FeatureValue,
+} from './features/targets.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
 import { settings } from './settings.js'
@@ -65,7 +86,18 @@ import {
  * the summary carry a marker (`SecretMarker`), never the value. "No
  * change" compares the decrypted values inside the staff transaction.
  * An empty secret is a clear: nothing stored means the default.
+ *
+ * Feature switches (RS-74 part a, D-576): a `FeatureChangeInput` item
+ * (`subject: 'feature'`) goes through the same requests, with
+ * `subject_kind = feature` on its item and `config_versions` row
+ * (columns and keys in `features/targets.ts`). Staff only, with
+ * `features.manage`; Pemilik's change applies with a fresh code and
+ * anyone else's always waits for Pemilik (D-576), whatever
+ * `approvals.staff_changes_need_owner` says. Applying writes
+ * `feature_targets`, which bumps the `features` stamp (§16).
  */
+
+export type { FeatureChangeInput, FeatureTarget } from './features/targets.js'
 
 export type Target =
   | { level: 'global' }
@@ -89,6 +121,9 @@ export interface ChangeInput {
    */
   baseVersion?: number
 }
+
+/** A setting or a feature switch item. */
+export type AnyChangeInput = ChangeInput | FeatureChangeInput
 
 export type Proposer =
   | { kind: 'staff'; staff: StaffUser }
@@ -451,6 +486,54 @@ async function checkRight(proposer: Proposer, entry: SettingEntry, target: Targe
 }
 
 /**
+ * A feature item's registry rules (target kind, value, lock), apart
+ * from rights and the database. Checked on propose and on apply.
+ */
+function checkFeatureStructure(input: FeatureChangeInput) {
+  const entry = featureRegistry.has(input.key) ? featureRegistry.get(input.key) : null
+  const refusal = featureStructuralRefusal(entry, input.target, {
+    value: input.clear ? undefined : valueOfInput(input),
+    clear: input.clear,
+    locked: input.locked,
+  })
+  if (refusal) throw new ChangeRefusedException(refusal, input.key)
+  return entry!
+}
+
+/**
+ * The proposer's right on a feature target (D-576): staff only, with
+ * `features.manage` (Pemilik always); a school target within the
+ * power's scope, a region target within its regions, and the targets
+ * that reach every school (Global, plan, level, rollout) only without a
+ * region limit.
+ */
+async function checkFeatureRight(proposer: Proposer, key: string, target: FeatureTarget) {
+  if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', key)
+  const staff = proposer.staff
+  if (isOwner(staff)) return
+  const power: StaffAbility = 'features.manage'
+  if (!staffCan(staff, power)) throw new ChangeRefusedException('no_power', key)
+  if (target.kind === 'school') {
+    if (!(await withinScope(staff, power, target.schoolId))) {
+      throw new ChangeRefusedException('out_of_scope', key)
+    }
+    return
+  }
+  const regions = regionScopeOf(staff, power)
+  if (regions === null) return
+  if (target.kind !== 'region' || !regions.includes(target.regionId)) {
+    throw new ChangeRefusedException('out_of_scope', key)
+  }
+}
+
+/** The item columns of a feature target; a region or school that cannot hold one is `invalid_value`. */
+async function featureColumns(client: QueryClientContract, input: FeatureChangeInput) {
+  const columns = await featureColumnsOf(client, input.target)
+  if (!columns) throw new ChangeRefusedException('invalid_value', input.key)
+  return columns
+}
+
+/**
  * A package import (§12, D-575) always needs Pemilik: Pemilik's own
  * import is confirmed with a fresh code, anyone else's waits as
  * `pending_owner` whatever `approvals.staff_changes_need_owner` says.
@@ -459,11 +542,12 @@ async function routeOf(
   proposer: Proposer,
   entries: SettingEntry[],
   client?: QueryClientContract,
-  viaPackage = false
+  needsOwner = false
 ): Promise<Route> {
   if (proposer.kind === 'staff') {
     if (isOwner(proposer.staff)) return 'owner_confirm'
-    if (viaPackage) return 'pending_owner'
+    // A package import or a feature switch (D-576).
+    if (needsOwner) return 'pending_owner'
     return (await ownerApprovalNeeded(client)) ? 'pending_owner' : 'apply'
   }
   if (proposer.role === 'principal') return 'apply'
@@ -478,7 +562,12 @@ async function routeOf(
 
 export interface SummaryItem {
   key: string
+  /** The row's columns as a setting target (Global for plan, level and rollout switch targets). */
   target: Target
+  /** A setting or a feature switch item. */
+  subject: 'setting' | 'feature'
+  /** A feature switch item's target. */
+  feature?: FeatureTarget
   /** The entry holds a secret: `current` and `next` are markers (`SecretMarker`). */
   secret: boolean
   /** The value in force at the target now. */
@@ -543,6 +632,7 @@ async function summaryItem(
   return {
     key: entry.key,
     target: input.target,
+    subject: 'setting',
     secret,
     current: secret ? storedMarker(before.value) : before.value,
     source: before.source,
@@ -563,9 +653,53 @@ function storedMarker(value: SettingValue) {
   return isEmptySecret(value) ? null : secretMarker('set')
 }
 
+/**
+ * A feature item's summary: the target's own value now and after (the
+ * code default for an empty Global target, else null: the steps below
+ * decide), the schools it reaches and whether the env holds the switch.
+ */
+async function featureSummaryItem(
+  client: QueryClientContract,
+  input: FeatureChangeInput
+): Promise<SummaryItem> {
+  const entry = featureRegistry.get(input.key)
+  const columns = await featureColumns(client, input)
+  const { version, row } = await featureVersionOf(client, input.key, input.target, columns)
+  const current = featureValueOf(entry, input.target, row)
+  const value = valueOfInput(input)
+  const next = value ?? featureValueOf(entry, input.target, null)
+  const unchanged = input.clear
+    ? !row
+    : row
+      ? current === value && row.locked === Boolean(input.locked)
+      : input.target.kind === 'global' && !input.locked && current === value
+  const env = entry.env ? process.env[entry.env] : undefined
+  const envOff = entry.envOff ? process.env[entry.envOff] : undefined
+  const target = targetOf(columns)
+  return {
+    key: entry.key,
+    target,
+    subject: 'feature',
+    feature: input.target,
+    secret: false,
+    current,
+    source: row
+      ? { kind: 'value', level: columns.level, scopeId: columns.region_id ?? columns.school_id }
+      : { kind: 'default' },
+    next,
+    clears: Boolean(input.clear),
+    locked: Boolean(input.locked),
+    envWins: (env !== undefined && env !== '') || (envOff !== undefined && envOff !== ''),
+    schools: await featureSchoolsReached(client, input.target, columns),
+    unchanged,
+    version,
+  }
+}
+
 /** An empty secret is a clear: absence means the default (nothing). */
-function normalise(inputs: ChangeInput[]): ChangeInput[] {
+function normalise(inputs: AnyChangeInput[]): AnyChangeInput[] {
   return inputs.map((input) => {
+    if (isFeatureInput(input)) return input
     if (input.clear || !registry.has(input.key)) return input
     if (!hasSecret(registry.get(input.key).type) || !isEmptySecret(input.value)) return input
     const rest = { ...input }
@@ -590,7 +724,7 @@ export function clientFor<T>(
  */
 export async function summarize(
   proposer: Proposer,
-  given: ChangeInput[],
+  given: AnyChangeInput[],
   options: { viaPackage?: boolean } = {}
 ): Promise<Summary> {
   const inputs = normalise(given)
@@ -598,18 +732,43 @@ export async function summarize(
   if (options.viaPackage && proposer.kind !== 'staff')
     throw new ChangeRefusedException('not_allowed')
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
-  const entries: SettingEntry[] = []
-  for (const input of inputs) entries.push(await checkItem(proposer, input))
+  const entries: (SettingEntry | null)[] = []
+  for (const input of inputs) {
+    if (isFeatureInput(input)) {
+      checkFeatureStructure(input)
+      await checkFeatureRight(proposer, input.key, input.target)
+      entries.push(null)
+    } else {
+      entries.push(await checkItem(proposer, input))
+    }
+  }
   const items = await clientFor(proposer, async (client) => {
     const list: SummaryItem[] = []
     for (const [index, input] of inputs.entries()) {
-      await refuseLockedAbove(client, proposer, entries[index], input)
-      list.push(await summaryItem(client, entries[index], input))
+      const entry = entries[index]
+      if (isFeatureInput(input) || !entry) {
+        list.push(await featureSummaryItem(client, input as FeatureChangeInput))
+        continue
+      }
+      await refuseLockedAbove(client, proposer, entry, input)
+      list.push(await summaryItem(client, entry, input))
     }
     return list
   })
   if (items.every((item) => item.unchanged)) throw new ChangeRefusedException('no_change')
-  return { items, route: await routeOf(proposer, entries, undefined, options.viaPackage) }
+  return {
+    items,
+    route: await routeOf(
+      proposer,
+      settingEntries(entries),
+      undefined,
+      options.viaPackage || inputs.some(isFeatureInput)
+    ),
+  }
+}
+
+function settingEntries(entries: (SettingEntry | null)[]) {
+  return entries.filter((entry): entry is SettingEntry => entry !== null)
 }
 
 /**
@@ -733,7 +892,7 @@ export function latestStart(now = new Date()) {
 
 export async function propose(
   proposer: Proposer,
-  given: ChangeInput[],
+  given: AnyChangeInput[],
   options: ProposeOptions = {}
 ): Promise<Proposed> {
   const inputs = normalise(given)
@@ -755,9 +914,9 @@ export async function propose(
     if (proposer.kind === 'staff' && summary.route !== 'owner_confirm') {
       summary.route = await routeOf(
         proposer,
-        inputs.map((input) => entryOf(input.key)),
+        inputs.flatMap((input) => (isFeatureInput(input) ? [] : [entryOf(input.key)])),
         client,
-        viaPackage
+        viaPackage || inputs.some(isFeatureInput)
       )
     }
     const status =
@@ -817,15 +976,24 @@ export async function propose(
     }
 
     for (const input of inputs) {
-      const columns = columnsOf(input.target)
+      const feature = isFeatureInput(input)
+      const columns = feature ? await featureColumns(client, input) : columnsOf(input.target)
       // Pemilik's own change closes a waiting request on the same setting and target (§7.4).
       if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
-        await supersede(client, proposer.staff, input.key, columns, request.id)
+        await supersede(
+          client,
+          proposer.staff,
+          feature ? subjectKeyOf(input.key, input.target) : input.key,
+          columns,
+          request.id,
+          feature ? 'feature' : 'setting'
+        )
       }
       // A lock set above since the summary (§4.3).
-      await refuseLockedAbove(client, proposer, entryOf(input.key), input)
+      if (!feature) await refuseLockedAbove(client, proposer, entryOf(input.key), input)
       try {
-        await insertItem(client, request.id, input)
+        if (feature) await insertFeatureItem(client, request.id, input, columns)
+        else await insertItem(client, request.id, input)
       } catch (error) {
         if ((error as { code?: string }).code === '23505') {
           throw new ChangeRefusedException('already_open', input.key)
@@ -860,8 +1028,42 @@ export async function propose(
     }
     return { requestId: request.id, status } as Proposed
   })
-  if (result.status === 'applied') settings.clearCache()
+  if (result.status === 'applied') clearCaches()
   return result
+}
+
+/** Settings and switches read again after an apply. */
+function clearCaches() {
+  settings.clearCache()
+  features.clearCache()
+}
+
+/** One open feature item with its base version, read under the target's row lock. */
+async function insertFeatureItem(
+  client: QueryClientContract,
+  requestId: number,
+  input: FeatureChangeInput,
+  columns: FeatureColumns
+) {
+  const { version, row } = await featureVersionOf(client, input.key, input.target, columns, true)
+  if (input.baseVersion !== undefined && input.baseVersion !== version) {
+    throw new ChangeRefusedException('changed_meanwhile', input.key)
+  }
+  const current = featureValueOf(featureRegistry.get(input.key), input.target, row)
+  const next = valueOfInput(input)
+  await client.table('setting_change_items').insert({
+    change_request_id: requestId,
+    subject_kind: 'feature',
+    subject_key: subjectKeyOf(input.key, input.target),
+    ...columns,
+    base_version: version,
+    old_value: current === null ? null : JSON.stringify(current),
+    new_value: next === null ? null : JSON.stringify(next),
+    new_value_encrypted: null,
+    clears: Boolean(input.clear),
+    locked: Boolean(input.locked),
+    is_open: true,
+  })
 }
 
 /**
@@ -906,10 +1108,18 @@ async function insertItem(client: QueryClientContract, requestId: number, input:
  * marker (a key list's names the keys added and removed).
  */
 function changesOf(
-  items: { key: string; target: Target; current: unknown; next: unknown; clears: boolean }[]
+  items: {
+    key: string
+    target: Target
+    feature?: FeatureTarget
+    current: unknown
+    next: unknown
+    clears: boolean
+  }[]
 ) {
   return Object.fromEntries(
     items.map((item) => {
+      if (item.feature) return [featureLabelOf(item.key, item.feature), [item.current, item.next]]
       const secret = registry.has(item.key) && hasSecret(registry.get(item.key).type)
       return [
         labelOf(item.key, item.target),
@@ -928,12 +1138,13 @@ async function supersede(
   owner: StaffUser,
   key: string,
   columns: ScopeColumns,
-  byRequestId: number
+  byRequestId: number,
+  subjectKind: 'setting' | 'feature' = 'setting'
 ) {
   const open = (await whereTarget(
     client
       .from('setting_change_items')
-      .where({ subject_kind: 'setting', subject_key: key, is_open: true }),
+      .where({ subject_kind: subjectKind, subject_key: key, is_open: true }),
     columns
   ).select('change_request_id')) as { change_request_id: number }[]
   for (const { change_request_id: id } of open) {
@@ -971,6 +1182,7 @@ async function closeRequest(
 
 interface ItemRow extends ScopeColumns {
   id: number
+  subject_kind: string
   subject_key: string
   base_version: number
   old_value: SettingValue
@@ -1040,6 +1252,7 @@ async function applyRequest(
   const written: {
     key: string
     target: Target
+    feature?: FeatureTarget
     current: unknown
     next: unknown
     clears: boolean
@@ -1051,8 +1264,41 @@ async function applyRequest(
     item: ItemRow
     secret: boolean
     value: SettingValue | null
+    feature?: { key: string; target: FeatureTarget }
   }[] = []
   for (const item of items) {
+    if (item.subject_kind === 'feature') {
+      const parsed = targetOfRow(item)
+      const entry =
+        parsed && featureRegistry.has(parsed.key) ? featureRegistry.get(parsed.key) : null
+      const value = item.clears ? null : (item.new_value as FeatureValue | null)
+      const fault =
+        !parsed ||
+        featureStructuralRefusal(entry, parsed.target, {
+          value: value ?? undefined,
+          clear: item.clears,
+          locked: item.locked,
+        }) !== null
+      if (fault) {
+        await closeRequest(client, requestId, 'failed', null)
+        return 'failed'
+      }
+      const { version } = await featureVersionOf(client, parsed.key, parsed.target, item, true)
+      if (version !== item.base_version) {
+        await closeRequest(client, requestId, 'stale', null)
+        return 'stale'
+      }
+      versions.push({
+        columns: item,
+        key: item.subject_key,
+        version: version + 1,
+        item,
+        secret: false,
+        value,
+        feature: parsed,
+      })
+      continue
+    }
     const entry = registry.has(item.subject_key) ? registry.get(item.subject_key) : null
     const secret = entry ? hasSecret(entry.type) : false
     let value: SettingValue | null | undefined = item.clears ? null : item.new_value
@@ -1098,12 +1344,20 @@ async function applyRequest(
     })
   }
 
-  for (const { columns, key, version, item, secret, value } of versions) {
+  for (const { columns, key, version, item, secret, value, feature } of versions) {
     const actor = {
       updated_by_staff_id: request.proposed_by_staff_id,
       updated_by_user_id: request.proposed_by_user_id,
     }
-    if (item.clears) {
+    if (feature) {
+      await writeFeatureTarget(client, feature.key, feature.target, {
+        value: item.clears ? null : (value as FeatureValue),
+        locked: item.locked,
+        version,
+        staffId: request.proposed_by_staff_id,
+        requestId,
+      })
+    } else if (item.clears) {
       await whereTarget(client.from('setting_values').where('key', key), columns).delete()
     } else {
       // A secret goes to value_encrypted, re-encrypted for the value row; value stays NULL.
@@ -1137,7 +1391,7 @@ async function applyRequest(
       )
     }
     await client.table('config_versions').insert({
-      subject_kind: 'setting',
+      subject_kind: feature ? 'feature' : 'setting',
       subject_key: key,
       level: columns.level,
       region_id: columns.region_id,
@@ -1157,8 +1411,9 @@ async function applyRequest(
       created_at: now,
     })
     written.push({
-      key,
+      key: feature?.key ?? key,
       target: targetOf(columns),
+      ...(feature ? { feature: feature.target } : {}),
       current: item.old_value,
       // A secret's marker also when cleared (a key list names the keys removed).
       next: item.clears && !secret ? null : item.new_value,
@@ -1264,12 +1519,19 @@ async function recheckScheduled(
     .where('change_request_id', request.id)
     .orderBy('id')
     .select(ITEM_COLUMNS)) as ItemRow[]
-  const known = items.filter((item) => registry.has(item.subject_key))
+  const known = items.filter(
+    (item) => item.subject_kind === 'setting' && registry.has(item.subject_key)
+  )
+  const switches = items.flatMap((item) => {
+    const parsed = item.subject_kind === 'feature' ? targetOfRow(item) : null
+    return parsed ? [parsed] : []
+  })
   const rightOf = async (proposer: Proposer) => {
     try {
       for (const item of known) {
         await checkRight(proposer, registry.get(item.subject_key), targetOf(item))
       }
+      for (const { key, target } of switches) await checkFeatureRight(proposer, key, target)
       return true
     } catch (error) {
       if (error instanceof ChangeRefusedException) return false
@@ -1439,7 +1701,7 @@ export async function applyScheduledChanges(now = new Date()) {
     }
     results.push({ requestId: Number(id), status })
   }
-  if (results.some((result) => result.status === 'applied')) settings.clearCache()
+  if (results.some((result) => result.status === 'applied')) clearCaches()
   return results
 }
 
@@ -1453,12 +1715,16 @@ export async function applyScheduledChanges(now = new Date()) {
  */
 async function applyDirect(
   actor: StaffUser,
-  given: ChangeInput[],
+  given: AnyChangeInput[],
   reason: 'server' | 'trial',
   outer?: TransactionClientContract
 ) {
   const inputs = normalise(given)
   for (const input of inputs) {
+    if (isFeatureInput(input)) {
+      checkFeatureStructure(input)
+      continue
+    }
     const entry = entryOf(input.key)
     const refusal = structuralRefusal(entry, input.target.level, input)
     if (refusal) throw new ChangeRefusedException(refusal, entry.key)
@@ -1480,6 +1746,13 @@ async function applyDirect(
       })
       .returning('id')) as { id: number }[]
     for (const input of inputs) {
+      if (isFeatureInput(input)) {
+        const columns = await featureColumns(client, input)
+        const key = subjectKeyOf(input.key, input.target)
+        await supersede(client, actor, key, columns, request.id, 'feature')
+        await insertFeatureItem(client, request.id, input, columns)
+        continue
+      }
       const columns = columnsOf(input.target)
       await supersede(client, actor, input.key, columns, request.id)
       await insertItem(client, request.id, input)
@@ -1496,16 +1769,16 @@ async function applyDirect(
   if (outer) {
     // The caller's transaction commits it; the cache is cleared after that.
     const requestId = await work(outer)
-    outer.after('commit', () => settings.clearCache())
+    outer.after('commit', () => clearCaches())
     return requestId
   }
   const requestId = await staffTransaction(work)
-  settings.clearCache()
+  clearCaches()
   return requestId
 }
 
-/** Values from a server command or seeder. Never call it from a request. */
-export function applyFromServer(actor: StaffUser, inputs: ChangeInput[]) {
+/** Values (or switches) from a server command or seeder. Never call it from a request. */
+export function applyFromServer(actor: StaffUser, inputs: AnyChangeInput[]) {
   return applyDirect(actor, inputs, 'server')
 }
 
@@ -1634,7 +1907,7 @@ export async function decideAsOwner(
       })
     )
   }
-  settings.clearCache()
+  clearCaches()
   return results
 }
 
@@ -1884,6 +2157,8 @@ export interface RequestView {
   items: {
     key: string
     target: Target
+    /** A feature switch item's target (its key is the feature key). */
+    feature?: FeatureTarget
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -1938,6 +2213,25 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
     for (const item of own) {
+      if (item.subject_kind === 'feature') {
+        const parsed = targetOfRow(item)
+        if (!parsed) continue
+        const now = item.is_open
+          ? await featureVersionOf(client, parsed.key, parsed.target, item)
+          : null
+        const moved = now !== null && now.version !== item.base_version
+        list.push({
+          key: parsed.key,
+          target: targetOf(item),
+          feature: parsed.target,
+          old: item.old_value,
+          next: item.clears ? null : item.new_value,
+          clears: item.clears,
+          locked: item.locked,
+          moved,
+        })
+        continue
+      }
       const moved = item.is_open
         ? (await currentVersion(client, item.subject_key, item)) !== item.base_version
         : false

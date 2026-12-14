@@ -76,7 +76,20 @@ export default class SettingsController {
       ctx.session.flash('error', ctx.i18n.t('early_access.settings.set_by_server'))
       return ctx.response.redirect().toPath(BACK)
     }
-    return change(ctx, staff, EARLY_ACCESS_KEYS.enabled, enabled === 'on')
+    // A feature switch since RS-74 (D-576): its Global target, checked against `features.manage`.
+    return draftChange(
+      ctx,
+      staff,
+      [
+        {
+          subject: 'feature',
+          key: EARLY_ACCESS_KEYS.enabled,
+          target: { kind: 'global' },
+          state: enabled === 'on',
+        },
+      ],
+      BACK
+    )
   }
 
   /** May invitations go over the quota (D-502); off by default. */
