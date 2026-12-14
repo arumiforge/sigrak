@@ -11,7 +11,12 @@ import {
   type SettingValue,
   type StaffScope,
 } from '~/components/configuration/change_list'
-import { ScopeLines, useStaffScopeValues } from '~/components/configuration/staff_scope_parts'
+import {
+  ScopeLines,
+  useStaffScopeLabel,
+  useStaffScopeValues,
+} from '~/components/configuration/staff_scope_parts'
+import { staffScopeKeyOf } from '~/components/configuration/staff_scope_draft'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -90,6 +95,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const staffScopeValues = useStaffScopeValues()
   // The Peran list (`subject=role_power`) reads about roles and keeps its subject in the filter.
   const powerList = subject === 'role_power'
+  // A staff scope list (`subject=staff_scope`, from Staf) names the scope and leads back to the person.
+  const scopeList = subject === 'staff_scope'
+  const staffScopeLabel = useStaffScopeLabel()
   const percent = (value: SettingValue | null) =>
     t('configuration.value.percent', { count: formatNumber(value as number) })
 
@@ -117,6 +125,12 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   for (const version of versions) {
     if (version.staffScope) staffScopeByKey.set(version.key, version.staffScope)
   }
+  // The staff member and role the list is filtered to, with the name its versions carry.
+  const scopeOfKey = scopeList && key ? staffScopeKeyOf(key, staffScopeByKey.get(key)) : null
+  const scopeName = key ? staffScopeByKey.get(key)?.staffName : undefined
+  const textKey = (setting: string, power: string, staffScope: string) =>
+    scopeList ? staffScope : powerList ? power : setting
+
   // The filter sends `subject` with a switch or Peran key, so the server reads it as one.
   const [selectedKey, setSelectedKey] = useState(key ?? '')
   const [keyBase, setKeyBase] = useState(key)
@@ -154,7 +168,13 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const columns: DataColumn<Version>[] = [
     {
       id: 'setting',
-      header: t(powerList ? 'configuration.history.power' : 'configuration.history.setting'),
+      header: t(
+        textKey(
+          'configuration.history.setting',
+          'configuration.history.power',
+          'staff.scope_history.column'
+        )
+      ),
       primary: true,
       cell: (version) => (
         <span className="break-words">
@@ -282,14 +302,31 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   return (
     <>
       <PageHeader
-        title={t('configuration.history.title')}
+        title={
+          scopeOfKey && key
+            ? staffScopeLabel(key, staffScopeByKey.get(key))
+            : t(scopeList ? 'staff.scope_history.title' : 'configuration.history.title')
+        }
+        eyebrow={scopeOfKey ? t('staff.scope_history.eyebrow') : undefined}
+        eyebrowIcon={scopeOfKey ? 'activity' : undefined}
         description={t(
-          powerList ? 'configuration.history.power_intro' : 'configuration.history.intro'
+          textKey(
+            'configuration.history.intro',
+            'configuration.history.power_intro',
+            'staff.scope_history.intro'
+          )
         )}
         back={
-          powerList
-            ? { href: '/peran', label: t('nav.console.access') }
-            : { href: '/persetujuan', label: t('configuration.approvals.title') }
+          scopeList
+            ? scopeOfKey
+              ? {
+                  href: `/staf/${scopeOfKey.staffId}`,
+                  label: scopeName ?? t('nav.console.staff'),
+                }
+              : { href: '/staf', label: t('nav.console.staff') }
+            : powerList
+              ? { href: '/peran', label: t('nav.console.access') }
+              : { href: '/persetujuan', label: t('configuration.approvals.title') }
         }
       />
 
@@ -301,7 +338,11 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
         >
           <FormField
             label={t(
-              powerList ? 'configuration.history.filter_power' : 'configuration.history.filter_key'
+              textKey(
+                'configuration.history.filter_key',
+                'configuration.history.filter_power',
+                'staff.scope_history.filter'
+              )
             )}
             className="min-w-60 flex-1"
           >
@@ -316,9 +357,11 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               >
                 <option value="">
                   {t(
-                    powerList
-                      ? 'configuration.history.all_powers'
-                      : 'configuration.history.all_keys'
+                    textKey(
+                      'configuration.history.all_keys',
+                      'configuration.history.all_powers',
+                      'staff.scope_history.all'
+                    )
                   )}
                 </option>
                 {keys.map((option) => (
@@ -329,8 +372,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               </select>
             )}
           </FormField>
-          {powerList ? (
-            <input type="hidden" name="subject" value="role_power" />
+          {powerList || scopeList ? (
+            <input type="hidden" name="subject" value={subject} />
           ) : (
             selectedKey &&
             subjectOfKey(selectedKey) !== 'setting' && (
@@ -346,7 +389,11 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
         columns={columns}
         getRowId={(version) => String(version.id)}
         caption={t(
-          powerList ? 'configuration.history.power_caption' : 'configuration.history.caption'
+          textKey(
+            'configuration.history.caption',
+            'configuration.history.power_caption',
+            'staff.scope_history.caption'
+          )
         )}
         empty={<EmptyState icon="activity" description={t('configuration.history.empty')} />}
       />
