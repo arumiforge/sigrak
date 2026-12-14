@@ -314,5 +314,43 @@
       "waiting": "Ada {count} usulan untuk situs publik yang menunggu pemilik. Ubah lagi setelah usulan itu selesai.",
       "empty": "Belum ada pengaturan situs publik."
     }
+  },
+  "access_matrix": {
+    "intro": "Apa yang boleh dilakukan tiap peran. Setiap perubahan ditinjau dulu di ringkasan. Usulan dari staf selain Pemilik berlaku setelah Pemilik menyetujuinya.",
+    "caption": "Wewenang tiap peran",
+    "ability": "Wewenang",
+    "cell_label": "{role}: {ability}",
+    "differs_count": "{count} wewenang berbeda dari matriks awal",
+    "same_as_default": "Sama dengan matriks awal",
+    "read_only": "Anda bisa melihat wewenang tiap peran, tetapi tidak bisa mengubahnya. Jika ada yang perlu diubah, hubungi Admin atau Pemilik.",
+    "phone_note": "Ubah wewenang lebih mudah di laptop.",
+    "lock_note_staff": "Anda tidak bisa mengubah wewenang peran Anda sendiri atau peran Pemilik.",
+    "lock_note_owner": "Kolom Pemilik tidak bisa diubah. Pemilik selalu memegang semua wewenang, kecuali mencatat pembayaran.",
+    "locked_own": "Terkunci karena ini peran Anda sendiri",
+    "locked_owner": "Terkunci karena ini peran Pemilik",
+    "pending_banner": "Ada {count} usulan perubahan wewenang yang menunggu persetujuan Pemilik. Sel yang menunggu baru bisa diubah setelah usulannya selesai.",
+    "pending_banner_owner": "Ada {count} usulan perubahan wewenang yang menunggu persetujuan Anda. Sel yang menunggu baru bisa diubah setelah usulannya selesai.",
+    "pending_link": "Lihat usulan",
+    "pending": "Menunggu",
+    "pending_grant": "Menunggu persetujuan: diusulkan boleh",
+    "pending_revoke": "Menunggu persetujuan: diusulkan dicabut",
+    "legend_scoped": "Berlaku di cakupan tiap staf",
+    "legend_changed": "Diubah, belum ditinjau",
+    "legend_pending": "Menunggu persetujuan",
+    "legend_differs": "Berbeda dari matriks awal",
+    "legend_locked": "Terkunci",
+    "unsaved": "{count} perubahan belum disimpan",
+    "discard": "Batalkan perubahan",
+    "review": "Tinjau perubahan ({count})",
+    "own_role": "Peran Anda",
+    "power_count": "{count} wewenang",
+    "no_powers": "Peran ini belum punya wewenang.",
+    "reset": {
+      "button": "Kembalikan ke matriks awal",
+      "title": "Kembalikan ke matriks awal?",
+      "body": "Ada {count} wewenang yang berbeda dari matriks awal SIGRAK. Semuanya akan dikembalikan ke nilai awal. Anda bisa memeriksa daftarnya di ringkasan sebelum perubahan berlaku.",
+      "body_draft": "Perubahan yang belum Anda tinjau di halaman ini akan dibuang.",
+      "confirm": "Lanjut ke ringkasan"
+    }
   }
 }
