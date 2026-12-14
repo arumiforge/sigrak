@@ -22,7 +22,7 @@ Follow `docs/fondasi/visual-assets.md`, `ai/README.md`, `ai/CODEX.md` and `ai/st
   repository and works through every `fix` and `ready` job, one pull request each, D-519).
 - Review Codex's PR: identity and respect rules, file names, budgets, SVG/CSS safety (`python3 ai/tools/check_assets.py`),
   no AI attribution in commits or the PR. Fixes go into the job's **Fixes** list with `Status: fix` (on `main`), so the
-  same prompt makes Codex fix them on its branch; never merge unless the owner asks.
+  same prompt makes Codex fix them on its branch; merge only when the owner asks and allows the guard's prompt (D-541).
 - After a merge: set the job to `done` once installed, and set every `waiting` job whose **Needs** are merged to
   `ready`.
 - Style: every illustration, the logo mark and the loaders are 3D isometric vector SVG (D-516, `ai/style-guide.md`

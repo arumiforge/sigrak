@@ -61,6 +61,7 @@ Open tasks that are not active (D-544). [`PROGRESS.md`](PROGRESS.md) lists the a
 | RS-77 | Console structure and school settings (D-565): service groups, "Semua layanan", favourites, breadcrumbs, context picker, palette over settings and actions, resource detail tabs, central and per-resource logs, approval inbox for Pemilik; "Pengaturan sekolah" in the app with the same patterns; medium tier; budget large | todo | — | RS-71 part b, RS-73 | `inertia/`, `app/`, tests |
 | RS-79 | Drop the old settings tables (D-575, configuration-model.md §5): a forward-only migration that first checks every row of `app_settings`, `user_settings`, `integration_settings` and `ai_purpose_models` was copied into `setting_values`, then drops them, `copyLegacyIntegrations` and its tests; in the first release after the one that ships RS-73 is live on production; medium tier; budget small | todo | — | RS-73 released | migration, `app/configuration/legacy_integrations.ts`, tests |
 | RS-80 | Role grants and removals through the change flow (D-580): granting a staff role with its starting scope and removing one become usulan items that wait for Pemilik when a non-Pemilik proposes them, like scope changes; only if the owner picks it; high tier; budget medium | todo | — | RS-74 | `app/staff/`, `app/configuration/`, `inertia/pages/console/staff_member.tsx`, tests |
+| RS-110 | Run `python3 .claude/hooks/test_push_guard.py` in CI on PRs that change `.claude/hooks/` (D-624); devops; low tier; budget small | todo | — | RS-109 | `.github/workflows/` |
 
 ## Spensada attendance (RS-78)
 
