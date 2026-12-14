@@ -12,12 +12,7 @@ import {
   schoolScopeOf,
 } from '#staff/access'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
-import {
-  packageItemRefusals,
-  type AnyChangeInput,
-  type Refusal,
-  type Target,
-} from './changes.js'
+import { packageItemRefusals, type AnyChangeInput, type Refusal, type Target } from './changes.js'
 import { TARGET_KINDS, type FeatureEntry, type TargetKind } from './features/entries.js'
 import { featureRegistry } from './features/registry.js'
 import {
@@ -406,8 +401,9 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
 }
 
 /** The strict shape of a switch item (values are judged on import). */
-function isFeatureItem(item: Record<string, unknown>): item is Record<string, unknown> &
-  FeaturePackageItem {
+function isFeatureItem(
+  item: Record<string, unknown>
+): item is Record<string, unknown> & FeaturePackageItem {
   const target = item.target
   return (
     hasExactly(item, FEATURE_ITEM_FIELDS) &&
@@ -760,7 +756,8 @@ export async function exportPackage(
 
   return staffTransaction(async (client) => {
     const rows = wanted.length > 0 ? await storedValues(client, staff, wanted) : []
-    const targets = wantedTargets.length > 0 ? await storedTargets(client, staff, wantedTargets) : []
+    const targets =
+      wantedTargets.length > 0 ? await storedTargets(client, staff, wantedTargets) : []
     if (rows.length + targets.length === 0) throw new PackageRefusedException('nothing_selected')
     const items: AnyPackageItem[] = [
       ...rows.map((row) => ({
@@ -771,17 +768,15 @@ export async function exportPackage(
         locked: row.locked,
         base_version: Number(row.version),
       })),
-      ...targets.map(
-        (row): FeaturePackageItem => ({
-          subject: 'feature',
-          key: row.feature_key,
-          target: { kind: row.target_kind, ref: featureCodeOf(row) },
-          state: row.state,
-          percent: row.state === null ? Number(row.percent) : null,
-          locked: row.locked,
-          base_version: Number(row.version),
-        })
-      ),
+      ...targets.map((row): FeaturePackageItem => ({
+        subject: 'feature',
+        key: row.feature_key,
+        target: { kind: row.target_kind, ref: featureCodeOf(row) },
+        state: row.state,
+        percent: row.state === null ? Number(row.percent) : null,
+        locked: row.locked,
+        base_version: Number(row.version),
+      })),
     ]
     const file = signPackage(items, key)
     const [stored] = (await client

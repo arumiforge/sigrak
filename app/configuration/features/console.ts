@@ -63,14 +63,7 @@ export function featureOfName(name: string): FeatureEntry | null {
 }
 
 export type SummaryKind =
-  | 'all_on'
-  | 'all_off'
-  | 'emergency_off'
-  | 'rollout'
-  | 'regions'
-  | 'schools'
-  | 'mixed'
-  | 'env'
+  'all_on' | 'all_off' | 'emergency_off' | 'rollout' | 'regions' | 'schools' | 'mixed' | 'env'
 
 export interface FeatureSummary {
   kind: SummaryKind
@@ -342,7 +335,14 @@ export async function featureList(staff: StaffUser) {
     const rows = (await client
       .from('feature_targets')
       .whereNot('target_kind', 'school')
-      .select('feature_key', 'target_kind', 'target_ref', 'state', 'percent', 'locked')) as StoredRow[]
+      .select(
+        'feature_key',
+        'target_kind',
+        'target_ref',
+        'state',
+        'percent',
+        'locked'
+      )) as StoredRow[]
     const schoolCounts = (await client
       .from('feature_targets')
       .where('target_kind', 'school')
@@ -396,7 +396,14 @@ export async function featureDetail(staff: StaffUser, entry: FeatureEntry) {
     const all = (await client
       .from('feature_targets')
       .where('feature_key', entry.key)
-      .select('feature_key', 'target_kind', 'target_ref', 'state', 'percent', 'locked')) as StoredRow[]
+      .select(
+        'feature_key',
+        'target_kind',
+        'target_ref',
+        'state',
+        'percent',
+        'locked'
+      )) as StoredRow[]
     const shownQuery = client
       .from('feature_targets as t')
       .leftJoin('regions as rg', 'rg.id', 't.region_id')
@@ -623,7 +630,14 @@ export async function storedRows(entry: FeatureEntry) {
     const rows = (await client
       .from('feature_targets')
       .where('feature_key', entry.key)
-      .select('feature_key', 'target_kind', 'target_ref', 'state', 'percent', 'locked')) as StoredRow[]
+      .select(
+        'feature_key',
+        'target_kind',
+        'target_ref',
+        'state',
+        'percent',
+        'locked'
+      )) as StoredRow[]
     return rows.map(toTargetRow)
   })
 }

@@ -54,6 +54,8 @@ const changeSchema = vine.object({
   percent: vine.number().withoutDecimals().min(0).max(100).optional(),
   clear: vine.boolean().optional(),
   locked: vine.boolean().optional(),
+  /** The target's version the page showed; a target changed since is refused. */
+  baseVersion: vine.number().withoutDecimals().min(0).optional(),
 })
 
 const updateValidator = vine.compile(
@@ -144,7 +146,8 @@ export default class FeaturesController {
     const { features, siteWaiting } = await featureList(staff)
     const rights = featureRights(staff)
     return ctx.inertia.render('console/features', {
-      features,
+      // `features` is the shared on/off prop of the menu.
+      switches: features,
       site: { ...siteView(await siteFlags(), siteLinkRouteExists), waiting: siteWaiting },
       can: { manage: rights.manage, owner: rights.owner, twoFactor: rights.twoFactor },
     })
@@ -188,6 +191,7 @@ export default class FeaturesController {
         ...(change.state !== undefined ? { state: change.state } : {}),
         ...(change.percent !== undefined ? { percent: change.percent } : {}),
         ...(change.locked ? { locked: true } : {}),
+        ...(change.baseVersion !== undefined ? { baseVersion: change.baseVersion } : {}),
       })
     }
     return draftChange(ctx, staff, inputs, returnTo)
@@ -236,7 +240,12 @@ export default class FeaturesController {
       }
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
-      ctx.session.flash('error', refusalMessage(ctx, error))
+      // A code problem goes back to the code field (`errors.code`).
+      if (error.reason.startsWith('code_')) {
+        ctx.session.flash('inputErrorsBag', { code: [refusalMessage(ctx, error)] })
+      } else {
+        ctx.session.flash('error', refusalMessage(ctx, error))
+      }
     }
     return ctx.response.redirect().toPath(returnTo)
   }

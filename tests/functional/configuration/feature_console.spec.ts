@@ -12,7 +12,12 @@ import { SITE_LINKS_DEFAULT, SITE_SHIPPED_DEFAULT } from '#configuration/registr
 import { siteProps } from '#publishing/site'
 import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
-import { featureTargetRow, freshOwnerCode, setFeatureTarget, setGlobalSetting } from '#tests/settings'
+import {
+  featureTargetRow,
+  freshOwnerCode,
+  setFeatureTarget,
+  setGlobalSetting,
+} from '#tests/settings'
 
 /**
  * Konsol › Sakelar fitur (RS-74 part b, D-577): the list and detail
@@ -49,9 +54,10 @@ async function postJson(
   return { response, session: { area: session.area, sessionId: next } as Session }
 }
 
-async function flashOf(client: ApiClient, session: Session, path: string) {
+/** The flashed error the page shows next, if any. */
+async function flashError(client: ApiClient, session: Session, path: string) {
   const page = await inertiaPage(client, session, path)
-  return page.body().flash ?? {}
+  return page.body().flash?.error as string | undefined
 }
 
 async function requests() {
@@ -84,8 +90,8 @@ test.group('Configuration | Sakelar fitur console', (group) => {
     const list = await inertiaPage(client, session, LIST)
     assert.equal(list.status(), 200)
     const props = list.inertiaProps as any
-    assert.lengthOf(props.features, 4)
-    const help = props.features.find((one: any) => one.key === HELP)
+    assert.lengthOf(props.switches, 4)
+    const help = props.switches.find((one: any) => one.key === HELP)
     assert.equal(help.name, 'help-requests')
     assert.properties(help.summary, ['kind'])
     assert.properties(props.site, ['shipped', 'links', 'waiting'])
@@ -135,12 +141,22 @@ test.group('Configuration | Sakelar fitur console', (group) => {
       changes: [{ target: { kind: 'global' }, state: false }],
     })
     assert.equal(forged.response.header('location'), DETAIL)
-    const flash = await flashOf(client, forged.session, DETAIL)
-    assert.isString(flash.error)
+    assert.isString(await flashError(client, forged.session, DETAIL))
     const own = await postJson(client, forged.session, DETAIL, {
       changes: [{ target: { kind: 'region', regionId: regency.id }, state: false }],
     })
     assert.equal(own.response.header('location'), '/pengaturan/ringkasan')
+
+    // The version the page showed is out of date: refused before the Ringkasan.
+    await setFeatureTarget(HELP, 'school', true, { ref: school.id })
+    await setFeatureTarget(HELP, 'school', false, { ref: school.id })
+    const stale = await postJson(client, own.session, DETAIL, {
+      changes: [
+        { target: { kind: 'school', ref: String(school.id) }, clear: true, baseVersion: 1 },
+      ],
+    })
+    assert.equal(stale.response.header('location'), DETAIL)
+    assert.isString(await flashError(client, stale.session, DETAIL))
   })
 
   test('the live count answers for a draft and writes nothing', async ({ client, assert }) => {
@@ -173,6 +189,9 @@ test.group('Configuration | Sakelar fitur console', (group) => {
     const ownerSession = await signIn(client, 'admin', owner.email)
     const wrong = await postJson(client, ownerSession, `${DETAIL}/darurat`, { code: '000000' })
     assert.equal(wrong.response.header('location'), DETAIL)
+    const refusedPage = await inertiaPage(client, wrong.session, DETAIL)
+    const errors = refusedPage.inertiaProps.errors as any
+    assert.isString(errors.code)
     assert.isUndefined(await featureTargetRow(HELP, 'global'))
 
     const applied = await postJson(client, wrong.session, `${DETAIL}/darurat`, {
@@ -190,7 +209,8 @@ test.group('Configuration | Sakelar fitur console', (group) => {
       reason: 'Uji darurat',
     })
     assert.equal(sent.response.header('location'), '/sakelar-fitur/map-trial')
-    const waiting = (await requests()).at(-1)!
+    const all = await requests()
+    const waiting = all.at(-1)!
     assert.equal(waiting.status, 'pending_owner')
     assert.isTrue(waiting.urgent)
     assert.isUndefined(await featureTargetRow(MAP, 'global'))
@@ -263,13 +283,13 @@ test.group('Configuration | Sakelar fitur console', (group) => {
       links: { about: true },
     })
     assert.equal(same.response.header('location'), LIST)
-    assert.isString((await flashOf(client, same.session, LIST)).error)
+    assert.isString(await flashError(client, same.session, LIST))
 
     const unknown = await postJson(client, same.session, '/situs-publik', {
       shipped: { tidak_ada: true },
     })
     assert.equal(unknown.response.header('location'), LIST)
-    assert.isString((await flashOf(client, unknown.session, LIST)).error)
+    assert.isString(await flashError(client, unknown.session, LIST))
   })
 
   test('the public site gets shipped and links: hidden, missing pages and site.links', async ({
@@ -308,7 +328,14 @@ test.group('Configuration | Sakelar fitur console', (group) => {
     const owner = await createStaff(['owner'])
     await propose(
       { kind: 'staff', staff: owner },
-      [{ subject: 'feature', key: HELP, target: { kind: 'school', schoolId: school.id }, state: false }],
+      [
+        {
+          subject: 'feature',
+          key: HELP,
+          target: { kind: 'school', schoolId: school.id },
+          state: false,
+        },
+      ],
       { code: await freshOwnerCode(owner) }
     )
     const session = await signIn(client, 'admin', owner.email)

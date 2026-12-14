@@ -1049,7 +1049,12 @@ test.group('Configuration | setting packages', (group) => {
     await setFeatureTarget(HELP, 'level', true, { ref: 'mi' })
     // An open usulan on school A's target.
     await propose({ kind: 'staff', staff: admin }, [
-      { subject: 'feature', key: HELP, target: { kind: 'school', schoolId: schoolA.id }, state: false },
+      {
+        subject: 'feature',
+        key: HELP,
+        target: { kind: 'school', schoolId: schoolA.id },
+        state: false,
+      },
     ])
     const file = signPackage(
       [

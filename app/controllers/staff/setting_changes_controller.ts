@@ -18,11 +18,7 @@ import { consoleHistory, restoreInputs } from '#configuration/history'
 import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
 import { featureRegistry } from '#configuration/features/registry'
-import {
-  featureLabelOf,
-  featureTargetView,
-  isFeatureInput,
-} from '#configuration/features/targets'
+import { featureLabelOf, featureTargetView, isFeatureInput } from '#configuration/features/targets'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import {
   hasSecret,
@@ -192,6 +188,10 @@ export function refusalMessage(ctx: HttpContext, error: ChangeRefusedException) 
  * Starts a console change: checks it (a refusal is flashed and the
  * form shown again), keeps it as the draft and opens the Ringkasan.
  */
+function sameBase(sent: number | undefined, now: number) {
+  return sent === undefined || sent === now
+}
+
 export async function draftChange(
   ctx: HttpContext,
   staff: StaffUser,
@@ -206,6 +206,12 @@ export async function draftChange(
   } catch (error) {
     if (!(error instanceof ChangeRefusedException)) throw error
     ctx.session.flash('error', refusalMessage(ctx, error))
+    return ctx.response.redirect().toPath(returnTo)
+  }
+  // A page that sent the version it showed (Sakelar fitur) is refused at
+  // once when the target changed since.
+  if (inputs.some((input, index) => !sameBase(input.baseVersion, summary.items[index].version))) {
+    ctx.session.flash('error', ctx.i18n.t('configuration.refused.changed_meanwhile'))
     return ctx.response.redirect().toPath(returnTo)
   }
   // Each item keeps the version it was built on: a change made meanwhile

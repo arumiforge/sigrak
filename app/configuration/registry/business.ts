@@ -426,7 +426,11 @@ export const businessEntries: SettingEntry[] = [
     // feature keeps the stored answers; keys the release does not know are refused.
     // Waits for Pemilik like a switch (SWITCH_LIKE_SETTINGS in changes.ts).
     key: 'site.shipped',
-    type: { kind: 'map', key: { kind: 'enum', values: SITE_SHIPPED_KEYS }, of: { kind: 'boolean' } },
+    type: {
+      kind: 'map',
+      key: { kind: 'enum', values: SITE_SHIPPED_KEYS },
+      of: { kind: 'boolean' },
+    },
     default: { ...SITE_SHIPPED_DEFAULT },
     levels: ['global'],
     lockable: false,

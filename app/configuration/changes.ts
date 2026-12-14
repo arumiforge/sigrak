@@ -920,7 +920,8 @@ export async function packageItemRefusals(
           out[index] = 'already_open'
           continue
         }
-        if ((await featureSummaryItem(client, input)).unchanged) out[index] = 'no_change'
+        const summary = await featureSummaryItem(client, input)
+        if (summary.unchanged) out[index] = 'no_change'
         continue
       }
       const entry = registry.get(input.key)
