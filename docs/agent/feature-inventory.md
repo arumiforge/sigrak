@@ -133,7 +133,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | CP to TP to ATP to fokus pick-only chain in wizards | planned | none | decided | D-226, D-363 | — | handbook §4.3 | tables exist; wizard UI with P5-04 |
 | Curation per subject (only curated subjects active for teachers) | partial | tests | decided | D-364, D-547 | `app/curriculum/models/curriculum_version.ts`, `app/curriculum/models/topic.ts`, `docs/data/curriculum` | handbook §4.3; BACKLOG P4-29 to P4-31 | curation status stored at import (curriculum import, console specs); enforcement from P5-04; curation tasks todo |
 | School topic changes, validation flow and restore defaults | planned | none | decided | D-019, D-276 | — | handbook §4.3 | no `school_topic_changes` or `curriculum_validations` tables; P5-09 |
-| Reference data sets in `docs/data` (curriculum, regulations, calendars, regions, schools) | partial | none | draft | D-203, D-227, D-447, D-547 | `docs/data/curriculum`, `docs/data/regulations`, `docs/data/calendar`, `docs/data/regions`, `docs/data/schools` | handbook §4.3; BACKLOG RS-61 | all draft awaiting owner review RS-61, then Tim Validasi RS-62; SMP/MTs data RS-46 |
+| Reference data sets in `docs/data` (curriculum, regulations, calendars, regions, schools) | partial | none | decided | D-203, D-227, D-447, D-547 | `docs/data/curriculum`, `docs/data/regulations`, `docs/data/calendar`, `docs/data/regions`, `docs/data/schools` | handbook §4.3; RS-61 | SD/MI curriculum, catalogs, calendars and 18 regulation extracts `active` after the owner sign-off (RS-61); taxonomy and registry in RS-61 part b; Tim Validasi re-check RS-62; SMP/MTs data and 5 newer extracts still draft (RS-46, RS-55) |
 
 ## AI content
 
