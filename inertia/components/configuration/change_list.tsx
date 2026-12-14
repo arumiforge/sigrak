@@ -25,11 +25,13 @@ export type ItemSubject = 'setting' | 'feature'
 
 /**
  * A switch item's target as the controllers send it: `ref` is the plan
- * or level code, the region or school id, or null (global, rollout).
+ * or level code, the region or school id, or null (global, rollout);
+ * `refName` is the region's or school's name, else null.
  */
 export type FeatureTarget = {
   kind: 'global' | 'plan' | 'level' | 'region' | 'school' | 'rollout'
   ref: string | null
+  refName: string | null
 }
 
 export type RequestStatus =
@@ -143,8 +145,8 @@ export function useItemLabel() {
 /**
  * Where an item applies, in words: a setting's scope ("Semua sekolah",
  * "Kecamatan"), or a switch's target kind with its ref ("Paket: Guru",
- * "Jenjang: SD", "Bertahap"). Plan and level codes get their names;
- * an unknown code, a region id or a school id shows as it is.
+ * "Jenjang: SD", "Bertahap"). Plan and level codes get their names,
+ * a region or school its `refName`; anything else shows as it is.
  */
 export function useTargetText() {
   const t = useT()
@@ -153,7 +155,8 @@ export function useTargetText() {
   return (target: Target, featureTarget?: FeatureTarget | null): string => {
     if (!featureTarget) return t(`configuration.scope.${target.level}`)
     const kind = t(`configuration.feature_target.${featureTarget.kind}`)
-    const { ref } = featureTarget
+    const { ref, refName } = featureTarget
+    if (refName) return t('configuration.feature_target.with_ref', { kind, ref: refName })
     if (ref === null || ref === '') return kind
     const refText =
       featureTarget.kind === 'plan'
