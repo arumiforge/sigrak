@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useForm } from '@inertiajs/react'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -9,6 +9,8 @@ import { SelectField } from '~/components/section'
 import {
   ScopeEditor,
   emptyScope,
+  focusFirstInvalid,
+  scopeErrorsOf,
   scopePayload,
   type RoleScopeRule,
   type ScopeValue,
@@ -227,8 +229,12 @@ function CreateStaffDialog({
   const form = useForm({ name: '', email: '', role: firstRole })
   const [scope, setScope] = useState<ScopeValue>(emptyScope)
   const rule = roleScopes[form.data.role]
+  const formRef = useRef<HTMLFormElement>(null)
+  // Scope errors belong to the role they were sent with; another role starts clean.
+  const [sentRole, setSentRole] = useState(firstRole)
 
   const submit = () => {
+    setSentRole(form.data.role)
     form.transform((data) => ({ ...data, ...(rule ? scopePayload(scope, rule) : {}) }))
     form.post('/staf', {
       preserveScroll: true,
@@ -237,6 +243,7 @@ function CreateStaffDialog({
         setScope(emptyScope)
         onOpenChange(false)
       },
+      onError: () => focusFirstInvalid(formRef.current),
     })
   }
 
@@ -258,6 +265,7 @@ function CreateStaffDialog({
       }
     >
       <form
+        ref={formRef}
         id="create-staff"
         className="max-h-[60dvh] space-y-4 overflow-y-auto px-4 pb-2 sm:max-h-[65dvh] sm:px-0"
         onSubmit={(event) => {
@@ -306,6 +314,12 @@ function CreateStaffDialog({
             levelOptions={levelOptions}
             value={scope}
             onChange={setScope}
+            // The server names scope errors by the posted fields (levels, region_ids, …).
+            errors={
+              sentRole === form.data.role
+                ? scopeErrorsOf(form.errors as Record<string, string | undefined>)
+                : {}
+            }
           />
         )}
       </form>

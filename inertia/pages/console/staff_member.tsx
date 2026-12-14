@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Form, Link, router } from '@inertiajs/react'
 import {
   assignmentScopeState,
@@ -17,7 +17,9 @@ import {
   ScopeEditor,
   ScopeSummary,
   emptyScope,
+  focusFirstInvalid,
   hasScopeParts,
+  scopeErrorsOf,
   scopePayload,
   type RegionOption,
   type RoleScopeRule,
@@ -456,6 +458,8 @@ function ScopeDialog({
   const t = useT()
   const [scope, setScope] = useState<ScopeValue>(valueOf(assignment))
   const [processing, setProcessing] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const bodyRef = useRef<HTMLDivElement>(null)
   const roleName = t(`staff.roles.${assignment.role}`)
 
   return (
@@ -482,9 +486,16 @@ function ScopeDialog({
                 },
                 {
                   preserveScroll: true,
-                  onStart: () => setProcessing(true),
+                  onStart: () => {
+                    setProcessing(true)
+                    setErrors({})
+                  },
                   onFinish: () => setProcessing(false),
                   onSuccess: onClose,
+                  onError: (next) => {
+                    setErrors(next)
+                    focusFirstInvalid(bodyRef.current)
+                  },
                 }
               )
             }
@@ -495,7 +506,10 @@ function ScopeDialog({
         </>
       }
     >
-      <div className="max-h-[60dvh] overflow-y-auto px-4 pb-2 sm:max-h-[65dvh] sm:px-0">
+      <div
+        ref={bodyRef}
+        className="max-h-[60dvh] overflow-y-auto px-4 pb-2 sm:max-h-[65dvh] sm:px-0"
+      >
         <p className="mb-4 text-sm text-muted-foreground">{t('staff.member.scope_flow_note')}</p>
         <ScopeEditor
           rule={rule}
@@ -503,6 +517,7 @@ function ScopeDialog({
           levelOptions={levelOptions}
           value={scope}
           onChange={setScope}
+          errors={scopeErrorsOf(errors)}
         />
       </div>
     </ResponsiveDialog>
@@ -529,6 +544,9 @@ function GrantRole({
   )
   const [scope, setScope] = useState<ScopeValue>(emptyScope)
   const [processing, setProcessing] = useState(false)
+  // Field errors of a refused grant (role, levels, fields, places), shown at their fields.
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const formRef = useRef<HTMLFormElement>(null)
   const rule = roleScopes[role]
 
   return (
@@ -537,6 +555,7 @@ function GrantRole({
         <p className="text-muted-foreground">{t('staff.member.grant_none')}</p>
       ) : (
         <form
+          ref={formRef}
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault()
@@ -545,9 +564,16 @@ function GrantRole({
               { role, ...(rule ? scopePayload(scope, rule) : {}) },
               {
                 preserveScroll: true,
-                onStart: () => setProcessing(true),
+                onStart: () => {
+                  setProcessing(true)
+                  setErrors({})
+                },
                 onFinish: () => setProcessing(false),
                 onSuccess: () => setScope(emptyScope),
+                onError: (next) => {
+                  setErrors(next)
+                  focusFirstInvalid(formRef.current)
+                },
               }
             )
           }}
@@ -556,9 +582,11 @@ function GrantRole({
             label={t('staff.member.grant_role')}
             name="role"
             defaultValue={role}
+            error={errors.role}
             onChange={(value) => {
               setRole(value)
               setScope(emptyScope)
+              setErrors({})
             }}
             options={grantable.map((value) => ({ value, label: t(`staff.roles.${value}`) }))}
           />
@@ -570,6 +598,7 @@ function GrantRole({
               levelOptions={levelOptions}
               value={scope}
               onChange={setScope}
+              errors={scopeErrorsOf(errors)}
             />
           )}
           <Button type="submit" disabled={processing || !role}>

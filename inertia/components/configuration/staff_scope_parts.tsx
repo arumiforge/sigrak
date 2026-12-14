@@ -6,8 +6,10 @@ import {
   staffScopeKeyOf,
   type ScopeRule,
   type ScopeShown,
+  type ShownPlace,
   type StaffScope,
 } from '~/components/configuration/staff_scope_draft'
+import { useRegionLabel } from '~/components/staff/scope_editor'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { ROLE_SCOPES } from '~/lib/staff_roles'
@@ -33,7 +35,8 @@ export function useStaffScopeLabel() {
 }
 
 /**
- * Lines of one scope ("Wilayah: Sleman; Bantul", "Jenjang: SD"): the
+ * Lines of one scope ("Wilayah: Kabupaten Sleman, DI Yogyakarta",
+ * "Jenjang: SD"): regions read as the scope picker shows them, the
  * places, or what an empty area means for the role ("Semua wilayah",
  * "Tidak menjangkau sekolah mana pun"), levels and fields when `parts`
  * says so, and "Tanpa cakupan" when nothing is left. A place the server sent no name for is counted ("2 wilayah
@@ -42,12 +45,19 @@ export function useStaffScopeLabel() {
 export function useScopeLines() {
   const t = useT()
   const { messages } = usePage().props
+  const regionLabel = useRegionLabel()
   const level = (code: string) =>
     messages[`staff.levels.${code}`] ? t(`staff.levels.${code}`) : code.toUpperCase()
   const field = (code: string) =>
     messages[`staff.fields.${code}`] ? t(`staff.fields.${code}`) : code
-  const named = (list: { name: string | null }[], unnamedKey: string): string[] => {
-    const names = list.flatMap((entry) => (entry.name ? [entry.name] : []))
+  const named = (
+    list: ShownPlace[],
+    unnamedKey: string,
+    label: (entry: ShownPlace & { name: string }) => string = (entry) => entry.name
+  ): string[] => {
+    const names = list.flatMap((entry) =>
+      entry.name ? [label({ ...entry, name: entry.name })] : []
+    )
     const unnamed = list.length - names.length
     if (unnamed > 0) names.push(t(unnamedKey, { count: formatNumber(unnamed) }))
     return names
@@ -58,7 +68,7 @@ export function useScopeLines() {
     rule?: ScopeRule | null
   ): string[] => {
     const lines: string[] = []
-    const regions = named(scope.regions, 'configuration.staff_scope.unnamed_regions')
+    const regions = named(scope.regions, 'configuration.staff_scope.unnamed_regions', regionLabel)
     const schools = named(scope.schools, 'configuration.staff_scope.unnamed_schools')
     const emptyArea = emptyAreaOf(rule, scope)
     if (emptyArea === 'everywhere') lines.push(t('configuration.staff_scope.all_regions'))

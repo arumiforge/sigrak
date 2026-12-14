@@ -10,9 +10,23 @@
 
 export type NamedRef = { id: number; name: string }
 
+/**
+ * A region as the server names it, with what its label needs ("Kabupaten
+ * Kudus, Jawa Tengah"): `kind` is null for a region deleted since.
+ */
+export type NamedRegion = NamedRef & { kind?: string | null; parentName?: string | null }
+
+/** A place read for display: `name` null when unknown; `kind` and `parentName` only for regions that carry them. */
+export type ShownPlace = {
+  id: number
+  name: string | null
+  kind?: string | null
+  parentName?: string | null
+}
+
 /** A scope with names, as the server sends it in `staffScope.scope` and `pending.scope`. */
 export type NamedScope = {
-  regions: NamedRef[]
+  regions: NamedRegion[]
   schools: NamedRef[]
   levels: string[]
   fields: string[]
@@ -34,8 +48,8 @@ export type ScopeLockReason = 'self' | 'owner' | 'high' | 'area' | null
 
 /** A scope value read for display: a place without a known name has `name: null`. */
 export type ScopeShown = {
-  regions: { id: number; name: string | null }[]
-  schools: { id: number; name: string | null }[]
+  regions: ShownPlace[]
+  schools: ShownPlace[]
   levels: string[]
   fields: string[]
 }
@@ -68,30 +82,41 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** The region label parts of an entry, only those it carries. */
+function labelParts(entry: Record<string, unknown>): Pick<ShownPlace, 'kind' | 'parentName'> {
+  const out: Pick<ShownPlace, 'kind' | 'parentName'> = {}
+  if (typeof entry.kind === 'string' || entry.kind === null) out.kind = entry.kind
+  if (typeof entry.parentName === 'string' || entry.parentName === null) {
+    out.parentName = entry.parentName
+  }
+  return out
+}
+
 /** Ids or `{ id, name }` entries, named from the entry itself or from `names`. */
-function places(value: unknown, names: Map<number, string>): { id: number; name: string | null }[] {
+function places(value: unknown, names: Map<number, ShownPlace>): ShownPlace[] {
   if (!Array.isArray(value)) return []
-  const out: { id: number; name: string | null }[] = []
+  const out: ShownPlace[] = []
+  const byId = (id: number): ShownPlace => names.get(id) ?? { id, name: null }
   for (const entry of value) {
     if (typeof entry === 'number' && Number.isInteger(entry)) {
-      out.push({ id: entry, name: names.get(entry) ?? null })
+      out.push(byId(entry))
     } else if (typeof entry === 'string' && /^\d+$/.test(entry)) {
-      const id = Number(entry)
-      out.push({ id, name: names.get(id) ?? null })
+      out.push(byId(Number(entry)))
     } else if (isRecord(entry) && typeof entry.id === 'number') {
       const name = typeof entry.name === 'string' && entry.name ? entry.name : null
-      out.push({ id: entry.id, name: name ?? names.get(entry.id) ?? null })
+      const own = labelParts(entry)
+      out.push(name ? { id: entry.id, name, ...own } : { ...own, ...byId(entry.id) })
     }
   }
   return out
 }
 
 function nameMap(list: (Partial<NamedScope> | null | undefined)[], part: 'regions' | 'schools') {
-  const map = new Map<number, string>()
+  const map = new Map<number, ShownPlace>()
   for (const scope of list) {
     for (const entry of scope?.[part] ?? []) {
       if (entry && typeof entry.id === 'number' && typeof entry.name === 'string') {
-        map.set(entry.id, entry.name)
+        map.set(entry.id, { id: entry.id, name: entry.name, ...labelParts(entry) })
       }
     }
   }
