@@ -27,6 +27,12 @@ export const grantRoleValidator = vine.create({
 
 export const scopeValidator = vine.create(scopeFields)
 
+/** A scope change from the Staf page, with the version the page showed (D-580). */
+export const scopeChangeValidator = vine.create({
+  ...scopeFields,
+  base_version: vine.number().withoutDecimals().min(0).optional(),
+})
+
 /**
  * Staff passwords: at least 12 characters with letters and numbers by
  * default, longer than school accounts (D-183, `security.password.*`)

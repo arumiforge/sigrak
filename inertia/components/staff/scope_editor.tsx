@@ -47,7 +47,10 @@ export function hasScopeParts(rule: RoleScopeRule) {
 export function useRegionLabel() {
   const t = useT()
   return (region: RegionOption) => {
-    const label = t(`regions.kinds.${region.kind}`, { name: region.name })
+    // A region from a change item may come without its kind (D-580): its name alone.
+    const label = region.kind
+      ? t(`regions.kinds.${region.kind}`, { name: region.name })
+      : region.name
     return region.parentName ? `${label}, ${region.parentName}` : label
   }
 }
@@ -331,10 +334,16 @@ export function ScopeEditor({
 }
 
 /** A one-line summary of a scope for lists ("Kabupaten Uji · SD"). */
-export function ScopeSummary({ rule, value }: { rule: RoleScopeRule; value: ScopeValue }) {
+export function ScopeSummary({
+  rule,
+  value,
+}: {
+  rule: RoleScopeRule | undefined
+  value: ScopeValue
+}) {
   const t = useT()
   const regionLabel = useRegionLabel()
-  if (!hasScopeParts(rule)) return <span>{t('staff.scope.no_scope')}</span>
+  if (!rule || !hasScopeParts(rule)) return <span>{t('staff.scope.no_scope')}</span>
   const parts: string[] = []
   if (rule.area !== 'none') {
     const places = [...value.regions.map(regionLabel), ...value.schools.map((s) => s.name)]

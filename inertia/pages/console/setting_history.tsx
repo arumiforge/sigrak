@@ -9,7 +9,9 @@ import {
   type ItemSubject,
   type RolePower,
   type SettingValue,
+  type StaffScope,
 } from '~/components/configuration/change_list'
+import { ScopeLines, useStaffScopeValues } from '~/components/configuration/staff_scope_parts'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -37,6 +39,8 @@ type Version = {
   featureTarget?: FeatureTarget | null
   /** A role power version's cell (`subject: 'role_power'`), else null. */
   rolePower?: RolePower | null
+  /** A staff scope version's person, role and named scope (D-580), else null. */
+  staffScope?: StaffScope | null
   target: { level: Level | string; schoolId?: number; regionId?: number }
   scopeName: string | null
   version: number
@@ -83,6 +87,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const when = useFormatWhen()
   const itemLabel = useItemLabel()
   const targetText = useTargetText()
+  const staffScopeValues = useStaffScopeValues()
   // The Peran list (`subject=role_power`) reads about roles and keeps its subject in the filter.
   const powerList = subject === 'role_power'
   const percent = (value: SettingValue | null) =>
@@ -107,6 +112,11 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   }
   if (key && subject && subject !== 'setting') subjectByKey.set(key, subject)
   const subjectOfKey = (option: string): ItemSubject => subjectByKey.get(option) ?? 'setting'
+  // A staff scope key is named with the person's name its versions carry.
+  const staffScopeByKey = new Map<string, StaffScope>()
+  for (const version of versions) {
+    if (version.staffScope) staffScopeByKey.set(version.key, version.staffScope)
+  }
   // The filter sends `subject` with a switch or Peran key, so the server reads it as one.
   const [selectedKey, setSelectedKey] = useState(key ?? '')
   const [keyBase, setKeyBase] = useState(key)
@@ -120,8 +130,15 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
       return targetText({ level: 'global' }, version.featureTarget)
     }
     if (version.subject === 'role_power') return t('configuration.role_power.scope')
+    if (version.subject === 'staff_scope') return t('configuration.staff_scope.scope')
     const level = t(`configuration.scope.${version.target.level}`)
     return version.scopeName ? `${level}: ${version.scopeName}` : level
+  }
+
+  /** A staff scope's old and new scope, line by line; null sides show as usual. */
+  function scopeLinesOf(version: Version) {
+    if (version.subject !== 'staff_scope') return null
+    return staffScopeValues(version.oldValue, version.value, version.staffScope)
   }
 
   /** A rollout target's value is a percent ("25%"); everything else as usual. */
@@ -142,7 +159,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
       cell: (version) => (
         <span className="break-words">
           <span className="font-semibold">
-            {itemLabel(version.key, version.subject, version.rolePower)}
+            {itemLabel(version.key, version.subject, version.rolePower, version.staffScope)}
           </span>{' '}
           <span className="text-muted-foreground tabular-nums">
             · {t('configuration.history.version', { version: formatNumber(version.version) })}
@@ -159,38 +176,49 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
       id: 'change',
       header: t('configuration.history.change'),
       size: 320,
-      cell: (version) => (
-        <div className="space-y-1">
-          <p className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
-              <span className="sr-only">{t('configuration.history.old')}: </span>
-              {valueText(version, version.oldValue)}
-            </span>
-            <Icon name="arrow-right" size={16} className="shrink-0 text-muted-foreground" />
-            <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
-              <span className="sr-only">{t('configuration.history.new')}: </span>
-              {version.cleared
-                ? t(
+      cell: (version) => {
+        const scopeLines = scopeLinesOf(version)
+        return (
+          <div className="space-y-1">
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
+                <span className="sr-only">{t('configuration.history.old')}: </span>
+                {scopeLines?.old ? (
+                  <ScopeLines lines={scopeLines.old} />
+                ) : (
+                  valueText(version, version.oldValue)
+                )}
+              </span>
+              <Icon name="arrow-right" size={16} className="shrink-0 text-muted-foreground" />
+              <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
+                <span className="sr-only">{t('configuration.history.new')}: </span>
+                {version.cleared ? (
+                  t(
                     version.subject === 'feature'
                       ? 'configuration.summary.feature_cleared'
                       : 'configuration.history.cleared'
                   )
-                : valueText(version, version.value)}
-            </span>
-          </p>
-          {version.locked && (
-            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Icon name="lock" size={14} />
-              {t('configuration.history.locked')}
+                ) : scopeLines?.next ? (
+                  <ScopeLines lines={scopeLines.next} />
+                ) : (
+                  valueText(version, version.value)
+                )}
+              </span>
             </p>
-          )}
-          {version.secret && (
-            <p className="text-sm text-muted-foreground">
-              {t('configuration.history.secret_note')}
-            </p>
-          )}
-        </div>
-      ),
+            {version.locked && (
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Icon name="lock" size={14} />
+                {t('configuration.history.locked')}
+              </p>
+            )}
+            {version.secret && (
+              <p className="text-sm text-muted-foreground">
+                {t('configuration.history.secret_note')}
+              </p>
+            )}
+          </div>
+        )
+      },
     },
     {
       id: 'who',
@@ -295,7 +323,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
                 </option>
                 {keys.map((option) => (
                   <option key={option} value={option}>
-                    {itemLabel(option, subjectOfKey(option))}
+                    {itemLabel(option, subjectOfKey(option), null, staffScopeByKey.get(option))}
                   </option>
                 ))}
               </select>

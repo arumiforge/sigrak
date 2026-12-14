@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import { rolePowerOf, type RolePower } from '~/components/configuration/access_draft'
+import {
+  ScopeLines,
+  useStaffScopeLabel,
+  useStaffScopeValues,
+  type StaffScope,
+} from '~/components/configuration/staff_scope_parts'
 import { Icon } from '~/components/icon'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
@@ -21,10 +27,14 @@ export type Target =
   | { level: 'province' | 'regency' | 'district'; regionId: number }
   | { level: 'school'; schoolId: number }
 
-/** What an item changes: a setting, a feature switch (D-576) or a Peran cell (D-578). */
-export type ItemSubject = 'setting' | 'feature' | 'role_power'
+/**
+ * What an item changes: a setting, a feature switch (D-576), a Peran
+ * cell (D-578) or the scope of one staff member's role (D-580).
+ */
+export type ItemSubject = 'setting' | 'feature' | 'role_power' | 'staff_scope'
 
 export type { RolePower } from '~/components/configuration/access_draft'
+export type { StaffScope } from '~/components/configuration/staff_scope_parts'
 
 /**
  * A switch item's target as the controllers send it: `ref` is the plan
@@ -83,6 +93,8 @@ export type ChangeRequest = {
     featureTarget: FeatureTarget | null
     /** Set for a role power item (`subject: 'role_power'`). */
     rolePower?: RolePower | null
+    /** Set for a staff scope item (`subject: 'staff_scope'`). */
+    staffScope?: StaffScope | null
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -140,13 +152,20 @@ export function useSettingLabel() {
  * An item's name: a setting's `settings.<key>.label`, a switch's
  * `<key>.label` (the key is `features.<name>`, so `features.<name>.label`),
  * a role power's "Peran Admin: Kelola data sekolah" from `staff.roles.*`
- * and `staff.abilities.*`.
+ * and `staff.abilities.*`, a staff scope's "Cakupan Admin — Budi".
  */
 export function useItemLabel() {
   const t = useT()
   const settingLabel = useSettingLabel()
-  return (key: string, subject: ItemSubject = 'setting', rolePower?: RolePower | null) => {
+  const staffScopeLabel = useStaffScopeLabel()
+  return (
+    key: string,
+    subject: ItemSubject = 'setting',
+    rolePower?: RolePower | null,
+    staffScope?: StaffScope | null
+  ) => {
     if (subject === 'feature') return t(`${key}.label`)
+    if (subject === 'staff_scope') return staffScopeLabel(key, staffScope)
     if (subject === 'role_power') {
       const cell = rolePowerOf(key, rolePower)
       if (!cell) return key
@@ -205,6 +224,7 @@ export function ChangeRow({
   target,
   featureTarget = null,
   rolePower = null,
+  staffScope = null,
   current,
   next,
   type,
@@ -220,6 +240,8 @@ export function ChangeRow({
   featureTarget?: FeatureTarget | null
   /** A role power item is named "Peran Admin: Kelola data sekolah" and reads Diberi or Dicabut. */
   rolePower?: RolePower | null
+  /** A staff scope item is named "Cakupan Admin — Budi" and shows the scope line by line. */
+  staffScope?: StaffScope | null
   current: SettingValue
   next: SettingValue | null
   type?: string
@@ -250,29 +272,40 @@ export function ChangeRow({
               : formatByKind(value, kind)
   const label = useItemLabel()
   const targetText = useTargetText()
+  const staffScopeValues = useStaffScopeValues()
   const feature = subject === 'feature'
+  const scopeItem = subject === 'staff_scope'
+  const scopeLines = scopeItem ? staffScopeValues(current, next, staffScope) : null
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0" data-testid={`change-${settingKey}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="font-semibold break-words">{label(settingKey, subject, rolePower)}</p>
+        <p className="font-semibold break-words">
+          {label(settingKey, subject, rolePower, staffScope)}
+        </p>
         <p className="text-sm break-words text-muted-foreground" data-testid="change-target">
           <span className="sr-only">{t('configuration.summary.scope')}: </span>
           {powerItem
             ? t('configuration.role_power.scope')
-            : targetText(target, feature ? featureTarget : null)}
+            : scopeItem
+              ? t('configuration.staff_scope.scope')
+              : targetText(target, feature ? featureTarget : null)}
         </p>
       </div>
       <p className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
           <span className="sr-only">{t('configuration.summary.current')}: </span>
-          {format(current, type)}
+          {scopeLines?.old ? <ScopeLines lines={scopeLines.old} /> : format(current, type)}
         </span>
         <Icon name="arrow-right" size={16} className="text-muted-foreground" />
         <span className="rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
           <span className="sr-only">{t('configuration.summary.next')}: </span>
-          {clears
-            ? t(feature ? 'configuration.summary.feature_cleared' : 'configuration.summary.cleared')
-            : format(next, type)}
+          {clears ? (
+            t(feature ? 'configuration.summary.feature_cleared' : 'configuration.summary.cleared')
+          ) : scopeLines?.next ? (
+            <ScopeLines lines={scopeLines.next} />
+          ) : (
+            format(next, type)
+          )}
         </span>
       </p>
       {(locked || notes) && (
@@ -407,6 +440,7 @@ export function RequestCard({
                   target={item.target}
                   featureTarget={item.featureTarget}
                   rolePower={item.rolePower}
+                  staffScope={item.staffScope}
                   current={item.old}
                   next={item.next}
                   clears={item.clears}

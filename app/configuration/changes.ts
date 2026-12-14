@@ -30,6 +30,27 @@ import {
   writeRolePower,
   type RolePowerChangeInput,
 } from './role_powers.js'
+import {
+  cleanedScopeFor,
+  isStaffScopeInput,
+  normalScope,
+  parseStaffScopeKey,
+  rolesHeldBy,
+  sameScope,
+  STAFF_SCOPE_COLUMNS,
+  staffScopeGuard,
+  staffScopeNamer,
+  staffScopeStructuralRefusal,
+  staffScopeVersionOf,
+  staffScopeVersionsOf,
+  storedScopeRefusal,
+  writeStaffScope,
+  type AssignmentState,
+  type StaffScopeChangeInput,
+  type StaffScopeGuard,
+  type StaffScopeValue,
+  type StaffScopeView,
+} from './staff_scopes.js'
 import { registry } from './registry.js'
 import { featureRegistry } from './features/registry.js'
 import { featureEnvOf, features } from './features/service.js'
@@ -127,10 +148,20 @@ import {
  * proposer does not hold; never the Pemilik column, never `access.view`
  * taken away. Anyone but Pemilik always waits for Pemilik. Applying
  * writes `role_powers`, which bumps the `powers` stamp (§16).
+ *
+ * Staff scopes (RS-74 part d, D-580): a `StaffScopeChangeInput` item
+ * (`subject: 'staff_scope'`, key `<staffId>:<role>`, Global, value the
+ * whole cleaned scope) changes the scope of one role a staff member
+ * holds (`staff_scopes.ts`). Pemilik, or `access.manage` reaching every
+ * school; never one's own assignments, a Pemilik's unless Pemilik, an
+ * account with a high role without `staff.manage_high`, or a role no
+ * longer held, checked on propose, apply and schedule. Anyone but
+ * Pemilik always waits for Pemilik. Never applied by `applyDirect`.
  */
 
 export type { FeatureChangeInput, FeatureTarget } from './features/targets.js'
 export type { RolePowerChangeInput } from './role_powers.js'
+export type { StaffScopeChangeInput } from './staff_scopes.js'
 
 export type Target =
   | { level: 'global' }
@@ -155,15 +186,16 @@ export interface ChangeInput {
   baseVersion?: number
 }
 
-/** A setting, a feature switch or a role power item. */
-export type AnyChangeInput = ChangeInput | FeatureChangeInput | RolePowerChangeInput
+/** A setting, a feature switch, a role power or a staff scope item. */
+export type AnyChangeInput =
+  ChangeInput | FeatureChangeInput | RolePowerChangeInput | StaffScopeChangeInput
 
 /** The subjects of change items (`setting_change_items.subject_kind`). */
-export type Subject = 'setting' | 'feature' | 'role_power'
+export type Subject = 'setting' | 'feature' | 'role_power' | 'staff_scope'
 
-/** A setting input: neither a switch nor a role power. */
+/** A setting input: neither a switch, a role power nor a staff scope. */
 function isSettingInput(input: AnyChangeInput): input is ChangeInput {
-  return !isFeatureInput(input) && !isRolePowerInput(input)
+  return !isFeatureInput(input) && !isRolePowerInput(input) && !isStaffScopeInput(input)
 }
 
 export type Proposer =
@@ -202,6 +234,14 @@ export const REFUSALS = [
   'own_role',
   /** "Lihat Peran" stays with every role (D-578). */
   'power_floor',
+  /** Nobody changes the scope of their own roles (D-580). */
+  'own_account',
+  /** Only Pemilik changes the scope of a Pemilik's roles (D-579, D-580). */
+  'owner_account',
+  /** An account with a high role needs `staff.manage_high` (D-580). */
+  'high_account',
+  /** The staff member no longer holds the role (D-580). */
+  'role_gone',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -613,6 +653,50 @@ function checkRolePowerRight(proposer: Proposer, role: StaffRole, key: string) {
   if (!schoolScopeOf(staff, power).all) throw new ChangeRefusedException('out_of_scope', key)
 }
 
+/** A staff scope item's code rules (D-580), checked on propose. */
+function checkStaffScopeStructure(input: StaffScopeChangeInput) {
+  const refusal = staffScopeStructuralRefusal(input)
+  if (refusal) throw new ChangeRefusedException(refusal, input.key)
+}
+
+/**
+ * The proposer's right on staff scopes (D-580): staff only; Pemilik
+ * always; anyone else needs `access.manage` reaching every school. The
+ * guards on the account (`staffScopeGuard`) need the database and are
+ * checked with `checkStaffScopeGuards`.
+ */
+function checkStaffScopeRight(proposer: Proposer, key: string) {
+  if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', key)
+  const staff = proposer.staff
+  if (isOwner(staff)) return
+  const power: StaffAbility = 'access.manage'
+  if (!staffCan(staff, power)) throw new ChangeRefusedException('no_power', key)
+  if (!schoolScopeOf(staff, power).all) throw new ChangeRefusedException('out_of_scope', key)
+}
+
+/** The guards of D-580 for every staff scope input, the target roles read in one query. */
+async function checkStaffScopeGuards(
+  client: QueryClientContract,
+  proposer: Proposer,
+  inputs: StaffScopeChangeInput[]
+) {
+  if (inputs.length === 0) return
+  if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', inputs[0].key)
+  const held = await rolesHeldBy(
+    client,
+    inputs.map((input) => input.staffId)
+  )
+  for (const input of inputs) {
+    const refusal = staffScopeGuard(
+      proposer.staff,
+      input.staffId,
+      held.get(input.staffId) ?? [],
+      input.role
+    )
+    if (refusal) throw new ChangeRefusedException(refusal, input.key)
+  }
+}
+
 /**
  * The settings routed like a switch (D-576): changes wait for Pemilik
  * whatever `approvals.staff_changes_need_owner` says, and only staff
@@ -623,11 +707,18 @@ const SWITCH_LIKE_SETTINGS: ReadonlySet<string> = new Set([
   // The public-site flags on Sakelar fitur wait for Pemilik like switches (D-577).
   'site.shipped',
   'site.links',
+  // The fields a staff scope may name wait for Pemilik like the scopes themselves (D-580).
+  'staff.scope_fields',
 ])
 
-/** A switch or role power item, or a setting routed like a switch (`features.plan_mapping`). */
+/** A switch, role power or staff scope item, or a setting routed like a switch (`features.plan_mapping`). */
 function routedLikeSwitch(input: AnyChangeInput) {
-  return isFeatureInput(input) || isRolePowerInput(input) || SWITCH_LIKE_SETTINGS.has(input.key)
+  return (
+    isFeatureInput(input) ||
+    isRolePowerInput(input) ||
+    isStaffScopeInput(input) ||
+    SWITCH_LIKE_SETTINGS.has(input.key)
+  )
 }
 
 /** The item columns of a feature target; a region or school that cannot hold one is `invalid_value`. */
@@ -676,6 +767,8 @@ export interface SummaryItem {
   featureTarget: FeatureTargetView | null
   /** A role power item's cell (`key` is `<role>:<ability>`); absent for other items. */
   rolePower?: { role: StaffRole; ability: StaffAbility }
+  /** A staff scope item's person, role and scopes with names (`key` is `<staffId>:<role>`). */
+  staffScope?: StaffScopeView
   /** The entry holds a secret: `current` and `next` are markers (`SecretMarker`). */
   secret: boolean
   /** The value in force at the target now. */
@@ -845,6 +938,55 @@ async function rolePowerSummaryItem(
   }
 }
 
+/**
+ * The summaries of staff scope items, in input order: the assignment's
+ * scope now and the cleaned scope after (`cleanedScopeFor`), with the
+ * person's, regions' and schools' names read in one batch. Schools 0:
+ * a scope is Tim SIGRAK's. A role no longer held is `role_gone`.
+ */
+async function staffScopeSummaryItems(
+  client: QueryClientContract,
+  inputs: StaffScopeChangeInput[],
+  states: Map<string, AssignmentState>
+): Promise<SummaryItem[]> {
+  const cleaned: { input: StaffScopeChangeInput; state: AssignmentState; next: StaffScopeValue }[] =
+    []
+  for (const input of inputs) {
+    const state = states.get(input.key)
+    if (!state?.scope) throw new ChangeRefusedException('role_gone', input.key)
+    cleaned.push({
+      input,
+      state,
+      next: await cleanedScopeFor(client, input.role, input.scope, state.scope),
+    })
+  }
+  const name = await staffScopeNamer(
+    client,
+    cleaned.map(({ input, state, next }) => ({
+      key: input.key,
+      scope: next,
+      previous: state.scope,
+    }))
+  )
+  return cleaned.map(({ input, state, next }) => ({
+    key: input.key,
+    target: { level: 'global' },
+    subject: 'staff_scope',
+    featureTarget: null,
+    staffScope: name({ key: input.key, scope: next, previous: state.scope }) ?? undefined,
+    secret: false,
+    current: state.scope as unknown as SettingValue,
+    source: { kind: 'value', level: 'global', scopeId: null },
+    next: next as unknown as SettingValue,
+    clears: false,
+    locked: false,
+    envWins: false,
+    schools: 0,
+    unchanged: sameScope(state.scope, next),
+    version: state.version,
+  }))
+}
+
 /** An empty secret is a clear: absence means the default (nothing). */
 function normalise(inputs: AnyChangeInput[]): AnyChangeInput[] {
   return inputs.map((input) => {
@@ -883,7 +1025,11 @@ export async function summarize(
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const entries: (SettingEntry | null)[] = []
   for (const input of inputs) {
-    if (isRolePowerInput(input)) {
+    if (isStaffScopeInput(input)) {
+      checkStaffScopeStructure(input)
+      checkStaffScopeRight(proposer, input.key)
+      entries.push(null)
+    } else if (isRolePowerInput(input)) {
       checkRolePowerStructure(input)
       checkRolePowerRight(proposer, input.role, input.key)
       entries.push(null)
@@ -902,8 +1048,19 @@ export async function summarize(
       inputs.filter(isFeatureInput).map((input) => input.target)
     )
     const cells = await rolePowerVersionsOf(client, inputs.filter(isRolePowerInput))
+    const scopeInputs = inputs.filter(isStaffScopeInput)
+    await checkStaffScopeGuards(client, proposer, scopeInputs)
+    const scopeItems = await staffScopeSummaryItems(
+      client,
+      scopeInputs,
+      await staffScopeVersionsOf(client, scopeInputs)
+    )
     for (const [index, input] of inputs.entries()) {
       const entry = entries[index]
+      if (isStaffScopeInput(input)) {
+        list.push(scopeItems.shift()!)
+        continue
+      }
       if (isRolePowerInput(input)) {
         list.push(await rolePowerSummaryItem(client, input, cells))
         continue
@@ -972,6 +1129,11 @@ export async function packageItemRefusals(
   const out: (Refusal | null)[] = []
   const passed: number[] = []
   for (const [index, input] of inputs.entries()) {
+    // Staff scopes never travel in a package (D-580): refused as unknown.
+    if (isStaffScopeInput(input)) {
+      out.push('unknown_setting')
+      continue
+    }
     if (isRolePowerInput(input)) {
       const structural = rolePowerStructuralRefusal(input)
       if (structural) {
@@ -1078,6 +1240,7 @@ export async function packageItemRefusals(
         if (summary.unchanged) out[index] = 'no_change'
         continue
       }
+      if (!isSettingInput(input)) continue
       const entry = registry.get(input.key)
       if (input.target.level !== 'global' && entry.lockable) {
         const own = (row: ValueRow) =>
@@ -1240,6 +1403,23 @@ export async function propose(
     }
 
     for (const input of inputs) {
+      if (isStaffScopeInput(input)) {
+        if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', input.key)
+        if (summary.route === 'owner_confirm') {
+          await supersede(
+            client,
+            proposer.staff,
+            input.key,
+            STAFF_SCOPE_COLUMNS,
+            request.id,
+            'staff_scope'
+          )
+        }
+        await insertOpenItem(input.key, () =>
+          insertStaffScopeItem(client, request.id, input, proposer.staff)
+        )
+        continue
+      }
       if (isRolePowerInput(input)) {
         if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
           await supersede(
@@ -1349,6 +1529,42 @@ async function insertRolePowerItem(
   })
 }
 
+/**
+ * One open staff scope item with its base version, read under the
+ * assignment's row lock; the guards of D-580 checked again there. The
+ * item keeps the assignment's scope now (`old_value`) and the cleaned
+ * scope asked for (`new_value`).
+ */
+async function insertStaffScopeItem(
+  client: QueryClientContract,
+  requestId: number,
+  input: StaffScopeChangeInput,
+  proposer: StaffUser
+) {
+  const { version, scope } = await staffScopeVersionOf(client, input.staffId, input.role, true)
+  const held = await rolesHeldBy(client, [input.staffId])
+  const guard = staffScopeGuard(proposer, input.staffId, held.get(input.staffId) ?? [], input.role)
+  if (guard) throw new ChangeRefusedException(guard, input.key)
+  if (!scope) throw new ChangeRefusedException('role_gone', input.key)
+  if (input.baseVersion !== undefined && input.baseVersion !== version) {
+    throw new ChangeRefusedException('changed_meanwhile', input.key)
+  }
+  const next = await cleanedScopeFor(client, input.role, input.scope, scope)
+  await client.table('setting_change_items').insert({
+    change_request_id: requestId,
+    subject_kind: 'staff_scope',
+    subject_key: input.key,
+    ...STAFF_SCOPE_COLUMNS,
+    base_version: version,
+    old_value: JSON.stringify(scope),
+    new_value: JSON.stringify(next),
+    new_value_encrypted: null,
+    clears: false,
+    locked: false,
+    is_open: true,
+  })
+}
+
 /** One open feature item with its base version, read under the target's row lock. */
 async function insertFeatureItem(
   client: QueryClientContract,
@@ -1424,6 +1640,7 @@ function changesOf(
     target: Target
     feature?: FeatureTarget
     rolePower?: unknown
+    staffScope?: unknown
     current: unknown
     next: unknown
     clears: boolean
@@ -1432,6 +1649,7 @@ function changesOf(
   return Object.fromEntries(
     items.map((item) => {
       if (item.rolePower) return [`${item.key} @ role_power`, [item.current, item.next]]
+      if (item.staffScope) return [`${item.key} @ staff_scope`, [item.current, item.next]]
       if (item.feature) return [featureLabelOf(item.key, item.feature), [item.current, item.next]]
       const secret = registry.has(item.key) && hasSecret(registry.get(item.key).type)
       return [
@@ -1567,6 +1785,7 @@ async function applyRequest(
     target: Target
     feature?: FeatureTarget
     rolePower?: { role: StaffRole; ability: StaffAbility }
+    staffScope?: { staffId: number; role: StaffRole }
     current: unknown
     next: unknown
     clears: boolean
@@ -1580,11 +1799,74 @@ async function applyRequest(
     value: SettingValue | null
     feature?: { key: string; target: FeatureTarget }
     rolePower?: { role: StaffRole; ability: StaffAbility }
+    staffScope?: { staffId: number; role: StaffRole; from: StaffScopeValue; to: StaffScopeValue }
   }[] = []
   const proposerRoles = request.proposed_by_staff_id
     ? await rolesOfStaff(client, request.proposed_by_staff_id)
     : []
+  // The proposer with its powers, for the staff scope guards (D-580); loaded once.
+  let proposerStaff: StaffUser | null | undefined
+  const proposerOf = async () => {
+    if (proposerStaff === undefined) {
+      proposerStaff = request.proposed_by_staff_id
+        ? await StaffUser.find(request.proposed_by_staff_id, { client })
+        : null
+      if (proposerStaff) await loadStaffAccess(proposerStaff)
+    }
+    return proposerStaff
+  }
   for (const item of items) {
+    if (item.subject_kind === 'staff_scope') {
+      const parsed = parseStaffScopeKey(item.subject_key)
+      if (!parsed || item.clears || storedScopeRefusal(item.subject_key, item.new_value) !== null) {
+        await closeRequest(client, requestId, 'failed', null)
+        return 'failed'
+      }
+      const proposer = await proposerOf()
+      if (!proposer) {
+        await closeRequest(client, requestId, 'failed', null)
+        return 'failed'
+      }
+      const { version, scope } = await staffScopeVersionOf(
+        client,
+        parsed.staffId,
+        parsed.role,
+        true
+      )
+      // Own account, a Pemilik's, a high role, a role no longer held: also after it waited (D-580).
+      const held = await rolesHeldBy(client, [parsed.staffId])
+      const guard = staffScopeGuard(
+        proposer,
+        parsed.staffId,
+        held.get(parsed.staffId) ?? [],
+        parsed.role
+      )
+      if (guard || !scope) {
+        await closeRequest(client, requestId, 'failed', failedNote(guard ?? 'role_gone'))
+        return 'failed'
+      }
+      // A moved version, or a scope no longer the one proposed against (removed and granted again).
+      if (version !== item.base_version || !sameScope(scope, item.old_value as never)) {
+        await closeRequest(client, requestId, 'stale', null)
+        return 'stale'
+      }
+      const to = await cleanedScopeFor(
+        client,
+        parsed.role,
+        normalScope(item.new_value as never),
+        scope
+      )
+      versions.push({
+        columns: item,
+        key: item.subject_key,
+        version: version + 1,
+        item,
+        secret: false,
+        value: to as unknown as SettingValue,
+        staffScope: { ...parsed, from: scope, to },
+      })
+      continue
+    }
     if (item.subject_kind === 'role_power') {
       const parsed = parseRolePowerKey(item.subject_key)
       const fault =
@@ -1697,12 +1979,30 @@ async function applyRequest(
     })
   }
 
-  for (const { columns, key, version, item, secret, value, feature, rolePower } of versions) {
+  for (const {
+    columns,
+    key,
+    version,
+    item,
+    secret,
+    value,
+    feature,
+    rolePower,
+    staffScope,
+  } of versions) {
     const actor = {
       updated_by_staff_id: request.proposed_by_staff_id,
       updated_by_user_id: request.proposed_by_user_id,
     }
-    if (rolePower) {
+    if (staffScope) {
+      await writeStaffScope(client, staffScope.staffId, staffScope.role, {
+        scope: staffScope.to,
+        from: staffScope.from,
+        version,
+        actor: (await proposerOf()) ?? null,
+        requestId,
+      })
+    } else if (rolePower) {
       await writeRolePower(client, rolePower.role, rolePower.ability, {
         granted: value === true,
         version,
@@ -1751,7 +2051,13 @@ async function applyRequest(
       )
     }
     await client.table('config_versions').insert({
-      subject_kind: rolePower ? 'role_power' : feature ? 'feature' : 'setting',
+      subject_kind: staffScope
+        ? 'staff_scope'
+        : rolePower
+          ? 'role_power'
+          : feature
+            ? 'feature'
+            : 'setting',
       subject_key: key,
       level: columns.level,
       region_id: columns.region_id,
@@ -1775,9 +2081,10 @@ async function applyRequest(
       target: targetOf(columns),
       ...(feature ? { feature: feature.target } : {}),
       ...(rolePower ? { rolePower } : {}),
+      ...(staffScope ? { staffScope: { staffId: staffScope.staffId, role: staffScope.role } } : {}),
       current: item.old_value,
       // A secret's marker also when cleared (a key list names the keys removed).
-      next: item.clears && !secret ? null : item.new_value,
+      next: staffScope ? staffScope.to : item.clears && !secret ? null : item.new_value,
       clears: item.clears,
     })
   }
@@ -1857,6 +2164,7 @@ type ScheduledRefusal =
   | 'owner_inactive'
   | 'locked_above'
   | 'own_role'
+  | StaffScopeGuard
 
 /** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
 function failedNote(key: ScheduledRefusal | 'error') {
@@ -1901,8 +2209,14 @@ async function recheckScheduled(
     const parsed = item.subject_kind === 'role_power' ? parseRolePowerKey(item.subject_key) : null
     return parsed ? [{ key: item.subject_key, role: parsed.role }] : []
   })
+  const scopes = items.flatMap((item) => {
+    const parsed = item.subject_kind === 'staff_scope' ? parseStaffScopeKey(item.subject_key) : null
+    return parsed ? [{ key: item.subject_key, ...parsed }] : []
+  })
   const rightOf = async (proposer: Proposer) => {
     try {
+      // The guards of D-580 are applyRequest's (on every apply); the right is checked here.
+      for (const { key } of scopes) checkStaffScopeRight(proposer, key)
       for (const item of known) {
         await checkRight(proposer, registry.get(item.subject_key), targetOf(item))
       }
@@ -2097,6 +2411,8 @@ async function applyDirect(
 ) {
   const inputs = normalise(given)
   for (const input of inputs) {
+    // A scope always goes through a usulan with its guards (D-580).
+    if (isStaffScopeInput(input)) throw new ChangeRefusedException('not_allowed', input.key)
     if (isRolePowerInput(input)) {
       checkRolePowerStructure(input)
       continue
@@ -2138,6 +2454,7 @@ async function applyDirect(
         await insertFeatureItem(client, request.id, input, columns)
         continue
       }
+      if (!isSettingInput(input)) continue
       const columns = columnsOf(input.target)
       await supersede(client, actor, input.key, columns, request.id)
       await insertItem(client, request.id, input)
@@ -2550,6 +2867,8 @@ export interface RequestView {
     featureTarget: FeatureTargetView | null
     /** A role power item's cell (its key is `<role>:<ability>`); absent for other items. */
     rolePower?: { role: StaffRole; ability: StaffAbility }
+    /** A staff scope item's person, role and scopes with names (its key is `<staffId>:<role>`). */
+    staffScope?: StaffScopeView
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -2616,12 +2935,55 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       return parsed ? [parsed] : []
     })
   )
+  // Staff scope items: names, and the open ones' versions, read once for the list.
+  const scopeItems = items.filter((item) => item.subject_kind === 'staff_scope')
+  const nameScope = await staffScopeNamer(
+    client,
+    scopeItems.map((item) => ({
+      key: item.subject_key,
+      scope: item.new_value,
+      previous: item.old_value,
+    }))
+  )
+  const scopeNow = await staffScopeVersionsOf(
+    client,
+    scopeItems.flatMap((item) => {
+      const parsed = item.is_open ? parseStaffScopeKey(item.subject_key) : null
+      return parsed ? [parsed] : []
+    })
+  )
   const views: RequestView[] = []
   for (const request of requests) {
     const layer = layers.find((row) => Number(row.id) === Number(request.layer_proposal_id))
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
     for (const item of own) {
+      if (item.subject_kind === 'staff_scope') {
+        const view = nameScope({
+          key: item.subject_key,
+          scope: item.new_value,
+          previous: item.old_value,
+        })
+        if (!view) continue
+        const now = item.is_open ? (scopeNow.get(item.subject_key) ?? null) : null
+        list.push({
+          key: item.subject_key,
+          target: { level: 'global' },
+          subject: 'staff_scope',
+          featureTarget: null,
+          staffScope: view,
+          old: item.old_value,
+          next: item.new_value,
+          clears: false,
+          locked: false,
+          moved:
+            now !== null &&
+            (now.scope === null ||
+              now.version !== item.base_version ||
+              !sameScope(now.scope, item.old_value as never)),
+        })
+        continue
+      }
       if (item.subject_kind === 'role_power') {
         const parsed = parseRolePowerKey(item.subject_key)
         if (!parsed) continue

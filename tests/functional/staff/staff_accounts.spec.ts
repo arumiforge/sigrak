@@ -145,11 +145,11 @@ test.group('Staff | accounts, roles and guards', (group) => {
     assert.isTrue(logs.every((log) => log.staffUserId === admin.id))
   })
 
-  test('roles and scopes per assignment are added, changed and removed, all logged', async ({
+  test('roles are added with a scope and removed, logged; a scope change opens the Ringkasan', async ({
     client,
     assert,
   }) => {
-    const { regency, district } = await testRegions()
+    const { regency } = await testRegions()
     const school = await createSchool('SD Daftar')
     const admin = await createStaff(['admin'])
     const member = await createStaff(['content'])
@@ -163,31 +163,21 @@ test.group('Staff | accounts, roles and guards', (group) => {
       { 'role': 'sales', 'region_ids[0]': regency.id, 'school_ids[0]': school.id },
       page
     )
-    await postForm(
+    // Scope changes go through the change flow (D-580): a draft, nothing written yet.
+    const draft = await postForm(
       client,
       session,
       `${page}/peran/content`,
-      { 'levels[0]': 'mi', 'fields[0]': 'islamic', 'region_ids[0]': regency.id },
+      { 'levels[0]': 'mi', 'fields[0]': 'islamic', 'base_version': 0 },
       page
     )
+    assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
     await member.load('roleAssignments')
     const content = member.roleAssignments.find((a) => a.role === 'content')!
     const sales = member.roleAssignments.find((a) => a.role === 'sales')!
-    assert.deepEqual(content.levels, ['mi'])
-    assert.deepEqual(content.fields, ['islamic'])
-    // Penyusun Konten has no area: the region is dropped.
-    assert.deepEqual(content.regionIds, [])
+    assert.deepEqual(content.levels, [])
     assert.deepEqual(sales.schoolIds, [school.id])
-
-    const scopeLog = await lastLog('staff.scope_change')
-    assert.equal(scopeLog.changes.role, 'content')
-    assert.deepEqual((scopeLog.changes.from as { levels: string[] }).levels, [])
-    assert.deepEqual((scopeLog.changes.to as { levels: string[] }).levels, ['mi'])
-
-    await postForm(client, session, `${page}/peran/sales`, { 'region_ids[0]': district.id }, page)
-    await sales.refresh()
-    assert.deepEqual(sales.regionIds, [district.id])
-    assert.deepEqual(sales.schoolIds, [])
+    assert.notExists(await StaffActivityLog.findBy('action', 'staff.scope_change'))
 
     await postForm(client, session, `${page}/peran/content/cabut`, {}, page)
     assert.deepEqual(await rolesFromDb(member), ['sales'])
@@ -201,6 +191,9 @@ test.group('Staff | accounts, roles and guards', (group) => {
     )
     assert.equal(props.assignments[0].regions[0].name, 'Uji')
     assert.isTrue(props.can.edit)
+    assert.isTrue(props.can.scope)
+    assert.deepEqual([props.assignments[0].editable, props.assignments[0].lockReason], [true, null])
+    assert.deepEqual([props.assignments[0].pending, props.assignments[0].scopeVersion], [null, 0])
   })
 
   test('nobody changes their own roles or account', async ({ client, assert }) => {

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { areaUrl } from '#config/hosts'
 import StaffUser from '#models/staff_user'
@@ -24,6 +24,8 @@ import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
  * transaction. The guards:
  *
  * - nobody changes their own roles, scope or account status;
+ * - a scope change goes through the change flow (D-580,
+ *   app/configuration/staff_scopes.ts); a grant sets the first scope;
  * - only `staff.manage_high` grants or removes a high role, or changes
  *   the roles or status of someone who holds one;
  * - only Pemilik grants or removes `owner`, or changes anything about
@@ -113,13 +115,17 @@ const uniqueNumbers = (values: number[] | undefined) =>
   )
 
 /**
- * The scope a role keeps: only the parts the role uses, known levels
- * and fields, and region and school ids that exist.
+ * The scope a role keeps: only the parts the role uses, region and
+ * school ids that exist, levels from `staff.scope_levels` and fields
+ * from `staff.scope_fields` (D-580). A level or field taken off those
+ * lists stays when the assignment already holds it (`held`), until a
+ * change leaves it out.
  */
 export async function cleanScope(
   role: StaffRole,
   input: ScopeInput,
-  client: TransactionClientContract
+  client: QueryClientContract,
+  held?: { levels: readonly string[]; fields: readonly string[] }
 ) {
   const rule = ROLE_SCOPES[role]
   let regionIds = rule.area === 'none' ? [] : uniqueNumbers(input.regionIds)
@@ -137,13 +143,33 @@ export async function cleanScope(
     const found = await client.from('schools').whereIn('id', schoolIds).select('id')
     schoolIds = found.map((row: { id: number }) => Number(row.id)).sort((a, b) => a - b)
   }
+  const offered = rule.levels ? await scopeLevelOptions(client) : []
   const levels = rule.levels
-    ? (SCHOOL_LEVELS.filter((level) => input.levels?.includes(level)) as SchoolLevel[])
+    ? (SCHOOL_LEVELS.filter(
+        (level) =>
+          input.levels?.includes(level) && (offered.includes(level) || held?.levels.includes(level))
+      ) as SchoolLevel[])
     : []
+  const listed = rule.fields ? await scopeFieldOptions(client) : []
   const fields = rule.fields
-    ? (SCOPE_FIELDS.filter((field) => input.fields?.includes(field)) as ScopeField[])
+    ? (SCOPE_FIELDS.filter(
+        (field) =>
+          input.fields?.includes(field) && (listed.includes(field) || held?.fields.includes(field))
+      ) as ScopeField[])
     : []
   return { regionIds, schoolIds, levels, fields }
+}
+
+/** The levels a scope may name (`staff.scope_levels`, Pemilik only, D-580), in list order. */
+export async function scopeLevelOptions(client?: QueryClientContract): Promise<SchoolLevel[]> {
+  const listed = await settings.get<string[]>('staff.scope_levels', client ? { client } : {})
+  return SCHOOL_LEVELS.filter((level) => listed.includes(level))
+}
+
+/** The fields a scope may name (`staff.scope_fields`, D-580), in code order. */
+export async function scopeFieldOptions(client?: QueryClientContract): Promise<ScopeField[]> {
+  const listed = await settings.get<string[]>('staff.scope_fields', client ? { client } : {})
+  return SCOPE_FIELDS.filter((field) => listed.includes(field))
 }
 
 const scopeOf = (assignment: StaffRoleAssignment) => ({
@@ -321,36 +347,6 @@ export async function grantRole(
       'staff',
       target.id,
       { role, scope: scopeOf(assignment) },
-      trx
-    )
-    return assignment
-  })
-}
-
-export async function updateScope(
-  actor: StaffUser,
-  targetId: number,
-  role: StaffRole,
-  scopeInput: ScopeInput
-) {
-  refuseWithoutManage(actor)
-  return db.transaction(async (trx) => {
-    const target = await lockedTarget(trx, targetId)
-    refuseSelf(actor, target)
-    refuseHigh(actor, target, role)
-    const assignment = await StaffRoleAssignment.query({ client: trx })
-      .where('staff_user_id', target.id)
-      .where('role', role)
-      .firstOrFail()
-    const before = scopeOf(assignment)
-    assignment.merge(await cleanScope(role, scopeInput, trx))
-    await assignment.save()
-    await logStaffActivity(
-      actor,
-      'staff.scope_change',
-      'staff',
-      target.id,
-      { role, from: before, to: scopeOf(assignment) },
       trx
     )
     return assignment

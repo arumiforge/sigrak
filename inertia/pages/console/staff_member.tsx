@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { Form, router } from '@inertiajs/react'
+import { Form, Link, router } from '@inertiajs/react'
+import {
+  assignmentScopeState,
+  namedScopeOf,
+  type NamedScope,
+  type ScopeLockReason,
+} from '~/components/configuration/staff_scope_draft'
+import { Icon } from '~/components/icon'
 import { ConfirmAction } from '~/components/patterns/confirm_dialog'
 import { PageHeader } from '~/components/patterns/page_header'
 import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
@@ -28,7 +35,14 @@ type Assignment = {
   schools: SchoolOption[]
   levels: string[]
   fields: string[]
-  editable: boolean
+  /** This person may propose a new scope for the assignment (D-580). */
+  editable?: boolean
+  /** Why not, when the person may propose scopes at all. */
+  lockReason?: ScopeLockReason
+  /** The scope of the open usulan for this assignment, waiting for Pemilik. */
+  pending?: { scope?: Partial<NamedScope> | null } | null
+  /** The assignment's scope version, sent back so a change made meanwhile is caught. */
+  scopeVersion?: number
 }
 
 type Props = {
@@ -39,24 +53,51 @@ type Props = {
   grantable: string[]
   roleScopes: Record<string, RoleScopeRule>
   fields: string[]
-  can: { edit: boolean; self: boolean }
+  /** `edit`: grant and revoke roles, account actions; `scope`: may propose scopes at all (D-580). */
+  can: { edit: boolean; self: boolean; scope?: boolean }
   /** Levels a school can choose today (D-618). */
   levelOptions: SchoolLevel[]
 }
 
 const valueOf = (assignment: Assignment): ScopeValue => ({
-  regions: assignment.regions,
-  schools: assignment.schools,
-  levels: assignment.levels,
-  fields: assignment.fields,
+  regions: assignment.regions ?? [],
+  schools: assignment.schools ?? [],
+  levels: assignment.levels ?? [],
+  fields: assignment.fields ?? [],
 })
+
+/** The usulan's scope as the editor's value; a region without its kind shows by name. */
+const pendingValueOf = (scope: Partial<NamedScope> | null | undefined): ScopeValue => {
+  const named = namedScopeOf(scope)
+  return {
+    regions: named.regions.map((region) => {
+      const extra = region as Partial<RegionOption>
+      return {
+        id: region.id,
+        name: region.name,
+        kind: extra.kind ?? '',
+        parentName: extra.parentName ?? null,
+      }
+    }),
+    schools: named.schools.map((school) => ({
+      id: school.id,
+      name: school.name,
+      npsn: (school as Partial<SchoolOption>).npsn ?? null,
+    })),
+    levels: named.levels,
+    fields: named.fields,
+  }
+}
 
 /**
  * Konsol /staf/{id} (R2-01): one staff member's roles, each with its
  * own scope (D-338), adding and removing roles, the account status and
- * the set-password link, and the latest logged changes. Changes need
- * `staff.manage`; owner and admin accounts need `staff.manage_high`;
- * nobody changes their own (the server refuses too).
+ * the set-password link, and the latest logged changes. Granting,
+ * removing and account actions need `staff.manage`; owner and admin
+ * accounts need `staff.manage_high`; nobody changes their own (the
+ * server refuses too). A scope change is an usulan through the change
+ * flow (D-580): "Ubah cakupan" leads to the Ringkasan, a waiting usulan
+ * shows the current and proposed scope, and a locked scope says why.
  */
 export default function ConsoleStaffMember({
   member,
@@ -108,6 +149,8 @@ export default function ConsoleStaffMember({
                 {assignments.map((assignment) => {
                   const rule = roleScopes[assignment.role]
                   const roleName = t(`staff.roles.${assignment.role}`)
+                  const state = assignmentScopeState(assignment, can)
+                  const scoped = rule !== undefined && hasScopeParts(rule)
                   return (
                     <li
                       key={assignment.role}
@@ -115,18 +158,44 @@ export default function ConsoleStaffMember({
                       data-testid={`assignment-${assignment.role}`}
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold">{roleName}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold">{roleName}</p>
+                          {state.waiting && (
+                            <StatusChip tone="info" icon>
+                              {t('staff.member.scope_waiting')}
+                            </StatusChip>
+                          )}
+                        </div>
                         <p className="text-sm text-muted-foreground">
                           {t(`staff.role_notes.${assignment.role}`)}
                         </p>
-                        <p className="mt-1 text-sm">
-                          <span className="text-muted-foreground">{t('staff.scope.title')}: </span>
-                          <ScopeSummary rule={rule} value={valueOf(assignment)} />
-                        </p>
+                        {state.waiting ? (
+                          <PendingScope
+                            rule={rule}
+                            current={valueOf(assignment)}
+                            proposed={pendingValueOf(assignment.pending?.scope)}
+                          />
+                        ) : (
+                          <p className="mt-1 text-sm">
+                            <span className="text-muted-foreground">
+                              {t('staff.scope.title')}:{' '}
+                            </span>
+                            <ScopeSummary rule={rule} value={valueOf(assignment)} />
+                          </p>
+                        )}
+                        {scoped && state.lockReason && (
+                          <p
+                            className="mt-2 flex items-start gap-1.5 text-sm text-muted-foreground"
+                            data-testid="scope-lock"
+                          >
+                            <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
+                            <span>{t(`staff.member.scope_lock.${state.lockReason}`)}</span>
+                          </p>
+                        )}
                       </div>
-                      {assignment.editable && (
+                      {(can.edit || (scoped && state.canEdit)) && (
                         <div className="flex shrink-0 flex-wrap gap-2">
-                          {hasScopeParts(rule) && (
+                          {scoped && state.canEdit && (
                             <Button
                               variant="outline"
                               size="sm"
@@ -136,19 +205,21 @@ export default function ConsoleStaffMember({
                               {t('staff.member.edit_scope')}
                             </Button>
                           )}
-                          <ConfirmAction
-                            action={`${base}/peran/${assignment.role}/cabut`}
-                            label={t('staff.member.revoke')}
-                            ariaLabel={t('staff.member.revoke_label', { role: roleName })}
-                            variant="ghost"
-                            size="sm"
-                            title={t('staff.member.revoke_title', {
-                              role: roleName,
-                              name: member.name,
-                            })}
-                            description={t('staff.member.revoke_body')}
-                            confirmLabel={t('staff.member.revoke_confirm', { role: roleName })}
-                          />
+                          {can.edit && (
+                            <ConfirmAction
+                              action={`${base}/peran/${assignment.role}/cabut`}
+                              label={t('staff.member.revoke')}
+                              ariaLabel={t('staff.member.revoke_label', { role: roleName })}
+                              variant="ghost"
+                              size="sm"
+                              title={t('staff.member.revoke_title', {
+                                role: roleName,
+                                name: member.name,
+                              })}
+                              description={t('staff.member.revoke_body')}
+                              confirmLabel={t('staff.member.revoke_confirm', { role: roleName })}
+                            />
+                          )}
                         </div>
                       )}
                     </li>
@@ -248,7 +319,7 @@ export default function ConsoleStaffMember({
         </div>
       </div>
 
-      {editing && (
+      {editing && roleScopes[editing.role] && (
         <ScopeDialog
           key={editing.role}
           assignment={editing}
@@ -260,6 +331,46 @@ export default function ConsoleStaffMember({
         />
       )}
     </>
+  )
+}
+
+/**
+ * An open usulan for one assignment's scope (D-580): the scope in force
+ * and the proposed one, and a link to Persetujuan where Pemilik decides.
+ */
+function PendingScope({
+  rule,
+  current,
+  proposed,
+}: {
+  rule: RoleScopeRule | undefined
+  current: ScopeValue
+  proposed: ScopeValue
+}) {
+  const t = useT()
+  return (
+    <div
+      className="mt-2 space-y-2 rounded-lg border bg-muted/40 p-3 text-sm"
+      data-testid="scope-pending"
+    >
+      <dl className="grid gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <dt className="text-muted-foreground">{t('staff.member.scope_current')}</dt>
+        <dd className="break-words">
+          <ScopeSummary rule={rule} value={current} />
+        </dd>
+        <dt className="text-muted-foreground">{t('staff.member.scope_proposed')}</dt>
+        <dd className="font-semibold break-words text-primary">
+          <ScopeSummary rule={rule} value={proposed} />
+        </dd>
+      </dl>
+      <p className="text-muted-foreground">{t('staff.member.scope_waiting_note')}</p>
+      <Link
+        href="/persetujuan"
+        className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline sm:min-h-0"
+      >
+        {t('staff.member.scope_waiting_link')}
+      </Link>
+    </div>
   )
 }
 
@@ -348,13 +459,24 @@ function ScopeDialog({
           <Button
             disabled={processing}
             onClick={() =>
-              router.post(action, scopePayload(scope, rule), {
-                preserveScroll: true,
-                onStart: () => setProcessing(true),
-                onFinish: () => setProcessing(false),
-                onSuccess: onClose,
-              })
+              router.post(
+                action,
+                {
+                  ...scopePayload(scope, rule),
+                  // The version the person saw; the server refuses the change when it moved (D-580).
+                  ...(assignment.scopeVersion !== undefined
+                    ? { base_version: assignment.scopeVersion }
+                    : {}),
+                },
+                {
+                  preserveScroll: true,
+                  onStart: () => setProcessing(true),
+                  onFinish: () => setProcessing(false),
+                  onSuccess: onClose,
+                }
+              )
             }
+            data-testid="scope-review"
           >
             {t('staff.member.save_scope')}
           </Button>
@@ -362,6 +484,7 @@ function ScopeDialog({
       }
     >
       <div className="max-h-[60dvh] overflow-y-auto px-4 pb-2 sm:max-h-[65dvh] sm:px-0">
+        <p className="mb-4 text-sm text-muted-foreground">{t('staff.member.scope_flow_note')}</p>
         <ScopeEditor
           rule={rule}
           fields={fields}

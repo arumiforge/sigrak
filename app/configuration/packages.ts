@@ -138,7 +138,18 @@ export interface RolePowerPackageItem {
   base_version: number
 }
 
-export type AnyPackageItem = PackageItem | FeaturePackageItem | RolePowerPackageItem
+/**
+ * A staff scope in a file (D-580). Scopes never travel: no export
+ * writes one, and an import skips it as `unknown_key` (its other fields
+ * are not read).
+ */
+export interface StaffScopePackageItem {
+  subject: 'staff_scope'
+  key: string
+}
+
+export type AnyPackageItem =
+  PackageItem | FeaturePackageItem | RolePowerPackageItem | StaffScopePackageItem
 
 export function isFeaturePackageItem(item: AnyPackageItem): item is FeaturePackageItem {
   return (item as { subject?: unknown }).subject === 'feature'
@@ -146,6 +157,10 @@ export function isFeaturePackageItem(item: AnyPackageItem): item is FeaturePacka
 
 export function isRolePowerPackageItem(item: AnyPackageItem): item is RolePowerPackageItem {
   return (item as { subject?: unknown }).subject === 'role_power'
+}
+
+function isStaffScopePackageItem(item: AnyPackageItem): item is StaffScopePackageItem {
+  return (item as { subject?: unknown }).subject === 'staff_scope'
 }
 
 /** A setting item (no `subject`). */
@@ -415,6 +430,13 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
       const id = canonicalJson(['role_power', item.key])
       if (seen.has(id)) throw new PackageRefusedException('bad_file')
       seen.add(id)
+      continue
+    }
+    if (isRecord(item) && item.subject === 'staff_scope') {
+      // Never imported (D-580); only its key is read, for the skipped list.
+      if (typeof item.key !== 'string' || item.key.length === 0 || item.key.length > 120) {
+        throw new PackageRefusedException('bad_file')
+      }
       continue
     }
     if (isRecord(item) && 'subject' in item) {
@@ -1110,6 +1132,7 @@ function featureInputFor(
 
 /** Whether an item of the file may travel to this server (kept in the import row). */
 function travelsHere(item: AnyPackageItem) {
+  if (isStaffScopePackageItem(item)) return false
   if (isRolePowerPackageItem(item)) {
     const cell = parseRolePowerKey(item.key)
     return cell !== null && cell.role !== 'owner'
@@ -1168,12 +1191,19 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
               reason,
               subject: 'feature',
             }
-          : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
+          : isStaffScopePackageItem(item)
+            ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason }
+            : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
     )
 
   const candidates: { item: AnyPackageItem; input: AnyChangeInput }[] = []
   const scopes = await staffReadTransaction((client) => scopesOf(client, file.items))
   for (const item of file.items) {
+    if (isStaffScopePackageItem(item)) {
+      // Staff scopes never travel (D-580).
+      skip(item, 'unknown_key')
+      continue
+    }
     if (isRolePowerPackageItem(item)) {
       const cell = parseRolePowerKey(item.key)
       if (!cell) {
