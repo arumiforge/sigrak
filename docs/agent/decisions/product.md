@@ -1558,7 +1558,7 @@ Reason: part c needs one safe rule for each of these to make the matrix editable
 
 ### D-579 — Only Pemilik grants the Pemilik role
 Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c, security review · fills gaps in D-578, D-340
-- Granting or removing the `owner` role needs the actor to be Pemilik, in code, whatever the matrix says. `staff.manage_high` stays an editable cell for the other high roles (D-578), but holding it never lets a non-Pemilik create a Pemilik.
+- Granting or removing the `owner` role, and disabling a Pemilik account or sending it a password link, need the actor to be Pemilik, in code, whatever the matrix says. `staff.manage_high` stays an editable cell for the other high roles (D-578), but holding it never lets a non-Pemilik create a Pemilik.
 - Seeded `role_powers` rows override `POWERS`: taking a seeded power away from a role later needs a forward migration or an usulan, not only a code change (noted in `app/staff/powers.ts`).
 - Jobs that check staff powers outside a request refresh the matrix first (`powerMatrix.check()`).
 - The D-340 payment checks (the recorder never confirms) and their test that grants the conflicting power through the matrix belong to the payments task (P5-10 *Done when*).
