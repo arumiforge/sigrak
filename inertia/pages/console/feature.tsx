@@ -475,7 +475,7 @@ function ChoiceRow({
 
   return (
     <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 md:flex-row md:items-start md:justify-between">
-      <div className="min-w-0">
+      <div className="min-w-0 md:pt-2.5">
         <p className="font-semibold" id={`${fieldId}-name`}>
           {name}
         </p>
@@ -922,7 +922,7 @@ function RolloutBlock({ draft, stored, disabled, setEntry, proposedFor }: BlockP
             </p>
           </div>
           <TextField
-            label={t('console.feature_switches.rollout_label')}
+            label={t('console.feature_switches.rollout_number')}
             type="number"
             inputMode="numeric"
             min={0}

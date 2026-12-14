@@ -263,6 +263,7 @@
     "lock_hint": "Sekolah dan wilayah di bawahnya tidak bisa mengubah pilihan ini.",
     "global_off_locked": "Mati untuk semua selalu terkunci.",
     "rollout_label": "Persentase sekolah",
+    "rollout_number": "Persen (0–100)",
     "rollout_set": "Atur bertahap",
     "rollout_unset": "Jangan atur bertahap",
     "rollout_none": "Bertahap tidak diatur.",
