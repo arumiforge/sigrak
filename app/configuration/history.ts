@@ -38,6 +38,7 @@ import {
 } from './staff_scopes.js'
 import type { StaffAbility } from '#staff/abilities'
 import type { StaffRole } from '#staff/roles'
+import { textStructuralRefusal, type TextTarget } from './texts.js'
 import { hasSecret, type RowLevel, type SettingValue } from './types.js'
 
 /**
@@ -109,6 +110,15 @@ export interface VersionView {
   restorable: boolean
 }
 
+/** A text version's target: Global, or the school it belongs to. */
+function textTargetOfRow(row: Pick<VersionRow, 'level' | 'school_id'>): TextTarget | null {
+  if (row.level === 'global') return { level: 'global' }
+  if (row.level === 'school' && row.school_id !== null) {
+    return { level: 'school', schoolId: Number(row.school_id) }
+  }
+  return null
+}
+
 function iso(value: Date | string) {
   return new Date(value).toISOString()
 }
@@ -132,6 +142,19 @@ function restorable(
     | 'locked'
   >
 ) {
+  if (row.subject_kind === 'text') {
+    // The copy rules run again when the restore is proposed and applied (D-581).
+    const target = textTargetOfRow(row)
+    return (
+      target !== null &&
+      textStructuralRefusal({
+        key: row.subject_key,
+        target,
+        value: row.value ?? undefined,
+        clear: row.cleared,
+      }) === null
+    )
+  }
   // Whether the assignment still exists is checked when it is restored (D-580).
   if (row.subject_kind === 'staff_scope') {
     return !row.cleared && storedScopeRefusal(row.subject_key, row.value) === null
@@ -169,6 +192,8 @@ function restorable(
 
 const PAGE_SIZE = 50
 
+export type HistorySubject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text'
+
 /**
  * The console's Riwayat versi, newest first, optionally for one key.
  * Every staff member who sees the settings sees it; a school's or a
@@ -183,7 +208,8 @@ const PAGE_SIZE = 50
  * scopes' versions (D-580), for staff with `staff.view` since they name
  * people; `key` is then one assignment, `<staffId>:<role>`, and each
  * version carries the person's, regions' and schools' names (one batch
- * per page). Settings filtered to a `site.*` key open
+ * per page). `subject: 'text'` lists the text overrides' versions (D-581),
+ * for staff with `texts.manage`; `key` is then one lang key. Settings filtered to a `site.*` key open
  * with `features.view` as well as `settings.view` (D-578).
  */
 export async function consoleHistory(
@@ -191,7 +217,7 @@ export async function consoleHistory(
   filter: {
     key?: string | null
     page?: number
-    subject?: 'setting' | 'feature' | 'role_power' | 'staff_scope'
+    subject?: HistorySubject
   } = {}
 ) {
   await loadStaffAccess(staff)
@@ -326,19 +352,21 @@ export async function consoleHistory(
  */
 function historyPowerOf(
   staff: StaffUser,
-  subject: 'setting' | 'feature' | 'role_power' | 'staff_scope',
+  subject: HistorySubject,
   key: string | null
 ): StaffAbility | null {
   const powers: StaffAbility[] =
-    subject === 'feature'
-      ? ['features.view']
-      : subject === 'staff_scope'
-        ? ['staff.view']
-        : subject === 'role_power'
-          ? ['access.view']
-          : key?.startsWith('site.')
-            ? ['settings.view', 'features.view']
-            : ['settings.view']
+    subject === 'text'
+      ? ['texts.manage']
+      : subject === 'feature'
+        ? ['features.view']
+        : subject === 'staff_scope'
+          ? ['staff.view']
+          : subject === 'role_power'
+            ? ['access.view']
+            : key?.startsWith('site.')
+              ? ['settings.view', 'features.view']
+              : ['settings.view']
   return powers.find((power) => staffCan(staff, power)) ?? null
 }
 
@@ -348,7 +376,7 @@ function historyPowerOf(
  * `<role>:<ability>`).
  */
 export interface RestoreSubject {
-  subject?: 'feature' | 'role_power' | 'staff_scope'
+  subject?: 'feature' | 'role_power' | 'staff_scope' | 'text'
   key: string
 }
 
@@ -376,12 +404,13 @@ export async function restoreInputs(
   const { rows, held } = await clientFor(proposer, async (client) => {
     const query = client
       .from('config_versions')
-      // Switches, role powers and staff scopes are staff-only (RS-74); a school restores its own settings.
+      // Switches, role powers and staff scopes are staff-only (RS-74); a school restores its
+      // own settings and terms (D-581).
       .whereIn(
         'subject_kind',
         proposer.kind === 'staff'
-          ? ['setting', 'feature', 'role_power', 'staff_scope']
-          : ['setting']
+          ? ['setting', 'feature', 'role_power', 'staff_scope', 'text']
+          : ['setting', 'text']
       )
       .whereNot('level', 'user')
       .orderBy('id', 'asc')
@@ -405,12 +434,26 @@ export async function restoreInputs(
           ? { subject: 'role_power' as const, key: row.subject_key }
           : row.subject_kind === 'staff_scope'
             ? { subject: 'staff_scope' as const, key: row.subject_key }
-            : { key: row.subject_key }
+            : row.subject_kind === 'text'
+              ? { subject: 'text' as const, key: row.subject_key }
+              : { key: row.subject_key }
     )
   )
   if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
   const inputs: AnyChangeInput[] = []
   for (const row of rows) {
+    if (row.subject_kind === 'text') {
+      const target = textTargetOfRow(row)
+      if (!target || !restorable(row)) {
+        throw new ChangeRefusedException('restore_unavailable', row.subject_key)
+      }
+      inputs.push(
+        row.cleared
+          ? { subject: 'text', key: row.subject_key, target, clear: true }
+          : { subject: 'text', key: row.subject_key, target, value: row.value as string }
+      )
+      continue
+    }
     if (row.subject_kind === 'staff_scope') {
       const parsed = parseStaffScopeKey(row.subject_key)
       if (!parsed || !restorable(row) || !held.get(parsed.staffId)?.includes(parsed.role)) {

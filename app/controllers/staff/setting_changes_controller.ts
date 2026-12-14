@@ -21,6 +21,7 @@ import { featureRegistry } from '#configuration/features/registry'
 import { featureLabelOf, featureTargetView, isFeatureInput } from '#configuration/features/targets'
 import { isRolePowerInput, parseRolePowerKey } from '#configuration/role_powers'
 import { isStaffScopeInput, parseStaffScopeKey } from '#configuration/staff_scopes'
+import { isTextInput } from '#configuration/texts'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import {
   hasSecret,
@@ -299,16 +300,20 @@ export function mayActOn(
   const feature = staffCan(staff, FEATURE_POWER[action])
   const rolePower = staffCan(staff, ROLE_POWER_POWER[action])
   const staffScope = staffCan(staff, STAFF_SCOPE_POWER[action])
+  // Texts have one power for every action (D-581); the change flow checks its reach.
+  const text = staffCan(staff, 'texts.manage')
   return inputs.every((input) =>
-    isStaffScopeInput(input)
-      ? staffScope
-      : isRolePowerInput(input)
-        ? rolePower
-        : isFeatureInput(input)
-          ? feature
-          : isSiteKey(input.key)
-            ? setting || feature
-            : setting
+    isTextInput(input)
+      ? text
+      : isStaffScopeInput(input)
+        ? staffScope
+        : isRolePowerInput(input)
+          ? rolePower
+          : isFeatureInput(input)
+            ? feature
+            : isSiteKey(input.key)
+              ? setting || feature
+              : setting
   )
 }
 

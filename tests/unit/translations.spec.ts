@@ -9,12 +9,22 @@ import {
   SETTING_LABELS_NAMESPACE,
   aliasSettingLabels,
 } from '#configuration/labels'
+import {
+  BRAND_LINE_KEYS,
+  WORD_CHECKS,
+  plainProblems,
+  problemsOf,
+  productNameSpellings,
+  wordPattern,
+} from '#services/i18n/copy_checks'
 import { ABILITY_GROUPS, STAFF_ABILITIES } from '#staff/abilities'
 
 /**
  * Checks that keep resources/lang/id complete and plain (design system,
  * D-098, D-382): every key the code uses exists, values avoid banned and
- * old terms, and pages carry no hard-coded text.
+ * old terms, and pages carry no hard-coded text. The copy rules live in
+ * app/services/i18n/copy_checks.ts, shared with the text-override save
+ * path (D-581).
  */
 
 const LANG_DIR = app.makePath('resources/lang/id')
@@ -250,104 +260,6 @@ function findHardCodedText(file: string, code?: string) {
   return found
 }
 
-/**
- * Words that never appear in UI copy (design system "Banned words",
- * D-300, D-311, D-281, D-210, D-322, D-382) and old terms replaced by
- * the standard ones (design system "Terms", D-098).
- */
-const BANNED_WORDS = [
-  'tunggakan',
-  'kurang bayar',
-  'belum lunas',
-  'teguran',
-  'tanda tangan elektronik',
-  'siswa',
-  'P5',
-  'taraf serap',
-  'absensi',
-  'presensi',
-]
-
-const OLD_TERMS: Record<string, string> = {
-  'download': 'Unduh',
-  'generate': 'Buat',
-  'generator': 'Buat',
-  'prompt': '(never shown)',
-  'template': 'Templat',
-  'modul ajar': 'RPM',
-  'bank modul': 'Dokumen Saya',
-  'worksheet': 'LKPD',
-  'api key': 'Kunci AI',
-  'letterhead': 'Kop',
-  'kop surat': 'Kop',
-  'tutorial': 'Bantuan',
-  'dashboard': 'Ringkasan / Hari Ini',
-  'password': 'Kata sandi',
-  'username': 'Nama pengguna',
-  'instansi': 'Sekolah',
-  'super admin': 'Tim SIGRAK / admin sekolah',
-  'hak akses': 'Peran',
-  'role': 'Peran',
-  'cloud': 'tersimpan di akun',
-  'firestore': 'tersimpan di akun',
-  'firebase': 'tersimpan di akun',
-  'sinkronisasi': 'tersimpan di akun',
-  'edit': 'Ubah',
-  'reset': 'Kembalikan / Atur ulang',
-  'mutasi': 'Pindah dan keluar',
-  'regu piket': 'Kelompok piket',
-  'iuran': 'Sumbangan sukarela',
-  'cerdas': '(no decoration)',
-  'canggih': '(no decoration)',
-  'gagal': '… belum berhasil',
-  'error': 'plain words',
-  'file': 'Berkas (D-472)',
-}
-
-/**
- * Exceptions by key, for copy that must name an old word, e.g. help
- * search text that still finds "absensi" (D-382).
- */
-const ALLOWED: Record<string, string[]> = {
-  // The brand promise keeps "tanpa menulis prompt" on the public site (D-017, D-459).
-  'marketing.home.hero.lead': ['prompt'],
-  'auth.panel.promise': ['prompt'],
-  // Search synonyms only: old terms people still type find the new name
-  // in the command palette and are never shown (interaction-patterns.md).
-  'palette.keywords.app.account': ['password', 'username'],
-  'palette.keywords.admin.account': ['password', 'username'],
-  'palette.keywords.admin.home': ['dashboard'],
-  'palette.keywords.admin.access': ['hak akses', 'role'],
-  'palette.keywords.admin.integrations': ['api key'],
-  'palette.keywords.help.ask': ['tutorial'],
-}
-
-/**
- * The brand line "Kerja guru, lebih sigrak." (D-017) uses the word
- * "sigrak" (nimble), not the product name, so it stays lowercase.
- */
-const BRAND_LINE_KEYS = new Set([
-  'marketing.site.tagline',
-  'marketing.home.hero.headline_accent',
-  'auth.panel.tagline',
-])
-
-/**
- * Spellings of the product name other than "SIGRAK" (D-469; the
- * wordmark is lower case, D-515). Domain names such as `app.sigrak.com` are
- * not the product name and stay lowercase.
- */
-function productNameSpellings(value: string) {
-  return [...value.matchAll(/(?<![\p{L}@.])sigrak(?![\p{L}]|\.[a-z])/giu)]
-    .map((match) => match[0])
-    .filter((found) => found !== 'SIGRAK')
-}
-
-function wordPattern(word: string) {
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
-  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu')
-}
-
 test.group('Translations: lang/id files', () => {
   test('every file parses and every key is English snake_case', ({ assert }) => {
     const { messages, problems } = loadLang()
@@ -373,24 +285,7 @@ test.group('Translations: lang/id files', () => {
     const { messages } = loadLang()
     const problems: string[] = []
     for (const [key, value] of Object.entries(messages)) {
-      if (value.trim() === '') problems.push(`${key}: empty`)
-      if (value !== value.trim()) problems.push(`${key}: leading or trailing space`)
-      if (/ {2}/.test(value)) problems.push(`${key}: double space`)
-      if (value.includes('...')) problems.push(`${key}: use "…" instead of "..."`)
-      if (/(^|\s)&(\s|$)/.test(value)) problems.push(`${key}: use "dan" instead of "&"`)
-      if (/!{2,}|\?{2,}/.test(value)) problems.push(`${key}: stacked ! or ?`)
-      if (/\p{Extended_Pictographic}/u.test(value)) problems.push(`${key}: no emoji`)
-      if (value.includes('{{')) problems.push(`${key}: use {name} placeholders`)
-      let depth = 0
-      for (const character of value) {
-        if (character === '{') depth++
-        if (character === '}') depth--
-        if (depth < 0 || depth > 1) break
-      }
-      if (depth !== 0) problems.push(`${key}: unbalanced { }`)
-      for (const name of value.match(/\{([^}]*)\}/g) ?? []) {
-        if (!/^\{[a-zA-Z_]\w*\}$/.test(name)) problems.push(`${key}: placeholder ${name}`)
-      }
+      for (const problem of plainProblems(value)) problems.push(`${key}: ${problem.detail}`)
     }
     assert.deepEqual(problems, [])
   })
@@ -398,19 +293,9 @@ test.group('Translations: lang/id files', () => {
   test('no banned word or old term appears in any value', ({ assert }) => {
     const { messages } = loadLang()
     const problems: string[] = []
-    for (const [key, message] of Object.entries(messages)) {
-      // Placeholder names are code, not copy.
-      const value = message.replace(/\{\w+\}/g, '{}')
-      const allowed = ALLOWED[key] ?? []
-      for (const word of BANNED_WORDS) {
-        if (!allowed.includes(word) && wordPattern(word).test(value)) {
-          problems.push(`${key}: banned word "${word}"`)
-        }
-      }
-      for (const [word, replacement] of Object.entries(OLD_TERMS)) {
-        if (!allowed.includes(word) && wordPattern(word).test(value)) {
-          problems.push(`${key}: old term "${word}", use "${replacement}"`)
-        }
+    for (const [key, value] of Object.entries(messages)) {
+      for (const problem of problemsOf(WORD_CHECKS, value, key)) {
+        if (problem.rule !== 'product_name') problems.push(`${key}: ${problem.detail}`)
       }
     }
     assert.deepEqual(problems, [])
