@@ -1,12 +1,14 @@
 {
   "dataset": "cp_umum_sd",
   "version_code": "CP-UMUM-SD-BSKAP-046-2025",
-  "status": "draft",
+  "status": "active",
   "source": {
     "title": "Keputusan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Kementerian Pendidikan Dasar dan Menengah Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
     "issued_on": "2025-07-16",
     "section": "Lampiran II — Capaian Pembelajaran untuk SD/MI, SMP/MTs, dan SMA/MA (section D 'Capaian Pembelajaran' of each subject, Fase A-C)",
     "file": "docs/sources/Kepka_BSKAP_No_046_H_KR_2025_Capaian_Pembelajaran.pdf",
+    "sha256": "45809d2c88a612f90ee5adbd60d71a8952527d6924c626d126ea6926ae3d3394",
+    "pages_total": 1691,
     "pages_note": "Page numbers are PDF page numbers; the copy prints none.",
     "amendments": "Kepka BKPDM 020/2026 (diktum KESATU, p. 3) changes only the CP of Pendidikan Agama dan Budi Pekerti (Lampiran II and V). The subjects in this file are unchanged; the religion CP is in cp-pendidikan-agama-sd-bkpdm-020-2026.json."
   },
@@ -14,10 +16,12 @@
     "method": "Text layer of the PDF (pdftotext -layout), parsed per heading: phase headings, element headings (1.1 ...), sub-element bullets. Doubtful places were checked against the rendered pages (e.g. pp. 112, 150).",
     "date": "2026-11-28",
     "task": "RS-17 (D-452)",
-    "verified": false,
-    "verification": "Agent extraction; awaits the owner's review with the rest of the draft set (D-447).",
+    "verified": true,
+    "verified_by": "Pemilik SIGRAK",
+    "verified_on": "2026-12-14",
+    "verify_by": "Signed off by Pemilik SIGRAK after the D-447 pre-check (docs/drafts/data-precheck/sd-cp-official-text.md: 0 high, 0 medium, 4 low flags; low flags 1 and 2 fixed here), RS-61, D-547. Tim Validasi SIGRAK re-checks the rows in the console Validator (D-113, RS-62).",
     "conventions": [
-      "Text is copied as printed: wording, capitalisation, punctuation and the decree's own typos ('Menunjukan', 'merespon', 'sehari- hari', 'kabupaten/kota,dan', the missing ')' in Bahasa Indonesia 3.1, the missing final '.' in PJOK 3.1). Only whitespace is normalised: line breaks and the spaces of justified lines become single spaces. Italics are not kept. Quotes in the source are ASCII.",
+      "Text is copied as printed: wording, capitalisation, punctuation and the decree's own typos ('Menunjukan', 'merespon', 'sehari- hari', the missing ')' in Bahasa Indonesia 3.1, the missing final '.' in PJOK 3.1). Only whitespace is normalised: line breaks and the spaces of justified lines become single spaces. Italics are not kept. Quotes in the source are ASCII.",
       "A paragraph break inside an element's text is stored as a newline (Matematika 1.2, 2.1, 2.2, 3.1, 3.2).",
       "Bahasa Inggris: the Indonesian text is 'text'; the English version printed under it in parentheses is 'translation_en', copied as printed.",
       "Element names follow the CP headings of Fase A (Fase B for Bahasa Inggris and IPAS). The English part of a heading ('Mengalami (Experiencing)') is 'name_en'. When a phase prints a heading differently, the outcome keeps it in 'heading_as_printed' (see source_anomalies).",

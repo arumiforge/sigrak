@@ -1,7 +1,7 @@
 {
   "dataset": "sigrak_curriculum_topics",
   "version_code": "SIGRAK-SD-2026-R1",
-  "status": "draft",
+  "status": "active",
   "scope": "SIGRAK-SD-2026-R1: SIGRAK curriculum for SD, topics (materi pokok/ATP), TP, fokus, and JP",
   "part": "General SD subjects, Pendidikan Agama Islam, muatan lokal, and KKA (elective subject for grades 5-6, D-452)",
   "source": {
@@ -10,11 +10,12 @@
     "conversion": "Converted on 2026-11-09 from the legacy app curriculum data into this shape (D-363). Old codes are only in crosswalk-legacy-2026.json (D-365)."
   },
   "authoring": {
-    "method": "Topics, TP, ATP, fokus, and JP adjusted to the Buku Panduan Guru of each grade, as noted per topic in curation_notes.",
+    "method": "Topics, TP, ATP, fokus, and JP adjusted to the Buku Panduan Guru of each grade, as noted per topic in curation_notes. Signed off by Pemilik SIGRAK on 2026-12-14 (D-547).",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "note": "Each subject carries its own curation status; only curated subjects are active for teachers (D-364)."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "notes": "Owner sign-off after the D-447 pre-checks (docs/drafts/data-precheck/sd-cp-general.md, docs/drafts/data-precheck/sd-cp-official-text.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Topics marked outside_cp stay and show \"Di luar CP\" with their reason to teachers (D-452); Tim Validasi SIGRAK decides per topic and re-checks the set in the console Validator (RS-62)."
     }
   },
   "conventions": [
@@ -29,7 +30,8 @@
     "allocations[].jp_target_set_by (optional): 'school' = SIGRAK sets no JP target; the school sets it, and the row and the topic JP are only a SIGRAK suggestion ('perkiraan SIGRAK'), never checked as a target (Tata Boga, D-458)."
   ],
   "field_labels": {
-    "cp_summary": "Ringkasan SIGRAK"
+    "cp_summary": "Ringkasan SIGRAK",
+    "outside_cp": "Di luar CP"
   },
   "schema_changes": [
     {
@@ -61,11 +63,11 @@
       "name": "Pendidikan Pancasila",
       "cp_version_code": "CP-UMUM-SD-BSKAP-046-2025",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -3124,11 +3126,11 @@
       "name": "Bahasa Indonesia",
       "cp_version_code": "CP-UMUM-SD-BSKAP-046-2025",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -7656,11 +7658,11 @@
       "name": "Matematika",
       "cp_version_code": "CP-UMUM-SD-BSKAP-046-2025",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364). Known issue closed: grade 4 semester 2 is 90 JP (K4-04...06 = 35 + 35 + 20, see their v5.20.545 note), checked in pre-check RS-15."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -12254,11 +12256,11 @@
       "name": "Bahasa Inggris",
       "cp_version_code": "CP-UMUM-SD-BSKAP-046-2025",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -17014,11 +17016,11 @@
       "name": "Pendidikan Jasmani, Olahraga, dan Kesehatan",
       "cp_version_code": "CP-UMUM-SD-BSKAP-046-2025",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -20891,11 +20893,11 @@
       "religion": "islam",
       "cp_version_code": "CP-PABP-BKPDM-020-2026",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -28018,11 +28020,11 @@
       "name": "Seni dan Budaya",
       "cp_version_code": "CP-UMUM-SD-BSKAP-046-2025",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364). D-458: one art branch per class, each with its own allocation track (allocations[].art_branch); topic JP are not yet scaled to it. Seni Tari and Seni Teater have no topics yet (data gap)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -35188,11 +35190,11 @@
       "name": "Bahasa Jawa",
       "cp_version_code": null,
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -40515,11 +40517,11 @@
       "name": "Seni Suara Daerah",
       "cp_version_code": null,
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -43842,11 +43844,11 @@
       "name": "Ilmu Pengetahuan Alam dan Sosial",
       "cp_version_code": "CP-UMUM-SD-BSKAP-046-2025",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -47034,11 +47036,11 @@
       "cp_version_code": "CP-UMUM-SD-BSKAP-046-2025",
       "note": "Elective subject for grades 5-6 (Permendikdasmen 13/2025: 72 JP a year in grade 5, 64 in grade 6, 2 JP a week). Each school runs it as a regular subject with the allocations below or through kokurikuler (Kepmendikdasmen 127/P/2025). D-452 supersedes D-208.",
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
@@ -48439,11 +48441,11 @@
       "name": "Keterampilan Tata Boga",
       "cp_version_code": null,
       "curation": {
-        "status": "converted",
-        "since": "2026-11-09",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Converted from the legacy app data; not yet curated (D-364)."
+        "status": "curated",
+        "since": "2026-12-14",
+        "reviewed_by": "Pemilik SIGRAK",
+        "reviewed_on": "2026-12-14",
+        "note": "Curated by Pemilik SIGRAK (D-547); topics marked outside_cp show \"Di luar CP\"; Tim Validasi SIGRAK re-checks later (RS-62)."
       },
       "allocations": [
         {
