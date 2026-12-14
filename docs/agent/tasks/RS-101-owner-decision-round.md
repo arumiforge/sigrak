@@ -1,7 +1,7 @@
 # RS-101 — Owner decision round (December 2026)
 
 - **Phase:** R
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low (docs only, D-542)
 - **Owner:** rs/owner-decision-round
 - **Agents and skills:** orchestrator; `sigrak-session`, `sigrak-interview`; Explore sub-agents for reading
@@ -86,10 +86,17 @@ When filed, D-161 moves to *Removed IDs* in `DECISIONS.md` as `D-161 → D-654`.
 
 ## Done when
 
-- [ ] Owner list given and order agreed
-- [ ] Every answer recorded (decision, task file, PROGRESS, BACKLOG)
-- [ ] Answers for files held by other open PRs noted in this PR's body
+- [x] Owner list given and order agreed
+- [x] Every answer recorded (decision, task file, PROGRESS, BACKLOG)
+- [x] Answers for files held by other open PRs noted in this PR's body
 
 ## Result
 
-Filled in on finish.
+Approving PR: #161 (the owner's merge approves it, D-544).
+
+- Four rounds on 2026-12-14: quick closures, the configuration defaults D-568…D-579, the P4-22 and RS-15 data reviews, server and deferred items.
+- Filed: D-652 (failover 15 min), D-653 (secret scanning, CSP reports), D-655 (Fondasi exception); D-431 rewritten (mail from the console); D-497 and D-144 confirmed.
+- Waiting for `product.md` (held by #160): D-650, D-651, D-654 and the D-568…D-579 status changes above; filed by RS-107 after #160 merges.
+- Closed: RS-06, RS-07, RS-09, RS-16, RS-42, RS-55; open-questions rows for e-Rapor and SK 9941/2025. P4-01 unblocked.
+- New: RS-102 (owner PDFs), RS-103 (quota and price sheet), RS-104 (D-578 and D-574 code), RS-105 (owner Dapodik samples), RS-106 (mail settings in the console), RS-107 (file the product decisions).
+- Next: RS-61 part b and c data PRs, RS-107, RS-104.
