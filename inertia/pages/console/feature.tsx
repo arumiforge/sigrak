@@ -85,7 +85,12 @@ export default function FeatureSwitch({ feature, targets, pending, count, option
 
   const stored = useMemo(() => initialDraft(targets), [targets])
   const [draft, setDraft] = useState<Draft>(stored)
-  useEffect(() => setDraft(stored), [stored])
+  // New targets from the server (after a save or reload) restart the draft.
+  const [draftBase, setDraftBase] = useState(stored)
+  if (draftBase !== stored) {
+    setDraftBase(stored)
+    setDraft(stored)
+  }
 
   const changes = useMemo(
     () => changesOf(feature.key, targets, draft),
