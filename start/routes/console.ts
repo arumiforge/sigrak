@@ -155,6 +155,8 @@ router
       'features',
       'settings',
       'setting_packages',
+      // Role-power items on Ringkasan, Riwayat and Persetujuan name the role as `staff.roles.<role>` (D-578).
+      'staff',
     ]),
   ])
 

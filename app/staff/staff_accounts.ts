@@ -14,6 +14,7 @@ import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/toke
 import { byEmail } from '#models/email_lookup'
 import { settings } from '#configuration/settings'
 import { hasRole, loadStaffAccess, staffCan, StaffForbiddenException } from './access.js'
+import { otherOwnersWithTwoFactor, twoFactorEnabled } from './two_factor.js'
 import { HIGH_ROLES, ROLE_SCOPES, SCOPE_FIELDS, type ScopeField, type StaffRole } from './roles.js'
 import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
 
@@ -23,8 +24,10 @@ import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
  * transaction. The guards:
  *
  * - nobody changes their own roles, scope or account status;
- * - only an owner (`staff.manage_high`) grants or removes `owner` or
- *   `admin`, or changes the roles or status of someone who holds one;
+ * - only `staff.manage_high` grants or removes a high role, or changes
+ *   the roles or status of someone who holds one;
+ * - only Pemilik grants or removes `owner`, or changes anything about
+ *   an account that holds it, whatever the matrix says (D-579);
  * - the last active owner cannot lose the role or be disabled.
  */
 
@@ -55,9 +58,16 @@ function refuseSelf(actor: StaffUser, target: StaffUser) {
 
 /**
  * Changing anything about `target` that touches a high role, or any
- * account that holds one, needs `staff.manage_high`.
+ * account that holds one, needs `staff.manage_high`. Granting or
+ * removing `owner`, or any change to an account that holds it
+ * (roles, scope, status, password link), needs the actor to be Pemilik
+ * in code: an edited matrix may hand `staff.manage_high` to another
+ * role, never power over a Pemilik (D-579).
  */
 function refuseHigh(actor: StaffUser, target: StaffUser, role?: StaffRole) {
+  if ((role === 'owner' || hasRole(target, 'owner')) && !hasRole(actor, 'owner')) {
+    throw new StaffChangeRefusedException('high_role')
+  }
   if (staffCan(actor, 'staff.manage_high')) return
   const touchesHigh =
     (role !== undefined && HIGH_ROLES.includes(role)) ||
@@ -85,6 +95,10 @@ async function otherActiveOwners(trx: TransactionClientContract, exceptId: numbe
 async function refuseLastOwner(trx: TransactionClientContract, target: StaffUser) {
   if (!hasRole(target, 'owner') || target.disabledAt) return
   if ((await otherActiveOwners(trx, target.id)) === 0) {
+    throw new StaffChangeRefusedException('last_owner')
+  }
+  // The last active Pemilik with 2FA stays too (D-578).
+  if (twoFactorEnabled(target) && (await otherOwnersWithTwoFactor(trx, target.id)) === 0) {
     throw new StaffChangeRefusedException('last_owner')
   }
 }
@@ -220,6 +234,9 @@ export async function createStaff(
 ) {
   refuseWithoutManage(actor)
   if (HIGH_ROLES.includes(input.role) && !staffCan(actor, 'staff.manage_high')) {
+    throw new StaffChangeRefusedException('high_role')
+  }
+  if (input.role === 'owner' && !hasRole(actor, 'owner')) {
     throw new StaffChangeRefusedException('high_role')
   }
   const { staff, link } = await db.transaction(async (trx) => {

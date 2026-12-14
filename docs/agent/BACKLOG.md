@@ -82,7 +82,7 @@ RS-78 recorded the owner interview (`tasks/RS-78-spensada-attendance.md`, D-600�
 | P5-07 | Slice 5 — Di Kelas with offline sync, Jurnal from RPM | todo | — | P5-03 | App code |
 | P5-08 | Slice 6 — Asesmen: plan, scores, analysis per TP, report cards | todo | — | P5-05 | App code |
 | P5-09 | Slice 7 — Portals: principal, operator, supervisor; validation and comments | todo | — | P5-03 | App code |
-| P5-10 | Slice 8 — Business: trial, subscriptions, add-ons, manual payment, Mode Contoh | todo | — | P5-03 | App code |
+| P5-10 | Slice 8 — Business: trial, subscriptions, add-ons, manual payment, Mode Contoh; done when the recorder never confirms their own payment, tested with `payments.confirm` granted through the matrix (D-340, D-579) | todo | — | P5-03 | App code |
 
 ## Remaining work (not yet tasks)
 

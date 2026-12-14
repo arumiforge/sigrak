@@ -17,6 +17,8 @@ const EVERYONE = ['access.view', 'layers.propose']
 const TEAMS = ['problems.view', 'good_practices.view', 'forum.view']
 const FIELD = [...TEAMS, 'problems.record', 'problems.triage']
 const RESEARCH = [...TEAMS, 'problems.analyse', 'good_practices.manage']
+/** Kabar kinds of today's general writers (D-578). */
+const GENERAL_KINDS = ['announcements.kind_general', 'announcements.kind_event']
 const SALES = [
   ...EVERYONE,
   ...FIELD,
@@ -28,6 +30,7 @@ const SALES = [
   'early_access.invite',
   'payments.record',
   'announcements.write',
+  ...GENERAL_KINDS,
   'help_requests.view',
   'reports.view',
 ]
@@ -36,6 +39,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
   owner: STAFF_ABILITIES.filter((ability) => ability !== 'payments.record'),
   admin: [
     ...EVERYONE,
+    'access.manage',
     'staff.view',
     'staff.manage',
     'staff.reset_2fa',
@@ -62,6 +66,10 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'announcements.manage',
     'announcements.write',
     'announcements.public',
+    'announcements.kind_general',
+    'announcements.kind_event',
+    'announcements.kind_curriculum',
+    'announcements.kind_maintenance',
     'events.manage',
     'stories.manage',
     'legal_pages.manage',
@@ -86,6 +94,9 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'integrations.manage',
     'ai_models.view',
     'ai_models.manage',
+    'texts.manage',
+    'message_templates.manage',
+    'document_templates.manage',
     'system_health.view',
     'ip_allowlist.manage',
     'reports.view',
@@ -124,6 +135,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'curriculum.view',
     'curriculum.publish',
     'announcements.write',
+    'announcements.kind_curriculum',
     'reports.view',
   ],
   support: [
@@ -134,6 +146,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'subscriptions.view',
     'regions.review',
     'announcements.write',
+    ...GENERAL_KINDS,
     'help_requests.view',
     'help_requests.manage',
     'support_sessions.start',
@@ -146,6 +159,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     ...FIELD,
     'announcements.write',
     'announcements.public',
+    ...GENERAL_KINDS,
     'events.manage',
     'stories.manage',
     'reports.view',
@@ -182,6 +196,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
     'integrations.view',
     'embeds.view',
     'announcements.write',
+    'announcements.kind_maintenance',
     'help_requests.view',
     'system_health.view',
     'system_health.manage',

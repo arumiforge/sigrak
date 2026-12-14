@@ -1,8 +1,9 @@
 /**
  * The one catalogue of staff ability keys (R2-00: owned by R2-01, used
  * as-is by R2-02…R2-09 and later slices). Every console page and action
- * names the ability it needs; which roles hold which ability is fixed
- * in code in app/staff/powers.ts (D-314, D-338). A missing key is added
+ * names the ability it needs; which roles hold which ability starts
+ * from app/staff/powers.ts and is edited on the Peran page (D-314,
+ * D-578). A missing key is added
  * here by the integrator, never by a parallel task.
  *
  * Grouped as on the Peran page; labels are
@@ -21,8 +22,13 @@ export const ABILITY_GROUPS = {
     /** Reset another staff member's 2FA (R2-02). */
     'staff.reset_2fa',
     'audit.view',
-    /** The read-only Peran matrix (D-314, D-481): every staff member. */
+    /** The Peran matrix (D-314, D-481): every staff member sees it. */
     'access.view',
+    /**
+     * Propose matrix changes (D-578): never the owner column nor a
+     * role one holds; Pemilik confirms every change.
+     */
+    'access.manage',
   ],
   /** Schools, school users, invitations and trials (R1-05, scoped by area). */
   schools: [
@@ -92,6 +98,14 @@ export const ABILITY_GROUPS = {
     'announcements.write',
     /** Show a Kabar on sigrak.com/kabar. */
     'announcements.public',
+    /**
+     * Which Kabar kinds a writer may pick (D-578; `announcements.manage`
+     * allows every kind).
+     */
+    'announcements.kind_general',
+    'announcements.kind_event',
+    'announcements.kind_curriculum',
+    'announcements.kind_maintenance',
     'events.manage',
     'stories.manage',
     'legal_pages.manage',
@@ -151,6 +165,10 @@ export const ABILITY_GROUPS = {
     /** AI model and fallback list per purpose (D-315). */
     'ai_models.view',
     'ai_models.manage',
+    /** Teks antarmuka, message templates and document templates (D-578, RS-74). */
+    'texts.manage',
+    'message_templates.manage',
+    'document_templates.manage',
     /** Kesehatan Sistem (D-316). */
     'system_health.view',
     /** Retry or remove failed jobs. */

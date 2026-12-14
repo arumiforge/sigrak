@@ -33,6 +33,7 @@ export const RLS_TABLES = [
   'problems',
   'recent_items',
   'region_change_reviews',
+  'role_powers',
   'school_memberships',
   'school_package_choices',
   'setting_change_items',

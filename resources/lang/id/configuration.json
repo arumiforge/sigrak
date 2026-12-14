@@ -28,7 +28,8 @@
       "pending_principal_note": "Perubahan baru berlaku setelah kepala sekolah menyetujuinya.",
       "apply_note": "Perubahan langsung berlaku."
     },
-    "confirm_title": "Simpan atau kirim"
+    "confirm_title": "Simpan atau kirim",
+    "role_power_items": "Wewenang peran"
   },
   "scope": {
     "global": "Semua sekolah",
@@ -170,7 +171,10 @@
     "not_scheduled_time": "Waktu mulai harus setelah sekarang. Pilih waktu lain atau kosongkan agar langsung berlaku.",
     "schedule_too_far": "Jadwal paling lambat 12 bulan dari sekarang. Pilih waktu yang lebih dekat.",
     "restore_unavailable": "Versi ini tidak bisa dipulihkan karena pengaturannya sudah berubah bentuk atau sudah tidak ada.",
-    "locked_above": "Pengaturan ini dikunci oleh Tim SIGRAK atau wilayah, jadi sekolah tidak bisa mengubahnya."
+    "locked_above": "Pengaturan ini dikunci oleh Tim SIGRAK atau wilayah, jadi sekolah tidak bisa mengubahnya.",
+    "owner_column": "Wewenang Pemilik tidak bisa diubah.",
+    "own_role": "Anda tidak bisa mengubah wewenang peran Anda sendiri. Minta Pemilik.",
+    "power_floor": "Semua peran harus tetap bisa melihat halaman Peran."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -178,7 +182,8 @@
     "approver_inactive": "Perubahan terjadwal tidak diterapkan karena kepala sekolah yang menyetujuinya tidak lagi menjabat.",
     "owner_inactive": "Perubahan terjadwal tidak diterapkan karena akun Pemilik yang menyetujuinya sudah tidak aktif.",
     "locked_above": "Perubahan tidak diterapkan karena pengaturan ini sudah dikunci oleh Tim SIGRAK atau wilayah.",
-    "error": "Perubahan terjadwal belum berhasil diterapkan karena ada kendala pada sistem. Usulkan lagi jika masih perlu."
+    "error": "Perubahan terjadwal belum berhasil diterapkan karena ada kendala pada sistem. Usulkan lagi jika masih perlu.",
+    "own_role": "Perubahan wewenang tidak diterapkan karena pengusul kini memegang peran yang diubah."
   },
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",
@@ -191,6 +196,11 @@
     "empty": "Belum ada perubahan yang tercatat.",
     "filter_key": "Pengaturan",
     "all_keys": "Semua pengaturan",
+    "filter_power": "Wewenang",
+    "all_powers": "Semua wewenang peran",
+    "power": "Wewenang",
+    "power_intro": "Setiap perubahan wewenang peran yang sudah berlaku. Pilih Pulihkan untuk mengusulkan wewenang lama lagi.",
+    "power_caption": "Riwayat versi wewenang peran, terbaru di atas",
     "filter_apply": "Tampilkan",
     "caption": "Riwayat versi pengaturan, terbaru di atas",
     "setting": "Pengaturan",
@@ -321,5 +331,11 @@
       "spread_week": "Sebar mapel dalam seminggu",
       "no_split_break": "Jangan dipotong istirahat"
     }
+  },
+  "role_power": {
+    "label": "Peran {role}: {ability}",
+    "scope": "Semua staf dengan peran ini",
+    "granted": "Diberi",
+    "revoked": "Dicabut"
   }
 }

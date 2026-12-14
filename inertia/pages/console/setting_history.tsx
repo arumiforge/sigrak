@@ -7,6 +7,7 @@ import {
   useTargetText,
   type FeatureTarget,
   type ItemSubject,
+  type RolePower,
   type SettingValue,
 } from '~/components/configuration/change_list'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
@@ -30,10 +31,12 @@ type Version = {
    * `settings.<key>.label`, or `features.<name>.label` for a switch.
    */
   label: string
-  /** A setting or a switch target (RS-74, D-577); missing means a setting. */
+  /** A setting, a switch target (D-577) or a Peran cell (D-578); missing means a setting. */
   subject?: ItemSubject
   /** A switch version's target (`subject: 'feature'`), else null. */
   featureTarget?: FeatureTarget | null
+  /** A role power version's cell (`subject: 'role_power'`), else null. */
+  rolePower?: RolePower | null
   target: { level: Level | string; schoolId?: number; regionId?: number }
   scopeName: string | null
   version: number
@@ -55,7 +58,7 @@ type Props = {
   hasMore: boolean
   /** The key filter. React keeps a `key` prop to itself, so it is read from the page props. */
   key: string | null
-  /** What the `key` filter names: a setting or a switch (missing means a setting). */
+  /** What the page lists: settings, switches or Peran cells (missing means settings). */
   subject?: ItemSubject
   can: { restore: boolean }
 }
@@ -80,6 +83,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const when = useFormatWhen()
   const itemLabel = useItemLabel()
   const targetText = useTargetText()
+  // The Peran list (`subject=role_power`) reads about roles and keeps its subject in the filter.
+  const powerList = subject === 'role_power'
   const percent = (value: SettingValue | null) =>
     t('configuration.value.percent', { count: formatNumber(value as number) })
 
@@ -93,14 +98,16 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   }
 
   const keys = [...new Set([...(key ? [key] : []), ...versions.map((version) => version.key)])]
-  // A key is labelled as a switch when its versions are switch targets.
-  const featureKeys = new Set(
-    versions.filter((version) => version.subject === 'feature').map((version) => version.key)
-  )
-  if (key && subject === 'feature') featureKeys.add(key)
-  const subjectOfKey = (option: string): ItemSubject =>
-    featureKeys.has(option) ? 'feature' : 'setting'
-  // The filter sends `subject=feature` with a switch key, so the server reads it as a switch.
+  // A key is labelled as a switch or a Peran cell when its versions are of that subject.
+  const subjectByKey = new Map<string, ItemSubject>()
+  for (const version of versions) {
+    if (version.subject && version.subject !== 'setting') {
+      subjectByKey.set(version.key, version.subject)
+    }
+  }
+  if (key && subject && subject !== 'setting') subjectByKey.set(key, subject)
+  const subjectOfKey = (option: string): ItemSubject => subjectByKey.get(option) ?? 'setting'
+  // The filter sends `subject` with a switch or Peran key, so the server reads it as one.
   const [selectedKey, setSelectedKey] = useState(key ?? '')
   const [keyBase, setKeyBase] = useState(key)
   if (keyBase !== key) {
@@ -112,12 +119,16 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
     if (version.subject === 'feature' && version.featureTarget) {
       return targetText({ level: 'global' }, version.featureTarget)
     }
+    if (version.subject === 'role_power') return t('configuration.role_power.scope')
     const level = t(`configuration.scope.${version.target.level}`)
     return version.scopeName ? `${level}: ${version.scopeName}` : level
   }
 
   /** A rollout target's value is a percent ("25%"); everything else as usual. */
   function valueText(version: Version, value: SettingValue | null) {
+    if (version.subject === 'role_power' && typeof value === 'boolean') {
+      return t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
+    }
     return version.featureTarget?.kind === 'rollout' && typeof value === 'number'
       ? percent(value)
       : format(value)
@@ -126,11 +137,13 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const columns: DataColumn<Version>[] = [
     {
       id: 'setting',
-      header: t('configuration.history.setting'),
+      header: t(powerList ? 'configuration.history.power' : 'configuration.history.setting'),
       primary: true,
       cell: (version) => (
         <span className="break-words">
-          <span className="font-semibold">{itemLabel(version.key, version.subject)}</span>{' '}
+          <span className="font-semibold">
+            {itemLabel(version.key, version.subject, version.rolePower)}
+          </span>{' '}
           <span className="text-muted-foreground tabular-nums">
             · {t('configuration.history.version', { version: formatNumber(version.version) })}
           </span>
@@ -242,8 +255,14 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
     <>
       <PageHeader
         title={t('configuration.history.title')}
-        description={t('configuration.history.intro')}
-        back={{ href: '/persetujuan', label: t('configuration.approvals.title') }}
+        description={t(
+          powerList ? 'configuration.history.power_intro' : 'configuration.history.intro'
+        )}
+        back={
+          powerList
+            ? { href: '/peran', label: t('nav.console.access') }
+            : { href: '/persetujuan', label: t('configuration.approvals.title') }
+        }
       />
 
       {keys.length > 1 || key ? (
@@ -252,7 +271,12 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
           method="get"
           className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4 shadow-xs"
         >
-          <FormField label={t('configuration.history.filter_key')} className="min-w-60 flex-1">
+          <FormField
+            label={t(
+              powerList ? 'configuration.history.filter_power' : 'configuration.history.filter_key'
+            )}
+            className="min-w-60 flex-1"
+          >
             {(field) => (
               <select
                 {...field}
@@ -262,7 +286,13 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
                 className={controlClass}
                 data-testid="history-key"
               >
-                <option value="">{t('configuration.history.all_keys')}</option>
+                <option value="">
+                  {t(
+                    powerList
+                      ? 'configuration.history.all_powers'
+                      : 'configuration.history.all_keys'
+                  )}
+                </option>
                 {keys.map((option) => (
                   <option key={option} value={option}>
                     {itemLabel(option, subjectOfKey(option))}
@@ -271,8 +301,13 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               </select>
             )}
           </FormField>
-          {selectedKey && subjectOfKey(selectedKey) === 'feature' && (
-            <input type="hidden" name="subject" value="feature" />
+          {powerList ? (
+            <input type="hidden" name="subject" value="role_power" />
+          ) : (
+            selectedKey &&
+            subjectOfKey(selectedKey) !== 'setting' && (
+              <input type="hidden" name="subject" value={subjectOfKey(selectedKey)} />
+            )
           )}
           <Button type="submit">{t('configuration.history.filter_apply')}</Button>
         </Form>
@@ -282,7 +317,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
         rows={versions}
         columns={columns}
         getRowId={(version) => String(version.id)}
-        caption={t('configuration.history.caption')}
+        caption={t(
+          powerList ? 'configuration.history.power_caption' : 'configuration.history.caption'
+        )}
         empty={<EmptyState icon="activity" description={t('configuration.history.empty')} />}
       />
 
@@ -335,8 +372,9 @@ function RestoreButton({
           variant={variant}
           disabled={processing}
           data-testid={testId}
+          className="h-auto min-h-8 max-w-full justify-start py-1.5 text-left whitespace-normal"
         >
-          <Icon name="undo" size={16} />
+          <Icon name="undo" size={16} className="shrink-0" />
           {label}
         </Button>
       )}

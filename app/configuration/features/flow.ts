@@ -77,6 +77,46 @@ export async function featureRefNameOf(client: QueryClientContract, target: Feat
   return row?.name ?? null
 }
 
+/** The key of a region or school target in `featureRefNamesOf`; '' for other kinds. */
+export function featureRefKey(target: FeatureTarget) {
+  if (target.kind === 'region') return `region:${target.regionId}`
+  if (target.kind === 'school') return `school:${target.schoolId}`
+  return ''
+}
+
+/**
+ * The names of the region and school targets among `targets`, one query
+ * each, keyed by `featureRefKey` (a missing row has no entry).
+ */
+export async function featureRefNamesOf(
+  client: QueryClientContract,
+  targets: readonly FeatureTarget[]
+): Promise<Map<string, string | null>> {
+  const names = new Map<string, string | null>()
+  const regionIds = new Set<number>()
+  const schoolIds = new Set<number>()
+  for (const target of targets) {
+    if (target.kind === 'region') regionIds.add(Number(target.regionId))
+    if (target.kind === 'school') schoolIds.add(Number(target.schoolId))
+  }
+  for (const [table, ids] of [
+    ['regions', regionIds],
+    ['schools', schoolIds],
+  ] as const) {
+    if (ids.size === 0) continue
+    const rows = (await client
+      .from(table)
+      .whereIn('id', [...ids])
+      .select('id', 'name')) as {
+      id: number | string
+      name: string
+    }[]
+    const prefix = table === 'regions' ? 'region' : 'school'
+    for (const row of rows) names.set(`${prefix}:${Number(row.id)}`, row.name)
+  }
+  return names
+}
+
 /** The target's stored row, locked for the write when `forUpdate`. */
 export async function featureRowOf(
   client: QueryClientContract,

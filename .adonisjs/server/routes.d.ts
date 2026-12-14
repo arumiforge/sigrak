@@ -174,6 +174,8 @@ export type ScannedRoutes = {
     'admin.staff.resend_link': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.activity_log.index': { paramsTuple?: []; params?: {} }
     'admin.access_matrix.index': { paramsTuple?: []; params?: {} }
+    'admin.access_matrix.update': { paramsTuple?: []; params?: {} }
+    'admin.access_matrix.reset': { paramsTuple?: []; params?: {} }
     'admin.staff_password.edit': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'admin.staff_password.update': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'admin.two_factor.challenge': { paramsTuple?: []; params?: {} }
@@ -766,6 +768,8 @@ export type ScannedRoutes = {
     'admin.staff.disable': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.staff.enable': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.staff.resend_link': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
+    'admin.access_matrix.update': { paramsTuple?: []; params?: {} }
+    'admin.access_matrix.reset': { paramsTuple?: []; params?: {} }
     'admin.staff_password.update': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'admin.two_factor.verify': { paramsTuple?: []; params?: {} }
     'admin.account.display': { paramsTuple?: []; params?: {} }

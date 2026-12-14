@@ -2,7 +2,9 @@ import { STAFF_ABILITIES, type StaffAbility } from './abilities.js'
 import type { StaffRole } from './roles.js'
 
 /**
- * What each role may do, fixed in code (D-314, D-338): the access
+ * What each role may do to start with (D-314, D-338), the "Bawaan" of
+ * the Peran matrix; stored `role_powers` cells override it (D-578) and
+ * Pemilik's column always stays this one. The access
  * matrix of docs/drafts/internal-roles.md §3, with D-340 (payments
  * confirmed by Keuangan or the owner, recorded by Penjualan), D-341
  * (support views a school read-only under the MoU), D-439 (the three
@@ -19,10 +21,22 @@ import type { StaffRole } from './roles.js'
  * app/staff/roles.ts and access.ts); "read only" cells are the `.view`
  * keys. Student data is in no role; teachers' documents only through a
  * support session.
+ *
+ * Seeded rows override POWERS (D-579): migration
+ * 1765700000001_create_role_powers_table.ts stored a row for every role
+ * but owner and every ability known then, so editing this file changes
+ * only cells without a row (a power added later). Changing the starting
+ * holder of an existing cell, or revoking a seeded power, needs a
+ * forward migration (update only untouched rows: `version = 1 AND
+ * change_request_id IS NULL`) or an usulan through Peran; never edit
+ * the applied seed (D-085).
  */
 
 /** Every staff member: the Peran page and area proposals (R1-07: every staff role). */
 const EVERYONE: StaffAbility[] = ['access.view', 'layers.propose']
+
+/** Kabar kinds every general writer may pick (D-578, formerly the announcement rules' default). */
+const GENERAL_KINDS: StaffAbility[] = ['announcements.kind_general', 'announcements.kind_event']
 
 /** Bank Masalah and the forum for all three teams of D-439. */
 const TEAMS: StaffAbility[] = ['problems.view', 'good_practices.view', 'forum.view']
@@ -46,6 +60,7 @@ const admin: StaffAbility[] = [
   'staff.manage',
   'staff.reset_2fa',
   'audit.view',
+  'access.manage',
   'schools.view',
   'schools.manage',
   'users.view',
@@ -68,6 +83,9 @@ const admin: StaffAbility[] = [
   'announcements.manage',
   'announcements.write',
   'announcements.public',
+  ...GENERAL_KINDS,
+  'announcements.kind_curriculum',
+  'announcements.kind_maintenance',
   'events.manage',
   'stories.manage',
   'legal_pages.manage',
@@ -94,6 +112,9 @@ const admin: StaffAbility[] = [
   'integrations.manage',
   'ai_models.view',
   'ai_models.manage',
+  'texts.manage',
+  'message_templates.manage',
+  'document_templates.manage',
   'system_health.view',
   'ip_allowlist.manage',
   'reports.view',
@@ -110,6 +131,7 @@ const sales: StaffAbility[] = [
   'early_access.invite',
   'payments.record',
   'announcements.write',
+  ...GENERAL_KINDS,
   'help_requests.view',
   'reports.view',
 ]
@@ -151,6 +173,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'curriculum.view',
     'curriculum.publish',
     'announcements.write',
+    'announcements.kind_curriculum',
     'reports.view',
   ],
   support: [
@@ -161,6 +184,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'subscriptions.view',
     'regions.review',
     'announcements.write',
+    ...GENERAL_KINDS,
     'help_requests.view',
     'help_requests.manage',
     'support_sessions.start',
@@ -173,6 +197,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     ...FIELD_TEAM,
     'announcements.write',
     'announcements.public',
+    ...GENERAL_KINDS,
     'events.manage',
     'stories.manage',
     'reports.view',
@@ -210,6 +235,7 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
     'integrations.view',
     'embeds.view',
     'announcements.write',
+    'announcements.kind_maintenance',
     'help_requests.view',
     'system_health.view',
     'system_health.manage',
@@ -219,6 +245,44 @@ export const POWERS: Record<StaffRole, readonly StaffAbility[]> = {
   researcher: [...EVERYONE, ...RESEARCH_TEAM, 'curriculum.view'],
 }
 
-export function roleHas(role: StaffRole, ability: StaffAbility) {
+/** One stored cell of the Peran matrix (`role_powers`, D-578). */
+export type PowerCell = { role: StaffRole; ability: StaffAbility; granted: boolean }
+
+/**
+ * The stored cells: every row of `role_powers` whose role and ability
+ * code still knows, keyed `<role>:<ability>`. Empty means
+ * the code matrix. Loaded by app/staff/power_matrix.ts; the owner column
+ * is never stored (D-340, D-578).
+ */
+let stored = new Map<string, boolean>()
+
+/** Replaces the stored cells (app/staff/power_matrix.ts; tests). */
+export function setPowerCells(cells: readonly PowerCell[]) {
+  const next = new Map<string, boolean>()
+  for (const found of cells) {
+    if (found.role === 'owner') continue
+    next.set(`${found.role}:${found.ability}`, found.granted)
+  }
+  stored = next
+}
+
+/** The code default of one cell (`POWERS`, the matrix's "Bawaan"). */
+export function defaultHas(role: StaffRole, ability: StaffAbility) {
   return POWERS[role].includes(ability)
+}
+
+/** The stored value of one cell, or undefined when it takes its code default. */
+export function storedCell(role: StaffRole, ability: StaffAbility) {
+  return role === 'owner' ? undefined : stored.get(`${role}:${ability}`)
+}
+
+/** Whether a role holds a power now: the stored cell, else the code default. */
+export function roleHas(role: StaffRole, ability: StaffAbility) {
+  return storedCell(role, ability) ?? defaultHas(role, ability)
+}
+
+/** Every power a role holds now. Pemilik's column is always `POWERS.owner`. */
+export function powersOfRole(role: StaffRole): readonly StaffAbility[] {
+  if (role === 'owner' || stored.size === 0) return POWERS[role]
+  return STAFF_ABILITIES.filter((ability) => roleHas(role, ability))
 }

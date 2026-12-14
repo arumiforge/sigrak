@@ -1542,3 +1542,24 @@ Accepted · 2026-12-14 · RS-74 part b · owner confirmed the default · fills g
 - **Public-site flags:** `site.shipped` ("Segera hadir" per feature named on the site) and `site.links` (which navbar and footer links show) are two global settings on the "Situs publik" tab of Sakelar fitur, changed with `features.manage` and waiting for Pemilik like switches. A link shows only when it is set to show and its page exists in this release.
 - **Menus and the palette:** an item behind a switch is hidden when the switch is off for the person's school or the person; the palette lists the same items.
 Reason: part b needs one safe rule for each of these to ship the screen; the owner can change any of them later.
+
+### D-578 — Editable power matrix, safeguards and one region rule
+Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c · fills gaps in D-314, D-561, D-568 *Safeguards*, D-575, D-576, D-577, `docs/drafts/configuration-model.md` §13
+- **Matrix as data:** `role_powers` holds one row per role and power with granted yes or no, seeded from the code matrix; a power added in code later starts with its code default until someone changes it. "Kembalikan ke matriks awal" proposes the code matrix. A change applies on the next request.
+- **Pemilik column:** fixed in code and not stored: Pemilik holds every power except recording a payment (D-340), so no matrix edit can lock the owner out. At least one active Pemilik with 2FA always remains: disabling, removing the role from, or resetting the 2FA of the last one is refused.
+- **Who edits:** Pemilik and Admin (new power `access.manage`). Every change by anyone other than Pemilik waits for Pemilik, whatever `approvals.staff_changes_need_owner` says (D-314); Pemilik confirms with a fresh code. Nobody but Pemilik changes a role they hold themselves, and "Lihat Peran" (`access.view`) stays with every role.
+- **Separation of duties:** D-339 and D-340 stay code checks that no matrix edit can turn off.
+- **Reach and pages:** a non-Pemilik's `access.manage` must reach every school (an area-limited grant cannot change the matrix). Opening Ringkasan or Persetujuan for role-power items needs `access.manage`; Riwayat versi of role powers needs `access.view`. An usulan whose proposer has meanwhile gained the role it changes fails at apply. "Kembalikan ke matriks awal" by a non-Pemilik skips the roles they hold and says how many cells were skipped.
+- **New powers:** `access.manage`, `texts.manage`, `message_templates.manage` and `document_templates.manage` for Pemilik and Admin (used from RS-75 and RS-76). Kabar kinds become four powers (general, event, curriculum, maintenance) with today's holders. Problem status moves already name powers; the school roles that edit or propose area layers are school roles, outside the staff matrix, and stay in code.
+- **Packages:** role powers travel in setting packages like switches; export checks each entry's own view power (a setting its group's view power, a switch `features.view`, a role power `access.view`).
+- **One region rule:** a staff member may set a Wilayah value or a switch target for a region when a grant of the power without a level limit has no area, or names that region or one above it (a kabupaten grant reaches its kecamatan). Settings and switches follow the same rule.
+- **History of public-site flags:** Riwayat versi filtered to a `site.*` setting opens with `features.view` as well as `settings.view`.
+Reason: part c needs one safe rule for each of these to make the matrix editable; the owner can change any of them later.
+
+### D-579 — Only Pemilik grants the Pemilik role
+Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c, security review · fills gaps in D-578, D-340
+- Granting or removing the `owner` role, and disabling a Pemilik account, sending it a password link or resetting its 2FA, need the actor to be Pemilik, in code, whatever the matrix says. `staff.manage_high` stays an editable cell for the other high roles (D-578), but holding it never lets a non-Pemilik create a Pemilik.
+- Seeded `role_powers` rows override `POWERS`: taking a seeded power away from a role later needs a forward migration or an usulan, not only a code change (noted in `app/staff/powers.ts`).
+- Jobs that check staff powers outside a request refresh the matrix first (`powerMatrix.check()`).
+- The D-340 payment checks (the recorder never confirms) and their test that grants the conflicting power through the matrix belong to the payments task (P5-10 *Done when*).
+Reason: the security review of part c found that an editable `staff.manage_high` would let a matrix change hand out Pemilik; a code rule is the smallest safe fix and keeps the matrix editable.
