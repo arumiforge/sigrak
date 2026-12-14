@@ -36,7 +36,7 @@ Eighteen files are `status: active` with a top-level `review` block: Pemilik SIG
 
 ## Conventions
 
-- Top-level keys: `dataset`, `version_code`, `status`, `level`, `phases`, `note`, `source` (title, number, issuer, year, file, received_as, sha256, page count, page note), `extraction` (method, date, pages checked against images, skipped parts, conventions), content sections, `open_points`.
+- Top-level keys: `dataset`, `version_code`, `status`, `review` (reviewer, status, reviewed_on, notes; only on the 18 signed-off files, the 5 draft extracts have none yet), `level`, `phases`, `note`, `source` (title, number, issuer, year, file, received_as, sha256, page count, page note), `extraction` (method, date, pages checked against images, skipped parts, conventions), content sections, `open_points`.
 - Every content item has `pages` with **PDF page numbers**. `source.pages_note` gives the offset to printed page numbers.
 - Keys are English snake_case. Text values quote the Indonesian source as printed, with only light whitespace and hyphenation cleanup. Optional English `summary` fields are notes for developers, not source text.
 - JP and other figures are numbers. A value that was worked out rather than printed (for example JP per week) is marked as derived.
