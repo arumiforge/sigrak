@@ -20,9 +20,9 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 | Part | Items | Status | PRs |
 |---|---|---|---|
 | a | P2-09 (SD religions, `sigrak-sd-2026-r1-agama.json`), P2-10 (MI, `sigrak-mi-2026-r1.json`) | in-progress | #146 claim, sheets, answers, D-622; #149 P2-09 data; #150 P2-10 data and MI CP |
-| b | P4-22 (taxonomy and regulation registry) | todo | — |
-| c | RS-15 flags on the other sets (SD general CP and topics, calendars, regulations, catalogs) | todo | — |
-| d | RS-06, RS-07, RS-09, RS-16, RS-42, RS-55 | todo | — |
+| b | P4-22 (taxonomy and regulation registry) | answered (RS-101, 2026-12-14); data PRs next | sheets `docs/drafts/owner-review/P4-22-*.md` in the RS-101 PR |
+| c | RS-15 flags on the other sets (SD general CP and topics, calendars, regulations, catalogs) | answered (RS-101, 2026-12-14); pre-check of the official SD CP file, then data PRs | sheet `docs/drafts/owner-review/RS-15-data.md` in the RS-101 PR |
+| d | RS-06, RS-07, RS-09, RS-16, RS-42, RS-55 | done (RS-101, 2026-12-14) | RS-101 PR |
 
 ## Read first
 
@@ -56,7 +56,22 @@ The owner decides every item waiting in `review` (D-547): the data sets move to 
 | 2 | P2-10: SKI grade 5 fokus "Perjanjian Hudaibiyah" and "Fathu Makkah" | Keep | task file |
 | 2 | P2-10: sign off the MI CP (SK Dirjen Pendis 9941/2025) too? | Yes | #150, D-622 |
 
+## Interview (parts b and c, RS-101, 2026-12-14)
+
+| Round | Question | Answer | Recorded in |
+|---|---|---|---|
+| 3 | P4-22-a: approve facets A–C (119 codes) as `Pemilik SIGRAK`? | Yes; the 2 approximate P3→DPL links stay, marked "perkiraan"; missing articles are filled by Tim Validasi later | data PR (part b) |
+| 3 | P4-22-e: approve and lock facet E (83 core codes) so P4-19 can start? | Yes | data PR (part b) |
+| 3 | P4-22-b: approve facets D, F, G, H (124 codes)? | Yes; the team fixes the stale `WILAYAH` note in the same PR; Tim Validasi reads 11/2025 for wali kelas later | data PR (part b) |
+| 3 | P4-22-reg: the registry (40 regulations, 30 relations) | The team first adds the 4 missing entries (Permendikdasmen 22/2026, SE 1/2026, SE 18/2026, the 2026 SKB on digital technology and AI) and the SMP extract of 13/2025 to `data_files`, then it is `active`; `PERMENDIKBUDRISTEK-17-2021` stays pending; the 12 entries without an official copy keep their labels and are never quoted word for word | data PR (part b) |
+| 3 | SD general CP (12 subjects) | Another agent first pre-checks `cp-umum-sd-bskap-046-2025.json` (D-447); with no high flag the set becomes `active` and the 12 subjects `curated` without asking the owner again; a high flag goes back to the owner | data PR (part c) |
+| 3 | The 118 topics marked `outside_cp` | Keep them and show the label "Di luar CP" with the reason to teachers (D-452); Tim Validasi decides per topic later | data PR (part c), UI label in the content slice |
+| 3 | Regulation extracts, calendars, catalogs and Profil Jenjang | Approve now with the small fixes (#7, #10, #11) in the same PR; the 5 newer regulation extracts stay `draft` until their flags are reviewed | data PR (part c) |
+| 3 | KBC off by default for SD religion teachers (D-368) | Keep D-368 | D-368 unchanged |
+
 ## Next session
+
+Parts b and c are answered (interview above, RS-101). Next: part b data PR (taxonomy facets and registry to `active`, reviewer `Pemilik SIGRAK`, the registry additions and the `WILAYAH` note), then part c (D-447 pre-check of the official SD CP file, then one data PR per set). Low or medium tier per data PR with the data pre-check by `business-analyst` (D-447).
 
 Part a is complete once the owner merges, in this order: #146 (D-622), #149, then #150 (rebase it on main and resolve the README conflict: keep both sha rows, list all ten subjects as curated). After #150 merges, remove the P2-09 and P2-10 rows from `PROGRESS.md`. Then start part b (P4-22) in a new session:
 

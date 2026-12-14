@@ -47,6 +47,7 @@ Put every item that waits on the owner in one list, interview the owner in short
 | 2 | D-573 | Scheduling horizon | 12 months | Confirm D-573 |
 | 2 | D-569 | Pemilik email only for "Darurat" requests | Yes | Confirm D-569 |
 | 2 | D-568…D-579 | All other defaults | Accepted as they stand | D-568, D-569, D-570, D-571, D-572, D-573, D-574, D-578, D-579 → Accepted |
+| 3 | P4-22, RS-15 data, D-368 | Review sheets in `docs/drafts/owner-review/` | Approved as proposed (details in the RS-61 task file) | RS-61 interview (parts b, c) |
 
 ## Decisions waiting for `product.md`
 
