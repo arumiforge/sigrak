@@ -2,13 +2,16 @@ import type { ChainableContract } from '@adonisjs/lucid/types/querybuilder'
 import type StaffUser from '#models/staff_user'
 import type { StaffAbility } from '#staff/abilities'
 import { grantsFor, staffCan } from '#staff/access'
-import { ROLE_SCOPES, type StaffRole } from '#staff/roles'
+import { ROLE_SCOPES } from '#staff/roles'
 
 /**
  * Who sees and decides early-access applications (RS-32, D-498), on
  * the pattern of area approvals (D-482, D-486):
  *
- * - Owner and Admin reach every application.
+ * - Each role follows its own scope rule (D-580): Pemilik reaches every
+ *   application; an Admin (or anyone whose scope is optional) with no
+ *   area and no schools reaches every application, and one limited to an
+ *   area only that area.
  * - Penjualan and Koordinator wilayah reach the applications whose
  *   kabupaten/kota lies in their region scope (the regency itself, its
  *   province, or the kecamatan of the application).
@@ -24,8 +27,6 @@ import { ROLE_SCOPES, type StaffRole } from '#staff/roles'
  * Abilities: `early_access.view` (list, detail), `early_access.decide`
  * (approve, decline), `early_access.invite` (make and revoke links).
  */
-const UNSCOPED_ROLES: readonly StaffRole[] = ['owner', 'admin']
-
 export type EarlyAccessAbility = Extract<StaffAbility, `early_access.${string}`>
 
 /**
@@ -39,7 +40,6 @@ export type RegionBoundAbility = EarlyAccessAbility | 'community_links.manage'
 export function earlyAccessRegions(staff: StaffUser, ability: RegionBoundAbility): number[] | null {
   const regions = new Set<number>()
   for (const assignment of grantsFor(staff, ability)) {
-    if (UNSCOPED_ROLES.includes(assignment.role)) return null
     const rule = ROLE_SCOPES[assignment.role]
     if (rule.area === 'none') return null
     const ids = (assignment.regionIds ?? []).map(Number)

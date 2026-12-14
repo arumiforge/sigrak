@@ -28,9 +28,11 @@ import {
   login,
   setStaffRoles,
   testRegions,
+  testVillage,
   visit,
 } from '#tests/helpers'
 import { fakeMail, inertiaPage, postForm, signIn, tokenOf, type Session } from '#tests/accounts'
+import { setGlobalSetting } from '#tests/settings'
 
 /**
  * Staf, Log aktivitas and Peran (R2-01): creating staff with a
@@ -145,11 +147,11 @@ test.group('Staff | accounts, roles and guards', (group) => {
     assert.isTrue(logs.every((log) => log.staffUserId === admin.id))
   })
 
-  test('roles and scopes per assignment are added, changed and removed, all logged', async ({
+  test('roles are added with a scope and removed, logged; a scope change opens the Ringkasan', async ({
     client,
     assert,
   }) => {
-    const { regency, district } = await testRegions()
+    const { regency } = await testRegions()
     const school = await createSchool('SD Daftar')
     const admin = await createStaff(['admin'])
     const member = await createStaff(['content'])
@@ -163,31 +165,21 @@ test.group('Staff | accounts, roles and guards', (group) => {
       { 'role': 'sales', 'region_ids[0]': regency.id, 'school_ids[0]': school.id },
       page
     )
-    await postForm(
+    // Scope changes go through the change flow (D-580): a draft, nothing written yet.
+    const draft = await postForm(
       client,
       session,
       `${page}/peran/content`,
-      { 'levels[0]': 'mi', 'fields[0]': 'islamic', 'region_ids[0]': regency.id },
+      { 'levels[0]': 'mi', 'fields[0]': 'islamic', 'base_version': 0 },
       page
     )
+    assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
     await member.load('roleAssignments')
     const content = member.roleAssignments.find((a) => a.role === 'content')!
     const sales = member.roleAssignments.find((a) => a.role === 'sales')!
-    assert.deepEqual(content.levels, ['mi'])
-    assert.deepEqual(content.fields, ['islamic'])
-    // Penyusun Konten has no area: the region is dropped.
-    assert.deepEqual(content.regionIds, [])
+    assert.deepEqual(content.levels, [])
     assert.deepEqual(sales.schoolIds, [school.id])
-
-    const scopeLog = await lastLog('staff.scope_change')
-    assert.equal(scopeLog.changes.role, 'content')
-    assert.deepEqual((scopeLog.changes.from as { levels: string[] }).levels, [])
-    assert.deepEqual((scopeLog.changes.to as { levels: string[] }).levels, ['mi'])
-
-    await postForm(client, session, `${page}/peran/sales`, { 'region_ids[0]': district.id }, page)
-    await sales.refresh()
-    assert.deepEqual(sales.regionIds, [district.id])
-    assert.deepEqual(sales.schoolIds, [])
+    assert.notExists(await StaffActivityLog.findBy('action', 'staff.scope_change'))
 
     await postForm(client, session, `${page}/peran/content/cabut`, {}, page)
     assert.deepEqual(await rolesFromDb(member), ['sales'])
@@ -201,6 +193,9 @@ test.group('Staff | accounts, roles and guards', (group) => {
     )
     assert.equal(props.assignments[0].regions[0].name, 'Uji')
     assert.isTrue(props.can.edit)
+    assert.isTrue(props.can.scope)
+    assert.deepEqual([props.assignments[0].editable, props.assignments[0].lockReason], [true, null])
+    assert.deepEqual([props.assignments[0].pending, props.assignments[0].scopeVersion], [null, 0])
   })
 
   test('nobody changes their own roles or account', async ({ client, assert }) => {
@@ -401,6 +396,166 @@ test.group('Staff | accounts, roles and guards', (group) => {
     ).withInertia()
     assert.isTrue(second.inertiaProps.valid)
     assert.lengthOf(await actionsWhere('action', 'staff.link_resend'), 2)
+  })
+
+  test('a grant naming a level or field not offered is refused on the field', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['support'])
+    // Default `staff.scope_levels`: SD and MI; SMP is not offered yet (D-619).
+    await assert.rejects(
+      () => grantRole(admin, member.id, 'content', { levels: ['smp'] }),
+      /scope_levels/
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+
+    const session = await signIn(client, 'admin', admin.email)
+    const page = `/staf/${member.id}`
+    const refused = await postForm(
+      client,
+      session,
+      `${page}/peran`,
+      { 'role': 'content', 'levels[0]': 'smp' },
+      page
+    )
+    assert.equal(refused.response.header('location'), page)
+    const shown = await inertiaPage(client, refused.session, page)
+    assert.equal(
+      shown.inertiaProps.errors.levels,
+      'Ada jenjang yang tidak bisa dipilih. Pilih jenjang dari daftar yang tersedia.'
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+
+    await setGlobalSetting('staff.scope_fields', ['mathematics'])
+    await assert.rejects(
+      () => grantRole(admin, member.id, 'validator', { fields: ['islamic'] }),
+      /scope_fields/
+    )
+    await grantRole(admin, member.id, 'validator', { levels: ['mi'], fields: ['mathematics'] })
+    assert.deepEqual(await rolesFromDb(member), ['support', 'validator'])
+  })
+
+  test('a grant or new account naming a village or a missing school is refused on the field', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const village = await testVillage()
+    const school = await createSchool('SD Uji Cakupan')
+    const missingSchool = school.id + 1000
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['support'])
+    // Never dropped: "only this village" would otherwise become "everywhere" (D-580).
+    await assert.rejects(
+      () => grantRole(admin, member.id, 'sales', { regionIds: [regency.id, village.id] }),
+      /scope_regions/
+    )
+    await assert.rejects(
+      () => grantRole(admin, member.id, 'sales', { regionIds: [999_999] }),
+      /scope_regions/
+    )
+    await assert.rejects(
+      () =>
+        grantRole(admin, member.id, 'sales', {
+          regionIds: [regency.id],
+          schoolIds: [school.id, missingSchool],
+        }),
+      /scope_schools/
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+
+    const session = await signIn(client, 'admin', admin.email)
+    const page = `/staf/${member.id}`
+    const refused = await postForm(
+      client,
+      session,
+      `${page}/peran`,
+      { 'role': 'sales', 'region_ids[0]': village.id },
+      page
+    )
+    assert.equal(refused.response.header('location'), page)
+    const shown = await inertiaPage(client, refused.session, page)
+    assert.equal(
+      shown.inertiaProps.errors.region_ids,
+      'Ada wilayah yang tidak bisa dipilih. Pilih provinsi, kabupaten/kota, atau kecamatan dari daftar yang tersedia.'
+    )
+    assert.deepEqual(await rolesFromDb(member), ['support'])
+
+    const created = await postForm(
+      client,
+      session,
+      '/staf',
+      {
+        'name': 'Sari Penjualan',
+        'email': 'sari-cakupan@uji.test',
+        'role': 'sales',
+        'region_ids[0]': regency.id,
+        'school_ids[0]': missingSchool,
+      },
+      '/staf'
+    )
+    assert.equal(created.response.header('location'), '/staf')
+    const list = await inertiaPage(client, created.session, '/staf')
+    assert.equal(
+      list.inertiaProps.errors.school_ids,
+      'Ada sekolah yang tidak ditemukan. Pilih sekolah dari daftar yang tersedia.'
+    )
+    assert.isNull(await StaffUser.findBy('email', 'sari-cakupan@uji.test'))
+
+    await grantRole(admin, member.id, 'sales', { regionIds: [regency.id], schoolIds: [school.id] })
+    assert.deepEqual(await rolesFromDb(member), ['sales', 'support'])
+  })
+
+  test('the scope picker answers staff.manage or access.manage holders only', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    await testRegions()
+    const path = '/staf/pilihan-cakupan?wilayah=Uji'
+    const support = await createStaff(['support'])
+    const session = await signIn(client, 'admin', support.email)
+    assert.equal(await statusOf(client, session, path), 403)
+
+    // A matrix that gives Support access.manage (the scope dialog's power) but not staff.manage.
+    cleanup(async () => {
+      powerMatrix.reset()
+      await db.connection('owner').from('role_powers').where('role', 'support').delete()
+    })
+    await db
+      .connection('owner')
+      .table('role_powers')
+      .insert({
+        role: 'support',
+        ability: 'access.manage',
+        granted: true,
+        version: 1,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      .onConflict(['role', 'ability'])
+      .merge(['granted'])
+    await powerMatrix.reload()
+    const response = await get(client, session, path)
+    assert.equal(response.status(), 200)
+    assert.include(
+      response.body().regions.map((region: { name: string }) => region.name),
+      'Uji'
+    )
+    // `%`, `_` and `\` are searched as typed, never as wildcards.
+    await createSchool('SD Uji Wildcard')
+    for (const term of ['%%', '__', '\\\\']) {
+      const query = encodeURIComponent(term)
+      const found = await get(
+        client,
+        session,
+        `/staf/pilihan-cakupan?wilayah=${query}&sekolah=${query}`
+      )
+      assert.equal(found.status(), 200, term)
+      assert.deepEqual([found.body().regions, found.body().schools], [[], []], term)
+    }
   })
 
   test('only staff.view and staff.manage holders open and change Staf', async ({

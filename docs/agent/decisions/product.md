@@ -732,9 +732,9 @@ Accepted · 2026-12-13 · RS-71 · owner's choice (interview), with D-314
 Pemilik and Admin edit what each staff role may do (D-314) and each staff member's scope: region (province, kabupaten, kecamatan) or a named school list, level, and field (subject group or religion). The D-314 safeguards apply; changes are logged.
 Reason: the owner wants roles to follow the team without a release (D-557).
 
-### D-339 — Eleven staff roles, all active
+### D-339 — Twelve staff roles, all active
 Accepted · 2026-11-09 · P4-17 · owner's choice (RQ2)
-Staff roles: Pemilik (`owner`), Admin (`admin`), Validator (`validator`), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), Teknis (`engineer`). All are available from the start. A person may hold several roles, each with its own scope (`staff_role_assignments` replaces `staff_users.role`). Prices move from admin to owner. Powers per role: `docs/drafts/internal-roles.md`. A validator never signs off their own work.
+Staff roles: Pemilik (`owner`), Admin (`admin`), Validator (`validator`), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), Teknis (`engineer`), and Peneliti (`researcher`, from D-439). All are available from the start. A person may hold several roles, each with its own scope (`staff_role_assignments` replaces `staff_users.role`). Prices move from admin to owner. Powers per role: `docs/drafts/internal-roles.md`. A validator never signs off their own work.
 Reason: more content, curated data, and a regional sales network need clear, limited powers.
 
 ### D-340 — Payments are confirmed by Keuangan or the owner
@@ -1563,3 +1563,15 @@ Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part c, securit
 - Jobs that check staff powers outside a request refresh the matrix first (`powerMatrix.check()`).
 - The D-340 payment checks (the recorder never confirms) and their test that grants the conflicting power through the matrix belong to the payments task (P5-10 *Done when*).
 Reason: the security review of part c found that an editable `staff.manage_high` would let a matrix change hand out Pemilik; a code rule is the smallest safe fix and keeps the matrix editable.
+
+### D-580 — Staff scopes through the change flow
+Open (default in force, owner to confirm) · 2026-12-14 · RS-74 part d · fills gaps in D-338, D-574, D-578, `docs/drafts/configuration-model.md` §13
+- **Item:** changing the scope of one role a staff member holds is a change item `staff_scope` with key `<staff id>:<role>` at Global level; its value is the whole cleaned scope (regions, schools, levels, fields). Applying it writes the assignment and bumps its `scope_version`; versions, audit, Riwayat versi, Pulihkan (while the assignment exists) and Jadwalkan work as for role powers.
+- **Rights:** Pemilik, or `access.manage` reaching every school (as for role powers, D-578). Every non-Pemilik change waits for Pemilik. Refused on propose, apply and schedule: one's own assignments, a Pemilik's assignments unless the proposer is Pemilik (D-579), an account with a high role without `staff.manage_high`, and a role the person no longer holds.
+- **Grants and removals:** granting a role (with its starting scope) and removing one stay direct actions under `staff.manage`, logged, as in R2-01. Making them usulan too is follow-up task RS-80, for the owner to pick.
+- **Settings:** `staff.scope_levels` (Pemilik only, default SD and MI, the levels a scope may name; the owner adds SMP and MTs with the joint launch, after the D-619 review) and `staff.scope_fields` (`access.manage`, waits for Pemilik, default every field in code, a subset of the code list because each field has a label and a meaning). A level or field taken off the list stays on the assignments that already hold it, also when their scope is edited; it is no longer offered for new choices.
+- **History:** Riwayat versi for a staff scope opens with `staff.view`, since it names people; Pulihkan needs `access.manage`. The levels the scope editor offers come from `staff.scope_levels`, no longer from the offered levels.
+- **Never widened:** a requested level, field, region or school that is not allowed (not offered and not already held, or no longer existing) is refused on grant, create, Ringkasan and usulan, never dropped, since an empty list means "every". At apply the scope is cleaned again; if it no longer matches what Pemilik approved, the usulan closes as out of date and nothing is written.
+- **Early access:** the role's own scope rule decides, with no fixed list of unscoped roles: Pemilik reaches every region; an Admin with an area reaches only that area.
+- **Packages:** staff scopes never travel, since staff accounts differ between staging and production; an import item with this subject is refused as unknown.
+Reason: scopes are powers too (D-314); the smallest safe rule is the one already used for the power matrix.

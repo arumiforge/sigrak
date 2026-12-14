@@ -6,6 +6,7 @@ import {
   type ItemSubject,
   type RolePower,
   type SettingValue,
+  type StaffScope,
   type Target,
 } from '~/components/configuration/change_list'
 import { usePackageItemName, usePackageScope } from '~/components/configuration/package_parts'
@@ -64,6 +65,8 @@ type Item = {
   featureTarget: FeatureTarget | null
   /** A role power item's cell; absent for other items. */
   rolePower?: RolePower | null
+  /** A staff scope item's person, role and named scope (D-580); absent for other items. */
+  staffScope?: StaffScope | null
   current: SettingValue
   next: SettingValue
   source: Source
@@ -161,7 +164,9 @@ export default function SettingChangeSummary({
               ? t('configuration.summary.feature_items')
               : items.length > 0 && items.every((item) => item.subject === 'role_power')
                 ? t('configuration.summary.role_power_items')
-                : t('configuration.summary.setting')
+                : items.length > 0 && items.every((item) => item.subject === 'staff_scope')
+                  ? t('configuration.summary.staff_scope_items')
+                  : t('configuration.summary.setting')
           }
         >
           <ul className="divide-y">
@@ -173,6 +178,7 @@ export default function SettingChangeSummary({
                 target={item.target}
                 featureTarget={item.featureTarget}
                 rolePower={item.rolePower}
+                staffScope={item.staffScope}
                 current={item.current}
                 next={item.next}
                 type={item.type}
@@ -180,8 +186,8 @@ export default function SettingChangeSummary({
                 locked={item.locked}
                 notes={
                   <>
-                    {/* A switch target or a Peran cell holds its own value; its source says nothing more. */}
-                    {item.subject === 'setting' && (
+                    {/* A switch target, a Peran cell or a staff scope holds its own value; its source says nothing more. */}
+                    {(item.subject ?? 'setting') === 'setting' && item.source && (
                       <p>
                         {t('configuration.summary.source')}:{' '}
                         {t(`configuration.source.${sourceKey(item.source)}`)}
