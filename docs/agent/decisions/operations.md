@@ -161,9 +161,9 @@ Accepted · 2026-11-27 · R0-14 · owner's choice · refines D-404, D-405
 Reason: a backup that is never restored is not proven; locked backups survive a leaked key or ransomware.
 
 ### D-431 — Mail and integration settings
-Accepted · 2026-11-27 · R0-14 · owner's choice · refines D-110, follows Fondasi F-005
+Accepted · 2026-12-14 · R0-14, RS-101 · owner's choice (2026-11-27; mail from the console, interview 2026-12-14) · refines D-110, follows Fondasi F-005
 - Mail goes through Gmail SMTP from an `@gmail.com` address for now; the mailer code is provider-neutral, so a transactional provider is a settings change.
-- Settings follow F-005: when `MAIL_*` in env is empty, the admin panel holds the values, stored encrypted and audited.
+- **Mail from the console:** every mail setting is managed in the staff console through the change flow (D-571): sender address and name, SMTP host, port, user and the SMTP password as an encrypted secret (D-572). `MAIL_*` in `stack.env` stays empty on the servers; a value set there still wins (D-572).
 - **General rule:** integrations are configured in the central admin panel, with as little env editing on the server as possible. Core secrets (database, `APP_KEY`, backup keys) stay in env.
 - DNS for `sigrak.com` while no mail is sent from the domain: SPF `v=spf1 -all` and DMARC `p=reject`. If Cloudflare Email Routing is turned on, its MX and SPF records must be reconciled with these.
 Reason: no cost now, easy change later; nobody can send mail that looks like it comes from `sigrak.com`.
@@ -308,3 +308,10 @@ Reason: each needs a safe rule so part f can ship; the owner can change any of t
 Accepted · 2026-12-14 · RS-09, RS-101 · owner's choice (interview 2026-12-14) · follows D-465
 When `sigrak-1` is down, the incident runbook waits 15 minutes before moving to the standby `sigrak-2` (`docs/server/runbook-insiden.md`).
 Reason: long enough for a short outage to recover on its own, short enough for schools in session.
+
+### D-653 — Secret scanning and CSP reports adopted
+Accepted · 2026-12-14 · R3, RS-101 · owner's choice (interview 2026-12-14) · from `docs/server/rekomendasi-tambahan.md`
+- **Secret scanning:** GitHub secret scanning with push protection is on for `arumiforge/sigrak`; the owner turns it on in the repository settings.
+- **CSP reports:** the app's Content-Security-Policy sends violation reports to GlitchTip, added by the developer once the `sigrak-ops` stack runs on `sigrak-1`.
+The other proposals in that file stay open until the owner decides.
+Reason: both are free and catch leaked keys and broken or injected scripts early.

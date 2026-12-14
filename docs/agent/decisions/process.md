@@ -265,3 +265,7 @@ Accepted · 2026-12-13 · RS-59 · owner's choice (interview) · refines D-540, 
 - The normal flow stays open: branch, push the task branch, open and edit a PR through `gh api`. The guard is a guardrail, not a wall: here-document bodies and single-quoted text are read as data, and commands hidden in scripts, variables or aliases are not read.
 Reason: rules in prose get skipped (D-543), and Bash permission rules alone are easy to get around.
 
+### D-655 — Fondasi exception: staff console host and agent file layout
+Accepted · 2026-12-14 · RS-101 · owner's choice (interview 2026-12-14) · exception to the Fondasi templates (D-548)
+SIGRAK keeps the staff console on the `admin.` hostname (D-010, D-388) instead of the `/admin` path, and its agent files in `docs/agent/` (`PROGRESS.md`, `decisions/`, `tasks/`) instead of `docs/progress.md` and `docs/decisions.md`. SIGRAK's Fondasi copies keep their **SIGRAK:** marks for this.
+Reason: both are in place and working; the separate host keeps console cookies apart from the app.

@@ -1,6 +1,6 @@
 # Usulan peningkatan server dan alat tambahan
 
-Daftar usulan yang sudah dibahas pemilik pada 27 November 2026. Kolom "Keputusan" berisi hasilnya: ✅ dipakai, ✗ tidak atau ditunda, ⏳ nanti, ☐ belum dibahas. Keputusan resminya ada di `docs/agent/decisions/operations.md` (D-424…D-432) dan dikerjakan di R3. Yang sudah diputuskan (nginx, Docker Compose, PostgreSQL 19 + pgBackRest, Redis 8 (dua kontainer: state dan cache, D-480), GlitchTip, tmux, Cloudflare Tunnel dan Access, backup R2 + disk pribadi + penyedia kedua) tidak diulang di sini.
+Daftar usulan yang sudah dibahas pemilik pada 27 November 2026. Kolom "Keputusan" berisi hasilnya: ✅ dipakai, ✗ tidak atau ditunda, ⏳ nanti, ☐ belum dibahas. Keputusan resminya ada di `docs/agent/decisions/operations.md` (D-424…D-432, D-653) dan dikerjakan di R3. Yang sudah diputuskan (nginx, Docker Compose, PostgreSQL 19 + pgBackRest, Redis 8 (dua kontainer: state dan cache, D-480), GlitchTip, tmux, Cloudflare Tunnel dan Access, backup R2 + disk pribadi + penyedia kedua) tidak diulang di sini.
 
 Arti prioritas:
 
@@ -33,9 +33,19 @@ Beban: **S** kecil (jam), **M** sedang (hari), **L** besar (minggu). Biaya ditul
 | **Renovate atau Dependabot** | PR otomatis untuk pembaruan paket npm, image Docker, GitHub Actions | Menjalankan aturan versi yang sudah disetujui (dikunci persis, update lewat PR) | gratis / S | Sangat disarankan | ✅ Renovate; GitHub Actions dikunci ke SHA commit (D-428) |
 | **Trivy di CI** | Memindai image Docker dan dependensi untuk celah keamanan | Image tidak naik ke produksi bila ada celah berat | gratis / S | Sangat disarankan | ✅ Ya (D-428) |
 | **gitleaks di CI dan hook** | Menolak commit yang berisi rahasia (token, password) | Mencegah kebocoran, apalagi repo pernah publik | gratis / S | Sangat disarankan | ✅ Ya, di CI dan hook (D-428) |
-| **GitHub secret scanning dan push protection** | Fitur GitHub yang sama tujuannya | Lapisan kedua; tersedia untuk repo privat di paket tertentu | tergantung paket GitHub / S | Disarankan | ☐ Belum dibahas |
+| **GitHub secret scanning dan push protection** | Fitur GitHub yang sama tujuannya | Lapisan kedua; tersedia untuk repo privat di paket tertentu | tergantung paket GitHub / S | Disarankan | ✅ Ya, pemilik menyalakannya di pengaturan repo GitHub; langkahnya di bawah tabel (D-653) |
 | **Tanda tangan image (cosign) dan SBOM** | Membuktikan image di server memang dibangun CI kita | Mencegah image palsu; berguna bila tim bertambah | gratis / M | Opsional | ☐ Belum dibahas |
 | **Branch protection di `main`** | CI wajib hijau, tidak boleh push langsung | Menegakkan aturan commit dan atribusi | gratis / S | Sangat disarankan | ✗ Ditunda: repo privat butuh paket GitHub berbayar (D-428); pengaturannya siap di [aturan-cabang-main.md](aturan-cabang-main.md) (D-623) |
+
+### Menyalakan secret scanning dan push protection (pemilik, D-653)
+
+1. Buka repo di GitHub, lalu **Settings**.
+2. Di menu kiri, pilih **Advanced Security** (di tampilan lama: **Code security**).
+3. Pada **Secret Protection**, klik **Enable**.
+4. Pada **Push protection**, klik **Enable**.
+5. Bila tombolnya tidak ada atau meminta upgrade, fitur ini belum tersedia di paket GitHub yang dipakai; biarkan dulu, gitleaks di CI dan hook tetap menjaga (D-428).
+
+Setelah aktif, GitHub menolak push yang berisi rahasia yang dikenalnya dan menampilkan temuan di tab **Security**.
 
 ## 3. Database dan performa
 
@@ -60,7 +70,7 @@ Beban: **S** kecil (jam), **M** sedang (hari), **L** besar (minggu). Biaya ditul
 | **Dozzle** | Melihat log kontainer lewat browser (read-only) | Membaca log tanpa SSH; ditaruh di belakang Access | gratis / S | Disarankan | ✗ Tidak; log dibaca di Portainer (D-425) |
 | **Loki** | Menyimpan dan mencari log terpusat | Berguna bila server bertambah; untuk satu VPS, Dozzle + log Docker cukup | gratis / M | Opsional | ☐ Belum dibahas |
 | **Peringatan ke Telegram** | Semua peringatan (pemantau, backup, GlitchTip) masuk ke satu grup | Cepat terbaca di HP | gratis / S | Sangat disarankan | ✅ Bot Telegram untuk Uptime Kuma dan Netdata; Better Stack dan GlitchTip ke Slack (D-426) |
-| **Laporan CSP ke GlitchTip** | Browser melapor bila ada skrip asing yang diblokir | Deteksi dini XSS atau ekstensi nakal | gratis / S | Disarankan | ☐ Belum dibahas |
+| **Laporan CSP ke GlitchTip** | Browser melapor bila ada skrip asing yang diblokir | Deteksi dini XSS atau ekstensi nakal | gratis / S | Disarankan | ✅ Ya; pengembang menambah alamat laporan setelah stack `sigrak-ops` dengan GlitchTip berjalan di sigrak-1 (D-653) |
 
 ## 5. Backup dan pemulihan
 

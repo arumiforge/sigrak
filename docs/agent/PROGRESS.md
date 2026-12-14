@@ -30,12 +30,12 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 |---|---|---|---|---|---|
 | P4-22 | Data: `docs/data/taxonomy/` seed (facets A–H, codes, strengths, crosswalks) + regulation registry JSON, Tim Validasi review | review (owner approved 2026-12-14, RS-101; data PR in RS-61 part b next) | p4/p4-22-taxonomy-seed | P4-21 answers | `docs/data/taxonomy/` |
 | RS-15 | Agent pre-check of draft data against official sources: CP, taxonomy and regulation registry, regulation extracts, calendars; flag doubtful items with reason and source location (D-447) | review (82 flags, 9 high; `docs/drafts/data-precheck/README.md`) | igi/dazzling-franklin-5i1w8n | — | flag list per data set |
-| P4-01 | Buku Induk and Dapodik sync design | blocked (upcoming, D-161) | main | D-157, D-158 | `docs/drafts/buku-induk-dapodik.md` |
 
 ## Next
 
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
+| P4-01 | Buku Induk, file-based Dapodik sync and KGB and kepangkatan history in v1 (D-654, replaces D-161; add-on per D-158): finish the design draft, then the R5 build right after RS-91 | todo (unblocked by the owner 2026-12-14, RS-101) | — | RS-91, RS-105 (samples) | `docs/drafts/buku-induk-dapodik.md`, `tasks/P4-01-buku-induk-dapodik.md` |
 
 ## Handoff notes
 

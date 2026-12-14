@@ -48,6 +48,15 @@ Put every item that waits on the owner in one list, interview the owner in short
 | 2 | D-569 | Pemilik email only for "Darurat" requests | Yes | Confirm D-569 |
 | 2 | D-568…D-579 | All other defaults | Accepted as they stand | D-568, D-569, D-570, D-571, D-572, D-573, D-574, D-578, D-579 → Accepted |
 | 3 | P4-22, RS-15 data, D-368 | Review sheets in `docs/drafts/owner-review/` | Approved as proposed (details in the RS-61 task file) | RS-61 interview (parts b, c) |
+| 4 | R3-10, D-431 | Mail settings from the console? | All of them from the console, the SMTP password as an encrypted secret | D-431 rewritten; RS-106 |
+| 4 | R3 | Secret scanning with push protection; CSP reports to GlitchTip | Both adopted | D-653; `docs/server/rekomendasi-tambahan.md` |
+| 4 | P4-01 | Restart Buku Induk? When? | Yes, in v1, after RS-91; add-on per D-158 stays; KGB and kepangkatan history included | D-654 (product, see below); P4-01 task file |
+| 4 | P4-01 | Homeroom teachers see Buku Induk without NIK? | Yes | P4-01 task file, draft |
+| 4 | P4-01 | Required local Buku Induk layout? | None; SIGRAK layout | P4-01 task file, draft |
+| 4 | P4-01 | Dapodik sample exports | The owner sends them later | RS-105 |
+| 4 | D-144 | e-Rapor layout timing | Stays after the Asesmen slice | D-144 unchanged; open-questions row removed |
+| 4 | SK 9941/2025 | Keep looking for an official copy? | No, the copies suffice (D-622) | open-questions row removed |
+| 4 | Fondasi | Staff console host and agent file layout exception | Record it | D-655 |
 
 ## Decisions waiting for `product.md`
 
@@ -62,6 +71,12 @@ Reason: enough for follow-up with schools and the next year's events, no longer 
 Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14) · refines D-159
 The Game kelas trial of D-159 becomes a console setting with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial.
 Reason: both can change without a release (D-557); 30 days covers one cycle of lesson plans and assessment.
+
+### D-654 — Buku Induk and Dapodik sync in v1
+Accepted · 2026-12-14 · P4-01, RS-101 · owner's choice (interview 2026-12-14) · replaces D-161, keeps D-158
+Buku Induk, file-based Dapodik sync and KGB and kepangkatan history are in v1, as the add-on of D-158. They are built in R5 right after the pupil data task RS-91, on the design draft `docs/drafts/buku-induk-dapodik.md` (P4-01). Homeroom teachers may view their own pupils' Buku Induk pages read-only, without NIK. SIGRAK uses its own Buku Induk layout; no local office requires one.
+Reason: schools need the master record from the start, and it shares the pupil and class tables of RS-91.
+When filed, D-161 moves to *Removed IDs* in `DECISIONS.md` as `D-161 → D-654`.
 
 ### Status changes for D-568…D-579 (owner, round 2)
 
