@@ -167,7 +167,9 @@ export default function SettingChangeSummary({
                         {t(
                           item.featureTarget?.kind === 'rollout'
                             ? 'configuration.summary.schools_reached'
-                            : 'configuration.summary.schools',
+                            : item.featureTarget?.kind === 'plan'
+                              ? 'configuration.summary.schools_reachable'
+                              : 'configuration.summary.schools',
                           { count: formatNumber(item.schools) }
                         )}
                       </p>

@@ -9,6 +9,7 @@
     "source": "Asal nilai sekarang",
     "schools": "{count} sekolah terdampak",
     "schools_reached": "Menjangkau sekitar {count} sekolah",
+    "schools_reachable": "Dapat menjangkau {count} sekolah",
     "cleared": "Ikut tingkat di atasnya",
     "feature_cleared": "Tidak diatur lagi di sini",
     "locked": "Dikunci untuk tingkat di bawahnya",
