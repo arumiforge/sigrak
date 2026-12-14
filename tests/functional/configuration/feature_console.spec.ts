@@ -9,7 +9,12 @@ import { propose } from '#configuration/changes'
 import { features } from '#configuration/features/service'
 import { settings } from '#configuration/settings'
 import { SITE_LINKS_DEFAULT, SITE_SHIPPED_DEFAULT } from '#configuration/registry/business'
+import { exportableValues } from '#configuration/packages'
+import School from '#models/school'
 import { siteProps } from '#publishing/site'
+import type { StaffAbility } from '#staff/abilities'
+import { POWERS } from '#staff/powers'
+import type { StaffRole } from '#staff/roles'
 import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
 import {
@@ -356,5 +361,224 @@ test.group('Configuration | Sakelar fitur console', (group) => {
       refName: school.name,
     })
     assert.isTrue(props.can.restore)
+  })
+})
+
+/** Runs `work` with a role's powers changed (tests only; POWERS is code until RS-74 part c). */
+async function withPowers<T>(
+  role: StaffRole,
+  change: { add?: StaffAbility[]; remove?: StaffAbility[] },
+  work: () => Promise<T>
+) {
+  const powers = POWERS as Record<string, readonly StaffAbility[]>
+  const before = powers[role]
+  powers[role] = [
+    ...before.filter((ability) => !(change.remove ?? []).includes(ability)),
+    ...(change.add ?? []),
+  ]
+  try {
+    return await work()
+  } finally {
+    powers[role] = before
+  }
+}
+
+/** A school outside the test regency (no region). */
+async function schoolElsewhere(name: string) {
+  return School.create({ name, level: 'sd', address: 'Jalan Uji' })
+}
+
+test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
+  group.each.setup(async () => {
+    features.clearCache()
+    settings.clearCache()
+    await limiter.clear(['memory'])
+    return testUtils.db('owner').truncate()
+  })
+
+  test('the emergency switch-off by an Admin limited to a region is refused out of scope', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const regional = await createStaff(['admin'], { regionIds: [regency.id] })
+    const session = await signIn(client, 'admin', regional.email)
+    const sent = await postJson(client, session, `${DETAIL}/darurat`, { reason: 'Uji' })
+    assert.equal(sent.response.header('location'), DETAIL)
+    assert.equal(
+      await flashError(client, sent.session, DETAIL),
+      'Pengaturan ini di luar wilayah tugas Anda.'
+    )
+    assert.lengthOf(await requests(), 0)
+    assert.isUndefined(await featureTargetRow(HELP, 'global'))
+  })
+
+  test('the count needs features.view and the switch-off features.manage', async ({
+    client,
+    assert,
+  }) => {
+    const support = await createStaff(['support'])
+    const supportSession = await signIn(client, 'admin', support.email)
+    // Support opens no Sakelar fitur page, so the CSRF token comes from another page.
+    const page = await visit(client, 'admin', '/sekolah', cookieOf(supportSession))
+    const token = page.cookie('XSRF-TOKEN')?.value as string
+    const name = sessionCookieNames.admin
+    const sessionId = (page.cookie(name)?.value as string) ?? supportSession.sessionId
+    const count = await client
+      .post(`${DETAIL}/hitung`)
+      .header('host', hosts.admin)
+      .header('x-csrf-token', token)
+      .withCookie(name, sessionId)
+      .json({ targets: [] })
+      .redirects(0)
+    assert.equal(count.status(), 403)
+
+    await withPowers('validator', { add: ['features.view'] }, async () => {
+      const viewer = await createStaff(['validator'])
+      const session = await signIn(client, 'admin', viewer.email)
+      const counted = await postJson(client, session, `${DETAIL}/hitung`, { targets: [] })
+      assert.equal(counted.response.status(), 200)
+      const off = await postJson(client, counted.session, `${DETAIL}/darurat`, { reason: 'Uji' })
+      assert.equal(off.response.status(), 403)
+      assert.lengthOf(await requests(), 0)
+    })
+  })
+
+  test('a scoped count counts only the area and ignores draft targets outside it', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    await createSchool('SD Uji Wilayah A')
+    await createSchool('SD Uji Wilayah B')
+    const outside = await schoolElsewhere('SD Uji Luar Wilayah')
+
+    const admin = await createStaff(['admin'])
+    const adminSession = await signIn(client, 'admin', admin.email)
+    const national = await postJson(client, adminSession, `${DETAIL}/hitung`, {
+      targets: [
+        { kind: 'global', state: false },
+        { kind: 'school', ref: String(outside.id), state: true },
+      ],
+    })
+    assert.deepEqual(national.response.body(), { on: 1, total: 3 })
+
+    const regional = await createStaff(['admin'], { regionIds: [regency.id] })
+    const session = await signIn(client, 'admin', regional.email)
+    const scoped = await postJson(client, session, `${DETAIL}/hitung`, {
+      targets: [
+        { kind: 'global', state: false },
+        { kind: 'school', ref: String(outside.id), state: true },
+      ],
+    })
+    assert.deepEqual(scoped.response.body(), { on: 0, total: 2 })
+
+    await setFeatureTarget(HELP, 'global', false)
+    const changed = await postJson(client, scoped.session, `${DETAIL}/hitung`, {
+      changes: [{ target: { kind: 'school', schoolId: outside.id }, state: true }],
+    })
+    assert.deepEqual(changed.response.body(), { on: 0, total: 2 })
+
+    // The detail page's count follows the same area.
+    const detail = await inertiaPage(client, changed.session, DETAIL)
+    assert.deepEqual((detail.inertiaProps as any).count, { on: 0, total: 2 })
+  })
+
+  test('the package export drops switch targets without features.view', async ({ assert }) => {
+    await setFeatureTarget(HELP, 'global', false)
+    const admin = await createStaff(['admin'])
+    const all = await exportableValues(admin)
+    assert.isTrue(all.some((item) => item.subject === 'feature' && item.key === HELP))
+
+    await withPowers('admin', { remove: ['features.view'] }, async () => {
+      const exporter = await createStaff(['admin'])
+      const items = await exportableValues(exporter)
+      assert.isFalse(items.some((item) => item.subject === 'feature'))
+    })
+  })
+
+  test('a role with features.manage only opens the Ringkasan and restores a switch version', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    await propose(
+      { kind: 'staff', staff: owner },
+      [{ subject: 'feature', key: HELP, target: { kind: 'global' }, state: false }],
+      { code: await freshOwnerCode(owner) }
+    )
+    await withPowers('validator', { add: ['features.view', 'features.manage'] }, async () => {
+      const staff = await createStaff(['validator'])
+      const session = await signIn(client, 'admin', staff.email)
+      const draft = await postJson(client, session, DETAIL, {
+        changes: [{ target: { kind: 'global' }, state: true }],
+      })
+      assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
+      const summary = await inertiaPage(client, draft.session, '/pengaturan/ringkasan')
+      assert.equal(summary.status(), 200)
+      assert.lengthOf(summary.inertiaProps.items as unknown[], 1)
+
+      // Settings stay closed to the role.
+      const settingsHistory = await visit(
+        client,
+        'admin',
+        '/pengaturan/riwayat',
+        cookieOf(draft.session)
+      )
+      assert.equal(settingsHistory.status(), 403)
+
+      const history = await inertiaPage(
+        client,
+        draft.session,
+        `/pengaturan/riwayat?subject=feature&key=${HELP}`
+      )
+      const props = history.inertiaProps as any
+      assert.isTrue(props.can.restore)
+      const restored = await postJson(
+        client,
+        draft.session,
+        `/pengaturan/riwayat/${props.versions[0].id}/pulihkan`,
+        {}
+      )
+      assert.equal(restored.response.header('location'), '/pengaturan/ringkasan')
+    })
+
+    // With features.view only, Pulihkan is neither shown nor accepted.
+    await withPowers('validator', { add: ['features.view'] }, async () => {
+      const viewer = await createStaff(['validator'])
+      const session = await signIn(client, 'admin', viewer.email)
+      const history = await inertiaPage(
+        client,
+        session,
+        `/pengaturan/riwayat?subject=feature&key=${HELP}`
+      )
+      const props = history.inertiaProps as any
+      assert.isFalse(props.can.restore)
+      const refused = await postJson(
+        client,
+        session,
+        `/pengaturan/riwayat/${props.versions[0].id}/pulihkan`,
+        {}
+      )
+      assert.equal(refused.response.status(), 403)
+    })
+  })
+
+  test('a public-site save ignores a stored key this release no longer knows', async ({
+    client,
+    assert,
+  }) => {
+    await setGlobalSetting('site.links', { about: true, dropped_link: true })
+    const admin = await createStaff(['admin'])
+    const session = await signIn(client, 'admin', admin.email)
+    const draft = await postJson(client, session, '/situs-publik', {
+      links: { good_practice: true },
+    })
+    assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
+    const summary = await inertiaPage(client, draft.session, '/pengaturan/ringkasan')
+    const [item] = summary.inertiaProps.items as { key: string; next: Record<string, boolean> }[]
+    assert.equal(item.key, 'site.links')
+    assert.isTrue(item.next.good_practice)
+    assert.notProperty(item.next, 'dropped_link')
   })
 })

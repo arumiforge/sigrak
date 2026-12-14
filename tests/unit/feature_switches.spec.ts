@@ -32,7 +32,9 @@ const draftModule = (await import(
   clampPercent: (value: number) => number
   changesOf: (key: string, rows: Row[], draft: Draft) => Record<string, unknown>[]
   historyHref: (key: string | null, subject?: 'setting' | 'feature', page?: number) => string
-  emergencyBlocked: (pending: { featureTarget: { kind: Row['kind']; ref?: string | null } }[]) => boolean
+  emergencyBlocked: (
+    pending: { featureTarget: { kind: Row['kind']; ref?: string | null } }[]
+  ) => boolean
   targetEditable: (
     kind: Row['kind'],
     can: { manage: boolean; allowedKinds: Row['kind'][] },
