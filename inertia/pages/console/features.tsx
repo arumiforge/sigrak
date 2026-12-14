@@ -152,15 +152,17 @@ function FeatureCard({ feature }: { feature: FeatureListItem }) {
         <h2 className="mt-0.5 text-base font-bold group-hover:underline">{label}</h2>
         {help !== feature.helpKey && <p className="mt-1 text-sm text-muted-foreground">{help}</p>}
         <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-          <div className="flex gap-1.5">
-            <dt className="text-muted-foreground">{t('console.feature_switches.columns.plan')}:</dt>
-            <dd className="font-medium">{planRoleText(feature.planRole)}</dd>
+          <div>
+            <dt className="inline text-muted-foreground">
+              {t('console.feature_switches.columns.plan')}:
+            </dt>{' '}
+            <dd className="inline font-medium">{planRoleText(feature.planRole)}</dd>
           </div>
-          <div className="flex gap-1.5">
-            <dt className="text-muted-foreground">
+          <div>
+            <dt className="inline text-muted-foreground">
               {t('console.feature_switches.columns.last_change')}:
-            </dt>
-            <dd className="font-medium">{lastChange}</dd>
+            </dt>{' '}
+            <dd className="inline font-medium">{lastChange}</dd>
           </div>
         </dl>
         {feature.envWins && (
