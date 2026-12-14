@@ -92,7 +92,7 @@ RS-78 recorded the owner interview (`tasks/RS-78-spensada-attendance.md`, D-600�
 
 ## Remaining work (not yet tasks)
 
-- **Owner:** reviews the CP data and the catalogs now (`status: draft`, RS-61, D-547); Tim Validasi SIGRAK re-checks them in the console Validator (RS-62); topics are curated per subject in P4-29…P4-31 (D-364).
+- **Data:** the owner signed off the SD and MI CP data, catalogs, calendars and regulation extracts in RS-61 (`active`, D-547); Tim Validasi SIGRAK re-checks them in the console Validator (RS-62); the 5 newer regulation extracts and the SMP/MTs data stay `draft` (RS-55, RS-46).
 - **Docs:** every doc in `docs/final/` has a matching Indonesian PDF, and every translation lives in `docs/pdf/src/` (D-156).
 - **Data:** transcribe the special-education religion CP (Lampiran II of BKPDM 020/2026) for the six religions (D-155).
 - **Deferred from P5-03i…l (PR #72), each tied to its slice:** the impact preview counts RPM meetings once `meetings` exists (`MeetingImpact` is a no-op, D-261, P5-04); conflict rules for supervision schedules and Agenda & Rapat (D-260, P5-09); Profil Jenjang as a table with console editing and the D-368 switch for SD KBC fields (P5-09); `regulations`, `rule_sets`, `rules` tables, a console for every domain, and Kabar Regulasi (D-354, D-355, P5-09 or own slice); region calendars for other provinces or regencies (data only, D-257); the new `lang/id` keys listed in PR #70 (with their slices).

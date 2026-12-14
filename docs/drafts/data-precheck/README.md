@@ -1,6 +1,6 @@
 # Data pre-check (RS-15)
 
-Agents checked the draft data sets against their official sources on 2026-11-27 (D-447). Nothing in `docs/data/` was changed: each report lists flagged items with the data location, what differs, the source page and a suggested fix. People review only the flagged items; a set moves from `draft` to `active` after that review.
+Agents checked the draft data sets against their official sources on 2026-11-27 (D-447); later sets are checked the same way, with the date in their row. Nothing in `docs/data/` was changed: each report lists flagged items with the data location, what differs, the source page and a suggested fix. People review only the flagged items; a set moves from `draft` to `active` after that review.
 
 | Report | Data checked | High | Medium | Low |
 |---|---|---|---|---|
@@ -10,7 +10,8 @@ Agents checked the draft data sets against their official sources on 2026-11-27 
 | [taxonomy.md](taxonomy.md) | 326 taxonomy nodes, 38 registry entries, 28 relations | 2 | 7 | 11 |
 | [calendar.md](calendar.md) | 2026 and 2027 national holidays (SKB matched), Jawa Tengah 2026/2027 | 0 | 1 | 3 |
 | [catalogs-profiles.md](catalogs-profiles.md) | 206 catalog codes, SD and MI profiles | 3 | 2 | 7 |
-| **Total** | | **9** | **31** | **42** |
+| [sd-cp-official-text.md](sd-cp-official-text.md) | Official SD CP text, Fase A–C, 11 decree subjects, 135 outcome rows, against Kepka BSKAP 046/2025 (RS-61, 2026-12-14) | 0 | 0 | 4 |
+| **Total** | | **9** | **31** | **46** |
 
 ## Points that need an owner decision
 

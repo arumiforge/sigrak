@@ -92,14 +92,36 @@ test.group('Curriculum import', (group) => {
       'docs/data/curriculum/sigrak-sd-2026-r1-umum.json',
       'docs/data/curriculum/sigrak-sd-2026-r1-agama.json',
     ])
-    assert.equal(
-      topics.meta.files!['docs/data/curriculum/sigrak-sd-2026-r1-umum.json'].subjects!.PP.curation
-        ?.status,
-      'converted'
-    )
-    // Only the five SD religion subjects the owner signed off are curated
-    // and so active for teachers (D-364, D-547).
-    assert.deepEqual(topics.curatedSubjectCodes(), ['PAB', 'PAH', 'PAKH', 'PAKR', 'PAKT'])
+    const general = topics.meta.files!['docs/data/curriculum/sigrak-sd-2026-r1-umum.json']
+    // The owner approved the SD general set after the D-447 pre-check (RS-61).
+    assert.equal(general.status, 'active')
+    assert.deepInclude(general.subjects!.PP.curation, {
+      status: 'curated',
+      reviewed_by: 'Pemilik SIGRAK',
+      reviewed_on: '2026-12-14',
+    })
+    assert.equal(cp.meta.files![cpGeneralFile].status, 'active')
+    // The 12 SD general subjects and the five SD religion subjects the owner
+    // signed off are curated and so active for teachers (D-364, D-547).
+    assert.deepEqual(topics.curatedSubjectCodes(), [
+      'BIG',
+      'BIN',
+      'BJW',
+      'IPAS',
+      'KKA',
+      'KTB',
+      'MTK',
+      'PAB',
+      'PAH',
+      'PAI',
+      'PAKH',
+      'PAKR',
+      'PAKT',
+      'PJOK',
+      'PP',
+      'SB',
+      'SSD',
+    ])
     // MI's Kemenag subjects were signed off by Pemilik SIGRAK (D-364, D-547).
     const mi = versions.find((version) => version.code === 'SIGRAK-MI-2026-R1')!
     assert.deepEqual(mi.curatedSubjectCodes(), ['AA', 'BAR', 'FIK', 'QH', 'SKI'])

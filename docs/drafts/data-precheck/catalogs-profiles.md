@@ -77,3 +77,29 @@ Task RS-15 (D-447). Read-only pre-check; no data file was changed.
 - **AKMI** (`mi.json`, `to_verify`), `report_export_target` (e-Rapor SD, RDM), `calendar_source` and `data_of_record` (Dapodik, EMIS): there is no official source in the repo.
 - **Class inventory items, form-option lists** (diagnostic, achievement, meeting, transfer, question bank, grading, attendance) **and admin components:** these cite only SIGRAK decisions or the legacy material. The Kudus format was compared only by count; `instrument_items` refer to SIGRAK's own S-01/S-15 set (`docs/drafts/teacher-supervision-instruments.md`), not to the owner's sample instrument.
 - **Pramuka rules for MI** in KMA 1503/2025: scanned, and the relevant pages were not located.
+
+## Re-check 2026-12-14 (RS-61 part c)
+
+Confirming pre-check (D-447) before the five catalogs and `profiles/sd.json`, `profiles/mi.json` move to `active` (owner answer, RS-61 round 3). Read-only; no data file changed. Same method as above: Python (`-I`) checks of codes, cross-references, counts and README checksums; Panduan Kokurikuler 2025 PDF pp. 11, 28, 33 read again with `pdftotext -layout`.
+
+**Result: no blocking flag.** Flags 1–6, 8, 9 and 12 are fixed in the data; 7, 10 and 11 get the fixes below in the activating PR.
+
+| # | State | Evidence |
+| --- | --- | --- |
+| 1 | Fixed | `mi.json` `external_assessments` has `an` (`confirmed`); README line on AN for SD/MI |
+| 2 | Fixed | `EKS-01` `mandatory_to_offer: false`, `offered_by_default: true`; `offer_groups[scouting]` min 1, default `pramuka` |
+| 3 | Fixed | `KOK-12` `offered: true`, `guide_reference: true`, note cites p. 28 item f; `KOK-13` stays `false` |
+| 4 | Fixed | `meta.decisions.D-208` "Superseded by D-452"; `KEG-07` and `EKS-20` notes reworded |
+| 5 | Closed | Owner kept D-368 (RS-61 round 3); `sd.json` `kbc.source` says it narrows KMA 512 Diktum KESATU |
+| 6 | Fixed | `effective_on` 2026-06-11, 2025-09-22, 2025-11-28 |
+| 8 | Fixed | `KOK-15`…`KOK-19` added, `guide_reference: true` |
+| 9 | Fixed | `CP-UMUM-SD-BSKAP-046-2025` (2025-07-16) in both profiles |
+| 12 | Fixed | `KEG-04`, `KEG-05` carry the scope note |
+
+Integrity: 211 `SIGRAK-KAT-…` codes, unique, numbered without gaps (the 15 `OPS-<LIST>` list codes carry no number by convention); every activity's theme, output and subject code resolves; README counts (19 themes, 21 items, 8 groups, 25 components) and all five sha256 values match the files.
+
+Fixes for the activating PR:
+
+- **7** (`cocurricular-themes.json`). Panduan p. 28: lintas disiplin integrates two or more subjects in one theme. P. 33: cara lainnya covers local or school-specific activities (examples: kelas membatik, bertani or berkebun), value-based activities, and single-discipline activities such as pagelaran seni. Set `form` to `cross_disciplinary_collaborative` for `KEG-08` (Laboratorium Cilik), `KEG-18` (Market Day) and `KEG-20` (Aksi Praktik Langsung). Their note becomes "Di sumber berlabel 'Projek'. Dicatat sebagai pembelajaran kolaboratif lintas disiplin karena memadukan dua mata pelajaran atau lebih dalam satu tema (Panduan Kokurikuler 2025, hlm. 28)." Keep `other_ways` for `KEG-12` (local craft), `KEG-16` (gardening) and `KEG-19` (art performance), with the note naming the matching p. 33 example. The subjects stay, because p. 33 asks for assessment relevant to the subjects.
+- **10** (`form-options.json`). `docs/sources/` holds no official copy of Permendikbud 75/2016, only research summaries. D-300, which the owner kept on 2026-12-13 (RS-64), keeps the optional agreed amount and shows "sisa dari kesepakatan" only when one is set, so the current labels match D-300 and `remaining_amount` stays. Nothing in `app/` or `tests/` reads either key. Add `note` to `fields[key=remaining_amount]`: "Hanya tampil jika nominal kesepakatan diisi. Kata 'tunggakan', 'kurang bayar', dan 'belum lunas' tidak dipakai (D-300)."
+- **11** (`admin-document-components.json`). No code in `app/` reads `format_label` yet. `meta.conventions[5]` and the README already say that an entry's own `label` prints and `format_label` prints only when an entry has no `label`. The only entry with retired terms (`kudus_subject_teacher`, order 5) has a `label`. Keep `format_label` unchanged, because it quotes the instrument. The future print code must use `label ?? format_label`.

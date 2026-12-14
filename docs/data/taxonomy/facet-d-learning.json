@@ -5,11 +5,13 @@
     "facet_name": "Learning",
     "title": "Taksonomi SIGRAK — Faset D: Pembelajaran",
     "version": "TAX-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-b.md (RS-61, RS-101 interview 2026-12-14)."
     },
     "decisions": [
       "D-353",
@@ -47,7 +49,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -69,7 +71,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -91,7 +93,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -113,7 +115,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -147,7 +149,7 @@
           }
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -167,7 +169,7 @@
           12
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -187,7 +189,7 @@
           12
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -207,7 +209,7 @@
           12
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -227,7 +229,7 @@
           17
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -247,7 +249,7 @@
           17
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -267,7 +269,7 @@
           17
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -287,7 +289,7 @@
           17
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -307,7 +309,7 @@
           17
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -329,7 +331,7 @@
         ],
         "note": "The slides list examples ending in 'dan sebagainya'; schools may add local items."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -350,7 +352,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -371,7 +373,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -392,7 +394,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -413,7 +415,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -434,7 +436,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -455,7 +457,7 @@
           28
         ]
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -473,7 +475,7 @@
         "decision": "D-357",
         "note": "policy-innovation-layers.md §7"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -491,7 +493,7 @@
         "decision": "D-357",
         "note": "policy-innovation-layers.md §7"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -509,7 +511,7 @@
         "decision": "D-357",
         "note": "policy-innovation-layers.md §7"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -527,7 +529,7 @@
         "decision": "D-357",
         "note": "policy-innovation-layers.md §7, §9.3"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -544,7 +546,7 @@
         "source": "sigrak",
         "decision": "D-357"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -561,7 +563,7 @@
         "source": "sigrak",
         "decision": "D-357"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -578,7 +580,7 @@
         "source": "sigrak",
         "decision": "D-171"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -595,7 +597,7 @@
         "source": "sigrak",
         "decision": "D-357"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -613,7 +615,7 @@
         "decision": "D-344",
         "note": "Shared by facet D (learning) and facet E (assessment media); P4-19 reuses these codes."
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -630,7 +632,7 @@
         "source": "sigrak",
         "decision": "D-344"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -647,7 +649,7 @@
         "source": "sigrak",
         "decision": "D-344"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -664,7 +666,7 @@
         "source": "sigrak",
         "decision": "D-344"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -681,7 +683,7 @@
         "source": "sigrak",
         "decision": "D-344"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],
@@ -698,7 +700,7 @@
         "source": "sigrak",
         "decision": "D-344"
       },
-      "status": "draft",
+      "status": "active",
       "since": "TAX-2026-R1",
       "retired_in": null,
       "crosswalk": [],

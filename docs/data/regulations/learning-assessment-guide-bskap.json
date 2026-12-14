@@ -1,7 +1,13 @@
 {
   "dataset": "learning_assessment_guide",
   "version_code": "PANDUAN-PEMBELAJARAN-ASESMEN-BSKAP-2025",
-  "status": "draft",
+  "status": "active",
+  "review": {
+    "reviewer": "Pemilik SIGRAK",
+    "status": "approved",
+    "reviewed_on": "2026-12-14",
+    "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/regulations.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the extract in the console Validator (RS-62)."
+  },
   "level": "SD/MI",
   "phases": ["A", "B", "C"],
   "note": "SD/MI-relevant content of the BSKAP Panduan Pembelajaran dan Asesmen (revised edition 2025): deep-learning principles, CP→TP→ATP planning, the lesson-plan (RPP/modul ajar) frame, assessment types and KKTP approaches, score processing, rapor components and promotion/graduation rules. SIGRAK may use it as the reference for the RPM editor fields, the assessment/KKTP module, the rapor template and their validation rules; the guide itself is mostly non-binding (it repeatedly gives schools and teachers latitude), so rules are tagged with their force as printed.",

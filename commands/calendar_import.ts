@@ -4,8 +4,9 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
 /**
  * Imports the calendar data of docs/data/calendar into layer packages
  * (R1-08): the SKB holiday file after its D-254 check, and every region
- * calendar file. Packages stay `draft` until Tim Validasi signs them off
- * (D-113); `--activate` publishes them. Safe to run again: only changes
+ * calendar file. Packages stay `draft` until the owner (`Pemilik SIGRAK`)
+ * signs the data set off (D-547; Tim Validasi SIGRAK re-checks later,
+ * RS-62); `--activate` publishes them. Safe to run again: only changes
  * are written.
  */
 export default class CalendarImport extends BaseCommand {
@@ -17,7 +18,7 @@ export default class CalendarImport extends BaseCommand {
     startApp: true,
   }
 
-  @flags.boolean({ description: 'Publish the packages (after Tim Validasi sign-off)' })
+  @flags.boolean({ description: 'Publish the packages (after the data set sign-off, D-547)' })
   declare activate: boolean
 
   /**

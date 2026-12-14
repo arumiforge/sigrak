@@ -1,6 +1,6 @@
-# Profil Jenjang (draft)
+# Profil Jenjang
 
-One file per school level (`sd.json`, `mi.json`), read by `App\Curriculum\Policy\LevelProfiles` (D-356). Code reads the profile and never checks the level itself; a new level (SDLB, later SMP/MTs) is a new file. Status `draft` until Tim Validasi SIGRAK signs it off (D-113).
+One file per school level (`sd.json`, `mi.json`), read by `App\Curriculum\Policy\LevelProfiles` (D-356). Code reads the profile and never checks the level itself; a new level (SDLB, later SMP/MTs) is a new file. Status per file: `sd.json` and `mi.json` are `active`, signed off by the owner (`Pemilik SIGRAK`) on 2026-12-14 after the D-447 pre-check (`docs/drafts/data-precheck/catalogs-profiles.md`) and the review sheet `docs/drafts/owner-review/RS-15-data.md` (RS-61, D-547), with Tim Validasi SIGRAK re-checking them later in the console Validator (RS-62); `smp.json`, `mts.json` and `levels.json` stay `draft`.
 
 Each file holds `versions[]`. A version applies from `applies_from_school_year` until a later version takes over (D-354), so a profile change never rewrites an earlier school year.
 

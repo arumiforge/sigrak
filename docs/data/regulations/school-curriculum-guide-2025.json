@@ -1,7 +1,13 @@
 {
   "dataset": "school_curriculum_guide",
   "version_code": "PANDUAN-KSP-2025",
-  "status": "draft",
+  "status": "active",
+  "review": {
+    "reviewer": "Pemilik SIGRAK",
+    "status": "approved",
+    "reviewed_on": "2026-12-14",
+    "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/regulations.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the extract in the console Validator (RS-62)."
+  },
   "level": "SD/MI",
   "phases": ["A", "B", "C"],
   "note": "Structured SD/MI-relevant content of the 2025 revised guide for developing the Kurikulum Satuan Pendidikan (KSP): principles, the four components plus evaluation/professional development, the development and review cycle, roles of the head, supervisors and dinas, SD examples and the implementation-stage (awal-berkembang-siap-mahir) review questions. SIGRAK may use it to scaffold a school's KSP outline, to word helper text and checklists, and to cite where a rule comes from; it holds no national JP table for SD (that lives in Permendikdasmen 13/2025).",

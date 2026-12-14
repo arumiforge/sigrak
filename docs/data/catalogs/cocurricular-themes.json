@@ -3,11 +3,12 @@
     "catalog": "cocurricular_themes",
     "title": "Katalog tema dan contoh kegiatan kokurikuler",
     "version": "SIGRAK-KAT-2026-R1",
-    "status": "draft",
+    "status": "active",
     "review": {
-      "reviewer": "Tim Validasi SIGRAK",
-      "status": "pending",
-      "rule": "D-113: nothing here is imported or seeded before Tim Validasi SIGRAK signs it off."
+      "reviewer": "Pemilik SIGRAK",
+      "status": "approved",
+      "reviewed_on": "2026-12-14",
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/catalogs-profiles.md) and the owner review sheet docs/drafts/owner-review/RS-15-data.md (RS-61, D-547). Tim Validasi SIGRAK re-checks the catalog in the console Validator (RS-62)."
     },
     "source_ref": "docs/sources/usulan-01/data/katalog-kokurikuler.json",
     "source_sha256": "227e038b3e13e9e0246eb1272631d13ebccd08d1da38b1570487a682ff86cecd",
@@ -437,7 +438,7 @@
       "name": "Laboratorium Cilik",
       "subtitle": "penjernih air dan maket jembatan",
       "theme": "engineering_technology",
-      "form": "other_ways",
+      "form": "cross_disciplinary_collaborative",
       "dimensions": [
         "critical_reasoning",
         "collaboration"
@@ -450,7 +451,7 @@
       "habits_7kaih": [],
       "movement_form_7kaih": null,
       "review_notes": [
-        "Di sumber berlabel 'Projek'; dicatat sebagai cara lainnya sesuai Panduan Kokurikuler 2025."
+        "Di sumber berlabel 'Projek'. Dicatat sebagai pembelajaran kolaboratif lintas disiplin karena memadukan dua mata pelajaran atau lebih dalam satu tema (Panduan Kokurikuler 2025, hlm. 28)."
       ]
     },
     {
@@ -530,7 +531,7 @@
       "habits_7kaih": [],
       "movement_form_7kaih": null,
       "review_notes": [
-        "Di sumber berlabel 'Projek'; dicatat sebagai cara lainnya sesuai Panduan Kokurikuler 2025."
+        "Di sumber berlabel 'Projek'. Dicatat sebagai cara lainnya: kegiatan ciri khas berbasis konteks lokal, seperti contoh kelas membatik (Panduan Kokurikuler 2025, hlm. 33)."
       ]
     },
     {
@@ -614,7 +615,7 @@
       "habits_7kaih": [],
       "movement_form_7kaih": null,
       "review_notes": [
-        "Di sumber berlabel 'Projek'; dicatat sebagai cara lainnya sesuai Panduan Kokurikuler 2025."
+        "Di sumber berlabel 'Projek'. Dicatat sebagai cara lainnya: kegiatan ciri khas berbasis konteks lokal, seperti contoh praktik bertani atau berkebun (Panduan Kokurikuler 2025, hlm. 33)."
       ]
     },
     {
@@ -643,7 +644,7 @@
       "name": "Market Day",
       "subtitle": "jual camilan sehat dan celengan target",
       "theme": "entrepreneurship",
-      "form": "other_ways",
+      "form": "cross_disciplinary_collaborative",
       "dimensions": [
         "citizenship",
         "independence"
@@ -657,7 +658,7 @@
       "habits_7kaih": [],
       "movement_form_7kaih": null,
       "review_notes": [
-        "Di sumber berlabel 'Projek'; dicatat sebagai cara lainnya sesuai Panduan Kokurikuler 2025."
+        "Di sumber berlabel 'Projek'. Dicatat sebagai pembelajaran kolaboratif lintas disiplin karena memadukan dua mata pelajaran atau lebih dalam satu tema (Panduan Kokurikuler 2025, hlm. 28)."
       ]
     },
     {
@@ -679,7 +680,7 @@
       "habits_7kaih": [],
       "movement_form_7kaih": null,
       "review_notes": [
-        "Di sumber berlabel 'Projek'; dicatat sebagai cara lainnya sesuai Panduan Kokurikuler 2025."
+        "Di sumber berlabel 'Projek'. Dicatat sebagai cara lainnya: kegiatan monodisiplin, seperti contoh pagelaran seni (Panduan Kokurikuler 2025, hlm. 33)."
       ]
     },
     {
@@ -688,7 +689,7 @@
       "name": "Aksi Praktik Langsung",
       "subtitle": "belajar sambil mencoba, membuat, dan membuktikan sendiri",
       "theme": "learning_by_practice",
-      "form": "other_ways",
+      "form": "cross_disciplinary_collaborative",
       "dimensions": [
         "independence",
         "creativity",
@@ -702,7 +703,7 @@
       "habits_7kaih": [],
       "movement_form_7kaih": null,
       "review_notes": [
-        "Di sumber berlabel 'Projek'; dicatat sebagai cara lainnya sesuai Panduan Kokurikuler 2025."
+        "Di sumber berlabel 'Projek'. Dicatat sebagai pembelajaran kolaboratif lintas disiplin karena memadukan dua mata pelajaran atau lebih dalam satu tema (Panduan Kokurikuler 2025, hlm. 28)."
       ]
     }
   ]
