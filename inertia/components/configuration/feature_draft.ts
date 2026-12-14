@@ -171,11 +171,7 @@ export function changesOf(key: string, rows: readonly TargetRow[], draft: Draft)
  * scopes `subject=staff_scope` (D-580), with or without a key. A text
  * key (D-581) goes as a bare key until the page reads `subject=text`.
  */
-export function historyHref(
-  key: string | null,
-  subject: ItemSubject = 'setting',
-  page = 1
-) {
+export function historyHref(key: string | null, subject: ItemSubject = 'setting', page = 1) {
   const params = new URLSearchParams()
   if (subject === 'role_power' || subject === 'staff_scope') params.set('subject', subject)
   else if (key && subject === 'feature') params.set('subject', 'feature')
