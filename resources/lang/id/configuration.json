@@ -356,6 +356,7 @@
     "levels": "Jenjang",
     "fields": "Bidang",
     "all_regions": "Semua wilayah",
+    "no_school": "Tidak menjangkau sekolah mana pun",
     "unnamed_regions": "{count} wilayah lain",
     "unnamed_schools": "{count} sekolah lain"
   }

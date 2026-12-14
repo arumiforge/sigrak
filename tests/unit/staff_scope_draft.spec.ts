@@ -16,6 +16,13 @@ type Shown = {
   fields: string[]
 }
 
+type Rule = {
+  area: 'none' | 'optional' | 'required'
+  schools: boolean
+  levels: boolean
+  fields: boolean
+}
+
 const scopeModule = (await import(
   `../../inertia/${'components/configuration/staff_scope_draft.ts'}`
 )) as {
@@ -24,7 +31,11 @@ const scopeModule = (await import(
     staffScope?: { staffId: number; role: string } | null
   ) => { staffId: number; role: string } | null
   shownScope: (value: unknown, known?: (Partial<NamedScope> | null | undefined)[]) => Shown | null
-  scopeParts: (...scopes: (Shown | null)[]) => { levels: boolean; fields: boolean }
+  scopeParts: (
+    rule: Rule | null,
+    ...scopes: (Shown | null)[]
+  ) => { levels: boolean; fields: boolean }
+  emptyAreaOf: (rule: Rule | null, scope: Shown) => 'everywhere' | 'nowhere' | null
   namedScopeOf: (scope: Partial<NamedScope> | null | undefined) => NamedScope
   assignmentScopeState: (
     assignment: {
@@ -85,8 +96,33 @@ test.group('Staff scope items | key and names', () => {
     const { shownScope, scopeParts } = scopeModule
     const before = shownScope({ levels: ['sd'] })
     const after = shownScope({ levels: [] })
-    assert.deepEqual(scopeParts(before, after), { levels: true, fields: false })
-    assert.deepEqual(scopeParts(null, null), { levels: false, fields: false })
+    assert.deepEqual(scopeParts(null, before, after), { levels: true, fields: false })
+    assert.deepEqual(scopeParts(null, null, null), { levels: false, fields: false })
+  })
+
+  test('shows the parts the role uses even when both sides are empty', ({ assert }) => {
+    const { shownScope, scopeParts } = scopeModule
+    const rule: Rule = { area: 'optional', schools: false, levels: true, fields: true }
+    assert.deepEqual(scopeParts(rule, shownScope({}), shownScope({})), {
+      levels: true,
+      fields: true,
+    })
+  })
+
+  test('an empty area reaches every school or none, by the role', ({ assert }) => {
+    const { shownScope, emptyAreaOf } = scopeModule
+    const empty = shownScope({})!
+    const rule = (area: Rule['area']): Rule => ({
+      area,
+      schools: false,
+      levels: false,
+      fields: false,
+    })
+    assert.equal(emptyAreaOf(rule('optional'), empty), 'everywhere')
+    assert.equal(emptyAreaOf(rule('required'), empty), 'nowhere')
+    assert.isNull(emptyAreaOf(rule('none'), empty))
+    assert.equal(emptyAreaOf(null, empty), 'everywhere')
+    assert.isNull(emptyAreaOf(rule('required'), shownScope({ regionIds: [1] })!))
   })
 
   test('fills every part of a partial named scope', ({ assert }) => {

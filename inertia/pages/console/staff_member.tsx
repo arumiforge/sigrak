@@ -6,6 +6,7 @@ import {
   type NamedScope,
   type ScopeLockReason,
 } from '~/components/configuration/staff_scope_draft'
+import { historyHref } from '~/components/configuration/feature_draft'
 import { Icon } from '~/components/icon'
 import { ConfirmAction } from '~/components/patterns/confirm_dialog'
 import { PageHeader } from '~/components/patterns/page_header'
@@ -191,6 +192,17 @@ export default function ConsoleStaffMember({
                             <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
                             <span>{t(`staff.member.scope_lock.${state.lockReason}`)}</span>
                           </p>
+                        )}
+                        {scoped && (
+                          <Link
+                            href={historyHref(`${member.id}:${assignment.role}`, 'staff_scope')}
+                            aria-label={t('staff.member.scope_history_label', { role: roleName })}
+                            className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline sm:min-h-8"
+                            data-testid={`scope-history-${assignment.role}`}
+                          >
+                            <Icon name="activity" size={16} />
+                            {t('staff.member.scope_history')}
+                          </Link>
                         )}
                       </div>
                       {(can.edit || (scoped && state.canEdit)) && (

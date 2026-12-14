@@ -138,7 +138,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   /** A staff scope's old and new scope, line by line; null sides show as usual. */
   function scopeLinesOf(version: Version) {
     if (version.subject !== 'staff_scope') return null
-    return staffScopeValues(version.oldValue, version.value, version.staffScope)
+    return staffScopeValues(version.key, version.oldValue, version.value, version.staffScope)
   }
 
   /** A rollout target's value is a percent ("25%"); everything else as usual. */

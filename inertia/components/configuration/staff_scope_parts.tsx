@@ -1,13 +1,16 @@
 import { usePage } from '@inertiajs/react'
 import {
+  emptyAreaOf,
   scopeParts,
   shownScope,
   staffScopeKeyOf,
+  type ScopeRule,
   type ScopeShown,
   type StaffScope,
 } from '~/components/configuration/staff_scope_draft'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { ROLE_SCOPES } from '~/lib/staff_roles'
 
 export type { StaffScope } from '~/components/configuration/staff_scope_draft'
 
@@ -30,9 +33,10 @@ export function useStaffScopeLabel() {
 }
 
 /**
- * Lines of one scope ("Wilayah: Sleman; Bantul", "Jenjang: SD"):
- * places always (or "Semua wilayah"), levels and fields when `parts`
- * says so. A place the server sent no name for is counted ("2 wilayah
+ * Lines of one scope ("Wilayah: Sleman; Bantul", "Jenjang: SD"): the
+ * places, or what an empty area means for the role ("Semua wilayah",
+ * "Tidak menjangkau sekolah mana pun"), levels and fields when `parts`
+ * says so, and "Tanpa cakupan" when nothing is left. A place the server sent no name for is counted ("2 wilayah
  * lain") instead of shown as an id.
  */
 export function useScopeLines() {
@@ -48,13 +52,17 @@ export function useScopeLines() {
     if (unnamed > 0) names.push(t(unnamedKey, { count: formatNumber(unnamed) }))
     return names
   }
-  return (scope: ScopeShown, parts: { levels: boolean; fields: boolean }): string[] => {
+  return (
+    scope: ScopeShown,
+    parts: { levels: boolean; fields: boolean },
+    rule?: ScopeRule | null
+  ): string[] => {
     const lines: string[] = []
     const regions = named(scope.regions, 'configuration.staff_scope.unnamed_regions')
     const schools = named(scope.schools, 'configuration.staff_scope.unnamed_schools')
-    if (regions.length === 0 && schools.length === 0) {
-      lines.push(t('configuration.staff_scope.all_regions'))
-    }
+    const emptyArea = emptyAreaOf(rule, scope)
+    if (emptyArea === 'everywhere') lines.push(t('configuration.staff_scope.all_regions'))
+    if (emptyArea === 'nowhere') lines.push(t('configuration.staff_scope.no_school'))
     if (regions.length > 0) {
       lines.push(`${t('configuration.staff_scope.regions')}: ${regions.join('; ')}`)
     }
@@ -75,29 +83,35 @@ export function useScopeLines() {
         }`
       )
     }
+    if (lines.length === 0) lines.push(t('staff.scope.no_scope'))
     return lines
   }
 }
 
 /**
  * The old and new scope of a staff scope item as line lists, named from
- * `staffScope.scope` and `staffScope.previous`; null for a side that
- * holds no scope (a cleared or missing value), shown as usual.
+ * `staffScope.scope` and `staffScope.previous` and read by the role's
+ * rule (from `staffScope.role` or the key); null for a side that holds
+ * no scope (a cleared or missing value), shown as usual.
  */
 export function useStaffScopeValues() {
   const lines = useScopeLines()
   return (
+    key: string,
     old: unknown,
     next: unknown,
     staffScope?: StaffScope | null
   ): { old: string[] | null; next: string[] | null } => {
+    const role = staffScopeKeyOf(key, staffScope)?.role
+    const rule: ScopeRule | null =
+      role && role in ROLE_SCOPES ? ROLE_SCOPES[role as keyof typeof ROLE_SCOPES] : null
     const known = [staffScope?.scope, staffScope?.previous]
     const before = shownScope(old, known)
     const after = shownScope(next, known)
-    const parts = scopeParts(before, after)
+    const parts = scopeParts(rule, before, after)
     return {
-      old: before ? lines(before, parts) : null,
-      next: after ? lines(after, parts) : null,
+      old: before ? lines(before, parts, rule) : null,
+      next: after ? lines(after, parts, rule) : null,
     }
   }
 }

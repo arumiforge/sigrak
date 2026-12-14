@@ -297,6 +297,8 @@
     "scope_proposed": "Usulan",
     "scope_waiting_note": "Cakupan baru berlaku setelah Pemilik menyetujui usulan ini. Cakupan bisa diubah lagi setelah usulan itu diputuskan.",
     "scope_waiting_link": "Buka Persetujuan",
+    "scope_history": "Riwayat cakupan",
+    "scope_history_label": "Riwayat cakupan {role}",
     "scope_lock": {
       "self": "Anda tidak bisa mengubah cakupan peran Anda sendiri.",
       "owner": "Hanya Pemilik yang bisa mengubah cakupan akun Pemilik.",
@@ -523,7 +525,6 @@
   "toasts": {
     "created": "Akun dibuat. Tautan kata sandi sudah dikirim ke {email}.",
     "granted": "Peran {role} sudah diberikan.",
-    "scope_saved": "Cakupan {role} sudah disimpan.",
     "revoked": "Peran {role} sudah dicabut.",
     "disabled": "Akun sudah dinonaktifkan.",
     "enabled": "Akun sudah diaktifkan lagi.",

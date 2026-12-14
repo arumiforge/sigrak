@@ -275,7 +275,7 @@ export function ChangeRow({
   const staffScopeValues = useStaffScopeValues()
   const feature = subject === 'feature'
   const scopeItem = subject === 'staff_scope'
-  const scopeLines = scopeItem ? staffScopeValues(current, next, staffScope) : null
+  const scopeLines = scopeItem ? staffScopeValues(settingKey, current, next, staffScope) : null
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0" data-testid={`change-${settingKey}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

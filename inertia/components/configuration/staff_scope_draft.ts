@@ -120,15 +120,42 @@ export function shownScope(
   }
 }
 
+/** The parts of a role's scope (`RoleScopeRule` of app/staff/roles.ts). */
+export type ScopeRule = {
+  area: 'none' | 'optional' | 'required'
+  schools: boolean
+  levels: boolean
+  fields: boolean
+}
+
 /**
  * Which optional parts to show for a pair of scopes: levels and fields
- * only when either side names some, so old and new read alike.
+ * when the role uses them or either side names some, so old and new
+ * read alike.
  */
-export function scopeParts(...scopes: (ScopeShown | null)[]): { levels: boolean; fields: boolean } {
+export function scopeParts(
+  rule: ScopeRule | null | undefined,
+  ...scopes: (ScopeShown | null)[]
+): { levels: boolean; fields: boolean } {
   return {
-    levels: scopes.some((scope) => (scope?.levels.length ?? 0) > 0),
-    fields: scopes.some((scope) => (scope?.fields.length ?? 0) > 0),
+    levels: Boolean(rule?.levels) || scopes.some((scope) => (scope?.levels.length ?? 0) > 0),
+    fields: Boolean(rule?.fields) || scopes.some((scope) => (scope?.fields.length ?? 0) > 0),
   }
+}
+
+/**
+ * What an empty area means for a role (D-338): `everywhere` for an
+ * optional area (and an unknown role), `nowhere` for a required area
+ * (the role reaches no school until one is set), none for a role
+ * without an area. Null when the scope names places.
+ */
+export function emptyAreaOf(
+  rule: ScopeRule | null | undefined,
+  scope: ScopeShown
+): 'everywhere' | 'nowhere' | null {
+  if (scope.regions.length + scope.schools.length > 0) return null
+  if (rule?.area === 'none') return null
+  return rule?.area === 'required' ? 'nowhere' : 'everywhere'
 }
 
 /** A named scope from the page props, with every part present. */
