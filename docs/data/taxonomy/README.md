@@ -14,7 +14,7 @@ Seed data for the master taxonomy (D-357) and the regulation registry (D-354), t
 | `facet-f-content.json` | F Konten | Content types, LKPD Wave 1 patterns, Game kelas templates; links to item types and difficulty | 36 |
 | `facet-g-context.json` | G Konteks | Region levels, muatan lokal, local languages, Konteks Daerah kinds, regional calendar | 13 |
 | `facet-h-administration.json` | H Administrasi | School roles, teacher duties, staff roles, people (murid), school documents, supervision instruments; link to Berkas Administrasi | 41 |
-| `regulations.json` | — | `regulations` (40) and `regulation_relations` (30) | — |
+| `regulations.json` | — | `regulations` (44) and `regulation_relations` (44) | — |
 
 Structure was checked by a data test in the removed first build; the new app gets a Japa data test that runs in CI (D-388).
 
@@ -53,15 +53,15 @@ Optional keys: `vocabulary` (`closed` or `open`, required on every active top-le
 
 - `layer` (`L0`…`L3`, §2), `year`, `data_files` (the extracts in `docs/data/` that read this source), `pending_p4_23` (true while the copy is being fetched by P4-23).
 - `kind` adds `perka` (Peraturan Kepala badan) and `perdirjen` (Peraturan Dirjen) to the §6.2 list; the full list is `REGKIND` in facet A.
-- `verification` adds `unverified` (no usable copy read yet), as in the research digest; `official_copy` = read in the official text, `mirror` = read on a mirror, `secondary` = news or summaries only.
+- `verification` adds `unverified` (no usable copy read yet), as in the research digest; `official_copy` = read in the official text, `mirror` = read on a mirror, `secondary` = news or summaries only. An entry whose `verification` is not `official_copy` keeps its label and is never quoted word for word until the official copy is read (owner sign-off, RS-61).
 
-Codes: `<KIND-OR-ISSUER>-<NUMBER>-<YEAR>` in uppercase, `/` and `.` become `-`: `PERMENDIKDASMEN-13-2025`, `PERMENDIKBUDRISTEK-12-2024`, `KEPMENDIKDASMEN-126-P-2025`, `KMA-512-2026`, `SK-DIRJEN-PENDIS-9941-2025`. Decrees of an agency head keep the short form already used in the curriculum and TKA data: `BKPDM-020-2026`, `BSKAP-046-H-KR-2025`, `PERKA-047-H-AN-2025`. Guides without a number keep the code of their extract (`PANDUAN-KOKURIKULER-BSKAP-2025`). The rule-set codes of `curriculum_versions` (`STRUKTUR-SD-PERMENDIKDASMEN-13-2025`) name a rule set, not a regulation.
+Codes: `<KIND-OR-ISSUER>-<NUMBER>-<YEAR>` in uppercase, `/` and `.` become `-`: `PERMENDIKDASMEN-13-2025`, `PERMENDIKBUDRISTEK-12-2024`, `KEPMENDIKDASMEN-126-P-2025`, `KMA-512-2026`, `SK-DIRJEN-PENDIS-9941-2025`. Decrees of an agency head keep the short form already used in the curriculum and TKA data: `BKPDM-020-2026`, `BSKAP-046-H-KR-2025`, `PERKA-047-H-AN-2025`. Circulars take `SE-` and the issuer: `SE-MENDIKDASMEN-1-2026`. Guides without a number keep the code of their extract (`PANDUAN-KOKURIKULER-BSKAP-2025`), and so does the 2026 joint decree of seven ministers, which carries seven numbers (`SKB-TEKNOLOGI-DIGITAL-KA-2026`, kind `other`). The rule-set codes of `curriculum_versions` (`STRUKTUR-SD-PERMENDIKDASMEN-13-2025`) name a rule set, not a regulation.
 
-`regulation_relations`: `{from, to, type, articles, note}` with type `amends`, `revokes`, `implements`, or `references`. Where the legal basis is not yet checked, the relation is `references` with a note.
+`regulation_relations`: `{from, to, type, articles, note}` with type `amends`, `revokes`, `implements`, or `references`. Where the legal basis is not yet checked, the relation is `references` with a note. A circular's legal basis (Mengingat) is `references` too, since a circular gives guidance and implements no article.
 
-`pending_p4_23: true` marks a regulation whose PDF is not yet in `docs/sources/` (`source_file` and `sha256` null). P4-23 filled six such entries and P4-32 the last four (Permendikdasmen 1/2026 and 9/2026, Kepmendikdasmen 17/2026, base Permendikbudristek 12/2024). RS-17 added one pending entry, the base Asesmen Nasional regulation `PERMENDIKBUDRISTEK-17-2021` (amended by 9/2026), so it is the only `true` entry. The test checks every non-null `sha256` against its file.
+`pending_p4_23: true` marks a regulation whose PDF is not yet in `docs/sources/` (`source_file` and `sha256` null). P4-23 filled six such entries and P4-32 the last four (Permendikdasmen 1/2026 and 9/2026, Kepmendikdasmen 17/2026, base Permendikbudristek 12/2024). RS-17 added one pending entry, the base Asesmen Nasional regulation `PERMENDIKBUDRISTEK-17-2021` (amended by 9/2026), so it is the only `true` entry and stays unverified until Tim Validasi reads the official copy. Every non-null `sha256` must match its file; the Japa data test that will check this in CI is not built yet (D-388), so the D-447 pre-check and the registry PR check it by hand.
 
-Only regulations that SIGRAK data cites, or that amend or implement a cited one, are entries. Older regulations named in `notes` only as revoked by a registered one (Permendikbudristek 5/2022, 8/2024 and 47/2023, Permendiknas 3/2008, Kepka BSKAP 32/H/KR/2024, KMA 890/2019) are not registered; Permendikbudristek 16/2022 and 46/2023 are, because older documents cite them.
+Only regulations that SIGRAK data cites, or that amend or implement a cited one, are entries. Older regulations named in `notes` only as revoked by a registered one (Permendikbudristek 5/2022, 8/2024 and 47/2023, Permendikbud 79/2014, Permendiknas 3/2008, Kepka BSKAP 32/H/KR/2024, KMA 890/2019) are not registered, nor are laws named only in a registered circular's legal basis (for example PP 17/2010, UU 35/2014); Permendikbudristek 16/2022 and 46/2023 are, because older documents cite them.
 
 ## Open points for Tim Validasi
 
