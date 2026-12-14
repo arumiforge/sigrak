@@ -11,7 +11,7 @@
       "status": "approved",
       "reviewed_on": "2026-12-14",
       "rule": "D-547: Pemilik SIGRAK signs off now; Tim Validasi SIGRAK re-checks later in the console Validator (RS-62) and then records its own review (D-112).",
-      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-a.md (RS-61, RS-101 interview 2026-12-14). Owner answers: Missing articles (article: null) stay as they are; Tim Validasi fills them later."
+      "notes": "Owner sign-off after the D-447 pre-check (docs/drafts/data-precheck/taxonomy.md) and the review sheet docs/drafts/owner-review/P4-22-a.md (RS-61, RS-101 interview 2026-12-14). Owner answers: missing articles (article: null) stay as they are; Tim Validasi fills them later."
     },
     "decisions": [
       "D-353",

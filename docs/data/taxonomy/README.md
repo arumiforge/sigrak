@@ -66,7 +66,7 @@ Only regulations that SIGRAK data cites, or that amend or implement a cited one,
 ## Open points for Tim Validasi
 
 - P3 → DPL: `P3.BERKEBINEKAAN-GLOBAL` → `DPL.02` and `P3.BERGOTONG-ROYONG` → `DPL.05` are marked `approximate` ("perkiraan", SIGRAK's reading, not an official mapping). The owner accepted them as is on 2026-12-14 (D-547); Tim Validasi re-checks.
-- DPL sub-dimensions are not seeded; no repo source lists them (check Permendikdasmen 10/2025 after P4-23). The owner accepted this as is on 2026-12-14 (D-547); Tim Validasi re-checks.
+- DPL sub-dimensions are not seeded; no repo source lists them (check Permendikdasmen 10/2025 after P4-23). The owner accepted this as is on 2026-12-14 by approving review sheet `docs/drafts/owner-review/P4-22-a.md`, sheet item 2 (D-547); Tim Validasi re-checks.
 - CP elements are free text in the curriculum files (`topics[].element`); element codes are still to be designed.
 - Articles are missing where only a mirror or summary was read (`article: null`).
 - Region codes (`WILAYAH`) need the official region list as data.
