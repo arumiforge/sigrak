@@ -12,6 +12,7 @@ import { sessionCookieNames } from '#config/session'
 import { PASSWORD, createSchool, createStaff, visit } from '#tests/helpers'
 import { fakeMail, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import { createMember } from '#tests/tenancy'
+import { setFeatureTarget } from '#tests/settings'
 
 /**
  * Minta Bantuan end to end (R2-06, D-320): a school user sends a
@@ -162,6 +163,37 @@ test.group('Help | Minta bantuan and console', (group) => {
     })
     const fullUrl = await latestRequest()
     assert.equal(fullUrl.page_url, '/kelas/1?tab=guru')
+  })
+
+  test('the help_requests switch closes Minta bantuan for one school only (RS-74)', async ({
+    client,
+    assert,
+  }) => {
+    const closed = await createSchool('SD Uji Tutup')
+    const open = await createSchool('SD Uji Buka')
+    const { user } = await createMember(closed, 'teacher')
+    const { user: other } = await createMember(open, 'teacher')
+    await setFeatureTarget('features.help_requests', 'school', false, { ref: closed.id })
+
+    const session = await signIn(client, 'app', user.email)
+    assert.equal(await statusAt(client, session, '/minta-bantuan'), 404)
+    const { response: refused } = await postForm(
+      client,
+      session,
+      '/minta-bantuan',
+      { category: 'account', message: 'Pesan uji yang cukup panjang.' },
+      '/bantuan-saya'
+    )
+    assert.equal(refused.status(), 404)
+    assert.isNull(await db.connection('owner').from('help_requests').first())
+    // Earlier requests stay readable.
+    assert.equal(await statusAt(client, session, '/bantuan-saya'), 200)
+
+    const otherSession = await signIn(client, 'app', other.email)
+    assert.equal(await statusAt(client, otherSession, '/minta-bantuan'), 200)
+    await send(client, otherSession)
+    const row = await latestRequest()
+    assert.equal(Number(row.school_id), open.id)
   })
 
   test('a teacher without a school can ask for help too (D-459)', async ({ client, assert }) => {

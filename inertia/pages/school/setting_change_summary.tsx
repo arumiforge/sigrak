@@ -1,5 +1,11 @@
 import { Form, router } from '@inertiajs/react'
-import { ChangeRow, ChangeWarning, type SettingValue } from '~/components/configuration/change_list'
+import {
+  ChangeRow,
+  ChangeWarning,
+  type FeatureTarget,
+  type ItemSubject,
+  type SettingValue,
+} from '~/components/configuration/change_list'
 import {
   useFormatSettingValue,
   type SettingTypeView,
@@ -24,6 +30,10 @@ type Source =
 type Item = {
   key: string
   label: string
+  /** A setting, or a feature switch named by `features.<name>.label`. */
+  subject: ItemSubject
+  /** A switch item's target; null for a setting. */
+  featureTarget: FeatureTarget | null
   type: SettingTypeView
   current: SettingValue
   next: SettingValue
@@ -52,7 +62,9 @@ function SummaryRow({ item }: { item: Item }) {
   return (
     <ChangeRow
       settingKey={item.key}
+      subject={item.subject}
       target={SCHOOL_TARGET}
+      featureTarget={item.featureTarget}
       current={item.current}
       next={item.next}
       clears={item.clears}

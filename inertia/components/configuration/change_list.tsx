@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { usePage } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
@@ -18,6 +19,20 @@ export type Target =
   | { level: 'global' }
   | { level: 'province' | 'regency' | 'district'; regionId: number }
   | { level: 'school'; schoolId: number }
+
+/** What an item changes: a setting or a feature switch (RS-74, D-576). */
+export type ItemSubject = 'setting' | 'feature'
+
+/**
+ * A switch item's target as the controllers send it: `ref` is the plan
+ * or level code, the region or school id, or null (global, rollout);
+ * `refName` is the region's or school's name, else null.
+ */
+export type FeatureTarget = {
+  kind: 'global' | 'plan' | 'level' | 'region' | 'school' | 'rollout'
+  ref: string | null
+  refName: string | null
+}
 
 export type RequestStatus =
   | 'pending_principal'
@@ -59,7 +74,10 @@ export type ChangeRequest = {
   } | null
   items: {
     key: string
+    subject: ItemSubject
     target: Target
+    /** Set for a switch item (`subject: 'feature'`), else null. */
+    featureTarget: FeatureTarget | null
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -113,6 +131,43 @@ export function useSettingLabel() {
   return (key: string) => t(`settings.${key}.label`)
 }
 
+/**
+ * An item's name: a setting's `settings.<key>.label`, a switch's
+ * `<key>.label` (the key is `features.<name>`, so `features.<name>.label`).
+ */
+export function useItemLabel() {
+  const t = useT()
+  const settingLabel = useSettingLabel()
+  return (key: string, subject: ItemSubject = 'setting') =>
+    subject === 'feature' ? t(`${key}.label`) : settingLabel(key)
+}
+
+/**
+ * Where an item applies, in words: a setting's scope ("Semua sekolah",
+ * "Kecamatan"), or a switch's target kind with its ref ("Paket: Guru",
+ * "Jenjang: SD", "Bertahap"). Plan and level codes get their names,
+ * a region or school its `refName`; anything else shows as it is.
+ */
+export function useTargetText() {
+  const t = useT()
+  const { messages } = usePage().props
+  const named = (key: string, fallback: string) => (messages[key] ? t(key) : fallback)
+  return (target: Target, featureTarget?: FeatureTarget | null): string => {
+    if (!featureTarget) return t(`configuration.scope.${target.level}`)
+    const kind = t(`configuration.feature_target.${featureTarget.kind}`)
+    const { ref, refName } = featureTarget
+    if (refName) return t('configuration.feature_target.with_ref', { kind, ref: refName })
+    if (ref === null || ref === '') return kind
+    const refText =
+      featureTarget.kind === 'plan'
+        ? named(`configuration.feature_target.plans.${ref}`, ref)
+        : featureTarget.kind === 'level'
+          ? named(`console.levels.${ref}`, ref.toUpperCase())
+          : ref
+    return t('configuration.feature_target.with_ref', { kind, ref: refText })
+  }
+}
+
 export function RequestStatusChip({ status }: { status: string }) {
   const t = useT()
   const tone = statusTone[status as RequestStatus] ?? 'neutral'
@@ -129,7 +184,9 @@ export function RequestStatusChip({ status }: { status: string }) {
  */
 export function ChangeRow({
   settingKey,
+  subject = 'setting',
   target,
+  featureTarget = null,
   current,
   next,
   type,
@@ -139,7 +196,10 @@ export function ChangeRow({
   formatValue,
 }: {
   settingKey: string
+  /** A switch item is named by `features.<name>.label` and shows its target. */
+  subject?: ItemSubject
   target: Target
+  featureTarget?: FeatureTarget | null
   current: SettingValue
   next: SettingValue | null
   type?: string
@@ -152,14 +212,24 @@ export function ChangeRow({
 }) {
   const t = useT()
   const formatByKind = useFormatValue()
+  const rollout = featureTarget?.kind === 'rollout'
   const format = (value: SettingValue | null, kind?: string) =>
-    formatValue ? formatValue(value) : formatByKind(value, kind)
-  const label = useSettingLabel()
+    rollout && typeof value === 'number'
+      ? t('configuration.value.percent', { count: formatNumber(value) })
+      : formatValue
+        ? formatValue(value)
+        : formatByKind(value, kind)
+  const label = useItemLabel()
+  const targetText = useTargetText()
+  const feature = subject === 'feature'
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0" data-testid={`change-${settingKey}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="font-semibold break-words">{label(settingKey)}</p>
-        <p className="text-sm text-muted-foreground">{t(`configuration.scope.${target.level}`)}</p>
+        <p className="font-semibold break-words">{label(settingKey, subject)}</p>
+        <p className="text-sm break-words text-muted-foreground" data-testid="change-target">
+          <span className="sr-only">{t('configuration.summary.scope')}: </span>
+          {targetText(target, feature ? featureTarget : null)}
+        </p>
       </div>
       <p className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
@@ -169,7 +239,9 @@ export function ChangeRow({
         <Icon name="arrow-right" size={16} className="text-muted-foreground" />
         <span className="rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
           <span className="sr-only">{t('configuration.summary.next')}: </span>
-          {clears ? t('configuration.summary.cleared') : format(next, type)}
+          {clears
+            ? t(feature ? 'configuration.summary.feature_cleared' : 'configuration.summary.cleared')
+            : format(next, type)}
         </span>
       </p>
       {(locked || notes) && (
@@ -300,7 +372,9 @@ export function RequestCard({
                 <ChangeRow
                   key={`${item.key}-${index}`}
                   settingKey={item.key}
+                  subject={item.subject}
                   target={item.target}
+                  featureTarget={item.featureTarget}
                   current={item.old}
                   next={item.next}
                   clears={item.clears}

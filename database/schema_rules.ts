@@ -48,4 +48,12 @@ export default {
     // Saved table views (UX-05): the checked view JSON; app/table_views/view_state.ts reads it.
     state: { tsType: 'Record<string, unknown>', decorators: [{ name: '@column' }] },
   },
+  tables: {
+    // Feature switches (RS-74): `state` is a plain varchar `on` / `off`, not the view JSON above.
+    feature_targets: {
+      columns: {
+        state: { tsType: `'on' | 'off'`, decorators: [{ name: '@column' }] },
+      },
+    },
+  },
 } satisfies SchemaRules

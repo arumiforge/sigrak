@@ -6,6 +6,7 @@ import {
   loadStaffAccess,
   regionScopeOf,
   schoolScopeOf,
+  staffCan,
 } from '#staff/access'
 import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 import {
@@ -13,10 +14,17 @@ import {
   clientFor,
   structuralRefusal,
   targetOf,
-  type ChangeInput,
+  type AnyChangeInput,
   type Proposer,
   type Target,
 } from './changes.js'
+import { featureRegistry } from './features/registry.js'
+import {
+  featureStructuralRefusal,
+  targetOfRow,
+  type FeatureTarget,
+  type FeatureValue,
+} from './features/targets.js'
 import { registry } from './registry.js'
 import { hasSecret, type RowLevel, type SettingValue } from './types.js'
 
@@ -43,6 +51,7 @@ import { hasSecret, type RowLevel, type SettingValue } from './types.js'
 
 interface VersionRow {
   id: number
+  subject_kind: string
   subject_key: string
   level: RowLevel
   region_id: number | null
@@ -63,8 +72,11 @@ interface VersionRow {
 
 export interface VersionView {
   id: number
+  /** The setting key, or the feature key of a switch version. */
   key: string
   target: Target
+  /** A switch version's target (RS-74). */
+  feature?: FeatureTarget
   /** The school's or region's name; null for Global. */
   scopeName: string | null
   version: number
@@ -85,10 +97,36 @@ function iso(value: Date | string) {
   return new Date(value).toISOString()
 }
 
+/** A LIKE pattern's literal part: `\`, `%` and `_` escaped (escape character `\`). */
+function escapeLike(text: string) {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`)
+}
+
 /** Whether a version can be brought back as it is (rights are checked by the usulan). */
 function restorable(
-  row: Pick<VersionRow, 'subject_key' | 'level' | 'value' | 'cleared' | 'locked'>
+  row: Pick<
+    VersionRow,
+    | 'subject_kind'
+    | 'subject_key'
+    | 'level'
+    | 'region_id'
+    | 'school_id'
+    | 'value'
+    | 'cleared'
+    | 'locked'
+  >
 ) {
+  if (row.subject_kind === 'feature') {
+    const parsed = targetOfRow(row)
+    if (!parsed || !featureRegistry.has(parsed.key)) return false
+    return (
+      featureStructuralRefusal(featureRegistry.get(parsed.key), parsed.target, {
+        value: row.value ?? undefined,
+        clear: row.cleared,
+        locked: row.locked,
+      }) === null
+    )
+  }
   if (!registry.has(row.subject_key)) return false
   const entry = registry.get(row.subject_key)
   if (hasSecret(entry.type)) return false
@@ -108,12 +146,21 @@ const PAGE_SIZE = 50
  * Every staff member who sees the settings sees it; a school's or a
  * region's values only within their area (Pemilik sees all). Values of
  * secret entries are markers only.
+ *
+ * `subject: 'feature'` lists the switch versions instead (RS-74), for
+ * staff with `features.view`; `key` is then the feature key and covers
+ * every target of it.
  */
 export async function consoleHistory(
   staff: StaffUser,
-  filter: { key?: string | null; page?: number } = {}
+  filter: { key?: string | null; page?: number; subject?: 'setting' | 'feature' } = {}
 ) {
   await loadStaffAccess(staff)
+  const subject = filter.subject ?? 'setting'
+  const power = subject === 'feature' ? 'features.view' : 'settings.view'
+  if (!hasRole(staff, 'owner') && !staffCan(staff, power)) {
+    return { versions: [] as VersionView[], page: 1, hasMore: false }
+  }
   const page = Math.max(1, Math.floor(filter.page ?? 1))
   return staffTransaction(async (client) => {
     const query = client
@@ -124,13 +171,13 @@ export async function consoleHistory(
       .leftJoin('users as pu', 'pu.id', 'v.approved_by_user_id')
       .leftJoin('schools as sc', 'sc.id', 'v.school_id')
       .leftJoin('regions as rg', 'rg.id', 'v.region_id')
-      .where('v.subject_kind', 'setting')
+      .where('v.subject_kind', subject)
       .whereNot('v.level', 'user')
     // A school's own values only within the staff member's school area; a
     // region's only for a region in it or below it (Global for everyone).
     if (!hasRole(staff, 'owner')) {
-      const scope = schoolScopeOf(staff, 'settings.view')
-      const regions = regionScopeOf(staff, 'settings.view')
+      const scope = schoolScopeOf(staff, power)
+      const regions = regionScopeOf(staff, power)
       query.where((outer) => {
         outer
           .where('v.level', 'global')
@@ -147,7 +194,18 @@ export async function consoleHistory(
           })
       })
     }
-    if (filter.key) query.where('v.subject_key', filter.key)
+    if (filter.key && subject === 'feature') {
+      // Only a registered feature key filters; its `_` and `%` are escaped for LIKE.
+      const key = featureRegistry.has(filter.key) ? filter.key : null
+      if (key === null) query.whereRaw('false')
+      else {
+        query.where((inner) => {
+          inner
+            .where('v.subject_key', key)
+            .orWhereRaw(`v.subject_key LIKE ? ESCAPE '\\'`, [`${escapeLike(key)}:%`])
+        })
+      }
+    } else if (filter.key) query.where('v.subject_key', filter.key)
     const rows = (await query
       .orderBy('v.created_at', 'desc')
       .orderBy('v.id', 'desc')
@@ -171,7 +229,12 @@ export async function consoleHistory(
     })[]
     const versions: VersionView[] = rows.slice(0, PAGE_SIZE).map((row) => ({
       id: Number(row.id),
-      key: row.subject_key,
+      ...(subject === 'feature'
+        ? (() => {
+            const parsed = targetOfRow(row)
+            return parsed ? { key: parsed.key, feature: parsed.target } : { key: row.subject_key }
+          })()
+        : { key: row.subject_key }),
       target: targetOf(row),
       scopeName: row.school_name ?? row.region_name ?? null,
       version: row.version,
@@ -203,12 +266,13 @@ export async function consoleHistory(
 export async function restoreInputs(
   proposer: Proposer,
   ref: { versionId: number } | { requestId: number }
-): Promise<{ inputs: ChangeInput[]; restoreOf: number }> {
+): Promise<{ inputs: AnyChangeInput[]; restoreOf: number }> {
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const rows = await clientFor(proposer, async (client) => {
     const query = client
       .from('config_versions')
-      .where('subject_kind', 'setting')
+      // Switches are staff-only (RS-74); a school restores its own settings.
+      .whereIn('subject_kind', proposer.kind === 'staff' ? ['setting', 'feature'] : ['setting'])
       .whereNot('level', 'user')
       .orderBy('id', 'asc')
       .select('*')
@@ -218,8 +282,29 @@ export async function restoreInputs(
     return (await query) as VersionRow[]
   })
   if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
-  const inputs: ChangeInput[] = []
+  const inputs: AnyChangeInput[] = []
   for (const row of rows) {
+    if (row.subject_kind === 'feature') {
+      const parsed = targetOfRow(row)
+      if (!parsed || !restorable(row)) {
+        throw new ChangeRefusedException('restore_unavailable', parsed?.key ?? row.subject_key)
+      }
+      const value = row.value as FeatureValue
+      inputs.push(
+        row.cleared
+          ? { subject: 'feature', key: parsed.key, target: parsed.target, clear: true }
+          : {
+              subject: 'feature',
+              key: parsed.key,
+              target: parsed.target,
+              ...(parsed.target.kind === 'rollout'
+                ? { percent: value as number }
+                : { state: value as boolean }),
+              locked: row.locked,
+            }
+      )
+      continue
+    }
     const known = registry.has(row.subject_key)
     if (known && hasSecret(registry.get(row.subject_key).type)) continue
     if (!restorable(row)) throw new ChangeRefusedException('restore_unavailable', row.subject_key)

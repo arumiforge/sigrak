@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { schoolUser } from '#accounts/http'
+import { requireFeature } from '#configuration/features/http'
 import { HELP_CATEGORIES, MESSAGE_MAX, MESSAGE_MIN } from '../catalog.js'
 import { myHelpRequests, openMyHelpRequest, sendHelpRequest } from '../help_requests.js'
 import { cleanPageUrl, helpFormQueryValidator, helpRequestValidator } from '../validators.js'
@@ -10,9 +11,17 @@ import { cleanPageUrl, helpFormQueryValidator, helpRequestValidator } from '../v
  * to Tim SIGRAK with the school and role of the active membership and
  * the page the user came from. Bantuan saya lists only the user's own
  * requests with their status and Tim SIGRAK's replies.
+ *
+ * The switch `features.help_requests` (RS-74, D-576; any target, so a
+ * school or region can be left out) closes Minta bantuan: off, the
+ * form and sending answer 404. Bantuan saya stays, so earlier requests
+ * and their replies can still be read.
  */
+const SWITCH = 'features.help_requests'
+
 export default class HelpController {
   async create(ctx: HttpContext) {
+    await requireFeature(ctx, SWITCH)
     const { halaman, pesan } = await helpFormQueryValidator.validate(ctx.request.qs())
     return ctx.inertia.render('help/ask', {
       categories: [...HELP_CATEGORIES],
@@ -26,6 +35,7 @@ export default class HelpController {
 
   async store(ctx: HttpContext) {
     const user = schoolUser(ctx)
+    await requireFeature(ctx, SWITCH)
     const input = await ctx.request.validateUsing(helpRequestValidator)
     const request = await sendHelpRequest(user, ctx.membership, {
       category: input.category,

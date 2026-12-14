@@ -11,7 +11,7 @@ import Region from '#models/region'
 import type { SchoolLevel } from '#models/school'
 import { seedRegionList } from '#regions/region_list'
 import { testRegions } from '#tests/helpers'
-import { globalSettingValue, setGlobalSetting } from '#tests/settings'
+import { globalSettingValue, setFeatureTarget, setGlobalSetting } from '#tests/settings'
 import { fakeMail } from '#tests/accounts'
 import { turnstileSeams } from '#integrations/turnstile'
 
@@ -60,7 +60,7 @@ export async function otherRegency() {
 }
 
 export async function turnEarlyAccess(on: boolean) {
-  await setGlobalSetting('features.early_access', on)
+  await setFeatureTarget('features.early_access', 'global', on)
 }
 
 export async function setQuota(kind: EarlyAccessKind, value: number) {

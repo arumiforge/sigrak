@@ -147,6 +147,8 @@ router
       'console',
       'early_access',
       'configuration',
+      // Switch items on Ringkasan and Persetujuan are labelled `features.<name>.label` (RS-74).
+      'features',
       'settings',
       'setting_packages',
     ]),

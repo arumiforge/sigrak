@@ -11,7 +11,7 @@ import { demoCount } from '#maps/demo_counts'
 import { storagePaths } from '#config/drive'
 import { sessionCookieNames } from '#config/session'
 import { resetTileIndex } from '#maps/tile_archives'
-import { setGlobalSetting } from '#tests/settings'
+import { setFeatureTarget, setGlobalSetting } from '#tests/settings'
 import { settings } from '#configuration/settings'
 import { createSchool, testRegions, visit } from '#tests/helpers'
 import {
@@ -181,6 +181,18 @@ test.group('Maps | Peta uji coba', (group) => {
       const tiles = await get(client, session, `/peta-uji-coba/ubin/${ARCHIVE}`)
       tiles.assertStatus(403)
     }
+  })
+
+  test('with the map_trial switch off every route answers 404 (RS-74)', async ({ client }) => {
+    await testRegions()
+    await setFeatureTarget('features.map_trial', 'global', false)
+    const session = await staffSession(client, 'owner')
+    const page = await get(client, session, PAGE)
+    page.assertStatus(404)
+    const tiles = await get(client, session, `/peta-uji-coba/ubin/${ARCHIVE}`)
+    tiles.assertStatus(404)
+    const regions = await get(client, session, '/peta-uji-coba/wilayah?induk=1')
+    regions.assertStatus(404)
   })
 
   test('signed out or on app. there is no map', async ({ client, assert }) => {

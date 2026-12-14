@@ -15,6 +15,7 @@ export const RLS_TABLES = [
   'config_versions',
   'exam_participants',
   'exam_sessions',
+  'feature_targets',
   'forum_decisions',
   'forum_meetings',
   'generation_steps',

@@ -2,6 +2,8 @@ import { Form, Link, router, usePage } from '@inertiajs/react'
 import {
   ChangeRow,
   ChangeWarning,
+  type FeatureTarget,
+  type ItemSubject,
   type SettingValue,
   type Target,
 } from '~/components/configuration/change_list'
@@ -54,7 +56,11 @@ type Item = {
   /** The audit key (`trial.default_days @ global`); the page shows `settings.<key>.label`. */
   label: string
   type: string
+  /** A setting, or a feature switch named by `features.<name>.label`. */
+  subject: ItemSubject
   target: Target
+  /** A switch item's target (Semua, Paket, Jenjang, Wilayah, Sekolah, Bertahap); null for a setting. */
+  featureTarget: FeatureTarget | null
   current: SettingValue
   next: SettingValue
   source: Source
@@ -142,7 +148,9 @@ export default function SettingChangeSummary({
               <ChangeRow
                 key={`${item.key}-${index}`}
                 settingKey={item.key}
+                subject={item.subject}
                 target={item.target}
+                featureTarget={item.featureTarget}
                 current={item.current}
                 next={item.next}
                 type={item.type}
@@ -156,9 +164,14 @@ export default function SettingChangeSummary({
                     </p>
                     {item.schools > 0 && (
                       <p>
-                        {t('configuration.summary.schools', {
-                          count: formatNumber(item.schools),
-                        })}
+                        {t(
+                          item.featureTarget?.kind === 'rollout'
+                            ? 'configuration.summary.schools_reached'
+                            : item.featureTarget?.kind === 'plan'
+                              ? 'configuration.summary.schools_reachable'
+                              : 'configuration.summary.schools',
+                          { count: formatNumber(item.schools) }
+                        )}
                       </p>
                     )}
                     {item.envWins && (
