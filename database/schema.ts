@@ -1921,7 +1921,7 @@ export class StaffPasswordTokenSchema extends BaseModel {
 }
 
 export class StaffRoleAssignmentSchema extends BaseModel {
-  static $columns = ['createdAt', 'createdByStaffId', 'fields', 'id', 'levels', 'regionIds', 'role', 'schoolIds', 'staffUserId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'createdByStaffId', 'fields', 'id', 'levels', 'regionIds', 'role', 'schoolIds', 'scopeVersion', 'staffUserId', 'updatedAt'] as const
   $columns = StaffRoleAssignmentSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1939,6 +1939,8 @@ export class StaffRoleAssignmentSchema extends BaseModel {
   declare role: string
   @column()
   declare schoolIds: number[]
+  @column()
+  declare scopeVersion: number
   @column()
   declare staffUserId: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
