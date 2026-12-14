@@ -89,6 +89,7 @@ Fields added to §3.1:
 | `limits.palette_search_per_account` | start/limiter.ts:57, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | | RS-73 |
 | `limits.recent_items_per_account` | start/limiter.ts:59, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | | RS-73 |
 | `limits.table_views_per_account` | start/limiter.ts:61, 60 | positive_count | 60 | global | no | `settings.manage` | Pemilik | | RS-73 |
+| `limits.feature_count_per_account` | app/configuration/registry/schools_users.ts:230; start/limiter.ts:74 `featureCountThrottle`, 60, per account | positive_count | 60 | global | no | `settings.manage` | Pemilik | D-479, D-577; live count of Sakelar fitur (`/sakelar-fitur/:name/hitung`) | RS-74 |
 | `limits.error_relay_per_ip` | app/middleware/error_relay_middleware.ts:34, 120 | positive_count | 120 | global | no | `settings.manage` | Pemilik | Browser error relay | RS-73 |
 
 #### Sessions and two-step sign-in
@@ -618,4 +619,4 @@ These ship with "no cap" (null) or the code value at build (R15).
 
 ## Totals
 
-Inventory rows: schools_users 42, content_curriculum 21, business 19, settings 28, system 42, feature switches 4; total 156. Planned R5 rows: schools_users 1, content_curriculum 34, business 6, settings 6, system 16, feature switches 10; total 73, plus 41 attendance rows in `attendance-design.md` §12. A row with a `<placeholder>` or `{a,b}` key stands for several entries.
+Inventory rows: schools_users 43, content_curriculum 21, business 19, settings 28, system 42, feature switches 4; total 157. Planned R5 rows: schools_users 1, content_curriculum 34, business 6, settings 6, system 16, feature switches 10; total 73, plus 41 attendance rows in `attendance-design.md` §12. A row with a `<placeholder>` or `{a,b}` key stands for several entries.
