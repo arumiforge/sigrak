@@ -4,7 +4,7 @@ Guide to the decision log (D-433, D-545). The entries live in five area files in
 
 | File | Holds | Entries |
 |---|---|---|
-| [`decisions/product.md`](decisions/product.md) | What SIGRAK is and does for its users: scope, users and roles, features, plans and prices, positioning and brand, UI/UX, copy and spelling, public site, chatbot, maps | 263 |
+| [`decisions/product.md`](decisions/product.md) | What SIGRAK is and does for its users: scope, users and roles, features, plans and prices, positioning and brand, UI/UX, copy and spelling, public site, chatbot, maps | 265 |
 | [`decisions/domain.md`](decisions/domain.md) | Education rules and data: curriculum, religious education, TKA and assessment, report cards, calendars, supervision instruments, regulations, taxonomy and layers, Profil Jenjang, reference data and its validation | 89 |
 | [`decisions/stack.md`](decisions/stack.md) | How the software is built: frameworks, versions, architecture, database and tenancy, queues, AI engine, PDF and exports, formats, translations, tests and CI | 56 |
 | [`decisions/operations.md`](decisions/operations.md) | How SIGRAK runs live: servers, Docker and nginx, Cloudflare, domains, deploys and releases, backups, monitoring, mail, storage, hardening and supply-chain checks, staging, ops guides | 49 |
@@ -85,6 +85,7 @@ Deleted IDs and the entries that now hold their rule (`—`: rule gone). Never r
 - D-143 → —
 - D-145 → D-363, D-147
 - D-160 → D-459, D-159
+- D-161 → D-654
 - D-163 → —
 - D-166 → —
 - D-167 → D-339, D-470
