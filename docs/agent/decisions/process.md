@@ -166,12 +166,12 @@ Accepted · 2026-12-12 · RS-56 · owner's choice (interview R1–R8) · refines
 Reason: the owner wants a clear role split, narrow write rights and independent review without leaving Claude Code.
 
 ### D-541 — Who approves and who merges
-Accepted · 2026-12-12 · RS-56 · owner's choice · refines D-113, D-148
+Accepted · 2026-12-14 · RS-56, RS-108 · owner's choice (interview) · refines D-113, D-148
 - **Approval by area:**
   - Owner: product, business analysis, UI/UX, docs and guides, release.
   - Developer: architecture, frontend, backend, database, DevOps, security.
   - Tim Validasi SIGRAK: curriculum data and academic rules, through the console Validator (D-547).
-- **Only the owner merges.** Merging a PR approves its exact head commit. Agents never merge.
+- **Only the owner merges or allows a merge.** Merging a PR approves its exact head commit. An agent runs a merge only when the owner asked for it in the conversation, and the push guard asks the owner to allow each merge command (D-624); otherwise the owner merges on GitHub. Codex never merges.
 - **Developer approval** is a line in the PR's review section with the role and the commit (`Developer: approved at <sha>`). The developer works under the owner's GitHub account, so GitHub cannot tell the two apart; CODEOWNERS with required review comes once the developer has an own account.
 - **Trace:** a decision cites its task, and the task's Result names the PR that approved it.
 Reason: the person who knows an area approves it; one merger keeps `main` coherent.
@@ -259,11 +259,13 @@ Accepted · 2026-12-13 · RS-59 · owner's choice (interview) · refines D-428, 
 Reason: the owner does not want to pay for the plan yet, but wants the rule ready and strict once it can be used.
 
 ### D-624 — Every session runs as the orchestrator; a push guard backs the permission rules
-Accepted · 2026-12-13 · RS-59 · owner's choice (interview) · refines D-540, D-541, D-543
+Accepted · 2026-12-14 · RS-59, RS-108 · owner's choice (interview) · refines D-540, D-541, D-543
 - **Default agent:** `.claude/settings.json` sets `"agent": "orchestrator"`, so each session in this repository runs as the orchestrator with its write scope and calls role agents for product, code and data (`claude --agent <name>` still picks another for one session).
-- **Permission rules:** deny rules for pushes to `main` and force pushes, an ask rule for edits under `docs/sources/`. Bash rules match only the command text, so `.claude/hooks/push-guard.py` (PreToolUse on Bash) also refuses, in the usual spellings, a push to `main` (named, `HEAD:main`, a wildcard refspec, or a bare push from `main`), a force push (`--force`, `-f`, `--force-with-lease`, `+refspec`, `--mirror`), deleting `main`, a merge by an agent (`gh pr merge`, pull merge and auto-merge through `gh api`, GraphQL ref writes, writes to `refs/heads/main`, the contents API on `main`), and asks before a Bash command that changes files under `docs/sources/`.
-- The normal flow stays open: branch, push the task branch, open and edit a PR through `gh api`. The guard is a guardrail, not a wall: here-document bodies and single-quoted text are read as data, and commands hidden in scripts, variables or aliases are not read.
-Reason: rules in prose get skipped (D-543), and Bash permission rules alone are easy to get around.
+- **Permission rules:** deny rules for pushes to `main` and force pushes, an ask rule for edits under `docs/sources/`. Bash rules match only the command text, so `.claude/hooks/push-guard.py` (PreToolUse on Bash) also reads each command:
+  - **Refuses**, in the usual spellings, a push to `main` (named, `HEAD:main`, a wildcard refspec, or a bare push from `main`), a force push (`--force`, `-f`, `--force-with-lease`, `+refspec`, `--mirror`), deleting `main`, and writes that bypass a PR (GraphQL ref writes, writes to `refs/heads/main`, the merges API, the contents API on `main`).
+  - **Asks** before a PR merge (`gh pr merge`; pull merge and auto-merge through `gh api`, with the PR number written out or as a shell variable or substitution such as `pulls/$n/merge`; GraphQL `mergePullRequest`, `enablePullRequestAutoMerge`) and before a Bash command that changes files under `docs/sources/`. The owner allows a merge in the prompt only when they asked for it (D-541); in a session that shows no prompts, the owner merges on GitHub. A refusal anywhere in a command wins over a question.
+- The normal flow stays open: branch, push the task branch, open and edit a PR and read PRs through `gh api`. The guard is a guardrail, not a wall: here-document bodies and single-quoted text are read as data, and commands hidden in scripts, aliases or variables other than the PR number are not read. `.claude/hooks/test_push_guard.py` holds the sample commands; run it after every change to the guard.
+Reason: rules in prose get skipped (D-543), and Bash permission rules alone are easy to get around; a merge from a loop with `pulls/$n/merge` went through the first guard (RS-61 part c), and the owner wants to allow merges they ask for one prompt at a time.
 
 ### D-655 — Fondasi exception: staff console host and agent file layout
 Accepted · 2026-12-14 · RS-101 · owner's choice (interview 2026-12-14) · exception to the Fondasi templates (D-548)
