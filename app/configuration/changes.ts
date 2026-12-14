@@ -5,16 +5,26 @@ import type { QueryClientContract, TransactionClientContract } from '@adonisjs/l
 import StaffUser from '#models/staff_user'
 import type { MembershipRole } from '#models/school_membership'
 import { logStaffActivity } from '#accounts/activity_log'
-import { hasRole, loadStaffAccess, regionScopeOf, staffCan, withinScope } from '#staff/access'
+import {
+  coversLevel,
+  hasRole,
+  loadStaffAccess,
+  regionScopeOf,
+  schoolScopeOf,
+  staffCan,
+  withinScope,
+} from '#staff/access'
+import type { SchoolLevel } from '#levels/school_levels'
 import type { StaffAbility } from '#staff/abilities'
 import { checkCode, twoFactorEnabled } from '#staff/two_factor'
 import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 import { STAFF_ROLES } from '#staff/roles'
 import { registry } from './registry.js'
 import { featureRegistry } from './features/registry.js'
-import { features } from './features/service.js'
+import { featureEnvOf, features } from './features/service.js'
 import {
   featureColumnsOf,
+  featureRefNameOf,
   featureSchoolsReached,
   featureValueOf,
   featureVersionOf,
@@ -28,8 +38,10 @@ import {
   subjectKeyOf,
   targetOfRow,
   valueOfInput,
+  featureTargetView,
   type FeatureChangeInput,
   type FeatureTarget,
+  type FeatureTargetView,
   type FeatureValue,
 } from './features/targets.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
@@ -461,6 +473,10 @@ async function checkRight(proposer: Proposer, entry: SettingEntry, target: Targe
     if (!isOwner(staff)) {
       const power = entry.changeBy.staff as StaffAbility | undefined
       if (!power || !staffCan(staff, power)) throw new ChangeRefusedException('no_power', entry.key)
+      // A setting routed like a switch reaches every school (D-576).
+      if (SWITCH_LIKE_SETTINGS.has(entry.key) && !schoolScopeOf(staff, power).all) {
+        throw new ChangeRefusedException('out_of_scope', entry.key)
+      }
       if (target.level === 'school' && !(await withinScope(staff, power, target.schoolId))) {
         throw new ChangeRefusedException('out_of_scope', entry.key)
       }
@@ -501,11 +517,17 @@ function checkFeatureStructure(input: FeatureChangeInput) {
 }
 
 /**
- * The proposer's right on a feature target (D-576): staff only, with
- * `features.manage` (Pemilik always); a school target within the
- * power's scope, a region target within its regions, and the targets
- * that reach every school (Global, plan, level, rollout) only without a
- * region limit.
+ * The proposer's right on a feature target (D-576 *Plan mapping like a
+ * switch*): staff only, with `features.manage` (Pemilik always).
+ *
+ * - Global, plan and rollout reach every school: the power must reach
+ *   every school (`schoolScopeOf(...).all`).
+ * - A level target reaches that level everywhere: a grant without an
+ *   area whose levels include it (`coversLevel` on an unlimited area).
+ * - A region target: a grant without a level limit whose area names
+ *   the region (a level-limited grant would reach the region's other
+ *   levels too).
+ * - A school target: the school within the power's scope.
  */
 async function checkFeatureRight(proposer: Proposer, key: string, target: FeatureTarget) {
   if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', key)
@@ -519,11 +541,35 @@ async function checkFeatureRight(proposer: Proposer, key: string, target: Featur
     }
     return
   }
-  const regions = regionScopeOf(staff, power)
-  if (regions === null) return
-  if (target.kind !== 'region' || !regions.includes(target.regionId)) {
-    throw new ChangeRefusedException('out_of_scope', key)
-  }
+  const scope = schoolScopeOf(staff, power)
+  if (scope.all) return
+  const allowed =
+    target.kind === 'level'
+      ? coversLevel(staff, power, target.ref as SchoolLevel) &&
+        scope.areas.some(
+          (area) =>
+            area.regionIds.length === 0 &&
+            area.schoolIds.length === 0 &&
+            area.levels.includes(target.ref as SchoolLevel)
+        )
+      : target.kind === 'region'
+        ? scope.areas.some(
+            (area) => area.levels.length === 0 && area.regionIds.includes(target.regionId)
+          )
+        : false
+  if (!allowed) throw new ChangeRefusedException('out_of_scope', key)
+}
+
+/**
+ * The settings routed like a switch (D-576): changes wait for Pemilik
+ * whatever `approvals.staff_changes_need_owner` says, and only staff
+ * whose power reaches every school may propose them.
+ */
+const SWITCH_LIKE_SETTINGS: ReadonlySet<string> = new Set(['features.plan_mapping'])
+
+/** A switch item, or a setting routed like one (`features.plan_mapping`). */
+function routedLikeSwitch(input: AnyChangeInput) {
+  return isFeatureInput(input) || SWITCH_LIKE_SETTINGS.has(input.key)
 }
 
 /** The item columns of a feature target; a region or school that cannot hold one is `invalid_value`. */
@@ -546,7 +592,7 @@ async function routeOf(
 ): Promise<Route> {
   if (proposer.kind === 'staff') {
     if (isOwner(proposer.staff)) return 'owner_confirm'
-    // A package import or a feature switch (D-576).
+    // A package import, a feature switch or `features.plan_mapping` (D-576).
     if (needsOwner) return 'pending_owner'
     return (await ownerApprovalNeeded(client)) ? 'pending_owner' : 'apply'
   }
@@ -568,6 +614,8 @@ export interface SummaryItem {
   subject: 'setting' | 'feature'
   /** A feature switch item's target. */
   feature?: FeatureTarget
+  /** The switch target as pages show it (kind, ref, region or school name); null for a setting. */
+  featureTarget: FeatureTargetView | null
   /** The entry holds a secret: `current` and `next` are markers (`SecretMarker`). */
   secret: boolean
   /** The value in force at the target now. */
@@ -633,6 +681,7 @@ async function summaryItem(
     key: entry.key,
     target: input.target,
     subject: 'setting',
+    featureTarget: null,
     secret,
     current: secret ? storedMarker(before.value) : before.value,
     source: before.source,
@@ -673,14 +722,15 @@ async function featureSummaryItem(
     : row
       ? current === value && row.locked === Boolean(input.locked)
       : input.target.kind === 'global' && !input.locked && current === value
-  const env = entry.env ? process.env[entry.env] : undefined
-  const envOff = entry.envOff ? process.env[entry.envOff] : undefined
+  // The evaluator's own env reader: the summary and the answer agree (§6.1 step 1).
+  const env = featureEnvOf(entry)
   const target = targetOf(columns)
   return {
     key: entry.key,
     target,
     subject: 'feature',
     feature: input.target,
+    featureTarget: featureTargetView(input.target, await featureRefNameOf(client, input.target)),
     secret: false,
     current,
     source: row
@@ -689,8 +739,10 @@ async function featureSummaryItem(
     next,
     clears: Boolean(input.clear),
     locked: Boolean(input.locked),
-    envWins: (env !== undefined && env !== '') || (envOff !== undefined && envOff !== ''),
-    schools: await featureSchoolsReached(client, input.target, columns),
+    envWins: Boolean(env.env || env.envOff),
+    schools: await featureSchoolsReached(client, input.key, input.target, columns, {
+      percent: input.target.kind === 'rollout' ? ((value ?? current) as number | null) : null,
+    }),
     unchanged,
     version,
   }
@@ -762,7 +814,7 @@ export async function summarize(
       proposer,
       settingEntries(entries),
       undefined,
-      options.viaPackage || inputs.some(isFeatureInput)
+      options.viaPackage || inputs.some(routedLikeSwitch)
     ),
   }
 }
@@ -916,7 +968,7 @@ export async function propose(
         proposer,
         inputs.flatMap((input) => (isFeatureInput(input) ? [] : [entryOf(input.key)])),
         client,
-        viaPackage || inputs.some(isFeatureInput)
+        viaPackage || inputs.some(routedLikeSwitch)
       )
     }
     const status =
@@ -2157,8 +2209,12 @@ export interface RequestView {
   items: {
     key: string
     target: Target
+    /** A setting or a feature switch item. */
+    subject: 'setting' | 'feature'
     /** A feature switch item's target (its key is the feature key). */
     feature?: FeatureTarget
+    /** The switch target as pages show it; null for a setting. */
+    featureTarget: FeatureTargetView | null
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -2223,7 +2279,12 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
         list.push({
           key: parsed.key,
           target: targetOf(item),
+          subject: 'feature',
           feature: parsed.target,
+          featureTarget: featureTargetView(
+            parsed.target,
+            await featureRefNameOf(client, parsed.target)
+          ),
           old: item.old_value,
           next: item.clears ? null : item.new_value,
           clears: item.clears,
@@ -2238,6 +2299,8 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       list.push({
         key: item.subject_key,
         target: targetOf(item),
+        subject: 'setting',
+        featureTarget: null,
         old: item.old_value,
         next: item.clears ? null : item.new_value,
         clears: item.clears,

@@ -97,6 +97,11 @@ function iso(value: Date | string) {
   return new Date(value).toISOString()
 }
 
+/** A LIKE pattern's literal part: `\`, `%` and `_` escaped (escape character `\`). */
+function escapeLike(text: string) {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`)
+}
+
 /** Whether a version can be brought back as it is (rights are checked by the usulan). */
 function restorable(
   row: Pick<
@@ -190,9 +195,16 @@ export async function consoleHistory(
       })
     }
     if (filter.key && subject === 'feature') {
-      query.where((inner) => {
-        inner.where('v.subject_key', filter.key!).orWhereLike('v.subject_key', `${filter.key}:%`)
-      })
+      // Only a registered feature key filters; its `_` and `%` are escaped for LIKE.
+      const key = featureRegistry.has(filter.key) ? filter.key : null
+      if (key === null) query.whereRaw('false')
+      else {
+        query.where((inner) => {
+          inner
+            .where('v.subject_key', key)
+            .orWhereRaw(`v.subject_key LIKE ? ESCAPE '\\'`, [`${escapeLike(key)}:%`])
+        })
+      }
     } else if (filter.key) query.where('v.subject_key', filter.key)
     const rows = (await query
       .orderBy('v.created_at', 'desc')

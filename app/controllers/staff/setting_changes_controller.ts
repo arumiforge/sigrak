@@ -233,6 +233,9 @@ function itemsOf(ctx: HttpContext, summary: Summary) {
         : 'boolean'
       : registry.get(item.key).type.kind,
     target: item.target,
+    // Contract with the change list (RS-74 review): every item names its subject and switch target.
+    subject: item.subject,
+    featureTarget: item.featureTarget,
     current: shown(ctx, item.current),
     next: shown(ctx, item.next),
     source: item.source,

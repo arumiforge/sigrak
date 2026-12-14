@@ -15,9 +15,15 @@ import {
   type Proposer,
 } from '#configuration/changes'
 import { consoleHistory, restoreInputs } from '#configuration/history'
+import { bucketOf } from '#configuration/features/evaluate'
+import { registerTestFeature } from '#configuration/features/registry'
 import { features } from '#configuration/features/service'
+import { ADD_ON_CODES } from '#configuration/registry/business'
+import { POWERS } from '#staff/powers'
+import env from '#start/env'
+import { inertiaPage, postForm, signIn } from '#tests/accounts'
 import type StaffUser from '#models/staff_user'
-import { createStaff, currentCode, testRegions } from '#tests/helpers'
+import { createSchool, createStaff, currentCode, testRegions } from '#tests/helpers'
 import {
   featureTargetRow,
   freshOwnerCode,
@@ -501,5 +507,298 @@ test.group('Configuration | feature switches, change flow', (group) => {
     const results = await applyScheduledChanges(new Date(startsAt.getTime() + 1000))
     assert.deepEqual(results, [{ requestId: sent.requestId, status: 'applied' }])
     assert.isFalse(await features.enabled(HELP))
+  })
+})
+
+/** Runs `work` with a role holding one extra power (tests only; POWERS is code). */
+async function withExtraPower<T>(
+  role: 'validator',
+  ability: 'features.manage',
+  work: () => Promise<T>
+) {
+  const powers = POWERS as Record<string, readonly string[]>
+  const before = powers[role]
+  powers[role] = [...before, ability]
+  try {
+    return await work()
+  } finally {
+    powers[role] = before
+  }
+}
+
+/** Runs `work` with an env var set; '' afterwards reads as unset. */
+async function withEnv<T>(name: string, value: string, work: () => Promise<T>) {
+  env.set(name as never, value as never)
+  try {
+    return await work()
+  } finally {
+    env.set(name as never, '' as never)
+  }
+}
+
+test.group('Configuration | feature switches, review fixes', (group) => {
+  setup(group)
+
+  test('targets for every school need a power that reaches every school; a level grant sets its level', async ({
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const rollout: FeatureChangeInput = {
+      subject: 'feature',
+      key: HELP,
+      target: { kind: 'rollout' },
+      percent: 50,
+    }
+    const plan = turn({ kind: 'plan', ref: 'guru' }, false)
+    // An admin limited to a regency: no Global, plan or rollout.
+    const regional = await createStaff(['admin'], { regionIds: [regency.id] })
+    assert.equal(await refusal(summarize(staffOf(regional), [rollout])), 'out_of_scope')
+    assert.equal(await refusal(summarize(staffOf(regional), [plan])), 'out_of_scope')
+
+    await withExtraPower('validator', 'features.manage', async () => {
+      const sdOnly = await createStaff(['validator'], { levels: ['sd'] })
+      const own = await summarize(staffOf(sdOnly), [turn({ kind: 'level', ref: 'sd' }, false)])
+      assert.equal(own.route, 'pending_owner')
+      assert.equal(
+        await refusal(summarize(staffOf(sdOnly), [turn({ kind: 'level', ref: 'mi' }, false)])),
+        'out_of_scope'
+      )
+      assert.equal(await refusal(summarize(staffOf(sdOnly), [turn(global, false)])), 'out_of_scope')
+      assert.equal(await refusal(summarize(staffOf(sdOnly), [rollout])), 'out_of_scope')
+      assert.equal(await refusal(summarize(staffOf(sdOnly), [plan])), 'out_of_scope')
+
+      // A level-limited grant with an area: not its region (other levels live there), not its level everywhere.
+      const regionalSd = await createStaff(['validator'], {
+        regionIds: [regency.id],
+        levels: ['sd'],
+      })
+      assert.equal(
+        await refusal(
+          summarize(staffOf(regionalSd), [turn({ kind: 'region', regionId: regency.id }, false)])
+        ),
+        'out_of_scope'
+      )
+      assert.equal(
+        await refusal(summarize(staffOf(regionalSd), [turn({ kind: 'level', ref: 'sd' }, false)])),
+        'out_of_scope'
+      )
+    })
+  })
+
+  test('features.plan_mapping waits for Pemilik like a switch, only from a power over every school', async ({
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    await staffChangesApplyDirectly()
+    const admin = await createStaff(['admin'])
+    const mapping = {
+      key: 'features.plan_mapping',
+      target: { level: 'global' as const },
+      value: { [HELP]: 'core' },
+    }
+    const quota = {
+      key: 'early_access.quota.school',
+      target: { level: 'global' as const },
+      value: 25,
+    }
+    // The approval switch is off: an ordinary setting applies, the mapping still waits.
+    const ordinary = await summarize(staffOf(admin), [quota])
+    assert.equal(ordinary.route, 'apply')
+    const routed = await summarize(staffOf(admin), [mapping])
+    assert.equal(routed.route, 'pending_owner')
+    const sent = await propose(staffOf(admin), [mapping])
+    assert.equal(sent.status, 'pending_owner')
+    const regional = await createStaff(['admin'], { regionIds: [regency.id] })
+    assert.equal(await refusal(summarize(staffOf(regional), [mapping])), 'out_of_scope')
+  })
+
+  test('Ringkasan and Persetujuan items carry subject and featureTarget', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const draft = await postForm(
+      client,
+      session,
+      '/pengaturan/akses-awal',
+      { enabled: 'on' },
+      '/pengaturan'
+    )
+    assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
+    const summary = await inertiaPage(client, draft.session, '/pengaturan/ringkasan')
+    assert.equal(summary.status(), 200)
+    const [item] = summary.inertiaProps.items as { subject: string; featureTarget: unknown }[]
+    assert.equal(item.subject, 'feature')
+    assert.deepEqual(item.featureTarget, { kind: 'global', ref: null, refName: null })
+
+    // A waiting school target shows the school's name on Persetujuan.
+    const { a } = await createTwoSchools()
+    const admin = await createStaff(['admin'])
+    await propose(staffOf(admin), [turn({ kind: 'school', schoolId: a.school.id }, false)])
+    await propose(staffOf(admin), [
+      { key: 'early_access.quota.school', target: { level: 'global' }, value: 25 },
+    ])
+    const approvals = await inertiaPage(client, session, '/persetujuan')
+    assert.equal(approvals.status(), 200)
+    const items = (approvals.inertiaProps.waiting as { items: any[] }[]).flatMap((r) => r.items)
+    const school = items.find((one) => one.subject === 'feature')
+    assert.deepEqual(school.featureTarget, {
+      kind: 'school',
+      ref: String(a.school.id),
+      refName: a.school.name,
+    })
+    const setting = items.find((one) => one.subject === 'setting')
+    assert.isNull(setting.featureTarget)
+  })
+
+  test('an env on still meets the plan cap', async ({ assert }) => {
+    const key = 'features.test_env_add_on'
+    const remove = registerTestFeature({
+      key,
+      group: 'business',
+      default: false,
+      targets: ['global'],
+      env: 'FEATURE_TEST_ENV_ADD_ON',
+      addOn: ADD_ON_CODES[0],
+    })
+    try {
+      await withEnv('FEATURE_TEST_ENV_ADD_ON', 'on', async () => {
+        assert.isTrue(await features.enabled(key))
+        const without = await features.evaluate(key, { addOns: [] })
+        assert.isFalse(without.enabled)
+        assert.isTrue(without.capped)
+        assert.equal(without.source.kind, 'env')
+        assert.isTrue(await features.enabled(key, { addOns: [ADD_ON_CODES[0]] }))
+      })
+    } finally {
+      remove()
+    }
+  })
+
+  test("a caller's client is guarded against another school and its answer is not kept", async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const owner = db.connection('owner')
+    let message = ''
+    await asSchool(b.school, async () => {
+      try {
+        await features.enabled(HELP, { schoolId: a.school.id, client: owner })
+      } catch (error) {
+        message = (error as Error).message
+      }
+    })
+    assert.include(message, 'another school')
+
+    await setFeatureTarget(HELP, 'global', false)
+    const memo = {}
+    assert.isFalse(await features.enabled(HELP, { client: owner, memo }))
+    // Not memoised: the request reads again.
+    await setFeatureTarget(HELP, 'global', true)
+    assert.isTrue(await features.enabled(HELP, { memo }))
+    // Not remembered: a failed read later falls back past it.
+    features.clearCache()
+    await setFeatureTarget(HELP, 'global', false)
+    assert.isFalse(await features.enabled(HELP, { client: owner }))
+    const broken = {
+      isTransaction: false,
+      from() {
+        throw new Error('database down')
+      },
+    } as never
+    assert.isTrue(await features.enabled(HELP, { client: broken }))
+  })
+
+  test('history matches the feature key literally; an unknown key lists nothing', async ({
+    assert,
+  }) => {
+    const lookalike = 'features.helpxrequests'
+    const remove = registerTestFeature({
+      key: lookalike,
+      group: 'schools_users',
+      default: true,
+      targets: ['global', 'plan'],
+    })
+    try {
+      const owner = await createStaff(['owner'])
+      await applyFromServer(owner, [
+        { subject: 'feature', key: lookalike, target: { kind: 'plan', ref: 'guru' }, state: false },
+      ])
+      await applyFromServer(owner, [turn({ kind: 'plan', ref: 'guru' }, false)])
+      const history = await consoleHistory(owner, { subject: 'feature', key: HELP })
+      assert.deepEqual(
+        history.versions.map((version) => version.key),
+        [HELP]
+      )
+      const unknown = await consoleHistory(owner, { subject: 'feature', key: 'features.%' })
+      assert.lengthOf(unknown.versions, 0)
+    } finally {
+      remove()
+    }
+  })
+
+  test('a rollout counts the schools its bucket reaches', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    for (const name of ['SD Uji 1', 'SD Uji 2', 'SD Uji 3', 'SD Uji 4', 'SD Uji 5', 'SD Uji 6']) {
+      await createSchool(name)
+    }
+    const rows = await db.connection('owner').from('schools').select('id')
+    const ids = rows.map((row) => Number(row.id))
+    const rollout = (percent: number): FeatureChangeInput => ({
+      subject: 'feature',
+      key: HELP,
+      target: { kind: 'rollout' },
+      percent,
+    })
+    for (const percent of [0, 30, 50, 100]) {
+      const expected = ids.filter((id) => bucketOf(HELP, `school:${id}`) < percent).length
+      const summary = await summarize(staffOf(owner), [rollout(percent)])
+      assert.equal(summary.items[0].schools, expected, `${percent}%`)
+    }
+  })
+
+  test('a school read after a moved stamp refreshes the shared rows too', async ({ assert }) => {
+    const { a } = await createTwoSchools()
+    assert.isTrue(await features.enabled(HELP))
+    await db.connection('owner').table('feature_targets').insert({
+      feature_key: HELP,
+      target_kind: 'global',
+      state: 'off',
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    // The school is not cached yet: its read sees the new stamp and reloads the Global row with it.
+    assert.isFalse(await features.enabled(HELP, { schoolId: a.school.id }))
+    assert.isFalse(await features.enabled(HELP))
+  })
+
+  test("envWins uses the evaluator's env reader", async ({ assert }) => {
+    const key = 'features.test_env_reader'
+    const remove = registerTestFeature({
+      key,
+      group: 'system',
+      default: true,
+      targets: ['global'],
+      env: 'FEATURE_TEST_ENV_READER',
+    })
+    try {
+      const owner = await createStaff(['owner'])
+      const input: FeatureChangeInput = { subject: 'feature', key, target: global, state: false }
+      await withEnv('FEATURE_TEST_ENV_READER', 'maybe', async () => {
+        const summary = await summarize(staffOf(owner), [input])
+        assert.isFalse(summary.items[0].envWins)
+        const evaluation = await features.evaluate(key)
+        assert.notEqual(evaluation.source.kind, 'env')
+      })
+      await withEnv('FEATURE_TEST_ENV_READER', 'off', async () => {
+        const summary = await summarize(staffOf(owner), [input])
+        assert.isTrue(summary.items[0].envWins)
+        const evaluation = await features.evaluate(key)
+        assert.equal(evaluation.source.kind, 'env')
+      })
+    } finally {
+      remove()
+    }
   })
 })

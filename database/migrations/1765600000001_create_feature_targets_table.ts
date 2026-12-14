@@ -33,7 +33,10 @@ import { dropRls, staffPolicy } from '#tenancy/rls'
  *   read-only staff role reads every row (default grant plus the read
  *   policy), as on the other configuration tables.
  *
- * Also: the activity log gains the subject `feature` (§5), and the
+ * Also: the activity log gains the subject `feature` (§5), reserved for
+ * now: no code writes it yet, since a switch change is logged with its
+ * request under `setting_change` (`setting_change.applied`, the target
+ * in its changes); it stays for a later per-switch entry. And the
  * stored Global value of `features.early_access` in `setting_values`
  * becomes its Global target (D-576); the setting row stays for one
  * release (§5). `setting_change_items.subject_kind` accepts `feature`

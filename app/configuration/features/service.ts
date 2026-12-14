@@ -142,8 +142,12 @@ function readEnv(name: string) {
   return undefined
 }
 
-/** The env part of the input: decides alone when set (§6.1 step 1). */
-function envOf(entry: FeatureEntry): Pick<FeatureInput, 'env' | 'envOff'> {
+/**
+ * The env part of the input: decides alone when set (§6.1 step 1). The
+ * one reader of a switch's env, for the evaluator and for the summary's
+ * `envWins`, so both agree on what counts as set (on/off/true/false).
+ */
+export function featureEnvOf(entry: FeatureEntry): Pick<FeatureInput, 'env' | 'envOff'> {
   const out: Pick<FeatureInput, 'env' | 'envOff'> = {}
   const value = entry.env ? readEnv(entry.env) : undefined
   if (entry.env && value !== undefined) out.env = { name: entry.env, value }
@@ -158,17 +162,21 @@ async function addOnOf(entry: FeatureEntry, client: QueryClientContract) {
   return code === 'core' ? null : code
 }
 
-/** The client the context reads with, and whether school rows read there may be shared. */
+/**
+ * The client the context reads with, and whether what is read there is
+ * the whole answer that may be shared and remembered. Inside a school's
+ * tenant transaction another school's features are refused, also when
+ * the caller passes its own client: row-level security there would hide
+ * the asked school's own targets and give a partial answer. A caller's
+ * client is never `full`: its answer is not cached, remembered or memoised.
+ */
 function placeOf(context: FeatureContext): { client: QueryClientContract | null; full: boolean } {
-  if (context.client) return { client: context.client, full: false }
   const current = SchoolContext.current()
-  if (current?.trx) {
-    if (current.staff) return { client: current.trx, full: true }
-    if (context.schoolId && current.schoolId !== context.schoolId) {
-      throw new Error('Features of another school were asked for')
-    }
-    return { client: current.trx, full: true }
+  if (current?.trx && !current.staff && context.schoolId && current.schoolId !== context.schoolId) {
+    throw new Error('Features of another school were asked for')
   }
+  if (context.client) return { client: context.client, full: false }
+  if (current?.trx) return { client: current.trx, full: true }
   return { client: null, full: true }
 }
 
@@ -194,28 +202,32 @@ async function read(
   let stamp: string | null = null
   const currentStamp = async () => (stamp ??= await stampOf(client))
 
-  if (!shared || now - shared.checkedAt >= ttl) {
-    const latest = await currentStamp()
-    if (shared && shared.stamp === latest) {
-      shared.checkedAt = now
-    } else {
-      const rows = (await client
-        .from('feature_targets')
-        .whereNot('target_kind', 'school')
-        .select(COLUMNS)) as StoredTarget[]
-      shared = { stamp: latest, rows: group(rows), checkedAt: now }
-    }
+  const loadShared = async (latest: string) => {
+    const rows = (await client
+      .from('feature_targets')
+      .whereNot('target_kind', 'school')
+      .select(COLUMNS)) as StoredTarget[]
+    return { stamp: latest, rows: group(rows), checkedAt: now }
   }
-  const targets: TargetRow[] = [...(shared.rows.get(entry.key) ?? [])]
+
+  let common = shared
+  if (!common || now - common.checkedAt >= ttl) {
+    const latest = await currentStamp()
+    if (common && common.stamp === latest) common.checkedAt = now
+    else common = await loadShared(latest)
+  }
 
   let frame: Frame | null = null
+  let own: { stamp: string; rows: Rows; checkedAt: number } | undefined
   const schoolId = context.schoolId ?? null
   if (schoolId && entry.targets.some((kind) => kind !== 'global' && kind !== 'rollout')) {
     frame = await frameOf(client, schoolId)
-    let own = full ? schools.get(schoolId) : undefined
-    if (!own || now - own.checkedAt >= ttl || own.stamp !== shared.stamp) {
+    own = full ? schools.get(schoolId) : undefined
+    if (!own || now - own.checkedAt >= ttl || own.stamp !== common.stamp) {
       const latest = await currentStamp()
-      if (own && own.stamp === latest && shared.stamp === latest) {
+      // The shared rows are as old as their stamp: a moved stamp reloads them too.
+      if (common.stamp !== latest) common = await loadShared(latest)
+      if (own && own.stamp === latest) {
         own.checkedAt = now
       } else {
         const rows = (await client
@@ -224,15 +236,21 @@ async function read(
           .where('school_id', schoolId)
           .select(COLUMNS)) as StoredTarget[]
         own = { stamp: latest, rows: group(rows), checkedAt: now }
-        if (full) {
-          schools.delete(schoolId)
-          schools.set(schoolId, own)
-          while (schools.size > MAX_SCHOOLS) schools.delete(schools.keys().next().value as number)
-        }
       }
     }
-    targets.push(...(own.rows.get(entry.key) ?? []))
   }
+  if (full) {
+    shared = common
+    if (own && schoolId) {
+      schools.delete(schoolId)
+      schools.set(schoolId, own)
+      while (schools.size > MAX_SCHOOLS) schools.delete(schools.keys().next().value as number)
+    }
+  }
+  const targets: TargetRow[] = [
+    ...(common.rows.get(entry.key) ?? []),
+    ...(own?.rows.get(entry.key) ?? []),
+  ]
 
   const subject: Subject = {
     ...NO_SUBJECT,
@@ -254,6 +272,36 @@ async function read(
   )
 }
 
+/**
+ * The env's answer (§6.1 step 1), still under the plan cap: an add-on
+ * feature the subject's add-ons do not hold stays off even when the
+ * env turns it on. The mapping is read only when the add-ons are known
+ * (until R5 every subject holds every add-on, D-576); a failed read
+ * leaves the entry's own add-on.
+ */
+async function envAnswer(
+  entry: FeatureEntry,
+  context: FeatureContext,
+  fromEnv: Pick<FeatureInput, 'env' | 'envOff'>
+): Promise<Evaluation> {
+  const addOns = context.addOns ?? 'all'
+  let addOn: string | null = null
+  if (addOns !== 'all') {
+    const client = context.client ?? SchoolContext.current()?.trx ?? db.connection()
+    try {
+      addOn = await addOnOf(entry, client)
+    } catch (error) {
+      if (client.isTransaction) throw error
+      logger.warn({ err: error, feature: entry.key }, 'Feature plan mapping read failed')
+      addOn = entry.addOn ?? null
+    }
+  }
+  return evaluateFeature(
+    { key: entry.key, defaultValue: featureDefault(entry), addOn, targets: [], ...fromEnv },
+    { ...NO_SUBJECT, addOns }
+  )
+}
+
 export const features = {
   /** Whether the feature is on for the context (§6.1). */
   async enabled(key: string, context: FeatureContext = {}): Promise<boolean> {
@@ -264,16 +312,8 @@ export const features = {
   /** The answer with the step that decided it and whether the plan cap applied. */
   async evaluate(key: string, context: FeatureContext = {}): Promise<Evaluation> {
     const entry = featureRegistry.get(key)
-    const fromEnv = envOf(entry)
-    if (fromEnv.env || fromEnv.envOff) {
-      return evaluateFeature({
-        key,
-        defaultValue: featureDefault(entry),
-        addOn: null,
-        targets: [],
-        ...fromEnv,
-      })
-    }
+    const fromEnv = featureEnvOf(entry)
+    if (fromEnv.env || fromEnv.envOff) return envAnswer(entry, context, fromEnv)
     const answerKey = `${key}|${subjectKey(context)}`
     const memo = context.memo ? memos.get(context.memo) : undefined
     const memoised = memo?.get(answerKey)
@@ -292,7 +332,8 @@ export const features = {
       } else {
         evaluation = await read(entry, context, db.connection(), true)
       }
-      remember(answerKey, evaluation)
+      // A caller's own client may not see every row: its answer is not kept (D-576).
+      if (full) remember(answerKey, evaluation)
     } catch (error) {
       if (client?.isTransaction) throw error
       const last = answers.get(answerKey)
@@ -303,7 +344,7 @@ export const features = {
         capped: false,
       }
     }
-    if (context.memo) {
+    if (context.memo && full) {
       const map = memos.get(context.memo) ?? new Map<string, Evaluation>()
       map.set(answerKey, evaluation)
       memos.set(context.memo, map)

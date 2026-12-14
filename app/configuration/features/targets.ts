@@ -78,6 +78,26 @@ export function refOf(target: FeatureTarget): string | null {
   }
 }
 
+/**
+ * A target as the Ringkasan and Persetujuan pages get it (RS-74 review
+ * contract): the kind, `target_ref` (plan or level code, region or
+ * school id as text; null for global and rollout) and, for a region or
+ * school, its name.
+ */
+export interface FeatureTargetView {
+  kind: TargetKind
+  ref: string | null
+  /** The region's or school's name for those targets; null otherwise or when unknown. */
+  refName: string | null
+}
+
+export function featureTargetView(
+  target: FeatureTarget | undefined | null,
+  refName: string | null = null
+): FeatureTargetView | null {
+  return target ? { kind: target.kind, ref: refOf(target), refName } : null
+}
+
 /** The change item's and version's `subject_key` for a target (see above). */
 export function subjectKeyOf(key: string, target: FeatureTarget) {
   if (target.kind === 'plan' || target.kind === 'level')

@@ -66,6 +66,17 @@ function whereTarget(query: any, key: string, target: FeatureTarget) {
   return query
 }
 
+/** The name of a region or school target, for the pages; null for other kinds or a missing row. */
+export async function featureRefNameOf(client: QueryClientContract, target: FeatureTarget) {
+  if (target.kind !== 'region' && target.kind !== 'school') return null
+  const row = (await client
+    .from(target.kind === 'region' ? 'regions' : 'schools')
+    .where('id', target.kind === 'region' ? target.regionId : target.schoolId)
+    .select('name')
+    .first()) as { name: string } | undefined
+  return row?.name ?? null
+}
+
 /** The target's stored row, locked for the write when `forUpdate`. */
 export async function featureRowOf(
   client: QueryClientContract,
@@ -120,11 +131,22 @@ export function featureValueOf(entry: FeatureEntry, target: FeatureTarget, row: 
   return target.kind === 'global' ? featureDefault(entry) : null
 }
 
-/** How many schools a target reaches, for the summary (§8). */
+/**
+ * How many schools a target reaches, for the summary (§8).
+ *
+ * - Rollout: the schools whose bucket (§6.2, `bucketOf(key, "school:<id>")`
+ *   computed the same way in SQL) falls under the percent, so the count
+ *   matches what the evaluator turns on; teachers without a school are
+ *   not counted. No percent (a rollout that does not exist): none.
+ * - Plan: plans are not recorded per school before R5 (D-576), so a plan
+ *   target counts every school it may reach, not the schools it changes.
+ */
 export async function featureSchoolsReached(
   client: QueryClientContract,
+  key: string,
   target: FeatureTarget,
-  columns: FeatureColumns
+  columns: FeatureColumns,
+  options: { percent?: number | null } = {}
 ) {
   if (target.kind === 'school') return 1
   const query = client.from('schools as s')
@@ -136,7 +158,16 @@ export async function featureSchoolsReached(
       query.join('regions as r', 'r.id', 's.region_id').where('r.parent_id', target.regionId)
     }
   }
-  // Plans are not recorded per school before R5 (D-576): a plan target counts every school.
+  if (target.kind === 'rollout') {
+    const percent = options.percent ?? 0
+    if (percent <= 0) return 0
+    if (percent < 100) {
+      query.whereRaw(
+        `('x' || substr(encode(sha256(convert_to(? || ':school:' || s.id::text, 'UTF8')), 'hex'), 1, 8))::bit(32)::bigint % 100 < ?`,
+        [key, percent]
+      )
+    }
+  }
   const row = (await query.count('* as total').first()) as { total: string | number } | undefined
   return Number(row?.total ?? 0)
 }

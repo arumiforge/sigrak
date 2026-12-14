@@ -198,6 +198,9 @@ export default class SchoolSettingsController {
       items: summary.items.map((item) => ({
         key: item.key,
         label: labelOf(ctx, item.key),
+        // A school changes settings only; switches are staff-only (RS-74).
+        subject: 'setting',
+        featureTarget: null,
         type: jsonType(registry.get(item.key).type),
         current: item.current,
         next: item.next,
