@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sample commands for push-guard.py (D-624, RS-59, RS-108). Run: python3 .claude/hooks/test_push_guard.py
+"""Sample commands for push-guard.py (D-624, RS-59, RS-109). Run: python3 .claude/hooks/test_push_guard.py
 
 Each case feeds the hook a Bash tool call, as Claude Code does, and checks the outcome: allow (exit 0, no output),
 ask (exit 0, permissionDecision "ask") or refuse (exit 2). Bare pushes run in a throwaway repository on a task branch
@@ -54,7 +54,7 @@ CASES = {
         f"gh api --method=PUT {REPO}/pulls/163/merge",
         f"gh api -XPUT https://api.github.com/{REPO}/pulls/163/merge",
         f"gh api -X PUT {REPO}/pulls/172/ccr/auto_merge -f merge_method=squash",
-        # the PR number as a shell variable or substitution (RS-108)
+        # the PR number as a shell variable or substitution (RS-109)
         f"for n in 166 167 168 171; do gh api -X PUT {REPO}/pulls/$n/merge -f merge_method=squash; done",
         f"for n in 166 167; do\n  gh api -X PUT {REPO}/pulls/${{n}}/merge\ndone",
         f'gh api -X PUT "{REPO}/pulls/$n/merge"',

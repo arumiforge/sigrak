@@ -67,7 +67,7 @@ test.group('Calendar | import of the repository data (D-253, D-254)', (group) =>
     assert.equal(version.version, 1)
   })
 
-  test('a draft package does not reach schools; activation does (Tim Validasi sign-off)', async ({
+  test('a draft package does not reach schools; activation does (owner sign-off, D-547)', async ({
     assert,
   }) => {
     const { sdJati } = await layerFixtures()

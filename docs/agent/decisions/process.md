@@ -166,7 +166,7 @@ Accepted · 2026-12-12 · RS-56 · owner's choice (interview R1–R8) · refines
 Reason: the owner wants a clear role split, narrow write rights and independent review without leaving Claude Code.
 
 ### D-541 — Who approves and who merges
-Accepted · 2026-12-14 · RS-56, RS-108 · owner's choice (interview) · refines D-113, D-148
+Accepted · 2026-12-14 · RS-56, RS-109 · owner's choice (interview) · refines D-113, D-148
 - **Approval by area:**
   - Owner: product, business analysis, UI/UX, docs and guides, release.
   - Developer: architecture, frontend, backend, database, DevOps, security.
@@ -259,7 +259,7 @@ Accepted · 2026-12-13 · RS-59 · owner's choice (interview) · refines D-428, 
 Reason: the owner does not want to pay for the plan yet, but wants the rule ready and strict once it can be used.
 
 ### D-624 — Every session runs as the orchestrator; a push guard backs the permission rules
-Accepted · 2026-12-14 · RS-59, RS-108 · owner's choice (interview) · refines D-540, D-541, D-543
+Accepted · 2026-12-14 · RS-59, RS-109 · owner's choice (interview) · refines D-540, D-541, D-543
 - **Default agent:** `.claude/settings.json` sets `"agent": "orchestrator"`, so each session in this repository runs as the orchestrator with its write scope and calls role agents for product, code and data (`claude --agent <name>` still picks another for one session).
 - **Permission rules:** deny rules for pushes to `main` and force pushes, an ask rule for edits under `docs/sources/`. Bash rules match only the command text, so `.claude/hooks/push-guard.py` (PreToolUse on Bash) also reads each command:
   - **Refuses**, in the usual spellings, a push to `main` (named, `HEAD:main`, a wildcard refspec, or a bare push from `main`), a force push (`--force`, `-f`, `--force-with-lease`, `+refspec`, `--mirror`), deleting `main`, and writes that bypass a PR (GraphQL ref writes, writes to `refs/heads/main`, the merges API, the contents API on `main`).

@@ -1,4 +1,4 @@
-# RS-108 — Push guard: block merges that name the PR through a shell variable
+# RS-109 — Push guard: block merges that name the PR through a shell variable
 
 - **Phase:** R
 - **Status:** done
@@ -45,4 +45,4 @@
 - Owner's answer: an agent may merge a PR the owner asked for, one prompt at a time. PR merges (`gh pr merge`, REST merge and auto-merge, GraphQL `mergePullRequest` and `enablePullRequestAutoMerge`) now return `ask` instead of refusing; a refusal anywhere in the same command still wins. GraphQL ref writes, writes to `refs/heads/main`, the merges API and the contents API on `main` stay refused. D-541 and D-624 rewritten; `CLAUDE.md`, `WORKFLOW.md`, the orchestrator, `sigrak-session`, `sigrak-visual` and the handbook follow. `AGENTS.md` keeps "never merge" for Codex.
 - `test_push_guard.py` (new, 50 sample commands plus bare pushes on a task branch and on `main`) passes; against the old guard 19 cases fail (the variable forms were allowed, the literal merges refused).
 - Approving PR: [#172](https://github.com/arumiforge/sigrak/pull/172).
-- Follow-up: RS-109 (low, devops) runs the test in CI.
+- Follow-up: RS-110 (low, devops) runs the test in CI.
