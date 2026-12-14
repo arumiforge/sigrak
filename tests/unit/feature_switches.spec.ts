@@ -91,7 +91,6 @@ test.group('Sakelar fitur | draft to changes', () => {
     draft['region:7'] = { kind: 'region', ref: '7', refName: 'Kudus', value: false, locked: true }
     draft.rollout = { kind: 'rollout', ref: null, refName: null, value: 25.4, locked: false }
     assert.deepEqual(draftModule.changesOf(KEY, rows, draft), [
-      { subject: 'feature', key: KEY, target: { kind: 'rollout' }, percent: 25 },
       {
         subject: 'feature',
         key: KEY,
@@ -107,6 +106,7 @@ test.group('Sakelar fitur | draft to changes', () => {
         locked: true,
       },
       { subject: 'feature', key: KEY, target: { kind: 'school', schoolId: 42 }, state: true },
+      { subject: 'feature', key: KEY, target: { kind: 'rollout' }, percent: 25 },
     ])
   })
 

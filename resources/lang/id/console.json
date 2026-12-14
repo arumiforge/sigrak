@@ -227,7 +227,7 @@
       "off": "Mati",
       "unset": "Tidak diatur"
     },
-    "choice_label": "{target}: pilih Aktif, Mati, atau Tidak diatur",
+    "choice_label": "Pilihan untuk {target}",
     "blocks": {
       "global": {
         "title": "Semua",

@@ -156,7 +156,7 @@ test.group('Shell menus from the settings (nav.*, RS-73)', () => {
 
 test.group('Shell menus and feature switches (RS-74, D-577)', () => {
   const every = { includes: () => true } as unknown as string[]
-  const allSections = () => ({ schools: [...CONSOLE_NAV_ITEMS] })
+  const allSections = () => ({ schools: [...CONSOLE_NAV_ITEMS, 'features'] })
 
   test('Sakelar fitur is a console item for features.view', ({ assert }) => {
     const item = navigation

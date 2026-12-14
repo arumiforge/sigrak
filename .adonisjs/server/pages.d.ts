@@ -51,6 +51,8 @@ declare module '@adonisjs/inertia/types' {
     'console/early_access': ExtractProps<(typeof import('../../inertia/pages/console/early_access.tsx'))['default']>
     'console/event_form': ExtractProps<(typeof import('../../inertia/pages/console/event_form.tsx'))['default']>
     'console/events': ExtractProps<(typeof import('../../inertia/pages/console/events.tsx'))['default']>
+    'console/feature': ExtractProps<(typeof import('../../inertia/pages/console/feature.tsx'))['default']>
+    'console/features': ExtractProps<(typeof import('../../inertia/pages/console/features.tsx'))['default']>
     'console/forum_meeting': ExtractProps<(typeof import('../../inertia/pages/console/forum_meeting.tsx'))['default']>
     'console/forum_meetings': ExtractProps<(typeof import('../../inertia/pages/console/forum_meetings.tsx'))['default']>
     'console/good_practices': ExtractProps<(typeof import('../../inertia/pages/console/good_practices.tsx'))['default']>
