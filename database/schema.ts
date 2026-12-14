@@ -1560,6 +1560,27 @@ export class RegionSchema extends BaseModel {
   declare villageKind: string | null
 }
 
+export class RolePowerSchema extends BaseModel {
+  static $columns = ['ability', 'changeRequestId', 'createdAt', 'granted', 'role', 'updatedAt', 'updatedByStaffId', 'version'] as const
+  $columns = RolePowerSchema.$columns
+  @column()
+  declare ability: string
+  @column()
+  declare changeRequestId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare granted: boolean
+  @column({ isPrimary: true })
+  declare role: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedByStaffId: number | null
+  @column()
+  declare version: number
+}
+
 export class SchoolDirectoryEntrySchema extends BaseModel {
   static $columns = ['address', 'createdAt', 'districtId', 'districtName', 'fetchedOn', 'id', 'latitude', 'level', 'longitude', 'name', 'npsn', 'provinceName', 'regencyName', 'regionId', 'removedAt', 'sourceUrl', 'updatedAt', 'village', 'villageId'] as const
   $columns = SchoolDirectoryEntrySchema.$columns
