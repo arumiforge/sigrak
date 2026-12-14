@@ -160,7 +160,7 @@ export default function FeatureSwitch({ feature, targets, pending, count, option
         back={{ href: '/sakelar-fitur', label: t('console.feature_switches.detail.back') }}
         description={help !== feature.helpKey ? help : undefined}
         meta={
-          <div className="flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             <FeatureStatusChip summary={feature.summary} />
             <span className="text-sm text-muted-foreground">{planRoleText(feature.planRole)}</span>
             <span className="text-sm text-muted-foreground">
@@ -170,7 +170,7 @@ export default function FeatureSwitch({ feature, targets, pending, count, option
                   : t('console.feature_switches.choice.off'),
               })}
             </span>
-          </div>
+          </span>
         }
         actions={
           <div className="flex flex-wrap gap-2">
@@ -880,7 +880,7 @@ function RolloutBlock({ draft, stored, disabled, setEntry, proposedFor }: BlockP
   return (
     <div className="grid gap-4">
       {proposed && (
-        <StatusChip tone="warning" icon>
+        <StatusChip tone="warning" icon className="justify-self-start">
           {proposedText(proposed)}
         </StatusChip>
       )}

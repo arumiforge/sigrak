@@ -3,6 +3,7 @@
     "title": "Ringkasan perubahan",
     "intro": "Periksa perubahan ini sebelum disimpan.",
     "setting": "Pengaturan",
+    "feature_items": "Sakelar fitur",
     "scope": "Berlaku untuk",
     "current": "Sekarang",
     "next": "Menjadi",
@@ -62,6 +63,8 @@
   "value": {
     "on": "Aktif",
     "off": "Nonaktif",
+    "feature_off": "Mati",
+    "feature_unset": "Tidak diatur",
     "days": "{count} hari",
     "empty": "Kosong",
     "secret_set": "Tersimpan",

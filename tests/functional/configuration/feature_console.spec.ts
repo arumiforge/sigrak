@@ -10,7 +10,9 @@ import { features } from '#configuration/features/service'
 import { settings } from '#configuration/settings'
 import { SITE_LINKS_DEFAULT, SITE_SHIPPED_DEFAULT } from '#configuration/registry/business'
 import { exportableValues } from '#configuration/packages'
+import Region from '#models/region'
 import School from '#models/school'
+import { seedRegionList } from '#regions/region_list'
 import { siteProps } from '#publishing/site'
 import type { StaffAbility } from '#staff/abilities'
 import { POWERS } from '#staff/powers'
@@ -383,9 +385,23 @@ async function withPowers<T>(
   }
 }
 
-/** A school outside the test regency (no region). */
+/** A school in another regency than the test one (`testRegions`). */
 async function schoolElsewhere(name: string) {
-  return School.create({ name, level: 'sd', address: 'Jalan Uji' })
+  await seedRegionList(db.connection('owner'), {
+    kemendagriCode: '34',
+    dapodikCode: '040000',
+    name: 'Provinsi Uji Lain',
+    children: [
+      {
+        kemendagriCode: '34.98',
+        name: 'Kabupaten Uji Lain',
+        regencyKind: 'kabupaten',
+        children: [{ kemendagriCode: '34.98.01', name: 'Kecamatan Uji Lain' }],
+      },
+    ],
+  })
+  const regency = await Region.findByOrFail('kemendagriCode', '34.98')
+  return School.create({ name, level: 'sd', regionId: regency.id, address: 'Jalan Uji' })
 }
 
 test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
@@ -457,31 +473,31 @@ test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
     const adminSession = await signIn(client, 'admin', admin.email)
     const national = await postJson(client, adminSession, `${DETAIL}/hitung`, {
       targets: [
-        { kind: 'global', state: false },
-        { kind: 'school', ref: String(outside.id), state: true },
+        { kind: 'global', state: true },
+        { kind: 'school', ref: String(outside.id), state: false },
       ],
     })
-    assert.deepEqual(national.response.body(), { on: 1, total: 3 })
+    assert.deepEqual(national.response.body(), { on: 2, total: 3 })
 
     const regional = await createStaff(['admin'], { regionIds: [regency.id] })
     const session = await signIn(client, 'admin', regional.email)
     const scoped = await postJson(client, session, `${DETAIL}/hitung`, {
       targets: [
-        { kind: 'global', state: false },
-        { kind: 'school', ref: String(outside.id), state: true },
+        { kind: 'global', state: true },
+        { kind: 'school', ref: String(outside.id), state: false },
       ],
     })
-    assert.deepEqual(scoped.response.body(), { on: 0, total: 2 })
+    assert.deepEqual(scoped.response.body(), { on: 2, total: 2 })
 
-    await setFeatureTarget(HELP, 'global', false)
+    await setFeatureTarget(HELP, 'global', true)
     const changed = await postJson(client, scoped.session, `${DETAIL}/hitung`, {
-      changes: [{ target: { kind: 'school', schoolId: outside.id }, state: true }],
+      changes: [{ target: { kind: 'school', schoolId: outside.id }, state: false }],
     })
-    assert.deepEqual(changed.response.body(), { on: 0, total: 2 })
+    assert.deepEqual(changed.response.body(), { on: 2, total: 2 })
 
     // The detail page's count follows the same area.
     const detail = await inertiaPage(client, changed.session, DETAIL)
-    assert.deepEqual((detail.inertiaProps as any).count, { on: 0, total: 2 })
+    assert.deepEqual((detail.inertiaProps as any).count, { on: 2, total: 2 })
   })
 
   test('the package export drops switch targets without features.view', async ({ assert }) => {
@@ -502,16 +518,20 @@ test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
     assert,
   }) => {
     const owner = await createStaff(['owner'])
-    await propose(
-      { kind: 'staff', staff: owner },
-      [{ subject: 'feature', key: HELP, target: { kind: 'global' }, state: false }],
-      { code: await freshOwnerCode(owner) }
-    )
+    for (const state of [false, true]) {
+      await propose(
+        { kind: 'staff', staff: owner },
+        [{ subject: 'feature', key: HELP, target: { kind: 'global' }, state }],
+        { code: await freshOwnerCode(owner) }
+      )
+    }
+    // The older version (off) differs from now (on), so it may be restored.
+    const restoreIndex = 1
     await withPowers('validator', { add: ['features.view', 'features.manage'] }, async () => {
       const staff = await createStaff(['validator'])
       const session = await signIn(client, 'admin', staff.email)
       const draft = await postJson(client, session, DETAIL, {
-        changes: [{ target: { kind: 'global' }, state: true }],
+        changes: [{ target: { kind: 'global' }, state: false }],
       })
       assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
       const summary = await inertiaPage(client, draft.session, '/pengaturan/ringkasan')
@@ -537,7 +557,7 @@ test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
       const restored = await postJson(
         client,
         draft.session,
-        `/pengaturan/riwayat/${props.versions[0].id}/pulihkan`,
+        `/pengaturan/riwayat/${props.versions[restoreIndex].id}/pulihkan`,
         {}
       )
       assert.equal(restored.response.header('location'), '/pengaturan/ringkasan')
@@ -557,7 +577,7 @@ test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
       const refused = await postJson(
         client,
         session,
-        `/pengaturan/riwayat/${props.versions[0].id}/pulihkan`,
+        `/pengaturan/riwayat/${props.versions[restoreIndex].id}/pulihkan`,
         {}
       )
       assert.equal(refused.response.status(), 403)
