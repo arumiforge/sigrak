@@ -1,6 +1,6 @@
-# SIGRAK master taxonomy and regulation registry (draft)
+# SIGRAK master taxonomy and regulation registry
 
-Seed data for the master taxonomy (D-357) and the regulation registry (D-354), task P4-22. Shape and reasons: [`docs/drafts/policy-innovation-layers.md`](../../drafts/policy-innovation-layers.md) §2.1, §6, §9. Every file is `status: draft`: Tim Validasi SIGRAK reviews it before any seeder reads it (D-113). Version: `TAX-2026-R1`.
+Seed data for the master taxonomy (D-357) and the regulation registry (D-354), task P4-22. Shape and reasons: [`docs/drafts/policy-innovation-layers.md`](../../drafts/policy-innovation-layers.md) §2.1, §6, §9. Each file's `meta.status` and `meta.review` say whether it is signed off: Pemilik SIGRAK signs off a file as `active` (D-547), and Tim Validasi SIGRAK re-checks it later in the console Validator (RS-62, D-112). Version: `TAX-2026-R1`.
 
 ## Files
 
@@ -31,7 +31,7 @@ Each facet file has a `meta` block and `nodes`. A node follows §9.2:
 | `level_scope` | `sd`, `mi`, or `both` |
 | `force` | Strength of the rule behind the concept, one of the `FORCE` keys in facet A (D-353). SIGRAK's own lists are `free` |
 | `source_ref` | `{regulation, article, pages, note?, also?}` with a code from `regulations.json`, or `{source: "sigrak", decision, note?, also?}`. An `also` entry names a `regulation`, or a `source_file` in `docs/sources/` that is not a regulation (an owner sample), with `pages` or `decision` |
-| `status` | `draft` until Tim Validasi signs off |
+| `status` | `draft` until signed off, then `active` (D-547) |
 | `since` / `retired_in` | Taxonomy version that added or retired the node |
 | `crosswalk` | Older concepts this node replaces: `{from, type, note?}`, type `renamed`, `approximate`, `replaced`, `merged`, or `split` |
 
