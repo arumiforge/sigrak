@@ -2,6 +2,7 @@ import { Exception } from '@adonisjs/core/exceptions'
 import encryption from '@adonisjs/core/services/encryption'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { Secret, TOTP } from 'otpauth'
 import qrcode from 'qrcode-generator'
@@ -57,7 +58,7 @@ export class TwoFactorRefusedException extends Exception {
   static code = 'E_TWO_FACTOR_REFUSED'
 
   /** Lang key under `two_factor.errors.*` the page shows. */
-  constructor(readonly reason: 'self' | 'high_role' | 'not_enrolled' | 'required') {
+  constructor(readonly reason: 'self' | 'high_role' | 'not_enrolled' | 'required' | 'last_owner') {
     super(`Two-factor change refused: ${reason}`)
   }
 }
@@ -88,6 +89,26 @@ export function requiresTwoFactor(staff: StaffUser, roles: readonly StaffRole[])
 /** Whether the staff member has confirmed an authenticator. */
 export function twoFactorEnabled(staff: StaffUser) {
   return staff.twoFactorConfirmedAt !== null && staff.twoFactorSecret !== null
+}
+
+/**
+ * How many active Pemilik accounts other than `exceptId` use 2FA, with
+ * their rows locked. At least one active Pemilik with 2FA always remains
+ * (D-578): the last one cannot be disabled, lose the role or have the
+ * 2FA reset.
+ */
+export async function otherOwnersWithTwoFactor(trx: TransactionClientContract, exceptId: number) {
+  const rows = await trx
+    .from('staff_role_assignments as a')
+    .join('staff_users as u', 'u.id', 'a.staff_user_id')
+    .where('a.role', 'owner')
+    .whereNull('u.disabled_at')
+    .whereNotNull('u.two_factor_confirmed_at')
+    .whereNotNull('u.two_factor_secret')
+    .whereNot('u.id', exceptId)
+    .select('u.id')
+    .forUpdate()
+  return rows.length
 }
 
 function totpFor(staff: StaffUser, secret: string) {
@@ -290,6 +311,14 @@ export async function resetTwoFactor(actor: StaffUser, targetId: number) {
     }
     if (!target.twoFactorSecret) throw new TwoFactorRefusedException('not_enrolled')
     const wasEnabled = twoFactorEnabled(target)
+    if (
+      wasEnabled &&
+      hasRole(target, 'owner') &&
+      !target.disabledAt &&
+      (await otherOwnersWithTwoFactor(trx, target.id)) === 0
+    ) {
+      throw new TwoFactorRefusedException('last_owner')
+    }
     clearSecret(target)
     target.sessionsValidAfter = DateTime.now()
     await target.save()

@@ -113,10 +113,7 @@ export async function rolePowerVersionOf(
   ability: StaffAbility,
   forUpdate = false
 ): Promise<{ version: number; row: StoredCell | null }> {
-  const query = client
-    .from('role_powers')
-    .where({ role, ability })
-    .select('granted', 'version')
+  const query = client.from('role_powers').where({ role, ability }).select('granted', 'version')
   if (forUpdate) query.forUpdate()
   const row = (await query.first()) as StoredCell | undefined
   if (row) return { version: Number(row.version), row }

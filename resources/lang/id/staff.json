@@ -70,7 +70,8 @@
       "view": "Lihat log aktivitas"
     },
     "access": {
-      "view": "Lihat halaman Peran"
+      "view": "Lihat halaman Peran",
+      "manage": "Ubah wewenang tiap peran"
     },
     "schools": {
       "view": "Lihat daftar dan profil sekolah",
@@ -139,7 +140,11 @@
     "announcements": {
       "manage": "Kelola semua Kabar",
       "write": "Tulis Kabar untuk sasaran di cakupannya",
-      "public": "Tampilkan Kabar di sigrak.com"
+      "public": "Tampilkan Kabar di sigrak.com",
+      "kind_general": "Tulis Kabar jenis Umum",
+      "kind_event": "Tulis Kabar jenis Acara",
+      "kind_curriculum": "Tulis Kabar jenis Kurikulum",
+      "kind_maintenance": "Tulis Kabar jenis Pemeliharaan sistem"
     },
     "events": {
       "manage": "Kelola Acara"
@@ -199,6 +204,15 @@
     "ai_models": {
       "view": "Lihat model AI per keperluan",
       "manage": "Ubah model AI per keperluan"
+    },
+    "texts": {
+      "manage": "Ubah teks di aplikasi"
+    },
+    "message_templates": {
+      "manage": "Ubah templat pesan"
+    },
+    "document_templates": {
+      "manage": "Ubah templat dokumen"
     },
     "system_health": {
       "view": "Lihat Kesehatan Sistem",
@@ -480,22 +494,16 @@
   },
   "matrix": {
     "title": "Peran",
-    "intro": "Apa yang boleh dilakukan tiap peran. Hak ini tetap di aplikasi dan tidak bisa diubah di sini; yang diatur per staf hanya cakupannya.",
-    "caption": "Hak tiap peran",
-    "ability": "Hak",
     "full": "Boleh",
-    "scoped": "Boleh, di cakupannya",
     "none": "Tidak",
     "legend": "Keterangan",
-    "role_picker": "Peran",
     "your_roles": "Peran Anda: {roles}",
     "no_roles": "Anda belum punya peran.",
-    "role_count": "{count} hak",
     "student_note": "Data murid tidak tampil di konsol untuk peran apa pun. Data agama dan kesehatan selalu disembunyikan."
   },
   "errors": {
     "self": "Peran dan status akun Anda sendiri hanya bisa diubah oleh admin lain.",
-    "last_owner": "Ini Pemilik terakhir yang aktif. Tambahkan Pemilik lain dulu.",
+    "last_owner": "Ini Pemilik terakhir yang aktif dengan 2FA. Tambahkan Pemilik lain dan minta ia memasang 2FA dulu.",
     "high_role": "Hanya Pemilik yang bisa memberi, mencabut, atau mengubah peran Pemilik dan Admin.",
     "email_taken": "Email ini sudah dipakai akun staf lain.",
     "role_held": "Staf ini sudah punya peran itu."

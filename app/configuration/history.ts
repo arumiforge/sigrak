@@ -26,6 +26,9 @@ import {
   type FeatureValue,
 } from './features/targets.js'
 import { registry } from './registry.js'
+import { parseRolePowerKey, rolePowerInput, rolePowerStructuralRefusal } from './role_powers.js'
+import type { StaffAbility } from '#staff/abilities'
+import type { StaffRole } from '#staff/roles'
 import { hasSecret, type RowLevel, type SettingValue } from './types.js'
 
 /**
@@ -77,6 +80,8 @@ export interface VersionView {
   target: Target
   /** A switch version's target (RS-74). */
   feature?: FeatureTarget
+  /** A role power version's cell (RS-74 part c); `key` is `<role>:<ability>`. */
+  rolePower?: { role: StaffRole; ability: StaffAbility }
   /** The school's or region's name; null for Global. */
   scopeName: string | null
   version: number
@@ -116,6 +121,14 @@ function restorable(
     | 'locked'
   >
 ) {
+  if (row.subject_kind === 'role_power') {
+    const parsed = parseRolePowerKey(row.subject_key)
+    return (
+      parsed !== null &&
+      !row.cleared &&
+      rolePowerStructuralRefusal({ key: row.subject_key, ...parsed, granted: row.value }) === null
+    )
+  }
   if (row.subject_kind === 'feature') {
     const parsed = targetOfRow(row)
     if (!parsed || !featureRegistry.has(parsed.key)) return false
@@ -149,16 +162,23 @@ const PAGE_SIZE = 50
  *
  * `subject: 'feature'` lists the switch versions instead (RS-74), for
  * staff with `features.view`; `key` is then the feature key and covers
- * every target of it.
+ * every target of it. `subject: 'role_power'` lists the Peran matrix's
+ * versions (D-578), for staff with `access.view`; `key` is then one
+ * cell, `<role>:<ability>`. Settings filtered to a `site.*` key open
+ * with `features.view` as well as `settings.view` (D-578).
  */
 export async function consoleHistory(
   staff: StaffUser,
-  filter: { key?: string | null; page?: number; subject?: 'setting' | 'feature' } = {}
+  filter: {
+    key?: string | null
+    page?: number
+    subject?: 'setting' | 'feature' | 'role_power'
+  } = {}
 ) {
   await loadStaffAccess(staff)
   const subject = filter.subject ?? 'setting'
-  const power = subject === 'feature' ? 'features.view' : 'settings.view'
-  if (!hasRole(staff, 'owner') && !staffCan(staff, power)) {
+  const power = historyPowerOf(staff, subject, filter.key ?? null)
+  if (!hasRole(staff, 'owner') && power === null) {
     return { versions: [] as VersionView[], page: 1, hasMore: false }
   }
   const page = Math.max(1, Math.floor(filter.page ?? 1))
@@ -175,7 +195,7 @@ export async function consoleHistory(
       .whereNot('v.level', 'user')
     // A school's own values only within the staff member's school area; a
     // region's only for a region in it or below it (Global for everyone).
-    if (!hasRole(staff, 'owner')) {
+    if (!hasRole(staff, 'owner') && power !== null) {
       const scope = schoolScopeOf(staff, power)
       const regions = regionScopeOf(staff, power)
       query.where((outer) => {
@@ -234,7 +254,12 @@ export async function consoleHistory(
             const parsed = targetOfRow(row)
             return parsed ? { key: parsed.key, feature: parsed.target } : { key: row.subject_key }
           })()
-        : { key: row.subject_key }),
+        : subject === 'role_power'
+          ? (() => {
+              const parsed = parseRolePowerKey(row.subject_key)
+              return parsed ? { key: row.subject_key, rolePower: parsed } : { key: row.subject_key }
+            })()
+          : { key: row.subject_key }),
       target: targetOf(row),
       scopeName: row.school_name ?? row.region_name ?? null,
       version: row.version,
@@ -253,9 +278,35 @@ export async function consoleHistory(
   })
 }
 
-/** What a version changes: a setting key, or a switch key (`subject: 'feature'`). */
+/**
+ * The power a staff member reads Riwayat versi with, null when none:
+ * `features.view` for switches, `access.view` for role powers,
+ * `settings.view` for settings, and for a `site.*` key either of
+ * `settings.view` and `features.view` (D-578).
+ */
+function historyPowerOf(
+  staff: StaffUser,
+  subject: 'setting' | 'feature' | 'role_power',
+  key: string | null
+): StaffAbility | null {
+  const powers: StaffAbility[] =
+    subject === 'feature'
+      ? ['features.view']
+      : subject === 'role_power'
+        ? ['access.view']
+        : key?.startsWith('site.')
+          ? ['settings.view', 'features.view']
+          : ['settings.view']
+  return powers.find((power) => staffCan(staff, power)) ?? null
+}
+
+/**
+ * What a version changes: a setting key, a switch key (`subject:
+ * 'feature'`) or a role power cell (`subject: 'role_power'`, key
+ * `<role>:<ability>`).
+ */
 export interface RestoreSubject {
-  subject?: 'feature'
+  subject?: 'feature' | 'role_power'
   key: string
 }
 
@@ -284,7 +335,10 @@ export async function restoreInputs(
     const query = client
       .from('config_versions')
       // Switches are staff-only (RS-74); a school restores its own settings.
-      .whereIn('subject_kind', proposer.kind === 'staff' ? ['setting', 'feature'] : ['setting'])
+      .whereIn(
+        'subject_kind',
+        proposer.kind === 'staff' ? ['setting', 'feature', 'role_power'] : ['setting']
+      )
       .whereNot('level', 'user')
       .orderBy('id', 'asc')
       .select('*')
@@ -297,12 +351,22 @@ export async function restoreInputs(
     rows.map((row) =>
       row.subject_kind === 'feature'
         ? { subject: 'feature' as const, key: row.subject_key.split(':')[0] }
-        : { key: row.subject_key }
+        : row.subject_kind === 'role_power'
+          ? { subject: 'role_power' as const, key: row.subject_key }
+          : { key: row.subject_key }
     )
   )
   if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
   const inputs: AnyChangeInput[] = []
   for (const row of rows) {
+    if (row.subject_kind === 'role_power') {
+      const parsed = parseRolePowerKey(row.subject_key)
+      if (!parsed || !restorable(row)) {
+        throw new ChangeRefusedException('restore_unavailable', row.subject_key)
+      }
+      inputs.push(rolePowerInput(parsed.role, parsed.ability, row.value === true))
+      continue
+    }
     if (row.subject_kind === 'feature') {
       const parsed = targetOfRow(row)
       if (!parsed || !restorable(row)) {

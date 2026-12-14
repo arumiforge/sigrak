@@ -170,7 +170,10 @@
     "not_scheduled_time": "Waktu mulai harus setelah sekarang. Pilih waktu lain atau kosongkan agar langsung berlaku.",
     "schedule_too_far": "Jadwal paling lambat 12 bulan dari sekarang. Pilih waktu yang lebih dekat.",
     "restore_unavailable": "Versi ini tidak bisa dipulihkan karena pengaturannya sudah berubah bentuk atau sudah tidak ada.",
-    "locked_above": "Pengaturan ini dikunci oleh Tim SIGRAK atau wilayah, jadi sekolah tidak bisa mengubahnya."
+    "locked_above": "Pengaturan ini dikunci oleh Tim SIGRAK atau wilayah, jadi sekolah tidak bisa mengubahnya.",
+    "owner_column": "Wewenang Pemilik tidak bisa diubah.",
+    "own_role": "Anda tidak bisa mengubah wewenang peran Anda sendiri. Minta Pemilik.",
+    "power_floor": "Semua peran harus tetap bisa melihat halaman Peran."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -178,7 +181,8 @@
     "approver_inactive": "Perubahan terjadwal tidak diterapkan karena kepala sekolah yang menyetujuinya tidak lagi menjabat.",
     "owner_inactive": "Perubahan terjadwal tidak diterapkan karena akun Pemilik yang menyetujuinya sudah tidak aktif.",
     "locked_above": "Perubahan tidak diterapkan karena pengaturan ini sudah dikunci oleh Tim SIGRAK atau wilayah.",
-    "error": "Perubahan terjadwal belum berhasil diterapkan karena ada kendala pada sistem. Usulkan lagi jika masih perlu."
+    "error": "Perubahan terjadwal belum berhasil diterapkan karena ada kendala pada sistem. Usulkan lagi jika masih perlu.",
+    "own_role": "Perubahan wewenang tidak diterapkan karena pengusul kini memegang peran yang diubah."
   },
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",

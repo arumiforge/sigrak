@@ -14,6 +14,7 @@ import { hashToken, newToken, TOKEN_PATTERN, tokenMatches } from '#accounts/toke
 import { byEmail } from '#models/email_lookup'
 import { settings } from '#configuration/settings'
 import { hasRole, loadStaffAccess, staffCan, StaffForbiddenException } from './access.js'
+import { otherOwnersWithTwoFactor, twoFactorEnabled } from './two_factor.js'
 import { HIGH_ROLES, ROLE_SCOPES, SCOPE_FIELDS, type ScopeField, type StaffRole } from './roles.js'
 import { SCHOOL_LEVELS, type SchoolLevel } from '#levels/school_levels'
 
@@ -85,6 +86,10 @@ async function otherActiveOwners(trx: TransactionClientContract, exceptId: numbe
 async function refuseLastOwner(trx: TransactionClientContract, target: StaffUser) {
   if (!hasRole(target, 'owner') || target.disabledAt) return
   if ((await otherActiveOwners(trx, target.id)) === 0) {
+    throw new StaffChangeRefusedException('last_owner')
+  }
+  // The last active Pemilik with 2FA stays too (D-578).
+  if (twoFactorEnabled(target) && (await otherOwnersWithTwoFactor(trx, target.id)) === 0) {
     throw new StaffChangeRefusedException('last_owner')
   }
 }

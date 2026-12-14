@@ -4,6 +4,9 @@ import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import { sessionCookieNames } from '#config/session'
 import StaffActivityLog from '#models/staff_activity_log'
+import StaffUser from '#models/staff_user'
+import { loadStaffAccess } from '#staff/access'
+import { powerMatrix } from '#staff/power_matrix'
 import { createSchool, createStaff, visit } from '#tests/helpers'
 import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import { importCurriculum } from '../../../app/curriculum/import/curriculum_importer.js'
@@ -126,6 +129,31 @@ async function actionsOf(version: CurriculumVersion) {
 test.group('Curriculum console | sign-off, publish, rollback', (group) => {
   group.each.setup(() => testUtils.db('owner').truncate())
   group.each.setup(() => PolicyProfileResolver.clearCache())
+
+  test('the own-import check holds when the matrix grants sign-off to another role (D-339, D-578)', async ({
+    assert,
+  }) => {
+    const { next } = await twoVersions()
+    await db.connection('owner').from('role_powers').delete()
+    await db.connection('owner').table('role_powers').insert({
+      role: 'support',
+      ability: 'curriculum.signoff',
+      granted: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    try {
+      await powerMatrix.reload()
+      const preparer = await createStaff(['support'])
+      await recordImport(preparer, NEW, { file: 'new.json', changes: 3 })
+      const fresh = await StaffUser.findOrFail(preparer.id)
+      await loadStaffAccess(fresh)
+      assert.equal(await refusal(() => signOff(fresh, next.id, null)), 'own_import')
+      assert.equal(await statusOf(next), 'draft')
+    } finally {
+      powerMatrix.reset()
+    }
+  })
 
   test('a validator never signs off a version they imported into (D-339)', async ({ assert }) => {
     const { next } = await twoVersions()

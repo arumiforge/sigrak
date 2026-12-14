@@ -12,7 +12,9 @@ import {
   schoolScopeOf,
   staffCan,
 } from '#staff/access'
-import type { StaffAbility } from '#staff/abilities'
+import { isStaffAbility, type StaffAbility } from '#staff/abilities'
+import { defaultHas } from '#staff/powers'
+import type { StaffRole } from '#staff/roles'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { packageItemRefusals, type AnyChangeInput, type Refusal, type Target } from './changes.js'
 import { TARGET_KINDS, type FeatureEntry, type TargetKind } from './features/entries.js'
@@ -24,6 +26,7 @@ import {
   type FeatureTargetView,
 } from './features/targets.js'
 import { registry } from './registry.js'
+import { parseRolePowerKey, rolePowerInput, rolePowerKey, storedRolePowers } from './role_powers.js'
 import { levelOf } from './resolve.js'
 import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
 
@@ -76,6 +79,18 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
  * with an env name never travels (D-575). Import checks a switch item
  * like a hand-made switch change, and skips one whose target has an
  * open usulan (`already_open`).
+ *
+ * Role powers (RS-74 part c, D-578) travel too: an item with `subject:
+ * 'role_power'` holds `key` `<role>:<ability>`, `value` (granted or
+ * not) and `base_version`. Only cells that differ from the code matrix
+ * are offered for export. Import checks them like a hand-made change on
+ * the Peran page (unknown role or ability, the Pemilik column, a role
+ * the importer holds, no `access.manage`, an open usulan, no change).
+ *
+ * Export checks each entry's own view power (D-578): a setting its
+ * group's (`settings.view`; `integrations.view`, `ai_models.view` for
+ * those entries; `features.view` for `site.*`), a switch
+ * `features.view`, a role power `access.view`.
  */
 
 export const PACKAGE_FORMAT_VERSION = 1
@@ -114,10 +129,28 @@ export interface FeaturePackageItem {
   base_version: number
 }
 
-export type AnyPackageItem = PackageItem | FeaturePackageItem
+/** A cell of the Peran matrix in a package (D-578). */
+export interface RolePowerPackageItem {
+  subject: 'role_power'
+  /** `<role>:<ability>`. */
+  key: string
+  value: boolean
+  base_version: number
+}
+
+export type AnyPackageItem = PackageItem | FeaturePackageItem | RolePowerPackageItem
 
 export function isFeaturePackageItem(item: AnyPackageItem): item is FeaturePackageItem {
   return (item as { subject?: unknown }).subject === 'feature'
+}
+
+export function isRolePowerPackageItem(item: AnyPackageItem): item is RolePowerPackageItem {
+  return (item as { subject?: unknown }).subject === 'role_power'
+}
+
+/** A setting item (no `subject`). */
+function isSettingPackageItem(item: AnyPackageItem): item is PackageItem {
+  return !('subject' in item)
 }
 
 export interface PackageFile {
@@ -177,8 +210,8 @@ export interface SkippedItem {
   /** A setting's level, or a switch target's kind (`global`, `plan`, `level`, `region`, `school`, `rollout`). */
   scopeLevel: string
   reason: SkipReason
-  /** A switch item (D-577); absent for a setting. */
-  subject?: 'feature'
+  /** A switch item (D-577) or a role power (D-578); absent for a setting. */
+  subject?: 'feature' | 'role_power'
 }
 
 /* ----------------------------------------------------------------------
@@ -283,6 +316,8 @@ const FEATURE_ITEM_FIELDS = [
   'locked',
   'base_version',
 ].sort()
+const ROLE_POWER_ITEM_FIELDS = ['subject', 'key', 'value', 'base_version'].sort()
+const ROLE_POWER_KEY = /^[a-z_]{1,20}:[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/
 const TARGET_FIELDS = ['kind', 'ref'].sort()
 const SCOPE_CODE = /^[0-9A-Za-z.]{1,20}$/
 
@@ -373,6 +408,13 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
   // Signed by a server holding the key; still read strictly.
   const seen = new Set<string>()
   for (const item of file.items as unknown[]) {
+    if (isRecord(item) && item.subject === 'role_power') {
+      if (!isRolePowerItem(item)) throw new PackageRefusedException('bad_file')
+      const id = canonicalJson(['role_power', item.key])
+      if (seen.has(id)) throw new PackageRefusedException('bad_file')
+      seen.add(id)
+      continue
+    }
     if (isRecord(item) && 'subject' in item) {
       if (!isFeatureItem(item)) throw new PackageRefusedException('bad_file')
       const id = canonicalJson(['feature', item.key, item.target.kind, item.target.ref])
@@ -400,6 +442,22 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
     seen.add(id)
   }
   return file
+}
+
+/** The strict shape of a role-power item (the role and ability are judged on import). */
+function isRolePowerItem(
+  item: Record<string, unknown>
+): item is Record<string, unknown> & RolePowerPackageItem {
+  return (
+    hasExactly(item, ROLE_POWER_ITEM_FIELDS) &&
+    item.subject === 'role_power' &&
+    typeof item.key === 'string' &&
+    item.key.length <= 120 &&
+    ROLE_POWER_KEY.test(item.key) &&
+    typeof item.value === 'boolean' &&
+    Number.isSafeInteger(item.base_version) &&
+    (item.base_version as number) >= 0
+  )
 }
 
 /** The strict shape of a switch item (values are judged on import). */
@@ -479,9 +537,11 @@ export interface ExportableValue {
   scopeCode: string | null
   valuePreview: string
   locked: boolean
-  subject: 'setting' | 'feature'
-  /** A switch target (kind, ref as stored, region or school name); null for a setting. */
+  subject: 'setting' | 'feature' | 'role_power'
+  /** A switch target (kind, ref as stored, region or school name); null otherwise. */
   featureTarget: FeatureTargetView | null
+  /** A Peran cell (D-578); null otherwise. */
+  rolePower: { role: StaffRole; ability: StaffAbility } | null
 }
 
 const PREVIEW_LENGTH = 120
@@ -534,6 +594,7 @@ async function storedValues(client: QueryClientContract, staff: StaffUser, ids?:
   )) as StoredRow[]
   return rows
     .filter((row) => registry.has(row.key) && travels(registry.get(row.key), row.level))
+    .filter((row) => mayView(staff, settingViewPower(registry.get(row.key))))
     .filter((row) => row.level === 'global' || codeOf(row) !== null)
     .sort(
       (a, b) =>
@@ -541,6 +602,26 @@ async function storedValues(client: QueryClientContract, staff: StaffUser, ids?:
         LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] ||
         (codeOf(a) ?? '').localeCompare(codeOf(b) ?? '')
     )
+}
+
+/** Groups whose entries have their own view power (D-578); the rest need `settings.view`. */
+const OWN_VIEW_GROUPS = ['integrations', 'ai_models'] as const
+
+/**
+ * The view power of a setting (D-578): `features.view` for a public-site
+ * setting (`site.*`), `integrations.view` or `ai_models.view` for an
+ * entry those pages change, else `settings.view`.
+ */
+export function settingViewPower(entry: SettingEntry): StaffAbility {
+  if (entry.key.startsWith('site.')) return 'features.view'
+  const prefix = entry.changeBy.staff?.split('.')[0]
+  const own = OWN_VIEW_GROUPS.find((group) => group === prefix)
+  const power = own ? `${own}.view` : 'settings.view'
+  return isStaffAbility(power) ? power : 'settings.view'
+}
+
+function mayView(staff: StaffUser, power: StaffAbility) {
+  return hasRole(staff, 'owner') || staffCan(staff, power)
 }
 
 function codeOf(row: StoredRow) {
@@ -694,6 +775,24 @@ async function storedTargets(
     )
 }
 
+/** The view power of a role power (D-578). */
+const ROLE_POWER_VIEW: StaffAbility = 'access.view'
+
+/**
+ * The Peran cells that may travel, optionally only `keys`
+ * (`<role>:<ability>`): stored cells unlike the code matrix, for staff
+ * who see Peran. The Pemilik column is never stored.
+ */
+async function storedPowers(client: QueryClientContract, staff: StaffUser, keys?: string[]) {
+  if (!mayView(staff, ROLE_POWER_VIEW)) return []
+  const wanted = keys ? new Set(keys) : null
+  const cells = await storedRolePowers(client)
+  return cells
+    .filter((cell) => cell.granted !== defaultHas(cell.role, cell.ability))
+    .filter((cell) => !wanted || wanted.has(rolePowerKey(cell.role, cell.ability)))
+    .sort((a, b) => a.role.localeCompare(b.role) || a.ability.localeCompare(b.ability))
+}
+
 function featurePreview(row: StoredTargetRow) {
   if (row.state === null) return `${Number(row.percent)}%`
   return row.state
@@ -702,9 +801,10 @@ function featurePreview(row: StoredTargetRow) {
 /** The values the export picker lists. */
 export async function exportableValues(staff: StaffUser): Promise<ExportableValue[]> {
   await loadStaffAccess(staff)
-  const { rows, targets } = await staffReadTransaction(async (client) => ({
+  const { rows, targets, powers } = await staffReadTransaction(async (client) => ({
     rows: await storedValues(client, staff),
     targets: await storedTargets(client, staff),
+    powers: await storedPowers(client, staff),
   }))
   return [
     ...rows.map((row) => ({
@@ -717,6 +817,7 @@ export async function exportableValues(staff: StaffUser): Promise<ExportableValu
       locked: row.locked,
       subject: 'setting' as const,
       featureTarget: null,
+      rolePower: null,
     })),
     ...targets.map((row) => {
       const refName =
@@ -735,8 +836,21 @@ export async function exportableValues(staff: StaffUser): Promise<ExportableValu
         locked: row.locked,
         subject: 'feature' as const,
         featureTarget: { kind: row.target_kind, ref: row.target_ref, refName },
+        rolePower: null,
       }
     }),
+    ...powers.map((cell) => ({
+      id: `p${rolePowerKey(cell.role, cell.ability)}`,
+      key: rolePowerKey(cell.role, cell.ability),
+      scopeLevel: 'global' as const,
+      scopeName: null,
+      scopeCode: null,
+      valuePreview: String(cell.granted),
+      locked: false,
+      subject: 'role_power' as const,
+      featureTarget: null,
+      rolePower: { role: cell.role, ability: cell.ability },
+    })),
   ]
 }
 
@@ -761,10 +875,19 @@ export async function exportPackage(
   const wantedTargets = [
     ...new Set(ids.filter((id) => /^f\d{1,18}$/.test(id)).map((id) => id.slice(1))),
   ]
-  if (wanted.length + wantedTargets.length === 0) {
+  // Peran cells are picked as `p<role>:<ability>` (D-578).
+  const wantedPowers = [
+    ...new Set(
+      ids
+        .filter((id) => id.startsWith('p') && ROLE_POWER_KEY.test(id.slice(1)))
+        .map((id) => id.slice(1))
+    ),
+  ]
+  const picked = wanted.length + wantedTargets.length + wantedPowers.length
+  if (picked === 0) {
     throw new PackageRefusedException('nothing_selected')
   }
-  if (wanted.length + wantedTargets.length > MAX_PACKAGE_ITEMS) {
+  if (picked > MAX_PACKAGE_ITEMS) {
     throw new PackageRefusedException('too_many_items')
   }
   await loadStaffAccess(staff)
@@ -773,7 +896,10 @@ export async function exportPackage(
     const rows = wanted.length > 0 ? await storedValues(client, staff, wanted) : []
     const targets =
       wantedTargets.length > 0 ? await storedTargets(client, staff, wantedTargets) : []
-    if (rows.length + targets.length === 0) throw new PackageRefusedException('nothing_selected')
+    const powers = wantedPowers.length > 0 ? await storedPowers(client, staff, wantedPowers) : []
+    if (rows.length + targets.length + powers.length === 0) {
+      throw new PackageRefusedException('nothing_selected')
+    }
     const items: AnyPackageItem[] = [
       ...rows.map((row) => ({
         key: row.key,
@@ -791,6 +917,12 @@ export async function exportPackage(
         percent: row.state === null ? Number(row.percent) : null,
         locked: row.locked,
         base_version: Number(row.version),
+      })),
+      ...powers.map((cell): RolePowerPackageItem => ({
+        subject: 'role_power',
+        key: rolePowerKey(cell.role, cell.ability),
+        value: cell.granted,
+        base_version: cell.version,
       })),
     ]
     const file = signPackage(items, key)
@@ -837,6 +969,9 @@ const REFUSAL_REASONS: Partial<Record<Refusal, SkipReason>> = {
   no_change: 'no_change',
   already_open: 'already_open',
   unknown_setting: 'unknown_key',
+  owner_column: 'no_right',
+  own_role: 'no_right',
+  power_floor: 'invalid_value',
 }
 
 /**
@@ -845,7 +980,7 @@ const REFUSAL_REASONS: Partial<Record<Refusal, SkipReason>> = {
  * region at any layer).
  */
 async function scopesOf(client: QueryClientContract, all: AnyPackageItem[]) {
-  const items = all.filter((item): item is PackageItem => !isFeaturePackageItem(item))
+  const items = all.filter(isSettingPackageItem)
   const targets = all.filter(isFeaturePackageItem)
   const regionCodes = [
     ...new Set([
@@ -961,6 +1096,10 @@ function featureInputFor(
 
 /** Whether an item of the file may travel to this server (kept in the import row). */
 function travelsHere(item: AnyPackageItem) {
+  if (isRolePowerPackageItem(item)) {
+    const cell = parseRolePowerKey(item.key)
+    return cell !== null && cell.role !== 'owner'
+  }
   if (isFeaturePackageItem(item)) return travellingFeature(item.key, item.target.kind) !== null
   return registry.has(item.key) && travels(registry.get(item.key), item.level)
 }
@@ -998,20 +1137,32 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
   const skipped: SkippedItem[] = []
   const skip = (item: AnyPackageItem, reason: SkipReason) =>
     skipped.push(
-      isFeaturePackageItem(item)
-        ? {
-            key: item.key,
-            scopeCode: item.target.ref,
-            scopeLevel: item.target.kind,
-            reason,
-            subject: 'feature',
-          }
-        : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
+      isRolePowerPackageItem(item)
+        ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason, subject: 'role_power' }
+        : isFeaturePackageItem(item)
+          ? {
+              key: item.key,
+              scopeCode: item.target.ref,
+              scopeLevel: item.target.kind,
+              reason,
+              subject: 'feature',
+            }
+          : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
     )
 
   const candidates: { item: AnyPackageItem; input: AnyChangeInput }[] = []
   const scopes = await staffReadTransaction((client) => scopesOf(client, file.items))
   for (const item of file.items) {
+    if (isRolePowerPackageItem(item)) {
+      const cell = parseRolePowerKey(item.key)
+      if (!cell) {
+        skip(item, 'unknown_key')
+        continue
+      }
+      // The Pemilik column is refused by the change flow (`owner_column`).
+      candidates.push({ item, input: rolePowerInput(cell.role, cell.ability, item.value) })
+      continue
+    }
     if (isFeaturePackageItem(item)) {
       if (!featureRegistry.has(item.key)) {
         skip(item, 'unknown_key')

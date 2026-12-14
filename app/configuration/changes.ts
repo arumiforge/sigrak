@@ -34,6 +34,7 @@ import { featureRegistry } from './features/registry.js'
 import { featureEnvOf, features } from './features/service.js'
 import {
   featureColumnsOf,
+  featureRefKey,
   featureRefNamesOf,
   featureSchoolsReached,
   featureValueOf,
@@ -792,7 +793,7 @@ async function featureSummaryItem(
     featureTarget: featureTargetView(
       input.target,
       (names ?? (await featureRefNamesOf(client, [input.target]))).get(
-        refNameKey(input.target)
+        featureRefKey(input.target)
       ) ?? null
     ),
     secret: false,
@@ -810,13 +811,6 @@ async function featureSummaryItem(
     unchanged,
     version,
   }
-}
-
-/** The map key of a region or school target in `featureRefNamesOf`. */
-function refNameKey(target: FeatureTarget) {
-  if (target.kind === 'region') return `region:${target.regionId}`
-  if (target.kind === 'school') return `school:${target.schoolId}`
-  return ''
 }
 
 /**
@@ -1039,7 +1033,8 @@ export async function packageItemRefusals(
           out[index] = 'already_open'
           continue
         }
-        if ((await rolePowerSummaryItem(client, input)).unchanged) out[index] = 'no_change'
+        const summary = await rolePowerSummaryItem(client, input)
+        if (summary.unchanged) out[index] = 'no_change'
         continue
       }
       if (isFeatureInput(input)) {
@@ -1554,6 +1549,7 @@ async function applyRequest(
     key: string
     target: Target
     feature?: FeatureTarget
+    rolePower?: { role: StaffRole; ability: StaffAbility }
     current: unknown
     next: unknown
     clears: boolean
@@ -1566,8 +1562,47 @@ async function applyRequest(
     secret: boolean
     value: SettingValue | null
     feature?: { key: string; target: FeatureTarget }
+    rolePower?: { role: StaffRole; ability: StaffAbility }
   }[] = []
+  const proposerRoles = request.proposed_by_staff_id
+    ? await rolesOfStaff(client, request.proposed_by_staff_id)
+    : []
   for (const item of items) {
+    if (item.subject_kind === 'role_power') {
+      const parsed = parseRolePowerKey(item.subject_key)
+      const fault =
+        !parsed ||
+        item.clears ||
+        rolePowerStructuralRefusal({
+          key: item.subject_key,
+          ...parsed,
+          granted: item.new_value,
+        }) !== null
+      if (fault) {
+        await closeRequest(client, requestId, 'failed', null)
+        return 'failed'
+      }
+      // Nobody but Pemilik changes a role they hold, also one they got while it waited (D-578).
+      if (!proposerRoles.includes('owner') && proposerRoles.includes(parsed.role)) {
+        await closeRequest(client, requestId, 'failed', failedNote('own_role'))
+        return 'failed'
+      }
+      const { version } = await rolePowerVersionOf(client, parsed.role, parsed.ability, true)
+      if (version !== item.base_version) {
+        await closeRequest(client, requestId, 'stale', null)
+        return 'stale'
+      }
+      versions.push({
+        columns: item,
+        key: item.subject_key,
+        version: version + 1,
+        item,
+        secret: false,
+        value: item.new_value,
+        rolePower: parsed,
+      })
+      continue
+    }
     if (item.subject_kind === 'feature') {
       const parsed = targetOfRow(item)
       const entry =
@@ -1645,12 +1680,19 @@ async function applyRequest(
     })
   }
 
-  for (const { columns, key, version, item, secret, value, feature } of versions) {
+  for (const { columns, key, version, item, secret, value, feature, rolePower } of versions) {
     const actor = {
       updated_by_staff_id: request.proposed_by_staff_id,
       updated_by_user_id: request.proposed_by_user_id,
     }
-    if (feature) {
+    if (rolePower) {
+      await writeRolePower(client, rolePower.role, rolePower.ability, {
+        granted: value === true,
+        version,
+        staffId: request.proposed_by_staff_id,
+        requestId,
+      })
+    } else if (feature) {
       await writeFeatureTarget(client, feature.key, feature.target, {
         value: item.clears ? null : (value as FeatureValue),
         locked: item.locked,
@@ -1692,7 +1734,7 @@ async function applyRequest(
       )
     }
     await client.table('config_versions').insert({
-      subject_kind: feature ? 'feature' : 'setting',
+      subject_kind: rolePower ? 'role_power' : feature ? 'feature' : 'setting',
       subject_key: key,
       level: columns.level,
       region_id: columns.region_id,
@@ -1715,6 +1757,7 @@ async function applyRequest(
       key: feature?.key ?? key,
       target: targetOf(columns),
       ...(feature ? { feature: feature.target } : {}),
+      ...(rolePower ? { rolePower } : {}),
       current: item.old_value,
       // A secret's marker also when cleared (a key list names the keys removed).
       next: item.clears && !secret ? null : item.new_value,
@@ -1743,13 +1786,18 @@ async function applyRequest(
   return 'applied'
 }
 
-/** The staff member's highest role (STAFF_ROLES order), for the school log (D-568). */
-async function highestRoleOf(client: QueryClientContract, staffId: number) {
+/** The roles a staff member holds now. */
+async function rolesOfStaff(client: QueryClientContract, staffId: number) {
   const rows = (await client
     .from('staff_role_assignments')
     .where('staff_user_id', staffId)
     .select('role')) as { role: string }[]
-  const held = new Set(rows.map((row) => row.role))
+  return rows.map((row) => row.role)
+}
+
+/** The staff member's highest role (STAFF_ROLES order), for the school log (D-568). */
+async function highestRoleOf(client: QueryClientContract, staffId: number) {
+  const held = new Set(await rolesOfStaff(client, staffId))
   return STAFF_ROLES.find((role) => held.has(role)) ?? null
 }
 
@@ -1786,7 +1834,12 @@ type ScheduledRow = RequestRow & {
 
 /** Why a scheduled request may no longer apply; the note key under `configuration.failed_note`. */
 type ScheduledRefusal =
-  'proposer_disabled' | 'proposer_refused' | 'approver_inactive' | 'owner_inactive' | 'locked_above'
+  | 'proposer_disabled'
+  | 'proposer_refused'
+  | 'approver_inactive'
+  | 'owner_inactive'
+  | 'locked_above'
+  | 'own_role'
 
 /** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
 function failedNote(key: ScheduledRefusal | 'error') {
@@ -1827,12 +1880,17 @@ async function recheckScheduled(
     const parsed = item.subject_kind === 'feature' ? targetOfRow(item) : null
     return parsed ? [parsed] : []
   })
+  const cells = items.flatMap((item) => {
+    const parsed = item.subject_kind === 'role_power' ? parseRolePowerKey(item.subject_key) : null
+    return parsed ? [{ key: item.subject_key, role: parsed.role }] : []
+  })
   const rightOf = async (proposer: Proposer) => {
     try {
       for (const item of known) {
         await checkRight(proposer, registry.get(item.subject_key), targetOf(item))
       }
       for (const { key, target } of switches) await checkFeatureRight(proposer, key, target)
+      for (const { key, role } of cells) checkRolePowerRight(proposer, role, key)
       return true
     } catch (error) {
       if (error instanceof ChangeRefusedException) return false
@@ -2022,6 +2080,10 @@ async function applyDirect(
 ) {
   const inputs = normalise(given)
   for (const input of inputs) {
+    if (isRolePowerInput(input)) {
+      checkRolePowerStructure(input)
+      continue
+    }
     if (isFeatureInput(input)) {
       checkFeatureStructure(input)
       continue
@@ -2047,6 +2109,11 @@ async function applyDirect(
       })
       .returning('id')) as { id: number }[]
     for (const input of inputs) {
+      if (isRolePowerInput(input)) {
+        await supersede(client, actor, input.key, ROLE_POWER_COLUMNS, request.id, 'role_power')
+        await insertRolePowerItem(client, request.id, input)
+        continue
+      }
       if (isFeatureInput(input)) {
         const columns = await featureColumns(client, input)
         const key = subjectKeyOf(input.key, input.target)
@@ -2458,12 +2525,14 @@ export interface RequestView {
   items: {
     key: string
     target: Target
-    /** A setting or a feature switch item. */
-    subject: 'setting' | 'feature'
+    /** A setting, a feature switch or a role power item. */
+    subject: Subject
     /** A feature switch item's target (its key is the feature key). */
     feature?: FeatureTarget
     /** The switch target as pages show it; null for a setting. */
     featureTarget: FeatureTargetView | null
+    /** A role power item's cell (its key is `<role>:<ability>`); absent for other items. */
+    rolePower?: { role: StaffRole; ability: StaffAbility }
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -2512,12 +2581,39 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
         approver_name: string | null
       }[])
     : []
+  const refNames = await featureRefNamesOf(
+    client,
+    items.flatMap((item) => {
+      const parsed = item.subject_kind === 'feature' ? targetOfRow(item) : null
+      return parsed ? [parsed.target] : []
+    })
+  )
   const views: RequestView[] = []
   for (const request of requests) {
     const layer = layers.find((row) => Number(row.id) === Number(request.layer_proposal_id))
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
     for (const item of own) {
+      if (item.subject_kind === 'role_power') {
+        const parsed = parseRolePowerKey(item.subject_key)
+        if (!parsed) continue
+        const now = item.is_open
+          ? await rolePowerVersionOf(client, parsed.role, parsed.ability)
+          : null
+        list.push({
+          key: item.subject_key,
+          target: { level: 'global' },
+          subject: 'role_power',
+          featureTarget: null,
+          rolePower: parsed,
+          old: item.old_value,
+          next: item.new_value,
+          clears: false,
+          locked: false,
+          moved: now !== null && now.version !== item.base_version,
+        })
+        continue
+      }
       if (item.subject_kind === 'feature') {
         const parsed = targetOfRow(item)
         if (!parsed) continue
@@ -2532,7 +2628,7 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
           feature: parsed.target,
           featureTarget: featureTargetView(
             parsed.target,
-            await featureRefNameOf(client, parsed.target)
+            refNames.get(featureRefKey(parsed.target)) ?? null
           ),
           old: item.old_value,
           next: item.clears ? null : item.new_value,

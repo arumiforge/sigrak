@@ -69,7 +69,8 @@
     "self": "2FA Anda sendiri tidak bisa diatur ulang di sini. Minta admin lain.",
     "high_role": "Hanya Pemilik yang bisa mengatur ulang 2FA akun Pemilik dan Admin.",
     "not_enrolled": "Staf ini belum memasang 2FA.",
-    "required": "Verifikasi dua langkah wajib untuk peran Pemilik dan Admin."
+    "required": "Verifikasi dua langkah wajib untuk peran Pemilik dan Admin.",
+    "last_owner": "2FA Pemilik terakhir yang aktif dengan 2FA tidak bisa diatur ulang. Tambahkan Pemilik lain dulu."
   },
   "toasts": {
     "enabled": "Verifikasi dua langkah sudah aktif.",

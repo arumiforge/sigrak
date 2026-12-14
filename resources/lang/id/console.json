@@ -350,7 +350,10 @@
       "title": "Kembalikan ke matriks awal?",
       "body": "Ada {count} wewenang yang berbeda dari matriks awal SIGRAK. Semuanya akan dikembalikan ke nilai awal. Anda bisa memeriksa daftarnya di ringkasan sebelum perubahan berlaku.",
       "body_draft": "Perubahan yang belum Anda tinjau di halaman ini akan dibuang.",
-      "confirm": "Lanjut ke ringkasan"
+      "confirm": "Lanjut ke ringkasan",
+      "skipped": "{count} wewenang pada peran Anda sendiri dilewati. Hanya Pemilik yang bisa mengembalikannya.",
+      "only_own": "Wewenang yang berbeda hanya ada pada peran Anda sendiri. Hanya Pemilik yang bisa mengembalikannya.",
+      "nothing": "Tidak ada wewenang yang perlu dikembalikan. Wewenang yang masih menunggu persetujuan tidak ikut dikembalikan."
     }
   }
 }

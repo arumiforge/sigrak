@@ -19,6 +19,7 @@ import { importNotice } from '#configuration/packages'
 import { registry } from '#configuration/registry'
 import { featureRegistry } from '#configuration/features/registry'
 import { featureLabelOf, featureTargetView, isFeatureInput } from '#configuration/features/targets'
+import { isRolePowerInput, parseRolePowerKey } from '#configuration/role_powers'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
 import {
   hasSecret,
@@ -89,7 +90,7 @@ function isSecretKey(key: string) {
 
 function sealDraft(staff: StaffUser, inputs: AnyChangeInput[]): DraftInput[] {
   return inputs.map((input) => {
-    if (isFeatureInput(input)) return input
+    if (isFeatureInput(input) || isRolePowerInput(input)) return input
     if (input.clear || input.value === undefined || !isSecretKey(input.key)) return input
     const { value, ...rest } = input
     return { ...rest, sealed: secretValues.sealDraft(staff.id, value) }
@@ -101,7 +102,7 @@ function openDraft(staff: StaffUser, draft: Draft): AnyChangeInput[] | null {
   if (typeof draft.expiresAt !== 'number' || Date.now() > draft.expiresAt) return null
   const inputs: AnyChangeInput[] = []
   for (const { sealed, ...input } of draft.inputs) {
-    if (sealed === undefined || isFeatureInput(input)) {
+    if (sealed === undefined || isFeatureInput(input) || isRolePowerInput(input)) {
       inputs.push(input)
       continue
     }
@@ -165,8 +166,12 @@ const historyValidator = vine.compile(
   vine.object({
     key: vine.string().trim().maxLength(120).optional(),
     page: vine.number().withoutDecimals().min(1).max(10000).optional(),
-    /** `feature`: the switch versions (RS-74 part b), for staff with `features.view`. */
-    subject: vine.enum(['setting', 'feature'] as const).optional(),
+    /**
+     * `feature`: the switch versions (RS-74 part b), for staff with
+     * `features.view`; `role_power`: the Peran matrix's versions (D-578),
+     * for staff with `access.view`.
+     */
+    subject: vine.enum(['setting', 'feature', 'role_power'] as const).optional(),
   })
 )
 
@@ -240,7 +245,8 @@ export async function draftChange(
 /**
  * Who may act on a draft or a restore (RS-74 review): settings need the
  * settings power; a switch the features power; a public-site setting
- * (`site.*`, changed with `features.manage`, D-577) either. `look`
+ * (`site.*`, changed with `features.manage`, D-577) either; a role
+ * power (D-578) `access.manage` for every action. `look`
  * opens or drops the Ringkasan, `send` confirms it, `restore` turns a
  * version into a draft (the same power as "Pulihkan" on Riwayat versi).
  * Pemilik always. `summarize` and `propose` still check each target.
@@ -259,6 +265,14 @@ const FEATURE_POWER: Record<DraftAction, StaffAbility> = {
   restore: 'features.manage',
 }
 
+const ROLE_POWER_POWER: Record<DraftAction, StaffAbility> = {
+  look: 'access.manage',
+  send: 'access.manage',
+  restore: 'access.manage',
+}
+
+const POWER_SETS = [SETTING_POWER, FEATURE_POWER, ROLE_POWER_POWER]
+
 function isSiteKey(key: string) {
   return key.startsWith('site.')
 }
@@ -273,19 +287,22 @@ export function mayActOn(
   if (inputs.length === 0) return false
   const setting = staffCan(staff, SETTING_POWER[action])
   const feature = staffCan(staff, FEATURE_POWER[action])
+  const rolePower = staffCan(staff, ROLE_POWER_POWER[action])
   return inputs.every((input) =>
-    isFeatureInput(input) ? feature : isSiteKey(input.key) ? setting || feature : setting
+    isRolePowerInput(input)
+      ? rolePower
+      : isFeatureInput(input)
+        ? feature
+        : isSiteKey(input.key)
+          ? setting || feature
+          : setting
   )
 }
 
 /** The signed-in staff member when they hold any power that opens a draft; a 403 otherwise. */
 async function draftStaff(ctx: HttpContext, action: DraftAction) {
   const staff = await currentStaff(ctx)
-  if (
-    !hasRole(staff, 'owner') &&
-    !staffCan(staff, SETTING_POWER[action]) &&
-    !staffCan(staff, FEATURE_POWER[action])
-  ) {
+  if (!hasRole(staff, 'owner') && !POWER_SETS.some((set) => staffCan(staff, set[action]))) {
     throw new StaffForbiddenException()
   }
   return staff
@@ -304,17 +321,25 @@ function draftOf(ctx: HttpContext): Draft | null {
 function itemsOf(ctx: HttpContext, summary: Summary) {
   return summary.items.map((item) => ({
     key: item.key,
-    label: item.feature ? featureLabelOf(item.key, item.feature) : labelOf(item.key, item.target),
-    // A switch shows as on/off, a rollout as a number of percent (RS-74).
-    type: item.feature
-      ? item.feature.kind === 'rollout'
-        ? 'count'
-        : 'boolean'
-      : registry.get(item.key).type.kind,
+    label: item.rolePower
+      ? `${item.key} @ role_power`
+      : item.feature
+        ? featureLabelOf(item.key, item.feature)
+        : labelOf(item.key, item.target),
+    // A switch shows as on/off, a rollout as a number of percent (RS-74); a role power on/off.
+    type: item.rolePower
+      ? 'boolean'
+      : item.feature
+        ? item.feature.kind === 'rollout'
+          ? 'count'
+          : 'boolean'
+        : registry.get(item.key).type.kind,
     target: item.target,
     // Contract with the change list (RS-74 review): every item names its subject and switch target.
     subject: item.subject,
     featureTarget: item.featureTarget,
+    // A role power item's cell (RS-74 part c); null for other items.
+    rolePower: item.rolePower ?? null,
     current: shown(ctx, item.current),
     next: shown(ctx, item.next),
     source: item.source,
@@ -482,28 +507,49 @@ export default class SettingChangesController {
    * Riwayat versi: every applied version, newest first, optionally for
    * one key. `subject=feature` lists the switch versions (RS-74 part b,
    * `features.view`); each version then carries its switch target.
+   * `subject=role_power` lists the Peran matrix's versions (`access.view`,
+   * key `<role>:<ability>`); a `site.*` setting key opens with
+   * `features.view` as well as `settings.view` (D-578).
    */
   async history(ctx: HttpContext) {
     const { key, page, subject } = await ctx.request.validateUsing(historyValidator, {
       data: ctx.request.qs(),
     })
-    const feature = subject === 'feature'
-    const staff = await authorizeStaff(ctx, feature ? 'features.view' : 'settings.view')
+    const shownSubject = subject ?? 'setting'
+    const feature = shownSubject === 'feature'
+    const rolePower = shownSubject === 'role_power'
     // An unknown key is ignored, not echoed back.
-    const known = key && (feature ? featureRegistry.has(key) : registry.has(key)) ? key : null
-    const history = await consoleHistory(staff, {
-      key: known,
-      page,
-      subject: feature ? 'feature' : 'setting',
-    })
+    const known =
+      key &&
+      (feature
+        ? featureRegistry.has(key)
+        : rolePower
+          ? parseRolePowerKey(key) !== null
+          : registry.has(key))
+        ? key
+        : null
+    const staff = await currentStaff(ctx)
+    const powers: StaffAbility[] = feature
+      ? ['features.view']
+      : rolePower
+        ? ['access.view']
+        : known !== null && isSiteKey(known)
+          ? ['settings.view', 'features.view']
+          : ['settings.view']
+    if (!powers.some((power) => staffCan(staff, power))) throw new StaffForbiddenException()
+    const history = await consoleHistory(staff, { key: known, page, subject: shownSubject })
     const owner = hasRole(staff, 'owner')
     return ctx.inertia.render('console/setting_history', {
       versions: history.versions.map((version) => ({
         ...version,
-        label: version.feature
-          ? featureLabelOf(version.key, version.feature)
-          : labelOf(version.key, version.target),
-        subject: (version.feature ? 'feature' : 'setting') as 'setting' | 'feature',
+        label: version.rolePower
+          ? `${version.key} @ role_power`
+          : version.feature
+            ? featureLabelOf(version.key, version.feature)
+            : labelOf(version.key, version.target),
+        subject: (version.rolePower ? 'role_power' : version.feature ? 'feature' : 'setting') as
+          'setting' | 'feature' | 'role_power',
+        rolePower: version.rolePower ?? null,
         featureTarget: version.feature
           ? featureTargetView(
               version.feature,
@@ -518,14 +564,22 @@ export default class SettingChangesController {
       page: history.page,
       hasMore: history.hasMore,
       key: known,
-      subject: feature ? 'feature' : 'setting',
+      subject: shownSubject,
       can: {
         // As `#restore` accepts (`mayActOn` with `restore`): every version on the page is of one
         // subject; a page filtered to a `site.*` key takes either power.
         restore:
           owner ||
-          staffCan(staff, feature ? FEATURE_POWER.restore : SETTING_POWER.restore) ||
+          staffCan(
+            staff,
+            feature
+              ? FEATURE_POWER.restore
+              : rolePower
+                ? ROLE_POWER_POWER.restore
+                : SETTING_POWER.restore
+          ) ||
           (!feature &&
+            !rolePower &&
             known !== null &&
             isSiteKey(known) &&
             staffCan(staff, FEATURE_POWER.restore)),
@@ -570,11 +624,13 @@ export default class SettingChangesController {
     }
   }
 
-  /** Where a staff member without a draft goes: settings, or Sakelar fitur without the settings power. */
+  /**
+   * Where a staff member without a draft goes: settings, else Sakelar
+   * fitur, else Peran (only the Peran power).
+   */
   #home(staff: StaffUser) {
-    return hasRole(staff, 'owner') || staffCan(staff, 'settings.view')
-      ? '/pengaturan'
-      : '/sakelar-fitur'
+    if (hasRole(staff, 'owner') || staffCan(staff, 'settings.view')) return '/pengaturan'
+    return staffCan(staff, 'features.view') ? '/sakelar-fitur' : '/peran'
   }
 
   /** A draft older than its lifetime (two hours), or whose secret no longer opens: start again. */

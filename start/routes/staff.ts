@@ -61,6 +61,8 @@ router
 
     router.get('/log-aktivitas', [ActivityLogController, 'index']).as('activity_log.index')
     router.get('/peran', [AccessMatrixController, 'index']).as('access_matrix.index')
+    router.post('/peran', [AccessMatrixController, 'update']).as('access_matrix.update')
+    router.post('/peran/kembalikan', [AccessMatrixController, 'reset']).as('access_matrix.reset')
   })
   .domain(hosts.admin)
   .as('admin')

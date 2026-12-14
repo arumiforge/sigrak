@@ -450,17 +450,22 @@ test.group('Staff | Log aktivitas and Peran', (group) => {
     assert.equal(await statusOf(client, asSupport, '/log-aktivitas'), 403)
   })
 
-  test('Peran shows the matrix from code to every staff member', async ({ client, assert }) => {
+  test('Peran shows the matrix to every staff member', async ({ client, assert }) => {
     const sales = await createStaff(['sales', 'marketing'])
     const session = await signIn(client, 'admin', sales.email)
     const props = await propsOf(client, session, '/peran')
     assert.lengthOf(props.roles, 12)
     assert.deepEqual(props.ownRoles.sort(), ['marketing', 'sales'])
+    assert.deepEqual(props.can, { manage: false, owner: false })
+    assert.isTrue(props.roles.every((column: { editable: boolean }) => !column.editable))
     const team = props.groups.find((row: { group: string }) => row.group === 'team')
     const manageHigh = team.abilities.find(
       (row: { ability: string }) => row.ability === 'staff.manage_high'
     )
-    assert.deepEqual(manageHigh.roles, ['owner'])
+    const holders = Object.entries(manageHigh.cells as Record<string, { granted: boolean }>)
+      .filter(([, cell]) => cell.granted)
+      .map(([role]) => role)
+    assert.deepEqual(holders, ['owner'])
 
     // The menu follows the abilities.
     const home = await propsOf(client, session, '/')
