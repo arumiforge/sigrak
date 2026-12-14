@@ -2,7 +2,7 @@
 
 Structured SD/MI data from official documents in [`docs/sources/`](../../sources/README.md). The first eight were supplied by the owner in `docs/dokumen-resmi/` and moved unchanged under descriptive names (task P4-03, D-203); six more were downloaded in task P4-23 (2026-11-11) and four more were supplied by the owner in task P4-32 (2026-11-11), three more were downloaded from www.kemendikdasmen.go.id in task RS-55 (2026-12-08, SD/MI and SMP/MTs rows, D-520), and one more was supplied by the owner in RS-55 (2026-12-10); these fourteen carry a `source.verification` level (see below). `source.file` is the current path and `source.received_as` the original one. Each file covers only SD, MI, and Fase A–C (the RS-55 files also keep SMP/MTs and Fase D rows, D-520). It also keeps rules that apply to every level and so bind SD. PAUD, SMP, SMA, SMK, and Fase D–F parts are listed under `extraction.skipped`, with their pages.
 
-Every file is `status: draft` and `extraction.verified: false`. Tim Validasi SIGRAK checks the rows against the cited pages before anything is imported or quoted in the UI (D-113). Comparison with the final docs: [`docs/drafts/dokumen-resmi-sd-mi.md`](../../drafts/dokumen-resmi-sd-mi.md).
+Eighteen files are `status: active` with a top-level `review` block: Pemilik SIGRAK signed them off on 2026-12-14 after the D-447 pre-check (D-547). The five newer extracts stay `status: draft` until their flags are reviewed: `device-limits-se-mendikdasmen-18-2026.json`, `digital-ai-guideline-skb-2026.json`, `disaster-learning-se-mendikdasmen-1-2026.json`, `local-content-permendikdasmen-22-2026.json` and `curriculum-structure-smp-permendikdasmen-13-2025.json`. Every file keeps `extraction.verified: false`. Tim Validasi SIGRAK checks the rows against the cited pages before anything is imported or quoted in the UI (D-113). Comparison with the final docs: [`docs/drafts/dokumen-resmi-sd-mi.md`](../../drafts/dokumen-resmi-sd-mi.md).
 
 | File | Source | What it holds |
 |---|---|---|
@@ -36,7 +36,7 @@ Every file is `status: draft` and `extraction.verified: false`. Tim Validasi SIG
 
 ## Conventions
 
-- Top-level keys: `dataset`, `version_code`, `status`, `level`, `phases`, `note`, `source` (title, number, issuer, year, file, received_as, sha256, page count, page note), `extraction` (method, date, pages checked against images, skipped parts, conventions), content sections, `open_points`.
+- Top-level keys: `dataset`, `version_code`, `status`, `review` (reviewer, status, reviewed_on, notes; only on the 18 signed-off files, the 5 draft extracts have none yet), `level`, `phases`, `note`, `source` (title, number, issuer, year, file, received_as, sha256, page count, page note), `extraction` (method, date, pages checked against images, skipped parts, conventions), content sections, `open_points`.
 - Every content item has `pages` with **PDF page numbers**. `source.pages_note` gives the offset to printed page numbers.
 - Keys are English snake_case. Text values quote the Indonesian source as printed, with only light whitespace and hyphenation cleanup. Optional English `summary` fields are notes for developers, not source text.
 - JP and other figures are numbers. A value that was worked out rather than printed (for example JP per week) is marked as derived.
