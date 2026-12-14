@@ -29,9 +29,10 @@ export type Target =
 
 /**
  * What an item changes: a setting, a feature switch (D-576), a Peran
- * cell (D-578) or the scope of one staff member's role (D-580).
+ * cell (D-578), the scope of one staff member's role (D-580) or a UI
+ * text override (`text`, key the lang key, D-581).
  */
-export type ItemSubject = 'setting' | 'feature' | 'role_power' | 'staff_scope'
+export type ItemSubject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text'
 
 export type { RolePower } from '~/components/configuration/access_draft'
 export type { StaffScope } from '~/components/configuration/staff_scope_parts'
@@ -152,7 +153,8 @@ export function useSettingLabel() {
  * An item's name: a setting's `settings.<key>.label`, a switch's
  * `<key>.label` (the key is `features.<name>`, so `features.<name>.label`),
  * a role power's "Peran Admin: Kelola data sekolah" from `staff.roles.*`
- * and `staff.abilities.*`, a staff scope's "Cakupan Admin — Budi".
+ * and `staff.abilities.*`, a staff scope's "Cakupan Admin — Budi",
+ * a text override's lang key (its own name comes with RS-75 part b).
  */
 export function useItemLabel() {
   const t = useT()
@@ -165,6 +167,7 @@ export function useItemLabel() {
     staffScope?: StaffScope | null
   ) => {
     if (subject === 'feature') return t(`${key}.label`)
+    if (subject === 'text') return key
     if (subject === 'staff_scope') return staffScopeLabel(key, staffScope)
     if (subject === 'role_power') {
       const cell = rolePowerOf(key, rolePower)

@@ -1,3 +1,5 @@
+import type { ItemSubject } from '~/components/configuration/change_list'
+
 /**
  * The draft of a Sakelar fitur detail page (RS-74 part b, D-577): the
  * targets as the server sends them, the edits the person makes, and
@@ -166,11 +168,12 @@ export function changesOf(key: string, rows: readonly TargetRow[], draft: Draft)
 /**
  * Riwayat versi's URL for a key; a switch key carries `subject=feature`
  * (D-577), the Peran matrix's versions `subject=role_power` and staff
- * scopes `subject=staff_scope` (D-580), with or without a key.
+ * scopes `subject=staff_scope` (D-580), with or without a key. A text
+ * key (D-581) goes as a bare key until the page reads `subject=text`.
  */
 export function historyHref(
   key: string | null,
-  subject: 'setting' | 'feature' | 'role_power' | 'staff_scope' = 'setting',
+  subject: ItemSubject = 'setting',
   page = 1
 ) {
   const params = new URLSearchParams()
