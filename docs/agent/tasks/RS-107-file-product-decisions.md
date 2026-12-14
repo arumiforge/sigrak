@@ -6,7 +6,7 @@
 - **Owner:** rs/rs-107-file-product-decisions
 - **Agents and skills:** orchestrator; sigrak-session (D-540)
 - **Approver:** owner (D-541)
-- **Approving PR:** the RS-107 PR (D-544)
+- **Approving PR:** #175 (D-544)
 - **Depends on:** #160 merged
 - **Can run in parallel with:** RS-75
 - **Context budget:** small
