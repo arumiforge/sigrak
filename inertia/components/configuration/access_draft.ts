@@ -9,10 +9,18 @@
 /** Why a role column is read-only for this person (§13.3 safeguards). */
 export type LockReason = 'own' | 'owner' | null
 
+/** `RoleScopeRule` of app/staff/roles.ts: which limits a role's staff may carry. */
+export type RoleScope = {
+  area: 'none' | 'optional' | 'required'
+  schools: boolean
+  levels: boolean
+  fields: boolean
+}
+
 export type RoleColumn = {
   role: string
   scoped: boolean
-  scope?: unknown
+  scope?: RoleScope
   editable: boolean
   lockReason: LockReason
 }

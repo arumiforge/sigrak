@@ -28,7 +28,8 @@
       "pending_principal_note": "Perubahan baru berlaku setelah kepala sekolah menyetujuinya.",
       "apply_note": "Perubahan langsung berlaku."
     },
-    "confirm_title": "Simpan atau kirim"
+    "confirm_title": "Simpan atau kirim",
+    "role_power_items": "Wewenang peran"
   },
   "scope": {
     "global": "Semua sekolah",
@@ -325,5 +326,11 @@
       "spread_week": "Sebar mapel dalam seminggu",
       "no_split_break": "Jangan dipotong istirahat"
     }
+  },
+  "role_power": {
+    "label": "Peran {role}: {ability}",
+    "scope": "Semua staf dengan peran ini",
+    "granted": "Diberi",
+    "revoked": "Dicabut"
   }
 }

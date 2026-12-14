@@ -4,6 +4,7 @@ import {
   ChangeWarning,
   type FeatureTarget,
   type ItemSubject,
+  type RolePower,
   type SettingValue,
   type Target,
 } from '~/components/configuration/change_list'
@@ -61,6 +62,8 @@ type Item = {
   target: Target
   /** A switch item's target (Semua, Paket, Jenjang, Wilayah, Sekolah, Bertahap); null for a setting. */
   featureTarget: FeatureTarget | null
+  /** A role power item's cell; absent for other items. */
+  rolePower?: RolePower | null
   current: SettingValue
   next: SettingValue
   source: Source
@@ -147,7 +150,9 @@ export default function SettingChangeSummary({
           title={
             items.length > 0 && items.every((item) => item.subject === 'feature')
               ? t('configuration.summary.feature_items')
-              : t('configuration.summary.setting')
+              : items.length > 0 && items.every((item) => item.subject === 'role_power')
+                ? t('configuration.summary.role_power_items')
+                : t('configuration.summary.setting')
           }
         >
           <ul className="divide-y">
@@ -158,6 +163,7 @@ export default function SettingChangeSummary({
                 subject={item.subject}
                 target={item.target}
                 featureTarget={item.featureTarget}
+                rolePower={item.rolePower}
                 current={item.current}
                 next={item.next}
                 type={item.type}
@@ -165,8 +171,8 @@ export default function SettingChangeSummary({
                 locked={item.locked}
                 notes={
                   <>
-                    {/* A switch target holds its own value; where it came from says nothing more. */}
-                    {item.subject !== 'feature' && (
+                    {/* A switch target or a Peran cell holds its own value; its source says nothing more. */}
+                    {item.subject === 'setting' && (
                       <p>
                         {t('configuration.summary.source')}:{' '}
                         {t(`configuration.source.${sourceKey(item.source)}`)}

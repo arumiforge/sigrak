@@ -20,8 +20,19 @@ export type Target =
   | { level: 'province' | 'regency' | 'district'; regionId: number }
   | { level: 'school'; schoolId: number }
 
-/** What an item changes: a setting or a feature switch (RS-74, D-576). */
-export type ItemSubject = 'setting' | 'feature'
+/** What an item changes: a setting, a feature switch (D-576) or a Peran cell (D-578). */
+export type ItemSubject = 'setting' | 'feature' | 'role_power'
+
+/** A role power item's cell (`subject: 'role_power'`, key `<role>:<ability>`). */
+export type RolePower = { role: string; ability: string }
+
+/** The cell of a role power item: the sent `rolePower`, else parsed from `<role>:<ability>`. */
+export function rolePowerOf(key: string, rolePower?: RolePower | null): RolePower | null {
+  if (rolePower) return rolePower
+  const at = key.indexOf(':')
+  if (at <= 0 || at === key.length - 1) return null
+  return { role: key.slice(0, at), ability: key.slice(at + 1) }
+}
 
 /**
  * A switch item's target as the controllers send it: `ref` is the plan
@@ -78,6 +89,8 @@ export type ChangeRequest = {
     target: Target
     /** Set for a switch item (`subject: 'feature'`), else null. */
     featureTarget: FeatureTarget | null
+    /** Set for a role power item (`subject: 'role_power'`). */
+    rolePower?: RolePower | null
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -133,13 +146,25 @@ export function useSettingLabel() {
 
 /**
  * An item's name: a setting's `settings.<key>.label`, a switch's
- * `<key>.label` (the key is `features.<name>`, so `features.<name>.label`).
+ * `<key>.label` (the key is `features.<name>`, so `features.<name>.label`),
+ * a role power's "Peran Admin: Kelola data sekolah" from `staff.roles.*`
+ * and `staff.abilities.*`.
  */
 export function useItemLabel() {
   const t = useT()
   const settingLabel = useSettingLabel()
-  return (key: string, subject: ItemSubject = 'setting') =>
-    subject === 'feature' ? t(`${key}.label`) : settingLabel(key)
+  return (key: string, subject: ItemSubject = 'setting', rolePower?: RolePower | null) => {
+    if (subject === 'feature') return t(`${key}.label`)
+    if (subject === 'role_power') {
+      const cell = rolePowerOf(key, rolePower)
+      if (!cell) return key
+      return t('configuration.role_power.label', {
+        role: t(`staff.roles.${cell.role}`),
+        ability: t(`staff.abilities.${cell.ability}`),
+      })
+    }
+    return settingLabel(key)
+  }
 }
 
 /**
@@ -187,6 +212,7 @@ export function ChangeRow({
   subject = 'setting',
   target,
   featureTarget = null,
+  rolePower = null,
   current,
   next,
   type,
@@ -200,6 +226,8 @@ export function ChangeRow({
   subject?: ItemSubject
   target: Target
   featureTarget?: FeatureTarget | null
+  /** A role power item is named "Peran Admin: Kelola data sekolah" and reads Diberi or Dicabut. */
+  rolePower?: RolePower | null
   current: SettingValue
   next: SettingValue | null
   type?: string
@@ -214,9 +242,12 @@ export function ChangeRow({
   const formatByKind = useFormatValue()
   const rollout = featureTarget?.kind === 'rollout'
   const switchItem = subject === 'feature'
+  const powerItem = subject === 'role_power'
   // A switch target reads like the Sakelar fitur page: Aktif, Mati, Tidak diatur.
   const format = (value: SettingValue | null, kind?: string) =>
-    rollout && typeof value === 'number'
+    powerItem && typeof value === 'boolean'
+      ? t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
+      : rollout && typeof value === 'number'
       ? t('configuration.value.percent', { count: formatNumber(value) })
       : switchItem && (value === null || value === undefined)
         ? t('configuration.value.feature_unset')
@@ -231,10 +262,12 @@ export function ChangeRow({
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0" data-testid={`change-${settingKey}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="font-semibold break-words">{label(settingKey, subject)}</p>
+        <p className="font-semibold break-words">{label(settingKey, subject, rolePower)}</p>
         <p className="text-sm break-words text-muted-foreground" data-testid="change-target">
           <span className="sr-only">{t('configuration.summary.scope')}: </span>
-          {targetText(target, feature ? featureTarget : null)}
+          {powerItem
+            ? t('configuration.role_power.scope')
+            : targetText(target, feature ? featureTarget : null)}
         </p>
       </div>
       <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -381,6 +414,7 @@ export function RequestCard({
                   subject={item.subject}
                   target={item.target}
                   featureTarget={item.featureTarget}
+                  rolePower={item.rolePower}
                   current={item.old}
                   next={item.next}
                   clears={item.clears}
