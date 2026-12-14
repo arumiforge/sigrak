@@ -694,6 +694,39 @@ export class ExamSessionSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class FeatureTargetSchema extends BaseModel {
+  static $columns = ['changeRequestId', 'createdAt', 'featureKey', 'id', 'locked', 'percent', 'regionId', 'schoolId', 'state', 'targetKind', 'targetRef', 'updatedAt', 'updatedByStaffId', 'version'] as const
+  $columns = FeatureTargetSchema.$columns
+  @column()
+  declare changeRequestId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare featureKey: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare locked: boolean
+  @column()
+  declare percent: number | null
+  @column()
+  declare regionId: number | null
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare state: 'on' | 'off' | null
+  @column()
+  declare targetKind: string
+  @column()
+  declare targetRef: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedByStaffId: number | null
+  @column()
+  declare version: number
+}
+
 export class FocusItemObjectiveSchema extends BaseModel {
   static $columns = ['createdAt', 'focusItemId', 'learningObjectiveId'] as const
   $columns = FocusItemObjectiveSchema.$columns
