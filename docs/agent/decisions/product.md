@@ -732,9 +732,9 @@ Accepted · 2026-12-13 · RS-71 · owner's choice (interview), with D-314
 Pemilik and Admin edit what each staff role may do (D-314) and each staff member's scope: region (province, kabupaten, kecamatan) or a named school list, level, and field (subject group or religion). The D-314 safeguards apply; changes are logged.
 Reason: the owner wants roles to follow the team without a release (D-557).
 
-### D-339 — Eleven staff roles, all active
+### D-339 — Twelve staff roles, all active
 Accepted · 2026-11-09 · P4-17 · owner's choice (RQ2)
-Staff roles: Pemilik (`owner`), Admin (`admin`), Validator (`validator`), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), Teknis (`engineer`). All are available from the start. A person may hold several roles, each with its own scope (`staff_role_assignments` replaces `staff_users.role`). Prices move from admin to owner. Powers per role: `docs/drafts/internal-roles.md`. A validator never signs off their own work.
+Staff roles: Pemilik (`owner`), Admin (`admin`), Validator (`validator`), Penyusun Konten (`content`), Kurator Kurikulum (`curriculum`), Support (`support`), Pemasaran (`marketing`), Penjualan (`sales`), Koordinator Wilayah (`regional_lead`), Keuangan (`finance`), Teknis (`engineer`), and Peneliti (`researcher`, from D-439). All are available from the start. A person may hold several roles, each with its own scope (`staff_role_assignments` replaces `staff_users.role`). Prices move from admin to owner. Powers per role: `docs/drafts/internal-roles.md`. A validator never signs off their own work.
 Reason: more content, curated data, and a regional sales network need clear, limited powers.
 
 ### D-340 — Payments are confirmed by Keuangan or the owner
