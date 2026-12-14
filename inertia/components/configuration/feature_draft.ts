@@ -162,3 +162,37 @@ export function changesOf(key: string, rows: readonly TargetRow[], draft: Draft)
   }
   return changes
 }
+
+/** Riwayat versi's URL for a key; a switch key carries `subject=feature` (D-577). */
+export function historyHref(
+  key: string | null,
+  subject: 'setting' | 'feature' = 'setting',
+  page = 1
+) {
+  const params = new URLSearchParams()
+  if (key && subject === 'feature') params.set('subject', 'feature')
+  if (key) params.set('key', key)
+  if (page > 1) params.set('page', String(page))
+  const query = params.toString()
+  return query ? `/pengaturan/riwayat?${query}` : '/pengaturan/riwayat'
+}
+
+type PendingTarget = { featureTarget: { kind: TargetKind; ref?: string | null } }
+
+/** "Matikan darurat" waits only for an open usulan on the Global target, not on any other. */
+export function emergencyBlocked(pending: readonly PendingTarget[]) {
+  return pending.some((item) => item.featureTarget.kind === 'global')
+}
+
+/**
+ * Whether a target block can be edited: the person manages switches,
+ * no usulan is open for this feature, and their power reaches the kind
+ * (D-576), Global included.
+ */
+export function targetEditable(
+  kind: TargetKind,
+  can: { manage: boolean; allowedKinds: readonly TargetKind[] },
+  pendingOpen: boolean
+) {
+  return can.manage && !pendingOpen && can.allowedKinds.includes(kind)
+}

@@ -26,7 +26,7 @@ import {
 } from './entries.js'
 import { evaluateFeature, NO_SUBJECT, type Subject, type TargetRow } from './evaluate.js'
 import { featureRegistry } from './registry.js'
-import { featureEnvOf } from './service.js'
+import { featureEnvOf, featureStampOf, liveCountCache } from './service.js'
 import { PLAN_CODES, targetOfRow, type FeatureTargetView, type FeatureValue } from './targets.js'
 
 /**
@@ -48,6 +48,9 @@ import { PLAN_CODES, targetOfRow, type FeatureTargetView, type FeatureValue } fr
 const POWER_VIEW: StaffAbility = 'features.view'
 const POWER_MANAGE: StaffAbility = 'features.manage'
 const COUNT_BATCH = 1000
+/** The detail page's count is kept this long per stamp, so new schools show up too. */
+const COUNT_CACHE_MS = 5 * 60 * 1000
+const COUNT_CACHE_SIZE = 500
 const SEARCH_LIMIT = 20
 
 /** `features.help_requests` → `help-requests` (the URL's name, D-577). */
@@ -535,7 +538,7 @@ export async function featureDetail(staff: StaffUser, entry: FeatureEntry) {
     targets,
     pending,
     // The count now, within the viewer's area as `/hitung` answers it.
-    count: await liveCount(entry, data.all, countScopeOf(staff)),
+    count: await storedCount(entry, data.all, countScopeOf(staff)),
     options: {
       plans: [...PLAN_CODES],
       levels: [...SCHOOL_LEVELS],
@@ -803,6 +806,28 @@ export async function liveCount(
     }
     return { on, total }
   })
+}
+
+/**
+ * The detail page's count of the stored targets, kept per feature,
+ * `features` stamp and area (QA review): a page view does not scan every
+ * school again until a target changes or the entry is five minutes old.
+ * `/hitung` always counts afresh (limited per account).
+ */
+async function storedCount(
+  entry: FeatureEntry,
+  rows: readonly TargetRow[],
+  scope: SchoolScope | null
+) {
+  const stamp = await staffTransaction((client) => featureStampOf(client))
+  const cacheKey = JSON.stringify([entry.key, stamp, featureEnvOf(entry), scope])
+  const now = Date.now()
+  const hit = liveCountCache.get(cacheKey)
+  if (hit && now - hit.checkedAt < COUNT_CACHE_MS) return { ...hit.value }
+  const value = await liveCount(entry, rows, scope)
+  if (liveCountCache.size >= COUNT_CACHE_SIZE) liveCountCache.clear()
+  liveCountCache.set(cacheKey, { checkedAt: now, value })
+  return { ...value }
 }
 
 /**

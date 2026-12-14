@@ -31,6 +31,13 @@ const draftModule = (await import(
   initialDraft: (rows: Row[]) => Draft
   clampPercent: (value: number) => number
   changesOf: (key: string, rows: Row[], draft: Draft) => Record<string, unknown>[]
+  historyHref: (key: string | null, subject?: 'setting' | 'feature', page?: number) => string
+  emergencyBlocked: (pending: { featureTarget: { kind: Row['kind']; ref?: string | null } }[]) => boolean
+  targetEditable: (
+    kind: Row['kind'],
+    can: { manage: boolean; allowedKinds: Row['kind'][] },
+    pendingOpen: boolean
+  ) => boolean
 }
 const links = (await import(`../../inertia/${'components/marketing/site_links.ts'}`)) as {
   linkByKey: (key: string) => { key: string; ready: boolean } | undefined
@@ -133,6 +140,51 @@ test.group('Sakelar fitur | draft to changes', () => {
     assert.equal(draftModule.clampPercent(150), 100)
     assert.equal(draftModule.clampPercent(33.6), 34)
     assert.equal(draftModule.clampPercent(Number.NaN), 0)
+  })
+})
+
+test.group('Sakelar fitur | detail page rules', () => {
+  test('Riwayat versi links a switch with subject=feature', ({ assert }) => {
+    assert.equal(
+      draftModule.historyHref(KEY, 'feature'),
+      '/pengaturan/riwayat?subject=feature&key=features.help_requests'
+    )
+    assert.equal(
+      draftModule.historyHref(KEY, 'feature', 2),
+      '/pengaturan/riwayat?subject=feature&key=features.help_requests&page=2'
+    )
+    assert.equal(draftModule.historyHref('ai.enabled'), '/pengaturan/riwayat?key=ai.enabled')
+    assert.equal(draftModule.historyHref(null, 'feature', 3), '/pengaturan/riwayat?page=3')
+    assert.equal(draftModule.historyHref(null), '/pengaturan/riwayat')
+  })
+
+  test('Matikan darurat waits only for an open usulan on Global', ({ assert }) => {
+    assert.isFalse(draftModule.emergencyBlocked([]))
+    assert.isFalse(
+      draftModule.emergencyBlocked([
+        { featureTarget: { kind: 'school', ref: '2' } },
+        { featureTarget: { kind: 'rollout', ref: null } },
+      ])
+    )
+    assert.isTrue(
+      draftModule.emergencyBlocked([
+        { featureTarget: { kind: 'level', ref: 'sd' } },
+        { featureTarget: { kind: 'global', ref: null } },
+      ])
+    )
+  })
+
+  test('every block, Global included, needs the power for its kind', ({ assert }) => {
+    const levelOnly = { manage: true, allowedKinds: ['level'] as Row['kind'][] }
+    assert.isFalse(draftModule.targetEditable('global', levelOnly, false))
+    assert.isTrue(draftModule.targetEditable('level', levelOnly, false))
+    assert.isFalse(draftModule.targetEditable('level', levelOnly, true))
+    assert.isFalse(
+      draftModule.targetEditable('global', { manage: false, allowedKinds: ['global'] }, false)
+    )
+    assert.isTrue(
+      draftModule.targetEditable('global', { manage: true, allowedKinds: ['global'] }, false)
+    )
   })
 })
 

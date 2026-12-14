@@ -109,6 +109,20 @@ function group(rows: StoredTarget[]): Rows {
 
 const COLUMNS = ['feature_key', 'target_kind', 'target_ref', 'state', 'percent', 'locked']
 
+/**
+ * Live counts of the Sakelar fitur detail page (`console.ts`), per
+ * feature, `features` stamp and viewer area; emptied with the rest.
+ */
+export const liveCountCache = new Map<
+  string,
+  { checkedAt: number; value: { on: number; total: number } }
+>()
+
+/** The current `features` stamp (a target change moves it). */
+export async function featureStampOf(client: QueryClientContract) {
+  return stampOf(client)
+}
+
 async function stampOf(client: QueryClientContract) {
   const row = (await client
     .from('config_stamps')
@@ -380,5 +394,6 @@ export const features = {
     schools.clear()
     frames.clear()
     answers.clear()
+    liveCountCache.clear()
   },
 }

@@ -1,4 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react'
+import { useState } from 'react'
 import {
   useFormatValue,
   useFormatWhen,
@@ -14,6 +15,7 @@ import { EmptyState } from '~/components/patterns/empty_state'
 import { FormField, controlClass } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
 import { Button } from '~/components/ui/button'
+import { historyHref } from '~/components/configuration/feature_draft'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 
@@ -60,12 +62,8 @@ type Props = {
 
 const PATH = '/pengaturan/riwayat'
 
-function pageHref(page: number, key: string | null) {
-  const params = new URLSearchParams()
-  if (key) params.set('key', key)
-  if (page > 1) params.set('page', String(page))
-  const query = params.toString()
-  return query ? `${PATH}?${query}` : PATH
+function pageHref(page: number, key: string | null, subject?: ItemSubject) {
+  return historyHref(key, subject, page)
 }
 
 /**
@@ -102,6 +100,13 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   if (key && subject === 'feature') featureKeys.add(key)
   const subjectOfKey = (option: string): ItemSubject =>
     featureKeys.has(option) ? 'feature' : 'setting'
+  // The filter sends `subject=feature` with a switch key, so the server reads it as a switch.
+  const [selectedKey, setSelectedKey] = useState(key ?? '')
+  const [keyBase, setKeyBase] = useState(key)
+  if (keyBase !== key) {
+    setKeyBase(key)
+    setSelectedKey(key ?? '')
+  }
 
   function scope(version: Version) {
     if (version.subject === 'feature' && version.featureTarget) {
@@ -252,7 +257,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               <select
                 {...field}
                 name="key"
-                defaultValue={key ?? ''}
+                value={selectedKey}
+                onChange={(event) => setSelectedKey(event.target.value)}
                 className={controlClass}
                 data-testid="history-key"
               >
@@ -265,6 +271,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               </select>
             )}
           </FormField>
+          {selectedKey && subjectOfKey(selectedKey) === 'feature' && (
+            <input type="hidden" name="subject" value="feature" />
+          )}
           <Button type="submit">{t('configuration.history.filter_apply')}</Button>
         </Form>
       ) : null}
@@ -284,7 +293,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
         >
           {page > 1 ? (
             <Button asChild variant="outline">
-              <Link href={pageHref(page - 1, key)} data-testid="history-newer">
+              <Link href={pageHref(page - 1, key, subject)} data-testid="history-newer">
                 <Icon name="chevron-left" size={16} />
                 {t('configuration.history.newer')}
               </Link>
@@ -294,7 +303,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
           )}
           {hasMore && (
             <Button asChild variant="outline">
-              <Link href={pageHref(page + 1, key)} data-testid="history-more">
+              <Link href={pageHref(page + 1, key, subject)} data-testid="history-more">
                 {t('configuration.history.more')}
                 <Icon name="chevron-right" size={16} />
               </Link>

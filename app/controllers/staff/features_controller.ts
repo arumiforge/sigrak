@@ -27,6 +27,7 @@ import {
 } from '#configuration/features/console'
 import { TARGET_KINDS, type FeatureEntry } from '#configuration/features/entries'
 import { draftChange, refusalMessage } from '#controllers/staff/setting_changes_controller'
+import { SITE_LINK_KEYS, SITE_SHIPPED_KEYS } from '#configuration/registry/business'
 import { siteFlags, siteLinkRouteExists } from '#publishing/site'
 import { authorizeStaff } from '#staff/access'
 
@@ -287,7 +288,15 @@ export default class FeaturesController {
   async updateSite(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'features.manage')
     const { shipped, links } = await ctx.request.validateUsing(siteValidator)
-    const current = await siteFlags()
+    const stored = await siteFlags()
+    // Only the keys this release knows: a stored key a later release
+    // dropped must not make every save fail `invalid_value`.
+    const known = (flags: Record<string, boolean>, keys: readonly string[]) =>
+      Object.fromEntries(Object.entries(flags).filter(([key]) => keys.includes(key)))
+    const current = {
+      shipped: known(stored.shipped, SITE_SHIPPED_KEYS),
+      links: known(stored.links, SITE_LINK_KEYS),
+    }
     const inputs: ChangeInput[] = []
     const changed = (now: Record<string, boolean>, given: Record<string, boolean>) =>
       Object.entries(given).some(([key, value]) => now[key] !== value)

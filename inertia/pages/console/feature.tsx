@@ -6,7 +6,10 @@ import {
   changesOf,
   clampPercent,
   effectiveLock,
+  emergencyBlocked,
+  historyHref,
   initialDraft,
+  targetEditable,
   targetId,
   type Draft,
   type DraftEntry,
@@ -97,8 +100,7 @@ export default function FeatureSwitch({ feature, targets, pending, count, option
     [feature.key, targets, draft]
   )
   const pendingOpen = pending.length > 0
-  const editable = (kind: TargetKind) =>
-    can.manage && !pendingOpen && (kind === 'global' || can.allowedKinds.includes(kind))
+  const editable = (kind: TargetKind) => targetEditable(kind, can, pendingOpen)
 
   const kinds = TARGET_KINDS.filter((kind) => kind === 'global' || feature.targets.includes(kind))
   const [sending, setSending] = useState(false)
@@ -173,17 +175,17 @@ export default function FeatureSwitch({ feature, targets, pending, count, option
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
-              <Link href={`/pengaturan/riwayat?key=${encodeURIComponent(feature.key)}`}>
+              <Link href={historyHref(feature.key, 'feature')}>
                 {t('console.feature_switches.detail.history')}
               </Link>
             </Button>
-            {can.manage && (
+            {can.manage && can.allowedKinds.includes('global') && (
               <EmergencyOff
                 feature={feature}
                 label={label}
                 owner={can.owner}
                 twoFactor={can.twoFactor ?? true}
-                blocked={pendingOpen}
+                blocked={emergencyBlocked(pending)}
               />
             )}
           </div>

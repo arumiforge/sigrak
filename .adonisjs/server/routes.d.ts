@@ -9,47 +9,6 @@ export type ScannedRoutes = {
     'admin.region_changes.index': { paramsTuple?: []; params?: {} }
     'admin.region_changes.accept': { paramsTuple: [ParamValue]; params: {'review': ParamValue} }
     'admin.region_changes.reject': { paramsTuple: [ParamValue]; params: {'review': ParamValue} }
-    'admin.schools.index': { paramsTuple?: []; params?: {} }
-    'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.schools.invite': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.schools.resend': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
-    'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
-    'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.schools.beta': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.users.index': { paramsTuple?: []; params?: {} }
-    'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
-    'admin.users.beta': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
-    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
-    'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
-    'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
-    'admin.settings.show': { paramsTuple?: []; params?: {} }
-    'admin.settings.update': { paramsTuple?: []; params?: {} }
-    'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
-    'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
-    'admin.settings.early_access': { paramsTuple?: []; params?: {} }
-    'admin.settings.early_access_quota': { paramsTuple?: []; params?: {} }
-    'admin.settings.invitations_bypass': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.summary': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.confirm': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.cancel': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.restore_version': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
-    'admin.setting_changes.restore_request': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
-    'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
-    'admin.setting_packages.export': { paramsTuple?: []; params?: {} }
-    'admin.setting_packages.import': { paramsTuple?: []; params?: {} }
-    'admin.approvals.index': { paramsTuple?: []; params?: {} }
-    'admin.approvals.approve': { paramsTuple?: []; params?: {} }
-    'admin.approvals.reject': { paramsTuple?: []; params?: {} }
-    'admin.approvals.withdraw': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
-    'admin.console.features.index': { paramsTuple?: []; params?: {} }
-    'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
-    'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
-    'admin.console.features.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'admin.console.features.update': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'admin.console.features.count': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'admin.console.features.emergency': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'admin.console.site.update': { paramsTuple?: []; params?: {} }
     'admin.integrations.show': { paramsTuple?: []; params?: {} }
     'admin.integrations.mail': { paramsTuple?: []; params?: {} }
     'admin.integrations.mail_test': { paramsTuple?: []; params?: {} }
@@ -162,6 +121,47 @@ export type ScannedRoutes = {
     'admin.contact_messages.answer': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.contact_messages.reopen': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.contact_messages.destroy': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.schools.index': { paramsTuple?: []; params?: {} }
+    'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.invite': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.resend': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
+    'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
+    'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.beta': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.users.index': { paramsTuple?: []; params?: {} }
+    'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.users.beta': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
+    'admin.settings.show': { paramsTuple?: []; params?: {} }
+    'admin.settings.update': { paramsTuple?: []; params?: {} }
+    'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
+    'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
+    'admin.settings.early_access': { paramsTuple?: []; params?: {} }
+    'admin.settings.early_access_quota': { paramsTuple?: []; params?: {} }
+    'admin.settings.invitations_bypass': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.summary': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.confirm': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.cancel': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.restore_version': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
+    'admin.setting_changes.restore_request': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
+    'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
+    'admin.setting_packages.export': { paramsTuple?: []; params?: {} }
+    'admin.setting_packages.import': { paramsTuple?: []; params?: {} }
+    'admin.approvals.index': { paramsTuple?: []; params?: {} }
+    'admin.approvals.approve': { paramsTuple?: []; params?: {} }
+    'admin.approvals.reject': { paramsTuple?: []; params?: {} }
+    'admin.approvals.withdraw': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
+    'admin.console.features.index': { paramsTuple?: []; params?: {} }
+    'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
+    'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
+    'admin.console.features.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'admin.console.features.update': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'admin.console.features.count': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'admin.console.features.emergency': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'admin.console.site.update': { paramsTuple?: []; params?: {} }
     'admin.staff.index': { paramsTuple?: []; params?: {} }
     'admin.staff.store': { paramsTuple?: []; params?: {} }
     'admin.staff.scope_options': { paramsTuple?: []; params?: {} }
@@ -360,19 +360,6 @@ export type ScannedRoutes = {
     'admin.school_directory.index': { paramsTuple?: []; params?: {} }
     'admin.school_directory.show': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'admin.region_changes.index': { paramsTuple?: []; params?: {} }
-    'admin.schools.index': { paramsTuple?: []; params?: {} }
-    'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.users.index': { paramsTuple?: []; params?: {} }
-    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
-    'admin.settings.show': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.summary': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
-    'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
-    'admin.approvals.index': { paramsTuple?: []; params?: {} }
-    'admin.console.features.index': { paramsTuple?: []; params?: {} }
-    'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
-    'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
-    'admin.console.features.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
     'admin.integrations.show': { paramsTuple?: []; params?: {} }
     'admin.ai_models.index': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.index': { paramsTuple?: []; params?: {} }
@@ -411,6 +398,19 @@ export type ScannedRoutes = {
     'admin.legal.edit': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
     'admin.contact_messages.index': { paramsTuple?: []; params?: {} }
     'admin.contact_messages.show': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.schools.index': { paramsTuple?: []; params?: {} }
+    'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.users.index': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
+    'admin.settings.show': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.summary': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
+    'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
+    'admin.approvals.index': { paramsTuple?: []; params?: {} }
+    'admin.console.features.index': { paramsTuple?: []; params?: {} }
+    'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
+    'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
+    'admin.console.features.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
     'admin.staff.index': { paramsTuple?: []; params?: {} }
     'admin.staff.scope_options': { paramsTuple?: []; params?: {} }
     'admin.staff.show': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
@@ -509,19 +509,6 @@ export type ScannedRoutes = {
     'admin.school_directory.index': { paramsTuple?: []; params?: {} }
     'admin.school_directory.show': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'admin.region_changes.index': { paramsTuple?: []; params?: {} }
-    'admin.schools.index': { paramsTuple?: []; params?: {} }
-    'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.users.index': { paramsTuple?: []; params?: {} }
-    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
-    'admin.settings.show': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.summary': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
-    'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
-    'admin.approvals.index': { paramsTuple?: []; params?: {} }
-    'admin.console.features.index': { paramsTuple?: []; params?: {} }
-    'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
-    'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
-    'admin.console.features.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
     'admin.integrations.show': { paramsTuple?: []; params?: {} }
     'admin.ai_models.index': { paramsTuple?: []; params?: {} }
     'admin.area_proposals.index': { paramsTuple?: []; params?: {} }
@@ -560,6 +547,19 @@ export type ScannedRoutes = {
     'admin.legal.edit': { paramsTuple: [ParamValue]; params: {'document': ParamValue} }
     'admin.contact_messages.index': { paramsTuple?: []; params?: {} }
     'admin.contact_messages.show': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.schools.index': { paramsTuple?: []; params?: {} }
+    'admin.schools.show': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.users.index': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.index': { paramsTuple?: []; params?: {} }
+    'admin.settings.show': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.summary': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
+    'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
+    'admin.approvals.index': { paramsTuple?: []; params?: {} }
+    'admin.console.features.index': { paramsTuple?: []; params?: {} }
+    'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
+    'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
+    'admin.console.features.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
     'admin.staff.index': { paramsTuple?: []; params?: {} }
     'admin.staff.scope_options': { paramsTuple?: []; params?: {} }
     'admin.staff.show': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
@@ -657,34 +657,6 @@ export type ScannedRoutes = {
   POST: {
     'admin.region_changes.accept': { paramsTuple: [ParamValue]; params: {'review': ParamValue} }
     'admin.region_changes.reject': { paramsTuple: [ParamValue]; params: {'review': ParamValue} }
-    'admin.schools.invite': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.schools.resend': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
-    'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
-    'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.schools.beta': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
-    'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
-    'admin.users.beta': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
-    'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
-    'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
-    'admin.settings.update': { paramsTuple?: []; params?: {} }
-    'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
-    'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
-    'admin.settings.early_access': { paramsTuple?: []; params?: {} }
-    'admin.settings.early_access_quota': { paramsTuple?: []; params?: {} }
-    'admin.settings.invitations_bypass': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.confirm': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.cancel': { paramsTuple?: []; params?: {} }
-    'admin.setting_changes.restore_version': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
-    'admin.setting_changes.restore_request': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
-    'admin.setting_packages.export': { paramsTuple?: []; params?: {} }
-    'admin.setting_packages.import': { paramsTuple?: []; params?: {} }
-    'admin.approvals.approve': { paramsTuple?: []; params?: {} }
-    'admin.approvals.reject': { paramsTuple?: []; params?: {} }
-    'admin.approvals.withdraw': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
-    'admin.console.features.update': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'admin.console.features.count': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'admin.console.features.emergency': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'admin.console.site.update': { paramsTuple?: []; params?: {} }
     'admin.integrations.mail': { paramsTuple?: []; params?: {} }
     'admin.integrations.mail_test': { paramsTuple?: []; params?: {} }
     'admin.integrations.chatbot': { paramsTuple?: []; params?: {} }
@@ -759,6 +731,34 @@ export type ScannedRoutes = {
     'admin.contact_messages.answer': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.contact_messages.reopen': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
     'admin.contact_messages.destroy': { paramsTuple: [ParamValue]; params: {'message': ParamValue} }
+    'admin.schools.invite': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.resend': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
+    'admin.schools.cancel': { paramsTuple: [ParamValue,ParamValue]; params: {'school': ParamValue,'invitation': ParamValue} }
+    'admin.schools.trial': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.schools.beta': { paramsTuple: [ParamValue]; params: {'school': ParamValue} }
+    'admin.users.trial': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.users.beta': { paramsTuple: [ParamValue]; params: {'user': ParamValue} }
+    'admin.ip_allowlist.store': { paramsTuple?: []; params?: {} }
+    'admin.ip_allowlist.remove': { paramsTuple: [ParamValue]; params: {'entry': ParamValue} }
+    'admin.settings.update': { paramsTuple?: []; params?: {} }
+    'admin.settings.sign_in_limit': { paramsTuple?: []; params?: {} }
+    'admin.settings.extend_limit': { paramsTuple?: []; params?: {} }
+    'admin.settings.early_access': { paramsTuple?: []; params?: {} }
+    'admin.settings.early_access_quota': { paramsTuple?: []; params?: {} }
+    'admin.settings.invitations_bypass': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.confirm': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.cancel': { paramsTuple?: []; params?: {} }
+    'admin.setting_changes.restore_version': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
+    'admin.setting_changes.restore_request': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
+    'admin.setting_packages.export': { paramsTuple?: []; params?: {} }
+    'admin.setting_packages.import': { paramsTuple?: []; params?: {} }
+    'admin.approvals.approve': { paramsTuple?: []; params?: {} }
+    'admin.approvals.reject': { paramsTuple?: []; params?: {} }
+    'admin.approvals.withdraw': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
+    'admin.console.features.update': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'admin.console.features.count': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'admin.console.features.emergency': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'admin.console.site.update': { paramsTuple?: []; params?: {} }
     'admin.staff.store': { paramsTuple?: []; params?: {} }
     'admin.staff.grant': { paramsTuple: [ParamValue]; params: {'staff': ParamValue} }
     'admin.staff.scope': { paramsTuple: [ParamValue,ParamValue]; params: {'staff': ParamValue,'role': ParamValue} }
