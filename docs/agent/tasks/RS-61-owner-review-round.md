@@ -92,10 +92,10 @@ RS-61 is done. The owner merges part b first (#164, #169, #165, #170, then #163)
 Follow-ups from part c (not yet tasks):
 
 - `docs/final/data-model.md:134`, `docs/pdf/src/data-model.md:136` and `docs/drafts/spensada-mapping.md:34` still say "draft until Tim Validasi signs off"; reword to D-547 and rebuild the PDF.
-- Show the "Di luar CP" label and reason to teachers (content slice, P5-04).
+- Show the "Di luar CP" label and reason to teachers (content slice, P5-04); the app does not read `field_labels` yet, and the label must ship before a published SD version serves these topics.
 - SD CP low flag #3: build the phase label from phase and grades in the app.
 - KEG-06, KEG-09 and KEG-10 are cross-disciplinary without listed subjects: open point for Tim Validasi (RS-62).
-- The `subjects.json` hash row in `docs/data/curriculum/README.md` is stale; the test name at `tests/functional/calendar/import.spec.ts:70` still says "Tim Validasi sign-off".
+- The test name at `tests/functional/calendar/import.spec.ts:70` still says "Tim Validasi sign-off".
 - The 5 newer regulation extracts (RS-55) and the SMP extract (RS-46) stay `draft` until their flags are reviewed.
 
 ## Result
