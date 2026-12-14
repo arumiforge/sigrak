@@ -16,6 +16,7 @@ export type CopyRule =
   | 'ampersand'
   | 'stacked_marks'
   | 'emoji'
+  | 'hidden_characters'
   | 'double_braces'
   | 'unbalanced_braces'
   | 'placeholder_name'
@@ -54,6 +55,16 @@ export const messageKeyOf = (rule: CopyRule) => `${COPY_MESSAGE_PREFIX}.${rule}`
 const finding = (detail: string, params?: Record<string, string>): CopyFinding =>
   params ? { detail, params } : { detail }
 
+/**
+ * Characters a reader cannot see or that reorder what they see: control
+ * characters other than the newline (tabs, NUL, escapes), format
+ * characters such as zero-width spaces, joiners, soft hyphens and the
+ * right-to-left and isolate marks, line and paragraph separators, and
+ * lone surrogates (D-581). Emoji sequences use joiners too; they are
+ * refused by the emoji rule anyway.
+ */
+export const HIDDEN_CHARACTERS = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u
+
 /** Placeholder names are code, not copy. */
 export const cleanPlaceholders = (value: string) => value.replace(/\{\w+\}/g, '{}')
 
@@ -72,6 +83,11 @@ function plain(value: string): Array<CopyFinding & { rule: CopyRule }> {
   if (/(^|\s)&(\s|$)/.test(value)) add('ampersand', 'use "dan" instead of "&"')
   if (/!{2,}|\?{2,}/.test(value)) add('stacked_marks', 'stacked ! or ?')
   if (/\p{Extended_Pictographic}/u.test(value)) add('emoji', 'no emoji')
+  const hidden = value.match(HIDDEN_CHARACTERS)
+  if (hidden) {
+    const code = (hidden[0].codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')
+    add('hidden_characters', `hidden or control character U+${code}`, { code: `U+${code}` })
+  }
   if (value.includes('{{')) add('double_braces', 'use {name} placeholders')
   let depth = 0
   for (const character of value) {

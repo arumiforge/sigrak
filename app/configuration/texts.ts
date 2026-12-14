@@ -461,7 +461,14 @@ async function load(schoolId: number | null): Promise<Overrides> {
   }
 }
 
-/** Fills `{name}` placeholders as the browser does (`inertia/lib/i18n.ts`). */
+/**
+ * Fills `{name}` placeholders as the browser does (`inertia/lib/i18n.ts`).
+ *
+ * The result is untrusted plain text: an override is written by staff or
+ * a school and the values may come from users. Nothing here escapes it;
+ * a caller escapes it for its output format (HTML in mail, Typst markup
+ * in PDFs) and never treats it as markup. React escapes it on the pages.
+ */
 export function fillText(message: string, values?: Record<string, unknown>) {
   if (!values) return message
   return message.replace(/\{(\w+)\}/g, (match, name: string) =>
@@ -484,6 +491,10 @@ export const texts = {
    * merged messages the pages get: the override when one applies, else
    * the lang file through i18n. Overrides are filled like the browser
    * fills them (plain `{name}`).
+   *
+   * Its output is untrusted plain text (see `fillText`): the caller
+   * escapes it for its output format, e.g. HTML-escapes it in a mail
+   * template and escapes Typst markup in a PDF.
    */
   async translatorFor(schoolId: number | null, locale = TEXT_LOCALE) {
     const i18n = i18nManager.locale(locale)
@@ -492,6 +503,20 @@ export const texts = {
       const override = overrides.get(key)
       return override === undefined ? i18n.t(key, values) : fillText(override, values)
     }
+  },
+
+  /**
+   * A school's term for `key` (D-581): the school's active override,
+   * else the active Global one, else the term of the Profil Jenjang
+   * (`profileTerm`), else the lang file. Read where the school's rows
+   * are visible (see `withClient`). Plain text, like `translatorFor`.
+   */
+  async termFor(schoolId: number, key: string, profileTerm: string | null | undefined) {
+    const overrides = await load(schoolId)
+    const override = overrides.get(key)
+    if (override !== undefined) return override
+    if (typeof profileTerm === 'string' && profileTerm.trim() !== '') return profileTerm
+    return defaultTextOf(key) ?? ''
   },
 
   /** Forgets this process's cached overrides (after a change, and in tests). */

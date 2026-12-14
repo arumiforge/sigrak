@@ -79,7 +79,7 @@ function classInput(input: Awaited<ReturnType<typeof classValidator.validate>>) 
  */
 export default class ClassesController {
   async index(ctx: HttpContext) {
-    const { deps } = await operatorContext(ctx)
+    const { deps, membership } = await operatorContext(ctx)
     const wanted = ctx.request.qs().tahun as string | undefined
     if (wanted !== undefined && !UUID.test(wanted)) notFound()
 
@@ -156,7 +156,7 @@ export default class ClassesController {
         // The grades of the school's level for the grade select (D-618).
         grades: gradesOf(deps.school.level),
         teachers: options.map(({ publicId, name }) => ({ publicId, name })),
-        levelTerms: levelTermsOf(policy),
+        levelTerms: await levelTermsOf(policy, membership.schoolId),
       }
     })
 
@@ -183,7 +183,7 @@ export default class ClassesController {
   }
 
   async show(ctx: HttpContext) {
-    const { deps } = await operatorContext(ctx)
+    const { deps, membership } = await operatorContext(ctx)
 
     const props = await tenantTransaction(async () => {
       const schoolClass = await findClass(ctx)
@@ -245,7 +245,7 @@ export default class ClassesController {
         artBranchesByGrade: await artBranchesByGrade(deps, year.name),
         // The grades of the school's level for the grade select (D-618).
         grades: gradesOf(deps.school.level),
-        levelTerms: levelTermsOf(list.policy),
+        levelTerms: await levelTermsOf(list.policy, membership.schoolId),
       }
     })
 

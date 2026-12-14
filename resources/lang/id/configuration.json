@@ -374,6 +374,7 @@
     "ampersand": "Tulis “dan”, bukan tanda “&”.",
     "stacked_marks": "Pakai satu tanda seru atau tanda tanya saja.",
     "emoji": "Hapus emoji dari teks.",
+    "hidden_characters": "Hapus karakter tak terlihat atau karakter kendali ({code}) dari teks.",
     "double_braces": "Tulis tanda isian dengan satu pasang kurung kurawal.",
     "unbalanced_braces": "Kurung kurawal pada tanda isian belum berpasangan.",
     "placeholder_name": "Nama tanda isian hanya boleh berisi huruf, angka, dan garis bawah.",

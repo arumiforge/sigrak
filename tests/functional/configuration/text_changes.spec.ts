@@ -2,9 +2,11 @@ import { test } from '@japa/runner'
 import type { Group } from '@japa/runner/core'
 import { createHash } from 'node:crypto'
 import testUtils from '@adonisjs/core/services/test_utils'
+import i18nManager from '@adonisjs/i18n/services/main'
 import db from '@adonisjs/lucid/services/db'
 import {
   ChangeRefusedException,
+  applyScheduledChanges,
   decideAsOwner,
   decideAsPrincipal,
   propose,
@@ -109,6 +111,38 @@ async function writeRaw(key: string, value: string, schoolId: number | null, has
       updated_at: new Date(),
     })
 }
+
+async function requestRow(requestId: number) {
+  return db
+    .connection('owner')
+    .from('setting_change_requests')
+    .where('id', requestId)
+    .firstOrFail() as Promise<{ status: string; decision_note: string | null }>
+}
+
+/** The note a request closed by the flow carries (`configuration.failed_note.*`). */
+function failedNote(key: string) {
+  return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
+}
+
+async function openItems(requestId: number) {
+  return db
+    .connection('owner')
+    .from('setting_change_items')
+    .where({ change_request_id: requestId, is_open: true })
+}
+
+/** Replaces the text an item proposes, as if it now fails a copy rule. */
+async function setItemValue(requestId: number, value: string) {
+  await db
+    .connection('owner')
+    .from('setting_change_items')
+    .where('change_request_id', requestId)
+    .update({ new_value: JSON.stringify(value) })
+}
+
+const HOUR = 60 * 60 * 1000
+const inHours = (hours: number) => new Date(Date.now() + hours * HOUR)
 
 async function requestStatus(requestId: number) {
   const row = await db
@@ -498,5 +532,240 @@ test.group('Configuration | texts, applied', (group) => {
     const theirs = await inertiaPage(client, await signIn(client, 'app', other.user.email), '/akun')
     assert.equal(theirs.inertiaProps.messages[TERM], 'Wali kelas')
     assert.equal(theirs.inertiaProps.messages['nav.sign_out'], 'Keluar akun')
+  })
+})
+
+test.group('Configuration | texts, versions, schedule and failures', (group) => {
+  setup(group)
+
+  test('a moved version: changed_meanwhile at propose, stale at apply', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    await propose(staffOf(owner), [change(TEXT, GLOBAL, 'Masuk ke SIGRAK')], {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(await storedField('version', TEXT), 1)
+
+    // Drafted on version 0, proposed after version 1 was applied.
+    assert.equal(
+      await refusal(() =>
+        propose(staffOf(admin), [{ ...change(TEXT, GLOBAL, 'Masuk akun'), baseVersion: 0 }], {})
+      ),
+      'changed_meanwhile'
+    )
+
+    // Waiting on version 1; the text moves on before Pemilik decides.
+    const sent = await propose(
+      staffOf(admin),
+      [{ ...change(TEXT, GLOBAL, 'Masuk akun'), baseVersion: 1 }],
+      {}
+    )
+    assert.equal(sent.status, 'pending_owner')
+    await db
+      .connection('owner')
+      .from('text_overrides')
+      .where('lang_key', TEXT)
+      .whereNull('school_id')
+      .update({ value: 'Masuk lagi', version: 2 })
+    const [decided] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'stale')
+    assert.equal(await requestStatus(sent.requestId), 'stale')
+    assert.lengthOf(await openItems(sent.requestId), 0)
+    assert.equal(await storedField('value', TEXT), 'Masuk lagi')
+    assert.equal(await storedField('version', TEXT), 2)
+  })
+
+  test('Pemilik’s own change supersedes a text request waiting for Pemilik', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const school = await createSchool('SD Uji Gantikan')
+    const waiting = await propose(staffOf(admin), [change(TEXT, GLOBAL, 'Masuk akun')], {})
+    const term = await propose(staffOf(admin), [change(TERM, at(school), 'Wali kelas')], {})
+    const global = await propose(staffOf(admin), [change(TERM, GLOBAL, 'Wali kelas')], {})
+    assert.equal(waiting.status, 'pending_owner')
+
+    const own = await propose(staffOf(owner), [change(TEXT, GLOBAL, 'Masuk ke SIGRAK')], {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(own.status, 'applied')
+    const closed = await requestRow(waiting.requestId)
+    assert.equal(closed.status, 'superseded')
+    assert.equal(closed.decision_note, `#${own.requestId}`)
+    assert.lengthOf(await openItems(waiting.requestId), 0)
+    assert.equal(await storedField('value', TEXT), 'Masuk ke SIGRAK')
+
+    // Only the same key at the same target: the school's term and the Global term still wait.
+    assert.equal(await requestStatus(term.requestId), 'pending_owner')
+    assert.equal(await requestStatus(global.requestId), 'pending_owner')
+    const ownTerm = await propose(staffOf(owner), [change(TERM, at(school), 'Guru wali')], {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(await requestStatus(term.requestId), 'superseded')
+    const replaced = await requestRow(term.requestId)
+    assert.equal(replaced.decision_note, `#${ownTerm.requestId}`)
+    assert.equal(await requestStatus(global.requestId), 'pending_owner')
+  })
+
+  test('a scheduled text applies at its start on a right checked again', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    const school = await createSchool('SD Uji Jadwal Teks')
+    const elsewhere = await createSchool('SD Uji Jadwal Lain')
+    const principal = await createMember(school, 'principal')
+    const operator = await createMember(elsewhere, 'operator')
+    const leaving = await createMember(elsewhere, 'principal')
+
+    const global = await propose(staffOf(owner), [change(TEXT, GLOBAL, 'Masuk ke SIGRAK')], {
+      code: await freshOwnerCode(owner),
+      startsAt: inHours(1),
+    })
+    const own = await propose(
+      memberOf(school, principal.user.id, 'principal'),
+      [change(TERM, at(school), 'Wali kelas')],
+      { startsAt: inHours(1) }
+    )
+    const approved = await propose(
+      memberOf(elsewhere, operator.user.id, 'operator'),
+      [change(TERM, at(elsewhere), 'Guru wali')],
+      { startsAt: inHours(1) }
+    )
+    const decided = await decideAsPrincipal(
+      memberOf(elsewhere, leaving.user.id, 'principal'),
+      approved.requestId,
+      { approve: true }
+    )
+    assert.deepEqual(
+      [global.status, own.status, decided.status],
+      ['scheduled', 'scheduled', 'scheduled']
+    )
+    assert.notExists(await stored(TEXT))
+    assert.notExists(await stored(TERM, school.id))
+
+    // The approving principal leaves office before the start.
+    await db
+      .connection('owner')
+      .from('school_memberships')
+      .where('id', leaving.membership.id)
+      .update({ status: 'ended', ended_on: '2026-12-01' })
+    // Not due yet: nothing happens.
+    assert.deepEqual(await applyScheduledChanges(new Date()), [])
+
+    const results = await applyScheduledChanges(inHours(2))
+    assert.sameDeepMembers(results, [
+      { requestId: global.requestId, status: 'applied' },
+      { requestId: own.requestId, status: 'applied' },
+      { requestId: approved.requestId, status: 'failed' },
+    ])
+    assert.equal(await storedField('value', TEXT), 'Masuk ke SIGRAK')
+    assert.equal(await storedField('value', TERM, school.id), 'Wali kelas')
+    assert.equal(await applied(school.id, TERM), 'Wali kelas')
+    assert.notExists(await stored(TERM, elsewhere.id))
+    const failed = await requestRow(approved.requestId)
+    assert.equal(failed.decision_note, failedNote('approver_inactive'))
+    assert.lengthOf(await openItems(approved.requestId), 0)
+  })
+
+  test('a text that fails a copy rule at the decision: failed for Pemilik, refused for the principal', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const school = await createSchool('SD Uji Kaidah')
+    const operator = await createMember(school, 'operator')
+    const principal = await createMember(school, 'principal')
+
+    // Waiting for Pemilik; the text no longer passes the rules when it is decided.
+    const sent = await propose(staffOf(admin), [change(TEXT, GLOBAL, 'Masuk akun')], {})
+    await setItemValue(sent.requestId, 'Masuk siswa')
+    const [decided] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'failed')
+    const closed = await requestRow(sent.requestId)
+    assert.equal(closed.status, 'failed')
+    assert.equal(closed.decision_note, failedNote('copy_check'))
+    assert.lengthOf(await openItems(sent.requestId), 0)
+    assert.notExists(await stored(TEXT))
+
+    // Waiting for the principal: the approval is refused with the rule, the request still waits.
+    const asked = await propose(
+      memberOf(school, operator.user.id, 'operator'),
+      [change(TERM, at(school), 'Wali kelas')],
+      {}
+    )
+    assert.equal(asked.status, 'pending_principal')
+    await setItemValue(asked.requestId, 'Wali siswa')
+    const error = await refused(() =>
+      decideAsPrincipal(memberOf(school, principal.user.id, 'principal'), asked.requestId, {
+        approve: true,
+      })
+    )
+    assert.equal(error?.reason, 'copy_check')
+    assert.deepEqual(
+      error?.problems?.map((problem) => [problem.rule, problem.params]),
+      [['banned_word', { word: 'siswa' }]]
+    )
+    assert.equal(await requestStatus(asked.requestId), 'pending_principal')
+    assert.lengthOf(await openItems(asked.requestId), 1)
+    assert.notExists(await stored(TERM, school.id))
+  })
+
+  test('a text with hidden or control characters is refused on propose', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    for (const value of ['Guru\u200Bkelas', 'Guru \u202Ekelas', 'Guru\tkelas', 'Guru\u0000kelas']) {
+      const error = await refused(() => summarize(staffOf(owner), [change(TERM, GLOBAL, value)]))
+      assert.equal(error?.reason, 'copy_check', JSON.stringify(value))
+      assert.include(
+        (error?.problems ?? []).map((problem) => problem.rule),
+        'hidden_characters',
+        JSON.stringify(value)
+      )
+    }
+    // A newline stays (line ends are unified first).
+    const sent = await propose(
+      staffOf(owner),
+      [change(THROTTLE, GLOBAL, 'Tunggu sebentar.\r\nCoba lagi dalam {minutes} menit.')],
+      {
+        code: await freshOwnerCode(owner),
+      }
+    )
+    assert.equal(sent.status, 'applied')
+    assert.equal(
+      await storedField('value', THROTTLE),
+      'Tunggu sebentar.\nCoba lagi dalam {minutes} menit.'
+    )
+  })
+
+  test('a read error keeps the last loaded overrides without an error', async ({ assert }) => {
+    const school = await createSchool('SD Uji Gangguan')
+    await writeRaw(TERM, 'Wali kelas', null, TERM_DEFAULT)
+    await writeRaw(TERM, 'Guru wali', school.id, TERM_DEFAULT)
+    assert.equal(await applied(null, TERM), 'Wali kelas')
+    assert.equal(await applied(school.id, TERM), 'Guru wali')
+
+    const target = db as unknown as { connection: typeof db.connection }
+    const connection = target.connection
+    target.connection = () => {
+      throw new Error('connection lost')
+    }
+    try {
+      texts.expire()
+      assert.equal(await applied(null, TERM), 'Wali kelas')
+      assert.equal(await applied(school.id, TERM), 'Guru wali')
+      const translate = await texts.translatorFor(school.id)
+      assert.equal(translate(TERM), 'Guru wali')
+      // Nothing loaded yet: the lang file, still without an error.
+      texts.clearCache()
+      const none = await texts.overridesFor(school.id)
+      assert.equal(none.size, 0)
+      assert.equal((await texts.translatorFor(null))(TERM), TERM_DEFAULT)
+    } finally {
+      target.connection = connection
+    }
+    texts.expire()
+    assert.equal(await applied(school.id, TERM), 'Guru wali')
   })
 })

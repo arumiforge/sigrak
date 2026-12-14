@@ -1,4 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
+import { TERM_PREFIX, texts } from '#configuration/texts'
 import { SubjectsForGrade, type GradeSubject } from '../curriculum/subjects_for_grade.js'
 import type { PolicyProfile, ResolveInput } from '../curriculum/policy/policy_profile_resolver.js'
 import { PolicyProfileResolver } from '../curriculum/policy/policy_profile_resolver.js'
@@ -75,7 +76,19 @@ export class ClassSubjects {
   }
 }
 
-/** The level term as the R1-02 helper takes it (D-383). */
-export function levelTermsOf(policy: PolicyProfile) {
-  return { homeroomTeacherTerm: policy.profile.data.homeroom_teacher_term }
+/**
+ * The level term as the R1-02 helper takes it (D-383), with the school's
+ * term override applied (D-581): the school's own, else the Global one,
+ * else the Profil Jenjang term, else the lang file. Only active overrides
+ * apply. Called inside the school's tenant transaction (or with none
+ * open), where its override rows are visible.
+ */
+export async function levelTermsOf(policy: PolicyProfile, schoolId: number) {
+  return {
+    homeroomTeacherTerm: await texts.termFor(
+      schoolId,
+      `${TERM_PREFIX}homeroom_teacher.${policy.level}`,
+      policy.profile.data.homeroom_teacher_term
+    ),
+  }
 }

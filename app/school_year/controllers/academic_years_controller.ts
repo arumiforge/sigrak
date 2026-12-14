@@ -108,11 +108,12 @@ export default class AcademicYearsController {
         copyByDefault: defaults['school_year.copy_classes_default'] === true,
         // Intake and final grade of the school's level for the copy hints (D-618).
         copyGrades: grades,
-        levelTerms: levelTermsOf(
+        levelTerms: await levelTermsOf(
           await deps.classSubjects.policy(
             deps.school,
             current?.name ?? yearName(suggestion.startsOn)
-          )
+          ),
+          membership.schoolId
         ),
       }
     })

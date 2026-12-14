@@ -26,6 +26,7 @@ const RULES: Record<CopyRule, true> = {
   ampersand: true,
   stacked_marks: true,
   emoji: true,
+  hidden_characters: true,
   double_braces: true,
   unbalanced_braces: true,
   placeholder_name: true,
@@ -55,6 +56,7 @@ const PLAIN_SAMPLES: [CopyRule, string][] = [
   ['ampersand', 'Guru & staf'],
   ['stacked_marks', 'Berhasil!!'],
   ['emoji', 'Berhasil 🎉'],
+  ['hidden_characters', 'Guru\u200Bkelas'],
   ['double_braces', 'Halo {{name}}'],
   ['unbalanced_braces', 'Halo {name'],
   ['placeholder_name', 'Halo {nama lengkap}'],
@@ -74,6 +76,39 @@ test.group('Copy checks | shared checker', () => {
       assert.include(found, rule, value)
     }
     assert.deepEqual(plainProblems('Guru kelas {name}'), [])
+  })
+
+  test('control, invisible and right-to-left characters are refused; a newline is not', ({
+    assert,
+  }) => {
+    const samples: [string, string][] = [
+      ['Guru\tkelas', 'U+0009'],
+      ['Guru kelas\u0000', 'U+0000'],
+      ['Guru \u001B[31mkelas', 'U+001B'],
+      ['Guru kelas\u007F', 'U+007F'],
+      ['Guru \u0085kelas', 'U+0085'],
+      ['Guru\u200Bkelas', 'U+200B'],
+      ['Guru\u200Dkelas', 'U+200D'],
+      ['Guru\u00ADkelas', 'U+00AD'],
+      ['Guru\uFEFFkelas', 'U+FEFF'],
+      ['Guru kelas \u202Esalak', 'U+202E'],
+      ['Guru \u2066kelas\u2069', 'U+2066'],
+      ['Guru kelas\u200F', 'U+200F'],
+      ['Guru kelas\u061C', 'U+061C'],
+      ['Guru\u2028kelas', 'U+2028'],
+      ['Guru kelas\uD800', 'U+D800'],
+    ]
+    for (const [value, code] of samples) {
+      const hidden = plainProblems(value).filter((problem) => problem.rule === 'hidden_characters')
+      assert.deepEqual(
+        hidden.map((problem) => [problem.messageKey, problem.params]),
+        [[`${COPY_MESSAGE_PREFIX}.hidden_characters`, { code }]],
+        JSON.stringify(value)
+      )
+    }
+    assert.deepEqual(plainProblems('Guru kelas\nWali kelas'), [])
+    // A no-break space is a visible space, not a hidden character.
+    assert.deepEqual(plainProblems('Rp\u00A01.000'), [])
   })
 
   test('a plain text passes every rule', ({ assert }) => {
