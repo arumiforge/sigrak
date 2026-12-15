@@ -33,11 +33,23 @@ legal = {'doc': lb['doc'], 'title': lb['title'], 'signed': lb['signed'], 'addres
 
 st = copy.deepcopy(s['screen_time'])
 st['principle_3s'] = st.pop('principle_3s')
+lim6 = [l for l in st['limits'] if l.get('age_from') == 6]
+assert len(lim6) == 1 and lim6[0]['hours_per_day_max'] == 3 and lim6[0]['hours_printed'] == '2-3 jam'
+lim6[0].update({'hours_per_day_min': 2, 'hours_per_day_max': 3, 'hours_printed': '2-3 jam', 'app_flags_above_hours': 3,
+                'decision': 'D-664: the printed range 2-3 hours is stored (min 2, max 3); the app flags more than 3 hours.'})
+i6 = st['limits'].index(lim6[0])
+st['limits'][i6] = {k: lim6[0][k] for k in ('age', 'age_from', 'hours_per_day_min', 'hours_per_day_max', 'hours_printed', 'app_flags_above_hours', 'decision')}
 
 mon = copy.deepcopy(s['monitoring'])
 eng = {'sudah_terbiasa': 'habituated', 'belum_terbiasa': 'not_yet_habituated'}
 for c in mon['recap']['categories']:
     c['key'] = eng[c['key']]
+mon['recap_rule_setting'] = {
+    'chosen_by': 'school',
+    'options': {'guides_two_categories': 'monitoring.recap (2 categories, sudah terbiasa at minimal 2/3 of the days of the month)',
+                'rchk_three_categories': 'class_journal_recap.categories (3 categories, >=21 / 11-20 / <=10 days)'},
+    'default': 'guides_two_categories',
+    'decision': 'D-661 (RS-69 interview)'}
 
 forms = copy.deepcopy(s['forms'])
 forms['journal_common']['time_fields'] = {fkey2sig[k]: v for k, v in forms['journal_common']['time_fields'].items()}
@@ -95,7 +107,9 @@ out = {
   'converted_on': '2026-12-15',
   'decisions': {
    'D-549': 'Fondasi set kebiasaan-anak-hebat taken as a SIGRAK draft; habits are keyed to habits_7kaih in cocurricular-themes.json (no second habit list).',
-   'D-547': 'Data drafts go to the owner for review; Tim Validasi SIGRAK later.'
+   'D-547': 'Data drafts go to the owner for review; Tim Validasi SIGRAK later.',
+   'D-661': 'RS-69 interview: both recap rules stay; the school chooses one in its settings; the default is the guides\' 2-category rule.',
+   'D-664': 'Screen time for age 6 and over is stored as the printed range 2-3 hours (min 2, max 3); the app flags above 3.'
   },
   'conventions': [
    'Keys are English snake_case; values are Indonesian as printed in the official documents (printing errors kept, see errata).',
@@ -103,7 +117,8 @@ out = {
    'label follows the guides and SEB; label_recap is the wording of the teacher monthly form and RCHK (Taat Beribadah, Aktif Bermasyarakat). The UI label stays the habits_7kaih label (D-207: Tidur Cepat).',
    "Document codes seb, paud, sd, smp, sma (SMA/SMK), slb, ortu (Orang Tua/Wali) are Fondasi's document keys, kept unchanged; pages are PDF pages.",
    'Recap categories carry English keys added by SIGRAK (habituated, fairly_habituated, not_yet_habituated); labels are as printed. No other codes are added.',
-   'Two recap rules exist and are both kept: the guides (2 categories, minimal 2/3 of the days of the month) and the RCHK workbook (3 categories, fixed day thresholds). Which one the app uses is an open owner question.',
+   'Two recap rules exist and are both kept: the guides (2 categories, minimal 2/3 of the days of the month) and the RCHK workbook (3 categories, fixed day thresholds). Both stay; the school chooses one in its settings, default the guides\' 2-category rule (monitoring.recap_rule_setting, D-661 (RS-69 interview)).',
+   'Screen time for age 6 and over keeps the printed range 2-3 hours as hours_per_day_min 2 and hours_per_day_max 3; the app flags more than 3 hours (D-664). The printed text is unchanged.',
    'Templates are examples; schools may adapt them and move them to online forms (monitoring.templates_are_examples).'
   ],
   'renamed_from_fondasi': {

@@ -39,7 +39,8 @@
   "converted_on": "2026-12-15",
   "decisions": {
    "D-549": "Fondasi klasifikasi-arsip is taken as a SIGRAK draft, first for the letter number of the K4 SK pembagian tugas.",
-   "D-547": "Data drafts go to the owner review (later Tim Validasi SIGRAK in the console Validator)."
+   "D-547": "Data drafts go to the owner review (later Tim Validasi SIGRAK in the console Validator).",
+   "D-662": "The K4 SK pembagian tugas mengajar in Kemendagri schools uses 400.3.5.1 by default; the school may change it in its settings. Madrasah: PP.00.4 (MI), PP.00.5 (MTs)."
   },
   "conventions": [
    "Codes, labels, levels, parents, child counts, pages and errata are copied unchanged from the Fondasi files: official codes only, labels as printed (spelling errors included, see errata).",
@@ -94,9 +95,11 @@
  "school_suggestions": {
   "status": "sigrak_proposal",
   "sk_task_assignment": {
-   "kemendagri": "800.1.11.1",
+   "kemendagri": "400.3.5.1",
    "kemenag_mi": "PP.00.4",
-   "kemenag_mts": "PP.00.5"
+   "kemenag_mts": "PP.00.5",
+   "school_may_change": true,
+   "note": "Defaults per D-662: Kemendagri schools use 400.3.5.1, the school may change it in its settings (for example when a regency Perbup sets another code); madrasah keep PP.00.4 (MI) and PP.00.5 (MTs)."
   },
   "items": [
    {
@@ -109,8 +112,8 @@
      "SD",
      "SMP"
     ],
-    "school_use": "Surat keputusan pembagian tugas guru dan tenaga kependidikan (K4), surat tugas",
-    "label_support": "Label \"Surat Perintah Dinas/Surat Tugas\" under 800.1.11 Administrasi Pegawai: assigning duties to staff. Proposed code for the K4 SK pembagian tugas."
+    "school_use": "Surat perintah dinas dan surat tugas pegawai",
+    "label_support": "Label \"Surat Perintah Dinas/Surat Tugas\" under 800.1.11 Administrasi Pegawai: assigning duties to staff. An ordinary code here; not the default for the K4 SK pembagian tugas (D-662)."
    },
    {
     "scheme": "kemendagri",
@@ -122,8 +125,8 @@
      "SD",
      "SMP"
     ],
-    "school_use": "Kurikulum sekolah dan bahan ajar SD/SMP",
-    "label_support": "Label \"Kurikulum, bahan ajar\" under 400.3.5 Pendidikan Dasar dan Menengah Pertama. Alternative for the SK pembagian tugas mengajar if the school files it with curriculum documents."
+    "school_use": "Surat keputusan pembagian tugas mengajar (K4), kurikulum sekolah, dan bahan ajar SD/SMP",
+    "label_support": "Label \"Kurikulum, bahan ajar\" under 400.3.5 Pendidikan Dasar dan Menengah Pertama. Default code for the K4 SK pembagian tugas mengajar in Kemendagri schools; the school may change it in its settings, for example when a regency Perbup sets another code (D-662)."
    },
    {
     "scheme": "kemendagri",

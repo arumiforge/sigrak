@@ -12,8 +12,8 @@ idx = {('kemendagri', c['code']): (s['key'], c) for s in kd['sections'] for c in
 idx.update({('kemenag', c['code']): (None, c) for c in kg['codes']})
 LEV = {'kemendagri': ['SD', 'SMP'], 'kemenag': ['MI', 'MTs']}
 S = [  # scheme, code, levels, school_use (id), label_support (en)
- ('kemendagri','800.1.11.1',None,'Surat keputusan pembagian tugas guru dan tenaga kependidikan (K4), surat tugas','Label "Surat Perintah Dinas/Surat Tugas" under 800.1.11 Administrasi Pegawai: assigning duties to staff. Proposed code for the K4 SK pembagian tugas.'),
- ('kemendagri','400.3.5.1',None,'Kurikulum sekolah dan bahan ajar SD/SMP','Label "Kurikulum, bahan ajar" under 400.3.5 Pendidikan Dasar dan Menengah Pertama. Alternative for the SK pembagian tugas mengajar if the school files it with curriculum documents.'),
+ ('kemendagri','800.1.11.1',None,'Surat perintah dinas dan surat tugas pegawai','Label "Surat Perintah Dinas/Surat Tugas" under 800.1.11 Administrasi Pegawai: assigning duties to staff. An ordinary code here; not the default for the K4 SK pembagian tugas (D-662).'),
+ ('kemendagri','400.3.5.1',None,'Surat keputusan pembagian tugas mengajar (K4), kurikulum sekolah, dan bahan ajar SD/SMP','Label "Kurikulum, bahan ajar" under 400.3.5 Pendidikan Dasar dan Menengah Pertama. Default code for the K4 SK pembagian tugas mengajar in Kemendagri schools; the school may change it in its settings, for example when a regency Perbup sets another code (D-662).'),
  ('kemendagri','400.3.5.4',None,'Lomba dan penghargaan peserta didik','Label "Lomba, penghargaan, penganugerahan" under 400.3.5.'),
  ('kemendagri','400.3.5.5',None,'Bantuan Operasional Satuan Pendidikan (BOS/BOSP)','Label "Bantuan operasional sekolah (BOS)" under 400.3.5.'),
  ('kemendagri','400.3.5.6',None,'Bantuan untuk peserta didik dari keluarga miskin','Label "Bantuan Siswa Miskin" under 400.3.5.'),
@@ -72,6 +72,7 @@ doc = {
   'decisions': {
    'D-549': "Fondasi klasifikasi-arsip is taken as a SIGRAK draft, first for the letter number of the K4 SK pembagian tugas.",
    'D-547': 'Data drafts go to the owner review (later Tim Validasi SIGRAK in the console Validator).',
+   'D-662': 'The K4 SK pembagian tugas mengajar in Kemendagri schools uses 400.3.5.1 by default; the school may change it in its settings. Madrasah: PP.00.4 (MI), PP.00.5 (MTs).',
   },
   'conventions': [
    'Codes, labels, levels, parents, child counts, pages and errata are copied unchanged from the Fondasi files: official codes only, labels as printed (spelling errors included, see errata).',
@@ -95,7 +96,9 @@ doc = {
  'scheme_use': {k: man['schemes'][k] for k in ('kemendagri', 'kemenag', 'kemendikdasmen', 'private_schools')},
  'school_suggestions': {
   'status': 'sigrak_proposal',
-  'sk_task_assignment': {'kemendagri': '800.1.11.1', 'kemenag_mi': 'PP.00.4', 'kemenag_mts': 'PP.00.5'},
+  'sk_task_assignment': {'kemendagri': '400.3.5.1', 'kemenag_mi': 'PP.00.4', 'kemenag_mts': 'PP.00.5',
+                         'school_may_change': True,
+                         'note': 'Defaults per D-662: Kemendagri schools use 400.3.5.1, the school may change it in its settings (for example when a regency Perbup sets another code); madrasah keep PP.00.4 (MI) and PP.00.5 (MTs).'},
   'items': sug,
  },
  'schemes': {'kemendagri': kd, 'kemenag': kg},
