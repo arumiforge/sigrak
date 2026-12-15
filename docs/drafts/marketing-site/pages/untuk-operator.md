@@ -2,7 +2,7 @@
 
 - **Audience:** operator sekolah (school admin staff), usually on a laptop.
 - **Goal:** show that the start of the school year is four clear steps and that daily school data has one owner; lead to contact by WhatsApp or the contact form (the operator account comes with Sigrak Sekolah).
-- **Claim limits:** Dapodik sync and Buku Induk are _not_ v1 (D-161); this page mentions them only in the "Segera hadir" line. The 14-working-day reminder for transfers is v1 (D-304).
+- **Claim limits:** Buku Induk, file-based Dapodik sync and KGB and kepangkatan history are a v1 add-on (D-158, D-654), built in R5 right after RS-91; §4 goes live when that slice ships (ship check in the README). Homeroom teachers read their own pupils' pages without NIK; SIGRAK's own layout. The 14-working-day reminder for transfers is v1 (D-304).
 
 ## Share preview
 
@@ -38,9 +38,12 @@ Layout: numbered steps, each with a short mock screen.
 - Kalender — "Satu kalender sekolah. Guru dan kepala sekolah boleh mengusulkan perubahan, Anda yang menetapkan, dan Sigrak menunjukkan pengaruhnya pada jadwal sebelum disimpan."
 - Inventaris sekolah — "Daftar barang sekolah per ruang. Guru melihat bagian kelasnya sendiri."
 
-## 4. Segera hadir
+## 4. Buku Induk dan sinkron data Dapodik (`#buku-induk`)
 
-- Body: "Buku Induk dan sinkron data Dapodik sedang kami siapkan. Kabarnya akan ada di halaman Apa yang baru."
+- H2: "Data Dapodik masuk tanpa diketik ulang"
+- Body: "Unggah berkas ekspor Dapodik. Sigrak memeriksa setiap baris dan menunjukkan apa yang berubah. Anda menyimpannya dengan satu tombol."
+- Body 2: "Dari data itu Sigrak menyusun buku induk murid serta riwayat kenaikan gaji berkala dan kepangkatan guru. Wali kelas bisa membaca buku induk murid kelasnya sendiri, tanpa NIK."
+- Tag: "Fitur tambahan" → `/harga#fitur-tambahan`
 
 ## 5. Penutup
 
