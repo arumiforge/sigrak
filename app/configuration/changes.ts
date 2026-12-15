@@ -1095,12 +1095,13 @@ async function summaryItem(
   const envRaw = readEnvOf(entry)
   const mine = rows.find(own)
   // A value set where none is stored fixes it at this level, even when it
-  // equals the inherited one (RS-83, D-589): only the own row is compared.
+  // equals the inherited one (RS-83, D-589); at global, with no parent to
+  // inherit from, setting the default unlocked changes nothing.
   const unchanged = input.clear
     ? !mine
     : mine
       ? sameValue(mine.value, input.value) && mine.locked === Boolean(input.locked)
-      : false
+      : input.target.level === 'global' && !input.locked && sameValue(before.value, input.value)
   const secret = hasSecret(entry.type)
   return {
     key: entry.key,
