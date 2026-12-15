@@ -1,6 +1,6 @@
 {
   "title": "Templat",
-  "intro": "Ubah isi email dan pesan WhatsApp yang dikirim SIGRAK. Isian seperti nama dan tautan diisi sendiri saat pesan dikirim. Templat baru dicek dengan aturan EYD V, lalu lewat ringkasan perubahan seperti pengaturan lain.",
+  "intro": "Ubah isi email, pesan WhatsApp, dan bagian cetak dokumen yang dipakai SIGRAK. Isian seperti nama dan tautan diisi sendiri saat pesan dikirim atau dokumen dicetak. Templat baru dicek dengan aturan EYD V, lalu lewat ringkasan perubahan seperti pengaturan lain.",
   "read_only_note": "Anda bisa melihat semua templat, tetapi belum bisa mengubahnya. Untuk mengubah templat, minta wewenang “Ubah templat pesan” kepada pemilik.",
   "kinds": {
     "label": "Jenis templat",
@@ -140,7 +140,9 @@
     "footnotes": "Catatan penutup",
     "text": "Teks pesan",
     "other": "Bagian lain",
-    "numbered": "{name} {number}"
+    "numbered": "{name} {number}",
+    "place_date": "Baris tempat dan tanggal",
+    "acknowledgement": "Keterangan pengesahan"
   },
   "item": {
     "label": "Templat: {name}",
@@ -160,5 +162,140 @@
     "no_change": "Templatnya sudah sama dengan di server ini.",
     "no_right": "Anda tidak berhak mengubah templat. Minta pemilik mengimpor paket ini.",
     "already_open": "Sudah ada usulan untuk templat ini yang masih menunggu."
+  },
+  "documents": {
+    "eyebrow": "Templat dokumen",
+    "list_label": "Daftar bagian cetak dokumen",
+    "list_note": "Bagian ini dipakai semua dokumen PDF dari SIGRAK dan hanya punya versi Nasional. Kop dan penanda tangan diatur setiap sekolah di Pengaturan sekolah.",
+    "empty": "Belum ada bagian cetak dokumen.",
+    "national_note": "Bagian ini hanya punya versi Nasional dan dipakai di dokumen semua sekolah. Kop dan penanda tangan diatur setiap sekolah di Pengaturan sekolah.",
+    "footer_text": "Baris kaki halaman",
+    "footer_hint": "Dicetak di bawah setiap halaman dokumen.",
+    "place_date": "Baris tempat dan tanggal",
+    "place_date_hint": "Dicetak di atas nama penanda tangan, misalnya “Kudus, 15 Desember 2026”.",
+    "acknowledgement": "Keterangan pengesahan",
+    "acknowledgement_hint": "Dicetak di atas jabatan kepala sekolah, misalnya “Mengetahui,”.",
+    "preview": {
+      "title": "Pratinjau halaman contoh",
+      "hint": "Halaman contoh dibuat di server dengan isi templat ini. Isinya teks contoh, tanpa data murid.",
+      "label": "Halaman contoh dokumen",
+      "alt": "Halaman contoh dokumen dengan kop, isi contoh, blok tanda tangan, dan kaki halaman",
+      "idle": "Pratinjau halaman contoh tampil di sini.",
+      "updating": "Memperbarui",
+      "loading": "Membuat halaman contoh…",
+      "needs_fix": "Perbaiki isinya dulu agar halaman contoh bisa dibuat.",
+      "failed": "Halaman contoh belum bisa dibuat. Coba lagi sebentar lagi.",
+      "retry": "Coba lagi"
+    }
+  },
+  "school_print": {
+    "title": "Pengaturan sekolah",
+    "intro": "Atur kop dan penanda tangan yang dicetak di setiap dokumen sekolah Anda.",
+    "needs_principal": "Perubahan ini perlu disetujui kepala sekolah.",
+    "read_only": "Anda bisa melihat kop dan penanda tangan, tetapi tidak bisa mengubahnya.",
+    "pending": "Menunggu persetujuan",
+    "pending_note": "Ada usulan perubahan yang sedang menunggu persetujuan kepala sekolah. Bagian ini bisa diubah lagi setelah usulannya disetujui, ditolak, atau ditarik.",
+    "pending_link": "Lihat usulan di tab Pengaturan",
+    "pending_note_principal": "Ada usulan perubahan dari operator yang menunggu keputusan Anda.",
+    "pending_link_principal": "Buka Persetujuan",
+    "review": "Lanjut ke ringkasan",
+    "reset": "Kembalikan ke bawaan",
+    "uploading": "Mengunggah {percent}%",
+    "version": "versi {version}",
+    "updated_at": "diubah {when}",
+    "tabs": {
+      "label": "Bagian Pengaturan sekolah",
+      "settings": "Pengaturan",
+      "print": "Kop dan tanda tangan"
+    },
+    "preview": {
+      "title": "Pratinjau",
+      "intro": "Lihat halaman contoh dengan kop dan penanda tangan ini sebelum menyimpan.",
+      "idle": "Pilih Lihat pratinjau untuk membuat halaman contoh.",
+      "run": "Lihat pratinjau",
+      "refresh": "Perbarui pratinjau",
+      "drafts_note": "Pratinjau memakai gambar kop dan penanda tangan yang sedang Anda ubah. Halaman contoh tidak memuat data murid dan tidak disimpan."
+    },
+    "print": {
+      "paper": "Kertas {value}",
+      "font": "Huruf {value}",
+      "papers": {
+        "a4": "A4",
+        "f4": "F4 (215 × 330 mm)"
+      },
+      "fonts": {
+        "arial": "Arial",
+        "times_new_roman": "Times New Roman"
+      },
+      "change": "Ubah kertas dan huruf di tab Pengaturan"
+    },
+    "letterhead": {
+      "title": "Kop",
+      "intro": "Gambar kop dicetak di halaman pertama setiap dokumen, paling tinggi 4 cm.",
+      "current": "Kop yang dipakai sekarang",
+      "current_alt": "Kop sekolah yang dipakai sekarang",
+      "size": "{width} × {height} piksel",
+      "none": "Belum ada kop. Dokumen dicetak tanpa kop.",
+      "rules_title": "Syarat gambar kop",
+      "rules": {
+        "type": "Berkas PNG atau JPG.",
+        "width": "Lebar paling sedikit {min} piksel.",
+        "ratio": "Lebar {min} sampai {max} kali tingginya, misalnya {example} piksel.",
+        "size": "Ukuran berkas paling besar {max}."
+      },
+      "file_label": "Gambar kop baru",
+      "file_hint": "Pilih berkas atau tarik berkas ke kotak ini. Gambar dicek dulu sebelum dikirim.",
+      "reading": "Membaca gambar…",
+      "chosen": "Gambar yang dipilih",
+      "chosen_alt": "Gambar kop baru yang Anda pilih",
+      "clear": "Batal pilih",
+      "reset_hint": "Kop dihapus dari dokumen berikutnya. Dokumen yang sudah dibuat tetap memakai kop lamanya. Perubahan ini juga lewat ringkasan perubahan.",
+      "problems": {
+        "type": "Berkas ini bukan gambar PNG atau JPG. Simpan kop sebagai PNG atau JPG, lalu pilih lagi.",
+        "too_big": "Berkas terlalu besar. Paling besar {max}. Kecilkan ukuran berkasnya, lalu pilih lagi.",
+        "unreadable": "Gambar ini tidak bisa dibaca. Simpan ulang sebagai PNG atau JPG, lalu pilih lagi.",
+        "too_narrow": "Gambar terlalu kecil: lebarnya {width} piksel. Pakai gambar dengan lebar paling sedikit {min} piksel.",
+        "ratio": "Bentuk gambar belum pas: lebarnya {ratio} dari tingginya. Lebar harus {min} sampai {max} kali tingginya. Potong bagian kosong di atas atau di bawah kop."
+      }
+    },
+    "signers": {
+      "title": "Penanda tangan",
+      "intro": "Jabatan dan nama yang dicetak di bawah dokumen. Dokumen ditandatangani dengan tangan setelah dicetak, jadi SIGRAK tidak menyimpan gambar tanda tangan.",
+      "none": "Belum ada penanda tangan.",
+      "row": "Penanda tangan {number}",
+      "principal": "Kepala sekolah",
+      "remove": "Hapus penanda tangan {number}",
+      "add": "Tambah penanda tangan",
+      "max": "Paling banyak {max} penanda tangan. Yang pertama selalu kepala sekolah.",
+      "title_label": "Jabatan",
+      "title_hint_principal": "Bawaan: {title}. Satu baris.",
+      "title_hint": "Misalnya Wali Kelas atau Bendahara. Satu baris.",
+      "name_label": "Nama lengkap",
+      "name_hint": "Tulis dengan gelar seperti di dokumen resmi.",
+      "nip_label": "NIP",
+      "nip_hint": "18 angka. Kosongkan kalau tidak ada.",
+      "optional": "opsional",
+      "unchanged": "Penanda tangan masih sama dengan yang dipakai sekarang.",
+      "problems_count": "Ada {count} isian yang perlu diperbaiki.",
+      "reset_hint": "Daftar penanda tangan sekolah dihapus dari dokumen berikutnya. Perubahan ini juga lewat ringkasan perubahan.",
+      "problems": {
+        "empty": "Bagian ini wajib diisi.",
+        "multiline": "Tulis dalam satu baris.",
+        "too_long": "Terlalu panjang. Paling banyak {max} karakter.",
+        "too_short": "Nama terlalu pendek. Tulis paling sedikit 2 huruf.",
+        "nip": "NIP harus 18 angka. Kosongkan kalau tidak ada."
+      }
+    },
+    "diff": {
+      "signer": "Penanda tangan {number}",
+      "nip": "NIP {nip}",
+      "none": "Belum ada",
+      "removed": "Dihapus",
+      "current": "Penanda tangan sekarang",
+      "signers_cleared": "Tanpa penanda tangan sekolah",
+      "no_letterhead": "Tanpa kop",
+      "old_alt": "Kop lama",
+      "next_alt": "Kop baru"
+    }
   }
 }

@@ -7,6 +7,8 @@ import {
   useStaffScopeValues,
   type StaffScope,
 } from '~/components/configuration/staff_scope_parts'
+import { isSchoolTemplateKey } from '~/components/configuration/print_draft'
+import { SchoolTemplateDiff } from '~/components/configuration/print_parts'
 import { isTermKey } from '~/components/configuration/term_draft'
 import { TemplateBodyDiff, useTemplateItemWords } from '~/components/configuration/template_parts'
 import { useTermLabel } from '~/components/configuration/term_parts'
@@ -34,8 +36,9 @@ export type Target =
 /**
  * What an item changes: a setting, a feature switch (D-576), a Peran
  * cell (D-578), the scope of one staff member's role (D-580), a UI
- * text override (`text`, key the lang key, D-581) or a message template
- * (`template`, key the template key, D-585).
+ * text override (`text`, key the lang key, D-581) or a template
+ * (`template`, key the template key: a message, D-585, a print frame part
+ * or a school's letterhead and signers, D-586).
  */
 export type ItemSubject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
 
@@ -340,7 +343,16 @@ export function ChangeRow({
               : targetText(target, feature ? featureTarget : null)}
         </p>
       </div>
-      {subject === 'template' ? (
+      {subject === 'template' && isSchoolTemplateKey(settingKey) ? (
+        <SchoolTemplateDiff
+          templateKey={settingKey}
+          old={current}
+          next={next}
+          clears={clears}
+          oldLabel={t('configuration.summary.current')}
+          nextLabel={t('configuration.summary.next')}
+        />
+      ) : subject === 'template' ? (
         <TemplateBodyDiff
           old={current}
           next={next}

@@ -34,6 +34,8 @@ type Item = {
   subject: ItemSubject
   /** A switch item's target; null for a setting. */
   featureTarget: FeatureTarget | null
+  /** A school template item's name as a lang key (letterhead or signers, D-586). */
+  templateName?: string | null
   /** Absent for a text item. */
   type?: SettingTypeView
   current: SettingValue
@@ -62,18 +64,21 @@ function SummaryRow({ item }: { item: Item }) {
   const t = useT()
   const format = useFormatSettingValue(item.key)
   const textItem = item.subject === 'text'
+  const templateItem = item.subject === 'template'
   return (
     <ChangeRow
       settingKey={item.key}
       subject={item.subject}
       target={SCHOOL_TARGET}
       featureTarget={item.featureTarget}
+      templateName={item.templateName}
       current={item.current}
       next={item.next}
       clears={item.clears}
       locked={false}
       // A text item formats itself: an empty side reads "Teks bawaan", a reset "Kembali ke teks bawaan".
-      formatValue={textItem ? undefined : (value) => format(value, item.type)}
+      // A template item shows its own diff (letterhead images, signer rows).
+      formatValue={textItem || templateItem ? undefined : (value) => format(value, item.type)}
       notes={
         <>
           {item.source && (
