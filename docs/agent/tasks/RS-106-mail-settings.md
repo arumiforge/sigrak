@@ -35,6 +35,8 @@ Gaps:
 - `app/configuration/registry/integrations.ts` (+ `types.ts`/`packages.ts` only if a flag is needed), tests in `tests/functional/`
 - `deploy/stack.env.example`, `deploy/compose.yaml`, `.env.example` comment if needed
 - `docs/server/panduan-sigrak-1.md`, `server-setup-flow.md`, `pemulihan-darurat.md` (Indonesian, D-419)
+- `deploy/server/sigrak-setup.sh`: its closing hint no longer asks for SMTP in `stack.env`
+- `start/env.ts`: the mail vars as an exported `mailEnvSchema` for the test
 
 ## Done when
 
