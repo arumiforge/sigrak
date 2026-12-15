@@ -2855,11 +2855,17 @@ async function applyRequest(
         clear: item.clears,
         locked: item.locked,
       }) !== null
-    // A school's change under a lock set above while it waited (§4.3).
+    // A change under a lock set above while it waited (§4.3): a school's,
+    // or a staff set below Nasional (RS-83), as summarize and propose refuse.
     const locked =
       !fault &&
-      request.origin === 'school' &&
-      (await isLockedAbove(client, entry, targetOf(item), { clear: item.clears }))
+      (request.origin === 'school'
+        ? await isLockedAbove(client, entry, targetOf(item), { clear: item.clears })
+        : await isLockedAboveTarget(client, entry, {
+            key: item.subject_key,
+            target: targetOf(item),
+            clear: item.clears,
+          }))
     if (fault || locked) {
       await closeRequest(client, requestId, 'failed', locked ? failedNote('locked_above') : null)
       return 'failed'

@@ -6,6 +6,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { ApiClient } from '@japa/api-client'
 import {
   ChangeRefusedException,
+  decideAsOwner,
   propose,
   summarize,
   type ChangeInput,
@@ -16,7 +17,7 @@ import { hasSecret, type SettingEntry } from '#configuration/types'
 import type StaffUser from '#models/staff_user'
 import { loadStaffAccess } from '#staff/access'
 import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
-import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
+import { createSchool, createStaff, currentCode, testRegions, visit } from '#tests/helpers'
 import { editorForm, setGlobalSetting } from '#tests/settings'
 import { settingsDraftValidator } from '#validators/accounts'
 
@@ -533,6 +534,57 @@ test.group('Settings editor | the draft (RS-83)', (group) => {
     const [clearItem] = await draftItems(client, cleared.session)
     assert.include(clearItem, { key: TIME.key, clears: true })
     assert.deepEqual(clearItem.target, { level: 'school', schoolId: school.id })
+  })
+
+  test('a lock set above while a staff change waits fails it on apply; a clear still applies', async ({
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const target = { level: 'regency', regionId: regency.id } as const
+    await setLayerSetting(TIME.key, { level: 'regency', region_id: regency.id }, '09:00')
+    const sent = await propose({ kind: 'staff', staff: admin }, [
+      { key: TIME.key, target, value: '10:00', fixHere: true },
+    ])
+    assert.equal(sent.status, 'pending_owner')
+    await setGlobalSetting(TIME.key, '08:00')
+    await db
+      .connection('owner')
+      .from('setting_values')
+      .where({ key: TIME.key, level: 'global' })
+      .update({ locked: true })
+    settings.clearCache()
+
+    const [decided] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: currentCode(owner),
+    })
+    assert.equal(decided.status, 'failed')
+    const row = await db
+      .connection('owner')
+      .from('setting_values')
+      .where({ key: TIME.key, level: 'regency', region_id: regency.id })
+      .firstOrFail()
+    assert.equal(row.value, '09:00', 'the value under the lock is not written')
+
+    // A clear of the inert value under the same lock still applies.
+    const clear = await propose({ kind: 'staff', staff: admin }, [
+      { key: TIME.key, target, clear: true },
+    ])
+    // The next step's code: one code counts once.
+    const [applied] = await decideAsOwner(owner, [clear.requestId], {
+      approve: true,
+      code: currentCode(owner, 1),
+    })
+    assert.equal(applied.status, 'applied')
+    assert.notExists(
+      await db
+        .connection('owner')
+        .from('setting_values')
+        .where({ key: TIME.key, level: 'regency', region_id: regency.id })
+        .first()
+    )
   })
 
   test('the change flow refuses a staff set under a lock above, not a clear', async ({
