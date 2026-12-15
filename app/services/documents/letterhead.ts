@@ -10,7 +10,7 @@ import {
 } from '#configuration/templates/documents'
 import { templateProblem, type TemplateProblem } from '#configuration/templates/body'
 import { deleteFile, listFiles, putNamedFile, readFileBytes } from '#services/storage/storage'
-import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
+import { staffTransaction } from '#tenancy/tenant_transaction'
 
 /**
  * A school's letterhead image (RS-76 part b, D-031, D-586): the checks
@@ -18,7 +18,7 @@ import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction
  * image header, never the file name or the browser's type), the store
  * under the storage purpose `letterhead` (private disk, named by the
  * file's sha256 when the school proposes it), the read for the frame
- * and the image route, and the weekly prune of files nothing names.
+ * and the image route, and the daily prune of files nothing names.
  *
  * A stored letterhead carries no metadata (camera, place, editor,
  * comments): the image is stripped to the chunks or segments it needs
@@ -89,8 +89,11 @@ export function inspectImage(contents: Uint8Array): ImageFacts {
   return facts
 }
 
-/** PNG chunks a letterhead keeps: the image and its colour, nothing else (no tEXt, eXIf, tIME). */
-const PNG_KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP'])
+/**
+ * PNG chunks a letterhead keeps: the image and its colour, nothing else
+ * (no tEXt, eXIf, tIME, and no iCCP: an ICC profile goes like JPEG APP2).
+ */
+const PNG_KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB'])
 
 /** The PNG with only the kept chunks, up to IEND; null when its chunks do not add up. */
 function stripPng(bytes: Buffer): Buffer | null {
@@ -269,16 +272,18 @@ const extensionOf = (mime: LetterheadMime) => (mime === 'image/png' ? 'png' : 'j
 
 /**
  * Stores a checked letterhead for a school, stripped of its metadata,
- * and returns the body's file (hash and size of the stored bytes) and
- * whether this store created the key (false: the same image was there
- * already, so another draft, request or version may name it). The
- * caller checked it first (`checkLetterhead` with no problems).
+ * and returns the body's file (hash and size of the stored bytes). The
+ * same image stored again lands on the same key (written afresh, so the
+ * prune counts its day from then). A replaced draft never deletes a
+ * file, since another member's draft may name it; the daily prune
+ * removes what nothing names (D-586). The caller checked it first
+ * (`checkLetterhead` with no problems).
  */
-export async function storeLetterheadUpload(
+export async function storeLetterhead(
   schoolId: number,
   original: Uint8Array,
   facts: ImageFacts
-): Promise<{ file: LetterheadFile; created: boolean }> {
+): Promise<LetterheadFile> {
   if (!facts.mime || !facts.width || !facts.height) throw new Error('Unchecked letterhead')
   const contents = stripImageMetadata(original, facts.mime)
   if (!contents) throw new Error('Unchecked letterhead')
@@ -289,26 +294,13 @@ export async function storeLetterheadUpload(
     contentType: facts.mime,
   })
   return {
-    file: {
-      path: stored.key,
-      sha256,
-      mime: facts.mime,
-      width: facts.width,
-      height: facts.height,
-      bytes: contents.byteLength,
-    },
-    created: !stored.existed,
+    path: stored.key,
+    sha256,
+    mime: facts.mime,
+    width: facts.width,
+    height: facts.height,
+    bytes: contents.byteLength,
   }
-}
-
-/** Stores a checked letterhead (see `storeLetterheadUpload`) and returns the body's file. */
-export async function storeLetterhead(
-  schoolId: number,
-  original: Uint8Array,
-  facts: ImageFacts
-): Promise<LetterheadFile> {
-  const stored = await storeLetterheadUpload(schoolId, original, facts)
-  return stored.file
 }
 
 /** The bytes of a stored letterhead; null when the file is gone. */
@@ -321,8 +313,11 @@ export async function readLetterhead(file: Pick<LetterheadFile, 'path'>) {
   }
 }
 
-/** How long an unused letterhead file stays (an upload not proposed, a request closed). */
-export const LETTERHEAD_KEEP_DAYS = 30
+/**
+ * How long an unused letterhead file stays (an upload not proposed, a
+ * request closed): a day, well past the two-hour draft lifetime.
+ */
+export const LETTERHEAD_KEEP_DAYS = 1
 
 /** The storage keys some version or open request names. */
 async function namedPaths(client: QueryClientContract) {
@@ -340,52 +335,8 @@ async function namedPaths(client: QueryClientContract) {
 }
 
 /**
- * Removes a school's letterhead file that a member's draft named and no
- * longer does (a new upload, a reset), unless a version or an open
- * request of the school names it. Returns whether it went.
- */
-export async function dropUnusedLetterhead(
-  member: { schoolId: number; userId: number },
-  path: string
-) {
-  if (!path.startsWith(`letterheads/s${member.schoolId}/`)) return false
-  const named = await tenantTransaction(
-    async (client) => {
-      const version = await client
-        .from('template_versions')
-        .where({
-          template_kind: 'document',
-          template_key: LETTERHEAD_KEY,
-          school_id: member.schoolId,
-        })
-        .whereRaw(`body #>> '{file,path}' = ?`, [path])
-        .select('id')
-        .first()
-      if (version) return true
-      const item = await client
-        .from('setting_change_items')
-        .where({
-          subject_kind: 'template',
-          subject_key: LETTERHEAD_KEY,
-          level: 'school',
-          school_id: member.schoolId,
-          is_open: true,
-        })
-        .whereRaw(`new_value #>> '{file,path}' = ?`, [path])
-        .select('id')
-        .first()
-      return !!item
-    },
-    { schoolId: member.schoolId, userId: member.userId }
-  )
-  if (named) return false
-  await deleteFile({ purpose: 'letterhead', key: path })
-  return true
-}
-
-/**
- * The weekly prune (D-586): removes letterhead files no version and no
- * open request names, written more than 30 days ago. Returns how many
+ * The daily prune (D-586): removes letterhead files no version and no
+ * open request names, written more than a day ago. Returns how many
  * went.
  */
 export async function pruneLetterheads(now = new Date()) {

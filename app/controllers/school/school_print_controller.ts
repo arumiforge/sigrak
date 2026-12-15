@@ -26,8 +26,6 @@ import type { TemplateChangeInput } from '#configuration/templates/flow'
 import { texts } from '#configuration/texts'
 import {
   SUMMARY_PATH,
-  draftOf,
-  letterheadPathOf,
   liveDraftOf,
   memberOf,
   mergeIntoSchoolDraft,
@@ -42,10 +40,9 @@ import {
 } from '#services/documents/frame_state'
 import {
   checkLetterhead,
-  dropUnusedLetterhead,
   oversizedLetterhead,
   readLetterhead,
-  storeLetterheadUpload,
+  storeLetterhead,
   stripImageMetadata,
   type ImageFacts,
 } from '#services/documents/letterhead'
@@ -64,7 +61,9 @@ import { tenantTransaction } from '#tenancy/tenant_transaction'
  *
  * A letterhead is checked by its content (PNG or JPEG signature, size
  * from the header, D-031 rules) and stored when it is drafted, named by
- * its sha256; a file nothing names is pruned after 30 days.
+ * its sha256; a replaced draft never deletes it (another member's draft
+ * may name the same image), and the daily prune removes a file nothing
+ * names once it is more than a day old.
  */
 
 const PAGE_PATH = '/pengaturan-sekolah/kop-dan-tanda-tangan'
@@ -307,7 +306,6 @@ export default class SchoolPrintController {
       return ctx.response.redirect().toPath(PAGE_PATH)
     }
     let input: TemplateChangeInput
-    let created: string | undefined
     if (reset) {
       input = { subject: 'template', key: LETTERHEAD_KEY, target: target(member), clear: true }
     } else {
@@ -316,22 +314,16 @@ export default class SchoolPrintController {
       if (!upload.bytes) {
         return fieldError(problemsOf(ctx, upload.problems).map((problem) => problem.message))
       }
-      const stored = await storeLetterheadUpload(member.schoolId, upload.bytes, upload.facts)
-      const file: LetterheadFile = stored.file
-      if (stored.created) created = file.path
+      const file: LetterheadFile = await storeLetterhead(
+        member.schoolId,
+        upload.bytes,
+        upload.facts
+      )
       input = { subject: 'template', key: LETTERHEAD_KEY, target: target(member), body: { file } }
     }
-    const drafted = await this.#draft(ctx, member, input, fieldError, created)
-    // A file this member's own upload created goes once the draft no longer names it, unless a
-    // version or an open request of the school does; any other file is left to the weekly prune.
-    const named = new Set((draftOf(ctx, member)?.inputs ?? []).map(letterheadPathOf))
-    const candidates = drafted.ok
-      ? drafted.replaced.map(letterheadPathOf).filter((path) => drafted.ownUploads.includes(path!))
-      : [created]
-    for (const path of new Set(candidates)) {
-      if (path && !named.has(path)) await dropUnusedLetterhead(member, path)
-    }
-    return drafted.response
+    // A file the draft no longer names stays: another member's draft may name the same image
+    // (same bytes, same key). The daily prune removes what nothing names (D-586).
+    return this.#draft(ctx, member, input, fieldError)
   }
 
   /** "Lanjut ke ringkasan" for the signers: the list as JSON, or `reset` (none). */
@@ -360,10 +352,9 @@ export default class SchoolPrintController {
       if (!sent.body) return fieldErrors(problemsOf(ctx, sent.problems))
       input = { subject: 'template', key: SIGNERS_KEY, target: target(member), body: sent.body }
     }
-    const drafted = await this.#draft(ctx, member, input, (messages) =>
+    return this.#draft(ctx, member, input, (messages) =>
       fieldErrors(messages.map((message) => ({ path: 'signers', rule: 'refused', message })))
     )
-    return drafted.response
   }
 
   /**
@@ -412,30 +403,25 @@ export default class SchoolPrintController {
   /**
    * Checks the input through the change flow and adds it to the member's
    * draft for the Ringkasan, next to the settings and terms already in
-   * it (the same template's earlier input is replaced and returned).
+   * it (the same template's earlier input is replaced).
    */
   async #draft(
     ctx: HttpContext,
     member: SchoolMember,
     input: TemplateChangeInput,
-    refused: (messages: string[]) => unknown,
-    created?: string
-  ): Promise<
-    | { ok: true; replaced: unknown[]; ownUploads: string[]; response: unknown }
-    | { ok: false; response: unknown }
-  > {
-    let merged: { replaced: unknown[]; ownUploads: string[] }
+    refused: (messages: string[]) => unknown
+  ) {
     try {
       const summary = await summarize(proposerOf(member), [input as AnyChangeInput])
-      merged = mergeIntoSchoolDraft(ctx, member, input, summary, created)
+      mergeIntoSchoolDraft(ctx, member, input, summary)
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       const messages = error.templateProblems?.length
         ? problemsOf(ctx, error.templateProblems).map((problem) => problem.message)
         : [refusalMessage(ctx, error)]
-      return { ok: false, response: refused(messages) }
+      return refused(messages)
     }
-    return { ok: true, ...merged, response: ctx.response.redirect().toPath(SUMMARY_PATH) }
+    return ctx.response.redirect().toPath(SUMMARY_PATH)
   }
 }
 

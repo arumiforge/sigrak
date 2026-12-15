@@ -224,6 +224,7 @@ test.group('Document templates | letterhead', () => {
       withPngChunks(plain, [
         ['tEXt', 'Author\0Contoh Penulis'],
         ['sRGB', '\0'],
+        ['iCCP', 'Profil contoh\0\0xyz'],
         ['eXIf', 'MM\0*GPS contoh'],
         ['tIME', '\x07\xea\x0c\x0f\x0a\x00\x00'],
         ['iTXt', 'Comment\0\0\0\0\0catatan'],
@@ -233,6 +234,8 @@ test.group('Document templates | letterhead', () => {
     const clean = stripImageMetadata(tagged, 'image/png')
     assert.deepEqual(clean, withPngChunks(plain, [['sRGB', '\0']]))
     assert.notInclude(clean!.toString('latin1'), 'Contoh Penulis')
+    // The ICC profile goes like JPEG APP2; sRGB stays.
+    assert.notInclude(clean!.toString('latin1'), 'iCCP')
     assert.deepEqual(stripImageMetadata(plain, 'image/png'), plain)
     assert.deepEqual(checkLetterhead(tagged).problems, [])
     // Chunks that run past the end, or no IEND: unreadable.

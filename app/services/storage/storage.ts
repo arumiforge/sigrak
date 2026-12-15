@@ -198,22 +198,19 @@ export async function putFile(
 /**
  * Stores contents under a name made from them (their sha256 in hex), so
  * the same file stored again in the same month lands on the same key.
- * `existed` says the key was there already (stored by someone else, or
- * earlier): whoever did not create a key must not delete it.
  */
 export async function putNamedFile(
   purpose: StoragePurpose,
   name: string,
   contents: Uint8Array,
   options: PutOptions = {}
-): Promise<StoredFile & { existed: boolean }> {
+): Promise<StoredFile> {
   if (!CONTENT_NAME.test(name)) throw new Error('A content name is a sha256 in hex')
   const key = newKey(purpose, options, name)
   const target = await diskFor(purpose)
-  const existed = await target.disk.exists(target.prefix + key)
   const write = options.contentType ? { contentType: options.contentType } : {}
   await target.disk.put(target.prefix + key, contents, write)
-  return { purpose, key, existed }
+  return { purpose, key }
 }
 
 /** Every file of a purpose with when it was last written (the prune jobs). */

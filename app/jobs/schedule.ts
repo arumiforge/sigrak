@@ -65,9 +65,9 @@ export const scheduledTasks: ScheduledTask[] = [
     jobName: contactMessagesPrune.jobName,
   },
   {
-    // Letterhead files nothing names, weekly on Sunday night WIB (RS-76 part b, D-586).
+    // Letterhead files nothing names, daily at 03:30 WIB (RS-76 part b, D-586).
     id: 'letterhead-prune',
-    pattern: '30 3 * * 0',
+    pattern: '30 3 * * *',
     tz: 'Asia/Jakarta',
     queue: 'default',
     jobName: letterheadPrune.jobName,

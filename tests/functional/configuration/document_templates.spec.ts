@@ -58,7 +58,7 @@ import { createMember } from '#tests/tenancy'
  * Document templates (RS-76 part b, D-586, D-031): the Typst compiler,
  * the print frame's parts on Nasional and a school's letterhead and
  * signers through the change flow (with the compile check), the
- * resolver with its stamp for a reprint, the weekly prune, the Templat
+ * resolver with its stamp for a reprint, the daily prune, the Templat
  * console for the frame and the school's "Kop dan tanda tangan" page.
  */
 
@@ -869,10 +869,13 @@ test.group('Document templates | prune', (group) => {
     )
     assert.equal(asked.status, 'pending_principal')
 
-    // Fresh files stay, whatever names them.
+    // Fresh files stay, whatever names them; under a day old too.
     assert.equal(await pruneLetterheads(), 0)
-    const later = new Date(Date.now() + 31 * 24 * 3600 * 1000)
-    assert.equal(await pruneLetterheads(later), 1)
+    const hour = 3600 * 1000
+    assert.equal(await pruneLetterheads(new Date(Date.now() + 23 * hour)), 0)
+    assert.lengthOf(await listFiles('letterhead'), 3)
+    // More than a day old: only the file nothing names goes.
+    assert.equal(await pruneLetterheads(new Date(Date.now() + 25 * hour)), 1)
     const files = await listFiles('letterhead')
     const left = files.map((file) => file.key).sort()
     assert.deepEqual(left, [used.file.path, waiting.file.path].sort())
@@ -1084,7 +1087,7 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
     assert.equal(goodSigners.response.header('location'), SUMMARY)
   }).timeout(60_000)
 
-  test('an upload is stored without metadata; a new draft drops the old file; drafts merge', async ({
+  test('an upload is stored without metadata; a new draft keeps the old file; drafts merge', async ({
     client,
     assert,
   }) => {
@@ -1140,28 +1143,27 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
       [LETTERHEAD_KEY, SIGNERS_KEY, 'print.paper']
     )
 
-    // A new upload replaces the letterhead in the draft and removes the old file.
+    // A new upload replaces the letterhead in the draft; the old file stays for the prune.
     const second = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
       letterhead: pngImage(2400, 400, 0x77),
     })
     session = second.session
     const keys = await storedKeys()
-    assert.lengthOf(keys, 1)
-    assert.notEqual(keys[0], firstKey)
+    assert.lengthOf(keys, 2)
+    assert.include(keys, firstKey)
     const merged = await inertiaPage(client, session, SUMMARY)
     assert.deepEqual(
       (merged.inertiaProps as any).items.map((item: any) => item.key),
       [SIGNERS_KEY, 'print.paper', LETTERHEAD_KEY]
     )
-    // A file an open request names stays when the draft moves on.
+    // A file an open request names stays when the draft moves on, and so does every other.
+    const requested = pngImage(2400, 400, 0x66)
     const third = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
-      letterhead: pngImage(2400, 400, 0x66),
+      letterhead: requested,
     })
     session = third.session
     const confirmed = await postForm(client, session, SUMMARY, {}, SUMMARY)
     session = confirmed.session
-    const named = await storedKeys()
-    assert.lengthOf(named, 1)
     const fourth = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
       letterhead: pngImage(2400, 400, 0x44),
     })
@@ -1170,9 +1172,12 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
       letterhead: pngImage(2400, 400, 0x33),
     })
     session = fifth.session
+    assert.lengthOf(await storedKeys(), 5)
+    // A day later the prune keeps only the file the open request names.
+    assert.equal(await pruneLetterheads(new Date(Date.now() + 25 * 3600 * 1000)), 4)
     const left = await storedKeys()
-    assert.lengthOf(left, 2)
-    assert.include(left, named[0])
+    assert.lengthOf(left, 1)
+    assert.include(left[0], createHash('sha256').update(requested).digest('hex'))
 
     // Over 2 MB: refused by its size, before it is read.
     const big = Buffer.concat([pngImage(2400, 400), Buffer.alloc(2 * 1024 * 1024)])
@@ -1289,7 +1294,7 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
     assert.equal(closed.status(), 404)
   }).timeout(60_000)
 
-  test('a draft file another member stored first is left to the prune', async ({
+  test('a replaced draft never deletes a file the draft of another member names', async ({
     client,
     assert,
   }) => {
@@ -1330,14 +1335,15 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
     )
     assert.equal(served.status(), 200)
 
-    // The principal's own file goes when the principal moves on again.
+    // The principal moves on again: no file goes, the principal's own one neither.
     const ownKey = keys.find((key) => key !== sharedKey)!
     await postMultipart(client, theirs, '/pengaturan-sekolah/kop', {
       letterhead: pngImage(2400, 400, 0x5c),
     })
     const after = await storedKeys()
+    assert.lengthOf(after, 3)
     assert.include(after, sharedKey)
-    assert.notInclude(after, ownKey)
+    assert.include(after, ownKey)
   }).timeout(60_000)
 
   test('one preview per account at a time', async ({ client, assert }) => {
