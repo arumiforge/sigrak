@@ -9,7 +9,11 @@ import {
   type StaffScope,
   type Target,
 } from '~/components/configuration/change_list'
-import { usePackageItemName, usePackageScope } from '~/components/configuration/package_parts'
+import {
+  usePackageItemName,
+  usePackageScope,
+  useSkipReasonText,
+} from '~/components/configuration/package_parts'
 import { FormField } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
 import { Section } from '~/components/section'
@@ -86,6 +90,8 @@ type SkipReason =
   | 'no_change'
   | 'locked_above'
   | 'already_open'
+  /** A text whose default on this server differs from the exporting server's (D-582). */
+  | 'default_changed'
 
 /** The usulan was built from an imported setting package (RS-73 part f). */
 type PackageImport = {
@@ -100,8 +106,8 @@ type PackageImport = {
     /** A setting's level, or a switch target's kind. */
     scopeLevel: string
     reason: SkipReason
-    /** A switch (D-577) or a role power (D-578); absent for a setting. */
-    subject?: 'feature' | 'role_power'
+    /** A switch (D-577), a role power (D-578) or a text (D-582); absent for a setting. */
+    subject?: 'feature' | 'role_power' | 'text'
     rolePower?: RolePower | null
   }[]
 }
@@ -138,6 +144,12 @@ export default function SettingChangeSummary({
   const t = useT()
   const needsCode = route === 'owner_confirm'
   const blocked = needsCode && !twoFactorEnabled
+  const { messages } = usePage().props
+  // Text items (D-581) under their own heading where the `texts` messages are loaded.
+  const textItemsTitle =
+    messages['texts.package.heading'] !== undefined
+      ? t('texts.package.heading')
+      : t('configuration.summary.setting')
 
   return (
     <>
@@ -166,7 +178,9 @@ export default function SettingChangeSummary({
                 ? t('configuration.summary.role_power_items')
                 : items.length > 0 && items.every((item) => item.subject === 'staff_scope')
                   ? t('configuration.summary.staff_scope_items')
-                  : t('configuration.summary.setting')
+                  : items.length > 0 && items.every((item) => item.subject === 'text')
+                    ? textItemsTitle
+                    : t('configuration.summary.setting')
           }
         >
           <ul className="divide-y">
@@ -311,6 +325,7 @@ function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
   const { messages } = usePage().props
   const itemName = usePackageItemName()
   const packageScope = usePackageScope()
+  const skipReason = useSkipReasonText()
   const { skipped, createdAt, sourceEnv } = packageImport
   const source = messages[`setting_packages.summary.source_env.${sourceEnv}`] ?? sourceEnv
 
@@ -366,7 +381,7 @@ function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
                       <span className="sr-only">
                         {t('setting_packages.summary.reason_label')}:{' '}
                       </span>
-                      {t(`setting_packages.reasons.${item.reason}`)}
+                      {skipReason(item.reason, subject)}
                     </span>
                   </p>
                 </li>

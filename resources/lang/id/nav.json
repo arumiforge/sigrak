@@ -26,6 +26,11 @@
     "open": "Buka tampilan sekolah",
     "end": "Akhiri sesi"
   },
+  "text_preview": {
+    "banner_body": "Anda sedang melihat {count} teks baru dalam pratinjau sampai pukul {time} WIB. Hanya Anda yang melihatnya.",
+    "end": "Akhiri pratinjau",
+    "end_failed_note": "Pratinjau belum bisa diakhiri. Coba lagi."
+  },
   "account": "Akun",
   "account_menu": "Menu akun",
   "school_settings": "Pengaturan sekolah",
@@ -102,7 +107,8 @@
     "approvals": "Persetujuan",
     "setting_history": "Riwayat versi",
     "setting_packages": "Paket pengaturan",
-    "features": "Sakelar fitur"
+    "features": "Sakelar fitur",
+    "texts": "Teks dan istilah"
   },
   "news_unread": "Kabar, {count} belum dibaca",
   "notifications": {

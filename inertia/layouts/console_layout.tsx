@@ -9,6 +9,7 @@ import { SidebarNav, SkipLink, Wordmark } from '~/components/shell/shell_parts'
 import { ShellStateProvider, useCurrentPageTitle } from '~/components/shell/shell_state'
 import { ShellSidebar, useSidebarCollapse } from '~/components/shell/sidebar'
 import { SupportSessionBanner } from '~/components/help/support_session_banner'
+import { TextPreviewBanner } from '~/components/configuration/text_parts'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { useT } from '~/lib/i18n'
@@ -90,6 +91,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
           actions={viewer && <AccountMenu name={viewer.name} accountHref="/akun" />}
         />
         <SupportSessionBanner />
+        <TextPreviewBanner />
         <main
           id="isi"
           tabIndex={-1}

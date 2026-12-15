@@ -42,20 +42,21 @@ export function useSettingName() {
   return (key: string) => messages[`settings.${key}.label`] ?? key
 }
 
-/** What a package item is (D-575, D-577, D-578); a setting when absent. */
-export type PackageSubject = 'setting' | 'feature' | 'role_power'
+/** What a package item is (D-575, D-577, D-578, D-582); a setting when absent. */
+export type PackageSubject = 'setting' | 'feature' | 'role_power' | 'text'
 
 /** The order and heading of each kind of item in the package lists. */
 export const PACKAGE_SUBJECTS: { subject: PackageSubject; headingKey: string }[] = [
   { subject: 'setting', headingKey: 'configuration.summary.setting' },
   { subject: 'feature', headingKey: 'configuration.summary.feature_items' },
   { subject: 'role_power', headingKey: 'configuration.summary.role_power_items' },
+  { subject: 'text', headingKey: 'texts.package.heading' },
 ]
 
 /**
  * An item's name: a setting's label, a switch's `features.<name>.label`,
- * a role power's "Peran Keuangan: Lihat data staf"; the raw key when this
- * server does not know it.
+ * a role power's "Peran Keuangan: Lihat data staf", a text's "Teks: <key>";
+ * the raw key when this server does not know it.
  */
 export function usePackageItemName() {
   const { messages } = usePage().props
@@ -63,6 +64,7 @@ export function usePackageItemName() {
   const itemLabel = useItemLabel()
   return (key: string, subject: PackageSubject = 'setting', rolePower?: RolePower | null) => {
     if (subject === 'role_power') return itemLabel(key, 'role_power', rolePower)
+    if (subject === 'text') return itemLabel(key, 'text')
     if (subject === 'feature') return messages[`${key}.label`] ?? key
     return settingName(key)
   }
@@ -81,6 +83,21 @@ export function usePackageValueText() {
       if (preview === 'off') return t('configuration.value.feature_off')
     }
     return preview
+  }
+}
+
+/**
+ * Why an item of an imported package was skipped. A text item (D-582)
+ * reads its own words ("Teks bawaan di server ini berbeda"); the rest
+ * use the package reasons.
+ */
+export function useSkipReasonText() {
+  const t = useT()
+  const { messages } = usePage().props
+  return (reason: string, subject: PackageSubject = 'setting') => {
+    const textKey = `texts.package_reasons.${reason}`
+    if (subject === 'text' && messages[textKey] !== undefined) return t(textKey)
+    return t(`setting_packages.reasons.${reason}`)
   }
 }
 
