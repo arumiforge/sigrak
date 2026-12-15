@@ -6,7 +6,6 @@ import { PageHeader } from '~/components/patterns/page_header'
 import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { Section } from '~/components/section'
-import { SettingsTabs } from '~/components/settings_tabs'
 import { TextField } from '~/components/text_field'
 import { actionText } from '~/components/staff/action_label'
 import { Button } from '~/components/ui/button'
@@ -64,7 +63,6 @@ export default function ConsoleAiModels({ purposes, testKeys, fakeDriver, recent
           <p className="mt-2 text-sm text-muted-foreground">{t('integrations.models.read_only')}</p>
         )}
       </PageHeader>
-      <SettingsTabs />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-4">

@@ -127,6 +127,13 @@ export interface SettingEntry<V extends SettingValue = SettingValue> {
    * fits the type. Env is not checked (the server's own setting).
    */
   allowed?: (value: SettingValue) => boolean
+  /**
+   * Reads a stored value of an older shape (a release changed the type)
+   * into the current one, before the type check on read; a value that
+   * still does not fit is skipped as usual. Returns the value unchanged
+   * when it already fits. Writes always take the current shape.
+   */
+  upgrade?: (stored: SettingValue) => SettingValue
 }
 
 /**

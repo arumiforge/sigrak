@@ -126,6 +126,9 @@ const pairs = [
     [tone, 'popover', TEXT],
     [tone, `${tone}-soft`, TEXT],
   ]),
+  // The staging bar (D-567): its text on both stripe colours.
+  ['env-staging-foreground', 'env-staging', TEXT],
+  ['env-staging-foreground', 'env-staging-stripe', TEXT],
   ['input', 'card', NON_TEXT],
   ['input', 'background', NON_TEXT],
   ['input', 'popover', NON_TEXT],

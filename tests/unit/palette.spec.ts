@@ -68,7 +68,10 @@ const consoleNav = (abilities?: { includes: (ability: string) => boolean }) =>
     abilities,
     defaultOf(registry.get('nav.console.sections')) as Record<string, string[]>
   )
-const { pageTitle } = (await import(titlePath)) as { pageTitle: (title: string) => string }
+const titles = (await import(titlePath)) as {
+  pageTitle: (title: string, environment?: string) => string
+}
+const { pageTitle } = titles
 
 const palette = JSON.parse(
   readFileSync(app.makePath('resources/lang/id/palette.json'), 'utf8')
@@ -192,6 +195,14 @@ test.group('Palette: Terakhir dibuka', () => {
     assert.equal(logic.titleFromDocument(pageTitle('Kelas 4A')), 'Kelas 4A')
     assert.equal(logic.titleFromDocument(pageTitle('')), '')
     assert.equal(logic.titleFromDocument('Kelas'), 'Kelas')
+  })
+
+  test('the staging mark is not part of the page title (D-567)', ({ assert }) => {
+    assert.equal(pageTitle('Kelas 4A', 'staging'), '[Staging] Kelas 4A · SIGRAK')
+    assert.equal(pageTitle('', 'staging'), '[Staging] SIGRAK')
+    assert.equal(pageTitle('Kelas 4A', 'production'), 'Kelas 4A · SIGRAK')
+    assert.equal(logic.titleFromDocument(pageTitle('Kelas 4A', 'staging')), 'Kelas 4A')
+    assert.equal(logic.titleFromDocument(pageTitle('', 'staging')), '')
   })
 
   test('a menu page is a page, a page below it a record with the menu icon', ({ assert }) => {

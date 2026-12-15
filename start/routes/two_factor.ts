@@ -18,6 +18,7 @@ import { loginIpThrottle } from '#start/limiter'
 const ChallengeController = () => import('#staff/controllers/two_factor_challenge_controller')
 const TwoFactorController = () => import('#staff/controllers/two_factor_controller')
 const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
+const ConsoleFavoritesController = () => import('#staff/controllers/console_favorites_controller')
 
 const id = router.matchers.number()
 
@@ -40,6 +41,10 @@ router
     router
       .post('/akun/tampilan/sidebar', [DisplaySettingsController, 'sidebar'])
       .as('account.display.sidebar')
+    // Favorit in the sidebar (D-569): the whole ordered list as JSON, 204.
+    router
+      .put('/akun/favorit-konsol', [ConsoleFavoritesController, 'update'])
+      .as('console.favorites.update')
     router.get('/akun/verifikasi-dua-langkah', [TwoFactorController, 'edit']).as('two_factor.edit')
     router
       .post('/akun/verifikasi-dua-langkah', [TwoFactorController, 'confirm'])
