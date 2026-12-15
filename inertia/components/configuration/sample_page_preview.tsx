@@ -150,7 +150,8 @@ export function useDocumentPartPreview({
   }, [templateKey, key, blocked, attempt])
 
   return {
-    page: blocked && page.state !== 'loading' ? { ...page, state: 'needs_fix' as const } : page,
+    // A draft with local problems is never sent; the last good image stays under the note.
+    page: blocked ? { ...page, state: 'needs_fix' as const } : page,
     retry: () => setAttempt((value) => value + 1),
   }
 }
