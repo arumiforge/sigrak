@@ -309,14 +309,19 @@ test.group('Integrations | settings', (group) => {
       return result
     }
 
-    // MAIL_MAILER= from compose, read through the real env (no seam).
-    const previous = env.get('MAIL_MAILER')
+    // MAIL_MAILER= from compose, through env.get rather than the seam. The
+    // env service holds '' here where production's validated value is
+    // undefined; the mail reader treats both as empty.
+    const previous = { value: env.get('MAIL_MAILER'), raw: process.env.MAIL_MAILER }
     env.set('MAIL_MAILER', '' as never)
     try {
       assert.equal(await mailSource(), 'console')
       await queueInvitation()
     } finally {
-      env.set('MAIL_MAILER', previous as never)
+      // env.set(undefined) would write the string "undefined" to process.env.
+      env.set('MAIL_MAILER', (previous.value ?? '') as never)
+      if (previous.raw === undefined) delete process.env.MAIL_MAILER
+      else process.env.MAIL_MAILER = previous.raw
     }
     assert.lengthOf(sent, 1)
     assert.deepEqual(sent[0].from, { address: 'kabar@uji.test', name: 'SIGRAK Uji' })
