@@ -3,7 +3,8 @@ import { test } from '@japa/runner'
 /**
  * Templat console (RS-76 part a, D-585): the body paths, the local
  * field and length rules, the chip preview, "Sisipkan isian", the URLs
- * with `?konteks=`, the proposal body, the diff of a template item and
+ * with `?konteks=` (none for a Nasional-only template), the Wilayah
+ * marks of a list row, the proposal body, the diff of a template item and
  * the menu entry. The inertia/ modules are loaded at run time (separate
  * TypeScript project).
  */
@@ -51,7 +52,15 @@ const draft = (await import(`../../inertia/${'components/configuration/template_
     name: string
   ) => { text: string; caret: number }
   templatesHref: (filters: Record<string, unknown>) => string
-  templateHref: (key: string, target?: Pick<Target, 'level' | 'regionId'>) => string
+  templateHref: (
+    key: string,
+    target?: Pick<Target, 'level' | 'regionId'>,
+    regional?: boolean
+  ) => string
+  regionMarksOf: (row: { regional: boolean; regionOverrides: number; regionFlagged: number }) => {
+    overrides: number
+    flagged: number
+  }
   proposalOf: (
     key: string,
     target: Target,
@@ -255,6 +264,32 @@ test.group('Templat | URLs and change items', () => {
     assert.equal(
       draft.templateHref('mail.verify', kudus),
       '/templat/mail.verify?konteks=wilayah-3319'
+    )
+  })
+
+  test('a Nasional-only template never opens in a Wilayah context', ({ assert }) => {
+    assert.equal(draft.templateHref('mail.verify', kudus, false), '/templat/mail.verify')
+    assert.equal(
+      draft.templateHref('mail.invite', kudus, true),
+      '/templat/mail.invite?konteks=wilayah-3319'
+    )
+  })
+
+  test('a list row counts Wilayah versions and flags only for a regional template', ({
+    assert,
+  }) => {
+    assert.deepEqual(
+      draft.regionMarksOf({ regional: true, regionOverrides: 3, regionFlagged: 2 }),
+      { overrides: 3, flagged: 2 }
+    )
+    // Nasional-only: no Wilayah count or flag, whatever the row says.
+    assert.deepEqual(
+      draft.regionMarksOf({ regional: false, regionOverrides: 3, regionFlagged: 2 }),
+      { overrides: 0, flagged: 0 }
+    )
+    assert.deepEqual(
+      draft.regionMarksOf({ regional: true, regionOverrides: 0, regionFlagged: 0 }),
+      { overrides: 0, flagged: 0 }
     )
   })
 

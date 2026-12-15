@@ -65,7 +65,9 @@ type Props = {
  * as chips. Below: Jadwalkan, "Kembalikan ke bawaan" and "Lanjut ke
  * ringkasan", which opens the Ringkasan perubahan like every change. On
  * a phone the template opens read-only with its preview and the
- * Riwayat versi link.
+ * Riwayat versi link. A template sent to a person rather than on behalf
+ * of a school (`template.regional` false) is Nasional only: no Wilayah context,
+ * and a short note says so.
  */
 export default function ConsoleTemplateEdit({
   template,
@@ -105,7 +107,11 @@ export default function ConsoleTemplateEdit({
       </PageHeader>
 
       <div className="mb-4 space-y-3">
-        <TargetNote target={target} templateKey={template.key} />
+        {template.regional ? (
+          <TargetNote target={target} templateKey={template.key} />
+        ) : (
+          <NationalOnlyNote />
+        )}
         {template.status === 'default_changed' && (
           <Alert variant="warning">
             <AlertTitle>{t('templates.status.default_changed')}</AlertTitle>
@@ -158,6 +164,20 @@ function TargetChip({ target }: { target: TemplateTarget }) {
           ? t('templates.target.region', { name: target.regionName })
           : t('templates.target.region_unnamed')}
     </StatusChip>
+  )
+}
+
+/** A Nasional-only template: why it has no Wilayah version (D-585). */
+function NationalOnlyNote() {
+  const t = useT()
+  return (
+    <p
+      className="flex items-start gap-1.5 text-sm text-muted-foreground"
+      data-testid="national-only-note"
+    >
+      <Icon name="globe" size={16} className="mt-0.5 shrink-0" />
+      {t('templates.target.national_only_note')}
+    </p>
   )
 }
 

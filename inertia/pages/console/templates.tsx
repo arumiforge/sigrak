@@ -5,6 +5,7 @@ import {
   TEMPLATES_PATH,
   TEMPLATE_KINDS,
   hasFilters,
+  regionMarksOf,
   templateHref,
   templatesHref,
   type TemplateChannel,
@@ -273,6 +274,7 @@ function TemplateCard({ row }: { row: TemplateRow }) {
   const t = useT()
   const when = useFormatWhen()
   const name = t(row.nameKey)
+  const marks = regionMarksOf(row)
   return (
     <Link
       href={templateHref(row.key)}
@@ -304,9 +306,21 @@ function TemplateCard({ row }: { row: TemplateRow }) {
       <span className="mt-auto flex flex-wrap items-center gap-1.5">
         <ChannelChip channel={row.channel} />
         <TemplateSourceChips source={row.source} status={row.status} />
-        {row.regionOverrides > 0 && (
+        {!row.regional && (
+          <StatusChip tone="neutral" icon="globe">
+            {t('templates.national_only')}
+          </StatusChip>
+        )}
+        {marks.overrides > 0 && (
           <StatusChip tone="info" icon="region">
-            {t('templates.region_overrides', { count: formatNumber(row.regionOverrides) })}
+            {t('templates.region_overrides', { count: formatNumber(marks.overrides) })}
+          </StatusChip>
+        )}
+        {marks.flagged > 0 && (
+          <StatusChip tone="warning" icon>
+            <span data-testid={`template-region-flagged-${row.key}`}>
+              {t('templates.region_flagged', { count: formatNumber(marks.flagged) })}
+            </span>
           </StatusChip>
         )}
       </span>

@@ -34,6 +34,8 @@
     "inherited": "Dari {name}"
   },
   "region_overrides": "Diatur sendiri di {count} wilayah",
+  "region_flagged": "{count} versi wilayah perlu dilihat",
+  "national_only": "Hanya Nasional",
   "updated_at": "Diubah {when}",
   "status": {
     "default_changed": "Templat bawaan berubah"
@@ -47,7 +49,8 @@
     "region": "Wilayah: {name}",
     "region_unnamed": "Wilayah",
     "national_link": "Buka templat Nasional",
-    "region_note": "Templat ini hanya dipakai untuk sekolah di wilayah ini. Sekolah lain memakai templat Nasional."
+    "region_note": "Templat ini hanya dipakai untuk sekolah di wilayah ini. Sekolah lain memakai templat Nasional.",
+    "national_only_note": "Templat ini hanya punya versi Nasional. Pesannya dikirim ke perorangan, bukan atas nama sekolah, jadi tidak ada versi wilayah."
   },
   "editor": {
     "back": "Templat",

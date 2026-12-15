@@ -45,8 +45,15 @@ export type TemplateRow = {
   nameKey: string
   descriptionKey: string
   source: 'default' | 'national'
+  /**
+   * Sent on behalf of one school, so it takes a Wilayah version (D-585);
+   * false: Nasional only, no Wilayah context anywhere.
+   */
+  regional: boolean
   /** How many Wilayah set their own version. */
   regionOverrides: number
+  /** Wilayah versions flagged "Templat bawaan berubah", no longer delivered. */
+  regionFlagged: number
   status: TemplateStatus | null
   updatedAt: string | null
 }
@@ -70,6 +77,11 @@ export type TemplateDetail = {
   channel: TemplateChannel
   nameKey: string
   descriptionKey: string
+  /**
+   * Sent on behalf of one school, so it takes a Wilayah version (D-585);
+   * false: Nasional only, and the editor offers no Wilayah context.
+   */
+  regional: boolean
   fields: TemplateField[]
   defaultBody: TemplateBody
   currentBody: TemplateBody
@@ -332,11 +344,34 @@ export function contextOf(target: Pick<TemplateTarget, 'level' | 'regionId'>) {
   return target.level === 'global' || target.regionId === null ? null : `wilayah-${target.regionId}`
 }
 
-/** The editor URL of a template, Nasional or for one Wilayah. */
-export function templateHref(key: string, target?: Pick<TemplateTarget, 'level' | 'regionId'>) {
+/**
+ * The editor URL of a template, Nasional or for one Wilayah. A template
+ * that takes no Wilayah version (`regional` false, D-585) always opens
+ * on Nasional.
+ */
+export function templateHref(
+  key: string,
+  target?: Pick<TemplateTarget, 'level' | 'regionId'>,
+  regional = true
+) {
   const path = `${TEMPLATES_PATH}/${encodeURIComponent(key)}`
-  const context = target ? contextOf(target) : null
+  const context = target && regional ? contextOf(target) : null
   return context ? `${path}?konteks=${context}` : path
+}
+
+/**
+ * The Wilayah marks of a list row: how many Wilayah set their own
+ * version, and how many of those wait for a look because the code
+ * default changed. Both 0 for a Nasional-only template (D-585).
+ */
+export function regionMarksOf(
+  row: Pick<TemplateRow, 'regional' | 'regionOverrides' | 'regionFlagged'>
+) {
+  if (!row.regional) return { overrides: 0, flagged: 0 }
+  return {
+    overrides: Math.max(0, row.regionOverrides),
+    flagged: Math.max(0, row.regionFlagged),
+  }
 }
 
 /**
