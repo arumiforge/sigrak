@@ -13,14 +13,17 @@ import { areaOfKey, consolePathFor, isEditableKey, sitePathFor, siteUrl } from '
  * - console and shared keys: the draft sits in the staff member's own
  *   session for 15 minutes and is merged over the messages of every
  *   console page they open (`textPreview` prop for the banner);
- * - site keys: a signed, 15-minute token bound to the staff member and
- *   one public page, in `?pratinjau-teks=`; that page shows the draft,
- *   is `noindex` and never cached;
+ * - site keys: a signed, 15-minute link naming the staff member, the
+ *   key and one public page, in `?pratinjau-teks=`; that page shows the
+ *   draft, is `noindex` and never cached. The link is shareable: anyone
+ *   who has it sees the draft on that page until it expires, or until
+ *   the staff member loses `texts.manage` (kept on purpose, so a draft
+ *   can be shown to a colleague without signing in);
  * - app keys: only in the editor (school pages run under a school
  *   context the console has no part in).
  *
- * Nothing is written to the database; the drafts change no one else's
- * screen.
+ * Nothing is written to the database; no page changes for anyone who
+ * has neither the session nor the link.
  */
 
 export const PREVIEW_MINUTES = 15
@@ -68,12 +71,21 @@ function storedPreview(ctx: HttpContext, staffId: number): SessionPreview | null
   return stored
 }
 
-/** Adds a checked draft to the staff member's preview and starts its 15 minutes again. */
+/** Draft texts one console preview holds at most (the session stays small). */
+export const MAX_PREVIEW_KEYS = 50
+
+/**
+ * Adds a checked draft to the staff member's preview and starts its 15
+ * minutes again; null (nothing stored) when the preview already holds
+ * `MAX_PREVIEW_KEYS` other texts.
+ */
 export function putConsolePreview(ctx: HttpContext, staffId: number, key: string, text: string) {
   const current = storedPreview(ctx, staffId)
+  const texts = { ...(current?.texts ?? {}), [key]: text }
+  if (Object.keys(texts).length > MAX_PREVIEW_KEYS) return null
   const preview: SessionPreview = {
     staffId,
-    texts: { ...(current?.texts ?? {}), [key]: text },
+    texts,
     expiresAt: Date.now() + PREVIEW_MS,
   }
   ctx.session.put(PREVIEW_SESSION_KEY, preview)
@@ -98,13 +110,16 @@ export function previewProp(preview: SessionPreview | null) {
  * with each draft checked again (a default may have changed meanwhile);
  * null elsewhere, when it ran out or belongs to someone else.
  */
-export function consolePreviewOf(ctx: Partial<HttpContext>) {
+export async function consolePreviewOf(ctx: Partial<HttpContext>) {
   const { auth, request, session } = ctx
   if (!session || !request || areaForHost(request.hostname()) !== 'admin') return null
   const staff = auth?.user
   if (!(staff instanceof StaffUser)) return null
   const stored = storedPreview(ctx as HttpContext, staff.id)
   if (!stored) return null
+  // The right is checked again: a staff member who lost it sees the saved texts.
+  await loadStaffAccess(staff)
+  if (!mayManageTexts(staff)) return null
   const texts: Record<string, string> = {}
   for (const [key, value] of Object.entries(stored.texts)) {
     const draft = checkedDraft(key, value)

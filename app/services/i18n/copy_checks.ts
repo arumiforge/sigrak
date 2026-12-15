@@ -68,7 +68,7 @@ const finding = (detail: string, params?: Record<string, string>): CopyFinding =
  * selectors too; they are refused by the emoji rule anyway.
  */
 export const HIDDEN_CHARACTERS =
-  /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}͏ᅟᅠㅤﾠ⠀︀-️\u{E0100}-\u{E01EF}]/u
+  /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u034F\u115F\u1160\u3164\uFFA0\u2800\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u
 
 /** Placeholder names are code, not copy. */
 export const cleanPlaceholders = (value: string) => value.replace(/\{\w+\}/g, '{}')

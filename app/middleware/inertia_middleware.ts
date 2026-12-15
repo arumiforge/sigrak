@@ -86,10 +86,11 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     )
     /**
      * Draft texts on preview (D-583): the staff member's own console
-     * drafts on admin., or the one draft of a signed link on a public
-     * page. Nobody else sees them.
+     * drafts on admin. (their session only), or the one draft of a
+     * signed link on its public page, seen by whoever opens that link
+     * until it expires (15 minutes).
      */
-    const consolePreview = consolePreviewOf(ctx)
+    const consolePreview = await consolePreviewOf(ctx)
     const drafts = consolePreview?.texts ?? (await sitePreviewOf(ctx))
     const messages = withDrafts(savedMessages, drafts)
 

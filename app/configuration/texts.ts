@@ -108,6 +108,18 @@ export function defaultTextOf(key: string): string | null {
   return typeof value === 'string' ? value : null
 }
 
+/**
+ * Validation messages are read on the server only (VineJS messages
+ * provider) and never reach the browser; they take no overrides either.
+ */
+export const VALIDATION_NAMESPACE = 'validation'
+export const SERVER_ONLY_NAMESPACES: ReadonlySet<string> = new Set([VALIDATION_NAMESPACE])
+
+/** A key of a server-only namespace: never listed, never overridden. */
+export function isServerOnlyKey(key: string) {
+  return SERVER_ONLY_NAMESPACES.has(key.split('.', 1)[0])
+}
+
 /** sha256 of a lang-file text, hex (`text_overrides.default_hash`). */
 export function hashOf(text: string) {
   return createHash('sha256').update(text, 'utf8').digest('hex')
@@ -161,8 +173,11 @@ export type TextRefusal = 'unknown_text' | 'level_not_allowed' | 'not_term' | 'i
 
 /**
  * What the key, target and value shape allow, apart from rights and the
- * copy rules: a known key, a Global or school target, a term key at
- * school level, and a string value unless the item clears.
+ * copy rules: a known key outside the server-only namespaces, a Global
+ * or school target, a term key at school level, and a string value
+ * unless the item clears. A key no longer in the lang files (an
+ * orphaned override) only takes a Global clear; whether there is an
+ * override to clear is the summary's `no_change`.
  */
 export function textStructuralRefusal(input: {
   key: unknown
@@ -170,8 +185,12 @@ export function textStructuralRefusal(input: {
   value?: unknown
   clear?: boolean
 }): TextRefusal | null {
-  if (!isTextKeyShape(input.key) || defaultTextOf(input.key) === null) return 'unknown_text'
+  if (!isTextKeyShape(input.key) || isServerOnlyKey(input.key)) return 'unknown_text'
   const target = input.target as { level?: unknown; schoolId?: unknown } | null
+  // A key gone from the lang files only takes a Nasional clear of the override left behind.
+  if (defaultTextOf(input.key) === null && !(input.clear && target?.level === 'global')) {
+    return 'unknown_text'
+  }
   if (!target || (target.level !== 'global' && target.level !== 'school')) {
     return 'level_not_allowed'
   }

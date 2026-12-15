@@ -1,7 +1,13 @@
 import i18nManager from '@adonisjs/i18n/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import { TEXT_LOCALE, texts, type Overrides } from '#configuration/texts'
+import {
+  SERVER_ONLY_NAMESPACES,
+  TEXT_LOCALE,
+  texts,
+  VALIDATION_NAMESPACE,
+  type Overrides,
+} from '#configuration/texts'
 
 /**
  * Translation files (resources/lang/id/<namespace>.json) every page
@@ -10,12 +16,8 @@ import { TEXT_LOCALE, texts, type Overrides } from '#configuration/texts'
  */
 export const SHARED_NAMESPACES = ['common', 'nav', 'errors', 'palette', 'table'] as const
 
-/**
- * Validation messages are read on the server only (VineJS messages
- * provider) and never reach the browser.
- */
-export const VALIDATION_NAMESPACE = 'validation'
-const SERVER_ONLY_NAMESPACES = new Set<string>([VALIDATION_NAMESPACE])
+/** Validation messages are read on the server only (see `#configuration/texts`). */
+export { VALIDATION_NAMESPACE }
 
 /**
  * Names the translation files a route's pages need. The Inertia

@@ -1,12 +1,13 @@
 import router from '@adonisjs/core/services/router'
 import env from '#start/env'
 import { hosts, publicHost } from '#config/hosts'
-import { SHARED_NAMESPACES, VALIDATION_NAMESPACE } from '#middleware/translations_middleware'
+import { SHARED_NAMESPACES } from '#middleware/translations_middleware'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import {
   defaultTextOf,
   isTermKey,
   isTextKeyShape,
+  isServerOnlyKey,
   textDefaults,
   textOverridesOf,
   type TextStatus,
@@ -112,7 +113,7 @@ export function areaOfKey(key: string): TextArea {
 
 /** Whether a key is listed and may be edited here (not a server-only validation message). */
 export function isListedKey(key: string) {
-  return namespaceOf(key) !== VALIDATION_NAMESPACE
+  return !isServerOnlyKey(key)
 }
 
 /* ----------------------------------------------------------------------

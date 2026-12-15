@@ -144,6 +144,10 @@
       "label": "Batas hitung sakelar fitur",
       "help": "Jumlah hitungan sekolah di halaman Sakelar fitur per menit untuk satu akun."
     },
+    "text_checks_per_account": {
+      "label": "Batas pemeriksaan dan pratinjau teks",
+      "help": "Jumlah pemeriksaan dan pratinjau di halaman Teks dan istilah per menit untuk satu akun."
+    },
     "error_relay_per_ip": {
       "label": "Batas laporan galat peramban per alamat IP",
       "help": "Jumlah laporan galat dari peramban per menit dari satu alamat IP."

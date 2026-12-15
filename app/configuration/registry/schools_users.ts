@@ -250,6 +250,13 @@ export const schoolsUsersEntries: SettingEntry[] = [
   },
   {
     ...staffSetting,
+    key: 'limits.text_checks_per_account',
+    type: { kind: 'positive_count' },
+    // RS-75 review, D-479: Teks dan istilah checks a text on blur and previews on demand.
+    default: 120,
+  },
+  {
+    ...staffSetting,
     key: 'limits.error_relay_per_ip',
     type: { kind: 'positive_count' },
     // The browser error relay (D-479 flood brake).

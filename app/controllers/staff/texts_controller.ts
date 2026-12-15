@@ -6,17 +6,24 @@ import {
   summarize,
   type TextChangeInput,
 } from '#configuration/changes'
-import { MAX_KEY_LENGTH, normaliseText, textCopyProblems } from '#configuration/texts'
+import {
+  isTextKeyShape,
+  MAX_KEY_LENGTH,
+  normaliseText,
+  textCopyProblems,
+} from '#configuration/texts'
 import {
   TEXT_AREAS,
   TEXTS_PER_PAGE,
   allTextRows,
   areaOfKey,
   filterRows,
+  isListedKey,
   isEditableKey,
   type TextFilters,
 } from '#configuration/text_console'
 import {
+  MAX_PREVIEW_KEYS,
   checkedDraft,
   consolePreviewPath,
   endConsolePreview,
@@ -170,7 +177,9 @@ export default class TextsController {
       ctx.session.flash('inputErrorsBag', { [field]: [messages.join(' ')] })
       return ctx.response.redirect().toPath(LIST_PATH)
     }
-    if (!isEditableKey(key)) {
+    // A key gone from the lang files may still be reset (its orphaned override cleared).
+    const resetsOrphan = value === null && isTextKeyShape(key) && isListedKey(key)
+    if (!isEditableKey(key) && !resetsOrphan) {
       return fieldError('key', [ctx.i18n.t('configuration.refused.unknown_text')])
     }
     if (startsAt) {
@@ -237,6 +246,18 @@ export default class TextsController {
       })
     }
     const preview = putConsolePreview(ctx, staff.id, key, draft.text)
+    if (!preview) {
+      return ctx.response.unprocessableEntity({
+        problems: [
+          {
+            rule: 'too_many',
+            message: ctx.i18n.t('configuration.texts.preview_too_many', {
+              count: MAX_PREVIEW_KEYS,
+            }),
+          },
+        ],
+      })
+    }
     return ctx.response.json({
       previewUrl: consolePreviewPath(key),
       textPreview: previewProp(preview),

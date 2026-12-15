@@ -15,7 +15,7 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import { hosts } from '#config/hosts'
-import { featureCountThrottle } from '#start/limiter'
+import { featureCountThrottle, textChecksThrottle } from '#start/limiter'
 
 const SchoolsController = () => import('#controllers/staff/schools_controller')
 const UsersController = () => import('#controllers/staff/users_controller')
@@ -170,8 +170,14 @@ router
   .group(() => {
     router.get('/teks-istilah', [TextsController, 'index']).as('console.texts.index')
     router.post('/teks-istilah', [TextsController, 'store']).as('console.texts.store')
-    router.post('/teks-istilah/periksa', [TextsController, 'check']).as('console.texts.check')
-    router.post('/teks-istilah/pratinjau', [TextsController, 'preview']).as('console.texts.preview')
+    router
+      .post('/teks-istilah/periksa', [TextsController, 'check'])
+      .as('console.texts.check')
+      .use(textChecksThrottle)
+    router
+      .post('/teks-istilah/pratinjau', [TextsController, 'preview'])
+      .as('console.texts.preview')
+      .use(textChecksThrottle)
     router
       .post('/teks-istilah/pratinjau/akhiri', [TextsController, 'endPreview'])
       .as('console.texts.end_preview')

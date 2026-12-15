@@ -72,3 +72,10 @@ export const tableViewsThrottle = perAccount('table_views', 'limits.table_views_
  * debounces its calls.
  */
 export const featureCountThrottle = perAccount('feature_count', 'limits.feature_count_per_account')
+
+/**
+ * The checks and previews of Teks dan istilah (`/teks-istilah/periksa`
+ * and `/teks-istilah/pratinjau`, RS-75 review): one budget per account
+ * (D-479); the editor checks on blur and previews on demand.
+ */
+export const textChecksThrottle = perAccount('text_checks', 'limits.text_checks_per_account')

@@ -9,7 +9,13 @@ import type { ApiClient } from '@japa/api-client'
 import env from '#start/env'
 import { hosts, publicHost } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
-import { decideAsOwner, decideAsPrincipal, propose, type Proposer } from '#configuration/changes'
+import {
+  ChangeRefusedException,
+  decideAsOwner,
+  decideAsPrincipal,
+  propose,
+  type Proposer,
+} from '#configuration/changes'
 import { schoolLog } from '#configuration/history'
 import {
   exportableValues,
@@ -21,22 +27,24 @@ import {
 } from '#configuration/packages'
 import { consolePathFor, sitePathFor, TEXTS_PER_PAGE } from '#configuration/text_console'
 import {
+  MAX_PREVIEW_KEYS,
   PREVIEW_QUERY,
   PREVIEW_SESSION_KEY,
   consolePreviewOf,
+  putConsolePreview,
   sitePreviewOf,
   sitePreviewUrl,
 } from '#configuration/text_preview'
 import { defaultTextOf, hashOf, texts, type TextChangeInput } from '#configuration/texts'
 import type School from '#models/school'
-import type StaffUser from '#models/staff_user'
+import StaffUser from '#models/staff_user'
 import { powerMatrix } from '#staff/power_matrix'
 import type { StaffAbility } from '#staff/abilities'
 import type { StaffRole } from '#staff/roles'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, setStaffRoles, testRegions, visit } from '#tests/helpers'
-import { freshOwnerCode } from '#tests/settings'
+import { freshOwnerCode, setGlobalSetting } from '#tests/settings'
 import { createMember } from '#tests/tenancy'
 
 /**
@@ -498,14 +506,57 @@ test.group('Configuration | Teks dan istilah preview', (group) => {
         request: { hostname: () => host },
         auth: { user },
       }) as never
-    const running = consolePreviewOf(ctx(stored(Date.now() + 60_000)))
+    const running = await consolePreviewOf(ctx(stored(Date.now() + 60_000)))
     // A draft that no longer passes the checks is dropped.
     assert.deepEqual(running?.texts, { [CONSOLE_KEY]: 'Perlu dikerjakan' })
-    assert.isNull(consolePreviewOf(ctx(stored(Date.now() - 1))))
-    assert.isNull(consolePreviewOf(ctx(stored(Date.now() + 60_000), other)))
-    assert.isNull(consolePreviewOf(ctx(stored(Date.now() + 60_000, other.id))))
-    assert.isNull(consolePreviewOf(ctx(stored(Date.now() + 60_000), owner, hosts.app)))
-    assert.isNull(consolePreviewOf(ctx('nonsense')))
+    assert.isNull(await consolePreviewOf(ctx(stored(Date.now() - 1))))
+    assert.isNull(await consolePreviewOf(ctx(stored(Date.now() + 60_000), other)))
+    assert.isNull(await consolePreviewOf(ctx(stored(Date.now() + 60_000, other.id))))
+    assert.isNull(await consolePreviewOf(ctx(stored(Date.now() + 60_000), owner, hosts.app)))
+    assert.isNull(await consolePreviewOf(ctx('nonsense')))
+    // A staff member who lost the right sees the saved texts again.
+    await setStaffRoles(owner, ['support'])
+    const demoted = await StaffUser.findOrFail(owner.id)
+    assert.isNull(await consolePreviewOf(ctx(stored(Date.now() + 60_000), demoted)))
+  })
+
+  test('a console preview holds at most 50 texts', async ({ assert }) => {
+    const values = new Map<string, unknown>()
+    const ctx = {
+      session: {
+        get: (key: string) => values.get(key),
+        put: (key: string, value: unknown) => values.set(key, value),
+      },
+    } as never
+    for (let index = 0; index < MAX_PREVIEW_KEYS; index += 1) {
+      assert.isNotNull(putConsolePreview(ctx, 7, `console.k${index}`, 'Teks'))
+    }
+    // The same key again replaces its draft; one more key is refused and nothing changes.
+    assert.isNotNull(putConsolePreview(ctx, 7, 'console.k0', 'Teks baru'))
+    assert.isNull(putConsolePreview(ctx, 7, 'console.one_more', 'Teks'))
+    const stored = values.get(PREVIEW_SESSION_KEY) as { texts: Record<string, string> }
+    assert.lengthOf(Object.keys(stored.texts), MAX_PREVIEW_KEYS)
+    assert.equal(stored.texts['console.k0'], 'Teks baru')
+    assert.isString(t('configuration.texts.preview_too_many', { count: MAX_PREVIEW_KEYS }))
+  })
+
+  test('checks and previews are limited per account', async ({ client, assert }) => {
+    await setGlobalSetting('limits.text_checks_per_account', 2)
+    const owner = await createStaff(['owner'])
+    let session = await signIn(client, 'admin', owner.email)
+    const statuses: number[] = []
+    for (const path of ['periksa', 'pratinjau', 'periksa', 'pratinjau']) {
+      const sent = await postJson(client, session, `${LIST}/${path}`, {
+        key: CONSOLE_KEY,
+        value: 'Perlu dikerjakan',
+      })
+      statuses.push(sent.response.status())
+      session = sent.session
+    }
+    assert.deepEqual(statuses, [200, 200, 429, 429])
+    // Proposing is not counted.
+    const sent = await postJson(client, session, LIST, { key: TEXT, value: 'Masuk akun' })
+    assert.equal(sent.response.header('location'), SUMMARY)
   })
 
   test('a site draft opens its public page through a signed link; noindex and never cached', async ({
@@ -905,5 +956,131 @@ test.group('Configuration | Teks dan istilah follow-ups', (group) => {
     } catch (error) {
       assert.equal((error as PackageRefusedException).reason, 'bad_file')
     }
+  })
+  test('an orphaned override is reset through the Ringkasan; nothing else takes a gone key', async ({
+    client,
+    assert,
+  }) => {
+    const ORPHAN = 'auth.titles.gone_away'
+    const owner = await createStaff(['owner'])
+    await writeOverride(ORPHAN, 'Teks yatim', null, 'Apa saja')
+    texts.clearCache()
+    const session = await signIn(client, 'admin', owner.email)
+
+    // A new text for a gone key is refused; a reset is a clearing item.
+    const refused = await postJson(client, session, LIST, { key: ORPHAN, value: 'Teks baru' })
+    const refusedPage = await inertiaPage(client, refused.session, LIST)
+    assert.equal(
+      (refusedPage.inertiaProps as any).errors.key,
+      t('configuration.refused.unknown_text')
+    )
+    const reset = await postJson(client, refused.session, LIST, { key: ORPHAN, value: null })
+    assert.equal(reset.response.header('location'), SUMMARY)
+    const summary = await inertiaPage(client, reset.session, SUMMARY)
+    const items = (summary.inertiaProps as any).items
+    assert.deepEqual(
+      items.map((item: any) => [item.subject, item.key, item.clears]),
+      [['text', ORPHAN, true]]
+    )
+    const confirmed = await postJson(client, reset.session, SUMMARY, {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(confirmed.response.status(), 302)
+    assert.lengthOf(
+      await db.connection('owner').from('text_overrides').where('lang_key', ORPHAN),
+      0
+    )
+
+    // Once gone, a second reset changes nothing.
+    texts.clearCache()
+    const again = await postJson(client, confirmed.session, LIST, { key: ORPHAN, value: null })
+    const againPage = await inertiaPage(client, again.session, LIST)
+    assert.equal((againPage.inertiaProps as any).errors.value, t('configuration.refused.no_change'))
+
+    // Through Pemilik's approval: an Admin's reset waits, then applies.
+    await writeOverride(ORPHAN, 'Teks yatim', null, 'Apa saja')
+    texts.clearCache()
+    const admin = await createStaff(['admin'])
+    const sent = await propose(staffOf(admin), [
+      { subject: 'text', key: ORPHAN, target: { level: 'global' }, clear: true },
+    ])
+    assert.equal(sent.status, 'pending_owner')
+    const item = await db
+      .connection('owner')
+      .from('setting_change_items')
+      .where('change_request_id', sent.requestId)
+      .firstOrFail()
+    assert.isNull(item.default_hash)
+    const [decided] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'applied')
+    assert.lengthOf(
+      await db.connection('owner').from('text_overrides').where('lang_key', ORPHAN),
+      0
+    )
+
+    // A school's clear of a gone key is refused (terms exist in the files).
+    const school = await createSchool('SD Kunci Hilang')
+    await assert.rejects(() =>
+      propose(staffOf(owner), [
+        {
+          subject: 'text',
+          key: ORPHAN,
+          target: { level: 'school', schoolId: school.id },
+          clear: true,
+        },
+      ])
+    )
+  })
+
+  test('validation messages take no overrides, on any path', async ({ client, assert }) => {
+    const KEY = 'validation.fields.email'
+    assert.isString(defaultTextOf(KEY))
+    const owner = await createStaff(['owner'])
+    try {
+      await propose(staffOf(owner), [change(KEY, 'Surel')], {
+        code: await freshOwnerCode(owner),
+      })
+      assert.fail('expected a refusal')
+    } catch (error) {
+      assert.instanceOf(error, ChangeRefusedException)
+      assert.equal((error as ChangeRefusedException).reason, 'unknown_text')
+    }
+    const session = await signIn(client, 'admin', owner.email)
+    const stored = await postJson(client, session, LIST, { key: KEY, value: null })
+    const page = await inertiaPage(client, stored.session, LIST)
+    assert.equal((page.inertiaProps as any).errors.key, t('configuration.refused.unknown_text'))
+
+    const items: AnyPackageItem[] = [
+      {
+        subject: 'text',
+        key: KEY,
+        value: 'Surel',
+        default_hash: hashOf(defaultTextOf(KEY)!),
+        base_version: 1,
+      },
+      {
+        subject: 'text',
+        key: TEXT,
+        value: 'Masuk akun',
+        default_hash: hashOf('Masuk'),
+        base_version: 1,
+      },
+    ]
+    const imported = await importPackage(
+      owner,
+      Buffer.from(JSON.stringify(signPackage(items, PACKAGE_KEY)))
+    )
+    assert.deepEqual(
+      imported.inputs.map((input: any) => input.key),
+      [TEXT]
+    )
+    assert.deepEqual(
+      imported.skipped.map((item) => [item.key, item.reason]),
+      [[KEY, 'unknown_key']]
+    )
+    assert.lengthOf(await db.connection('owner').from('text_overrides'), 0)
   })
 })
