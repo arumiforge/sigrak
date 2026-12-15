@@ -7,8 +7,9 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
  *
  * The CHECK `staff_activity_logs_subject_type_check` is rebuilt from its
  * current definition (last changed in 1765600000001), so the other
- * subjects stay as they are. Down removes the `text` entries, since the
- * previous list no longer admits them, and restores that list.
+ * subjects stay as they are. Down keeps the audit history: it re-files
+ * the `text` entries under `setting`, where they were logged before this
+ * migration, and then restores the previous list. No row is deleted.
  * Forward-only in production (D-085).
  */
 const SUBJECT = 'text'
@@ -45,7 +46,9 @@ export default class extends BaseSchema {
   }
 
   async down() {
-    this.schema.raw(`DELETE FROM staff_activity_logs WHERE subject_type = '${SUBJECT}'`)
+    this.schema.raw(
+      `UPDATE staff_activity_logs SET subject_type = 'setting' WHERE subject_type = '${SUBJECT}'`
+    )
     this.schema.raw(rebuildSubjectCheck(false))
   }
 }
