@@ -34,14 +34,24 @@ import { dropRls, staffPolicy } from '#tenancy/rls'
  *   insert, update and delete; a TRUNCATE bumps `templates`.
  *
  * RLS, as on `text_overrides`: the app role (school requests) reads the
- *   Nasional and Wilayah rows and its own school's rows; it writes only
- *   its own school's `document` rows (the principal's apply of a
- *   letterhead in part b, `tenantTransaction`). Nasional and Wilayah
- *   rows are written by staff through the change flow
- *   (`staffTransaction`); the staff role reaches the table through its
- *   membership of the app role (default grants). The read-only staff
- *   role reads every row. DELETE and TRUNCATE are revoked from the app
- *   and staff roles.
+ *   Nasional and Wilayah `message` and `document` rows and its own
+ *   school's `document` rows, never an `ai_content` row (prompt
+ *   instructions stay with staff, D-013); it writes only its own
+ *   school's `document` rows (the principal's apply of a letterhead in
+ *   part b, `tenantTransaction`). Nasional and Wilayah rows are written
+ *   by staff through the change flow (`staffTransaction`); the staff
+ *   role writes through its membership of the app role (default
+ *   grants) and reads every column through its own SELECT grant. The
+ *   read-only staff role reads every row and column. DELETE and
+ *   TRUNCATE are revoked from the app and staff roles.
+ *
+ * Column grants: the app role reads every column but
+ *   `created_by_staff_id` and `change_request_id` (who on the SIGRAK
+ *   team saved a version, and the request behind it, are staff
+ *   records). Its SELECT is granted per column by name in
+ *   `APP_COLUMNS`, so a later column stays hidden from the app role
+ *   until a migration grants it. A query under the app role names its
+ *   columns; `select *` is refused.
  *
  * The change tables: `setting_change_items.subject_kind` accepts
  * `template` since 1765100000001 and `config_versions.subject_kind` has
@@ -52,6 +62,24 @@ import { dropRls, staffPolicy } from '#tenancy/rls'
  */
 const KINDS = ['message', 'document', 'ai_content']
 const STATUSES = ['active', 'retired']
+/** The kinds a school reads; `ai_content` stays staff-only. */
+const SCHOOL_KINDS = ['message', 'document']
+/** The columns the app role may read: all but `created_by_staff_id` and `change_request_id`. */
+const APP_COLUMNS = [
+  'id',
+  'template_kind',
+  'template_key',
+  'part',
+  'school_id',
+  'region_id',
+  'version',
+  'body',
+  'status',
+  'default_hash',
+  'created_by_user_id',
+  'created_at',
+  'updated_at',
+]
 const list = (values: string[]) => values.map((value) => `'${value}'`).join(', ')
 
 const ITEM_HASH_BEFORE = `default_hash IS NULL OR (subject_kind = 'text' AND default_hash ~ '^[0-9a-f]{64}$')`
@@ -254,17 +282,22 @@ export default class extends BaseSchema {
 
     // FOR ALL with the write rule plus a SELECT-only policy for the Nasional and
     // Wilayah rows (permissive policies are OR-ed per command), as on text_overrides.
-    const own = `school_id = app_school_id()`
+    // A school row is always a `document` (template_versions_scope); the policy says so too.
+    const own = `school_id = app_school_id() AND template_kind = 'document'`
     for (const sql of [
       `ALTER TABLE template_versions ENABLE ROW LEVEL SECURITY`,
       `CREATE POLICY template_versions_school ON template_versions FOR ALL TO ${APP_ROLE}
          USING (${own})
-         WITH CHECK (${own} AND template_kind = 'document')`,
+         WITH CHECK (${own})`,
       `CREATE POLICY template_versions_read ON template_versions FOR SELECT TO ${APP_ROLE}
-         USING (school_id IS NULL)`,
+         USING (school_id IS NULL AND template_kind IN (${list(SCHOOL_KINDS)}))`,
       ...staffPolicy('template_versions'),
       `REVOKE DELETE, TRUNCATE ON template_versions FROM ${APP_ROLE}`,
       `REVOKE DELETE, TRUNCATE ON template_versions FROM ${STAFF_ROLE}`,
+      // The staff role inherits the app role's grants; it keeps every column by its own grant.
+      `REVOKE SELECT ON template_versions FROM ${APP_ROLE}`,
+      `GRANT SELECT (${APP_COLUMNS.join(', ')}) ON template_versions TO ${APP_ROLE}`,
+      `GRANT SELECT ON template_versions TO ${STAFF_ROLE}`,
     ]) {
       this.schema.raw(sql)
     }

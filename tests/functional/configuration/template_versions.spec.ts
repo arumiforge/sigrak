@@ -5,7 +5,7 @@ import db from '@adonisjs/lucid/services/db'
 import type School from '#models/school'
 import { createStaff } from '#tests/helpers'
 import { asSchool, createTwoSchools } from '#tests/tenancy'
-import { STAFF_READ_ROLE, TENANT_CONNECTION } from '#tenancy/database_roles'
+import { APP_ROLE, STAFF_READ_ROLE, STAFF_ROLE, TENANT_CONNECTION } from '#tenancy/database_roles'
 import { SchoolContext } from '#tenancy/school_context'
 import { staffTransaction } from '#tenancy/tenant_transaction'
 
@@ -14,14 +14,17 @@ import { staffTransaction } from '#tenancy/tenant_transaction'
  * configuration-model §15, §16, §17): immutable versions with at most one
  * active row per template, part and scope, the `templates` and
  * `templates:school:<id>` stamps, and the RLS wall (a school reads the
- * Nasional and Wilayah rows and its own, writes only its own document
- * rows; staff write the rest; nobody but the owner deletes), plus the
+ * Nasional and Wilayah message and document rows and its own, never an
+ * AI content prompt nor who on the team saved a version or its request;
+ * writes only its own document rows; staff write the rest; nobody but
+ * the owner deletes), plus the
  * `template` subject on the change tables and the activity log.
  */
 
 const MAIL = 'mail.password_reset'
 const OTHER_MAIL = 'mail.invitation'
 const LETTER = 'document.letter'
+const PROMPT = 'lesson_plan'
 const HASH = createHash('sha256').update('bawaan').digest('hex')
 const BODY = { subject: 'Atur ulang kata sandi', paragraphs: ['Halo {nama}.'] }
 
@@ -348,6 +351,14 @@ test.group('Configuration | template versions table', (group) => {
     await writeRaw(letter)
     await writeRaw({ ...letter, school_id: a.school.id })
     await writeRaw({ ...letter, school_id: b.school.id })
+    // AI content prompts (D-013) are staff-only, active or retired.
+    await writeRaw({ template_kind: 'ai_content', template_key: PROMPT })
+    await writeRaw({
+      template_kind: 'ai_content',
+      template_key: PROMPT,
+      version: 2,
+      status: 'retired',
+    })
 
     const select = `SELECT template_key, school_id, region_id FROM template_versions
       ORDER BY template_key, school_id NULLS FIRST, region_id NULLS FIRST`
@@ -361,13 +372,114 @@ test.group('Configuration | template versions table', (group) => {
         [MAIL, null, a.school.regionId],
       ]
     )
+    const prompts = await asSchoolQuery(
+      a.school,
+      `SELECT count(*)::int AS count FROM template_versions WHERE template_kind = 'ai_content'`
+    )
+    assert.equal(prompts.rows[0].count, 0)
 
-    // Without a school: the Nasional and Wilayah rows only.
+    // Without a school: the Nasional and Wilayah message and document rows only.
     const seenWithout = await db.connection(TENANT_CONNECTION).transaction(async (trx) => {
       const result = await trx.rawQuery(select)
-      return result.rows.map((found: { school_id: number | null }) => found.school_id)
+      return result.rows.map((found: { template_key: string; school_id: number | null }) => [
+        found.template_key,
+        found.school_id,
+      ])
     })
-    assert.deepEqual(seenWithout, [null, null, null])
+    assert.deepEqual(seenWithout, [
+      [LETTER, null],
+      [MAIL, null],
+      [MAIL, null],
+    ])
+
+    // Staff and the read-only staff role still see the prompts.
+    const seenByStaff = await staffTransaction(async (trx) => {
+      const result = await trx.rawQuery(
+        `SELECT count(*)::int AS count FROM template_versions WHERE template_kind = 'ai_content'`
+      )
+      return result.rows[0].count as number
+    })
+    assert.equal(seenByStaff, 2)
+  })
+
+  test('the app role cannot read who on the team saved a version or its request', async ({
+    assert,
+  }) => {
+    const { a } = await createTwoSchools()
+    const staff = await createStaff(['owner'])
+    const [request] = await db
+      .connection('owner')
+      .table('setting_change_requests')
+      .insert({
+        status: 'applied',
+        origin: 'console',
+        proposed_by_staff_id: staff.id,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      .returning('id')
+    await writeRaw({ change_request_id: Number(request.id), created_by_staff_id: staff.id })
+
+    // Exactly these columns, by name: a later column stays hidden until granted.
+    const granted = async (role: string) => {
+      const result = await db.connection('owner').rawQuery(
+        `SELECT column_name FROM information_schema.column_privileges
+          WHERE table_schema = 'public' AND table_name = 'template_versions' AND grantee = ?
+            AND privilege_type = 'SELECT'
+          ORDER BY column_name`,
+        [role]
+      )
+      return result.rows.map((found: { column_name: string }) => found.column_name)
+    }
+    const columns = await db.connection('owner').rawQuery(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'template_versions'
+        ORDER BY column_name`
+    )
+    const every = columns.rows.map((found: { column_name: string }) => found.column_name)
+    const hidden = ['change_request_id', 'created_by_staff_id']
+    assert.deepEqual(
+      await granted(APP_ROLE),
+      every.filter((name: string) => !hidden.includes(name))
+    )
+    // Table-wide SELECT shows up per column: the staff and read-only roles keep every column.
+    assert.deepEqual(await granted(STAFF_ROLE), every)
+    assert.deepEqual(await granted(STAFF_READ_ROLE), every)
+
+    // A school, or the app role without one: the creator columns and `select *` are refused.
+    for (const sql of [
+      `SELECT created_by_staff_id FROM template_versions`,
+      `SELECT change_request_id FROM template_versions`,
+      `SELECT * FROM template_versions`,
+      `SELECT id FROM template_versions WHERE created_by_staff_id IS NOT NULL`,
+    ]) {
+      assert.match(await refusal(() => asSchoolQuery(a.school, sql)), /permission denied/, sql)
+      assert.match(
+        await refusal(() =>
+          db.connection(TENANT_CONNECTION).transaction((trx) => trx.rawQuery(sql))
+        ),
+        /permission denied/,
+        sql
+      )
+    }
+    // The columns it may read still come back.
+    const seen = await asSchoolQuery(
+      a.school,
+      `SELECT id, template_key, version, body, status, default_hash, created_by_user_id
+         FROM template_versions`
+    )
+    assert.equal(seen.rows.length, 1)
+    assert.equal(seen.rows[0].template_key, MAIL)
+
+    // Staff read both columns.
+    const byStaff = await staffTransaction(async (trx) => {
+      const result = await trx.rawQuery(
+        `SELECT created_by_staff_id, change_request_id FROM template_versions`
+      )
+      return result.rows[0] as { created_by_staff_id: string; change_request_id: string }
+    })
+    assert.equal(Number(byStaff.created_by_staff_id), staff.id)
+    assert.equal(Number(byStaff.change_request_id), Number(request.id))
   })
 
   test('RLS: a school writes only its own document rows; staff write the rest; nobody deletes', async ({
@@ -462,14 +574,18 @@ test.group('Configuration | template versions table', (group) => {
     await writeRaw()
     await writeRaw({ ...letter, school_id: a.school.id })
     await writeRaw({ ...letter, school_id: b.school.id })
+    await writeRaw({ template_kind: 'ai_content', template_key: PROMPT })
     const asReadOnly = (sql: string) =>
       db.connection(TENANT_CONNECTION).transaction(async (trx) => {
         await trx.rawQuery(`SET LOCAL ROLE ${STAFF_READ_ROLE}`)
         return trx.rawQuery(sql)
       })
 
-    const seen = await asReadOnly(`SELECT count(*)::int AS count FROM template_versions`)
-    assert.equal(seen.rows[0].count, 3)
+    const seen = await asReadOnly(
+      `SELECT count(*)::int AS count, count(created_by_staff_id)::int AS by_staff,
+         count(change_request_id)::int AS by_request FROM template_versions`
+    )
+    assert.deepEqual(seen.rows[0], { count: 4, by_staff: 0, by_request: 0 })
     for (const sql of [
       `UPDATE template_versions SET status = 'retired'`,
       `DELETE FROM template_versions`,
