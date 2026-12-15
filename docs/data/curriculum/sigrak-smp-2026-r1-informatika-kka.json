@@ -1,0 +1,4674 @@
+{
+  "dataset": "sigrak_curriculum_topics",
+  "version_code": "SIGRAK-SMP-2026-R1",
+  "status": "draft",
+  "scope": "SIGRAK-SMP-2026-R1: SIGRAK curriculum for SMP, topics (materi pokok/ATP), TP, fokus, and JP",
+  "part": "Informatika and Koding dan Kecerdasan Artifisial (elective)",
+  "source": {
+    "cp_dataset": "docs/data/curriculum/cp-umum-smp-bskap-046-2025.json",
+    "cp_version": "CP-UMUM-SMP-BSKAP-046-2025",
+    "allocation_dataset": "docs/data/regulations/curriculum-structure-smp-permendikdasmen-13-2025.json",
+    "allocation_version": "STRUKTUR-SMP-PERMENDIKDASMEN-13-2025",
+    "allocation": "Intrakurikuler JP only: Informatika and KKA each 72 JP a year in grades 7-8 and 64 in grade 9 = 2 JP a week; semester 1 = 18 weeks (36 JP); semester 2 = 18 weeks (36 JP), grade 9 = 14 weeks (28 JP). Informatika kokurikuler JP (36, grade 9: 32) are recorded per grade but belong to the Kokurikuler module; KKA has 0 JP kokurikuler (Tabel 6-7, footnote c)."
+  },
+  "authoring": {
+    "method": "AI-assisted draft from the structured CP text of Fase D (D-656). Each topic links to one or more official elements; topics are ordered so that every Fase D CP outcome of each subject is covered across grades 7-9 and the content grows from grade to grade. TP, fokus, and topic titles are SIGRAK wording, not CP quotes.",
+    "drafted_on": "2026-12-15",
+    "task": "RS-46",
+    "review": {
+      "reviewer": null,
+      "status": "pending",
+      "notes": "Awaits the D-447 pre-check (RS-46 part d) and Tim Validasi SIGRAK review (D-547). Book page numbers stay null until the edition is checked (D-622)."
+    }
+  },
+  "conventions": [
+    "Codes: topic SIGRAK-SMP-2026-R1-<subject>-K<grade>-<nn>; TP <topic>-TP<mm>; fokus <topic>-FM<mm>; ATP ATP-<subject>-K<grade>-BAB-<nn> (D-363, D-656).",
+    "Same shape as sigrak-mi-2026-r1.json: data model tables topics, learning_objectives (TP), focus_items, and focus_item_objectives (docs/final/data-model.md#curriculum).",
+    "Subject codes: INF Informatika, KKA Koding dan Kecerdasan Artifisial (new SMP codes, to be added to subjects.json in RS-46 part c).",
+    "element_codes and cp_outcome_codes link each topic to the official CP (cp-umum-smp-bskap-046-2025.json, D-452, D-656); element repeats the element names joined by '; '. cp_text copies the outcome text exactly; several outcomes are joined by a blank line. The Fase D CP has one outcome per element and no sub-elements, so sub_element is null.",
+    "Informatika: only Berpikir Komputasional (INF-E1) and Literasi Digital (INF-E2) have Fase D CP text; Analisis Data and Algoritma dan Pemrograman content (data tables, charts, pseudocode) is linked to INF-E1, whose text names structured data, lembar kerja, and pseudocode.",
+    "KKA: the Fase D CP has four elements (KKA-E1, KKA-E2, KKA-E5, KKA-E6); Algoritma Pemrograman and Analisis Data have no Fase D CP, so coding and data content is linked to KKA-E1. allocations[].status = elective marks a mata pelajaran pilihan of the structure; basis says where the numbers come from.",
+    "Each fokus is one week of 2 JP. The JP of the fokus add up to the topic jp_total, and the topics of a semester fill its effective weeks exactly.",
+    "focus_items[].objective_codes links each fokus to the TP it serves; the reviewer may change it.",
+    "references.book names the official Buku Siswa for the grade; book_pages stays null until a reviewer checks the edition (D-622)."
+  ],
+  "subjects": [
+    {
+      "code": "INF",
+      "name": "Informatika",
+      "cp_version_code": "CP-UMUM-SMP-BSKAP-046-2025",
+      "curation": {
+        "status": "in_review",
+        "since": "2026-12-15",
+        "note": "Draft by RS-46 part b (D-656); awaits the D-447 pre-check and Tim Validasi SIGRAK review (D-547)."
+      },
+      "allocations": [
+        {
+          "grade": 7,
+          "phase": "D",
+          "jp_per_week": 2,
+          "intrakurikuler_jp_per_year": 72,
+          "kokurikuler_jp_per_year": 36,
+          "s1_jp": 36,
+          "s1_effective_weeks": 18,
+          "s2_jp": 36,
+          "s2_effective_weeks": 18
+        },
+        {
+          "grade": 8,
+          "phase": "D",
+          "jp_per_week": 2,
+          "intrakurikuler_jp_per_year": 72,
+          "kokurikuler_jp_per_year": 36,
+          "s1_jp": 36,
+          "s1_effective_weeks": 18,
+          "s2_jp": 36,
+          "s2_effective_weeks": 18
+        },
+        {
+          "grade": 9,
+          "phase": "D",
+          "jp_per_week": 2,
+          "intrakurikuler_jp_per_year": 64,
+          "kokurikuler_jp_per_year": 32,
+          "s1_jp": 36,
+          "s1_effective_weeks": 18,
+          "s2_jp": 28,
+          "s2_effective_weeks": 14
+        }
+      ],
+      "topics": [
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K7-01",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01"
+          ],
+          "title": "Berpikir komputasional dalam kehidupan sehari-hari",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.",
+          "atp_code": "ATP-INF-K7-BAB-01",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 5,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-01-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan empat fondasi berpikir komputasional: dekomposisi, pengenalan pola, abstraksi, dan algoritma."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-01-TP02",
+              "order": 2,
+              "text": "Murid mampu memecah masalah sehari-hari menjadi bagian-bagian yang lebih kecil."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menyusun langkah penyelesaian masalah secara runtut."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-01-FM01",
+              "order": 1,
+              "title": "Apa itu berpikir komputasional",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-01-FM02",
+              "order": 2,
+              "title": "Dekomposisi masalah sehari-hari",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-01-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K7-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-01-FM03",
+              "order": 3,
+              "title": "Mengenali pola dan abstraksi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-01-FM04",
+              "order": 4,
+              "title": "Menyusun langkah penyelesaian sebagai algoritma",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-01-FM05",
+              "order": 5,
+              "title": "Memecahkan soal tantangan berpikir komputasional",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-01-TP02",
+                "SIGRAK-SMP-2026-R1-INF-K7-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K7-02",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Komponen, fungsi, dan cara kerja komputer",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K7-BAB-02",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 6,
+          "week_end": 10,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-02-TP01",
+              "order": 1,
+              "text": "Murid mampu menyebutkan komponen perangkat keras komputer beserta fungsinya."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-02-TP02",
+              "order": 2,
+              "text": "Murid mampu menjelaskan peran perangkat lunak dan sistem operasi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-02-TP03",
+              "order": 3,
+              "text": "Murid mampu mendeskripsikan alur kerja komputer dari masukan, pemrosesan, penyimpanan, sampai keluaran."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-02-FM01",
+              "order": 1,
+              "title": "Perangkat keras: masukan, keluaran, dan pemrosesan",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-02-FM02",
+              "order": 2,
+              "title": "Media penyimpanan dan memori",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-02-FM03",
+              "order": 3,
+              "title": "Perangkat lunak dan sistem operasi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-02-FM04",
+              "order": 4,
+              "title": "Alur kerja komputer dari masukan sampai keluaran",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-02-FM05",
+              "order": 5,
+              "title": "Mengamati komputer dan gawai di sekitar kita",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-02-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K7-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K7-03",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Mesin pencari dan kredibilitas informasi",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K7-BAB-03",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 11,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-03-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan cara kerja mesin pencari di internet."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-03-TP02",
+              "order": 2,
+              "text": "Murid mampu menggunakan kata kunci yang tepat untuk menemukan informasi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menilai kualitas informasi dan kredibilitas sumber informasi digital."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-03-FM01",
+              "order": 1,
+              "title": "Cara kerja mesin pencari",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-03-FM02",
+              "order": 2,
+              "title": "Menyusun kata kunci pencarian",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-03-FM03",
+              "order": 3,
+              "title": "Kualitas informasi digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-03-FM04",
+              "order": 4,
+              "title": "Menilai kredibilitas sumber informasi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K7-04",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 4,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Pengolah dokumen",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K7-BAB-04",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 15,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-04-TP01",
+              "order": 1,
+              "text": "Murid mampu membuat dokumen dengan aplikasi pengolah dokumen."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-04-TP02",
+              "order": 2,
+              "text": "Murid mampu memformat teks, paragraf, dan halaman dokumen."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-04-TP03",
+              "order": 3,
+              "text": "Murid mampu menyisipkan tabel dan gambar ke dalam dokumen."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-04-FM01",
+              "order": 1,
+              "title": "Mengenal aplikasi pengolah dokumen",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-04-FM02",
+              "order": 2,
+              "title": "Memformat teks dan paragraf",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-04-FM03",
+              "order": 3,
+              "title": "Menyisipkan tabel dan gambar",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-04-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-04-FM04",
+              "order": 4,
+              "title": "Membuat laporan kegiatan sekolah",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-04-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K7-04-TP02",
+                "SIGRAK-SMP-2026-R1-INF-K7-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K7-05",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01"
+          ],
+          "title": "Himpunan data terstruktur",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.",
+          "atp_code": "ATP-INF-K7-BAB-05",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 4,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-05-TP01",
+              "order": 1,
+              "text": "Murid mampu mengenali himpunan data terstruktur dalam kehidupan sehari-hari."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-05-TP02",
+              "order": 2,
+              "text": "Murid mampu membedakan data terstruktur dan data tidak terstruktur."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-05-TP03",
+              "order": 3,
+              "text": "Murid mampu menyajikan data sederhana dalam bentuk tabel."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-05-FM01",
+              "order": 1,
+              "title": "Contoh data terstruktur di sekitar kita",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-05-FM02",
+              "order": 2,
+              "title": "Data terstruktur dan tidak terstruktur",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-05-FM03",
+              "order": 3,
+              "title": "Daftar, tabel, dan atribut data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-05-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K7-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-05-FM04",
+              "order": 4,
+              "title": "Menyusun tabel data kelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-05-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K7-06",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Berpikir Komputasional; Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1",
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Lembar kerja pengolah data",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.\n\nMemahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K7-BAB-06",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 5,
+          "week_end": 9,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-06-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan konsep lembar kerja: sel, baris, kolom, dan rentang."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-06-TP02",
+              "order": 2,
+              "text": "Murid mampu memasukkan dan memformat data pada lembar kerja."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menggunakan rumus aritmetika sederhana pada lembar kerja."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-06-FM01",
+              "order": 1,
+              "title": "Mengenal lembar kerja: sel, baris, dan kolom",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-06-FM02",
+              "order": 2,
+              "title": "Memasukkan dan memformat data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-06-FM03",
+              "order": 3,
+              "title": "Rumus aritmetika sederhana",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-06-FM04",
+              "order": 4,
+              "title": "Mengurutkan dan menyaring data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-06-FM05",
+              "order": 5,
+              "title": "Mengolah data nilai kelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-06-TP02",
+                "SIGRAK-SMP-2026-R1-INF-K7-06-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183), 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K7-07",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Kata sandi aman dan rekam jejak digital",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K7-BAB-07",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 10,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-07-TP01",
+              "order": 1,
+              "text": "Murid mampu membuat kata sandi yang aman."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-07-TP02",
+              "order": 2,
+              "text": "Murid mampu menjelaskan pentingnya menjaga rekam jejak digital."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-07-TP03",
+              "order": 3,
+              "text": "Murid mampu memilah informasi yang bersifat privat dan publik."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-07-FM01",
+              "order": 1,
+              "title": "Membuat kata sandi yang aman",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-07-FM02",
+              "order": 2,
+              "title": "Akun dan autentikasi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-07-FM03",
+              "order": 3,
+              "title": "Rekam jejak digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-07-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-07-FM04",
+              "order": 4,
+              "title": "Informasi privat dan informasi publik",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-07-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-07-FM05",
+              "order": 5,
+              "title": "Menyusun kesepakatan berinternet yang aman",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-07-TP02",
+                "SIGRAK-SMP-2026-R1-INF-K7-07-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K7-08",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 4,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01"
+          ],
+          "title": "Instruksi dan pseudocode sederhana",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.",
+          "atp_code": "ATP-INF-K7-BAB-08",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 15,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-08-TP01",
+              "order": 1,
+              "text": "Murid mampu menuliskan instruksi dengan kosakata terbatas atau simbol."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-08-TP02",
+              "order": 2,
+              "text": "Murid mampu menuliskan algoritma sederhana dalam format pseudocode."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-08-TP03",
+              "order": 3,
+              "text": "Murid mampu menguji urutan instruksi dan memperbaikinya."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-08-FM01",
+              "order": 1,
+              "title": "Instruksi dengan kosakata terbatas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-08-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-08-FM02",
+              "order": 2,
+              "title": "Simbol dan diagram alir sederhana",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-08-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-08-FM03",
+              "order": 3,
+              "title": "Menulis pseudocode berurutan",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-08-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K7-08-FM04",
+              "order": 4,
+              "title": "Menguji dan memperbaiki instruksi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K7-08-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K8-01",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Jaringan lokal dan internet",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K8-BAB-01",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 5,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-01-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan konsep jaringan lokal dan internet."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-01-TP02",
+              "order": 2,
+              "text": "Murid mampu membedakan konektivitas kabel dan nirkabel."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menjelaskan penerapan jaringan dalam kehidupan sehari-hari."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-01-FM01",
+              "order": 1,
+              "title": "Konsep jaringan komputer",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-01-FM02",
+              "order": 2,
+              "title": "Jaringan lokal di sekolah dan rumah",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-01-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K8-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-01-FM03",
+              "order": 3,
+              "title": "Koneksi kabel dan nirkabel",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-01-FM04",
+              "order": 4,
+              "title": "Cara data berpindah lewat internet",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-01-FM05",
+              "order": 5,
+              "title": "Memetakan jaringan di lingkungan sekitar",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-01-TP02",
+                "SIGRAK-SMP-2026-R1-INF-K8-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K8-02",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Media pers digital, fakta, opini, dan hoaks",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K8-BAB-02",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 6,
+          "week_end": 9,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-02-TP01",
+              "order": 1,
+              "text": "Murid mampu mengenal ekosistem media pers digital."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-02-TP02",
+              "order": 2,
+              "text": "Murid mampu membedakan fakta, opini, dan hoaks."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-02-TP03",
+              "order": 3,
+              "text": "Murid mampu memeriksa kebenaran informasi sebelum membagikannya."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-02-FM01",
+              "order": 1,
+              "title": "Ekosistem media pers digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-02-FM02",
+              "order": 2,
+              "title": "Fakta dan opini",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-02-FM03",
+              "order": 3,
+              "title": "Ciri-ciri hoaks",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-02-FM04",
+              "order": 4,
+              "title": "Memeriksa kebenaran informasi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K8-03",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01"
+          ],
+          "title": "Berpikir komputasional untuk data berstruktur",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.",
+          "atp_code": "ATP-INF-K8-BAB-03",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 10,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-03-TP01",
+              "order": 1,
+              "text": "Murid mampu menerapkan berpikir komputasional pada persoalan dengan himpunan data berstruktur sederhana."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-03-TP02",
+              "order": 2,
+              "text": "Murid mampu menjelaskan cara mencari data pada himpunan data bervolume kecil."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-03-TP03",
+              "order": 3,
+              "text": "Murid mampu mengurutkan data dengan langkah yang runtut."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-03-FM01",
+              "order": 1,
+              "title": "Persoalan dengan data berstruktur",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-03-FM02",
+              "order": 2,
+              "title": "Mencari data secara berurutan",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-03-FM03",
+              "order": 3,
+              "title": "Mengurutkan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-03-FM04",
+              "order": 4,
+              "title": "Mengelompokkan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-03-FM05",
+              "order": 5,
+              "title": "Tantangan berpikir komputasional dengan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-03-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K8-03-TP02",
+                "SIGRAK-SMP-2026-R1-INF-K8-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K8-04",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 4,
+          "element": "Berpikir Komputasional; Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1",
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Rumus dan fungsi lembar kerja",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.\n\nMemahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K8-BAB-04",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 15,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-04-TP01",
+              "order": 1,
+              "text": "Murid mampu menggunakan fungsi statistik dasar pada lembar kerja."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-04-TP02",
+              "order": 2,
+              "text": "Murid mampu menggunakan referensi sel relatif dan absolut."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-04-TP03",
+              "order": 3,
+              "text": "Murid mampu menggunakan fungsi logika sederhana untuk mengolah data."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-04-FM01",
+              "order": 1,
+              "title": "Fungsi jumlah, rata-rata, terkecil, dan terbesar",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-04-FM02",
+              "order": 2,
+              "title": "Referensi sel relatif dan absolut",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-04-FM03",
+              "order": 3,
+              "title": "Fungsi logika sederhana",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-04-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-04-FM04",
+              "order": 4,
+              "title": "Mengolah data kegiatan kelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-04-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K8-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183), 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K8-05",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Presentasi digital",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K8-BAB-05",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 4,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-05-TP01",
+              "order": 1,
+              "text": "Murid mampu membuat salindia dengan aplikasi presentasi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-05-TP02",
+              "order": 2,
+              "text": "Murid mampu menata teks, gambar, dan grafik agar salindia mudah dipahami."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-05-TP03",
+              "order": 3,
+              "text": "Murid mampu menyampaikan presentasi dengan runtut."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-05-FM01",
+              "order": 1,
+              "title": "Mengenal aplikasi presentasi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-05-FM02",
+              "order": 2,
+              "title": "Menata isi salindia",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-05-FM03",
+              "order": 3,
+              "title": "Menyisipkan gambar dan grafik",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-05-FM04",
+              "order": 4,
+              "title": "Menyampaikan presentasi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-05-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K8-06",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01"
+          ],
+          "title": "Pseudocode dengan percabangan dan perulangan",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.",
+          "atp_code": "ATP-INF-K8-BAB-06",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 5,
+          "week_end": 9,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-06-TP01",
+              "order": 1,
+              "text": "Murid mampu menuliskan percabangan dalam pseudocode."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-06-TP02",
+              "order": 2,
+              "text": "Murid mampu menuliskan perulangan dalam pseudocode."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menelusuri jalannya pseudocode untuk memeriksa hasilnya."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-06-FM01",
+              "order": 1,
+              "title": "Percabangan: jika dan maka",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-06-FM02",
+              "order": 2,
+              "title": "Percabangan bertingkat",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-06-FM03",
+              "order": 3,
+              "title": "Perulangan dengan jumlah tetap",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-06-FM04",
+              "order": 4,
+              "title": "Perulangan dengan syarat",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-06-FM05",
+              "order": 5,
+              "title": "Menelusuri dan memperbaiki pseudocode",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-06-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K8-07",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Ruang publik virtual, toleransi, dan empati",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K8-BAB-07",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 10,
+          "week_end": 13,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-07-TP01",
+              "order": 1,
+              "text": "Murid mampu mengenali jenis ruang publik virtual."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-07-TP02",
+              "order": 2,
+              "text": "Murid mampu menerapkan toleransi dan empati saat berinteraksi di dunia digital."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-07-TP03",
+              "order": 3,
+              "text": "Murid mampu menjelaskan dampak perundungan digital dan cara menghadapinya."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-07-FM01",
+              "order": 1,
+              "title": "Jenis ruang publik virtual",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-07-FM02",
+              "order": 2,
+              "title": "Toleransi dan empati di dunia digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-07-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-07-FM03",
+              "order": 3,
+              "title": "Dampak perundungan digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-07-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-07-FM04",
+              "order": 4,
+              "title": "Mencegah dan melaporkan perundungan digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-07-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K8-08",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 4,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01"
+          ],
+          "title": "Menyajikan dan membaca data dengan grafik",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.",
+          "atp_code": "ATP-INF-K8-BAB-08",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 14,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-08-TP01",
+              "order": 1,
+              "text": "Murid mampu memilih jenis grafik yang sesuai dengan data."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-08-TP02",
+              "order": 2,
+              "text": "Murid mampu membuat grafik dari data pada lembar kerja."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-08-TP03",
+              "order": 3,
+              "text": "Murid mampu menarik kesimpulan sederhana dari data yang disajikan."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-08-FM01",
+              "order": 1,
+              "title": "Jenis grafik dan kegunaannya",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-08-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-08-FM02",
+              "order": 2,
+              "title": "Membuat grafik di lembar kerja",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-08-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-08-FM03",
+              "order": 3,
+              "title": "Membaca grafik",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-08-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-08-FM04",
+              "order": 4,
+              "title": "Mengumpulkan data kelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-08-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K8-08-FM05",
+              "order": 5,
+              "title": "Menarik kesimpulan dari data kelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K8-08-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K9-01",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01"
+          ],
+          "title": "Berpikir komputasional untuk masalah komputasi",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.",
+          "atp_code": "ATP-INF-K9-BAB-01",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 5,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-01-TP01",
+              "order": 1,
+              "text": "Murid mampu menerapkan berpikir komputasional pada masalah komputasi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-01-TP02",
+              "order": 2,
+              "text": "Murid mampu memodelkan hubungan antarobjek dengan graf sederhana."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-01-TP03",
+              "order": 3,
+              "text": "Murid mampu membandingkan beberapa cara penyelesaian dan memilih yang paling efisien."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-01-FM01",
+              "order": 1,
+              "title": "Masalah komputasi di sekitar kita",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-01-FM02",
+              "order": 2,
+              "title": "Graf sederhana: titik dan garis",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-01-FM03",
+              "order": 3,
+              "title": "Mencari jalur terpendek",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-01-TP02",
+                "SIGRAK-SMP-2026-R1-INF-K9-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-01-FM04",
+              "order": 4,
+              "title": "Penjadwalan sederhana",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-01-FM05",
+              "order": 5,
+              "title": "Membandingkan cara penyelesaian",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K9-02",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Produksi konten digital",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K9-BAB-02",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 6,
+          "week_end": 10,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-02-TP01",
+              "order": 1,
+              "text": "Murid mampu merencanakan konten digital sesuai tujuan dan sasaran."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-02-TP02",
+              "order": 2,
+              "text": "Murid mampu memanfaatkan perangkat teknologi digital untuk memproduksi konten."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-02-TP03",
+              "order": 3,
+              "text": "Murid mampu menilai dan memperbaiki konten yang dibuat."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-02-FM01",
+              "order": 1,
+              "title": "Merencanakan konten digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-02-FM02",
+              "order": 2,
+              "title": "Perangkat untuk produksi konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-02-FM03",
+              "order": 3,
+              "title": "Membuat konten gambar dan teks",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-02-FM04",
+              "order": 4,
+              "title": "Membuat konten audio atau video pendek",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-02-FM05",
+              "order": 5,
+              "title": "Menilai dan memperbaiki konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K9-03",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Diseminasi konten digital",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K9-BAB-03",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 11,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-03-TP01",
+              "order": 1,
+              "text": "Murid mampu memilih saluran yang tepat untuk menyebarkan konten digital."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-03-TP02",
+              "order": 2,
+              "text": "Murid mampu menghargai hak cipta saat menyebarkan konten."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menyebarkan konten dengan memperhatikan etika dan keamanan."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-03-FM01",
+              "order": 1,
+              "title": "Saluran penyebaran konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-03-FM02",
+              "order": 2,
+              "title": "Hak cipta dan lisensi konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-03-FM03",
+              "order": 3,
+              "title": "Etika menyebarkan konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-03-FM04",
+              "order": 4,
+              "title": "Menyebarkan konten kelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-03-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K9-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K9-04",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 4,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01"
+          ],
+          "title": "Pseudocode untuk mengolah data",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.",
+          "atp_code": "ATP-INF-K9-BAB-04",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 15,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-04-TP01",
+              "order": 1,
+              "text": "Murid mampu menuliskan pseudocode untuk mengolah himpunan data sederhana."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-04-TP02",
+              "order": 2,
+              "text": "Murid mampu menggabungkan urutan, percabangan, dan perulangan dalam satu solusi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-04-TP03",
+              "order": 3,
+              "text": "Murid mampu menguji pseudocode dengan beberapa contoh data."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-04-FM01",
+              "order": 1,
+              "title": "Pseudocode untuk mencari data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-04-FM02",
+              "order": 2,
+              "title": "Pseudocode untuk menghitung data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-04-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-04-FM03",
+              "order": 3,
+              "title": "Menggabungkan percabangan dan perulangan",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-04-FM04",
+              "order": 4,
+              "title": "Menguji pseudocode dengan contoh data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K9-05",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Keamanan perangkat dari malware",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K9-BAB-05",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 4,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menyebutkan jenis malware dan cara penyebarannya."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-05-TP02",
+              "order": 2,
+              "text": "Murid mampu menerapkan langkah pengamanan perangkat dari malware."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-05-TP03",
+              "order": 3,
+              "text": "Murid mampu mengenali tanda perangkat yang terkena malware."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-05-FM01",
+              "order": 1,
+              "title": "Jenis-jenis malware",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-05-FM02",
+              "order": 2,
+              "title": "Cara malware menyebar",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-05-TP01",
+                "SIGRAK-SMP-2026-R1-INF-K9-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-05-FM03",
+              "order": 3,
+              "title": "Mengamankan perangkat",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-05-FM04",
+              "order": 4,
+              "title": "Memperbarui dan mencadangkan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-05-TP02"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K9-06",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Data pribadi, identitas digital, dan kesadaran penuh",
+          "cp_text": "Memahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K9-BAB-06",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 5,
+          "week_end": 8,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-06-TP01",
+              "order": 1,
+              "text": "Murid mampu melindungi data pribadi dan identitas digital."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-06-TP02",
+              "order": 2,
+              "text": "Murid mampu mengatur privasi akun dan aplikasi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menggunakan teknologi digital dengan kesadaran penuh (mindfulness)."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-06-FM01",
+              "order": 1,
+              "title": "Data pribadi dan identitas digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-06-FM02",
+              "order": 2,
+              "title": "Pengaturan privasi akun dan aplikasi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-06-FM03",
+              "order": 3,
+              "title": "Kesadaran penuh di dunia digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-06-FM04",
+              "order": 4,
+              "title": "Mengatur waktu layar",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-06-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-INF-K9-07",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Berpikir Komputasional; Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "INF-E1",
+            "INF-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-INF-D-02"
+          ],
+          "title": "Proyek mengolah data untuk masalah sehari-hari",
+          "cp_text": "Menerapkan berpikir komputasional untuk problem dalam kehidupan sehari-hari maupun dalam menghadapi masalah komputasi; memahami konsep himpunan data terstruktur dalam kehidupan sehari-hari; memahami konsep lembar kerja pengolah data; menerapkan berpikir komputasional dalam menyelesaikan persoalan yang mengandung himpunan data berstruktur sederhana dengan volume kecil; serta menuliskan sekumpulan instruksi dengan menggunakan sekumpulan kosakata terbatas atau simbol dalam format pseudocode.\n\nMemahami cara kerja dan penggunaan mesin pencari di internet; mengetahui kualitas informasi dan kredibilitas sumber informasi digital; mengenal ekosistem media pers digital; membedakan fakta, opini, dan hoaks; memahami pemanfaatan perangkat teknologi pengolah dokumen, lembar kerja, dan presentasi; mampu mendeskripsikan komponen, fungsi, dan cara kerja komputer; memahami konsep dan penerapan konektivitas jaringan lokal dan internet baik kabel maupun nirkabel; mengetahui jenis ruang publik virtual; memahami pemanfaatan perangkat teknologi digital untuk produksi dan diseminasi konten; memahami pentingnya menjaga rekam jejak digital, mengamalkan toleransi dan empati di dunia digital, memahami dampak perundungan digital, membuat kata sandi yang aman; memahami pengamanan perangkat dari berbagai jenis malware, memilah informasi yang bersifat privat dan publik, melindungi data pribadi dan identitas digital serta memiliki kesadaran penuh (mindfulness) dalam dunia digital.",
+          "atp_code": "ATP-INF-K9-BAB-07",
+          "jp_total": 12,
+          "jp_per_week": 2,
+          "week_start": 9,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-TP01",
+              "order": 1,
+              "text": "Murid mampu merumuskan masalah sehari-hari yang dapat diselesaikan dengan data."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-TP02",
+              "order": 2,
+              "text": "Murid mampu mengolah data dengan lembar kerja untuk menyelesaikan masalah."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-TP03",
+              "order": 3,
+              "text": "Murid mampu menyajikan hasil pengolahan data dengan aplikasi presentasi."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-FM01",
+              "order": 1,
+              "title": "Merumuskan masalah dan data yang dibutuhkan",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-FM02",
+              "order": 2,
+              "title": "Mengumpulkan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-FM03",
+              "order": 3,
+              "title": "Mengolah data dengan lembar kerja",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-07-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-FM04",
+              "order": 4,
+              "title": "Menyajikan data dengan grafik",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-07-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-FM05",
+              "order": 5,
+              "title": "Menyusun presentasi hasil proyek",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-07-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-INF-K9-07-FM06",
+              "order": 6,
+              "title": "Mempresentasikan hasil proyek",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-INF-K9-07-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XI Informatika, Fase D, 1.1 (p. 182-183), 1.2 (p. 183)",
+            "book": "Buku Siswa Informatika untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        }
+      ]
+    },
+    {
+      "code": "KKA",
+      "name": "Koding dan Kecerdasan Artifisial",
+      "cp_version_code": "CP-UMUM-SMP-BSKAP-046-2025",
+      "note": "Elective subject for grades 7-9 (Permendikdasmen 13/2025 Lampiran II C Tabel 6-7, footnote c: 2 JP a week, 72 JP a year, 64 in grade 9; no kokurikuler JP). The school offers it by its resources and the pupil chooses it (rule 8).",
+      "curation": {
+        "status": "in_review",
+        "since": "2026-12-15",
+        "note": "Draft by RS-46 part b (D-656); awaits the D-447 pre-check and Tim Validasi SIGRAK review (D-547)."
+      },
+      "allocations": [
+        {
+          "grade": 7,
+          "phase": "D",
+          "jp_per_week": 2,
+          "intrakurikuler_jp_per_year": 72,
+          "kokurikuler_jp_per_year": 0,
+          "s1_jp": 36,
+          "s1_effective_weeks": 18,
+          "s2_jp": 36,
+          "s2_effective_weeks": 18,
+          "status": "elective",
+          "basis": "Permendikdasmen 13/2025 Lampiran II C Tabel 6, footnote c (pp. 22-23): mata pelajaran pilihan, 72 JP a year (2 JP a week), 0 JP kokurikuler; the school offers it by its resources and the pupil chooses it (rule 8, p. 26)."
+        },
+        {
+          "grade": 8,
+          "phase": "D",
+          "jp_per_week": 2,
+          "intrakurikuler_jp_per_year": 72,
+          "kokurikuler_jp_per_year": 0,
+          "s1_jp": 36,
+          "s1_effective_weeks": 18,
+          "s2_jp": 36,
+          "s2_effective_weeks": 18,
+          "status": "elective",
+          "basis": "Permendikdasmen 13/2025 Lampiran II C Tabel 6, footnote c (pp. 22-23): mata pelajaran pilihan, 72 JP a year (2 JP a week), 0 JP kokurikuler; the school offers it by its resources and the pupil chooses it (rule 8, p. 26)."
+        },
+        {
+          "grade": 9,
+          "phase": "D",
+          "jp_per_week": 2,
+          "intrakurikuler_jp_per_year": 64,
+          "kokurikuler_jp_per_year": 0,
+          "s1_jp": 36,
+          "s1_effective_weeks": 18,
+          "s2_jp": 28,
+          "s2_effective_weeks": 14,
+          "status": "elective",
+          "basis": "Permendikdasmen 13/2025 Lampiran II C Tabel 7, footnote c (pp. 23-25): mata pelajaran pilihan, 64 JP a year (2 JP a week), 0 JP kokurikuler; the school offers it by its resources and the pupil chooses it (rule 8, p. 26)."
+        }
+      ],
+      "topics": [
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K7-01",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-01"
+          ],
+          "title": "Pemecahan masalah secara sistematis",
+          "cp_text": "Menerapkan pengelolaan data, pemecahan masalah sederhana dalam kehidupan masyarakat secara sistematis, dan menuliskan instruksi.",
+          "atp_code": "ATP-KKA-K7-BAB-01",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 5,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-01-TP01",
+              "order": 1,
+              "text": "Murid mampu mengenali masalah sederhana dalam kehidupan masyarakat."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-01-TP02",
+              "order": 2,
+              "text": "Murid mampu memecahkan masalah dengan langkah dekomposisi, pola, abstraksi, dan algoritma."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menyajikan langkah penyelesaian masalah secara sistematis."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-01-FM01",
+              "order": 1,
+              "title": "Mengenali masalah di sekitar kita",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-01-FM02",
+              "order": 2,
+              "title": "Dekomposisi dan pengenalan pola",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-01-FM03",
+              "order": 3,
+              "title": "Abstraksi dan algoritma",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-01-FM04",
+              "order": 4,
+              "title": "Menyusun langkah penyelesaian",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-01-FM05",
+              "order": 5,
+              "title": "Menyajikan solusi masalah",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.1 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K7-02",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-01"
+          ],
+          "title": "Menulis instruksi dan program blok",
+          "cp_text": "Menerapkan pengelolaan data, pemecahan masalah sederhana dalam kehidupan masyarakat secara sistematis, dan menuliskan instruksi.",
+          "atp_code": "ATP-KKA-K7-BAB-02",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 6,
+          "week_end": 10,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-02-TP01",
+              "order": 1,
+              "text": "Murid mampu menuliskan instruksi yang runtut dan jelas."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-02-TP02",
+              "order": 2,
+              "text": "Murid mampu menyusun program sederhana dengan bahasa pemrograman blok."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-02-TP03",
+              "order": 3,
+              "text": "Murid mampu menguji program dan memperbaiki kesalahannya."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-02-FM01",
+              "order": 1,
+              "title": "Instruksi yang runtut dan jelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-02-FM02",
+              "order": 2,
+              "title": "Mengenal lingkungan pemrograman blok",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-02-FM03",
+              "order": 3,
+              "title": "Program berurutan",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-02-FM04",
+              "order": 4,
+              "title": "Program dengan masukan dan keluaran",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-02-FM05",
+              "order": 5,
+              "title": "Menguji dan memperbaiki program",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.1 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K7-03",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Literasi dan Etika Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E5"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03"
+          ],
+          "title": "Kecerdasan artifisial di sekitar kita",
+          "cp_text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video.",
+          "atp_code": "ATP-KKA-K7-BAB-03",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 11,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-03-TP01",
+              "order": 1,
+              "text": "Murid mampu mengenali contoh kecerdasan artifisial dalam kehidupan sehari-hari."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-03-TP02",
+              "order": 2,
+              "text": "Murid mampu menjelaskan manfaat kecerdasan artifisial bagi masyarakat."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menjelaskan dampak kecerdasan artifisial pada kehidupan masyarakat."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-03-FM01",
+              "order": 1,
+              "title": "Apa itu kecerdasan artifisial",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-03-FM02",
+              "order": 2,
+              "title": "Contoh KA dalam kehidupan sehari-hari",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-03-FM03",
+              "order": 3,
+              "title": "Manfaat KA bagi masyarakat",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-03-FM04",
+              "order": 4,
+              "title": "Dampak KA bagi masyarakat",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.3 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K7-04",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 4,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-02"
+          ],
+          "title": "Membuat salindia presentasi",
+          "cp_text": "Memproduksi dan mendiseminasi konten digital berupa audio, video, slide, dan infografis.",
+          "atp_code": "ATP-KKA-K7-BAB-04",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 15,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-04-TP01",
+              "order": 1,
+              "text": "Murid mampu merancang isi salindia sesuai tujuan presentasi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-04-TP02",
+              "order": 2,
+              "text": "Murid mampu membuat salindia yang menarik dan mudah dipahami."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-04-TP03",
+              "order": 3,
+              "text": "Murid mampu membagikan salindia kepada audiens."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-04-FM01",
+              "order": 1,
+              "title": "Merancang isi salindia",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-04-FM02",
+              "order": 2,
+              "title": "Menata teks dan gambar pada salindia",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-04-FM03",
+              "order": 3,
+              "title": "Menyempurnakan salindia",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-04-FM04",
+              "order": 4,
+              "title": "Membagikan dan mempresentasikan salindia",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.2 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K7-05",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-01"
+          ],
+          "title": "Pengelolaan data sederhana",
+          "cp_text": "Menerapkan pengelolaan data, pemecahan masalah sederhana dalam kehidupan masyarakat secara sistematis, dan menuliskan instruksi.",
+          "atp_code": "ATP-KKA-K7-BAB-05",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 4,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-05-TP01",
+              "order": 1,
+              "text": "Murid mampu mengumpulkan data sederhana dari lingkungan sekitar."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-05-TP02",
+              "order": 2,
+              "text": "Murid mampu mengelompokkan dan menyimpan data dengan rapi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-05-TP03",
+              "order": 3,
+              "text": "Murid mampu menggunakan data untuk memecahkan masalah sederhana."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-05-FM01",
+              "order": 1,
+              "title": "Mengumpulkan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-05-FM02",
+              "order": 2,
+              "title": "Mengelompokkan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-05-FM03",
+              "order": 3,
+              "title": "Menyimpan data dengan rapi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-05-FM04",
+              "order": 4,
+              "title": "Data untuk memecahkan masalah",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-05-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.1 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K7-06",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Literasi dan Etika Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E5"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03"
+          ],
+          "title": "Indra manusia dan sensor komputer",
+          "cp_text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video.",
+          "atp_code": "ATP-KKA-K7-BAB-06",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 5,
+          "week_end": 9,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-06-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan cara manusia menggabungkan informasi dari beberapa indra."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-06-TP02",
+              "order": 2,
+              "text": "Murid mampu menyebutkan jenis sensor pada perangkat digital."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-06-TP03",
+              "order": 3,
+              "text": "Murid mampu membandingkan cara manusia dan KA menggabungkan informasi dari beberapa sensor."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-06-FM01",
+              "order": 1,
+              "title": "Indra manusia dan informasinya",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-06-FM02",
+              "order": 2,
+              "title": "Sensor pada gawai dan perangkat digital",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-06-FM03",
+              "order": 3,
+              "title": "Mencoba sensor kamera, mikrofon, dan gerak",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-06-FM04",
+              "order": 4,
+              "title": "Cara KA menggabungkan informasi dari beberapa sensor",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-06-FM05",
+              "order": 5,
+              "title": "Membandingkan manusia dan KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-06-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.3 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K7-07",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Pemanfaatan dan Pengembangan Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E6"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-04"
+          ],
+          "title": "Menggunakan perangkat KA sederhana",
+          "cp_text": "Menggunakan perangkat KA sederhana dengan kritis dan mampu menuliskan input bermakna ke dalam sistem KA.",
+          "atp_code": "ATP-KKA-K7-BAB-07",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 10,
+          "week_end": 13,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-07-TP01",
+              "order": 1,
+              "text": "Murid mampu menggunakan perangkat KA sederhana sesuai petunjuk."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-07-TP02",
+              "order": 2,
+              "text": "Murid mampu menuliskan input yang jelas ke dalam sistem KA."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-07-TP03",
+              "order": 3,
+              "text": "Murid mampu memeriksa hasil keluaran KA dengan kritis."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-07-FM01",
+              "order": 1,
+              "title": "Mengenal perangkat KA sederhana",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-07-FM02",
+              "order": 2,
+              "title": "Menuliskan input yang jelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-07-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-07-FM03",
+              "order": 3,
+              "title": "Mencoba perangkat KA untuk tugas sederhana",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-07-TP01",
+                "SIGRAK-SMP-2026-R1-KKA-K7-07-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-07-FM04",
+              "order": 4,
+              "title": "Memeriksa hasil keluaran KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-07-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.4 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K7-08",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 4,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-02"
+          ],
+          "title": "Membuat infografis",
+          "cp_text": "Memproduksi dan mendiseminasi konten digital berupa audio, video, slide, dan infografis.",
+          "atp_code": "ATP-KKA-K7-BAB-08",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 14,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-08-TP01",
+              "order": 1,
+              "text": "Murid mampu memilih informasi penting untuk infografis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-08-TP02",
+              "order": 2,
+              "text": "Murid mampu merancang tata letak infografis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-08-TP03",
+              "order": 3,
+              "text": "Murid mampu membuat dan menyebarkan infografis dengan bertanggung jawab."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-08-FM01",
+              "order": 1,
+              "title": "Mengenal infografis",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-08-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-08-FM02",
+              "order": 2,
+              "title": "Memilih informasi dan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-08-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-08-FM03",
+              "order": 3,
+              "title": "Merancang tata letak",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-08-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-08-FM04",
+              "order": 4,
+              "title": "Membuat infografis",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-08-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K7-08-FM05",
+              "order": 5,
+              "title": "Menyebarkan infografis",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K7-08-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.2 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K8-01",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-01"
+          ],
+          "title": "Program dengan percabangan dan perulangan",
+          "cp_text": "Menerapkan pengelolaan data, pemecahan masalah sederhana dalam kehidupan masyarakat secara sistematis, dan menuliskan instruksi.",
+          "atp_code": "ATP-KKA-K8-BAB-01",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 5,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-01-TP01",
+              "order": 1,
+              "text": "Murid mampu menggunakan percabangan dalam program."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-01-TP02",
+              "order": 2,
+              "text": "Murid mampu menggunakan perulangan dalam program."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menggunakan variabel untuk menyimpan data dalam program."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-01-FM01",
+              "order": 1,
+              "title": "Percabangan dalam program",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-01-FM02",
+              "order": 2,
+              "title": "Perulangan dalam program",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-01-FM03",
+              "order": 3,
+              "title": "Variabel untuk menyimpan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-01-FM04",
+              "order": 4,
+              "title": "Menggabungkan percabangan dan perulangan",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-01-TP01",
+                "SIGRAK-SMP-2026-R1-KKA-K8-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-01-FM05",
+              "order": 5,
+              "title": "Membuat program permainan sederhana",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-01-TP01",
+                "SIGRAK-SMP-2026-R1-KKA-K8-01-TP02",
+                "SIGRAK-SMP-2026-R1-KKA-K8-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.1 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K8-02",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Literasi dan Etika Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E5"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03"
+          ],
+          "title": "Cara komputer memaknai data sensor",
+          "cp_text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video.",
+          "atp_code": "ATP-KKA-K8-BAB-02",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 6,
+          "week_end": 10,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-02-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan cara sensor mengubah keadaan sekitar menjadi data."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-02-TP02",
+              "order": 2,
+              "text": "Murid mampu menjelaskan cara komputer memaknai data dari sensor."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-02-TP03",
+              "order": 3,
+              "text": "Murid mampu memberi contoh pengenalan gambar dan suara oleh KA."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-02-FM01",
+              "order": 1,
+              "title": "Dari keadaan sekitar menjadi data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-02-FM02",
+              "order": 2,
+              "title": "Gambar digital sebagai data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-02-TP01",
+                "SIGRAK-SMP-2026-R1-KKA-K8-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-02-FM03",
+              "order": 3,
+              "title": "Suara digital sebagai data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-02-TP01",
+                "SIGRAK-SMP-2026-R1-KKA-K8-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-02-FM04",
+              "order": 4,
+              "title": "Pengenalan gambar oleh KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-02-FM05",
+              "order": 5,
+              "title": "Pengenalan suara oleh KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.3 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K8-03",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Literasi dan Etika Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E5"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03"
+          ],
+          "title": "Kualitas data dan kecerdasan artifisial",
+          "cp_text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video.",
+          "atp_code": "ATP-KKA-K8-BAB-03",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 11,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-03-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan ciri data yang berkualitas."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-03-TP02",
+              "order": 2,
+              "text": "Murid mampu menjelaskan pengaruh kualitas data terhadap hasil KA."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-03-TP03",
+              "order": 3,
+              "text": "Murid mampu memeriksa data yang tidak lengkap atau keliru."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-03-FM01",
+              "order": 1,
+              "title": "Ciri data yang berkualitas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-03-FM02",
+              "order": 2,
+              "title": "Data latih dan hasil KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-03-FM03",
+              "order": 3,
+              "title": "Data yang tidak lengkap atau keliru",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-03-FM04",
+              "order": 4,
+              "title": "Memperbaiki kualitas data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-03-TP02",
+                "SIGRAK-SMP-2026-R1-KKA-K8-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.3 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K8-04",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 4,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-02"
+          ],
+          "title": "Membuat konten audio",
+          "cp_text": "Memproduksi dan mendiseminasi konten digital berupa audio, video, slide, dan infografis.",
+          "atp_code": "ATP-KKA-K8-BAB-04",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 15,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-04-TP01",
+              "order": 1,
+              "text": "Murid mampu merancang naskah konten audio."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-04-TP02",
+              "order": 2,
+              "text": "Murid mampu merekam dan menyunting audio sederhana."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-04-TP03",
+              "order": 3,
+              "text": "Murid mampu menyebarkan konten audio dengan bertanggung jawab."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-04-FM01",
+              "order": 1,
+              "title": "Menulis naskah audio",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-04-FM02",
+              "order": 2,
+              "title": "Merekam audio",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-04-FM03",
+              "order": 3,
+              "title": "Menyunting audio",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-04-FM04",
+              "order": 4,
+              "title": "Menyebarkan konten audio",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.2 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K8-05",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Pemanfaatan dan Pengembangan Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E6"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-04"
+          ],
+          "title": "Menulis input bermakna untuk sistem KA",
+          "cp_text": "Menggunakan perangkat KA sederhana dengan kritis dan mampu menuliskan input bermakna ke dalam sistem KA.",
+          "atp_code": "ATP-KKA-K8-BAB-05",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 5,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan unsur input yang bermakna bagi sistem KA."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-05-TP02",
+              "order": 2,
+              "text": "Murid mampu menuliskan input yang memuat tujuan, konteks, dan batasan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-05-TP03",
+              "order": 3,
+              "text": "Murid mampu memperbaiki input berdasarkan hasil keluaran KA."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-05-FM01",
+              "order": 1,
+              "title": "Unsur input yang bermakna",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-05-FM02",
+              "order": 2,
+              "title": "Menuliskan tujuan dan konteks",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-05-FM03",
+              "order": 3,
+              "title": "Menambahkan batasan dan format keluaran",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-05-FM04",
+              "order": 4,
+              "title": "Membandingkan keluaran dari input yang berbeda",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-05-FM05",
+              "order": 5,
+              "title": "Memperbaiki input secara bertahap",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-05-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.4 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K8-06",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Literasi dan Etika Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E5"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03"
+          ],
+          "title": "Etika penggunaan kecerdasan artifisial",
+          "cp_text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video.",
+          "atp_code": "ATP-KKA-K8-BAB-06",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 6,
+          "week_end": 9,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-06-TP01",
+              "order": 1,
+              "text": "Murid mampu menjaga data pribadi saat menggunakan KA."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-06-TP02",
+              "order": 2,
+              "text": "Murid mampu menjelaskan bahwa KA adalah alat bantu yang tidak boleh dipercaya sepenuhnya."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menerapkan etika penggunaan KA dalam tugas sekolah."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-06-FM01",
+              "order": 1,
+              "title": "Data pribadi dan KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-06-FM02",
+              "order": 2,
+              "title": "KA sebagai alat bantu",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-06-FM03",
+              "order": 3,
+              "title": "Kejujuran akademik saat memakai KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-06-FM04",
+              "order": 4,
+              "title": "Menyusun aturan kelas memakai KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-06-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.3 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K8-07",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-01"
+          ],
+          "title": "Mengelola data untuk masalah masyarakat",
+          "cp_text": "Menerapkan pengelolaan data, pemecahan masalah sederhana dalam kehidupan masyarakat secara sistematis, dan menuliskan instruksi.",
+          "atp_code": "ATP-KKA-K8-BAB-07",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 10,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-07-TP01",
+              "order": 1,
+              "text": "Murid mampu merumuskan masalah sederhana di masyarakat yang dapat diselesaikan dengan data."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-07-TP02",
+              "order": 2,
+              "text": "Murid mampu mengelola data dengan lembar kerja atau program."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-07-TP03",
+              "order": 3,
+              "text": "Murid mampu menuliskan instruksi untuk mengolah data menjadi informasi."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-07-FM01",
+              "order": 1,
+              "title": "Merumuskan masalah di masyarakat",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-07-FM02",
+              "order": 2,
+              "title": "Mengumpulkan dan mencatat data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-07-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-07-FM03",
+              "order": 3,
+              "title": "Mengolah data menjadi informasi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-07-TP02",
+                "SIGRAK-SMP-2026-R1-KKA-K8-07-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-07-FM04",
+              "order": 4,
+              "title": "Menuliskan instruksi pengolahan data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-07-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-07-FM05",
+              "order": 5,
+              "title": "Menyajikan solusi berbasis data",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-07-TP01",
+                "SIGRAK-SMP-2026-R1-KKA-K8-07-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.1 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K8-08",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 4,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-02"
+          ],
+          "title": "Membuat konten video",
+          "cp_text": "Memproduksi dan mendiseminasi konten digital berupa audio, video, slide, dan infografis.",
+          "atp_code": "ATP-KKA-K8-BAB-08",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 15,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-08-TP01",
+              "order": 1,
+              "text": "Murid mampu merancang naskah dan papan cerita video."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-08-TP02",
+              "order": 2,
+              "text": "Murid mampu merekam dan menyunting video sederhana."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-08-TP03",
+              "order": 3,
+              "text": "Murid mampu menyebarkan konten video dengan bertanggung jawab."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-08-FM01",
+              "order": 1,
+              "title": "Naskah dan papan cerita",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-08-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-08-FM02",
+              "order": 2,
+              "title": "Merekam video",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-08-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-08-FM03",
+              "order": 3,
+              "title": "Menyunting video",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-08-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K8-08-FM04",
+              "order": 4,
+              "title": "Menyebarkan konten video",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K8-08-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.2 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas VIII (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K9-01",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Literasi dan Etika Kecerdasan Artifisial; Pemanfaatan dan Pengembangan Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E5",
+            "KKA-E6"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-04"
+          ],
+          "title": "Bias, halusinasi, dan keluaran KA yang salah",
+          "cp_text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video.\n\nMenggunakan perangkat KA sederhana dengan kritis dan mampu menuliskan input bermakna ke dalam sistem KA.",
+          "atp_code": "ATP-KKA-K9-BAB-01",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 5,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-01-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan bahwa KA dapat menghasilkan keluaran yang salah, bias, atau halusinasi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-01-TP02",
+              "order": 2,
+              "text": "Murid mampu memeriksa keluaran KA dengan sumber lain yang tepercaya."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menggunakan perangkat KA dengan kritis."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-01-FM01",
+              "order": 1,
+              "title": "Keluaran KA yang salah",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-01-FM02",
+              "order": 2,
+              "title": "Bias pada KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-01-FM03",
+              "order": 3,
+              "title": "Halusinasi pada KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-01-FM04",
+              "order": 4,
+              "title": "Memeriksa keluaran KA dengan sumber lain",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-01-FM05",
+              "order": 5,
+              "title": "Menggunakan KA dengan kritis",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.3 (p. 344), 2.4 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K9-02",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Literasi dan Etika Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E5"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03"
+          ],
+          "title": "Menganalisis konten deep fake",
+          "cp_text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video.",
+          "atp_code": "ATP-KKA-K9-BAB-02",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 6,
+          "week_end": 9,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-02-TP01",
+              "order": 1,
+              "text": "Murid mampu menjelaskan apa itu deep fake."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-02-TP02",
+              "order": 2,
+              "text": "Murid mampu mengenali ciri deep fake dalam bentuk gambar, audio, atau video."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-02-TP03",
+              "order": 3,
+              "text": "Murid mampu menyikapi konten deep fake dengan bertanggung jawab."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-02-FM01",
+              "order": 1,
+              "title": "Apa itu deep fake",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-02-FM02",
+              "order": 2,
+              "title": "Ciri deep fake pada gambar",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-02-FM03",
+              "order": 3,
+              "title": "Ciri deep fake pada audio dan video",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-02-FM04",
+              "order": 4,
+              "title": "Menyikapi dan melaporkan deep fake",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.3 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K9-03",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Berpikir Komputasional",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E1"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-01"
+          ],
+          "title": "Proyek koding untuk masalah masyarakat",
+          "cp_text": "Menerapkan pengelolaan data, pemecahan masalah sederhana dalam kehidupan masyarakat secara sistematis, dan menuliskan instruksi.",
+          "atp_code": "ATP-KKA-K9-BAB-03",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 10,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-03-TP01",
+              "order": 1,
+              "text": "Murid mampu merancang solusi untuk masalah sederhana di masyarakat secara sistematis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-03-TP02",
+              "order": 2,
+              "text": "Murid mampu menuliskan program sebagai solusi masalah."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menguji, memperbaiki, dan mempresentasikan program."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-03-FM01",
+              "order": 1,
+              "title": "Memilih masalah dan merancang solusi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-03-FM02",
+              "order": 2,
+              "title": "Menulis algoritma solusi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-03-FM03",
+              "order": 3,
+              "title": "Membuat program",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-03-FM04",
+              "order": 4,
+              "title": "Menguji dan memperbaiki program",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-03-FM05",
+              "order": 5,
+              "title": "Mempresentasikan program",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.1 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K9-04",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 4,
+          "element": "Literasi Digital",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E2"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-02"
+          ],
+          "title": "Menyebarkan konten digital dengan bertanggung jawab",
+          "cp_text": "Memproduksi dan mendiseminasi konten digital berupa audio, video, slide, dan infografis.",
+          "atp_code": "ATP-KKA-K9-BAB-04",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 15,
+          "week_end": 18,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-04-TP01",
+              "order": 1,
+              "text": "Murid mampu memilih saluran penyebaran konten digital sesuai sasaran."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-04-TP02",
+              "order": 2,
+              "text": "Murid mampu menghargai hak cipta saat memproduksi dan menyebarkan konten."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-04-TP03",
+              "order": 3,
+              "text": "Murid mampu menilai tanggapan audiens terhadap konten."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-04-FM01",
+              "order": 1,
+              "title": "Saluran penyebaran konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-04-FM02",
+              "order": 2,
+              "title": "Hak cipta dan atribusi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-04-FM03",
+              "order": 3,
+              "title": "Menyebarkan konten kelas",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-04-TP01",
+                "SIGRAK-SMP-2026-R1-KKA-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-04-FM04",
+              "order": 4,
+              "title": "Menilai tanggapan audiens",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.2 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K9-05",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Pemanfaatan dan Pengembangan Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E6"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-04"
+          ],
+          "title": "Merancang solusi dengan bantuan KA",
+          "cp_text": "Menggunakan perangkat KA sederhana dengan kritis dan mampu menuliskan input bermakna ke dalam sistem KA.",
+          "atp_code": "ATP-KKA-K9-BAB-05",
+          "jp_total": 8,
+          "jp_per_week": 2,
+          "week_start": 1,
+          "week_end": 4,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menggunakan perangkat KA untuk membantu merancang solusi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-05-TP02",
+              "order": 2,
+              "text": "Murid mampu menuliskan rangkaian input bermakna untuk tugas yang bertahap."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-05-TP03",
+              "order": 3,
+              "text": "Murid mampu menilai bagian solusi yang perlu dikerjakan sendiri tanpa KA."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-05-FM01",
+              "order": 1,
+              "title": "KA sebagai teman merancang",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-05-FM02",
+              "order": 2,
+              "title": "Rangkaian input untuk tugas bertahap",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-05-FM03",
+              "order": 3,
+              "title": "Menilai dan memilih keluaran KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-05-TP01",
+                "SIGRAK-SMP-2026-R1-KKA-K9-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-05-FM04",
+              "order": 4,
+              "title": "Peran manusia dalam solusi",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-05-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.4 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K9-06",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Literasi Digital; Pemanfaatan dan Pengembangan Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E2",
+            "KKA-E6"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-04"
+          ],
+          "title": "Proyek konten digital dengan bantuan KA",
+          "cp_text": "Memproduksi dan mendiseminasi konten digital berupa audio, video, slide, dan infografis.\n\nMenggunakan perangkat KA sederhana dengan kritis dan mampu menuliskan input bermakna ke dalam sistem KA.",
+          "atp_code": "ATP-KKA-K9-BAB-06",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 5,
+          "week_end": 9,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-06-TP01",
+              "order": 1,
+              "text": "Murid mampu merencanakan konten digital berupa audio, video, salindia, atau infografis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-06-TP02",
+              "order": 2,
+              "text": "Murid mampu menggunakan perangkat KA secara kritis untuk membantu produksi konten."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-06-TP03",
+              "order": 3,
+              "text": "Murid mampu memproduksi dan menyebarkan konten digital dengan bertanggung jawab."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-06-FM01",
+              "order": 1,
+              "title": "Merencanakan proyek konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-06-FM02",
+              "order": 2,
+              "title": "Menulis input untuk ide dan naskah",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-06-FM03",
+              "order": 3,
+              "title": "Memproduksi konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-06-FM04",
+              "order": 4,
+              "title": "Memeriksa dan menyunting konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-06-TP02",
+                "SIGRAK-SMP-2026-R1-KKA-K9-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-06-FM05",
+              "order": 5,
+              "title": "Menyebarkan konten",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-06-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.2 (p. 344), 2.4 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-KKA-K9-07",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Literasi dan Etika Kecerdasan Artifisial",
+          "sub_element": null,
+          "element_codes": [
+            "KKA-E5"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-KKA-D-03"
+          ],
+          "title": "Kecerdasan artifisial dan masa depan masyarakat",
+          "cp_text": "Memahami perbedaan cara manusia dan KA menggabungkan informasi dari beberapa perangkat penginderaan atau sensor, memahami bagaimana komputer memaknai informasi dari perangkat penginderaan atau sensor, memahami kualitas data, serta manfaat dan dampak KA pada kehidupan masyarakat. Memahami etika penggunaan KA dalam kehidupan sehari-hari seperti menjaga data pribadi dalam menggunakan KA, KA adalah sebagai alat bantu sehingga manusia tidak boleh tergantung dan percaya sepenuhnya pada KA karena KA masih sangat mungkin menghasilkan output yang salah, bias, atau melakukan halusinasi, serta menganalisis konten deep fake dalam bentuk gambar, audio, atau video.",
+          "atp_code": "ATP-KKA-K9-BAB-07",
+          "jp_total": 10,
+          "jp_per_week": 2,
+          "week_start": 10,
+          "week_end": 14,
+          "weekly_distribution": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-07-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis manfaat dan dampak KA pada kehidupan masyarakat."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-07-TP02",
+              "order": 2,
+              "text": "Murid mampu menjelaskan sikap yang tepat agar tidak bergantung pada KA."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-07-TP03",
+              "order": 3,
+              "text": "Murid mampu menyampaikan pendapat tentang penggunaan KA yang bertanggung jawab."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-07-FM01",
+              "order": 1,
+              "title": "KA di bidang pendidikan, kesehatan, dan pertanian",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-07-FM02",
+              "order": 2,
+              "title": "KA dan dunia kerja",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-07-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-07-FM03",
+              "order": 3,
+              "title": "Tidak bergantung pada KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-07-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-07-FM04",
+              "order": 4,
+              "title": "Diskusi penggunaan KA yang bertanggung jawab",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-07-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-KKA-K9-07-FM05",
+              "order": 5,
+              "title": "Refleksi belajar KA",
+              "estimated_jp": 2,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-KKA-K9-07-TP02",
+                "SIGRAK-SMP-2026-R1-KKA-K9-07-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP 046/H/KR/2025 Lampiran II XXVIII Koding dan Kecerdasan Artifisial, Fase D, 2.3 (p. 344)",
+            "book": "Buku Siswa Koding dan Kecerdasan Artifisial untuk SMP/MTs Kelas IX (Kemendikdasmen)",
+            "book_pages": null
+          }
+        }
+      ]
+    }
+  ]
+}
