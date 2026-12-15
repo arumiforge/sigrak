@@ -1,0 +1,4367 @@
+{
+  "dataset": "sigrak_curriculum_topics",
+  "version_code": "SIGRAK-SMP-2026-R1",
+  "status": "draft",
+  "scope": "SIGRAK-SMP-2026-R1: SIGRAK curriculum for SMP, topics (materi pokok/ATP), TP, fokus, and JP",
+  "part": "Bahasa Indonesia and Bahasa Inggris",
+  "source": {
+    "cp_dataset": "docs/data/curriculum/cp-umum-smp-bskap-046-2025.json",
+    "cp_version": "CP-UMUM-SMP-BSKAP-046-2025",
+    "allocation_dataset": "docs/data/regulations/curriculum-structure-smp-permendikdasmen-13-2025.json",
+    "allocation_version": "STRUKTUR-SMP-PERMENDIKDASMEN-13-2025",
+    "allocation": "Intrakurikuler JP only (Tabel 6-7): Bahasa Indonesia 180 JP per year in grades 7-8 and 160 in grade 9 = 5 JP per week; Bahasa Inggris 108 and 96 = 3 JP per week. Semester 1 = 18 weeks; semester 2 = 18 weeks, grade 9 = 14 weeks. Kokurikuler JP (36, grade 9: 32) are recorded per grade but belong to the Kokurikuler module, not to these topics."
+  },
+  "authoring": {
+    "method": "Draft by the SIGRAK team from the structured Fase D CP text. Each topic is one text type (Bahasa Indonesia) or one everyday theme (Bahasa Inggris); it names the CP elements it works on and copies their outcome text. Topics progress from simpler to more argumentative text types across grades 7-9 so that every element of the phase is covered in each grade. Not yet aligned with the Buku Siswa chapters.",
+    "drafted_on": "2026-12-15",
+    "task": "RS-46",
+    "review": {
+      "reviewer": null,
+      "status": "pending",
+      "notes": "Awaits the D-447 pre-check (RS-46 part d, separate run) and Tim Validasi SIGRAK review (D-547). Topic order and text types are SIGRAK drafting, not taken from the Buku Siswa; book_pages stay null until a reviewer checks the edition (D-622)."
+    }
+  },
+  "conventions": [
+    "Codes: topic SIGRAK-SMP-2026-R1-<subject>-K<grade>-<nn>; TP <topic>-TP<mm>; fokus <topic>-FM<mm>; ATP ATP-<subject>-K<grade>-BAB-<nn> (D-363, D-656).",
+    "Same shape as sigrak-mi-2026-r1.json: data model tables topics, learning_objectives (TP), focus_items, and focus_item_objectives (docs/final/data-model.md#curriculum).",
+    "Subject codes: BIN Bahasa Indonesia, BIG Bahasa Inggris.",
+    "Each fokus is one week (BIN 5 JP, BIG 3 JP). The JP of the fokus add up to the topic jp_total, and the topics of a semester fill its effective weeks exactly.",
+    "element_codes and cp_outcome_codes link each topic to the CP elements it works on (cp-umum-smp-bskap-046-2025.json); element repeats their names joined by '; '; cp_text copies their outcome text exactly, joined by a blank line (D-452). Language CP outcomes have no sub-element, so sub_element is null.",
+    "focus_items[].objective_codes links each fokus to the TP it serves (drafted by content; the reviewer may change it).",
+    "TP texts are Indonesian. Bahasa Inggris topic and fokus titles are English, as the lesson content they name is English.",
+    "references.book names the official Buku Siswa for the grade; book_pages stays null until a reviewer checks the edition (D-622)."
+  ],
+  "subjects": [
+    {
+      "code": "BIN",
+      "name": "Bahasa Indonesia",
+      "cp_version_code": "CP-UMUM-SMP-BSKAP-046-2025",
+      "curation": {
+        "status": "in_review",
+        "since": "2026-12-15",
+        "note": "Agent draft from the Fase D CP (RS-46 part b, D-656); awaits the D-447 pre-check (RS-46 part d) and Tim Validasi SIGRAK review (D-547)."
+      },
+      "allocations": [
+        {
+          "grade": 7,
+          "phase": "D",
+          "jp_per_week": 5,
+          "intrakurikuler_jp_per_year": 180,
+          "kokurikuler_jp_per_year": 36,
+          "s1_jp": 90,
+          "s1_effective_weeks": 18,
+          "s2_jp": 90,
+          "s2_effective_weeks": 18
+        },
+        {
+          "grade": 8,
+          "phase": "D",
+          "jp_per_week": 5,
+          "intrakurikuler_jp_per_year": 180,
+          "kokurikuler_jp_per_year": 36,
+          "s1_jp": 90,
+          "s1_effective_weeks": 18,
+          "s2_jp": 90,
+          "s2_effective_weeks": 18
+        },
+        {
+          "grade": 9,
+          "phase": "D",
+          "jp_per_week": 5,
+          "intrakurikuler_jp_per_year": 160,
+          "kokurikuler_jp_per_year": 32,
+          "s1_jp": 90,
+          "s1_effective_weeks": 18,
+          "s2_jp": 70,
+          "s2_effective_weeks": 14
+        }
+      ],
+      "topics": [
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K7-01",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Menyimak; Membaca dan Memirsa; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Deskripsi",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K7-BAB-01",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis gagasan dan kesan dari teks deskripsi yang dibacakan atau disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-TP02",
+              "order": 2,
+              "text": "Murid mampu menemukan informasi tersurat dan tersirat dari teks deskripsi berbentuk visual dan audiovisual."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks deskripsi tentang tempat atau benda dengan rincian yang hidup dan runtut."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-TP04",
+              "order": 4,
+              "text": "Murid mampu menggunakan kata bermakna denotatif dan konotatif untuk menggambarkan objek."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-FM01",
+              "order": 1,
+              "title": "Ciri dan tujuan teks deskripsi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP01",
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-FM02",
+              "order": 2,
+              "title": "Menyimak deskripsi tempat dan menangkap kesannya",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-FM03",
+              "order": 3,
+              "title": "Informasi tersurat dan tersirat dalam deskripsi bergambar",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-FM04",
+              "order": 4,
+              "title": "Struktur teks deskripsi: identifikasi dan rincian",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP02",
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-FM05",
+              "order": 5,
+              "title": "Kata denotatif, konotatif, dan kesan pancaindra",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-01-FM06",
+              "order": 6,
+              "title": "Menulis dan menyunting teks deskripsi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP03",
+                "SIGRAK-SMP-2026-R1-BIN-K7-01-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K7-02",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Menyimak; Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Cerita Fantasi",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K7-BAB-02",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis unsur intrinsik cerita fantasi yang dibacakan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-TP02",
+              "order": 2,
+              "text": "Murid mampu menginterpretasi pesan tersirat dalam cerita fantasi berbentuk teks visual atau audiovisual."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-TP03",
+              "order": 3,
+              "text": "Murid mampu menceritakan kembali cerita fantasi secara lisan dengan runtut dan kreatif."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis cerita fantasi dengan alur, tokoh, dan latar yang jelas."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-FM01",
+              "order": 1,
+              "title": "Ciri cerita fantasi dan jenis keajaibannya",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-FM02",
+              "order": 2,
+              "title": "Menyimak cerita fantasi: tokoh, latar, dan alur",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-FM03",
+              "order": 3,
+              "title": "Pesan tersirat dalam cerita fantasi bergambar",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-FM04",
+              "order": 4,
+              "title": "Menceritakan kembali cerita fantasi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-FM05",
+              "order": 5,
+              "title": "Merancang kerangka cerita fantasi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-02-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-02-FM06",
+              "order": 6,
+              "title": "Menulis dan membacakan cerita fantasi karya sendiri",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-02-TP03",
+                "SIGRAK-SMP-2026-R1-BIN-K7-02-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K7-03",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Prosedur",
+          "cp_text": "Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K7-BAB-03",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis arahan dan langkah dalam teks prosedur berbentuk teks visual atau audiovisual."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-TP02",
+              "order": 2,
+              "text": "Murid mampu mengevaluasi kejelasan dan ketepatan teks prosedur dengan membandingkannya dengan sumber lain."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-TP03",
+              "order": 3,
+              "text": "Murid mampu memeragakan dan mempresentasikan langkah suatu prosedur secara logis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis teks prosedur dengan kalimat perintah dan kata penghubung urutan yang tepat."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-FM01",
+              "order": 1,
+              "title": "Tujuan, struktur, dan jenis teks prosedur",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-FM02",
+              "order": 2,
+              "title": "Membaca petunjuk bergambar dan menyimak video tutorial",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-FM03",
+              "order": 3,
+              "title": "Membandingkan dua teks prosedur untuk tujuan yang sama",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-FM04",
+              "order": 4,
+              "title": "Kalimat perintah dan kata penghubung urutan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-03-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-FM05",
+              "order": 5,
+              "title": "Menulis teks prosedur",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-03-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-03-FM06",
+              "order": 6,
+              "title": "Memeragakan prosedur di depan kelas",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K7-04",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Menyimak; Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Laporan Hasil Observasi",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K7-BAB-04",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis informasi pokok dari laporan hasil observasi yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-TP02",
+              "order": 2,
+              "text": "Murid mampu membedakan fakta dan pendapat dalam laporan hasil observasi tertulis dan visual."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-TP03",
+              "order": 3,
+              "text": "Murid mampu mempresentasikan hasil pengamatan secara runtut beserta usul tindak lanjutnya."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis laporan hasil observasi dengan struktur dan istilah yang tepat."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-FM01",
+              "order": 1,
+              "title": "Ciri dan struktur laporan hasil observasi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-FM02",
+              "order": 2,
+              "title": "Menyimak laporan dan mencatat informasi pokok",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-FM03",
+              "order": 3,
+              "title": "Fakta, pendapat, dan istilah teknis",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-FM04",
+              "order": 4,
+              "title": "Merencanakan pengamatan di lingkungan sekolah",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-04-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-FM05",
+              "order": 5,
+              "title": "Menulis laporan hasil observasi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-04-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-04-FM06",
+              "order": 6,
+              "title": "Mempresentasikan hasil pengamatan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K7-05",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Menyimak; Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Puisi Rakyat dan Puisi",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K7-BAB-05",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis unsur intrinsik pantun, syair, dan gurindam yang dibacakan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-TP02",
+              "order": 2,
+              "text": "Murid mampu menginterpretasi makna kiasan dan pesan dalam puisi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-TP03",
+              "order": 3,
+              "text": "Murid mampu membacakan puisi dengan lafal, intonasi, dan ekspresi yang sesuai."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis puisi dengan diksi bermakna kiasan yang indah."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-FM01",
+              "order": 1,
+              "title": "Pantun, syair, dan gurindam",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-FM02",
+              "order": 2,
+              "title": "Menyimak pembacaan puisi rakyat",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-FM03",
+              "order": 3,
+              "title": "Majas, rima, dan makna kiasan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-FM04",
+              "order": 4,
+              "title": "Membacakan puisi dengan ekspresi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-FM05",
+              "order": 5,
+              "title": "Menulis puisi bebas",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-05-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-05-FM06",
+              "order": 6,
+              "title": "Menyunting dan menampilkan puisi karya sendiri",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-05-TP03",
+                "SIGRAK-SMP-2026-R1-BIN-K7-05-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K7-06",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Surat Pribadi dan Surat Dinas",
+          "cp_text": "Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K7-BAB-06",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis tujuan dan pesan dalam surat pribadi dan surat dinas."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-TP02",
+              "order": 2,
+              "text": "Murid mampu membandingkan bahasa dan format surat pribadi dengan surat dinas."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menyampaikan usul secara lisan sebagai bahan isi surat."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis surat pribadi dan surat dinas sederhana dengan format dan bahasa yang sesuai."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-FM01",
+              "order": 1,
+              "title": "Ciri surat pribadi dan surat dinas",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-FM02",
+              "order": 2,
+              "title": "Membaca dan menelaah contoh surat",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-06-TP01",
+                "SIGRAK-SMP-2026-R1-BIN-K7-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-FM03",
+              "order": 3,
+              "title": "Bahasa baku dan format surat dinas",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-FM04",
+              "order": 4,
+              "title": "Merumuskan usul untuk kegiatan sekolah",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-FM05",
+              "order": 5,
+              "title": "Menulis surat pribadi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-06-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K7-06-FM06",
+              "order": 6,
+              "title": "Menulis surat dinas berisi usul",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K7-06-TP03",
+                "SIGRAK-SMP-2026-R1-BIN-K7-06-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K8-01",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Menyimak; Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Berita",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K8-BAB-01",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis unsur dan pesan berita yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-TP02",
+              "order": 2,
+              "text": "Murid mampu mengevaluasi kredibilitas berita dengan membandingkan beberapa sumber."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menyajikan berita secara lisan dengan lafal dan intonasi yang jelas."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis teks berita tentang peristiwa di lingkungan sekitar."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-FM01",
+              "order": 1,
+              "title": "Unsur berita: apa, siapa, kapan, di mana, mengapa, dan bagaimana",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-FM02",
+              "order": 2,
+              "title": "Menyimak berita radio dan televisi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-FM03",
+              "order": 3,
+              "title": "Membandingkan berita dari beberapa sumber",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-FM04",
+              "order": 4,
+              "title": "Mengenali berita bohong (hoaks)",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-FM05",
+              "order": 5,
+              "title": "Menulis berita peristiwa di sekolah",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-01-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-01-FM06",
+              "order": 6,
+              "title": "Membacakan berita seperti penyiar",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K8-02",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Iklan, Slogan, dan Poster",
+          "cp_text": "Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K8-BAB-02",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis pesan tersurat dan tersirat dalam iklan, slogan, dan poster."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-TP02",
+              "order": 2,
+              "text": "Murid mampu menilai kejujuran dan daya bujuk iklan berdasarkan informasi lain."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-TP03",
+              "order": 3,
+              "text": "Murid mampu mempresentasikan iklan layanan masyarakat yang berisi ajakan peduli."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-TP04",
+              "order": 4,
+              "text": "Murid mampu membuat slogan dan poster dengan bahasa yang menarik dan santun."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-FM01",
+              "order": 1,
+              "title": "Jenis dan tujuan iklan, slogan, dan poster",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-FM02",
+              "order": 2,
+              "title": "Pesan tersirat dalam iklan visual dan audiovisual",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-FM03",
+              "order": 3,
+              "title": "Menilai iklan dengan informasi pembanding",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-FM04",
+              "order": 4,
+              "title": "Bahasa persuasif dalam slogan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-02-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-FM05",
+              "order": 5,
+              "title": "Membuat poster kepedulian",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-02-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-02-FM06",
+              "order": 6,
+              "title": "Mempresentasikan iklan layanan masyarakat",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K8-03",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Menyimak; Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Eksposisi",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K8-BAB-03",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis gagasan dan pandangan dalam teks eksposisi yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-TP02",
+              "order": 2,
+              "text": "Murid mampu mengidentifikasi pendapat pro dan kontra beserta argumen pendukungnya."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menyampaikan pendapat secara lisan dengan argumen yang logis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis teks eksposisi yang memuat tesis, argumen, dan penegasan ulang."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-FM01",
+              "order": 1,
+              "title": "Struktur teks eksposisi: tesis, argumen, dan penegasan ulang",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-FM02",
+              "order": 2,
+              "title": "Menyimak pendapat narasumber",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-FM03",
+              "order": 3,
+              "title": "Fakta, opini, dan pendapat pro/kontra",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-FM04",
+              "order": 4,
+              "title": "Kata teknis, konjungsi, dan kalimat persuasif",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-03-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-FM05",
+              "order": 5,
+              "title": "Menulis teks eksposisi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-03-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-03-FM06",
+              "order": 6,
+              "title": "Menyampaikan pendapat dalam diskusi kelas",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K8-04",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Eksplanasi",
+          "cp_text": "Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K8-BAB-04",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis hubungan sebab-akibat dalam teks eksplanasi berbentuk visual dan audiovisual."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-TP02",
+              "order": 2,
+              "text": "Murid mampu mengevaluasi ketepatan informasi teks eksplanasi dengan sumber lain."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-TP03",
+              "order": 3,
+              "text": "Murid mampu mempresentasikan penjelasan suatu fenomena dengan bantuan media."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis teks eksplanasi tentang fenomena alam atau sosial."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-FM01",
+              "order": 1,
+              "title": "Ciri dan struktur teks eksplanasi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-FM02",
+              "order": 2,
+              "title": "Hubungan sebab-akibat dan urutan waktu",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-FM03",
+              "order": 3,
+              "title": "Membandingkan penjelasan dari beberapa sumber",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-FM04",
+              "order": 4,
+              "title": "Istilah teknis dan konjungsi kausal",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-04-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-FM05",
+              "order": 5,
+              "title": "Menulis teks eksplanasi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-04-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-04-FM06",
+              "order": 6,
+              "title": "Mempresentasikan fenomena dengan infografik",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K8-05",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Menyimak; Membaca dan Memirsa; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Ulasan",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K8-BAB-05",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis unsur intrinsik karya sastra atau film yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-TP02",
+              "order": 2,
+              "text": "Murid mampu menilai kelebihan dan kekurangan karya berdasarkan bukti dari teks."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks ulasan dengan bahasa yang santun dan meyakinkan."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-FM01",
+              "order": 1,
+              "title": "Struktur teks ulasan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-FM02",
+              "order": 2,
+              "title": "Menyimak cerita dan mencatat unsur intrinsiknya",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-FM03",
+              "order": 3,
+              "title": "Menonton film pendek dan menelaahnya",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-05-TP01",
+                "SIGRAK-SMP-2026-R1-BIN-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-FM04",
+              "order": 4,
+              "title": "Kelebihan dan kekurangan karya",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-FM05",
+              "order": 5,
+              "title": "Menulis teks ulasan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-05-FM06",
+              "order": 6,
+              "title": "Menyunting dan berbagi ulasan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-05-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K8-06",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Menyimak; Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Drama",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K8-BAB-06",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis unsur intrinsik drama yang disimak atau ditonton."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-TP02",
+              "order": 2,
+              "text": "Murid mampu menginterpretasi watak tokoh dan pesan dari naskah drama."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis naskah drama pendek dengan dialog yang logis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-TP04",
+              "order": 4,
+              "text": "Murid mampu mementaskan drama dengan dialog, ekspresi, dan gerak yang sesuai."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-FM01",
+              "order": 1,
+              "title": "Unsur intrinsik drama",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-FM02",
+              "order": 2,
+              "title": "Menonton pementasan drama",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-FM03",
+              "order": 3,
+              "title": "Watak tokoh dan pesan naskah",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-FM04",
+              "order": 4,
+              "title": "Menulis naskah drama pendek",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-FM05",
+              "order": 5,
+              "title": "Latihan pementasan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-06-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K8-06-FM06",
+              "order": 6,
+              "title": "Mementaskan drama kelas",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K8-06-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K9-01",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Laporan Percobaan",
+          "cp_text": "Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K9-BAB-01",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis tujuan, langkah, dan hasil dalam teks laporan percobaan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-TP02",
+              "order": 2,
+              "text": "Murid mampu mengevaluasi kesesuaian hasil percobaan dengan sumber informasi lain."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis laporan percobaan dengan struktur dan kalimat yang logis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-TP04",
+              "order": 4,
+              "text": "Murid mampu mempresentasikan hasil percobaan beserta usul perbaikannya."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-FM01",
+              "order": 1,
+              "title": "Struktur laporan percobaan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-FM02",
+              "order": 2,
+              "title": "Membaca laporan percobaan dan menonton video eksperimen",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-FM03",
+              "order": 3,
+              "title": "Membandingkan hasil dengan sumber lain",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-FM04",
+              "order": 4,
+              "title": "Melakukan percobaan sederhana dan mencatat data",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-FM05",
+              "order": 5,
+              "title": "Menulis laporan percobaan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-01-FM06",
+              "order": 6,
+              "title": "Mempresentasikan hasil percobaan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-01-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K9-02",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Menyimak; Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Pidato Persuasif",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K9-BAB-02",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis gagasan dan ajakan dalam pidato yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-TP02",
+              "order": 2,
+              "text": "Murid mampu mengevaluasi argumen dan kredibilitas pidato persuasif."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis naskah pidato persuasif yang berisi ajakan dan solusi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-TP04",
+              "order": 4,
+              "text": "Murid mampu menyampaikan pidato persuasif dengan lafal, intonasi, dan sikap yang tepat."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-FM01",
+              "order": 1,
+              "title": "Struktur pidato persuasif",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-FM02",
+              "order": 2,
+              "title": "Menyimak pidato tokoh",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-FM03",
+              "order": 3,
+              "title": "Menilai argumen dan bukti dalam pidato",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-FM04",
+              "order": 4,
+              "title": "Kalimat ajakan dan kata emotif",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-FM05",
+              "order": 5,
+              "title": "Menulis naskah pidato",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-02-FM06",
+              "order": 6,
+              "title": "Berpidato di depan kelas",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-02-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K9-03",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Menyimak; Membaca dan Memirsa; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Cerita Pendek",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K9-BAB-03",
+          "jp_total": 30,
+          "jp_per_week": 5,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis unsur intrinsik cerita pendek yang dibacakan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-TP02",
+              "order": 2,
+              "text": "Murid mampu menginterpretasi makna tersirat dan nilai kehidupan dalam cerpen."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis cerpen dengan konflik dan diksi kiasan yang menarik."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-FM01",
+              "order": 1,
+              "title": "Unsur intrinsik cerpen",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-FM02",
+              "order": 2,
+              "title": "Menyimak pembacaan cerpen",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-FM03",
+              "order": 3,
+              "title": "Makna tersirat dan nilai kehidupan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-FM04",
+              "order": 4,
+              "title": "Merancang konflik dan alur cerpen",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-FM05",
+              "order": 5,
+              "title": "Menulis cerpen",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-03-FM06",
+              "order": 6,
+              "title": "Menyunting cerpen dengan diksi kiasan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K9-04",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Tanggapan",
+          "cp_text": "Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K9-BAB-04",
+          "jp_total": 25,
+          "jp_per_week": 5,
+          "week_start": 1,
+          "week_end": 5,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis isi teks tanggapan dari media cetak dan daring."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-TP02",
+              "order": 2,
+              "text": "Murid mampu menginterpretasi informasi untuk menyampaikan kritik, pujian, dan saran."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks tanggapan yang santun dan beralasan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-TP04",
+              "order": 4,
+              "text": "Murid mampu menyampaikan tanggapan secara lisan dengan santun."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-FM01",
+              "order": 1,
+              "title": "Struktur teks tanggapan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-FM02",
+              "order": 2,
+              "title": "Kritik, pujian, dan saran yang santun",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-FM03",
+              "order": 3,
+              "title": "Membaca tanggapan di media daring",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-04-TP01",
+                "SIGRAK-SMP-2026-R1-BIN-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-FM04",
+              "order": 4,
+              "title": "Menulis teks tanggapan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-04-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-04-FM05",
+              "order": 5,
+              "title": "Menyampaikan tanggapan secara lisan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-04-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K9-05",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Menyimak; Membaca dan Memirsa; Berbicara dan Mempresentasikan; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E3",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-03",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Teks Diskusi",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMempresentasikan gagasan, pandangan, arahan, dan/atau pesan untuk tujuan pengajuan usul dan pemberian solusi dalam bentuk monolog, dialog logis, dan/atau berbagai tipe teks secara kritis dan kreatif; dan menyajikan ungkapan kepedulian dari berbagai tipe teks dan/atau teks multimodal.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K9-BAB-05",
+          "jp_total": 25,
+          "jp_per_week": 5,
+          "week_start": 6,
+          "week_end": 10,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis pandangan pro dan kontra dalam diskusi yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-TP02",
+              "order": 2,
+              "text": "Murid mampu mengevaluasi kekuatan argumen pro dan kontra dengan sumber lain."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-TP03",
+              "order": 3,
+              "text": "Murid mampu berdiskusi untuk mengajukan usul dan solusi atas suatu isu."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis teks diskusi yang memuat isu, argumen, dan simpulan."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-FM01",
+              "order": 1,
+              "title": "Struktur teks diskusi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-FM02",
+              "order": 2,
+              "title": "Menyimak diskusi dan mencatat pandangan",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-FM03",
+              "order": 3,
+              "title": "Menimbang argumen dengan sumber lain",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-FM04",
+              "order": 4,
+              "title": "Diskusi kelompok untuk mencari solusi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-05-FM05",
+              "order": 5,
+              "title": "Menulis teks diskusi",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-05-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.3, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIN-K9-06",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Menyimak; Membaca dan Memirsa; Menulis",
+          "sub_element": null,
+          "element_codes": [
+            "BIN-E1",
+            "BIN-E2",
+            "BIN-E4"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIN-D-04"
+          ],
+          "title": "Cerita Inspiratif",
+          "cp_text": "Menganalisis gagasan, pandangan, arahan, dan/atau pesan dari teks nonsastra berbentuk teks aural (teks yang dibacakan dan/atau didengarkan); dan menganalisis unsur intrinsik teks sastra berbentuk teks aural.\n\nMenganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat; menginterpretasi informasi untuk mengungkapkan kepedulian dan/atau pendapat pro/kontra dari berbagai tipe teks berwujud teks visual dan/atau audiovisual; dan mengevaluasi kualitas dan/atau kredibilitas dari berbagai tipe teks berwujud teks visual dan/atau audiovisual menggunakan sumber informasi lain.\n\nMenulis gagasan, pandangan, arahan, pesan, pengalaman, dan/atau imajinasi dalam berbagai tipe teks secara logis, kritis, kreatif, menarik, dan/atau indah; menulis ungkapan kepedulian dan/atau pendapat pro/kontra dalam berbagai tipe teks berbentuk teks multimodal; dan menggunakan kosakata baru yang memiliki makna denotatif, konotatif, dan kiasan untuk menulis.",
+          "atp_code": "ATP-BIN-K9-BAB-06",
+          "jp_total": 20,
+          "jp_per_week": 5,
+          "week_start": 11,
+          "week_end": 14,
+          "weekly_distribution": [
+            5,
+            5,
+            5,
+            5
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-06-TP01",
+              "order": 1,
+              "text": "Murid mampu menganalisis nilai dan pesan dari cerita inspiratif yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-06-TP02",
+              "order": 2,
+              "text": "Murid mampu menginterpretasi pengalaman tokoh untuk mengungkapkan kepedulian."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis cerita inspiratif dari pengalaman sendiri atau orang di sekitar."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-06-FM01",
+              "order": 1,
+              "title": "Ciri dan struktur cerita inspiratif",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-06-FM02",
+              "order": 2,
+              "title": "Menyimak kisah tokoh inspiratif",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-06-TP01",
+                "SIGRAK-SMP-2026-R1-BIN-K9-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-06-FM03",
+              "order": 3,
+              "title": "Menulis cerita inspiratif",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIN-K9-06-FM04",
+              "order": 4,
+              "title": "Membagikan cerita inspiratif dalam bentuk multimodal",
+              "estimated_jp": 5,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIN-K9-06-TP02",
+                "SIGRAK-SMP-2026-R1-BIN-K9-06-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Indonesia Fase D, butir 4.1, 4.2, 4.4",
+            "book": "Buku Siswa Bahasa Indonesia untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        }
+      ]
+    },
+    {
+      "code": "BIG",
+      "name": "Bahasa Inggris",
+      "cp_version_code": "CP-UMUM-SMP-BSKAP-046-2025",
+      "curation": {
+        "status": "in_review",
+        "since": "2026-12-15",
+        "note": "Agent draft from the Fase D CP (RS-46 part b, D-656); awaits the D-447 pre-check (RS-46 part d) and Tim Validasi SIGRAK review (D-547)."
+      },
+      "allocations": [
+        {
+          "grade": 7,
+          "phase": "D",
+          "jp_per_week": 3,
+          "intrakurikuler_jp_per_year": 108,
+          "kokurikuler_jp_per_year": 36,
+          "s1_jp": 54,
+          "s1_effective_weeks": 18,
+          "s2_jp": 54,
+          "s2_effective_weeks": 18
+        },
+        {
+          "grade": 8,
+          "phase": "D",
+          "jp_per_week": 3,
+          "intrakurikuler_jp_per_year": 108,
+          "kokurikuler_jp_per_year": 36,
+          "s1_jp": 54,
+          "s1_effective_weeks": 18,
+          "s2_jp": 54,
+          "s2_effective_weeks": 18
+        },
+        {
+          "grade": 9,
+          "phase": "D",
+          "jp_per_week": 3,
+          "intrakurikuler_jp_per_year": 96,
+          "kokurikuler_jp_per_year": 32,
+          "s1_jp": 54,
+          "s1_effective_weeks": 18,
+          "s2_jp": 42,
+          "s2_effective_weeks": 14
+        }
+      ],
+      "topics": [
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K7-01",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "About Me",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K7-BAB-01",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-TP01",
+              "order": 1,
+              "text": "Murid mampu memperkenalkan diri dan orang lain secara lisan dengan kalimat sederhana."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami informasi rinci dari teks perkenalan diri yang dibaca."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis paragraf pendek tentang diri sendiri."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-FM01",
+              "order": 1,
+              "title": "Greeting and introducing yourself",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-FM02",
+              "order": 2,
+              "title": "Introducing friends and family members",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-FM03",
+              "order": 3,
+              "title": "Reading personal profiles",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-FM04",
+              "order": 4,
+              "title": "Simple present tense of \"be\" and \"have\"",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-01-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K7-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-FM05",
+              "order": 5,
+              "title": "Writing a short self-introduction",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-01-FM06",
+              "order": 6,
+              "title": "Presenting \"All about me\"",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-01-TP01",
+                "SIGRAK-SMP-2026-R1-BIG-K7-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K7-02",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "My Family and My Home",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K7-BAB-02",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-TP01",
+              "order": 1,
+              "text": "Murid mampu mendeskripsikan anggota keluarga dan rumah secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-TP02",
+              "order": 2,
+              "text": "Murid mampu menemukan informasi rinci dari teks deskriptif tentang keluarga dan rumah."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks deskriptif sederhana tentang keluarga atau rumah."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-FM01",
+              "order": 1,
+              "title": "Family members and their jobs",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-FM02",
+              "order": 2,
+              "title": "Rooms and things in the house",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-FM03",
+              "order": 3,
+              "title": "Reading descriptive texts about a home",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-FM04",
+              "order": 4,
+              "title": "\"There is\" and \"there are\" with prepositions of place",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-02-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K7-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-FM05",
+              "order": 5,
+              "title": "Writing about my family or my home",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-02-FM06",
+              "order": 6,
+              "title": "Showing my dream house",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-02-TP01",
+                "SIGRAK-SMP-2026-R1-BIG-K7-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K7-03",
+          "grade": 7,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "My School Life",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K7-BAB-03",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-TP01",
+              "order": 1,
+              "text": "Murid mampu menanyakan dan menceritakan kegiatan sehari-hari di sekolah secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami jadwal dan teks tentang rutinitas sekolah."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks pendek tentang rutinitas harian dengan simple present tense."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-FM01",
+              "order": 1,
+              "title": "School subjects and places at school",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-FM02",
+              "order": 2,
+              "title": "Telling the time and daily routines",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-FM03",
+              "order": 3,
+              "title": "Reading class schedules and school notices",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-FM04",
+              "order": 4,
+              "title": "Simple present tense and adverbs of frequency",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-03-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K7-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-FM05",
+              "order": 5,
+              "title": "Writing about my daily routine",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-03-FM06",
+              "order": 6,
+              "title": "Interviewing a friend about school life",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-03-TP01"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K7-04",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Food and Drinks",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K7-BAB-04",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-TP01",
+              "order": 1,
+              "text": "Murid mampu menawarkan, menerima, dan menolak makanan atau minuman secara lisan dengan santun."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami menu, label makanan, dan resep sederhana."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks prosedur sederhana tentang cara membuat makanan atau minuman."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-FM01",
+              "order": 1,
+              "title": "Traditional food and drinks of Nusantara",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-FM02",
+              "order": 2,
+              "title": "Offering, accepting, and refusing politely",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-FM03",
+              "order": 3,
+              "title": "Reading menus and food labels",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-FM04",
+              "order": 4,
+              "title": "Countable and uncountable nouns",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-04-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K7-04-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-FM05",
+              "order": 5,
+              "title": "Reading simple recipes",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-04-FM06",
+              "order": 6,
+              "title": "Writing and presenting a recipe",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K7-05",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "My Neighbourhood",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K7-BAB-05",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menanyakan dan memberi petunjuk arah secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami informasi dari peta dan teks tentang lingkungan sekitar."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks deskriptif pendek tentang lingkungan tempat tinggal."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-FM01",
+              "order": 1,
+              "title": "Public places around us",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-FM02",
+              "order": 2,
+              "title": "Asking for and giving directions",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-FM03",
+              "order": 3,
+              "title": "Reading maps and signs",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-FM04",
+              "order": 4,
+              "title": "Prepositions of place and direction",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-05-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K7-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-FM05",
+              "order": 5,
+              "title": "Writing about my neighbourhood",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-05-FM06",
+              "order": 6,
+              "title": "Presenting a map of my neighbourhood",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-05-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K7-06",
+          "grade": 7,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Hobbies and Free Time",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K7-BAB-06",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-TP01",
+              "order": 1,
+              "text": "Murid mampu menyatakan dan menanyakan kesukaan serta hobi secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami informasi tersurat dan tersirat dari teks tentang hobi."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks pendek tentang hobi dengan kalimat sederhana dan majemuk."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-FM01",
+              "order": 1,
+              "title": "Talking about likes and dislikes",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-FM02",
+              "order": 2,
+              "title": "Hobbies and leisure activities",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-FM03",
+              "order": 3,
+              "title": "Reading blog posts about hobbies",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-FM04",
+              "order": 4,
+              "title": "Joining sentences with \"and\", \"but\", and \"because\"",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-FM05",
+              "order": 5,
+              "title": "Writing about my hobby",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K7-06-FM06",
+              "order": 6,
+              "title": "Inviting friends to do activities together",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K7-06-TP01"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K8-01",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Celebrating Special Days",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K8-BAB-01",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-TP01",
+              "order": 1,
+              "text": "Murid mampu mengucapkan selamat dan menanggapi ucapan selamat secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami isi undangan dan kartu ucapan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis undangan dan kartu ucapan untuk acara tertentu."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-FM01",
+              "order": 1,
+              "title": "Expressions of congratulations and best wishes",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-FM02",
+              "order": 2,
+              "title": "National and cultural celebrations in Indonesia",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-01-TP01",
+                "SIGRAK-SMP-2026-R1-BIG-K8-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-FM03",
+              "order": 3,
+              "title": "Reading invitations and greeting cards",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-FM04",
+              "order": 4,
+              "title": "Accepting and declining an invitation",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-FM05",
+              "order": 5,
+              "title": "Writing an invitation",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-01-FM06",
+              "order": 6,
+              "title": "Designing a greeting card",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K8-02",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Past Experiences",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K8-BAB-02",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-TP01",
+              "order": 1,
+              "text": "Murid mampu memahami alur peristiwa dalam teks recount lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-TP02",
+              "order": 2,
+              "text": "Murid mampu menceritakan pengalaman masa lalu secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-TP03",
+              "order": 3,
+              "text": "Murid mampu memahami informasi tersurat dan tersirat dalam teks recount tertulis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-TP04",
+              "order": 4,
+              "text": "Murid mampu menulis teks recount tentang pengalaman pribadi dengan simple past tense."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-FM01",
+              "order": 1,
+              "title": "Listening to holiday stories",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-FM02",
+              "order": 2,
+              "title": "Simple past tense: regular and irregular verbs",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-02-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K8-02-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-FM03",
+              "order": 3,
+              "title": "Telling a past experience",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-FM04",
+              "order": 4,
+              "title": "Reading recount texts",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-FM05",
+              "order": 5,
+              "title": "Time connectors in recount texts",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-02-TP03",
+                "SIGRAK-SMP-2026-R1-BIG-K8-02-TP04"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-02-FM06",
+              "order": 6,
+              "title": "Writing a personal recount",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-02-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K8-03",
+          "grade": 8,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Animals Around Us",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K8-BAB-03",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-TP01",
+              "order": 1,
+              "text": "Murid mampu mendeskripsikan ciri dan kebiasaan hewan secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami gagasan utama dan informasi rinci teks tentang hewan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks deskriptif tentang hewan dengan struktur yang tepat."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-FM01",
+              "order": 1,
+              "title": "Animals of Indonesia",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-FM02",
+              "order": 2,
+              "title": "Describing appearance and habits",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-FM03",
+              "order": 3,
+              "title": "Reading texts about animals",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-FM04",
+              "order": 4,
+              "title": "Main ideas and supporting details",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-FM05",
+              "order": 5,
+              "title": "Writing a descriptive text about an animal",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-03-FM06",
+              "order": 6,
+              "title": "Presenting an animal fact poster",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K8-04",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Keeping Our Environment Clean",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K8-BAB-04",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-TP01",
+              "order": 1,
+              "text": "Murid mampu memberi dan menanggapi saran tentang menjaga lingkungan secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami teks prosedur dan poster tentang kebersihan lingkungan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis poster atau teks prosedur pendek tentang menjaga lingkungan."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-FM01",
+              "order": 1,
+              "title": "Environmental problems around school",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-FM02",
+              "order": 2,
+              "title": "Giving and responding to suggestions",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-FM03",
+              "order": 3,
+              "title": "Reading procedure texts on recycling",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-FM04",
+              "order": 4,
+              "title": "Imperatives and sequence words",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-04-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K8-04-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-FM05",
+              "order": 5,
+              "title": "Making an environmental poster",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-04-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-04-FM06",
+              "order": 6,
+              "title": "Presenting a clean school campaign",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-04-TP01",
+                "SIGRAK-SMP-2026-R1-BIG-K8-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K8-05",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Healthy Life",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K8-BAB-05",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menanyakan keadaan seseorang dan memberi nasihat secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami informasi dari teks dan infografik tentang kesehatan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks pendek berisi nasihat hidup sehat."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-FM01",
+              "order": 1,
+              "title": "Talking about health problems",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-FM02",
+              "order": 2,
+              "title": "Giving advice with \"should\"",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-FM03",
+              "order": 3,
+              "title": "Reading health infographics",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-FM04",
+              "order": 4,
+              "title": "Healthy food and exercise",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-FM05",
+              "order": 5,
+              "title": "Writing tips for a healthy life",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-05-FM06",
+              "order": 6,
+              "title": "Presenting a healthy habit plan",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-05-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K8-06",
+          "grade": 8,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 3,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Folktales of Nusantara",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K8-BAB-06",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-TP01",
+              "order": 1,
+              "text": "Murid mampu memahami alur dan pesan cerita rakyat yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami informasi tersurat dan tersirat dalam teks naratif."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-TP03",
+              "order": 3,
+              "text": "Murid mampu menceritakan kembali cerita rakyat secara lisan atau tertulis."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-FM01",
+              "order": 1,
+              "title": "Listening to a folktale",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-06-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-FM02",
+              "order": 2,
+              "title": "Characters, setting, and plot",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-06-TP01",
+                "SIGRAK-SMP-2026-R1-BIG-K8-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-FM03",
+              "order": 3,
+              "title": "Reading folktales from different regions",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-FM04",
+              "order": 4,
+              "title": "Moral values in folktales",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-06-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-FM05",
+              "order": 5,
+              "title": "Retelling a folktale orally",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-06-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K8-06-FM06",
+              "order": 6,
+              "title": "Writing my own version of a folktale",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K8-06-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas VIII (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K9-01",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 1,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Inspiring People",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K9-BAB-01",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 1,
+          "week_end": 6,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-TP01",
+              "order": 1,
+              "text": "Murid mampu memahami informasi rinci dari biografi singkat yang disimak."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami alur informasi dalam teks biografi tertulis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis biografi singkat tokoh inspiratif dan mempresentasikannya."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-FM01",
+              "order": 1,
+              "title": "Listening to stories of inspiring people",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-FM02",
+              "order": 2,
+              "title": "Reading short biographies",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-01-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-FM03",
+              "order": 3,
+              "title": "Time expressions in biographies",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-01-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K9-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-FM04",
+              "order": 4,
+              "title": "Asking and answering about someone's life",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-01-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-FM05",
+              "order": 5,
+              "title": "Writing a short biography",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-01-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-01-FM06",
+              "order": 6,
+              "title": "Presenting an inspiring figure",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-01-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K9-02",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 2,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Plans and Dreams",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K9-BAB-02",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 7,
+          "week_end": 12,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-TP01",
+              "order": 1,
+              "text": "Murid mampu membicarakan rencana dan cita-cita secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami informasi tentang rencana dari berbagai teks tertulis."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks pendek tentang rencana dan cita-cita dengan kalimat sederhana dan majemuk."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-FM01",
+              "order": 1,
+              "title": "Talking about future plans with \"will\" and \"be going to\"",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-FM02",
+              "order": 2,
+              "title": "Jobs and dreams",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-02-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-FM03",
+              "order": 3,
+              "title": "Reading texts about future plans",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-FM04",
+              "order": 4,
+              "title": "Making predictions",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-02-TP01",
+                "SIGRAK-SMP-2026-R1-BIG-K9-02-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-FM05",
+              "order": 5,
+              "title": "Writing about my dream job",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-02-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-02-FM06",
+              "order": 6,
+              "title": "Presenting my future plan",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-02-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K9-03",
+          "grade": 9,
+          "phase": "D",
+          "semester": 1,
+          "order_in_semester": 3,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "How Things Work",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K9-BAB-03",
+          "jp_total": 18,
+          "jp_per_week": 3,
+          "week_start": 13,
+          "week_end": 18,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-TP01",
+              "order": 1,
+              "text": "Murid mampu memahami penjelasan lisan tentang cara kerja benda atau suatu proses."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami alur informasi dalam teks penjelasan dan teks prosedur multimodal."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-TP03",
+              "order": 3,
+              "text": "Murid mampu menjelaskan suatu proses secara tertulis dan lisan dengan urutan yang tepat."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-FM01",
+              "order": 1,
+              "title": "Listening to how-to videos",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-FM02",
+              "order": 2,
+              "title": "Everyday tools and how they work",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-03-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-FM03",
+              "order": 3,
+              "title": "Reading explanations with diagrams",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-03-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-FM04",
+              "order": 4,
+              "title": "Sequence connectors in explanations",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-03-TP02",
+                "SIGRAK-SMP-2026-R1-BIG-K9-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-FM05",
+              "order": 5,
+              "title": "Writing an explanation of a process",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-03-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-03-FM06",
+              "order": 6,
+              "title": "Demonstrating a process",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-03-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K9-04",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 1,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Signs, Notices, and Announcements",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K9-BAB-04",
+          "jp_total": 21,
+          "jp_per_week": 3,
+          "week_start": 1,
+          "week_end": 7,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-TP01",
+              "order": 1,
+              "text": "Murid mampu memahami pengumuman lisan di tempat umum."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami informasi tersurat dan tersirat dari rambu, pemberitahuan, dan label."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-TP03",
+              "order": 3,
+              "text": "Murid mampu membuat pengumuman tertulis dan menyampaikannya secara lisan."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-FM01",
+              "order": 1,
+              "title": "Public signs and their meanings",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-FM02",
+              "order": 2,
+              "title": "Listening to announcements in public places",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-04-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-FM03",
+              "order": 3,
+              "title": "Reading notices and warnings",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-FM04",
+              "order": 4,
+              "title": "Reading product labels",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-04-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-FM05",
+              "order": 5,
+              "title": "Language features of short announcements",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-04-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-FM06",
+              "order": 6,
+              "title": "Writing a school announcement",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-04-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-04-FM07",
+              "order": 7,
+              "title": "Making an announcement orally",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-04-TP01",
+                "SIGRAK-SMP-2026-R1-BIG-K9-04-TP03"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        },
+        {
+          "code": "SIGRAK-SMP-2026-R1-BIG-K9-05",
+          "grade": 9,
+          "phase": "D",
+          "semester": 2,
+          "order_in_semester": 2,
+          "element": "Menyimak - Berbicara; Membaca - Memirsa; Menulis - Mempresentasikan",
+          "sub_element": null,
+          "element_codes": [
+            "BIG-E1",
+            "BIG-E2",
+            "BIG-E3"
+          ],
+          "cp_outcome_codes": [
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-01",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-02",
+            "CP-UMUM-SMP-BSKAP-046-2025-BIG-D-03"
+          ],
+          "title": "Sharing Opinions",
+          "cp_text": "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi rinci dari teks lisan tentang topik sehari-hari atau yang sesuai dengan minat; menggunakan bahasa Inggris untuk mengungkapkan gagasan dan pengalaman dalam berbagai jenis teks secara lisan tentang topik yang dibahas dengan menggunakan kalimat sederhana dan majemuk baik formal maupun informal sesuai konteks.\n\nMemahami alur informasi, informasi tersurat dan tersirat dari berbagai jenis teks tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dan meresponnya sesuai konteks.\n\nMengomunikasikan gagasan dan pengalaman mereka dalam berbagai jenis teks secara tertulis atau teks multimodal tentang topik sehari-hari atau yang sesuai dengan minat dengan mulai menggunakan kalimat sederhana dan majemuk dengan struktur teks dan unsur kebahasaan yang tepat; mengungkapkan pendapat dan mempertahankan argumen tentang suatu isu terkait topik sehari-hari atau yang sesuai dengan minat.",
+          "atp_code": "ATP-BIG-K9-BAB-05",
+          "jp_total": 21,
+          "jp_per_week": 3,
+          "week_start": 8,
+          "week_end": 14,
+          "weekly_distribution": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "learning_objectives": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-TP01",
+              "order": 1,
+              "text": "Murid mampu menyatakan dan menanyakan pendapat tentang isu sehari-hari secara lisan."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-TP02",
+              "order": 2,
+              "text": "Murid mampu memahami pendapat dan alasan dalam teks tertulis atau multimodal."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-TP03",
+              "order": 3,
+              "text": "Murid mampu menulis teks pendapat dan mempertahankan argumennya."
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-TP04",
+              "order": 4,
+              "text": "Murid mampu mempresentasikan argumen dalam diskusi kelompok."
+            }
+          ],
+          "focus_items": [
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-FM01",
+              "order": 1,
+              "title": "Asking for and giving opinions",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-FM02",
+              "order": 2,
+              "title": "Agreeing and disagreeing politely",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-05-TP01"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-FM03",
+              "order": 3,
+              "title": "Reading opinion texts on teen issues",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-FM04",
+              "order": 4,
+              "title": "Facts and opinions",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-05-TP02"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-FM05",
+              "order": 5,
+              "title": "Giving reasons with \"because\" and \"so\"",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-FM06",
+              "order": 6,
+              "title": "Writing an opinion paragraph",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-05-TP03"
+              ]
+            },
+            {
+              "code": "SIGRAK-SMP-2026-R1-BIG-K9-05-FM07",
+              "order": 7,
+              "title": "Class debate on a daily issue",
+              "estimated_jp": 3,
+              "allocation_status": "sesuai",
+              "objective_codes": [
+                "SIGRAK-SMP-2026-R1-BIG-K9-05-TP04"
+              ]
+            }
+          ],
+          "references": {
+            "cp_source": "Kepka BSKAP No. 046/H/KR/2025, Lampiran II, CP Bahasa Inggris Fase D, butir 3.1, 3.2, 3.3",
+            "book": "Buku Siswa Bahasa Inggris untuk SMP/MTs Kelas IX (Kementerian Pendidikan Dasar dan Menengah)",
+            "book_pages": null
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 # RS-46 — SMP/MTs curriculum data (draft)
 
 - **Phase:** R (side task)
-- **Status:** in-progress (part a done in #147; part b next)
+- **Status:** in-progress (part a done in #147, part b done in #186; part c next)
 - **Tier:** high (curriculum data, D-542)
-- **Owner:** rs/rs-46-smp-mts-curriculum-data
-- **Agents and skills:** orchestrator, business-analyst (extraction and D-447 pre-check), qa (review); skills `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review` (D-540)
+- **Owner:** — (free for part c)
+- **Agents and skills:** orchestrator, business-analyst (extraction and D-447 pre-check), qa and security (review); skills `sigrak-session`, `sigrak-interview`, `sigrak-data`, `sigrak-review` (D-540)
 - **Approver:** owner for the profiles; Tim Validasi SIGRAK for curriculum data (D-541, D-547)
-- **Approving PR:** one PR per part; part a: #147
+- **Approving PR:** one PR per part; part a: #147; part b: #186
 - **Depends on:** RS-45 (done, #141), D-520, D-524, D-618, D-619
 - **Can run in parallel with:** RS-73 part d (#143; no shared files, `app/configuration` untouched)
 - **Context budget:** large overall, so split into parts a–d (D-556); each part medium (100–200K) with extraction and checks in sub-agents
@@ -23,13 +23,17 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 | 1 | Sources for MTs | Same as MI: SK Dirjen 9941/2025, KMA 450/2024 as amended by KMA 1503/2025; general subjects borrow SMP | D-620 |
 | 1 | Which part first | a, then b, c, d | D-620 |
 | 1 | Profil Jenjang defaults | Agent's proposal (Wali kelas, e-Rapor SMP / RDM, AN+TKA, AKMI MTs to_verify, KBC for MTs, D-522 features on) | D-621 |
+| 2 (part b) | Confirm the SMP/MTs TP/ATP format | Approved now; Tim Validasi still reviews the data | D-656 |
+| 2 (part b) | "AI-assisted draft" method label | Neutral wording, "Draft by the SIGRAK team" | D-667 |
+| 2 (part b) | One citation style for `cp_source` | Keep the per-file styles | D-667 |
+| 2 (part b) | Foreign words in Informatika titles | Capitalise before the merge (EYD V) | D-471 |
 
 ## Parts
 
 | Part | Scope | Status |
 |---|---|---|
 | a | `docs/data/profiles/smp.json`, `mts.json`; CP phase D (general, religion SMP, PAI/Arabic MTs); SMP structure and JP; MTs allocation from KMA 1503 | done (#147) |
-| b | TP/ATP `SIGRAK-SMP-2026-R1`, `SIGRAK-MTS-2026-R1` | todo |
+| b | TP/ATP `SIGRAK-SMP-2026-R1`, `SIGRAK-MTS-2026-R1` | done (#186) |
 | c | MTs Kemenag subjects in `subjects.json`; `docs/data/tka/kerangka-tka-smp.json` (Perka BSKAP 047/H/AN/2025) | todo |
 | d | D-447 pre-check of parts a–c (business-analyst), flags in `docs/drafts/data-precheck/` | todo |
 
@@ -51,16 +55,71 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 - [x] Profiles validate against the `sd.json`/`mi.json` shape and the app's profile loader tests still pass
 - [x] qa review in the PR body; data waits for part d before leaving `draft`
 
+## Part b plan
+
+Format per D-656: the shape of `sigrak-mi-2026-r1.json` (and `sigrak-sd-2026-r1-agama.json`), one file per subject group, one business-analyst agent per file. Validator: `validate_tp_atp.py` in the session scratchpad (checks below); the qa review re-runs the same checks.
+
+| File (`docs/data/curriculum/`) | Version | Subjects (code: JP per year VII–VIII / IX) |
+|---|---|---|
+| `sigrak-smp-2026-r1-bahasa.json` | SMP | BIN 180/160, BIG 108/96 |
+| `sigrak-smp-2026-r1-mipa.json` | SMP | MTK 144/128, IPA 144/128 |
+| `sigrak-smp-2026-r1-pp-ips-pjok.json` | SMP | PP 72/64, IPS 108/96, PJOK 72/64 |
+| `sigrak-smp-2026-r1-informatika-kka.json` | SMP | INF 72/64, KKA 72/64 (elective) |
+| `sigrak-smp-2026-r1-seni.json` | SMP | SB: Seni Musik, Seni Rupa, Seni Tari, Seni Teater, 72/64 each |
+| `sigrak-smp-2026-r1-prakarya.json` | SMP | PKY: Budi Daya, Kerajinan, Rekayasa, Pengolahan, 72/64 each |
+| `sigrak-smp-2026-r1-agama-1.json` | SMP | PAI, PAKR, PAKT 72/64 |
+| `sigrak-smp-2026-r1-agama-2.json` | SMP | PAH, PAB, PAKH 72/64 |
+| `sigrak-mts-2026-r1.json` | MTs | QH, AA, FIK, SKI 72/64, BAR 108/96 |
+
+Rules every file follows:
+- Top level: `dataset: sigrak_curriculum_topics`, `version_code`, `status: draft`, `scope`, `part`, `source` (CP file and version; allocation file and version: SMP `regulations/curriculum-structure-smp-permendikdasmen-13-2025.json` `STRUKTUR-SMP-PERMENDIKDASMEN-13-2025`, MTs `mts-allocation-kma-1503-2025.json` `ALOKASI-MTS-KMA-1503-2025`), `authoring` (method, `drafted_on: 2026-12-15`, `task: RS-46`, `review: {reviewer: null, status: pending, notes}`), `conventions`.
+- Subject: `code`, `name`, `cp_version_code`; religions add `religion`, MTs adds `key` (the CP key); `curation: {status: in_review, since: 2026-12-15, note}`; `allocations`; `topics`. KKA allocations carry `status: elective` and `basis`.
+- Allocations: one row per grade 7, 8, 9 (SB and PKY: per grade and `art_branch`, D-458): `phase: D`, `jp_per_week`, `intrakurikuler_jp_per_year`, `kokurikuler_jp_per_year` (from the structure file, recorded only), `s1_jp`, `s1_effective_weeks: 18`, `s2_jp`, `s2_effective_weeks` (18; grade 9: 14). Topics use intrakurikuler JP only.
+- Topic: `code` `<version>-<seg>-K<grade>-<nn>` (`seg` = subject code; SB and PKY use the CP element prefix: `SB-MUS`, `SB-RUPA`, `SB-TARI`, `SB-TEATER`, `PKY-BUDIDAYA`, `PKY-KERAJINAN`, `PKY-REKAYASA`, `PKY-PENGOLAHAN`), `grade`, `phase`, `semester`, `order_in_semester`, `element` (names joined by `; `), `sub_element`, `element_codes` (SMP general subjects and PAI; null otherwise), `cp_outcome_codes` (SMP general subjects only), `title`, `cp_text` (the CP outcome text copied exactly; several outcomes joined by a blank line), `atp_code` `ATP-<seg>-K<grade>-BAB-<nn>`, `jp_total`, `jp_per_week`, `week_start`, `week_end` (per semester, from 1), `weekly_distribution`, `learning_objectives` (2–5, `Murid mampu …`), `focus_items` (one per week, `estimated_jp` = weekly JP, `allocation_status: sesuai`, `objective_codes`), `references` (`cp_source`, `book` as the official Buku Siswa for the grade, `book_pages: null`, D-622); SB and PKY add `extras.art_branch`.
+- Checks: topics of a semester fill its effective weeks exactly; every TP is linked by a fokus; every content CP outcome of phase D is covered by at least one topic across grades 7–9 (process elements IPA-E2, IPS-E2, MTs Keterampilan Proses/Bahasa are worked into TP and fokus, as in MI); Indonesian text in EYD V; no book page numbers, no invented codes.
+
+## Done when (part b)
+
+- [x] The nine files of the table exist, `status: draft`, subjects `curation.status: in_review` (D-656).
+- [x] The validator passes on every file with 0 errors and 0 warnings; qa re-runs the checks independently.
+- [x] qa and security reports and a business-analyst data pre-check of the diff are in the PR body; findings fixed or listed below.
+
 ## Result
 
 **Part a (#147):** seven draft files — `smp.json`, `mts.json`; CP Fase D for 17 general SMP subjects (71 outcomes, all matched word for word by qa), six SMP religions (32 outcomes, transcribed from page images of the scanned BKPDM 020/2026), five MTs Kemenag subjects (36 outcomes); SMP JP tables (Tabel 6–7, sum checks pass) and MTs allocation (KMA 1503 Tabel 6–8, from page images). Printed source errors are kept as printed and listed in each file (`source_anomalies`, `source_quirks`, `open_points`) for part d. `policy_profile.spec.ts` now resolves SMP/MTs. qa: pass with notes at `3617f99e`; notes 1–3 and 5 fixed or documented.
 
+**Part b (#186):** nine draft files, 600 topics, 1,850 TP, 2,912 fokus.
+
+| File | Topics | TP | Fokus |
+|---|---|---|---|
+| `sigrak-smp-2026-r1-bahasa.json` (BIN, BIG) | 35 | 122 | 208 |
+| `sigrak-smp-2026-r1-mipa.json` (MTK, IPA) | 48 | 161 | 208 |
+| `sigrak-smp-2026-r1-pp-ips-pjok.json` | 57 | 202 | 312 |
+| `sigrak-smp-2026-r1-informatika-kka.json` | 46 | 138 | 208 |
+| `sigrak-smp-2026-r1-seni.json` (four branch tracks) | 72 | 212 | 416 |
+| `sigrak-smp-2026-r1-prakarya.json` (four branch tracks) | 96 | 230 | 416 |
+| `sigrak-smp-2026-r1-agama-1.json` (PAI, PAKR, PAKT) | 74 | 239 | 312 |
+| `sigrak-smp-2026-r1-agama-2.json` (PAH, PAB, PAKH) | 52 | 160 | 312 |
+| `sigrak-mts-2026-r1.json` (QH, AA, FIK, SKI, BAR) | 120 | 386 | 520 |
+
+Reviews: qa pass with notes, security pass, data pre-check of the diff pass with notes (6 flags); findings fixed in the PR or listed below. Open points for Tim Validasi and part d (also in the files' `conventions`, `curation.note` or `open_points`):
+- Topic order, themes and the spread of CP items over grades are SIGRAK drafts, not yet matched to the Buku Siswa chapters; book titles, publisher (Kemendikbudristek or Kemendikdasmen) and editions are unchecked (D-622).
+- Printed CP quirks stay in `cp_text` (e.g. "persaman", "aptis", "siifat-sifat", BAR theme patterns); the religion CP file is `verified: false`, so `cp_text` is rebuilt if part d corrects it.
+- Content beyond the CP wording to confirm: IPA (asam-basa-garam, reproduksi, ekskresi, listrik statis), Seni genres and traditional dance under E1/E5, PJOK sport choices (swimming needs a pool), Hindu/Buddha/Khonghucu names and pinyin, SKI scholars (Ayyubiyah), QH tajwid split; safety of PKY Pengolahan and Rekayasa activities.
+- Uneven element weight in Seni (Musik E4, Teater E3/E5); grade 9 semester 2 (14 weeks) is dense in BIN, BIG and IPA.
+- EYD V: foreign terms that cannot be italicised in JSON (microgreens, PE terms, BIG titles in English); Pali diacritics need one rule; PAI term spellings; "kebinekaan" (KBBI) vs printed "kebhinekaan".
+- INF-E3/E4 and KKA-E3/E4 have no Fase D CP text, so those topics link to E1; PP grade 8 cites no law for the hierarchy of regulations (UU 12/2011 amended).
+- MTs Akidah Akhlak IX: KMA 1503 Tabel 8 prints 64 intrakurikuler, 32 kokurikuler and a total of 64.
+
 **Follow-ups:**
-- Part b, c, d as in *Parts*. Part c adds the new subject codes `IPA`, `IPS`, `INF`, `PKY` (four Prakarya branches; open: one shared code for "Seni, Budaya, dan Prakarya"?) to `subjects.json`.
+- Part c, d as in *Parts*. Part c also settles the SB name ("Seni dan Budaya" in `subjects.json`, used in the Seni file) against a shared code with PKY.
+- Outside part b's files: `docs/data/curriculum/README.md` needs rows, counts and SHA-256 for the nine files; `docs/data/profiles/smp.json` and `mts.json` still say the TP/ATP are not written yet (`tp_atp_defaults[].source`).
+- Importer code task: `artBranchByLabel` (`app/curriculum/types.ts`) knows only the Seni branches, so the PKY branch labels throw; `cp_outcome_codes` is not stored; SB and PKY tracks against the single `seni_budaya_prakarya` structure row; MTs key `ski` vs allocation key `sejarah_kebudayaan_islam`; entries in `defaultCurriculumFiles` only once subjects are `curated` (D-364).
+- D-667: the nine part b files say "Draft by the SIGRAK team"; `sigrak-mi-2026-r1.json` and `sigrak-sd-2026-r1-agama.json` still say "AI-assisted draft" (low-tier follow-up, outside part b's files). Part c adds the new subject codes `IPA`, `IPS`, `INF`, `PKY` (four Prakarya branches; open: one shared code for "Seni, Budaya, dan Prakarya"?) to `subjects.json`.
 - Code task (medium): importers for the new datasets (`cp_umum_smp`-style keys, `curriculum_structure_smp`, `mts_allocation`) and their entries in `defaultCurriculumFiles`; `ProfileVersion.homeroom_jtm_default` typed `number | null`.
 - D-522 features (QR and per-lesson attendance, poin tata tertib, BK, face attendance) have no field in the profile shape; they belong in the configuration registry per level (RS-73…RS-77) and RS-47's designs.
 - Tim Validasi: SMP tables are titled "SMP/MTs" but D-620 takes MTs from KMA 1503; MTs Akidah Akhlak grade IX printed 64 (stored 96 from the printed total).
 
 ## Next session
 
-Part b: TP/ATP `SIGRAK-SMP-2026-R1` and `SIGRAK-MTS-2026-R1` in the SIGRAK format (shape of `sigrak-sd-2026-r1-umum.json` and `sigrak-mi-2026-r1.json`), from the part a CP and JP files; split per subject group across sub-agents; medium tier review by qa.
+Part c (high tier, D-542): add the MTs Kemenag subjects and the new SMP codes `IPA`, `IPS`, `INF`, `KKA`, `PKY` to `subjects.json` (settle SB "Seni dan Budaya" and a shared Seni/Prakarya code with the owner first, `sigrak-interview`), and write `docs/data/tka/kerangka-tka-smp.json` from Perka BSKAP 047/H/AN/2025. Optionally fold in the README and profile follow-ups if those files are free. Review by qa and security, plus the business-analyst data pre-check of the diff.
