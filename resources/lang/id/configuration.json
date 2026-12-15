@@ -184,7 +184,10 @@
     "copy_check": "Teks ini belum sesuai kaidah penulisan. Perbaiki sesuai catatan, lalu coba lagi.",
     "not_term": "Di tingkat sekolah hanya istilah yang bisa diubah.",
     "unknown_text": "Teks ini tidak dikenal.",
-    "unknown_template": "Templat ini tidak dikenal."
+    "unknown_template": "Templat ini tidak dikenal.",
+    "compile_failed": "Contoh halaman cetak belum bisa dibuat dengan perubahan ini. Periksa isinya, lalu coba lagi.",
+    "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi.",
+    "letterhead_missing": "Gambar kop tidak ditemukan. Unggah ulang gambar kop, lalu lanjutkan."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -203,7 +206,9 @@
     "default_changed": "Perubahan teks tidak diterapkan karena teks bawaannya sudah berubah.",
     "template_default_changed": "Perubahan templat tidak diterapkan karena templat bawaannya sudah berubah.",
     "template_check": "Perubahan templat tidak diterapkan karena isinya tidak lagi sesuai aturan templat.",
-    "template_gone": "Perubahan templat tidak diterapkan karena templat ini sudah tidak dipakai."
+    "template_gone": "Perubahan templat tidak diterapkan karena templat ini sudah tidak dipakai.",
+    "template_compile": "Perubahan templat tidak diterapkan karena contoh halaman cetaknya tidak bisa dibuat.",
+    "letterhead_missing": "Perubahan kop tidak diterapkan karena gambar kopnya tidak ditemukan. Unggah ulang gambar kop, lalu usulkan lagi."
   },
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",
@@ -460,6 +465,24 @@
           "name": "Balasan lamaran akses awal",
           "description": "Pesan pembuka WhatsApp saat Tim SIGRAK menghubungi pelamar akses awal."
         }
+      },
+      "print_frame": {
+        "footer": {
+          "name": "Baris kaki halaman",
+          "description": "Baris kecil di bawah setiap halaman dokumen cetak, berisi nama sekolah, tanggal cetak, dan nomor halaman."
+        },
+        "signature": {
+          "name": "Keterangan tanda tangan",
+          "description": "Tempat dan tanggal di atas tanda tangan, serta kata pengantar di atas tanda tangan kepala sekolah."
+        }
+      },
+      "school_letterhead": {
+        "name": "Kop sekolah",
+        "description": "Gambar kop di bagian atas halaman pertama setiap dokumen cetak sekolah."
+      },
+      "school_signers": {
+        "name": "Penanda tangan",
+        "description": "Jabatan, nama, dan NIP yang tercetak di bawah tanda tangan."
       }
     },
     "fields": {
@@ -486,12 +509,41 @@
       "action_unexpected": "Email ini tidak punya tombol, jadi tidak perlu label tombol.",
       "invalid_body": "Isi templat tidak bisa dibaca. Muat ulang halaman, lalu coba lagi.",
       "line_break": "Tulis teks ini dalam satu baris, tanpa baris baru.",
-      "address_in_text": "Hapus alamat web atau email dari teks ini. Tautan hanya boleh datang dari isian."
+      "address_in_text": "Hapus alamat web atau email dari teks ini. Tautan hanya boleh datang dari isian.",
+      "signers_count": "Isi paling sedikit satu dan paling banyak {max} penanda tangan.",
+      "signer_role": "Baris pertama untuk kepala sekolah. Baris berikutnya untuk penanda tangan lain.",
+      "name_too_short": "Nama paling sedikit {min} karakter.",
+      "name_braces": "Nama tidak boleh memuat kurung kurawal.",
+      "nip_digits": "NIP terdiri atas 18 angka. Kosongkan jika tidak ada.",
+      "image_type": "Pilih gambar PNG atau JPG.",
+      "image_too_big": "Ukuran gambar paling besar {max}.",
+      "image_unreadable": "Gambar tidak bisa dibaca. Simpan ulang sebagai PNG atau JPG, lalu coba lagi.",
+      "image_too_narrow": "Lebar gambar paling sedikit {min} piksel, kini {width} piksel.",
+      "image_too_wide": "Lebar gambar paling besar {max} piksel, kini {width} piksel.",
+      "image_ratio": "Perbandingan lebar dan tinggi gambar harus antara {min}:1 dan {max}:1, kini {ratio}:1.",
+      "image_rotated": "Gambar ini tersimpan dalam posisi diputar. Simpan ulang gambar dalam posisi tegak, lalu pilih lagi.",
+      "image_missing": "Pilih gambar kop terlebih dahulu."
     },
     "whatsapp": {
       "contact_reply": "Halo, {name}. Terima kasih sudah menghubungi SIGRAK. Kami membalas pesan Anda lewat WhatsApp ini.",
       "early_access_reply": "Halo, {name}. Kami dari Tim SIGRAK ingin membahas lamaran akses awal Anda."
     },
-    "preview_unavailable": "Data ini tidak bisa dipakai untuk pratinjau. Pilih data lain."
+    "preview_unavailable": "Data ini tidak bisa dipakai untuk pratinjau. Pilih data lain.",
+    "documents": {
+      "defaults": {
+        "footer": "{school} | Dicetak {printed} | Halaman {page} dari {pages}",
+        "place_date": "{place}, {date}",
+        "acknowledgement": "Mengetahui,"
+      },
+      "fields": {
+        "nama_sekolah": "Nama sekolah",
+        "tanggal_cetak": "Tanggal cetak",
+        "halaman": "Nomor halaman",
+        "jumlah_halaman": "Jumlah halaman",
+        "tempat": "Tempat",
+        "tanggal": "Tanggal tanda tangan"
+      },
+      "upload_limit": "Terlalu banyak unggahan kop dalam satu jam. Coba lagi nanti."
+    }
   }
 }

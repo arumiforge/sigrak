@@ -14,7 +14,7 @@
 
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
-import { loginIpThrottle, textChecksThrottle } from '#start/limiter'
+import { letterheadUploadThrottle, loginIpThrottle, textChecksThrottle } from '#start/limiter'
 import { hosts } from '#config/hosts'
 import { TOKEN_PATTERN } from '#accounts/tokens'
 import {
@@ -37,6 +37,7 @@ const RoleSwitchController = () => import('#controllers/school/role_switch_contr
 const TeachersController = () => import('#controllers/school/teachers_controller')
 const SchoolApprovalsController = () => import('#controllers/school/approvals_controller')
 const SchoolSettingsController = () => import('#controllers/school/school_settings_controller')
+const SchoolPrintController = () => import('#controllers/school/school_print_controller')
 const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
 
 const token = { match: TOKEN_PATTERN }
@@ -170,16 +171,26 @@ router
           .post('/persetujuan/:request/setujui', [SchoolApprovalsController, 'approve'])
           .as('approve')
           .where('request', router.matchers.number())
+          // An approval may compile a document's sample page (D-586): the per-account check budget.
+          .use(textChecksThrottle)
         router
           .post('/persetujuan/:request/tolak', [SchoolApprovalsController, 'reject'])
           .as('reject')
           .where('request', router.matchers.number())
+          .use(textChecksThrottle)
       })
       .as('school_approvals')
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'configuration', 'settings', 'staff', 'texts']),
+        middleware.translations([
+          'accounts',
+          'configuration',
+          'settings',
+          'staff',
+          'templates',
+          'texts',
+        ]),
       ])
 
     /*
@@ -195,6 +206,8 @@ router
         router
           .post('/pengaturan-sekolah/ringkasan', [SchoolSettingsController, 'confirm'])
           .as('confirm')
+          // A confirm may compile the sample page (D-586): within the checks' budget.
+          .use(textChecksThrottle)
         router
           .post('/pengaturan-sekolah/ringkasan/batal', [SchoolSettingsController, 'cancel'])
           .as('cancel')
@@ -216,12 +229,45 @@ router
             'endTermPreview',
           ])
           .as('end_term_preview')
+        /*
+        | Kop dan tanda tangan (RS-76 part b, D-586): the sample page preview compiles with Typst
+        | and takes the per-account check budget; an upload is stored, 10 an hour per account.
+        */
+        router
+          .get('/pengaturan-sekolah/kop-dan-tanda-tangan', [SchoolPrintController, 'index'])
+          .as('print')
+        router
+          .post('/pengaturan-sekolah/kop-dan-tanda-tangan/pratinjau', [
+            SchoolPrintController,
+            'preview',
+          ])
+          .as('print_preview')
+          .use(textChecksThrottle)
+        router
+          .post('/pengaturan-sekolah/kop', [SchoolPrintController, 'letterhead'])
+          .as('letterhead')
+          .use(letterheadUploadThrottle)
+        router
+          .post('/pengaturan-sekolah/penanda-tangan', [SchoolPrintController, 'signers'])
+          .as('signers')
+          .use(textChecksThrottle)
+        router
+          .get('/pengaturan-sekolah/kop/:sha256/gambar', [SchoolPrintController, 'image'])
+          .as('letterhead_image')
+          .where('sha256', /^[0-9a-f]{64}$/)
       })
       .as('school_settings')
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'configuration', 'settings', 'staff', 'texts']),
+        middleware.translations([
+          'accounts',
+          'configuration',
+          'settings',
+          'staff',
+          'templates',
+          'texts',
+        ]),
       ])
   })
   .domain(hosts.app)

@@ -182,6 +182,73 @@ const COVERED: ReadonlySet<CopyRule> = new Set([
 
 const names = (list: string[]) => list.map((name) => `{${name}}`).join(', ')
 
+/** A problem of `rule` at `path`, with the message key of the template problems. */
+export function templateProblem(
+  path: string,
+  rule: string,
+  params?: Record<string, string>
+): TemplateProblem {
+  return { path, rule, messageKey: `${PROBLEM_PREFIX}.${rule}`, ...(params ? { params } : {}) }
+}
+
+/**
+ * The problems of one text of a template (D-585, D-586): not empty, at
+ * most 2,000 characters, one line when `oneLine`, no web or email
+ * address, only well-formed fields of `known`, and the copy rules
+ * (D-563) read as `copyKey`. `fields` lists the fields it uses.
+ */
+export function textProblems(
+  path: string,
+  value: string,
+  options: { known: ReadonlySet<string>; oneLine: boolean; copyKey: string }
+): { problems: TemplateProblem[]; fields: string[] } {
+  const problems: TemplateProblem[] = []
+  if (value === '') return { problems: [templateProblem(path, 'empty')], fields: [] }
+  if (value.length > TEMPLATE_TEXT_MAX) {
+    return {
+      problems: [
+        templateProblem(path, 'too_long', {
+          max: String(TEMPLATE_TEXT_MAX),
+          count: String(value.length - TEMPLATE_TEXT_MAX),
+        }),
+      ],
+      fields: [],
+    }
+  }
+  if (options.oneLine && /[\r\n]/.test(value)) problems.push(templateProblem(path, 'line_break'))
+  if (hasAddress(value)) problems.push(templateProblem(path, 'address_in_text'))
+  if (hasMalformedField(value)) {
+    problems.push(templateProblem(path, 'malformed_field', { example: '{nama_field}' }))
+  }
+  const found = fieldsOf(value)
+  const unknown = found.filter((name) => !options.known.has(name))
+  if (unknown.length > 0)
+    problems.push(templateProblem(path, 'unknown_field', { names: names(unknown) }))
+  for (const problem of checkCopy(value, options.copyKey)) {
+    if (COVERED.has(problem.rule)) continue
+    problems.push({
+      path,
+      rule: problem.rule,
+      messageKey: problem.messageKey,
+      ...(problem.params ? { params: problem.params } : {}),
+    })
+  }
+  return { problems, fields: found }
+}
+
+/** The problem of required fields a body left out, or none. */
+export function requiredFieldProblems(
+  fields: readonly { name: string; required: boolean }[],
+  used: ReadonlySet<string>
+): TemplateProblem[] {
+  const missing = fields
+    .filter((field) => field.required && !used.has(field.name))
+    .map((field) => field.name)
+  return missing.length > 0
+    ? [templateProblem('body', 'required_field', { names: names(missing) })]
+    : []
+}
+
 /**
  * Every problem of a body against its template (D-585): no empty text,
  * at most 2,000 characters per text, the subject, heading and button
@@ -196,53 +263,27 @@ export function bodyProblems(
   template: { fields: readonly { name: string; required: boolean }[]; hasAction: boolean }
 ): TemplateProblem[] {
   const problems: TemplateProblem[] = []
-  const add = (path: string, rule: string, params?: Record<string, string>) =>
-    problems.push({
-      path,
-      rule,
-      messageKey: `${PROBLEM_PREFIX}.${rule}`,
-      ...(params ? { params } : {}),
-    })
   const known = new Set(template.fields.map((field) => field.name))
   const used = new Set<string>()
   for (const { path, value } of textsOf(body)) {
-    if (value === '') {
-      add(path, 'empty')
-      continue
-    }
-    if (value.length > TEMPLATE_TEXT_MAX) {
-      add(path, 'too_long', {
-        max: String(TEMPLATE_TEXT_MAX),
-        count: String(value.length - TEMPLATE_TEXT_MAX),
-      })
-      continue
-    }
-    if (ONE_LINE.has(path) && /[\r\n]/.test(value)) add(path, 'line_break')
-    if (hasAddress(value)) add(path, 'address_in_text')
-    if (hasMalformedField(value)) add(path, 'malformed_field', { example: '{nama_field}' })
-    const found = fieldsOf(value)
-    for (const name of found) used.add(name)
-    const unknown = found.filter((name) => !known.has(name))
-    if (unknown.length > 0) add(path, 'unknown_field', { names: names(unknown) })
-    for (const problem of checkCopy(value, copyKeyOf(path))) {
-      if (COVERED.has(problem.rule)) continue
-      problems.push({
-        path,
-        rule: problem.rule,
-        messageKey: problem.messageKey,
-        ...(problem.params ? { params: problem.params } : {}),
-      })
-    }
+    const checked = textProblems(path, value, {
+      known,
+      oneLine: ONE_LINE.has(path),
+      copyKey: copyKeyOf(path),
+    })
+    problems.push(...checked.problems)
+    for (const name of checked.fields) used.add(name)
   }
   if (isEmailBody(body)) {
-    if (body.paragraphs.length === 0) add('body', 'no_paragraph')
-    if (template.hasAction && body.actionLabel === null) add('body', 'action_missing')
-    if (!template.hasAction && body.actionLabel !== null) add('body', 'action_unexpected')
+    if (body.paragraphs.length === 0) problems.push(templateProblem('body', 'no_paragraph'))
+    if (template.hasAction && body.actionLabel === null) {
+      problems.push(templateProblem('body', 'action_missing'))
+    }
+    if (!template.hasAction && body.actionLabel !== null) {
+      problems.push(templateProblem('body', 'action_unexpected'))
+    }
   }
-  const missing = template.fields
-    .filter((field) => field.required && !used.has(field.name))
-    .map((field) => field.name)
-  if (missing.length > 0) add('body', 'required_field', { names: names(missing) })
+  problems.push(...requiredFieldProblems(template.fields, used))
   return problems
 }
 

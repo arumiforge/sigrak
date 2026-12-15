@@ -7,6 +7,7 @@ import {
   cloneBody,
   insertField,
   isEmailBody,
+  isSignatureBody,
   localPreviewOf,
   localProblemsOf,
   normaliseBody,
@@ -29,7 +30,7 @@ import { press } from '~/lib/motion'
 import { cn } from '~/lib/utils'
 
 /**
- * The template editor's state and parts (RS-76 part a, D-585): the
+ * The template editor's state and parts (RS-76 parts a and b, D-585, D-586): the
  * draft body, the local rules and the server checks (on blur and save,
  * problems per text), "Sisipkan isian" at the caret of the last text
  * field, and the live preview, with a real record when one is picked.
@@ -196,7 +197,9 @@ export function useFieldInserter(state: TemplateDraftState) {
       ? draft.paragraphs.length > 0
         ? 'paragraphs.0'
         : 'heading'
-      : 'text'
+      : isSignatureBody(draft)
+        ? 'placeDate'
+        : 'text'
     const path =
       lastPath.current && textAt(draft, lastPath.current) !== null ? lastPath.current : fallback
     const text = textAt(draft, path) ?? ''
@@ -227,9 +230,12 @@ export function useFieldInserter(state: TemplateDraftState) {
 export function FieldPicker({
   fields,
   onInsert,
+  hint,
 }: {
   fields: readonly TemplateField[]
   onInsert: (name: string) => void
+  /** How the fields are filled in; a message's by default. */
+  hint?: string
 }) {
   const t = useT()
   const hasRequired = fields.some((field) => field.required)
@@ -268,7 +274,7 @@ export function FieldPicker({
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">
-            {t('templates.editor.fields_hint')}
+            {hint ?? t('templates.editor.fields_hint')}
             {hasRequired && <> {t('templates.editor.field_required_note')}</>}
           </p>
         </>

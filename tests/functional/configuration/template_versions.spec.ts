@@ -16,14 +16,15 @@ import { staffTransaction } from '#tenancy/tenant_transaction'
  * `templates:school:<id>` stamps, and the RLS wall (a school reads the
  * Nasional and Wilayah message and document rows and its own, never an
  * AI content prompt nor who on the team saved a version or its request;
- * writes only its own document rows; staff write the rest; nobody but
- * the owner deletes), plus the
+ * writes only its own letterhead and signers rows, 1766300000001; staff
+ * write the rest; nobody but the owner deletes), plus the
  * `template` subject on the change tables and the activity log.
  */
 
 const MAIL = 'mail.password_reset'
 const OTHER_MAIL = 'mail.invitation'
 const LETTER = 'document.letter'
+const LETTERHEAD = 'school_letterhead'
 const PROMPT = 'lesson_plan'
 const HASH = createHash('sha256').update('bawaan').digest('hex')
 const BODY = { subject: 'Atur ulang kata sandi', paragraphs: ['Halo {nama}.'] }
@@ -348,9 +349,10 @@ test.group('Configuration | template versions table', (group) => {
     await writeRaw()
     await writeRaw({ region_id: a.school.regionId })
     const letter = { template_kind: 'document', template_key: LETTER, part: 'letterhead' }
+    const letterhead = { template_kind: 'document', template_key: LETTERHEAD, part: null }
     await writeRaw(letter)
-    await writeRaw({ ...letter, school_id: a.school.id })
-    await writeRaw({ ...letter, school_id: b.school.id })
+    await writeRaw({ ...letterhead, school_id: a.school.id })
+    await writeRaw({ ...letterhead, school_id: b.school.id })
     // AI content prompts (D-013) are staff-only, active or retired.
     await writeRaw({ template_kind: 'ai_content', template_key: PROMPT })
     await writeRaw({
@@ -367,9 +369,9 @@ test.group('Configuration | template versions table', (group) => {
       seenByA.rows.map((found) => [found.template_key, found.school_id, found.region_id]),
       [
         [LETTER, null, null],
-        [LETTER, a.school.id, null],
         [MAIL, null, null],
         [MAIL, null, a.school.regionId],
+        [LETTERHEAD, a.school.id, null],
       ]
     )
     const prompts = await asSchoolQuery(
@@ -489,20 +491,12 @@ test.group('Configuration | template versions table', (group) => {
     await writeRaw()
     await writeRaw({
       template_kind: 'document',
-      template_key: LETTER,
-      part: 'letterhead',
+      template_key: LETTERHEAD,
       school_id: b.school.id,
     })
 
     // Its own letterhead, as the principal's apply in part b does, then retired.
-    await asSchoolQuery(a.school, INSERT, [
-      'document',
-      LETTER,
-      'letterhead',
-      a.school.id,
-      null,
-      HASH,
-    ])
+    await asSchoolQuery(a.school, INSERT, ['document', LETTERHEAD, null, a.school.id, null, HASH])
     const retired = await asSchoolQuery(
       a.school,
       `UPDATE template_versions SET status = 'retired', updated_at = now() WHERE school_id = ?`,
@@ -516,6 +510,7 @@ test.group('Configuration | template versions table', (group) => {
       ['message', OTHER_MAIL, null, null, a.school.regionId, HASH],
       ['document', LETTER, 'signature', null, null, HASH],
       ['document', LETTER, 'signature', b.school.id, null, HASH],
+      ['document', LETTERHEAD, null, b.school.id, null, HASH],
     ]) {
       assert.match(
         await refusal(() => asSchoolQuery(a.school, INSERT, bindings)),

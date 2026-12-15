@@ -69,24 +69,39 @@ import {
   type TextTarget,
 } from './texts.js'
 import {
+  isDocumentKey,
   isTemplateInput,
   normalisedBodyOf,
+  retireTemplateAt,
+  sameTemplateBody,
   templateColumnsOf,
+  templateDefaultHash,
+  templateNow,
   templateStructuralRefusal,
   templateTargetOf,
+  templateVersionAt,
+  writeTemplateAt,
+  type AnyTemplateBody,
   type TemplateChangeInput,
   type TemplateTarget,
 } from './templates/flow.js'
-import { sameBody, type TemplateBody, type TemplateProblem } from './templates/body.js'
-import { defaultHashOf, templateNameKey, templateRegistry } from './templates/registry.js'
+import type { TemplateProblem } from './templates/body.js'
+import { templateNameKey } from './templates/registry.js'
+import type { TemplateStatus } from './templates/store.js'
 import {
-  retireTemplate,
-  templateInForce,
-  templateVersionOf,
-  writeTemplateVersion,
-  type TemplateStatus,
-} from './templates/store.js'
+  isFrameKey,
+  isSchoolTemplateKey,
+  DOCUMENT_KEYS,
+  templateSideView,
+  type DocumentBody,
+} from './templates/documents.js'
 import { messageTemplates } from './templates/resolver.js'
+import { documentTemplates } from './templates/document_resolver.js'
+import {
+  documentPageAt,
+  documentPageCheck,
+  type DocumentPage,
+} from '#services/documents/frame_state'
 import { registry } from './registry.js'
 import { featureRegistry } from './features/registry.js'
 import { featureEnvOf, features } from './features/service.js'
@@ -320,6 +335,12 @@ export const REFUSALS = [
   'copy_check',
   /** A template key the registry does not have (D-585). */
   'unknown_template',
+  /** The sample page of a document template does not compile (D-586). */
+  'compile_failed',
+  /** The server had no room to compile the sample page now; nothing changed, try again (D-586). */
+  'compile_busy',
+  /** The letterhead's stored file is gone: upload it again (D-586). */
+  'letterhead_missing',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -857,15 +878,30 @@ function checkTemplateStructure(input: {
 }
 
 /**
- * The proposer's right on a template (D-585): Tim SIGRAK only. Pemilik
- * always; anyone else needs `message_templates.manage`, reaching every
- * school for Nasional and the Wilayah for a Wilayah.
+ * The proposer's right on a template (D-585, D-586). A message template
+ * or a print frame part: Tim SIGRAK only, Pemilik always; anyone else
+ * needs `message_templates.manage` (a message template) or
+ * `document_templates.manage` (a frame part), reaching every school for
+ * Nasional and the Wilayah for a Wilayah. A school's letterhead or
+ * signers: its own operator or principal only, never staff.
  */
 async function checkTemplateRight(proposer: Proposer, key: string, target: TemplateTarget) {
+  if (isSchoolTemplateKey(key)) {
+    if (proposer.kind !== 'school' || !['operator', 'principal'].includes(proposer.role)) {
+      throw new ChangeRefusedException('no_power', key)
+    }
+    if (target.level !== 'school' || target.schoolId !== proposer.schoolId) {
+      throw new ChangeRefusedException('out_of_scope', key)
+    }
+    return
+  }
   if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', key)
+  if (target.level === 'school') throw new ChangeRefusedException('level_not_allowed', key)
   const staff = proposer.staff
   if (isOwner(staff)) return
-  const power: StaffAbility = 'message_templates.manage'
+  const power: StaffAbility = isFrameKey(key)
+    ? 'document_templates.manage'
+    : 'message_templates.manage'
   if (!staffCan(staff, power)) throw new ChangeRefusedException('no_power', key)
   if (target.level === 'global') {
     if (!schoolScopeOf(staff, power).all) throw new ChangeRefusedException('out_of_scope', key)
@@ -1240,14 +1276,9 @@ async function textSummaryItem(
   }
 }
 
-/** The code default of a template as it shows now (with the Nasional text overrides). */
-async function codeDefaultOf(key: string): Promise<TemplateBody> {
-  return templateRegistry.get(key).defaultBody(await texts.translatorFor(null))
-}
-
 /** The Wilayah of a template target exists at that level; else `invalid_value`. */
 async function checkTemplateRegion(client: QueryClientContract, input: TemplateChangeInput) {
-  if (input.target.level === 'global') return
+  if (input.target.level === 'global' || input.target.level === 'school') return
   const region = await client
     .from('regions')
     .where({ id: input.target.regionId, level: input.target.level })
@@ -1256,27 +1287,46 @@ async function checkTemplateRegion(client: QueryClientContract, input: TemplateC
   if (!region) throw new ChangeRefusedException('invalid_value', input.key)
 }
 
+/** Where a template's body in force comes from, as a setting source. */
+function templateSourceOf(
+  now: Awaited<ReturnType<typeof templateNow>>,
+  target: TemplateTarget
+): Source {
+  if (now.source === 'default' || now.source === 'none') return { kind: 'default' }
+  if (now.source === 'national') return { kind: 'value', level: 'global', scopeId: null }
+  if (now.sourceRegion) {
+    return { kind: 'value', level: now.sourceRegion.level, scopeId: now.sourceRegion.id }
+  }
+  if (target.level === 'global') return { kind: 'value', level: 'global', scopeId: null }
+  return {
+    kind: 'value',
+    level: target.level,
+    scopeId: target.level === 'school' ? target.schoolId : target.regionId,
+  }
+}
+
 /**
  * A template item's summary: the body in force at the target now (its
  * own version, else for a Wilayah the nearest Wilayah above it or
- * Nasional, else the code default)
- * and after (the body above for a reset). Saving again a version whose
- * default moved is a change even with the same body.
+ * Nasional, else the code default; a school's letterhead or signers has
+ * none without its own) and after (the body above for a reset). Saving
+ * again a version whose default moved is a change even with the same
+ * body.
  */
 async function templateSummaryItem(
   client: QueryClientContract,
   input: TemplateChangeInput
 ): Promise<SummaryItem> {
   await checkTemplateRegion(client, input)
-  const { version } = await templateVersionOf(client, input.key, input.target)
-  const now = await templateInForce(client, input.key, input.target, await codeDefaultOf(input.key))
-  const body = input.clear ? null : (input.body as TemplateBody)
+  const { version } = await templateVersionAt(client, input.key, input.target)
+  const now = await templateNow(client, input.key, input.target)
+  const body = input.clear ? null : (input.body as AnyTemplateBody)
   const unchanged =
     body === null
       ? !now.own
       : now.own
-        ? now.own.status === 'active' && sameBody(now.own.body, body)
-        : sameBody(body, now.body)
+        ? now.own.status === 'active' && sameTemplateBody(input.key, now.own.body, body)
+        : now.body !== null && sameTemplateBody(input.key, body, now.body)
   return {
     key: input.key,
     target: input.target,
@@ -1285,18 +1335,7 @@ async function templateSummaryItem(
     template: { nameKey: templateNameKey(input.key), status: now.own?.status ?? null },
     secret: false,
     current: now.body as unknown as SettingValue,
-    source:
-      now.source === 'default'
-        ? { kind: 'default' }
-        : now.source === 'national'
-          ? { kind: 'value', level: 'global', scopeId: null }
-          : now.sourceRegion
-            ? { kind: 'value', level: now.sourceRegion.level, scopeId: now.sourceRegion.id }
-            : {
-                kind: 'value',
-                level: input.target.level,
-                scopeId: input.target.level === 'global' ? null : input.target.regionId,
-              },
+    source: templateSourceOf(now, input.target),
     next: (body ?? now.above) as unknown as SettingValue,
     clears: Boolean(input.clear),
     locked: false,
@@ -1426,7 +1465,8 @@ export async function summarize(
       settingEntries(entries),
       undefined,
       options.viaPackage || inputs.some(routedLikeSwitch),
-      inputs.some(isTextInput)
+      // A school's term, letterhead or signers: the operator's change waits for the principal.
+      inputs.some((input) => isTextInput(input) || isTemplateInput(input))
     ),
   }
 }
@@ -1479,8 +1519,12 @@ export async function packageItemRefusals(
       out.push('unknown_setting')
       continue
     }
-    // Nasional message templates travel (D-585); Wilayah versions never do.
+    // Nasional message templates travel (D-585); Wilayah versions and document templates never do.
     if (isTemplateInput(input)) {
+      if (isDocumentKey(input.key)) {
+        out.push('unknown_template')
+        continue
+      }
       if (input.target?.level !== 'global') {
         out.push('level_not_allowed')
         continue
@@ -1745,6 +1789,18 @@ export async function propose(
   if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
     await requireCode(proposer.staff, options.code)
   }
+  // A document template is proposed only when the sample page compiles with it (D-586):
+  // read in a short transaction, compiled after it ends, before the write locks anything.
+  const documents = documentChangesOf(inputs.filter(isTemplateInput))
+  if (documents) {
+    const supersedes = summary.route === 'owner_confirm' && proposer.kind === 'staff'
+    const page = await clientFor(proposer, async (client) => {
+      if (!supersedes) await refuseOpenTemplateItems(client, inputs.filter(isTemplateInput))
+      return documentPageAt(client, documents.schoolId, documents.changes)
+    })
+    const verdict = await documentPageCheck(page, { account: compileAccountOf(proposer) })
+    if (verdict !== 'ok') throw new ChangeRefusedException(verdict, documents.changes[0].key)
+  }
   const result = await clientFor(proposer, async (client) => {
     // The approval switch is read again inside the write (§7.2).
     if (proposer.kind === 'staff' && summary.route !== 'owner_confirm') {
@@ -1911,10 +1967,15 @@ export async function propose(
     }
     if (status === 'applied') {
       // A concurrent first write can move the version: report what was stored.
-      const final = await applyOrSchedule(client, request.id, {
-        approverStaff: proposer.kind === 'staff' ? proposer.staff : null,
-        approverUserId: proposer.kind === 'school' ? proposer.userId : null,
-      })
+      const final = await applyOrSchedule(
+        client,
+        request.id,
+        {
+          approverStaff: proposer.kind === 'staff' ? proposer.staff : null,
+          approverUserId: proposer.kind === 'school' ? proposer.userId : null,
+        },
+        CHECKED_BEFORE
+      )
       return { requestId: request.id, status: final } as Proposed
     }
     return { requestId: request.id, status } as Proposed
@@ -1929,6 +1990,7 @@ function clearCaches() {
   features.clearCache()
   texts.clearCache()
   messageTemplates.clearCache()
+  documentTemplates.clearCache()
 }
 
 /** Runs an item insert; a second open item on the same target is `already_open`. */
@@ -1983,24 +2045,25 @@ async function insertTemplateItem(
   requestId: number,
   input: TemplateChangeInput
 ) {
-  const { version } = await templateVersionOf(client, input.key, input.target, true)
+  const { version } = await templateVersionAt(client, input.key, input.target, true)
   if (input.baseVersion !== undefined && input.baseVersion !== version) {
     throw new ChangeRefusedException('changed_meanwhile', input.key)
   }
-  const now = await templateInForce(client, input.key, input.target, await codeDefaultOf(input.key))
+  const now = await templateNow(client, input.key, input.target)
   await client.table('setting_change_items').insert({
     change_request_id: requestId,
     subject_kind: 'template',
     subject_key: input.key,
     ...templateColumnsOf(input.target),
     base_version: version,
-    old_value: JSON.stringify(now.body),
+    // A school's letterhead or signers holds nothing before its first version.
+    old_value: now.body === null ? null : JSON.stringify(now.body),
     new_value: input.clear ? null : JSON.stringify(input.body),
     new_value_encrypted: null,
     clears: Boolean(input.clear),
     locked: false,
     is_open: true,
-    default_hash: defaultHashOf(input.key),
+    default_hash: templateDefaultHash(input.key),
   })
 }
 
@@ -2264,6 +2327,132 @@ export interface RequestRow {
 }
 
 /**
+ * The document template changes of a request or proposal as the compile
+ * check takes them, with the school whose print they change (null for
+ * the Nasional frame); null without one.
+ */
+function documentChangesOf(
+  entries: { target: TemplateTarget; key: string; clear?: boolean; body?: unknown }[]
+): { schoolId: number | null; changes: { key: string; body: DocumentBody | null }[] } | null {
+  const changes = entries.filter((entry) => isDocumentKey(entry.key))
+  if (changes.length === 0) return null
+  const school = changes.find((entry) => entry.target.level === 'school')?.target
+  return {
+    schoolId: school?.level === 'school' ? school.schoolId : null,
+    changes: changes.map((entry) => ({
+      key: entry.key,
+      body: entry.clear ? null : (normalisedBodyOf(entry.key, entry.body) as DocumentBody),
+    })),
+  }
+}
+
+/**
+ * A document template with an open item on the same target is refused
+ * before its page is compiled (the insert would refuse it anyway).
+ */
+async function refuseOpenTemplateItems(client: QueryClientContract, inputs: TemplateChangeInput[]) {
+  for (const input of inputs) {
+    if (!isDocumentKey(input.key)) continue
+    const columns = templateColumnsOf(input.target)
+    const open = await client
+      .from('setting_change_items')
+      .where({ subject_kind: 'template', subject_key: input.key, is_open: true })
+      .where('level', columns.level)
+      .where((query) => {
+        if (columns.school_id === null) query.whereNull('school_id')
+        else query.where('school_id', columns.school_id)
+      })
+      .select('id')
+      .first()
+    if (open) throw new ChangeRefusedException('already_open', input.key)
+  }
+}
+
+/**
+ * The compile check of the requests an apply writes (D-586): which were
+ * compiled before the transaction that applies them, which did not
+ * compile, and which the server had no room to compile (`busy`: the
+ * decision is refused with `compile_busy` and the request stays open).
+ * `all`: the proposal compiled its own items before writing. Typst never
+ * runs inside the apply's transaction, which holds row locks.
+ */
+type CompileVerdicts = {
+  checked: ReadonlySet<number> | 'all'
+  failed: ReadonlyMap<number, 'compile_failed' | 'letterhead_missing'>
+  busy: ReadonlySet<number>
+}
+const NONE_CHECKED: CompileVerdicts = { checked: new Set(), failed: new Map(), busy: new Set() }
+const CHECKED_BEFORE: CompileVerdicts = { checked: 'all', failed: new Map(), busy: new Set() }
+
+/**
+ * The account a compile check runs for (D-586): one check per account
+ * runs or waits, so one account cannot fill the queue.
+ */
+function compileAccountOf(who: { staff: { id: number } } | { userId: number }) {
+  return 'staff' in who ? `staff_${who.staff.id}` : `school_user_${who.userId}`
+}
+
+/**
+ * Reads the document items of the requests in a short transaction
+ * (`read`), then compiles each request's page after it ends. Only a
+ * request in `status` (the one the decision or the job acts on) costs a
+ * compile; any other is skipped by the apply's own status check.
+ */
+async function compileVerdicts(
+  read: <T>(work: (client: QueryClientContract) => Promise<T>) => Promise<T>,
+  requestIds: number[],
+  status: 'pending_principal' | 'pending_owner' | 'scheduled',
+  account?: string
+): Promise<CompileVerdicts> {
+  const { open, pages } = await read(async (client) => {
+    const requests = (await client
+      .from('setting_change_requests')
+      .whereIn('id', requestIds)
+      .where('status', status)
+      .select('id')) as { id: number | string }[]
+    const ids = requests.map((request) => Number(request.id))
+    const items = (await client
+      .from('setting_change_items')
+      .whereIn('change_request_id', ids)
+      .where('subject_kind', 'template')
+      .whereIn('subject_key', [...DOCUMENT_KEYS])
+      .orderBy('id')
+      .select(ITEM_COLUMNS)) as ItemRow[]
+    const byRequest = new Map<number, ItemRow[]>()
+    for (const item of items as (ItemRow & { change_request_id: number | string })[]) {
+      const id = Number(item.change_request_id)
+      byRequest.set(id, [...(byRequest.get(id) ?? []), item])
+    }
+    const found: [number, DocumentPage][] = []
+    for (const [id, rows] of byRequest) {
+      const documents = documentChangesOf(
+        rows.flatMap((item) => {
+          const target = storedTemplateTargetOf(item)
+          return target
+            ? [{ target, key: item.subject_key, clear: item.clears, body: item.new_value }]
+            : []
+        })
+      )
+      if (documents)
+        found.push([id, await documentPageAt(client, documents.schoolId, documents.changes)])
+    }
+    return { open: ids, pages: found }
+  })
+  const failed = new Map<number, 'compile_failed' | 'letterhead_missing'>()
+  const busy = new Set<number>()
+  for (const [id, page] of pages) {
+    const verdict = await documentPageCheck(page, account ? { account } : {})
+    if (verdict === 'compile_failed' || verdict === 'letterhead_missing') failed.set(id, verdict)
+    if (verdict === 'compile_busy') {
+      // The decision is refused anyway; the rest need not wait for a slot.
+      busy.add(id)
+      break
+    }
+  }
+  return { checked: new Set(open), failed, busy }
+}
+
+/**
  * Writes every item of an approved request, or none: a moved version
  * makes the request `stale`, and an item the registry no longer allows
  * (unknown key, level, type, lock) makes it `failed`. Returns the final status.
@@ -2271,7 +2460,8 @@ export interface RequestRow {
 async function applyRequest(
   client: QueryClientContract,
   requestId: number,
-  approver: { approverStaff: StaffUser | null; approverUserId: number | null }
+  approver: { approverStaff: StaffUser | null; approverUserId: number | null },
+  verdicts: CompileVerdicts
 ): Promise<'applied' | 'stale' | 'failed'> {
   const request = (await client
     .from('setting_change_requests')
@@ -2347,7 +2537,7 @@ async function applyRequest(
         structural === null &&
         !item.clears &&
         Boolean(item.default_hash) &&
-        defaultHashOf(item.subject_key) !== item.default_hash
+        templateDefaultHash(item.subject_key) !== item.default_hash
       if (structural || defaultChanged || !target) {
         const note =
           structural?.reason === 'unknown_template'
@@ -2360,7 +2550,7 @@ async function applyRequest(
         await closeRequest(client, requestId, 'failed', note)
         return 'failed'
       }
-      const { version } = await templateVersionOf(client, item.subject_key, target, true)
+      const { version } = await templateVersionAt(client, item.subject_key, target, true)
       if (version !== item.base_version) {
         await closeRequest(client, requestId, 'stale', null)
         return 'stale'
@@ -2600,6 +2790,35 @@ async function applyRequest(
     })
   }
 
+  // Every document template applied was compiled into the sample page first (D-586).
+  const documents = documentChangesOf(
+    versions.flatMap((entry) =>
+      entry.template && isDocumentKey(entry.template.key)
+        ? [
+            {
+              target: entry.template.target,
+              key: entry.template.key,
+              clear: entry.item.clears,
+              body: entry.value,
+            },
+          ]
+        : []
+    )
+  )
+  if (documents) {
+    if (verdicts.checked !== 'all' && !verdicts.checked.has(requestId)) {
+      throw new Error('Document templates applied without a compile check')
+    }
+    // No room to compile: nothing is written, the request stays open.
+    if (verdicts.busy.has(requestId)) throw new ChangeRefusedException('compile_busy')
+    const failure = verdicts.failed.get(requestId)
+    if (failure) {
+      const note = failure === 'letterhead_missing' ? 'letterhead_missing' : 'template_compile'
+      await closeRequest(client, requestId, 'failed', failedNote(note))
+      return 'failed'
+    }
+  }
+
   for (const {
     columns,
     key,
@@ -2619,12 +2838,12 @@ async function applyRequest(
     }
     if (template) {
       if (item.clears) {
-        await retireTemplate(client, template.key, template.target)
+        await retireTemplateAt(client, template.key, template.target)
       } else {
-        await writeTemplateVersion(client, template.key, template.target, {
-          body: normalisedBodyOf(template.key, value) as TemplateBody,
+        await writeTemplateAt(client, template.key, template.target, {
+          body: normalisedBodyOf(template.key, value) as AnyTemplateBody,
           version,
-          defaultHash: item.default_hash ?? defaultHashOf(template.key),
+          defaultHash: item.default_hash ?? templateDefaultHash(template.key),
           requestId,
           staffId: request.proposed_by_staff_id,
           userId: request.proposed_by_user_id,
@@ -2786,7 +3005,8 @@ async function highestRoleOf(client: QueryClientContract, staffId: number) {
 async function applyOrSchedule(
   client: QueryClientContract,
   requestId: number,
-  approver: { approverStaff: StaffUser | null; approverUserId: number | null }
+  approver: { approverStaff: StaffUser | null; approverUserId: number | null },
+  verdicts: CompileVerdicts
 ): Promise<'applied' | 'scheduled' | 'stale' | 'failed'> {
   const row = (await client
     .from('setting_change_requests')
@@ -2800,7 +3020,7 @@ async function applyOrSchedule(
       .update({ status: 'scheduled', updated_at: new Date() })
     return 'scheduled'
   }
-  return applyRequest(client, requestId, approver)
+  return applyRequest(client, requestId, approver, verdicts)
 }
 
 /** A scheduled request as the job reads it. */
@@ -2831,6 +3051,8 @@ function failedNote(
     | 'template_check'
     | 'template_gone'
     | 'template_default_changed'
+    | 'template_compile'
+    | 'letterhead_missing'
 ) {
   return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
 }
@@ -2951,6 +3173,9 @@ async function recheckScheduled(
 
 /** One due request in its own staff transaction; returns its final status. */
 async function applyScheduled(id: number, now: Date) {
+  const verdicts = await compileVerdicts((work) => staffTransaction(work), [id], 'scheduled')
+  // No room to compile now: the request stays scheduled for the job's next run.
+  if (verdicts.busy.has(id)) return 'skipped'
   return staffTransaction(async (client) => {
     const request = (await client
       .from('setting_change_requests')
@@ -2978,7 +3203,12 @@ async function applyScheduled(id: number, now: Date) {
         request.origin === 'school'
           ? (request.principal_decided_by ?? request.proposed_by_user_id)
           : null
-      final = await applyRequest(client, id, { approverStaff: checked.staff, approverUserId })
+      final = await applyRequest(
+        client,
+        id,
+        { approverStaff: checked.staff, approverUserId },
+        verdicts
+      )
     }
     if (final !== 'applied' && actor && request.origin !== 'school') {
       await logStaffActivity(
@@ -3135,10 +3365,13 @@ async function applyDirect(
       await supersede(client, actor, input.key, columns, request.id)
       await insertItem(client, request.id, input)
     }
-    const status = await applyRequest(client, request.id, {
-      approverStaff: actor,
-      approverUserId: null,
-    })
+    // Templates never apply here (refused above), so nothing needs compiling.
+    const status = await applyRequest(
+      client,
+      request.id,
+      { approverStaff: actor, approverUserId: null },
+      NONE_CHECKED
+    )
     // A version moved by a concurrent write: nothing is kept, the caller tries again.
     if (status === 'stale') throw new ChangeRefusedException('changed_meanwhile', inputs[0]?.key)
     if (status !== 'applied') throw new Error(`Direct apply ended ${status}`)
@@ -3210,9 +3443,20 @@ export async function decideAsOwner(
   if (!isOwner(staff)) throw new ChangeRefusedException('not_owner')
   if (requestIds.length === 0) throw new ChangeRefusedException('empty')
   if (decision.approve) await requireCode(staff, decision.code)
+  const ids = [...new Set(requestIds)]
+  const verdicts = decision.approve
+    ? await compileVerdicts(
+        (work) => staffTransaction(work),
+        ids,
+        'pending_owner',
+        compileAccountOf({ staff })
+      )
+    : NONE_CHECKED
+  // No room to compile one of them: none is decided, every request stays open.
+  if (verdicts.busy.size > 0) throw new ChangeRefusedException('compile_busy')
 
   const results: Decided[] = []
-  for (const requestId of [...new Set(requestIds)]) {
+  for (const requestId of ids) {
     results.push(
       await staffTransaction(async (client) => {
         const request = (await client
@@ -3267,10 +3511,12 @@ export async function decideAsOwner(
           {},
           client
         )
-        const status = await applyOrSchedule(client, requestId, {
-          approverStaff: staff,
-          approverUserId: null,
-        })
+        const status = await applyOrSchedule(
+          client,
+          requestId,
+          { approverStaff: staff, approverUserId: null },
+          verdicts
+        )
         if (status !== 'applied' && status !== 'scheduled') {
           await logStaffActivity(
             staff,
@@ -3296,6 +3542,16 @@ export async function decideAsPrincipal(
   decision: { approve: boolean; note?: string | null }
 ): Promise<Decided> {
   if (principal.role !== 'principal') throw new ChangeRefusedException('not_allowed')
+  const scope = { schoolId: principal.schoolId, userId: principal.userId }
+  const verdicts = decision.approve
+    ? await compileVerdicts(
+        (work) => tenantTransaction(work, scope),
+        [requestId],
+        'pending_principal',
+        compileAccountOf(principal)
+      )
+    : NONE_CHECKED
+  if (verdicts.busy.size > 0) throw new ChangeRefusedException('compile_busy')
   const result = await tenantTransaction(
     async (client) => {
       const request = (await client
@@ -3337,6 +3593,18 @@ export async function decideAsPrincipal(
           await checkTextRight({ kind: 'school', ...principal }, item.subject_key, target)
           continue
         }
+        if (item.subject_kind === 'template') {
+          const target = storedTemplateTargetOf(item)
+          if (!target) throw new ChangeRefusedException('level_not_allowed', item.subject_key)
+          checkTemplateStructure({
+            key: item.subject_key,
+            target,
+            body: item.clears ? undefined : item.new_value,
+            clear: item.clears,
+          })
+          await checkTemplateRight({ kind: 'school', ...principal }, item.subject_key, target)
+          continue
+        }
         await checkItem(
           { kind: 'school', ...principal },
           {
@@ -3347,16 +3615,19 @@ export async function decideAsPrincipal(
           }
         )
       }
-      const status = await applyOrSchedule(client, requestId, {
-        approverStaff: null,
-        approverUserId: principal.userId,
-      })
+      const status = await applyOrSchedule(
+        client,
+        requestId,
+        { approverStaff: null, approverUserId: principal.userId },
+        verdicts
+      )
       return { requestId, status } as Decided
     },
     { schoolId: principal.schoolId, userId: principal.userId }
   )
   settings.clearCache()
   texts.clearCache()
+  documentTemplates.clearCache()
   return result
 }
 
@@ -3651,15 +3922,18 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       if (item.subject_kind === 'template') {
         const target = storedTemplateTargetOf(item)
         if (!target) continue
-        const now = item.is_open ? await templateVersionOf(client, item.subject_key, target) : null
+        const now = item.is_open ? await templateVersionAt(client, item.subject_key, target) : null
         list.push({
           key: item.subject_key,
           target,
           subject: 'template',
           featureTarget: null,
           templateName: templateNameKey(item.subject_key),
-          old: item.old_value,
-          next: item.clears ? null : item.new_value,
+          // A letterhead side shows as its image URL and size, never the stored path.
+          old: templateSideView(item.subject_key, item.old_value) as SettingValue,
+          next: item.clears
+            ? null
+            : (templateSideView(item.subject_key, item.new_value) as SettingValue),
           clears: item.clears,
           locked: false,
           moved: now !== null && now.version !== item.base_version,

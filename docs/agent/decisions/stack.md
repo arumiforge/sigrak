@@ -233,7 +233,7 @@ Reason: licensed parts the owner already holds, kept small and made SIGRAK's own
 
 ### D-450 — Typst is the PDF engine, with three conditions
 Accepted · 2026-11-27 · R0-07 · owner's choice
-Typst produces SIGRAK's PDFs: the CLI on `worker-exports` for final files, the WASM compiler (typst.ts) for browser previews. Conditions:
+Typst produces SIGRAK's PDFs: the CLI on `worker-exports` for final files, the WASM compiler (typst.ts) for browser previews. Until the first document preview of P5-04, the CLI also runs in `web` for the sample page that checks and previews document templates (D-586). Conditions:
 - Font files are pinned in the image and the preview bundle (Liberation 2.1.5, Noto Naskh Arabic 2.021, New Computer Modern Math from typst-assets); system fonts are never used, because Ubuntu's Noto Naskh 2.004 draws the end-of-ayah sign wrongly.
 - Formulas are stored as LaTeX and converted to Typst (tex2typst plus the spike's fixes); column arithmetic gets its own block, not a LaTeX array.
 - The WASM compiler (about 10 MB compressed plus fonts) loads only on preview pages and is cached; previews show a short loading state on the first visit.

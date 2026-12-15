@@ -20,6 +20,9 @@ import limiter from '@adonisjs/limiter/services/main'
 import { signInLimit } from '#accounts/settings'
 import { settings } from '#configuration/settings'
 
+/** Letterhead uploads an account may store in an hour. */
+export const LETTERHEAD_UPLOADS_PER_HOUR = 10
+
 /**
  * Every POST /masuk on app. and admin. from one IP, whatever the account.
  */
@@ -79,3 +82,20 @@ export const featureCountThrottle = perAccount('feature_count', 'limits.feature_
  * (D-479); the editor checks on blur and previews on demand.
  */
 export const textChecksThrottle = perAccount('text_checks', 'limits.text_checks_per_account')
+
+/**
+ * A letterhead upload (`POST /pengaturan-sekolah/kop`, RS-76b review):
+ * each one is stored, so an account has 10 an hour (D-479); a school
+ * changes its letterhead a few times a year.
+ */
+export const letterheadUploadThrottle = limiter.define('letterhead_upload', (ctx) => {
+  const user = ctx.auth.user as { id: number } | undefined
+  const who = user ? `${ctx.auth.authenticatedViaGuard}_${user.id}` : `ip_${ctx.request.ip()}`
+  return limiter
+    .allowRequests(LETTERHEAD_UPLOADS_PER_HOUR)
+    .every('1 hour')
+    .usingKey(`letterhead_upload_${who}`)
+    .limitExceeded((error) => {
+      error.setMessage(ctx.i18n.t('configuration.templates.documents.upload_limit'))
+    })
+})

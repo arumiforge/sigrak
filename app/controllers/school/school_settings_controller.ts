@@ -32,6 +32,9 @@ import {
   textCopyProblems,
   type TextChangeInput,
 } from '#configuration/texts'
+import type { TemplateChangeInput } from '#configuration/templates/flow'
+import { templateSideView } from '#configuration/templates/documents'
+import { templateNameKey } from '#configuration/templates/registry'
 import { helpKey, labelKey, type SettingType, type SettingValue } from '#configuration/types'
 import { refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
 import type { CopyProblem } from '#services/i18n/copy_checks'
@@ -59,7 +62,7 @@ import type { CopyProblem } from '#services/i18n/copy_checks'
  */
 
 const PATH = '/pengaturan-sekolah'
-const SUMMARY_PATH = '/pengaturan-sekolah/ringkasan'
+export const SUMMARY_PATH = '/pengaturan-sekolah/ringkasan'
 const APPROVALS_PATH = '/persetujuan'
 const DRAFT_KEY = 'configuration.school_draft'
 
@@ -67,7 +70,8 @@ interface SchoolDraft {
   schoolId: number
   userId: number
   role: string
-  inputs: (ChangeInput | TextChangeInput)[]
+  /** Settings and terms from this page; a letterhead or signers from "Kop dan tanda tangan" (D-586). */
+  inputs: (ChangeInput | TextChangeInput | TemplateChangeInput)[]
   /** Epoch milliseconds. */
   expiresAt: number
 }
@@ -111,7 +115,7 @@ const termValidator = vine.compile(
 const withdrawValidator = vine.compile(vine.object({ back: vine.enum(['approvals']).optional() }))
 
 /** The active membership as operator or principal; anyone else is refused. */
-function memberOf(ctx: HttpContext): SchoolMember {
+export function memberOf(ctx: HttpContext): SchoolMember {
   const membership = ctx.membership
   if (!membership || !['operator', 'principal'].includes(membership.role)) {
     throw new RoleRequiredException()
@@ -124,11 +128,11 @@ function wibInput(date: Date) {
   return new Date(date.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 16)
 }
 
-function proposerOf(member: SchoolMember) {
+export function proposerOf(member: SchoolMember) {
   return { kind: 'school', ...member } as const
 }
 
-function draftOf(ctx: HttpContext, member: SchoolMember): SchoolDraft | null {
+export function draftOf(ctx: HttpContext, member: SchoolMember): SchoolDraft | null {
   const draft = ctx.session.get(DRAFT_KEY) as SchoolDraft | undefined
   if (!draft || !Array.isArray(draft.inputs)) return null
   // A draft belongs to the membership it was made in (a role switch ends it).
@@ -164,7 +168,77 @@ function termLabelOf(ctx: HttpContext, key: string) {
 }
 
 function itemLabelOf(ctx: HttpContext, item: { key: string; subject?: string }) {
+  if (item.subject === 'template') return ctx.i18n.t(templateNameKey(item.key))
   return item.subject === 'text' ? termLabelOf(ctx, item.key) : labelOf(ctx, item.key)
+}
+
+/**
+ * Keeps checked inputs as the member's draft, each with the version it
+ * was built on (a change made meanwhile refuses the confirm), for the
+ * Ringkasan. The summary was made by the caller.
+ */
+export function putSchoolDraft(
+  ctx: HttpContext,
+  member: SchoolMember,
+  inputs: SchoolDraft['inputs'],
+  summary: Summary
+) {
+  const current = liveDraftOf(ctx, member)
+  // A letterhead or signers from "Kop dan tanda tangan" stays next to the settings and terms.
+  const kept = (current?.inputs ?? []).filter((input) => subjectOf(input) === 'template')
+  ctx.session.put(DRAFT_KEY, {
+    schoolId: member.schoolId,
+    userId: member.userId,
+    role: member.role,
+    inputs: [
+      ...kept,
+      ...inputs.map((input, index) => ({
+        ...input,
+        baseVersion: summary.items[index].version,
+      })),
+    ],
+    expiresAt: Date.now() + draftLifetimeMs(),
+  } satisfies SchoolDraft)
+}
+
+/** The member's draft while it lasts. */
+export function liveDraftOf(ctx: HttpContext, member: SchoolMember) {
+  const current = draftOf(ctx, member)
+  return current && Date.now() <= current.expiresAt ? current : null
+}
+
+/** What an input changes: a setting (no `subject`), a term or a template. */
+const subjectOf = (input: SchoolDraft['inputs'][number]) =>
+  'subject' in input && input.subject ? input.subject : 'setting'
+
+/**
+ * Adds one checked input to the member's draft (a letterhead or signers
+ * from "Kop dan tanda tangan", D-586): an input with the same subject and
+ * key is replaced, every other input stays with the version it was built
+ * on. `summary` is the summary of `input` alone. A replaced letterhead's
+ * file is never deleted here: another member's draft may name it.
+ */
+export function mergeIntoSchoolDraft(
+  ctx: HttpContext,
+  member: SchoolMember,
+  input: SchoolDraft['inputs'][number],
+  summary: Summary
+) {
+  const current = liveDraftOf(ctx, member)
+  const live = current?.inputs ?? []
+  const same = (other: SchoolDraft['inputs'][number]) =>
+    subjectOf(other) === subjectOf(input) && other.key === input.key
+  const inputs = [
+    ...live.filter((other) => !same(other)),
+    { ...input, baseVersion: summary.items[0].version },
+  ]
+  ctx.session.put(DRAFT_KEY, {
+    schoolId: member.schoolId,
+    userId: member.userId,
+    role: member.role,
+    inputs,
+    expiresAt: Date.now() + draftLifetimeMs(),
+  } satisfies SchoolDraft)
 }
 
 /** The editor's problems as the page shows them. */
@@ -274,17 +348,7 @@ export default class SchoolSettingsController {
       ctx.session.flash('error', refusalMessage(ctx, error))
       return ctx.response.redirect().toPath(PATH)
     }
-    // Each item keeps the version it was built on: a change made meanwhile refuses the confirm.
-    ctx.session.put(DRAFT_KEY, {
-      schoolId: member.schoolId,
-      userId: member.userId,
-      role: member.role,
-      inputs: inputs.map((input, index) => ({
-        ...input,
-        baseVersion: summary.items[index].version,
-      })),
-      expiresAt: Date.now() + draftLifetimeMs(),
-    } satisfies SchoolDraft)
+    putSchoolDraft(ctx, member, inputs, summary)
     return ctx.response.redirect().toPath(SUMMARY_PATH)
   }
 
@@ -306,35 +370,50 @@ export default class SchoolSettingsController {
     const now = new Date()
     return ctx.inertia.render('school/setting_change_summary', {
       items: summary.items.map((item) =>
-        // A school changes settings and its own terms; switches are staff-only (RS-74).
-        item.subject === 'text'
+        // A school changes settings, its own terms, letterhead and signers; switches are staff-only.
+        item.subject === 'template'
           ? {
               key: item.key,
-              label: termLabelOf(ctx, item.key),
-              subject: 'text' as const,
+              label: ctx.i18n.t(templateNameKey(item.key)),
+              subject: 'template' as const,
               featureTarget: null,
-              text: item.text ?? null,
-              current: item.current,
-              next: item.next,
-              // The old side already reads the term in force.
+              templateName: templateNameKey(item.key),
+              // A letterhead side shows as its image URL and size (D-586).
+              current: templateSideView(item.key, item.current) as SettingValue,
+              next: templateSideView(item.key, item.next) as SettingValue,
               source: null,
               clears: item.clears,
               envWins: false,
               unchanged: item.unchanged,
             }
-          : {
-              key: item.key,
-              label: labelOf(ctx, item.key),
-              subject: 'setting' as const,
-              featureTarget: null,
-              type: jsonType(registry.get(item.key).type),
-              current: item.current,
-              next: item.next,
-              source: item.source,
-              clears: item.clears,
-              envWins: item.envWins,
-              unchanged: item.unchanged,
-            }
+          : item.subject === 'text'
+            ? {
+                key: item.key,
+                label: termLabelOf(ctx, item.key),
+                subject: 'text' as const,
+                featureTarget: null,
+                text: item.text ?? null,
+                current: item.current,
+                next: item.next,
+                // The old side already reads the term in force.
+                source: null,
+                clears: item.clears,
+                envWins: false,
+                unchanged: item.unchanged,
+              }
+            : {
+                key: item.key,
+                label: labelOf(ctx, item.key),
+                subject: 'setting' as const,
+                featureTarget: null,
+                type: jsonType(registry.get(item.key).type),
+                current: item.current,
+                next: item.next,
+                source: item.source,
+                clears: item.clears,
+                envWins: item.envWins,
+                unchanged: item.unchanged,
+              }
       ),
       route: summary.route,
       schedule: { min: wibInput(now), max: wibInput(latestStart(now)) },
@@ -366,8 +445,9 @@ export default class SchoolSettingsController {
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.flash('error', refusalMessage(ctx, error))
-      // A start time may be picked again; any other refusal ends the draft.
-      if (['not_scheduled_time', 'schedule_too_far'].includes(error.reason)) {
+      // A start time may be picked again, a busy compile tried again; any other refusal ends
+      // the draft.
+      if (['not_scheduled_time', 'schedule_too_far', 'compile_busy'].includes(error.reason)) {
         return ctx.response.redirect().toPath(SUMMARY_PATH)
       }
       ctx.session.forget(DRAFT_KEY)

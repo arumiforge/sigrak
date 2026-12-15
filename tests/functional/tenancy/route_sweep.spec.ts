@@ -5,8 +5,12 @@ import type School from '#models/school'
 import type User from '#models/user'
 import type SchoolMembership from '#models/school_membership'
 import { sendHelpRequest } from '#help/help_requests'
+import db from '@adonisjs/lucid/services/db'
+import { documentDefaultHashOf, LETTERHEAD_KEY } from '#configuration/templates/documents'
+import { checkLetterhead, storeLetterhead } from '#services/documents/letterhead'
 import { cookieOf, signIn } from '#tests/accounts'
 import { createSchool, visit } from '#tests/helpers'
+import { pngImage } from '#tests/documents'
 import { asSchool, createMember } from '#tests/tenancy'
 import TimetableDraft from '../../../app/timetable/models/timetable_draft.js'
 import { createClass, createYear, useCurriculum } from '../school_year/fixtures.js'
@@ -36,6 +40,7 @@ const SCHOOL_OWNED: Record<string, (world: World) => string> = {
   class: (world) => world.ids.class,
   draft: (world) => world.ids.draft,
   helpRequest: (world) => world.ids.helpRequest,
+  sha256: (world) => world.ids.letterhead,
 }
 
 /** App routes with parameters that do not name a school-owned record. */
@@ -69,6 +74,29 @@ function appGetRoutes() {
     .filter((route) => route.params.length > 0 || route.pattern.includes('*'))
 }
 
+let shade = 0x10
+
+/** An active letterhead version of `school` (a stored PNG); returns its sha256. */
+async function activeLetterhead(school: School) {
+  const bytes = pngImage(2400, 400, (shade += 0x10))
+  const file = await storeLetterhead(school.id, bytes, checkLetterhead(bytes).facts)
+  await db
+    .connection('owner')
+    .table('template_versions')
+    .insert({
+      template_kind: 'document',
+      template_key: LETTERHEAD_KEY,
+      school_id: school.id,
+      version: 1,
+      body: JSON.stringify({ file }),
+      status: 'active',
+      default_hash: documentDefaultHashOf(LETTERHEAD_KEY),
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+  return file.sha256
+}
+
 /** A school with an operator and one record behind every parameter. */
 async function createWorld(name: string): Promise<World> {
   const school = await createSchool(name)
@@ -94,11 +122,13 @@ async function createWorld(name: string): Promise<World> {
     },
     { category: 'other', message: `Pesan rahasia ${name}`, pageUrl: null }
   )
+  const letterhead = await activeLetterhead(school)
   return {
     school,
     user,
     membership,
     ids: {
+      letterhead,
       academicYear: year.publicId,
       class: schoolClass.publicId,
       draft: draft.publicId,

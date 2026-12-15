@@ -104,6 +104,8 @@ router
     router
       .post('/pengaturan/ringkasan', [SettingChangesController, 'confirm'])
       .as('setting_changes.confirm')
+      // A confirm may compile the sample page (D-586): within the checks' budget.
+      .use(textChecksThrottle)
     router
       .post('/pengaturan/ringkasan/batal', [SettingChangesController, 'cancel'])
       .as('setting_changes.cancel')
@@ -193,7 +195,8 @@ router
   ])
 
 // Templat (RS-76 part a, D-585): `settings.view` or `message_templates.manage` to read,
-// `message_templates.manage` to change.
+// `message_templates.manage` to change; the print frame's parts (part b, D-586) also read
+// with `document_templates.manage` and change with it.
 router
   .group(() => {
     router.get('/templat', [TemplatesController, 'index']).as('console.templates.index')

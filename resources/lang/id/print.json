@@ -1,0 +1,19 @@
+{
+  "sample": {
+    "heading": "Contoh dokumen cetak",
+    "paragraph_1": "Halaman ini contoh tampilan dokumen cetak sekolah. Kop, baris kaki, dan tanda tangan mengikuti pengaturan yang berlaku.",
+    "paragraph_2": "Isi dokumen yang sebenarnya, misalnya rapor atau surat keterangan, tampil di bagian ini.",
+    "school_name": "Sekolah Contoh",
+    "place": "Nama Kota",
+    "principal_position": "Kepala Sekolah",
+    "principal_name": "Nama Kepala Sekolah",
+    "teacher_position": "Wali Kelas",
+    "teacher_name": "Nama Wali Kelas"
+  },
+  "labels": {
+    "nip": "NIP"
+  },
+  "signers": {
+    "principal_position": "Kepala Sekolah"
+  }
+}

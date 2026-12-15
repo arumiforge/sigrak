@@ -2,7 +2,7 @@
 
 - **Task:** RS-71 part b, plan step 2. Sibling draft: [configuration-model.md](configuration-model.md) (registry,
   levels, resolution, approval and package data). This draft covers what people see and do.
-- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; level name D-582), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; document templates D-586; level name D-582), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
 - **Skills:** `sigrak-ui`, `sigrak-feedback` (tiers of `docs/fondasi/feedback.md`), `bahasa-indonesia-plain` (EYD V,
   D-471). UI copy below is the proposed Indonesian text; it goes into `resources/lang/id` with English keys.
 - **Status:** draft for the owner (UI/UX) and `qa`. Items marked *proposed default, owner to confirm* fill gaps the
@@ -318,7 +318,7 @@ their own terms (§16).
 - **Schools:** only terms the registry marks; in "Pengaturan sekolah", group "Istilah" (§16).
 - **Phone:** search and edit work; preview opens a new tab.
 
-## 14. Templat (D-564, D-585)
+## 14. Templat (D-564, D-585, D-586)
 
 `admin.` `/templat`. Opens with `settings.view` or `message_templates.manage`; only `message_templates.manage`
 proposes a change, and anyone else sees the list, the bodies and the preview read-only, with the note "Anda bisa
@@ -329,8 +329,8 @@ Nasional only: the row shows "Hanya Nasional", the editor shows no Wilayah conte
 editor) and notes "Templat ini hanya punya versi Nasional. Pesannya dikirim ke perorangan, bukan atas nama sekolah,
 jadi tidak ada versi wilayah."
 
-- **List by kind:** Pesan, Dokumen dan PDF, Konten AI. Only Pesan works in RS-76 part a; the other two show
-  "Segera hadir" (part b; part c after P5-04). Import and export templates are not listed (D-150). Pesan lists every
+- **List by kind:** Pesan, Dokumen dan PDF, Konten AI. Pesan (RS-76 part a) and Dokumen dan PDF (part b) work;
+  Konten AI shows "Segera hadir" (part c, after P5-04). Import and export templates are not listed (D-150). Pesan lists every
   email and WhatsApp template with search and a filter "Saluran" (Email, WhatsApp). Each row: name, channel, a
   source badge ("Bawaan" or "Nasional"), "Hanya Nasional" or "Diatur sendiri di {count} wilayah" (versions in
   force), "{count} versi wilayah perlu dilihat" (Wilayah versions not used), the flag "Templat bawaan berubah" and
@@ -355,7 +355,23 @@ jadi tidak ada versi wilayah."
   used until it is saved again or reset.
 - **Versions:** "Riwayat versi templat ini" opens Riwayat versi (§10) for the template, with compare and restore; a
   restore is a new version through the summary.
-- **Schools:** letterhead and signatures in "Pengaturan sekolah" (D-564, §16), same editor (part b).
+- **Dokumen dan PDF (D-586):** the two parts of the shared print frame, "Baris kaki halaman" (`print_frame.footer`)
+  and the signature captions (`print_frame.signature`: "Baris tempat dan tanggal" and "Keterangan pengesahan"). Both
+  are Nasional only, used on every school's documents; the list notes that each school sets its own letterhead and
+  signers in Pengaturan sekolah. The page opens with `settings.view`, `message_templates.manage` or
+  `document_templates.manage`; only `document_templates.manage` reaching every school (or Pemilik) proposes a change,
+  and anyone else sees "Anda bisa melihat templat dokumen, tetapi belum bisa mengubahnya." The editor works as for
+  a message: "Sisipkan isian" (`{nama_sekolah}`, `{tanggal_cetak}`, `{halaman}` (Wajib), `{jumlah_halaman}`; or
+  `{tempat}`, `{tanggal}`), the same checks with one line per text, and the summary, approval, reset and versions
+  above. The preview is "Pratinjau halaman contoh": the sample page as a PNG made on the server, with text that
+  holds no pupil data, sample signers and no letterhead; with loading, "Perbaiki isinya dulu agar halaman contoh
+  bisa dibuat." while a check fails, and "Coba lagi" when the page could not be made. One preview per staff
+  member at a time; a second, or a full queue, is refused with "Server sedang sibuk membuat contoh halaman. Coba
+  lagi beberapa saat lagi." A part whose page does not compile is refused. "Kirim usulan" or "Terapkan" in the
+  Ringkasan and an approval compile the page too, one at a time per staff member; a second meanwhile gets the same
+  busy message and nothing is sent or decided.
+- **Schools:** letterhead and signers in Pengaturan sekolah, tab "Kop dan tanda tangan" (§16). Tim SIGRAK never edits
+  them.
 - **Phone:** read-only preview and version list, note "Editor templat paling nyaman di laptop."
 
 ## 15. Paket pengaturan (D-567)
@@ -372,8 +388,41 @@ jadi tidak ada versi wilayah."
 
 `app.` `/pengaturan-sekolah`, in the app shell (not the console, D-010), for the school operator and the principal.
 
-- **Tabs:** Pengaturan (the §7 editor for school-level registry entries, including "Istilah" and letterhead), Menunggu
-  persetujuan, Aktivitas (school settings log), Riwayat versi.
+- **Tabs:** Pengaturan (the §7 editor for school-level registry entries, including "Istilah", "Ukuran kertas cetak"
+  and "Huruf cetak"), Kop dan tanda tangan, Persetujuan (the principal only), Log pengaturan (the school settings
+  log). Each tab is its own page; on a phone the row scrolls sideways.
+- **Kop dan tanda tangan (D-031, D-586):** `/pengaturan-sekolah/kop-dan-tanda-tangan`, for the operator and the
+  principal.
+  - **Kop:** the letterhead in force with its size in pixels, or "Belum ada kop. Dokumen dicetak tanpa kop." The
+    rules show before the upload: PNG or JPG, 2,000 to 8,000 px wide, 4 to 8 times as wide as high, at most 2 MB;
+    printed on the first page of every document, at most 4 cm high. The page checks type, size, width and shape
+    before sending, measuring the pixels as the file stores them; the server checks again by the file's content.
+    An image saved with a rotation tag is refused ("Gambar ini tersimpan dalam posisi diputar. Simpan ulang gambar
+    dalam posisi tegak, lalu pilih lagi."), so the preview and every print show the same image. Each problem says
+    what to do ("Potong bagian kosong di atas atau di bawah kop."). At most 10 uploads an hour per account.
+  - **Penanda tangan:** 1 to 3 rows, the first always the principal ("Kepala sekolah", title by default "Kepala
+    Sekolah"); each row has "Jabatan", "Nama lengkap" and an optional "NIP" (18 digits). "Tambah penanda tangan" adds
+    a row up to 3. No signature image: documents are signed by hand after printing.
+  - **Pratinjau:** "Lihat pratinjau" makes the sample page with the drafts (or the letterhead and signers in force):
+    a heading and two paragraphs of neutral text, the letterhead, the signature block and the footer, in the
+    school's paper and font. Nothing is saved and no pupil data shows. One preview per account at a time; a
+    busy server refuses it with "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi."
+  - **Kertas dan huruf:** shown read-only with a link "Ubah kertas dan huruf di tab Pengaturan"; they change there
+    without approval.
+  - **Saving:** "Lanjut ke ringkasan" per section goes to the Ringkasan of Pengaturan sekolah. The operator's change
+    waits for the principal ("Perubahan ini perlu disetujui kepala sekolah."), and the section shows "Menunggu
+    persetujuan" until the request is decided or withdrawn; the principal's own change applies after the summary.
+    "Kembalikan ke bawaan" removes the letterhead or the school's signers from the next documents; documents already
+    made keep theirs. Sending from the Ringkasan and the principal's approval compile the sample page, one at a time
+    per account; a second meanwhile, or a busy server, gets "Server sedang sibuk membuat contoh halaman. Coba lagi
+    beberapa saat lagi." and nothing is sent or decided. If the stored letterhead image is gone, sending is refused
+    with "Gambar kop tidak ditemukan. Unggah ulang gambar kop, lalu lanjutkan."; a waiting request whose image is
+    gone fails when it would apply, with the note "Perubahan kop tidak diterapkan karena gambar kopnya
+    tidak ditemukan. Unggah ulang gambar kop, lalu usulkan lagi." Ringkasan, Persetujuan and the log show the old
+    and new image or signers; the Ringkasan shows an unsent image only while the draft lasts, and the image of a
+    refused, withdrawn or failed request is no longer shown, and the log says "Gambar tidak tersedia lagi."
+    instead. Saving the Pengaturan tab keeps a letterhead or signers already in the member's draft.
+  - **Phone:** complete (D-562): upload, signers, preview and saving.
 - **Istilah (D-584):** one row per term the registry marks, with the text in force and where it comes from (Istilah
   sekolah, Nasional, Profil Jenjang, Bawaan) and a "Menunggu persetujuan" badge while a request holds it. The editor
   shows the default (the Profil Jenjang term, else the lang file) and the Nasional term read-only, placeholder chips,

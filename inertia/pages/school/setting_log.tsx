@@ -3,6 +3,8 @@ import {
   useFormatWhen,
   type SettingValue,
 } from '~/components/configuration/change_list'
+import { isSchoolTemplateKey } from '~/components/configuration/print_draft'
+import { SchoolTemplateDiff } from '~/components/configuration/print_parts'
 import { DataTable, type DataColumn } from '~/components/data_table/data_table'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -14,8 +16,12 @@ import { useT } from '~/lib/i18n'
 type Entry = {
   kind: 'applied' | 'rejected' | 'cancelled'
   key: string
-  /** The setting's name, already translated. */
+  /** The setting's, term's or template's name, already translated. */
   label: string
+  /** A letterhead or signers entry is a template (D-586). */
+  subject: 'setting' | 'text' | 'template'
+  /** A template entry's name as a lang key. */
+  templateName?: string
   scope: 'school' | 'region' | 'global'
   actor: { kind: 'school'; name: string | null } | { kind: 'staff'; role: string | null }
   /** "Tim SIGRAK (Pemilik)" or the school user's name; never a staff name (D-568). */
@@ -45,6 +51,8 @@ export default function SchoolSettingLog({ entries }: Props) {
   const t = useT()
   const format = useFormatValue()
   const when = useFormatWhen()
+  const templateEntry = (entry: Entry) =>
+    entry.subject === 'template' && isSchoolTemplateKey(entry.key)
 
   const rows: Row[] = entries.map((entry, index) => ({ ...entry, rowId: String(index) }))
 
@@ -82,17 +90,28 @@ export default function SchoolSettingLog({ entries }: Props) {
       size: 320,
       cell: (entry) => (
         <div className="space-y-1">
-          <p className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
-              <span className="sr-only">{t('configuration.log.old')}: </span>
-              {format(entry.old)}
-            </span>
-            <Icon name="arrow-right" size={16} className="shrink-0 text-muted-foreground" />
-            <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
-              <span className="sr-only">{t('configuration.log.new')}: </span>
-              {entry.cleared ? t('configuration.log.cleared') : format(entry.next)}
-            </span>
-          </p>
+          {templateEntry(entry) ? (
+            <SchoolTemplateDiff
+              templateKey={entry.key}
+              old={entry.old}
+              next={entry.next}
+              clears={entry.cleared}
+              oldLabel={t('configuration.log.old')}
+              nextLabel={t('configuration.log.new')}
+            />
+          ) : (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
+                <span className="sr-only">{t('configuration.log.old')}: </span>
+                {format(entry.old)}
+              </span>
+              <Icon name="arrow-right" size={16} className="shrink-0 text-muted-foreground" />
+              <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
+                <span className="sr-only">{t('configuration.log.new')}: </span>
+                {entry.cleared ? t('configuration.log.cleared') : format(entry.next)}
+              </span>
+            </p>
+          )}
           {entry.kind === 'cancelled' && entry.startsAt && (
             <p className="text-sm text-muted-foreground" data-testid="cancelled-starts-at">
               {t('configuration.log.cancelled_starts_at', { when: when(entry.startsAt) })}

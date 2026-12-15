@@ -21,6 +21,10 @@ import {
   termSourceOf,
   type TermRow,
 } from '~/components/configuration/term_draft'
+import {
+  SchoolSettingsTabs,
+  useSchoolSettingsTabs,
+} from '~/components/configuration/school_settings_tabs'
 import { TermSourceChips, useTermLabel } from '~/components/configuration/term_parts'
 import {
   PreviewNoteLine,
@@ -118,6 +122,8 @@ export default function SchoolSettings({
   const canProposeTerms = Boolean(can?.proposeTerms)
   const [withdrawing, setWithdrawing] = useState<OpenRequest | null>(null)
   const [processing, setProcessing] = useState(false)
+  // With the tabs (Kop dan tanda tangan, RS-76 part b) the header links move into them.
+  const tabs = useSchoolSettingsTabs()
 
   function withdraw(request: OpenRequest) {
     router.post(
@@ -142,24 +148,28 @@ export default function SchoolSettings({
         title={t('configuration.school_settings.title')}
         description={t('configuration.school_settings.intro')}
         actions={
-          <div className="flex flex-wrap gap-2">
-            {role === 'principal' && (
+          tabs ? undefined : (
+            <div className="flex flex-wrap gap-2">
+              {role === 'principal' && (
+                <Button asChild variant="outline">
+                  <Link href="/persetujuan" data-testid="approvals-link">
+                    <Icon name="done" size={16} />
+                    {t('configuration.school_settings.approvals_link')}
+                  </Link>
+                </Button>
+              )}
               <Button asChild variant="outline">
-                <Link href="/persetujuan" data-testid="approvals-link">
-                  <Icon name="done" size={16} />
-                  {t('configuration.school_settings.approvals_link')}
+                <Link href="/log-pengaturan" data-testid="log-link">
+                  <Icon name="activity" size={16} />
+                  {t('configuration.school_settings.log_link')}
                 </Link>
               </Button>
-            )}
-            <Button asChild variant="outline">
-              <Link href="/log-pengaturan" data-testid="log-link">
-                <Icon name="activity" size={16} />
-                {t('configuration.school_settings.log_link')}
-              </Link>
-            </Button>
-          </div>
+            </div>
+          )
         }
       />
+
+      <SchoolSettingsTabs active="settings" />
 
       <div className="max-w-3xl space-y-8">
         {open.length > 0 && (

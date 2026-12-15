@@ -535,10 +535,10 @@ test.group('Message templates | Templat console', (group) => {
     const props = page.inertiaProps as any
     assert.deepEqual(props.kinds, [
       { kind: 'message', available: true },
-      { kind: 'document', available: false },
+      { kind: 'document', available: true },
       { kind: 'ai_content', available: false },
     ])
-    assert.deepEqual(props.filters, { q: '', channel: '' })
+    assert.deepEqual(props.filters, { q: '', channel: '', kind: 'message' })
     const byKey = new Map(props.rows.map((row: any) => [row.key, row]))
     const reset = byKey.get(RESET) as any
     assert.deepEqual(

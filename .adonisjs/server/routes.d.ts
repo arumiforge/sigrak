@@ -321,6 +321,11 @@ export type ScannedRoutes = {
     'app.school_settings.check_term': { paramsTuple?: []; params?: {} }
     'app.school_settings.preview_term': { paramsTuple?: []; params?: {} }
     'app.school_settings.end_term_preview': { paramsTuple?: []; params?: {} }
+    'app.school_settings.print': { paramsTuple?: []; params?: {} }
+    'app.school_settings.print_preview': { paramsTuple?: []; params?: {} }
+    'app.school_settings.letterhead': { paramsTuple?: []; params?: {} }
+    'app.school_settings.signers': { paramsTuple?: []; params?: {} }
+    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'sha256': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -485,6 +490,8 @@ export type ScannedRoutes = {
     'app.school_approvals.log': { paramsTuple?: []; params?: {} }
     'app.school_settings.index': { paramsTuple?: []; params?: {} }
     'app.school_settings.summary': { paramsTuple?: []; params?: {} }
+    'app.school_settings.print': { paramsTuple?: []; params?: {} }
+    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'sha256': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -637,6 +644,8 @@ export type ScannedRoutes = {
     'app.school_approvals.log': { paramsTuple?: []; params?: {} }
     'app.school_settings.index': { paramsTuple?: []; params?: {} }
     'app.school_settings.summary': { paramsTuple?: []; params?: {} }
+    'app.school_settings.print': { paramsTuple?: []; params?: {} }
+    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'sha256': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -880,6 +889,9 @@ export type ScannedRoutes = {
     'app.school_settings.check_term': { paramsTuple?: []; params?: {} }
     'app.school_settings.preview_term': { paramsTuple?: []; params?: {} }
     'app.school_settings.end_term_preview': { paramsTuple?: []; params?: {} }
+    'app.school_settings.print_preview': { paramsTuple?: []; params?: {} }
+    'app.school_settings.letterhead': { paramsTuple?: []; params?: {} }
+    'app.school_settings.signers': { paramsTuple?: []; params?: {} }
     'app.early_access.invitation.accept': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'app.recent_items.store': { paramsTuple?: []; params?: {} }
     'app.recent_items.clear': { paramsTuple?: []; params?: {} }

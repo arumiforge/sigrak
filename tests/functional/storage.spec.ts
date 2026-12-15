@@ -79,7 +79,8 @@ async function consoleBucket() {
 }
 
 const personal = STORAGE_PURPOSES.filter((purpose) => storagePurposes[purpose].personalData)
-const nonPersonal = STORAGE_PURPOSES.filter((purpose) => !storagePurposes[purpose].personalData)
+// A purpose without personal data may still be kept private (the letterhead, D-586).
+const nonPersonal = STORAGE_PURPOSES.filter((purpose) => diskOf(purpose) === 'public')
 
 function pathOf(url: string) {
   const parsed = new URL(url)

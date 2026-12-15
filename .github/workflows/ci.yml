@@ -51,6 +51,13 @@ jobs:
 
     env:
       TZ: UTC
+      # Typst settings as in the image (Dockerfile, runtime ENV), with Ubuntu's Liberation
+      # folder in place of /opt/typst/fonts (D-450, D-586).
+      TYPST_FONT_PATHS: /usr/share/fonts/truetype/liberation
+      TYPST_IGNORE_SYSTEM_FONTS: 'true'
+      TYPST_IGNORE_EMBEDDED_FONTS: 'true'
+      TYPST_PACKAGE_PATH: /opt/typst/packages
+      TYPST_PACKAGE_CACHE_PATH: /tmp/typst-packages
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,6 +91,36 @@ jobs:
 
       - name: Dependency audit (production, high and critical)
         run: pnpm audit:prod
+
+      # The document compile tests run the Typst CLI (D-586): the release and sha256 the
+      # Dockerfile's typst stage pins, and the Liberation fonts (the image copies 2.1.5).
+      - name: Typst CLI and fonts
+        env:
+          TYPST_VERSION: 0.15.1
+          TYPST_SHA256: a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
+        run: |
+          set -eu
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends fonts-liberation xz-utils
+          dl="$RUNNER_TEMP/typst"
+          mkdir -p "$dl"
+          curl -fsSL --retry 3 -o "$dl/typst.tar.xz" \
+            "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz"
+          echo "${TYPST_SHA256}  $dl/typst.tar.xz" | sha256sum -c -
+          tar -xJf "$dl/typst.tar.xz" -C "$dl"
+          sudo install -m 0755 "$dl/typst-x86_64-unknown-linux-musl/typst" /usr/local/bin/typst
+          typst --version | grep -q "^typst ${TYPST_VERSION} "
+          liberation=$(dpkg-query -W -f='${Version}' fonts-liberation)
+          echo "fonts-liberation ${liberation}"
+          case "$liberation" in
+            *:2.1.5-* | 2.1.5-*) ;;
+            *) echo "::warning::fonts-liberation is ${liberation}, the image copies 2.1.5" ;;
+          esac
+          fonts=$(typst fonts)
+          echo "$fonts"
+          for family in 'Liberation Sans' 'Liberation Serif'; do
+            echo "$fonts" | grep -qx "$family" || { echo "::error::Typst does not see ${family}"; exit 1; }
+          done
 
       - name: Tests (Japa, PostgreSQL 18 + Redis)
         run: pnpm test

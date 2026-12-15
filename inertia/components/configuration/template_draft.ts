@@ -1,9 +1,9 @@
 /**
- * Pure parts of the Templat console (RS-76 part a, D-585, admin-panel.md
- * §14): the shapes the controller sends, a message body as the server
- * stores it, the `{nama_field}` rules, the local checks, the chip
- * preview, the URLs and the body of a proposal. No React here, so the
- * unit tests load it as it is.
+ * Pure parts of the Templat console (RS-76 parts a and b, D-585, D-586,
+ * admin-panel.md §14): the shapes the controller sends, a message or
+ * document body as the server stores it, the `{nama_field}` rules, the
+ * local checks, the chip preview, the URLs and the body of a proposal.
+ * No React here, so the unit tests load it as it is.
  */
 
 export type TemplateKind = 'message' | 'document' | 'ai_content'
@@ -26,7 +26,13 @@ export type EmailBody = {
 
 export type WhatsAppBody = { text: string }
 
-export type TemplateBody = EmailBody | WhatsAppBody
+/** One line of text: a WhatsApp message, or the print frame's footer (`print_frame.footer`, D-586). */
+export type TextBody = WhatsAppBody
+
+/** The print frame's signature captions (`print_frame.signature`, D-586). */
+export type SignatureBody = { placeDate: string; acknowledgement: string }
+
+export type TemplateBody = EmailBody | TextBody | SignatureBody
 
 /** A field of the code whitelist, with its Indonesian label. */
 export type TemplateField = { name: string; label: string; required: boolean }
@@ -41,26 +47,35 @@ export type TemplateProblem = { path: string; rule: string; message: string }
 /** One row of `GET /templat` (`rows`). */
 export type TemplateRow = {
   key: string
-  channel: TemplateChannel
+  /** Absent in part a, where every row is a message. */
+  kind?: TemplateKind
+  /** Null for a document template (D-586). */
+  channel: TemplateChannel | null
   nameKey: string
   descriptionKey: string
   source: 'default' | 'national'
   /**
    * Sent on behalf of one school, so it takes a Wilayah version (D-585);
-   * false: Nasional only, no Wilayah context anywhere.
+   * false or absent (a document part, D-586): Nasional only, no Wilayah
+   * context anywhere.
    */
-  regional: boolean
+  regional?: boolean
   /** How many Wilayah set their own version. */
   regionOverrides: number
   /** Wilayah versions flagged "Templat bawaan berubah", no longer delivered. */
-  regionFlagged: number
+  regionFlagged?: number
   status: TemplateStatus | null
   updatedAt: string | null
 }
 
 export type TemplateKindEntry = { kind: TemplateKind; available: boolean }
 
-export type TemplateFilters = { q: string; channel: TemplateChannel | '' }
+export type TemplateFilters = {
+  q: string
+  channel: TemplateChannel | ''
+  /** `message` when empty (the controller's default). */
+  kind?: TemplateKind | ''
+}
 
 export type TargetLevel = 'global' | 'province' | 'regency' | 'district'
 
@@ -74,14 +89,18 @@ export type TemplateTarget = {
 /** `template` of `GET /templat/:key`. */
 export type TemplateDetail = {
   key: string
-  channel: TemplateChannel
+  /** Absent in part a, where every template is a message. */
+  kind?: TemplateKind
+  /** Null for a document template (D-586). */
+  channel: TemplateChannel | null
   nameKey: string
   descriptionKey: string
   /**
    * Sent on behalf of one school, so it takes a Wilayah version (D-585);
-   * false: Nasional only, and the editor offers no Wilayah context.
+   * false or absent (a document part, D-586): Nasional only, and the
+   * editor offers no Wilayah context.
    */
-  regional: boolean
+  regional?: boolean
   fields: TemplateField[]
   defaultBody: TemplateBody
   currentBody: TemplateBody
@@ -117,6 +136,15 @@ export function isEmailBody(body: TemplateBody): body is EmailBody {
   return 'subject' in body
 }
 
+export function isSignatureBody(body: TemplateBody): body is SignatureBody {
+  return 'placeDate' in body
+}
+
+/** A document template (D-586): the print frame's parts. */
+export function isDocument(template: { kind?: TemplateKind; channel: TemplateChannel | null }) {
+  return template.kind === 'document' || template.channel === null
+}
+
 /** A text as the server stores it: uniform line endings, trimmed. */
 export function normaliseText(value: string) {
   return value.replace(/\r\n?/g, '\n').trim()
@@ -124,6 +152,12 @@ export function normaliseText(value: string) {
 
 /** The body as the server stores it: every text trimmed, list items kept in order. */
 export function normaliseBody(body: TemplateBody): TemplateBody {
+  if (isSignatureBody(body)) {
+    return {
+      placeDate: normaliseText(body.placeDate),
+      acknowledgement: normaliseText(body.acknowledgement),
+    }
+  }
   if (!isEmailBody(body)) return { text: normaliseText(body.text) }
   return {
     subject: normaliseText(body.subject),
@@ -136,6 +170,7 @@ export function normaliseBody(body: TemplateBody): TemplateBody {
 
 /** A copy the editor may change freely. */
 export function cloneBody(body: TemplateBody): TemplateBody {
+  if (isSignatureBody(body)) return { ...body }
   return isEmailBody(body)
     ? { ...body, paragraphs: [...body.paragraphs], footnotes: [...body.footnotes] }
     : { ...body }
@@ -144,9 +179,16 @@ export function cloneBody(body: TemplateBody): TemplateBody {
 /**
  * Every text of a body with its path, in reading order: `subject`,
  * `heading`, `paragraphs.0`…, `actionLabel`, `footnotes.0`…; `text` for
- * WhatsApp. A mail without a button has no `actionLabel` path.
+ * WhatsApp and the print footer; `placeDate`, `acknowledgement` for the
+ * signature captions. A mail without a button has no `actionLabel` path.
  */
 export function textsOf(body: TemplateBody): { path: string; value: string }[] {
+  if (isSignatureBody(body)) {
+    return [
+      { path: 'placeDate', value: body.placeDate },
+      { path: 'acknowledgement', value: body.acknowledgement },
+    ]
+  }
   if (!isEmailBody(body)) return [{ path: 'text', value: body.text }]
   return [
     { path: 'subject', value: body.subject },
@@ -164,6 +206,11 @@ export function textAt(body: TemplateBody, path: string): string | null {
 
 /** The body with the text at `path` replaced. */
 export function withText(body: TemplateBody, path: string, value: string): TemplateBody {
+  if (isSignatureBody(body)) {
+    if (path === 'placeDate') return { ...body, placeDate: value }
+    if (path === 'acknowledgement') return { ...body, acknowledgement: value }
+    return body
+  }
   if (!isEmailBody(body)) return path === 'text' ? { text: value } : body
   const [part, at] = path.split('.')
   const index = Number(at)
@@ -328,9 +375,14 @@ export function templateNameOf(key: string) {
 /** The list URL for these filters (as the controller reads them). */
 export function templatesHref(filters: Partial<TemplateFilters>) {
   const params = new URLSearchParams()
+  // `message` is the controller's default, so it stays out of the URL.
+  if (filters.kind && filters.kind !== 'message') params.set('kind', filters.kind)
   const q = filters.q?.trim()
   if (q) params.set('q', q)
-  if (filters.channel) params.set('channel', filters.channel)
+  // The channel filter belongs to messages only.
+  if (filters.channel && (!filters.kind || filters.kind === 'message')) {
+    params.set('channel', filters.channel)
+  }
   const query = params.toString()
   return query ? `${TEMPLATES_PATH}?${query}` : TEMPLATES_PATH
 }
@@ -370,7 +422,7 @@ export function regionMarksOf(
   if (!row.regional) return { overrides: 0, flagged: 0 }
   return {
     overrides: Math.max(0, row.regionOverrides),
-    flagged: Math.max(0, row.regionFlagged),
+    flagged: Math.max(0, row.regionFlagged ?? 0),
   }
 }
 
@@ -400,9 +452,19 @@ export function proposalOf(
 export function pathLabelOf(path: string): { key: string; number: number | null } {
   const [part, at] = path.split('.')
   const index = at === undefined ? null : Number(at)
-  const known = ['subject', 'heading', 'paragraphs', 'actionLabel', 'footnotes', 'text']
+  const known = [
+    'subject',
+    'heading',
+    'paragraphs',
+    'actionLabel',
+    'footnotes',
+    'text',
+    'placeDate',
+    'acknowledgement',
+  ]
   const name = known.includes(part) ? part : 'other'
-  const keyName = name === 'actionLabel' ? 'action_label' : name
+  const keyName =
+    name === 'actionLabel' ? 'action_label' : name === 'placeDate' ? 'place_date' : name
   return {
     key: `templates.paths.${keyName}`,
     number: index !== null && Number.isInteger(index) ? index + 1 : null,
@@ -411,6 +473,8 @@ export function pathLabelOf(path: string): { key: string; number: number | null 
 
 const PART_RANK: Record<string, number> = {
   text: 0,
+  placeDate: 0,
+  acknowledgement: 1,
   subject: 0,
   heading: 1,
   paragraphs: 2,
@@ -430,6 +494,12 @@ function asBody(value: BodyLike): TemplateBody | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const record = value as Record<string, unknown>
   if (typeof record.text === 'string') return { text: record.text }
+  if (typeof record.placeDate === 'string' || typeof record.acknowledgement === 'string') {
+    return {
+      placeDate: typeof record.placeDate === 'string' ? record.placeDate : '',
+      acknowledgement: typeof record.acknowledgement === 'string' ? record.acknowledgement : '',
+    }
+  }
   if (typeof record.subject !== 'string') return null
   const list = (items: unknown) =>
     Array.isArray(items) ? items.filter((item): item is string => typeof item === 'string') : []
