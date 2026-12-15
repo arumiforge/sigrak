@@ -26,13 +26,14 @@ import env from '#start/env'
  * 8000 × 2000 RGBA letterhead peaks near 150 MB), two in the other
  * roles; at most eight wait their turn, each for at most 20 s. More, or
  * a longer wait, return the refusal `compile_busy` ("try again"). A
- * preview names its account: one account has at most one preview
- * running or waiting (another gets `compile_busy` at once), and the
- * compile checks of proposals and applies go ahead of every waiting
- * preview; previews never take the last places a check may wait in. Callers
- * never compile inside a database transaction. The folder is removed
- * afterwards. Any other failure returns the refusal `compile_failed`;
- * Typst's message is logged, never shown.
+ * compile names its account: one account has at most one compile check
+ * and one preview running or waiting (another gets `compile_busy` at
+ * once), and the compile checks of proposals and applies go ahead of
+ * every waiting preview; previews never take the last places a check
+ * may wait in. Callers never compile inside a database transaction. The
+ * folder is removed afterwards. Any other failure returns the refusal
+ * `compile_failed`; only Typst's first diagnostic is logged (at most
+ * 300 characters), never shown.
  */
 
 export const TYPST_TIMEOUT_MS = 15_000
@@ -59,8 +60,13 @@ export interface TypstInput {
   timeoutMs?: number
   /** Tests only: a shorter wait for a slot. */
   waitMs?: number
-  /** A preview of this account (`school_user_<id>`, `staff_<id>`); none: a compile check. */
-  preview?: { account: string }
+  /**
+   * Who asks (`school_user_<id>`, `staff_<id>`): one compile per account
+   * and lane runs or waits. None: the scheduled job and tests.
+   */
+  account?: string
+  /** A preview: waits behind every compile check. Else a compile check. */
+  preview?: boolean
 }
 
 export type TypstRefusal = 'compile_failed' | 'compile_busy'
@@ -78,8 +84,8 @@ type Lane = 'check' | 'preview'
 
 let running = 0
 const waiting: Record<Lane, (() => void)[]> = { check: [], preview: [] }
-/** Accounts with a preview running or waiting. */
-const previewing = new Set<string>()
+/** Accounts with a compile running or waiting, by lane. */
+const compiling: Record<Lane, Set<string>> = { check: new Set(), preview: new Set() }
 
 /** Compiles running and waiting in each lane (health checks and tests). */
 export function typstQueue() {
@@ -139,13 +145,22 @@ function typstEnv(): NodeJS.ProcessEnv {
   return allowed
 }
 
-/** The Typst binary: `TYPST_BIN` when set (tests), else `typst` on the path. */
+/** The Typst binary: `TYPST_BIN` when set, else `typst` on the path. */
 function binary() {
-  return process.env.TYPST_BIN || 'typst'
+  return env.get('TYPST_BIN') || 'typst'
+}
+
+/** The first diagnostic of Typst's output (one line in the short format), cut to 300 characters. */
+export function firstDiagnostic(detail: string | undefined) {
+  const line = detail
+    ?.split('\n')
+    .map((part) => part.trim())
+    .find((part) => part.length > 0)
+  return line?.slice(0, 300)
 }
 
 function failed(reason: string, detail?: string): TypstResult {
-  logger.warn({ reason, typst: detail?.slice(0, 2000) }, 'Typst compile failed')
+  logger.warn({ reason, typst: firstDiagnostic(detail) }, 'Typst compile failed')
   return { ok: false, refusal: 'compile_failed' }
 }
 
@@ -198,18 +213,17 @@ export async function compileTypst(input: TypstInput): Promise<TypstResult> {
   ]
   if (sources.some((source) => PACKAGE.test(source))) return failed('package_import')
 
-  const account = input.preview?.account
+  const lane: Lane = input.preview ? 'preview' : 'check'
+  const account = input.account
   if (account !== undefined) {
-    if (previewing.has(account)) return busy('account_previewing')
-    previewing.add(account)
+    if (compiling[lane].has(account)) return busy(`account_${lane}`)
+    compiling[lane].add(account)
   }
   try {
-    if (!(await slot(input.waitMs ?? TYPST_WAIT_MS, account === undefined ? 'check' : 'preview'))) {
-      return busy('queue')
-    }
+    if (!(await slot(input.waitMs ?? TYPST_WAIT_MS, lane))) return busy('queue')
     return await compileInSlot(input, files)
   } finally {
-    if (account !== undefined) previewing.delete(account)
+    if (account !== undefined) compiling[lane].delete(account)
   }
 }
 

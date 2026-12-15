@@ -255,14 +255,19 @@ export const documentTemplates = {
       })
     } catch (error) {
       if (SchoolContext.current()?.trx) throw error
+      // Without the last versions read the stamp would name defaults or none it never
+      // checked, and a print would store it: the read's error stands instead.
+      const lastNational = national
+      const own =
+        schoolId === null ? { letterhead: null, signers: null } : schools.get(schoolId)?.value
+      if (!lastNational || !own) throw error
       logger.warn({ err: error }, 'Document templates read failed; last versions used')
-      const own = schoolId === null ? null : (schools.get(schoolId)?.value ?? null)
       return setOf(
         {
-          footer: national?.value.get(FOOTER_KEY) ?? null,
-          signature: national?.value.get(SIGNATURE_KEY) ?? null,
+          footer: lastNational.value.get(FOOTER_KEY) ?? null,
+          signature: lastNational.value.get(SIGNATURE_KEY) ?? null,
         },
-        own ?? { letterhead: null, signers: null },
+        own,
         t
       )
     }

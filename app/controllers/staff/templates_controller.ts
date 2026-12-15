@@ -673,7 +673,7 @@ export default class TemplatesController {
           signature: key === SIGNATURE_KEY ? (parsed as SignatureBody) : page.bodies.signature,
         },
       },
-      { format: 'png', preview: { account: `staff_${staff.id}` } }
+      { format: 'png', account: `staff_${staff.id}`, preview: true }
     )
     if (!result.ok) {
       return ctx.response.unprocessableEntity({

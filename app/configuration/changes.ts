@@ -339,6 +339,8 @@ export const REFUSALS = [
   'compile_failed',
   /** The server had no room to compile the sample page now; nothing changed, try again (D-586). */
   'compile_busy',
+  /** The letterhead's stored file is gone: upload it again (D-586). */
+  'letterhead_missing',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -1796,7 +1798,7 @@ export async function propose(
       if (!supersedes) await refuseOpenTemplateItems(client, inputs.filter(isTemplateInput))
       return documentPageAt(client, documents.schoolId, documents.changes)
     })
-    const verdict = await documentPageCheck(page)
+    const verdict = await documentPageCheck(page, { account: compileAccountOf(proposer) })
     if (verdict !== 'ok') throw new ChangeRefusedException(verdict, documents.changes[0].key)
   }
   const result = await clientFor(proposer, async (client) => {
@@ -2376,11 +2378,19 @@ async function refuseOpenTemplateItems(client: QueryClientContract, inputs: Temp
  */
 type CompileVerdicts = {
   checked: ReadonlySet<number> | 'all'
-  failed: ReadonlySet<number>
+  failed: ReadonlyMap<number, 'compile_failed' | 'letterhead_missing'>
   busy: ReadonlySet<number>
 }
-const NONE_CHECKED: CompileVerdicts = { checked: new Set(), failed: new Set(), busy: new Set() }
-const CHECKED_BEFORE: CompileVerdicts = { checked: 'all', failed: new Set(), busy: new Set() }
+const NONE_CHECKED: CompileVerdicts = { checked: new Set(), failed: new Map(), busy: new Set() }
+const CHECKED_BEFORE: CompileVerdicts = { checked: 'all', failed: new Map(), busy: new Set() }
+
+/**
+ * The account a compile check runs for (D-586): one check per account
+ * runs or waits, so one account cannot fill the queue.
+ */
+function compileAccountOf(who: { staff: { id: number } } | { userId: number }) {
+  return 'staff' in who ? `staff_${who.staff.id}` : `school_user_${who.userId}`
+}
 
 /**
  * Reads the document items of the requests in a short transaction
@@ -2391,7 +2401,8 @@ const CHECKED_BEFORE: CompileVerdicts = { checked: 'all', failed: new Set(), bus
 async function compileVerdicts(
   read: <T>(work: (client: QueryClientContract) => Promise<T>) => Promise<T>,
   requestIds: number[],
-  status: 'pending_principal' | 'pending_owner' | 'scheduled'
+  status: 'pending_principal' | 'pending_owner' | 'scheduled',
+  account?: string
 ): Promise<CompileVerdicts> {
   const { open, pages } = await read(async (client) => {
     const requests = (await client
@@ -2427,11 +2438,11 @@ async function compileVerdicts(
     }
     return { open: ids, pages: found }
   })
-  const failed = new Set<number>()
+  const failed = new Map<number, 'compile_failed' | 'letterhead_missing'>()
   const busy = new Set<number>()
   for (const [id, page] of pages) {
-    const verdict = await documentPageCheck(page)
-    if (verdict === 'compile_failed') failed.add(id)
+    const verdict = await documentPageCheck(page, account ? { account } : {})
+    if (verdict === 'compile_failed' || verdict === 'letterhead_missing') failed.set(id, verdict)
     if (verdict === 'compile_busy') {
       // The decision is refused anyway; the rest need not wait for a slot.
       busy.add(id)
@@ -2800,8 +2811,10 @@ async function applyRequest(
     }
     // No room to compile: nothing is written, the request stays open.
     if (verdicts.busy.has(requestId)) throw new ChangeRefusedException('compile_busy')
-    if (verdicts.failed.has(requestId)) {
-      await closeRequest(client, requestId, 'failed', failedNote('template_compile'))
+    const failure = verdicts.failed.get(requestId)
+    if (failure) {
+      const note = failure === 'letterhead_missing' ? 'letterhead_missing' : 'template_compile'
+      await closeRequest(client, requestId, 'failed', failedNote(note))
       return 'failed'
     }
   }
@@ -3039,6 +3052,7 @@ function failedNote(
     | 'template_gone'
     | 'template_default_changed'
     | 'template_compile'
+    | 'letterhead_missing'
 ) {
   return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
 }
@@ -3431,7 +3445,12 @@ export async function decideAsOwner(
   if (decision.approve) await requireCode(staff, decision.code)
   const ids = [...new Set(requestIds)]
   const verdicts = decision.approve
-    ? await compileVerdicts((work) => staffTransaction(work), ids, 'pending_owner')
+    ? await compileVerdicts(
+        (work) => staffTransaction(work),
+        ids,
+        'pending_owner',
+        compileAccountOf({ staff })
+      )
     : NONE_CHECKED
   // No room to compile one of them: none is decided, every request stays open.
   if (verdicts.busy.size > 0) throw new ChangeRefusedException('compile_busy')
@@ -3528,7 +3547,8 @@ export async function decideAsPrincipal(
     ? await compileVerdicts(
         (work) => tenantTransaction(work, scope),
         [requestId],
-        'pending_principal'
+        'pending_principal',
+        compileAccountOf(principal)
       )
     : NONE_CHECKED
   if (verdicts.busy.size > 0) throw new ChangeRefusedException('compile_busy')

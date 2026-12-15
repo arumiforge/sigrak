@@ -206,6 +206,8 @@ router
         router
           .post('/pengaturan-sekolah/ringkasan', [SchoolSettingsController, 'confirm'])
           .as('confirm')
+          // A confirm may compile the sample page (D-586): within the checks' budget.
+          .use(textChecksThrottle)
         router
           .post('/pengaturan-sekolah/ringkasan/batal', [SchoolSettingsController, 'cancel'])
           .as('cancel')

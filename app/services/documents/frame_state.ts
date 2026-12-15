@@ -24,7 +24,13 @@ import {
   type PrintFont,
   type PrintPaper,
 } from './sample_page.js'
-import type { TypstFormat, TypstRefusal, TypstResult } from './typst_compiler.js'
+import type { TypstFormat, TypstRefusal } from './typst_compiler.js'
+
+/** Why a sample page did not compile: Typst's refusal, or the letterhead's file is gone. */
+export type DocumentRefusal = TypstRefusal | 'letterhead_missing'
+
+export type DocumentResult =
+  { ok: true; bytes: Buffer; warnings: string[] } | { ok: false; refusal: DocumentRefusal }
 
 /**
  * The frame a school prints with (RS-76 part b, D-586), built from the
@@ -64,24 +70,26 @@ export async function printOptionsOf(
 
 /**
  * The frame state of the bodies; `letterheadBytes` stands for a file not
- * stored yet (a preview of an upload). Null when the letterhead's file
- * cannot be read, or lies outside the school's own folder (a Nasional
- * page has no letterhead).
+ * stored yet (a preview of an upload). A letterhead outside the school's
+ * own folder (a Nasional page has none) is `compile_failed`; one whose
+ * file cannot be read is `letterhead_missing`.
  */
 export async function frameStateOf(
   bodies: DocumentBodies,
   schoolId: number | null,
   letterheadBytes?: Uint8Array
-): Promise<FrameState | null> {
+): Promise<FrameState | 'compile_failed' | 'letterhead_missing'> {
   let letterhead: FrameState['letterhead'] = null
   if (bodies.letterhead) {
     const file = bodies.letterhead.file
     let bytes: Uint8Array | null = letterheadBytes ?? null
     if (!bytes) {
-      if (schoolId === null || !isSchoolLetterheadPath(file.path, schoolId)) return null
+      if (schoolId === null || !isSchoolLetterheadPath(file.path, schoolId)) {
+        return 'compile_failed'
+      }
       bytes = await readLetterhead(file)
     }
-    if (!bytes) return null
+    if (!bytes) return 'letterhead_missing'
     letterhead = { file, bytes }
   }
   return {
@@ -138,26 +146,29 @@ export async function documentPageAt(
 /**
  * Compiles the sample page (outside any transaction): a PNG for a
  * preview, a PDF for the compile check. A letterhead whose file is gone
- * or not the school's fails as `compile_failed`.
+ * is `letterhead_missing`; one not the school's fails as `compile_failed`.
  */
 export async function compileDocumentSample(
   page: DocumentPage,
   options: {
     format: TypstFormat
     letterheadBytes?: Uint8Array
-    /** A preview of this account (one at a time, after the checks); none: a compile check. */
-    preview?: { account: string }
+    /** Who asks: one compile per account and lane (see `compileTypst`). */
+    account?: string
+    /** A preview (after the checks); else a compile check. */
+    preview?: boolean
   }
-): Promise<TypstResult> {
+): Promise<DocumentResult> {
   const state = await frameStateOf(page.bodies, page.schoolId, options.letterheadBytes)
-  if (!state) return { ok: false, refusal: 'compile_failed' }
+  if (typeof state === 'string') return { ok: false, refusal: state }
   const t = await texts.translatorFor(page.schoolId)
   return compileSamplePage(state, {
     ...page.print,
     schoolName: page.schoolName,
     t,
     format: options.format,
-    ...(options.preview ? { preview: options.preview } : {}),
+    ...(options.account ? { account: options.account } : {}),
+    ...(options.preview ? { preview: true } : {}),
   })
 }
 
@@ -213,9 +224,17 @@ export async function withDocumentChanges(
 /**
  * The compile check of the change flow (D-586): the page with the
  * changes laid over must compile as a PDF. Runs outside any transaction.
- * `compile_busy` says only that the server had no room to try.
+ * `compile_busy` says only that the server (or this account's earlier
+ * check, still running or waiting) left no room to try. `account`: the
+ * proposer or decider; none for the scheduled job.
  */
-export async function documentPageCheck(page: DocumentPage): Promise<'ok' | TypstRefusal> {
-  const result = await compileDocumentSample(page, { format: 'pdf' })
+export async function documentPageCheck(
+  page: DocumentPage,
+  options: { account?: string } = {}
+): Promise<'ok' | DocumentRefusal> {
+  const result = await compileDocumentSample(page, {
+    format: 'pdf',
+    ...(options.account ? { account: options.account } : {}),
+  })
   return result.ok ? 'ok' : result.refusal
 }

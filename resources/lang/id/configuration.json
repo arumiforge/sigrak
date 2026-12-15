@@ -186,7 +186,8 @@
     "unknown_text": "Teks ini tidak dikenal.",
     "unknown_template": "Templat ini tidak dikenal.",
     "compile_failed": "Contoh halaman cetak belum bisa dibuat dengan perubahan ini. Periksa isinya, lalu coba lagi.",
-    "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi."
+    "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi.",
+    "letterhead_missing": "Gambar kop tidak ditemukan. Unggah ulang gambar kop, lalu lanjutkan."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -206,7 +207,8 @@
     "template_default_changed": "Perubahan templat tidak diterapkan karena templat bawaannya sudah berubah.",
     "template_check": "Perubahan templat tidak diterapkan karena isinya tidak lagi sesuai aturan templat.",
     "template_gone": "Perubahan templat tidak diterapkan karena templat ini sudah tidak dipakai.",
-    "template_compile": "Perubahan templat tidak diterapkan karena contoh halaman cetaknya tidak bisa dibuat."
+    "template_compile": "Perubahan templat tidak diterapkan karena contoh halaman cetaknya tidak bisa dibuat.",
+    "letterhead_missing": "Perubahan kop tidak diterapkan karena gambar kopnya tidak ditemukan. Unggah ulang gambar kop, lalu usulkan lagi."
   },
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",

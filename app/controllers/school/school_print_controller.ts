@@ -28,6 +28,7 @@ import {
   SUMMARY_PATH,
   draftOf,
   letterheadPathOf,
+  liveDraftOf,
   memberOf,
   mergeIntoSchoolDraft,
   proposerOf,
@@ -37,6 +38,7 @@ import {
   compileDocumentSample,
   documentPageAt,
   printOptionsOf,
+  type DocumentRefusal,
 } from '#services/documents/frame_state'
 import {
   checkLetterhead,
@@ -47,7 +49,7 @@ import {
   stripImageMetadata,
   type ImageFacts,
 } from '#services/documents/letterhead'
-import { pngDataUrl, type TypstRefusal } from '#services/documents/typst_compiler'
+import { pngDataUrl } from '#services/documents/typst_compiler'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
@@ -91,7 +93,7 @@ function problemsOf(ctx: HttpContext, problems: TemplateProblem[]): Problem[] {
   }))
 }
 
-function compileProblem(ctx: HttpContext, refusal: TypstRefusal): Problem {
+function compileProblem(ctx: HttpContext, refusal: DocumentRefusal): Problem {
   return { path: '', rule: refusal, message: ctx.i18n.t(`configuration.refused.${refusal}`) }
 }
 
@@ -282,7 +284,8 @@ export default class SchoolPrintController {
       {
         format: 'png',
         letterheadBytes: draftLetterhead && bytes ? bytes : undefined,
-        preview: { account: `school_user_${member.userId}` },
+        account: `school_user_${member.userId}`,
+        preview: true,
       }
     )
     if (!result.ok) {
@@ -365,14 +368,15 @@ export default class SchoolPrintController {
 
   /**
    * The image of a letterhead (by its sha256) that a version or a
-   * waiting request of the school names, or the member's own draft (the
-   * Ringkasan shows it before it is sent); 404 otherwise, also for a
-   * closed request. Never cached by the browser or a proxy.
+   * waiting request of the school names, or the member's own draft while
+   * it lasts (the Ringkasan shows it before it is sent); 404 otherwise,
+   * also for a closed request or an expired draft. Never cached by the
+   * browser or a proxy.
    */
   async image(ctx: HttpContext) {
     const member = memberOf(ctx)
     const sha256 = String(ctx.params.sha256)
-    const draft = draftOf(ctx, member)
+    const draft = liveDraftOf(ctx, member)
     const drafted = draft?.inputs.find(
       (input): input is TemplateChangeInput =>
         'subject' in input &&

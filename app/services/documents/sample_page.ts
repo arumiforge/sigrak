@@ -52,8 +52,10 @@ export interface SampleOptions {
   t: MailTranslate
   format: TypstFormat
   now?: Date
-  /** A preview of this account (one at a time, after the checks); none: a compile check. */
-  preview?: { account: string }
+  /** Who asks: one compile per account and lane (see `compileTypst`). */
+  account?: string
+  /** A preview (after the checks); else a compile check. */
+  preview?: boolean
 }
 
 const sources = new Map<string, string>()
@@ -150,6 +152,7 @@ export async function compileSamplePage(
     files,
     data,
     format: options.format,
-    ...(options.preview ? { preview: options.preview } : {}),
+    ...(options.account ? { account: options.account } : {}),
+    ...(options.preview ? { preview: true } : {}),
   })
 }

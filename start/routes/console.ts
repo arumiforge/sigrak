@@ -104,6 +104,8 @@ router
     router
       .post('/pengaturan/ringkasan', [SettingChangesController, 'confirm'])
       .as('setting_changes.confirm')
+      // A confirm may compile the sample page (D-586): within the checks' budget.
+      .use(textChecksThrottle)
     router
       .post('/pengaturan/ringkasan/batal', [SettingChangesController, 'cancel'])
       .as('setting_changes.cancel')

@@ -72,6 +72,12 @@ export default await Env.create(new URL('../', import.meta.url), {
    * bin/healthcheck reads its age. Default /tmp/sigrak-heartbeat.
    */
   HEARTBEAT_FILE: Env.schema.string.optional(),
+  /**
+   * The Typst binary for documents (RS-76, D-586); default `typst` on
+   * the path. Typst reads its own `TYPST_*` font and package variables
+   * from the process environment.
+   */
+  TYPST_BIN: Env.schema.string.optional(),
 
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'redis', 'memory'] as const),

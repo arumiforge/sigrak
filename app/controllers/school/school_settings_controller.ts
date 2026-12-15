@@ -209,7 +209,7 @@ export function putSchoolDraft(
 }
 
 /** The member's draft while it lasts. */
-function liveDraftOf(ctx: HttpContext, member: SchoolMember) {
+export function liveDraftOf(ctx: HttpContext, member: SchoolMember) {
   const current = draftOf(ctx, member)
   return current && Date.now() <= current.expiresAt ? current : null
 }
