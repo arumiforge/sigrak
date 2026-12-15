@@ -36,7 +36,7 @@ function useNipText() {
       : nip
 }
 
-/** "Kepala Sekolah · Siti Aminah · NIP 198703122010012003". */
+/** "Kepala Sekolah · Siti Aminah · NIP 000000000000000001". */
 export function SignerLine({ signer }: { signer: Signer }) {
   const nipText = useNipText()
   return (

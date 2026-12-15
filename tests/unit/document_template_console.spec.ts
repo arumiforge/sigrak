@@ -92,7 +92,7 @@ const principal: Signer = {
   role: 'principal',
   title: 'Kepala Sekolah',
   name: 'Siti Aminah, S.Pd.',
-  nip: '198703122010012003',
+  nip: '000000000000000001',
 }
 const clerk: Signer = { role: 'other', title: 'Bendahara', name: 'Yohanes Bria', nip: null }
 
@@ -247,11 +247,11 @@ test.group('Kop dan tanda tangan | signers', () => {
   test('signers are stored trimmed, NIP without spaces, the first the principal', ({ assert }) => {
     assert.deepEqual(
       print.normaliseSigners([
-        { role: 'other', title: ' Kepala Sekolah ', name: 'Siti ', nip: '1987 0312 2010 0120 03' },
+        { role: 'other', title: ' Kepala Sekolah ', name: 'Siti ', nip: '0000 0000 0000 0000 01' },
         { role: 'principal', title: 'Bendahara', name: 'Yohanes', nip: '  ' },
       ]),
       [
-        { role: 'principal', title: 'Kepala Sekolah', name: 'Siti', nip: '198703122010012003' },
+        { role: 'principal', title: 'Kepala Sekolah', name: 'Siti', nip: '000000000000000001' },
         { role: 'other', title: 'Bendahara', name: 'Yohanes', nip: null },
       ]
     )
