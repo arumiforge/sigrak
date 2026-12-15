@@ -88,7 +88,11 @@ export const settingsDraftValidator = vine.create({
   items: vine
     .array(
       vine.object({
-        key: vine.string().trim().maxLength(120),
+        // A registry key as is, untrimmed: `distinct` compares what is kept.
+        key: vine
+          .string()
+          .maxLength(120)
+          .regex(/^[a-z0-9_.]+$/),
         value: vine.any().optional(),
         clear: vine.boolean().optional(),
         locked: vine.boolean().optional(),

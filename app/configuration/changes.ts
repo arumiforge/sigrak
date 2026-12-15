@@ -256,6 +256,13 @@ export interface ChangeInput {
    * newer one.
    */
   baseVersion?: number
+  /**
+   * The console settings editor (RS-83, D-589): a value set where the
+   * target has no own row fixes it at this level, even when it equals
+   * the inherited one. Without it (the school app, a package import) such
+   * a set changes nothing (`no_change`).
+   */
+  fixHere?: boolean
 }
 
 /** A setting, a feature switch, a role power, a staff scope, a text or a template item. */
@@ -619,15 +626,35 @@ async function isLockedAbove(
   return resolveSetting(entry, await chainRows(client, entry, target)).lockedAt !== null
 }
 
+/**
+ * A staff set under a lock held by a level above the target, at any
+ * level (RS-83): the value would stay inert, so it is refused. The
+ * target's own lock does not count (changing or lifting it is the
+ * point), and a clear stays allowed.
+ */
+async function isLockedAboveTarget(
+  client: QueryClientContract,
+  entry: SettingEntry,
+  input: ChangeInput
+) {
+  if (input.clear || input.target.level === 'global' || !entry.lockable) return false
+  const scopeId = scopeIdOf(input.target)
+  const rows = await chainRows(client, entry, input.target)
+  const above = rows.filter((row) => !(row.level === input.target.level && row.scopeId === scopeId))
+  return resolveSetting(entry, above).lockedAt !== null
+}
+
 async function refuseLockedAbove(
   client: QueryClientContract,
   proposer: Proposer,
   entry: SettingEntry,
   input: ChangeInput
 ) {
-  if (proposer.kind === 'school' && (await isLockedAbove(client, entry, input.target, input))) {
-    throw new ChangeRefusedException('locked_above', entry.key)
-  }
+  const locked =
+    proposer.kind === 'school'
+      ? await isLockedAbove(client, entry, input.target, input)
+      : await isLockedAboveTarget(client, entry, input)
+  if (locked) throw new ChangeRefusedException('locked_above', entry.key)
 }
 
 /** Type, level, lock and right of one item for this proposer (on propose and on approve). */
@@ -659,18 +686,38 @@ export async function changeRefusal(
   proposer: Proposer,
   entry: SettingEntry,
   target: Target,
-  item: { value?: unknown; clear?: boolean; locked?: boolean }
+  item: { value?: unknown; clear?: boolean; locked?: boolean },
+  scopes?: ScopeMemo
 ): Promise<Refusal | null> {
   return (
-    structuralRefusal(entry, target.level, item) ?? (await rightRefusal(proposer, entry, target))
+    structuralRefusal(entry, target.level, item) ??
+    (await rightRefusal(proposer, entry, target, scopes))
   )
+}
+
+/**
+ * Scope answers already looked up, by power, for one proposer and one
+ * target: a page that asks for many entries at the same target (the
+ * settings editor) reads each power's scope once instead of per entry.
+ */
+export type ScopeMemo = Map<string, Promise<boolean>>
+
+function memoised(scopes: ScopeMemo | undefined, key: string, look: () => Promise<boolean>) {
+  if (!scopes) return look()
+  let answer = scopes.get(key)
+  if (!answer) {
+    answer = look()
+    scopes.set(key, answer)
+  }
+  return answer
 }
 
 /** The body of `checkRight`: the refusal, or null when the proposer may change it. */
 async function rightRefusal(
   proposer: Proposer,
   entry: SettingEntry,
-  target: Target
+  target: Target,
+  scopes?: ScopeMemo
 ): Promise<Refusal | null> {
   if (proposer.kind === 'staff') {
     const staff = proposer.staff
@@ -682,11 +729,21 @@ async function rightRefusal(
       if (SWITCH_LIKE_SETTINGS.has(entry.key) && !schoolScopeOf(staff, power).all) {
         return 'out_of_scope'
       }
-      if (target.level === 'school' && !(await withinScope(staff, power, target.schoolId))) {
+      if (
+        target.level === 'school' &&
+        !(await memoised(scopes, `school:${power}:${target.schoolId}`, () =>
+          withinScope(staff, power, target.schoolId)
+        ))
+      ) {
         return 'out_of_scope'
       }
       // One region rule for settings and switches (D-578).
-      if ('regionId' in target && !(await regionWithinScope(staff, power, target.regionId))) {
+      if (
+        'regionId' in target &&
+        !(await memoised(scopes, `region:${power}:${target.regionId}`, () =>
+          regionWithinScope(staff, power, target.regionId)
+        ))
+      ) {
         return 'out_of_scope'
       }
     }
@@ -1094,14 +1151,17 @@ async function summaryItem(
   )
   const envRaw = readEnvOf(entry)
   const mine = rows.find(own)
-  // A value set where none is stored fixes it at this level, even when it
-  // equals the inherited one (RS-83, D-589); at global, with no parent to
-  // inherit from, setting the default unlocked changes nothing.
+  // From the settings editor (`fixHere`), a value set where none is stored
+  // fixes it at this level, even when it equals the inherited one (RS-83,
+  // D-589); at global, with no parent to inherit from, setting the default
+  // unlocked still changes nothing. Elsewhere only the result counts.
   const unchanged = input.clear
     ? !mine
     : mine
       ? sameValue(mine.value, input.value) && mine.locked === Boolean(input.locked)
-      : input.target.level === 'global' && !input.locked && sameValue(before.value, input.value)
+      : input.fixHere && input.target.level !== 'global'
+        ? false
+        : !input.locked && sameValue(before.value, input.value)
   const secret = hasSecret(entry.type)
   return {
     key: entry.key,

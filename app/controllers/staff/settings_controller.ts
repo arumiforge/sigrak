@@ -87,7 +87,9 @@ export default class SettingsController {
               field.reason === 'unsupported_type' ||
               field.reason === 'env'
             ? 'console_context.editor.not_here'
-            : null
+            : field.reason === 'already_open'
+              ? 'configuration.refused.already_open'
+              : null
       if (refusal) {
         ctx.session.flash('error', ctx.i18n.t(refusal))
         return ctx.response.redirect().toPath(back)
@@ -97,7 +99,9 @@ export default class SettingsController {
         key: item.key,
         target: editor.target,
         ...(item.clear ? { clear: true } : { value: coerce(type, item.value) }),
-        ...(item.clear ? {} : { locked: item.locked === true }),
+        // A set here fixes the value at this level even when it equals the
+        // inherited one (RS-83, D-589); only this editor asks for that.
+        ...(item.clear ? {} : { locked: item.locked === true, fixHere: true }),
       })
     }
     return draftChange(ctx, staff, inputs, back)

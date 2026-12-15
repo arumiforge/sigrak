@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import type { Assert } from '@japa/assert'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
@@ -147,6 +148,12 @@ async function flashError(client: ApiClient, session: Session, path: string) {
   return page.body().flash?.error as string | undefined
 }
 
+/** The validation errors shown on the editor after a refused post. */
+async function validationErrors(client: ApiClient, session: Session) {
+  const page = await inertiaPage(client, session, '/pengaturan')
+  return ((page.inertiaProps as any).errors ?? {}) as Record<string, unknown>
+}
+
 async function draftItems(client: ApiClient, session: Session) {
   const page = await inertiaPage(client, session, '/pengaturan/ringkasan')
   return (page.inertiaProps as any).items as {
@@ -161,6 +168,40 @@ async function draftItems(client: ApiClient, session: Session) {
 async function noDraft(client: ApiClient, session: Session) {
   const response = await visit(client, 'admin', '/pengaturan/ringkasan', cookieOf(session))
   return response.status() === 302
+}
+
+/**
+ * For each field the page offers or refuses by right, propose answers the
+ * same: an editable field is not refused by right, a refused one with the
+ * same reason.
+ */
+async function assertDryRun(
+  assert: Assert,
+  client: ApiClient,
+  session: Session,
+  staff: StaffUser,
+  contexts: (readonly [string, ChangeInput['target']])[]
+) {
+  const rights = ['owner_only', 'no_power', 'out_of_scope']
+  for (const [konteks, target] of contexts) {
+    const props = await editorProps(client, session, `/pengaturan?konteks=${konteks}`)
+    for (const field of props.fields) {
+      if (field.reason !== null && !rights.includes(field.reason)) continue
+      const input: ChangeInput = { key: field.key, target, value: field.value, fixHere: true }
+      let refused: string | null = null
+      try {
+        await summarize({ kind: 'staff', staff }, [input])
+      } catch (error) {
+        if (!(error instanceof ChangeRefusedException)) throw error
+        refused = error.reason
+      }
+      if (field.reason === null) {
+        assert.isFalse(rights.includes(refused ?? ''), `${konteks} ${field.key}`)
+      } else {
+        assert.equal(refused, field.reason, `${konteks} ${field.key}`)
+      }
+    }
+  }
 }
 
 test.group('Settings editor | fields and states (RS-83)', (group) => {
@@ -297,8 +338,27 @@ test.group('Settings editor | fields and states (RS-83)', (group) => {
     assert.isFalse(locked.lockable)
 
     // A Pemilik-only entry is not the admin's.
-    const adminProps = await editorProps(client, await signIn(client, 'admin', admin.email))
+    const adminSession = await signIn(client, 'admin', admin.email)
+    const adminProps = await editorProps(client, adminSession)
     assert.include(fieldOf(adminProps, OWNER_ONLY.key), { reason: 'owner_only', editable: false })
+    // An open change on the same target: a second one would be refused, so
+    // it is read-only for staff; Pemilik's own change supersedes it (above).
+    assert.include(fieldOf(adminProps, GLOBAL_ONLY.key), {
+      reason: 'already_open',
+      editable: false,
+    })
+    const again = await postDraft(
+      client,
+      adminSession,
+      [{ key: GLOBAL_ONLY.key, value: 6 }],
+      'global'
+    )
+    assert.equal(again.response.header('location'), '/pengaturan?konteks=global')
+    assert.equal(
+      await flashError(client, again.session, '/pengaturan'),
+      'Sudah ada usulan lain untuk pengaturan ini yang masih menunggu.'
+    )
+    assert.isTrue(await noDraft(client, again.session))
 
     // Env wins over the panel.
     process.env[ENV_NAME] = '9'
@@ -318,33 +378,24 @@ test.group('Settings editor | fields and states (RS-83)', (group) => {
     const admin = await createStaff(['admin'], { regionIds: [district.id] })
     const session = await signIn(client, 'admin', admin.email)
     await loadStaffAccess(admin)
-    const rights = ['owner_only', 'no_power', 'out_of_scope']
-    for (const [konteks, target] of [
+    await assertDryRun(assert, client, session, admin, [
       [`wilayah-${district.id}`, { level: 'district', regionId: district.id }],
       [`sekolah-${school.id}`, { level: 'school', schoolId: school.id }],
-    ] as const) {
-      const props = await editorProps(client, session, `/pengaturan?konteks=${konteks}`)
-      for (const field of props.fields) {
-        if (field.reason !== null && !rights.includes(field.reason)) continue
-        const input: ChangeInput = {
-          key: field.key,
-          target: target as ChangeInput['target'],
-          value: field.value,
-        }
-        let refused: string | null = null
-        try {
-          await summarize({ kind: 'staff', staff: admin as StaffUser }, [input])
-        } catch (error) {
-          if (!(error instanceof ChangeRefusedException)) throw error
-          refused = error.reason
-        }
-        if (field.reason === null) {
-          assert.isFalse(rights.includes(refused ?? ''), `${konteks} ${field.key}`)
-        } else {
-          assert.equal(refused, field.reason, `${konteks} ${field.key}`)
-        }
-      }
-    }
+    ])
+  })
+
+  test('the dry run equals propose for staff scoped to one school', async ({ client, assert }) => {
+    const school = await createSchool('SD Satu Sekolah')
+    const admin = await createStaff(['admin'], { schoolIds: [school.id] })
+    const session = await signIn(client, 'admin', admin.email)
+    await loadStaffAccess(admin)
+    const props = await editorProps(client, session, `/pengaturan?konteks=sekolah-${school.id}`)
+    assert.equal(props.level, 'school')
+    // A school-level entry is the admin's here.
+    assert.include(fieldOf(props, TIME.key), { editable: true, reason: null })
+    await assertDryRun(assert, client, session, admin, [
+      [`sekolah-${school.id}`, { level: 'school', schoolId: school.id }],
+    ])
   })
 })
 
@@ -463,7 +514,57 @@ test.group('Settings editor | the draft (RS-83)', (group) => {
       `sekolah-${school.id}`
     )
     assert.equal(under.response.header('location'), `/pengaturan?konteks=sekolah-${school.id}`)
+    assert.equal(
+      await flashError(client, under.session, '/pengaturan'),
+      'Pengaturan ini dikunci di tingkat atas, jadi tidak bisa diubah di sini.'
+    )
     assert.isTrue(await noDraft(client, under.session))
+
+    // Clearing the school's own inert value under that lock stays allowed.
+    await setLayerSetting(TIME.key, { level: 'school', school_id: school.id }, '06:30')
+    const cleared = await postDraft(
+      client,
+      under.session,
+      [{ key: TIME.key, clear: true }],
+      `sekolah-${school.id}`
+    )
+    assert.equal(cleared.response.header('location'), '/pengaturan/ringkasan')
+    const [clearItem] = await draftItems(client, cleared.session)
+    assert.include(clearItem, { key: TIME.key, clears: true })
+    assert.deepEqual(clearItem.target, { level: 'school', schoolId: school.id })
+  })
+
+  test('the change flow refuses a staff set under a lock above, not a clear', async ({
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    await setGlobalSetting(TIME.key, '08:00')
+    await db
+      .connection('owner')
+      .from('setting_values')
+      .where({ key: TIME.key, level: 'global' })
+      .update({ locked: true })
+    await setLayerSetting(TIME.key, { level: 'regency', region_id: regency.id }, '09:00')
+    const admin = await createStaff(['admin'])
+    const target = { level: 'regency', regionId: regency.id } as const
+    const reason = async (input: Omit<ChangeInput, 'key' | 'target'>) => {
+      try {
+        await summarize({ kind: 'staff', staff: admin }, [{ key: TIME.key, target, ...input }])
+        return null
+      } catch (error) {
+        if (!(error instanceof ChangeRefusedException)) throw error
+        return error.reason
+      }
+    }
+    assert.equal(await reason({ value: '10:00' }), 'locked_above')
+    assert.equal(await reason({ value: '10:00', locked: true }), 'locked_above')
+    assert.isNull(await reason({ clear: true }))
+    // The global lock itself is changed at global.
+    assert.isNull(
+      await summarize({ kind: 'staff', staff: admin }, [
+        { key: TIME.key, target: { level: 'global' }, value: '08:00', locked: false },
+      ]).then(() => null)
+    )
   })
 
   test('more than 50 items or a bad shape is a validation error', async ({ client, assert }) => {
@@ -475,8 +576,10 @@ test.group('Settings editor | the draft (RS-83)', (group) => {
     }))
     const tooMany = await postDraft(client, session, many, 'global')
     assert.notEqual(tooMany.response.header('location'), '/pengaturan/ringkasan')
+    assert.property(await validationErrors(client, tooMany.session), 'items')
     const none = await postForm(client, tooMany.session, '/pengaturan', { konteks: 'global' }, '/')
     assert.notEqual(none.response.header('location'), '/pengaturan/ringkasan')
+    assert.property(await validationErrors(client, none.session), 'items')
     const twice = await postDraft(
       client,
       none.session,
@@ -487,7 +590,20 @@ test.group('Settings editor | the draft (RS-83)', (group) => {
       'global'
     )
     assert.notEqual(twice.response.header('location'), '/pengaturan/ringkasan')
-    assert.isTrue(await noDraft(client, twice.session))
+    assert.isNotEmpty(await validationErrors(client, twice.session))
+    // A key with spaces around it is no registry key: never a second copy of one.
+    const padded = await postDraft(
+      client,
+      twice.session,
+      [
+        { key: TIME.key, value: '10:00' },
+        { key: ` ${TIME.key} `, value: '11:00' },
+      ],
+      'global'
+    )
+    assert.notEqual(padded.response.header('location'), '/pengaturan/ringkasan')
+    assert.property(await validationErrors(client, padded.session), 'items.1.key')
+    assert.isTrue(await noDraft(client, padded.session))
   })
 
   test('the old per-field routes are gone', async ({ client, assert }) => {

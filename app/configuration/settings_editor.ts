@@ -1,7 +1,13 @@
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type StaffUser from '#models/staff_user'
 import env from '#start/env'
-import { changeRefusal, OPEN_STATUSES, type Proposer, type Target } from '#configuration/changes'
+import {
+  changeRefusal,
+  OPEN_STATUSES,
+  type Proposer,
+  type ScopeMemo,
+  type Target,
+} from '#configuration/changes'
 import { WALK, type Resolved } from '#configuration/resolve'
 import { settings } from '#configuration/settings'
 import {
@@ -79,6 +85,7 @@ export type FieldReason =
   | 'secret'
   | 'own_page'
   | 'unsupported_type'
+  | 'already_open'
 
 export interface FieldType {
   kind: string
@@ -559,6 +566,8 @@ export async function settingsEditor(
 
   const owner = hasRole(staff, 'owner')
   const proposer: Proposer = { kind: 'staff', staff }
+  // One scope lookup per power for the whole page, not one per entry.
+  const scopes: ScopeMemo = new Map()
   const sendsSettings = owner || staffCan(staff, 'settings.view')
   const defaultName = t('console_context.source.default')
 
@@ -599,11 +608,16 @@ export async function settingsEditor(
     else if (lockedAbove) reason = 'locked_above'
     else if (!sendsSettings) reason = 'no_power'
     else {
-      const refusal = await changeRefusal(proposer, entry, target, { clear: true })
+      const refusal = await changeRefusal(proposer, entry, target, { clear: true }, scopes)
       if (refusal === 'owner_only' || refusal === 'out_of_scope') reason = refusal
       else if (refusal !== null) reason = 'no_power'
     }
     if (reason === null && control === 'readonly') reason = 'unsupported_type'
+    // An open change on the same key and target: propose would refuse a
+    // second one (`already_open`). Pemilik's own change supersedes it
+    // instead (§7.4), so the field stays editable for Pemilik.
+    const pendingRow = read.pending.find((row) => row.subject_key === entry.key)
+    if (reason === null && pendingRow && !owner) reason = 'already_open'
     const editable = reason === null
 
     let lockedBy: SettingField['lockedBy'] = null
@@ -639,7 +653,6 @@ export async function settingsEditor(
       link = { href: history, kind: 'history' }
     }
 
-    const pendingRow = read.pending.find((row) => row.subject_key === entry.key)
     let pending: FieldPending | null = null
     if (pendingRow) {
       const display = pendingRow.clears
