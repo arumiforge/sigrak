@@ -304,7 +304,7 @@ Reason: owner's choice; keeps D-010 (no parent accounts, no public links).
 
 ### D-216 — Ekstrakurikuler and Pramuka early in v1
 Accepted · 2026-11-08 · P4-04 · owner's choice
-Ekstrakurikuler records (activities, pembina, members, attendance, rapor description), with Pramuka offered by default, are built early in v1 rather than held with Buku Induk. The Dapodik import of ekstrakurikuler members stays with P4-01 (D-161).
+Ekstrakurikuler records (activities, pembina, members, attendance, rapor description), with Pramuka offered by default, are built early in v1 rather than held with Buku Induk. The Dapodik import of ekstrakurikuler members stays with P4-01 (D-654).
 Reason: Permendikdasmen 13/2025 makes kepanduan mandatory to offer, and the rapor needs it.
 
 ### D-217 — Principal, operator, and supervisor features
