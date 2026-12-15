@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
 import { Icon } from '~/components/icon'
@@ -54,6 +54,8 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
 function ConsoleShell({ children }: { children: ReactNode }) {
   const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
+  /** The header menu button: the focus returns here from a panel opened in the phone menu. */
+  const menuButton = useRef<HTMLButtonElement>(null)
   const { props, url } = usePage()
   const { viewer, staffAbilities, navigation } = props
   const features = useFeatureFlags()
@@ -105,6 +107,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
           leading={
             <>
               <button
+                ref={menuButton}
                 type="button"
                 aria-label={t('nav.open_menu')}
                 aria-haspopup="dialog"
@@ -152,7 +155,14 @@ function ConsoleShell({ children }: { children: ReactNode }) {
               url={url}
               label={t('nav.console.label')}
               onNavigate={() => setMenuOpen(false)}
-              lead={<AllServicesButton onOpen={() => setMenuOpen(false)} />}
+              lead={
+                <AllServicesButton
+                  onOpen={() => {
+                    setMenuOpen(false)
+                    return menuButton.current
+                  }}
+                />
+              }
               afterTop={
                 <FavoritesGroup items={favorites} url={url} onNavigate={() => setMenuOpen(false)} />
               }

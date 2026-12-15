@@ -301,7 +301,11 @@ function PaletteBody({
             label: t('nav.all_services.title'),
             icon: 'grid' as const,
             keywords: keywordsFor(messages, 'admin', 'all_services'),
-            run: openAllServices,
+            // The palette is gone when the panel closes: focus its header button.
+            run: () =>
+              openAllServices(
+                document.querySelector<HTMLElement>('[data-testid="palette-trigger"]')
+              ),
           },
         ]
       : []),

@@ -171,10 +171,10 @@
     "search_placeholder": "Nama atau kegunaan layanan",
     "empty_note": "Tidak ada layanan yang cocok dengan \"{query}\".",
     "clear": "Hapus pencarian",
-    "pin": "Sematkan ke favorit",
-    "unpin": "Lepas dari favorit",
-    "pin_item": "Sematkan {name} ke favorit",
-    "unpin_item": "Lepas {name} dari favorit",
+    "pin": "Sematkan ke Favorit",
+    "unpin": "Lepas dari Favorit",
+    "pin_item": "Sematkan {name} ke Favorit",
+    "unpin_item": "Lepas {name} dari Favorit",
     "full_note": "Favorit sudah berisi {count} layanan. Lepas satu dulu untuk menyematkan yang lain."
   },
   "favorites": {
@@ -182,7 +182,7 @@
     "menu": "Atur {name}",
     "move_up": "Naikkan",
     "move_down": "Turunkan",
-    "unpin": "Lepas dari favorit",
+    "unpin": "Lepas dari Favorit",
     "save_failed_note": "Favorit belum tersimpan. Periksa sambungan internet, lalu coba lagi."
   },
   "staging": {

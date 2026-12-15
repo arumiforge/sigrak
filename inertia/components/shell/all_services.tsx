@@ -15,7 +15,12 @@ import {
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
 import { Input } from '~/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
-import { setAllServicesOpen, useAllServicesOpen } from '~/lib/all_services_ui'
+import {
+  closeAllServices,
+  setAllServicesOpen,
+  takeAllServicesReturn,
+  useAllServicesOpen,
+} from '~/lib/all_services_ui'
 import { useT } from '~/lib/i18n'
 import { useIsDesktop } from '~/lib/media'
 import { spring } from '~/lib/motion'
@@ -42,7 +47,13 @@ export function AllServicesPanel({ items }: { items: NavItem[] }) {
   const open = useAllServicesOpen()
   const desktop = useIsDesktop()
   const searchRef = useRef<HTMLInputElement>(null)
-  const close = () => setAllServicesOpen(false)
+  // A link leads to another page: its content gets the focus.
+  const close = () => closeAllServices(document.getElementById('isi'))
+  // Opened from code, so Radix and Vaul have no trigger to return to.
+  const returnFocus = (event: Event) => {
+    event.preventDefault()
+    takeAllServicesReturn()?.focus()
+  }
   const title = t('nav.all_services.title')
   const description = t('nav.all_services.description')
 
@@ -55,6 +66,7 @@ export function AllServicesPanel({ items }: { items: NavItem[] }) {
             event.preventDefault()
             searchRef.current?.focus()
           }}
+          onCloseAutoFocus={returnFocus}
           className="h-[calc(100dvh-1rem)] data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-1rem)]"
         >
           <DrawerTitle>{title}</DrawerTitle>
@@ -74,6 +86,7 @@ export function AllServicesPanel({ items }: { items: NavItem[] }) {
           event.preventDefault()
           searchRef.current?.focus()
         }}
+        onCloseAutoFocus={returnFocus}
         className="top-[6dvh] max-h-[88dvh] max-w-5xl translate-y-0 gap-5 shadow-2xl"
       >
         <DialogHeader>
@@ -154,13 +167,14 @@ function ServicesBody({
           />
         </div>
       </div>
-      {(failed || full) && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {failed
-            ? t('nav.favorites.save_failed_note')
-            : t('nav.all_services.full_note', { count: MAX_FAVORITES })}
-        </p>
-      )}
+      {/* Always in the page, only the text changes, so screen readers announce it. */}
+      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+        {failed
+          ? t('nav.favorites.save_failed_note')
+          : full
+            ? t('nav.all_services.full_note', { count: MAX_FAVORITES })
+            : ''}
+      </p>
 
       <div
         className={cn('-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-1', desktop && '-mr-3 pr-3')}

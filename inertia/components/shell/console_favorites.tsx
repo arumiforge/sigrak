@@ -27,6 +27,8 @@ type FavoritesState = {
   move: (key: string, step: -1 | 1) => void
 }
 
+type Lists = { base: string; keys: string[]; saved: string[] }
+
 const FavoritesContext = createContext<FavoritesState | null>(null)
 
 export const FAVORITES_URL = '/akun/favorit-konsol'
@@ -56,25 +58,44 @@ export function ConsoleFavoritesProvider({ children }: { children: ReactNode }) 
   /**
    * The list on screen and the last list the server took, while they
    * belong to the saved list `base`; a new page with another saved list
-   * replaces both.
+   * replaces both. `live` holds the newest state for the handlers (two
+   * quick actions in one render must not lose one); `local` draws it.
    */
-  const [local, setLocal] = useState<{ base: string; keys: string[]; saved: string[] } | null>(null)
+  const live = useRef<Lists | null>(null)
+  const [local, setLocal] = useState<Lists | null>(null)
   const [failed, setFailed] = useState(false)
   const queue = useRef<Promise<void>>(Promise.resolve())
+  /** Number of the latest change; a save only rolls back while it is the latest. */
+  const sequence = useRef(0)
   const keys = local && local.base === base ? local.keys : stored
 
   const commit = useCallback(
-    (next: string[]) => {
-      const current = (prev: typeof local) =>
-        prev && prev.base === base ? prev : { base, keys: stored, saved: stored }
-      setLocal((prev) => ({ ...current(prev), keys: next }))
+    (change: (keys: string[]) => string[]) => {
+      const current = (): Lists =>
+        live.current && live.current.base === base
+          ? live.current
+          : { base, keys: stored, saved: stored }
+      const write = (state: Lists) => {
+        live.current = state
+        setLocal(state)
+      }
+      const id = ++sequence.current
+      const latest = () => id === sequence.current
+      const next = change(current().keys)
+      write({ ...current(), keys: next })
       setFailed(false)
       queue.current = queue.current.then(async () => {
         try {
           await saveFavorites(next)
-          setLocal((prev) => ({ ...current(prev), saved: next }))
+          // The server now holds `next`; the newest change shows it.
+          write(
+            latest() ? { ...current(), keys: next, saved: next } : { ...current(), saved: next }
+          )
+          if (latest()) setFailed(false)
         } catch {
-          setLocal((prev) => ({ ...current(prev), keys: current(prev).saved }))
+          // A newer change is still queued: its save decides what stays.
+          if (!latest()) return
+          write({ ...current(), keys: current().saved })
           setFailed(true)
         }
       })
@@ -84,10 +105,10 @@ export function ConsoleFavoritesProvider({ children }: { children: ReactNode }) 
     [base]
   )
 
-  const toggle = useCallback((key: string) => commit(toggleFavorite(keys, key)), [commit, keys])
+  const toggle = useCallback((key: string) => commit((list) => toggleFavorite(list, key)), [commit])
   const move = useCallback(
-    (key: string, step: -1 | 1) => commit(moveFavorite(keys, key, step)),
-    [commit, keys]
+    (key: string, step: -1 | 1) => commit((list) => moveFavorite(list, key, step)),
+    [commit]
   )
 
   const value = useMemo(() => ({ keys, failed, toggle, move }), [keys, failed, toggle, move])

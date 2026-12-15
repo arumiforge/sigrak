@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Link } from '@inertiajs/react'
+import { toast } from 'sonner'
 import { motion } from 'motion/react'
 import { Icon } from '~/components/icon'
 import {
@@ -9,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown_menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
-import { openAllServices } from '~/lib/all_services_ui'
+import { openAllServices, useAllServicesOpen } from '~/lib/all_services_ui'
 import { useT } from '~/lib/i18n'
 import { spring } from '~/lib/motion'
 import { isActive, type NavItem } from '~/lib/navigation'
@@ -23,6 +25,9 @@ import { useConsoleFavorites } from './console_favorites'
  * `sidebar-*` tokens.
  */
 
+/** One toast per failure, never a stack of the same message. */
+const FAILED_TOAST = 'console-favorites-failed'
+
 const rowClass =
   'relative flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold outline-none transition-colors duration-(--duration-fast) ease-standard focus-visible:ring-2 focus-visible:ring-sidebar-ring'
 
@@ -32,8 +37,11 @@ export function AllServicesButton({
   onOpen,
 }: {
   collapsed?: boolean
-  /** Runs before the panel opens (the phone menu closes itself first). */
-  onOpen?: () => void
+  /**
+   * Runs before the panel opens (the phone menu closes itself first) and
+   * may name the control that gets the focus back when it closes.
+   */
+  onOpen?: () => HTMLElement | null | void
 }) {
   const t = useT()
   const label = t('nav.all_services.open')
@@ -43,9 +51,9 @@ export function AllServicesButton({
       aria-haspopup="dialog"
       aria-label={collapsed ? label : undefined}
       data-testid="all-services-trigger"
-      onClick={() => {
-        onOpen?.()
-        openAllServices()
+      onClick={(event) => {
+        const returnTo = onOpen?.()
+        openAllServices(returnTo ?? event.currentTarget)
       }}
       className={cn(
         rowClass,
@@ -68,7 +76,7 @@ export function AllServicesButton({
 
 /**
  * The Favorit group: the pinned services in the person's order, each
- * with a menu "Naikkan", "Turunkan", "Lepas dari favorit" (the keyboard
+ * with a menu "Naikkan", "Turunkan", "Lepas dari Favorit" (the keyboard
  * and touch path for the order). Empty, it says where pinning happens;
  * in the rail it shows only the icons, and nothing while empty. A
  * failed save is said here, under the heading.
@@ -87,6 +95,18 @@ export function FavoritesGroup({
 }) {
   const t = useT()
   const { failed, move, toggle } = useConsoleFavorites()
+  const panelOpen = useAllServicesOpen()
+  /**
+   * The rail has no room for the note: a failed save shows as a toast
+   * there, unless "Semua layanan" is open and says it itself.
+   */
+  const toastFailure = collapsed && !panelOpen
+  useEffect(() => {
+    if (failed && toastFailure)
+      toast.error(t('nav.favorites.save_failed_note'), { id: FAILED_TOAST })
+    // `t` reads the page's messages only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failed, toastFailure])
   if (collapsed && items.length === 0) return null
   const heading = t('nav.sections.console_favorites')
 
@@ -100,9 +120,10 @@ export function FavoritesGroup({
           {heading}
         </p>
       )}
-      {failed && !collapsed && (
-        <p role="status" className="px-3 pb-1.5 text-xs text-sidebar-foreground">
-          {t('nav.favorites.save_failed_note')}
+      {/* Always in the page, only the text changes, so screen readers announce it. */}
+      {!collapsed && (
+        <p role="status" className="px-3 pb-1.5 text-xs text-sidebar-foreground empty:hidden">
+          {failed ? t('nav.favorites.save_failed_note') : ''}
         </p>
       )}
       {items.length === 0 ? (

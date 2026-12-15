@@ -1,7 +1,8 @@
 /* eslint-disable react/no-unknown-property -- `head-key` is Inertia's de-duplication key for <Head> children. */
-import { Head } from '@inertiajs/react'
+import { Head, usePage } from '@inertiajs/react'
 import { useSite } from '~/components/marketing/site'
 import { pageTitle } from '~/lib/page_title'
+import { consolePropsOf } from '~/lib/console_props'
 import { useT } from '~/lib/i18n'
 
 /**
@@ -36,7 +37,8 @@ export function PublicHead({
   const site = useSite()
   const t = useT()
   const url = `${site.origin}${path}`
-  const fullTitle = pageTitle(title)
+  const { environment } = consolePropsOf(usePage().props)
+  const fullTitle = pageTitle(title, environment)
   const src = image ?? site.shareImage
   const imageUrl = /^https?:\/\//.test(src) ? src : `${site.origin}${src}`
 

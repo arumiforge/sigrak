@@ -69,9 +69,7 @@ const consoleNav = (abilities?: { includes: (ability: string) => boolean }) =>
     defaultOf(registry.get('nav.console.sections')) as Record<string, string[]>
   )
 const titles = (await import(titlePath)) as {
-  pageTitle: (title: string) => string
-  setTitlePrefix: (value: string) => void
-  STAGING_TITLE_PREFIX: string
+  pageTitle: (title: string, environment?: string) => string
 }
 const { pageTitle } = titles
 
@@ -200,15 +198,11 @@ test.group('Palette: Terakhir dibuka', () => {
   })
 
   test('the staging mark is not part of the page title (D-567)', ({ assert }) => {
-    titles.setTitlePrefix(titles.STAGING_TITLE_PREFIX)
-    try {
-      assert.equal(pageTitle('Kelas 4A'), '[Staging] Kelas 4A · SIGRAK')
-      assert.equal(pageTitle(''), '[Staging] SIGRAK')
-      assert.equal(logic.titleFromDocument(pageTitle('Kelas 4A')), 'Kelas 4A')
-      assert.equal(logic.titleFromDocument(pageTitle('')), '')
-    } finally {
-      titles.setTitlePrefix('')
-    }
+    assert.equal(pageTitle('Kelas 4A', 'staging'), '[Staging] Kelas 4A · SIGRAK')
+    assert.equal(pageTitle('', 'staging'), '[Staging] SIGRAK')
+    assert.equal(pageTitle('Kelas 4A', 'production'), 'Kelas 4A · SIGRAK')
+    assert.equal(logic.titleFromDocument(pageTitle('Kelas 4A', 'staging')), 'Kelas 4A')
+    assert.equal(logic.titleFromDocument(pageTitle('', 'staging')), '')
   })
 
   test('a menu page is a page, a page below it a record with the menu icon', ({ assert }) => {
