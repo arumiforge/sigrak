@@ -608,6 +608,72 @@ test.group('Configuration | Teks dan istilah preview', (group) => {
     assert.equal((revoked.inertiaProps as any).messages[SITE_KEY], defaultTextOf(SITE_KEY))
   })
 
+  test('a site preview link is logged without its text; the page marks itself textPreviewSite', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const draft = 'Harga satu tahun ajaran'
+    const { response, session: next } = await postJson(client, session, `${LIST}/pratinjau`, {
+      key: SITE_KEY,
+      value: draft,
+    })
+    assert.equal(response.status(), 200)
+    const url = new URL(response.body().previewUrl)
+
+    const logged = await db
+      .connection('owner')
+      .from('staff_activity_logs')
+      .where('action', 'text.preview_link')
+    assert.lengthOf(logged, 1)
+    assert.equal(Number(logged[0].staff_user_id), owner.id)
+    assert.equal(logged[0].subject_type, 'setting')
+    assert.equal(logged[0].subject_id, SITE_KEY)
+    assert.deepEqual(logged[0].changes, {
+      keys: [SITE_KEY],
+      path: '/harga',
+      expires_in_minutes: 15,
+    })
+    assert.notInclude(JSON.stringify(logged[0].changes), draft)
+    assert.notInclude(JSON.stringify(logged[0].changes), url.searchParams.get(PREVIEW_QUERY)!)
+
+    // A console preview and a refused site draft make no link, so nothing is logged.
+    const consoleDraft = await postJson(client, next, `${LIST}/pratinjau`, {
+      key: CONSOLE_KEY,
+      value: 'Perlu dicek',
+    })
+    assert.equal(consoleDraft.response.status(), 200)
+    const refused = await postJson(client, consoleDraft.session, `${LIST}/pratinjau`, {
+      key: SITE_KEY,
+      value: 'Harga siswa',
+    })
+    assert.equal(refused.response.status(), 422)
+    assert.lengthOf(
+      await db.connection('owner').from('staff_activity_logs').where('action', 'text.preview_link'),
+      1
+    )
+
+    // The prop: true only on the public page with a valid link.
+    const shown = await publicPage(client, url.toString())
+    assert.isTrue((shown.inertiaProps as any).textPreviewSite)
+    const plain = await publicPage(client, '/harga')
+    assert.isFalse((plain.inertiaProps as any).textPreviewSite)
+    const token = url.searchParams.get(PREVIEW_QUERY)!
+    const elsewhere = await publicPage(client, `/?${PREVIEW_QUERY}=${encodeURIComponent(token)}`)
+    assert.isFalse((elsewhere.inertiaProps as any).textPreviewSite)
+    const tampered = `${token.slice(0, -4)}${token.slice(-4) === 'AAAA' ? 'BBBB' : 'AAAA'}`
+    const changed = await publicPage(
+      client,
+      `/harga?${PREVIEW_QUERY}=${encodeURIComponent(tampered)}`
+    )
+    assert.isFalse((changed.inertiaProps as any).textPreviewSite)
+    // The console with a running console preview is no site preview.
+    const consolePage = await inertiaPage(client, refused.session, LIST)
+    assert.isFalse((consolePage.inertiaProps as any).textPreviewSite)
+    assert.isNotNull((consolePage.inertiaProps as any).textPreview)
+  })
+
   test('a site token expires after 15 minutes and names one staff member, key and page', async ({
     assert,
   }) => {

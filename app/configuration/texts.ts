@@ -187,7 +187,7 @@ export function textStructuralRefusal(input: {
 }): TextRefusal | null {
   if (!isTextKeyShape(input.key) || isServerOnlyKey(input.key)) return 'unknown_text'
   const target = input.target as { level?: unknown; schoolId?: unknown } | null
-  // A key gone from the lang files only takes a Nasional clear of the override left behind.
+  // A key gone from the lang files only takes a Global clear of the override left behind.
   if (defaultTextOf(input.key) === null && !(input.clear && target?.level === 'global')) {
     return 'unknown_text'
   }

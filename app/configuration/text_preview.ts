@@ -2,6 +2,7 @@ import encryption from '@adonisjs/core/services/encryption'
 import type { HttpContext } from '@adonisjs/core/http'
 import { areaForHost, isPublicHost } from '#config/hosts'
 import StaffUser from '#models/staff_user'
+import { logStaffActivity } from '#accounts/activity_log'
 import { hasRole, loadStaffAccess, schoolScopeOf, staffCan } from '#staff/access'
 import { normaliseText, textCopyProblems } from './texts.js'
 import { areaOfKey, consolePathFor, isEditableKey, sitePathFor, siteUrl } from './text_console.js'
@@ -149,6 +150,23 @@ export function sitePreviewUrl(staffId: number, key: string, text: string) {
     TOKEN_PURPOSE
   )
   return siteUrl(path, { [PREVIEW_QUERY]: token })
+}
+
+/**
+ * Makes a site preview link and records it in the staff activity log
+ * (`text.preview_link`, subject the text key): who made it, the key and
+ * the page. Never the draft text, which may hold anything a staff member
+ * typed and is not yet approved.
+ */
+export async function recordedSitePreviewUrl(staff: StaffUser, key: string, text: string) {
+  const path = sitePathFor(key)
+  const url = sitePreviewUrl(staff.id, key, text)
+  await logStaffActivity(staff, 'text.preview_link', 'setting', key, {
+    keys: [key],
+    path,
+    expires_in_minutes: PREVIEW_MINUTES,
+  })
+  return url
 }
 
 /** Where "Lihat di layar asli" opens for a console or shared key. */

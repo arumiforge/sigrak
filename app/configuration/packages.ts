@@ -1136,7 +1136,6 @@ const REFUSAL_REASONS: Partial<Record<Refusal, SkipReason>> = {
   unknown_text: 'unknown_key',
   copy_check: 'invalid_value',
   not_term: 'not_portable',
-  default_changed: 'default_changed',
 }
 
 /**

@@ -91,7 +91,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      * until it expires (15 minutes).
      */
     const consolePreview = await consolePreviewOf(ctx)
-    const drafts = consolePreview?.texts ?? (await sitePreviewOf(ctx))
+    const sitePreview = consolePreview ? null : await sitePreviewOf(ctx)
+    const drafts = consolePreview?.texts ?? sitePreview
     const messages = withDrafts(savedMessages, drafts)
 
     return {
@@ -148,6 +149,12 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       features: () => menuFeatures(ctx, areaForHost(request?.hostname())),
       /** The running console text preview (`{ keys, expiresAt }`), for the banner; null otherwise. */
       textPreview: ctx.inertia.always(previewProp(consolePreview)),
+      /**
+       * True when this public page shows a draft through a valid site
+       * preview link (D-583), for the "not yet in effect" marker; false
+       * otherwise (no link, an expired or tampered one, another page).
+       */
+      textPreviewSite: ctx.inertia.always(sitePreview !== null),
       messages,
     }
   }

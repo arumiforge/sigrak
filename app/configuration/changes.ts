@@ -283,8 +283,6 @@ export const REFUSALS = [
   'not_term',
   /** A text that fails a copy rule; `problems` says which (D-581). */
   'copy_check',
-  /** The lang-file text changed since the text item was written (D-583). */
-  'default_changed',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 

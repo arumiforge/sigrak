@@ -31,7 +31,7 @@ import {
   previewProp,
   previewable,
   putConsolePreview,
-  sitePreviewUrl,
+  recordedSitePreviewUrl,
 } from '#configuration/text_preview'
 import { draftChange, refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
 import type { CopyProblem } from '#services/i18n/copy_checks'
@@ -241,7 +241,7 @@ export default class TextsController {
     if (!previewable(key)) return ctx.response.json({ previewUrl: null, textPreview: null })
     if (areaOfKey(key) === 'site') {
       return ctx.response.json({
-        previewUrl: sitePreviewUrl(staff.id, key, draft.text),
+        previewUrl: await recordedSitePreviewUrl(staff, key, draft.text),
         textPreview: null,
       })
     }
