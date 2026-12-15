@@ -1,4 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
+import { texts } from '#configuration/texts'
 import mail from '@adonisjs/mail/services/main'
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -188,14 +189,17 @@ export async function cancelInvitation(invitation: Invitation) {
  */
 export async function mailInvitation(pending: PendingInvitationMail) {
   await mail.sendLater(
-    new InvitationMail({
-      email: pending.invitation.email,
-      schoolName: pending.schoolName,
-      role: pending.invitation.role,
-      inviterName: pending.inviterName,
-      url: areaUrl('app', `/undangan/${pending.token}`),
-      expiresAt: pending.invitation.expiresAt,
-    })
+    new InvitationMail(
+      {
+        email: pending.invitation.email,
+        schoolName: pending.schoolName,
+        role: pending.invitation.role,
+        inviterName: pending.inviterName,
+        url: areaUrl('app', `/undangan/${pending.token}`),
+        expiresAt: pending.invitation.expiresAt,
+      },
+      await texts.translatorFor(pending.invitation.schoolId)
+    )
   )
 }
 

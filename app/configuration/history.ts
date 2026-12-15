@@ -7,6 +7,7 @@ import {
   regionScopeOf,
   schoolScopeOf,
   staffCan,
+  type SchoolScope,
 } from '#staff/access'
 import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 import {
@@ -222,8 +223,8 @@ export async function consoleHistory(
 ) {
   await loadStaffAccess(staff)
   const subject = filter.subject ?? 'setting'
-  const power = historyPowerOf(staff, subject, filter.key ?? null)
-  if (!hasRole(staff, 'owner') && power === null) {
+  const powers = historyPowersOf(staff, subject, filter.key ?? null)
+  if (!hasRole(staff, 'owner') && powers.length === 0) {
     return { versions: [] as VersionView[], page: 1, hasMore: false }
   }
   const page = Math.max(1, Math.floor(filter.page ?? 1))
@@ -240,9 +241,9 @@ export async function consoleHistory(
       .whereNot('v.level', 'user')
     // A school's own values only within the staff member's school area; a
     // region's only for a region in it or below it (Global for everyone).
-    if (!hasRole(staff, 'owner') && power !== null) {
-      const scope = schoolScopeOf(staff, power)
-      const regions = regionScopeOf(staff, power)
+    if (!hasRole(staff, 'owner') && powers.length > 0) {
+      const scope = widestSchoolScope(powers.map((power) => schoolScopeOf(staff, power)))
+      const regions = widestRegions(powers.map((power) => regionScopeOf(staff, power)))
       query.where((outer) => {
         outer
           .where('v.level', 'global')
@@ -345,29 +346,50 @@ export async function consoleHistory(
 }
 
 /**
- * The power a staff member reads Riwayat versi with, null when none:
+ * The powers a staff member reads Riwayat versi with, empty when none:
  * `features.view` for switches, `access.view` for role powers,
- * `settings.view` for settings, and for a `site.*` key either of
- * `settings.view` and `features.view` (D-578).
+ * `settings.view` for settings, and for a `site.*` key the first held of
+ * `settings.view` and `features.view` (D-578). Texts are read with every
+ * held one of `texts.manage` and `settings.view`, over the wider of
+ * their scopes (RS-75 part c).
  */
-function historyPowerOf(
+function historyPowersOf(
   staff: StaffUser,
   subject: HistorySubject,
   key: string | null
-): StaffAbility | null {
+): StaffAbility[] {
+  if (subject === 'text') {
+    return (['texts.manage', 'settings.view'] as StaffAbility[]).filter((power) =>
+      staffCan(staff, power)
+    )
+  }
   const powers: StaffAbility[] =
-    subject === 'text'
-      ? ['texts.manage', 'settings.view']
-      : subject === 'feature'
-        ? ['features.view']
-        : subject === 'staff_scope'
-          ? ['staff.view']
-          : subject === 'role_power'
-            ? ['access.view']
-            : key?.startsWith('site.')
-              ? ['settings.view', 'features.view']
-              : ['settings.view']
-  return powers.find((power) => staffCan(staff, power)) ?? null
+    subject === 'feature'
+      ? ['features.view']
+      : subject === 'staff_scope'
+        ? ['staff.view']
+        : subject === 'role_power'
+          ? ['access.view']
+          : key?.startsWith('site.')
+            ? ['settings.view', 'features.view']
+            : ['settings.view']
+  const held = powers.find((power) => staffCan(staff, power))
+  return held ? [held] : []
+}
+
+/** The union of school scopes: every school if any holds every school, else all their areas. */
+function widestSchoolScope(scopes: SchoolScope[]): SchoolScope {
+  if (scopes.some((scope) => scope.all)) return { all: true }
+  return {
+    all: false,
+    areas: scopes.flatMap((scope) => (scope.all ? [] : scope.areas)),
+  }
+}
+
+/** The union of region scopes: null (no limit) if any has none, else every region of them. */
+function widestRegions(regions: (number[] | null)[]): number[] | null {
+  if (regions.some((ids) => ids === null)) return null
+  return [...new Set(regions.flatMap((ids) => ids ?? []))]
 }
 
 /**

@@ -22,6 +22,8 @@ import {
   sitePreviewOf,
   withDrafts,
 } from '#configuration/text_preview'
+import { schoolPreviewOf } from '#configuration/school_terms'
+import { withTermDrafts } from '#configuration/texts'
 
 /** The switches that gate a menu entry, shared as the `features` prop (D-577). */
 const MENU_FEATURES = ['features.help_requests', 'features.map_trial'] as const
@@ -85,14 +87,16 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       areaForHost(request?.hostname()) === 'app' ? (ctx.membership?.schoolId ?? null) : null
     )
     /**
-     * Draft texts on preview (D-583): the staff member's own console
-     * drafts on admin. (their session only), or the one draft of a
-     * signed link on its public page, seen by whoever opens that link
-     * until it expires (15 minutes).
+     * Draft texts on preview (D-583, D-584): the staff member's own
+     * console drafts on admin. (their session only), the member's own
+     * draft terms on app. (their session only, at that school), or the
+     * one draft of a signed link on its public page, seen by whoever
+     * opens that link until it expires (15 minutes).
      */
     const consolePreview = await consolePreviewOf(ctx)
-    const sitePreview = consolePreview ? null : await sitePreviewOf(ctx)
-    const drafts = consolePreview?.texts ?? sitePreview
+    const schoolPreview = consolePreview ? null : await schoolPreviewOf(ctx)
+    const sitePreview = consolePreview || schoolPreview ? null : await sitePreviewOf(ctx)
+    const drafts = consolePreview?.texts ?? schoolPreview?.texts ?? sitePreview
     const messages = withDrafts(savedMessages, drafts)
 
     return {
@@ -147,8 +151,11 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       navigation: () => navigationSettingsFor(areaForHost(request?.hostname()) ?? null),
       /** Menu switches by full key (`features.help_requests`, `features.map_trial`), D-577. */
       features: () => menuFeatures(ctx, areaForHost(request?.hostname())),
-      /** The running console text preview (`{ keys, expiresAt }`), for the banner; null otherwise. */
-      textPreview: ctx.inertia.always(previewProp(consolePreview)),
+      /**
+       * The running text preview (`{ keys, expiresAt }`) for the banner:
+       * the console's on admin., the member's draft terms on app.; null otherwise.
+       */
+      textPreview: ctx.inertia.always(previewProp(consolePreview ?? schoolPreview)),
       /**
        * True when this public page shows a draft through a valid site
        * preview link (D-583), for the "not yet in effect" marker; false
@@ -175,7 +182,21 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
     await this.init(ctx)
 
-    const output = await next()
+    /**
+     * The member's draft terms (D-584) also reach the terms the server
+     * puts in page props (`texts.termFor`, such as the homeroom teacher
+     * term), on this request only, and only where a page controller opts
+     * in (`levelTermsOf(…, { preview: true })`); every other `termFor`
+     * call reads approved terms. Read lazily: the session and the
+     * membership are set by later middleware.
+     */
+    const output = await withTermDrafts(
+      async (schoolId) => {
+        const preview = await schoolPreviewOf(ctx)
+        return preview && preview.schoolId === schoolId ? preview.texts : null
+      },
+      () => next()
+    )
     this.dispose(ctx)
     /**
      * A public page opened with a text preview link (D-583) is never

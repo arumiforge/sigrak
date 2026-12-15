@@ -156,7 +156,7 @@ export default class ClassesController {
         // The grades of the school's level for the grade select (D-618).
         grades: gradesOf(deps.school.level),
         teachers: options.map(({ publicId, name }) => ({ publicId, name })),
-        levelTerms: await levelTermsOf(policy, membership.schoolId),
+        levelTerms: await levelTermsOf(policy, membership.schoolId, { preview: true }),
       }
     })
 
@@ -245,7 +245,7 @@ export default class ClassesController {
         artBranchesByGrade: await artBranchesByGrade(deps, year.name),
         // The grades of the school's level for the grade select (D-618).
         grades: gradesOf(deps.school.level),
-        levelTerms: await levelTermsOf(list.policy, membership.schoolId),
+        levelTerms: await levelTermsOf(list.policy, membership.schoolId, { preview: true }),
       }
     })
 

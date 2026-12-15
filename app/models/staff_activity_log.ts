@@ -39,6 +39,8 @@ export const ACTIVITY_SUBJECTS = [
   'setting_change',
   // Setting packages (RS-73 part f, D-575, 1765500000001).
   'package',
+  // Texts and terms (RS-75 part c, 1766000000001).
+  'text',
 ] as const
 
 export type ActivitySubject = (typeof ACTIVITY_SUBJECTS)[number]

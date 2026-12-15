@@ -6,6 +6,7 @@ import { MailResponse } from '@adonisjs/mail'
 import type { MailTransportContract, NodeMailerMessage } from '@adonisjs/mail/types'
 import StaffActivityLog from '#models/staff_activity_log'
 import InvitationMail from '#mails/invitation_mail'
+import { texts } from '#configuration/texts'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
 import { SEND_MAIL_JOB, sendMail, type SendMailJobData } from '#jobs/send_mail'
@@ -220,14 +221,17 @@ test.group('Integrations | settings', (group) => {
     mailSeams.envMailer(undefined)
     await queue('default').obliterate({ force: true })
     await mail.sendLater(
-      new InvitationMail({
-        email: 'guru@uji.test',
-        schoolName: 'SD Integrasi',
-        role: 'teacher',
-        inviterName: 'Pak Operator',
-        url: 'http://app.sigrak.test/undangan/abc',
-        expiresAt: DateTime.now().plus({ days: 7 }),
-      })
+      new InvitationMail(
+        {
+          email: 'guru@uji.test',
+          schoolName: 'SD Integrasi',
+          role: 'teacher',
+          inviterName: 'Pak Operator',
+          url: 'http://app.sigrak.test/undangan/abc',
+          expiresAt: DateTime.now().plus({ days: 7 }),
+        },
+        await texts.translatorFor(null)
+      )
     )
     const [job] = await queue('default').getJobs(['waiting'])
     assert.equal(job.name, SEND_MAIL_JOB)

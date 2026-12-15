@@ -175,7 +175,9 @@ function collectKeyUses(
   function record(node: ts.Node, strict: boolean) {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       if (keyPattern.test(node.text) || (strict && node.text.length > 0)) {
-        uses.push({ key: node.text, prefix: false, at: where(source, node) })
+        // A literal ending in a dot (`'common.terms.'`) names a group of keys: a prefix.
+        const prefix = !strict && node.text.endsWith('.')
+        uses.push({ key: node.text, prefix, at: where(source, node) })
       }
     } else if (ts.isTemplateExpression(node)) {
       const head = node.head.text
@@ -370,6 +372,7 @@ test.group('Translations: code', () => {
       `t('common.actions.save'); i18n.t('auth.failed'); t('typo')`,
       't(`calendar.kinds.${kind}`); t(`${namespace}.title`)',
       `router.get('/x').as('calendar.index')`,
+      `key.startsWith('common.terms.')`,
     ].join('\n')
     const keys = (anyString: boolean) =>
       collectKeyUses(
@@ -386,7 +389,12 @@ test.group('Translations: code', () => {
       'common.actions.save',
       'typo',
     ])
-    assert.includeMembers(keys(true), ['nav.calendar', 'nav.nowhere', 'calendar.index'])
+    assert.includeMembers(keys(true), [
+      'nav.calendar',
+      'nav.nowhere',
+      'calendar.index',
+      'common.terms.…',
+    ])
   })
 
   test('validation messages are never sent to the browser', async ({ assert }) => {

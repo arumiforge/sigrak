@@ -628,7 +628,7 @@ test.group('Configuration | Teks dan istilah preview', (group) => {
       .where('action', 'text.preview_link')
     assert.lengthOf(logged, 1)
     assert.equal(Number(logged[0].staff_user_id), owner.id)
-    assert.equal(logged[0].subject_type, 'setting')
+    assert.equal(logged[0].subject_type, 'text')
     assert.equal(logged[0].subject_id, SITE_KEY)
     assert.deepEqual(logged[0].changes, {
       keys: [SITE_KEY],

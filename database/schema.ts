@@ -1739,7 +1739,7 @@ export class SchoolSchema extends BaseModel {
 }
 
 export class SettingChangeItemSchema extends BaseModel {
-  static $columns = ['baseVersion', 'changeRequestId', 'clears', 'id', 'isOpen', 'level', 'locked', 'newValue', 'newValueEncrypted', 'oldValue', 'regionId', 'schoolId', 'staffUserId', 'subjectKey', 'subjectKind', 'userId'] as const
+  static $columns = ['baseVersion', 'changeRequestId', 'clears', 'defaultHash', 'id', 'isOpen', 'level', 'locked', 'newValue', 'newValueEncrypted', 'oldValue', 'regionId', 'schoolId', 'staffUserId', 'subjectKey', 'subjectKind', 'userId'] as const
   $columns = SettingChangeItemSchema.$columns
   @column()
   declare baseVersion: number
@@ -1747,6 +1747,8 @@ export class SettingChangeItemSchema extends BaseModel {
   declare changeRequestId: number
   @column()
   declare clears: boolean
+  @column()
+  declare defaultHash: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -2200,6 +2202,33 @@ export class TeachingAssignmentSchema extends BaseModel {
   declare teacherId: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class TextOverrideSchema extends BaseModel {
+  static $columns = ['changeRequestId', 'createdAt', 'defaultHash', 'id', 'langKey', 'schoolId', 'updatedAt', 'updatedByStaffId', 'updatedByUserId', 'value', 'version'] as const
+  $columns = TextOverrideSchema.$columns
+  @column()
+  declare changeRequestId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultHash: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare langKey: string
+  @column()
+  declare schoolId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedByStaffId: number | null
+  @column()
+  declare updatedByUserId: number | null
+  @column()
+  declare value: unknown
+  @column()
+  declare version: number
 }
 
 export class TimetableDraftSchema extends BaseModel {

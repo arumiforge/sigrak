@@ -2,7 +2,7 @@
 
 - **Task:** RS-71 part b, plan step 2. Sibling draft: [configuration-model.md](configuration-model.md) (registry,
   levels, resolution, approval and package data). This draft covers what people see and do.
-- **Decisions:** D-557…D-567, with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; level name D-582), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
 - **Skills:** `sigrak-ui`, `sigrak-feedback` (tiers of `docs/fondasi/feedback.md`), `bahasa-indonesia-plain` (EYD V,
   D-471). UI copy below is the proposed Indonesian text; it goes into `resources/lang/id` with English keys.
 - **Status:** draft for the owner (UI/UX) and `qa`. Items marked *proposed default, owner to confirm* fill gaps the
@@ -292,16 +292,30 @@ Extends `pages/console/access_matrix.tsx` (read-only matrix today).
   and field (D-338). Admins see their own detail page read-only.
 - **Phone:** read-only, one accordion per role, with the note "Ubah wewenang lebih mudah di laptop."
 
-## 13. Teks dan istilah (D-563)
+## 13. Teks dan istilah (D-563, D-581, D-583)
 
-- **List:** search by the text people see or by key; filters for area (app., admin., public site), page and
-  "Hanya yang diganti". Each row: current text, default text, source badge.
-- **Editor (side sheet):** default text read-only, new text field, placeholders shown as chips that must stay
-  ("{nama}"); the EYD V and plain-copy check runs on blur and on save and lists each problem under the field (tier 3)
-  with the rule: "Tulis Rp tanpa spasi: Rp75.000." Save is refused until the checks pass.
-- **Preview:** "Lihat di layar asli" opens the page with the new text for this staff member only.
-- **Reset:** "Kembalikan ke teks bawaan" goes through the summary like any change.
-- **Schools:** only terms the registry marks; in "Pengaturan sekolah", group "Istilah".
+`admin.` `/teks-istilah`. Opens with `settings.view` or `texts.manage`; only `texts.manage` proposes a change, and
+anyone else sees the list and the texts read-only (D-583). Texts are set at the national level only; schools set
+their own terms (§16).
+
+- **List:** search by the text people see or by key; filters for area (Aplikasi sekolah, Konsol tim, Situs publik,
+  Dipakai bersama), text group, "Hanya yang diganti" and "Perlu ditinjau". Each row: key, current text, default text,
+  a source badge ("Bawaan" or "Diganti"), "Istilah sekolah" for a term, and the flags "Teks bawaan berubah" or
+  "Tidak dipakai lagi". Validation messages are never listed (server only).
+- **Editor (side sheet):** default text read-only, new text field with a counter to 2,000 characters, placeholders
+  shown as chips that must stay ("{nama}"); the EYD V and plain-copy check runs on blur and on save and lists each
+  problem under the field (tier 3) with the rule: "Tulis Rp tanpa spasi: Rp75.000." Save is refused until the checks
+  pass. "Jadwalkan" sets a start time in WIB. Save opens the Ringkasan perubahan (§8).
+- **Preview:** "Lihat di layar asli" keeps the checked draft for this staff member only, for 15 minutes. Console texts
+  show on every console page they open, under a banner with "Akhiri pratinjau"; public-site texts open one public page
+  through a signed link with the marker "Pratinjau teks, belum berlaku" (sticky while scrolling), not indexed or
+  cached, and each link made is logged; app texts preview only in the editor, with placeholders as chips, since staff
+  hold no school account (D-583, D-584).
+- **Reset:** "Kembalikan ke teks bawaan" goes through the summary like any change; it also clears a "Tidak dipakai
+  lagi" override.
+- **Flags:** "Teks bawaan berubah" (the default changed since the override was saved) and "Tidak dipakai lagi" (the
+  key is gone); a flagged override is not shown to anyone until it is saved again or reset (D-581).
+- **Schools:** only terms the registry marks; in "Pengaturan sekolah", group "Istilah" (§16).
 - **Phone:** search and edit work; preview opens a new tab.
 
 ## 14. Templat (D-564)
@@ -331,6 +345,13 @@ Extends `pages/console/access_matrix.tsx` (read-only matrix today).
 
 - **Tabs:** Pengaturan (the §7 editor for school-level registry entries, including "Istilah" and letterhead), Menunggu
   persetujuan, Aktivitas (school settings log), Riwayat versi.
+- **Istilah (D-584):** one row per term the registry marks, with the text in force and where it comes from (Istilah
+  sekolah, Nasional, Profil Jenjang, Bawaan) and a "Menunggu persetujuan" badge while a request holds it. The editor
+  shows the default (the Profil Jenjang term, else the lang file) and the Nasional term read-only, placeholder chips,
+  the checks on blur and save, a counter to 2,000 characters, "Lihat di layar asli" and "Kembalikan ke bawaan". The
+  operator's change waits for the principal (note "Perubahan ini perlu disetujui kepala sekolah."); the principal's
+  applies after the summary. The preview keeps the draft term in the member's own session for 15 minutes and shows it
+  on every app page that member opens, under a banner with "Akhiri pratinjau"; nobody else sees it.
 - **Operator:** ordinary changes apply after the summary; changes the registry marks as important become an usulan
   for the principal: "Perubahan ini perlu disetujui kepala sekolah."
 - **Principal:** approves or rejects in "Menunggu persetujuan" with a reason on rejection; *proposed default:* no TOTP

@@ -376,7 +376,9 @@
       "beta_invitation": "Undangan akses awal",
       "community_link": "Tautan komunitas",
       "contact_message": "Pesan kontak",
-      "setting_change": "Perubahan pengaturan"
+      "setting_change": "Perubahan pengaturan",
+      "package": "Paket pengaturan",
+      "text": "Teks dan istilah"
     },
     "subject_names": {
       "legal_document": "{title}, versi {version}",

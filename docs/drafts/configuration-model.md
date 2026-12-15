@@ -1,7 +1,7 @@
 # Configuration Model: Registry, Levels, Change Safety
 
 - **Status:** draft (RS-71 part b, step 1); approver: developer (configuration architecture), owner for product points
-- **Decisions:** D-557…D-567, with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; level name D-582), with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
 - **Sibling:** `docs/drafts/admin-panel.md` (screens, navigation, states). This draft owns the rules and the data; the sibling owns how they look.
 - **Proposed defaults** fill gaps the decisions leave open; each is marked *proposed default, owner to confirm* and listed again in §19.
 
@@ -261,13 +261,16 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - Separation of duties stays a check, not a cell: the person who records a payment does not confirm it (D-340); a validator never signs off their own work (D-339).
 - Pemilik-only items (legal floors, security safeguards) are `ownerOnly` entries, not powers, so no matrix edit can hand them out (D-557).
 
-## 14. Teks dan istilah (D-563)
+## 14. Teks dan istilah (D-563, D-581, D-583, D-584)
 
-- `resources/lang/id` stays the default. Overrides sit on top: **school term override → global override → lang file**.
-- Tim SIGRAK (`texts.manage`) may override any key globally. Schools may override only keys marked `term` in the registry (for example `common.terms.homeroom_teacher.*`, activity names); terms are passed as parameters already (`app/services/i18n/level_terms.ts`), so a school term changes every sentence that uses it.
-- **Checks on save:** the EYD V and plain-copy rules of `tests/unit/eyd.spec.ts` and `translations.spec.ts` move into one module (`app/services/i18n/copy_checks.ts`) that both the tests and the save path call; a failing text is refused with the rule's message. The `{placeholders}` must match the default's set exactly (type validity).
-- Preview on the real screen (§8) and "Kembalikan ke bawaan" (reset = usulan that removes the override).
-- When a release changes or removes a key's default, its overrides are flagged "Teks bawaan berubah" or "Tidak dipakai lagi" for review; they are never applied to a removed key (*proposed default, owner to confirm*).
+- `resources/lang/id` stays the default. Overrides sit on top: a term resolves as **school term override → national-level override → Profil Jenjang term → lang file**; any other text as **national-level override → lang file** (D-581). A school's term therefore also replaces the profile's word on every page.
+- Tim SIGRAK with `texts.manage` reaching every school may override any key at the national level, except the server-only `validation` keys; everyone but Pemilik waits for Pemilik, also with `approvals.staff_changes_need_owner` off. Schools may override only keys the registry marks `term` (to start `common.terms.homeroom_teacher.*`; term keys live under `common.terms.`, which row-level security also requires for school rows). The operator's term waits for the principal, the principal's applies after the Ringkasan; Tim SIGRAK may set a school's term within their scope, waiting for Pemilik. Terms are passed as parameters already (`app/services/i18n/level_terms.ts`), so a school term changes every sentence that uses it.
+- **Item:** a change item `text` with the lang key as key, at the national level or a school; the value is the new text and clearing it is the reset ("Kembalikan ke bawaan"). Versions, audit, Riwayat versi, Pulihkan and Jadwalkan work as for settings. The item stores the hash of the default it was written against; if the lang file changed while the request waited, apply closes it as `failed` with a note (D-583).
+- **Checks on save:** one module (`app/services/i18n/copy_checks.ts`) holds the EYD V and plain-copy rules that `tests/unit/eyd.spec.ts` and `translations.spec.ts` run over the lang files; the change flow runs it on propose, approve and apply and refuses a failing text with the rule's message. The `{placeholders}` must match the default's set exactly. Texts are trimmed, with uniform line endings, at most 2,000 characters, and without control, invisible or right-to-left characters. A text that fails at Pemilik's approval closes the request as `failed`; a principal's approval in that case is refused.
+- **Preview on the real screen (§8):** a checked draft is kept for 15 minutes, at most 50 texts, for the person who made it only. Console texts show on every console page that staff member opens, under a banner; public-site texts on one public page through a signed link, not indexed or cached and logged per link; app texts in the console editor only. A school's draft term sits in the member's own session and shows on every app page that member opens (D-583, D-584).
+- **Changed defaults:** an override whose stored hash differs from the current lang-file text is flagged "Teks bawaan berubah", one whose key is gone "Tidak dipakai lagi"; neither is applied until it is saved again, and a "Tidak dipakai lagi" override can still be reset (D-581, D-583).
+- **Packages:** national-level overrides travel in setting packages with their default hash; an imported text whose default differs from the target's is skipped. School terms never travel (D-583).
+- **Server-side text:** mail reads the same merged messages through `texts.translatorFor` and escapes them in the mail template; numbers are formatted as the lang file formats them. A Typst PDF escapes text with the shared helper `typstText` (D-584).
 
 ## 15. Templat (D-564)
 
@@ -284,10 +287,10 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 
 ## 16. Caching and invalidation
 
-- `config_stamps (scope_key, stamp)`: scope keys `global`, `region:<id>`, `school:<id>`, `user:<id>`, `staff:<id>`, and later `features`, `texts`, `templates`, `powers`. A trigger on `setting_values` bumps the old and new scope of every changed row from one sequence (`config_stamp_seq`) in the same transaction, so a stamp never repeats, also after a truncate; the app role cannot write stamps itself. No Redis: the stamps live in the database the read already uses.
+- `config_stamps (scope_key, stamp)`: scope keys `global`, `region:<id>`, `school:<id>`, `user:<id>`, `staff:<id>`, `features`, `powers`, `texts` (national-level text overrides) and `texts:school:<id>` (a school's terms), and later `templates`. A trigger on `setting_values` bumps the old and new scope of every changed row from one sequence (`config_stamp_seq`) in the same transaction, so a stamp never repeats, also after a truncate; the app role cannot write stamps itself. No Redis: the stamps live in the database the read already uses.
 - Read path: an in-process map keyed by `key + scope chain` holds the resolved value and the stamps it was read under. Inside the entry's `cacheTtl` (default 30 s, 0 for the display settings) the value is used as is; after it one small query reads the chain's stamps (before the rows, so a change committed in between only costs a reload), and the rows are read again only when a stamp moved. A change made on this process clears its map at once; other processes see it within `cacheTtl`.
 - Database error: the last value of the map, else env or the code default, with a warning in the log (the current behaviour of `signInLimit`).
-- Texts: the Inertia shared props carry `textsStamp`; the browser refetches the override bundle (global + school terms, cacheable by stamp) only when it changes.
+- Texts (D-581): the server merges the overrides into the Inertia `messages` prop (school terms over national-level overrides over the file), cached per process on the `texts` and `texts:school:<id>` stamps. The prop is sent on every page already, so there is no separate bundle, no second request and no browser cache. App pages get the signed-in member's school terms; other areas national-level overrides only. Other processes see a change within 30 seconds. On a read error outside a request's database transaction the last loaded overrides stay with a warning; inside one (school terms on app pages) the error ends the request.
 - Powers: a staff member's resolved powers are cached per session with the `powers` stamp; a matrix change applies on the next request.
 
 ## 17. Data model (sketch, not a migration)
@@ -303,7 +306,7 @@ RLS (D-398, D-429) on every table with `school_id`: the school connection reads 
 | `config_versions` | `id`, `subject_kind`, `subject_key`, scope columns, `version`, `value` (no secrets), `locked`, `actor_staff_id` \| `actor_user_id`, `approved_by_staff_id`, `change_request_id`, `created_at`; append-only (no UPDATE/DELETE grant) |
 | `config_stamps` | `scope_key`, `stamp` bigint |
 | `role_powers` | `role`, `ability`, `version`; primary key (`role`, `ability`) |
-| `text_overrides` | `id`, `lang_key`, `school_id` (null = global), `value`, `default_hash` (detects a changed default), `version` |
+| `text_overrides` | `id`, `lang_key`, `school_id` (null = national level), `value`, `default_hash` (detects a changed default), `version`, `change_request_id`, `updated_by_*`; as built in `data-model.md` |
 | `template_versions` | `id`, `template_kind`, `template_key`, `part`, `school_id`, `region_id`, `version`, `body` jsonb, `status` (`draft`, `active`, `retired`), `created_by_*`, `change_request_id` |
 | `setting_packages` | `id`, `direction` (`export`, `import`), `format_version`, `source_env`, `checksum`, `items` jsonb, `summary` jsonb, `change_request_id`, `created_by_staff_id`, `created_at` |
 
@@ -337,7 +340,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 10. Secrets not versioned; restore keeps the current secret (§9).
 11. The school log also shows Wilayah/Global changes that reach the school, with staff shown as "Tim SIGRAK" plus role (§11.2).
 12. Lock-out floor: the Pemilik role always holds every power and nobody edits its column; D-340 and D-339 stay code checks (§13.3).
-13. Overrides of changed or removed lang keys are flagged, not applied (§14).
+13. Overrides of changed or removed lang keys are flagged, not applied (§14); accepted in D-581.
 14. Message templates may vary by Wilayah (§15).
 
 ## 20. Follow-up tasks
