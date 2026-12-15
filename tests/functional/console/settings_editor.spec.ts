@@ -339,7 +339,7 @@ test.group('Settings editor | fields and states (RS-83)', (group) => {
           refused = error.reason
         }
         if (field.reason === null) {
-          assert.notInclude(rights, refused, `${konteks} ${field.key}`)
+          assert.isFalse(rights.includes(refused ?? ''), `${konteks} ${field.key}`)
         } else {
           assert.equal(refused, field.reason, `${konteks} ${field.key}`)
         }
@@ -388,12 +388,14 @@ test.group('Settings editor | the draft (RS-83)', (group) => {
       konteks
     )
     assert.equal(same.response.header('location'), '/pengaturan/ringkasan')
-    assert.include((await draftItems(client, same.session))[0], { locked: false, next: 30 })
+    const [kept] = await draftItems(client, same.session)
+    assert.include(kept, { locked: false, next: 30 })
 
     await setLayerSetting(TIME.key, { level: 'regency', region_id: regency.id }, '09:00')
     const cleared = await postDraft(client, same.session, [{ key: TIME.key, clear: true }], konteks)
     assert.equal(cleared.response.header('location'), '/pengaturan/ringkasan')
-    assert.include((await draftItems(client, cleared.session))[0], { clears: true })
+    const [clearItem] = await draftItems(client, cleared.session)
+    assert.include(clearItem, { clears: true })
   })
 
   test('a konteks out of scope or malformed is refused; nothing is drafted', async ({
