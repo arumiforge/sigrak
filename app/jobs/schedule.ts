@@ -2,6 +2,7 @@ import type { QueueName } from '#config/queue'
 import { regionsApplyChanges } from '#jobs/regions_apply_changes'
 import { earlyAccessPrune } from '#jobs/early_access_prune'
 import { contactMessagesPrune } from '#jobs/contact_messages_prune'
+import { letterheadPrune } from '#jobs/letterhead_prune'
 import { applyScheduledSettingChanges } from '#jobs/apply_scheduled_changes'
 import { settings } from '#configuration/settings'
 
@@ -62,6 +63,14 @@ export const scheduledTasks: ScheduledTask[] = [
     dailyAt: 'jobs.schedule.contact_messages_prune',
     queue: 'default',
     jobName: contactMessagesPrune.jobName,
+  },
+  {
+    // Letterhead files nothing names, weekly on Sunday night WIB (RS-76 part b, D-586).
+    id: 'letterhead-prune',
+    pattern: '30 3 * * 0',
+    tz: 'Asia/Jakarta',
+    queue: 'default',
+    jobName: letterheadPrune.jobName,
   },
   {
     // Scheduled setting changes (RS-73 part d, app/configuration/changes.ts).

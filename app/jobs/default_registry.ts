@@ -2,6 +2,7 @@ import type { Job } from 'bullmq'
 import { regionsApplyChanges } from '#jobs/regions_apply_changes'
 import { earlyAccessPrune } from '#jobs/early_access_prune'
 import { contactMessagesPrune } from '#jobs/contact_messages_prune'
+import { letterheadPrune } from '#jobs/letterhead_prune'
 import { applyScheduledSettingChanges } from '#jobs/apply_scheduled_changes'
 import { sendMail } from '#jobs/send_mail'
 import { generateTimetableDraft } from '#timetable/draft_job'
@@ -18,6 +19,7 @@ const handlers: DefaultJobHandler[] = [
   regionsApplyChanges,
   earlyAccessPrune,
   contactMessagesPrune,
+  letterheadPrune,
   applyScheduledSettingChanges,
 ]
 

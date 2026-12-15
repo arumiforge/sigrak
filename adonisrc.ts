@@ -144,6 +144,11 @@ export default defineConfig({
       pattern: 'resources/lang/**/*.{json,yaml,yml}',
       reloadServer: false,
     },
+    /** The Typst sources of the print frame (D-586). */
+    {
+      pattern: 'resources/typst/**/*.typ',
+      reloadServer: false,
+    },
     /**
      * Data files the app reads at run time: the Profil Jenjang on every
      * page that resolves the policy profile, and the files behind the

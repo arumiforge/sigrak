@@ -1,0 +1,177 @@
+import { spawn } from 'node:child_process'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import logger from '@adonisjs/core/services/logger'
+
+/**
+ * Typst for SIGRAK's documents (RS-76 part b, D-586). Each compile gets
+ * a fresh temporary folder under the system temp directory with
+ * `main.typ`, the other sources it imports (`frame.typ`), `data.json`
+ * and the binary files it reads (the letterhead), and runs
+ *
+ *   typst compile --root <folder> --format pdf|png [--ppi 110 --pages 1] main.typ -
+ *
+ * with the process environment, which carries the font settings
+ * (`TYPST_FONT_PATHS`, `TYPST_IGNORE_SYSTEM_FONTS`,
+ * `TYPST_IGNORE_EMBEDDED_FONTS`) and the package paths. Sources never
+ * import a package: one that names `@preview/…` (or any `@namespace/`)
+ * is refused before Typst runs, so nothing is ever downloaded.
+ *
+ * Every text reaches Typst through `data.json` as a string; sources
+ * never splice values. A compile is killed after 15 s; at most two run
+ * at once in a process (the web containers have 640 MB), the rest wait
+ * their turn. The folder is removed afterwards. A failure returns the
+ * refusal `compile_failed`; Typst's message is logged, never shown.
+ */
+
+export const TYPST_TIMEOUT_MS = 15_000
+export const TYPST_MAX_CONCURRENT = 2
+export const PREVIEW_PPI = 110
+
+export type TypstFormat = 'pdf' | 'png'
+
+export interface TypstInput {
+  /** The source of `main.typ`. */
+  main: string
+  /** Other files by name (`frame.typ`, `letterhead.png`); names are plain file names. */
+  files?: Readonly<Record<string, string | Uint8Array>>
+  /** Written as `data.json`. */
+  data: unknown
+  format: TypstFormat
+  /** PNG only: pixels per inch (default 110). The first page only. */
+  ppi?: number
+  /** Tests only: a shorter limit. */
+  timeoutMs?: number
+}
+
+export type TypstResult =
+  { ok: true; bytes: Buffer; warnings: string[] } | { ok: false; refusal: 'compile_failed' }
+
+/** A file name inside the temporary folder: no folders, no dots in front. */
+const FILE_NAME = /^[a-z0-9][a-z0-9_-]*\.(typ|png|jpg|json)$/
+
+/** A package import (`#import "@preview/…"`): never downloaded. */
+const PACKAGE = /["']@[a-z0-9-]+\//i
+
+let running = 0
+const waiting: (() => void)[] = []
+
+async function slot() {
+  if (running < TYPST_MAX_CONCURRENT) {
+    running++
+    return
+  }
+  await new Promise<void>((resolve) => waiting.push(resolve))
+}
+
+function release() {
+  const next = waiting.shift()
+  if (next) next()
+  else running--
+}
+
+/** The Typst binary: `TYPST_BIN` when set (tests), else `typst` on the path. */
+function binary() {
+  return process.env.TYPST_BIN || 'typst'
+}
+
+function failed(reason: string, detail?: string): TypstResult {
+  logger.warn({ reason, typst: detail?.slice(0, 2000) }, 'Typst compile failed')
+  return { ok: false, refusal: 'compile_failed' }
+}
+
+function run(
+  folder: string,
+  args: string[],
+  timeoutMs: number
+): Promise<{ code: number | null; stdout: Buffer; stderr: string; timedOut: boolean }> {
+  return new Promise((resolve) => {
+    const child = spawn(binary(), args, {
+      cwd: folder,
+      env: process.env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    const out: Buffer[] = []
+    let stderr = ''
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      child.kill('SIGKILL')
+    }, timeoutMs)
+    child.stdout.on('data', (chunk: Buffer) => out.push(chunk))
+    child.stderr.on('data', (chunk: Buffer) => {
+      if (stderr.length < 20_000) stderr += chunk.toString('utf8')
+    })
+    child.on('error', (error) => {
+      clearTimeout(timer)
+      resolve({ code: null, stdout: Buffer.alloc(0), stderr: String(error), timedOut })
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      resolve({ code, stdout: Buffer.concat(out), stderr, timedOut })
+    })
+  })
+}
+
+/** Compiles one document; see the file comment. */
+export async function compileTypst(input: TypstInput): Promise<TypstResult> {
+  const files = input.files ?? {}
+  for (const name of Object.keys(files)) {
+    if (!FILE_NAME.test(name) || name === 'main.typ' || name === 'data.json') {
+      return failed('bad_file_name', name)
+    }
+  }
+  const sources = [
+    input.main,
+    ...Object.entries(files).flatMap(([name, value]) =>
+      name.endsWith('.typ') && typeof value === 'string' ? [value] : []
+    ),
+  ]
+  if (sources.some((source) => PACKAGE.test(source))) return failed('package_import')
+
+  await slot()
+  let folder: string | null = null
+  try {
+    folder = await mkdtemp(join(tmpdir(), 'sigrak-typst-'))
+    await writeFile(join(folder, 'main.typ'), input.main, 'utf8')
+    await writeFile(join(folder, 'data.json'), JSON.stringify(input.data), 'utf8')
+    for (const [name, value] of Object.entries(files)) {
+      await writeFile(join(folder, name), value)
+    }
+    const args = [
+      'compile',
+      '--root',
+      folder,
+      '--format',
+      input.format,
+      '--diagnostic-format',
+      'short',
+      '--jobs',
+      '2',
+      ...(input.format === 'png'
+        ? ['--ppi', String(input.ppi ?? PREVIEW_PPI), '--pages', '1']
+        : []),
+      'main.typ',
+      '-',
+    ]
+    const result = await run(folder, args, input.timeoutMs ?? TYPST_TIMEOUT_MS)
+    if (result.timedOut) return failed('timeout')
+    if (result.code !== 0 || result.stdout.length === 0) return failed('error', result.stderr)
+    const warnings = result.stderr
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /warning:/i.test(line))
+    return { ok: true, bytes: result.stdout, warnings }
+  } catch (error) {
+    return failed('io', String(error))
+  } finally {
+    if (folder) await rm(folder, { recursive: true, force: true }).catch(() => {})
+    release()
+  }
+}
+
+/** The PNG bytes as a data URL, as the previews send it. */
+export function pngDataUrl(bytes: Uint8Array) {
+  return `data:image/png;base64,${Buffer.from(bytes).toString('base64')}`
+}
