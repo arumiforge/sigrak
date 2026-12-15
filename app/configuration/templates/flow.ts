@@ -13,7 +13,10 @@ import {
   documentDefaultHashOf,
   documentJson,
   documentRegistry,
+  isSchoolLetterheadPath,
+  LETTERHEAD_KEY,
   type DocumentBody,
+  type LetterheadBody,
 } from './documents.js'
 import {
   documentInForce,
@@ -175,7 +178,15 @@ function documentStructuralRefusal(input: {
   }
   if (input.clear) return null
   const problems = templateBodyProblems(input.key, input.body)
-  return problems.length > 0 ? { reason: 'copy_check', problems } : null
+  if (problems.length > 0) return { reason: 'copy_check', problems }
+  // A letterhead names a file of its own school only, whatever the body says.
+  if (input.key === LETTERHEAD_KEY) {
+    const file = (documentRegistry.get(LETTERHEAD_KEY).parse(input.body) as LetterheadBody).file
+    if (!isSchoolLetterheadPath(file.path, target.schoolId as number)) {
+      return { reason: 'invalid_value' }
+    }
+  }
+  return null
 }
 
 /** Every problem of a body for a template (a shape that is not the channel's is `invalid_body`). */

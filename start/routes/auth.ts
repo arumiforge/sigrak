@@ -245,6 +245,7 @@ router
         router
           .post('/pengaturan-sekolah/penanda-tangan', [SchoolPrintController, 'signers'])
           .as('signers')
+          .use(textChecksThrottle)
         router
           .get('/pengaturan-sekolah/kop/:sha256/gambar', [SchoolPrintController, 'image'])
           .as('letterhead_image')

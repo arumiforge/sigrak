@@ -457,6 +457,11 @@ export function documentBodyProblems(key: string, value: unknown): TemplateProbl
   return definition.problems(body)
 }
 
+/** Whether a letterhead's storage key lies in the school's own folder (`letterheads/s<id>/`). */
+export function isSchoolLetterheadPath(path: string, schoolId: number) {
+  return path.startsWith(`letterheads/s${schoolId}/`)
+}
+
 /** The image URL of a letterhead file for the school's own pages. */
 export function letterheadImageUrl(file: Pick<LetterheadFile, 'sha256'>) {
   return `/pengaturan-sekolah/kop/${file.sha256}/gambar`

@@ -12,21 +12,28 @@ import logger from '@adonisjs/core/services/logger'
  *
  *   typst compile --root <folder> --format pdf|png [--ppi 110 --pages 1] main.typ -
  *
- * with the process environment, which carries the font settings
- * (`TYPST_FONT_PATHS`, `TYPST_IGNORE_SYSTEM_FONTS`,
- * `TYPST_IGNORE_EMBEDDED_FONTS`) and the package paths. Sources never
+ * with an allow-listed environment: `PATH`, `HOME`, `TMPDIR` and the
+ * `TYPST_*` variables (the font settings `TYPST_FONT_PATHS`,
+ * `TYPST_IGNORE_SYSTEM_FONTS`, `TYPST_IGNORE_EMBEDDED_FONTS` and the
+ * package paths); no secret of the app reaches the child. Sources never
  * import a package: one that names `@preview/…` (or any `@namespace/`)
  * is refused before Typst runs, so nothing is ever downloaded.
  *
  * Every text reaches Typst through `data.json` as a string; sources
  * never splice values. A compile is killed after 15 s; at most two run
- * at once in a process (the web containers have 640 MB), the rest wait
- * their turn. The folder is removed afterwards. A failure returns the
+ * at once in a process (the web containers have 640 MB), at most eight
+ * wait their turn, each for at most 20 s; more, or a longer wait, fail.
+ * Callers never compile inside a database transaction. The folder is
+ * removed afterwards. A failure returns the
  * refusal `compile_failed`; Typst's message is logged, never shown.
  */
 
 export const TYPST_TIMEOUT_MS = 15_000
 export const TYPST_MAX_CONCURRENT = 2
+/** Compiles that may wait for a slot; one more is refused at once. */
+export const TYPST_MAX_WAITING = 8
+/** How long a compile waits for a slot before it fails. */
+export const TYPST_WAIT_MS = 20_000
 export const PREVIEW_PPI = 110
 
 export type TypstFormat = 'pdf' | 'png'
@@ -43,6 +50,8 @@ export interface TypstInput {
   ppi?: number
   /** Tests only: a shorter limit. */
   timeoutMs?: number
+  /** Tests only: a shorter wait for a slot. */
+  waitMs?: number
 }
 
 export type TypstResult =
@@ -57,18 +66,45 @@ const PACKAGE = /["']@[a-z0-9-]+\//i
 let running = 0
 const waiting: (() => void)[] = []
 
-async function slot() {
+/**
+ * Takes a compile slot: true when it got one (release it afterwards),
+ * false when the queue is full or the wait ran out.
+ */
+async function slot(waitMs: number): Promise<boolean> {
   if (running < TYPST_MAX_CONCURRENT) {
     running++
-    return
+    return true
   }
-  await new Promise<void>((resolve) => waiting.push(resolve))
+  if (waiting.length >= TYPST_MAX_WAITING) return false
+  return new Promise<boolean>((resolve) => {
+    const turn = () => {
+      clearTimeout(timer)
+      resolve(true)
+    }
+    const timer = setTimeout(() => {
+      const at = waiting.indexOf(turn)
+      if (at !== -1) waiting.splice(at, 1)
+      resolve(false)
+    }, waitMs)
+    waiting.push(turn)
+  })
 }
 
+/** Hands the slot to the next waiting compile, or frees it. */
 function release() {
   const next = waiting.shift()
   if (next) next()
   else running--
+}
+
+/** The environment Typst runs with: the allow-list of the file comment. */
+function typstEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {}
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value === undefined) continue
+    if (['PATH', 'HOME', 'TMPDIR'].includes(name) || name.startsWith('TYPST_')) env[name] = value
+  }
+  return env
 }
 
 /** The Typst binary: `TYPST_BIN` when set (tests), else `typst` on the path. */
@@ -89,7 +125,7 @@ function run(
   return new Promise((resolve) => {
     const child = spawn(binary(), args, {
       cwd: folder,
-      env: process.env,
+      env: typstEnv(),
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     const out: Buffer[] = []
@@ -130,7 +166,7 @@ export async function compileTypst(input: TypstInput): Promise<TypstResult> {
   ]
   if (sources.some((source) => PACKAGE.test(source))) return failed('package_import')
 
-  await slot()
+  if (!(await slot(input.waitMs ?? TYPST_WAIT_MS))) return failed('busy')
   let folder: string | null = null
   try {
     folder = await mkdtemp(join(tmpdir(), 'sigrak-typst-'))

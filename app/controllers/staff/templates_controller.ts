@@ -60,7 +60,7 @@ import {
   StaffForbiddenException,
 } from '#staff/access'
 import { staffTransaction } from '#tenancy/tenant_transaction'
-import { compileDocumentSample, documentBodiesAt } from '#services/documents/frame_state'
+import { compileDocumentSample, documentPageAt } from '#services/documents/frame_state'
 import { pngDataUrl } from '#services/documents/typst_compiler'
 
 /**
@@ -662,19 +662,19 @@ export default class TemplatesController {
       return ctx.response.unprocessableEntity({ problems: problemsOf(ctx, problems) })
     }
     const parsed = normalisedBodyOf(key, body) as DocumentBody
-    const result = await staffTransaction(async (trx) => {
-      const bodies = await documentBodiesAt(trx, null)
-      return compileDocumentSample({
-        schoolId: null,
+    // Read in the transaction, compiled after it ends (no connection held while Typst runs).
+    const page = await staffTransaction((trx) => documentPageAt(trx, null))
+    const result = await compileDocumentSample(
+      {
+        ...page,
         bodies: {
-          ...bodies,
-          footer: key === FOOTER_KEY ? (parsed as FooterBody) : bodies.footer,
-          signature: key === SIGNATURE_KEY ? (parsed as SignatureBody) : bodies.signature,
+          ...page.bodies,
+          footer: key === FOOTER_KEY ? (parsed as FooterBody) : page.bodies.footer,
+          signature: key === SIGNATURE_KEY ? (parsed as SignatureBody) : page.bodies.signature,
         },
-        format: 'png',
-        client: trx,
-      })
-    })
+      },
+      { format: 'png' }
+    )
     if (!result.ok) {
       return ctx.response.unprocessableEntity({
         problems: [

@@ -207,12 +207,31 @@ export const documentTemplates = {
         return id === null ? [] : [id]
       })
       const rows = await withSchoolClient(schoolId, (client) => documentsById(client, ids))
-      // A stamped version of another key or another school is never taken.
+      // A stamped version of another key or another school (or a school's
+      // version under a Nasional key) is never taken.
       const pick = (key: DocumentKey) => {
+        const value = stamp[key]
         const id = stampedId(stamp, key)
-        const row = id === null ? null : (rows.get(id) ?? null)
-        if (!row || row.key !== key) return null
-        if (documentRegistry.get(key).scope === 'school' && row.schoolId !== schoolId) return null
+        if (id === null) {
+          // A frame part printed with the code default: a reprint uses today's default (D-586).
+          if (
+            typeof value === 'string' &&
+            value.startsWith('default:') &&
+            value !== defaultStamp(key)
+          ) {
+            logger.warn({ key }, 'Stamped default of a document template has changed since')
+          }
+          return null
+        }
+        const row = rows.get(id) ?? null
+        if (!row) {
+          logger.warn({ key, id }, 'Stamped document template version could not be read')
+          return null
+        }
+        if (row.key !== key) return null
+        const scope = documentRegistry.get(key).scope
+        if (scope === 'school' && row.schoolId !== schoolId) return null
+        if (scope === 'national' && row.schoolId !== null) return null
         return row
       }
       return setOf(

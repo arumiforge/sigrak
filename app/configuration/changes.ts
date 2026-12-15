@@ -91,12 +91,17 @@ import type { TemplateStatus } from './templates/store.js'
 import {
   isFrameKey,
   isSchoolTemplateKey,
+  DOCUMENT_KEYS,
   templateSideView,
   type DocumentBody,
 } from './templates/documents.js'
 import { messageTemplates } from './templates/resolver.js'
 import { documentTemplates } from './templates/document_resolver.js'
-import { documentCompileFails } from '#services/documents/frame_state'
+import {
+  documentPageAt,
+  documentPageCompiles,
+  type DocumentPage,
+} from '#services/documents/frame_state'
 import { registry } from './registry.js'
 import { featureRegistry } from './features/registry.js'
 import { featureEnvOf, features } from './features/service.js'
@@ -1780,6 +1785,19 @@ export async function propose(
   if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
     await requireCode(proposer.staff, options.code)
   }
+  // A document template is proposed only when the sample page compiles with it (D-586):
+  // read in a short transaction, compiled after it ends, before the write locks anything.
+  const documents = documentChangesOf(inputs.filter(isTemplateInput))
+  if (documents) {
+    const supersedes = summary.route === 'owner_confirm' && proposer.kind === 'staff'
+    const page = await clientFor(proposer, async (client) => {
+      if (!supersedes) await refuseOpenTemplateItems(client, inputs.filter(isTemplateInput))
+      return documentPageAt(client, documents.schoolId, documents.changes)
+    })
+    if (!(await documentPageCompiles(page))) {
+      throw new ChangeRefusedException('compile_failed', documents.changes[0].key)
+    }
+  }
   const result = await clientFor(proposer, async (client) => {
     // The approval switch is read again inside the write (§7.2).
     if (proposer.kind === 'staff' && summary.route !== 'owner_confirm') {
@@ -1789,11 +1807,6 @@ export async function propose(
         client,
         viaPackage || inputs.some(routedLikeSwitch)
       )
-    }
-    // A document template is proposed only when the sample page compiles with it (D-586).
-    const documents = documentChangesOf(inputs.filter(isTemplateInput))
-    if (documents && (await documentCompileFails(client, documents.schoolId, documents.changes))) {
-      throw new ChangeRefusedException('compile_failed', documents.changes[0].key)
     }
     const status =
       summary.route === 'pending_owner'
@@ -1951,10 +1964,15 @@ export async function propose(
     }
     if (status === 'applied') {
       // A concurrent first write can move the version: report what was stored.
-      const final = await applyOrSchedule(client, request.id, {
-        approverStaff: proposer.kind === 'staff' ? proposer.staff : null,
-        approverUserId: proposer.kind === 'school' ? proposer.userId : null,
-      })
+      const final = await applyOrSchedule(
+        client,
+        request.id,
+        {
+          approverStaff: proposer.kind === 'staff' ? proposer.staff : null,
+          approverUserId: proposer.kind === 'school' ? proposer.userId : null,
+        },
+        CHECKED_BEFORE
+      )
       return { requestId: request.id, status: final } as Proposed
     }
     return { requestId: request.id, status } as Proposed
@@ -2326,6 +2344,81 @@ function documentChangesOf(
 }
 
 /**
+ * A document template with an open item on the same target is refused
+ * before its page is compiled (the insert would refuse it anyway).
+ */
+async function refuseOpenTemplateItems(client: QueryClientContract, inputs: TemplateChangeInput[]) {
+  for (const input of inputs) {
+    if (!isDocumentKey(input.key)) continue
+    const columns = templateColumnsOf(input.target)
+    const open = await client
+      .from('setting_change_items')
+      .where({ subject_kind: 'template', subject_key: input.key, is_open: true })
+      .where('level', columns.level)
+      .where((query) => {
+        if (columns.school_id === null) query.whereNull('school_id')
+        else query.where('school_id', columns.school_id)
+      })
+      .select('id')
+      .first()
+    if (open) throw new ChangeRefusedException('already_open', input.key)
+  }
+}
+
+/**
+ * The compile check of the requests an apply writes (D-586): which were
+ * compiled before the transaction that applies them, and which did not
+ * compile. `all`: the proposal compiled its own items before writing.
+ * Typst never runs inside the apply's transaction, which holds row locks.
+ */
+type CompileVerdicts = { checked: ReadonlySet<number> | 'all'; failed: ReadonlySet<number> }
+const NONE_CHECKED: CompileVerdicts = { checked: new Set(), failed: new Set() }
+const CHECKED_BEFORE: CompileVerdicts = { checked: 'all', failed: new Set() }
+
+/**
+ * Reads the document items of the requests in a short transaction
+ * (`read`), then compiles each request's page after it ends.
+ */
+async function compileVerdicts(
+  read: <T>(work: (client: QueryClientContract) => Promise<T>) => Promise<T>,
+  requestIds: number[]
+): Promise<CompileVerdicts> {
+  const pages = await read(async (client) => {
+    const items = (await client
+      .from('setting_change_items')
+      .whereIn('change_request_id', requestIds)
+      .where('subject_kind', 'template')
+      .whereIn('subject_key', [...DOCUMENT_KEYS])
+      .orderBy('id')
+      .select(ITEM_COLUMNS)) as ItemRow[]
+    const byRequest = new Map<number, ItemRow[]>()
+    for (const item of items as (ItemRow & { change_request_id: number | string })[]) {
+      const id = Number(item.change_request_id)
+      byRequest.set(id, [...(byRequest.get(id) ?? []), item])
+    }
+    const found: [number, DocumentPage][] = []
+    for (const [id, rows] of byRequest) {
+      const documents = documentChangesOf(
+        rows.flatMap((item) => {
+          const target = storedTemplateTargetOf(item)
+          return target
+            ? [{ target, key: item.subject_key, clear: item.clears, body: item.new_value }]
+            : []
+        })
+      )
+      if (documents)
+        found.push([id, await documentPageAt(client, documents.schoolId, documents.changes)])
+    }
+    return found
+  })
+  const failed = new Set<number>()
+  for (const [id, page] of pages) {
+    if (!(await documentPageCompiles(page))) failed.add(id)
+  }
+  return { checked: new Set(requestIds), failed }
+}
+
+/**
  * Writes every item of an approved request, or none: a moved version
  * makes the request `stale`, and an item the registry no longer allows
  * (unknown key, level, type, lock) makes it `failed`. Returns the final status.
@@ -2333,7 +2426,8 @@ function documentChangesOf(
 async function applyRequest(
   client: QueryClientContract,
   requestId: number,
-  approver: { approverStaff: StaffUser | null; approverUserId: number | null }
+  approver: { approverStaff: StaffUser | null; approverUserId: number | null },
+  verdicts: CompileVerdicts
 ): Promise<'applied' | 'stale' | 'failed'> {
   const request = (await client
     .from('setting_change_requests')
@@ -2662,7 +2756,7 @@ async function applyRequest(
     })
   }
 
-  // Every document template applied is compiled into the sample page first (D-586).
+  // Every document template applied was compiled into the sample page first (D-586).
   const documents = documentChangesOf(
     versions.flatMap((entry) =>
       entry.template && isDocumentKey(entry.template.key)
@@ -2677,9 +2771,14 @@ async function applyRequest(
         : []
     )
   )
-  if (documents && (await documentCompileFails(client, documents.schoolId, documents.changes))) {
-    await closeRequest(client, requestId, 'failed', failedNote('template_compile'))
-    return 'failed'
+  if (documents) {
+    if (verdicts.checked !== 'all' && !verdicts.checked.has(requestId)) {
+      throw new Error('Document templates applied without a compile check')
+    }
+    if (verdicts.failed.has(requestId)) {
+      await closeRequest(client, requestId, 'failed', failedNote('template_compile'))
+      return 'failed'
+    }
   }
 
   for (const {
@@ -2868,7 +2967,8 @@ async function highestRoleOf(client: QueryClientContract, staffId: number) {
 async function applyOrSchedule(
   client: QueryClientContract,
   requestId: number,
-  approver: { approverStaff: StaffUser | null; approverUserId: number | null }
+  approver: { approverStaff: StaffUser | null; approverUserId: number | null },
+  verdicts: CompileVerdicts
 ): Promise<'applied' | 'scheduled' | 'stale' | 'failed'> {
   const row = (await client
     .from('setting_change_requests')
@@ -2882,7 +2982,7 @@ async function applyOrSchedule(
       .update({ status: 'scheduled', updated_at: new Date() })
     return 'scheduled'
   }
-  return applyRequest(client, requestId, approver)
+  return applyRequest(client, requestId, approver, verdicts)
 }
 
 /** A scheduled request as the job reads it. */
@@ -3034,6 +3134,7 @@ async function recheckScheduled(
 
 /** One due request in its own staff transaction; returns its final status. */
 async function applyScheduled(id: number, now: Date) {
+  const verdicts = await compileVerdicts((work) => staffTransaction(work), [id])
   return staffTransaction(async (client) => {
     const request = (await client
       .from('setting_change_requests')
@@ -3061,7 +3162,12 @@ async function applyScheduled(id: number, now: Date) {
         request.origin === 'school'
           ? (request.principal_decided_by ?? request.proposed_by_user_id)
           : null
-      final = await applyRequest(client, id, { approverStaff: checked.staff, approverUserId })
+      final = await applyRequest(
+        client,
+        id,
+        { approverStaff: checked.staff, approverUserId },
+        verdicts
+      )
     }
     if (final !== 'applied' && actor && request.origin !== 'school') {
       await logStaffActivity(
@@ -3218,10 +3324,13 @@ async function applyDirect(
       await supersede(client, actor, input.key, columns, request.id)
       await insertItem(client, request.id, input)
     }
-    const status = await applyRequest(client, request.id, {
-      approverStaff: actor,
-      approverUserId: null,
-    })
+    // Templates never apply here (refused above), so nothing needs compiling.
+    const status = await applyRequest(
+      client,
+      request.id,
+      { approverStaff: actor, approverUserId: null },
+      NONE_CHECKED
+    )
     // A version moved by a concurrent write: nothing is kept, the caller tries again.
     if (status === 'stale') throw new ChangeRefusedException('changed_meanwhile', inputs[0]?.key)
     if (status !== 'applied') throw new Error(`Direct apply ended ${status}`)
@@ -3293,9 +3402,13 @@ export async function decideAsOwner(
   if (!isOwner(staff)) throw new ChangeRefusedException('not_owner')
   if (requestIds.length === 0) throw new ChangeRefusedException('empty')
   if (decision.approve) await requireCode(staff, decision.code)
+  const ids = [...new Set(requestIds)]
+  const verdicts = decision.approve
+    ? await compileVerdicts((work) => staffTransaction(work), ids)
+    : NONE_CHECKED
 
   const results: Decided[] = []
-  for (const requestId of [...new Set(requestIds)]) {
+  for (const requestId of ids) {
     results.push(
       await staffTransaction(async (client) => {
         const request = (await client
@@ -3350,10 +3463,12 @@ export async function decideAsOwner(
           {},
           client
         )
-        const status = await applyOrSchedule(client, requestId, {
-          approverStaff: staff,
-          approverUserId: null,
-        })
+        const status = await applyOrSchedule(
+          client,
+          requestId,
+          { approverStaff: staff, approverUserId: null },
+          verdicts
+        )
         if (status !== 'applied' && status !== 'scheduled') {
           await logStaffActivity(
             staff,
@@ -3379,6 +3494,10 @@ export async function decideAsPrincipal(
   decision: { approve: boolean; note?: string | null }
 ): Promise<Decided> {
   if (principal.role !== 'principal') throw new ChangeRefusedException('not_allowed')
+  const scope = { schoolId: principal.schoolId, userId: principal.userId }
+  const verdicts = decision.approve
+    ? await compileVerdicts((work) => tenantTransaction(work, scope), [requestId])
+    : NONE_CHECKED
   const result = await tenantTransaction(
     async (client) => {
       const request = (await client
@@ -3442,10 +3561,12 @@ export async function decideAsPrincipal(
           }
         )
       }
-      const status = await applyOrSchedule(client, requestId, {
-        approverStaff: null,
-        approverUserId: principal.userId,
-      })
+      const status = await applyOrSchedule(
+        client,
+        requestId,
+        { approverStaff: null, approverUserId: principal.userId },
+        verdicts
+      )
       return { requestId, status } as Decided
     },
     { schoolId: principal.schoolId, userId: principal.userId }

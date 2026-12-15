@@ -33,9 +33,8 @@ import {
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
 import {
   compileDocumentSample,
-  documentBodiesAt,
+  documentPageAt,
   printOptionsOf,
-  schoolNameOf,
 } from '#services/documents/frame_state'
 import { checkLetterhead, readLetterhead, storeLetterhead } from '#services/documents/letterhead'
 import { pngDataUrl } from '#services/documents/typst_compiler'
@@ -90,14 +89,28 @@ function compileProblem(ctx: HttpContext): Problem {
   }
 }
 
-/** The uploaded `letterhead` file's bytes, its temporary file removed; null without one. */
+/** The uploaded `letterhead` file's bytes; null without one. */
 async function uploadedLetterhead(ctx: HttpContext) {
   const upload = ctx.request.file('letterhead')
   if (!upload?.tmpPath) return null
+  return readFile(upload.tmpPath)
+}
+
+/**
+ * Runs an action that may receive a file and removes every uploaded
+ * temporary file afterwards, on every path (a refused form, a reset
+ * sent with a file, an error).
+ */
+async function removingUploads<T>(ctx: HttpContext, work: () => Promise<T>): Promise<T> {
   try {
-    return await readFile(upload.tmpPath)
+    return await work()
   } finally {
-    await rm(upload.tmpPath, { force: true }).catch(() => {})
+    const files = Object.values(ctx.request.allFiles()).flat()
+    await Promise.all(
+      files.map((file) =>
+        file.tmpPath ? rm(file.tmpPath, { force: true }).catch(() => {}) : undefined
+      )
+    )
   }
 }
 
@@ -177,7 +190,11 @@ export default class SchoolPrintController {
         types: [...LETTERHEAD_RULES.types],
       },
       print: loaded.print,
-      can: { propose: true, approve: member.role === 'principal' },
+      // memberOf admits the operator and the principal only; both propose (D-586).
+      can: {
+        propose: member.role === 'operator' || member.role === 'principal',
+        approve: member.role === 'principal',
+      },
     })
   }
 
@@ -187,6 +204,10 @@ export default class SchoolPrintController {
    * fails a rule, or a page that does not compile, is 422 `{ problems }`.
    */
   async preview(ctx: HttpContext) {
+    return removingUploads(ctx, () => this.#preview(ctx))
+  }
+
+  async #preview(ctx: HttpContext) {
     const member = memberOf(ctx)
     const { signers: rawSigners } = await ctx.request.validateUsing(previewValidator)
     const problems: TemplateProblem[] = []
@@ -218,23 +239,21 @@ export default class SchoolPrintController {
     if (problems.length > 0) {
       return ctx.response.unprocessableEntity({ problems: problemsOf(ctx, problems) })
     }
-    const result = await tenantTransaction(
-      async (client) => {
-        const bodies = await documentBodiesAt(client, member.schoolId)
-        return compileDocumentSample({
-          schoolId: member.schoolId,
-          bodies: {
-            ...bodies,
-            letterhead: draftLetterhead ?? bodies.letterhead,
-            signers: draftSigners ?? bodies.signers,
-          },
-          format: 'png',
-          client,
-          letterheadBytes: draftLetterhead && bytes ? bytes : undefined,
-          schoolName: await schoolNameOf(client, member.schoolId),
-        })
+    // Read in the transaction, compiled after it ends (no connection held while Typst runs).
+    const page = await tenantTransaction((client) => documentPageAt(client, member.schoolId), {
+      schoolId: member.schoolId,
+      userId: member.userId,
+    })
+    const result = await compileDocumentSample(
+      {
+        ...page,
+        bodies: {
+          ...page.bodies,
+          letterhead: draftLetterhead ?? page.bodies.letterhead,
+          signers: draftSigners ?? page.bodies.signers,
+        },
       },
-      { schoolId: member.schoolId, userId: member.userId }
+      { format: 'png', letterheadBytes: draftLetterhead && bytes ? bytes : undefined }
     )
     if (!result.ok) return ctx.response.unprocessableEntity({ problems: [compileProblem(ctx)] })
     return ctx.response.json({ image: pngDataUrl(result.bytes) })
@@ -242,6 +261,10 @@ export default class SchoolPrintController {
 
   /** "Lanjut ke ringkasan" for the letterhead: a new image, or `reset` (no letterhead). */
   async letterhead(ctx: HttpContext) {
+    return removingUploads(ctx, () => this.#letterhead(ctx))
+  }
+
+  async #letterhead(ctx: HttpContext) {
     const member = memberOf(ctx)
     const { reset } = await ctx.request.validateUsing(letterheadValidator)
     const fieldError = (messages: string[]) => {
@@ -266,6 +289,10 @@ export default class SchoolPrintController {
 
   /** "Lanjut ke ringkasan" for the signers: the list as JSON, or `reset` (none). */
   async signers(ctx: HttpContext) {
+    return removingUploads(ctx, () => this.#signers(ctx))
+  }
+
+  async #signers(ctx: HttpContext) {
     const member = memberOf(ctx)
     const given = await ctx.request.validateUsing(signersValidator)
     const fieldErrors = (problems: Problem[]) => {

@@ -7,6 +7,7 @@ import {
   SIGNATURE_KEY,
   SIGNERS_KEY,
   documentRegistry,
+  isSchoolLetterheadPath,
   type DocumentBody,
   type FooterBody,
   type LetterheadBody,
@@ -64,17 +65,24 @@ export async function printOptionsOf(
 /**
  * The frame state of the bodies; `letterheadBytes` stands for a file not
  * stored yet (a preview of an upload). Null when the letterhead's file
- * cannot be read.
+ * cannot be read, or lies outside the school's own folder (a Nasional
+ * page has no letterhead).
  */
 export async function frameStateOf(
   bodies: DocumentBodies,
+  schoolId: number | null,
   letterheadBytes?: Uint8Array
 ): Promise<FrameState | null> {
   let letterhead: FrameState['letterhead'] = null
   if (bodies.letterhead) {
-    const bytes = letterheadBytes ?? (await readLetterhead(bodies.letterhead.file))
+    const file = bodies.letterhead.file
+    let bytes: Uint8Array | null = letterheadBytes ?? null
+    if (!bytes) {
+      if (schoolId === null || !isSchoolLetterheadPath(file.path, schoolId)) return null
+      bytes = await readLetterhead(file)
+    }
     if (!bytes) return null
-    letterhead = { file: bodies.letterhead.file, bytes }
+    letterhead = { file, bytes }
   }
   return {
     footer: bodies.footer,
@@ -93,28 +101,57 @@ export async function schoolNameOf(client: QueryClientContract, schoolId: number
 }
 
 /**
- * Compiles the sample page of the bodies for a school (or Nasional): a
- * PNG for a preview, a PDF for the compile check. A letterhead whose file
- * is gone fails as `compile_failed`.
+ * Everything a sample page needs from the database, read in one
+ * transaction: Typst never runs while a transaction holds a connection
+ * or a row lock, so callers read this first and compile after it ends.
  */
-export async function compileDocumentSample(input: {
+export interface DocumentPage {
   schoolId: number | null
   bodies: DocumentBodies
-  format: TypstFormat
-  client?: QueryClientContract
-  letterheadBytes?: Uint8Array
-  schoolName?: string | null
-  print?: PrintOptions
-}): Promise<TypstResult> {
-  const state = await frameStateOf(input.bodies, input.letterheadBytes)
+  print: PrintOptions
+  schoolName: string | null
+}
+
+/**
+ * The page of a school (or Nasional) read with the client: the bodies in
+ * force with `changes` laid over, the print settings and the school's
+ * name.
+ */
+export async function documentPageAt(
+  client: QueryClientContract,
+  schoolId: number | null,
+  changes: { key: string; body: DocumentBody | null }[] = []
+): Promise<DocumentPage> {
+  const bodies = await withDocumentChanges(
+    await documentBodiesAt(client, schoolId),
+    changes,
+    schoolId
+  )
+  return {
+    schoolId,
+    bodies,
+    print: await printOptionsOf(schoolId, client),
+    schoolName: await schoolNameOf(client, schoolId),
+  }
+}
+
+/**
+ * Compiles the sample page (outside any transaction): a PNG for a
+ * preview, a PDF for the compile check. A letterhead whose file is gone
+ * or not the school's fails as `compile_failed`.
+ */
+export async function compileDocumentSample(
+  page: DocumentPage,
+  options: { format: TypstFormat; letterheadBytes?: Uint8Array }
+): Promise<TypstResult> {
+  const state = await frameStateOf(page.bodies, page.schoolId, options.letterheadBytes)
   if (!state) return { ok: false, refusal: 'compile_failed' }
-  const print = input.print ?? (await printOptionsOf(input.schoolId, input.client))
-  const t = await texts.translatorFor(input.schoolId)
+  const t = await texts.translatorFor(page.schoolId)
   return compileSamplePage(state, {
-    ...print,
-    schoolName: input.schoolName ?? null,
+    ...page.print,
+    schoolName: page.schoolName,
     t,
-    format: input.format,
+    format: options.format,
   })
 }
 
@@ -168,26 +205,10 @@ export async function withDocumentChanges(
 }
 
 /**
- * The compile check of the change flow (D-586): the sample page of the
- * school (or Nasional) with the changes laid over must compile, as a
- * PDF; true when it does not.
+ * The compile check of the change flow (D-586): the page with the
+ * changes laid over must compile as a PDF. Runs outside any transaction.
  */
-export async function documentCompileFails(
-  client: QueryClientContract,
-  schoolId: number | null,
-  changes: { key: string; body: DocumentBody | null }[]
-) {
-  const bodies = await withDocumentChanges(
-    await documentBodiesAt(client, schoolId),
-    changes,
-    schoolId
-  )
-  const result = await compileDocumentSample({
-    schoolId,
-    bodies,
-    format: 'pdf',
-    client,
-    schoolName: await schoolNameOf(client, schoolId),
-  })
-  return !result.ok
+export async function documentPageCompiles(page: DocumentPage) {
+  const result = await compileDocumentSample(page, { format: 'pdf' })
+  return result.ok
 }
