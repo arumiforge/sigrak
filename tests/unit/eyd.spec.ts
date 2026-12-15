@@ -213,6 +213,8 @@ test.group('EYD: lang/id values', () => {
     assert.isFalse(isLabelKey('common.toasts.saved'))
     assert.isFalse(isLabelKey('errors.general'))
     assert.isFalse(isLabelKey('auth.fields.password_hint'))
+    // The one-line service descriptions of "Semua layanan" are sentences (D-569).
+    assert.isFalse(isLabelKey('nav.console.descriptions.schools'))
     assert.isNotEmpty(labelCapitals('Ganti Peran', 'common.actions.switch'))
     assert.isEmpty(labelCapitals('Ganti Peran', 'common.toasts.switched'))
   })

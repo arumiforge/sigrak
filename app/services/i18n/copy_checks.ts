@@ -567,6 +567,13 @@ const ABBREVIATIONS = new Set([
 /** Keys that hold a sentence even inside a group of labels. */
 const SENTENCE_KEY = /(^|_)(hint|intro|body|description|note|help|alt)$/
 
+/**
+ * Groups whose every value is a sentence, even in a file of labels:
+ * the one-line descriptions under each service in "Semua layanan"
+ * (`nav.console.descriptions.<item>`, D-569).
+ */
+const SENTENCE_GROUPS = new Set(['descriptions'])
+
 /** Files whose every value is a label: the menus (nav.json). */
 const LABEL_FILES = new Set(['nav'])
 
@@ -574,6 +581,7 @@ export function isLabelKey(key: string) {
   const parts = key.split('.')
   const last = parts.at(-1) ?? ''
   if (SENTENCE_KEY.test(last)) return false
+  if (parts.slice(1, -1).some((part) => SENTENCE_GROUPS.has(part))) return false
   return (
     LABEL_FILES.has(parts[0]) ||
     LABEL_KEY.test(last) ||

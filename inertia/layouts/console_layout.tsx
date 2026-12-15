@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
 import { Icon } from '~/components/icon'
@@ -6,7 +6,15 @@ import { AccountMenu } from '~/components/shell/account_menu'
 import { PaletteMount } from '~/components/shell/palette_slot'
 import { ShellHeader } from '~/components/shell/shell_header'
 import { SidebarNav, SkipLink, Wordmark } from '~/components/shell/shell_parts'
-import { ShellStateProvider, useCurrentPageTitle } from '~/components/shell/shell_state'
+import { ShellStateProvider, useCurrentPageCrumbs } from '~/components/shell/shell_state'
+import { AllServicesPanel } from '~/components/shell/all_services'
+import { ConsoleFavoritesProvider, useConsoleFavorites } from '~/components/shell/console_favorites'
+import {
+  AllServicesButton,
+  ApprovalsButton,
+  FavoritesGroup,
+} from '~/components/shell/console_nav_parts'
+import { StagingBar } from '~/components/shell/staging_bar'
 import { ShellSidebar, useSidebarCollapse } from '~/components/shell/sidebar'
 import { SupportSessionBanner } from '~/components/help/support_session_banner'
 import { TextPreviewBanner } from '~/components/configuration/text_parts'
@@ -14,7 +22,8 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/compone
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { useT } from '~/lib/i18n'
 import { useFeatureFlags } from '~/lib/features'
-import { consoleNav, crumbsFor } from '~/lib/navigation'
+import { badgeCount, consolePropsOf, isStaging } from '~/lib/console_props'
+import { consoleNav, crumbsFor, favoriteItems, parentCrumb } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
 
 /**
@@ -24,12 +33,19 @@ import { cn } from '~/lib/utils'
  * are (D-505). The sidebar collapses like the app's (stored per person,
  * `Mod+B`); below 1024 px a menu button opens the same list as a bottom
  * sheet. The palette mount point is the same as on app. (UX-04).
+ *
+ * RS-77 (D-565, D-569): the menu by service group with Persetujuan and
+ * its count on top, the person's Favorit, "Semua layanan" at the top of
+ * the list, breadcrumbs group › service › record › tab (one parent link
+ * on phones), and the striped staging bar above everything on staging.
  */
 export default function ConsoleLayout({ children }: { children: ReactNode }) {
   return (
     <ShellStateProvider>
       <TooltipProvider>
-        <ConsoleShell>{children}</ConsoleShell>
+        <ConsoleFavoritesProvider>
+          <ConsoleShell>{children}</ConsoleShell>
+        </ConsoleFavoritesProvider>
       </TooltipProvider>
     </ShellStateProvider>
   )
@@ -38,16 +54,22 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
 function ConsoleShell({ children }: { children: ReactNode }) {
   const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
-  const {
-    props: { viewer, staffAbilities, navigation },
-    url,
-  } = usePage()
+  /** The header menu button: the focus returns here from a panel opened in the phone menu. */
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const { props, url } = usePage()
+  const { viewer, staffAbilities, navigation } = props
   const features = useFeatureFlags()
   const items = consoleNav(staffAbilities, navigation?.consoleSections, features)
   const { collapsed, toggle } = useSidebarCollapse()
-  const pageTitle = useCurrentPageTitle()
-  const crumbs = crumbsFor(items, url, pageTitle, t)
+  const crumbs = crumbsFor(items, url, useCurrentPageCrumbs(), t)
   const brand = { label: t('common.app_name'), href: '/', badge: t('nav.console.badge') }
+  const { approvalCount, environment } = consolePropsOf(props)
+  const favorites = favoriteItems(items, useConsoleFavorites().keys)
+  const approvals = items.find((item) => item.key === 'approvals')
+  const count = badgeCount(approvalCount)
+  const countLabel = count ? t('nav.approvals_waiting', { count }) : null
+  const badges = count && countLabel ? { approvals: { text: count, label: countLabel } } : {}
+  const packagesHref = items.find((item) => item.key === 'setting_packages')?.href
 
   return (
     <div
@@ -60,6 +82,11 @@ function ConsoleShell({ children }: { children: ReactNode }) {
       )}
     >
       <SkipLink />
+      {isStaging(environment) && (
+        <div className="lg:col-span-2">
+          <StagingBar packagesHref={packagesHref} />
+        </div>
+      )}
       <ShellSidebar
         items={items}
         url={url}
@@ -68,6 +95,11 @@ function ConsoleShell({ children }: { children: ReactNode }) {
         collapsed={collapsed}
         onToggle={toggle}
         tone="console"
+        navExtras={{
+          lead: <AllServicesButton collapsed={collapsed} />,
+          afterTop: <FavoritesGroup items={favorites} url={url} collapsed={collapsed} />,
+          badges,
+        }}
       />
 
       <div className="flex min-w-0 flex-col">
@@ -75,6 +107,7 @@ function ConsoleShell({ children }: { children: ReactNode }) {
           leading={
             <>
               <button
+                ref={menuButton}
                 type="button"
                 aria-label={t('nav.open_menu')}
                 aria-haspopup="dialog"
@@ -88,7 +121,15 @@ function ConsoleShell({ children }: { children: ReactNode }) {
             </>
           }
           crumbs={crumbs}
-          actions={viewer && <AccountMenu name={viewer.name} accountHref="/akun" />}
+          phoneParent={parentCrumb(crumbs)}
+          actions={
+            <>
+              {approvals && (
+                <ApprovalsButton href={approvals.href} count={count} countLabel={countLabel} />
+              )}
+              {viewer && <AccountMenu name={viewer.name} accountHref="/akun" />}
+            </>
+          }
         />
         <SupportSessionBanner />
         <TextPreviewBanner />
@@ -114,10 +155,23 @@ function ConsoleShell({ children }: { children: ReactNode }) {
               url={url}
               label={t('nav.console.label')}
               onNavigate={() => setMenuOpen(false)}
+              lead={
+                <AllServicesButton
+                  onOpen={() => {
+                    setMenuOpen(false)
+                    return menuButton.current
+                  }}
+                />
+              }
+              afterTop={
+                <FavoritesGroup items={favorites} url={url} onNavigate={() => setMenuOpen(false)} />
+              }
+              badges={badges}
             />
           </div>
         </DrawerContent>
       </Drawer>
+      <AllServicesPanel items={items} />
       <PaletteMount />
       <FlashToasts />
     </div>

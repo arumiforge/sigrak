@@ -36,6 +36,7 @@ import { Button } from '~/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '~/components/ui/drawer'
 import { Kbd, keyLabel, Shortcut } from '~/components/ui/kbd'
 import { Skeleton } from '~/components/ui/skeleton'
+import { openAllServices } from '~/lib/all_services_ui'
 import { closeCommandLayer, takeOpener, useCommandLayer } from '~/lib/command_ui'
 import { useFeatureFlags } from '~/lib/features'
 import { useT } from '~/lib/i18n'
@@ -282,8 +283,8 @@ function PaletteBody({
     }))
   )
 
-  const goEntries = rank(
-    goToItems(items, extraNavTargets(area)).map((item) => ({
+  const goEntries = rank([
+    ...goToItems(items, extraNavTargets(area)).map((item) => ({
       id: `go:${item.key}`,
       label: t(item.label),
       subtitle: item.section ? t(item.section) : undefined,
@@ -291,8 +292,24 @@ function PaletteBody({
       keywords: keywordsFor(messages, area, item.key),
       sequence: navShortcut(props.navigation?.shortcutLetters ?? {}, item.key),
       href: item.href,
-    }))
-  )
+    })),
+    // "Semua layanan" (D-565): the console's panel of every service, opened after the palette closes.
+    ...(area === 'admin'
+      ? [
+          {
+            id: 'go:all_services',
+            label: t('nav.all_services.title'),
+            icon: 'grid' as const,
+            keywords: keywordsFor(messages, 'admin', 'all_services'),
+            // The palette is gone when the panel closes: focus its header button.
+            run: () =>
+              openAllServices(
+                document.querySelector<HTMLElement>('[data-testid="palette-trigger"]')
+              ),
+          },
+        ]
+      : []),
+  ])
 
   const createEntries = rank(
     actionsFor(area, {

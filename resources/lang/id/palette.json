@@ -110,7 +110,8 @@
       "staff": "Tim SIGRAK, anggota tim, petugas",
       "activity_log": "audit, riwayat, jejak aktivitas",
       "access": "peran staf, kewenangan, izin, hak akses, role",
-      "account": "profil, kata sandi, tampilan, pengaturan akun, animasi, password, username"
+      "account": "profil, kata sandi, tampilan, pengaturan akun, animasi, password, username",
+      "all_services": "layanan, daftar layanan, semua menu, favorit, sematkan"
     },
     "actions": {
       "create_class": "rombel baru, kelas baru, buat kelas",

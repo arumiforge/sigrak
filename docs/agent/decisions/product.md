@@ -1640,6 +1640,14 @@ Open (default in force, owner to confirm) · 2026-12-15 · RS-76 part b · fills
 - **Versions in documents:** every save is an immutable `template_versions` row (kind `document`); a generated document stores the version ids of the frame parts, the letterhead and the signers it was made with (`template_stamp`), and a reprint uses those versions, never the current ones. A part still at the code default is stamped with the default's hash; if that default changed since, the reprint uses the current default and the change is logged. The renderer takes such a stamp; the documents of R5 store it.
 Reason: the smallest frame that reuses the D-585 template core and the change flow, keeps Typst source out of the panel (no injection path), and leaves document bodies to the slices that build them.
 
+### D-587 — Console shell details: groups, favourites, Persetujuan count and staging bar
+Open (default in force, owner to confirm) · 2026-12-15 · RS-77 part a · fills gaps in D-565, D-569, `docs/drafts/admin-panel.md` §2, §3
+- **Groups:** the sidebar shows Ringkasan and Persetujuan on top, then Favorit, Sekolah dan pengguna, Konten dan kurikulum, Bantuan, Bisnis (hidden while it has no built page), Pengaturan, Tim dan akses, Sistem. Riwayat versi sits in Pengaturan after the eight settings pages. A stored menu value in the old six-group shape is replaced by the new default as a whole, so no page stays in an old group.
+- **Persetujuan:** always on top, never in a group and never a favourite. Its count, in the sidebar and as a button in the top bar, is the number of waiting console usulan: every one for Pemilik, the person's own for other staff; above 99 it shows "99+".
+- **Favourites:** at most 12 per person (`display.console_favorites`); reordered with "Naikkan" and "Turunkan" in the item's menu (no drag and drop); a pin to a page the person can no longer open, or one behind a switch that is off, is not shown; a failed save puts the list back and says so in the Favorit group.
+- **Staging bar:** at the top of every console page, scrolls away with the page, never dismissible; the tab title starts with "[Staging]".
+Reason: D-569 and the draft leave these open; each is the smallest rule that keeps the menu predictable.
+
 ### D-667 — Launch values for quotas, caps and prices
 Accepted · 2026-12-15 · RS-103 · owner's choice (interview) · fills D-570 *Unset values*; sheet `docs/drafts/owner-review/RS-103-quotas-prices.md`
 - **Prices per school year, SMP/MTs (D-524):** SIGRAK Guru Rp120,000; SIGRAK Guru when the school has SIGRAK Sekolah Rp100,000; SIGRAK Sekolah Rp2,000,000. **SIGRAK Pengawas (D-507):** Rp240,000. They are the code defaults of `prices.*`; Pemilik changes them in the console at any time.

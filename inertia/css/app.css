@@ -120,6 +120,10 @@
   --color-category-8: var(--category-8);
   --color-category-other: var(--category-other);
 
+  /* Staging bar (D-567): bg-env-staging, text-env-staging-foreground */
+  --color-env-staging: var(--env-staging);
+  --color-env-staging-foreground: var(--env-staging-foreground);
+
   /* Glass fills and edge (the `glass` utilities below add the blur) */
   --color-glass: var(--glass);
   --color-glass-strong: var(--glass-strong);
@@ -235,6 +239,19 @@
  * card where blur is missing or the person asks for less transparency.
  * The light-catching edge is `border-glass-border` where it suits.
  */
+/*
+ * The staging bar's diagonal stripes (D-567, D-569): the two amber
+ * tokens; the text stays AA over both.
+ */
+@utility bg-env-staging-stripes {
+  background-color: var(--env-staging);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--env-staging) 0 12px,
+    var(--env-staging-stripe) 12px 24px
+  );
+}
+
 @utility glass {
   background-color: var(--glass);
   -webkit-backdrop-filter: var(--glass-blur);

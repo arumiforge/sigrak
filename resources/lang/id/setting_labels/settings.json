@@ -12,6 +12,10 @@
       "label": "Menu samping diperkecil",
       "help": "Menu samping tampil sebagai deretan ikon di layar lebar."
     },
+    "console_favorites": {
+      "label": "Layanan favorit",
+      "help": "Layanan konsol yang Anda sematkan di kelompok Favorit, sesuai urutannya. Paling banyak 12 layanan."
+    },
     "theme": {
       "label": "Tema",
       "help": "Ikuti perangkat, selalu terang, atau selalu gelap."
