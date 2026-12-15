@@ -1,9 +1,11 @@
 import { test } from '@japa/runner'
+import { Env } from '@adonisjs/core/env'
+import env, { mailEnvSchema } from '#start/env'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import { MailResponse } from '@adonisjs/mail'
-import type { MailTransportContract, NodeMailerMessage } from '@adonisjs/mail/types'
+import type { MailTransportContract, NodeMailerMessage, SMTPConfig } from '@adonisjs/mail/types'
 import StaffActivityLog from '#models/staff_activity_log'
 import InvitationMail from '#mails/invitation_mail'
 import { DateTime } from 'luxon'
@@ -241,6 +243,100 @@ test.group('Integrations | settings', (group) => {
     assert.lengthOf(sent, 1)
     assert.deepEqual(sent[0].from, { address: 'kabar@uji.test', name: 'SIGRAK Uji' })
     assert.deepEqual(sent[0].to, ['guru@uji.test'])
+  })
+
+  test('empty MAIL_* and SMTP_* count as unset: the mailer stays json and the console values send', async ({
+    client,
+    assert,
+  }) => {
+    // What deploy/compose.yaml passes on the servers (RS-106): every value
+    // empty, in process.env too (the validator and Env.get read it first).
+    const names = Object.keys(mailEnvSchema)
+    const empty = Object.fromEntries(names.map((name) => [name, '']))
+    const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]))
+    Object.assign(process.env, empty)
+    try {
+      const validated = Env.rules(mailEnvSchema).validate(empty)
+      for (const name of names) {
+        assert.isUndefined(validated[name as keyof typeof validated], name)
+      }
+      // config/mail.ts's defaults apply.
+      const fromCompose = new Env(validated)
+      assert.equal(fromCompose.get('MAIL_MAILER', 'json'), 'json')
+      assert.equal(fromCompose.get('MAIL_FROM_NAME', 'SIGRAK'), 'SIGRAK')
+      assert.equal(fromCompose.get('SMTP_HOST', 'smtp.gmail.com'), 'smtp.gmail.com')
+      assert.equal(fromCompose.get('SMTP_PORT', 587), 587)
+      assert.equal(fromCompose.get('SMTP_USERNAME', ''), '')
+      assert.isUndefined(fromCompose.get('SMTP_PASSWORD'))
+      assert.isUndefined(fromCompose.get('MAIL_FROM_ADDRESS'))
+      // A value that is set is still checked.
+      assert.throws(() => Env.rules(mailEnvSchema).validate({ ...empty, MAIL_MAILER: 'sendmail' }))
+      assert.throws(() => Env.rules(mailEnvSchema).validate({ ...empty, SMTP_PORT: 'lima' }))
+    } finally {
+      for (const [name, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+      }
+    }
+
+    const { session } = await ownerSession(client)
+    await post(client, session, `${PAGE}/email`, mailForm())
+    const { sent, transport } = captureTransport()
+    const configs: SMTPConfig[] = []
+    mailSeams.transport((config) => {
+      configs.push(config)
+      return transport
+    })
+
+    const queueInvitation = async () => {
+      await queue('default').obliterate({ force: true })
+      await mail.sendLater(
+        new InvitationMail(
+          {
+            email: 'guru@uji.test',
+            schoolName: 'SD Integrasi',
+            role: 'teacher',
+            inviterName: 'Pak Operator',
+            url: 'http://app.sigrak.test/undangan/abc',
+            expiresAt: DateTime.now().plus({ days: 7 }),
+          },
+          await messageTemplates.writerFor(null)
+        )
+      )
+      const [job] = await queue('default').getJobs(['waiting'])
+      const result = await sendMail.handle({ data: job.data as SendMailJobData } as never)
+      await queue('default').obliterate({ force: true })
+      return result
+    }
+
+    // MAIL_MAILER= from compose, read through the real env (no seam).
+    const previous = env.get('MAIL_MAILER')
+    env.set('MAIL_MAILER', '' as never)
+    try {
+      assert.equal(await mailSource(), 'console')
+      await queueInvitation()
+    } finally {
+      env.set('MAIL_MAILER', previous as never)
+    }
+    assert.lengthOf(sent, 1)
+    assert.deepEqual(sent[0].from, { address: 'kabar@uji.test', name: 'SIGRAK Uji' })
+    assert.lengthOf(configs, 1)
+    assert.equal(configs[0].host, 'smtp.uji.test')
+    assert.equal(configs[0].port, 587)
+    assert.isTrue(configs[0].requireTLS)
+    assert.deepEqual(configs[0].auth, {
+      type: 'login',
+      user: 'pengirim@uji.test',
+      pass: PASSWORD_VALUE,
+    })
+
+    // A restore drill sets MAIL_MAILER=json: nothing leaves through the console values.
+    mailSeams.envMailer('json')
+    assert.equal(await mailSource(), 'env')
+    const drill = await queueInvitation()
+    assert.isString(drill.messageId)
+    assert.lengthOf(sent, 1, 'the console transport sent nothing more')
+    assert.lengthOf(configs, 1, 'no console transport was built')
   })
 
   test('"Kirim email uji" sends to the staff member with the settings in use', async ({

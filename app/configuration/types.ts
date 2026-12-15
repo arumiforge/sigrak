@@ -101,6 +101,12 @@ export interface SettingEntry<V extends SettingValue = SettingValue> {
   group: Group
   /** An env var that wins over the panel when set and non-empty (D-431). */
   env?: string
+  /**
+   * Belongs to this server (mail, the public bucket) without an env name
+   * of its own, because env decides per integration in
+   * `app/integrations/`: never travels in a settings package (D-575).
+   */
+  serverSpecific?: true
   /** Read only at server start ("Berlaku setelah server dimulai ulang", D-570). */
   appliesOn?: 'restart'
   /**

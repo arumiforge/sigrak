@@ -10,13 +10,14 @@ import { sessionCookieNames } from '#config/session'
 import { ChangeRefusedException, propose } from '#configuration/changes'
 import {
   signPackage,
+  travels,
   type AnyPackageItem,
   type FeaturePackageItem,
   type PackageFile,
   type PackageItem,
 } from '#configuration/packages'
 import { features } from '#configuration/features/service'
-import { registerTestEntry } from '#configuration/registry'
+import { registerTestEntry, registry } from '#configuration/registry'
 import { settings } from '#configuration/settings'
 import type { SettingEntry } from '#configuration/types'
 import type StaffUser from '#models/staff_user'
@@ -1116,5 +1117,98 @@ test.group('Configuration | setting packages', (group) => {
     assert.deepEqual(ownSummary.inertiaProps.packageImport.skipped, [
       skipped('no_right', HELP, 'global', null),
     ])
+  })
+
+  test('mail and the public bucket never travel: not offered, not exported, skipped on import (D-575)', async ({
+    client,
+    assert,
+  }) => {
+    // Every mail and public-bucket entry stays on its server.
+    const serverOnly = registry
+      .all()
+      .filter((entry) => /^(mail\.|storage\.public\.s3\.)/.test(entry.key))
+    assert.isAbove(serverOnly.length, 10)
+    for (const entry of serverOnly) assert.isFalse(travels(entry, 'global'), entry.key)
+
+    const owner = await createStaff(['owner'])
+    const flagId = await storeValue(FLAG.key, { level: 'global' }, true)
+    const serverValues: [string, unknown][] = [
+      ['mail.smtp.host', 'smtp.server-ini.test'],
+      ['mail.smtp.port', 465],
+      ['mail.smtp.username', 'pengirim@server-ini.test'],
+      ['mail.from_address', 'kabar@server-ini.test'],
+      ['mail.from_name', 'SIGRAK Staging'],
+      ['storage.public.s3.endpoint', 'https://bucket.server-ini.test'],
+      ['storage.public.s3.bucket', 'publik-staging'],
+    ]
+    const serverIds = []
+    for (const [key, value] of serverValues) {
+      serverIds.push(await storeValue(key, { level: 'global' }, value))
+    }
+    const session = await signIn(client, 'admin', owner.email)
+
+    const page = await inertiaPage(client, session, PAGE)
+    const offered = (page.inertiaProps.exportable as { key: string }[]).map((item) => item.key)
+    assert.include(offered, FLAG.key)
+    for (const [key] of serverValues) assert.notInclude(offered, key)
+
+    // Ids of their rows sent by hand are dropped: only the flag is exported.
+    const exported = await postExport(client, session, [...serverIds, flagId])
+    assert.equal(exported.status(), 200)
+    const file = JSON.parse(exported.text()) as PackageFile
+    assert.deepEqual(
+      file.items.map((item) => item.key),
+      [FLAG.key]
+    )
+    assert.notInclude(exported.text(), 'server-ini.test')
+    assert.notInclude(exported.text(), 'publik-staging')
+
+    // A file naming them (made elsewhere) has them skipped as not portable.
+    await db.connection('owner').from('setting_values').delete()
+    settings.clearCache()
+    const forged = signPackage(
+      [
+        ...serverValues.map(([key, value]) => ({
+          key,
+          level: 'global' as const,
+          scope: null,
+          value: value as PackageItem['value'],
+          locked: false,
+          base_version: 1,
+        })),
+        {
+          key: FLAG.key,
+          level: 'global',
+          scope: null,
+          value: true,
+          locked: false,
+          base_version: 1,
+        },
+      ],
+      KEY
+    )
+    const imported = await postImport(client, session, JSON.stringify(forged))
+    assert.equal(imported.response.header('location'), SUMMARY)
+    const summary = await inertiaPage(client, imported.session, SUMMARY)
+    assert.deepEqual(
+      (summary.inertiaProps.items as { key: string }[]).map((item) => item.key),
+      [FLAG.key]
+    )
+    assert.sameDeepMembers(
+      summary.inertiaProps.packageImport.skipped,
+      serverValues.map(([key]) => ({
+        key,
+        scopeCode: null,
+        scopeLevel: 'global',
+        reason: 'not_portable',
+      }))
+    )
+    const [stored] = await packageRows()
+    assert.deepEqual(
+      (stored.items as PackageItem[]).map((item) => item.key),
+      [FLAG.key],
+      'the import row keeps no server-specific value'
+    )
+    assert.notInclude(JSON.stringify(stored), 'server-ini.test')
   })
 })
