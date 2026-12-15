@@ -52,6 +52,8 @@ const SAMPLE_PARAMS: Record<string, string> = {
   file: 'batas-jateng-2026-06-15-0123456789ab.pmtiles',
   // A message template key (RS-76 part a, D-585).
   key: 'email.password_reset',
+  // A letterhead file's sha256 (RS-76 part b, D-586).
+  sha256: 'a'.repeat(64),
 }
 
 function routesOf(domain: string) {

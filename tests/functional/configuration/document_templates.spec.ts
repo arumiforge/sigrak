@@ -1,0 +1,669 @@
+import { test } from '@japa/runner'
+import type { Group } from '@japa/runner/core'
+import { rm } from 'node:fs/promises'
+import app from '@adonisjs/core/services/app'
+import testUtils from '@adonisjs/core/services/test_utils'
+import limiter from '@adonisjs/limiter/services/main'
+import db from '@adonisjs/lucid/services/db'
+import type { ApiClient } from '@japa/api-client'
+import { hosts } from '#config/hosts'
+import { sessionCookieNames } from '#config/session'
+import {
+  ChangeRefusedException,
+  decideAsOwner,
+  decideAsPrincipal,
+  propose,
+  summarize,
+  type Proposer,
+} from '#configuration/changes'
+import { consoleHistory } from '#configuration/history'
+import {
+  documentDefaultHashOf,
+  documentFileDefaultOf,
+  FOOTER_KEY,
+  LETTERHEAD_KEY,
+  SIGNATURE_KEY,
+  SIGNERS_KEY,
+  type DocumentBody,
+  type LetterheadBody,
+  type SignersBody,
+} from '#configuration/templates/documents'
+import { documentTemplates } from '#configuration/templates/document_resolver'
+import type { TemplateChangeInput } from '#configuration/templates/flow'
+import { templateNameKey } from '#configuration/templates/registry'
+import { texts } from '#configuration/texts'
+import type School from '#models/school'
+import type StaffUser from '#models/staff_user'
+import { compileDocumentSample } from '#services/documents/frame_state'
+import { checkLetterhead, pruneLetterheads, storeLetterhead } from '#services/documents/letterhead'
+import { compileTypst } from '#services/documents/typst_compiler'
+import { listFiles } from '#services/storage/storage'
+import { powerMatrix } from '#staff/power_matrix'
+import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
+import { pngImage } from '#tests/documents'
+import { createSchool, createStaff, visit } from '#tests/helpers'
+import { freshOwnerCode } from '#tests/settings'
+import { createMember } from '#tests/tenancy'
+
+/**
+ * Document templates (RS-76 part b, D-586, D-031): the Typst compiler,
+ * the print frame's parts on Nasional and a school's letterhead and
+ * signers through the change flow (with the compile check), the
+ * resolver with its stamp for a reprint, the weekly prune, the Templat
+ * console for the frame and the school's "Kop dan tanda tangan" page.
+ */
+
+const PAGE = '/pengaturan-sekolah/kop-dan-tanda-tangan'
+const SUMMARY = '/pengaturan-sekolah/ringkasan'
+const GLOBAL = { level: 'global' } as const
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+
+const at = (school: School) => ({ level: 'school' as const, schoolId: school.id })
+
+function staffOf(staff: StaffUser): Proposer {
+  return { kind: 'staff', staff }
+}
+
+function memberOf(school: School, userId: number, role: 'operator' | 'principal') {
+  return { kind: 'school', schoolId: school.id, userId, role } as const
+}
+
+function save(
+  key: string,
+  target: TemplateChangeInput['target'],
+  body: DocumentBody
+): TemplateChangeInput {
+  return { subject: 'template', key, target, body } as TemplateChangeInput
+}
+
+function signers(...names: string[]): SignersBody {
+  return {
+    signers: names.map((name, index) => ({
+      role: index === 0 ? 'principal' : 'other',
+      title: index === 0 ? 'Kepala Sekolah' : 'Wali Kelas',
+      name,
+      nip: null,
+    })),
+  }
+}
+
+async function refusal(work: () => Promise<unknown>) {
+  try {
+    await work()
+  } catch (error) {
+    if (error instanceof ChangeRefusedException) return error.reason
+    throw error
+  }
+  return null
+}
+
+async function versions(key: string) {
+  return (await db
+    .connection('owner')
+    .from('template_versions')
+    .where({ template_kind: 'document', template_key: key.split('.')[0] })
+    .orderBy('id')
+    .select('id', 'school_id', 'part', 'version', 'status', 'body', 'default_hash')) as {
+    id: number
+    school_id: number | null
+    part: string | null
+    version: number
+    status: string
+    body: DocumentBody
+    default_hash: string
+  }[]
+}
+
+/** A stored letterhead of `school` (2400 × 400 PNG), as a body. */
+async function storedLetterhead(school: School, shade = 0xcc): Promise<LetterheadBody> {
+  const bytes = pngImage(2400, 400, shade)
+  const { facts } = checkLetterhead(bytes)
+  return { file: await storeLetterhead(school.id, bytes, facts) }
+}
+
+const unknownFont = (warnings: string[]) => warnings.filter((line) => /unknown font/i.test(line))
+
+/** The CSRF token and session cookie of a GET of `from` in the session. */
+async function csrf(client: ApiClient, session: Session, from: string) {
+  const page = await visit(client, session.area, from, cookieOf(session))
+  const token = page.cookie('XSRF-TOKEN')?.value as string | undefined
+  if (!token) throw new Error(`No CSRF cookie from ${from}`)
+  const name = sessionCookieNames[session.area]
+  return { token, name, sessionId: (page.cookie(name)?.value as string) ?? session.sessionId }
+}
+
+/** A multipart POST as the page sends it: an optional `letterhead` file and text fields. */
+async function postMultipart(
+  client: ApiClient,
+  session: Session,
+  path: string,
+  parts: { letterhead?: Buffer; fields?: Record<string, string> }
+) {
+  const { token, name, sessionId } = await csrf(client, session, PAGE)
+  let request = client
+    .post(path)
+    .header('host', hosts[session.area])
+    .header('x-csrf-token', token)
+    .header('accept', 'application/json')
+    .withCookie(name, sessionId)
+    .redirects(0)
+  for (const [field, value] of Object.entries(parts.fields ?? {})) {
+    request = request.field(field, value)
+  }
+  if (parts.letterhead) {
+    request = request.file('letterhead', parts.letterhead, {
+      filename: 'kop.png',
+      contentType: 'image/png',
+    })
+  }
+  const response = await request
+  const next = (response.cookie(name)?.value as string) ?? sessionId
+  return { response, session: { area: session.area, sessionId: next } as Session }
+}
+
+/** A JSON POST on the console, with the CSRF token of a console GET. */
+async function postConsoleJson(
+  client: ApiClient,
+  session: Session,
+  path: string,
+  data: Record<string, unknown>
+) {
+  const { token, name, sessionId } = await csrf(client, session, '/')
+  return client
+    .post(path)
+    .header('host', hosts[session.area])
+    .header('x-csrf-token', token)
+    .header('accept', 'application/json')
+    .withCookie(name, sessionId)
+    .json(data)
+    .redirects(0)
+}
+
+function setup(group: Group) {
+  group.each.setup(async () => {
+    powerMatrix.reset()
+    texts.clearCache()
+    documentTemplates.clearCache()
+    documentTemplates.setTtl(0)
+    await limiter.clear(['memory'])
+    await rm(app.makePath('tmp/test-storage/private/letterheads'), { recursive: true, force: true })
+    const truncate = await testUtils.db('owner').truncate()
+    await db.connection('owner').from('role_powers').delete()
+    return async () => {
+      powerMatrix.reset()
+      documentTemplates.clearCache()
+      documentTemplates.setTtl()
+      await truncate()
+    }
+  })
+}
+
+test.group('Document templates | Typst compiler', (group) => {
+  setup(group)
+
+  test('the sample page compiles on both papers and fonts, with a letterhead, no unknown font', async ({
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Cetak')
+    const letterhead = await storedLetterhead(school)
+    const bodies = {
+      footer: documentFileDefaultOf(FOOTER_KEY) as never,
+      signature: documentFileDefaultOf(SIGNATURE_KEY) as never,
+      letterhead,
+      signers: signers('Siti Aminah', 'Budi Santoso'),
+    }
+    for (const paper of ['a4', 'f4'] as const) {
+      for (const font of ['arial', 'times_new_roman'] as const) {
+        const result = await compileDocumentSample({
+          schoolId: school.id,
+          bodies,
+          format: 'pdf',
+          print: { paper, font },
+          schoolName: 'SD Uji Cetak',
+        })
+        assert.isTrue(result.ok, `${paper} ${font}`)
+        if (!result.ok) continue
+        assert.equal(result.bytes.subarray(0, 5).toString('latin1'), '%PDF-')
+        assert.deepEqual(unknownFont(result.warnings), [], `${paper} ${font}`)
+      }
+    }
+    const png = await compileDocumentSample({
+      schoolId: null,
+      bodies: { ...bodies, letterhead: null, signers: null },
+      format: 'png',
+      print: { paper: 'a4', font: 'arial' },
+    })
+    assert.isTrue(png.ok)
+    if (png.ok) {
+      assert.isTrue(png.bytes.subarray(0, 4).equals(PNG_SIGNATURE))
+      assert.deepEqual(unknownFont(png.warnings), [])
+    }
+  }).timeout(60_000)
+
+  test('a broken source, a package import, a bad file name and a timeout fail as compile_failed', async ({
+    assert,
+  }) => {
+    const failed = { ok: false, refusal: 'compile_failed' }
+    assert.deepEqual(
+      await compileTypst({ main: '#let x = (', data: {}, format: 'pdf' }),
+      failed as never
+    )
+    assert.deepEqual(
+      await compileTypst({ main: '#import "@preview/x:0.1.0": *', data: {}, format: 'pdf' }),
+      failed as never
+    )
+    assert.deepEqual(
+      await compileTypst({
+        main: 'Halo',
+        files: { '../frame.typ': 'x' },
+        data: {},
+        format: 'pdf',
+      }),
+      failed as never
+    )
+    const started = Date.now()
+    assert.deepEqual(
+      await compileTypst({
+        main: '#for i in range(1000000000) { }',
+        data: {},
+        format: 'pdf',
+        timeoutMs: 300,
+      }),
+      failed as never
+    )
+    assert.isBelow(Date.now() - started, 10_000)
+    const fine = await compileTypst({ main: 'Halo', data: {}, format: 'pdf' })
+    assert.isTrue(fine.ok)
+  }).timeout(30_000)
+})
+
+test.group('Document templates | change flow', (group) => {
+  setup(group)
+
+  test('an operator waits for the principal; the principal applies at once; the stamp reprints', async ({
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Kop')
+    const elsewhere = await createSchool('SD Lain')
+    const operator = await createMember(school, 'operator')
+    const principal = await createMember(school, 'principal')
+    const asOperator = memberOf(school, operator.user.id, 'operator')
+    const asPrincipal = memberOf(school, principal.user.id, 'principal')
+
+    const summary = await summarize(asOperator, [save(SIGNERS_KEY, at(school), signers('Siti'))])
+    assert.equal(summary.items[0].subject, 'template')
+    assert.equal(summary.route, 'pending_principal')
+    const sent = await propose(asOperator, [save(SIGNERS_KEY, at(school), signers('Siti'))], {})
+    assert.equal(sent.status, 'pending_principal')
+    assert.lengthOf(await versions(SIGNERS_KEY), 0)
+    const decided = await decideAsPrincipal(asPrincipal, sent.requestId!, { approve: true })
+    assert.equal(decided.status, 'applied')
+
+    const letterhead = await storedLetterhead(school)
+    const own = await propose(asPrincipal, [save(LETTERHEAD_KEY, at(school), letterhead)], {})
+    assert.equal(own.status, 'applied')
+
+    const set = await documentTemplates.forSchool(school.id)
+    assert.deepEqual(set.signers, signers('Siti'))
+    assert.deepEqual(set.letterhead, letterhead)
+    assert.deepEqual(set.footer, documentFileDefaultOf(FOOTER_KEY) as never)
+    assert.equal(set.stamp[FOOTER_KEY], `default:${documentDefaultHashOf(FOOTER_KEY)}`)
+    const stored = await versions(SIGNERS_KEY)
+    assert.deepEqual(
+      stored.map((row) => [Number(row.school_id), row.version, row.status]),
+      [[school.id, 1, 'active']]
+    )
+    assert.equal(set.stamp[SIGNERS_KEY], Number(stored[0].id))
+
+    // Another school sees none of it.
+    const other = await documentTemplates.forSchool(elsewhere.id)
+    assert.isNull(other.signers)
+    assert.isNull(other.letterhead)
+    assert.equal(other.stamp[SIGNERS_KEY], 'none')
+
+    // A new version: the stamp still reprints the old one; another school's stamp gets none.
+    await propose(asPrincipal, [save(SIGNERS_KEY, at(school), signers('Siti Aminah'))], {})
+    documentTemplates.clearCache()
+    const current = await documentTemplates.forSchool(school.id)
+    assert.deepEqual(current.signers, signers('Siti Aminah'))
+    const reprint = await documentTemplates.forSchool(school.id, { stamp: set.stamp })
+    assert.deepEqual(reprint.signers, signers('Siti'))
+    assert.deepEqual(reprint.letterhead, letterhead)
+    const borrowed = await documentTemplates.forSchool(elsewhere.id, { stamp: set.stamp })
+    assert.isNull(borrowed.signers)
+    assert.isNull(borrowed.letterhead)
+
+    // Reset by the principal: no signers again.
+    const cleared = await propose(
+      asPrincipal,
+      [{ subject: 'template', key: SIGNERS_KEY, target: at(school), clear: true }],
+      {}
+    )
+    assert.equal(cleared.status, 'applied')
+    documentTemplates.clearCache()
+    const none = await documentTemplates.forSchool(school.id)
+    assert.isNull(none.signers)
+  }).timeout(60_000)
+
+  test('a school changes only its own; staff never a school; rules and compile refuse', async ({
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Hak')
+    const elsewhere = await createSchool('SD Lain')
+    const operator = await createMember(school, 'operator')
+    const teacher = await createMember(school, 'teacher')
+    const asOperator = memberOf(school, operator.user.id, 'operator')
+    const owner = await createStaff(['owner'])
+
+    assert.equal(
+      await refusal(() =>
+        summarize(asOperator, [save(SIGNERS_KEY, at(elsewhere), signers('Siti'))])
+      ),
+      'out_of_scope'
+    )
+    assert.equal(
+      await refusal(() =>
+        summarize(
+          {
+            kind: 'school',
+            schoolId: school.id,
+            userId: teacher.user.id,
+            role: 'teacher',
+          } as never,
+          [save(SIGNERS_KEY, at(school), signers('Siti'))]
+        )
+      ),
+      'no_power'
+    )
+    assert.equal(
+      await refusal(() =>
+        summarize(asOperator, [save(FOOTER_KEY, GLOBAL, { text: 'Halaman {halaman}' })])
+      ),
+      'no_power'
+    )
+    assert.equal(
+      await refusal(() =>
+        summarize(staffOf(owner), [save(SIGNERS_KEY, at(school), signers('Siti'))])
+      ),
+      'no_power'
+    )
+    assert.equal(
+      await refusal(() =>
+        summarize(staffOf(owner), [save(FOOTER_KEY, at(school), { text: 'Halaman {halaman}' })])
+      ),
+      'level_not_allowed'
+    )
+    assert.equal(
+      await refusal(() => summarize(asOperator, [save(SIGNERS_KEY, at(school), signers('S'))])),
+      'copy_check'
+    )
+
+    // A letterhead whose file is gone does not compile: refused at propose.
+    const gone = await storedLetterhead(school)
+    await rm(app.makePath('tmp/test-storage/private', gone.file.path), { force: true })
+    assert.equal(
+      await refusal(() => propose(asOperator, [save(LETTERHEAD_KEY, at(school), gone)], {})),
+      'compile_failed'
+    )
+    assert.lengthOf(await versions(LETTERHEAD_KEY), 0)
+  }).timeout(60_000)
+
+  test('a frame part from Tim SIGRAK waits for Pemilik; Pemilik applies; history shows it', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const support = await createStaff(['support'])
+    const footer = { text: 'Halaman {halaman} dari {jumlah_halaman}' }
+
+    assert.equal(
+      await refusal(() => summarize(staffOf(support), [save(FOOTER_KEY, GLOBAL, footer)])),
+      'no_power'
+    )
+    const sent = await propose(staffOf(admin), [save(FOOTER_KEY, GLOBAL, footer)], {
+      reason: 'Uji',
+    })
+    assert.equal(sent.status, 'pending_owner')
+    assert.lengthOf(await versions(FOOTER_KEY), 0)
+    const [decided] = await decideAsOwner(owner, [sent.requestId!], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'applied')
+    const stored = await versions(FOOTER_KEY)
+    assert.deepEqual(
+      stored.map((row) => [row.school_id, row.part, row.version, row.status, row.default_hash]),
+      [[null, 'footer', 1, 'active', documentDefaultHashOf(FOOTER_KEY)]]
+    )
+    const school = await createSchool('SD Uji Bingkai')
+    const atSchool = await documentTemplates.forSchool(school.id)
+    const national = await documentTemplates.forSchool(null)
+    assert.deepEqual(atSchool.footer, footer)
+    assert.deepEqual(national.footer, footer)
+
+    const history = await consoleHistory(owner, { subject: 'template', key: FOOTER_KEY })
+    assert.deepEqual(
+      history.versions.map((version) => [version.version, version.templateName]),
+      [[1, templateNameKey(FOOTER_KEY)]]
+    )
+  }).timeout(60_000)
+})
+
+test.group('Document templates | prune', (group) => {
+  setup(group)
+
+  test('removes old letterhead files no version or open request names', async ({ assert }) => {
+    const school = await createSchool('SD Uji Rapi')
+    const principal = await createMember(school, 'principal')
+    const used = await storedLetterhead(school, 0x11)
+    const waiting = await storedLetterhead(school, 0x22)
+    const unused = await storedLetterhead(school, 0x33)
+    await propose(
+      memberOf(school, principal.user.id, 'principal'),
+      [save(LETTERHEAD_KEY, at(school), used)],
+      {}
+    )
+    const operator = await createMember(school, 'operator')
+    const asked = await propose(
+      memberOf(school, operator.user.id, 'operator'),
+      [save(LETTERHEAD_KEY, at(school), waiting)],
+      {}
+    )
+    assert.equal(asked.status, 'pending_principal')
+
+    // Fresh files stay, whatever names them.
+    assert.equal(await pruneLetterheads(), 0)
+    const later = new Date(Date.now() + 31 * 24 * 3600 * 1000)
+    assert.equal(await pruneLetterheads(later), 1)
+    const files = await listFiles('letterhead')
+    const left = files.map((file) => file.key).sort()
+    assert.deepEqual(left, [used.file.path, waiting.file.path].sort())
+    assert.notInclude(left, unused.file.path)
+  }).timeout(60_000)
+})
+
+test.group('Document templates | Templat console', (group) => {
+  setup(group)
+
+  test('the document kind lists the frame parts; the editor and preview work', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+
+    const list = await inertiaPage(client, session, '/templat?kind=document')
+    const props = list.inertiaProps as any
+    assert.deepEqual(props.filters, { q: '', channel: '', kind: 'document' })
+    assert.deepEqual(
+      props.rows.map((row: any) => [row.key, row.kind, row.channel, row.source, row.status]),
+      [
+        [FOOTER_KEY, 'document', null, 'default', null],
+        [SIGNATURE_KEY, 'document', null, 'default', null],
+      ]
+    )
+    assert.isTrue(props.kinds.find((kind: any) => kind.kind === 'document').available)
+
+    const editor = await inertiaPage(client, session, `/templat/${FOOTER_KEY}`)
+    const detail = editor.inertiaProps as any
+    assert.equal(detail.template.kind, 'document')
+    assert.isNull(detail.template.channel)
+    assert.deepEqual(detail.template.defaultBody, documentFileDefaultOf(FOOTER_KEY))
+    assert.deepEqual(
+      detail.template.fields.map((field: any) => [field.name, field.required]),
+      [
+        ['nama_sekolah', false],
+        ['tanggal_cetak', false],
+        ['halaman', true],
+        ['jumlah_halaman', false],
+      ]
+    )
+    assert.deepEqual(detail.previewRecords, [])
+    assert.equal(detail.target.level, 'global')
+
+    const preview = await postConsoleJson(client, session, '/templat/pratinjau', {
+      key: FOOTER_KEY,
+      body: { text: 'Halaman {halaman}' },
+    })
+    assert.equal(preview.status(), 200)
+    assert.match(preview.body().image, /^data:image\/png;base64,/)
+    assert.isFalse(preview.body().withRecord)
+    const bad = await postConsoleJson(client, session, '/templat/pratinjau', {
+      key: FOOTER_KEY,
+      body: { text: 'Tanpa halaman' },
+    })
+    assert.equal(bad.status(), 422)
+    assert.equal(bad.body().problems[0].rule, 'required_field')
+
+    // A school's letterhead and signers are never on the console.
+    const school = await postConsoleJson(client, session, '/templat/periksa', {
+      key: SIGNERS_KEY,
+      body: signers('Siti'),
+    })
+    assert.equal(school.status(), 422)
+    assert.isUndefined(school.body().problems)
+  }).timeout(60_000)
+})
+
+test.group('Document templates | Kop dan tanda tangan', (group) => {
+  setup(group)
+
+  test('the page, a preview, a letterhead to the Ringkasan and the image route', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Halaman')
+    const elsewhere = await createSchool('SD Lain')
+    const operator = await createMember(school, 'operator')
+    let session = await signIn(client, 'app', operator.user.email)
+
+    const page = await inertiaPage(client, session, PAGE)
+    assert.equal(page.status(), 200)
+    const props = page.inertiaProps as any
+    assert.isNull(props.letterhead)
+    assert.deepEqual(props.signers, { signers: [], version: null })
+    assert.deepEqual(props.pending, { letterhead: false, signers: false })
+    assert.deepEqual(props.rules, {
+      minWidth: 2000,
+      minRatio: 4,
+      maxRatio: 8,
+      maxBytes: 2097152,
+      types: ['image/png', 'image/jpeg'],
+    })
+    assert.deepEqual(props.print, { paper: 'a4', font: 'arial' })
+    assert.deepEqual(props.can, { propose: true, approve: false })
+    assert.equal(props.headTitle, 'Kepala Sekolah')
+
+    const image = pngImage(2400, 400)
+    const preview = await postMultipart(client, session, `${PAGE}/pratinjau`, {
+      letterhead: image,
+      fields: { signers: JSON.stringify(signers('Siti').signers) },
+    })
+    assert.equal(preview.response.status(), 200)
+    assert.match(preview.response.body().image, /^data:image\/png;base64,/)
+    session = preview.session
+    // A preview stores nothing.
+    assert.lengthOf(await listFiles('letterhead'), 0)
+
+    const narrow = await postMultipart(client, session, `${PAGE}/pratinjau`, {
+      letterhead: pngImage(1000, 200),
+      fields: { signers: JSON.stringify(signers('S').signers) },
+    })
+    assert.equal(narrow.response.status(), 422)
+    assert.deepEqual(
+      narrow.response.body().problems.map((problem: any) => [problem.path, problem.rule]),
+      [
+        ['letterhead', 'image_too_narrow'],
+        ['signers.0.name', 'name_too_short'],
+      ]
+    )
+
+    const refused = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
+      letterhead: Buffer.from('bukan gambar'),
+    })
+    assert.equal(refused.response.header('location'), PAGE)
+    const refusedPage = await inertiaPage(client, refused.session, PAGE)
+    assert.isString((refusedPage.inertiaProps.errors as any).letterhead)
+
+    const drafted = await postMultipart(client, refused.session, '/pengaturan-sekolah/kop', {
+      letterhead: image,
+    })
+    assert.equal(drafted.response.header('location'), SUMMARY)
+    session = drafted.session
+    const summary = await inertiaPage(client, session, SUMMARY)
+    const item = (summary.inertiaProps as any).items[0]
+    assert.equal(item.subject, 'template')
+    assert.equal(item.templateName, templateNameKey(LETTERHEAD_KEY))
+    assert.isNull(item.current)
+    assert.match(item.next.imageUrl, /^\/pengaturan-sekolah\/kop\/[0-9a-f]{64}\/gambar$/)
+
+    // The draft's image is served to its member, never cached.
+    const served = await visit(client, 'app', item.next.imageUrl, cookieOf(session))
+    assert.equal(served.status(), 200)
+    assert.equal(served.header('cache-control'), 'private, no-store')
+    assert.equal(served.header('content-type'), 'image/png')
+
+    const confirmed = await postForm(client, session, SUMMARY, {}, SUMMARY)
+    assert.equal(confirmed.response.header('location'), '/pengaturan-sekolah')
+    session = confirmed.session
+    const waiting = await inertiaPage(client, session, PAGE)
+    assert.deepEqual((waiting.inertiaProps as any).pending, { letterhead: true, signers: false })
+    // The waiting item's image is still served at the school.
+    const stillServed = await visit(client, 'app', item.next.imageUrl, cookieOf(session))
+    assert.equal(stillServed.status(), 200)
+
+    // Another school's member never gets it.
+    const stranger = await createMember(elsewhere, 'principal')
+    const strangerSession = await signIn(client, 'app', stranger.user.email)
+    const hidden = await visit(client, 'app', item.next.imageUrl, cookieOf(strangerSession))
+    assert.equal(hidden.status(), 404)
+
+    // Signers with a field error come back on the field.
+    const badSigners = await postForm(
+      client,
+      session,
+      '/pengaturan-sekolah/penanda-tangan',
+      { signers: JSON.stringify(signers('Siti', 'B')) },
+      PAGE
+    )
+    assert.equal(badSigners.response.header('location'), PAGE)
+    const errorsPage = await inertiaPage(client, badSigners.session, PAGE)
+    assert.isString((errorsPage.inertiaProps.errors as any)['signers.1.name'])
+    const goodSigners = await postForm(
+      client,
+      badSigners.session,
+      '/pengaturan-sekolah/penanda-tangan',
+      { signers: JSON.stringify(signers('Siti Aminah')) },
+      PAGE
+    )
+    assert.equal(goodSigners.response.header('location'), SUMMARY)
+  }).timeout(60_000)
+
+  test('a teacher is refused the page', async ({ client, assert }) => {
+    const school = await createSchool('SD Uji Guru')
+    const teacher = await createMember(school, 'teacher')
+    const session = await signIn(client, 'app', teacher.user.email)
+    const response = await visit(client, 'app', PAGE, cookieOf(session))
+    assert.equal(response.status(), 403)
+  })
+})

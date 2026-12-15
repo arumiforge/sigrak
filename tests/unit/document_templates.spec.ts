@@ -1,0 +1,214 @@
+import { test } from '@japa/runner'
+import i18nManager from '@adonisjs/i18n/services/main'
+import {
+  documentBodyProblems,
+  documentDefaultHashOf,
+  documentFileDefaultOf,
+  documentRegistry,
+  FOOTER_KEY,
+  LETTERHEAD_KEY,
+  normaliseNip,
+  SIGNATURE_KEY,
+  SIGNERS_KEY,
+  templateSideView,
+  type Signer,
+} from '#configuration/templates/documents'
+import { checkLetterhead, inspectImage } from '#services/documents/letterhead'
+import { jpegHeader, pngImage } from '#tests/documents'
+
+/**
+ * Document templates (RS-76 part b, D-586, D-031): the frame parts'
+ * rules, the signers' rules, the letterhead body and the image checks by
+ * content.
+ */
+
+const t = (key: string, values?: Record<string, unknown>) => i18nManager.locale('id').t(key, values)
+
+const rulesOf = (key: string, value: unknown) =>
+  documentBodyProblems(key, value).map((problem) => [problem.path, problem.rule])
+
+const principal = (overrides: Partial<Signer> = {}): Signer => ({
+  role: 'principal',
+  title: 'Kepala Sekolah',
+  name: 'Siti Aminah',
+  nip: null,
+  ...overrides,
+})
+
+const other = (overrides: Partial<Signer> = {}): Signer => ({
+  role: 'other',
+  title: 'Wali Kelas',
+  name: 'Budi Santoso',
+  nip: null,
+  ...overrides,
+})
+
+const SHA = 'a'.repeat(64)
+
+const letterhead = (overrides: Record<string, unknown> = {}) => ({
+  file: {
+    path: `letterheads/s1/2026/12/${SHA}.png`,
+    sha256: SHA,
+    mime: 'image/png',
+    width: 2400,
+    height: 400,
+    bytes: 1000,
+    ...overrides,
+  },
+})
+
+test.group('Document templates | frame parts', () => {
+  test('the code defaults pass their own rules and have a stable hash', ({ assert }) => {
+    for (const key of [FOOTER_KEY, SIGNATURE_KEY]) {
+      const body = documentRegistry.get(key).defaultBody(t)
+      assert.isNotNull(body, key)
+      assert.deepEqual(rulesOf(key, body), [], key)
+      assert.deepEqual(documentFileDefaultOf(key), body)
+      assert.match(documentDefaultHashOf(key), /^[0-9a-f]{64}$/)
+    }
+    assert.deepEqual(documentFileDefaultOf(FOOTER_KEY), {
+      text: '{nama_sekolah} | Dicetak {tanggal_cetak} | Halaman {halaman} dari {jumlah_halaman}',
+    })
+    // A school template has no default; its hash is still fixed.
+    assert.isNull(documentFileDefaultOf(SIGNERS_KEY))
+    assert.equal(documentDefaultHashOf(SIGNERS_KEY), documentDefaultHashOf(SIGNERS_KEY))
+    assert.notEqual(documentDefaultHashOf(SIGNERS_KEY), documentDefaultHashOf(LETTERHEAD_KEY))
+  })
+
+  test('the footer needs {halaman}, knows only its fields and stays on one line', ({ assert }) => {
+    assert.deepEqual(rulesOf(FOOTER_KEY, { text: 'Halaman {halaman}' }), [])
+    assert.deepEqual(rulesOf(FOOTER_KEY, { text: 'Dicetak {tanggal_cetak}' }), [
+      ['body', 'required_field'],
+    ])
+    assert.deepEqual(rulesOf(FOOTER_KEY, { text: 'Halaman {halaman} untuk {nama}' }), [
+      ['text', 'unknown_field'],
+    ])
+    assert.includeDeepMembers(rulesOf(FOOTER_KEY, { text: 'Halaman {halaman}\nbaris dua' }), [
+      ['text', 'line_break'],
+    ])
+  })
+
+  test('the signature line knows {tempat} and {tanggal}; a wrong shape is invalid', ({
+    assert,
+  }) => {
+    assert.deepEqual(
+      rulesOf(SIGNATURE_KEY, { placeDate: '{tempat}, {tanggal}', acknowledgement: 'Mengetahui,' }),
+      []
+    )
+    assert.deepEqual(
+      rulesOf(SIGNATURE_KEY, { placeDate: '{tempat}, {halaman}', acknowledgement: 'Mengetahui,' }),
+      [['placeDate', 'unknown_field']]
+    )
+    assert.deepEqual(rulesOf(SIGNATURE_KEY, { placeDate: '{tempat}' }), [['body', 'invalid_body']])
+    assert.deepEqual(rulesOf(FOOTER_KEY, { text: 'Halaman {halaman}', extra: 1 }), [
+      ['body', 'invalid_body'],
+    ])
+    assert.deepEqual(rulesOf(FOOTER_KEY, 'Halaman {halaman}'), [['body', 'invalid_body']])
+  })
+})
+
+test.group('Document templates | signers', () => {
+  test('the principal first, at most three, names and NIPs checked', ({ assert }) => {
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [principal()] }), [])
+    assert.deepEqual(
+      rulesOf(SIGNERS_KEY, {
+        signers: [principal({ nip: '197001012000031001' }), other(), other({ name: 'Ani' })],
+      }),
+      []
+    )
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [] }), [['signers', 'signers_count']])
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [principal(), other(), other(), other()] }), [
+      ['signers', 'signers_count'],
+    ])
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [other(), principal()] }), [
+      ['signers.0.role', 'signer_role'],
+      ['signers.1.role', 'signer_role'],
+    ])
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [principal({ name: 'S' })] }), [
+      ['signers.0.name', 'name_too_short'],
+    ])
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [principal({ name: '' })] }), [
+      ['signers.0.name', 'empty'],
+    ])
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [principal({ name: 'Siti {nama}' })] }), [
+      ['signers.0.name', 'name_braces'],
+    ])
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [principal({ name: 'x'.repeat(151) })] }), [
+      ['signers.0.name', 'too_long'],
+    ])
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [principal({ nip: '12345' })] }), [
+      ['signers.0.nip', 'nip_digits'],
+    ])
+    assert.deepEqual(
+      rulesOf(SIGNERS_KEY, { signers: [principal({ title: 'Kepala {nama_sekolah}' })] }),
+      [['signers.0.title', 'unknown_field']]
+    )
+    assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [{ role: 'principal', name: 'Siti' }] }), [
+      ['body', 'invalid_body'],
+    ])
+  })
+
+  test('a NIP keeps its digits only; empty is none', ({ assert }) => {
+    assert.equal(normaliseNip('19700101 200003 1 001'), '197001012000031001')
+    assert.isNull(normaliseNip(''))
+    assert.isNull(normaliseNip('  '))
+    assert.isNull(normaliseNip(null))
+  })
+})
+
+test.group('Document templates | letterhead', () => {
+  test('the body names a stored file of the right shape', ({ assert }) => {
+    assert.deepEqual(rulesOf(LETTERHEAD_KEY, letterhead()), [])
+    assert.deepEqual(rulesOf(LETTERHEAD_KEY, letterhead({ path: '../etc/passwd' })), [
+      ['body', 'invalid_body'],
+    ])
+    assert.deepEqual(
+      rulesOf(LETTERHEAD_KEY, letterhead({ path: `letterheads/s1/2026/12/${'b'.repeat(64)}.png` })),
+      [['body', 'invalid_body']]
+    )
+    assert.deepEqual(rulesOf(LETTERHEAD_KEY, letterhead({ mime: 'image/gif' })), [
+      ['body', 'invalid_body'],
+    ])
+    assert.deepEqual(rulesOf(LETTERHEAD_KEY, letterhead({ width: 1000, height: 200 })), [
+      ['letterhead', 'image_too_narrow'],
+    ])
+    // Side views show the image route, never the storage path.
+    const view = templateSideView(LETTERHEAD_KEY, letterhead()) as Record<string, unknown>
+    assert.deepEqual(Object.keys(view).sort(), ['height', 'imageUrl', 'width'])
+    assert.include(String(view.imageUrl), SHA)
+    assert.notInclude(JSON.stringify(view), 'letterheads/')
+  })
+
+  test('an image is read by its content, never its name', ({ assert }) => {
+    const png = pngImage(2400, 400)
+    assert.deepEqual(inspectImage(png), {
+      mime: 'image/png',
+      width: 2400,
+      height: 400,
+      bytes: png.length,
+    })
+    const jpeg = jpegHeader(3000, 500)
+    assert.deepEqual(inspectImage(jpeg), {
+      mime: 'image/jpeg',
+      width: 3000,
+      height: 500,
+      bytes: jpeg.length,
+    })
+    assert.deepEqual(checkLetterhead(png).problems, [])
+    assert.deepEqual(checkLetterhead(jpeg).problems, [])
+
+    const rules = (bytes: Uint8Array) => checkLetterhead(bytes).problems.map((p) => p.rule)
+    assert.deepEqual(rules(Buffer.from('GIF89a not a letterhead')), ['image_type'])
+    assert.deepEqual(rules(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')), [
+      'image_type',
+    ])
+    assert.deepEqual(rules(pngImage(1600, 300)), ['image_too_narrow'])
+    assert.deepEqual(rules(pngImage(2000, 1000)), ['image_ratio'])
+    assert.deepEqual(rules(pngImage(4500, 500)), ['image_ratio'])
+    assert.deepEqual(rules(jpegHeader(9000, 1500)), ['image_too_wide'])
+    // A PNG signature with a broken header.
+    assert.deepEqual(rules(pngImage(2400, 400).subarray(0, 20)), ['image_unreadable'])
+    const big = Buffer.concat([jpegHeader(2400, 400), Buffer.alloc(2 * 1024 * 1024)])
+    assert.deepEqual(rules(big), ['image_too_big'])
+  })
+})
