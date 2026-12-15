@@ -1,0 +1,51 @@
+import { BaseSchema } from '@adonisjs/lucid/schema'
+
+/**
+ * The activity log gains the subject `text` (RS-75 part c, D-583):
+ * entries about texts and terms, such as preview links
+ * (`text.preview_link`), are filed under `text` instead of `setting`.
+ *
+ * The CHECK `staff_activity_logs_subject_type_check` is rebuilt from its
+ * current definition (last changed in 1765600000001), so the other
+ * subjects stay as they are. Down removes the `text` entries, since the
+ * previous list no longer admits them, and restores that list.
+ * Forward-only in production (D-085).
+ */
+const SUBJECT = 'text'
+
+const rebuildSubjectCheck = (include: boolean) => `
+DO $$
+DECLARE
+  definition text;
+  subjects text;
+BEGIN
+  SELECT pg_get_constraintdef(oid) INTO definition
+    FROM pg_constraint WHERE conname = 'staff_activity_logs_subject_type_check';
+  IF definition IS NULL THEN
+    RETURN;
+  END IF;
+  SELECT string_agg(quote_literal(value), ', ' ORDER BY value) INTO subjects
+    FROM (
+      SELECT DISTINCT match[1] AS value
+        FROM regexp_matches(definition, '''([a-z_]+)''', 'g') AS match
+       WHERE match[1] <> '${SUBJECT}'
+      ${include ? `UNION SELECT '${SUBJECT}'` : ''}
+    ) AS listed;
+  ALTER TABLE staff_activity_logs DROP CONSTRAINT staff_activity_logs_subject_type_check;
+  EXECUTE format(
+    'ALTER TABLE staff_activity_logs ADD CONSTRAINT staff_activity_logs_subject_type_check CHECK (subject_type IN (%s))',
+    subjects
+  );
+END $$;
+`
+
+export default class extends BaseSchema {
+  async up() {
+    this.schema.raw(rebuildSubjectCheck(true))
+  }
+
+  async down() {
+    this.schema.raw(`DELETE FROM staff_activity_logs WHERE subject_type = '${SUBJECT}'`)
+    this.schema.raw(rebuildSubjectCheck(false))
+  }
+}
