@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { AnimatePresence, motion } from 'motion/react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { toast } from 'sonner'
-import { actionsFor, type PaletteArea } from '~/components/command/actions'
+import { actionsFor, consoleActionsFor, type PaletteArea } from '~/components/command/actions'
 import { helpEntries, type PaletteEntry } from '~/components/command/help_sources'
 import { useRegisteredPageCommands } from '~/components/command/page_commands'
 import {
@@ -21,6 +21,7 @@ import {
   knownIcon,
   MIN_SEARCH_LENGTH,
   sequenceKeys,
+  settingResults,
 } from '~/components/command/palette_logic'
 import { iconNames } from '~/components/icon'
 import { IconBox } from '~/components/patterns/icon_box'
@@ -38,6 +39,8 @@ import { Kbd, keyLabel, Shortcut } from '~/components/ui/kbd'
 import { Skeleton } from '~/components/ui/skeleton'
 import { openAllServices } from '~/lib/all_services_ui'
 import { closeCommandLayer, takeOpener, useCommandLayer } from '~/lib/command_ui'
+import { consoleContextOf } from '~/lib/console_context'
+import { openContextPicker } from '~/lib/context_picker_ui'
 import { useFeatureFlags } from '~/lib/features'
 import { useT } from '~/lib/i18n'
 import { useIsDesktop } from '~/lib/media'
@@ -57,7 +60,9 @@ import { LoaderSmall } from '~/components/ui/loader'
  *
  * Groups, in order: Terakhir dibuka (empty query only), Perintah
  * halaman, Pergi ke, Buat, Cari (server search, from two characters,
- * debounced 150 ms), Bantuan. Local groups are filtered here with the
+ * debounced 150 ms), Pengaturan (server results, admin.), Tindakan
+ * (admin.: actions that open a page or the context picker, never apply
+ * a change; RS-77, admin-panel.md §4), Bantuan. Local groups are filtered here with the
  * app's forgiving matcher (accents, case, synonyms from palette.json);
  * cmdk's own filter is off so server results are never hidden by it.
  * Enter opens; the palette closes first.
@@ -324,6 +329,27 @@ function PaletteBody({
     }))
   )
 
+  // "Tindakan" (admin.): each opens the page that holds the change, or the context picker.
+  const actionEntries = rank(
+    area === 'admin'
+      ? consoleActionsFor({
+          abilities: props.staffAbilities ?? [],
+          hasContext: consoleContextOf(props as Record<string, unknown>) !== null,
+        })
+          // A page the menu hides (no ability, switched off) is not offered either.
+          .filter((action) => !action.href || items.some((item) => item.href === action.href))
+          .map((action) => ({
+            id: `action:${action.id}`,
+            label: t(`palette.console_actions.${action.id}`),
+            subtitle: t(`palette.console_actions.${action.id}_hint`),
+            icon: action.icon,
+            keywords: keywordsFor(messages, 'console_actions', action.id),
+            href: action.href,
+            run: action.run === 'context' ? openContextPicker : undefined,
+          }))
+      : []
+  )
+
   const allHelp = helpEntries({ area, url, query: typed, t, messages, features })
   const helpRows = rank(allHelp)
 
@@ -331,7 +357,10 @@ function PaletteBody({
 
   const searchPending = wantsSearch && (debounced !== typed || results.isFetching)
   const searchGroups = wantsSearch && results.data ? groupSearchResults(results.data) : []
-  const searchCount = searchGroups.reduce((sum, group) => sum + group.results.length, 0)
+  const settingRows =
+    wantsSearch && results.data && !results.isError ? settingResults(results.data) : []
+  const searchCount =
+    searchGroups.reduce((sum, group) => sum + group.results.length, 0) + settingRows.length
   const searchFailed = wantsSearch && results.isError && !results.isFetching
   const firstLoad = wantsSearch && !results.data && !searchFailed
 
@@ -340,6 +369,7 @@ function PaletteBody({
     pageEntries.length +
     goEntries.length +
     createEntries.length +
+    actionEntries.length +
     helpRows.length
   const nothingFound =
     typed !== '' &&
@@ -466,6 +496,26 @@ function PaletteBody({
                 </CommandGroup>
               ))}
           </SearchSection>
+        )}
+
+        {settingRows.length > 0 && (
+          <CommandGroup heading={t('palette.groups.settings')}>
+            {settingRows.map((result) =>
+              row({
+                id: `setting:${result.id}`,
+                label: result.title,
+                subtitle: result.subtitle ?? undefined,
+                icon: knownIcon(result.icon, iconNames),
+                keywords: [],
+                href: result.href,
+              })
+            )}
+          </CommandGroup>
+        )}
+        {actionEntries.length > 0 && (
+          <CommandGroup heading={t('palette.groups.actions')}>
+            {actionEntries.map(row)}
+          </CommandGroup>
         )}
 
         {helpRows.length > 0 && (

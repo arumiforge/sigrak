@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
-import { Head, Link } from '@inertiajs/react'
+import { Head, Link, usePage } from '@inertiajs/react'
 import { Icon, type IconName } from '~/components/icon'
 import { Eyebrow } from '~/components/patterns/eyebrow'
 import { useRegisterPageTitle } from '~/components/shell/shell_state'
+import { consoleContextOf, showsSameEverywhere } from '~/lib/console_context'
+import { useT } from '~/lib/i18n'
 import { markBackVisit } from '~/lib/page_transitions'
 import { cn } from '~/lib/utils'
 
@@ -15,6 +17,8 @@ import { cn } from '~/lib/utils'
  * The back link slides the page the other way (lib/page_transitions);
  * `titleTransitionName` makes the title a shared element with the list
  * row it came from (`sharedElementName` in lib/motion.ts).
+ * A console page that does not follow the context picker says so next
+ * to its title: "Sama untuk semua konteks" (RS-77, admin-panel.md §5).
  */
 export function PageHeader({
   title,
@@ -47,6 +51,11 @@ export function PageHeader({
   children?: ReactNode
 }) {
   useRegisterPageTitle(title)
+  const t = useT()
+  const page = usePage()
+  const sameEverywhere =
+    consoleContextOf(page.props as Record<string, unknown>) !== null &&
+    showsSameEverywhere(page.component)
   return (
     <header className={cn('mb-6 sm:mb-8', className)}>
       <Head title={headTitle ?? title} />
@@ -72,6 +81,15 @@ export function PageHeader({
               {title}
             </h1>
             {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
+            {sameEverywhere && (
+              <span
+                data-testid="same-every-context"
+                className="inline-flex min-h-7 items-center gap-1 self-center rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground"
+              >
+                <Icon name="globe" size={14} />
+                {t('nav.context.same_everywhere')}
+              </span>
+            )}
           </div>
           {description && <p className="mt-1.5 max-w-3xl text-muted-foreground">{description}</p>}
           {children}

@@ -190,5 +190,66 @@
     "packages": "Paket pengaturan"
   },
   "approvals_waiting": "{count} usulan menunggu",
-  "back_to": "Kembali ke {name}"
+  "back_to": "Kembali ke {name}",
+  "context": {
+    "global": "Nasional",
+    "trigger_label": "Konteks: {level}, {name}. Ganti konteks",
+    "levels": {
+      "global": "Nasional",
+      "region": "Wilayah",
+      "school": "Sekolah"
+    },
+    "title": "Ganti konteks",
+    "description": "Halaman konsol menampilkan data dan pengaturan untuk konteks yang Anda pilih.",
+    "search_label": "Cari wilayah, sekolah, atau NPSN",
+    "search_placeholder": "Ketik paling sedikit 2 huruf",
+    "global_hint": "Semua sekolah",
+    "current": "Sedang dipakai",
+    "groups": {
+      "global": "Nasional",
+      "recent": "Terakhir dipakai",
+      "province": "Provinsi",
+      "regency": "Kabupaten/kota",
+      "district": "Kecamatan",
+      "school": "Sekolah"
+    },
+    "npsn": "NPSN {npsn}",
+    "searching": "Mencari…",
+    "no_results": "Tidak ada wilayah atau sekolah yang cocok dengan “{query}”.",
+    "search_error": "Pencarian belum berhasil. Periksa koneksi internet, lalu coba lagi.",
+    "rate_limited": "Terlalu banyak pencarian dalam waktu singkat. Tunggu sebentar, lalu coba lagi.",
+    "refused": "Konteks ini di luar cakupan kerja Anda. Pilih konteks lain.",
+    "unsaved": {
+      "title": "Perubahan belum disimpan",
+      "description": "Jika Anda pindah ke {name}, perubahan di halaman ini hilang.",
+      "stay": "Tetap di sini",
+      "leave": "Pindah tanpa menyimpan"
+    },
+    "same_everywhere": "Sama untuk semua konteks",
+    "read_only_note": "Nilai untuk konteks ini. Ubah di tingkat Nasional.",
+    "open_global": "Buka di tingkat Nasional",
+    "source": {
+      "here": "Diatur di sini",
+      "default": "Bawaan SIGRAK",
+      "env": "Diatur di server",
+      "inherited": "Ikut {name}",
+      "locked": "Dikunci oleh {name}",
+      "label": "Asal nilai",
+      "levels": {
+        "global": "Nasional",
+        "province": "tingkat provinsi",
+        "regency": "tingkat kabupaten/kota",
+        "district": "tingkat kecamatan",
+        "school": "tingkat sekolah",
+        "user": "pengaturan pribadi"
+      },
+      "env_note": "Nilai ini diatur di server dan tidak bisa diubah dari konsol.",
+      "locked_note": "Nilai ini wajib dari {name}. Ubah di tingkat itu."
+    },
+    "feature_on": "Aktif di {name}",
+    "feature_off": "Mati di {name}",
+    "schools_in_region": "Menampilkan sekolah di {name}.",
+    "schools_in_school": "Menampilkan {name} saja.",
+    "schools_show_all": "Lihat semua sekolah"
+  }
 }

@@ -106,6 +106,7 @@ import practiceSolidSvg from '~/icons/hugeicons/rounded-solid/education/idea.svg
 import forumSvg from '~/icons/hugeicons/rounded-stroke/presentation/co-present.svg?raw'
 import forumSolidSvg from '~/icons/hugeicons/rounded-solid/presentation/co-present.svg?raw'
 import mergeSvg from '~/icons/hugeicons/rounded-stroke/git/git-merge.svg?raw'
+import gitPullRequestSvg from '~/icons/hugeicons/rounded-stroke/git/git-pull-request.svg?raw'
 import mapSvg from '~/icons/hugeicons/rounded-stroke/location-map/maps.svg?raw'
 import mapSolidSvg from '~/icons/hugeicons/rounded-solid/location-map/maps.svg?raw'
 import deviceSvg from '~/icons/hugeicons/rounded-stroke/devices/smart-phone-01.svg?raw'
@@ -224,6 +225,7 @@ const strokeIcons = {
   'practice': practiceSvg,
   'forum': forumSvg,
   'merge': mergeSvg,
+  'git-pull-request': gitPullRequestSvg,
   'map': mapSvg,
   'device': deviceSvg,
   'pause': pauseSvg,

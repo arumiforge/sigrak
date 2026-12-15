@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, router } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import { motion } from 'motion/react'
 import {
   TEMPLATE_KINDS,
@@ -22,6 +22,7 @@ import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
+import { consoleContextOf } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { variants } from '~/lib/motion'
@@ -317,9 +318,15 @@ function TemplateCard({ row }: { row: TemplateRow }) {
   const name = t(row.nameKey)
   const marks = regionMarksOf(row)
   const document = row.kind === 'document' || row.channel === null
+  // In a Wilayah context the card opens that Wilayah's version (RS-77, §5).
+  const context = consoleContextOf(usePage().props as Record<string, unknown>)
+  const target =
+    context?.kind === 'region' && context.id !== null && context.regionLevel
+      ? { level: context.regionLevel, regionId: context.id }
+      : undefined
   return (
     <Link
-      href={templateHref(row.key, undefined, row.regional ?? false)}
+      href={templateHref(row.key, target, row.regional ?? false)}
       aria-label={t('templates.open', { name })}
       className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-[box-shadow,transform,border-color] duration-(--duration-fast) hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:border-primary/40 motion-reduce:hover:translate-y-0"
       data-testid={`template-row-${row.key}`}

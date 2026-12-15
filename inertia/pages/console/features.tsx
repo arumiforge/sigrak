@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, router } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import { motion } from 'motion/react'
 import { useFormatWhen } from '~/components/configuration/change_list'
 import {
@@ -18,6 +18,7 @@ import { Alert, AlertActions, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
+import { consoleContextOf, contextEnabledOf } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { variants } from '~/lib/motion'
@@ -129,6 +130,8 @@ function FeatureCard({ feature }: { feature: FeatureListItem }) {
   const formatWhen = useFormatWhen()
   const label = t(feature.labelKey)
   const help = t(feature.helpKey)
+  const context = consoleContextOf(usePage().props as Record<string, unknown>)
+  const enabledHere = context && context.kind !== 'global' ? contextEnabledOf(feature) : null
 
   const lastChange = feature.lastChange
     ? feature.lastChange.by
@@ -174,6 +177,13 @@ function FeatureCard({ feature }: { feature: FeatureListItem }) {
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
         <FeatureStatusChip summary={feature.summary} />
+        {enabledHere !== null && context && (
+          <StatusChip tone={enabledHere ? 'success' : 'neutral'}>
+            {t(enabledHere ? 'nav.context.feature_on' : 'nav.context.feature_off', {
+              name: context.name,
+            })}
+          </StatusChip>
+        )}
         {feature.waiting > 0 && (
           <StatusChip tone="warning" icon>
             <span aria-hidden>{t('console.feature_switches.waiting')}</span>

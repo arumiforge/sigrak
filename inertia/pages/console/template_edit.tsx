@@ -55,6 +55,7 @@ import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { SIDEBAR_QUERY, useIsDesktop, useMediaQuery } from '~/lib/media'
 import { variants } from '~/lib/motion'
+import { useUnsavedEdits } from '~/lib/unsaved_edits'
 import { cn } from '~/lib/utils'
 
 type Props = {
@@ -483,6 +484,7 @@ function TemplateEditor({
   const [startsAt, setStartsAt] = useState('')
   const [sending, setSending] = useState<'save' | 'reset' | null>(null)
   const changes = draftChanges(template, target, state.draft)
+  useUnsavedEdits(Boolean(changes))
   const resettable = canReset(template, target)
 
   const propose = (body: TemplateBody | null) => {
