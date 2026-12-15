@@ -31,7 +31,7 @@ Every doc says what D-654 (Buku Induk, file-based Dapodik sync and KGB and kepan
 
 - [ ] No doc presents D-161's rule (Buku Induk and Dapodik sync after v1) as current
 - [ ] Trial lengths are described as settings with their defaults; public pages name no fixed school-trial number
-- [ ] The national-holiday exam rule reads "warns by default, school may refuse" where the docs mention it
+- [ ] The national-holiday exam rule reads "warns by default; the setting can make it refuse" where the docs mention it
 - [ ] PDFs rebuilt; CI green
 
 ## Result
