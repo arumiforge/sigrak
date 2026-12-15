@@ -230,9 +230,12 @@ export function useFieldInserter(state: TemplateDraftState) {
 export function FieldPicker({
   fields,
   onInsert,
+  hint,
 }: {
   fields: readonly TemplateField[]
   onInsert: (name: string) => void
+  /** How the fields are filled in; a message's by default. */
+  hint?: string
 }) {
   const t = useT()
   const hasRequired = fields.some((field) => field.required)
@@ -271,7 +274,7 @@ export function FieldPicker({
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">
-            {t('templates.editor.fields_hint')}
+            {hint ?? t('templates.editor.fields_hint')}
             {hasRequired && <> {t('templates.editor.field_required_note')}</>}
           </p>
         </>

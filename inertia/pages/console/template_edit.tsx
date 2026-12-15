@@ -681,7 +681,11 @@ function EditorFields({
       </div>
 
       <div className="sticky -top-5 z-10 -mx-1 rounded-lg bg-card/90 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/75">
-        <FieldPicker fields={template.fields} onInsert={inserter.insert} />
+        <FieldPicker
+          fields={template.fields}
+          onInsert={inserter.insert}
+          hint={isDocument(template) ? t('templates.documents.fields_hint') : undefined}
+        />
       </div>
 
       {isEmailBody(draft) ? (

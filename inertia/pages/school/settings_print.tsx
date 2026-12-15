@@ -526,20 +526,35 @@ function LetterheadSection({
                 hint={t('templates.school_print.letterhead.file_hint')}
               >
                 {(field) => (
-                  <input
-                    {...field}
-                    ref={inputRef}
-                    type="file"
-                    name="letterhead"
-                    accept={rules.types.join(',')}
-                    aria-invalid={problems.length > 0 ? true : undefined}
-                    onChange={(event) => void choose(event.currentTarget.files?.[0])}
-                    className={cn(
-                      controlClass,
-                      'h-auto min-h-11 py-1.5 file:mr-3 file:min-h-8 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:text-sm file:font-semibold file:text-secondary-foreground'
-                    )}
-                    data-testid="letterhead-file"
-                  />
+                  // The browser's own file button speaks the browser's language, so a
+                  // button in SIGRAK's words opens the hidden input instead.
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                    <input
+                      {...field}
+                      ref={inputRef}
+                      type="file"
+                      name="letterhead"
+                      accept={rules.types.join(',')}
+                      tabIndex={-1}
+                      aria-invalid={problems.length > 0 ? true : undefined}
+                      onChange={(event) => void choose(event.currentTarget.files?.[0])}
+                      className="sr-only"
+                      data-testid="letterhead-file"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => inputRef.current?.click()}
+                      aria-describedby={field['aria-describedby']}
+                      data-testid="letterhead-pick"
+                    >
+                      <Icon name="upload" size={16} />
+                      {t('templates.school_print.letterhead.pick')}
+                    </Button>
+                    <span className="min-w-0 truncate text-sm text-muted-foreground">
+                      {draft?.file.name ?? t('templates.school_print.letterhead.none_picked')}
+                    </span>
+                  </div>
                 )}
               </FormField>
               {reading && (
