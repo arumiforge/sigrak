@@ -473,16 +473,14 @@ export default class TemplatesController {
     if (!templateRegistry.has(key)) notFound()
     const definition = templateRegistry.get(key)
     const { konteks } = await ctx.request.validateUsing(showValidator, { data: ctx.request.qs() })
-    const regionId = konteks?.startsWith('wilayah-')
-      ? Number(konteks.slice('wilayah-'.length))
-      : null
-    // A template sent to a person takes Nasional only: no Wilayah editor (D-585).
-    if (regionId !== null && !definition.regional) {
-      return ctx.response
-        .redirect()
-        .withQs(false)
-        .toPath(editorUrl(key, { level: 'global' }))
-    }
+    // A template sent to a person takes Nasional only (D-585), and no
+    // template has a Sekolah version: outside Nasional those open
+    // Nasional's editor on the same URL, marked `nationalOnly` (RS-77).
+    const regionId =
+      konteks?.startsWith('wilayah-') && definition.regional
+        ? Number(konteks.slice('wilayah-'.length))
+        : null
+    const nationalOnly = konteks !== undefined && konteks !== 'global' && regionId === null
     const codeDefault = definition.defaultBody(await texts.translatorFor(null))
     const loaded = await staffTransaction(async (trx) => {
       let target: TemplateTarget = { level: 'global' }
@@ -534,6 +532,7 @@ export default class TemplatesController {
         regionName,
       },
       previewRecords: manage ? await previewRecordsOf(staff, definition) : [],
+      nationalOnly,
       historyHref: `/pengaturan/riwayat?subject=template&key=${encodeURIComponent(key)}`,
       can: { manage },
     })
@@ -673,6 +672,9 @@ export default class TemplatesController {
   /** A print frame part: Nasional only, its fields, code default and body in force. */
   async #showDocument(ctx: HttpContext, staff: StaffUser, key: string) {
     const definition = documentRegistry.get(key)
+    // The print frame is Nasional only: outside Nasional, Nasional's editor (RS-77).
+    const { konteks } = await ctx.request.validateUsing(showValidator, { data: ctx.request.qs() })
+    const nationalOnly = konteks !== undefined && konteks !== 'global'
     const codeDefault = definition.defaultBody(await texts.translatorFor(null))
     const loaded = await staffTransaction(async (trx) => {
       const now = await templateNow(trx, key, { level: 'global' })
@@ -713,6 +715,7 @@ export default class TemplatesController {
       },
       target: { level: 'global' as const, regionId: null, regionName: null },
       previewRecords: [],
+      nationalOnly,
       historyHref: `/pengaturan/riwayat?subject=template&key=${encodeURIComponent(key)}`,
       can: { manage },
     })

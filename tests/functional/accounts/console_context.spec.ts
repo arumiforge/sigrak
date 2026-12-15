@@ -10,7 +10,7 @@ import { defaultTextOf, hashOf, texts } from '#configuration/texts'
 import Region from '#models/region'
 import School from '#models/school'
 import { seedRegionList } from '#regions/region_list'
-import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
+import { createSchool, createStaff, setStaffRoles, testRegions, visit } from '#tests/helpers'
 import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
 import { getJson, search } from '#tests/functional/palette/helpers'
 import { setFeatureTarget, setGlobalSetting } from '#tests/settings'
@@ -199,6 +199,39 @@ test.group('Console context: resolution and memory (RS-77 part b)', (group) => {
     assert.isFalse(home.globalAllowed)
   })
 
+  test('the home is the first usable place of the scope, regions before schools', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const school = await createSchool('SD Kedua')
+    // A scope region that no longer exists is skipped for the next one.
+    const admin = await createStaff(['admin'], { regionIds: [999999, regency.id] })
+    const adminSession = await signIn(client, 'admin', admin.email)
+    const adminHome = contextOf(await inertiaPage(client, adminSession, '/'))
+    assert.equal(adminHome.param, `wilayah-${regency.id}`)
+    assert.isFalse(adminHome.globalAllowed)
+
+    // Every region goes before any school; a gone school is skipped too.
+    const mixed = await createStaff(['sales'], {
+      regionIds: [999998],
+      schoolIds: [999997, school.id],
+    })
+    const mixedSession = await signIn(client, 'admin', mixed.email)
+    assert.equal(
+      contextOf(await inertiaPage(client, mixedSession, '/')).param,
+      `sekolah-${school.id}`
+    )
+    await setStaffRoles(mixed, ['sales'], {
+      regionIds: [999998, regency.id],
+      schoolIds: [school.id],
+    })
+    assert.equal(
+      contextOf(await inertiaPage(client, mixedSession, '/')).param,
+      `wilayah-${regency.id}`
+    )
+  })
+
   test('the picked context is remembered, newest first, five at most', async ({
     client,
     assert,
@@ -345,6 +378,13 @@ test.group('Console context: pages read it (RS-77 part b)', (group) => {
     // An unknown `cari` is not echoed back.
     const unknown = await propsOf(client, session, '/pengaturan?cari=tidak.ada')
     assert.isNull(unknown.search)
+    // A wrong shape is ignored too, never a validation redirect.
+    for (const path of ['/pengaturan?cari[]=trial.default_days', '/pengaturan?cari[a]=b']) {
+      const response = await visit(client, 'admin', path, cookieOf(session))
+      assert.equal(response.status(), 200, path)
+      const wrong = await propsOf(client, session, path)
+      assert.isNull(wrong.search, path)
+    }
   })
 
   test('Sakelar fitur shows each switch for the context', async ({ client, assert }) => {
@@ -419,14 +459,37 @@ test.group('Console context: pages read it (RS-77 part b)', (group) => {
     // A template sent to a person takes Nasional only: its editor keeps the context param.
     const personal = rows.find((row) => row.key === 'email.password_reset')
     assert.include(personal.contextSource, { kind: 'default' })
-    // The editor takes any context; a Sekolah opens Nasional's version.
-    const editor = await visit(
-      client,
-      'admin',
-      '/templat/email.school_invitation?konteks=sekolah-1',
-      cookieOf(session)
+    assert.equal(
+      personal.contextHref,
+      `/templat/email.password_reset?konteks=wilayah-${regency.id}`
     )
+    // No redirect: Nasional's editor on the same URL, marked `nationalOnly`.
+    const personalVisit = await visit(client, 'admin', personal.contextHref, cookieOf(session))
+    assert.equal(personalVisit.status(), 200)
+    const personalEditor = await propsOf(client, session, personal.contextHref)
+    assert.isTrue(personalEditor.nationalOnly)
+    assert.equal(personalEditor.target.level, 'global')
+
+    const own = await propsOf(client, session, regional.contextHref)
+    assert.isFalse(own.nationalOnly)
+    assert.notEqual(own.target.level, 'global')
+    const atGlobal = await propsOf(
+      client,
+      session,
+      '/templat/email.school_invitation?konteks=global'
+    )
+    assert.isFalse(atGlobal.nationalOnly)
+    const bare = await propsOf(client, session, '/templat/email.school_invitation')
+    assert.isFalse(bare.nationalOnly)
+
+    // A Sekolah never edits Nasional silently: the editor says so.
+    const school = await createSchool('SD Templat')
+    const atSchoolPath = `/templat/email.school_invitation?konteks=sekolah-${school.id}`
+    const editor = await visit(client, 'admin', atSchoolPath, cookieOf(session))
     assert.equal(editor.status(), 200)
+    const atSchool = await propsOf(client, session, atSchoolPath)
+    assert.isTrue(atSchool.nationalOnly)
+    assert.equal(atSchool.target.level, 'global')
   })
 
   test('Sekolah lists only the context’s schools', async ({ client, assert }) => {
@@ -459,8 +522,21 @@ test.group('Console context: palette groups (RS-77 part b)', (group) => {
     const { regency } = await testRegions()
     const other = await otherRegency()
     const { session } = await ownerSession(client)
+    // A Wilayah with no school to list is not offered.
+    const empty = await search(client, session, 'seberang')
+    assert.lengthOf(
+      empty.body.results.filter((row) => row.group === 'regions'),
+      0
+    )
+    await schoolIn(other, 'SD Seberang', '99000004')
     const { body } = await search(client, session, 'seberang')
     const regions = body.results.filter((row) => row.group === 'regions')
+    // The district holds no school of its own: only the city shows.
+    assert.notInclude(
+      regions.map((row) => row.title),
+      'Kecamatan Seberang Timur'
+    )
+    assert.lengthOf(regions, 1)
     assert.includeMembers(
       regions.map((row) => row.href),
       [`/sekolah?konteks=wilayah-${other.id}`]
@@ -502,6 +578,48 @@ test.group('Console context: palette groups (RS-77 part b)', (group) => {
     const regionRow = inRegion.body.results.find((one) => one.id === 'setting:trial.default_days')
     assert.equal(
       regionRow!.href,
+      `/pengaturan?cari=trial.default_days&konteks=wilayah-${regency.id}`
+    )
+
+    // The context the palette sends wins over the remembered one.
+    const asked = await getJson(
+      client,
+      session,
+      'admin',
+      '/cari?q=trial.default_days&konteks=global'
+    )
+    const askedRow = (asked.body() as typeof inRegion.body).results.find(
+      (one) => one.id === 'setting:trial.default_days'
+    )
+    assert.equal(askedRow!.href, '/pengaturan?cari=trial.default_days&konteks=global')
+    assert.equal(askedRow!.subtitle, row!.subtitle)
+    // The source follows the asked context too, not the remembered Wilayah.
+    const QUOTA = 'early_access.quota.school'
+    await setRegionSetting(QUOTA, 'regency', regency.id, 9)
+    const quotaRow = async (path: string) => {
+      const response = await getJson(client, session, 'admin', path)
+      const results = (response.body() as typeof inRegion.body).results
+      return results.find((one) => one.id === `setting:${QUOTA}`)!
+    }
+    const quotaHere = await quotaRow(`/cari?q=${QUOTA}`)
+    assert.include(quotaHere.subtitle!, 'Diatur di sini')
+    const quotaNational = await quotaRow(`/cari?q=${QUOTA}&konteks=global`)
+    assert.equal(quotaNational.href, `/pengaturan?cari=${QUOTA}&konteks=global`)
+    assert.notInclude(quotaNational.subtitle!, 'Diatur di sini')
+    // An out-of-scope context falls back as on pages.
+    const admin = await createStaff(['admin'], { regionIds: [regency.id] })
+    const adminSession = await signIn(client, 'admin', admin.email)
+    const outside = await getJson(
+      client,
+      adminSession,
+      'admin',
+      '/cari?q=trial.default_days&konteks=global'
+    )
+    const outsideRow = (outside.body() as typeof inRegion.body).results.find(
+      (one) => one.id === 'setting:trial.default_days'
+    )
+    assert.equal(
+      outsideRow!.href,
       `/pengaturan?cari=trial.default_days&konteks=wilayah-${regency.id}`
     )
 
@@ -557,7 +675,11 @@ test.group('Console context: palette groups (RS-77 part b)', (group) => {
     const changes = all.body.results.filter((row) => row.group === 'setting_changes')
     assert.lengthOf(changes, 2)
     assert.equal(changes[0].icon, 'git-pull-request')
-    assert.match(changes[0].href, /^\/persetujuan\?usulan=\d+$/)
+    assert.deepEqual(
+      changes.map((row) => row.href),
+      ['/persetujuan', '/persetujuan']
+    )
+    assert.notEqual(changes[0].id, changes[1].id)
 
     const adminSession = await signIn(client, 'admin', admin.email)
     const own = await search(client, adminSession, 'Staf Uji')

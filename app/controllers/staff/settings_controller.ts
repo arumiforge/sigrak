@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type StaffUser from '#models/staff_user'
-import vine from '@vinejs/vine'
 import { DEFAULT_TRIAL_DAYS_KEY, SIGN_IN_LIMITS, TRIAL_EXTEND_MAX_KEY } from '#accounts/settings'
 import { draftChange } from '#controllers/staff/setting_changes_controller'
 import { authorizeStaff, staffCan } from '#staff/access'
@@ -44,14 +43,14 @@ export const SETTINGS_PAGE_KEYS = {
   invitationsBypassQuota: EARLY_ACCESS_KEYS.bypass,
 } as const
 
-const searchValidator = vine.create({
-  cari: vine
-    .string()
-    .trim()
-    .maxLength(120)
-    .regex(/^[a-z0-9_.]+$/)
-    .optional(),
-})
+/**
+ * The field `?cari` names, when it is one of this page's keys; null for
+ * anything else (a wrong shape is ignored, never a validation redirect).
+ */
+function searchedKey(raw: unknown): string | null {
+  const keys: readonly string[] = Object.values(SETTINGS_PAGE_KEYS)
+  return typeof raw === 'string' && keys.includes(raw.trim()) ? raw.trim() : null
+}
 
 /**
  * Konsol: settings. The default trial length (D-459), the most days
@@ -87,7 +86,6 @@ export default class SettingsController {
     const sources: Record<string, SourceView> = {}
     for (const key of keys) sources[key] = settingSourceView(context, t, resolved[key])
     sources[EARLY_ACCESS_KEYS.enabled] = featureSourceView(context, t, earlyAccess)
-    const { cari } = await searchValidator.validate(ctx.request.qs())
     return ctx.inertia.render('console/settings', {
       defaultTrialDays: valueOf(DEFAULT_TRIAL_DAYS_KEY),
       trialExtendMaxDays: valueOf(TRIAL_EXTEND_MAX_KEY),
@@ -113,7 +111,7 @@ export default class SettingsController {
       },
       sources,
       contextEditable: context.parsed.kind === 'global',
-      search: cari && keys.concat(EARLY_ACCESS_KEYS.enabled).includes(cari) ? cari : null,
+      search: searchedKey(ctx.request.qs().cari),
       can: { manageTrials: staffCan(staff, 'settings.manage') },
     })
   }

@@ -16,7 +16,14 @@ import {
 import { SETTINGS_PAGE_KEYS } from '#controllers/staff/settings_controller'
 import { helpKey, labelKey, type SettingEntry } from '#configuration/types'
 import { isStaffAbility, type StaffAbility } from '#staff/abilities'
-import { contextScopeOf, hasRole, loadStaffAccess, staffCan } from '#staff/access'
+import {
+  applySchoolScope,
+  contextScopeOf,
+  hasRole,
+  loadStaffAccess,
+  schoolScopeOf,
+  staffCan,
+} from '#staff/access'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { matchRank, PER_GROUP } from './search_term.js'
 import type { SearchResult } from './types.js'
@@ -27,8 +34,8 @@ import type { SearchResult } from './types.js'
  * Persetujuan. Each answers only what its page would show the person.
  */
 
-/** The powers that open Persetujuan (`draftStaff(ctx, 'look')`). */
-const APPROVAL_POWERS: readonly StaffAbility[] = [
+/** The powers that open Persetujuan (`draftStaff(ctx, 'look')`); Pemilik always. */
+export const APPROVAL_POWERS: readonly StaffAbility[] = [
   'settings.view',
   'features.view',
   'access.manage',
@@ -41,8 +48,9 @@ const PAGE_KEYS: readonly string[] = Object.values(SETTINGS_PAGE_KEYS)
 
 /**
  * Wilayah by name or Kemendagri code inside the person's context scope,
- * for staff who may open Sekolah; the row opens the Sekolah list in
- * that Wilayah's context.
+ * for staff who may open Sekolah, and only those where that list (the
+ * `schools.view` scope) holds a school; the row opens the Sekolah list
+ * in that Wilayah's context.
  */
 export async function regionResults(
   staff: StaffUser,
@@ -51,8 +59,25 @@ export async function regionResults(
 ): Promise<SearchResult[]> {
   if (!staffCan(staff, 'schools.view')) return []
   const scope = contextScopeOf(staff)
-  const regions = await staffReadTransaction((client) => searchRegionsInScope(client, scope, term))
-  return regions.slice(0, PER_GROUP).map((region) => {
+  const listScope = schoolScopeOf(staff, 'schools.view')
+  const regions = await staffReadTransaction(async (client) => {
+    const found = await searchRegionsInScope(client, scope, term)
+    // Only a Wilayah whose Sekolah list shows a school to this person.
+    const kept = []
+    for (const region of found) {
+      if (kept.length >= PER_GROUP) break
+      const query = client.from('schools as s').select('s.id').limit(1)
+      applySchoolScope(
+        query,
+        { all: false, areas: [{ regionIds: [region.id], schoolIds: [], levels: [] }] },
+        's'
+      )
+      applySchoolScope(query, listScope, 's')
+      if (await query.first()) kept.push(region)
+    }
+    return kept
+  })
+  return regions.map((region) => {
     const href = `/sekolah?konteks=wilayah-${region.id}`
     return {
       group: 'regions',
@@ -84,7 +109,7 @@ function itemLabel(t: Translate, item: RequestView['items'][number]) {
 /**
  * Usulan on Persetujuan (the same rows the page lists: Pemilik every
  * console request, other staff their own) whose item names or proposer
- * match; the row opens Persetujuan at that usulan.
+ * match; the row opens Persetujuan.
  */
 export async function settingChangeResults(
   staff: StaffUser,
@@ -105,12 +130,12 @@ export async function settingChangeResults(
       .filter((rank): rank is 0 | 1 => rank !== null)
     if (ranks.length === 0) continue
     const first = labels[0] ?? ''
-    const href = `/persetujuan?usulan=${request.id}`
     out.push({
       rank: Math.min(...ranks),
       result: {
         group: 'setting_changes',
-        id: href,
+        // Usulan have no public id: the time it was made and its place keep rows apart.
+        id: `usulan:${request.createdAt}:${out.length}`,
         title:
           labels.length > 1
             ? t('console_context.palette.change_title_more', {
@@ -121,7 +146,7 @@ export async function settingChangeResults(
         subtitle: request.proposedByName
           ? t('console_context.palette.change_subtitle', { name: request.proposedByName })
           : t('console_context.palette.change_subtitle_unknown'),
-        href,
+        href: '/persetujuan',
         icon: 'git-pull-request',
       },
     })

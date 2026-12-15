@@ -342,11 +342,17 @@ async function recentParamsOf(staff: StaffUser, client: QueryClientContract) {
 }
 
 /** The staff member's home: Nasional, else their first region, else their first school. */
-function homeOf(scope: ContextScope): ParsedContext | null {
-  if (scope.all) return { kind: 'global' }
-  if (scope.regionIds.length > 0) return { kind: 'region', id: scope.regionIds[0] }
-  if (scope.schoolIds.length > 0) return { kind: 'school', id: scope.schoolIds[0] }
-  return null
+/**
+ * The home candidates, in order: Nasional for an all-schools scope;
+ * otherwise every region of the scope, then every school, in scope
+ * order (the first that still exists wins). Empty for an empty scope.
+ */
+function homesOf(scope: ContextScope): ParsedContext[] {
+  if (scope.all) return [{ kind: 'global' }]
+  return [
+    ...scope.regionIds.map((id) => ({ kind: 'region' as const, id })),
+    ...scope.schoolIds.map((id) => ({ kind: 'school' as const, id })),
+  ]
 }
 
 interface Places {
@@ -402,12 +408,15 @@ export async function resolveConsoleContext(
     const recent = await recentParamsOf(staff, client)
     const asked = parseContext(raw)
     const remembered = recent.length > 0 ? parseContext(recent[0]) : null
-    const home = homeOf(scope)
+    const homes = homesOf(scope)
     const recentParsed = recent.map((param) => parseContext(param)!)
-    const places = await placesOf(client, [asked, remembered, home, ...recentParsed])
-    const parsed = [asked, remembered, home].find((context) => usable(scope, places, context)) ?? {
-      kind: 'global' as const,
-    }
+    const places = await placesOf(client, [asked, remembered, ...homes, ...recentParsed])
+    // Nothing usable happens only for an empty scope (or one whose every
+    // place is gone): Nasional's values then show, without the picker
+    // offering Nasional (`globalAllowed` false).
+    const parsed = [asked, remembered, ...homes].find((context) =>
+      usable(scope, places, context)
+    ) ?? { kind: 'global' as const }
     const option = optionOf(t, places, parsed)
     const region = parsed.kind === 'region' ? places.regions.get(parsed.id)! : null
     const school = parsed.kind === 'school' ? places.schools.get(parsed.id)! : null

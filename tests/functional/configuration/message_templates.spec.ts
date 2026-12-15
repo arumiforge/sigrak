@@ -495,15 +495,19 @@ test.group('Message templates | Templat console', (group) => {
     assert.deepEqual((national.inertiaProps as any).can, { manage: false })
     const own = await inertiaPage(client, session, `${LIST}/${HELP}?konteks=wilayah-${regency.id}`)
     assert.deepEqual((own.inertiaProps as any).can, { manage: true })
-    // A template sent to a person has no Wilayah editor: back to Nasional (D-585).
-    const personal = await visit(
-      client,
-      'admin',
-      `${LIST}/${RESET}?konteks=wilayah-${regency.id}`,
-      cookieOf(session)
-    )
-    assert.equal(personal.status(), 302)
-    assert.equal(personal.header('location'), `${LIST}/${RESET}`)
+    assert.isFalse((own.inertiaProps as any).nationalOnly)
+    assert.isFalse((national.inertiaProps as any).nationalOnly)
+    // A template sent to a person has no Wilayah editor (D-585): Nasional's
+    // editor opens on the same URL, marked `nationalOnly` (RS-77).
+    const personalPath = `${LIST}/${RESET}?konteks=wilayah-${regency.id}`
+    const personalVisit = await visit(client, 'admin', personalPath, cookieOf(session))
+    assert.equal(personalVisit.status(), 200)
+    const personal = await inertiaPage(client, session, personalPath)
+    assert.isTrue((personal.inertiaProps as any).nationalOnly)
+    assert.equal((personal.inertiaProps as any).target.level, 'global')
+    assert.deepEqual((personal.inertiaProps as any).can, { manage: false })
+    const atGlobal = await inertiaPage(client, session, `${LIST}/${HELP}?konteks=global`)
+    assert.isFalse((atGlobal.inertiaProps as any).nationalOnly)
 
     const unknown = await visit(client, 'admin', `${LIST}/email.nothing`, cookieOf(session))
     assert.equal(unknown.status(), 404)
