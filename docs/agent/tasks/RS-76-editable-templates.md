@@ -31,7 +31,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 |---|---|---|---|
 | a | **Template core and message templates:** table `template_versions` with RLS and the `templates` stamp; `template` change items through the RS-73 flow; a code registry of message templates (every transactional email; WhatsApp texts) with the field whitelist per template; renderer with checks (unknown fields refused, D-563 copy checks on fixed text); mails and the WhatsApp link read the active version (Wilayah over Nasional over the code default); console "Templat" (list by kind, editor with "Sisipkan isian", preview for a real record or chips, Riwayat versi, reset) | in-progress | — |
 | b | **Document and PDF templates:** Typst parts in code with declared editable parts (Tim SIGRAK, Nasional); school letterhead and signatures in Pengaturan sekolah (operator proposes, principal approves), images through storage; Typst compiles on save; a generated document stores its template version | todo | — |
-| c | **AI content templates (D-013):** prompt-instruction overrides as immutable versions, Tim SIGRAK only (`templates.*`); waits for the content core P5-04, since no content template exists yet (D-585) | todo (after P5-04) | — |
+| c | **AI content templates (D-013):** prompt-instruction overrides as immutable versions, Tim SIGRAK only (`templates.*`); waits for the content core P5-04, since no content template exists yet (D-585); first decide how the planned AI-content columns of `data-model.md` (Content: `code_ref`, `first_used_at`, FK from `generations`) map onto the shared `template_versions` table | todo (after P5-04) | — |
 
 ## Part a plan (D-585)
 
