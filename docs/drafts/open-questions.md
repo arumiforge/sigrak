@@ -90,4 +90,4 @@ STS/SAS days not effective (D-379), calendar kept by the operator with proposals
 
 ## Answered on 2026-11-01
 
-Kokurikuler variant in v1 (already D-014), "Templat" in UI copy (D-151), *Kabar* notice when a generation finishes (D-152), keep the last 5 document revisions (D-153), game palette by a designer (D-154), special-education religion CP in scope (D-155), plans and prices (D-157), add-on features (D-158), Game kelas trial (D-159), 1-week teacher trial (D-160), v1 slice order (D-162). Phase 2 left no open questions.
+Kokurikuler variant in v1 (already D-014), "Templat" in UI copy (D-151), *Kabar* notice when a generation finishes (D-152), keep the last 5 document revisions (D-153), game palette by a designer (D-154), special-education religion CP in scope (D-155), plans and prices (D-157), add-on features (D-158), Game kelas trial (D-159; a console setting, default 7 days, D-651), teacher trial (D-160; its length is a setting, D-459, default 30 days, D-651), v1 slice order (D-162). Phase 2 left no open questions.

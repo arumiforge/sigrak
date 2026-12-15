@@ -3,6 +3,7 @@
 - **Audience:** guru kelas (SD), wali kelas (MI), guru mapel (PJOK, Bahasa Inggris, muatan lokal, Pendidikan Agama, and the Kemenag subjects in MI).
 - **Goal:** a teacher sees their own week in Sigrak and starts the trial.
 - **Terms:** "guru kelas" in SD and "wali kelas" in MI (D-383); this page names both once, then says "guru".
+- **Game kelas trial:** `[lama uji coba Game kelas]` is filled by the app from the console setting `trial.game_kelas_teacher_days` (default 7 days, D-651), so the copy never fixes the number.
 - **Layout:** starts from the teacher's day, not a feature grid. Sections alternate text-left and text-right on desktop; one column on phones.
 
 ## Share preview
@@ -39,7 +40,7 @@ Visual: Codex brief needed — a phone showing a wizard question with large radi
     - "memperbaiki satu bagian tanpa mengulang semuanya."
     - "mengunduh PDF atau Word dengan kop sekolah."
     - "membukanya di Canva untuk dihias."
-    - "menayangkan Quiz Battle di kelas atau mengunduhnya untuk dimainkan tanpa internet (fitur tambahan Game kelas; guru boleh mencobanya 7 hari)."
+    - "menayangkan Quiz Battle di kelas atau mengunduhnya untuk dimainkan tanpa internet (fitur tambahan Game kelas; guru boleh mencobanya selama [lama uji coba Game kelas])."
 
 ## 4. Di kelas, cukup satu tangan
 

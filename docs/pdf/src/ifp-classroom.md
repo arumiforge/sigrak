@@ -194,7 +194,7 @@ Konten selalu berasal dari data kurikulum SIGRAK (`docs/data/curriculum/`) dan T
 | **Asesmen** | Ringkasan kelas adalah informasi sesi, tidak pernah menjadi bukti asesmen (D-172, D-532). Asesmen hanya menerima bukti perorangan yang sudah ditinjau: catatan *Ambil bukti* setelah game tim (§5) atau jawaban Kartu Jawab (§6.2) setelah guru meninjaunya |
 | **Dokumen Saya** | Aktivitas dan daftar putar adalah dokumen dengan status validasi dan komentar, sama seperti konten lain |
 | **Portal Kepala Sekolah / Pengawas** | Laporan penggunaan untuk kepala sekolah dan pengawas (D-178): seberapa sering Game kelas dijalankan per kelas dan mata pelajaran, dan TP mana yang dilatih. Berguna untuk supervisi dan untuk melaporkan pemakaian IFP sekolah |
-| **Bisnis (D-158, D-159, D-175)** | Mode IFP adalah isi add-on **Game kelas**. Alat peraga dan alat bantu kelas ada di Sigrak Guru. Uji coba guru 7 hari tetap berlaku |
+| **Bisnis (D-158, D-159, D-175)** | Mode IFP adalah isi add-on **Game kelas**. Alat peraga dan alat bantu kelas ada di Sigrak Guru. Uji coba guru tetap berlaku: lamanya diatur di konsol, bawaannya 7 hari, sekali per guru (D-651) |
 
 ## 5. Siklus belajar: dari bermain ke bukti
 

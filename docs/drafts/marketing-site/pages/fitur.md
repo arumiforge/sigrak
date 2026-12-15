@@ -2,7 +2,7 @@
 
 - **Audience:** teachers comparing tools; principals checking what the school gets.
 - **Goal:** the complete v1 feature list, grouped the way the app is organised (five teacher menus, then the portals), so nothing on this page surprises a user after sign-in.
-- **Source:** `docs/final/product-concept.md` (Navigation, Feature status, v1 scope). Items marked _Later_ or _Remove_ there never appear here, except in the "Segera hadir" section, and only those the product concept says are shown as upcoming (D-161, D-220).
+- **Source:** `docs/final/product-concept.md` (Navigation, Feature status, v1 scope). Items marked _Later_ or _Remove_ there never appear here, except in the "Segera hadir" section, and only those the product concept says are shown as upcoming (D-220). Buku Induk and Dapodik sync are v1 add-ons (D-158, D-654), so they sit under Portal, not in "Segera hadir".
 - **Add-ons:** features in the D-158 add-on list carry a small text tag "Fitur tambahan" that links to `/harga#fitur-tambahan` (text, not colour alone). The tags are read from the console plan mapping when built (D-211).
 - **Layout:** a sticky in-page index on desktop (left column, the five menus + Portal + Dokumen dan cetak + Kunci AI), a "Lompat ke" select on phones. Each group: H2, one-line lead, then a definition list (feature name + one sentence). One screen crop per group (Codex-made mock screens with abstract text, never real data).
 
@@ -79,6 +79,7 @@ Visual: Codex brief needed — a teacher in a classroom doorway tapping a phone 
 - Lead: "Kepala sekolah, operator, atau pengawas yang juga mengajar tetap punya lima menu guru dan bisa berpindah ke portalnya."
 - Kepala sekolah — "Ringkasan kelengkapan, Pantau Guru, Pengingat, Validasi, pengesahan dokumen, Supervisi, Pembagian Tugas, Program Sekolah, Buku Sekolah, dan pengaturan sekolah." → `/untuk-kepala-sekolah`
 - Operator — "Tahun ajaran, kelas, undangan guru, jadwal, kalender pendidikan, profil sekolah, pindah dan keluar, inventaris sekolah." → `/untuk-operator`
+- Buku Induk dan sinkron data Dapodik [Fitur tambahan: Buku Induk dan sinkron data Dapodik] — "Operator mengunggah berkas ekspor Dapodik, memeriksa perubahannya, lalu menyimpannya. Sigrak menyusun buku induk murid serta riwayat kenaikan gaji berkala dan kepangkatan guru. Wali kelas bisa membaca buku induk murid kelasnya sendiri, tanpa NIK." → `/untuk-operator#buku-induk`
 - Pengawas — "Sekolah binaan, pantauan total per sekolah, validasi, PKKS, dan laporan kepengawasan." → `/untuk-pengawas`
 
 ## Dokumen dan cetak (`#dokumen`)
@@ -101,10 +102,10 @@ Visual: Codex brief needed — an A4 and an F4 sheet side by side with an upload
 
 ## Segera hadir (`#segera-hadir`)
 
-Only items the product concept says are shown as upcoming (D-161, D-220). No dates.
+Only items the product concept says are shown as upcoming (D-220). No dates.
 
 - H2: "Segera hadir"
-- List: "Buku Induk dan sinkron data Dapodik", "Portal orang tua", "SPP", "Catatan MBG", "Perpustakaan".
+- List: "Portal orang tua", "SPP", "Catatan MBG", "Perpustakaan".
 - Body: "Kami akan mengabarkannya di halaman Apa yang baru."
 
 ## Penutup

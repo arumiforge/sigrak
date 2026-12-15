@@ -1,10 +1,10 @@
 # Konsep Produk SIGRAK
 
-<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 13 Desember 2026.</p>
+<p class="source-note">Diterjemahkan dari <code>docs/final/product-concept.md</code> pada 15 Desember 2026.</p>
 
 - **Status:** final (disetujui 2026-10-31, D-123)
 - **Tugas:** P1-02; keputusan berikutnya diterapkan di P4-24 (D-210…D-371)
-- **Terakhir diperbarui:** 2026-11-29 (RS-26: arah visual modern minimalis dengan biru sistem, D-495); 2026-11-28 (RS-17: KKA dan kepanduan, D-452; sebelumnya: R0-03 rincian stack lama dihapus, D-407; guru kelas / wali kelas, penempatan menu, D-383, D-385, D-386)
+- **Terakhir diperbarui:** 2026-12-15 (RS-81: Buku Induk dan sinkronisasi Dapodik masuk v1, D-654; lama uji coba berupa pengaturan, D-651); 2026-11-29 (RS-26: arah visual modern minimalis dengan biru sistem, D-495); 2026-11-28 (RS-17: KKA dan kepanduan, D-452; sebelumnya: R0-03 rincian stack lama dihapus, D-407; guru kelas / wali kelas, penempatan menu, D-383, D-385, D-386)
 - **Sumber:** `Konsep_Awal_Produk_SIGRAK.md`, `Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`, `Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf` (di `docs/sources/`)
 
 ## Tujuan
@@ -237,13 +237,13 @@ Paket dibayar per tahun ajaran (Juli–Juni) **hanya oleh guru dan sekolah**. Si
 
 | Paket | Untuk | Isi | Harga per tahun | Pembayar |
 |---|---|---|---|---|
-| Uji coba | Satu guru | Semua fitur selama masa uji coba, yaitu pengaturan yang bisa diperpanjang per pengguna atau per sekolah (D-459). Setelah itu akun hanya bisa melihat dan mengunduh datanya sampai paket dibeli | Gratis | — |
+| Uji coba | Satu guru | Semua fitur selama masa uji coba, yaitu pengaturan yang bisa diperpanjang per pengguna atau per sekolah (D-459). Lama bawaan saat mendaftar diatur di konsol lewat `trial.default_days`, yaitu 30 hari (D-651). Setelah itu akun hanya bisa melihat dan mengunduh datanya sampai paket dibeli | Gratis | — |
 | Sigrak Guru | Satu guru | Semua fitur guru | Rp60.000, atau Rp50.000 bila sekolah guru itu berlangganan Sigrak Sekolah | Guru |
 | Sigrak Sekolah | Satu sekolah | 2 akun, kepala sekolah dan operator, dengan portalnya: validasi, pengaturan cetak sekolah, undangan, data sekolah. Guru membeli Sigrak Guru sendiri | Rp100.000 | Sekolah (dana non-BOS) |
 | Fitur tambahan | Satu sekolah yang berlangganan Sigrak Sekolah | Satu fitur tambahan, diaktifkan sekolah untuk semua akunnya (D-158) | Rp50.000 per fitur | Sekolah (dana non-BOS) |
 | Sigrak Binaan | Satu pengawas atau gugus KKG | Portal pengawas. Tidak dijual: terbuka gratis begitu 5 atau lebih sekolah binaannya berlangganan Sigrak Sekolah | Gratis | — |
 
-**Fitur tambahan (D-158):** Simulasi TKA · Buku Induk dan sinkronisasi Dapodik (segera hadir, D-161) · Keuangan dan Inventaris kelas · Buku Sekolah · Game kelas (Quiz Battle, *Tayangkan*, *Unduh game*; berkembang menjadi mode belajar IFP, D-171, [`ifp-classroom.md`](ifp-classroom.md)) · Rapor (leger, draf deskripsi, ekspor rapor). Fitur tambahan lain bisa menyusul. Guru boleh mencoba Game kelas selama 7 hari, satu kali, walaupun sekolahnya belum mengaktifkannya (D-159). Daftar ini hanya konfigurasi awal: Tim SIGRAK mengatur fitur mana yang inti dan mana yang tambahan, per fitur, di konsol (D-211). Fitur yang diterima sejak P4-04, dan semua fitur LKPD, dimulai sebagai fitur inti (D-211, D-336).
+**Fitur tambahan (D-158):** Simulasi TKA · Buku Induk dan sinkronisasi Dapodik, dengan riwayat KGB dan kepangkatan (masuk v1, D-654) · Keuangan dan Inventaris kelas · Buku Sekolah · Game kelas (Quiz Battle, *Tayangkan*, *Unduh game*; berkembang menjadi mode belajar IFP, D-171, [`ifp-classroom.md`](ifp-classroom.md)) · Rapor (leger, draf deskripsi, ekspor rapor). Fitur tambahan lain bisa menyusul. Guru boleh mencoba Game kelas satu kali, walaupun sekolahnya belum mengaktifkannya (D-159); lama uji cobanya diatur di konsol, bawaannya 7 hari (D-651). Daftar ini hanya konfigurasi awal: Tim SIGRAK mengatur fitur mana yang inti dan mana yang tambahan, per fitur, di konsol (D-211). Fitur yang diterima sejak P4-04, dan semua fitur LKPD, dimulai sebagai fitur inti (D-211, D-336).
 
 ## Status fitur
 
@@ -323,7 +323,7 @@ Ini 43 fitur aplikasi lama ditambah fitur baru, direvisi untuk konsep baru. Nila
 | Baru | Bentuk LKPD bergelombang: Gelombang 1 Detektif Teks, Peta Cerita, Data Kelasku, Etnomatematika, Misi Petualangan, Tiga Jalur, Tiket Keluar, Kotak Terkunci, Pikir Komputasional Tanpa Komputer; profil Konteks Daerah; preset sekolah; QR ke URL pihak ketiga; sematan berlisensi; nanti pemutar H5P dan penampil 3D yang dihosting sendiri | Nanti (gelombang setelah v1) | Buat > LKPD, semuanya inti | D-329…D-337 |
 | Baru | Buka di Canva | Tambah | Tombol di pratinjau RPM, LKPD, soal (unduh + buka canva.com) | |
 | Baru | Langganan dan penagihan | Tambah | Pengaturan Sekolah > Langganan (paket dan fitur tambahan). Akun > Paket Saya | Model bisnis (D-157) |
-| Baru | Buku Induk dan sinkronisasi Dapodik: impor ekspor Excel Dapodik (siswa, rombel, ekstrakurikuler, dan data PTK seperti gaji berkala dan kepangkatan) dan menjaga data sekolah tetap selaras | Nanti | Portal operator > Data Sekolah, sebagai fitur tambahan, ditampilkan sebagai segera hadir | Sekolah sudah menyimpan data ini di Dapodik (D-158). Ditahan sebagai segera hadir; draf rancangan P4-01 ditunda (D-161) |
+| Baru | Buku Induk dan sinkronisasi Dapodik: impor ekspor Excel Dapodik (siswa, rombel, ekstrakurikuler, dan data PTK seperti gaji berkala (KGB) dan riwayat kepangkatan) dan menjaga data sekolah tetap selaras. SIGRAK memakai tata letak Buku Induk sendiri. Wali kelas bisa melihat halaman Buku Induk murid kelasnya sendiri tanpa bisa mengubahnya, dan tanpa NIK | Tambah | Portal operator > Data Sekolah, sebagai fitur tambahan (D-158) | Masuk v1, dibangun di R5 tepat sesudah tugas data murid RS-91; draf rancangan `buku-induk-dapodik.md` (P4-01, D-654) |
 | Baru | Mengundang guru | Tambah | Portal operator > Guru | Pengganti kata sandi bawaan |
 | Baru | Bawaan muatan lokal dan kalender per daerah | Tambah | Konsol internal + Pengaturan Sekolah | D-018 |
 | Baru | Landasan kebijakan: Profil Jenjang, set aturan berversi, panel Dasar Kebijakan, Cek Keselarasan | Tambah | Setiap dokumen, dimulai dengan RPM di P5-04 | D-352…D-358 (lihat Landasan kebijakan) |
@@ -355,11 +355,11 @@ v1 berisi setiap baris di atas yang tidak bertanda *Hapus* atau *Nanti*. Itu ril
 7. Portal: kepala sekolah, operator, pengawas. Validasi dan komentar.
 8. Bisnis: uji coba, langganan, fitur tambahan, penagihan, Mode Contoh.
 
-Sebelum irisan 2 (P5-04), pemversian aturan minimum dan Profil Jenjang sudah ada (D-355). Ekstrakurikuler dan Pramuka datang di awal v1, tidak bersama Buku Induk (D-216). Bagian konsol datang bersama P5-04 dan P5-10 (D-314…D-320).
+Sebelum irisan 2 (P5-04), pemversian aturan minimum dan Profil Jenjang sudah ada (D-355). Ekstrakurikuler dan Pramuka datang di awal v1, tidak bersama Buku Induk (D-216). Buku Induk, sinkronisasi Dapodik, serta riwayat KGB dan kepangkatan dibangun di R5 tepat sesudah RS-91 (D-654). Bagian konsol datang bersama P5-04 dan P5-10 (D-314…D-320).
 
 ## Pertanyaan terbuka
 
-- [x] Harga: masa uji coba berupa pengaturan (D-459), Sigrak Guru Rp60.000, Sigrak Sekolah Rp100.000, fitur tambahan Rp50.000 per fitur (D-157, D-158).
+- [x] Harga: masa uji coba berupa pengaturan (D-459; bawaannya 30 hari, D-651), Sigrak Guru Rp60.000, Sigrak Sekolah Rp100.000, fitur tambahan Rp50.000 per fitur (D-157, D-158).
 - [x] Nama akhir: ditangani pengembang di luar repositori (D-446); semula: periksa "Sigrak" (dan cadangan "Kapur") di [PDKI](https://pdki-indonesia.dgip.go.id) kelas 9, 41, 42, lalu daftarkan domain .id dan .com bersamaan. Risiko nama lebih tinggi sekarang karena pasarnya nasional.
 - [x] Logo: dibuat Codex dari brief di `ai/` (berwarna, satu warna, negatif, minimal 16 px) (D-448).
 - [x] Modul kokurikuler masuk v1 sebagai varian templat RPM (D-014).

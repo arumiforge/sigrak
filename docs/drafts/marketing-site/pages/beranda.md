@@ -2,7 +2,7 @@
 
 - **Audience:** every visitor; teachers first, then principals, operators and pengawas.
 - **Goal:** in one screen, say what Sigrak does and for whom; then route each visitor to their role page or to the free trial.
-- **Trial and sign-up (D-459):** every "Coba gratis" button goes to `https://app.sigrak.com/daftar`. The trial length is a setting (extendable, per user or per school), so the copy names no number of days.
+- **Trial and sign-up (D-459):** every "Coba gratis" button goes to `https://app.sigrak.com/daftar`. The trial length is a setting (`trial.default_days`, default 30 days; extendable, per user or per school), so the copy names no number of days (D-651).
 - **Format:** structure and notes in English; the copy (everything in quotes or under "Copy") is Indonesian UI text for `resources/lang/id`.
 - **Claims check:** every feature named here is v1 in `docs/final/product-concept.md`. Before launch, remove or mark "Segera hadir" anything whose slice has not shipped (README, ship check).
 

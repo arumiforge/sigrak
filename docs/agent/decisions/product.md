@@ -304,7 +304,7 @@ Reason: owner's choice; keeps D-010 (no parent accounts, no public links).
 
 ### D-216 — Ekstrakurikuler and Pramuka early in v1
 Accepted · 2026-11-08 · P4-04 · owner's choice
-Ekstrakurikuler records (activities, pembina, members, attendance, rapor description), with Pramuka offered by default, are built early in v1 rather than held with Buku Induk. The Dapodik import of ekstrakurikuler members stays with P4-01 (D-161).
+Ekstrakurikuler records (activities, pembina, members, attendance, rapor description), with Pramuka offered by default, are built early in v1 rather than held with Buku Induk. The Dapodik import of ekstrakurikuler members stays with P4-01 (D-654).
 Reason: Permendikdasmen 13/2025 makes kepanduan mandatory to offer, and the rapor needs it.
 
 ### D-217 — Principal, operator, and supervisor features
@@ -1601,8 +1601,8 @@ Contact-form messages are kept 12 months after the reply, Acara registrations 12
 Reason: enough for follow-up with schools and the next year's events, no longer than needed under UU PDP.
 
 ### D-651 — Trial lengths are console settings
-Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14) · refines D-159
-The Game kelas trial of D-159 becomes a console setting with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial.
+Accepted · 2026-12-14 · RS-06, RS-101, RS-81 · owner's choice (interviews 2026-12-14 and 2026-12-15) · refines D-159
+The Game kelas trial of D-159 becomes a console setting (`trial.game_kelas_teacher_days`) with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial; where they name the Game kelas trial length, they read it from the setting instead of fixed copy.
 Reason: both can change without a release (D-557); 30 days covers one cycle of lesson plans and assessment.
 
 ### D-654 — Buku Induk and Dapodik sync in v1
