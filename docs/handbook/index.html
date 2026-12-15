@@ -454,7 +454,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li>✓ Keputusan, audit Fondasi, hapus Laravel</li><li>✓ Dasar Fondasi, dokumen bersih</li><li>✓ Bahasa Inggris D-410, environment cloud</li><li>✓ Panduan server</li><li>✓ Kerangka AdonisJS (R0-05)</li><li>✓ Keputusan versi dan server (R0-11)</li><li>✓ Hapus sisa Laravel (R0-10)</li><li>○ Uji AI + SSE, Typst, k6</li></ul></div>
     <div class="lane"><div class="h"><h4>R1 · inti</h4><span class="chip plain" style="color:var(--muted);background:var(--surface-2)">rencana</span></div><ul><li>Multi-sekolah + RLS</li><li>Login, undangan, peran</li><li>Tahun ajaran, kelas, kurikulum</li><li>Kalender, jadwal</li></ul></div>
     <div class="lane"><div class="h"><h4>R2 · konsol staf</h4><span class="chip plain" style="color:var(--muted);background:var(--surface-2)">rencana</span></div><ul><li>Konsol baru di admin.</li><li>Peran dan cakupan staf</li></ul></div>
-    <div class="lane"><div class="h"><h4>R3–R5</h4><span class="chip plain" style="color:var(--muted);background:var(--surface-2)">rencana</span></div><ul><li>R3 infrastruktur dan pemulihan</li><li>R4 dokumen stack baru</li><li>Sistem pengaturan dan panel admin, sebelum R5 (D-566)</li><li>R5 fitur guru, kepsek, pengawas; TKA terakhir</li></ul></div>
+    <div class="lane"><div class="h"><h4>R3–R5</h4><span class="chip plain" style="color:var(--muted);background:var(--surface-2)">rencana</span></div><ul><li>R3 infrastruktur dan pemulihan</li><li>R4 dokumen stack baru</li><li>Sistem pengaturan dan panel admin, sebelum R5 (D-566)</li><li>R5 fitur guru, kepsek, pengawas; TKA terakhir</li><li>Buku Induk dan sinkronisasi Dapodik di R5, setelah RS-91 (D-654)</li></ul></div>
   </div>
 </div></section>
 
@@ -488,7 +488,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 </div></section>
 
 <section class="sec" id="produk"><div class="in">
-  <div class="sec-head"><div><div class="eb">14</div><h2>Situs publik, tim, dan alat kerja</h2><p>Keputusan 27 November 2026 (D-433…D-440), 12 Desember 2026 (D-540…D-547), dan 14 Desember 2026 (D-576…D-580). Masing-masing dikerjakan di sesi tersendiri (RS-01…RS-14, RS-56…RS-63, dan RS-74 di <code>PROGRESS.md</code>).</p></div></div>
+  <div class="sec-head"><div><div class="eb">14</div><h2>Situs publik, tim, dan alat kerja</h2><p>Keputusan 27 November 2026 (D-433…D-440), 12 Desember 2026 (D-540…D-547), dan 14 Desember 2026 (D-576…D-580, D-574, D-651, D-654). Masing-masing dikerjakan di sesi tersendiri (RS-01…RS-14, RS-56…RS-63, dan RS-74 di <code>PROGRESS.md</code>).</p></div></div>
   <div class="g2">
     <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Situs <code>sigrak.com</code></h3><ul class="clean small">
       <li><strong>Produk:</strong> <code>/</code>, <code>/fitur</code>, <code>/untuk-guru</code>, <code>/untuk-kepala-sekolah</code>, <code>/untuk-operator</code>, <code>/untuk-pengawas</code>, <code>/sd</code>, <code>/madrasah</code>, <code>/harga</code>.</li>
@@ -546,6 +546,13 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li><strong>Pratinjau:</strong> memakai data nyata yang boleh dilihat staf itu. Bila tidak ada, isian tampil sebagai kotak. Pratinjau tidak mengirim pesan.</li>
       <li><strong>Berikutnya:</strong> templat dokumen dan PDF (kop dan tanda tangan sekolah) di RS-76 bagian b; templat konten AI di bagian c, sesudah inti konten P5-04.</li>
       <li><strong>Status:</strong> sudah berlaku sebagai bawaan, menunggu konfirmasi Anda.</li></ul></div>
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Buku Induk, uji coba, dan ujian di hari libur (D-654, D-651, D-574)</h3><ul class="clean small">
+      <li><strong>Buku Induk:</strong> Buku Induk, sinkronisasi Dapodik lewat berkas, serta riwayat kenaikan gaji berkala (KGB) dan kepangkatan masuk v1 sebagai fitur tambahan (D-158). Fitur ini dibangun di R5, tepat setelah tugas data murid RS-91, mengikuti rancangan P4-01.</li>
+      <li><strong>Wali kelas</strong> boleh melihat halaman Buku Induk murid kelasnya sendiri, tanpa NIK dan tanpa bisa mengubahnya. SIGRAK memakai tata letak Buku Induk sendiri karena tidak ada dinas yang mewajibkan format tertentu.</li>
+      <li><strong>Uji coba Game kelas:</strong> lamanya diatur di konsol, bawaan 7 hari, sekali untuk setiap guru.</li>
+      <li><strong>Uji coba sekolah:</strong> lamanya saat sekolah mendaftar diatur di konsol (<code>trial.default_days</code>), bawaan 30 hari. Halaman publik tidak menyebut angka pasti.</li>
+      <li><strong>Ujian di hari libur nasional:</strong> secara bawaan SIGRAK memberi peringatan. Pengaturan <code>calendar.exam_on_national_holiday</code> bisa membuatnya menolak.</li>
+      <li><strong>Status:</strong> Anda putuskan pada wawancara 14 Desember 2026.</li></ul></div>
   </div>
 </div></section>
 
@@ -563,6 +570,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 <section class="sec" id="riwayat"><div class="in">
   <div class="sec-head"><div><div class="eb">16</div><h2>Riwayat handbook</h2></div></div>
   <ul class="clean small">
+    <li><strong>v10 · 15 Des 2026:</strong> Buku Induk dan sinkronisasi Dapodik masuk v1 (D-654), lama uji coba menjadi pengaturan konsol (D-651), dan aturan ujian di hari libur nasional (D-574) ditambahkan ke bagian 11 dan 14.</li>
     <li><strong>v9 · 15 Des 2026:</strong> templat pesan (D-585) ditambahkan ke bagian 14.</li>
     <li><strong>v8 · 15 Des 2026:</strong> teks dan istilah (D-581, D-583, D-584) ditambahkan ke bagian 14.</li>
     <li><strong>v7 · 14 Des 2026:</strong> sakelar fitur (D-576, D-577, disetujui) serta peran dan cakupan staf (D-578…D-580, menunggu konfirmasi) ditambahkan ke bagian 14; pertanyaan T7 di bagian 15.</li>
