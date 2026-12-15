@@ -25,6 +25,7 @@ import { FormField, controlClass } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
 import { Button } from '~/components/ui/button'
 import { historyHref } from '~/components/configuration/feature_draft'
+import { TemplateBodyDiff } from '~/components/configuration/template_parts'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
@@ -48,6 +49,8 @@ type Version = {
   rolePower?: RolePower | null
   /** A staff scope version's person, role and named scope (D-580), else null. */
   staffScope?: StaffScope | null
+  /** A template version's name as a lang key (`subject: 'template'`, D-585), else absent. */
+  templateName?: string | null
   target: { level: Level | string; schoolId?: number; regionId?: number }
   scopeName: string | null
   version: number
@@ -102,6 +105,8 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const scopeList = subject === 'staff_scope'
   // The text list (`subject=text`, from Teks dan istilah) keeps its subject and leads back there.
   const textList = subject === 'text'
+  // The template list (`subject=template`, from Templat) likewise leads back to Templat.
+  const templateList = subject === 'template'
   const staffScopeLabel = useStaffScopeLabel()
   const percent = (value: SettingValue | null) =>
     t('configuration.value.percent', { count: formatNumber(value as number) })
@@ -125,6 +130,11 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   }
   if (key && subject && subject !== 'setting') subjectByKey.set(key, subject)
   const subjectOfKey = (option: string): ItemSubject => subjectByKey.get(option) ?? 'setting'
+  // A template key is named with the `templateName` its versions carry.
+  const templateNameByKey = new Map<string, string>()
+  for (const version of versions) {
+    if (version.templateName) templateNameByKey.set(version.key, version.templateName)
+  }
   // A staff scope key is named with the person's name its versions carry.
   const staffScopeByKey = new Map<string, StaffScope>()
   for (const version of versions) {
@@ -185,7 +195,13 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
       cell: (version) => (
         <span className="break-words">
           <span className="font-semibold">
-            {itemLabel(version.key, version.subject, version.rolePower, version.staffScope)}
+            {itemLabel(
+              version.key,
+              version.subject,
+              version.rolePower,
+              version.staffScope,
+              version.templateName
+            )}
           </span>{' '}
           <span className="text-muted-foreground tabular-nums">
             · {t('configuration.history.version', { version: formatNumber(version.version) })}
@@ -204,6 +220,17 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
       size: 320,
       cell: (version) => {
         const scopeLines = scopeLinesOf(version)
+        if (version.subject === 'template') {
+          return (
+            <TemplateBodyDiff
+              old={version.oldValue}
+              next={version.value}
+              clears={version.cleared}
+              oldLabel={t('configuration.history.old')}
+              nextLabel={t('configuration.history.new')}
+            />
+          )
+        }
         return (
           <div className="space-y-1">
             <p
@@ -343,7 +370,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               ? { href: '/peran', label: t('nav.console.access') }
               : textList
                 ? { href: '/teks-istilah', label: t('nav.console.texts') }
-                : { href: '/persetujuan', label: t('configuration.approvals.title') }
+                : templateList
+                  ? { href: '/templat', label: t('nav.console.templates') }
+                  : { href: '/persetujuan', label: t('configuration.approvals.title') }
         }
       />
 
@@ -383,13 +412,19 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
                 </option>
                 {keys.map((option) => (
                   <option key={option} value={option}>
-                    {itemLabel(option, subjectOfKey(option), null, staffScopeByKey.get(option))}
+                    {itemLabel(
+                      option,
+                      subjectOfKey(option),
+                      null,
+                      staffScopeByKey.get(option),
+                      templateNameByKey.get(option)
+                    )}
                   </option>
                 ))}
               </select>
             )}
           </FormField>
-          {powerList || scopeList || textList ? (
+          {powerList || scopeList || textList || templateList ? (
             <input type="hidden" name="subject" value={subject} />
           ) : (
             selectedKey &&

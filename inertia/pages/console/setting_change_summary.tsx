@@ -83,6 +83,8 @@ type Item = {
   rolePower?: RolePower | null
   /** A staff scope item's person, role and named scope (D-580); absent for other items. */
   staffScope?: StaffScope | null
+  /** A template item's name as a lang key (D-585); absent for other items. */
+  templateName?: string | null
   current: SettingValue
   next: SettingValue
   source: Source
@@ -133,7 +135,7 @@ type Props = {
   returnTo: string
   /** Set when the draft comes from Paket pengaturan; it always waits for Pemilik. */
   packageImport?: PackageImport | null
-  /** Start time typed with a text on Teks dan istilah (D-583); null when none. */
+  /** Start time typed with a text on Teks dan istilah (D-583) or a template (D-585); null when none. */
   startsAt?: string | null
 }
 
@@ -165,6 +167,11 @@ export default function SettingChangeSummary({
     messages['texts.package.heading'] !== undefined
       ? t('texts.package.heading')
       : t('configuration.summary.setting')
+  // Template items (D-585) likewise, where the `templates` messages are loaded.
+  const templateItemsTitle =
+    messages['templates.package.heading'] !== undefined
+      ? t('templates.package.heading')
+      : t('configuration.summary.setting')
 
   return (
     <>
@@ -195,7 +202,9 @@ export default function SettingChangeSummary({
                   ? t('configuration.summary.staff_scope_items')
                   : items.length > 0 && items.every((item) => item.subject === 'text')
                     ? textItemsTitle
-                    : t('configuration.summary.setting')
+                    : items.length > 0 && items.every((item) => item.subject === 'template')
+                      ? templateItemsTitle
+                      : t('configuration.summary.setting')
           }
         >
           <ul className="divide-y">
@@ -208,6 +217,7 @@ export default function SettingChangeSummary({
                 featureTarget={item.featureTarget}
                 rolePower={item.rolePower}
                 staffScope={item.staffScope}
+                templateName={item.templateName}
                 current={item.current}
                 next={item.next}
                 type={item.type}

@@ -1,0 +1,151 @@
+{
+  "title": "Templat",
+  "intro": "Ubah isi email dan pesan WhatsApp yang dikirim SIGRAK. Isian seperti nama dan tautan diisi sendiri saat pesan dikirim. Templat baru dicek dengan aturan EYD V, lalu lewat ringkasan perubahan seperti pengaturan lain.",
+  "read_only_note": "Anda bisa melihat semua templat, tetapi belum bisa mengubahnya. Untuk mengubah templat, minta wewenang “Ubah templat pesan” kepada pemilik.",
+  "kinds": {
+    "label": "Jenis templat",
+    "message": "Pesan",
+    "document": "Dokumen dan PDF",
+    "ai_content": "Konten AI",
+    "soon": "Segera hadir"
+  },
+  "channels": {
+    "email": "Email",
+    "whatsapp": "WhatsApp"
+  },
+  "filters": {
+    "label": "Saring templat",
+    "search_label": "Cari templat",
+    "search_hint": "Ketik nama templat atau kata di dalamnya.",
+    "channel_label": "Saluran",
+    "all_channels": "Semua saluran",
+    "reset": "Hapus filter"
+  },
+  "count": "{count} templat",
+  "loading": "Memuat daftar templat…",
+  "list_label": "Daftar templat pesan",
+  "empty": "Belum ada templat pesan.",
+  "empty_filtered": "Tidak ada templat yang cocok dengan pencarian atau filter ini. Ubah kata kuncinya atau hapus filter.",
+  "open": "Buka templat {name}",
+  "source": {
+    "default": "Bawaan",
+    "national": "Nasional",
+    "region": "Wilayah"
+  },
+  "region_overrides": "Diatur sendiri di {count} wilayah",
+  "updated_at": "Diubah {when}",
+  "status": {
+    "default_changed": "Templat bawaan berubah"
+  },
+  "status_help": {
+    "default_changed": "Templat bawaan sudah diubah sejak versi ini disimpan. Versi ini tidak dipakai sampai Anda menyimpannya lagi."
+  },
+  "target": {
+    "label": "Berlaku untuk",
+    "global": "Nasional",
+    "region": "Wilayah: {name}",
+    "region_unnamed": "Wilayah",
+    "national_link": "Buka templat Nasional",
+    "region_note": "Templat ini hanya dipakai untuk sekolah di wilayah ini. Sekolah lain memakai templat Nasional."
+  },
+  "editor": {
+    "back": "Templat",
+    "eyebrow_email": "Templat email",
+    "eyebrow_whatsapp": "Templat WhatsApp",
+    "source_line": {
+      "default": "Yang dipakai sekarang: templat bawaan.",
+      "national": "Yang dipakai sekarang: templat Nasional.",
+      "region": "Yang dipakai sekarang: templat wilayah ini."
+    },
+    "version": "Versi {version}",
+    "starts_at": "Versi ini berlaku mulai {when}.",
+    "read_only": "Anda hanya bisa melihat templat ini.",
+    "phone_note": "Editor templat paling nyaman di laptop.",
+    "phone_note_detail": "Di layar ini Anda bisa membaca pratinjau dan riwayat versinya.",
+    "flagged_default_changed": "Baca templat bawaan yang baru, lalu simpan versi ini lagi atau kembalikan ke bawaan.",
+    "draft_title": "Isi templat",
+    "draft_hint": "Setiap teks dicek dengan aturan EYD V saat Anda keluar dari kolomnya dan saat menyimpan.",
+    "subject": "Subjek email",
+    "heading": "Judul",
+    "paragraph": "Paragraf {number}",
+    "paragraphs": "Paragraf",
+    "add_paragraph": "Tambah paragraf",
+    "remove_paragraph": "Hapus paragraf {number}",
+    "action_label": "Label tombol",
+    "action_hint": "Tombol ini membuka tautan yang diisi sendiri oleh SIGRAK.",
+    "footnote": "Catatan penutup {number}",
+    "footnotes": "Catatan penutup",
+    "add_footnote": "Tambah catatan penutup",
+    "remove_footnote": "Hapus catatan penutup {number}",
+    "whatsapp_text": "Teks pesan",
+    "characters": "{count} dari {max} karakter",
+    "characters_over": "Lebih {count} karakter",
+    "fields_title": "Sisipkan isian",
+    "fields_hint": "Pilih isian untuk menaruhnya di kolom yang terakhir Anda isi. Isian diganti dengan data yang sesuai saat pesan dikirim.",
+    "field_insert": "Sisipkan isian {label}",
+    "field_required": "Wajib",
+    "field_required_note": "Isian bertanda Wajib harus tetap ada di templat.",
+    "no_fields": "Templat ini tidak punya isian.",
+    "checking": "Memeriksa templat…",
+    "check_ok": "Templat lolos pemeriksaan EYD V.",
+    "check_failed": "Pemeriksaan belum bisa dijalankan. Periksa sambungan internet. Templat tetap diperiksa saat disimpan.",
+    "problems_title": "Perbaiki dulu sebelum menyimpan",
+    "problems_count": "Ada {count} hal yang perlu diperbaiki.",
+    "no_change": "Templat ini masih sama dengan yang dipakai sekarang.",
+    "schedule_label": "Jadwalkan",
+    "schedule_hint": "Waktu dalam WIB. Kosongkan agar templat berlaku begitu disetujui.",
+    "save": "Lanjut ke ringkasan",
+    "reset": "Kembalikan ke bawaan",
+    "reset_hint": "Versi di tingkat ini dihapus dan templat bawaan dipakai lagi. Perubahan ini juga lewat ringkasan perubahan.",
+    "reset_hint_region": "Versi wilayah ini dihapus, lalu sekolah di wilayah ini memakai templat Nasional. Perubahan ini juga lewat ringkasan perubahan.",
+    "history": "Riwayat versi templat ini",
+    "default_title": "Templat bawaan",
+    "default_show": "Lihat templat bawaan",
+    "default_hide": "Tutup templat bawaan"
+  },
+  "problems": {
+    "empty": "Tulis teksnya dulu. Kalau tidak perlu, hapus bagian ini.",
+    "empty_required": "Bagian ini wajib diisi.",
+    "too_long": "Teks terlalu panjang. Paling banyak {max} karakter, jadi hapus {count} karakter.",
+    "malformed_field": "Ada kurung kurawal yang tidak lengkap. Tulis isian seperti {example}, atau pilih dari Sisipkan isian.",
+    "unknown_field": "Isian ini tidak dikenal: {names}. Pilih isian dari Sisipkan isian.",
+    "required_field": "Tambahkan lagi isian wajib ini: {names}.",
+    "no_paragraph": "Email perlu paling sedikit satu paragraf."
+  },
+  "preview": {
+    "title": "Pratinjau",
+    "for_label": "Pratinjau untuk",
+    "for_none": "Tanpa data (isian tampil sebagai kotak)",
+    "for_hint": "Pilih data nyata yang boleh Anda lihat. Pratinjau tidak mengirim pesan apa pun.",
+    "no_records": "Belum ada data yang bisa Anda pakai untuk pratinjau, jadi isian tampil sebagai kotak.",
+    "loading": "Memuat pratinjau…",
+    "failed": "Pratinjau dengan data belum bisa dimuat. Isian tampil sebagai kotak dulu.",
+    "needs_fix": "Perbaiki templatnya dulu agar pratinjau dengan data bisa tampil.",
+    "with_record": "Isian diisi dengan data yang Anda pilih.",
+    "subject": "Subjek",
+    "mail_label": "Pratinjau email",
+    "whatsapp_label": "Pratinjau pesan WhatsApp",
+    "empty_text": "(kosong)"
+  },
+  "paths": {
+    "subject": "Subjek",
+    "heading": "Judul",
+    "paragraphs": "Paragraf",
+    "action_label": "Label tombol",
+    "footnotes": "Catatan penutup",
+    "text": "Teks pesan",
+    "other": "Bagian lain",
+    "numbered": "{name} {number}"
+  },
+  "item": {
+    "label": "Templat: {name}",
+    "default": "Templat bawaan",
+    "cleared": "Kembali ke templat bawaan",
+    "current": "Versi yang dipakai sekarang",
+    "removed": "Dihapus",
+    "added": "Belum ada"
+  },
+  "package": {
+    "heading": "Templat"
+  }
+}

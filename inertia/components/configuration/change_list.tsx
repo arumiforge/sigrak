@@ -8,6 +8,7 @@ import {
   type StaffScope,
 } from '~/components/configuration/staff_scope_parts'
 import { isTermKey } from '~/components/configuration/term_draft'
+import { TemplateBodyDiff, useTemplateItemWords } from '~/components/configuration/template_parts'
 import { useTermLabel } from '~/components/configuration/term_parts'
 import { Icon } from '~/components/icon'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
@@ -32,10 +33,11 @@ export type Target =
 
 /**
  * What an item changes: a setting, a feature switch (D-576), a Peran
- * cell (D-578), the scope of one staff member's role (D-580) or a UI
- * text override (`text`, key the lang key, D-581).
+ * cell (D-578), the scope of one staff member's role (D-580), a UI
+ * text override (`text`, key the lang key, D-581) or a message template
+ * (`template`, key the template key, D-585).
  */
-export type ItemSubject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text'
+export type ItemSubject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
 
 export type { RolePower } from '~/components/configuration/access_draft'
 export type { StaffScope } from '~/components/configuration/staff_scope_parts'
@@ -99,6 +101,8 @@ export type ChangeRequest = {
     rolePower?: RolePower | null
     /** Set for a staff scope item (`subject: 'staff_scope'`). */
     staffScope?: StaffScope | null
+    /** A template item's name as a lang key (`subject: 'template'`, D-585). */
+    templateName?: string | null
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -158,21 +162,25 @@ export function useSettingLabel() {
  * a role power's "Peran Admin: Kelola data sekolah" from `staff.roles.*`
  * and `staff.abilities.*`, a staff scope's "Cakupan Admin — Budi",
  * a text override's "Teks: nav.console.home" (the bare key where the
- * `texts` messages are not loaded).
+ * `texts` messages are not loaded), a template's "Templat: <name>" from
+ * its `templateName`.
  */
 export function useItemLabel() {
   const t = useT()
   const textWords = useTextItemWords()
+  const templateWords = useTemplateItemWords()
   const settingLabel = useSettingLabel()
   const staffScopeLabel = useStaffScopeLabel()
   return (
     key: string,
     subject: ItemSubject = 'setting',
     rolePower?: RolePower | null,
-    staffScope?: StaffScope | null
+    staffScope?: StaffScope | null,
+    templateName?: string | null
   ) => {
     if (subject === 'feature') return t(`${key}.label`)
     if (subject === 'text') return textWords.label(key)
+    if (subject === 'template') return templateWords.label(key, templateName)
     if (subject === 'staff_scope') return staffScopeLabel(key, staffScope)
     if (subject === 'role_power') {
       const cell = rolePowerOf(key, rolePower)
@@ -259,6 +267,7 @@ export function ChangeRow({
   featureTarget = null,
   rolePower = null,
   staffScope = null,
+  templateName = null,
   current,
   next,
   type,
@@ -276,6 +285,8 @@ export function ChangeRow({
   rolePower?: RolePower | null
   /** A staff scope item is named "Cakupan Admin — Budi" and shows the scope line by line. */
   staffScope?: StaffScope | null
+  /** A template item is named by this lang key and shows the texts that changed (D-585). */
+  templateName?: string | null
   current: SettingValue
   next: SettingValue | null
   type?: string
@@ -318,7 +329,7 @@ export function ChangeRow({
     <li className="space-y-2 py-3 first:pt-0 last:pb-0" data-testid={`change-${settingKey}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="font-semibold break-words">
-          {label(settingKey, subject, rolePower, staffScope)}
+          {label(settingKey, subject, rolePower, staffScope, templateName)}
         </p>
         <p className="text-sm break-words text-muted-foreground" data-testid="change-target">
           <span className="sr-only">{t('configuration.summary.scope')}: </span>
@@ -329,32 +340,46 @@ export function ChangeRow({
               : targetText(target, feature ? featureTarget : null)}
         </p>
       </div>
-      <p
-        className={cn(
-          'flex flex-wrap items-center gap-2 text-sm',
-          textItem && 'whitespace-pre-line'
-        )}
-      >
-        <span className="rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
-          <span className="sr-only">{t('configuration.summary.current')}: </span>
-          {scopeLines?.old ? <ScopeLines lines={scopeLines.old} /> : format(current, type)}
-        </span>
-        <Icon name="arrow-right" size={16} className="text-muted-foreground" />
-        <span className="rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
-          <span className="sr-only">{t('configuration.summary.next')}: </span>
-          {clears ? (
-            textItem ? (
-              textWords.cleared()
-            ) : (
-              t(feature ? 'configuration.summary.feature_cleared' : 'configuration.summary.cleared')
-            )
-          ) : scopeLines?.next ? (
-            <ScopeLines lines={scopeLines.next} />
-          ) : (
-            format(next, type)
+      {subject === 'template' ? (
+        <TemplateBodyDiff
+          old={current}
+          next={next}
+          clears={clears}
+          oldLabel={t('configuration.summary.current')}
+          nextLabel={t('configuration.summary.next')}
+        />
+      ) : (
+        <p
+          className={cn(
+            'flex flex-wrap items-center gap-2 text-sm',
+            textItem && 'whitespace-pre-line'
           )}
-        </span>
-      </p>
+        >
+          <span className="rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
+            <span className="sr-only">{t('configuration.summary.current')}: </span>
+            {scopeLines?.old ? <ScopeLines lines={scopeLines.old} /> : format(current, type)}
+          </span>
+          <Icon name="arrow-right" size={16} className="text-muted-foreground" />
+          <span className="rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
+            <span className="sr-only">{t('configuration.summary.next')}: </span>
+            {clears ? (
+              textItem ? (
+                textWords.cleared()
+              ) : (
+                t(
+                  feature
+                    ? 'configuration.summary.feature_cleared'
+                    : 'configuration.summary.cleared'
+                )
+              )
+            ) : scopeLines?.next ? (
+              <ScopeLines lines={scopeLines.next} />
+            ) : (
+              format(next, type)
+            )}
+          </span>
+        </p>
+      )}
       {(locked || notes) && (
         <div className="space-y-1 text-sm text-muted-foreground">
           {locked && (
@@ -488,6 +513,7 @@ export function RequestCard({
                   featureTarget={item.featureTarget}
                   rolePower={item.rolePower}
                   staffScope={item.staffScope}
+                  templateName={item.templateName}
                   current={item.old}
                   next={item.next}
                   clears={item.clears}
