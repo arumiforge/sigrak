@@ -30,7 +30,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 |---|---|---|---|
 | a | **Shell and navigation (§2, §3):** console groups of D-569 in this order after Ringkasan and Persetujuan: Favorit, Sekolah dan pengguna, Konten dan kurikulum, Bantuan, Bisnis (hidden while empty), Pengaturan, Tim dan akses, Sistem; `SettingsTabs` goes and the Pengaturan pages become sidebar items; Persetujuan item at the top with a count (Pemilik: every waiting usulan; others: their own); "Semua layanan" panel (desktop) and sheet (phone) with search over labels, descriptions and palette keywords, star to pin; favourites per person in `user_settings` with "Naikkan" / "Turunkan"; breadcrumbs group › service › record › tab, phone shows only the parent link; staging bar with `--env-staging` and "[Staging]" in the tab title; the palette's "Pergi ke" gains "Semua layanan" | done | #183 |
 | b | **Context picker and palette (§4, §5):** shared context resolver (`?konteks=global`, `wilayah-<id>`, `sekolah-<id>`; scope-checked; last context per person in `user_settings`; staff with a region scope start in their region); picker in the top bar with colour, icon and level word, popover or sheet with search, Nasional, the last five and grouped results; the settings, switches, texts and templates pages read it; "Sama untuk semua konteks" chip on pages without levels; unsaved-edits dialog; palette groups "Pengaturan" (registry entries by power, opens the editor with `?cari=`) and "Tindakan" (opens the same Ringkasan, never applies); data search adds Wilayah and Usulan perubahan | done | #192 |
-| c | **Resource pages and logs (§6, §10):** shared detail header and fixed tabs (`?tab=ringkasan|pengaturan|aktivitas|riwayat-versi`); `school.tsx`, `staff_member.tsx`, `help_request.tsx` move to it; one activity-log component used by the central log and the Aktivitas tabs; central log on the data table with filters who, what, when, school, type and context and saved views; a row opens a side sheet with the diff, approver and usulan link; "Pulihkan" one value through the Ringkasan (secrets show "Diganti (rahasia tidak ditampilkan)" and no restore); Riwayat versi tab with "Bandingkan" and "Pulihkan versi ini" | in-progress | #193 |
+| c | **Resource pages and logs (§6, §10):** shared detail header and fixed tabs (`?tab=ringkasan|pengaturan|aktivitas|riwayat-versi`); `school.tsx`, `staff_member.tsx`, `help_request.tsx` move to it; one activity-log component used by the central log and the Aktivitas tabs; central log on the data table with filters who, what, when, school, type and context and saved views; a row opens a side sheet with the diff, approver and usulan link; "Pulihkan" one value through the Ringkasan (secrets show "Diganti (rahasia tidak ditampilkan)" and no restore); Riwayat versi tab with "Bandingkan" and "Pulihkan versi ini" | paused until RS-83 merges (owner) | #193 (draft) |
 | d | **Persetujuan inbox (§8, §9):** tabs Menunggu, Terjadwal, Selesai, Usulan saya; item type and name for every subject kind (setting, switch, text, template, role, package, layer proposal); "Darurat" pinned with an email to Pemilik (D-569); stale banner with three values and "Setujui dengan nilai sekarang berubah"; bulk approve and reject with one reason and one code, partial failures kept selected; "Batalkan jadwal"; phone detail page with the code in a bottom sheet. May touch the approval writes: raise to high if it does | todo | — |
 | e | **Pengaturan sekolah and closing (§16–§18):** tab row Pengaturan, Kop dan tanda tangan, Persetujuan (principal), Log pengaturan with the principal's count; the §7 editor pattern there (groups, search, accordion on phone, sticky bar); log rows show staff as "Tim SIGRAK" with role; screen states of §17 checked on every page of RS-77; doc sync (`admin-panel.md`, `developer-handbook.md`, `feature-inventory.md`, handbook §4.10 and §5.9, their PDFs); task done | todo | — |
 
@@ -131,6 +131,21 @@ Tier medium: screens and read paths. Restore uses the RS-73 routes `POST /pengat
 - Row detail: `GET /log-aktivitas/:id` (route `admin.activity_log.show`, `audit.view`) → `{ entry: ActivityEntry, approver: string | null, requestId: number | null, requestHref: string | null, items: { label, target: string, old: string | null, new: string | null, secret: boolean, versionId: number | null, restorable: boolean, restoreHref: string | null }[], details: string | null }`; `restoreHref` is the existing `POST` restore route, `null` when not allowed or a secret.
 - `VersionHistory = { versions: { number: number | null, at, staff: string | null, approver: string | null, changeCount: number, state: 'applied' | 'waiting' | 'scheduled', requestId: number | null, versionId: number | null, restoreHref: string | null }[], compare: { a: number, b: number, rows: { label, a: string | null, b: string | null, secret: boolean }[] } | null }`; compare via `?tab=riwayat-versi&banding=<a>,<b>`.
 
+## Interview answers (2026-12-16)
+
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | Context used when a page opens without `?konteks` | Last context, then home | D-588 |
+| 1 | Settings and texts read-only outside Nasional until RS-83 | No: per-level editing is needed now; RS-83 runs before part c | D-588 |
+| 1 | Context colours with a 3 px line under the top bar | Colours and icons kept, no coloured line | D-588, RS-84 |
+| 1 | Picker lists every place in scope whatever the powers | Yes | D-588 |
+| 2 | Part c session already started | Stopped; RS-83 first, part c resumes after RS-83 merges (PR #193 stays open) | — |
+| 2 | Persetujuan on top with its count | Yes | D-587 |
+| 2 | Favourites: at most 12, Naikkan/Turunkan only | Add drag and drop (buttons stay) | D-587, RS-84 |
+| 2 | Staging bar scrolls away, not dismissible, "[Staging]" title | Yes | D-587 |
+
+Follow-ups: RS-83 (high tier, next), RS-84 (medium tier: drag and drop for favourites, remove the context line).
+
 ## Done when
 
 - [x] Part a merged
@@ -141,7 +156,12 @@ Tier medium: screens and read paths. Restore uses the RS-73 routes `POST /pengat
 
 ## Next session
 
-Part c is in progress (plan and contract above). Carry over:
+Part c is paused (owner, 2026-12-16): RS-83 runs first; part c resumes on its open PR #193 after RS-83 merges. Part c is next (resource detail tabs, central and per-resource logs). State of PR #193:
+
+- The plan and contract above are written; the `backend` and `frontend` agents were stopped mid-build. Their unfinished, untested work is in the commit `wip(console): RS-77 part c …` (new `app/staff/activity/`, `app/configuration/resource_history.ts`, `resource_settings.ts`, `version_view.ts`, `inertia/components/activity/`, `inertia/components/resource/`, `inertia/lib/console_resource.ts`, lang files `activity.json`, `console_resource.json`; changes to the three detail controllers and pages and the activity log). CI may be red on it; the PR is a draft.
+- On resume: merge `main` (with RS-83), then check the plan against RS-83: the Sekolah Pengaturan tab should reuse the RS-83 §7 editor in the `sekolah-<id>` context instead of a read-only list (update the contract and D-589). Then give each agent its WIP files to finish, run the tests, review with `qa`.
+
+Carry over:
 
 - From part a: the `school_settings.field` labels for the console groups are shared by every object setting (a future object setting with such a field needs a setting-scoped field key); the phone "‹ parent" link on a record page and the Persetujuan badge with a count are not yet seen on screen; check that the phone menu closing into "Semua layanan" does not pull focus back to its trigger.
 - From part b: palette usulan rows open `/persetujuan` (selecting the usulan comes with part d's inbox); the feature detail page does not register unsaved edits yet; a Pemilik holding none of the APPROVAL_POWERS does not see "Buka Persetujuan"; the template editor still reads its own `konteks=wilayah-<id>` instead of the resolved console context (writes are scope-checked; fix with RS-83 or part c); staff whose region or school scope is set but no longer exists land on `global` with the picker hidden; screenshots of the picker at 360 and 1280 px were not taken in the cloud session (no dev database), so take them when part c is on screen.
