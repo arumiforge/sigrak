@@ -13,6 +13,10 @@ import { betaUntilFor } from '#early_access/beta'
 import { touchLastActive } from '#accounts/last_active'
 import { interfaceSettingsFor } from '#configuration/shared/display'
 import { navigationSettingsFor } from '#configuration/shared/navigation'
+import { consoleFavoritesOf } from '#configuration/shared/console_favorites'
+import { waitingConsoleRequestCount } from '#configuration/changes'
+import env from '#start/env'
+import logger from '@adonisjs/core/services/logger'
 import { themeStyle } from '#configuration/shared/theme'
 import { features } from '#configuration/features/service'
 import {
@@ -43,6 +47,31 @@ async function menuFeatures(ctx: HttpContext, area: string | null) {
 }
 
 /**
+ * The server environment for the staging bar and the "[Staging]" tab
+ * title (D-567, D-569): APP_ENV on the servers, else NODE_ENV.
+ */
+export type AppEnvironment = 'production' | 'staging' | 'development' | 'test'
+
+function appEnvironment(): AppEnvironment {
+  return env.get('APP_ENV') ?? env.get('NODE_ENV')
+}
+
+/**
+ * The count on the console's Persetujuan item (D-569), read once per
+ * request; 0 off admin. or when the read fails (a badge never breaks a
+ * page).
+ */
+async function approvalCountFor(staff: StaffUser | null): Promise<number> {
+  if (!staff) return 0
+  try {
+    return await waitingConsoleRequestCount(staff)
+  } catch (err) {
+    logger.warn({ err }, 'console approval count failed; showing 0')
+    return 0
+  }
+}
+
+/**
  * Who is signed in, in the shape every layout needs. Only the guard of
  * the current area is ever authenticated on a request.
  */
@@ -66,6 +95,10 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     const locale = i18n?.locale ?? 'id'
     const appUser =
       auth?.user instanceof User && areaForHost(request?.hostname()) === 'app' ? auth.user : null
+    const consoleStaff =
+      auth?.user instanceof StaffUser && areaForHost(request?.hostname()) === 'admin'
+        ? auth.user
+        : null
     const kabarUnread = appUser ? await unreadCount(appUser.id) : 0
     const betaUntil = appUser ? await betaUntilFor(appUser, ctx.membership?.schoolId ?? null) : null
     // The account is in use (retention of approved applications, D-502).
@@ -149,6 +182,16 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       supportSession: () => supportSessionProp(auth?.user),
       /** The area's menus and `G` letters (settings `nav.*`, RS-73). */
       navigation: () => navigationSettingsFor(areaForHost(request?.hostname()) ?? null),
+      /** admin.: the staff member's Favorit pins, in their order (D-569); empty elsewhere. */
+      consoleFavorites: async (): Promise<string[]> =>
+        consoleStaff ? consoleFavoritesOf(consoleStaff) : [],
+      /**
+       * admin.: the count on Persetujuan, Pemilik every waiting request,
+       * other staff their own (D-569); 0 elsewhere.
+       */
+      approvalCount: () => approvalCountFor(consoleStaff),
+      /** The server environment, for the staging bar and tab title (D-567, D-569). */
+      appEnvironment: ctx.inertia.always(appEnvironment()),
       /** Menu switches by full key (`features.help_requests`, `features.map_trial`), D-577. */
       features: () => menuFeatures(ctx, areaForHost(request?.hostname())),
       /**

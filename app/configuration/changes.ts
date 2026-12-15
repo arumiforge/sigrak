@@ -4123,6 +4123,25 @@ export async function consoleRequests(staff: StaffUser) {
   })
 }
 
+/**
+ * The count on the console's Persetujuan item (D-569, admin-panel.md
+ * §2): for Pemilik every console request waiting for him, for other
+ * staff their own waiting ones; the same rows as Menunggu on that page.
+ */
+export async function waitingConsoleRequestCount(staff: StaffUser): Promise<number> {
+  await loadStaffAccess(staff)
+  const owner = isOwner(staff)
+  return staffTransaction(async (client) => {
+    const query = client
+      .from('setting_change_requests')
+      .whereNull('school_id')
+      .where('status', 'pending_owner')
+    if (!owner) query.where('proposed_by_staff_id', staff.id)
+    const [row] = await query.count('* as total')
+    return Number(row?.total ?? 0)
+  })
+}
+
 /** The school's Persetujuan: requests of its operators that wait for the principal, and the last decided. */
 export async function schoolRequests(schoolId: number, userId: number) {
   return tenantTransaction(

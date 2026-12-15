@@ -81,7 +81,9 @@ export function PaletteTrigger({ className }: { className?: string }) {
       )}
     >
       <Icon name="search" size={18} />
-      <span className="hidden flex-1 text-left md:inline">{t('nav.palette.placeholder')}</span>
+      <span className="hidden min-w-0 flex-1 truncate text-left md:inline">
+        {t('nav.palette.placeholder')}
+      </span>
       <Shortcut keys="Mod+K" className="hidden md:inline-flex" />
     </button>
   )

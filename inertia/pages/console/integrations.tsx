@@ -5,7 +5,6 @@ import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { PasswordField } from '~/components/password_field'
 import { Section, SelectField } from '~/components/section'
-import { SettingsTabs } from '~/components/settings_tabs'
 import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { formatShortDate } from '~/lib/format'
@@ -113,7 +112,6 @@ export default function ConsoleIntegrations({
           <p className="mt-2 text-sm text-muted-foreground">{t('integrations.read_only')}</p>
         )}
       </PageHeader>
-      <SettingsTabs />
 
       <div className="max-w-3xl space-y-4">
         <Section

@@ -95,6 +95,16 @@
   --category-8: oklch(0.497 0.212 260.8); /* #0055D8 systemBlue, deeper */
   --category-other: oklch(0.492 0.007 286.2); /* #606065 systemGray, deeper */
 
+  /*
+   * Staging bar (D-567, D-569): amber, apart from the status colours
+   * (D-445) and the category hues; striped with --env-staging-stripe and
+   * always with the word "Staging", never colour alone. Text AA on both
+   * stripes: 10.5 and 8.9 (light), 7.9 and 9.7 (dark).
+   */
+  --env-staging: oklch(0.88 0.12 85); /* #FCD176 */
+  --env-staging-stripe: oklch(0.83 0.135 80); /* #F5BD56 */
+  --env-staging-foreground: oklch(0.27 0.05 65); /* #372108 */
+
   /* Glass (floating and sticky layers) and the overlay behind dialogs */
   --glass: color-mix(in oklch, var(--card) 72%, transparent);
   --glass-strong: color-mix(in oklch, var(--card) 94%, transparent);
@@ -247,6 +257,9 @@
     --category-7: oklch(0.771 0.118 212); /* #40C8E0 systemTeal */
     --category-8: oklch(0.73 0.15 245.3); /* #47AFFF systemBlue, lighter */
     --category-other: oklch(0.738 0.007 286.2); /* #AAAAAF systemGray, lighter */
+    --env-staging: oklch(0.42 0.085 75); /* #684507 */
+    --env-staging-stripe: oklch(0.37 0.08 75); /* #583800 */
+    --env-staging-foreground: oklch(0.97 0.035 90); /* #FEF5DB */
     --glass: color-mix(in oklch, var(--card) 64%, transparent);
     --glass-strong: color-mix(in oklch, var(--card) 92%, transparent);
     --glass-border: oklch(1 0 0 / 0.1);
@@ -320,6 +333,9 @@
   --category-7: oklch(0.771 0.118 212); /* #40C8E0 systemTeal */
   --category-8: oklch(0.73 0.15 245.3); /* #47AFFF systemBlue, lighter */
   --category-other: oklch(0.738 0.007 286.2); /* #AAAAAF systemGray, lighter */
+  --env-staging: oklch(0.42 0.085 75); /* #684507 */
+  --env-staging-stripe: oklch(0.37 0.08 75); /* #583800 */
+  --env-staging-foreground: oklch(0.97 0.035 90); /* #FEF5DB */
   --glass: color-mix(in oklch, var(--card) 64%, transparent);
   --glass-strong: color-mix(in oklch, var(--card) 92%, transparent);
   --glass-border: oklch(1 0 0 / 0.1);

@@ -51,22 +51,17 @@
   "extracurricular": "Ekstrakurikuler",
   "packages": "Paket daerah",
   "proposals": "Usulan",
-  "settings_tabs": {
-    "label": "Bagian pengaturan",
-    "general": "Umum",
-    "integrations": "Integrasi",
-    "ai_models": "Model AI",
-    "community": "Tautan komunitas"
-  },
   "sections": {
     "school": "Sekolah",
     "layers": "Data daerah dan sekolah",
-    "console_schools": "Sekolah",
-    "console_content": "Konten",
+    "console_favorites": "Favorit",
+    "console_schools": "Sekolah dan pengguna",
+    "console_content": "Konten dan kurikulum",
     "console_support": "Bantuan",
-    "console_curriculum": "Kurikulum",
-    "console_system": "Sistem",
-    "console_team": "Tim"
+    "console_business": "Bisnis",
+    "console_settings": "Pengaturan",
+    "console_team": "Tim dan akses",
+    "console_system": "Sistem"
   },
   "roles": {
     "principal": "Kepala sekolah",
@@ -92,7 +87,7 @@
     "community_links": "Tautan komunitas",
     "staff": "Staf",
     "activity_log": "Log aktivitas",
-    "access": "Peran",
+    "access": "Peran dan wewenang",
     "curriculum": "Kurikulum",
     "announcements": "Kabar",
     "events": "Acara",
@@ -110,7 +105,43 @@
     "setting_packages": "Paket pengaturan",
     "features": "Sakelar fitur",
     "texts": "Teks dan istilah",
-    "templates": "Templat"
+    "templates": "Templat",
+    "descriptions": {
+      "schools": "Cari sekolah, lalu kelola anggota, undangan, dan masa uji cobanya.",
+      "users": "Cari guru, kepala sekolah, atau operator lewat nama atau email.",
+      "early_access": "Tinjau lamaran sekolah dan guru yang ingin mencoba SIGRAK lebih awal.",
+      "directory": "Lihat data rujukan sekolah, seperti NPSN dan alamatnya.",
+      "region_changes": "Periksa perubahan kode dan pemekaran wilayah sebelum dipakai.",
+      "area_proposals": "Ajukan dan tinjau usulan paket data daerah.",
+      "calendar": "Kelola hari libur nasional dan kalender pendidikan daerah.",
+      "ip_allowlist": "Atur IP publik sekolah yang tidak boleh terblokir.",
+      "announcements": "Tulis kabar untuk pengguna aplikasi sekolah.",
+      "events": "Kelola acara, webinar, dan pelatihan di sigrak.com.",
+      "stories": "Terbitkan cerita kegiatan dari sekolah pengguna SIGRAK.",
+      "legal": "Ubah kebijakan privasi serta syarat dan ketentuan layanan.",
+      "curriculum": "Kelola versi data kurikulum, CP, dan tujuan pembelajaran.",
+      "good_practices": "Kumpulkan praktik baik sekolah sebagai inspirasi.",
+      "help_requests": "Jawab permintaan bantuan dari sekolah.",
+      "contact_messages": "Baca dan balas pesan dari halaman Kontak.",
+      "support_sessions": "Lihat tampilan sekolah dalam mode baca saja untuk membantu.",
+      "problems": "Catat masalah yang sering muncul beserta jalan keluarnya.",
+      "forum": "Ikuti diskusi masalah dan solusi bersama pengguna.",
+      "settings": "Atur nilai bawaan SIGRAK untuk semua sekolah.",
+      "integrations": "Atur kunci layanan luar, seperti email dan penyimpanan.",
+      "ai_models": "Pilih model AI dan cadangannya untuk setiap keperluan.",
+      "community_links": "Atur tautan grup komunitas untuk setiap peran dan wilayah.",
+      "features": "Atur siapa yang mendapat setiap fitur, atau matikan fitur dengan cepat.",
+      "texts": "Ubah teks dan istilah yang tampil di layar.",
+      "templates": "Ubah templat email, pesan WhatsApp, dan dokumen cetak.",
+      "setting_packages": "Pindahkan pengaturan dari server uji coba ke server utama.",
+      "setting_history": "Lihat versi pengaturan sebelumnya dan pulihkan nilai lama.",
+      "approvals": "Setujui atau tolak usulan perubahan pengaturan.",
+      "staff": "Kelola akun anggota Tim SIGRAK dan perannya.",
+      "activity_log": "Lihat siapa mengubah apa dan kapan.",
+      "access": "Lihat dan usulkan wewenang setiap peran Tim SIGRAK.",
+      "system_health": "Pantau server, antrean, dan kinerja SIGRAK.",
+      "map_trial": "Coba peta sebaran sekolah untuk tim teknis."
+    }
   },
   "news_unread": "Kabar, {count} belum dibaca",
   "notifications": {
@@ -131,5 +162,33 @@
     "hours_ago": "{count} jam lalu"
   },
   "approvals": "Persetujuan",
-  "setting_log": "Log pengaturan"
+  "setting_log": "Log pengaturan",
+  "all_services": {
+    "open": "Semua layanan",
+    "title": "Semua layanan",
+    "description": "Cari layanan konsol, buka, atau sematkan ke favorit.",
+    "search_label": "Cari layanan",
+    "search_placeholder": "Nama atau kegunaan layanan",
+    "empty_note": "Tidak ada layanan yang cocok dengan \"{query}\".",
+    "clear": "Hapus pencarian",
+    "pin": "Sematkan ke favorit",
+    "unpin": "Lepas dari favorit",
+    "pin_item": "Sematkan {name} ke favorit",
+    "unpin_item": "Lepas {name} dari favorit",
+    "full_note": "Favorit sudah berisi {count} layanan. Lepas satu dulu untuk menyematkan yang lain."
+  },
+  "favorites": {
+    "empty_note": "Sematkan layanan yang sering Anda buka dari Semua layanan.",
+    "menu": "Atur {name}",
+    "move_up": "Naikkan",
+    "move_down": "Turunkan",
+    "unpin": "Lepas dari favorit",
+    "save_failed_note": "Favorit belum tersimpan. Periksa sambungan internet, lalu coba lagi."
+  },
+  "staging": {
+    "body": "Staging. Perubahan di sini tidak sampai ke sekolah.",
+    "packages": "Paket pengaturan"
+  },
+  "approvals_waiting": "{count} usulan menunggu",
+  "back_to": "Kembali ke {name}"
 }

@@ -17,6 +17,11 @@ type NavItem = {
 }
 type Flags = Partial<Record<string, boolean>>
 type Crumb = { label: string; href?: string }
+type PageCrumbs = {
+  title: string | null
+  record?: { label: string; href?: string } | null
+  tab?: string | null
+}
 
 /**
  * inertia/ is a separate composite TypeScript project, so the backend
@@ -27,9 +32,26 @@ const navigation = (await import(modulePath)) as {
   crumbsFor: (
     items: NavItem[],
     url: string,
-    pageTitle: string | null,
+    page: string | null | PageCrumbs,
     translate: (key: string) => string
   ) => Crumb[]
+  parentCrumb: (crumbs: Crumb[]) => Crumb | null
+  favoriteItems: (items: NavItem[], keys?: string[]) => NavItem[]
+  toggleFavorite: (keys: string[], key: string) => string[]
+  moveFavorite: (keys: string[], key: string, step: -1 | 1) => string[]
+  canPinMore: (keys: string[]) => boolean
+  serviceGroups: (items: NavItem[]) => { section: string; items: NavItem[] }[]
+  servicesMatching: (
+    items: NavItem[],
+    query: string,
+    filter: <T extends { value: string; label: string; keywords?: string[] }>(
+      options: readonly T[],
+      query: string
+    ) => T[],
+    textOf: (item: NavItem) => { label: string; keywords: string[] }
+  ) => NavItem[]
+  MAX_FAVORITES: number
+  CONSOLE_ITEM_KEYS: readonly string[]
   appNavFor: (role: string | null, menus?: Record<string, string[]>, features?: Flags) => NavItem[]
   consoleNav: (
     abilities?: readonly string[],
@@ -99,10 +121,12 @@ test.group('Shell menus from the settings (nav.*, RS-73)', () => {
     const everyConsole = navigation.consoleNav({ includes: () => true } as unknown as string[], {
       schools: [...CONSOLE_NAV_ITEMS],
     })
+    // Persetujuan stays on top even when an older value lists it in a group (D-569).
     assert.deepEqual(
       everyConsole.map((item) => item.key),
-      ['home', ...CONSOLE_NAV_ITEMS]
+      ['home', 'approvals', ...CONSOLE_NAV_ITEMS.filter((key) => key !== 'approvals')]
     )
+    assert.sameMembers([...navigation.CONSOLE_ITEM_KEYS], [...CONSOLE_NAV_ITEMS])
   })
 
   test("the defaults keep today's menus", ({ assert }) => {
@@ -191,5 +215,192 @@ test.group('Shell menus and feature switches (RS-74, D-577)', () => {
     for (const item of navigation.appNavFor('operator', menus)) {
       assert.equal(shown.includes(item.key), !item.feature, item.key)
     }
+  })
+})
+
+test.group('Console structure (RS-77, D-565, D-569)', () => {
+  const every = { includes: () => true } as unknown as string[]
+  const allItems = () => navigation.consoleNav(every, SECTIONS)
+
+  test('Ringkasan and Persetujuan lead; the groups follow in their order', ({ assert }) => {
+    const items = allItems()
+    assert.deepEqual(
+      items.slice(0, 2).map((item) => [item.key, item.section ?? null]),
+      [
+        ['home', null],
+        ['approvals', null],
+      ]
+    )
+    const order = [...new Set(items.slice(2).map((item) => item.section))]
+    const expected = CONSOLE_NAV_SECTIONS.filter((section) => SECTIONS[section]?.length).map(
+      (section) => `nav.sections.console_${section}`
+    )
+    assert.deepEqual(order, expected)
+    assert.equal(items.find((item) => item.key === 'integrations')?.section, expected[3])
+  })
+
+  test('Persetujuan needs settings.view; its group never lists it', ({ assert }) => {
+    assert.notInclude(
+      consoleNav(['forum.view']).map((item) => item.key),
+      'approvals'
+    )
+    assert.include(
+      consoleNav(['settings.view']).map((item) => item.key),
+      'approvals'
+    )
+    assert.notInclude(Object.values(SECTIONS).flat(), 'approvals')
+  })
+
+  test('Favorit keeps the order, skips unknown, repeated and top items', ({ assert }) => {
+    const items = allItems()
+    const keys = navigation
+      .favoriteItems(items, ['forum', 'home', 'nowhere', 'schools', 'forum', 'approvals'])
+      .map((item) => item.key)
+    assert.deepEqual(keys, ['forum', 'schools'])
+    assert.deepEqual(navigation.favoriteItems(consoleNav(['forum.view']), ['schools']), [])
+  })
+
+  test('pinning adds at the end, unpins, and stops at twelve', ({ assert }) => {
+    assert.deepEqual(navigation.toggleFavorite(['a'], 'b'), ['a', 'b'])
+    assert.deepEqual(navigation.toggleFavorite(['a', 'b'], 'a'), ['b'])
+    const full = Array.from({ length: navigation.MAX_FAVORITES }, (_, i) => `k${i}`)
+    assert.isFalse(navigation.canPinMore(full))
+    assert.isTrue(navigation.canPinMore(full.slice(1)))
+    assert.deepEqual(navigation.toggleFavorite(full, 'x'), full)
+    assert.deepEqual(navigation.toggleFavorite(full, 'k0'), full.slice(1))
+  })
+
+  test('Naikkan and Turunkan move one place; the edges stay', ({ assert }) => {
+    assert.deepEqual(navigation.moveFavorite(['a', 'b', 'c'], 'b', -1), ['b', 'a', 'c'])
+    assert.deepEqual(navigation.moveFavorite(['a', 'b', 'c'], 'b', 1), ['a', 'c', 'b'])
+    assert.deepEqual(navigation.moveFavorite(['a', 'b'], 'a', -1), ['a', 'b'])
+    assert.deepEqual(navigation.moveFavorite(['a', 'b'], 'b', 1), ['a', 'b'])
+    assert.deepEqual(navigation.moveFavorite(['a'], 'z', 1), ['a'])
+  })
+
+  test('Semua layanan lists the grouped services and searches them', ({ assert }) => {
+    const items = allItems()
+    const groups = navigation.serviceGroups(items)
+    assert.notInclude(
+      groups.flatMap((group) => group.items.map((item) => item.key)),
+      'home'
+    )
+    assert.notInclude(
+      groups.flatMap((group) => group.items.map((item) => item.key)),
+      'approvals'
+    )
+    assert.equal(groups[0].section, 'nav.sections.console_schools')
+    const filter = <T extends { label: string; keywords?: string[] }>(
+      options: readonly T[],
+      query: string
+    ) =>
+      options.filter((option) =>
+        [option.label, ...(option.keywords ?? [])].join(' ').toLowerCase().includes(query)
+      )
+    const textOf = (item: NavItem) => ({
+      label: item.key,
+      keywords: item.key === 'forum' ? ['diskusi'] : [],
+    })
+    const found = navigation.servicesMatching(items, 'diskusi', filter, textOf)
+    assert.deepEqual(
+      found.map((item) => item.key),
+      ['forum']
+    )
+    assert.lengthOf(navigation.servicesMatching(items, '  ', filter, textOf), items.length - 2)
+    assert.deepEqual(navigation.servicesMatching(items, 'tidak-ada', filter, textOf), [])
+  })
+})
+
+test.group('Console breadcrumb: group, service, record, tab (D-565)', () => {
+  const items = navigation.consoleNav(['features.view', 'settings.view'], SECTIONS)
+  const t = (key: string) =>
+    ({
+      'nav.sections.console_settings': 'Pengaturan',
+      'nav.console.features': 'Sakelar fitur',
+    })[key] ?? key
+
+  test('a record and its open tab follow the service', ({ assert }) => {
+    const crumbs = crumbsFor(
+      items,
+      '/sakelar-fitur/peta?tab=riwayat',
+      { title: 'Peta', record: { label: 'Peta', href: '/sakelar-fitur/peta' }, tab: 'Riwayat' },
+      t
+    )
+    assert.deepEqual(crumbs, [
+      { label: 'Pengaturan' },
+      { label: 'Sakelar fitur', href: '/sakelar-fitur' },
+      { label: 'Peta', href: '/sakelar-fitur/peta' },
+      { label: 'Riwayat' },
+    ])
+    assert.deepEqual(navigation.parentCrumb(crumbs), {
+      label: 'Peta',
+      href: '/sakelar-fitur/peta',
+    })
+  })
+
+  test('a record without a tab ends the trail; the phone goes back to the service', ({
+    assert,
+  }) => {
+    const crumbs = crumbsFor(
+      items,
+      '/sakelar-fitur/peta',
+      { title: 'x', record: { label: 'Peta' } },
+      t
+    )
+    assert.deepEqual(crumbs, [
+      { label: 'Pengaturan' },
+      { label: 'Sakelar fitur', href: '/sakelar-fitur' },
+      { label: 'Peta' },
+    ])
+    assert.deepEqual(navigation.parentCrumb(crumbs), {
+      label: 'Sakelar fitur',
+      href: '/sakelar-fitur',
+    })
+  })
+
+  test('a service page itself has no parent link on the phone', ({ assert }) => {
+    const crumbs = crumbsFor(items, '/sakelar-fitur', { title: 'Sakelar fitur' }, t)
+    assert.deepEqual(crumbs, [{ label: 'Pengaturan' }, { label: 'Sakelar fitur' }])
+    assert.isNull(navigation.parentCrumb(crumbs))
+  })
+})
+
+const propsPath = '../../inertia/lib/console_props.ts'
+const consoleProps = (await import(propsPath)) as {
+  consolePropsOf: (value: Record<string, unknown>) => {
+    favorites: string[]
+    approvalCount: number
+    environment: string
+  }
+  isStaging: (environment: string) => boolean
+  badgeCount: (count: number) => string | null
+}
+
+test.group('Console shared props (RS-77, D-567, D-569)', () => {
+  test('missing or odd props fall back safely', ({ assert }) => {
+    assert.deepEqual(consoleProps.consolePropsOf({}), {
+      favorites: [],
+      approvalCount: 0,
+      environment: 'production',
+    })
+    assert.deepEqual(
+      consoleProps.consolePropsOf({
+        consoleFavorites: ['forum', 3, 'schools'],
+        approvalCount: -2,
+        appEnvironment: 'staging',
+      }),
+      { favorites: ['forum', 'schools'], approvalCount: 0, environment: 'staging' }
+    )
+    assert.equal(consoleProps.consolePropsOf({ approvalCount: 4 }).approvalCount, 4)
+  })
+
+  test('only staging is marked; the badge caps at 99+', ({ assert }) => {
+    assert.isTrue(consoleProps.isStaging('staging'))
+    assert.isFalse(consoleProps.isStaging('production'))
+    assert.isFalse(consoleProps.isStaging('development'))
+    assert.isNull(consoleProps.badgeCount(0))
+    assert.equal(consoleProps.badgeCount(7), '7')
+    assert.equal(consoleProps.badgeCount(99), '99')
+    assert.equal(consoleProps.badgeCount(100), '99+')
   })
 })

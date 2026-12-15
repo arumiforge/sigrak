@@ -187,21 +187,30 @@ export function splitForBottomNav(items: NavItem[]) {
 }
 
 /**
- * Console menu in six groups (R2-09): Sekolah, Konten, Bantuan,
- * Kurikulum, Sistem, Tim, in this order after Ringkasan. The settings
- * (`consoleSections`) say which items each group holds and in what
- * order: by default Bank Masalah and the forum sit under Bantuan (help
- * requests become problems, D-477) and Bank Praktik Baik under
- * Kurikulum (Tim Kurikulum dan Riset keeps it, D-439).
+ * Console menu by service group (D-565, D-569): Ringkasan and
+ * Persetujuan on top, then the person's Favorit, then Sekolah dan
+ * pengguna, Konten dan kurikulum, Bantuan, Bisnis, Pengaturan, Tim dan
+ * akses and Sistem, in this order. The settings (`consoleSections`) say
+ * which items each group holds and in what order; a group with no item
+ * the person may open is not shown (Bisnis stays hidden while empty).
+ * Group headings are `nav.sections.console_<group>`.
  */
 export const CONSOLE_SECTIONS = [
   'schools',
   'content',
   'support',
-  'curriculum',
-  'system',
+  'business',
+  'settings',
   'team',
+  'system',
 ] as const
+
+export type ConsoleSection = (typeof CONSOLE_SECTIONS)[number]
+
+/** The heading key of a console group. */
+export function consoleSectionLabel(section: string) {
+  return `nav.sections.console_${section}`
+}
 
 const consoleHome: NavItem = {
   key: 'home',
@@ -209,6 +218,19 @@ const consoleHome: NavItem = {
   label: 'nav.console.home',
   icon: 'home',
   exact: true,
+}
+
+/**
+ * Persetujuan (RS-73 part b, D-569): always at the top, under
+ * Ringkasan, with the count of waiting usulan (shared prop
+ * `approvalCount`). Pemilik decides; other staff see their own.
+ */
+const consoleApprovals: NavItem = {
+  key: 'approvals',
+  href: '/persetujuan',
+  label: 'nav.console.approvals',
+  icon: 'done',
+  ability: 'settings.view',
 }
 
 const consoleItems = {
@@ -348,14 +370,6 @@ const consoleItems = {
     // Integrasi and Model AI below are pages of the same area (R2-03).
     exact: true,
   },
-  approvals: {
-    // Ringkasan perubahan and Persetujuan (RS-73 part b): Pemilik decides, others see their own.
-    key: 'approvals',
-    href: '/persetujuan',
-    label: 'nav.console.approvals',
-    icon: 'done',
-    ability: 'settings.view',
-  },
   setting_history: {
     // Riwayat versi and restore (RS-73 part d).
     key: 'setting_history',
@@ -467,28 +481,123 @@ const consoleItems = {
 
 /**
  * The console menu for a staff member's abilities (shared prop
- * `staffAbilities`) and the group settings: Ringkasan first, then each
- * group's items with the group as their section. An item listed in two
- * groups shows in the first; items without an ability show to everyone;
- * items behind a switch that is off (shared prop `features`) are left out.
+ * `staffAbilities`) and the group settings: Ringkasan and Persetujuan
+ * first, then each group's items with the group as their section. An
+ * item listed in two groups shows in the first; Persetujuan listed in a
+ * group (an older stored value) stays on top; items without an ability
+ * show to everyone; items behind a switch that is off (shared prop
+ * `features`) are left out.
  */
 export function consoleNav(
   abilities: readonly string[] = [],
   sections: NavSettings['consoleSections'] = {},
   features?: FeatureFlags
 ): NavItem[] {
-  const seen = new Set<string>()
+  const seen = new Set<string>([consoleApprovals.key])
   const grouped = CONSOLE_SECTIONS.flatMap((section) =>
     pick(consoleItems, sections[section]).flatMap((item) => {
       if (seen.has(item.key)) return []
       seen.add(item.key)
-      return [{ ...item, section: `nav.sections.console_${section}` }]
+      return [{ ...item, section: consoleSectionLabel(section) }]
     })
   )
   return switchedOn(
-    [consoleHome, ...grouped].filter(visible).filter((item) => opens(item, abilities)),
+    [consoleHome, consoleApprovals, ...grouped]
+      .filter(visible)
+      .filter((item) => opens(item, abilities)),
     features
   )
+}
+
+/** Every console item key the code knows, Persetujuan included (for checks and tests). */
+export const CONSOLE_ITEM_KEYS: readonly string[] = [
+  consoleApprovals.key,
+  ...Object.keys(consoleItems),
+]
+
+/** At most this many favourites are kept (`display.console_favorites`). */
+export const MAX_FAVORITES = 12
+
+/**
+ * The Favorit group (D-565, D-569): the pinned keys, in the person's
+ * order, as the menu items they open. Keys the person may no longer
+ * open (an ability or switch went away) or that are not in the menu are
+ * skipped, so a favourite never opens a page the sidebar hides. The
+ * items keep their own group as `section`, for the subtitle.
+ */
+export function favoriteItems(items: readonly NavItem[], keys: readonly string[] = []) {
+  const byKey = new Map(items.filter(pinnable).map((item) => [item.key, item]))
+  const seen = new Set<string>()
+  return keys.flatMap((key) => {
+    const item = byKey.get(key)
+    if (!item || seen.has(key)) return []
+    seen.add(key)
+    return [item]
+  })
+}
+
+/** Only grouped services are pinned; Ringkasan and Persetujuan are always on top. */
+export function pinnable(item: NavItem) {
+  return Boolean(item.section)
+}
+
+/**
+ * The list with `key` pinned at the end, or taken out when it is pinned
+ * already. A full list (12) stays as it is: the person unpins one first.
+ */
+export function toggleFavorite(keys: readonly string[], key: string): string[] {
+  if (keys.includes(key)) return keys.filter((k) => k !== key)
+  if (!canPinMore(keys)) return [...keys]
+  return [...keys, key]
+}
+
+/** Whether another favourite can be pinned (the list holds fewer than 12). */
+export function canPinMore(keys: readonly string[]) {
+  return keys.length < MAX_FAVORITES
+}
+
+/**
+ * The list with `key` moved one place up (-1) or down (+1): the
+ * keyboard path for the order (Naikkan, Turunkan). At the edge nothing
+ * changes.
+ */
+export function moveFavorite(keys: readonly string[], key: string, step: -1 | 1): string[] {
+  const from = keys.indexOf(key)
+  const to = from + step
+  if (from === -1 || to < 0 || to >= keys.length) return [...keys]
+  const next = [...keys]
+  next.splice(from, 1)
+  next.splice(to, 0, key)
+  return next
+}
+
+/**
+ * "Semua layanan" (D-565): the grouped services, group by group in menu
+ * order (Ringkasan and Persetujuan are not services of a group).
+ */
+export function serviceGroups(items: readonly NavItem[]) {
+  return groupBySection(items.filter(pinnable)) as { section: string; items: NavItem[] }[]
+}
+
+type Searchable = { value: string; label: string; keywords?: string[] }
+
+/**
+ * The services that match a search, in menu order: every word must
+ * appear in the name, the description, the group or the palette
+ * keywords (`textOf`). `filter` is `filterOptions` of
+ * lib/option_filter.ts, passed in so this file stays free of value
+ * imports for the unit tests. An empty search keeps everything.
+ */
+export function servicesMatching(
+  items: readonly NavItem[],
+  query: string,
+  filter: <T extends Searchable>(options: readonly T[], query: string) => T[],
+  textOf: (item: NavItem) => { label: string; keywords: string[] }
+): NavItem[] {
+  if (!query.trim()) return items.filter(pinnable)
+  const options = items.filter(pinnable).map((item) => ({ value: item.key, item, ...textOf(item) }))
+  const found = new Set(filter(options, query).map((option) => option.value))
+  return items.filter((item) => found.has(item.key))
 }
 
 /** Whether a staff member with these abilities may open the item. */
@@ -532,28 +641,67 @@ export function groupBySection(items: NavItem[]) {
 export type ShellCrumb = { label: string; href?: string }
 
 /**
- * The header breadcrumb (UX-03): the menu section (no link), the menu
- * item the URL belongs to (a link, unless it is the current page) and
- * the page's own title when the page sits below that item ("Kelas ›
- * Kelas 4A"). Pages outside the menu (Akun, Kabar) show only their
- * title. `translate` turns the nav keys into words.
+ * What a page adds below its menu item (shell state, D-565): the record
+ * it shows and, on a page with tabs, the open tab. Without a record the
+ * page's own title is the last crumb.
+ */
+export type PageCrumbs = {
+  title: string | null
+  record?: { label: string; href?: string } | null
+  tab?: string | null
+}
+
+/**
+ * The header breadcrumb (UX-03, D-565): group › service › record › tab.
+ * The menu group (no link), the menu item the URL belongs to (a link,
+ * unless it is the current page), then what the page gives: its record
+ * (a link back to the record's first tab while another tab is open) and
+ * the open tab, or else its own title when the page sits below the item
+ * ("Kelas › Kelas 4A"). Pages outside the menu (Akun, Kabar) show only
+ * their title. `translate` turns the nav keys into words.
  */
 export function crumbsFor(
   items: NavItem[],
   url: string,
-  pageTitle: string | null,
+  page: string | null | PageCrumbs,
   translate: (key: string) => string
 ): ShellCrumb[] {
+  const { title, record, tab } =
+    page === null || typeof page === 'string' ? { title: page, record: null, tab: null } : page
   const item = items.find((candidate) => isActive(candidate, url))
   const crumbs: ShellCrumb[] = []
   if (item?.section) crumbs.push({ label: translate(item.section) })
   if (item) {
     const onItemPage = pathOf(url) === item.href
     const label = translate(item.label)
-    crumbs.push(onItemPage ? { label } : { label, href: item.href })
-    if (!onItemPage && pageTitle && pageTitle !== label) crumbs.push({ label: pageTitle })
-  } else if (pageTitle) {
-    crumbs.push({ label: pageTitle })
+    crumbs.push(onItemPage && !record ? { label } : { label, href: item.href })
+    if (record) {
+      crumbs.push(
+        tab ? { label: record.label, href: record.href ?? pathOf(url) } : { label: record.label }
+      )
+      if (tab) crumbs.push({ label: tab })
+    } else if (!onItemPage && title && title !== label) {
+      crumbs.push({ label: title })
+    }
+  } else if (record) {
+    crumbs.push(
+      tab ? { label: record.label, href: record.href ?? pathOf(url) } : { label: record.label }
+    )
+    if (tab) crumbs.push({ label: tab })
+  } else if (title) {
+    crumbs.push({ label: title })
   }
   return crumbs
+}
+
+/**
+ * The one link a phone shows instead of the trail ("‹ Sakelar fitur",
+ * D-565): the nearest crumb above the current page that has a link;
+ * null on a menu page itself.
+ */
+export function parentCrumb(crumbs: readonly ShellCrumb[]): ShellCrumb | null {
+  for (let index = crumbs.length - 2; index >= 0; index--) {
+    if (crumbs[index].href) return crumbs[index]
+  }
+  return null
 }
