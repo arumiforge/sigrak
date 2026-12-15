@@ -47,12 +47,15 @@ export default class ApprovalsController {
       entries: entries.map((entry) => ({
         ...entry,
         // A term reads by its standard wording ("Istilah “Wali kelas”"), D-581.
+        // A letterhead or signers entry reads by its template name (D-586).
         label:
           entry.subject === 'text'
             ? ctx.i18n.t('configuration.texts.term_label', {
                 term: defaultTextOf(entry.key) ?? entry.key,
               })
-            : ctx.i18n.t(labelKey({ key: entry.key })),
+            : entry.subject === 'template' && entry.templateName
+              ? ctx.i18n.t(entry.templateName)
+              : ctx.i18n.t(labelKey({ key: entry.key })),
         actorText:
           entry.actor.kind === 'staff'
             ? entry.actor.role

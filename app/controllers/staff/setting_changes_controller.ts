@@ -23,8 +23,8 @@ import { isRolePowerInput, parseRolePowerKey } from '#configuration/role_powers'
 import { isStaffScopeInput, parseStaffScopeKey } from '#configuration/staff_scopes'
 import { isTextInput, isTextKeyShape } from '#configuration/texts'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
-import { isTemplateInput } from '#configuration/templates/flow'
-import { templateNameKey, templateRegistry } from '#configuration/templates/registry'
+import { isDocumentKey, isTemplateInput, isTemplateKey } from '#configuration/templates/flow'
+import { templateNameKey } from '#configuration/templates/registry'
 import {
   hasSecret,
   isSecretMarker,
@@ -319,7 +319,21 @@ const TEMPLATE_POWER: Record<DraftAction, StaffAbility> = {
   restore: 'message_templates.manage',
 }
 
-const POWER_SETS = [SETTING_POWER, FEATURE_POWER, ROLE_POWER_POWER, TEXT_POWER, TEMPLATE_POWER]
+/** Document templates (D-586): the print frame's parts, with their own power. */
+const DOCUMENT_TEMPLATE_POWER: Record<DraftAction, StaffAbility> = {
+  look: 'document_templates.manage',
+  send: 'document_templates.manage',
+  restore: 'document_templates.manage',
+}
+
+const POWER_SETS = [
+  SETTING_POWER,
+  FEATURE_POWER,
+  ROLE_POWER_POWER,
+  TEXT_POWER,
+  TEMPLATE_POWER,
+  DOCUMENT_TEMPLATE_POWER,
+]
 
 function isSiteKey(key: string) {
   return key.startsWith('site.')
@@ -339,11 +353,14 @@ export function mayActOn(
   const staffScope = staffCan(staff, STAFF_SCOPE_POWER[action])
   // Texts have one power for every action (D-581); the change flow checks its reach.
   const text = staffCan(staff, TEXT_POWER[action])
-  // Templates likewise (D-585); the change flow checks the target's reach.
+  // Templates likewise (D-585, D-586); the change flow checks the target's reach.
   const template = staffCan(staff, TEMPLATE_POWER[action])
+  const documentTemplate = staffCan(staff, DOCUMENT_TEMPLATE_POWER[action])
   return inputs.every((input) =>
     isTemplateInput(input)
-      ? template
+      ? isDocumentKey(input.key)
+        ? documentTemplate
+        : template
       : isTextInput(input)
         ? text
         : isStaffScopeInput(input)
@@ -618,7 +635,7 @@ export default class SettingChangesController {
             : text
               ? isTextKeyShape(key)
               : template
-                ? templateRegistry.has(key)
+                ? isTemplateKey(key)
                 : registry.has(key))
         ? key
         : null
@@ -632,7 +649,7 @@ export default class SettingChangesController {
           : text
             ? ['settings.view', 'texts.manage']
             : template
-              ? ['settings.view', 'message_templates.manage']
+              ? ['settings.view', 'message_templates.manage', 'document_templates.manage']
               : known !== null && isSiteKey(known)
                 ? ['settings.view', 'features.view']
                 : ['settings.view']
@@ -697,7 +714,9 @@ export default class SettingChangesController {
                   : text
                     ? TEXT_POWER.restore
                     : template
-                      ? TEMPLATE_POWER.restore
+                      ? known !== null && isDocumentKey(known)
+                        ? DOCUMENT_TEMPLATE_POWER.restore
+                        : TEMPLATE_POWER.restore
                       : SETTING_POWER.restore
           ) ||
           (!feature &&
@@ -758,7 +777,10 @@ export default class SettingChangesController {
     if (hasRole(staff, 'owner') || staffCan(staff, 'settings.view')) return '/pengaturan'
     if (staffCan(staff, 'features.view')) return '/sakelar-fitur'
     if (staffCan(staff, 'texts.manage')) return '/teks-istilah'
-    return staffCan(staff, 'message_templates.manage') ? '/templat' : '/peran'
+    return staffCan(staff, 'message_templates.manage') ||
+      staffCan(staff, 'document_templates.manage')
+      ? '/templat'
+      : '/peran'
   }
 
   /** A draft older than its lifetime (two hours), or whose secret no longer opens: start again. */

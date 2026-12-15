@@ -69,24 +69,34 @@ import {
   type TextTarget,
 } from './texts.js'
 import {
+  isDocumentKey,
   isTemplateInput,
   normalisedBodyOf,
+  retireTemplateAt,
+  sameTemplateBody,
   templateColumnsOf,
+  templateDefaultHash,
+  templateNow,
   templateStructuralRefusal,
   templateTargetOf,
+  templateVersionAt,
+  writeTemplateAt,
+  type AnyTemplateBody,
   type TemplateChangeInput,
   type TemplateTarget,
 } from './templates/flow.js'
-import { sameBody, type TemplateBody, type TemplateProblem } from './templates/body.js'
-import { defaultHashOf, templateNameKey, templateRegistry } from './templates/registry.js'
+import type { TemplateProblem } from './templates/body.js'
+import { templateNameKey } from './templates/registry.js'
+import type { TemplateStatus } from './templates/store.js'
 import {
-  retireTemplate,
-  templateInForce,
-  templateVersionOf,
-  writeTemplateVersion,
-  type TemplateStatus,
-} from './templates/store.js'
+  isFrameKey,
+  isSchoolTemplateKey,
+  templateSideView,
+  type DocumentBody,
+} from './templates/documents.js'
 import { messageTemplates } from './templates/resolver.js'
+import { documentTemplates } from './templates/document_resolver.js'
+import { documentCompileFails } from '#services/documents/frame_state'
 import { registry } from './registry.js'
 import { featureRegistry } from './features/registry.js'
 import { featureEnvOf, features } from './features/service.js'
@@ -320,6 +330,8 @@ export const REFUSALS = [
   'copy_check',
   /** A template key the registry does not have (D-585). */
   'unknown_template',
+  /** The sample page of a document template does not compile (D-586). */
+  'compile_failed',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -857,15 +869,30 @@ function checkTemplateStructure(input: {
 }
 
 /**
- * The proposer's right on a template (D-585): Tim SIGRAK only. Pemilik
- * always; anyone else needs `message_templates.manage`, reaching every
- * school for Nasional and the Wilayah for a Wilayah.
+ * The proposer's right on a template (D-585, D-586). A message template
+ * or a print frame part: Tim SIGRAK only, Pemilik always; anyone else
+ * needs `message_templates.manage` (a message template) or
+ * `document_templates.manage` (a frame part), reaching every school for
+ * Nasional and the Wilayah for a Wilayah. A school's letterhead or
+ * signers: its own operator or principal only, never staff.
  */
 async function checkTemplateRight(proposer: Proposer, key: string, target: TemplateTarget) {
+  if (isSchoolTemplateKey(key)) {
+    if (proposer.kind !== 'school' || !['operator', 'principal'].includes(proposer.role)) {
+      throw new ChangeRefusedException('no_power', key)
+    }
+    if (target.level !== 'school' || target.schoolId !== proposer.schoolId) {
+      throw new ChangeRefusedException('out_of_scope', key)
+    }
+    return
+  }
   if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', key)
+  if (target.level === 'school') throw new ChangeRefusedException('level_not_allowed', key)
   const staff = proposer.staff
   if (isOwner(staff)) return
-  const power: StaffAbility = 'message_templates.manage'
+  const power: StaffAbility = isFrameKey(key)
+    ? 'document_templates.manage'
+    : 'message_templates.manage'
   if (!staffCan(staff, power)) throw new ChangeRefusedException('no_power', key)
   if (target.level === 'global') {
     if (!schoolScopeOf(staff, power).all) throw new ChangeRefusedException('out_of_scope', key)
@@ -1240,14 +1267,9 @@ async function textSummaryItem(
   }
 }
 
-/** The code default of a template as it shows now (with the Nasional text overrides). */
-async function codeDefaultOf(key: string): Promise<TemplateBody> {
-  return templateRegistry.get(key).defaultBody(await texts.translatorFor(null))
-}
-
 /** The Wilayah of a template target exists at that level; else `invalid_value`. */
 async function checkTemplateRegion(client: QueryClientContract, input: TemplateChangeInput) {
-  if (input.target.level === 'global') return
+  if (input.target.level === 'global' || input.target.level === 'school') return
   const region = await client
     .from('regions')
     .where({ id: input.target.regionId, level: input.target.level })
@@ -1256,27 +1278,46 @@ async function checkTemplateRegion(client: QueryClientContract, input: TemplateC
   if (!region) throw new ChangeRefusedException('invalid_value', input.key)
 }
 
+/** Where a template's body in force comes from, as a setting source. */
+function templateSourceOf(
+  now: Awaited<ReturnType<typeof templateNow>>,
+  target: TemplateTarget
+): Source {
+  if (now.source === 'default' || now.source === 'none') return { kind: 'default' }
+  if (now.source === 'national') return { kind: 'value', level: 'global', scopeId: null }
+  if (now.sourceRegion) {
+    return { kind: 'value', level: now.sourceRegion.level, scopeId: now.sourceRegion.id }
+  }
+  if (target.level === 'global') return { kind: 'value', level: 'global', scopeId: null }
+  return {
+    kind: 'value',
+    level: target.level,
+    scopeId: target.level === 'school' ? target.schoolId : target.regionId,
+  }
+}
+
 /**
  * A template item's summary: the body in force at the target now (its
  * own version, else for a Wilayah the nearest Wilayah above it or
- * Nasional, else the code default)
- * and after (the body above for a reset). Saving again a version whose
- * default moved is a change even with the same body.
+ * Nasional, else the code default; a school's letterhead or signers has
+ * none without its own) and after (the body above for a reset). Saving
+ * again a version whose default moved is a change even with the same
+ * body.
  */
 async function templateSummaryItem(
   client: QueryClientContract,
   input: TemplateChangeInput
 ): Promise<SummaryItem> {
   await checkTemplateRegion(client, input)
-  const { version } = await templateVersionOf(client, input.key, input.target)
-  const now = await templateInForce(client, input.key, input.target, await codeDefaultOf(input.key))
-  const body = input.clear ? null : (input.body as TemplateBody)
+  const { version } = await templateVersionAt(client, input.key, input.target)
+  const now = await templateNow(client, input.key, input.target)
+  const body = input.clear ? null : (input.body as AnyTemplateBody)
   const unchanged =
     body === null
       ? !now.own
       : now.own
-        ? now.own.status === 'active' && sameBody(now.own.body, body)
-        : sameBody(body, now.body)
+        ? now.own.status === 'active' && sameTemplateBody(input.key, now.own.body, body)
+        : now.body !== null && sameTemplateBody(input.key, body, now.body)
   return {
     key: input.key,
     target: input.target,
@@ -1285,18 +1326,7 @@ async function templateSummaryItem(
     template: { nameKey: templateNameKey(input.key), status: now.own?.status ?? null },
     secret: false,
     current: now.body as unknown as SettingValue,
-    source:
-      now.source === 'default'
-        ? { kind: 'default' }
-        : now.source === 'national'
-          ? { kind: 'value', level: 'global', scopeId: null }
-          : now.sourceRegion
-            ? { kind: 'value', level: now.sourceRegion.level, scopeId: now.sourceRegion.id }
-            : {
-                kind: 'value',
-                level: input.target.level,
-                scopeId: input.target.level === 'global' ? null : input.target.regionId,
-              },
+    source: templateSourceOf(now, input.target),
     next: (body ?? now.above) as unknown as SettingValue,
     clears: Boolean(input.clear),
     locked: false,
@@ -1426,7 +1456,8 @@ export async function summarize(
       settingEntries(entries),
       undefined,
       options.viaPackage || inputs.some(routedLikeSwitch),
-      inputs.some(isTextInput)
+      // A school's term, letterhead or signers: the operator's change waits for the principal.
+      inputs.some((input) => isTextInput(input) || isTemplateInput(input))
     ),
   }
 }
@@ -1479,8 +1510,12 @@ export async function packageItemRefusals(
       out.push('unknown_setting')
       continue
     }
-    // Nasional message templates travel (D-585); Wilayah versions never do.
+    // Nasional message templates travel (D-585); Wilayah versions and document templates never do.
     if (isTemplateInput(input)) {
+      if (isDocumentKey(input.key)) {
+        out.push('unknown_template')
+        continue
+      }
       if (input.target?.level !== 'global') {
         out.push('level_not_allowed')
         continue
@@ -1755,6 +1790,11 @@ export async function propose(
         viaPackage || inputs.some(routedLikeSwitch)
       )
     }
+    // A document template is proposed only when the sample page compiles with it (D-586).
+    const documents = documentChangesOf(inputs.filter(isTemplateInput))
+    if (documents && (await documentCompileFails(client, documents.schoolId, documents.changes))) {
+      throw new ChangeRefusedException('compile_failed', documents.changes[0].key)
+    }
     const status =
       summary.route === 'pending_owner'
         ? 'pending_owner'
@@ -1929,6 +1969,7 @@ function clearCaches() {
   features.clearCache()
   texts.clearCache()
   messageTemplates.clearCache()
+  documentTemplates.clearCache()
 }
 
 /** Runs an item insert; a second open item on the same target is `already_open`. */
@@ -1983,24 +2024,25 @@ async function insertTemplateItem(
   requestId: number,
   input: TemplateChangeInput
 ) {
-  const { version } = await templateVersionOf(client, input.key, input.target, true)
+  const { version } = await templateVersionAt(client, input.key, input.target, true)
   if (input.baseVersion !== undefined && input.baseVersion !== version) {
     throw new ChangeRefusedException('changed_meanwhile', input.key)
   }
-  const now = await templateInForce(client, input.key, input.target, await codeDefaultOf(input.key))
+  const now = await templateNow(client, input.key, input.target)
   await client.table('setting_change_items').insert({
     change_request_id: requestId,
     subject_kind: 'template',
     subject_key: input.key,
     ...templateColumnsOf(input.target),
     base_version: version,
-    old_value: JSON.stringify(now.body),
+    // A school's letterhead or signers holds nothing before its first version.
+    old_value: now.body === null ? null : JSON.stringify(now.body),
     new_value: input.clear ? null : JSON.stringify(input.body),
     new_value_encrypted: null,
     clears: Boolean(input.clear),
     locked: false,
     is_open: true,
-    default_hash: defaultHashOf(input.key),
+    default_hash: templateDefaultHash(input.key),
   })
 }
 
@@ -2264,6 +2306,26 @@ export interface RequestRow {
 }
 
 /**
+ * The document template changes of a request or proposal as the compile
+ * check takes them, with the school whose print they change (null for
+ * the Nasional frame); null without one.
+ */
+function documentChangesOf(
+  entries: { target: TemplateTarget; key: string; clear?: boolean; body?: unknown }[]
+): { schoolId: number | null; changes: { key: string; body: DocumentBody | null }[] } | null {
+  const changes = entries.filter((entry) => isDocumentKey(entry.key))
+  if (changes.length === 0) return null
+  const school = changes.find((entry) => entry.target.level === 'school')?.target
+  return {
+    schoolId: school?.level === 'school' ? school.schoolId : null,
+    changes: changes.map((entry) => ({
+      key: entry.key,
+      body: entry.clear ? null : (normalisedBodyOf(entry.key, entry.body) as DocumentBody),
+    })),
+  }
+}
+
+/**
  * Writes every item of an approved request, or none: a moved version
  * makes the request `stale`, and an item the registry no longer allows
  * (unknown key, level, type, lock) makes it `failed`. Returns the final status.
@@ -2347,7 +2409,7 @@ async function applyRequest(
         structural === null &&
         !item.clears &&
         Boolean(item.default_hash) &&
-        defaultHashOf(item.subject_key) !== item.default_hash
+        templateDefaultHash(item.subject_key) !== item.default_hash
       if (structural || defaultChanged || !target) {
         const note =
           structural?.reason === 'unknown_template'
@@ -2360,7 +2422,7 @@ async function applyRequest(
         await closeRequest(client, requestId, 'failed', note)
         return 'failed'
       }
-      const { version } = await templateVersionOf(client, item.subject_key, target, true)
+      const { version } = await templateVersionAt(client, item.subject_key, target, true)
       if (version !== item.base_version) {
         await closeRequest(client, requestId, 'stale', null)
         return 'stale'
@@ -2600,6 +2662,26 @@ async function applyRequest(
     })
   }
 
+  // Every document template applied is compiled into the sample page first (D-586).
+  const documents = documentChangesOf(
+    versions.flatMap((entry) =>
+      entry.template && isDocumentKey(entry.template.key)
+        ? [
+            {
+              target: entry.template.target,
+              key: entry.template.key,
+              clear: entry.item.clears,
+              body: entry.value,
+            },
+          ]
+        : []
+    )
+  )
+  if (documents && (await documentCompileFails(client, documents.schoolId, documents.changes))) {
+    await closeRequest(client, requestId, 'failed', failedNote('template_compile'))
+    return 'failed'
+  }
+
   for (const {
     columns,
     key,
@@ -2619,12 +2701,12 @@ async function applyRequest(
     }
     if (template) {
       if (item.clears) {
-        await retireTemplate(client, template.key, template.target)
+        await retireTemplateAt(client, template.key, template.target)
       } else {
-        await writeTemplateVersion(client, template.key, template.target, {
-          body: normalisedBodyOf(template.key, value) as TemplateBody,
+        await writeTemplateAt(client, template.key, template.target, {
+          body: normalisedBodyOf(template.key, value) as AnyTemplateBody,
           version,
-          defaultHash: item.default_hash ?? defaultHashOf(template.key),
+          defaultHash: item.default_hash ?? templateDefaultHash(template.key),
           requestId,
           staffId: request.proposed_by_staff_id,
           userId: request.proposed_by_user_id,
@@ -2831,6 +2913,7 @@ function failedNote(
     | 'template_check'
     | 'template_gone'
     | 'template_default_changed'
+    | 'template_compile'
 ) {
   return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
 }
@@ -3337,6 +3420,18 @@ export async function decideAsPrincipal(
           await checkTextRight({ kind: 'school', ...principal }, item.subject_key, target)
           continue
         }
+        if (item.subject_kind === 'template') {
+          const target = storedTemplateTargetOf(item)
+          if (!target) throw new ChangeRefusedException('level_not_allowed', item.subject_key)
+          checkTemplateStructure({
+            key: item.subject_key,
+            target,
+            body: item.clears ? undefined : item.new_value,
+            clear: item.clears,
+          })
+          await checkTemplateRight({ kind: 'school', ...principal }, item.subject_key, target)
+          continue
+        }
         await checkItem(
           { kind: 'school', ...principal },
           {
@@ -3357,6 +3452,7 @@ export async function decideAsPrincipal(
   )
   settings.clearCache()
   texts.clearCache()
+  documentTemplates.clearCache()
   return result
 }
 
@@ -3651,15 +3747,18 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
       if (item.subject_kind === 'template') {
         const target = storedTemplateTargetOf(item)
         if (!target) continue
-        const now = item.is_open ? await templateVersionOf(client, item.subject_key, target) : null
+        const now = item.is_open ? await templateVersionAt(client, item.subject_key, target) : null
         list.push({
           key: item.subject_key,
           target,
           subject: 'template',
           featureTarget: null,
           templateName: templateNameKey(item.subject_key),
-          old: item.old_value,
-          next: item.clears ? null : item.new_value,
+          // A letterhead side shows as its image URL and size, never the stored path.
+          old: templateSideView(item.subject_key, item.old_value) as SettingValue,
+          next: item.clears
+            ? null
+            : (templateSideView(item.subject_key, item.new_value) as SettingValue),
           clears: item.clears,
           locked: false,
           moved: now !== null && now.version !== item.base_version,

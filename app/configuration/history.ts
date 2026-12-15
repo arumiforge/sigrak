@@ -29,6 +29,7 @@ import {
 import { registry } from './registry.js'
 import { templateStructuralRefusal, templateTargetOf } from './templates/flow.js'
 import { templateNameKey } from './templates/registry.js'
+import { SCHOOL_TEMPLATE_KEYS, documentRegistry, templateSideView } from './templates/documents.js'
 import { parseRolePowerKey, rolePowerInput, rolePowerStructuralRefusal } from './role_powers.js'
 import {
   normalScope,
@@ -353,8 +354,12 @@ export async function consoleHistory(
       target: targetOf(row),
       scopeName: row.school_name ?? row.region_name ?? null,
       version: row.version,
-      value: row.value,
-      oldValue: row.old_value,
+      ...(subject === 'template'
+        ? {
+            value: templateSideView(row.subject_key, row.value) as SettingValue | null,
+            oldValue: templateSideView(row.subject_key, row.old_value) as SettingValue | null,
+          }
+        : { value: row.value, oldValue: row.old_value }),
       cleared: row.cleared,
       locked: row.locked,
       secret: registry.has(row.subject_key) && hasSecret(registry.get(row.subject_key).type),
@@ -387,7 +392,15 @@ function historyPowersOf(
     )
   }
   if (subject === 'template') {
-    return (['message_templates.manage', 'settings.view'] as StaffAbility[]).filter((power) =>
+    // A document template's history with `document_templates.manage` (D-586), a message
+    // template's with `message_templates.manage`; without a key either.
+    const managing: StaffAbility[] =
+      key === null
+        ? ['message_templates.manage', 'document_templates.manage']
+        : documentRegistry.has(key)
+          ? ['document_templates.manage']
+          : ['message_templates.manage']
+    return ([...managing, 'settings.view'] as StaffAbility[]).filter((power) =>
       staffCan(staff, power)
     )
   }
@@ -455,12 +468,12 @@ export async function restoreInputs(
     const query = client
       .from('config_versions')
       // Switches, role powers and staff scopes are staff-only (RS-74); a school restores its
-      // own settings and terms (D-581).
+      // own settings, terms (D-581), letterhead and signers (D-586).
       .whereIn(
         'subject_kind',
         proposer.kind === 'staff'
           ? ['setting', 'feature', 'role_power', 'staff_scope', 'text', 'template']
-          : ['setting', 'text']
+          : ['setting', 'text', 'template']
       )
       .whereNot('level', 'user')
       .orderBy('id', 'asc')
@@ -585,9 +598,14 @@ export interface SchoolLogEntry {
    * its start ("Batalkan jadwal", D-573).
    */
   kind: 'applied' | 'rejected' | 'cancelled'
-  /** A setting, or one of the school's own terms (a text override, D-581, D-583). */
-  subject: 'setting' | 'text'
+  /**
+   * A setting, one of the school's own terms (a text override, D-581,
+   * D-583), or its letterhead or signers (a template, D-586).
+   */
+  subject: 'setting' | 'text' | 'template'
   key: string
+  /** A template entry's name as a lang key. */
+  templateName?: string
   /** Where the change was made: the school itself, its region or Global. */
   scope: 'school' | 'region' | 'global'
   /** A school user by name, or Tim SIGRAK with the staff role. */
@@ -638,6 +656,9 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
   const loggedItem = (query: any) =>
     query.where((outer: any) => {
       outer.where('i.subject_kind', 'text')
+      outer.orWhere((inner: any) =>
+        inner.where('i.subject_kind', 'template').whereIn('i.subject_key', SCHOOL_TEMPLATE_KEYS)
+      )
       if (keys.length > 0) {
         outer.orWhere((inner: any) =>
           inner.where('i.subject_kind', 'setting').whereIn('i.subject_key', keys)
@@ -654,7 +675,7 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
           // The school's own term versions; Global and Wilayah text history stays staff-only (RLS).
           subject.where((q) =>
             q
-              .where('v.subject_kind', 'text')
+              .whereIn('v.subject_kind', ['text', 'template'])
               .where('v.level', 'school')
               .where('v.school_id', schoolId)
           )
@@ -748,7 +769,21 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
       }[]
 
       const subjectOf = (kind: string): SchoolLogEntry['subject'] =>
-        kind === 'text' ? 'text' : 'setting'
+        kind === 'text' ? 'text' : kind === 'template' ? 'template' : 'setting'
+      // A template entry carries its name; a letterhead side its image URL and size (D-586).
+      const sides = (
+        kind: string,
+        key: string,
+        old: SettingValue | null,
+        next: SettingValue | null
+      ) =>
+        kind === 'template'
+          ? {
+              templateName: templateNameKey(key),
+              old: templateSideView(key, old) as SettingValue | null,
+              next: templateSideView(key, next) as SettingValue | null,
+            }
+          : { old, next }
       const entries: SchoolLogEntry[] = [
         ...versions.map((row): SchoolLogEntry => ({
           kind: 'applied',
@@ -758,8 +793,12 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
           actor: row.actor_staff_id
             ? { kind: 'staff', role: row.actor_staff_role }
             : { kind: 'school', name: row.actor_user_name ?? null },
-          old: row.old_value,
-          next: row.cleared ? null : row.value,
+          ...sides(
+            row.subject_kind,
+            row.subject_key,
+            row.old_value,
+            row.cleared ? null : row.value
+          ),
           cleared: row.cleared,
           at: iso(row.created_at),
           note: null,
@@ -770,8 +809,12 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
           key: row.subject_key,
           scope: 'school',
           actor: { kind: 'school', name: row.principal_name },
-          old: row.old_value,
-          next: row.clears ? null : row.new_value,
+          ...sides(
+            row.subject_kind,
+            row.subject_key,
+            row.old_value,
+            row.clears ? null : row.new_value
+          ),
           cleared: row.clears,
           at: iso(row.principal_decided_at),
           note: row.decision_note,
@@ -787,8 +830,12 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
               by?.kind === 'staff'
                 ? { kind: 'staff', role: by.role ?? null }
                 : { kind: 'school', name: row.user_name },
-            old: row.old_value,
-            next: row.clears ? null : row.new_value,
+            ...sides(
+              row.subject_kind,
+              row.subject_key,
+              row.old_value,
+              row.clears ? null : row.new_value
+            ),
             cleared: row.clears,
             at: iso(row.summary?.withdrawn?.at ?? row.updated_at),
             note: null,
