@@ -64,6 +64,22 @@ export const settingsEntries: SettingEntry[] = [
     cacheTtl: 0,
   },
   {
+    // D-565, admin-panel.md §5: the console contexts a staff member picked last, as context
+    // params (`global`, `wilayah-<id>`, `sekolah-<id>`), newest first; at most
+    // CONSOLE_CONTEXTS_LIMIT (app/configuration/shared/console_context.ts).
+    key: 'display.console_contexts',
+    type: { kind: 'list', of: { kind: 'text' } },
+    default: [],
+    levels: ['user'],
+    lockable: false,
+    changeBy: {},
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
     // New user choice; tokens.css follows `prefers-color-scheme` and has `.light`/`.dark`.
     key: 'display.theme',
     type: { kind: 'enum', values: ['device', 'light', 'dark'] },

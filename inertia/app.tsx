@@ -9,6 +9,7 @@ import { setPreferences } from '~/lib/preferences'
 import { installHistoryTransitions, pageTransition } from '~/lib/page_transitions'
 import { pageTitle } from '~/lib/page_title'
 import { consolePropsOf } from '~/lib/console_props'
+import { CONTEXT_PARAM, carriedContext } from '~/lib/console_context'
 
 /**
  * Browser error reporting (D-403) is loaded only when the server turned
@@ -31,6 +32,30 @@ if (errorReporting) {
  * browser, so the value never reaches the shared SSR process.
  */
 let environment = 'production'
+
+/**
+ * Console links keep the context (RS-77, admin-panel.md §5): on a page
+ * opened with `?konteks=`, every Inertia GET visit (links, forms, the
+ * palette) that names no context carries the same one, so the back
+ * button and a copied link show the same context. A page without the
+ * parameter is on the remembered context and its links stay clean.
+ */
+function withConsoleContext<T extends { method?: string; data?: unknown }>(
+  href: string,
+  options: T
+): T {
+  if ((options.method ?? 'get').toLowerCase() !== 'get') return options
+  const param = carriedContext(href, window.location.search)
+  if (!param) return options
+  const data = options.data
+  if (data instanceof FormData) return options
+  if (data !== undefined && (typeof data !== 'object' || data === null)) return options
+  if (data && CONTEXT_PARAM in data) return options
+  return {
+    ...options,
+    data: { ...(data as Record<string, unknown> | undefined), [CONTEXT_PARAM]: param },
+  }
+}
 
 createInertiaApp({
   title: (title) => pageTitle(title, environment),
@@ -86,9 +111,10 @@ createInertiaApp({
      * slides in the visit's direction (lib/page_transitions.ts); under
      * reduced motion the CSS makes it a short cross-fade instead.
      */
-    visitOptions: (_href, options) => {
+    visitOptions: (href, options) => {
       const pageChange = options.method === 'get' && !options.only?.length && !options.preserveState
-      return pageChange ? { ...options, viewTransition: pageTransition } : options
+      const withTransition = pageChange ? { ...options, viewTransition: pageTransition } : options
+      return withConsoleContext(href, withTransition)
     },
   },
   // Thin primary-coloured bar for visits slower than 250 ms.

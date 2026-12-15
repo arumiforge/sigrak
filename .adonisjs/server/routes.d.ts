@@ -194,6 +194,7 @@ export type ScannedRoutes = {
     'admin.account.display': { paramsTuple?: []; params?: {} }
     'admin.account.display.sidebar': { paramsTuple?: []; params?: {} }
     'admin.console.favorites.update': { paramsTuple?: []; params?: {} }
+    'admin.console.context.update': { paramsTuple?: []; params?: {} }
     'admin.two_factor.edit': { paramsTuple?: []; params?: {} }
     'admin.two_factor.confirm': { paramsTuple?: []; params?: {} }
     'admin.two_factor.disable': { paramsTuple?: []; params?: {} }
@@ -212,6 +213,7 @@ export type ScannedRoutes = {
     'admin.early_access.community_links.update': { paramsTuple: [ParamValue]; params: {'link': ParamValue} }
     'admin.early_access.community_links.destroy': { paramsTuple: [ParamValue]; params: {'link': ParamValue} }
     'admin.search': { paramsTuple?: []; params?: {} }
+    'admin.console.context.search': { paramsTuple?: []; params?: {} }
     'admin.recent_items.index': { paramsTuple?: []; params?: {} }
     'admin.recent_items.store': { paramsTuple?: []; params?: {} }
     'admin.recent_items.clear': { paramsTuple?: []; params?: {} }
@@ -451,6 +453,7 @@ export type ScannedRoutes = {
     'admin.early_access.community_links.index': { paramsTuple?: []; params?: {} }
     'admin.early_access.community_links.regions': { paramsTuple?: []; params?: {} }
     'admin.search': { paramsTuple?: []; params?: {} }
+    'admin.console.context.search': { paramsTuple?: []; params?: {} }
     'admin.recent_items.index': { paramsTuple?: []; params?: {} }
     'admin.table_views.index': { paramsTuple?: []; params?: {} }
     'admin.login': { paramsTuple?: []; params?: {} }
@@ -605,6 +608,7 @@ export type ScannedRoutes = {
     'admin.early_access.community_links.index': { paramsTuple?: []; params?: {} }
     'admin.early_access.community_links.regions': { paramsTuple?: []; params?: {} }
     'admin.search': { paramsTuple?: []; params?: {} }
+    'admin.console.context.search': { paramsTuple?: []; params?: {} }
     'admin.recent_items.index': { paramsTuple?: []; params?: {} }
     'admin.table_views.index': { paramsTuple?: []; params?: {} }
     'admin.login': { paramsTuple?: []; params?: {} }
@@ -908,6 +912,7 @@ export type ScannedRoutes = {
   }
   PUT: {
     'admin.console.favorites.update': { paramsTuple?: []; params?: {} }
+    'admin.console.context.update': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

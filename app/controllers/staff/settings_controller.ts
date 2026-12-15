@@ -1,13 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type StaffUser from '#models/staff_user'
-import {
-  DEFAULT_TRIAL_DAYS_KEY,
-  defaultTrialDays,
-  SIGN_IN_LIMITS,
-  signInLimit,
-  TRIAL_EXTEND_MAX_KEY,
-  trialExtendMaxDays,
-} from '#accounts/settings'
+import { DEFAULT_TRIAL_DAYS_KEY, SIGN_IN_LIMITS, TRIAL_EXTEND_MAX_KEY } from '#accounts/settings'
 import { draftChange } from '#controllers/staff/setting_changes_controller'
 import { authorizeStaff, staffCan } from '#staff/access'
 import {
@@ -20,15 +13,44 @@ import {
   invitationsBypassValidator,
   quotaValidator,
 } from '#validators/early_access'
-import {
-  earlyAccessEnabled,
-  earlyAccessSetByServer,
-  earlyAccessQuota,
-  EARLY_ACCESS_KEYS,
-  invitationsBypassQuota,
-  QUOTA_KEYS,
-} from '#early_access/settings'
+import { earlyAccessSetByServer, EARLY_ACCESS_KEYS, QUOTA_KEYS } from '#early_access/settings'
 import { quotaUsage } from '#early_access/provisioning'
+import { settings } from '#configuration/settings'
+import { featureEvaluationsAt } from '#configuration/features/console'
+import {
+  consoleContextOf,
+  featureSourceView,
+  settingContextOf,
+  settingSourceView,
+  subjectOf,
+  type SourceView,
+} from '#configuration/shared/console_context'
+import { staffReadTransaction } from '#tenancy/tenant_transaction'
+
+/**
+ * The setting key of each value on the page, by the prop that shows it:
+ * the palette opens `/pengaturan?cari=<key>` and the page scrolls to
+ * that field (RS-77 part b).
+ */
+export const SETTINGS_PAGE_KEYS = {
+  defaultTrialDays: DEFAULT_TRIAL_DAYS_KEY,
+  trialExtendMaxDays: TRIAL_EXTEND_MAX_KEY,
+  signInPerIp: SIGN_IN_LIMITS.sign_in_per_ip.key,
+  examSignInPerSession: SIGN_IN_LIMITS.exam_sign_in_per_session.key,
+  earlyAccessEnabled: EARLY_ACCESS_KEYS.enabled,
+  earlyAccessQuotaSchool: QUOTA_KEYS.school,
+  earlyAccessQuotaTeacher: QUOTA_KEYS.teacher,
+  invitationsBypassQuota: EARLY_ACCESS_KEYS.bypass,
+} as const
+
+/**
+ * The field `?cari` names, when it is one of this page's keys; null for
+ * anything else (a wrong shape is ignored, never a validation redirect).
+ */
+function searchedKey(raw: unknown): string | null {
+  const keys: readonly string[] = Object.values(SETTINGS_PAGE_KEYS)
+  return typeof raw === 'string' && keys.includes(raw.trim()) ? raw.trim() : null
+}
 
 /**
  * Konsol: settings. The default trial length (D-459), the most days
@@ -40,31 +62,56 @@ import { quotaUsage } from '#early_access/provisioning'
  * `settings.view`, `settings.manage` (owner, admin).
  */
 export default class SettingsController {
+  /**
+   * The page for the context of the top bar (RS-77 part b, D-588): each
+   * value in force there with its source (`sources`, by setting key).
+   * Values change only at Nasional (`contextEditable`); a Wilayah or
+   * Sekolah shows what applies there. `?cari=<key>` (the palette) is echoed as `search`
+   * when it names a field of this page.
+   */
   async show(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'settings.view')
+    const context = await consoleContextOf(ctx)
+    const t = (key: string, data?: Record<string, unknown>) =>
+      ctx.i18n.t(key, data as Record<string, any>)
+    const keys = Object.values(SETTINGS_PAGE_KEYS).filter(
+      (key) => key !== EARLY_ACCESS_KEYS.enabled
+    )
+    const resolved = await staffReadTransaction((client) =>
+      settings.resolveMany(keys, { ...settingContextOf(context), client })
+    )
+    const valueOf = (key: string) => resolved[key].value as number
+    const evaluations = await featureEvaluationsAt(subjectOf(context))
+    const earlyAccess = evaluations.get(EARLY_ACCESS_KEYS.enabled)!
+    const sources: Record<string, SourceView> = {}
+    for (const key of keys) sources[key] = settingSourceView(context, t, resolved[key])
+    sources[EARLY_ACCESS_KEYS.enabled] = featureSourceView(context, t, earlyAccess)
     return ctx.inertia.render('console/settings', {
-      defaultTrialDays: await defaultTrialDays(),
-      trialExtendMaxDays: await trialExtendMaxDays(),
+      defaultTrialDays: valueOf(DEFAULT_TRIAL_DAYS_KEY),
+      trialExtendMaxDays: valueOf(TRIAL_EXTEND_MAX_KEY),
       signInLimits: {
         signInPerIp: {
-          value: await signInLimit('sign_in_per_ip'),
+          value: valueOf(SIGN_IN_LIMITS.sign_in_per_ip.key),
           starting: SIGN_IN_LIMITS.sign_in_per_ip.fallback,
         },
         examSignInPerSession: {
-          value: await signInLimit('exam_sign_in_per_session'),
+          value: valueOf(SIGN_IN_LIMITS.exam_sign_in_per_session.key),
           starting: SIGN_IN_LIMITS.exam_sign_in_per_session.fallback,
         },
       },
       earlyAccess: {
-        enabled: await earlyAccessEnabled(),
+        enabled: earlyAccess.enabled,
         setByServer: await earlyAccessSetByServer(),
         quotas: {
-          school: await earlyAccessQuota('school'),
-          teacher: await earlyAccessQuota('teacher'),
+          school: valueOf(QUOTA_KEYS.school),
+          teacher: valueOf(QUOTA_KEYS.teacher),
         },
         usage: await quotaUsage(),
-        invitationsBypassQuota: await invitationsBypassQuota(),
+        invitationsBypassQuota: resolved[EARLY_ACCESS_KEYS.bypass].value as boolean,
       },
+      sources,
+      contextEditable: context.parsed.kind === 'global',
+      search: searchedKey(ctx.request.qs().cari),
       can: { manageTrials: staffCan(staff, 'settings.manage') },
     })
   }

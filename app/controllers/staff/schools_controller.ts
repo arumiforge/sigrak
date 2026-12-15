@@ -14,6 +14,7 @@ import { authorizeTrialChange, changeSchoolTrial } from '#accounts/console'
 import { ChangeRefusedException } from '#configuration/changes'
 import { settings } from '#configuration/settings'
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
+import { consoleContextOf } from '#configuration/shared/console_context'
 import {
   AlreadyMemberError,
   InvitationUnavailableError,
@@ -45,6 +46,9 @@ export default class SchoolsController {
     const staff = await authorizeStaff(ctx, 'schools.view')
     const scope = schoolScopeOf(staff, 'schools.view')
     const { q } = await searchValidator.validate(ctx.request.qs())
+    // The list follows the console context (RS-77 part b): a Wilayah shows
+    // its schools, a Sekolah only itself, Nasional every school in scope.
+    const context = await consoleContextOf(ctx)
 
     const schools = await staffReadTransaction(async (trx) => {
       const query = trx
@@ -63,6 +67,15 @@ export default class SchoolsController {
         .orderBy('s.name', 'asc')
         .limit(100)
       applySchoolScope(query, scope, 's')
+      if (context.parsed.kind === 'region') {
+        applySchoolScope(
+          query,
+          { all: false, areas: [{ regionIds: [context.parsed.id], schoolIds: [], levels: [] }] },
+          's'
+        )
+      } else if (context.parsed.kind === 'school') {
+        query.where('s.id', context.parsed.id)
+      }
       if (q) {
         query.where((where) => {
           where.whereILike('s.name', `%${q}%`).orWhere('s.npsn', q)

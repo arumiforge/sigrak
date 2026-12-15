@@ -13,6 +13,9 @@ export const SEARCH_GROUPS = [
   'users',
   'staff',
   'help_requests',
+  'regions',
+  'setting_changes',
+  'settings',
 ] as const
 
 export type SearchGroup = (typeof SEARCH_GROUPS)[number]

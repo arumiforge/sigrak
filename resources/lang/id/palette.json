@@ -10,6 +10,8 @@
     "go": "Pergi ke",
     "create": "Buat",
     "search": "Cari",
+    "settings": "Pengaturan",
+    "actions": "Tindakan",
     "help": "Bantuan"
   },
   "search_groups": {
@@ -18,9 +20,11 @@
     "calendar": "Kalender",
     "kabar": "Kabar",
     "schools": "Sekolah",
+    "regions": "Wilayah",
     "users": "Pengguna",
     "staff": "Staf",
-    "help_requests": "Permintaan bantuan"
+    "help_requests": "Permintaan bantuan",
+    "setting_changes": "Usulan perubahan"
   },
   "actions": {
     "create_class": "Tambah kelas",
@@ -125,6 +129,22 @@
     "help": {
       "ask": "tanya, kendala, hubungi tim, lapor masalah, tutorial",
       "shortcuts": "tombol pintas, keyboard, papan ketik"
+    },
+    "console_actions": {
+      "turn_off_feature": "matikan fitur, nonaktifkan, sakelar, fitur mati, matikan darurat",
+      "change_context": "konteks, ganti wilayah, pilih sekolah, nasional, wilayah, sekolah",
+      "create_package": "paket pengaturan, ekspor, unduh paket, server uji coba",
+      "open_approvals": "persetujuan, setujui, tolak, usulan, menunggu"
     }
+  },
+  "console_actions": {
+    "turn_off_feature": "Matikan fitur…",
+    "turn_off_feature_hint": "Pilih fitur di Sakelar fitur, lalu periksa ringkasannya",
+    "change_context": "Ganti konteks…",
+    "change_context_hint": "Pilih Nasional, wilayah, atau sekolah",
+    "create_package": "Buat paket pengaturan",
+    "create_package_hint": "Pilih pengaturan yang mau diunduh sebagai paket",
+    "open_approvals": "Buka Persetujuan",
+    "open_approvals_hint": "Lihat usulan yang menunggu keputusan"
   }
 }

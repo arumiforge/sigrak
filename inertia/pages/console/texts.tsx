@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, router } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import { motion } from 'motion/react'
 import { historyHref } from '~/components/configuration/feature_draft'
 import {
@@ -34,6 +34,7 @@ import {
 } from '~/components/configuration/text_parts'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
+import { ContextSourceBadge } from '~/components/layers/context_source_badge'
 import { FormField, controlClass } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert'
@@ -47,9 +48,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from '~/components/ui/sheet'
+import { consoleContextOf } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { variants } from '~/lib/motion'
+import { useUnsavedEdits } from '~/lib/unsaved_edits'
 import { cn } from '~/lib/utils'
 
 /** `filters` as the controller sends them; empty values may come as null. */
@@ -73,6 +76,8 @@ type Props = {
   areas: TextArea[]
   namespaces: string[]
   can: { manage: boolean }
+  /** False outside Nasional: texts show for the context, the editor stays read-only (RS-77). */
+  contextEditable?: boolean
 }
 
 function filtersOf(filters: ServerFilters): TextFilters {
@@ -99,7 +104,9 @@ export default function ConsoleTexts(props: Props) {
   const t = useT()
   const { rows, page, lastPage, total } = pageOf(props)
   const filters = filtersOf(props.filters)
-  const { areas, namespaces, can } = props
+  const { areas, namespaces } = props
+  const contextEditable = props.contextEditable !== false
+  const can = { manage: props.can.manage && contextEditable }
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const rowButtons = useRef(new Map<string, HTMLButtonElement>())
@@ -126,8 +133,10 @@ export default function ConsoleTexts(props: Props) {
       <PageHeader title={t('texts.title')} description={t('texts.intro')} />
 
       {!can.manage && (
-        <Alert variant="info" className="mb-4">
-          <AlertDescription>{t('texts.read_only_note')}</AlertDescription>
+        <Alert variant="info" className="mb-4" data-testid="texts-read-only">
+          <AlertDescription>
+            {t(contextEditable ? 'texts.read_only_note' : 'nav.context.read_only_note')}
+          </AlertDescription>
         </Alert>
       )}
 
@@ -427,6 +436,11 @@ function TextRowButton({
 }) {
   const t = useT()
   const current = currentText(row)
+  // Outside Nasional the row shows the text in force there and its source (§5).
+  const context = consoleContextOf(usePage().props as Record<string, unknown>)
+  const local = context !== null && context.kind !== 'global'
+  const contextSource = local ? (row.contextSource ?? null) : null
+  const shown = (local ? row.contextText : null) ?? row.globalText ?? current ?? ''
   return (
     <button
       ref={buttonRef}
@@ -446,9 +460,12 @@ function TextRowButton({
       </span>
       <span className="min-w-0 text-sm">
         <span className="sr-only">{t('texts.columns.current')}: </span>
-        <span className="line-clamp-3 break-words whitespace-pre-line">
-          {row.globalText ?? current ?? ''}
-        </span>
+        <span className="line-clamp-3 break-words whitespace-pre-line">{shown}</span>
+        {contextSource && (
+          <span className="mt-1 flex">
+            <ContextSourceBadge source={contextSource} />
+          </span>
+        )}
       </span>
       <span className="min-w-0 text-sm text-muted-foreground">
         <span className="font-semibold lg:sr-only">{t('texts.columns.default')}: </span>
@@ -489,6 +506,7 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
   const [sending, setSending] = useState<'save' | 'reset' | null>(null)
   const { draft, gaps, localProblems } = state
   const changes = draftChanges(row, draft)
+  useUnsavedEdits(!readOnly && Boolean(changes))
 
   const propose = (value: string | null) => {
     router.post(TEXTS_PATH, proposalOf(row.key, value, startsAt), {

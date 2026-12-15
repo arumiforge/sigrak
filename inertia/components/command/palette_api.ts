@@ -1,4 +1,5 @@
 import type { RecentEntry, RecentItem, SearchResult } from '~/components/command/palette_logic'
+import { contextParamOf, withContext } from '~/lib/console_context'
 
 /**
  * The palette's JSON endpoints (UX-04, same on app. and admin.,
@@ -46,7 +47,8 @@ async function postJson(url: string, body?: unknown): Promise<void> {
 
 export async function searchRecords(query: string, signal?: AbortSignal) {
   const data = await getJson<{ results?: SearchResult[] }>(
-    `/cari?q=${encodeURIComponent(query)}`,
+    // The context on screen goes along, so the server searches it (RS-77).
+    withContext(`/cari?q=${encodeURIComponent(query)}`, contextParamOf(window.location.search)),
     signal
   )
   return data.results ?? []

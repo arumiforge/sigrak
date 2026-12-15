@@ -18,12 +18,20 @@ export const SEARCH_GROUPS = [
   'calendar',
   'kabar',
   'schools',
+  'regions',
   'users',
   'staff',
   'help_requests',
+  'setting_changes',
 ] as const
 
-export type SearchGroup = (typeof SEARCH_GROUPS)[number]
+/**
+ * The "Pengaturan" group of the console (admin-panel.md §4): registry
+ * entries the person may view, shown as their own group after "Cari".
+ */
+export const SETTINGS_GROUP = 'settings'
+
+export type SearchGroup = (typeof SEARCH_GROUPS)[number] | typeof SETTINGS_GROUP
 
 export type SearchResult = {
   group: SearchGroup
@@ -152,7 +160,10 @@ export function buildRecentEntry(
   }
 }
 
-/** Server results in the palette's group order; unknown groups are dropped. */
+/**
+ * Server data results ("Cari") in the palette's group order; unknown
+ * groups and the settings results are dropped.
+ */
 export function groupSearchResults(
   results: readonly SearchResult[]
 ): { group: SearchGroup; results: SearchResult[] }[] {
@@ -165,4 +176,9 @@ export function groupSearchResults(
 /** A server icon name the client bundles, or the fallback. */
 export function knownIcon(name: string, known: readonly string[]): IconName {
   return (known.includes(name) ? name : FALLBACK_ICON) as IconName
+}
+
+/** The settings results of a search, in the server's order (most relevant first). */
+export function settingResults(results: readonly SearchResult[]): SearchResult[] {
+  return results.filter((result) => result.group === SETTINGS_GROUP)
 }

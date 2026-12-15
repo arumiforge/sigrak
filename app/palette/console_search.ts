@@ -4,22 +4,33 @@ import { applySchoolScope, applyUserScope, schoolScopeOf, staffCan } from '#staf
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import { likePatterns, PER_GROUP } from './search_term.js'
 import type { SearchResult } from './types.js'
+import type { ResolvedContext, Translate } from '#configuration/shared/console_context'
+import { regionResults, settingChangeResults, settingResults } from './console_context_search.js'
 
 /**
  * Server search of the palette on admin. (UX-04, D-506): Sekolah,
- * Pengguna, Staf and Permintaan bantuan, each only with its view
+ * Wilayah, Pengguna, Staf, Permintaan bantuan, Pengaturan and usulan
+ * (RS-77 part b, `console_context_search.ts`), each only with its view
  * ability and inside the same scope as its console list (D-338, D-502),
  * so the palette never shows a row the list page would hide. School
  * rows are read as read-only staff, as on the console pages. The `id`
  * of a row is its console URL (these records have no public id; the
  * console addresses them by that URL already).
  */
-export async function searchConsole(staff: StaffUser, term: string) {
+export async function searchConsole(
+  staff: StaffUser,
+  term: string,
+  options: { t: Translate; context: ResolvedContext | null }
+) {
+  const { t, context } = options
   const sources = [
     staffCan(staff, 'schools.view') ? () => schools(staff, term) : null,
+    () => regionResults(staff, term, t),
     staffCan(staff, 'users.view') ? () => users(staff, term) : null,
     staffCan(staff, 'staff.view') ? () => staffMembers(term) : null,
     staffCan(staff, 'help_requests.view') ? () => helpRequests(staff, term) : null,
+    context ? () => settingResults(staff, term, t, context) : null,
+    () => settingChangeResults(staff, term, t),
   ]
   const results: SearchResult[] = []
   for (const source of sources) {

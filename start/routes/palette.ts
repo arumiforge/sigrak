@@ -18,6 +18,7 @@ import { hosts } from '#config/hosts'
 
 const SearchController = () => import('#palette/controllers/search_controller')
 const RecentItemsController = () => import('#palette/controllers/recent_items_controller')
+const ConsoleContextController = () => import('#staff/controllers/console_context_controller')
 
 function recentItemRoutes() {
   router
@@ -42,6 +43,11 @@ router
 router
   .group(() => {
     router.get('/cari', [SearchController, 'admin']).as('search').use(paletteSearchThrottle)
+    // The console context picker's search (D-565, D-588), on the palette's budget.
+    router
+      .get('/konteks/cari', [ConsoleContextController, 'search'])
+      .as('console.context.search')
+      .use(paletteSearchThrottle)
     recentItemRoutes()
   })
   .domain(hosts.admin)

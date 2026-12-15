@@ -19,6 +19,7 @@ const ChallengeController = () => import('#staff/controllers/two_factor_challeng
 const TwoFactorController = () => import('#staff/controllers/two_factor_controller')
 const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
 const ConsoleFavoritesController = () => import('#staff/controllers/console_favorites_controller')
+const ConsoleContextController = () => import('#staff/controllers/console_context_controller')
 
 const id = router.matchers.number()
 
@@ -45,6 +46,10 @@ router
     router
       .put('/akun/favorit-konsol', [ConsoleFavoritesController, 'update'])
       .as('console.favorites.update')
+    // The context picker's last pick (D-565, D-588): JSON `{ konteks }`, 204.
+    router
+      .put('/akun/konteks-konsol', [ConsoleContextController, 'update'])
+      .as('console.context.update')
     router.get('/akun/verifikasi-dua-langkah', [TwoFactorController, 'edit']).as('two_factor.edit')
     router
       .post('/akun/verifikasi-dua-langkah', [TwoFactorController, 'confirm'])

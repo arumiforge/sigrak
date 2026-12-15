@@ -43,9 +43,16 @@ import {
   REGION_LEVELS,
   templateInForce,
   templateOverview,
+  templateSourcesAt,
   type TemplateTarget,
 } from '#configuration/templates/store'
 import { draftChange, refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
+import {
+  consoleContextOf,
+  sourceView,
+  withContext,
+  type ResolvedContext,
+} from '#configuration/shared/console_context'
 import { applyApplicationScope } from '#early_access/access'
 import { whose } from '#mails/early_access_mails'
 import type { MailTranslate } from '#mails/action_mail'
@@ -59,7 +66,7 @@ import {
   staffCan,
   StaffForbiddenException,
 } from '#staff/access'
-import { staffTransaction } from '#tenancy/tenant_transaction'
+import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { compileDocumentSample, documentPageAt } from '#services/documents/frame_state'
 import { pngDataUrl } from '#services/documents/typst_compiler'
 
@@ -99,12 +106,17 @@ const filtersValidator = vine.compile(
   })
 )
 
+/**
+ * Any console context is taken (RS-77 part b): `wilayah-<id>` opens that
+ * Wilayah's editor, Nasional and a Sekolah open Nasional's (templates
+ * have no school level).
+ */
 const showValidator = vine.compile(
   vine.object({
     konteks: vine
       .string()
       .trim()
-      .regex(/^wilayah-\d{1,12}$/)
+      .regex(/^(global|wilayah-\d{1,12}|sekolah-\d{1,12})$/)
       .optional(),
   })
 )
@@ -244,6 +256,25 @@ function editorUrl(key: string, target: TemplateTarget) {
   return target.level === 'global' ? path : `${path}?konteks=wilayah-${target.regionId}`
 }
 
+/** The context's Wilayah ids, nearest first (district, regency, province). */
+function nearestFirst(context: ResolvedContext) {
+  const chain = context.chain
+  if (!chain) return []
+  return [chain.district?.id, chain.regency?.id, chain.province?.id].filter(
+    (id): id is number => typeof id === 'number'
+  )
+}
+
+/** The chain level of a region id of the context. */
+function layerOfRegion(context: ResolvedContext, regionId: number | null) {
+  const chain = context.chain
+  if (!chain || regionId === null) return null
+  for (const level of ['district', 'regency', 'province'] as const) {
+    if (chain[level]?.id === regionId) return level
+  }
+  return null
+}
+
 const isoOf = (value: Date | string | null | undefined) =>
   value ? DateTime.fromJSDate(new Date(value)).toISO() : null
 
@@ -321,9 +352,35 @@ async function recordValuesOf(
 }
 
 export default class TemplatesController {
-  /** The list: the kinds and every template of the chosen kind with its source. */
+  /**
+   * The list: the kinds and every template of the chosen kind with its
+   * source. Each row also carries where its body comes from for the
+   * console context (`contextSource`) and the editor to open there
+   * (`contextHref`: a Wilayah's own editor for a template that takes
+   * one, else Nasional's; RS-77 part b, D-588).
+   */
   async index(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
+    const context = await consoleContextOf(ctx)
+    const t = translate(ctx)
+    const contextFields = (
+      key: string,
+      regional: boolean,
+      found: { source: 'national' | 'region' | 'default'; regionId: number | null } | undefined
+    ) => {
+      const layer = !found
+        ? ('default' as const)
+        : found.source === 'national'
+          ? ('national' as const)
+          : (layerOfRegion(context, found.regionId) ?? ('national' as const))
+      const contextSource = sourceView(context, t, layer, { regionId: found?.regionId ?? null })
+      const path = `${LIST_PATH}/${encodeURIComponent(key)}`
+      const contextHref =
+        context.parsed.kind === 'region' && regional
+          ? editorUrl(key, { level: 'province', regionId: context.parsed.id })
+          : withContext(path, context.prop.param)
+      return { contextSource, contextHref }
+    }
     const given = await ctx.request.validateUsing(filtersValidator, { data: ctx.request.qs() })
     const filters: { q: string; channel: TemplateChannel | ''; kind: 'message' | 'document' } = {
       q: given.q ?? '',
@@ -360,6 +417,11 @@ export default class TemplatesController {
             regionFlagged: 0,
             status: national?.status ?? null,
             updatedAt: national ? isoOf(national.createdAt) : null,
+            ...contextFields(
+              definition.key,
+              false,
+              national?.status === 'active' ? { source: 'national', regionId: null } : undefined
+            ),
           }
         })
         .filter(matches)
@@ -371,6 +433,8 @@ export default class TemplatesController {
       })
     }
     const overview = await staffTransaction((trx) => templateOverview(trx))
+    const regionIds = nearestFirst(context)
+    const atContext = await staffReadTransaction((client) => templateSourcesAt(client, regionIds))
     const rows = templateRegistry
       .all()
       .filter((definition) => !filters.channel || definition.channel === filters.channel)
@@ -389,6 +453,7 @@ export default class TemplatesController {
           regionFlagged: entry?.regionFlagged ?? 0,
           status: national?.status ?? null,
           updatedAt: national ? isoOf(national.createdAt) : null,
+          ...contextFields(definition.key, definition.regional, atContext.get(definition.key)),
         }
       })
       .filter(matches)
@@ -408,14 +473,14 @@ export default class TemplatesController {
     if (!templateRegistry.has(key)) notFound()
     const definition = templateRegistry.get(key)
     const { konteks } = await ctx.request.validateUsing(showValidator, { data: ctx.request.qs() })
-    const regionId = konteks ? Number(konteks.slice('wilayah-'.length)) : null
-    // A template sent to a person takes Nasional only: no Wilayah editor (D-585).
-    if (regionId !== null && !definition.regional) {
-      return ctx.response
-        .redirect()
-        .withQs(false)
-        .toPath(editorUrl(key, { level: 'global' }))
-    }
+    // A template sent to a person takes Nasional only (D-585), and no
+    // template has a Sekolah version: outside Nasional those open
+    // Nasional's editor on the same URL, marked `nationalOnly` (RS-77).
+    const regionId =
+      konteks?.startsWith('wilayah-') && definition.regional
+        ? Number(konteks.slice('wilayah-'.length))
+        : null
+    const nationalOnly = konteks !== undefined && konteks !== 'global' && regionId === null
     const codeDefault = definition.defaultBody(await texts.translatorFor(null))
     const loaded = await staffTransaction(async (trx) => {
       let target: TemplateTarget = { level: 'global' }
@@ -467,6 +532,7 @@ export default class TemplatesController {
         regionName,
       },
       previewRecords: manage ? await previewRecordsOf(staff, definition) : [],
+      nationalOnly,
       historyHref: `/pengaturan/riwayat?subject=template&key=${encodeURIComponent(key)}`,
       can: { manage },
     })
@@ -606,6 +672,9 @@ export default class TemplatesController {
   /** A print frame part: Nasional only, its fields, code default and body in force. */
   async #showDocument(ctx: HttpContext, staff: StaffUser, key: string) {
     const definition = documentRegistry.get(key)
+    // The print frame is Nasional only: outside Nasional, Nasional's editor (RS-77).
+    const { konteks } = await ctx.request.validateUsing(showValidator, { data: ctx.request.qs() })
+    const nationalOnly = konteks !== undefined && konteks !== 'global'
     const codeDefault = definition.defaultBody(await texts.translatorFor(null))
     const loaded = await staffTransaction(async (trx) => {
       const now = await templateNow(trx, key, { level: 'global' })
@@ -646,6 +715,7 @@ export default class TemplatesController {
       },
       target: { level: 'global' as const, regionId: null, regionName: null },
       previewRecords: [],
+      nationalOnly,
       historyHref: `/pengaturan/riwayat?subject=template&key=${encodeURIComponent(key)}`,
       can: { manage },
     })

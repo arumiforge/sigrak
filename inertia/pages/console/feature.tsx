@@ -31,6 +31,7 @@ import {
   type SchoolOption,
 } from '~/components/configuration/feature_switches'
 import { Icon } from '~/components/icon'
+import { ContextSourceBadge } from '~/components/layers/context_source_badge'
 import { PageHeader } from '~/components/patterns/page_header'
 import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
 import { StatusChip } from '~/components/patterns/status_chip'
@@ -41,6 +42,7 @@ import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio_group'
 import { Slider } from '~/components/ui/slider'
+import { consoleContextOf, type SourceView } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { spring } from '~/lib/motion'
@@ -66,6 +68,10 @@ type Props = {
     twoFactor?: boolean
     allowedKinds: TargetKind[]
   }
+  /** On or off for the console context; null when it does not say (RS-77). */
+  contextEnabled?: boolean | null
+  /** Where that state comes from for the console context. */
+  contextSource?: SourceView | null
 }
 
 const REGION_SEARCH = '/sakelar-fitur/cari-wilayah'
@@ -79,12 +85,25 @@ const TWO_FACTOR = '/akun/verifikasi-dua-langkah'
  * "Matikan darurat". The edits stay a draft until "Lihat ringkasan"
  * opens the Ringkasan (`POST /sakelar-fitur/:name`).
  */
-export default function FeatureSwitch({ feature, targets, pending, count, options, can }: Props) {
+export default function FeatureSwitch({
+  feature,
+  targets,
+  pending,
+  count,
+  options,
+  can,
+  contextEnabled = null,
+  contextSource = null,
+}: Props) {
   const t = useT()
   const label = t(feature.labelKey)
   const help = t(feature.helpKey)
   const planRoleText = usePlanRoleText()
-  const errors = usePage().props.errors as Record<string, string> | undefined
+  const page = usePage()
+  const errors = page.props.errors as Record<string, string> | undefined
+  const context = consoleContextOf(page.props as Record<string, unknown>)
+  // Outside Nasional the header says how the switch stands for the context (§5).
+  const enabledHere = context && context.kind !== 'global' ? contextEnabled : null
 
   const stored = useMemo(() => initialDraft(targets), [targets])
   const [draft, setDraft] = useState<Draft>(stored)
@@ -162,6 +181,14 @@ export default function FeatureSwitch({ feature, targets, pending, count, option
         meta={
           <span className="flex flex-wrap items-center gap-2">
             <FeatureStatusChip summary={feature.summary} />
+            {enabledHere !== null && context && (
+              <StatusChip tone={enabledHere ? 'success' : 'neutral'}>
+                {t(enabledHere ? 'nav.context.feature_on' : 'nav.context.feature_off', {
+                  name: context.name,
+                })}
+              </StatusChip>
+            )}
+            {enabledHere !== null && contextSource && <ContextSourceBadge source={contextSource} />}
             <span className="text-sm text-muted-foreground">{planRoleText(feature.planRole)}</span>
             <span className="text-sm text-muted-foreground">
               {t('console.feature_switches.detail.default', {

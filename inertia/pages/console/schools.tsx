@@ -1,9 +1,10 @@
-import { Form, Link } from '@inertiajs/react'
+import { Form, Link, usePage } from '@inertiajs/react'
 import { PageHeader } from '~/components/patterns/page_header'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { Icon } from '~/components/icon'
+import { CONTEXT_PARAM, GLOBAL_PARAM, consoleContextOf, contextHref } from '~/lib/console_context'
 import { useT } from '~/lib/i18n'
 import { sharedElementName } from '~/lib/motion'
 import type { SchoolLevel } from '../../../app/levels/school_levels'
@@ -21,16 +22,47 @@ type Props = {
 }
 
 /**
- * Konsol /sekolah: find a school by name or NPSN.
+ * Konsol /sekolah: find a school by name or NPSN. Outside Nasional the
+ * list holds the schools of the console context (RS-77, admin-panel.md
+ * §5), with a way back to all schools when Nasional is allowed.
  */
 export default function ConsoleSchools({ q, schools }: Props) {
   const t = useT()
+  const { props, url } = usePage()
+  const context = consoleContextOf(props as Record<string, unknown>)
+  const narrowed = context !== null && context.kind !== 'global'
+  const carried = new URL(url, 'http://localhost').searchParams.get(CONTEXT_PARAM)
 
   return (
     <>
       <PageHeader title={t('console.schools.title')} description={t('console.schools.intro')} />
 
+      {narrowed && (
+        <p
+          className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
+          data-testid="schools-context-note"
+        >
+          <span>
+            {t(
+              context.kind === 'school'
+                ? 'nav.context.schools_in_school_note'
+                : 'nav.context.schools_in_region_note',
+              { name: context.name }
+            )}
+          </span>
+          {context.globalAllowed && (
+            <Link
+              href={contextHref(url, GLOBAL_PARAM)}
+              className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              {t('nav.context.schools_show_all')}
+            </Link>
+          )}
+        </p>
+      )}
+
       <Form action="/sekolah" method="get" className="flex max-w-xl items-end gap-2">
+        {carried && <input type="hidden" name={CONTEXT_PARAM} value={carried} />}
         <div className="flex-1">
           <TextField
             label={t('console.schools.search_label')}

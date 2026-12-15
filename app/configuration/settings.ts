@@ -59,7 +59,11 @@ import {
 
 export interface SettingContext {
   schoolId?: number | null
-  /** The school's region chain, when the caller has it already. */
+  /**
+   * The school's region chain, when the caller has it already. Without
+   * a school it reads the values of that region (its levels down to the
+   * chain's last region): the console's Wilayah context (RS-77).
+   */
   chain?: RegionChain | null
   userId?: number | null
   staffUserId?: number | null
@@ -123,8 +127,11 @@ async function scopesOf(entry: SettingEntry, context: SettingContext, client: Qu
   const allows = (level: Level) => entry.levels.includes(level)
   const scopes: Scope[] = []
   if (allows('global')) scopes.push({ level: 'global', key: 'global', id: null })
-  if (allows('region') && context.schoolId) {
-    const chain = await chainOf(client, context.schoolId, context.chain)
+  // A school's chain, or a region's own chain without a school (the console's Wilayah context).
+  if (allows('region') && (context.schoolId || context.chain)) {
+    const chain = context.schoolId
+      ? await chainOf(client, context.schoolId, context.chain)
+      : context.chain!
     for (const level of ['province', 'regency', 'district'] as const) {
       const region = chain[level]
       if (region) scopes.push({ level, key: `region:${region.id}`, id: region.id })

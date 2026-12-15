@@ -15,6 +15,8 @@ import {
   FavoritesGroup,
 } from '~/components/shell/console_nav_parts'
 import { StagingBar } from '~/components/shell/staging_bar'
+import { CONTEXT_FILL, ContextPicker, useConsoleContext } from '~/components/shell/context_picker'
+import { canPickContext } from '~/lib/console_context'
 import { ShellSidebar, useSidebarCollapse } from '~/components/shell/sidebar'
 import { SupportSessionBanner } from '~/components/help/support_session_banner'
 import { TextPreviewBanner } from '~/components/configuration/text_parts'
@@ -38,6 +40,8 @@ import { cn } from '~/lib/utils'
  * its count on top, the person's Favorit, "Semua layanan" at the top of
  * the list, breadcrumbs group › service › record › tab (one parent link
  * on phones), and the striped staging bar above everything on staging.
+ * RS-77 part b (admin-panel.md §5): the context picker in the top bar
+ * and a 3 px line in the context's colour under it.
  */
 export default function ConsoleLayout({ children }: { children: ReactNode }) {
   return (
@@ -70,6 +74,9 @@ function ConsoleShell({ children }: { children: ReactNode }) {
   const countLabel = count ? t('nav.approvals_waiting', { count }) : null
   const badges = count && countLabel ? { approvals: { text: count, label: countLabel } } : {}
   const packagesHref = items.find((item) => item.key === 'setting_packages')?.href
+  const found = useConsoleContext()
+  // Staff with an empty scope have no context to pick: no picker, no line.
+  const consoleContext = canPickContext(found) ? found : null
 
   return (
     <div
@@ -122,6 +129,8 @@ function ConsoleShell({ children }: { children: ReactNode }) {
           }
           crumbs={crumbs}
           phoneParent={parentCrumb(crumbs)}
+          context={consoleContext ? <ContextPicker /> : undefined}
+          contextLine={consoleContext ? CONTEXT_FILL[consoleContext.kind] : undefined}
           actions={
             <>
               {approvals && (

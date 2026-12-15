@@ -300,6 +300,33 @@ export async function regionWithinScope(
   return [row.parent_id, row.grandparent_id].some((id) => id !== null && named.has(Number(id)))
 }
 
+/**
+ * Where the console's context picker may go (D-565, admin-panel.md §5):
+ * the union of the staff member's role areas, whatever the power.
+ * `all` when some role has no area (Pemilik, or an unlimited admin), so
+ * Nasional and every region and school are open; level and field limits
+ * do not narrow a context, which is a place. Otherwise the named regions
+ * (each with the regions below it) and the named schools, in the order
+ * of the assignments (the first one is the staff member's home). A role
+ * whose required area is empty adds nothing; a disabled account has
+ * none.
+ */
+export type ContextScope = { all: true } | { all: false; regionIds: number[]; schoolIds: number[] }
+
+export function contextScopeOf(staff: StaffUser): ContextScope {
+  if (staff.disabledAt) return { all: false, regionIds: [], schoolIds: [] }
+  const regionIds: number[] = []
+  const schoolIds: number[] = []
+  for (const assignment of assignmentsOf(staff)) {
+    const area = areaOf(assignment)
+    if (area.emptyRequired) continue
+    if (area.unlimitedArea) return { all: true }
+    for (const id of area.regionIds) if (!regionIds.includes(Number(id))) regionIds.push(Number(id))
+    for (const id of area.schoolIds) if (!schoolIds.includes(Number(id))) schoolIds.push(Number(id))
+  }
+  return { all: false, regionIds, schoolIds }
+}
+
 /* ----------------------------------------------------------------------
  * Request helpers
  * -------------------------------------------------------------------- */

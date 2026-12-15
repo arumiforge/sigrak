@@ -55,6 +55,7 @@ import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { SIDEBAR_QUERY, useIsDesktop, useMediaQuery } from '~/lib/media'
 import { variants } from '~/lib/motion'
+import { useUnsavedEdits } from '~/lib/unsaved_edits'
 import { cn } from '~/lib/utils'
 
 type Props = {
@@ -64,6 +65,8 @@ type Props = {
   previewRecords: PreviewRecord[]
   historyHref: string
   can: { manage: boolean }
+  /** The context is a Wilayah or Sekolah, but this editor edits Nasional's version (RS-77). */
+  nationalOnly?: boolean
 }
 
 /**
@@ -87,6 +90,7 @@ export default function ConsoleTemplateEdit({
   previewRecords,
   historyHref,
   can,
+  nationalOnly = false,
 }: Props) {
   const t = useT()
   const desktop = useIsDesktop()
@@ -124,6 +128,15 @@ export default function ConsoleTemplateEdit({
             </StatusChip>
           )}
         </div>
+        {nationalOnly && (
+          <p
+            className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground"
+            data-testid="context-national-note"
+          >
+            <Icon name="globe" size={16} className="mt-0.5 shrink-0" />
+            {t('templates.target.context_national_note')}
+          </p>
+        )}
       </PageHeader>
 
       <div className="mb-4 space-y-3">
@@ -483,6 +496,7 @@ function TemplateEditor({
   const [startsAt, setStartsAt] = useState('')
   const [sending, setSending] = useState<'save' | 'reset' | null>(null)
   const changes = draftChanges(template, target, state.draft)
+  useUnsavedEdits(Boolean(changes))
   const resettable = canReset(template, target)
 
   const propose = (body: TemplateBody | null) => {

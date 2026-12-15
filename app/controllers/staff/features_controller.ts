@@ -14,6 +14,7 @@ import {
   draftRows,
   draftRowsInArea,
   featureDetail,
+  featureEvaluationsAt,
   featureList,
   featureNameOf,
   featureOfName,
@@ -30,6 +31,11 @@ import { draftChange, refusalMessage } from '#controllers/staff/setting_changes_
 import { SITE_LINK_KEYS, SITE_SHIPPED_KEYS } from '#configuration/registry/business'
 import { siteFlags, siteLinkRouteExists } from '#publishing/site'
 import { authorizeStaff } from '#staff/access'
+import {
+  consoleContextOf,
+  featureSourceView,
+  subjectOf,
+} from '#configuration/shared/console_context'
 
 /**
  * Konsol › Sakelar fitur (RS-74 part b, D-577; admin-panel.md §11).
@@ -144,14 +150,20 @@ function targetOf(body: TargetBody): FeatureTarget | null {
 }
 
 export default class FeaturesController {
-  /** The list: every switch with its summary, and the public-site settings. */
+  /**
+   * The list: every switch with its summary, and the public-site
+   * settings. Each switch also carries its state for the console
+   * context (`contextEnabled`) and where that comes from
+   * (`contextSource`, RS-77 part b).
+   */
   async index(ctx: HttpContext) {
     const staff = await authorizeStaff(ctx, 'features.view')
     const { features, siteWaiting } = await featureList(staff)
     const rights = featureRights(staff)
+    const atContext = await this.#atContext(ctx)
     return ctx.inertia.render('console/features', {
       // `features` is the shared on/off prop of the menu.
-      switches: features,
+      switches: features.map((item) => ({ ...item, ...atContext(item.key) })),
       site: { ...siteView(await siteFlags(), siteLinkRouteExists), waiting: siteWaiting },
       can: { manage: rights.manage, owner: rights.owner, twoFactor: rights.twoFactor },
     })
@@ -163,8 +175,10 @@ export default class FeaturesController {
     const entry = this.#entry(ctx)
     const detail = await featureDetail(staff, entry)
     const rights = featureRights(staff, entry)
+    const atContext = await this.#atContext(ctx)
     return ctx.inertia.render('console/feature', {
       ...detail,
+      ...atContext(entry.key),
       can: {
         manage: rights.manage,
         owner: rights.owner,
@@ -319,6 +333,22 @@ export default class FeaturesController {
       return ctx.response.redirect().toPath(LIST_PATH)
     }
     return draftChange(ctx, staff, inputs, LIST_PATH)
+  }
+
+  /** Each switch's state and source for the request's console context. */
+  async #atContext(ctx: HttpContext) {
+    const context = await consoleContextOf(ctx)
+    const evaluations = await featureEvaluationsAt(subjectOf(context))
+    const t = (key: string, data?: Record<string, unknown>) =>
+      ctx.i18n.t(key, data as Record<string, any>)
+    return (key: string) => {
+      const evaluation = evaluations.get(key)
+      if (!evaluation) return { contextEnabled: null, contextSource: null }
+      return {
+        contextEnabled: evaluation.enabled,
+        contextSource: featureSourceView(context, t, evaluation),
+      }
+    }
   }
 
   #entry(ctx: HttpContext): FeatureEntry {

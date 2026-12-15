@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { schoolUser } from '#accounts/http'
 import { currentStaff } from '#staff/access'
+import { consoleContextOf } from '#configuration/shared/console_context'
 import { searchApp } from '../app_search.js'
 import { searchConsole } from '../console_search.js'
 import { normalizeTerm, searchable } from '../search_term.js'
@@ -21,7 +22,13 @@ export default class SearchController {
 
   async admin(ctx: HttpContext) {
     const staff = await currentStaff(ctx)
-    return respond(ctx, (term) => searchConsole(staff, term))
+    const t = (key: string, data?: Record<string, unknown>) =>
+      ctx.i18n.t(key, data as Record<string, any>)
+    return respond(ctx, async (term) => {
+      // Setting rows open in the page's context and name its source there (RS-77 part b).
+      const context = await consoleContextOf(ctx).catch(() => null)
+      return searchConsole(staff, term, { t, context })
+    })
   }
 }
 

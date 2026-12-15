@@ -1648,6 +1648,15 @@ Open (default in force, owner to confirm) · 2026-12-15 · RS-77 part a · fills
 - **Staging bar:** at the top of every console page, scrolls away with the page, never dismissible; the tab title starts with "[Staging]".
 Reason: D-569 and the draft leave these open; each is the smallest rule that keeps the menu predictable.
 
+### D-588 — Console context picker: ids, colours, scope and what a page does outside Nasional
+Open (default in force, owner to confirm) · 2026-12-15 · RS-77 part b · fills gaps in D-565, `docs/drafts/admin-panel.md` §4, §5
+- **URL:** `?konteks=global`, `wilayah-<id>` or `sekolah-<id>` with the console's own ids, as the template editor already uses; the last five per person are kept (`display.console_contexts`), and a page opened without `?konteks` uses the last one.
+- **Scope:** only contexts inside the person's role scopes (D-338); a context outside them is never used and the page falls back to the last valid one, then home: Nasional for staff whose scope reaches every school, else their first region or their school. Staff without an all-schools scope never see Nasional. The picker lists the places in scope whatever the person's powers (a context is a place, not a power; school names and NPSN are public); what a page shows still follows its own power.
+- **Colours:** Nasional `--primary` with a globe, Wilayah `--category-4` with a map, Sekolah `--category-5` with a school, and a 3 px line in that colour under the top bar.
+- **Outside Nasional:** settings and texts show the effective value and its source for the context, read-only, with "Nilai untuk konteks ini. Ubah di tingkat Nasional."; pages that already write per level (switch targets, the template editor for a Wilayah) keep doing so. Per-level edits in `/pengaturan` come with the §7 editor (RS-83).
+- **Palette:** a setting opens the page that edits it with `?cari=<key>` (else its history), in the current context; an action opens the page or the Ringkasan, never applies a change.
+Reason: the draft proposes these as defaults; keeping writes unchanged leaves part b a read change (medium tier) and puts per-level editing in one reviewed task.
+
 ### D-657 — School pilot: sites, start, claim thresholds and pilot rules
 Accepted · 2026-12-15 · RS-66 · owner's choice (interview) · extends D-552, D-600; plan in `docs/drafts/pilot-plan.md`
 - **Sites:** eight schools in Kudus: four SD, one MI, two SMP (SMPN 1 Dawe is one) and one MTs. The other schools are coded in the repository, never named; SMPN 1 Dawe is named because D-600 names it.

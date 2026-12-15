@@ -109,3 +109,69 @@ export function actionsFor(
     return true
   })
 }
+
+/**
+ * The palette's "Tindakan" group on admin. (admin-panel.md §4, D-565):
+ * actions the person holds. None of them applies a change: each opens
+ * the page that does it, where the change goes through the same
+ * Ringkasan perubahan, or opens the context picker (`run: 'context'`).
+ * Labels under `palette.console_actions.<id>`, synonyms under
+ * `palette.keywords.console_actions.<id>`.
+ */
+export type ConsoleAction = {
+  id: string
+  icon: IconName
+  /** The page it opens; absent for the context picker. */
+  href?: string
+  /** `context` opens the context picker instead of a page. */
+  run?: 'context'
+  /** Any one of these staff abilities shows it; none: everyone with the console context. */
+  ability?: readonly string[]
+}
+
+export const consoleActions: readonly ConsoleAction[] = [
+  {
+    id: 'turn_off_feature',
+    icon: 'toggle',
+    href: '/sakelar-fitur',
+    ability: ['features.manage'],
+  },
+  { id: 'change_context', icon: 'map', run: 'context' },
+  {
+    id: 'create_package',
+    icon: 'packages',
+    href: '/pengaturan/paket',
+    ability: ['config_packages.export'],
+  },
+  {
+    id: 'open_approvals',
+    icon: 'done',
+    href: '/persetujuan',
+    // Any power that sees Persetujuan: a mirror of APPROVAL_POWERS in
+    // app/palette/console_context_search.ts.
+    ability: [
+      'settings.view',
+      'features.view',
+      'access.manage',
+      'texts.manage',
+      'message_templates.manage',
+      'document_templates.manage',
+    ],
+  },
+]
+
+/**
+ * The console actions a staff member may see. "Ganti konteks…" needs the
+ * shared console context (`hasContext`); the others one of their
+ * abilities.
+ */
+export function consoleActionsFor(
+  who: { abilities?: readonly string[]; hasContext: boolean },
+  actions: readonly ConsoleAction[] = consoleActions
+): ConsoleAction[] {
+  return actions.filter((action) => {
+    if (action.run === 'context') return who.hasContext
+    if (!action.ability) return true
+    return action.ability.some((ability) => who.abilities?.includes(ability))
+  })
+}
