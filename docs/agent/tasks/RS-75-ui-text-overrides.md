@@ -53,6 +53,24 @@ Backend and frontend run in parallel on the contract below; files do not overlap
 2. `frontend` — `inertia/pages/console/texts.tsx` (list, search, filters, "Hanya yang diganti", "Perlu ditinjau" chips for "Teks bawaan berubah" / "Tidak dipakai lagi", side-sheet editor with default text read-only, placeholder chips, inline problems on blur and save, counter to 2,000, "Lihat di layar asli", "Kembalikan ke teks bawaan", Jadwalkan), the preview banner in the console layout, text items named on Persetujuan, Ringkasan and Riwayat versi (existing components in `inertia/components/configuration/`), the nav entry under Pengaturan; UI strings in a new `resources/lang/id/texts.json`; component tests; screenshots at 360 and 1280 px. Skills `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`.
 3. Review: `qa` and `security` on the diff.
 
+## Part c plan (D-584)
+
+`database` first (the backend tests need its migration), then `backend` and `frontend` in parallel on the contract below; files do not overlap. `technical-writer` last, on the merged result.
+
+1. `database` — migration: `staff_activity_logs.subject_type` accepts `text`; regenerate `database/schema.ts` (it lacks `TextOverrideSchema`, `defaultHash`).
+2. `backend` — app routes in `start/routes/auth.ts`, `school_settings_controller.ts` (operator and principal):
+   - `GET /pengaturan-sekolah` gains prop `terms`: one row per registry term key (`termKeys()`): `key`, `defaultText` (Profil Jenjang term, else lang file), `nationalText` (national override or null), `schoolText` (the school's override or null), `inForce`, `status` of the school override, `placeholders`, `pendingRequestId` (an open request holding this key, or null); and `can.proposeTerms`, `termsNeedPrincipal` (true for the operator).
+   - `POST /pengaturan-sekolah/ubah` items take an optional `subject: 'setting' | 'text'` (default `setting`); a `text` item is `{ subject: 'text', key, value }` or `{ subject: 'text', key, clear: true }` at the member's own school. Refusals as field errors with the rule messages.
+   - `POST /pengaturan-sekolah/istilah/periksa` (JSON) → `{ problems }` like the console's `/teks-istilah/periksa`, same per-account limit.
+   - `POST /pengaturan-sekolah/istilah/pratinjau` and `/pratinjau/akhiri`: the draft term kept in this member's own session for 15 minutes (same rules as D-583) and merged over the `messages` of every app page this member opens, with the shared `textPreview` prop (`{ keys, expiresAt }`) on app pages; answers `{ previewUrl, textPreview }` (`previewUrl` = `/kelas-saya/jadwal` when the member may open it, else `/beranda` or the app home); a refused preview 422 `{ problems }`.
+   - Ringkasan (`summary`) and the school Persetujuan carry text items (label, old → new, reset).
+   - Mail: every mailer takes its strings from `texts.translatorFor(schoolId | null)` (the caller awaits it and passes the translate function); Edge `{{ }}` escapes; numbers in `{count}`-style values are formatted as `i18n.t` formats them. No Typst PDF exists yet: add `app/services/i18n/typst_text.ts` (`typstText(value)` escapes Typst markup) with unit tests for the first PDF to use.
+   - Part b notes: `historyPowerOf` takes the wider of `settings.view` and `texts.manage` scopes; preview links logged under subject `text`.
+   - Strings in `resources/lang/id/configuration.json` (`configuration.texts.*`) and `settings.json` as needed — backend owns the lang JSON files except `texts.json`.
+3. `frontend` — `inertia/pages/school/settings.tsx`: group "Istilah" (term rows, editor with default read-only, placeholder chips, checks on blur, counter to 2,000, "Lihat di layar asli", "Kembalikan ke bawaan", note "Perubahan ini perlu disetujui kepala sekolah." for the operator, pending badge); text items on `school/setting_change_summary.tsx` and `school/approvals.tsx`; the preview banner in the app layout with "Akhiri pratinjau"; part b notes: check "Jadwalkan" in Chromium with `locale: 'id-ID'` and fix if needed, keep the site marker visible (sticky). UI strings in `resources/lang/id/texts.json`. Screenshots at 360 and 1280 px. New copy says "Nasional" for the top level (D-582).
+4. `technical-writer` — `docs/drafts/data-model.md`, `docs/developer-handbook.md` (or where it lives) and their PDFs, `docs/agent/feature-inventory.md`; the orchestrator updates `docs/handbook/`.
+5. Review: `qa` and `security` on the diff.
+
 ## Done when
 
 - [x] Part a: table, RLS, stamps, copy checker shared with the tests, texts service, change flow for texts, overrides applied; tests; review; CI green.
