@@ -68,7 +68,12 @@ const consoleNav = (abilities?: { includes: (ability: string) => boolean }) =>
     abilities,
     defaultOf(registry.get('nav.console.sections')) as Record<string, string[]>
   )
-const { pageTitle } = (await import(titlePath)) as { pageTitle: (title: string) => string }
+const titles = (await import(titlePath)) as {
+  pageTitle: (title: string) => string
+  setTitlePrefix: (value: string) => void
+  STAGING_TITLE_PREFIX: string
+}
+const { pageTitle } = titles
 
 const palette = JSON.parse(
   readFileSync(app.makePath('resources/lang/id/palette.json'), 'utf8')
@@ -192,6 +197,18 @@ test.group('Palette: Terakhir dibuka', () => {
     assert.equal(logic.titleFromDocument(pageTitle('Kelas 4A')), 'Kelas 4A')
     assert.equal(logic.titleFromDocument(pageTitle('')), '')
     assert.equal(logic.titleFromDocument('Kelas'), 'Kelas')
+  })
+
+  test('the staging mark is not part of the page title (D-567)', ({ assert }) => {
+    titles.setTitlePrefix(titles.STAGING_TITLE_PREFIX)
+    try {
+      assert.equal(pageTitle('Kelas 4A'), '[Staging] Kelas 4A · SIGRAK')
+      assert.equal(pageTitle(''), '[Staging] SIGRAK')
+      assert.equal(logic.titleFromDocument(pageTitle('Kelas 4A')), 'Kelas 4A')
+      assert.equal(logic.titleFromDocument(pageTitle('')), '')
+    } finally {
+      titles.setTitlePrefix('')
+    }
   })
 
   test('a menu page is a page, a page below it a record with the menu icon', ({ assert }) => {

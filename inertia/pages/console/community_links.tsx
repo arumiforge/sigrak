@@ -4,7 +4,6 @@ import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { Section } from '~/components/section'
-import { SettingsTabs } from '~/components/settings_tabs'
 import { TextField } from '~/components/text_field'
 import { Button } from '~/components/ui/button'
 import { RegionScopePicker } from '~/components/early_access/region_scope_picker'
@@ -52,7 +51,6 @@ export default function ConsoleCommunityLinks({ roles, links, scoped }: Props) {
           {scoped ? t('early_access.community.intro_scoped') : t('early_access.community.intro')}
         </p>
       </PageHeader>
-      <SettingsTabs />
 
       <div className="grid gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <Section title={t('early_access.community.form_title')}>

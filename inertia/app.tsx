@@ -7,7 +7,8 @@ import { MotionRoot } from '~/components/motion_root'
 import { setMotionMode } from '~/lib/motion_preference'
 import { setPreferences } from '~/lib/preferences'
 import { installHistoryTransitions, pageTransition } from '~/lib/page_transitions'
-import { pageTitle } from '~/lib/page_title'
+import { pageTitle, setTitlePrefix, STAGING_TITLE_PREFIX } from '~/lib/page_title'
+import { consolePropsOf, isStaging } from '~/lib/console_props'
 
 /**
  * Browser error reporting (D-403) is loaded only when the server turned
@@ -35,6 +36,13 @@ createInertiaApp({
   // Persistent layout per area, by page folder (layouts/resolve_layout.ts).
   layout: (name) => layoutFor(name),
   setup({ el, App, props }) {
+    /**
+     * Staging tabs start with "[Staging]" (D-567, D-569). The environment
+     * never changes between visits, so the first page decides, before
+     * the first title is written.
+     */
+    const { environment } = consolePropsOf(props.initialPage.props)
+    setTitlePrefix(isStaging(environment) ? STAGING_TITLE_PREFIX : '')
     /**
      * The *Animasi* switch (D-503): the server already set
      * `html[data-motion]`; keep it and MotionConfig in step with the
