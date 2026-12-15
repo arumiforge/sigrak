@@ -37,36 +37,39 @@ Other docs are not edited in this task (parallel sessions own them); changes the
 - [x] Owner choices not settled by decisions are listed as open questions in the draft and here
 - [ ] CI green; owner merges
 
-## Open questions
+## Interview answers
 
-Full text and recommendations: [`pilot-plan.md` § Open questions](../../drafts/pilot-plan.md#open-questions).
+Owner interview 2026-12-15; all recorded in D-657.
 
-1. Adopt the proposed thresholds as one `D-…` (rec.: yes, values as settings).
-2. Sites S1 (SD), S2 (MI), S4 (MTs); include an MTs (rec.: yes, one each).
-3. Start date (rec.: after Kehadiran and the job 1–2 slices are live).
-4. Kehadiran strand starts early at SMPN 1 Dawe (rec.: yes, counted in the pilot).
-5. Evidence pilot class II at SD or MI (rec.: MI).
-6. Paper record during the attendance trial (rec.: trial weeks only).
-7. Face attendance in the pilot (rec.: off; QR or NISN cards).
-8. Extra stop rule when a role's time rises (rec.: yes, review in the Forum).
-9. Naming pilot schools in public copy (rec.: only with written consent; Kudus unnamed).
-10. Access cost for 90 days (rec.: extend the D-498 free period).
-11. Who observes (rec.: Tim Kurikulum & Riset leads, Tim Lapangan supports).
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | Claim thresholds | Adopt now as console settings, changeable after baseline | D-657 |
+| 1 | Sites | 4 SD, 1 MI, 2 SMP (incl. SMPN 1 Dawe), 1 MTs | D-657 |
+| 1 | Start | After every tested feature is live | D-657 |
+| 1 | Kehadiran at SMPN 1 Dawe | Starts as soon as live, counts in the pilot | D-657 |
+| 2 | Re-entry threshold for 8 schools | ≥6 of 8 | D-657 |
+| 2 | Evidence pilot site | One class II at an SD | D-657 |
+| 2 | Paper during attendance trial | Yes, trial weeks only | D-657 |
+| 2 | Face attendance | May be used from the start; consent and legal arranged offline by the owner | D-657 |
+| 3 | Stop rule on rising role time | Forum decides: simplify or pause | D-657 |
+| 3 | Names in public copy | Never | D-657 |
+| 3 | Cost | Free for the whole pilot | D-657 |
+| 3 | Observers | Tim Kurikulum & Riset leads, Tim Lapangan supports | D-657 |
 
 ## Follow-ups
 
 Full text: [`pilot-plan.md` § Follow-ups](../../drafts/pilot-plan.md#follow-ups).
 
-1. Thresholds decision in `decisions/product.md`.
-2. RS-51: measurement events.
-3. P5-08, RS-60: absent and make-up score states.
-4. RS-65: handover design before job 3.
-5. RS-47 / RS-90…RS-100: exit test and trial cases in acceptance.
-6. `alur-sigrak.md` §5: link the plan, add operator time and SMP/MTs sites.
-7. `research-pack-adoption.md`: mark the pilot rows as carried.
-8. `BACKLOG.md`: tasks to run and to close the pilot.
-9. RS-54: pilot schools' agreement.
+1. RS-51: measurement events.
+2. P5-08, RS-60: absent and make-up score states.
+3. RS-65: handover design before job 3.
+4. RS-47 / RS-90…RS-100: exit test and trial cases in acceptance.
+5. `alur-sigrak.md` §5: link the plan, add operator time and SMP/MTs sites.
+6. `research-pack-adoption.md`: mark the pilot rows as carried.
+7. `BACKLOG.md`: tasks to run and to close the pilot.
+8. RS-54: pilot schools' agreement.
+9. `docs/handbook/` (owner's handbook): add D-657 once RS-81 frees the file.
 
 ## Result
 
-`docs/drafts/pilot-plan.md` (product-manager): four coded Kudus sites (S1 SD, S2 MI, S3 SMPN 1 Dawe, S4 MTs); five phases over 90 days (preparation with the V-01 interview, baseline days 1–14, first use, steady use, close with the Forum decision); per-role measures timed by hand until RS-51; claim thresholds marked *proposed* (attendance and evidence targets count present pupils, kept apart from coverage); the evidence pilot; Kehadiran harian at SMPN 1 Dawe as trial then full use with no paper record (D-600); acceptance tests on made-up data; stop and exit rules; data and privacy. No new decision: the thresholds wait for the owner (open question 1). Tier low: CI only. Approving PR #189.
+`docs/drafts/pilot-plan.md` (product-manager): eight coded Kudus sites (4 SD, 1 MI, 2 SMP incl. SMPN 1 Dawe, 1 MTs); five phases over 90 days (preparation with the V-01 interview, baseline days 1–14, first use, steady use, close with the Forum decision); per-role measures timed by hand until RS-51; claim thresholds as console settings (attendance and evidence targets count present pupils, kept apart from coverage); the evidence pilot; Kehadiran harian at SMPN 1 Dawe as trial then full use with no paper record (D-600); acceptance tests on made-up data; stop and exit rules; data and privacy. Owner interview settled all eleven open questions as D-657 (sites now eight schools; thresholds adopted as settings). Tier low: CI only. Approving PR #189.

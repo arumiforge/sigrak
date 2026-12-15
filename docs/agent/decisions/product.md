@@ -1639,3 +1639,17 @@ Open (default in force, owner to confirm) · 2026-12-15 · RS-76 part b · fills
 - **Retention:** the signers' names and NIPs stay in the template versions and the change history for as long as the school's account exists, since a reprint needs the version its document names; they go with the school's data when the account is deleted.
 - **Versions in documents:** every save is an immutable `template_versions` row (kind `document`); a generated document stores the version ids of the frame parts, the letterhead and the signers it was made with (`template_stamp`), and a reprint uses those versions, never the current ones. A part still at the code default is stamped with the default's hash; if that default changed since, the reprint uses the current default and the change is logged. The renderer takes such a stamp; the documents of R5 store it.
 Reason: the smallest frame that reuses the D-585 template core and the change flow, keeps Typst source out of the panel (no injection path), and leaves document bodies to the slices that build them.
+
+### D-657 — School pilot: sites, start, claim thresholds and pilot rules
+Accepted · 2026-12-15 · RS-66 · owner's choice (interview) · extends D-552, D-600; plan in `docs/drafts/pilot-plan.md`
+- **Sites:** eight schools in Kudus: four SD, one MI, two SMP (SMPN 1 Dawe is one) and one MTs. Schools are coded in the repository, never named.
+- **Start:** day 1 is the first school day after every feature the pilot tests is live on production. Kehadiran harian at SMPN 1 Dawe starts as soon as its slice is live, and its results count in the pilot report.
+- **Claim thresholds:** the plan's thresholds are adopted now as console settings (D-557), changeable after the baseline: ≥6 of 8 schools remove at least one re-entry of the same data; median active time across roles down 30% with no more revisions; attendance active time of teachers, guru piket and operator down ≥20% until the recap is checked, with results matching observation; ≥80% of present pupils with individual evidence, median recording ≤5 minutes, 0 team results copied as individual; rapor compatibility claimed only for the versions that pass the test. A claim needs a comparator.
+- **Evidence pilot:** one class II at one of the SD sites.
+- **Attendance trial:** the school's paper record runs during the 2–4 trial weeks as comparator and backup and stops the day the trial passes; no paper record after that (D-600).
+- **Face attendance:** may be used in the pilot from the start. The owner arranged parental consent and the privacy and legal documents offline; pupils without consent are not enrolled and QR stays available (D-523).
+- **Stop rule:** when a role's active time rises more than 20% over its baseline, the fortnightly Forum (D-439) decides whether that strand is simplified or paused; the other strands and schools go on.
+- **Public copy:** pilot schools and teachers are never named or quoted by name, with or without consent; Kudus is not named (D-459).
+- **Cost:** free for pilot schools and their teachers for the whole pilot; Tim SIGRAK extends the D-498 free period. Willingness to pay is tested separately afterwards.
+- **Observers:** Tim Kurikulum & Riset leads measuring and field notes so the method is the same at every school; Tim Lapangan supports at the sites.
+Reason: owner's answers in the RS-66 interview.
