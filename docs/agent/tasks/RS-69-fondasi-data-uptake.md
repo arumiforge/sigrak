@@ -1,7 +1,7 @@
 # RS-69 — Fondasi data uptake (D-549)
 
 - **Phase:** R (RS)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low (D-542): reference data drafts and a report; no app code
 - **Owner:** rs/rs-69-fondasi-data-uptake
 - **Agents and skills:** orchestrator; `business-analyst` × 6 (one data set or check each); skills `sigrak-session`, `sigrak-data`
@@ -61,7 +61,11 @@ Done 2026-12-15, approving PR #190 (tier low; CI only; owner's merge approves it
   `counselling-skkpd.json` (SD and SMP, 20 items × 3 stages; secondary copies). Every source SHA-256 matched
   Fondasi's `SHA256SUMS`; every converter in `scripts/data/catalogs/` rebuilds its file byte for byte.
 - **D-447 pre-check** (separate `business-analyst` run) of the two academic-rule sets:
-  `docs/data/catalogs/precheck-rs-69.md`. Running; summary added when it reports.
+  `docs/data/catalogs/precheck-rs-69.md`. About 565 items checked
+  (SKL of all 5 levels, P21, P13, 12 rapor components, 17 format fields, worked examples, errata; the 7 KAIH labels,
+  2/3 rule, sleep and screen-time tables against all 7 guides, hashes matching): 0 high, 2 medium, 11 low flags. The
+  low flags (missing source URLs/hashes, summaries without a marker, page references) are fixed in the owner's review
+  round with the medium ones; not reached: the KMA 1503 circulation copy, the RCHK workbook and template folder.
 - **Coordinates** (`docs/data/schools/coordinate-check-2026-12.md`): 2,167 SD/MI matched by NPSN, 2,136 identical,
   3 under 100 m, 7 over 1 km (2.8–7.3 km; in 5 SIGRAK's point lies in the school's village, Fondasi's does not),
   2 Pati schools Fondasi now prints as 0, 3 points Fondasi flags outside the regency (same pair in SIGRAK). No clear
@@ -80,7 +84,10 @@ Done 2026-12-15, approving PR #190 (tier low; CI only; owner's merge approves it
    SD aspect pairing and the typos come from secondary copies (pre-check against the PDFs when RS-47 starts).
 5. Coordinates: per school of the 7 over 1 km, keep SIGRAK's pair, take Fondasi's or ask the school; the 3 points
    outside their regency and the 2 now printed as 0.
-6. Tier: D-542 puts curriculum data and academic rules in high; the task was set low because the drafts are inert
+6. Pre-check medium flags: the madrasah assessment wording follows the Ditjen Pendis circulation copy, not SIGRAK's
+   signed KMA 1503/2025 scan (p. 67): which is authoritative? Screen time for age 6+: the print says "2-3 jam", the
+   data stores 3: which number?
+7. Tier: D-542 puts curriculum data and academic rules in high; the task was set low because the drafts are inert
    (no importer). Importing or activating any of them is high tier.
 
 ### Follow-ups
