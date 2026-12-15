@@ -96,6 +96,21 @@ Tier medium: reads, screens and one per-person preference (like part a's favouri
 - Palette search sends the page's `konteks`; response: `SearchResult.group` adds `regions`, `setting_changes`, `settings`; `icon` names `map`, `git-pull-request`, `settings`.
 - Pages that follow the context (frontend list): `console/settings`, `console/features`, `console/feature`, `console/texts`, `console/templates`, `console/template_edit`, `console/schools`.
 
+## Interview answers (2026-12-16)
+
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | Context used when a page opens without `?konteks` | Last context, then home | D-588 |
+| 1 | Settings and texts read-only outside Nasional until RS-83 | No: per-level editing is needed now; RS-83 runs before part c | D-588 |
+| 1 | Context colours with a 3 px line under the top bar | Colours and icons kept, no coloured line | D-588, RS-84 |
+| 1 | Picker lists every place in scope whatever the powers | Yes | D-588 |
+| 2 | Part c session already started | Stopped; RS-83 first, part c resumes after RS-83 merges (PR #193 stays open) | — |
+| 2 | Persetujuan on top with its count | Yes | D-587 |
+| 2 | Favourites: at most 12, Naikkan/Turunkan only | Add drag and drop (buttons stay) | D-587, RS-84 |
+| 2 | Staging bar scrolls away, not dismissible, "[Staging]" title | Yes | D-587 |
+
+Follow-ups: RS-83 (high tier, next), RS-84 (medium tier: drag and drop for favourites, remove the context line).
+
 ## Done when
 
 - [x] Part a merged
@@ -106,7 +121,7 @@ Tier medium: reads, screens and one per-person preference (like part a's favouri
 
 ## Next session
 
-Part c is next (resource detail tabs, central and per-resource logs). Carry over:
+Part c is paused (owner, 2026-12-16): RS-83 runs first; part c resumes on its open PR #193 after RS-83 merges. Part c is next (resource detail tabs, central and per-resource logs). Carry over:
 
 - From part a: the `school_settings.field` labels for the console groups are shared by every object setting (a future object setting with such a field needs a setting-scoped field key); the phone "‹ parent" link on a record page and the Persetujuan badge with a count are not yet seen on screen; check that the phone menu closing into "Semua layanan" does not pull focus back to its trigger.
 - From part b: palette usulan rows open `/persetujuan` (selecting the usulan comes with part d's inbox); the feature detail page does not register unsaved edits yet; a Pemilik holding none of the APPROVAL_POWERS does not see "Buka Persetujuan"; the template editor still reads its own `konteks=wilayah-<id>` instead of the resolved console context (writes are scope-checked; fix with RS-83 or part c); staff whose region or school scope is set but no longer exists land on `global` with the picker hidden; screenshots of the picker at 360 and 1280 px were not taken in the cloud session (no dev database), so take them when part c is on screen.
