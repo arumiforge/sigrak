@@ -76,7 +76,7 @@
     "secret": "Nilai rahasia tidak ditampilkan. Ganti nilainya di halamannya.",
     "own_page": "Pengaturan ini diubah di halamannya sendiri.",
     "unsupported_type": "Nilai ini belum bisa diubah di sini. Lihat riwayatnya untuk perubahan sebelumnya.",
-    "already_open": "Sudah ada perubahan yang menunggu persetujuan. Tunggu sampai selesai atau batalkan dulu di Riwayat perubahan."
+    "already_open": "Sudah ada perubahan yang menunggu persetujuan. Tunggu sampai selesai, atau minta pengusulnya menariknya di Persetujuan."
   },
   "control": {
     "choose": "Pilih salah satu",
