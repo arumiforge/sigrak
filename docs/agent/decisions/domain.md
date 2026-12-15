@@ -155,7 +155,7 @@ Reason: schools that teach these keep using them, without making them look compu
 
 ### D-205 — Rapor v1: ekstrakurikuler row; descriptions from formative highs and lows
 Accepted · 2026-11-08 · P4-03 · owner's choice
-(1) The v1 rapor shows ekstrakurikuler per student (activity and qualitative description). The Dapodik sync stays out of v1 (D-161). (2) Formative scores never appear as rapor grades. The competency description per subject is drafted from the highest and lowest TP achievement in the formative results.
+(1) The v1 rapor shows ekstrakurikuler per student (activity and qualitative description). The Dapodik sync is in v1 as an add-on (D-654). (2) Formative scores never appear as rapor grades. The competency description per subject is drafted from the highest and lowest TP achievement in the formative results.
 Reason: Panduan Pembelajaran dan Asesmen lists ekstrakurikuler among the rapor minimum and asks for the highest and lowest achievement in the description; formative stays out of grades.
 
 ### D-206 — Written tests in Fase A are optional

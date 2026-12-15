@@ -53,13 +53,13 @@ Hanya guru dan sekolah yang membayar. Murid dan orang tua tidak pernah membayar 
 
 | Paket | Untuk | Harga per tahun |
 |---|---|---|
-| Uji coba | Satu guru, semua fitur, selama masa uji coba yang diatur di konsol (D-459, D-570) | Gratis |
+| Uji coba | Satu guru, semua fitur, selama masa uji coba yang diatur di konsol, bawaannya 30 hari (`trial.default_days`; D-459, D-570, D-651) | Gratis |
 | Sigrak Guru | Satu guru, semua fitur guru | Rp60.000, atau Rp50.000 bila sekolahnya punya Sigrak Sekolah |
 | Sigrak Sekolah | Dua akun (kepala sekolah, operator) dengan portalnya | Rp100.000 |
 | Fitur tambahan | Satu fitur ekstra untuk sekolah yang punya Sigrak Sekolah | Rp50.000 per fitur |
 | Sigrak Binaan | Portal pengawas; tidak dijual, terbuka gratis begitu 5 sekolah binaan atau lebih punya Sigrak Sekolah | Gratis |
 
-Setelah uji coba, akun yang belum membayar hanya bisa melihat dan mengunduh datanya. Tidak ada paket gratis permanen dan tidak ada watermark (D-157, XP-13). Fitur tambahan awalnya adalah Simulasi TKA, Buku Induk dan sinkronisasi Dapodik (ditahan sebagai "segera hadir", D-161), Keuangan dan Inventaris kelas, Buku Sekolah, Game kelas, dan Rapor (D-158). Guru boleh mencoba Game kelas selama 7 hari, satu kali, walaupun sekolah belum mengaktifkannya (D-159). Fitur mana yang inti dan mana yang tambahan **tidak dikunci di kode**: Tim SIGRAK mengatur pemetaannya per fitur di konsol internal, dan daftar D-158 hanya konfigurasi awal (D-211).
+Setelah uji coba, akun yang belum membayar hanya bisa melihat dan mengunduh datanya. Tidak ada paket gratis permanen dan tidak ada watermark (D-157, XP-13). Fitur tambahan awalnya adalah Simulasi TKA, Buku Induk dan sinkronisasi Dapodik, Keuangan dan Inventaris kelas, Buku Sekolah, Game kelas, dan Rapor (D-158). Fitur tambahan Buku Induk, dengan sinkronisasi Dapodik lewat file serta riwayat KGB dan kepangkatan, masuk v1. Fitur ini dibangun di R5 tepat setelah tugas data murid RS-91, berdasarkan desain di `docs/drafts/buku-induk-dapodik.md`. Wali kelas boleh melihat halaman Buku Induk murid di kelasnya sendiri, hanya baca dan tanpa NIK. SIGRAK memakai tata letak Buku Induk sendiri (D-654). Guru boleh mencoba Game kelas satu kali, walaupun sekolah belum mengaktifkannya (D-159); lama uji cobanya diatur di konsol, bawaannya 7 hari (D-651). Fitur mana yang inti dan mana yang tambahan **tidak dikunci di kode**: Tim SIGRAK mengatur pemetaannya per fitur di konsol internal, dan daftar D-158 hanya konfigurasi awal (D-211).
 
 Tiga aturan bisnis penting bagi pengembang:
 
@@ -371,7 +371,7 @@ konsol mendapat kolom kecamatan di `schools` untuk Kabar bertarget dan filter (D
 - Tim SIGRAK menyusun kalender rujukan wilayah. Untuk Kudus, Pati, dan Jepara, ini satu kalender Jawa Tengah dari tanggal versi 6 hari di pedoman provinsi (D-257, D-323). Kalender sekolah dibangun di atas kalender wilayah dan hanya menyimpan perbedaannya sendiri, sehingga perubahan wilayah ikut turun ke sekolah (D-456). Operator menambah kegiatan sekolah; perubahan resmi wilayah yang sudah disetujui berlaku untuk sekolah-sekolah di wilayah itu, dan operator mendapat pemberitahuan dampaknya (D-466).
 - `calendar_events.class_id` membuat sebuah kegiatan hanya berlaku untuk satu kelas (D-258).
 - Penghitung hari efektif di modul kalender menghitung hari dan minggu efektif per kelas. Uji penerimaan: SD/MI 6 hari di Jawa Tengah tahun 2026/2027 punya 254 hari efektif (134 + 120) (D-259, D-323).
-- Satu pemeriksa bentrok memberi satu set pesan bentrok (D-260); pratinjau dampak ("12 pertemuan RPM di 6 kelas akan bergeser") muncul sebelum sebuah perubahan menggeser pertemuan RPM (D-261).
+- Satu pemeriksa bentrok memberi satu set pesan bentrok (D-260). Ujian pada hari libur nasional memunculkan peringatan secara bawaan; pengaturan `calendar.exam_on_national_holiday` bisa membuatnya ditolak (D-574); pratinjau dampak ("12 pertemuan RPM di 6 kelas akan bergeser") muncul sebelum sebuah perubahan menggeser pertemuan RPM (D-261).
 
 **Penyusun draf jadwal (P5-03j, D-262).** Di `/jadwal/susun-draf`: "Susun draf jadwal" untuk satu kelas atau semua kelas, dari kerangka hari, alokasi, penugasan, dan slot yang dikunci. Batas keras tidak bisa diubah; preferensi lunak berupa sakelar nyala/mati per sekolah (tanpa bobot angka). Hasilnya selalu draf dengan layar perbandingan. Pekerjaan ini berjalan di antrean `default`.
 
@@ -1140,7 +1140,7 @@ Bacaan lanjutan: `docs/agent/WORKFLOW.md`, `docs/agent/PROGRESS.md`, `scripts/do
 
 | Tugas | Isi | Status | Bergantung pada |
 |---|---|---|---|
-| P4-01 | Desain Buku Induk dan sinkronisasi Dapodik | Terhambat, ditahan sebagai "segera hadir" (D-161) | Pemilik memulai lagi |
+| P4-01 | Buku Induk, sinkronisasi Dapodik, riwayat KGB dan kepangkatan: desain, lalu pembangunan di R5 | Todo, masuk v1 (D-654) | RS-91, RS-105 |
 | P4-05 | Dokumen final dan glosarium untuk aturan 2025–2026 ("murid", rapor 12 komponen, ekskul, JTM) + PDF | Review (dikerjakan bersama di P4-24) | D-210…D-221 |
 | P4-06 | Desain: perluasan asesmen dan rapor | Todo | P4-05 |
 | P4-07 | Desain: perluasan kelas dan kewalikelasan | Todo | D-214…D-219 |
@@ -1227,7 +1227,7 @@ Keputusan disimpan di file bidang dalam `docs/agent/decisions/`; `docs/agent/DEC
 | D-111…D-128 | Tinjauan data dan AI | Kompetensi AN, Tim Validasi, penyimpanan, model, kunci cadangan, persetujuan, KBC, penghitung harian |
 | D-129…D-147 | Pemantauan dan data agama | Healthchecks.io, ambang, versi TP/ATP agama dan MI |
 | D-148…D-156 | Identitas repo dan dokumen | Hanya `main`, penulis pemilik, URL berbahasa Indonesia, impor, Templat, revisi, terjemahan |
-| D-157…D-162 | Bisnis dan urutan | Harga, fitur tambahan, uji coba, Buku Induk ditahan, urutan pembangunan v1 |
+| D-157…D-162 | Bisnis dan urutan | Harga, fitur tambahan, uji coba, urutan pembangunan v1 (Buku Induk: D-654) |
 | D-164…D-170 | Kerangka dan fondasi | Host dari env, WIB, cakupan pengawas, direktori sekolah |
 | D-171…D-181 | Game kelas | Mode IFP, hasil kelas, Kode Tayang, Kartu Jawab, templat, paket konten |
 | D-182…D-184 | Autentikasi | Undangan, kata sandi, akun pengawas nanti |
@@ -1359,7 +1359,7 @@ Dokumen stack (arsitektur, penyiapan server, standar kode, ekspor dan lokalisasi
 | `lkpd-exploration.md` | Pola LKPD, blok, konteks lokal (D-329…D-337) |
 | `internal-roles.md` | Peran staf, cakupan, matriks (D-338…D-343) |
 | `dokumen-resmi-sd-mi.md` | Apa yang diubah dokumen resmi 2025 (D-203…D-209) |
-| `buku-induk-dapodik.md` | Buku Induk dan sinkronisasi Dapodik, ditahan (D-161) |
+| `buku-induk-dapodik.md` | Buku Induk dan sinkronisasi Dapodik, masuk v1, dibangun di R5 (D-654) |
 | `curriculum-source-check-2026.md` | Temuan tentang file sumber kurikulum lama (riwayat) |
 | `open-questions.md` | Pertanyaan yang masih menunggu pemilik |
 

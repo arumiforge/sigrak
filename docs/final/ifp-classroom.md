@@ -190,7 +190,7 @@ Content always comes from SIGRAK's curriculum data (`docs/data/curriculum/`) and
 | **Asesmen** | The class summary is session information, never assessment evidence (D-172, D-532). Asesmen receives only reviewed individual evidence: an *Ambil bukti* entry after a team game (§5) or Kartu Jawab answers (§6.2) once the teacher reviews them |
 | **Dokumen Saya** | Activities and playlists are documents with validation status and comments, like other content |
 | **Portal Kepala Sekolah / Pengawas** | Usage report for both principal and supervisor (D-178): how often Game kelas runs per class and subject, and which TPs were practised. Useful for supervision and for reporting the school's IFP use |
-| **Business (D-158, D-159, D-175)** | The IFP mode is the content of the **Game kelas** add-on. Manipulatives and classroom helpers are in Sigrak Guru. The 7-day teacher trial still applies |
+| **Business (D-158, D-159, D-175)** | The IFP mode is the content of the **Game kelas** add-on. Manipulatives and classroom helpers are in Sigrak Guru. The teacher trial still applies: a console setting, default 7 days, once per teacher (D-651) |
 
 ## 5. Learning loop: from play to evidence
 
