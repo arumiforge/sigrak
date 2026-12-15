@@ -54,13 +54,13 @@ Done in #191 (approving PR; the owner's merge approves it).
 - **Empty env:** the mail vars sit in an exported `mailEnvSchema` (`start/env.ts`); empty values already validate as unset, so `config/mail.ts` falls back to `json` and the worker sends with the console values, the password read from the encrypted secret; `MAIL_MAILER=json` sends nothing (drills). Test in `tests/functional/integrations/integrations.spec.ts`. No other code reads `MAIL_*`/`SMTP_*`.
 - **Deploy:** `deploy/stack.env.example` and `deploy/compose.yaml` leave all seven `MAIL_*`/`SMTP_*` empty; drills keep `MAIL_MAILER=json`; `sigrak-setup.sh` no longer asks for SMTP.
 - **Guides:** `panduan-sigrak-1.md` stage 8 "Email lewat konsol" and the new "Memindahkan email ke konsol" (checks that the tag to deploy carries the new compose first, since `deploy.sh` takes `compose.yaml` from the tag); `server-setup-flow.md`; `pemulihan-darurat.md` (before and after the move).
-- **Review:** qa round 1 at `8286316a` changes needed (old tag would stop mail on `sigrak-1`; restore note; test env restore; EYD), fixed in `f7d779ef` and `fd0686ee`; round 2 at `fd0686ee` pass with notes (info only).
+- **Review:** qa round 1 at `8286316a` changes needed (old tag would stop mail on `sigrak-1`; restore note; test env restore; EYD), fixed in `f7d779ef` and `fd0686ee`; round 2 at `fd0686ee` pass with notes (info only); round 3 at `93ead223` (D-668) pass with notes (docs follow-ups below).
 - **Interview (D-668):** the Turnstile site key is marked `serverSpecific` and stays per server; the chatbot base URL and model keep travelling.
 
 **Owner action (production, D-485):** move `sigrak-1` to console mail with "Memindahkan email ke konsol" once a release with this PR is tagged, then update the password-manager copy of `stack.env`.
 
 **Follow-ups:**
-- `docs/drafts/staging-data.md:41` still says staging takes mail from env (`MAIL_MAILER`); fix with the next docs sync (RS-81 owns `docs/drafts/` now).
+- Next docs sync (RS-81 owns `docs/drafts/`, `docs/final/`, `docs/pdf/`): `docs/drafts/staging-data.md:41` still says staging takes mail from env (`MAIL_MAILER`); `docs/drafts/settings-inventory.md` (`turnstile.site_key` row) should say it stays per server; `docs/final/developer-handbook.md` (and its `docs/pdf/src/` copy) and `docs/final/data-model.md` (`setting_packages`) should name server-specific entries (mail, public bucket, Turnstile site key; D-668) among what never travels.
 - Console Integrasi page: no UI change needed.
 
 ## Interview answers
