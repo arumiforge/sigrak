@@ -30,14 +30,16 @@ type Source =
 type Item = {
   key: string
   label: string
-  /** A setting, or a feature switch named by `features.<name>.label`. */
+  /** A setting, a feature switch named by `features.<name>.label`, or a school term (`text`, D-584). */
   subject: ItemSubject
   /** A switch item's target; null for a setting. */
   featureTarget: FeatureTarget | null
-  type: SettingTypeView
+  /** Absent for a text item. */
+  type?: SettingTypeView
   current: SettingValue
   next: SettingValue
-  source: Source
+  /** Absent for a text item, whose old side already reads the term in force. */
+  source?: Source | null
   clears: boolean
   envWins: boolean
   unchanged: boolean
@@ -59,6 +61,7 @@ function sourceKey(source: Source) {
 function SummaryRow({ item }: { item: Item }) {
   const t = useT()
   const format = useFormatSettingValue(item.key)
+  const textItem = item.subject === 'text'
   return (
     <ChangeRow
       settingKey={item.key}
@@ -69,13 +72,16 @@ function SummaryRow({ item }: { item: Item }) {
       next={item.next}
       clears={item.clears}
       locked={false}
-      formatValue={(value) => format(value, item.type)}
+      // A text item formats itself: an empty side reads "Teks bawaan", a reset "Kembali ke teks bawaan".
+      formatValue={textItem ? undefined : (value) => format(value, item.type)}
       notes={
         <>
-          <p>
-            {t('configuration.summary.source')}:{' '}
-            {t(`configuration.source.${sourceKey(item.source)}`)}
-          </p>
+          {item.source && (
+            <p>
+              {t('configuration.summary.source')}:{' '}
+              {t(`configuration.source.${sourceKey(item.source)}`)}
+            </p>
+          )}
           {item.envWins && (
             <ChangeWarning>{t('configuration.summary.env_wins_note')}</ChangeWarning>
           )}

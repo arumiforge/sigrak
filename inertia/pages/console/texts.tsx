@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, router } from '@inertiajs/react'
 import { motion } from 'motion/react'
 import { historyHref } from '~/components/configuration/feature_draft'
@@ -7,30 +7,30 @@ import {
   PREVIEW_PATH,
   TEXTS_PATH,
   TEXT_AREAS,
-  TEXT_MAX,
   canReset,
   currentText,
   draftChanges,
   hasFilters,
   initialDraftOf,
   isFlagged,
-  normaliseText,
   pageOf,
-  placeholderGaps,
   previewsOnScreen,
   proposalOf,
-  textLength,
   textsHref,
   type TextArea,
   type TextFilters,
-  type TextProblem,
   type TextRow,
 } from '~/components/configuration/text_draft'
+import {
+  PreviewNoteLine,
+  TextDraftField,
+  useTextDraft,
+  useTextPreviewOpener,
+} from '~/components/configuration/text_editor_parts'
 import {
   PlaceholderChip,
   TextStatusChips,
   TextWithChips,
-  postText,
 } from '~/components/configuration/text_parts'
 import { Icon } from '~/components/icon'
 import { EmptyState } from '~/components/patterns/empty_state'
@@ -47,7 +47,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '~/components/ui/sheet'
-import { Textarea } from '~/components/ui/textarea'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { variants } from '~/lib/motion'
@@ -473,86 +472,23 @@ function TextRowButton({
  * Editor
  * -------------------------------------------------------------------- */
 
-type CheckState = 'idle' | 'checking' | 'ok' | 'failed'
-
-/** "{nama}, {tanggal}" for a message. */
-const nameList = (names: string[]) => names.map((name) => `{${name}}`).join(', ')
-
 function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
   const t = useT()
-  const fieldId = useId()
-  const [draft, setDraft] = useState(() => initialDraftOf(row))
-  const [problems, setProblems] = useState<TextProblem[]>([])
-  const [checked, setChecked] = useState<string | null>(null)
-  const [checkState, setCheckState] = useState<CheckState>('idle')
+  const readOnly = !canManage || row.defaultText === null
+  const state = useTextDraft({
+    textKey: row.key,
+    initial: initialDraftOf(row),
+    placeholders: row.placeholders,
+    checkPlaceholders: row.defaultText !== null,
+    checkPath: CHECK_PATH,
+    readOnly,
+  })
+  const preview = useTextPreviewOpener(PREVIEW_PATH)
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
   const [startsAt, setStartsAt] = useState('')
   const [sending, setSending] = useState<'save' | 'reset' | null>(null)
-  const [previewing, setPreviewing] = useState(false)
-  const [previewNote, setPreviewNote] = useState<{
-    kind: 'failed' | 'fix' | 'ready'
-    url?: string
-  } | null>(null)
-  const checkAbort = useRef<AbortController | null>(null)
-  useEffect(() => () => checkAbort.current?.abort(), [])
-
-  const length = textLength(draft)
-  const over = length - TEXT_MAX
-  const gaps =
-    row.defaultText === null ? { missing: [], extra: [] } : placeholderGaps(row.placeholders, draft)
-  const empty = normaliseText(draft) === ''
+  const { draft, gaps, localProblems } = state
   const changes = draftChanges(row, draft)
-  const localProblems = [
-    ...(empty ? [t('texts.editor.empty')] : []),
-    ...(over > 0
-      ? [t('texts.editor.too_long', { max: formatNumber(TEXT_MAX), count: formatNumber(over) })]
-      : []),
-    ...(gaps.missing.length > 0
-      ? [t('texts.editor.placeholders_missing', { names: nameList(gaps.missing) })]
-      : []),
-    ...(gaps.extra.length > 0
-      ? [t('texts.editor.placeholders_extra', { names: nameList(gaps.extra) })]
-      : []),
-  ]
-  // Server problems belong to the text they were found in.
-  const shownProblems = checked === normaliseText(draft) ? problems : []
-  const allProblems = [
-    ...localProblems,
-    ...shownProblems.map((problem) => problem.message),
-    ...(serverErrors.value ? [serverErrors.value] : []),
-  ]
-  const problemsId = `${fieldId}-problems`
-  const statusId = `${fieldId}-status`
-  const readOnly = !canManage || row.defaultText === null
-
-  /** The checks of the server (`POST /teks-istilah/periksa`); the problems, or null when it did not answer. */
-  const check = async (): Promise<TextProblem[] | null> => {
-    const text = normaliseText(draft)
-    if (text === '' || over > 0) return []
-    checkAbort.current?.abort()
-    const controller = new AbortController()
-    checkAbort.current = controller
-    setCheckState('checking')
-    try {
-      const response = await postText(CHECK_PATH, { key: row.key, value: text }, controller.signal)
-      if (!response.ok) throw new Error(`answered ${response.status}`)
-      const body = (await response.json()) as { problems?: TextProblem[] }
-      const found = body.problems ?? []
-      setProblems(found)
-      setChecked(text)
-      setCheckState(found.length === 0 ? 'ok' : 'idle')
-      return found
-    } catch (error) {
-      if ((error as Error).name === 'AbortError') return null
-      setCheckState('failed')
-      return null
-    }
-  }
-
-  const onBlur = () => {
-    if (readOnly) return
-    if (normaliseText(draft) !== checked) void check()
-  }
 
   const propose = (value: string | null) => {
     router.post(TEXTS_PATH, proposalOf(row.key, value, startsAt), {
@@ -560,14 +496,18 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
       preserveState: true,
       onStart: () => setSending(value === null ? 'reset' : 'save'),
       onFinish: () => setSending(null),
-      onError: (errors) => setServerErrors(errors as Record<string, string>),
+      onError: (errors) => {
+        setServerErrors(errors as Record<string, string>)
+        state.setServerError((errors as Record<string, string>).value ?? null)
+      },
     })
   }
 
   const save = async () => {
     setServerErrors({})
+    state.setServerError(null)
     if (localProblems.length > 0 || !changes) return
-    const found = await check()
+    const found = await state.check()
     // Without an answer the server still checks on save.
     if (found && found.length > 0) return
     propose(draft)
@@ -575,49 +515,8 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
 
   const reset = () => {
     setServerErrors({})
+    state.setServerError(null)
     propose(null)
-  }
-
-  const preview = async () => {
-    setPreviewNote(null)
-    if (localProblems.length > 0) {
-      setPreviewNote({ kind: 'fix' })
-      return
-    }
-    // Opened now, while the click still counts, so the browser does not block it.
-    const tab = window.open('', '_blank')
-    setPreviewing(true)
-    try {
-      const response = await postText(PREVIEW_PATH, {
-        key: row.key,
-        value: normaliseText(draft),
-      })
-      if (response.status === 422) {
-        tab?.close()
-        const body = (await response.json().catch(() => ({}))) as { problems?: TextProblem[] }
-        if (body.problems) {
-          setProblems(body.problems)
-          setChecked(normaliseText(draft))
-        }
-        setPreviewNote({ kind: 'fix' })
-        return
-      }
-      if (!response.ok) throw new Error(`answered ${response.status}`)
-      const { previewUrl } = (await response.json()) as { previewUrl: string }
-      if (tab) {
-        tab.opener = null
-        tab.location.href = previewUrl
-      } else {
-        setPreviewNote({ kind: 'ready', url: previewUrl })
-      }
-      // The banner of a console preview shows here too.
-      router.reload({ only: ['textPreview'] })
-    } catch {
-      tab?.close()
-      setPreviewNote({ kind: 'failed' })
-    } finally {
-      setPreviewing(false)
-    }
   }
 
   return (
@@ -696,72 +595,13 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
             </div>
           )
         ) : (
-          <div className="space-y-1.5">
-            <label htmlFor={fieldId} className="block text-sm font-semibold">
-              {t('texts.editor.draft_label')}
-            </label>
-            <Textarea
-              id={fieldId}
-              value={draft}
-              onChange={(event) => {
-                setDraft(event.target.value)
-                setServerErrors({})
-                if (checkState !== 'checking') setCheckState('idle')
-              }}
-              onBlur={onBlur}
-              rows={4}
-              aria-invalid={allProblems.length > 0 ? true : undefined}
-              aria-describedby={[
-                `${fieldId}-hint`,
-                statusId,
-                allProblems.length > 0 ? problemsId : null,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              data-testid="text-draft"
-            />
-            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-              <p id={`${fieldId}-hint`} className="min-w-0 flex-1 text-xs text-muted-foreground">
-                {t('texts.editor.draft_hint')}
-              </p>
-              <p
-                id={statusId}
-                aria-live={length >= TEXT_MAX * 0.9 ? 'polite' : 'off'}
-                className={cn(
-                  'text-xs tabular-nums',
-                  over > 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'
-                )}
-                data-testid="text-counter"
-              >
-                {over > 0
-                  ? t('common.components.characters_over', { count: formatNumber(over) })
-                  : t('common.components.characters', {
-                      count: formatNumber(length),
-                      max: formatNumber(TEXT_MAX),
-                    })}
-              </p>
-            </div>
-            <CheckLine state={checkState} hasProblems={shownProblems.length > 0} />
-            {allProblems.length > 0 && (
-              <div
-                id={problemsId}
-                className="rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2"
-                data-testid="text-problems"
-              >
-                <p className="text-sm font-semibold text-destructive">
-                  {t('texts.editor.problems_title')}
-                </p>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground">
-                  {allProblems.map((message, index) => (
-                    <li key={`${index}-${message}`}>{message}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!changes && !empty && localProblems.length === 0 && (
-              <p className="text-xs text-muted-foreground">{t('texts.editor.no_change')}</p>
-            )}
-          </div>
+          <TextDraftField
+            state={state}
+            label={t('texts.editor.draft_label')}
+            hint={t('texts.editor.draft_hint')}
+            unchanged={!changes}
+            onEdit={() => setServerErrors({})}
+          />
         )}
 
         {!readOnly && (
@@ -771,15 +611,15 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
               className="rounded-lg border border-dashed px-3 py-2 text-sm"
               data-testid="draft-preview"
             >
-              <TextWithChips text={normaliseText(draft)} />
+              <TextWithChips text={state.text} />
             </p>
             {previewsOnScreen(row) ? (
               <div className="space-y-1.5">
                 <Button
                   type="button"
                   variant="outline"
-                  loading={previewing}
-                  onClick={() => void preview()}
+                  loading={preview.previewing}
+                  onClick={() => void preview.open(row.key, state)}
                   data-testid="open-preview"
                 >
                   <Icon name="external" size={18} />
@@ -793,29 +633,7 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
                       : 'texts.editor.preview_hint'
                   )}
                 </p>
-                {previewNote?.kind === 'ready' && previewNote.url && (
-                  <p className="text-sm" role="status">
-                    {t('texts.editor.preview_ready')}{' '}
-                    <a
-                      href={previewNote.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-primary underline-offset-4 hover:underline"
-                    >
-                      {t('texts.editor.preview_open_link')}
-                    </a>
-                  </p>
-                )}
-                {previewNote?.kind === 'failed' && (
-                  <p className="text-sm font-medium text-destructive" role="alert">
-                    {t('texts.editor.preview_failed')}
-                  </p>
-                )}
-                {previewNote?.kind === 'fix' && (
-                  <p className="text-sm font-medium text-destructive" role="alert">
-                    {t('texts.editor.preview_needs_fix')}
-                  </p>
-                )}
+                <PreviewNoteLine note={preview.note} />
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">{t('texts.editor.preview_app_note')}</p>
@@ -895,35 +713,6 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
       )}
     </>
   )
-}
-
-function CheckLine({ state, hasProblems }: { state: CheckState; hasProblems: boolean }) {
-  const t = useT()
-  if (state === 'checking') {
-    return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-        <Icon name="loading" size={14} className="motion-safe:animate-spin" />
-        {t('texts.editor.checking')}
-      </p>
-    )
-  }
-  if (state === 'ok' && !hasProblems) {
-    return (
-      <p className="flex items-center gap-1.5 text-xs text-success" role="status">
-        <Icon name="success" size={14} />
-        {t('texts.editor.check_ok')}
-      </p>
-    )
-  }
-  if (state === 'failed') {
-    return (
-      <p className="flex items-center gap-1.5 text-xs text-warning" role="status">
-        <Icon name="warning" size={14} />
-        {t('texts.editor.check_failed')}
-      </p>
-    )
-  }
-  return null
 }
 
 /** `YYYY-MM-DDTHH:mm` in WIB, the value of a `datetime-local` field. */

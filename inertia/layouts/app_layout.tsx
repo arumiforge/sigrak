@@ -3,6 +3,8 @@ import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
 import { EmailConfirmationBanner } from '~/components/email_confirmation_banner'
 import { EarlyAccessBanner } from '~/components/early_access_banner'
+import { TERM_PREVIEW_END_PATH } from '~/components/configuration/term_draft'
+import { TextPreviewBanner } from '~/components/configuration/text_parts'
 import { AccountMenu, RoleSwitch } from '~/components/shell/account_menu'
 import { BottomNav } from '~/components/shell/bottom_nav'
 import { NotificationBell } from '~/components/shell/notification_bell'
@@ -105,6 +107,8 @@ function AppShell({ children }: { children: ReactNode }) {
         />
         <EmailConfirmationBanner />
         <EarlyAccessBanner />
+        {/* A member's draft terms on every app page for 15 minutes (D-584). */}
+        <TextPreviewBanner endPath={TERM_PREVIEW_END_PATH} />
         <main
           id="isi"
           tabIndex={-1}
