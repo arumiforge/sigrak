@@ -1656,6 +1656,7 @@ Open (default in force, owner to confirm) · 2026-12-15 · RS-77 part b · fills
 - **Outside Nasional:** settings and texts show the effective value and its source for the context, read-only, with "Nilai untuk konteks ini. Ubah di tingkat Nasional."; pages that already write per level (switch targets, the template editor for a Wilayah) keep doing so. Per-level edits in `/pengaturan` come with the §7 editor (RS-83).
 - **Palette:** a setting opens the page that edits it with `?cari=<key>` (else its history), in the current context; an action opens the page or the Ringkasan, never applies a change.
 Reason: the draft proposes these as defaults; keeping writes unchanged leaves part b a read change (medium tier) and puts per-level editing in one reviewed task.
+
 ### D-657 — School pilot: sites, start, claim thresholds and pilot rules
 Accepted · 2026-12-15 · RS-66 · owner's choice (interview) · extends D-552, D-600; plan in `docs/drafts/pilot-plan.md`
 - **Sites:** eight schools in Kudus: four SD, one MI, two SMP (SMPN 1 Dawe is one) and one MTs. The other schools are coded in the repository, never named; SMPN 1 Dawe is named because D-600 names it.
