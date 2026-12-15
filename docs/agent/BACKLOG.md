@@ -29,6 +29,7 @@ Open tasks that are not active (D-544). [`PROGRESS.md`](PROGRESS.md) lists the a
 
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
+| RS-83 | Console settings editor (admin-panel.md §7, D-588): `/pengaturan` over every registry entry the person may view, grouped and searchable, with per-level edits in the current Wilayah or Sekolah context (Atur untuk konteks ini, Kembalikan ke nilai turunan, locks) through the change flow; high tier (new write path) | todo | — | RS-77 part b | `/pengaturan`, `tasks/RS-83-*.md` |
 | RS-102 | Owner downloads, from an Indonesian connection, the official PDFs of Permendikdasmen 28/2026, Kepmendikdasmen 198/2026 and 63/2026, the Panduan Pembelajaran STEM and the BSKAP disaster juknis into `docs/sources/`; an agent then swaps the mirror labels and re-hashes (RS-55 Q13) | todo (owner) | — | — | `docs/sources/`, `docs/drafts/policy-scan-2026-12.md` |
 | RS-103 | Quota and price sheet before launch (D-570): list every quota and price that ships as "no cap" or today's code value (teacher AI quotas, plan caps, prices), as a review sheet (D-547) for the owner to fill; owner sets them in the console before launch; low tier; budget small | todo | — | RS-74 | `docs/drafts/owner-review/`, console values |
 | RS-105 | Owner sends anonymised Dapodik 2026 exports (Daftar PD and PTK, names and numbers replaced) to `docs/sources/`, so P4-01 can fix the column map and see whether KGB, kepangkatan and ekstrakurikuler are exported (D-654) | todo (owner) | — | — | `docs/sources/` |
