@@ -1258,7 +1258,8 @@ async function checkTemplateRegion(client: QueryClientContract, input: TemplateC
 
 /**
  * A template item's summary: the body in force at the target now (its
- * own version, else Nasional's for a Wilayah, else the code default)
+ * own version, else for a Wilayah the nearest Wilayah above it or
+ * Nasional, else the code default)
  * and after (the body above for a reset). Saving again a version whose
  * default moved is a change even with the same body.
  */
@@ -1289,11 +1290,13 @@ async function templateSummaryItem(
         ? { kind: 'default' }
         : now.source === 'national'
           ? { kind: 'value', level: 'global', scopeId: null }
-          : {
-              kind: 'value',
-              level: input.target.level,
-              scopeId: input.target.level === 'global' ? null : input.target.regionId,
-            },
+          : now.sourceRegion
+            ? { kind: 'value', level: now.sourceRegion.level, scopeId: now.sourceRegion.id }
+            : {
+                kind: 'value',
+                level: input.target.level,
+                scopeId: input.target.level === 'global' ? null : input.target.regionId,
+              },
     next: (body ?? now.above) as unknown as SettingValue,
     clears: Boolean(input.clear),
     locked: false,

@@ -370,6 +370,7 @@ export default class TemplatesController {
         defaultBody: codeDefault,
         currentBody: now.body,
         source: now.source,
+        sourceRegionName: now.sourceRegion?.name ?? null,
         status: now.own?.status ?? null,
         version: now.own?.version ?? null,
         startsAt: isoOf(loaded.startsAt),

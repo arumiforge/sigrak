@@ -137,36 +137,51 @@ export async function templateVersionOf(
   }
 }
 
-/**
- * The active rows of a template at Nasional and, for a Wilayah target,
- * at that Wilayah (any status: the editor shows them).
- */
-export async function templateRowsAt(
-  client: QueryClientContract,
-  key: string,
-  target: TemplateTarget
-): Promise<{ national: StoredTemplate | null; own: StoredTemplate | null }> {
-  const regionId = regionOf(target)
-  const rows = (await messageRows(client, key)
-    .where('status', 'active')
-    .where((query) => {
-      query.whereNull('region_id')
-      if (regionId !== null) query.orWhere('region_id', regionId)
-    })
-    .select(ROW_COLUMNS)) as Row[]
-  const national = rows.find((row) => row.region_id === null)
-  const region = regionId === null ? undefined : rows.find((row) => row.region_id !== null)
-  const nationalRow = national ? storedOf(national) : null
-  return {
-    national: nationalRow,
-    own: regionId === null ? nationalRow : region ? storedOf(region) : null,
-  }
+/** A Wilayah a version is kept at. */
+export interface TemplateRegion {
+  id: number
+  level: (typeof REGION_LEVELS)[number]
+  name: string
 }
 
 /**
- * The body in force at a target as the editor and the summary show it:
- * the target's own version (any status), else for a Wilayah the active
- * Nasional one, else the code default.
+ * The Wilayah above a region, nearest first (a district's regency, then
+ * its province), as the resolver walks a school's chain.
+ */
+export async function regionsAbove(
+  client: QueryClientContract,
+  regionId: number
+): Promise<TemplateRegion[]> {
+  const out: TemplateRegion[] = []
+  let current = regionId
+  for (let step = 0; step < REGION_LEVELS.length; step++) {
+    const parent = (await client
+      .from('regions as r')
+      .join('regions as p', 'p.id', 'r.parent_id')
+      .where('r.id', current)
+      .select('p.id', 'p.level', 'p.name')
+      .first()) as { id: number | string; level: string; name: string } | undefined
+    if (!parent || !(REGION_LEVELS as readonly string[]).includes(parent.level)) break
+    out.push({
+      id: Number(parent.id),
+      level: parent.level as TemplateRegion['level'],
+      name: parent.name,
+    })
+    current = Number(parent.id)
+  }
+  return out
+}
+
+/** Where the body in force at a target comes from. */
+export type TemplateSource = 'default' | 'national' | 'region'
+
+/**
+ * The body in force at a target as the editor and the summary show it,
+ * the one delivery uses for a school there: the target's own version
+ * (any status, so the editor can show a version waiting for a look),
+ * else for a Wilayah the nearest Wilayah above it, else Nasional (both
+ * only when `active`), else the code default. `sourceRegion` names an
+ * inherited Wilayah above the target; it is null otherwise.
  */
 export async function templateInForce(
   client: QueryClientContract,
@@ -175,21 +190,54 @@ export async function templateInForce(
   codeDefault: TemplateBody
 ): Promise<{
   body: TemplateBody
-  source: 'default' | 'national' | 'region'
+  source: TemplateSource
   own: StoredTemplate | null
+  sourceRegion: TemplateRegion | null
   /** What applies here without the own version (the reset's result). */
   above: TemplateBody
+  /** Where `above` comes from. */
+  aboveSource: TemplateSource
+  aboveRegion: TemplateRegion | null
 }> {
-  const { national, own } = await templateRowsAt(client, key, target)
-  const nationalActive = national?.status === 'active' ? national.body : null
-  const above = target.level === 'global' ? codeDefault : (nationalActive ?? codeDefault)
+  const regionId = regionOf(target)
+  const higher = regionId === null ? [] : await regionsAbove(client, regionId)
+  const regionIds = regionId === null ? [] : [regionId, ...higher.map((region) => region.id)]
+  const rows = (await messageRows(client, key)
+    .where('status', 'active')
+    .where((query) => {
+      query.whereNull('region_id')
+      if (regionIds.length > 0) query.orWhereIn('region_id', regionIds)
+    })
+    .select(ROW_COLUMNS)) as Row[]
+  const stored = rows.map((row) => storedOf(row)).filter((row) => row !== null)
+  const atRegion = (id: number | null) => stored.find((row) => row.regionId === id) ?? null
+  const usable = (row: StoredTemplate | null) => (row?.status === 'active' ? row : null)
+
+  const own = atRegion(regionId)
+  const national = usable(atRegion(null))
+  let above: { body: TemplateBody; source: TemplateSource; region: TemplateRegion | null } = {
+    body: codeDefault,
+    source: 'default',
+    region: null,
+  }
+  if (regionId !== null) {
+    const inherited = higher.find((region) => usable(atRegion(region.id)))
+    if (inherited) {
+      above = { body: atRegion(inherited.id)!.body, source: 'region', region: inherited }
+    } else if (national) {
+      above = { body: national.body, source: 'national', region: null }
+    }
+  }
+  const rest = { own, above: above.body, aboveSource: above.source, aboveRegion: above.region }
   if (own) {
-    return { body: own.body, source: target.level === 'global' ? 'national' : 'region', own, above }
+    return {
+      ...rest,
+      body: own.body,
+      source: regionId === null ? 'national' : 'region',
+      sourceRegion: null,
+    }
   }
-  if (target.level !== 'global' && nationalActive) {
-    return { body: nationalActive, source: 'national', own: null, above }
-  }
-  return { body: codeDefault, source: 'default', own: null, above }
+  return { ...rest, body: above.body, source: above.source, sourceRegion: above.region }
 }
 
 /** Retires the active row of a target (the reset); nothing when there is none. */
@@ -257,11 +305,23 @@ export async function templateOverview(client: QueryClientContract) {
   return out
 }
 
-/** The active Nasional versions (any status), for a package export. */
-export async function nationalTemplates(client: QueryClientContract) {
-  const overview = await templateOverview(client)
-  return [...overview.values()]
-    .map((entry) => entry.national)
-    .filter((row): row is StoredTemplate => row !== null)
-    .sort((a, b) => a.key.localeCompare(b.key))
+/**
+ * The Nasional versions that may travel in a setting package (D-585),
+ * optionally only `ids`: active ones still written for the code default
+ * now (a version flagged "Bawaan berubah" is looked at first).
+ */
+export async function nationalTemplates(client: QueryClientContract, ids?: number[]) {
+  const query = client
+    .from('template_versions')
+    .where({ template_kind: MESSAGE_KIND, status: 'active' })
+    .whereNull('part')
+    .whereNull('school_id')
+    .whereNull('region_id')
+    .orderBy('template_key')
+    .select(ROW_COLUMNS)
+  if (ids) query.whereIn('id', ids)
+  const rows = (await query) as Row[]
+  return rows
+    .map((row) => storedOf(row))
+    .filter((row): row is StoredTemplate => row !== null && row.status === 'active')
 }

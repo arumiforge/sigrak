@@ -15,6 +15,14 @@ import {
   type Proposer,
 } from '#configuration/changes'
 import { consoleHistory, restoreInputs } from '#configuration/history'
+import {
+  exportableValues,
+  exportPackage,
+  importPackage,
+  PackageRefusedException,
+  signPackage,
+  type AnyPackageItem,
+} from '#configuration/packages'
 import type { EmailBody, TemplateBody } from '#configuration/templates/body'
 import type { TemplateChangeInput } from '#configuration/templates/flow'
 import { defaultHashOf, fileDefaultOf, templateNameKey } from '#configuration/templates/registry'
@@ -22,6 +30,7 @@ import { messageTemplates } from '#configuration/templates/resolver'
 import type { TemplateTarget } from '#configuration/templates/store'
 import { texts } from '#configuration/texts'
 import type StaffUser from '#models/staff_user'
+import env from '#start/env'
 import { powerMatrix } from '#staff/power_matrix'
 import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
@@ -41,6 +50,7 @@ const WA = 'whatsapp.early_access_reply'
 const LIST = '/templat'
 const SUMMARY = '/pengaturan/ringkasan'
 const GLOBAL: TemplateTarget = { level: 'global' }
+const PACKAGE_KEY = `fake-package-key-${'0'.repeat(32)}`
 
 const t = (key: string, values?: Record<string, unknown>) => i18nManager.locale('id').t(key, values)
 
@@ -91,7 +101,7 @@ async function writeRaw(
   body: TemplateBody,
   options: { regionId?: number | null; version?: number; hash?: string } = {}
 ) {
-  await db
+  const [row] = (await db
     .connection('owner')
     .table('template_versions')
     .insert({
@@ -105,7 +115,19 @@ async function writeRaw(
       created_at: new Date(),
       updated_at: new Date(),
     })
+    .returning('id')) as { id: number | string }[]
   messageTemplates.clearCache()
+  return Number(row.id)
+}
+
+async function packageRefusal(work: () => Promise<unknown>) {
+  try {
+    await work()
+  } catch (error) {
+    if (error instanceof PackageRefusedException) return error.reason
+    throw error
+  }
+  return null
 }
 
 async function resetHeading(schoolId: number | null) {
@@ -610,5 +632,221 @@ test.group('Message templates | Templat console', (group) => {
     })
     assert.equal(confirmed.response.status(), 302)
     assert.equal(await resetHeading(null), 'Salam, Bu Rina')
+  })
+})
+
+test.group('Message templates | Wilayah editor and packages', (group) => {
+  setup(group)
+  group.each.setup(() => {
+    const previous = { key: env.get('CONFIG_PACKAGE_KEY'), appEnv: env.get('APP_ENV') }
+    env.set('CONFIG_PACKAGE_KEY', PACKAGE_KEY as never)
+    env.set('APP_ENV', 'staging' as never)
+    return () => {
+      env.set('CONFIG_PACKAGE_KEY', previous.key as never)
+      env.set('APP_ENV', previous.appEnv as never)
+    }
+  })
+
+  test('the Wilayah editor shows what delivery uses: own, nearest Wilayah above, Nasional', async ({
+    client,
+    assert,
+  }) => {
+    const { province, regency, district } = await testRegions()
+    const school = await createSchool('SD Wilayah Templat')
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const editorOf = async (regionId: number) => {
+      const page = await inertiaPage(
+        client,
+        session,
+        `${LIST}/${RESET}?konteks=wilayah-${regionId}`
+      )
+      return page.inertiaProps as any
+    }
+    const shown = (props: any) => [
+      props.template.source,
+      props.template.sourceRegionName,
+      props.template.currentBody.heading,
+      props.template.version,
+    ]
+
+    // Nothing stored: the code default.
+    assert.deepEqual(shown(await editorOf(district.id)), [
+      'default',
+      null,
+      (fileDefaultOf(RESET) as EmailBody).heading,
+      null,
+    ])
+
+    await writeRaw(RESET, resetMail('Nasional, {nama}'))
+    assert.deepEqual(shown(await editorOf(district.id)), [
+      'national',
+      null,
+      'Nasional, {nama}',
+      null,
+    ])
+
+    await writeRaw(RESET, resetMail('Provinsi, {nama}'), { regionId: province.id })
+    assert.deepEqual(shown(await editorOf(district.id)), [
+      'region',
+      province.name,
+      'Provinsi, {nama}',
+      null,
+    ])
+    assert.equal(await resetHeading(school.id), 'Provinsi, Bu Rina')
+
+    // A version waiting for a look above is passed over, as delivery does.
+    await writeRaw(RESET, resetMail('Kabupaten lama, {nama}'), {
+      regionId: regency.id,
+      hash: 'c'.repeat(64),
+    })
+    assert.deepEqual(shown(await editorOf(district.id)).slice(0, 3), [
+      'region',
+      province.name,
+      'Provinsi, {nama}',
+    ])
+    assert.equal(await resetHeading(school.id), 'Provinsi, Bu Rina')
+    // The Wilayah's own version shows whatever its status, without an inherited name.
+    assert.deepEqual(shown(await editorOf(regency.id)), [
+      'region',
+      null,
+      'Kabupaten lama, {nama}',
+      1,
+    ])
+
+    // The summary names the inherited Wilayah as the source in force.
+    const inherited = await summarize(staffOf(owner), [
+      save(RESET, { level: 'district', regionId: district.id }, resetMail('Kecamatan, {nama}')),
+    ])
+    assert.deepEqual(inherited.items[0].source, {
+      kind: 'value',
+      level: 'province',
+      scopeId: province.id,
+    })
+
+    await writeRaw(RESET, resetMail('Kecamatan, {nama}'), { regionId: district.id })
+    assert.deepEqual(shown(await editorOf(district.id)), ['region', null, 'Kecamatan, {nama}', 1])
+    assert.equal(await resetHeading(school.id), 'Kecamatan, Bu Rina')
+
+    // A reset at the district brings back what is above it: the province here.
+    const summary = await summarize(staffOf(owner), [
+      retire(RESET, { level: 'district', regionId: district.id }),
+    ])
+    assert.equal((summary.items[0].next as unknown as EmailBody).heading, 'Provinsi, {nama}')
+  })
+
+  test('Nasional templates travel with their default’s hash; Wilayah versions never do', async ({
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const owner = await createStaff(['owner'])
+    const nationalId = await writeRaw(RESET, resetMail('Salam, {nama}'), { version: 2 })
+    const regionalId = await writeRaw(RESET, resetMail('Salam Wilayah, {nama}'), {
+      regionId: regency.id,
+    })
+    const flaggedId = await writeRaw(WA, { text: 'Halo lama, {nama}.' }, { hash: 'b'.repeat(64) })
+
+    const ownerValues = await exportableValues(owner)
+    const exportable = ownerValues.filter((row) => row.subject === 'template')
+    assert.deepEqual(
+      exportable.map((row) => [row.id, row.key, row.scopeLevel, row.valuePreview]),
+      [[`m${nationalId}`, RESET, 'global', resetMail('Salam, {nama}').subject]]
+    )
+    // A support member who does not read Templat sees none.
+    const support = await createStaff(['support'])
+    const supportValues = await exportableValues(support)
+    assert.isEmpty(supportValues.filter((row) => row.subject === 'template'))
+
+    // Wilayah and flagged versions are not exported even when asked for by id.
+    assert.equal(
+      await packageRefusal(() => exportPackage(owner, [`m${regionalId}`, `m${flaggedId}`])),
+      'nothing_selected'
+    )
+    const { file } = await exportPackage(owner, [`m${nationalId}`, `m${regionalId}`])
+    assert.deepEqual(file.items, [
+      {
+        subject: 'template',
+        key: RESET,
+        body: resetMail('Salam, {nama}') as never,
+        default_hash: defaultHashOf(RESET),
+        base_version: 2,
+      },
+    ])
+
+    // On the other server: nothing stored yet.
+    await db.connection('owner').from('template_versions').delete()
+    messageTemplates.clearCache()
+    const items: AnyPackageItem[] = [
+      ...file.items,
+      {
+        subject: 'template',
+        key: WA,
+        body: { text: 'Halo, {nama}.' },
+        default_hash: 'd'.repeat(64),
+        base_version: 1,
+      },
+      {
+        subject: 'template',
+        key: 'email.gone_away',
+        body: { text: 'Apa saja' },
+        default_hash: 'e'.repeat(64),
+        base_version: 1,
+      },
+      {
+        subject: 'template',
+        key: 'whatsapp.contact_reply',
+        body: { text: '' },
+        default_hash: defaultHashOf('whatsapp.contact_reply'),
+        base_version: 1,
+      },
+    ]
+    const imported = await importPackage(
+      owner,
+      Buffer.from(JSON.stringify(signPackage(items, PACKAGE_KEY)))
+    )
+    assert.deepEqual(imported.inputs, [
+      {
+        subject: 'template',
+        key: RESET,
+        target: GLOBAL,
+        body: resetMail('Salam, {nama}') as never,
+      },
+    ])
+    assert.sameDeepMembers(
+      imported.skipped.map((item) => [item.key, item.reason, item.subject, item.scopeLevel]),
+      [
+        [WA, 'default_changed', 'template', 'global'],
+        ['email.gone_away', 'unknown_key', 'template', 'global'],
+        ['whatsapp.contact_reply', 'invalid_value', 'template', 'global'],
+      ]
+    )
+    const stored = await db
+      .connection('owner')
+      .from('setting_packages')
+      .where('direction', 'import')
+      .firstOrFail()
+    assert.notInclude(JSON.stringify(stored.items), 'gone_away')
+
+    // The imported input goes through the change flow like a hand-made one.
+    const sent = await propose(staffOf(owner), imported.inputs, {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(sent.status, 'applied')
+    assert.equal(await resetHeading(null), 'Salam, Bu Rina')
+
+    // Already in place: no change, so nothing to import.
+    assert.equal(
+      await packageRefusal(() =>
+        importPackage(owner, Buffer.from(JSON.stringify(signPackage(file.items, PACKAGE_KEY))))
+      ),
+      'nothing_to_import'
+    )
+
+    // A template item of another shape (a level, a Wilayah) refuses the whole file.
+    const bad = signPackage([{ ...file.items[0], level: 'regency' } as never], PACKAGE_KEY)
+    assert.equal(
+      await packageRefusal(() => importPackage(owner, Buffer.from(JSON.stringify(bad)))),
+      'bad_file'
+    )
   })
 })
