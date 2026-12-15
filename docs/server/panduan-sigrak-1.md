@@ -367,10 +367,26 @@ Semua pengaturan email diisi di konsol, bukan di `stack.env` (D-431). Selama `MA
 
 ### Memindahkan email ke konsol
 
-Untuk `sigrak-1`, yang isian emailnya masih di `stack.env`. Kerjakan berurutan; email tetap terkirim selama perpindahan.
+Bagian ini untuk `sigrak-1`, yang isian emailnya masih di `stack.env`. Kerjakan berurutan; email tetap terkirim selama perpindahan.
 
 1. Isi bagian Email di konsol seperti langkah 3 dan 4 di atas. App Password yang sekarang ada di password manager boleh dipakai lagi. Selama `MAIL_MAILER` masih terisi, sumbernya tetap "Dari env server" dan isian konsol disimpan dulu.
-2. Kosongkan baris email di `stack.env`:
+2. Pilih tag yang akan di-deploy. `deploy.sh` memakai `compose.yaml` dari tag itu, dan baris `stack.env` yang kosong baru dibiarkan kosong oleh versi yang memuat RS-106. Versi lama mengisi `MAIL_MAILER=smtp` tanpa nama pengguna dan kata sandi, sehingga email berhenti terkirim. Ambil perubahan repo, lihat tag yang sedang jalan, lalu periksa tag itu (atau tag yang lebih baru yang akan dipasang):
+
+   ```bash
+   sudo git -C /opt/apps/sigrak/src pull --ff-only
+   sudo grep '^APP_TAG=' /opt/apps/sigrak/production/stack.env
+   sudo git -C /opt/apps/sigrak/src show <tag>:deploy/compose.yaml | grep -E 'MAIL_MAILER|SMTP_HOST'
+   ```
+
+   Hasilnya harus seperti ini:
+
+   ```text
+       MAIL_MAILER: ${MAIL_MAILER:-}
+       SMTP_HOST: ${SMTP_HOST:-}
+   ```
+
+   Bila yang muncul `${MAIL_MAILER:-smtp}` atau `${SMTP_HOST:-smtp.gmail.com}`, tag itu terlalu lama. Berhenti di sini dan biarkan `stack.env` apa adanya sampai ada versi yang lebih baru.
+3. Kosongkan baris email di `stack.env`:
 
    ```bash
    sudo nano /opt/apps/sigrak/production/stack.env
@@ -388,13 +404,7 @@ Untuk `sigrak-1`, yang isian emailnya masih di `stack.env`. Kerjakan berurutan; 
    SMTP_PASSWORD=
    ```
 
-3. Lihat tag yang sedang jalan:
-
-   ```bash
-   sudo grep '^APP_TAG=' /opt/apps/sigrak/production/stack.env
-   ```
-
-4. Deploy ulang dengan tag yang sama, supaya kontainer dibuat ulang dan membaca `stack.env` yang baru:
+4. Deploy dengan tag yang sudah diperiksa di langkah 2, supaya kontainer dibuat ulang dan membaca `stack.env` yang baru:
 
    ```bash
    sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>
@@ -402,7 +412,7 @@ Untuk `sigrak-1`, yang isian emailnya masih di `stack.env`. Kerjakan berurutan; 
 
 5. Di Integrasi, lalu Email, sumbernya sekarang "Dari konsol". Tekan **Kirim email uji**, lalu periksa kotak masuk.
 
-Bila email uji gagal, periksa isian di konsol dulu. Jalan darurat: isi lagi baris `stack.env` dari password manager, tambahkan `MAIL_MAILER=smtp`, lalu deploy ulang dengan tag yang sama.
+Bila email uji gagal, periksa isian di konsol dulu. Jalan darurat: isi lagi baris `stack.env` dari password manager, tambahkan `MAIL_MAILER=smtp`, lalu deploy ulang dengan tag yang sama. Setelah perpindahan berhasil, perbarui salinan `stack.env` di password manager supaya baris emailnya juga kosong.
 
 ## Tahap 9: Lynis dan pengetatan
 
