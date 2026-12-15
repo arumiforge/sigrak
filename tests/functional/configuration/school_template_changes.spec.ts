@@ -12,7 +12,9 @@ import { SchoolContext } from '#tenancy/school_context'
  * for `school_letterhead` and `school_signers` at its own school level.
  * The Nasional print frame parts, message templates, other schools and
  * Global rows stay out of reach, also when staff wrote them into the
- * school's own request.
+ * school's own request. In `template_versions` (migration 1766300000001)
+ * the school's own `document` rows are only those two keys with no part;
+ * the Nasional `print_frame` parts stay staff-only.
  */
 
 const LETTERHEAD = 'school_letterhead'
@@ -20,6 +22,8 @@ const SIGNERS = 'school_signers'
 const FOOTER = 'print_frame.footer'
 const SIGNATURE = 'print_frame.signature'
 const MAIL = 'mail.password_reset'
+const FRAME = 'print_frame'
+const HASH = 'a'.repeat(64)
 const SIGNERS_BODY = {
   signers: [{ role: 'principal', title: 'Kepala Sekolah', name: 'Siti Aminah', nip: null }],
 }
@@ -236,5 +240,81 @@ test.group('Configuration | school template changes', (group) => {
       .where('is_open', true)
       .count('* as total')
     assert.equal(Number(open[0].total), 6)
+  })
+
+  test('RLS: a school writes and reads `template_versions` document rows only for its letterhead and signers', async ({
+    assert,
+  }) => {
+    const { a, b } = await createTwoSchools()
+    const insert = (key: string, part: string | null, schoolId: number | null) =>
+      asSchoolQuery(
+        a.school,
+        `INSERT INTO template_versions (template_kind, template_key, part, school_id, version,
+           body, default_hash, created_at, updated_at)
+         VALUES ('document', ?, ?, ?, 1, ?::jsonb, ?, now(), now())`,
+        [key, part, schoolId, JSON.stringify(SIGNERS_BODY), HASH]
+      )
+    for (const key of [LETTERHEAD, SIGNERS]) {
+      assert.equal(await refusal(() => insert(key, null, a.school.id)), '', key)
+    }
+    for (const [key, part, schoolId] of [
+      [FRAME, 'footer', a.school.id],
+      [FRAME, 'signature', a.school.id],
+      [FRAME, null, a.school.id],
+      [FRAME, 'footer', null],
+      [LETTERHEAD, 'letterhead', a.school.id],
+      ['document.letter', null, a.school.id],
+      [SIGNERS, null, b.school.id],
+    ] as const) {
+      assert.match(
+        await refusal(() => insert(key, part, schoolId)),
+        /row-level security/,
+        `${key} ${part} ${schoolId}`
+      )
+    }
+
+    // Written on the owner connection (as staff could): the Nasional frame part and a frame
+    // part under A's id. A reads the Nasional row and its own templates, never the other.
+    const row = (key: string, part: string | null, schoolId: number | null) => ({
+      template_kind: 'document',
+      template_key: key,
+      part,
+      school_id: schoolId,
+      version: 1,
+      body: JSON.stringify({ text: 'Halaman {halaman}' }),
+      default_hash: HASH,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    await db
+      .connection('owner')
+      .table('template_versions')
+      .insert([row(FRAME, 'footer', null), row(FRAME, 'signature', a.school.id)])
+    const seen = await asSchoolQuery(
+      a.school,
+      `SELECT template_key, part, school_id FROM template_versions
+        ORDER BY template_key, school_id NULLS FIRST`
+    )
+    assert.deepEqual(
+      seen.rows.map((found) => [found.template_key, found.part, found.school_id]),
+      [
+        [FRAME, 'footer', null],
+        [LETTERHEAD, null, a.school.id],
+        [SIGNERS, null, a.school.id],
+      ]
+    )
+    // Its UPDATE leaves the frame parts alone, its own templates it may retire.
+    const touched = await asSchoolQuery(
+      a.school,
+      `UPDATE template_versions SET status = 'retired', updated_at = now()
+        WHERE template_key = '${FRAME}'`
+    )
+    assert.equal(touched.count, 0)
+    const retired = await asSchoolQuery(
+      a.school,
+      `UPDATE template_versions SET status = 'retired', updated_at = now()
+        WHERE template_key IN ('${LETTERHEAD}', '${SIGNERS}')`
+    )
+    assert.equal(retired.count, 2)
   })
 })
