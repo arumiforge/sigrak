@@ -92,7 +92,9 @@ export default function ConsoleTemplates(props: Props) {
 
       {!can.manage && (
         <Alert variant="info" className="mb-4">
-          <AlertDescription>{t('templates.read_only_note')}</AlertDescription>
+          <AlertDescription>
+            {t(documents ? 'templates.documents.read_only_note' : 'templates.read_only_note')}
+          </AlertDescription>
         </Alert>
       )}
 
