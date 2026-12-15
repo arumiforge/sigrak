@@ -1,5 +1,5 @@
 import emitter from '@adonisjs/core/services/emitter'
-import { texts } from '#configuration/texts'
+import { messageTemplates } from '#configuration/templates/resolver'
 import mail from '@adonisjs/mail/services/main'
 import { FakeMailer, Mailer } from '@adonisjs/mail'
 import { SMTPTransport } from '@adonisjs/mail/transports/smtp'
@@ -187,7 +187,7 @@ export async function sendTestMail(staff: StaffUser): Promise<TestMailResult> {
     await mailer.send(
       new IntegrationTestMail(
         { email: staff.email, name: staff.name, source },
-        await texts.translatorFor(null)
+        await messageTemplates.writerFor(null)
       )
     )
     result = { ok: true, source }

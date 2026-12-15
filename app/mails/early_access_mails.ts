@@ -1,38 +1,39 @@
 import type { DateTime } from 'luxon'
 import { formatDateTime, formatShortDate } from '#services/i18n/format'
-import { ActionMail, type MailTranslate } from '#mails/action_mail'
+import { ActionMail, type MailTranslate, type MailWriter } from '#mails/action_mail'
 import type { EarlyAccessKind } from '#models/early_access_application'
 
 /**
- * The three early-access mails (RS-32, D-498), all plain Indonesian
- * from resources/lang/id/early_access.json:
+ * The early-access mails (RS-32, D-498), written from the message
+ * templates (RS-76 part a, D-585) with the Nasional version or the code
+ * default (an applicant has no school yet):
  *
- * - received: the application is on the waiting list;
- * - approved: the account is ready, with an "Atur kata sandi" link for
- *   a new account or a sign-in button for an existing one;
- * - declined: the decision, the optional reason, and that they may
- *   apply again later.
+ * - received (`email.early_access_received`): the application is on the
+ *   waiting list, with the quota note when the places are full;
+ * - approved: `email.early_access_approved_new` with an "Atur kata
+ *   sandi" link for a new account, `email.early_access_approved_existing`
+ *   with a sign-in button for an existing one; a school gets the next step;
+ * - declined (`email.early_access_declined`): the decision, the optional
+ *   reason, and that they may apply again later.
  */
 type Applicant = { email: string; name: string; kind: EarlyAccessKind; schoolName: string | null }
 
-const whose = (applicant: Applicant, t: MailTranslate) =>
+/** `{untuk_siapa}`: "untuk SD Negeri 1" for a school, "Anda" for a teacher. */
+export const whose = (applicant: Pick<Applicant, 'kind' | 'schoolName'>, t: MailTranslate) =>
   applicant.kind === 'school' && applicant.schoolName
     ? t('early_access.mail.for_school', { school: applicant.schoolName })
     : t('early_access.mail.for_teacher')
 
 export class EarlyAccessReceivedMail extends ActionMail {
-  constructor(data: Applicant & { quotaFull: boolean }, t: MailTranslate) {
-    const values = { name: data.name, whose: whose(data, t) }
-    super(data.email, {
-      subject: t('early_access.mail.received.subject'),
-      heading: t('early_access.mail.received.heading', values),
-      paragraphs: [
-        t('early_access.mail.received.body', values),
-        ...(data.quotaFull ? [t('early_access.mail.received.quota_full')] : []),
-        t('early_access.mail.received.free_month'),
-      ],
-      footnotes: [t('early_access.mail.received.ignore')],
-    })
+  constructor(data: Applicant & { quotaFull: boolean }, w: MailWriter) {
+    super(
+      data.email,
+      w.content('email.early_access_received', {
+        nama: data.name,
+        untuk_siapa: whose(data, w.t),
+        catatan_kuota: data.quotaFull ? w.t('early_access.mail.received.quota_full') : '',
+      })
+    )
   }
 }
 
@@ -40,49 +41,39 @@ export class EarlyAccessApprovedMail extends ActionMail {
   constructor(
     data: Applicant & {
       betaEndsAt: DateTime
-      /** A new account: the set-password link and its expiry; null for an existing account. */
       setup: { url: string; expiresAt: DateTime } | null
       signInUrl: string
     },
-    t: MailTranslate
+    w: MailWriter
   ) {
     const values = {
-      name: data.name,
-      whose: whose(data, t),
-      date: formatShortDate(data.betaEndsAt.toJSDate()),
-      expires_at: data.setup ? formatDateTime(data.setup.expiresAt.toJSDate()) : '',
+      nama: data.name,
+      untuk_siapa: whose(data, w.t),
+      tanggal: formatShortDate(data.betaEndsAt.toJSDate()),
+      langkah_sekolah: data.kind === 'school' ? w.t('early_access.mail.approved.school_next') : '',
     }
-    super(data.email, {
-      subject: t('early_access.mail.approved.subject'),
-      heading: t('early_access.mail.approved.heading', values),
-      paragraphs: [
-        t('early_access.mail.approved.body', values),
-        t('early_access.mail.approved.free_month', values),
-        data.setup
-          ? t('early_access.mail.approved.how_new')
-          : t('early_access.mail.approved.how_existing'),
-        ...(data.kind === 'school' ? [t('early_access.mail.approved.school_next')] : []),
-      ],
-      action: data.setup
-        ? { label: t('early_access.mail.approved.action_new'), url: data.setup.url }
-        : { label: t('early_access.mail.approved.action_existing'), url: data.signInUrl },
-      footnotes: data.setup ? [t('early_access.mail.approved.expires', values)] : [],
-    })
+    super(
+      data.email,
+      data.setup
+        ? w.content(
+            'email.early_access_approved_new',
+            { ...values, batas_waktu: formatDateTime(data.setup.expiresAt.toJSDate()) },
+            data.setup.url
+          )
+        : w.content('email.early_access_approved_existing', values, data.signInUrl)
+    )
   }
 }
 
 export class EarlyAccessDeclinedMail extends ActionMail {
-  constructor(data: Applicant & { reason: string | null }, t: MailTranslate) {
-    const values = { name: data.name, whose: whose(data, t), reason: data.reason ?? '' }
-    super(data.email, {
-      subject: t('early_access.mail.declined.subject'),
-      heading: t('early_access.mail.declined.heading', values),
-      paragraphs: [
-        t('early_access.mail.declined.body', values),
-        ...(data.reason ? [t('early_access.mail.declined.reason', values)] : []),
-        t('early_access.mail.declined.again'),
-      ],
-      footnotes: [t('early_access.mail.declined.thanks')],
-    })
+  constructor(data: Applicant & { reason: string | null }, w: MailWriter) {
+    super(
+      data.email,
+      w.content('email.early_access_declined', {
+        nama: data.name,
+        untuk_siapa: whose(data, w.t),
+        alasan: data.reason ?? '',
+      })
+    )
   }
 }

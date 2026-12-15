@@ -50,6 +50,8 @@ const SAMPLE_PARAMS: Record<string, string> = {
   draft: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
   application: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
   file: 'batas-jateng-2026-06-15-0123456789ab.pmtiles',
+  // A message template key (RS-76 part a, D-585).
+  key: 'email.password_reset',
 }
 
 function routesOf(domain: string) {

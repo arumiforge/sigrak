@@ -109,7 +109,8 @@
     "setting_history": "Riwayat versi",
     "setting_packages": "Paket pengaturan",
     "features": "Sakelar fitur",
-    "texts": "Teks dan istilah"
+    "texts": "Teks dan istilah",
+    "templates": "Templat"
   },
   "news_unread": "Kabar, {count} belum dibaca",
   "notifications": {

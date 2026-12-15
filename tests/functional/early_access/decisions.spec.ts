@@ -194,7 +194,13 @@ test.group('Early access | approve and decline', (group) => {
     assert.equal(list.inertiaProps.applications[0].whatsapp, '0812-****-0001')
     const detail = await inertiaPage(client, session, `/akses-awal/${application.publicId}`)
     assert.equal(detail.inertiaProps.application.whatsapp, '0812-0000-0001')
-    assert.equal(detail.inertiaProps.application.whatsappUrl, 'https://wa.me/6281200000001')
+    // The link opens with the WhatsApp template's text (D-585).
+    assert.equal(
+      detail.inertiaProps.application.whatsappUrl,
+      `https://wa.me/6281200000001?text=${encodeURIComponent(
+        'Halo, Pak Guru. Kami dari Tim SIGRAK ingin membahas lamaran akses awal Anda.'
+      )}`
+    )
   })
 
   test('an applicant who has an account by now keeps it and is told to sign in', async ({

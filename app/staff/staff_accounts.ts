@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { texts } from '#configuration/texts'
+import { messageTemplates } from '#configuration/templates/resolver'
 import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
@@ -227,7 +227,7 @@ async function mailPasswordLink(staff: StaffUser, link: { url: string; expiresAt
         url: link.url,
         expiresAt: link.expiresAt,
       },
-      await texts.translatorFor(null)
+      await messageTemplates.writerFor(null)
     )
   )
 }

@@ -1,5 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
-import { texts } from '#configuration/texts'
+import { messageTemplates } from '#configuration/templates/resolver'
 import limiter from '@adonisjs/limiter/services/main'
 import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -183,7 +183,7 @@ export async function apply(input: ApplicationInput): Promise<{ quotaFull: boole
           schoolName: application.schoolName,
           quotaFull,
         },
-        await texts.translatorFor(null)
+        await messageTemplates.writerFor(null)
       )
     )
   })
@@ -292,7 +292,7 @@ export async function approveApplication(staff: StaffUser, application: EarlyAcc
           : null,
         signInUrl: areaUrl('app', '/masuk'),
       },
-      await texts.translatorFor(null)
+      await messageTemplates.writerFor(null)
     )
   )
   return result
@@ -350,7 +350,7 @@ export async function declineApplication(
         schoolName: decided.schoolName,
         reason,
       },
-      await texts.translatorFor(null)
+      await messageTemplates.writerFor(null)
     )
   )
   return decided

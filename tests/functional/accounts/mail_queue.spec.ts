@@ -4,11 +4,11 @@ import emitter from '@adonisjs/core/services/emitter'
 import { DateTime } from 'luxon'
 import type { MailEvents } from '@adonisjs/mail/types'
 import InvitationMail from '#mails/invitation_mail'
-import { texts } from '#configuration/texts'
 import { SEND_MAIL_JOB, type SendMailJobData } from '#jobs/send_mail'
 import { queue } from '#services/queue/queues'
 import { startWorker, type WorkerHandle } from '#services/queue/worker'
 import { eventually } from '#tests/helpers'
+import { messageTemplates } from '#configuration/templates/resolver'
 
 /**
  * Mail goes through the `default` queue (D-110, D-431): the web process
@@ -37,7 +37,7 @@ test.group('Accounts | mail through the queue', (group) => {
         url: 'http://app.sigrak.test/undangan/abc',
         expiresAt: DateTime.fromISO('2026-12-05T10:00:00+07:00'),
       },
-      await texts.translatorFor(null)
+      await messageTemplates.writerFor(null)
     )
   }
 

@@ -17,6 +17,7 @@ import {
 } from '#early_access/errors'
 import { quotaUsage } from '#early_access/provisioning'
 import { formatPhone, maskPhone, whatsAppUrl } from '#accounts/phone'
+import { messageTemplates } from '#configuration/templates/resolver'
 
 const STATUSES: ApplicationStatus[] = ['pending', 'approved', 'declined']
 
@@ -111,7 +112,14 @@ export default class ApplicationsController {
         email: row.email,
         // In full only for staff who may decide here (they contact the applicant).
         whatsapp: canDecide ? formatPhone(row.whatsapp) : maskPhone(row.whatsapp),
-        whatsappUrl: canDecide ? whatsAppUrl(row.whatsapp) : null,
+        whatsappUrl: canDecide
+          ? whatsAppUrl(
+              row.whatsapp,
+              await messageTemplates.whatsAppText('whatsapp.early_access_reply', {
+                nama: row.applicantName,
+              })
+            )
+          : null,
         schoolName: row.schoolName,
         npsn: row.npsn,
         level: row.level,

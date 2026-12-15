@@ -3,6 +3,7 @@ import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { logStaffActivity } from '#accounts/activity_log'
+import { messageTemplates } from '#configuration/templates/resolver'
 import type StaffUser from '#models/staff_user'
 import type User from '#models/user'
 import { schoolScopeOf, withinScope } from '#staff/access'
@@ -302,11 +303,14 @@ export async function replyToHelpRequest(
   })
   if (result.recipient) {
     await mail.sendLater(
-      new HelpReplyMail({
-        email: result.recipient.email,
-        name: result.recipient.name,
-        publicId: result.request.publicId,
-      })
+      new HelpReplyMail(
+        {
+          email: result.recipient.email,
+          name: result.recipient.name,
+          publicId: result.request.publicId,
+        },
+        await messageTemplates.writerFor(result.request.schoolId ?? null)
+      )
     )
   }
   return result.request

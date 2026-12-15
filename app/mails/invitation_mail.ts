@@ -1,6 +1,6 @@
 import type { DateTime } from 'luxon'
 import { formatDateTime } from '#services/i18n/format'
-import { ActionMail, type MailTranslate } from '#mails/action_mail'
+import { ActionMail, type MailWriter } from '#mails/action_mail'
 import type { MembershipRole } from '#models/school_membership'
 
 export type InvitationMailData = {
@@ -14,28 +14,23 @@ export type InvitationMailData = {
 }
 
 /**
- * "Undangan bergabung": the link into a school (D-182).
+ * "Undangan bergabung": the link into a school (D-182), from the
+ * template `email.school_invitation` in force for the school (D-585).
  */
 export default class InvitationMail extends ActionMail {
-  constructor(data: InvitationMailData, t: MailTranslate) {
-    const values = {
-      school: data.schoolName,
-      role: t(`accounts.roles.${data.role}`).toLowerCase(),
-      inviter: data.inviterName ?? t('accounts.mail.invitation.staff_inviter'),
-      expires_at: formatDateTime(data.expiresAt.toJSDate()),
-    }
-    super(data.email, {
-      subject: t('accounts.mail.invitation.subject', values),
-      heading: t('accounts.mail.invitation.heading', values),
-      paragraphs: [
-        t('accounts.mail.invitation.body', values),
-        t('accounts.mail.invitation.how', values),
-      ],
-      action: { label: t('accounts.mail.invitation.action'), url: data.url },
-      footnotes: [
-        t('accounts.mail.invitation.expires', values),
-        t('accounts.mail.invitation.ignore'),
-      ],
-    })
+  constructor(data: InvitationMailData, w: MailWriter) {
+    super(
+      data.email,
+      w.content(
+        'email.school_invitation',
+        {
+          nama_sekolah: data.schoolName,
+          peran: w.t(`accounts.roles.${data.role}`).toLowerCase(),
+          pengundang: data.inviterName ?? w.t('accounts.mail.invitation.staff_inviter'),
+          batas_waktu: formatDateTime(data.expiresAt.toJSDate()),
+        },
+        data.url
+      )
+    )
   }
 }

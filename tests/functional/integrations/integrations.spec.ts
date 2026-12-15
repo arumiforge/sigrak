@@ -6,7 +6,6 @@ import { MailResponse } from '@adonisjs/mail'
 import type { MailTransportContract, NodeMailerMessage } from '@adonisjs/mail/types'
 import StaffActivityLog from '#models/staff_activity_log'
 import InvitationMail from '#mails/invitation_mail'
-import { texts } from '#configuration/texts'
 import { DateTime } from 'luxon'
 import mail from '@adonisjs/mail/services/main'
 import { SEND_MAIL_JOB, sendMail, type SendMailJobData } from '#jobs/send_mail'
@@ -21,6 +20,7 @@ import { fakeMail, inertiaPage, signIn, type Session } from '#tests/accounts'
 import type { ApiClient } from '@japa/api-client'
 import { queue } from '#services/queue/queues'
 import { globalSecretValue, postAndConfirm, staffChangesApplyDirectly } from '#tests/settings'
+import { messageTemplates } from '#configuration/templates/resolver'
 
 /**
  * Pengaturan → Integrasi (R2-03, D-431, F-005; RS-73 part c): secrets
@@ -230,7 +230,7 @@ test.group('Integrations | settings', (group) => {
           url: 'http://app.sigrak.test/undangan/abc',
           expiresAt: DateTime.now().plus({ days: 7 }),
         },
-        await texts.translatorFor(null)
+        await messageTemplates.writerFor(null)
       )
     )
     const [job] = await queue('default').getJobs(['waiting'])
