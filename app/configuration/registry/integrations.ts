@@ -13,7 +13,10 @@ import type { SettingEntry, SettingType, SettingValue } from '../types.js'
  * while STORAGE_PUBLIC_DRIVER is empty); only a single value that env
  * set on its own before names its `env` var (the Gemini base URL).
  * Changed with `integrations.manage`, the power the integration routes
- * check.
+ * check. Mail, the public bucket and the Turnstile site key (bound to
+ * a domain) belong to the server (`serverSpecific`): they never travel
+ * in a settings package (D-575, D-668). The Turnstile switch and the
+ * chatbot's base URL and model travel; secrets never do.
  */
 
 const text: SettingType = { kind: 'text' }
@@ -24,7 +27,7 @@ function integration(
   type: SettingType,
   value: SettingValue,
   envName?: string,
-  extra: Pick<SettingEntry, 'ownerOnly' | 'allowed'> = { ownerOnly: false }
+  extra: Pick<SettingEntry, 'ownerOnly' | 'allowed' | 'serverSpecific'> = { ownerOnly: false }
 ): SettingEntry {
   return {
     ...(envName ? { env: envName } : {}),
@@ -84,15 +87,24 @@ export function isGeminiBaseUrl(value: SettingValue): boolean {
   return host === GEMINI_DOMAIN || host.endsWith(`.${GEMINI_DOMAIN}`)
 }
 
+/** Mail, the public bucket and the Turnstile site key: kept on this server, never in a package (D-575, D-668). */
+const serverOnly = { ownerOnly: false, serverSpecific: true } as const
+
 export const integrationEntries: SettingEntry[] = [
   // SMTP for transactional mail, used while MAIL_MAILER is empty in env.
-  integration('mail.smtp.host', text, ''),
-  integration('mail.smtp.port', { kind: 'positive_count' }, 587),
-  integration('mail.smtp.security', { kind: 'enum', values: ['starttls', 'tls'] }, 'starttls'),
-  integration('mail.smtp.username', text, ''),
-  integration('mail.smtp.password', secret, ''),
-  integration('mail.from_address', text, ''),
-  integration('mail.from_name', text, 'SIGRAK'),
+  integration('mail.smtp.host', text, '', undefined, serverOnly),
+  integration('mail.smtp.port', { kind: 'positive_count' }, 587, undefined, serverOnly),
+  integration(
+    'mail.smtp.security',
+    { kind: 'enum', values: ['starttls', 'tls'] },
+    'starttls',
+    undefined,
+    serverOnly
+  ),
+  integration('mail.smtp.username', text, '', undefined, serverOnly),
+  integration('mail.smtp.password', secret, '', undefined, serverOnly),
+  integration('mail.from_address', text, '', undefined, serverOnly),
+  integration('mail.from_name', text, 'SIGRAK', undefined, serverOnly),
 
   // The chatbot's provider (D-393).
   integration('chatbot.base_url', text, ''),
@@ -100,15 +112,15 @@ export const integrationEntries: SettingEntry[] = [
   integration('chatbot.keys', { kind: 'list', of: CHATBOT_KEY_TYPE }, []),
 
   // The public bucket for files without personal data (R2, D-400, D-484).
-  integration('storage.public.s3.endpoint', text, ''),
-  integration('storage.public.s3.region', text, 'auto'),
-  integration('storage.public.s3.bucket', text, ''),
-  integration('storage.public.s3.access_key_id', secret, ''),
-  integration('storage.public.s3.secret_access_key', secret, ''),
+  integration('storage.public.s3.endpoint', text, '', undefined, serverOnly),
+  integration('storage.public.s3.region', text, 'auto', undefined, serverOnly),
+  integration('storage.public.s3.bucket', text, '', undefined, serverOnly),
+  integration('storage.public.s3.access_key_id', secret, '', undefined, serverOnly),
+  integration('storage.public.s3.secret_access_key', secret, '', undefined, serverOnly),
   // R2, B2, IDCloudHost and MinIO all answer path-style requests (D-484).
-  integration('storage.public.s3.path_style', { kind: 'boolean' }, true),
+  integration('storage.public.s3.path_style', { kind: 'boolean' }, true, undefined, serverOnly),
   // Keys straight under the bucket root, as before.
-  integration('storage.public.s3.prefix', text, ''),
+  integration('storage.public.s3.prefix', text, '', undefined, serverOnly),
 
   // Gemini's REST endpoint for teachers' generations (D-116, D-023); env wins.
   // Teachers' keys go there: Pemilik only, and only a googleapis.com URL.
@@ -125,6 +137,6 @@ export const integrationEntries: SettingEntry[] = [
 
   // Cloudflare Turnstile on public forms and sign-in (D-502).
   integration('turnstile.enabled', { kind: 'boolean' }, false),
-  integration('turnstile.site_key', text, ''),
+  integration('turnstile.site_key', text, '', undefined, serverOnly),
   integration('turnstile.secret_key', secret, ''),
 ]

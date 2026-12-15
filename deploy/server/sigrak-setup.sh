@@ -741,7 +741,8 @@ fi
 cat <<NEXT
 
 Next (docs/server/server-setup-flow.md):
- 1. Fill the human part of ${ROOT}/${SIGRAK_ENV}/stack.env: storage keys, SMTP, chatbot AI keys.
+ 1. Fill the human part of ${ROOT}/${SIGRAK_ENV}/stack.env: storage keys, chatbot AI keys. Mail is set in the
+    console (Integrasi > Email); leave MAIL_* and SMTP_* empty.
 NEXT
 if [[ "$SIGRAK_ENV" == production ]]; then
     cat <<NEXT
