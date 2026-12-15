@@ -139,12 +139,12 @@ export interface RolePowerPackageItem {
 }
 
 /**
- * A staff scope in a file (D-580). Scopes never travel: no export
- * writes one, and an import skips it as `unknown_key` (its other fields
- * are not read).
+ * A staff scope (D-580) or a text override (D-581) in a file. Neither
+ * travels: no export writes one, and an import skips it as `unknown_key`
+ * (its other fields are not read).
  */
 export interface StaffScopePackageItem {
-  subject: 'staff_scope'
+  subject: 'staff_scope' | 'text'
   key: string
 }
 
@@ -160,7 +160,8 @@ export function isRolePowerPackageItem(item: AnyPackageItem): item is RolePowerP
 }
 
 function isStaffScopePackageItem(item: AnyPackageItem): item is StaffScopePackageItem {
-  return (item as { subject?: unknown }).subject === 'staff_scope'
+  const subject = (item as { subject?: unknown }).subject
+  return subject === 'staff_scope' || subject === 'text'
 }
 
 /** A setting item (no `subject`). */
@@ -432,8 +433,8 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
       seen.add(id)
       continue
     }
-    if (isRecord(item) && item.subject === 'staff_scope') {
-      // Never imported (D-580); only its key is read, for the skipped list.
+    if (isRecord(item) && (item.subject === 'staff_scope' || item.subject === 'text')) {
+      // Never imported (D-580, D-581); only its key is read, for the skipped list.
       if (typeof item.key !== 'string' || item.key.length === 0 || item.key.length > 120) {
         throw new PackageRefusedException('bad_file')
       }
@@ -1201,7 +1202,7 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
   const scopes = await staffReadTransaction((client) => scopesOf(client, file.items))
   for (const item of file.items) {
     if (isStaffScopePackageItem(item)) {
-      // Staff scopes never travel (D-580).
+      // Staff scopes and texts never travel (D-580, D-581).
       skip(item, 'unknown_key')
       continue
     }

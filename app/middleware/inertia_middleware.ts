@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
 import { areaForHost } from '#config/hosts'
-import { messagesFor, SHARED_NAMESPACES } from '#middleware/translations_middleware'
+import { messagesWithTexts, SHARED_NAMESPACES } from '#middleware/translations_middleware'
 import User from '#models/user'
 import StaffUser from '#models/staff_user'
 import ExamParticipant from '#models/exam_participant'
@@ -68,6 +68,15 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      * page prop. An Inertia visit draws no template, so it skips the read.
      */
     if (!request?.header('x-inertia')) ctx.view.share({ themeStyle: await themeStyle() })
+    /**
+     * The page texts with the overrides merged in (D-581): the active
+     * school's terms on app., the Global overrides elsewhere.
+     */
+    const messages = await messagesWithTexts(
+      locale,
+      [...SHARED_NAMESPACES, ...(ctx.translationNamespaces ?? [])],
+      areaForHost(request?.hostname()) === 'app' ? (ctx.membership?.schoolId ?? null) : null
+    )
 
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
@@ -121,7 +130,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       navigation: () => navigationSettingsFor(areaForHost(request?.hostname()) ?? null),
       /** Menu switches by full key (`features.help_requests`, `features.map_trial`), D-577. */
       features: () => menuFeatures(ctx, areaForHost(request?.hostname())),
-      messages: messagesFor(locale, [...SHARED_NAMESPACES, ...(ctx.translationNamespaces ?? [])]),
+      messages,
     }
   }
 

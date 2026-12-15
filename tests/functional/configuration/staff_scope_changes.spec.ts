@@ -408,11 +408,12 @@ test.group('Configuration | staff scopes, change flow', (group) => {
       { regionIds: [regency.id], schoolIds: [school.id, school.id + 1000] },
     ]
     for (const scope of asked) {
+      // Thunks, so each call starts only when it is awaited (one transaction at a time).
       for (const work of [
-        summarize(staffOf(owner), [scopeChange(member, 'sales', scope)]),
-        propose(staffOf(admin), [scopeChange(member, 'sales', scope)]),
+        () => summarize(staffOf(owner), [scopeChange(member, 'sales', scope)]),
+        () => propose(staffOf(admin), [scopeChange(member, 'sales', scope)]),
       ]) {
-        assert.equal(await refusal(work), 'scope_value', JSON.stringify(scope))
+        assert.equal(await refusal(work()), 'scope_value', JSON.stringify(scope))
       }
     }
     assert.deepEqual((await assignment(member, 'sales'))!.region_ids.map(Number), [regency.id])

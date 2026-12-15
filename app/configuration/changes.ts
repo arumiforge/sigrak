@@ -51,6 +51,22 @@ import {
   type StaffScopeValue,
   type StaffScopeView,
 } from './staff_scopes.js'
+import {
+  defaultTextOf,
+  deleteTextOverride,
+  isTextInput,
+  normaliseText,
+  textColumnsOf,
+  textCopyProblems,
+  textInForce,
+  texts,
+  textStructuralRefusal,
+  textVersionOf,
+  writeTextOverride,
+  type TextChangeInput,
+  type TextStatus,
+  type TextTarget,
+} from './texts.js'
 import { registry } from './registry.js'
 import { featureRegistry } from './features/registry.js'
 import { featureEnvOf, features } from './features/service.js'
@@ -79,6 +95,7 @@ import {
 } from './features/targets.js'
 import { resolveSetting, type Source, type ValueRow } from './resolve.js'
 import { secretValues } from './secrets.js'
+import type { CopyProblem } from '#services/i18n/copy_checks'
 import { settings } from './settings.js'
 import {
   contrastProblems,
@@ -157,11 +174,21 @@ import {
  * account with a high role without `staff.manage_high`, or a role no
  * longer held, checked on propose, apply and schedule. Anyone but
  * Pemilik always waits for Pemilik. Never applied by `applyDirect`.
+ *
+ * Texts (RS-75 part a, D-581): a `TextChangeInput` item (`subject:
+ * 'text'`, key the lang key, Global or school, value the new text, clear
+ * the reset) overrides a lang-file text (`texts.ts`). The copy rules
+ * (`copy_checks.ts`) run on propose, approve and apply. Global needs
+ * `texts.manage` reaching every school; a school target takes only term
+ * keys: Tim SIGRAK within their scope, the school's operator (waits for
+ * the principal) and principal (applies at once). Staff other than
+ * Pemilik always wait for Pemilik. Never applied by `applyDirect`.
  */
 
 export type { FeatureChangeInput, FeatureTarget } from './features/targets.js'
 export type { RolePowerChangeInput } from './role_powers.js'
 export type { StaffScopeChangeInput } from './staff_scopes.js'
+export type { TextChangeInput } from './texts.js'
 
 export type Target =
   | { level: 'global' }
@@ -186,16 +213,21 @@ export interface ChangeInput {
   baseVersion?: number
 }
 
-/** A setting, a feature switch, a role power or a staff scope item. */
+/** A setting, a feature switch, a role power, a staff scope or a text item. */
 export type AnyChangeInput =
-  ChangeInput | FeatureChangeInput | RolePowerChangeInput | StaffScopeChangeInput
+  ChangeInput | FeatureChangeInput | RolePowerChangeInput | StaffScopeChangeInput | TextChangeInput
 
 /** The subjects of change items (`setting_change_items.subject_kind`). */
-export type Subject = 'setting' | 'feature' | 'role_power' | 'staff_scope'
+export type Subject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text'
 
-/** A setting input: neither a switch, a role power nor a staff scope. */
+/** A setting input: neither a switch, a role power, a staff scope nor a text. */
 function isSettingInput(input: AnyChangeInput): input is ChangeInput {
-  return !isFeatureInput(input) && !isRolePowerInput(input) && !isStaffScopeInput(input)
+  return (
+    !isFeatureInput(input) &&
+    !isRolePowerInput(input) &&
+    !isStaffScopeInput(input) &&
+    !isTextInput(input)
+  )
 }
 
 export type Proposer =
@@ -244,6 +276,12 @@ export const REFUSALS = [
   'role_gone',
   /** A scope names a level, field, region or school it cannot name (D-580). */
   'scope_value',
+  /** A text key the lang files do not have (D-581). */
+  'unknown_text',
+  /** A school-level text whose key is not a term (D-581). */
+  'not_term',
+  /** A text that fails a copy rule; `problems` says which (D-581). */
+  'copy_check',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -255,7 +293,9 @@ export class ChangeRefusedException extends Exception {
   constructor(
     readonly reason: Refusal,
     readonly key?: string,
-    readonly minutes?: number
+    readonly minutes?: number,
+    /** `copy_check`: the rules the text fails, each with its message key. */
+    readonly problems?: CopyProblem[]
   ) {
     super(`Setting change refused: ${reason}${key ? ` (${key})` : ''}`)
   }
@@ -700,6 +740,64 @@ async function checkStaffScopeGuards(
 }
 
 /**
+ * A text item's key, target, value and copy rules (D-581): a known lang
+ * key, Global or a school with a term key, and a text that passes every
+ * copy rule with the default's `{placeholders}`. Checked on propose, on
+ * the principal's approval and (as a fault) on apply.
+ */
+function checkTextStructure(input: {
+  key: string
+  target: unknown
+  value?: unknown
+  clear?: boolean
+}) {
+  const refusal = textStructuralRefusal(input)
+  if (refusal) throw new ChangeRefusedException(refusal, input.key)
+  if (input.clear) return
+  const problems = textCopyProblems(input.key, input.value as string)
+  if (problems.length > 0) {
+    throw new ChangeRefusedException('copy_check', input.key, undefined, problems)
+  }
+}
+
+/**
+ * The proposer's right on a text (D-581). Staff: Pemilik always; anyone
+ * else needs `texts.manage`, reaching every school for Global and the
+ * school for a school's term. School: only its own school's terms, by
+ * its operator or principal (the route sends the operator's change to
+ * the principal). Whether a school key is a term is the structure's.
+ */
+async function checkTextRight(proposer: Proposer, key: string, target: TextTarget) {
+  if (proposer.kind === 'staff') {
+    const staff = proposer.staff
+    if (isOwner(staff)) return
+    const power: StaffAbility = 'texts.manage'
+    if (!staffCan(staff, power)) throw new ChangeRefusedException('no_power', key)
+    if (target.level === 'global') {
+      if (!schoolScopeOf(staff, power).all) throw new ChangeRefusedException('out_of_scope', key)
+      return
+    }
+    if (!(await withinScope(staff, power, target.schoolId))) {
+      throw new ChangeRefusedException('out_of_scope', key)
+    }
+    return
+  }
+  if (target.level !== 'school' || target.schoolId !== proposer.schoolId) {
+    throw new ChangeRefusedException('out_of_scope', key)
+  }
+  if (proposer.role !== 'principal' && proposer.role !== 'operator') {
+    throw new ChangeRefusedException('no_power', key)
+  }
+}
+
+/** The target of a stored text item. */
+function textTargetOf(item: ScopeColumns): TextTarget {
+  return item.school_id === null
+    ? { level: 'global' }
+    : { level: 'school', schoolId: Number(item.school_id) }
+}
+
+/**
  * The settings routed like a switch (D-576): changes wait for Pemilik
  * whatever `approvals.staff_changes_need_owner` says, and only staff
  * whose power reaches every school may propose them.
@@ -713,12 +811,17 @@ const SWITCH_LIKE_SETTINGS: ReadonlySet<string> = new Set([
   'staff.scope_fields',
 ])
 
-/** A switch, role power or staff scope item, or a setting routed like a switch (`features.plan_mapping`). */
+/**
+ * A switch, role power, staff scope or text item, or a setting routed
+ * like a switch (`features.plan_mapping`): staff other than Pemilik
+ * always wait for Pemilik (D-576, D-578, D-580, D-581).
+ */
 function routedLikeSwitch(input: AnyChangeInput) {
   return (
     isFeatureInput(input) ||
     isRolePowerInput(input) ||
     isStaffScopeInput(input) ||
+    isTextInput(input) ||
     SWITCH_LIKE_SETTINGS.has(input.key)
   )
 }
@@ -739,7 +842,9 @@ async function routeOf(
   proposer: Proposer,
   entries: SettingEntry[],
   client?: QueryClientContract,
-  needsOwner = false
+  needsOwner = false,
+  /** A school's text (term) item: the operator's change waits for the principal (D-581). */
+  needsPrincipal = false
 ): Promise<Route> {
   if (proposer.kind === 'staff') {
     if (isOwner(proposer.staff)) return 'owner_confirm'
@@ -748,7 +853,7 @@ async function routeOf(
     return (await ownerApprovalNeeded(client)) ? 'pending_owner' : 'apply'
   }
   if (proposer.role === 'principal') return 'apply'
-  return entries.some((entry) => entry.schoolApproval === 'principal')
+  return needsPrincipal || entries.some((entry) => entry.schoolApproval === 'principal')
     ? 'pending_principal'
     : 'apply'
 }
@@ -771,6 +876,8 @@ export interface SummaryItem {
   rolePower?: { role: StaffRole; ability: StaffAbility }
   /** A staff scope item's person, role and scopes with names (`key` is `<staffId>:<role>`). */
   staffScope?: StaffScopeView
+  /** A text item's lang-file text and its own override's status now (`key` is the lang key). */
+  text?: TextView
   /** The entry holds a secret: `current` and `next` are markers (`SecretMarker`). */
   secret: boolean
   /** The value in force at the target now. */
@@ -789,6 +896,12 @@ export interface SummaryItem {
   unchanged: boolean
   /** The target's version now (kept in the draft as `baseVersion`). */
   version: number
+}
+
+/** A text item's lang-file text and its own override's status (null without one). */
+export interface TextView {
+  defaultText: string | null
+  status: TextStatus | null
 }
 
 export interface Summary {
@@ -989,9 +1102,58 @@ async function staffScopeSummaryItems(
   }))
 }
 
+/**
+ * A text item's summary: the text in force at the target now (the own
+ * active override, else Global's for a school, else the file) and after
+ * (the text above for a reset). Saving again an override that is not
+ * active (a changed default) is a change even with the same text.
+ */
+async function textSummaryItem(
+  client: QueryClientContract,
+  proposer: Proposer,
+  input: TextChangeInput
+): Promise<SummaryItem> {
+  const schoolId = input.target.level === 'school' ? input.target.schoolId : null
+  if (schoolId !== null && proposer.kind === 'staff') {
+    const school = await client.from('schools').where('id', schoolId).select('id').first()
+    if (!school) throw new ChangeRefusedException('invalid_value', input.key)
+  }
+  const { version } = await textVersionOf(client, input.key, schoolId)
+  const now = await textInForce(client, input.key, input.target)
+  const unchanged = input.clear
+    ? !now.own
+    : now.own
+      ? now.own.status === 'active' && now.own.value === input.value
+      : input.value === now.text
+  return {
+    key: input.key,
+    target: input.target,
+    subject: 'text',
+    featureTarget: null,
+    text: { defaultText: defaultTextOf(input.key), status: now.own?.status ?? null },
+    secret: false,
+    current: now.text,
+    source:
+      now.source === 'default'
+        ? { kind: 'default' }
+        : { kind: 'value', level: now.source, scopeId: now.source === 'school' ? schoolId : null },
+    next: input.clear ? now.above : (input.value ?? null),
+    clears: Boolean(input.clear),
+    locked: false,
+    envWins: false,
+    schools: await schoolsReached(client, input.target),
+    unchanged,
+    version,
+  }
+}
+
 /** An empty secret is a clear: absence means the default (nothing). */
 function normalise(inputs: AnyChangeInput[]): AnyChangeInput[] {
   return inputs.map((input) => {
+    // A text keeps no outer spaces and one kind of line end.
+    if (isTextInput(input)) {
+      return input.clear ? input : { ...input, value: normaliseText(input.value) as string }
+    }
     if (!isSettingInput(input)) return input
     if (input.clear || !registry.has(input.key)) return input
     if (!hasSecret(registry.get(input.key).type) || !isEmptySecret(input.value)) return input
@@ -1027,7 +1189,11 @@ export async function summarize(
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const entries: (SettingEntry | null)[] = []
   for (const input of inputs) {
-    if (isStaffScopeInput(input)) {
+    if (isTextInput(input)) {
+      checkTextStructure(input)
+      await checkTextRight(proposer, input.key, input.target)
+      entries.push(null)
+    } else if (isStaffScopeInput(input)) {
       checkStaffScopeStructure(input)
       checkStaffScopeRight(proposer, input.key)
       entries.push(null)
@@ -1059,6 +1225,10 @@ export async function summarize(
     )
     for (const [index, input] of inputs.entries()) {
       const entry = entries[index]
+      if (isTextInput(input)) {
+        list.push(await textSummaryItem(client, proposer, input))
+        continue
+      }
       if (isStaffScopeInput(input)) {
         list.push(scopeItems.shift()!)
         continue
@@ -1083,7 +1253,8 @@ export async function summarize(
       proposer,
       settingEntries(entries),
       undefined,
-      options.viaPackage || inputs.some(routedLikeSwitch)
+      options.viaPackage || inputs.some(routedLikeSwitch),
+      inputs.some(isTextInput)
     ),
   }
 }
@@ -1131,8 +1302,9 @@ export async function packageItemRefusals(
   const out: (Refusal | null)[] = []
   const passed: number[] = []
   for (const [index, input] of inputs.entries()) {
-    // Staff scopes never travel in a package (D-580): refused as unknown.
-    if (isStaffScopeInput(input)) {
+    // Staff scopes never travel in a package (D-580), nor texts for now (RS-75 part b):
+    // refused as unknown.
+    if (isStaffScopeInput(input) || isTextInput(input)) {
       out.push('unknown_setting')
       continue
     }
@@ -1405,6 +1577,20 @@ export async function propose(
     }
 
     for (const input of inputs) {
+      if (isTextInput(input)) {
+        if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
+          await supersede(
+            client,
+            proposer.staff,
+            input.key,
+            textColumnsOf(input.target),
+            request.id,
+            'text'
+          )
+        }
+        await insertOpenItem(input.key, () => insertTextItem(client, request.id, input))
+        continue
+      }
       if (isStaffScopeInput(input)) {
         if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', input.key)
         if (summary.route === 'owner_confirm') {
@@ -1492,6 +1678,7 @@ export async function propose(
 function clearCaches() {
   settings.clearCache()
   features.clearCache()
+  texts.clearCache()
 }
 
 /** Runs an item insert; a second open item on the same target is `already_open`. */
@@ -1504,6 +1691,33 @@ async function insertOpenItem(key: string, insert: () => Promise<void>) {
     }
     throw error
   }
+}
+
+/** One open text item with its base version and the text in force, read under the row lock. */
+async function insertTextItem(
+  client: QueryClientContract,
+  requestId: number,
+  input: TextChangeInput
+) {
+  const schoolId = input.target.level === 'school' ? input.target.schoolId : null
+  const { version } = await textVersionOf(client, input.key, schoolId, true)
+  if (input.baseVersion !== undefined && input.baseVersion !== version) {
+    throw new ChangeRefusedException('changed_meanwhile', input.key)
+  }
+  const now = await textInForce(client, input.key, input.target)
+  await client.table('setting_change_items').insert({
+    change_request_id: requestId,
+    subject_kind: 'text',
+    subject_key: input.key,
+    ...textColumnsOf(input.target),
+    base_version: version,
+    old_value: now.text === null ? null : JSON.stringify(now.text),
+    new_value: input.clear ? null : JSON.stringify(input.value),
+    new_value_encrypted: null,
+    clears: Boolean(input.clear),
+    locked: false,
+    is_open: true,
+  })
 }
 
 /** One open role power item with its base version, read under the cell's row lock. */
@@ -1644,6 +1858,7 @@ function changesOf(
     feature?: FeatureTarget
     rolePower?: unknown
     staffScope?: unknown
+    text?: unknown
     current: unknown
     next: unknown
     clears: boolean
@@ -1651,6 +1866,7 @@ function changesOf(
 ) {
   return Object.fromEntries(
     items.map((item) => {
+      if (item.text) return [`text:${labelOf(item.key, item.target)}`, [item.current, item.next]]
       if (item.rolePower) return [`${item.key} @ role_power`, [item.current, item.next]]
       if (item.staffScope) return [`${item.key} @ staff_scope`, [item.current, item.next]]
       if (item.feature) return [featureLabelOf(item.key, item.feature), [item.current, item.next]]
@@ -1789,6 +2005,7 @@ async function applyRequest(
     feature?: FeatureTarget
     rolePower?: { role: StaffRole; ability: StaffAbility }
     staffScope?: { staffId: number; role: StaffRole }
+    text?: true
     current: unknown
     next: unknown
     clears: boolean
@@ -1803,6 +2020,7 @@ async function applyRequest(
     feature?: { key: string; target: FeatureTarget }
     rolePower?: { role: StaffRole; ability: StaffAbility }
     staffScope?: { staffId: number; role: StaffRole; from: StaffScopeValue; to: StaffScopeValue }
+    text?: { key: string; schoolId: number | null }
   }[] = []
   const proposerRoles = request.proposed_by_staff_id
     ? await rolesOfStaff(client, request.proposed_by_staff_id)
@@ -1819,6 +2037,50 @@ async function applyRequest(
     return proposerStaff
   }
   for (const item of items) {
+    if (item.subject_kind === 'text') {
+      const target = textTargetOf(item)
+      const value = item.clears ? null : item.new_value
+      // A key gone, no longer a term, or a text a copy rule now refuses: also after it waited.
+      const structural =
+        item.level === 'global' || item.level === 'school'
+          ? textStructuralRefusal({
+              key: item.subject_key,
+              target,
+              value: value ?? undefined,
+              clear: item.clears,
+            })
+          : 'level_not_allowed'
+      const copy =
+        structural === null && !item.clears
+          ? textCopyProblems(item.subject_key, value as string).length > 0
+          : false
+      if (structural || copy) {
+        const note =
+          structural === 'unknown_text' || structural === 'not_term'
+            ? failedNote('text_gone')
+            : copy
+              ? failedNote('copy_check')
+              : null
+        await closeRequest(client, requestId, 'failed', note)
+        return 'failed'
+      }
+      const schoolId = target.level === 'school' ? target.schoolId : null
+      const { version } = await textVersionOf(client, item.subject_key, schoolId, true)
+      if (version !== item.base_version) {
+        await closeRequest(client, requestId, 'stale', null)
+        return 'stale'
+      }
+      versions.push({
+        columns: item,
+        key: item.subject_key,
+        version: version + 1,
+        item,
+        secret: false,
+        value,
+        text: { key: item.subject_key, schoolId },
+      })
+      continue
+    }
     if (item.subject_kind === 'staff_scope') {
       const parsed = parseStaffScopeKey(item.subject_key)
       if (!parsed || item.clears || storedScopeRefusal(item.subject_key, item.new_value) !== null) {
@@ -1999,12 +2261,25 @@ async function applyRequest(
     feature,
     rolePower,
     staffScope,
+    text,
   } of versions) {
     const actor = {
       updated_by_staff_id: request.proposed_by_staff_id,
       updated_by_user_id: request.proposed_by_user_id,
     }
-    if (staffScope) {
+    if (text) {
+      if (item.clears) {
+        await deleteTextOverride(client, text.key, text.schoolId)
+      } else {
+        await writeTextOverride(client, text.key, text.schoolId, {
+          value: value as string,
+          version,
+          staffId: request.proposed_by_staff_id,
+          userId: request.proposed_by_user_id,
+          requestId,
+        })
+      }
+    } else if (staffScope) {
       await writeStaffScope(client, staffScope.staffId, staffScope.role, {
         scope: staffScope.to,
         from: staffScope.from,
@@ -2061,13 +2336,15 @@ async function applyRequest(
       )
     }
     await client.table('config_versions').insert({
-      subject_kind: staffScope
-        ? 'staff_scope'
-        : rolePower
-          ? 'role_power'
-          : feature
-            ? 'feature'
-            : 'setting',
+      subject_kind: text
+        ? 'text'
+        : staffScope
+          ? 'staff_scope'
+          : rolePower
+            ? 'role_power'
+            : feature
+              ? 'feature'
+              : 'setting',
       subject_key: key,
       level: columns.level,
       region_id: columns.region_id,
@@ -2092,6 +2369,7 @@ async function applyRequest(
       ...(feature ? { feature: feature.target } : {}),
       ...(rolePower ? { rolePower } : {}),
       ...(staffScope ? { staffScope: { staffId: staffScope.staffId, role: staffScope.role } } : {}),
+      ...(text ? { text: true as const } : {}),
       current: item.old_value,
       // A secret's marker also when cleared (a key list names the keys removed).
       next: staffScope ? staffScope.to : item.clears && !secret ? null : item.new_value,
@@ -2177,7 +2455,7 @@ type ScheduledRefusal =
   | StaffScopeGuard
 
 /** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
-function failedNote(key: ScheduledRefusal | 'error') {
+function failedNote(key: ScheduledRefusal | 'error' | 'copy_check' | 'text_gone') {
   return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
 }
 
@@ -2223,8 +2501,13 @@ async function recheckScheduled(
     const parsed = item.subject_kind === 'staff_scope' ? parseStaffScopeKey(item.subject_key) : null
     return parsed ? [{ key: item.subject_key, ...parsed }] : []
   })
+  const textItems = items
+    .filter((item) => item.subject_kind === 'text')
+    .map((item) => ({ key: item.subject_key, target: textTargetOf(item) }))
   const rightOf = async (proposer: Proposer) => {
     try {
+      // A key gone or no longer a term is applyRequest's (it fails the request).
+      for (const { key, target } of textItems) await checkTextRight(proposer, key, target)
       // The guards of D-580 are applyRequest's (on every apply); the right is checked here.
       for (const { key } of scopes) checkStaffScopeRight(proposer, key)
       for (const item of known) {
@@ -2421,8 +2704,10 @@ async function applyDirect(
 ) {
   const inputs = normalise(given)
   for (const input of inputs) {
-    // A scope always goes through a usulan with its guards (D-580).
-    if (isStaffScopeInput(input)) throw new ChangeRefusedException('not_allowed', input.key)
+    // A scope always goes through a usulan with its guards (D-580); a text with its checks (D-581).
+    if (isStaffScopeInput(input) || isTextInput(input)) {
+      throw new ChangeRefusedException('not_allowed', input.key)
+    }
     if (isRolePowerInput(input)) {
       checkRolePowerStructure(input)
       continue
@@ -2660,6 +2945,17 @@ export async function decideAsPrincipal(
         .where('change_request_id', requestId)
         .select(ITEM_COLUMNS)) as ItemRow[]
       for (const item of items) {
+        if (item.subject_kind === 'text') {
+          const target = textTargetOf(item)
+          checkTextStructure({
+            key: item.subject_key,
+            target,
+            value: item.clears ? undefined : item.new_value,
+            clear: item.clears,
+          })
+          await checkTextRight({ kind: 'school', ...principal }, item.subject_key, target)
+          continue
+        }
         await checkItem(
           { kind: 'school', ...principal },
           {
@@ -2679,6 +2975,7 @@ export async function decideAsPrincipal(
     { schoolId: principal.schoolId, userId: principal.userId }
   )
   settings.clearCache()
+  texts.clearCache()
   return result
 }
 
@@ -2968,6 +3265,28 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
     for (const item of own) {
+      if (item.subject_kind === 'text') {
+        const target = textTargetOf(item)
+        const now = item.is_open
+          ? await textVersionOf(
+              client,
+              item.subject_key,
+              target.level === 'school' ? target.schoolId : null
+            )
+          : null
+        list.push({
+          key: item.subject_key,
+          target,
+          subject: 'text',
+          featureTarget: null,
+          old: item.old_value,
+          next: item.clears ? null : item.new_value,
+          clears: item.clears,
+          locked: false,
+          moved: now !== null && now.version !== item.base_version,
+        })
+        continue
+      }
       if (item.subject_kind === 'staff_scope') {
         const view = nameScope({
           key: item.subject_key,

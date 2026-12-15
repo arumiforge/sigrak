@@ -1,5 +1,7 @@
 import { test } from '@japa/runner'
+import { createHash } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
+import { texts } from '#configuration/texts'
 import School from '#models/school'
 import SchoolMembership from '#models/school_membership'
 import { createSchool, visit } from '#tests/helpers'
@@ -410,6 +412,67 @@ test.group('School year | classes and teaching assignments', (group) => {
     const page = await inertiaPage(client, operator, `/kelas/${schoolClass.publicId}`)
     assert.equal(page.inertiaProps.levelTerms.homeroomTeacherTerm, 'Wali kelas')
     assert.isAbove(page.inertiaProps.subjects.length, 0)
+  })
+
+  test('a school’s term override replaces the profile term on its pages, and only there (D-581)', async ({
+    client,
+    assert,
+  }) => {
+    const key = 'common.terms.homeroom_teacher.sd'
+    const school = await createSchool('SD Istilah')
+    const other = await createSchool('SD Istilah Lain')
+    const year = await createYear(school)
+    const otherYear = await createYear(other)
+    const schoolClass = await createClass(school, year, { name: '4A', grade: 4 })
+    const operator = await signInAs(client, school)
+    const otherOperator = await signInAs(client, other)
+    const override = (value: string, schoolId: number | null, writtenFor = 'Guru kelas') =>
+      db
+        .connection('owner')
+        .table('text_overrides')
+        .insert({
+          lang_key: key,
+          school_id: schoolId,
+          value,
+          default_hash: createHash('sha256').update(writtenFor).digest('hex'),
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+    const termsOf = async (session: Session, path: string) => {
+      const page = await inertiaPage(client, session, path)
+      return page.inertiaProps.levelTerms.homeroomTeacherTerm
+    }
+    const ownList = `/kelas?tahun=${year.publicId}`
+    const ownClass = `/kelas/${schoolClass.publicId}`
+    const otherList = `/kelas?tahun=${otherYear.publicId}`
+
+    // Each request checks the stamps, so rows written here show at once.
+    texts.clearCache()
+    texts.setTtl(0)
+    try {
+      // No override: the Profil Jenjang term.
+      assert.equal(await termsOf(operator, ownList), 'Guru kelas')
+
+      // The school's own term on its pages, not on another school's.
+      await override('Guru wali', school.id)
+      assert.equal(await termsOf(operator, ownList), 'Guru wali')
+      assert.equal(await termsOf(operator, ownClass), 'Guru wali')
+      assert.equal(await termsOf(operator, '/tahun-ajaran'), 'Guru wali')
+      assert.equal(await termsOf(otherOperator, otherList), 'Guru kelas')
+
+      // A Global term for every school without its own.
+      await override('Guru pendamping', null)
+      assert.equal(await termsOf(operator, ownList), 'Guru wali')
+      assert.equal(await termsOf(otherOperator, otherList), 'Guru pendamping')
+
+      // An override written for an older default is not applied.
+      await override('Guru lama', other.id, 'Guru kelas dulu')
+      assert.equal(await termsOf(otherOperator, otherList), 'Guru pendamping')
+    } finally {
+      texts.setTtl()
+      texts.clearCache()
+      await db.connection('owner').from('text_overrides').delete()
+    }
   })
 
   test('a grade outside the school level is refused (levels.json, D-618)', async ({

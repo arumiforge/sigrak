@@ -44,6 +44,7 @@ export const RLS_TABLES = [
   'support_sessions',
   'table_views',
   'teaching_assignments',
+  'text_overrides',
   'timetable_drafts',
   'timetable_settings',
   'timetable_slots',

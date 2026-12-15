@@ -180,7 +180,10 @@
     "owner_account": "Hanya Pemilik yang bisa mengubah cakupan akun Pemilik.",
     "high_account": "Anda tidak punya izin untuk mengubah cakupan akun dengan peran tinggi.",
     "role_gone": "Akun ini sudah tidak memegang peran tersebut.",
-    "scope_value": "Ada jenjang, bidang, wilayah, atau sekolah yang tidak bisa dipilih. Pilih lagi dari daftar yang tersedia."
+    "scope_value": "Ada jenjang, bidang, wilayah, atau sekolah yang tidak bisa dipilih. Pilih lagi dari daftar yang tersedia.",
+    "copy_check": "Teks ini belum sesuai kaidah penulisan. Perbaiki sesuai catatan, lalu coba lagi.",
+    "not_term": "Di tingkat sekolah hanya istilah yang bisa diubah.",
+    "unknown_text": "Teks ini tidak dikenal."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -193,7 +196,9 @@
     "own_account": "Perubahan cakupan tidak diterapkan karena akun itu milik pengusul sendiri.",
     "owner_account": "Perubahan cakupan tidak diterapkan karena akun itu kini akun Pemilik.",
     "high_account": "Perubahan cakupan tidak diterapkan karena akun itu kini memegang peran tinggi dan pengusul tidak berhak mengubahnya.",
-    "role_gone": "Perubahan cakupan tidak diterapkan karena akun itu sudah tidak memegang peran tersebut."
+    "role_gone": "Perubahan cakupan tidak diterapkan karena akun itu sudah tidak memegang peran tersebut.",
+    "copy_check": "Perubahan teks tidak diterapkan karena teksnya tidak lagi sesuai kaidah penulisan.",
+    "text_gone": "Perubahan teks tidak diterapkan karena teks ini sudah tidak dipakai atau tidak bisa diatur sekolah."
   },
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",
@@ -360,5 +365,35 @@
     "no_school": "Tidak menjangkau sekolah mana pun",
     "unnamed_regions": "{count} wilayah lain",
     "unnamed_schools": "{count} sekolah lain"
+  },
+  "copy_checks": {
+    "empty": "Teks tidak boleh kosong.",
+    "edge_space": "Hapus spasi di awal atau akhir teks.",
+    "double_space": "Hapus spasi ganda.",
+    "ellipsis": "Tulis elipsis sebagai satu tanda “…”, bukan tiga titik.",
+    "ampersand": "Tulis “dan”, bukan tanda “&”.",
+    "stacked_marks": "Pakai satu tanda seru atau tanda tanya saja.",
+    "emoji": "Hapus emoji dari teks.",
+    "hidden_characters": "Hapus karakter tak terlihat atau karakter kendali ({code}) dari teks.",
+    "double_braces": "Tulis tanda isian dengan satu pasang kurung kurawal.",
+    "unbalanced_braces": "Kurung kurawal pada tanda isian belum berpasangan.",
+    "placeholder_name": "Nama tanda isian hanya boleh berisi huruf, angka, dan garis bawah.",
+    "banned_word": "Kata “{word}” tidak dipakai di SIGRAK. Ganti dengan kata lain.",
+    "old_term": "Istilah “{word}” sudah tidak dipakai. Pakai istilah baku SIGRAK.",
+    "product_name": "Tulis nama aplikasi sebagai SIGRAK, dengan huruf kapital semua.",
+    "spelling": "Tulis “{right}”, bukan “{wrong}”.",
+    "prepositions": "Kata depan di dan ke ditulis terpisah dari kata tempat, sedangkan awalan di- ditulis serangkai.",
+    "money": "Tulis uang seperti Rp1.234.567, tanpa spasi dan titik setelah Rp.",
+    "times": "Tulis jam dengan titik, misalnya 14.30, dan tulis WIB dengan huruf kapital.",
+    "reduplication": "Tulis kata ulang lengkap dengan tanda hubung, misalnya anak-anak.",
+    "pronoun": "Tulis “Anda” dengan huruf A kapital.",
+    "pun": "Tulis “pun” terpisah, misalnya “apa pun”, kecuali pada kata seperti “walaupun” dan “meskipun”.",
+    "label_period": "Label atau judul singkat tidak diakhiri titik.",
+    "label_capitals": "Pada label, hanya kata pertama dan nama diri yang diawali huruf kapital.",
+    "spacing": "Jangan beri spasi sebelum tanda baca, dan beri spasi setelah koma, titik koma, atau titik dua.",
+    "abbreviations": "Singkatan seperti dll. dan hlm. diakhiri titik. Tulis “s.d.” atau “sampai”.",
+    "placeholders": "Tanda isian harus sama dengan teks bawaan: {expected}.",
+    "placeholders_none": "Teks bawaan tidak memakai tanda isian, jadi hapus tanda isian dari teks ini.",
+    "too_long": "Teks terlalu panjang. Paling banyak {max} karakter."
   }
 }
