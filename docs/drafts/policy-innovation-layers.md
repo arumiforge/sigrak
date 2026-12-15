@@ -220,7 +220,7 @@ SD and MI follow the same national standards (PP 57/2021; SKL, Isi, Proses, Peni
 | Rapor export | e-Rapor SD | RDM | D-218 |
 | External assessment | AN, TKA | TKA; AKMI (Kemenag) to be verified | — |
 | Calendar | Provincial kaldik | Kemenag/Kanwil calendar, often with provincial dates | D-256 |
-| Data of record | Dapodik | EMIS | D-161 |
+| Data of record | Dapodik | EMIS | D-654 (Dapodik sync add-on in v1) |
 
 **Profil Jenjang** is a small data record per level (`sd`, `mi`), versioned through the rule sets of §6, that names: the ministry, the rule-set codes per domain, the character frameworks on, the RPM extra fields, the rapor export target, the JTM defaults, and the external assessments. Code reads the profile; it never checks `if level == mi`. New levels (SDLB, or later SMP/MTs) are then a new profile, not a new branch of code.
 
