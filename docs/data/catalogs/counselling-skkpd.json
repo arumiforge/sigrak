@@ -1,0 +1,414 @@
+{
+  "meta": {
+    "catalog": "counselling_skkpd",
+    "title": "Standar Kompetensi Kemandirian Peserta Didik (SKKPD) SD dan SMP",
+    "version": "SIGRAK-BK-SKKPD-2026-D1",
+    "status": "draft",
+    "review": {
+      "reviewer": "Pemilik SIGRAK (nanti Tim Validasi SIGRAK)",
+      "status": "pending",
+      "notes": "Draft from Fondasi for RS-47 (D-549). Needs the D-447 pre-check against the 2016 Ditjen GTK guides in a separate run, then owner review (D-547)."
+    },
+    "source": {
+      "fondasi_set": "bimbingan-konseling",
+      "fondasi_version": "2026-11-30",
+      "fondasi_commit": "b68fd7f",
+      "file": "data/bimbingan-konseling/instrumen.json",
+      "fondasi_items": [
+        "IN-001",
+        "IN-002"
+      ],
+      "sha256": "73b8194f0269e96fd1e60b885a74562bf855397c4480cd8fbf3c39eadd984df7",
+      "sha256_verified_against": "data/bimbingan-konseling/SHA256SUMS",
+      "fondasi_status": "reviewed (F-048): the SKKPD lists IN-001 and IN-002 are reference data apps follow",
+      "official_documents": [
+        {
+          "title": "Panduan Operasional Penyelenggaraan Bimbingan dan Konseling Sekolah Dasar (SD), Ditjen GTK Kemendikbud, revisi final 21 Desember 2016",
+          "tables": "Tabel 2 (printed p. 16) and Tabel 3 (printed pp. 17-18)",
+          "source_kind": "secondary",
+          "url": "https://eprints.uny.ac.id/54129/1/1.%20PANDUAN%20BK%20SD%202016,DITJEN%20GTK%20revisi%20final%2021%20Des%202016.pdf",
+          "pdf_sha256": "954e0425b99da6e0013959d8394a798cda3b5bbd408d2dc0cb78e455ab712f58"
+        },
+        {
+          "title": "Panduan Operasional Penyelenggaraan Bimbingan dan Konseling Sekolah Menengah Pertama (SMP), Ditjen GTK Kemendikbud, 2016 (revisi final)",
+          "tables": "Tabel 2 (printed p. 13) and Tabel 3 (printed pp. 14-15)",
+          "source_kind": "secondary",
+          "url": "https://akhmadsudrajat.wordpress.com/wp-content/uploads/2017/03/2-panduan-bk-smp-2016ditjen-gtk-revisi-final.pdf",
+          "pdf_sha256": "4030bbef2e2daa223b65f0ac7bac019ae6f2e3d50eebd041a922bc8a3a3b3c81"
+        },
+        {
+          "title": "Rambu-rambu Penyelenggaraan Bimbingan dan Konseling dalam Jalur Pendidikan Formal (Depdiknas, 2007)",
+          "role": "Original source of the ten aspects and of Tabel 3, as printed in both guides (SD p. 17, SMP p. 2); not read by Fondasi."
+        }
+      ]
+    },
+    "converted_on": "2026-12-15",
+    "decisions": {
+      "D-549": "The bimbingan-konseling SKKPD lists are taken as a SIGRAK draft for RS-47 (BK module).",
+      "D-547": "Data drafts go to the owner's review now and to Tim Validasi SIGRAK in the console Validator later."
+    },
+    "conventions": [
+      "Keys are English snake_case; aspect names, developmental tasks and stage texts are Indonesian, copied exactly as Fondasi transcribed them from the printed tables (typos and missing spaces kept, not corrected).",
+      "No codes are invented: aspects carry the printed row number (no) and a snake_case key derived from the printed name; the key is the same in SD and SMP.",
+      "recognition, accommodation and action hold the printed Pengenalan, Akomodasi and Tindakan columns of Tabel 3; developmental_task holds the Tabel 2 task the guide pairs with the aspect.",
+      "School level picks the list: MI uses SD, MTs uses SMP (Fondasi IN-001, IN-002).",
+      "source_ref uses the printed page numbers of the guides (PDF page = printed page + 9)."
+    ],
+    "verification": "Both guides are government documents, but the only copies found are on non-government hosts (SD: UNY eprints; SMP: a personal WordPress blog); Fondasi marks these sources 'secondary'. Each level therefore carries verification 'unverified_secondary_copy' until the D-447 pre-check or an official copy confirms the text.",
+    "usage_notes": [
+      "The guides say the aspect becomes the competence, the internalisation stage the general aim, and the task detail the topic of a classical guidance RPL.",
+      "SKKPD is a framework, not a questionnaire, and has no scoring; attainment is measured with ITP (Inventori Tugas Perkembangan) or school-made instruments.",
+      "The framework is reference data without personal data; a pupil's SKKPD or ITP profile is personal data for guru BK only (Fondasi IN-001).",
+      "Do not label a pupil 'belum mandiri' in any pupil- or parent-facing view; SKKPD attainment is a counsellor planning tool (Fondasi IN-002)."
+    ]
+  },
+  "aspects": [
+    {
+      "no": 1,
+      "key": "landasan_hidup_religius",
+      "label": "Landasan Hidup Religius"
+    },
+    {
+      "no": 2,
+      "key": "landasan_perilaku_etis",
+      "label": "Landasan Perilaku Etis"
+    },
+    {
+      "no": 3,
+      "key": "kematangan_emosi",
+      "label": "Kematangan Emosi"
+    },
+    {
+      "no": 4,
+      "key": "kematangan_intelektual",
+      "label": "Kematangan Intelektual"
+    },
+    {
+      "no": 5,
+      "key": "kesadaran_tanggung_jawab_sosial",
+      "label": "Kesadaran Tanggung Jawab Sosial"
+    },
+    {
+      "no": 6,
+      "key": "kesadaran_gender",
+      "label": "Kesadaran Gender"
+    },
+    {
+      "no": 7,
+      "key": "pengembangan_pribadi",
+      "label": "Pengembangan Pribadi"
+    },
+    {
+      "no": 8,
+      "key": "perilaku_kewirausahaan_kemandirian_perilaku_ekonomis",
+      "label": "Perilaku Kewirausahaan/ Kemandirian Perilaku Ekonomis"
+    },
+    {
+      "no": 9,
+      "key": "wawasan_dan_kesiapan_karir",
+      "label": "Wawasan dan Kesiapan Karir"
+    },
+    {
+      "no": 10,
+      "key": "kematangan_hubungan_dengan_teman_sebaya",
+      "label": "Kematangan Hubungan dengan Teman Sebaya"
+    }
+  ],
+  "stages": [
+    {
+      "key": "recognition",
+      "label": "Pengenalan",
+      "order": 1,
+      "description": "pengenalan, untuk membangun pengetahuan dan pemahaman peserta didik/konseli terhadap perilaku atau standar kompetensi yang harus dipelajari dan dikuasai",
+      "source_ref": "SD p. 17"
+    },
+    {
+      "key": "accommodation",
+      "label": "Akomodasi",
+      "order": 2
+    },
+    {
+      "key": "action",
+      "label": "Tindakan",
+      "order": 3
+    }
+  ],
+  "levels": [
+    {
+      "school_level": "SD",
+      "applies_to": [
+        "SD",
+        "MI"
+      ],
+      "fondasi_item": "IN-001",
+      "title": "Standar Kompetensi Kemandirian Peserta Didik (SKKPD) — aspek perkembangan dan rincian tugas perkembangan SD (Tabel 2 dan Tabel 3)",
+      "fondasi_confidence": "high",
+      "verification": "unverified_secondary_copy",
+      "document": {
+        "owner": "Direktorat Jenderal Guru dan Tenaga Kependidikan, Kementerian Pendidikan dan Kebudayaan (2016)",
+        "year": 2016,
+        "url": "https://eprints.uny.ac.id/54129/1/1.%20PANDUAN%20BK%20SD%202016,DITJEN%20GTK%20revisi%20final%2021%20Des%202016.pdf",
+        "source_kind": "secondary",
+        "pdf_sha256": "954e0425b99da6e0013959d8394a798cda3b5bbd408d2dc0cb78e455ab712f58",
+        "date_published": "2016-12-21",
+        "pages_read": "printed pp. 1-30, 41-48, 94-96, 121-158 (PDF page = printed page + 9)",
+        "hosting_note": "Government document (Ditjen GTK Kemendikbud, 'revisi final 21 Des 2016'); copy hosted on the UNY eprints repository. No copy on a Kemendikdasmen host was found.",
+        "licence": "Government publication, published openly in full; no licence statement printed. Formats are labelled 'Alternatif Contoh' (examples schools may adapt)."
+      },
+      "tables": {
+        "developmental_tasks": "Tabel 2, printed p. 16",
+        "stages": "Tabel 3, printed pp. 17-18"
+      },
+      "stage_labels": {
+        "term": "tataran internalisasi tujuan",
+        "recognition": "Pengenalan",
+        "accommodation": "Akomodasi",
+        "action": "Tindakan"
+      },
+      "notes": [
+        "Tabel 3 is printed as quoted from 'Rambu-rambu Penyelenggaraan Bimbingan dan Konseling dalam Jalur Pendidikan Formal, 2007'.",
+        "Fondasi transcribed from pdftotext -layout; missing spaces in the source ('Mempelajaricara-cara', 'yangmempertimbangkan') kept as printed."
+      ],
+      "items": [
+        {
+          "no": 1,
+          "aspect_key": "landasan_hidup_religius",
+          "aspect": "Landasan Hidup Religius",
+          "developmental_task": "Memiliki kebiasaan dan sikap dalam beriman dan bertaqwa kepada Tuhan Yang Maha Esa;",
+          "recognition": "Mempelajari hal ihwal ibadah",
+          "accommodation": "Mengembangkan pemikiran tentang kehidupan beragama.",
+          "action": "Melaksanakan ibadah atas keyakinan sendiri disertai sikap toleransi.",
+          "source_ref": "SD pp. 16-17"
+        },
+        {
+          "no": 2,
+          "aspect_key": "landasan_perilaku_etis",
+          "aspect": "Landasan Perilaku Etis",
+          "developmental_task": "Mengembangkan kata hati, moral, dan dan nilai-nilai sebagai pedoman perilaku",
+          "recognition": "Mengenal keragaman sumber norma yang berlaku di masyarakat.",
+          "accommodation": "Menghargai keragaman sumber norma sebagai rujukan pengambilan keputusan.",
+          "action": "Berperilaku atas dasar keputusan yangmempertimbangkan aspek-aspek etis.",
+          "source_ref": "SD pp. 16-17"
+        },
+        {
+          "no": 3,
+          "aspect_key": "kematangan_emosi",
+          "aspect": "Kematangan Emosi",
+          "developmental_task": "Membangun hidup yang sehat mengenai diri sendiri dan lingkungan",
+          "recognition": "Mempelajari cara-cara menghindari konflik dengan orang lain.",
+          "accommodation": "Bersikap toleran terhadap ragam ekspresi perasaan diri sendiri dan orang lain.",
+          "action": "Mengekpresikan perasaan dalam cara-cara yang bebas, terbuka dan tidak menimbulkan konflik.",
+          "source_ref": "SD pp. 16-17"
+        },
+        {
+          "no": 4,
+          "aspect_key": "kematangan_intelektual",
+          "aspect": "Kematangan Intelektual",
+          "developmental_task": "Mengembangkan ketrampilan dasar dalam membaca, menulis, dan berhitung",
+          "recognition": "Mempelajaricara-cara Pengambilankeputusan dan pemecahanmasalahsecara objektif.",
+          "accommodation": "Menyadariakankeragamanalternatif keputusan dan konsekuensiyang dihadapinya.",
+          "action": "Mengambil keputusan dan pemecahan masalah atas dasar informasi/data secara objektif",
+          "source_ref": "SD pp. 16-17"
+        },
+        {
+          "no": 5,
+          "aspect_key": "kesadaran_tanggung_jawab_sosial",
+          "aspect": "Kesadaran Tanggung Jawab Sosial",
+          "developmental_task": "Memilih sikap hidup terhadap kelompok dan lembaga-lembaga sosial",
+          "recognition": "Mempelajari keragaman interaksi sosial.",
+          "accommodation": "Menyadari nilai-nilai persahabatan dan keharmonisan dalam konteks keragaman interaksi sosial.",
+          "action": "Berinteraksi dengan orang lain atas dasar kesamaan (equality).",
+          "source_ref": "SD pp. 16-17"
+        },
+        {
+          "no": 6,
+          "aspect_key": "kesadaran_gender",
+          "aspect": "Kesadaran Gender",
+          "developmental_task": "Belajar menjalani peran sosial sesuai dengan jenis kelamin",
+          "recognition": "Mempelajari perilaku kolaborasi antar jenis dalam ragam kehidupan.",
+          "accommodation": "Menghargai keragaman peran laki-laki atau perempuan sebagai aset kolaborasi dan keharmonisan hidup.",
+          "action": "Berkolaborasi secara harmonis dengan lain jenis dalam keragaman peran.",
+          "source_ref": "SD pp. 16-17"
+        },
+        {
+          "no": 7,
+          "aspect_key": "pengembangan_pribadi",
+          "aspect": "Pengembangan Pribadi",
+          "developmental_task": "Mempelajari keterampilan fisik sederhana",
+          "recognition": "Mempelajari keunikan diri dalam konteks kehidupan sosial.",
+          "accommodation": "Menerima keunikan diri dengan segala kelebihan dan kekurangannya.",
+          "action": "Menampilkan keunikan diri secara harmonis dalam keragaman.",
+          "source_ref": "SD pp. 16-18"
+        },
+        {
+          "no": 8,
+          "aspect_key": "perilaku_kewirausahaan_kemandirian_perilaku_ekonomis",
+          "aspect": "Perilaku Kewirausahaan/ Kemandirian Perilaku Ekonomis",
+          "developmental_task": "Belajar menjadi Pribadi yang mandiri",
+          "recognition": "Mempelajari strategi dan peluang untuk berperilaku hemat, ulet, sungguh-sungguh, dan kompetitif dalam keragaman kehidupan.",
+          "accommodation": "Menerima nilai-nilai hidup hemat, ulet, sungguh-sungguh, dan kompetettif sebagai aset untuk mencapai hidup mandiri.",
+          "action": "Menampilkan hidup hemat, ulet, sungguh-sungguh, dan kompetitif atas dasar kesadaran sendiri.",
+          "source_ref": "SD pp. 16, 18"
+        },
+        {
+          "no": 9,
+          "aspect_key": "wawasan_dan_kesiapan_karir",
+          "aspect": "Wawasan dan Kesiapan Karir",
+          "developmental_task": "Mengembangkan konsep-konsep hidup yang perlu dalam kehidupan",
+          "recognition": "Mempelajari kemampuan diri, peluang dan ragam pekerjaan , pendidikan dan aktifitas yang terfokus pada pengembangan alternatif karir yang lebih terarah.",
+          "accommodation": "Internalisasi nilai-nilai yang melandasi pertimbangan pemilihan alternatif karir.",
+          "action": "Mengembangkan alternatif perencanaan karir dengan mempertimbangkan kemampuan peluang dan ragam karir.",
+          "source_ref": "SD pp. 16, 18"
+        },
+        {
+          "no": 10,
+          "aspect_key": "kematangan_hubungan_dengan_teman_sebaya",
+          "aspect": "Kematangan Hubungan dengan Teman Sebaya",
+          "developmental_task": "belajar bergaul dan bekerja dalam kelompok sebaya",
+          "recognition": "Mempelajari cara-cara membina kerjasama dan toleransi dalam pergaulan dengan teman sebaya.",
+          "accommodation": "Menghargai nilai-nilai kerjasama dan toleransi sebagai dasar untuk menjalin persahabatan dengan teman sebaya.",
+          "action": "Mempererat jalinan persahabatan yang lebih akrab dengan memperhatikan norma yang berlaku.",
+          "source_ref": "SD pp. 16, 18"
+        }
+      ]
+    },
+    {
+      "school_level": "SMP",
+      "applies_to": [
+        "SMP",
+        "MTs"
+      ],
+      "fondasi_item": "IN-002",
+      "title": "Standar Kompetensi Kemandirian Peserta Didik (SKKPD) — aspek perkembangan, tahap internalisasi dan rincian tugas perkembangan SMP (Tabel 2 dan Tabel 3)",
+      "fondasi_confidence": "high",
+      "verification": "unverified_secondary_copy",
+      "document": {
+        "owner": "Direktorat Jenderal Guru dan Tenaga Kependidikan, Kementerian Pendidikan dan Kebudayaan (2016)",
+        "year": 2016,
+        "url": "https://akhmadsudrajat.wordpress.com/wp-content/uploads/2017/03/2-panduan-bk-smp-2016ditjen-gtk-revisi-final.pdf",
+        "source_kind": "secondary",
+        "pdf_sha256": "4030bbef2e2daa223b65f0ac7bac019ae6f2e3d50eebd041a922bc8a3a3b3c81",
+        "date_published": "2016",
+        "pages_read": "printed pp. i-ix, 1-21, 80-81, 97-135 (PDF page = printed page + 9)",
+        "hosting_note": "Government document (Ditjen GTK Kemendikbud 2016, 'revisi final'); only copy found is on a personal WordPress blog. Content is consistent with the SD volume of the same series.",
+        "licence": "Government publication, published openly in full; no licence statement printed. Formats are labelled 'Alternatif Contoh' (examples schools may adapt)."
+      },
+      "tables": {
+        "developmental_tasks": "Tabel 2, printed p. 13",
+        "stages": "Tabel 3, printed pp. 14-15"
+      },
+      "stage_labels": {
+        "term": "tahap",
+        "recognition": "Tahap Pengenalan",
+        "accommodation": "Tahap Akomodasi",
+        "action": "Tahap Tindakan"
+      },
+      "notes": [
+        "The guide cites Depdikbud 2007 for the ten aspects (printed p. 2): 'SKKPD pada satuan SMP mencakup 10 aspek perkembangan'.",
+        "Tabel 2 row 2 prints 'anggota masyarakat, dan minat manusia', a typo of 'umat manusia' used in the narrative on p. 12; kept as printed."
+      ],
+      "items": [
+        {
+          "no": 1,
+          "aspect_key": "landasan_hidup_religius",
+          "aspect": "Landasan Hidup Religius",
+          "developmental_task": "Mencapai perkembangan diri sebagai remaja yang beriman dan bertakwa kepada Tuhan Yang Maha Esa",
+          "recognition": "Mengenal arti dan tujuan ibadah.",
+          "accommodation": "Berminat mempelajari arti dan tujuan setiap bentuk ibadah.",
+          "action": "Melakukan berbagai kegiatan ibadah dengan kemauan sendiri.",
+          "source_ref": "SMP pp. 13-14"
+        },
+        {
+          "no": 2,
+          "aspect_key": "landasan_perilaku_etis",
+          "aspect": "Landasan Perilaku Etis",
+          "developmental_task": "Mengenal sistem etika dan nilai-nilai bagi pedoman hidup sebagai pribadi, anggota masyarakat, dan minat manusia",
+          "recognition": "Mengenal alasan perlunya mentaati aturan/norma berperilaku.",
+          "accommodation": "Memahami keragaman aturan/patokan dalam berperilaku alam konteks budaya.",
+          "action": "Bertindak atas pertimbangan diri terhadap norma yang berlaku.",
+          "source_ref": "SMP pp. 13-14"
+        },
+        {
+          "no": 3,
+          "aspect_key": "kematangan_emosi",
+          "aspect": "Kematangan Emosi",
+          "developmental_task": "Mengenal gambaran dan mengembangkan sikap tentang kehidupan mandiri secara emosional, sosial, dan ekonomi",
+          "recognition": "Mengenal cara-cara mengekspresikan perasaan secara wajar.",
+          "accommodation": "Memahami keragaman ekspresi perasaan diri dan orang lain.",
+          "action": "Mengekspresikan perasaan atas dasar pertimbangan kontekstual.",
+          "source_ref": "SMP pp. 13-14"
+        },
+        {
+          "no": 4,
+          "aspect_key": "kematangan_intelektual",
+          "aspect": "Kematangan Intelektual",
+          "developmental_task": "Mengembangkan pengetahuan dan keterampilan sesuai dengan kebutuhannya untuk mengikuti dan melanjutkan pelajaran dan/atau mempersiapkan karier serta berperan dalam kehidupan masyarakat",
+          "recognition": "Mempelajari cara-cara pengambilan keputusan dan pemecahan masalah.",
+          "accommodation": "Menyadari adanya resiko dari pengambilan keputusan",
+          "action": "Mengambil keputusan berdasarkan pertimbangan resiko yang mungkin terjadi.",
+          "source_ref": "SMP pp. 13-14"
+        },
+        {
+          "no": 5,
+          "aspect_key": "kesadaran_tanggung_jawab_sosial",
+          "aspect": "Kesadaran Tanggung Jawab Sosial",
+          "developmental_task": "Memantapkan nilai dan cara bertingkah laku yang dapat diterima dalam kehidupan sosial yang lebih luas",
+          "recognition": "Mempelajari cara-cara memperoleh hak dan memenuhi kewajiban dalam lingkungan kehidupan sehari-hari.",
+          "accommodation": "Menghargai nilai-nilai persahabatan dan keharmonisan dalam kehidupan sehari-hari.",
+          "action": "Berinteraksi dengan orang lain atas dasar nilai-nilai persahabatan dan keharmonisan hidup.",
+          "source_ref": "SMP pp. 13-14"
+        },
+        {
+          "no": 6,
+          "aspect_key": "kesadaran_gender",
+          "aspect": "Kesadaran Gender",
+          "developmental_task": "Mencapai pola hubungan yang baik dengan teman sebaya dalam peranannya sebagai pria atau wanita",
+          "recognition": "Mengenal peran-peran sosial sebagai laki-laki atau perempuan.",
+          "accommodation": "Menghargai peranan diri dan orang lain sebagai laki-laki atau perempuan dalam kehidupan sehari-hari.",
+          "action": "Berinteraksi dengan lain jenis secara kolaboratif dalam memerankan peran jenis.",
+          "source_ref": "SMP pp. 13-14"
+        },
+        {
+          "no": 7,
+          "aspect_key": "pengembangan_pribadi",
+          "aspect": "Pengembangan Pribadi",
+          "developmental_task": "Mempersiapkan diri, menerima dan bersikap positif serta dinamis terhadap perubahan fisik dan psikis yang terjadi pada diri sendiri untuk kehidupan yang sehat",
+          "recognition": "Mengenal kemampuan dan keinginan diri.",
+          "accommodation": "Menerima keadaan diri secara positif.",
+          "action": "Menampilkam perilaku yang merefleksikan keragaman diri dalam lingkungannya.",
+          "source_ref": "SMP pp. 13-14"
+        },
+        {
+          "no": 8,
+          "aspect_key": "perilaku_kewirausahaan_kemandirian_perilaku_ekonomis",
+          "aspect": "Perilaku Kewirausahaan/ Kemandirian Perilaku Ekonomis",
+          "developmental_task": "Memiliki kemandirian perilaku ekonomis",
+          "recognition": "Mengenal nilai-nilai perilaku hemat, ulet, sungguh-sungguh, dan kompetitif dalam kehidupan sehari-hari.",
+          "accommodation": "Menyadari manfaat perilaku hemat, ulet , sungguh-sungguh, dan kompetitif dalam kehidupan sehari-hari.",
+          "action": "Membiasakan diri hidup hemat, ulet , sungguh-sungguh, dan kompetitif dalam kehidupan sehari-hari.",
+          "source_ref": "SMP pp. 13, 15"
+        },
+        {
+          "no": 9,
+          "aspect_key": "wawasan_dan_kesiapan_karir",
+          "aspect": "Wawasan dan Kesiapan Karir",
+          "developmental_task": "Mengenal kemampuan, bakat, minat, serta arah kecenderungan karier dan apresiasi seni",
+          "recognition": "Mengekspresikan ragam pekerjaan, pendidikan dan aktivitas dalam kaitan dengan kemampuan diri.",
+          "accommodation": "Menyadari keragaman nilai dan persyaratan dan aktivitas yang menuntut pemenuhan kemampuan tertentu.",
+          "action": "Mengidentifikasi ragam alternatif pekerjaan, pendidikan dan aktivitas yang mengandung relevansi dengan kemampuan diri.",
+          "source_ref": "SMP pp. 13, 15"
+        },
+        {
+          "no": 10,
+          "aspect_key": "kematangan_hubungan_dengan_teman_sebaya",
+          "aspect": "Kematangan Hubungan dengan Teman Sebaya",
+          "developmental_task": "Mencapai kematangan hubungan dengan teman sebaya",
+          "recognition": "Mempelajari norma-norma pergaulan dengan teman sebaya yang beragam latar belakangnya.",
+          "accommodation": "Menyadari keragaman latar belakang teman sebaya yang mendasari pergaulan.",
+          "action": "Bekerjasama dengan teman sebaya yang beragam latar belakangnya.",
+          "source_ref": "SMP pp. 13, 15"
+        }
+      ]
+    }
+  ]
+}
