@@ -23,6 +23,8 @@ import { isRolePowerInput, parseRolePowerKey } from '#configuration/role_powers'
 import { isStaffScopeInput, parseStaffScopeKey } from '#configuration/staff_scopes'
 import { isTextInput, isTextKeyShape } from '#configuration/texts'
 import { draftLifetimeMs, secretValues } from '#configuration/secrets'
+import { isTemplateInput } from '#configuration/templates/flow'
+import { templateNameKey, templateRegistry } from '#configuration/templates/registry'
 import {
   hasSecret,
   isSecretMarker,
@@ -100,7 +102,8 @@ function sealDraft(staff: StaffUser, inputs: AnyChangeInput[]): DraftInput[] {
       isFeatureInput(input) ||
       isRolePowerInput(input) ||
       isStaffScopeInput(input) ||
-      isTextInput(input)
+      isTextInput(input) ||
+      isTemplateInput(input)
     ) {
       return input
     }
@@ -120,7 +123,8 @@ function openDraft(staff: StaffUser, draft: Draft): AnyChangeInput[] | null {
       isFeatureInput(input) ||
       isRolePowerInput(input) ||
       isStaffScopeInput(input) ||
-      isTextInput(input)
+      isTextInput(input) ||
+      isTemplateInput(input)
     ) {
       inputs.push(input)
       continue
@@ -191,10 +195,12 @@ const historyValidator = vine.compile(
      * for staff with `access.view`; `staff_scope`: the staff scopes'
      * versions (D-580), for staff with `staff.view` (they name people);
      * `text`: the text overrides' versions (D-581, D-583), for staff with
-     * `settings.view` or `texts.manage`.
+     * `settings.view` or `texts.manage`; `template`: the message
+     * templates' versions (D-585), for staff with `settings.view` or
+     * `message_templates.manage`.
      */
     subject: vine
-      .enum(['setting', 'feature', 'role_power', 'staff_scope', 'text'] as const)
+      .enum(['setting', 'feature', 'role_power', 'staff_scope', 'text', 'template'] as const)
       .optional(),
   })
 )
@@ -306,7 +312,14 @@ const TEXT_POWER: Record<DraftAction, StaffAbility> = {
   restore: 'texts.manage',
 }
 
-const POWER_SETS = [SETTING_POWER, FEATURE_POWER, ROLE_POWER_POWER, TEXT_POWER]
+/** Message templates (D-585): one power for every action on a draft. */
+const TEMPLATE_POWER: Record<DraftAction, StaffAbility> = {
+  look: 'message_templates.manage',
+  send: 'message_templates.manage',
+  restore: 'message_templates.manage',
+}
+
+const POWER_SETS = [SETTING_POWER, FEATURE_POWER, ROLE_POWER_POWER, TEXT_POWER, TEMPLATE_POWER]
 
 function isSiteKey(key: string) {
   return key.startsWith('site.')
@@ -326,18 +339,22 @@ export function mayActOn(
   const staffScope = staffCan(staff, STAFF_SCOPE_POWER[action])
   // Texts have one power for every action (D-581); the change flow checks its reach.
   const text = staffCan(staff, TEXT_POWER[action])
+  // Templates likewise (D-585); the change flow checks the target's reach.
+  const template = staffCan(staff, TEMPLATE_POWER[action])
   return inputs.every((input) =>
-    isTextInput(input)
-      ? text
-      : isStaffScopeInput(input)
-        ? staffScope
-        : isRolePowerInput(input)
-          ? rolePower
-          : isFeatureInput(input)
-            ? feature
-            : isSiteKey(input.key)
-              ? setting || feature
-              : setting
+    isTemplateInput(input)
+      ? template
+      : isTextInput(input)
+        ? text
+        : isStaffScopeInput(input)
+          ? staffScope
+          : isRolePowerInput(input)
+            ? rolePower
+            : isFeatureInput(input)
+              ? feature
+              : isSiteKey(input.key)
+                ? setting || feature
+                : setting
   )
 }
 
@@ -363,27 +380,31 @@ function draftOf(ctx: HttpContext): Draft | null {
 function itemsOf(ctx: HttpContext, summary: Summary) {
   return summary.items.map((item) => ({
     key: item.key,
-    label: item.staffScope
-      ? `${item.key} @ staff_scope`
-      : item.rolePower
-        ? `${item.key} @ role_power`
-        : item.feature
-          ? featureLabelOf(item.key, item.feature)
-          : labelOf(item.key, item.target),
+    label: item.template
+      ? `template:${labelOf(item.key, item.target)}`
+      : item.staffScope
+        ? `${item.key} @ staff_scope`
+        : item.rolePower
+          ? `${item.key} @ role_power`
+          : item.feature
+            ? featureLabelOf(item.key, item.feature)
+            : labelOf(item.key, item.target),
     // A switch shows as on/off, a rollout as a number of percent (RS-74); a role power on/off;
     // a text override as text (D-581).
     type:
-      item.subject === 'text'
-        ? 'text'
-        : item.staffScope
-          ? 'staff_scope'
-          : item.rolePower
-            ? 'boolean'
-            : item.feature
-              ? item.feature.kind === 'rollout'
-                ? 'count'
-                : 'boolean'
-              : registry.get(item.key).type.kind,
+      item.subject === 'template'
+        ? 'template'
+        : item.subject === 'text'
+          ? 'text'
+          : item.staffScope
+            ? 'staff_scope'
+            : item.rolePower
+              ? 'boolean'
+              : item.feature
+                ? item.feature.kind === 'rollout'
+                  ? 'count'
+                  : 'boolean'
+                : registry.get(item.key).type.kind,
     target: item.target,
     // Contract with the change list (RS-74 review): every item names its subject and switch target.
     subject: item.subject,
@@ -394,6 +415,8 @@ function itemsOf(ctx: HttpContext, summary: Summary) {
     staffScope: item.staffScope ?? null,
     // A text item's lang-file text and its own override's status (D-581); null for other items.
     text: item.text ?? null,
+    // A template item's name as a lang key (D-585); null for other items.
+    templateName: item.template?.nameKey ?? null,
     current: shown(ctx, item.current),
     next: shown(ctx, item.next),
     source: item.source,
@@ -581,6 +604,7 @@ export default class SettingChangesController {
     const rolePower = shownSubject === 'role_power'
     const staffScope = shownSubject === 'staff_scope'
     const text = shownSubject === 'text'
+    const template = shownSubject === 'template'
     // An unknown key is ignored, not echoed back. A text key may be gone from the lang files
     // and still have versions (an orphaned override), so only its shape is checked.
     const known =
@@ -593,7 +617,9 @@ export default class SettingChangesController {
             ? parseStaffScopeKey(key) !== null
             : text
               ? isTextKeyShape(key)
-              : registry.has(key))
+              : template
+                ? templateRegistry.has(key)
+                : registry.has(key))
         ? key
         : null
     const staff = await currentStaff(ctx)
@@ -605,9 +631,11 @@ export default class SettingChangesController {
           ? ['access.view']
           : text
             ? ['settings.view', 'texts.manage']
-            : known !== null && isSiteKey(known)
-              ? ['settings.view', 'features.view']
-              : ['settings.view']
+            : template
+              ? ['settings.view', 'message_templates.manage']
+              : known !== null && isSiteKey(known)
+                ? ['settings.view', 'features.view']
+                : ['settings.view']
     if (!hasRole(staff, 'owner') && !powers.some((power) => staffCan(staff, power))) {
       throw new StaffForbiddenException()
     }
@@ -625,13 +653,17 @@ export default class SettingChangesController {
               : labelOf(version.key, version.target),
         subject: (staffScope
           ? 'staff_scope'
-          : text
-            ? 'text'
-            : version.rolePower
-              ? 'role_power'
-              : version.feature
-                ? 'feature'
-                : 'setting') as 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text',
+          : template
+            ? 'template'
+            : text
+              ? 'text'
+              : version.rolePower
+                ? 'role_power'
+                : version.feature
+                  ? 'feature'
+                  : 'setting') as
+          'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template',
+        templateName: template ? templateNameKey(version.key) : null,
         rolePower: version.rolePower ?? null,
         staffScope: version.staffScope ?? null,
         featureTarget: version.feature
@@ -664,12 +696,15 @@ export default class SettingChangesController {
                   ? ROLE_POWER_POWER.restore
                   : text
                     ? TEXT_POWER.restore
-                    : SETTING_POWER.restore
+                    : template
+                      ? TEMPLATE_POWER.restore
+                      : SETTING_POWER.restore
           ) ||
           (!feature &&
             !rolePower &&
             !staffScope &&
             !text &&
+            !template &&
             known !== null &&
             isSiteKey(known) &&
             staffCan(staff, FEATURE_POWER.restore)),
@@ -716,12 +751,14 @@ export default class SettingChangesController {
 
   /**
    * Where a staff member without a draft goes: settings, else Sakelar
-   * fitur, else Teks dan istilah, else Peran (only the Peran power).
+   * fitur, else Teks dan istilah, else Templat, else Peran (only the
+   * Peran power).
    */
   #home(staff: StaffUser) {
     if (hasRole(staff, 'owner') || staffCan(staff, 'settings.view')) return '/pengaturan'
     if (staffCan(staff, 'features.view')) return '/sakelar-fitur'
-    return staffCan(staff, 'texts.manage') ? '/teks-istilah' : '/peran'
+    if (staffCan(staff, 'texts.manage')) return '/teks-istilah'
+    return staffCan(staff, 'message_templates.manage') ? '/templat' : '/peran'
   }
 
   /** A draft older than its lifetime (two hours), or whose secret no longer opens: start again. */

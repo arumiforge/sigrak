@@ -1,5 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
-import { texts } from '#configuration/texts'
+import { messageTemplates } from '#configuration/templates/resolver'
 import mail from '@adonisjs/mail/services/main'
 import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -198,7 +198,7 @@ export async function mailInvitation(pending: PendingInvitationMail) {
         url: areaUrl('app', `/undangan/${pending.token}`),
         expiresAt: pending.invitation.expiresAt,
       },
-      await texts.translatorFor(pending.invitation.schoolId)
+      await messageTemplates.writerFor(pending.invitation.schoolId)
     )
   )
 }

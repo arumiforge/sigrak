@@ -538,6 +538,14 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li><strong>Istilah sekolah:</strong> di "Pengaturan sekolah", sekolah boleh mengganti istilah tertentu, misalnya sebutan "Wali kelas". Usulan operator menunggu kepala sekolah; perubahan kepala sekolah langsung berlaku. Semuanya tercatat di log sekolah.</li>
       <li><strong>Email:</strong> memakai teks yang sama dengan layar, termasuk teks pengganti.</li>
       <li><strong>Status:</strong> D-581, D-583, dan D-584 Anda setujui.</li></ul></div>
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Templat pesan (D-585)</h3><ul class="clean small">
+      <li><strong>Halaman:</strong> "Templat" di konsol. Tim SIGRAK boleh mengubah isi setiap email yang dikirim SIGRAK dan teks WhatsApp yang sudah terisi, misalnya balasan "Hubungi lewat WhatsApp". Tata letak email tetap di kode.</li>
+      <li><strong>Isian:</strong> nama, tautan, atau batas waktu disisipkan lewat "Sisipkan isian" dan diisi sendiri saat pesan dikirim. Isian yang tidak dikenal ditolak, dan isian wajib tidak bisa dihapus. Setiap teks diperiksa dengan aturan EYD V, paling banyak 2.000 karakter. Subjek, judul, dan label tombol harus satu baris, dan teks tetap tidak boleh berisi alamat web atau email: tautan hanya datang dari isian.</li>
+      <li><strong>Tingkat:</strong> Nasional atau satu Wilayah. Email yang dikirim atas nama sekolah (undangan sekolah dan balasan bantuan) memakai templat wilayahnya; bila tidak ada, templat Nasional; bila tidak ada juga, templat bawaan. Pesan lain dikirim ke perorangan dan hanya punya versi Nasional.</li>
+      <li><strong>Persetujuan:</strong> perubahan staf lain selalu menunggu Anda; perubahan Anda berlaku dengan kode 2FA baru. Setiap simpanan menjadi versi baru yang tidak bisa diubah, lengkap dengan riwayat, pemulihan, dan "Kembalikan ke bawaan".</li>
+      <li><strong>Pratinjau:</strong> memakai data nyata yang boleh dilihat staf itu. Bila tidak ada, isian tampil sebagai kotak. Pratinjau tidak mengirim pesan.</li>
+      <li><strong>Berikutnya:</strong> templat dokumen dan PDF (kop dan tanda tangan sekolah) di RS-76 bagian b; templat konten AI di bagian c, sesudah inti konten P5-04.</li>
+      <li><strong>Status:</strong> sudah berlaku sebagai bawaan, menunggu konfirmasi Anda.</li></ul></div>
   </div>
 </div></section>
 
@@ -555,6 +563,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 <section class="sec" id="riwayat"><div class="in">
   <div class="sec-head"><div><div class="eb">16</div><h2>Riwayat handbook</h2></div></div>
   <ul class="clean small">
+    <li><strong>v9 · 15 Des 2026:</strong> templat pesan (D-585) ditambahkan ke bagian 14.</li>
     <li><strong>v8 · 15 Des 2026:</strong> teks dan istilah (D-581, D-583, D-584) ditambahkan ke bagian 14.</li>
     <li><strong>v7 · 14 Des 2026:</strong> sakelar fitur (D-576, D-577, disetujui) serta peran dan cakupan staf (D-578…D-580, menunggu konfirmasi) ditambahkan ke bagian 14; pertanyaan T7 di bagian 15.</li>
     <li><strong>v6 · 12 Des 2026:</strong> cara kerja tim dan agen dari wawancara RS-56 (D-540…D-547): 13 agen peran, persetujuan per bidang, empat tingkat risiko, tugas pemilik; bagian 14 bertambah. Log keputusan dipisah per bidang di <code>docs/agent/decisions/</code> (RS-57, D-545).</li>

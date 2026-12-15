@@ -1,7 +1,7 @@
 # Configuration Model: Registry, Levels, Change Safety
 
 - **Status:** draft (RS-71 part b, step 1); approver: developer (configuration architecture), owner for product points
-- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; level name D-582), with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; level name D-582), with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
 - **Sibling:** `docs/drafts/admin-panel.md` (screens, navigation, states). This draft owns the rules and the data; the sibling owns how they look.
 - **Proposed defaults** fill gaps the decisions leave open; each is marked *proposed default, owner to confirm* and listed again in §19.
 
@@ -272,25 +272,40 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - **Packages:** national-level overrides travel in setting packages with their default hash; an imported text whose default differs from the target's is skipped. School terms never travel (D-583).
 - **Server-side text:** mail reads the same merged messages through `texts.translatorFor` and escapes them in the mail template; numbers are formatted as the lang file formats them. A Typst PDF escapes text with the shared helper `typstText` (D-584).
 
-## 15. Templat (D-564)
+## 15. Templat (D-564, D-585)
 
 | Kind | Who edits | Level | Notes |
 |---|---|---|---|
-| Message (email, WhatsApp text, Kabar) | Tim SIGRAK | Global, Wilayah (*proposed default*) | Automatic fields from a code whitelist per template (`{nama_sekolah}`, `{tanggal}`); unknown fields refused |
-| Document and PDF: letterhead, signatures | School (operator; principal approves, `schoolApproval = principal`) | Sekolah | Images and names; Typst compiles on save |
-| Document and PDF: layout parts, fixed text | Tim SIGRAK | Global | Typst parts in code; the panel edits the declared editable parts only |
-| AI content templates | Tim SIGRAK only (`templates.*`) | Global | D-013 prompt-instruction overrides, already immutable versions; teachers write no prompts; one template per content type (D-024) |
+| Message (email, WhatsApp text; Kabar later) | Tim SIGRAK (`message_templates.manage`) | National level; Wilayah only for a template sent on behalf of one school | Built in RS-76 part a; rules below |
+| Document and PDF: letterhead, signatures | School (operator; principal approves, `schoolApproval = principal`) | Sekolah | Images and names; Typst compiles on save (RS-76 part b) |
+| Document and PDF: layout parts, fixed text | Tim SIGRAK (`document_templates.manage`) | National level | Typst parts in code; the panel edits the declared editable parts only (RS-76 part b) |
+| AI content templates | Tim SIGRAK only (`templates.*`) | National level | D-013 prompt-instruction overrides as immutable versions; teachers write no prompts; one template per content type (D-024). RS-76 part c, after the content core P5-04 (D-585) |
 | Import and export templates | — | code | Stay in code: imports read the same headings back (D-150) |
 
-- Every save creates an immutable version (`template_versions`); the active pointer per scope changes through an usulan. Fixed text runs the §14 checks.
-- A generated document stores the template version it was made with, as documents store `layer_stamp` (`regional-layers.md` §2.3), so it never changes silently.
+- Every save creates an immutable version (`template_versions`, §17) through an usulan; a reset ("Kembalikan ke bawaan") retires the active version. Fixed text runs the §14 checks.
+- A generated document stores the template version it was made with, as documents store `layer_stamp` (`regional-layers.md` §2.3), so it never changes silently (part b).
+
+### 15.1 Message templates (D-585)
+
+- **What:** every transactional email and every WhatsApp text SIGRAK prefills. The registry in code (`app/configuration/templates/registry.ts`) lists them: email confirmation, password reset, school and staff invitations, the four early-access mails, the integration test mail, the help reply, and the WhatsApp replies to a contact message and an early-access application. Kabar sends no automatic text yet; its templates come with the first one.
+- **Body:** an email holds `subject`, `heading`, `paragraphs` (1 to 12), `actionLabel` (exactly when the mail has a button) and `footnotes` (up to 6); the layout and the button link stay in code. A WhatsApp text holds `text`, sent as `?text=` on the reply link.
+- **Fields:** written `{nama_field}`, from a whitelist per template shown with Indonesian labels. An unknown or malformed field is refused; a field marked required (an expiry, the school invited to) must stay. Every fixed text runs the copy checks of `copy_checks.ts` and holds at most 2,000 characters. The subject, heading and button label are one line each, and fixed text holds no web or email address: links come only from fields, so an edited template cannot point people elsewhere.
+- **Code default:** built from the lang keys through `texts.translatorFor`, so a national-level text override still shows until a template version exists. Its hash (from the lang file alone) is stored with each version.
+- **Levels:** only a template sent on behalf of one school takes a Wilayah version (the registry marks it `regional`; today the school invitation and the help reply). The others go to a person, not a school, and take the national level only: the editor offers no Wilayah context for them, and a Wilayah target is refused (`level_not_allowed`) on propose, apply, restore and package import.
+- **Resolution:** a mail to a school uses the version of its nearest Wilayah (kecamatan, then kabupaten/kota, then provinsi), else the national-level version, else the code default. Every other template uses the national level, else the default; a Wilayah row of such a template is never used.
+- **Changing:** a change item `template` (key the template key, target the national level or one Wilayah, value the body, `clears` for the reset) through the §7 flow, with Ringkasan, Persetujuan, Riwayat versi, Pulihkan and Jadwalkan. Tim SIGRAK only: `message_templates.manage` reaching every school for the national level, the Wilayah for a Wilayah (school-sent templates only); every non-Pemilik change waits for Pemilik. The template rules run on propose and apply.
+- **Changed defaults:** a version whose stored hash no longer matches the code default is "Templat bawaan berubah" and is not used (the next level on the chain applies) until it is saved again or reset. An item whose default changed while the request waited fails at apply, as for texts (D-583).
+- **Preview:** for a real record the staff member may view, picked in "Pratinjau untuk" (contact messages, early-access applications, or the staff member's own account, at most 20); with none, fields show as chips (D-568). The check and preview routes share the per-account limit of the text checks.
+- **Packages:** national-level message templates travel in setting packages with their body, default hash and base version; Wilayah versions never travel, and a version flagged "Templat bawaan berubah" is not offered. An imported template whose default differs from the target's is skipped; the rest is checked like a change on Templat. Staff who read Templat (`settings.view` or `message_templates.manage`) may export them.
+- **Escaping:** a body is plain text from staff, values come from users; the mail views escape both and the WhatsApp link encodes them. Nothing produces markup.
 
 ## 16. Caching and invalidation
 
-- `config_stamps (scope_key, stamp)`: scope keys `global`, `region:<id>`, `school:<id>`, `user:<id>`, `staff:<id>`, `features`, `powers`, `texts` (national-level text overrides) and `texts:school:<id>` (a school's terms), and later `templates`. A trigger on `setting_values` bumps the old and new scope of every changed row from one sequence (`config_stamp_seq`) in the same transaction, so a stamp never repeats, also after a truncate; the app role cannot write stamps itself. No Redis: the stamps live in the database the read already uses.
+- `config_stamps (scope_key, stamp)`: scope keys `global`, `region:<id>`, `school:<id>`, `user:<id>`, `staff:<id>`, `features`, `powers`, `texts` (national-level text overrides) and `texts:school:<id>` (a school's terms), `templates` (national-level and Wilayah template versions) and `templates:school:<id>` (a school's document templates, part b). A trigger on `setting_values` bumps the old and new scope of every changed row from one sequence (`config_stamp_seq`) in the same transaction, so a stamp never repeats, also after a truncate; the app role cannot write stamps itself. No Redis: the stamps live in the database the read already uses.
 - Read path: an in-process map keyed by `key + scope chain` holds the resolved value and the stamps it was read under. Inside the entry's `cacheTtl` (default 30 s, 0 for the display settings) the value is used as is; after it one small query reads the chain's stamps (before the rows, so a change committed in between only costs a reload), and the rows are read again only when a stamp moved. A change made on this process clears its map at once; other processes see it within `cacheTtl`.
 - Database error: the last value of the map, else env or the code default, with a warning in the log (the current behaviour of `signInLimit`).
 - Texts (D-581): the server merges the overrides into the Inertia `messages` prop (school terms over national-level overrides over the file), cached per process on the `texts` and `texts:school:<id>` stamps. The prop is sent on every page already, so there is no separate bundle, no second request and no browser cache. App pages get the signed-in member's school terms; other areas national-level overrides only. Other processes see a change within 30 seconds. On a read error outside a request's database transaction the last loaded overrides stay with a warning; inside one (school terms on app pages) the error ends the request.
+- Message templates (D-585): every active national-level and Wilayah version is cached per process on the `templates` stamp (30 s, then one stamps query); a change on this process clears it at once. A read error outside a database transaction keeps the last versions with a warning, else the code defaults; inside one it ends the request.
 - Powers: a staff member's resolved powers are cached per session with the `powers` stamp; a matrix change applies on the next request.
 
 ## 17. Data model (sketch, not a migration)
@@ -307,7 +322,7 @@ RLS (D-398, D-429) on every table with `school_id`: the school connection reads 
 | `config_stamps` | `scope_key`, `stamp` bigint |
 | `role_powers` | `role`, `ability`, `version`; primary key (`role`, `ability`) |
 | `text_overrides` | `id`, `lang_key`, `school_id` (null = national level), `value`, `default_hash` (detects a changed default), `version`, `change_request_id`, `updated_by_*`; as built in `data-model.md` |
-| `template_versions` | `id`, `template_kind`, `template_key`, `part`, `school_id`, `region_id`, `version`, `body` jsonb, `status` (`draft`, `active`, `retired`), `created_by_*`, `change_request_id` |
+| `template_versions` | `id`, `template_kind` (`message`, `document`, `ai_content`), `template_key`, `part` (null for a whole message), `school_id`, `region_id` (at most one set; both null = national level), `version`, `body` jsonb, `status` (`active`, `retired`), `default_hash`, `created_by_*`, `change_request_id`; at most one `active` row per kind, key, part and scope; rows immutable except retiring; as built in `data-model.md` |
 | `setting_packages` | `id`, `direction` (`export`, `import`), `format_version`, `source_env`, `checksum`, `items` jsonb, `summary` jsonb, `change_request_id`, `created_by_staff_id`, `created_at` |
 
 Existing tables changed: `staff_activity_logs` (subject types), later drops of `app_settings`, `integration_settings`, `ai_purpose_models`, `user_settings` (§5).
@@ -341,7 +356,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 11. The school log also shows Wilayah/Global changes that reach the school, with staff shown as "Tim SIGRAK" plus role (§11.2).
 12. Lock-out floor: the Pemilik role always holds every power and nobody edits its column; D-340 and D-339 stay code checks (§13.3).
 13. Overrides of changed or removed lang keys are flagged, not applied (§14); accepted in D-581.
-14. Message templates may vary by Wilayah (§15).
+14. Message templates may vary by Wilayah (§15); default in force in D-585.
 
 ## 20. Follow-up tasks
 

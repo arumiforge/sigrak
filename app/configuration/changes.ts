@@ -68,6 +68,25 @@ import {
   type TextStatus,
   type TextTarget,
 } from './texts.js'
+import {
+  isTemplateInput,
+  normalisedBodyOf,
+  templateColumnsOf,
+  templateStructuralRefusal,
+  templateTargetOf,
+  type TemplateChangeInput,
+  type TemplateTarget,
+} from './templates/flow.js'
+import { sameBody, type TemplateBody, type TemplateProblem } from './templates/body.js'
+import { defaultHashOf, templateNameKey, templateRegistry } from './templates/registry.js'
+import {
+  retireTemplate,
+  templateInForce,
+  templateVersionOf,
+  writeTemplateVersion,
+  type TemplateStatus,
+} from './templates/store.js'
+import { messageTemplates } from './templates/resolver.js'
 import { registry } from './registry.js'
 import { featureRegistry } from './features/registry.js'
 import { featureEnvOf, features } from './features/service.js'
@@ -184,12 +203,22 @@ import {
  * keys: Tim SIGRAK within their scope, the school's operator (waits for
  * the principal) and principal (applies at once). Staff other than
  * Pemilik always wait for Pemilik. Never applied by `applyDirect`.
+ *
+ * Message templates (RS-76 part a, D-585): a `TemplateChangeInput` item
+ * (`subject: 'template'`, key the registry's template key, Nasional or
+ * a Wilayah, a body or a clear) saves a new version or retires the one
+ * at the target (`templates/`). The template rules run on propose and
+ * apply; a code default that moved while the request waited fails it.
+ * Tim SIGRAK only, with `message_templates.manage` reaching every school
+ * for Nasional and the Wilayah for a Wilayah; anyone but Pemilik waits
+ * for Pemilik. Never applied by `applyDirect`.
  */
 
 export type { FeatureChangeInput, FeatureTarget } from './features/targets.js'
 export type { RolePowerChangeInput } from './role_powers.js'
 export type { StaffScopeChangeInput } from './staff_scopes.js'
 export type { TextChangeInput } from './texts.js'
+export type { TemplateChangeInput } from './templates/flow.js'
 
 export type Target =
   | { level: 'global' }
@@ -214,20 +243,26 @@ export interface ChangeInput {
   baseVersion?: number
 }
 
-/** A setting, a feature switch, a role power, a staff scope or a text item. */
+/** A setting, a feature switch, a role power, a staff scope, a text or a template item. */
 export type AnyChangeInput =
-  ChangeInput | FeatureChangeInput | RolePowerChangeInput | StaffScopeChangeInput | TextChangeInput
+  | ChangeInput
+  | FeatureChangeInput
+  | RolePowerChangeInput
+  | StaffScopeChangeInput
+  | TextChangeInput
+  | TemplateChangeInput
 
 /** The subjects of change items (`setting_change_items.subject_kind`). */
-export type Subject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text'
+export type Subject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
 
-/** A setting input: neither a switch, a role power, a staff scope nor a text. */
+/** A setting input: neither a switch, a role power, a staff scope, a text nor a template. */
 function isSettingInput(input: AnyChangeInput): input is ChangeInput {
   return (
     !isFeatureInput(input) &&
     !isRolePowerInput(input) &&
     !isStaffScopeInput(input) &&
-    !isTextInput(input)
+    !isTextInput(input) &&
+    !isTemplateInput(input)
   )
 }
 
@@ -283,6 +318,8 @@ export const REFUSALS = [
   'not_term',
   /** A text that fails a copy rule; `problems` says which (D-581). */
   'copy_check',
+  /** A template key the registry does not have (D-585). */
+  'unknown_template',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -296,7 +333,9 @@ export class ChangeRefusedException extends Exception {
     readonly key?: string,
     readonly minutes?: number,
     /** `copy_check`: the rules the text fails, each with its message key. */
-    readonly problems?: CopyProblem[]
+    readonly problems?: CopyProblem[],
+    /** `copy_check` of a template (D-585): the rules its body fails, by path. */
+    readonly templateProblems?: TemplateProblem[]
   ) {
     super(`Setting change refused: ${reason}${key ? ` (${key})` : ''}`)
   }
@@ -798,6 +837,50 @@ function textTargetOf(item: ScopeColumns): TextTarget {
     : { level: 'school', schoolId: Number(item.school_id) }
 }
 
+/** A template item's key, target and body rules (D-585); checked on propose and on apply. */
+function checkTemplateStructure(input: {
+  key: string
+  target: unknown
+  body?: unknown
+  clear?: boolean
+}) {
+  const refusal = templateStructuralRefusal(input)
+  if (refusal) {
+    throw new ChangeRefusedException(
+      refusal.reason,
+      input.key,
+      undefined,
+      undefined,
+      refusal.problems
+    )
+  }
+}
+
+/**
+ * The proposer's right on a template (D-585): Tim SIGRAK only. Pemilik
+ * always; anyone else needs `message_templates.manage`, reaching every
+ * school for Nasional and the Wilayah for a Wilayah.
+ */
+async function checkTemplateRight(proposer: Proposer, key: string, target: TemplateTarget) {
+  if (proposer.kind !== 'staff') throw new ChangeRefusedException('no_power', key)
+  const staff = proposer.staff
+  if (isOwner(staff)) return
+  const power: StaffAbility = 'message_templates.manage'
+  if (!staffCan(staff, power)) throw new ChangeRefusedException('no_power', key)
+  if (target.level === 'global') {
+    if (!schoolScopeOf(staff, power).all) throw new ChangeRefusedException('out_of_scope', key)
+    return
+  }
+  if (!(await regionWithinScope(staff, power, target.regionId))) {
+    throw new ChangeRefusedException('out_of_scope', key)
+  }
+}
+
+/** The target of a stored template item; null for columns a template never takes. */
+function storedTemplateTargetOf(item: ScopeColumns) {
+  return templateTargetOf(item)
+}
+
 /**
  * The settings routed like a switch (D-576): changes wait for Pemilik
  * whatever `approvals.staff_changes_need_owner` says, and only staff
@@ -823,6 +906,7 @@ function routedLikeSwitch(input: AnyChangeInput) {
     isRolePowerInput(input) ||
     isStaffScopeInput(input) ||
     isTextInput(input) ||
+    isTemplateInput(input) ||
     SWITCH_LIKE_SETTINGS.has(input.key)
   )
 }
@@ -879,6 +963,8 @@ export interface SummaryItem {
   staffScope?: StaffScopeView
   /** A text item's lang-file text and its own override's status now (`key` is the lang key). */
   text?: TextView
+  /** A template item's name and its own version's status now (`key` is the template key). */
+  template?: TemplateView
   /** The entry holds a secret: `current` and `next` are markers (`SecretMarker`). */
   secret: boolean
   /** The value in force at the target now. */
@@ -903,6 +989,12 @@ export interface SummaryItem {
 export interface TextView {
   defaultText: string | null
   status: TextStatus | null
+}
+
+/** A template item's name (lang key) and the status of the target's own version (null without one). */
+export interface TemplateView {
+  nameKey: string
+  status: TemplateStatus | null
 }
 
 export interface Summary {
@@ -1148,9 +1240,80 @@ async function textSummaryItem(
   }
 }
 
+/** The code default of a template as it shows now (with the Nasional text overrides). */
+async function codeDefaultOf(key: string): Promise<TemplateBody> {
+  return templateRegistry.get(key).defaultBody(await texts.translatorFor(null))
+}
+
+/** The Wilayah of a template target exists at that level; else `invalid_value`. */
+async function checkTemplateRegion(client: QueryClientContract, input: TemplateChangeInput) {
+  if (input.target.level === 'global') return
+  const region = await client
+    .from('regions')
+    .where({ id: input.target.regionId, level: input.target.level })
+    .select('id')
+    .first()
+  if (!region) throw new ChangeRefusedException('invalid_value', input.key)
+}
+
+/**
+ * A template item's summary: the body in force at the target now (its
+ * own version, else for a Wilayah the nearest Wilayah above it or
+ * Nasional, else the code default)
+ * and after (the body above for a reset). Saving again a version whose
+ * default moved is a change even with the same body.
+ */
+async function templateSummaryItem(
+  client: QueryClientContract,
+  input: TemplateChangeInput
+): Promise<SummaryItem> {
+  await checkTemplateRegion(client, input)
+  const { version } = await templateVersionOf(client, input.key, input.target)
+  const now = await templateInForce(client, input.key, input.target, await codeDefaultOf(input.key))
+  const body = input.clear ? null : (input.body as TemplateBody)
+  const unchanged =
+    body === null
+      ? !now.own
+      : now.own
+        ? now.own.status === 'active' && sameBody(now.own.body, body)
+        : sameBody(body, now.body)
+  return {
+    key: input.key,
+    target: input.target,
+    subject: 'template',
+    featureTarget: null,
+    template: { nameKey: templateNameKey(input.key), status: now.own?.status ?? null },
+    secret: false,
+    current: now.body as unknown as SettingValue,
+    source:
+      now.source === 'default'
+        ? { kind: 'default' }
+        : now.source === 'national'
+          ? { kind: 'value', level: 'global', scopeId: null }
+          : now.sourceRegion
+            ? { kind: 'value', level: now.sourceRegion.level, scopeId: now.sourceRegion.id }
+            : {
+                kind: 'value',
+                level: input.target.level,
+                scopeId: input.target.level === 'global' ? null : input.target.regionId,
+              },
+    next: (body ?? now.above) as unknown as SettingValue,
+    clears: Boolean(input.clear),
+    locked: false,
+    envWins: false,
+    schools: await schoolsReached(client, input.target),
+    unchanged,
+    version,
+  }
+}
+
 /** An empty secret is a clear: absence means the default (nothing). */
 function normalise(inputs: AnyChangeInput[]): AnyChangeInput[] {
   return inputs.map((input) => {
+    // A template body keeps no outer spaces and one kind of line end in any text.
+    if (isTemplateInput(input)) {
+      return input.clear ? input : { ...input, body: normalisedBodyOf(input.key, input.body) }
+    }
     // A text keeps no outer spaces and one kind of line end.
     if (isTextInput(input)) {
       return input.clear ? input : { ...input, value: normaliseText(input.value) as string }
@@ -1190,7 +1353,11 @@ export async function summarize(
   if (proposer.kind === 'staff') await loadStaffAccess(proposer.staff)
   const entries: (SettingEntry | null)[] = []
   for (const input of inputs) {
-    if (isTextInput(input)) {
+    if (isTemplateInput(input)) {
+      checkTemplateStructure(input)
+      await checkTemplateRight(proposer, input.key, input.target)
+      entries.push(null)
+    } else if (isTextInput(input)) {
       checkTextStructure(input)
       await checkTextRight(proposer, input.key, input.target)
       entries.push(null)
@@ -1226,6 +1393,10 @@ export async function summarize(
     )
     for (const [index, input] of inputs.entries()) {
       const entry = entries[index]
+      if (isTemplateInput(input)) {
+        list.push(await templateSummaryItem(client, input))
+        continue
+      }
       if (isTextInput(input)) {
         list.push(await textSummaryItem(client, proposer, input))
         continue
@@ -1306,6 +1477,23 @@ export async function packageItemRefusals(
     // Staff scopes never travel in a package (D-580): refused as unknown.
     if (isStaffScopeInput(input)) {
       out.push('unknown_setting')
+      continue
+    }
+    // Nasional message templates travel (D-585); Wilayah versions never do.
+    if (isTemplateInput(input)) {
+      if (input.target?.level !== 'global') {
+        out.push('level_not_allowed')
+        continue
+      }
+      try {
+        checkTemplateStructure(input)
+        await checkTemplateRight(proposer, input.key, input.target)
+        out.push(null)
+        passed.push(index)
+      } catch (error) {
+        if (!(error instanceof ChangeRefusedException)) throw error
+        out.push(error.reason)
+      }
       continue
     }
     // Global texts travel (D-583); school terms never do.
@@ -1428,6 +1616,21 @@ export async function packageItemRefusals(
           continue
         }
         const summary = await featureSummaryItem(client, input)
+        if (summary.unchanged) out[index] = 'no_change'
+        continue
+      }
+      if (isTemplateInput(input)) {
+        const open = await client
+          .from('setting_change_items')
+          .where({ subject_kind: 'template', subject_key: input.key, is_open: true })
+          .where('level', 'global')
+          .select('id')
+          .first()
+        if (open) {
+          out[index] = 'already_open'
+          continue
+        }
+        const summary = await templateSummaryItem(client, input)
         if (summary.unchanged) out[index] = 'no_change'
         continue
       }
@@ -1609,6 +1812,20 @@ export async function propose(
     }
 
     for (const input of inputs) {
+      if (isTemplateInput(input)) {
+        if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
+          await supersede(
+            client,
+            proposer.staff,
+            input.key,
+            templateColumnsOf(input.target),
+            request.id,
+            'template'
+          )
+        }
+        await insertOpenItem(input.key, () => insertTemplateItem(client, request.id, input))
+        continue
+      }
       if (isTextInput(input)) {
         if (summary.route === 'owner_confirm' && proposer.kind === 'staff') {
           await supersede(
@@ -1711,6 +1928,7 @@ function clearCaches() {
   settings.clearCache()
   features.clearCache()
   texts.clearCache()
+  messageTemplates.clearCache()
 }
 
 /** Runs an item insert; a second open item on the same target is `already_open`. */
@@ -1752,6 +1970,37 @@ async function insertTextItem(
     is_open: true,
     // The default this text was written against (D-583): apply refuses it once the file moved.
     default_hash: defaultText === null ? null : hashOf(defaultText),
+  })
+}
+
+/**
+ * One open template item with its base version and the body in force,
+ * read under the active row's lock, and the hash of the code default it
+ * was written against (D-585).
+ */
+async function insertTemplateItem(
+  client: QueryClientContract,
+  requestId: number,
+  input: TemplateChangeInput
+) {
+  const { version } = await templateVersionOf(client, input.key, input.target, true)
+  if (input.baseVersion !== undefined && input.baseVersion !== version) {
+    throw new ChangeRefusedException('changed_meanwhile', input.key)
+  }
+  const now = await templateInForce(client, input.key, input.target, await codeDefaultOf(input.key))
+  await client.table('setting_change_items').insert({
+    change_request_id: requestId,
+    subject_kind: 'template',
+    subject_key: input.key,
+    ...templateColumnsOf(input.target),
+    base_version: version,
+    old_value: JSON.stringify(now.body),
+    new_value: input.clear ? null : JSON.stringify(input.body),
+    new_value_encrypted: null,
+    clears: Boolean(input.clear),
+    locked: false,
+    is_open: true,
+    default_hash: defaultHashOf(input.key),
   })
 }
 
@@ -1894,6 +2143,7 @@ function changesOf(
     rolePower?: unknown
     staffScope?: unknown
     text?: unknown
+    template?: unknown
     current: unknown
     next: unknown
     clears: boolean
@@ -1901,6 +2151,9 @@ function changesOf(
 ) {
   return Object.fromEntries(
     items.map((item) => {
+      if (item.template) {
+        return [`template:${labelOf(item.key, item.target)}`, [item.current, item.next]]
+      }
       if (item.text) return [`text:${labelOf(item.key, item.target)}`, [item.current, item.next]]
       if (item.rolePower) return [`${item.key} @ role_power`, [item.current, item.next]]
       if (item.staffScope) return [`${item.key} @ staff_scope`, [item.current, item.next]]
@@ -2044,6 +2297,7 @@ async function applyRequest(
     rolePower?: { role: StaffRole; ability: StaffAbility }
     staffScope?: { staffId: number; role: StaffRole }
     text?: true
+    template?: true
     current: unknown
     next: unknown
     clears: boolean
@@ -2059,6 +2313,7 @@ async function applyRequest(
     rolePower?: { role: StaffRole; ability: StaffAbility }
     staffScope?: { staffId: number; role: StaffRole; from: StaffScopeValue; to: StaffScopeValue }
     text?: { key: string; schoolId: number | null }
+    template?: { key: string; target: TemplateTarget }
   }[] = []
   const proposerRoles = request.proposed_by_staff_id
     ? await rolesOfStaff(client, request.proposed_by_staff_id)
@@ -2075,6 +2330,52 @@ async function applyRequest(
     return proposerStaff
   }
   for (const item of items) {
+    if (item.subject_kind === 'template') {
+      const target = storedTemplateTargetOf(item)
+      const value = item.clears ? null : item.new_value
+      // A key gone or a body a rule now refuses: also after it waited.
+      const structural = target
+        ? templateStructuralRefusal({
+            key: item.subject_key,
+            target,
+            body: value ?? undefined,
+            clear: item.clears,
+          })
+        : { reason: 'level_not_allowed' as const }
+      // The code default moved while the request waited (D-585): the body was written for another.
+      const defaultChanged =
+        structural === null &&
+        !item.clears &&
+        Boolean(item.default_hash) &&
+        defaultHashOf(item.subject_key) !== item.default_hash
+      if (structural || defaultChanged || !target) {
+        const note =
+          structural?.reason === 'unknown_template'
+            ? failedNote('template_gone')
+            : structural?.reason === 'copy_check'
+              ? failedNote('template_check')
+              : defaultChanged
+                ? failedNote('template_default_changed')
+                : null
+        await closeRequest(client, requestId, 'failed', note)
+        return 'failed'
+      }
+      const { version } = await templateVersionOf(client, item.subject_key, target, true)
+      if (version !== item.base_version) {
+        await closeRequest(client, requestId, 'stale', null)
+        return 'stale'
+      }
+      versions.push({
+        columns: item,
+        key: item.subject_key,
+        version: version + 1,
+        item,
+        secret: false,
+        value,
+        template: { key: item.subject_key, target },
+      })
+      continue
+    }
     if (item.subject_kind === 'text') {
       const target = textTargetOf(item)
       const value = item.clears ? null : item.new_value
@@ -2310,12 +2611,26 @@ async function applyRequest(
     rolePower,
     staffScope,
     text,
+    template,
   } of versions) {
     const actor = {
       updated_by_staff_id: request.proposed_by_staff_id,
       updated_by_user_id: request.proposed_by_user_id,
     }
-    if (text) {
+    if (template) {
+      if (item.clears) {
+        await retireTemplate(client, template.key, template.target)
+      } else {
+        await writeTemplateVersion(client, template.key, template.target, {
+          body: normalisedBodyOf(template.key, value) as TemplateBody,
+          version,
+          defaultHash: item.default_hash ?? defaultHashOf(template.key),
+          requestId,
+          staffId: request.proposed_by_staff_id,
+          userId: request.proposed_by_user_id,
+        })
+      }
+    } else if (text) {
       if (item.clears) {
         await deleteTextOverride(client, text.key, text.schoolId)
       } else {
@@ -2384,15 +2699,17 @@ async function applyRequest(
       )
     }
     await client.table('config_versions').insert({
-      subject_kind: text
-        ? 'text'
-        : staffScope
-          ? 'staff_scope'
-          : rolePower
-            ? 'role_power'
-            : feature
-              ? 'feature'
-              : 'setting',
+      subject_kind: template
+        ? 'template'
+        : text
+          ? 'text'
+          : staffScope
+            ? 'staff_scope'
+            : rolePower
+              ? 'role_power'
+              : feature
+                ? 'feature'
+                : 'setting',
       subject_key: key,
       level: columns.level,
       region_id: columns.region_id,
@@ -2418,6 +2735,7 @@ async function applyRequest(
       ...(rolePower ? { rolePower } : {}),
       ...(staffScope ? { staffScope: { staffId: staffScope.staffId, role: staffScope.role } } : {}),
       ...(text ? { text: true as const } : {}),
+      ...(template ? { template: true as const } : {}),
       current: item.old_value,
       // A secret's marker also when cleared (a key list names the keys removed).
       next: staffScope ? staffScope.to : item.clears && !secret ? null : item.new_value,
@@ -2504,7 +2822,15 @@ type ScheduledRefusal =
 
 /** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
 function failedNote(
-  key: ScheduledRefusal | 'error' | 'copy_check' | 'text_gone' | 'default_changed'
+  key:
+    | ScheduledRefusal
+    | 'error'
+    | 'copy_check'
+    | 'text_gone'
+    | 'default_changed'
+    | 'template_check'
+    | 'template_gone'
+    | 'template_default_changed'
 ) {
   return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
 }
@@ -2554,8 +2880,13 @@ async function recheckScheduled(
   const textItems = items
     .filter((item) => item.subject_kind === 'text')
     .map((item) => ({ key: item.subject_key, target: textTargetOf(item) }))
+  const templateItems = items.flatMap((item) => {
+    const target = item.subject_kind === 'template' ? storedTemplateTargetOf(item) : null
+    return target ? [{ key: item.subject_key, target }] : []
+  })
   const rightOf = async (proposer: Proposer) => {
     try {
+      for (const { key, target } of templateItems) await checkTemplateRight(proposer, key, target)
       // A key gone or no longer a term is applyRequest's (it fails the request).
       for (const { key, target } of textItems) await checkTextRight(proposer, key, target)
       // The guards of D-580 are applyRequest's (on every apply); the right is checked here.
@@ -2755,7 +3086,7 @@ async function applyDirect(
   const inputs = normalise(given)
   for (const input of inputs) {
     // A scope always goes through a usulan with its guards (D-580); a text with its checks (D-581).
-    if (isStaffScopeInput(input) || isTextInput(input)) {
+    if (isStaffScopeInput(input) || isTextInput(input) || isTemplateInput(input)) {
       throw new ChangeRefusedException('not_allowed', input.key)
     }
     if (isRolePowerInput(input)) {
@@ -3226,6 +3557,8 @@ export interface RequestView {
     rolePower?: { role: StaffRole; ability: StaffAbility }
     /** A staff scope item's person, role and scopes with names (its key is `<staffId>:<role>`). */
     staffScope?: StaffScopeView
+    /** A template item's name as a lang key (D-585); absent for other items. */
+    templateName?: string
     old: SettingValue
     next: SettingValue | null
     clears: boolean
@@ -3315,6 +3648,24 @@ async function viewsOf(client: QueryClientContract, requests: any[], names: bool
     const own = items.filter((item) => item.change_request_id === request.id)
     const list: RequestView['items'] = []
     for (const item of own) {
+      if (item.subject_kind === 'template') {
+        const target = storedTemplateTargetOf(item)
+        if (!target) continue
+        const now = item.is_open ? await templateVersionOf(client, item.subject_key, target) : null
+        list.push({
+          key: item.subject_key,
+          target,
+          subject: 'template',
+          featureTarget: null,
+          templateName: templateNameKey(item.subject_key),
+          old: item.old_value,
+          next: item.clears ? null : item.new_value,
+          clears: item.clears,
+          locked: false,
+          moved: now !== null && now.version !== item.base_version,
+        })
+        continue
+      }
       if (item.subject_kind === 'text') {
         const target = textTargetOf(item)
         const now = item.is_open

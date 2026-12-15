@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import { authorizeStaff } from '#staff/access'
 import { logStaffActivity } from '#accounts/activity_log'
 import { formatPhone, maskPhone, whatsAppUrl } from '#accounts/phone'
+import { messageTemplates } from '#configuration/templates/resolver'
 import { contactRetention } from '../contact_retention.js'
 
 type Status = 'new' | 'answered'
@@ -114,7 +115,10 @@ export default class ConsoleContactMessagesController {
         school: row.school,
         email: row.email,
         whatsapp: formatPhone(row.whatsapp),
-        whatsappUrl: whatsAppUrl(row.whatsapp),
+        whatsappUrl: whatsAppUrl(
+          row.whatsapp,
+          await messageTemplates.whatsAppText('whatsapp.contact_reply', { nama: row.name })
+        ),
         topic: row.topic,
         message: row.message,
         status: row.status,

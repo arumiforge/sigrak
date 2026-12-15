@@ -100,6 +100,7 @@
       "setting_packages": "paket pengaturan, ekspor, impor, unduh paket, server uji coba, server utama",
       "features": "sakelar, fitur, nyalakan, matikan, matikan darurat, uji bertahap, situs publik, segera hadir",
       "texts": "teks, istilah, ubah teks, kata di layar, label, terjemahan, pratinjau teks",
+      "templates": "templat, templat pesan, email, surel, whatsapp, isian, pesan otomatis",
       "integrations": "layanan luar, kunci layanan, surel, whatsapp, api key",
       "ai_models": "penyedia ai, model bahasa, chatbot",
       "community_links": "grup whatsapp, komunitas, tautan grup",

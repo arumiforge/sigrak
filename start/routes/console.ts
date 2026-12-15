@@ -25,6 +25,7 @@ const SettingChangesController = () => import('#controllers/staff/setting_change
 const SettingPackagesController = () => import('#controllers/staff/setting_packages_controller')
 const FeaturesController = () => import('#controllers/staff/features_controller')
 const TextsController = () => import('#controllers/staff/texts_controller')
+const TemplatesController = () => import('#controllers/staff/templates_controller')
 
 const id = router.matchers.number()
 const uuid = router.matchers.uuid()
@@ -162,6 +163,8 @@ router
       'regions',
       // Text items on Ringkasan, Riwayat, Paket and Persetujuan use `texts.item.*` (D-583).
       'texts',
+      // Template items show their body changes with `templates.*` (D-585).
+      'templates',
     ]),
   ])
 
@@ -187,6 +190,32 @@ router
   .use([
     middleware.auth({ guard: 'staff' }),
     middleware.translations(['auth', 'areas', 'console', 'configuration', 'texts', 'settings']),
+  ])
+
+// Templat (RS-76 part a, D-585): `settings.view` or `message_templates.manage` to read,
+// `message_templates.manage` to change.
+router
+  .group(() => {
+    router.get('/templat', [TemplatesController, 'index']).as('console.templates.index')
+    router.post('/templat', [TemplatesController, 'store']).as('console.templates.store')
+    router
+      .post('/templat/periksa', [TemplatesController, 'check'])
+      .as('console.templates.check')
+      .use(textChecksThrottle)
+    router
+      .post('/templat/pratinjau', [TemplatesController, 'preview'])
+      .as('console.templates.preview')
+      .use(textChecksThrottle)
+    router
+      .get('/templat/:key', [TemplatesController, 'show'])
+      .as('console.templates.show')
+      .where('key', /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/)
+  })
+  .domain(hosts.admin)
+  .as('admin')
+  .use([
+    middleware.auth({ guard: 'staff' }),
+    middleware.translations(['auth', 'areas', 'console', 'configuration', 'templates', 'settings']),
   ])
 
 // Sakelar fitur (RS-74 part b, D-577): `features.view` to read, `features.manage` to change.

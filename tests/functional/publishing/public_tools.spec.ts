@@ -407,7 +407,13 @@ test.group('Public tools: console inbox', (group) => {
     const detail = await inertiaPage(client, session, `/pesan-kontak/${second}`)
     detail.assertStatus(200)
     assert.equal(detail.body().props.message.whatsapp, '0812-3456-7890')
-    assert.equal(detail.body().props.message.whatsappUrl, 'https://wa.me/6281234567890')
+    // The link opens with the WhatsApp template's text (D-585).
+    assert.equal(
+      detail.body().props.message.whatsappUrl,
+      `https://wa.me/6281234567890?text=${encodeURIComponent(
+        'Halo, Pengirim 2. Terima kasih sudah menghubungi SIGRAK. Kami membalas pesan Anda lewat WhatsApp ini.'
+      )}`
+    )
   })
 
   test('marking answered, back, and deleting are logged with the id only', async ({

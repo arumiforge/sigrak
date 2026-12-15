@@ -11,6 +11,7 @@ import { ActionMail } from '#mails/action_mail'
 import InvitationMail from '#mails/invitation_mail'
 import PasswordResetMail from '#mails/password_reset_mail'
 import { createSchool } from '#tests/helpers'
+import { messageTemplates } from '#configuration/templates/resolver'
 
 /**
  * Text overrides in mail (RS-75 part c, D-581): every mail takes its
@@ -89,7 +90,7 @@ test.group('Configuration | text overrides in mail', (group) => {
 
     for (const schoolId of [null, school.id]) {
       const sent = await rendered(
-        new InvitationMail(invitation('SD <i>Satu</i>'), await texts.translatorFor(schoolId))
+        new InvitationMail(invitation('SD <i>Satu</i>'), await messageTemplates.writerFor(schoolId))
       )
       assert.include(sent.html, 'Selamat datang di &lt;b&gt;SD &lt;i&gt;Satu&lt;/i&gt;&lt;/b&gt;')
       assert.include(sent.html, '&amp; &quot;SIGRAK&quot;')
@@ -144,7 +145,7 @@ test.group('Configuration | text overrides in mail', (group) => {
           url: 'http://app.sigrak.test/kata-sandi-baru/abc',
           expiresAt: DateTime.fromISO('2026-12-05T10:00:00+07:00'),
         },
-        await texts.translatorFor(null)
+        await messageTemplates.writerFor(null)
       )
     )
     assert.equal(sent.subject, i18nManager.locale('id').t('auth.mail.reset.subject'))

@@ -1,5 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
-import { texts } from '#configuration/texts'
+import { messageTemplates } from '#configuration/templates/resolver'
 import limiter from '@adonisjs/limiter/services/main'
 import mail from '@adonisjs/mail/services/main'
 import { DateTime } from 'luxon'
@@ -62,7 +62,7 @@ async function sendResetLink(user: User) {
         url: areaUrl('app', `/kata-sandi-baru/${token}`),
         expiresAt,
       },
-      await texts.translatorFor(null)
+      await messageTemplates.writerFor(null)
     )
   )
 }

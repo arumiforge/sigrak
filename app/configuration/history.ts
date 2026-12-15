@@ -27,6 +27,8 @@ import {
   type FeatureValue,
 } from './features/targets.js'
 import { registry } from './registry.js'
+import { templateStructuralRefusal, templateTargetOf } from './templates/flow.js'
+import { templateNameKey } from './templates/registry.js'
 import { parseRolePowerKey, rolePowerInput, rolePowerStructuralRefusal } from './role_powers.js'
 import {
   normalScope,
@@ -95,6 +97,8 @@ export interface VersionView {
   rolePower?: { role: StaffRole; ability: StaffAbility }
   /** A staff scope version's person, role and named scopes (RS-74 part d); `key` is `<staffId>:<role>`. */
   staffScope?: StaffScopeView
+  /** A template version's name as a lang key (D-585). */
+  templateName?: string
   /** The school's or region's name; null for Global. */
   scopeName: string | null
   version: number
@@ -143,6 +147,19 @@ function restorable(
     | 'locked'
   >
 ) {
+  if (row.subject_kind === 'template') {
+    // The template rules run again when the restore is proposed and applied (D-585).
+    const target = templateTargetOf(row)
+    return (
+      target !== null &&
+      templateStructuralRefusal({
+        key: row.subject_key,
+        target,
+        body: row.value ?? undefined,
+        clear: row.cleared,
+      }) === null
+    )
+  }
   if (row.subject_kind === 'text') {
     // The copy rules run again when the restore is proposed and applied (D-581).
     const target = textTargetOfRow(row)
@@ -193,7 +210,8 @@ function restorable(
 
 const PAGE_SIZE = 50
 
-export type HistorySubject = 'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text'
+export type HistorySubject =
+  'setting' | 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
 
 /**
  * The console's Riwayat versi, newest first, optionally for one key.
@@ -210,7 +228,10 @@ export type HistorySubject = 'setting' | 'feature' | 'role_power' | 'staff_scope
  * people; `key` is then one assignment, `<staffId>:<role>`, and each
  * version carries the person's, regions' and schools' names (one batch
  * per page). `subject: 'text'` lists the text overrides' versions (D-581),
- * for staff with `texts.manage`; `key` is then one lang key. Settings filtered to a `site.*` key open
+ * for staff with `texts.manage`; `key` is then one lang key. `subject:
+ * 'template'` lists the message templates' versions (D-585), for staff
+ * with `settings.view` or `message_templates.manage`; `key` is then one
+ * template key and each version carries `templateName`. Settings filtered to a `site.*` key open
  * with `features.view` as well as `settings.view` (D-578).
  */
 export async function consoleHistory(
@@ -326,7 +347,9 @@ export async function consoleHistory(
                 })
                 return view ? { key: row.subject_key, staffScope: view } : { key: row.subject_key }
               })()
-            : { key: row.subject_key }),
+            : subject === 'template'
+              ? { key: row.subject_key, templateName: templateNameKey(row.subject_key) }
+              : { key: row.subject_key }),
       target: targetOf(row),
       scopeName: row.school_name ?? row.region_name ?? null,
       version: row.version,
@@ -360,6 +383,11 @@ function historyPowersOf(
 ): StaffAbility[] {
   if (subject === 'text') {
     return (['texts.manage', 'settings.view'] as StaffAbility[]).filter((power) =>
+      staffCan(staff, power)
+    )
+  }
+  if (subject === 'template') {
+    return (['message_templates.manage', 'settings.view'] as StaffAbility[]).filter((power) =>
       staffCan(staff, power)
     )
   }
@@ -398,7 +426,7 @@ function widestRegions(regions: (number[] | null)[]): number[] | null {
  * `<role>:<ability>`).
  */
 export interface RestoreSubject {
-  subject?: 'feature' | 'role_power' | 'staff_scope' | 'text'
+  subject?: 'feature' | 'role_power' | 'staff_scope' | 'text' | 'template'
   key: string
 }
 
@@ -431,7 +459,7 @@ export async function restoreInputs(
       .whereIn(
         'subject_kind',
         proposer.kind === 'staff'
-          ? ['setting', 'feature', 'role_power', 'staff_scope', 'text']
+          ? ['setting', 'feature', 'role_power', 'staff_scope', 'text', 'template']
           : ['setting', 'text']
       )
       .whereNot('level', 'user')
@@ -458,12 +486,26 @@ export async function restoreInputs(
             ? { subject: 'staff_scope' as const, key: row.subject_key }
             : row.subject_kind === 'text'
               ? { subject: 'text' as const, key: row.subject_key }
-              : { key: row.subject_key }
+              : row.subject_kind === 'template'
+                ? { subject: 'template' as const, key: row.subject_key }
+                : { key: row.subject_key }
     )
   )
   if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
   const inputs: AnyChangeInput[] = []
   for (const row of rows) {
+    if (row.subject_kind === 'template') {
+      const target = templateTargetOf(row)
+      if (!target || !restorable(row)) {
+        throw new ChangeRefusedException('restore_unavailable', row.subject_key)
+      }
+      inputs.push(
+        row.cleared
+          ? { subject: 'template', key: row.subject_key, target, clear: true }
+          : { subject: 'template', key: row.subject_key, target, body: row.value }
+      )
+      continue
+    }
     if (row.subject_kind === 'text') {
       const target = textTargetOfRow(row)
       if (!target || !restorable(row)) {

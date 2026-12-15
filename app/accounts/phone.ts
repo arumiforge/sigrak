@@ -39,9 +39,14 @@ export function maskPhone(stored: string | null): string | null {
   return `${local.slice(0, 4)}-${'*'.repeat(Math.max(local.length - 8, 1))}-${local.slice(-4)}`
 }
 
-/** A wa.me link for "Hubungi lewat WhatsApp" (digits only, no plus). */
-export function whatsAppUrl(stored: string | null): string | null {
-  return stored ? `https://wa.me/${stored.replace(/\D/g, '')}` : null
+/**
+ * A wa.me link for "Hubungi lewat WhatsApp" (digits only, no plus),
+ * with the opening message (a WhatsApp template, D-585) when given.
+ */
+export function whatsAppUrl(stored: string | null, text?: string | null): string | null {
+  if (!stored) return null
+  const base = `https://wa.me/${stored.replace(/\D/g, '')}`
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base
 }
 
 /**

@@ -1,25 +1,21 @@
-import i18nManager from '@adonisjs/i18n/services/main'
 import { areaUrl } from '#config/hosts'
-import { ActionMail } from '#mails/action_mail'
+import { ActionMail, type MailWriter } from '#mails/action_mail'
 
 /**
  * "Ada balasan untuk permintaan bantuan Anda" (R2-06): sent only when
  * staff tick "Kirim juga lewat email" on a reply. The mail carries no
- * reply text, only a link to the request in the app.
+ * reply text, only a link to the request in the app. Written from the
+ * template `email.help_reply` (D-585).
  */
 export default class HelpReplyMail extends ActionMail {
-  constructor(data: { email: string; name: string; publicId: string }) {
-    const i18n = i18nManager.locale('id')
-    const values = { name: data.name }
-    super(data.email, {
-      subject: i18n.t('help.mail.subject', values),
-      heading: i18n.t('help.mail.heading', values),
-      paragraphs: [i18n.t('help.mail.body', values)],
-      action: {
-        label: i18n.t('help.mail.action'),
-        url: areaUrl('app', `/bantuan-saya/${data.publicId}`),
-      },
-      footnotes: [i18n.t('help.mail.footnote')],
-    })
+  constructor(data: { email: string; name: string; publicId: string }, w: MailWriter) {
+    super(
+      data.email,
+      w.content(
+        'email.help_reply',
+        { nama: data.name },
+        areaUrl('app', `/bantuan-saya/${data.publicId}`)
+      )
+    )
   }
 }

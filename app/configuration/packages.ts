@@ -29,6 +29,8 @@ import { registry } from './registry.js'
 import { parseRolePowerKey, rolePowerInput, rolePowerKey, storedRolePowers } from './role_powers.js'
 import { levelOf } from './resolve.js'
 import { defaultTextOf, hashOf, isTextKeyShape, textOverridesOf } from './texts.js'
+import { defaultHashOf, TEMPLATE_KEY_SHAPE, templateRegistry } from './templates/registry.js'
+import { nationalTemplates } from './templates/store.js'
 import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
 
 /**
@@ -95,11 +97,20 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
  * server's is skipped (`default_changed`); otherwise it is checked like
  * a hand-made change on Teks dan istilah.
  *
+ * Nasional message templates (D-585) travel as `subject: 'template'`
+ * with `key`, `body` (the channel's shape), `default_hash` (the hex
+ * SHA-256 of the code default it was written for) and `base_version`;
+ * the level is always Nasional, Wilayah versions never travel. As for
+ * texts, an imported template whose default differs from this server's
+ * is skipped (`default_changed`); otherwise it is checked like a change
+ * on Templat. A version flagged "Bawaan berubah" is not offered.
+ *
  * Export checks each entry's own view power (D-578): a setting its
  * group's (`settings.view`; `integrations.view`, `ai_models.view` for
  * those entries; `features.view` for `site.*`), a switch
  * `features.view`, a role power `access.view`, a text `settings.view`
- * or `texts.manage`.
+ * or `texts.manage`, a template `settings.view` or
+ * `message_templates.manage`.
  */
 
 export const PACKAGE_FORMAT_VERSION = 1
@@ -157,6 +168,17 @@ export interface TextPackageItem {
   base_version: number
 }
 
+/** A Nasional message template version in a package (D-585). */
+export interface TemplatePackageItem {
+  subject: 'template'
+  key: string
+  /** The channel's body shape (`templates/body.ts`), judged on import. */
+  body: Record<string, unknown>
+  /** Hex SHA-256 of the code default on the exporting server. */
+  default_hash: string
+  base_version: number
+}
+
 /**
  * A staff scope (D-580) in a file. It never travels: no export writes
  * one, and an import skips it as `unknown_key` (its other fields are not
@@ -168,7 +190,12 @@ export interface StaffScopePackageItem {
 }
 
 export type AnyPackageItem =
-  PackageItem | FeaturePackageItem | RolePowerPackageItem | TextPackageItem | StaffScopePackageItem
+  | PackageItem
+  | FeaturePackageItem
+  | RolePowerPackageItem
+  | TextPackageItem
+  | TemplatePackageItem
+  | StaffScopePackageItem
 
 export function isFeaturePackageItem(item: AnyPackageItem): item is FeaturePackageItem {
   return (item as { subject?: unknown }).subject === 'feature'
@@ -180,6 +207,10 @@ export function isRolePowerPackageItem(item: AnyPackageItem): item is RolePowerP
 
 export function isTextPackageItem(item: AnyPackageItem): item is TextPackageItem {
   return (item as { subject?: unknown }).subject === 'text'
+}
+
+export function isTemplatePackageItem(item: AnyPackageItem): item is TemplatePackageItem {
+  return (item as { subject?: unknown }).subject === 'template'
 }
 
 function isStaffScopePackageItem(item: AnyPackageItem): item is StaffScopePackageItem {
@@ -239,7 +270,7 @@ export const SKIP_REASONS = [
   'no_change',
   'locked_above',
   'already_open',
-  /** A text whose lang-file default differs on this server (D-583). */
+  /** A text or template whose default differs on this server (D-583, D-585). */
   'default_changed',
 ] as const
 export type SkipReason = (typeof SKIP_REASONS)[number]
@@ -250,8 +281,8 @@ export interface SkippedItem {
   /** A setting's level, or a switch target's kind (`global`, `plan`, `level`, `region`, `school`, `rollout`). */
   scopeLevel: string
   reason: SkipReason
-  /** A switch item (D-577), a role power (D-578) or a text (D-583); absent for a setting. */
-  subject?: 'feature' | 'role_power' | 'text'
+  /** A switch item (D-577), a role power (D-578), a text (D-583) or a template (D-585); absent for a setting. */
+  subject?: 'feature' | 'role_power' | 'text' | 'template'
   /** A role-power item's Peran cell; null when its key names no known cell. Only with `subject: 'role_power'`. */
   rolePower?: { role: StaffRole; ability: StaffAbility } | null
 }
@@ -360,6 +391,7 @@ const FEATURE_ITEM_FIELDS = [
 ].sort()
 const ROLE_POWER_ITEM_FIELDS = ['subject', 'key', 'value', 'base_version'].sort()
 const TEXT_ITEM_FIELDS = ['subject', 'key', 'value', 'default_hash', 'base_version'].sort()
+const TEMPLATE_ITEM_FIELDS = ['subject', 'key', 'body', 'default_hash', 'base_version'].sort()
 /** The longest text a file may carry; the copy checks cap it at 2,000 on import. */
 const MAX_PACKAGE_TEXT = 20_000
 const ROLE_POWER_KEY = /^[a-z_]{1,20}:[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/
@@ -467,6 +499,13 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
       seen.add(id)
       continue
     }
+    if (isRecord(item) && item.subject === 'template') {
+      if (!isTemplateItem(item)) throw new PackageRefusedException('bad_file')
+      const id = canonicalJson(['template', item.key])
+      if (seen.has(id)) throw new PackageRefusedException('bad_file')
+      seen.add(id)
+      continue
+    }
     if (isRecord(item) && item.subject === 'staff_scope') {
       // Never imported (D-580); only its key is read, for the skipped list.
       if (typeof item.key !== 'string' || item.key.length === 0 || item.key.length > 120) {
@@ -531,6 +570,24 @@ function isTextItem(
     item.value.length <= MAX_PACKAGE_TEXT &&
     typeof item.default_hash === 'string' &&
     /^[0-9a-f]{64}$/.test(item.default_hash) &&
+    Number.isSafeInteger(item.base_version) &&
+    (item.base_version as number) >= 0
+  )
+}
+
+/** The strict shape of a template item (the key and body are judged on import). */
+function isTemplateItem(
+  item: Record<string, unknown>
+): item is Record<string, unknown> & TemplatePackageItem {
+  return (
+    hasExactly(item, TEMPLATE_ITEM_FIELDS) &&
+    item.subject === 'template' &&
+    typeof item.key === 'string' &&
+    item.key.length <= 120 &&
+    TEMPLATE_KEY_SHAPE.test(item.key) &&
+    isRecord(item.body) &&
+    typeof item.default_hash === 'string' &&
+    HEX64.test(item.default_hash) &&
     Number.isSafeInteger(item.base_version) &&
     (item.base_version as number) >= 0
   )
@@ -613,7 +670,7 @@ export interface ExportableValue {
   scopeCode: string | null
   valuePreview: string
   locked: boolean
-  subject: 'setting' | 'feature' | 'role_power' | 'text'
+  subject: 'setting' | 'feature' | 'role_power' | 'text' | 'template'
   /** A switch target (kind, ref as stored, region or school name); null otherwise. */
   featureTarget: FeatureTargetView | null
   /** A Peran cell (D-578); null otherwise. */
@@ -928,6 +985,21 @@ async function storedTexts(client: QueryClientContract, staff: StaffUser, ids?: 
   return out
 }
 
+/** Templates are exported by staff who read Templat (D-585). */
+const TEMPLATE_VIEW: StaffAbility[] = ['settings.view', 'message_templates.manage']
+
+/** The Nasional template versions that may travel, optionally only `ids`, for staff who read Templat. */
+async function storedTemplates(client: QueryClientContract, staff: StaffUser, ids?: number[]) {
+  if (!mayViewAny(staff, TEMPLATE_VIEW)) return []
+  return nationalTemplates(client, ids)
+}
+
+/** A template body in the picker: its subject or text, cut like a value. */
+function templatePreview(body: Record<string, unknown>) {
+  const first = typeof body.subject === 'string' ? body.subject : body.text
+  return previewOf(typeof first === 'string' ? first : JSON.stringify(body))
+}
+
 function featurePreview(row: StoredTargetRow) {
   if (row.state === null) return `${Number(row.percent)}%`
   return row.state
@@ -936,12 +1008,15 @@ function featurePreview(row: StoredTargetRow) {
 /** The values the export picker lists. */
 export async function exportableValues(staff: StaffUser): Promise<ExportableValue[]> {
   await loadStaffAccess(staff)
-  const { rows, targets, powers, overrides } = await staffReadTransaction(async (client) => ({
-    rows: await storedValues(client, staff),
-    targets: await storedTargets(client, staff),
-    powers: await storedPowers(client, staff),
-    overrides: await storedTexts(client, staff),
-  }))
+  const { rows, targets, powers, overrides, templates } = await staffReadTransaction(
+    async (client) => ({
+      rows: await storedValues(client, staff),
+      targets: await storedTargets(client, staff),
+      powers: await storedPowers(client, staff),
+      overrides: await storedTexts(client, staff),
+      templates: await storedTemplates(client, staff),
+    })
+  )
   return [
     ...rows.map((row) => ({
       id: String(row.id),
@@ -999,6 +1074,18 @@ export async function exportableValues(staff: StaffUser): Promise<ExportableValu
       featureTarget: null,
       rolePower: null,
     })),
+    ...templates.map((template) => ({
+      id: `m${template.id}`,
+      key: template.key,
+      scopeLevel: 'global' as const,
+      scopeName: null,
+      scopeCode: null,
+      valuePreview: templatePreview(template.body as unknown as Record<string, unknown>),
+      locked: false,
+      subject: 'template' as const,
+      featureTarget: null,
+      rolePower: null,
+    })),
   ]
 }
 
@@ -1035,7 +1122,16 @@ export async function exportPackage(
   const wantedTexts = [
     ...new Set(ids.filter((id) => /^t\d{1,18}$/.test(id)).map((id) => id.slice(1))),
   ]
-  const picked = wanted.length + wantedTargets.length + wantedPowers.length + wantedTexts.length
+  // Nasional message templates are picked as `m<id>` (D-585).
+  const wantedTemplates = [
+    ...new Set(ids.filter((id) => /^m\d{1,18}$/.test(id)).map((id) => Number(id.slice(1)))),
+  ]
+  const picked =
+    wanted.length +
+    wantedTargets.length +
+    wantedPowers.length +
+    wantedTexts.length +
+    wantedTemplates.length
   if (picked === 0) {
     throw new PackageRefusedException('nothing_selected')
   }
@@ -1050,7 +1146,10 @@ export async function exportPackage(
       wantedTargets.length > 0 ? await storedTargets(client, staff, wantedTargets) : []
     const powers = wantedPowers.length > 0 ? await storedPowers(client, staff, wantedPowers) : []
     const overrides = wantedTexts.length > 0 ? await storedTexts(client, staff, wantedTexts) : []
-    if (rows.length + targets.length + powers.length + overrides.length === 0) {
+    const templates =
+      wantedTemplates.length > 0 ? await storedTemplates(client, staff, wantedTemplates) : []
+    const found = rows.length + targets.length + powers.length + overrides.length + templates.length
+    if (found === 0) {
       throw new PackageRefusedException('nothing_selected')
     }
     const items: AnyPackageItem[] = [
@@ -1083,6 +1182,13 @@ export async function exportPackage(
         value: text.value,
         default_hash: text.defaultHash,
         base_version: text.version,
+      })),
+      ...templates.map((template): TemplatePackageItem => ({
+        subject: 'template',
+        key: template.key,
+        body: template.body as unknown as Record<string, unknown>,
+        default_hash: template.defaultHash,
+        base_version: template.version,
       })),
     ]
     const file = signPackage(items, key)
@@ -1134,6 +1240,7 @@ const REFUSAL_REASONS: Partial<Record<Refusal, SkipReason>> = {
   power_floor: 'invalid_value',
   scope_value: 'invalid_value',
   unknown_text: 'unknown_key',
+  unknown_template: 'unknown_key',
   copy_check: 'invalid_value',
   not_term: 'not_portable',
 }
@@ -1262,6 +1369,7 @@ function featureInputFor(
 function travelsHere(item: AnyPackageItem) {
   if (isStaffScopePackageItem(item)) return false
   if (isTextPackageItem(item)) return defaultTextOf(item.key) !== null
+  if (isTemplatePackageItem(item)) return templateRegistry.has(item.key)
   if (isRolePowerPackageItem(item)) {
     const cell = parseRolePowerKey(item.key)
     return cell !== null && cell.role !== 'owner'
@@ -1320,8 +1428,14 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
               reason,
               subject: 'feature',
             }
-          : isTextPackageItem(item)
-            ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason, subject: 'text' }
+          : isTextPackageItem(item) || isTemplatePackageItem(item)
+            ? {
+                key: item.key,
+                scopeCode: null,
+                scopeLevel: 'global',
+                reason,
+                subject: item.subject,
+              }
             : isStaffScopePackageItem(item)
               ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason }
               : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
@@ -1349,6 +1463,22 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
       candidates.push({
         item,
         input: { subject: 'text', key: item.key, target: { level: 'global' }, value: item.value },
+      })
+      continue
+    }
+    if (isTemplatePackageItem(item)) {
+      if (!templateRegistry.has(item.key)) {
+        skip(item, 'unknown_key')
+        continue
+      }
+      // Written for another code default: it may not fit this one (D-585).
+      if (defaultHashOf(item.key) !== item.default_hash) {
+        skip(item, 'default_changed')
+        continue
+      }
+      candidates.push({
+        item,
+        input: { subject: 'template', key: item.key, target: { level: 'global' }, body: item.body },
       })
       continue
     }

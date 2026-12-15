@@ -388,6 +388,14 @@ const consoleItems = {
     icon: 'edit',
     ability: ['settings.view', 'texts.manage'],
   },
+  templates: {
+    // Templat (RS-76 part a, D-585): read with either power, change with `message_templates.manage`.
+    key: 'templates',
+    href: '/templat',
+    label: 'nav.console.templates',
+    icon: 'mail',
+    ability: ['settings.view', 'message_templates.manage'],
+  },
   integrations: {
     key: 'integrations',
     href: '/pengaturan/integrasi',

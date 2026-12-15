@@ -2204,6 +2204,41 @@ export class TeachingAssignmentSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class TemplateVersionSchema extends BaseModel {
+  static $columns = ['body', 'changeRequestId', 'createdAt', 'createdByStaffId', 'createdByUserId', 'defaultHash', 'id', 'part', 'regionId', 'schoolId', 'status', 'templateKey', 'templateKind', 'updatedAt', 'version'] as const
+  $columns = TemplateVersionSchema.$columns
+  @column()
+  declare body: any
+  @column()
+  declare changeRequestId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByStaffId: number | null
+  @column()
+  declare createdByUserId: number | null
+  @column()
+  declare defaultHash: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare part: string | null
+  @column()
+  declare regionId: number | null
+  @column()
+  declare schoolId: number | null
+  @column()
+  declare status: string
+  @column()
+  declare templateKey: string
+  @column()
+  declare templateKind: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare version: number
+}
+
 export class TextOverrideSchema extends BaseModel {
   static $columns = ['changeRequestId', 'createdAt', 'defaultHash', 'id', 'langKey', 'schoolId', 'updatedAt', 'updatedByStaffId', 'updatedByUserId', 'value', 'version'] as const
   $columns = TextOverrideSchema.$columns

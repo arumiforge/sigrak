@@ -159,6 +159,11 @@ export type ScannedRoutes = {
     'admin.console.texts.check': { paramsTuple?: []; params?: {} }
     'admin.console.texts.preview': { paramsTuple?: []; params?: {} }
     'admin.console.texts.end_preview': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.index': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.store': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.check': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.preview': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.show': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'admin.console.features.index': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
@@ -418,6 +423,8 @@ export type ScannedRoutes = {
     'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
     'admin.approvals.index': { paramsTuple?: []; params?: {} }
     'admin.console.texts.index': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.index': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.show': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'admin.console.features.index': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
@@ -568,6 +575,8 @@ export type ScannedRoutes = {
     'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
     'admin.approvals.index': { paramsTuple?: []; params?: {} }
     'admin.console.texts.index': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.index': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.show': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'admin.console.features.index': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
@@ -771,6 +780,9 @@ export type ScannedRoutes = {
     'admin.console.texts.check': { paramsTuple?: []; params?: {} }
     'admin.console.texts.preview': { paramsTuple?: []; params?: {} }
     'admin.console.texts.end_preview': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.store': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.check': { paramsTuple?: []; params?: {} }
+    'admin.console.templates.preview': { paramsTuple?: []; params?: {} }
     'admin.console.features.update': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
     'admin.console.features.count': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
     'admin.console.features.emergency': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }

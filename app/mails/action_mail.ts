@@ -11,6 +11,22 @@ import { BaseMail } from '@adonisjs/mail'
 export type MailTranslate = (key: string, values?: Record<string, unknown>) => string
 
 /**
+ * What a mail is written with (RS-76 part a, D-585): the translate
+ * function for the words around a template (role names, the "for whom"
+ * phrase) and `content`, which renders a message template in force
+ * (`messageTemplates.writerFor`, `#configuration/templates/resolver`)
+ * with its field values. Plain text, escaped by the views as above.
+ */
+export type MailWriter = {
+  t: MailTranslate
+  content(
+    key: string,
+    values: Readonly<Record<string, string | null | undefined>>,
+    actionUrl?: string
+  ): ActionMailContent
+}
+
+/**
  * What a transactional mail says: a title, a few paragraphs, one button (or none)
  * and a closing note. Every string comes from resources/lang/id (with
  * the text overrides, `MailTranslate`) and is filled in before the mail
