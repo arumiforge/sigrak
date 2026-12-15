@@ -13,8 +13,8 @@ import {
   templateSideView,
   type Signer,
 } from '#configuration/templates/documents'
-import { checkLetterhead, inspectImage } from '#services/documents/letterhead'
-import { jpegHeader, pngImage } from '#tests/documents'
+import { checkLetterhead, inspectImage, stripImageMetadata } from '#services/documents/letterhead'
+import { jpegHeader, jpegSegment, pngImage, withPngChunks } from '#tests/documents'
 
 /**
  * Document templates (RS-76 part b, D-586, D-031): the frame parts'
@@ -210,5 +210,71 @@ test.group('Document templates | letterhead', () => {
     assert.deepEqual(rules(pngImage(2400, 400).subarray(0, 20)), ['image_unreadable'])
     const big = Buffer.concat([jpegHeader(2400, 400), Buffer.alloc(2 * 1024 * 1024)])
     assert.deepEqual(rules(big), ['image_too_big'])
+  })
+
+  test('a PNG keeps only the chunks it draws with', ({ assert }) => {
+    const plain = pngImage(2400, 400)
+    const tagged = Buffer.concat([
+      withPngChunks(plain, [
+        ['tEXt', 'Author\0Contoh Penulis'],
+        ['sRGB', '\0'],
+        ['eXIf', 'MM\0*GPS contoh'],
+        ['tIME', '\x07\xea\x0c\x0f\x0a\x00\x00'],
+        ['iTXt', 'Comment\0\0\0\0\0catatan'],
+      ]),
+      Buffer.from('sisa setelah IEND'),
+    ])
+    const clean = stripImageMetadata(tagged, 'image/png')
+    assert.deepEqual(clean, withPngChunks(plain, [['sRGB', '\0']]))
+    assert.notInclude(clean!.toString('latin1'), 'Contoh Penulis')
+    assert.deepEqual(stripImageMetadata(plain, 'image/png'), plain)
+    assert.deepEqual(checkLetterhead(tagged).problems, [])
+    // Chunks that run past the end, or no IEND: unreadable.
+    const rules = (bytes: Uint8Array) => checkLetterhead(bytes).problems.map((p) => p.rule)
+    assert.deepEqual(rules(plain.subarray(0, plain.length - 12)), ['image_unreadable'])
+    assert.deepEqual(rules(plain.subarray(0, plain.length - 20)), ['image_unreadable'])
+  })
+
+  test('a JPEG drops APP1–APP13, APP15 and comments; APP0 and APP14 stay', ({ assert }) => {
+    const soi = Buffer.from([0xff, 0xd8])
+    const eoi = Buffer.from([0xff, 0xd9])
+    const app0 = jpegSegment(0xe0, 'JFIF\0\x01\x01\0\0\x01\0\x01\0\0')
+    const adobe = jpegSegment(0xee, 'Adobe\0\x64\0\0\0\0\x01')
+    const frame = jpegSegment(0xc0, Buffer.from([8, 0x01, 0x90, 0x09, 0x60, 1, 1, 0x11, 0]))
+    const scan = jpegSegment(0xda, Buffer.from([1, 1, 0, 0, 63, 0]))
+    // Entropy-coded data with a stuffed 0xFF and a restart marker.
+    const data = Buffer.from([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56])
+    const tagged = Buffer.concat([
+      soi,
+      app0,
+      jpegSegment(0xe1, 'Exif\0\0GPS contoh'),
+      jpegSegment(0xe2, 'ICC_PROFILE\0contoh'),
+      jpegSegment(0xed, 'Photoshop 3.0\0contoh'),
+      jpegSegment(0xfe, 'komentar contoh'),
+      adobe,
+      jpegSegment(0xef, 'contoh'),
+      frame,
+      scan,
+      data,
+      eoi,
+      Buffer.from('gambar kedua setelah EOI'),
+    ])
+    const clean = stripImageMetadata(tagged, 'image/jpeg')
+    assert.deepEqual(clean, Buffer.concat([soi, app0, adobe, frame, scan, data, eoi]))
+    assert.notInclude(clean!.toString('latin1'), 'contoh')
+    assert.deepEqual(inspectImage(clean!), {
+      mime: 'image/jpeg',
+      width: 2400,
+      height: 400,
+      bytes: clean!.length,
+    })
+    assert.deepEqual(checkLetterhead(tagged).problems, [])
+    // A scan without its end, or a segment past the end: unreadable.
+    const rules = (bytes: Uint8Array) => checkLetterhead(bytes).problems.map((p) => p.rule)
+    assert.deepEqual(rules(Buffer.concat([soi, app0, frame, scan, data])), ['image_unreadable'])
+    assert.deepEqual(
+      rules(Buffer.concat([soi, app0, frame, jpegSegment(0xe1, 'x').subarray(0, 4)])),
+      ['image_unreadable']
+    )
   })
 })

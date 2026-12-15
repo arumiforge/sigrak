@@ -5,7 +5,8 @@ import { crc32, deflateSync } from 'node:zlib'
  * size (Typst decodes it), and a JPEG header that carries only a size.
  */
 
-function chunk(type: string, data: Buffer) {
+/** One PNG chunk: length, type, data and CRC. */
+export function pngChunk(type: string, data: Buffer) {
   const length = Buffer.alloc(4)
   length.writeUInt32BE(data.length)
   const body = Buffer.concat([Buffer.from(type, 'latin1'), data])
@@ -26,10 +27,27 @@ export function pngImage(width: number, height: number, shade = 0xcc) {
   const raw = Buffer.concat(Array.from({ length: height }, () => row))
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(raw)),
-    chunk('IEND', Buffer.alloc(0)),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
   ])
+}
+
+/** The PNG with chunks put right after its IHDR (signature 8 bytes, IHDR 25). */
+export function withPngChunks(png: Buffer, chunks: [type: string, data: string][]) {
+  return Buffer.concat([
+    png.subarray(0, 33),
+    ...chunks.map(([type, data]) => pngChunk(type, Buffer.from(data, 'latin1'))),
+    png.subarray(33),
+  ])
+}
+
+/** One JPEG segment with a length: marker, length and payload. */
+export function jpegSegment(marker: number, payload: Buffer | string) {
+  const data = Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'latin1')
+  const head = Buffer.from([0xff, marker, 0, 0])
+  head.writeUInt16BE(data.length + 2, 2)
+  return Buffer.concat([head, data])
 }
 
 /** The start of a JPEG: SOI, an APP0 segment and a baseline frame header with the size. */
