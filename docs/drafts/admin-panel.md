@@ -2,7 +2,7 @@
 
 - **Task:** RS-71 part b, plan step 2. Sibling draft: [configuration-model.md](configuration-model.md) (registry,
   levels, resolution, approval and package data). This draft covers what people see and do.
-- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; level name D-582), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; level name D-582), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
 - **Skills:** `sigrak-ui`, `sigrak-feedback` (tiers of `docs/fondasi/feedback.md`), `bahasa-indonesia-plain` (EYD V,
   D-471). UI copy below is the proposed Indonesian text; it goes into `resources/lang/id` with English keys.
 - **Status:** draft for the owner (UI/UX) and `qa`. Items marked *proposed default, owner to confirm* fill gaps the
@@ -318,15 +318,38 @@ their own terms (§16).
 - **Schools:** only terms the registry marks; in "Pengaturan sekolah", group "Istilah" (§16).
 - **Phone:** search and edit work; preview opens a new tab.
 
-## 14. Templat (D-564)
+## 14. Templat (D-564, D-585)
 
-- **List by kind:** Pesan (email, WhatsApp, Kabar), Dokumen dan PDF, Konten AI (Tim SIGRAK only). Import and export
-  templates are not listed (D-150).
-- **Editor (desktop, resizable two panes):** left the template with "Sisipkan isian" (automatic fields as chips),
-  right the live preview. Preview data: *proposed default, owner to confirm:* a real record the staff member may view,
-  picked in "Pratinjau untuk"; with none, field names show as chips, never invented data. EYD checks as in §13.
-- **Versions:** the Riwayat versi tab with compare and restore; a save is a new version through the summary.
-- **Schools:** letterhead and signatures in "Pengaturan sekolah" (D-564), same editor.
+`admin.` `/templat`. Opens with `settings.view` or `message_templates.manage`; only `message_templates.manage`
+proposes a change, and anyone else sees the list, the bodies and the preview read-only, with the note "Anda bisa
+melihat semua templat, tetapi belum bisa mengubahnya." Message templates are set at the national level ("Nasional")
+or for one Wilayah through the context picker (§5); schools never edit them.
+
+- **List by kind:** Pesan, Dokumen dan PDF, Konten AI. Only Pesan works in RS-76 part a; the other two show
+  "Segera hadir" (part b; part c after P5-04). Import and export templates are not listed (D-150). Pesan lists every
+  email and WhatsApp template with search and a filter "Saluran" (Email, WhatsApp). Each row: name, channel, a
+  source badge ("Bawaan" or "Nasional"), "Diatur sendiri di {count} wilayah", the flag "Templat bawaan berubah" and
+  the date of the last change.
+- **Editor (desktop, two panes):** left the template: for an email "Subjek email", "Judul", paragraphs ("Tambah
+  paragraf"), "Label tombol" when the mail has a button and "Catatan penutup"; for WhatsApp "Teks pesan". Each text
+  has a counter to 2,000 characters. "Sisipkan isian" lists the template's fields as chips with Indonesian labels;
+  a field marked "Wajib" must stay. "Berlaku untuk" names the level; "Lihat templat bawaan" shows the code default.
+  Right the live preview (email or WhatsApp bubble).
+- **Checks:** the EYD V and plain-copy check of §13 runs on blur and on save, plus the field rules: unknown or
+  incomplete fields, a removed required field, an email without a paragraph. Each problem shows under its field
+  (tier 3); "Lanjut ke ringkasan" is refused until the checks pass.
+- **Preview:** "Pratinjau untuk" picks a real record the staff member may view (at most 20); with none, or with
+  "Tanpa data", fields show as chips, never invented data (D-568). The preview sends nothing.
+- **Saving:** "Lanjut ke ringkasan" opens the Ringkasan perubahan (§8), with "Jadwalkan" in WIB. Every non-Pemilik
+  change waits for Pemilik in Persetujuan (§9). Ringkasan, Persetujuan and Riwayat versi name the item "Templat:
+  {name}" and show the old and new text per part.
+- **Reset:** "Kembalikan ke bawaan" goes through the summary like any change. At the national level the code
+  default applies again; for a Wilayah its schools use the Nasional template again.
+- **Flag:** "Templat bawaan berubah" (the code default changed since the version was saved); the version is not
+  used until it is saved again or reset.
+- **Versions:** "Riwayat versi templat ini" opens Riwayat versi (§10) for the template, with compare and restore; a
+  restore is a new version through the summary.
+- **Schools:** letterhead and signatures in "Pengaturan sekolah" (D-564, §16), same editor (part b).
 - **Phone:** read-only preview and version list, note "Editor templat paling nyaman di laptop."
 
 ## 15. Paket pengaturan (D-567)
@@ -378,7 +401,7 @@ standard 403 page with "Minta akses ke Admin" text; offline is the tier-5 banner
 | Sakelar fitur | "Belum ada fitur dengan sakelar." | Panel + "Coba lagi" | Chip "Menunggu", target view shows current and proposed | Banner, edit disabled |
 | Peran dan wewenang | — (always has roles) | Panel + "Coba lagi" | Changed cells outlined with "Menunggu" label | Banner on the matrix |
 | Teks dan istilah | "Tidak ada teks yang cocok." | EYD check failed: tier 3 list | Chip at the row | Banner in the editor |
-| Templat | "Belum ada templat jenis ini." | Preview failed: in the preview pane, "Pratinjau belum bisa dibuat." | Chip "Versi menunggu" | Banner in the editor |
+| Templat | "Belum ada templat pesan."; filtered: "Tidak ada templat yang cocok dengan pencarian atau filter ini." + "Hapus filter" | Preview with a record failed: in the preview pane, "Pratinjau dengan data belum bisa dimuat. Isian tampil sebagai kotak dulu." | Chip "Versi menunggu" | Banner in the editor |
 | Paket pengaturan | "Belum ada paket." + "Buat paket" (staging) | File check failed: tier 3 list per row | Package usulan in the list | Rows with an open usulan listed as "Dilewati: ada usulan" |
 | Pengaturan sekolah | As settings editor; tab Menunggu: "Tidak ada perubahan yang menunggu kepala sekolah." | As settings editor | Chip "Menunggu kepala sekolah" | Banner with "Lihat usulan" |
 
