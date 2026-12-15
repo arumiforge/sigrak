@@ -205,7 +205,7 @@
     "version": "versi {version}",
     "updated_at": "diubah {when}",
     "tabs": {
-      "label": "Bagian Pengaturan sekolah",
+      "label": "Bagian pengaturan sekolah",
       "settings": "Pengaturan",
       "print": "Kop dan tanda tangan"
     },
