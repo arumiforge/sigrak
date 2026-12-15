@@ -95,7 +95,8 @@ test.group('Configuration | staff scope version column', (group) => {
     const check = await db.connection('owner').rawQuery(
       `SELECT pg_get_constraintdef(c.oid) AS definition FROM pg_constraint c
         WHERE c.conrelid = 'setting_change_items'::regclass AND c.contype = 'c'
-          AND pg_get_constraintdef(c.oid) LIKE '%subject_kind%'`
+          AND pg_get_constraintdef(c.oid) LIKE '%subject_kind%'
+          AND c.conname <> 'setting_change_items_default_hash_check'`
     )
     assert.lengthOf(check.rows, 1)
     assert.include(check.rows[0].definition, "'staff_scope'")

@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 
 /**
- * Teks dan istilah console (RS-75 part b, D-581, D-582): the editor's
+ * Teks dan istilah console (RS-75 part b, D-581, D-583): the editor's
  * draft rules, the list URL and the proposal body, the Riwayat versi
  * link and the menu entry. The inertia/ modules are loaded at run time
  * (separate TypeScript project).

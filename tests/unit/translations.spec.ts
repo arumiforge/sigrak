@@ -134,9 +134,11 @@ type KeyUse = { key: string; prefix: boolean; at: string }
  * `const HELP_REQUESTS_FEATURE = 'features.help_requests'`, D-577)
  * looks like a lang key but names a power or a switch, not a message.
  */
-function isAbilityName(node: ts.Node) {
+function isAbilityName(node: ts.Node): boolean {
   const parent = node.parent
   if (parent === undefined) return false
+  // `ability: ['settings.view', 'texts.manage']`: any of the powers opens the item.
+  if (ts.isArrayLiteralExpression(parent)) return isAbilityName(parent)
   if (ts.isPropertyAssignment(parent)) {
     return (
       parent.initializer === node &&

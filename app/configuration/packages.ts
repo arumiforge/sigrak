@@ -28,6 +28,7 @@ import {
 import { registry } from './registry.js'
 import { parseRolePowerKey, rolePowerInput, rolePowerKey, storedRolePowers } from './role_powers.js'
 import { levelOf } from './resolve.js'
+import { defaultTextOf, hashOf, isTextKeyShape, textOverridesOf } from './texts.js'
 import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
 
 /**
@@ -87,10 +88,18 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
  * the Peran page (unknown role or ability, the Pemilik column, a role
  * the importer holds, no `access.manage`, an open usulan, no change).
  *
+ * Global texts (D-583) travel as `subject: 'text'` with `key`, `value`,
+ * `default_hash` (the hex SHA-256 of the lang-file text it was written
+ * against) and `base_version`; the level is always Global. School terms
+ * never travel. An imported text whose default differs from this
+ * server's is skipped (`default_changed`); otherwise it is checked like
+ * a hand-made change on Teks dan istilah.
+ *
  * Export checks each entry's own view power (D-578): a setting its
  * group's (`settings.view`; `integrations.view`, `ai_models.view` for
  * those entries; `features.view` for `site.*`), a switch
- * `features.view`, a role power `access.view`.
+ * `features.view`, a role power `access.view`, a text `settings.view`
+ * or `texts.manage`.
  */
 
 export const PACKAGE_FORMAT_VERSION = 1
@@ -138,18 +147,28 @@ export interface RolePowerPackageItem {
   base_version: number
 }
 
+/** A Global text override in a package (D-583). */
+export interface TextPackageItem {
+  subject: 'text'
+  key: string
+  value: string
+  /** Hex SHA-256 of the lang-file text on the exporting server. */
+  default_hash: string
+  base_version: number
+}
+
 /**
- * A staff scope (D-580) or a text override (D-581) in a file. Neither
- * travels: no export writes one, and an import skips it as `unknown_key`
- * (its other fields are not read).
+ * A staff scope (D-580) in a file. It never travels: no export writes
+ * one, and an import skips it as `unknown_key` (its other fields are not
+ * read).
  */
 export interface StaffScopePackageItem {
-  subject: 'staff_scope' | 'text'
+  subject: 'staff_scope'
   key: string
 }
 
 export type AnyPackageItem =
-  PackageItem | FeaturePackageItem | RolePowerPackageItem | StaffScopePackageItem
+  PackageItem | FeaturePackageItem | RolePowerPackageItem | TextPackageItem | StaffScopePackageItem
 
 export function isFeaturePackageItem(item: AnyPackageItem): item is FeaturePackageItem {
   return (item as { subject?: unknown }).subject === 'feature'
@@ -159,9 +178,12 @@ export function isRolePowerPackageItem(item: AnyPackageItem): item is RolePowerP
   return (item as { subject?: unknown }).subject === 'role_power'
 }
 
+export function isTextPackageItem(item: AnyPackageItem): item is TextPackageItem {
+  return (item as { subject?: unknown }).subject === 'text'
+}
+
 function isStaffScopePackageItem(item: AnyPackageItem): item is StaffScopePackageItem {
-  const subject = (item as { subject?: unknown }).subject
-  return subject === 'staff_scope' || subject === 'text'
+  return (item as { subject?: unknown }).subject === 'staff_scope'
 }
 
 /** A setting item (no `subject`). */
@@ -217,6 +239,8 @@ export const SKIP_REASONS = [
   'no_change',
   'locked_above',
   'already_open',
+  /** A text whose lang-file default differs on this server (D-583). */
+  'default_changed',
 ] as const
 export type SkipReason = (typeof SKIP_REASONS)[number]
 
@@ -226,8 +250,8 @@ export interface SkippedItem {
   /** A setting's level, or a switch target's kind (`global`, `plan`, `level`, `region`, `school`, `rollout`). */
   scopeLevel: string
   reason: SkipReason
-  /** A switch item (D-577) or a role power (D-578); absent for a setting. */
-  subject?: 'feature' | 'role_power'
+  /** A switch item (D-577), a role power (D-578) or a text (D-583); absent for a setting. */
+  subject?: 'feature' | 'role_power' | 'text'
   /** A role-power item's Peran cell; null when its key names no known cell. Only with `subject: 'role_power'`. */
   rolePower?: { role: StaffRole; ability: StaffAbility } | null
 }
@@ -335,6 +359,9 @@ const FEATURE_ITEM_FIELDS = [
   'base_version',
 ].sort()
 const ROLE_POWER_ITEM_FIELDS = ['subject', 'key', 'value', 'base_version'].sort()
+const TEXT_ITEM_FIELDS = ['subject', 'key', 'value', 'default_hash', 'base_version'].sort()
+/** The longest text a file may carry; the copy checks cap it at 2,000 on import. */
+const MAX_PACKAGE_TEXT = 20_000
 const ROLE_POWER_KEY = /^[a-z_]{1,20}:[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/
 const TARGET_FIELDS = ['kind', 'ref'].sort()
 const SCOPE_CODE = /^[0-9A-Za-z.]{1,20}$/
@@ -433,8 +460,15 @@ export function readPackage(raw: Buffer | string, key: string): PackageFile {
       seen.add(id)
       continue
     }
-    if (isRecord(item) && (item.subject === 'staff_scope' || item.subject === 'text')) {
-      // Never imported (D-580, D-581); only its key is read, for the skipped list.
+    if (isRecord(item) && item.subject === 'text') {
+      if (!isTextItem(item)) throw new PackageRefusedException('bad_file')
+      const id = canonicalJson(['text', item.key])
+      if (seen.has(id)) throw new PackageRefusedException('bad_file')
+      seen.add(id)
+      continue
+    }
+    if (isRecord(item) && item.subject === 'staff_scope') {
+      // Never imported (D-580); only its key is read, for the skipped list.
       if (typeof item.key !== 'string' || item.key.length === 0 || item.key.length > 120) {
         throw new PackageRefusedException('bad_file')
       }
@@ -480,6 +514,23 @@ function isRolePowerItem(
     item.key.length <= 120 &&
     ROLE_POWER_KEY.test(item.key) &&
     typeof item.value === 'boolean' &&
+    Number.isSafeInteger(item.base_version) &&
+    (item.base_version as number) >= 0
+  )
+}
+
+/** The strict shape of a text item (the key and text are judged on import). */
+function isTextItem(
+  item: Record<string, unknown>
+): item is Record<string, unknown> & TextPackageItem {
+  return (
+    hasExactly(item, TEXT_ITEM_FIELDS) &&
+    item.subject === 'text' &&
+    isTextKeyShape(item.key) &&
+    typeof item.value === 'string' &&
+    item.value.length <= MAX_PACKAGE_TEXT &&
+    typeof item.default_hash === 'string' &&
+    /^[0-9a-f]{64}$/.test(item.default_hash) &&
     Number.isSafeInteger(item.base_version) &&
     (item.base_version as number) >= 0
   )
@@ -562,7 +613,7 @@ export interface ExportableValue {
   scopeCode: string | null
   valuePreview: string
   locked: boolean
-  subject: 'setting' | 'feature' | 'role_power'
+  subject: 'setting' | 'feature' | 'role_power' | 'text'
   /** A switch target (kind, ref as stored, region or school name); null otherwise. */
   featureTarget: FeatureTargetView | null
   /** A Peran cell (D-578); null otherwise. */
@@ -830,6 +881,53 @@ async function storedPowers(client: QueryClientContract, staff: StaffUser, keys?
     .sort((a, b) => a.role.localeCompare(b.role) || a.ability.localeCompare(b.ability))
 }
 
+/** Texts are exported by staff who read Teks dan istilah (D-583). */
+const TEXT_VIEW: StaffAbility[] = ['settings.view', 'texts.manage']
+
+interface StoredText {
+  id: number
+  key: string
+  value: string
+  defaultHash: string
+  version: number
+}
+
+/**
+ * The Global text overrides that may travel, optionally only `ids`:
+ * active ones (a flagged override is fixed first) whose key the lang
+ * files still have, for staff who read Teks dan istilah.
+ */
+async function storedTexts(client: QueryClientContract, staff: StaffUser, ids?: string[]) {
+  if (!mayViewAny(staff, TEXT_VIEW)) return []
+  const query = client
+    .from('text_overrides')
+    .whereNull('school_id')
+    .orderBy('lang_key')
+    .select('id', 'lang_key', 'value', 'version')
+  if (ids) query.whereIn('id', ids)
+  const rows = (await query) as {
+    id: number | string
+    lang_key: string
+    value: string
+    version: number
+  }[]
+  const overrides = await textOverridesOf(client, null)
+  const status = new Map(overrides.map((row) => [row.key, row.status] as const))
+  const out: StoredText[] = []
+  for (const row of rows) {
+    const defaultText = defaultTextOf(row.lang_key)
+    if (defaultText === null || status.get(row.lang_key) !== 'active') continue
+    out.push({
+      id: Number(row.id),
+      key: row.lang_key,
+      value: row.value,
+      defaultHash: hashOf(defaultText),
+      version: Number(row.version),
+    })
+  }
+  return out
+}
+
 function featurePreview(row: StoredTargetRow) {
   if (row.state === null) return `${Number(row.percent)}%`
   return row.state
@@ -838,10 +936,11 @@ function featurePreview(row: StoredTargetRow) {
 /** The values the export picker lists. */
 export async function exportableValues(staff: StaffUser): Promise<ExportableValue[]> {
   await loadStaffAccess(staff)
-  const { rows, targets, powers } = await staffReadTransaction(async (client) => ({
+  const { rows, targets, powers, overrides } = await staffReadTransaction(async (client) => ({
     rows: await storedValues(client, staff),
     targets: await storedTargets(client, staff),
     powers: await storedPowers(client, staff),
+    overrides: await storedTexts(client, staff),
   }))
   return [
     ...rows.map((row) => ({
@@ -888,6 +987,18 @@ export async function exportableValues(staff: StaffUser): Promise<ExportableValu
       featureTarget: null,
       rolePower: { role: cell.role, ability: cell.ability },
     })),
+    ...overrides.map((text) => ({
+      id: `t${text.id}`,
+      key: text.key,
+      scopeLevel: 'global' as const,
+      scopeName: null,
+      scopeCode: null,
+      valuePreview: previewOf(text.value),
+      locked: false,
+      subject: 'text' as const,
+      featureTarget: null,
+      rolePower: null,
+    })),
   ]
 }
 
@@ -920,7 +1031,11 @@ export async function exportPackage(
         .map((id) => id.slice(1))
     ),
   ]
-  const picked = wanted.length + wantedTargets.length + wantedPowers.length
+  // Global texts are picked as `t<id>` (D-583).
+  const wantedTexts = [
+    ...new Set(ids.filter((id) => /^t\d{1,18}$/.test(id)).map((id) => id.slice(1))),
+  ]
+  const picked = wanted.length + wantedTargets.length + wantedPowers.length + wantedTexts.length
   if (picked === 0) {
     throw new PackageRefusedException('nothing_selected')
   }
@@ -934,7 +1049,8 @@ export async function exportPackage(
     const targets =
       wantedTargets.length > 0 ? await storedTargets(client, staff, wantedTargets) : []
     const powers = wantedPowers.length > 0 ? await storedPowers(client, staff, wantedPowers) : []
-    if (rows.length + targets.length + powers.length === 0) {
+    const overrides = wantedTexts.length > 0 ? await storedTexts(client, staff, wantedTexts) : []
+    if (rows.length + targets.length + powers.length + overrides.length === 0) {
       throw new PackageRefusedException('nothing_selected')
     }
     const items: AnyPackageItem[] = [
@@ -960,6 +1076,13 @@ export async function exportPackage(
         key: rolePowerKey(cell.role, cell.ability),
         value: cell.granted,
         base_version: cell.version,
+      })),
+      ...overrides.map((text): TextPackageItem => ({
+        subject: 'text',
+        key: text.key,
+        value: text.value,
+        default_hash: text.defaultHash,
+        base_version: text.version,
       })),
     ]
     const file = signPackage(items, key)
@@ -1010,6 +1133,10 @@ const REFUSAL_REASONS: Partial<Record<Refusal, SkipReason>> = {
   own_role: 'no_right',
   power_floor: 'invalid_value',
   scope_value: 'invalid_value',
+  unknown_text: 'unknown_key',
+  copy_check: 'invalid_value',
+  not_term: 'not_portable',
+  default_changed: 'default_changed',
 }
 
 /**
@@ -1135,6 +1262,7 @@ function featureInputFor(
 /** Whether an item of the file may travel to this server (kept in the import row). */
 function travelsHere(item: AnyPackageItem) {
   if (isStaffScopePackageItem(item)) return false
+  if (isTextPackageItem(item)) return defaultTextOf(item.key) !== null
   if (isRolePowerPackageItem(item)) {
     const cell = parseRolePowerKey(item.key)
     return cell !== null && cell.role !== 'owner'
@@ -1193,17 +1321,36 @@ export async function importPackage(staff: StaffUser, raw: Buffer): Promise<Impo
               reason,
               subject: 'feature',
             }
-          : isStaffScopePackageItem(item)
-            ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason }
-            : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
+          : isTextPackageItem(item)
+            ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason, subject: 'text' }
+            : isStaffScopePackageItem(item)
+              ? { key: item.key, scopeCode: null, scopeLevel: 'global', reason }
+              : { key: item.key, scopeCode: item.scope, scopeLevel: item.level, reason }
     )
 
   const candidates: { item: AnyPackageItem; input: AnyChangeInput }[] = []
   const scopes = await staffReadTransaction((client) => scopesOf(client, file.items))
   for (const item of file.items) {
     if (isStaffScopePackageItem(item)) {
-      // Staff scopes and texts never travel (D-580, D-581).
+      // Staff scopes never travel (D-580).
       skip(item, 'unknown_key')
+      continue
+    }
+    if (isTextPackageItem(item)) {
+      const defaultText = defaultTextOf(item.key)
+      if (defaultText === null) {
+        skip(item, 'unknown_key')
+        continue
+      }
+      // Written against another default: it may not fit this one (D-583).
+      if (hashOf(defaultText) !== item.default_hash) {
+        skip(item, 'default_changed')
+        continue
+      }
+      candidates.push({
+        item,
+        input: { subject: 'text', key: item.key, target: { level: 'global' }, value: item.value },
+      })
       continue
     }
     if (isRolePowerPackageItem(item)) {

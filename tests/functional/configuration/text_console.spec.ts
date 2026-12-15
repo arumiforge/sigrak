@@ -1,0 +1,906 @@
+import { test } from '@japa/runner'
+import type { Group } from '@japa/runner/core'
+import { createHash } from 'node:crypto'
+import testUtils from '@adonisjs/core/services/test_utils'
+import i18nManager from '@adonisjs/i18n/services/main'
+import limiter from '@adonisjs/limiter/services/main'
+import db from '@adonisjs/lucid/services/db'
+import type { ApiClient } from '@japa/api-client'
+import env from '#start/env'
+import { hosts, publicHost } from '#config/hosts'
+import { sessionCookieNames } from '#config/session'
+import { decideAsOwner, decideAsPrincipal, propose, type Proposer } from '#configuration/changes'
+import { schoolLog } from '#configuration/history'
+import {
+  exportableValues,
+  exportPackage,
+  importPackage,
+  PackageRefusedException,
+  signPackage,
+  type AnyPackageItem,
+} from '#configuration/packages'
+import { consolePathFor, sitePathFor, TEXTS_PER_PAGE } from '#configuration/text_console'
+import {
+  PREVIEW_QUERY,
+  PREVIEW_SESSION_KEY,
+  consolePreviewOf,
+  sitePreviewOf,
+  sitePreviewUrl,
+} from '#configuration/text_preview'
+import { defaultTextOf, hashOf, texts, type TextChangeInput } from '#configuration/texts'
+import type School from '#models/school'
+import type StaffUser from '#models/staff_user'
+import { powerMatrix } from '#staff/power_matrix'
+import type { StaffAbility } from '#staff/abilities'
+import type { StaffRole } from '#staff/roles'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
+import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
+import { createSchool, createStaff, setStaffRoles, testRegions, visit } from '#tests/helpers'
+import { freshOwnerCode } from '#tests/settings'
+import { createMember } from '#tests/tenancy'
+
+/**
+ * Konsol › Teks dan istilah (RS-75 part b, D-581, D-583): the list with
+ * its areas, filters and pages; the inline checks; a proposal through
+ * the Ringkasan with refusals as field errors; "Lihat di layar asli"
+ * (the staff member's own console preview, the signed public-page
+ * link); the rights; and the part-a follow-ups (the default's hash at
+ * apply, texts in the school log, Riwayat versi and Ringkasan, texts in
+ * packages).
+ */
+
+const LIST = '/teks-istilah'
+const SUMMARY = '/pengaturan/ringkasan'
+const TEXT = 'auth.titles.login'
+const CONSOLE_KEY = 'console.home.attention_title'
+const SITE_KEY = 'marketing.pricing.headline'
+const APP_KEY = 'timetable.weekdays.monday'
+const TERM = 'common.terms.homeroom_teacher.sd'
+const PACKAGE_KEY = `fake-package-key-${'0'.repeat(32)}`
+
+const sha = (text: string) => createHash('sha256').update(text).digest('hex')
+const t = (key: string, values?: Record<string, unknown>) => i18nManager.locale('id').t(key, values)
+
+/** A JSON POST as the page sends it, with the CSRF token of a console GET in the same session. */
+async function postJson(
+  client: ApiClient,
+  session: Session,
+  path: string,
+  data: Record<string, unknown>
+) {
+  const page = await visit(client, session.area, '/', cookieOf(session))
+  const token = page.cookie('XSRF-TOKEN')?.value as string | undefined
+  if (!token) throw new Error('No CSRF cookie')
+  const name = sessionCookieNames[session.area]
+  const sessionId = (page.cookie(name)?.value as string) ?? session.sessionId
+  const response = await client
+    .post(path)
+    .header('host', hosts[session.area])
+    .header('x-csrf-token', token)
+    .header('accept', 'application/json')
+    .withCookie(name, sessionId)
+    .json(data)
+    .redirects(0)
+  const next = (response.cookie(name)?.value as string) ?? sessionId
+  return { response, session: { area: session.area, sessionId: next } as Session }
+}
+
+/** Grants (or takes) powers of a role in the Peran matrix. */
+async function setPowers(role: StaffRole, powers: Partial<Record<StaffAbility, boolean>>) {
+  for (const [ability, granted] of Object.entries(powers)) {
+    await db.connection('owner').table('role_powers').insert({
+      role,
+      ability,
+      granted,
+      version: 1,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+  }
+  await powerMatrix.check()
+}
+
+async function writeOverride(
+  key: string,
+  value: string,
+  schoolId: number | null,
+  writtenFor: string
+) {
+  const [row] = await db
+    .connection('owner')
+    .table('text_overrides')
+    .insert({
+      lang_key: key,
+      school_id: schoolId,
+      value,
+      default_hash: sha(writtenFor),
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    .returning('id')
+  return Number((row as { id: number }).id)
+}
+
+/** A public page as an Inertia visit, optionally with a preview token. */
+function publicPage(client: ApiClient, url: string) {
+  const parsed = new URL(url, `http://${publicHost}`)
+  return client
+    .get(`${parsed.pathname}${parsed.search}`)
+    .header('host', publicHost)
+    .redirects(0)
+    .withInertia()
+}
+
+function setup(group: Group) {
+  group.each.setup(async () => {
+    powerMatrix.reset()
+    texts.clearCache()
+    texts.setTtl(0)
+    await limiter.clear(['memory'])
+    const truncate = await testUtils.db('owner').truncate()
+    await db.connection('owner').from('role_powers').delete()
+    return async () => {
+      powerMatrix.reset()
+      texts.clearCache()
+      texts.setTtl()
+      await truncate()
+    }
+  })
+}
+
+test.group('Configuration | Teks dan istilah console', (group) => {
+  setup(group)
+
+  test('reading needs settings.view or texts.manage; changing needs texts.manage for every school', async ({
+    client,
+    assert,
+  }) => {
+    // No power at all.
+    const support = await createStaff(['support'])
+    const supportSession = await signIn(client, 'admin', support.email)
+    const supportPage = await visit(client, 'admin', LIST, cookieOf(supportSession))
+    assert.equal(supportPage.status(), 403)
+    for (const path of [LIST, `${LIST}/periksa`, `${LIST}/pratinjau`]) {
+      const { response } = await postJson(client, supportSession, path, {
+        key: TEXT,
+        value: 'Masuk',
+      })
+      assert.equal(response.status(), 403, path)
+    }
+
+    // settings.view only: reads, cannot check, preview or propose.
+    await setPowers('sales', { 'settings.view': true })
+    const sales = await createStaff(['sales'])
+    const salesSession = await signIn(client, 'admin', sales.email)
+    const read = await inertiaPage(client, salesSession, LIST)
+    assert.equal(read.status(), 200)
+    assert.deepEqual((read.inertiaProps as any).can, { manage: false })
+    for (const path of [LIST, `${LIST}/periksa`, `${LIST}/pratinjau`]) {
+      const { response } = await postJson(client, salesSession, path, { key: TEXT, value: 'Masuk' })
+      assert.equal(response.status(), 403, path)
+    }
+
+    // Admin manages; an Admin limited to one regency only reads (Global needs every school).
+    const admin = await createStaff(['admin'])
+    const adminPage = await inertiaPage(client, await signIn(client, 'admin', admin.email), LIST)
+    assert.deepEqual((adminPage.inertiaProps as any).can, { manage: true })
+    const { regency } = await testRegions()
+    const regional = await createStaff(['admin'], { regionIds: [regency.id] })
+    const regionalSession = await signIn(client, 'admin', regional.email)
+    const regionalPage = await inertiaPage(client, regionalSession, LIST)
+    assert.deepEqual((regionalPage.inertiaProps as any).can, { manage: false })
+    const { response } = await postJson(client, regionalSession, `${LIST}/periksa`, {
+      key: TEXT,
+      value: 'Masuk',
+    })
+    assert.equal(response.status(), 403)
+
+    // Without a session: the sign-in page.
+    const anonymous = await visit(client, 'admin', LIST)
+    assert.equal(anonymous.status(), 302)
+  })
+
+  test('the list: areas, defaults, overrides with their flags, orphaned keys, filters and pages', async ({
+    client,
+    assert,
+  }) => {
+    await writeOverride(TEXT, 'Masuk ke ruang kendali', null, 'Masuk')
+    await writeOverride(CONSOLE_KEY, 'Perlu dicek', null, 'Teks lama')
+    await writeOverride('auth.titles.gone_away', 'Teks yatim', null, 'Apa saja')
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+
+    const page = await inertiaPage(client, session, LIST)
+    const props = page.inertiaProps as any
+    assert.deepEqual(props.areas, ['app', 'admin', 'site', 'shared'])
+    assert.include(props.namespaces, 'auth')
+    assert.notInclude(props.namespaces, 'validation')
+    assert.equal(props.page, 1)
+    assert.lengthOf(props.rows, TEXTS_PER_PAGE)
+    assert.equal(props.lastPage, Math.ceil(props.total / TEXTS_PER_PAGE))
+    assert.deepEqual(props.filters, {
+      q: '',
+      area: null,
+      namespace: '',
+      overridden: false,
+      flagged: false,
+    })
+    assert.deepEqual(props.can, { manage: true })
+    // The page gets the console words and the configuration words.
+    assert.isString(props.messages['texts.title'])
+    assert.isString(props.messages['configuration.refused.copy_check'])
+
+    const overridden = await inertiaPage(client, session, `${LIST}?overridden=1`)
+    const rows = (overridden.inertiaProps as any).rows
+    assert.deepEqual(
+      rows.map((row: any) => [row.key, row.globalText, row.status, row.defaultText]),
+      [
+        ['auth.titles.gone_away', 'Teks yatim', 'orphaned', null],
+        [TEXT, 'Masuk ke ruang kendali', 'active', 'Masuk'],
+        [CONSOLE_KEY, 'Perlu dicek', 'default_changed', defaultTextOf(CONSOLE_KEY)],
+      ].sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+    )
+    const login = rows.find((row: any) => row.key === TEXT)
+    assert.equal(login.namespace, 'auth')
+    assert.isFalse(login.isTerm)
+    assert.deepEqual(login.placeholders, [])
+
+    const flagged = await inertiaPage(client, session, `${LIST}?flagged=1`)
+    assert.sameMembers(
+      (flagged.inertiaProps as any).rows.map((row: any) => row.key),
+      ['auth.titles.gone_away', CONSOLE_KEY]
+    )
+
+    // Search reads keys and texts, case-insensitive; area and namespace narrow it.
+    const searched = await inertiaPage(client, session, `${LIST}?q=MASUK%20KE&namespace=auth`)
+    const found = (searched.inertiaProps as any).rows
+    assert.include(
+      found.map((row: any) => row.key),
+      TEXT
+    )
+    assert.isTrue(found.every((row: any) => row.namespace === 'auth'))
+    const byText = await inertiaPage(client, session, `${LIST}?q=RUANG%20KENDALI`)
+    assert.deepEqual(
+      (byText.inertiaProps as any).rows.map((row: any) => row.key),
+      [TEXT]
+    )
+    const terms = await inertiaPage(client, session, `${LIST}?q=homeroom_teacher`)
+    const term = (terms.inertiaProps as any).rows.find((row: any) => row.key === TERM)
+    assert.isTrue(term.isTerm)
+    assert.equal(term.area, 'shared')
+
+    const site = await inertiaPage(client, session, `${LIST}?area=site&q=pricing.headline`)
+    assert.deepEqual(
+      (site.inertiaProps as any).rows.map((row: any) => [row.key, row.area]),
+      [[SITE_KEY, 'site']]
+    )
+    const admin = await inertiaPage(client, session, `${LIST}?q=${CONSOLE_KEY}`)
+    assert.equal((admin.inertiaProps as any).rows[0].area, 'admin')
+    const app = await inertiaPage(client, session, `${LIST}?q=${APP_KEY}`)
+    assert.equal((app.inertiaProps as any).rows[0].area, 'app')
+
+    // Placeholders in order of first use.
+    const throttle = await inertiaPage(client, session, `${LIST}?q=auth.throttle`)
+    const throttleRow = (throttle.inertiaProps as any).rows.find(
+      (row: any) => row.key === 'auth.throttle'
+    )
+    assert.deepEqual(throttleRow.placeholders, ['minutes'])
+
+    // A page past the end shows the last page.
+    const far = await inertiaPage(client, session, `${LIST}?page=9999`)
+    assert.equal((far.inertiaProps as any).page, (far.inertiaProps as any).lastPage)
+    const bad = await visit(client, 'admin', `${LIST}?area=elsewhere`, cookieOf(session))
+    assert.notEqual(bad.status(), 200)
+  })
+
+  test('the inline check returns each problem with its message; the cap comes first', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const check = async (key: string, value: string) => {
+      const { response } = await postJson(client, session, `${LIST}/periksa`, { key, value })
+      assert.equal(response.status(), 200)
+      return response.body().problems as { rule: string; message: string }[]
+    }
+    const rules = async (key: string, value: string) => {
+      const problems = await check(key, value)
+      return problems.map((problem) => problem.rule)
+    }
+    assert.deepEqual(await check(TEXT, 'Masuk ke akun'), [])
+    assert.deepEqual(await check(TEXT, 'Data siswa'), [
+      {
+        rule: 'banned_word',
+        message: t('configuration.copy_checks.banned_word', { word: 'siswa' }),
+      },
+    ])
+    assert.deepEqual(await rules(TEXT, `siswa  ${'a'.repeat(2001)}`), ['too_long'])
+    assert.deepEqual(await rules('auth.throttle', 'Coba lagi nanti.'), ['placeholders'])
+    assert.deepEqual(await rules(TEXT, 'Masuk\u2800akun'), ['hidden_characters'])
+    assert.deepEqual(await check('auth.not_a_key', 'Apa saja'), [
+      { rule: 'unknown_text', message: t('configuration.refused.unknown_text') },
+    ])
+    assert.deepEqual(await check('validation.required', 'Wajib diisi.'), [
+      { rule: 'unknown_text', message: t('configuration.refused.unknown_text') },
+    ])
+  })
+
+  test('a proposal opens the Ringkasan; refusals come back as field errors', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    let session = await signIn(client, 'admin', owner.email)
+
+    const refused = await postJson(client, session, LIST, { key: TEXT, value: 'Data siswa' })
+    assert.equal(refused.response.status(), 302)
+    assert.equal(refused.response.header('location'), LIST)
+    const shown = await inertiaPage(client, refused.session, LIST)
+    assert.equal(
+      (shown.inertiaProps as any).errors.value,
+      t('configuration.copy_checks.banned_word', { word: 'siswa' })
+    )
+
+    const unknown = await postJson(client, session, LIST, { key: 'auth.nope', value: 'Masuk' })
+    const unknownPage = await inertiaPage(client, unknown.session, LIST)
+    assert.equal(
+      (unknownPage.inertiaProps as any).errors.key,
+      t('configuration.refused.unknown_text')
+    )
+
+    const past = await postJson(client, session, LIST, {
+      key: TEXT,
+      value: 'Masuk akun',
+      starts_at: '2020-01-01T08:00',
+    })
+    const pastPage = await inertiaPage(client, past.session, LIST)
+    assert.equal(
+      (pastPage.inertiaProps as any).errors.starts_at,
+      t('configuration.refused.not_scheduled_time')
+    )
+
+    // Unchanged (no override to reset): the refusal message on the text field.
+    const nothing = await postJson(client, session, LIST, { key: TEXT, value: null })
+    const nothingPage = await inertiaPage(client, nothing.session, LIST)
+    assert.equal(
+      (nothingPage.inertiaProps as any).errors.value,
+      t('configuration.refused.no_change')
+    )
+
+    const sent = await postJson(client, session, LIST, { key: TEXT, value: 'Masuk akun' })
+    assert.equal(sent.response.header('location'), SUMMARY)
+    session = sent.session
+    const summary = await inertiaPage(client, session, SUMMARY)
+    const props = summary.inertiaProps as any
+    assert.equal(props.returnTo, LIST)
+    assert.deepEqual(
+      props.items.map((item: any) => [item.subject, item.type, item.key, item.next]),
+      [['text', 'text', TEXT, 'Masuk akun']]
+    )
+    assert.deepEqual(props.items[0].text, { defaultText: 'Masuk', status: null })
+    // The Ringkasan gets the text words too.
+    assert.isString(props.messages['texts.title'])
+    const confirmed = await postJson(client, session, SUMMARY, {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(confirmed.response.status(), 302)
+    texts.clearCache()
+    const overrides = await texts.overridesFor(null)
+    assert.equal(overrides.get(TEXT), 'Masuk akun')
+
+    // A reset (value null) is a clearing item.
+    const reset = await postJson(client, confirmed.session, LIST, { key: TEXT, value: null })
+    assert.equal(reset.response.header('location'), SUMMARY)
+    const resetSummary = await inertiaPage(client, reset.session, SUMMARY)
+    assert.isTrue((resetSummary.inertiaProps as any).items[0].clears)
+  })
+
+  test('a start time typed with the text holds when the Ringkasan sends none', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const start = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+    const wib = new Date(start.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16)
+    const sent = await postJson(client, session, LIST, {
+      key: TEXT,
+      value: 'Masuk akun',
+      starts_at: wib,
+    })
+    assert.equal(sent.response.header('location'), SUMMARY)
+    const confirmed = await postJson(client, sent.session, SUMMARY, {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(confirmed.response.status(), 302)
+    const [request] = await db.connection('owner').from('setting_change_requests')
+    assert.equal(request.status, 'scheduled')
+  })
+})
+
+test.group('Configuration | Teks dan istilah preview', (group) => {
+  setup(group)
+
+  test('a console draft shows on the staff member’s own console pages until it ends', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const other = await createStaff(['admin'])
+    const session = await signIn(client, 'admin', owner.email)
+    const otherSession = await signIn(client, 'admin', other.email)
+    const path = consolePathFor(CONSOLE_KEY)
+    assert.match(path, /^\//)
+
+    const refused = await postJson(client, session, `${LIST}/pratinjau`, {
+      key: CONSOLE_KEY,
+      value: 'Data siswa',
+    })
+    assert.equal(refused.response.status(), 422)
+    assert.deepEqual(
+      refused.response.body().problems.map((problem: any) => problem.rule),
+      ['banned_word']
+    )
+
+    const previewed = await postJson(client, refused.session, `${LIST}/pratinjau`, {
+      key: CONSOLE_KEY,
+      value: 'Perlu dikerjakan',
+    })
+    assert.equal(previewed.response.status(), 200)
+    assert.equal(previewed.response.body().previewUrl, path)
+    assert.deepEqual(previewed.response.body().textPreview.keys, [CONSOLE_KEY])
+
+    const page = await inertiaPage(client, previewed.session, path)
+    const props = page.inertiaProps as any
+    assert.equal(props.messages[CONSOLE_KEY], 'Perlu dikerjakan')
+    assert.deepEqual(props.textPreview.keys, [CONSOLE_KEY])
+    const expiresAt = Date.parse(props.textPreview.expiresAt)
+    assert.isAbove(expiresAt, Date.now() + 14 * 60_000)
+    assert.isAtMost(expiresAt, Date.now() + 15 * 60_000)
+    // Nothing stored, nobody else sees it.
+    assert.lengthOf(await db.connection('owner').from('text_overrides'), 0)
+    const theirs = await inertiaPage(client, otherSession, path)
+    assert.equal((theirs.inertiaProps as any).messages[CONSOLE_KEY], defaultTextOf(CONSOLE_KEY))
+    assert.isNull((theirs.inertiaProps as any).textPreview)
+
+    // An app key previews only in the editor.
+    const app = await postJson(client, previewed.session, `${LIST}/pratinjau`, {
+      key: APP_KEY,
+      value: 'Hari Senin',
+    })
+    assert.equal(app.response.status(), 200)
+    assert.isNull(app.response.body().previewUrl)
+
+    const ended = await postJson(client, app.session, `${LIST}/pratinjau/akhiri`, {})
+    assert.deepEqual(ended.response.body(), { ok: true })
+    const after = await inertiaPage(client, ended.session, path)
+    assert.equal((after.inertiaProps as any).messages[CONSOLE_KEY], defaultTextOf(CONSOLE_KEY))
+    assert.isNull((after.inertiaProps as any).textPreview)
+  })
+
+  test('a stored console preview is ignored once expired, for another staff member or another host', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const other = await createStaff(['owner'])
+    const stored = (expiresAt: number, staffId = owner.id) => ({
+      staffId,
+      texts: { [CONSOLE_KEY]: 'Perlu dikerjakan', [TEXT]: 'Data siswa' },
+      expiresAt,
+    })
+    const ctx = (value: unknown, user: StaffUser = owner, host = hosts.admin) =>
+      ({
+        session: { get: (key: string) => (key === PREVIEW_SESSION_KEY ? value : undefined) },
+        request: { hostname: () => host },
+        auth: { user },
+      }) as never
+    const running = consolePreviewOf(ctx(stored(Date.now() + 60_000)))
+    // A draft that no longer passes the checks is dropped.
+    assert.deepEqual(running?.texts, { [CONSOLE_KEY]: 'Perlu dikerjakan' })
+    assert.isNull(consolePreviewOf(ctx(stored(Date.now() - 1))))
+    assert.isNull(consolePreviewOf(ctx(stored(Date.now() + 60_000), other)))
+    assert.isNull(consolePreviewOf(ctx(stored(Date.now() + 60_000, other.id))))
+    assert.isNull(consolePreviewOf(ctx(stored(Date.now() + 60_000), owner, hosts.app)))
+    assert.isNull(consolePreviewOf(ctx('nonsense')))
+  })
+
+  test('a site draft opens its public page through a signed link; noindex and never cached', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const { response } = await postJson(client, session, `${LIST}/pratinjau`, {
+      key: SITE_KEY,
+      value: 'Harga satu tahun ajaran',
+    })
+    assert.equal(response.status(), 200)
+    const url = new URL(response.body().previewUrl)
+    assert.equal(url.host, publicHost)
+    assert.equal(url.pathname, sitePathFor(SITE_KEY))
+    assert.equal(url.pathname, '/harga')
+    assert.isNull(response.body().textPreview)
+    const token = url.searchParams.get(PREVIEW_QUERY)!
+
+    const shown = await publicPage(client, url.toString())
+    assert.equal(shown.status(), 200)
+    assert.equal((shown.inertiaProps as any).messages[SITE_KEY], 'Harga satu tahun ajaran')
+    assert.equal(shown.header('cache-control'), 'no-store')
+    assert.equal(shown.header('x-robots-tag'), 'noindex, nofollow')
+    assert.lengthOf(await db.connection('owner').from('text_overrides'), 0)
+
+    // Without the token: the normal text, cached as usual.
+    const plain = await publicPage(client, '/harga')
+    assert.equal((plain.inertiaProps as any).messages[SITE_KEY], defaultTextOf(SITE_KEY))
+    assert.notEqual(plain.header('cache-control'), 'no-store')
+
+    // A changed token, or the token on another page: the normal text, still not cached.
+    const tampered = `${token.slice(0, -4)}${token.slice(-4) === 'AAAA' ? 'BBBB' : 'AAAA'}`
+    for (const other of [
+      `/harga?${PREVIEW_QUERY}=${encodeURIComponent(tampered)}`,
+      `/?${PREVIEW_QUERY}=${encodeURIComponent(token)}`,
+    ]) {
+      const page = await publicPage(client, other)
+      assert.equal(page.status(), 200, other)
+      assert.notEqual((page.inertiaProps as any).messages[SITE_KEY], 'Harga satu tahun ajaran')
+      assert.equal(page.header('cache-control'), 'no-store', other)
+      assert.equal(page.header('x-robots-tag'), 'noindex, nofollow', other)
+    }
+
+    // The staff member lost the right: the link stops working.
+    await setStaffRoles(owner, ['support'])
+    const revoked = await publicPage(client, url.toString())
+    assert.equal((revoked.inertiaProps as any).messages[SITE_KEY], defaultTextOf(SITE_KEY))
+  })
+
+  test('a site token expires after 15 minutes and names one staff member, key and page', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const ctx = (url: string) => {
+      const parsed = new URL(url)
+      return {
+        request: {
+          hostname: () => publicHost,
+          url: () => parsed.pathname,
+          input: (name: string) => parsed.searchParams.get(name) ?? undefined,
+        },
+      } as never
+    }
+    const url = sitePreviewUrl(owner.id, SITE_KEY, 'Harga satu tahun ajaran')
+    assert.deepEqual(await sitePreviewOf(ctx(url)), { [SITE_KEY]: 'Harga satu tahun ajaran' })
+
+    // A link made 16 minutes ago (the expiry is written into the token).
+    const now = Date.now
+    Date.now = () => now() - 16 * 60_000
+    let old: string
+    try {
+      old = sitePreviewUrl(owner.id, SITE_KEY, 'Harga satu tahun ajaran')
+    } finally {
+      Date.now = now
+    }
+    assert.isNull(await sitePreviewOf(ctx(old)))
+    // A staff member who is gone, a key that is not a site key, a draft failing a check.
+    assert.isNull(await sitePreviewOf(ctx(sitePreviewUrl(owner.id + 999, SITE_KEY, 'Harga'))))
+    assert.isNull(await sitePreviewOf(ctx(sitePreviewUrl(owner.id, CONSOLE_KEY, 'Perlu dicek'))))
+    assert.isNull(await sitePreviewOf(ctx(sitePreviewUrl(owner.id, SITE_KEY, 'Harga siswa'))))
+    // Not on the public host.
+    const onApp = { request: { ...(ctx(url) as any).request, hostname: () => hosts.app } }
+    assert.isNull(await sitePreviewOf(onApp as never))
+  })
+})
+
+test.group('Configuration | Teks dan istilah follow-ups', (group) => {
+  setup(group)
+  group.each.setup(() => {
+    const previous = { key: env.get('CONFIG_PACKAGE_KEY'), appEnv: env.get('APP_ENV') }
+    env.set('CONFIG_PACKAGE_KEY', PACKAGE_KEY as never)
+    env.set('APP_ENV', 'staging' as never)
+    return () => {
+      env.set('CONFIG_PACKAGE_KEY', previous.key as never)
+      env.set('APP_ENV', previous.appEnv as never)
+    }
+  })
+
+  const staffOf = (staff: StaffUser): Proposer => ({ kind: 'staff', staff })
+  const change = (key: string, value: string): TextChangeInput => ({
+    subject: 'text',
+    key,
+    target: { level: 'global' },
+    value,
+  })
+
+  test('the item keeps the default’s hash; a default changed while waiting fails at apply', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const sent = await propose(staffOf(admin), [change(TEXT, 'Masuk akun')], {})
+    assert.equal(sent.status, 'pending_owner')
+    const item = await db
+      .connection('owner')
+      .from('setting_change_items')
+      .where('change_request_id', sent.requestId)
+      .firstOrFail()
+    assert.equal(item.default_hash, sha('Masuk'))
+
+    // As if the lang file changed after the item was written.
+    await db
+      .connection('owner')
+      .from('setting_change_items')
+      .where('change_request_id', sent.requestId)
+      .update({ default_hash: sha('Masuk lama') })
+    const [decided] = await decideAsOwner(owner, [sent.requestId], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'failed')
+    const request = await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where('id', sent.requestId)
+      .firstOrFail()
+    assert.equal(request.status, 'failed')
+    assert.equal(request.decision_note, t('configuration.failed_note.default_changed'))
+    assert.lengthOf(await db.connection('owner').from('text_overrides'), 0)
+
+    // The column takes only a text item's hex hash.
+    await assert.rejects(
+      () =>
+        db
+          .connection('owner')
+          .from('setting_change_items')
+          .where('change_request_id', sent.requestId)
+          .update({ default_hash: 'not-a-hash' }),
+      /setting_change_items_default_hash_check/
+    )
+  })
+
+  test('Riwayat versi takes subject=text; a restored text opens the Ringkasan as a text item', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    await propose(staffOf(owner), [change(TEXT, 'Masuk ke SIGRAK')], {
+      code: await freshOwnerCode(owner),
+    })
+    await propose(staffOf(owner), [change(TEXT, 'Masuk akun')], {
+      code: await freshOwnerCode(owner),
+    })
+    const session = await signIn(client, 'admin', owner.email)
+    const history = await inertiaPage(
+      client,
+      session,
+      `/pengaturan/riwayat?subject=text&key=${TEXT}`
+    )
+    assert.equal(history.status(), 200)
+    const props = history.inertiaProps as any
+    assert.deepEqual(
+      props.versions.map((version: any) => version.value),
+      ['Masuk akun', 'Masuk ke SIGRAK']
+    )
+    assert.isTrue(props.can.restore)
+    const restored = await postJson(
+      client,
+      session,
+      `/pengaturan/riwayat/${props.versions[1].id}/pulihkan`,
+      {}
+    )
+    assert.equal(restored.response.header('location'), SUMMARY)
+    const summary = await inertiaPage(client, restored.session, SUMMARY)
+    const items = (summary.inertiaProps as any).items
+    assert.deepEqual(
+      items.map((item: any) => [item.subject, item.type, item.next]),
+      [['text', 'text', 'Masuk ke SIGRAK']]
+    )
+    assert.isTrue((summary.inertiaProps as any).restore)
+
+    // texts.manage alone opens the text history; settings.view alone too, without Pulihkan.
+    await setPowers('sales', { 'texts.manage': true })
+    const manager = await createStaff(['sales'])
+    const managerPage = await inertiaPage(
+      client,
+      await signIn(client, 'admin', manager.email),
+      `/pengaturan/riwayat?subject=text&key=${TEXT}`
+    )
+    assert.equal(managerPage.status(), 200)
+    assert.isTrue((managerPage.inertiaProps as any).can.restore)
+    await setPowers('finance', { 'settings.view': true })
+    const reader = await createStaff(['finance'])
+    const readerPage = await inertiaPage(
+      client,
+      await signIn(client, 'admin', reader.email),
+      `/pengaturan/riwayat?subject=text&key=${TEXT}`
+    )
+    assert.equal(readerPage.status(), 200)
+    assert.isFalse((readerPage.inertiaProps as any).can.restore)
+  })
+
+  test('the school log lists the school’s own term changes and rejections, nobody else’s', async ({
+    assert,
+  }) => {
+    const schoolA = await createSchool('SD Log Istilah A')
+    const schoolB = await createSchool('SD Log Istilah B')
+    const operatorA = await createMember(schoolA, 'operator')
+    const principalA = await createMember(schoolA, 'principal')
+    const principalB = await createMember(schoolB, 'principal')
+    const operatorOf = (school: School, userId: number): Proposer => ({
+      kind: 'school',
+      schoolId: school.id,
+      userId,
+      role: 'operator',
+    })
+    const principalOf = (school: School, userId: number) =>
+      ({ kind: 'school', schoolId: school.id, userId, role: 'principal' }) as const
+    const term = (school: School, value: string): TextChangeInput => ({
+      subject: 'text',
+      key: TERM,
+      target: { level: 'school', schoolId: school.id },
+      value,
+    })
+
+    const first = await propose(operatorOf(schoolA, operatorA.user.id), [
+      term(schoolA, 'Guru wali'),
+    ])
+    await decideAsPrincipal(principalOf(schoolA, principalA.user.id), first.requestId, {
+      approve: false,
+      note: 'Belum perlu',
+    })
+    const second = await propose(operatorOf(schoolA, operatorA.user.id), [
+      term(schoolA, 'Wali kelas'),
+    ])
+    await decideAsPrincipal(principalOf(schoolA, principalA.user.id), second.requestId, {
+      approve: true,
+    })
+    const applied = await propose(principalOf(schoolB, principalB.user.id), [
+      term(schoolB, 'Guru pendamping'),
+    ])
+    assert.equal(applied.status, 'applied')
+
+    const entries = await schoolLog(schoolA.id, operatorA.user.id)
+    const textEntries = entries.filter((entry) => entry.subject === 'text')
+    assert.sameDeepMembers(
+      textEntries.map((entry) => [entry.kind, entry.key, entry.scope, entry.next]),
+      [
+        ['rejected', TERM, 'school', 'Guru wali'],
+        ['applied', TERM, 'school', 'Wali kelas'],
+      ]
+    )
+    assert.equal(textEntries.find((entry) => entry.kind === 'rejected')?.note, 'Belum perlu')
+    assert.notInclude(JSON.stringify(entries), 'Guru pendamping')
+    const entriesB = await schoolLog(schoolB.id, principalB.user.id)
+    assert.deepEqual(
+      entriesB.filter((entry) => entry.subject === 'text').map((entry) => entry.next),
+      ['Guru pendamping']
+    )
+  })
+
+  test('termFor refuses inside another school’s transaction', async ({ assert }) => {
+    const schoolA = await createSchool('SD Istilah Dinding A')
+    const schoolB = await createSchool('SD Istilah Dinding B')
+    await writeOverride(TERM, 'Guru wali', schoolB.id, 'Guru kelas')
+    texts.clearCache()
+    await assert.rejects(
+      () =>
+        tenantTransaction(() => texts.termFor(schoolB.id, TERM, null), {
+          schoolId: schoolA.id,
+          userId: null,
+        }),
+      /another school/
+    )
+    // Its own school's transaction, or none, reads it.
+    assert.equal(
+      await tenantTransaction(() => texts.termFor(schoolB.id, TERM, null), {
+        schoolId: schoolB.id,
+        userId: null,
+      }),
+      'Guru wali'
+    )
+    assert.equal(await texts.termFor(schoolA.id, TERM, null), 'Guru kelas')
+  })
+
+  test('Global texts travel in packages with their default’s hash; school terms never do', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const school = await createSchool('SD Paket Istilah')
+    const globalId = await writeOverride(TEXT, 'Masuk ke SIGRAK', null, 'Masuk')
+    await writeOverride(TERM, 'Guru wali', school.id, 'Guru kelas')
+    const flaggedId = await writeOverride(CONSOLE_KEY, 'Perlu dicek', null, 'Teks lama')
+
+    const ownerValues = await exportableValues(owner)
+    const exportable = ownerValues.filter((row) => row.subject === 'text')
+    assert.deepEqual(
+      exportable.map((row) => [row.id, row.key, row.scopeLevel, row.valuePreview]),
+      [[`t${globalId}`, TEXT, 'global', 'Masuk ke SIGRAK']]
+    )
+    // A support member who reads no texts sees none.
+    const support = await createStaff(['support'])
+    const supportValues = await exportableValues(support)
+    assert.isEmpty(supportValues.filter((row) => row.subject === 'text'))
+
+    const { file } = await exportPackage(owner, [`t${globalId}`, `t${flaggedId}`])
+    assert.deepEqual(file.items, [
+      {
+        subject: 'text',
+        key: TEXT,
+        value: 'Masuk ke SIGRAK',
+        default_hash: hashOf('Masuk'),
+        base_version: 1,
+      },
+    ])
+
+    // On the other server: nothing stored yet.
+    await db.connection('owner').from('text_overrides').delete()
+    texts.clearCache()
+    const items: AnyPackageItem[] = [
+      ...file.items,
+      {
+        subject: 'text',
+        key: 'auth.titles.staff_login',
+        value: 'Daftar akun',
+        default_hash: sha('Daftar lama'),
+        base_version: 1,
+      },
+      {
+        subject: 'text',
+        key: 'auth.titles.gone_away',
+        value: 'Apa saja',
+        default_hash: sha('Apa saja'),
+        base_version: 1,
+      },
+      {
+        subject: 'text',
+        key: CONSOLE_KEY,
+        value: 'Data siswa',
+        default_hash: hashOf(defaultTextOf(CONSOLE_KEY)!),
+        base_version: 1,
+      },
+    ]
+    const imported = await importPackage(
+      owner,
+      Buffer.from(JSON.stringify(signPackage(items, PACKAGE_KEY)))
+    )
+    assert.deepEqual(imported.inputs, [
+      { subject: 'text', key: TEXT, target: { level: 'global' }, value: 'Masuk ke SIGRAK' },
+    ])
+    assert.sameDeepMembers(
+      imported.skipped.map((item) => [item.key, item.reason, item.subject, item.scopeLevel]),
+      [
+        ['auth.titles.staff_login', 'default_changed', 'text', 'global'],
+        ['auth.titles.gone_away', 'unknown_key', 'text', 'global'],
+        [CONSOLE_KEY, 'invalid_value', 'text', 'global'],
+      ]
+    )
+    const stored = await db
+      .connection('owner')
+      .from('setting_packages')
+      .where('direction', 'import')
+      .firstOrFail()
+    assert.notInclude(JSON.stringify(stored.items), 'gone_away')
+
+    // Already in place: skipped as no change; only text skipped items left: nothing to import.
+    await writeOverride(TEXT, 'Masuk ke SIGRAK', null, 'Masuk')
+    texts.clearCache()
+    try {
+      await importPackage(owner, Buffer.from(JSON.stringify(signPackage(file.items, PACKAGE_KEY))))
+      assert.fail('expected a refusal')
+    } catch (error) {
+      assert.instanceOf(error, PackageRefusedException)
+      assert.equal((error as PackageRefusedException).reason, 'nothing_to_import')
+    }
+
+    // A text item of another shape refuses the whole file.
+    const bad = signPackage(
+      [{ subject: 'text', key: TEXT, value: 'Masuk', base_version: 1 } as never],
+      PACKAGE_KEY
+    )
+    try {
+      await importPackage(owner, Buffer.from(JSON.stringify(bad)))
+      assert.fail('expected a refusal')
+    } catch (error) {
+      assert.equal((error as PackageRefusedException).reason, 'bad_file')
+    }
+  })
+})

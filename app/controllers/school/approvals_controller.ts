@@ -5,6 +5,7 @@ import { ChangeRefusedException, decideAsPrincipal, schoolRequests } from '#conf
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
 import { schoolLog } from '#configuration/history'
 import { labelKey } from '#configuration/types'
+import { defaultTextOf } from '#configuration/texts'
 
 /**
  * Sekolah: Persetujuan (RS-73 part b, configuration-model §7.1). The
@@ -45,7 +46,13 @@ export default class ApprovalsController {
     return ctx.inertia.render('school/setting_log', {
       entries: entries.map((entry) => ({
         ...entry,
-        label: ctx.i18n.t(labelKey({ key: entry.key })),
+        // A term reads by its standard wording ("Istilah “Wali kelas”"), D-581.
+        label:
+          entry.subject === 'text'
+            ? ctx.i18n.t('configuration.texts.term_label', {
+                term: defaultTextOf(entry.key) ?? entry.key,
+              })
+            : ctx.i18n.t(labelKey({ key: entry.key })),
         actorText:
           entry.actor.kind === 'staff'
             ? entry.actor.role

@@ -24,6 +24,7 @@ const IpAllowlistController = () => import('#staff/controllers/ip_allowlist_cont
 const SettingChangesController = () => import('#controllers/staff/setting_changes_controller')
 const SettingPackagesController = () => import('#controllers/staff/setting_packages_controller')
 const FeaturesController = () => import('#controllers/staff/features_controller')
+const TextsController = () => import('#controllers/staff/texts_controller')
 
 const id = router.matchers.number()
 const uuid = router.matchers.uuid()
@@ -159,7 +160,27 @@ router
       'staff',
       // Staff scope items name their regions with the kind word (Kabupaten, Kecamatan…), D-580.
       'regions',
+      // Text items on Ringkasan, Riwayat, Paket and Persetujuan use `texts.item.*` (D-583).
+      'texts',
     ]),
+  ])
+
+// Teks dan istilah (RS-75 part b, D-583): `settings.view` or `texts.manage` to read, `texts.manage` to change.
+router
+  .group(() => {
+    router.get('/teks-istilah', [TextsController, 'index']).as('console.texts.index')
+    router.post('/teks-istilah', [TextsController, 'store']).as('console.texts.store')
+    router.post('/teks-istilah/periksa', [TextsController, 'check']).as('console.texts.check')
+    router.post('/teks-istilah/pratinjau', [TextsController, 'preview']).as('console.texts.preview')
+    router
+      .post('/teks-istilah/pratinjau/akhiri', [TextsController, 'endPreview'])
+      .as('console.texts.end_preview')
+  })
+  .domain(hosts.admin)
+  .as('admin')
+  .use([
+    middleware.auth({ guard: 'staff' }),
+    middleware.translations(['auth', 'areas', 'console', 'configuration', 'texts', 'settings']),
   ])
 
 // Sakelar fitur (RS-74 part b, D-577): `features.view` to read, `features.manage` to change.

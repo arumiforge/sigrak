@@ -105,6 +105,7 @@
     "invalid_value": "Nilainya tidak sesuai aturan pengaturan ini.",
     "no_change": "Nilainya sudah sama dengan di server ini.",
     "locked_above": "Tingkat di atasnya mengunci pengaturan ini.",
-    "already_open": "Sudah ada usulan untuk pengaturan atau sakelar ini yang masih menunggu."
+    "already_open": "Sudah ada usulan untuk pengaturan atau sakelar ini yang masih menunggu.",
+    "default_changed": "Teks bawaannya di server ini berbeda, jadi teks ini tidak dibawa."
   }
 }
