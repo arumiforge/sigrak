@@ -435,6 +435,12 @@ export default class SettingChangesController {
       packageImport,
       twoFactorEnabled: twoFactorEnabled(staff),
       returnTo: draft.returnTo,
+      /**
+       * The start time typed with the text on Teks dan istilah (D-583), as
+       * the `datetime-local` value in WIB (`YYYY-MM-DDTHH:mm`); the start
+       * field's default. Null when none was typed.
+       */
+      startsAt: draft.startsAt ?? null,
     })
   }
 

@@ -381,6 +381,7 @@ test.group('Configuration | Teks dan istilah console', (group) => {
     assert.deepEqual(props.items[0].text, { defaultText: 'Masuk', status: null })
     // The Ringkasan gets the text words too.
     assert.isString(props.messages['texts.title'])
+    assert.isNull(props.startsAt)
     const confirmed = await postJson(client, session, SUMMARY, {
       code: await freshOwnerCode(owner),
     })
@@ -410,6 +411,8 @@ test.group('Configuration | Teks dan istilah console', (group) => {
       starts_at: wib,
     })
     assert.equal(sent.response.header('location'), SUMMARY)
+    const offered = await inertiaPage(client, sent.session, SUMMARY)
+    assert.equal((offered.inertiaProps as any).startsAt, wib)
     const confirmed = await postJson(client, sent.session, SUMMARY, {
       code: await freshOwnerCode(owner),
     })
