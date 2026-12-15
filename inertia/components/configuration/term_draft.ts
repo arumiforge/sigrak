@@ -127,3 +127,22 @@ export function refusalMessagesOf(errors: Record<string, string | string[] | und
   }
   return messages
 }
+
+/**
+ * The message of a refused "Lihat di layar asli" (403 `{ problems }`,
+ * e.g. `no_preview_page` when no page of this member shows a term), or
+ * null when the answer carries none. Shown in place of the button.
+ */
+export function previewRefusalOf(body: unknown): string | null {
+  if (typeof body !== 'object' || body === null) return null
+  const problems = (body as { problems?: unknown }).problems
+  if (!Array.isArray(problems)) return null
+  const messages = problems
+    .map((problem) =>
+      typeof problem === 'object' && problem !== null
+        ? (problem as { message?: unknown }).message
+        : undefined
+    )
+    .filter((message): message is string => typeof message === 'string' && message.trim() !== '')
+  return messages.length > 0 ? [...new Set(messages)].join(' ') : null
+}

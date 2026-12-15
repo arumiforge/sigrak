@@ -33,6 +33,7 @@ const terms = (await import(`../../inertia/${'components/configuration/term_draf
   termEditable: (row: Row, canPropose: boolean) => boolean
   termItemOf: (key: string, draft: string | null) => { items: Record<string, unknown>[] }
   refusalMessagesOf: (errors: Record<string, string | string[] | undefined>) => string[]
+  previewRefusalOf: (body: unknown) => string | null
 }
 
 const row = (over: Partial<Row> = {}): Row => ({
@@ -142,5 +143,23 @@ test.group('Istilah sekolah | draft', () => {
       }),
       ['Hapus spasi ganda.', 'Tulis dengan EYD V.']
     )
+  })
+
+  test('a refused preview brings its problem messages, once each', ({ assert }) => {
+    const message = 'Tidak ada halaman yang bisa menampilkan istilah ini untuk Anda.'
+    assert.equal(
+      terms.previewRefusalOf({
+        problems: [
+          { rule: 'no_preview_page', message },
+          { rule: 'no_preview_page', message },
+        ],
+      }),
+      message
+    )
+    assert.isNull(terms.previewRefusalOf({ problems: [] }))
+    assert.isNull(terms.previewRefusalOf({ problems: [{ rule: 'x' }, { message: '  ' }] }))
+    assert.isNull(terms.previewRefusalOf({}))
+    assert.isNull(terms.previewRefusalOf(null))
+    assert.isNull(terms.previewRefusalOf('Forbidden'))
   })
 })

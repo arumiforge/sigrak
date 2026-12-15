@@ -83,7 +83,8 @@ type Props = {
   open: OpenRequest[]
   /** Istilah (RS-75 part c, D-584): one row per registry term; absent before the backend sends it. */
   terms?: TermRow[]
-  can?: { proposeTerms?: boolean }
+  /** `previewTerms`: true only when a page of this member shows a term (the operator). */
+  can?: { proposeTerms?: boolean; previewTerms?: boolean }
   /** The operator's term changes wait for the principal. */
   termsNeedPrincipal?: boolean
 }
@@ -235,6 +236,7 @@ export default function SchoolSettings({
           key={editingTerm.key}
           row={editingTerm}
           needsPrincipal={termsNeedPrincipal}
+          canPreview={Boolean(can?.previewTerms)}
           onClose={() => setEditingTerm(null)}
         />
       )}
@@ -571,10 +573,13 @@ function TermRowItem({
 function TermEditor({
   row,
   needsPrincipal,
+  canPreview,
   onClose,
 }: {
   row: TermRow
   needsPrincipal: boolean
+  /** "Lihat di layar asli" only for a member whose pages show the term. */
+  canPreview: boolean
   onClose: () => void
 }) {
   const t = useT()
@@ -727,22 +732,24 @@ function TermEditor({
           unchanged={!changes}
         />
 
-        <div className="space-y-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            loading={preview.previewing}
-            onClick={() => void preview.open(row.key, state)}
-            data-testid="open-preview"
-          >
-            <Icon name="external" size={18} />
-            {t('texts.editor.preview_open')}
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            {t('texts.school_terms.editor.preview_hint')}
-          </p>
-          <PreviewNoteLine note={preview.note} />
-        </div>
+        {canPreview && (
+          <div className="space-y-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              loading={preview.previewing}
+              onClick={() => void preview.open(row.key, state)}
+              data-testid="open-preview"
+            >
+              <Icon name="external" size={18} />
+              {t('texts.editor.preview_open')}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {t('texts.school_terms.editor.preview_hint')}
+            </p>
+            <PreviewNoteLine note={preview.note} />
+          </div>
+        )}
 
         {needsPrincipal && (
           <Note icon="info">{t('texts.school_terms.editor.needs_principal')}</Note>

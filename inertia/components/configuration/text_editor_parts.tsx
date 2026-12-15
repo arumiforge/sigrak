@@ -7,6 +7,7 @@ import {
   textLength,
   type TextProblem,
 } from '~/components/configuration/text_draft'
+import { previewRefusalOf } from '~/components/configuration/term_draft'
 import { postText } from '~/components/configuration/text_parts'
 import { Icon } from '~/components/icon'
 import { Textarea } from '~/components/ui/textarea'
@@ -254,13 +255,15 @@ function CheckLine({ state, hasProblems }: { state: CheckState; hasProblems: boo
   return null
 }
 
-type PreviewNote = { kind: 'failed' | 'fix' | 'ready'; url?: string }
+type PreviewNote =
+  { kind: 'failed' | 'fix' } | { kind: 'ready'; url: string } | { kind: 'refused'; message: string }
 
 /**
  * "Lihat di layar asli": posts the draft to the preview route, opens
  * the `previewUrl` it answers in a new tab and reloads `textPreview` so
  * the banner shows here too. A refused draft (422) brings its problems
- * into the field.
+ * into the field; a refused preview (403 `{ problems }`) shows its
+ * message under the button.
  */
 export function useTextPreviewOpener(previewPath: string) {
   const [previewing, setPreviewing] = useState(false)
@@ -282,6 +285,12 @@ export function useTextPreviewOpener(previewPath: string) {
         const body = (await response.json().catch(() => ({}))) as { problems?: TextProblem[] }
         if (body.problems) state.adopt(body.problems)
         setNote({ kind: 'fix' })
+        return
+      }
+      if (response.status === 403) {
+        tab?.close()
+        const message = previewRefusalOf(await response.json().catch(() => null))
+        setNote(message ? { kind: 'refused', message } : { kind: 'failed' })
         return
       }
       if (!response.ok) throw new Error(`answered ${response.status}`)
@@ -307,7 +316,18 @@ export function useTextPreviewOpener(previewPath: string) {
 /** What happened to the last "Lihat di layar asli". */
 export function PreviewNoteLine({ note }: { note: PreviewNote | null }) {
   const t = useT()
-  if (note?.kind === 'ready' && note.url) {
+  if (note?.kind === 'refused') {
+    return (
+      <p
+        className="text-sm font-medium text-destructive"
+        role="alert"
+        data-testid="preview-refused"
+      >
+        {note.message}
+      </p>
+    )
+  }
+  if (note?.kind === 'ready') {
     return (
       <p className="text-sm" role="status">
         {t('texts.editor.preview_ready')}{' '}
