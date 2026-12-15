@@ -85,6 +85,15 @@ async function writeCell(role: StaffRole, ability: StaffAbility, granted: boolea
   })
 }
 
+/**
+ * Pemilik grants `access.manage` to another role through the matrix
+ * (D-578); no role but Pemilik holds it by default.
+ */
+async function grantManage(role: StaffRole) {
+  await writeCell(role, 'access.manage', true, 2)
+  await powerMatrix.check()
+}
+
 /** A staff member as the auth middleware hands them over: roles not loaded yet. */
 async function freshStaff(staff: StaffUser) {
   const fresh = await StaffUser.findOrFail(staff.id)
@@ -108,10 +117,28 @@ function setup(group: Group) {
 test.group('Configuration | role powers, change flow', (group) => {
   setup(group)
 
-  test('Admin waits for Pemilik, who applies with a fresh code; versions and audit', async ({
+  test('only Pemilik holds access.manage by default; Admin is refused', async ({ assert }) => {
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    assert.isTrue(roleHas('owner', 'access.manage'))
+    assert.isFalse(roleHas('admin', 'access.manage'))
+    assert.equal(
+      await refusal(summarize(staffOf(admin), [cell('finance', 'reports.view', false)])),
+      'no_power'
+    )
+    assert.equal(
+      await refusal(propose(staffOf(admin), [cell('finance', 'reports.view', false)])),
+      'no_power'
+    )
+    const own = await summarize(staffOf(owner), [cell('finance', 'reports.view', false)])
+    assert.equal(own.items.length, 1)
+  })
+
+  test('a role granted access.manage waits for Pemilik, who applies with a fresh code', async ({
     assert,
   }) => {
     const owner = await createStaff(['owner'])
+    await grantManage('admin')
     const admin = await createStaff(['admin'])
     // Even with the approval switch off (D-578).
     await staffChangesApplyDirectly()
@@ -189,6 +216,7 @@ test.group('Configuration | role powers, change flow', (group) => {
 
   test('the safeguards refuse forged cells for everyone', async ({ assert }) => {
     const owner = await createStaff(['owner'])
+    await grantManage('admin')
     const admin = await createStaff(['admin', 'support'])
     const code = await freshOwnerCode(owner)
     // The Pemilik column, for Pemilik too.
@@ -255,6 +283,7 @@ test.group('Configuration | role powers, change flow', (group) => {
     assert,
   }) => {
     const owner = await createStaff(['owner'])
+    await grantManage('admin')
     const admin = await createStaff(['admin'])
     const first = await propose(staffOf(admin), [cell('finance', 'reports.view', false)])
     await writeCell('finance', 'reports.view', true, 3)
@@ -434,6 +463,7 @@ test.group('Configuration | role powers, packages', (group) => {
 
     // On the other server the cell is still the code matrix.
     await db.connection('owner').from('role_powers').delete()
+    await grantManage('admin')
     await powerMatrix.check()
     const admin = await createStaff(['admin', 'support'])
     const signed = signPackage(
@@ -632,6 +662,7 @@ test.group('Staff | Peran page', (group) => {
 
   test('the page shows cells, defaults, open usulan and the locks', async ({ client, assert }) => {
     await writeCell('finance', 'staff.view', true)
+    await grantManage('admin')
     const admin = await createStaff(['admin'])
     await powerMatrix.check()
     await propose(staffOf(admin), [cell('marketing', 'reports.view', false)])
@@ -641,7 +672,8 @@ test.group('Staff | Peran page', (group) => {
     assert.deepEqual(props.can, { manage: true, owner: false })
     assert.deepEqual(props.ownRoles, ['admin'])
     assert.equal(props.pendingCount, 1)
-    assert.equal(props.differsFromDefault, 1)
+    // finance:staff.view and the admin:access.manage grant.
+    assert.equal(props.differsFromDefault, 2)
     const column = (role: string) => props.roles.find((one: any) => one.role === role)
     assert.deepInclude(column('owner'), { editable: false, lockReason: 'owner' })
     assert.deepInclude(column('admin'), { editable: false, lockReason: 'own' })
@@ -664,6 +696,7 @@ test.group('Staff | Peran page', (group) => {
 
   test('an area-limited access.manage sees the page read-only', async ({ client, assert }) => {
     const { regency } = await testRegions()
+    await grantManage('admin')
     const admin = await createStaff(['admin'], { regionIds: [regency.id] })
     const session = await signIn(client, 'admin', admin.email)
     const page = await inertiaPage(client, session, PAGE)
@@ -676,6 +709,17 @@ test.group('Staff | Peran page', (group) => {
     client,
     assert,
   }) => {
+    // Admin without the grant: read-only page, POST refused (D-578).
+    const plain = await createStaff(['admin'])
+    const plainSession = await signIn(client, 'admin', plain.email)
+    const readOnly = await inertiaPage(client, plainSession, PAGE)
+    assert.deepEqual((readOnly.inertiaProps as any).can, { manage: false, owner: false })
+    const noPower = await postJson(client, plainSession, PAGE, {
+      changes: [{ role: 'finance', ability: 'staff.view', granted: true }],
+    })
+    assert.equal(noPower.response.status(), 403)
+
+    await grantManage('admin')
     const admin = await createStaff(['admin'])
     const session = await signIn(client, 'admin', admin.email)
     const draft = await postJson(client, session, PAGE, {
@@ -715,7 +759,8 @@ test.group('Staff | Peran page', (group) => {
     assert,
   }) => {
     await writeCell('finance', 'staff.view', true)
-    await writeCell('admin', 'reports.view', false)
+    // The sender's own grant differs from the code matrix and is skipped.
+    await grantManage('admin')
     const admin = await createStaff(['admin'])
     const session = await signIn(client, 'admin', admin.email)
     const reset = await postJson(client, session, `${PAGE}/kembalikan`, {})

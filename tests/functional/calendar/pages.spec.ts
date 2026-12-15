@@ -172,13 +172,14 @@ test.group('Calendar | Kalender for every role', (group) => {
     assert.lengthOf(await ownItems(sdJati.id), 1)
   })
 
-  test('STS on a national holiday, or outside the year, is refused (D-260)', async ({
+  test('STS on joint leave, or outside the year, is refused; a national holiday warns (D-260)', async ({
     client,
     assert,
   }) => {
     const { sdJati } = await calendarFixtures()
     const operator = await member(client, sdJati, 'operator')
 
+    // A national holiday only warns by default (D-574); the event is saved.
     await post(client, operator.session, '/kalender/acara', {
       kind: 'exam',
       exam_type: 'sts',
@@ -186,9 +187,24 @@ test.group('Calendar | Kalender for every role', (group) => {
       starts_on: '2026-08-15',
       ends_on: '2026-08-19',
     })
-    assert.equal(
-      await flashError(client, operator.session),
-      'STS atau SAS tidak bisa pada hari libur nasional atau cuti bersama: 17/08/2026 (Proklamasi Kemerdekaan).'
+    const saved = await flashOf(client, operator.session)
+    assert.isUndefined(saved.error)
+    assert.include(
+      saved.success ?? '',
+      'Perhatian: STS atau SAS jatuh pada hari libur nasional: 17/08/2026 (Proklamasi Kemerdekaan).'
+    )
+    assert.lengthOf(await ownItems(sdJati.id), 1)
+
+    // Joint leave is always refused.
+    await post(client, operator.session, '/kalender/acara', {
+      kind: 'exam',
+      exam_type: 'sas',
+      title: 'Sumatif Akhir Semester',
+      starts_on: '2027-03-12',
+    })
+    assert.match(
+      (await flashError(client, operator.session)) ?? '',
+      /^STS atau SAS tidak bisa pada hari cuti bersama: 12\/03\/2027 \(.+\)\.$/
     )
     await post(client, operator.session, '/kalender/acara', {
       kind: 'school_event',
@@ -199,7 +215,7 @@ test.group('Calendar | Kalender for every role', (group) => {
       await flashError(client, operator.session),
       'Tanggal harus di dalam tahun ajaran (13/07/2026 sampai 19/06/2027).'
     )
-    assert.lengthOf(await ownItems(sdJati.id), 0)
+    assert.lengthOf(await ownItems(sdJati.id), 1)
   })
 
   test('the operator keeps a joint-leave day open and takes it back', async ({
@@ -254,13 +270,13 @@ test.group('Calendar | Kalender for every role', (group) => {
       reason: 'Kunjungan museum',
     })
     sent.assertStatus(302)
-    // Checked when sent: STS on a holiday never reaches the operator.
+    // Checked when sent: SAS on joint leave never reaches the operator.
     await post(client, teacher.session, '/kalender/usulan', {
       action: 'add',
       kind: 'exam',
       exam_type: 'sas',
       title: 'SAS',
-      starts_on: '2026-08-17',
+      starts_on: '2027-03-12',
     })
     assert.match((await flashError(client, teacher.session)) ?? '', /^STS atau SAS/)
 
