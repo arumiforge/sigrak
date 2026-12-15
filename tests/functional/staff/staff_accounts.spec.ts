@@ -150,7 +150,27 @@ test.group('Staff | accounts, roles and guards', (group) => {
   test('roles are added with a scope and removed, logged; a scope change opens the Ringkasan', async ({
     client,
     assert,
+    cleanup,
   }) => {
+    // Scopes need access.manage, which only Pemilik holds by default (D-578, D-580).
+    cleanup(async () => {
+      powerMatrix.reset()
+      await db.connection('owner').from('role_powers').where('role', 'admin').delete()
+    })
+    await db
+      .connection('owner')
+      .table('role_powers')
+      .insert({
+        role: 'admin',
+        ability: 'access.manage',
+        granted: true,
+        version: 2,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      .onConflict(['role', 'ability'])
+      .merge(['granted'])
+    await powerMatrix.reload()
     const { regency } = await testRegions()
     const school = await createSchool('SD Daftar')
     const admin = await createStaff(['admin'])

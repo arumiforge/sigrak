@@ -84,10 +84,33 @@ async function requestNote(requestId: number) {
   return request.decision_note as string | null
 }
 
+/**
+ * No role but Pemilik holds `access.manage` by default (D-578); these
+ * tests are about a non-Pemilik holder, so Pemilik has granted it to
+ * Admin through the matrix.
+ */
+async function grantAdminManage(granted = true) {
+  await db
+    .connection('owner')
+    .table('role_powers')
+    .insert({
+      role: 'admin',
+      ability: 'access.manage',
+      granted,
+      version: 2,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    .onConflict(['role', 'ability'])
+    .merge(['granted'])
+  await powerMatrix.reload()
+}
+
 function setup(group: Group) {
   group.each.setup(async () => {
     powerMatrix.reset()
     const truncate = await testUtils.db('owner').truncate()
+    await grantAdminManage()
     return async () => {
       powerMatrix.reset()
       await truncate()
@@ -97,6 +120,17 @@ function setup(group: Group) {
 
 test.group('Configuration | staff scopes, change flow', (group) => {
   setup(group)
+
+  test('Admin without the access.manage grant is refused; Pemilik is not', async ({ assert }) => {
+    await grantAdminManage(false)
+    const { regency } = await testRegions()
+    const owner = await createStaff(['owner'])
+    const admin = await createStaff(['admin'])
+    const member = await createStaff(['validator'])
+    const input = scopeChange(member, 'validator', { regionIds: [regency.id] })
+    assert.equal(await refusal(summarize(staffOf(admin), [input])), 'no_power')
+    assert.isNull(await refusal(summarize(staffOf(owner), [input])))
+  })
 
   test('Admin waits for Pemilik, who applies with a fresh code; versions, audit, history', async ({
     assert,

@@ -46,7 +46,10 @@ export interface CalendarDefaults {
   /** `MM-DD`, first day of semester 2. */
   evenSemesterStart: string
   schoolDaysPerWeek: 5 | 6
-  /** Whether an STS or SAS on a national holiday is refused or only warned about. */
+  /**
+   * Whether an STS or SAS on a national holiday is refused or only
+   * warned about (D-260); joint leave is always refused.
+   */
   examOnHoliday: 'error' | 'warning'
 }
 
@@ -55,7 +58,7 @@ export const BUILT_IN_CALENDAR_DEFAULTS: CalendarDefaults = {
   yearStart: '07-01',
   evenSemesterStart: '01-01',
   schoolDaysPerWeek: 6,
-  examOnHoliday: 'error',
+  examOnHoliday: 'warning',
 }
 
 export function frameOf(

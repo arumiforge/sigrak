@@ -10,9 +10,11 @@ import type { CalendarValue, EventKind, ExamType } from './types.js'
  * is approved (D-380). Rules of later slices (timetable meetings,
  * supervision, Agenda & Rapat) join here.
  *
- * Refused: an event outside the school year; an STS or SAS on a
- * national holiday or an active joint-leave day (a warning instead when
- * `calendar.exam_on_national_holiday` says `warning`, RS-73).
+ * Refused: an event outside the school year; an STS or SAS on an
+ * active joint-leave day (a joint leave the school has not hidden;
+ * hidden items never reach `items`).
+ * An STS or SAS on a national holiday warns, or is refused when
+ * `calendar.exam_on_national_holiday` says `error` (D-260, D-574).
  * Warning only: an event that starts or ends on a day without lessons
  * (Sunday, or Saturday in a 5-day week).
  */
@@ -38,6 +40,27 @@ export interface CheckedEvent {
 
 const DAY_NAMES = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
 
+/** The first day of `kind` that overlaps the event, as message values, or null. */
+function firstClash(
+  event: CheckedEvent,
+  items: ResolvedItem<CalendarValue>[],
+  kind: 'national_holiday' | 'joint_leave'
+): Record<string, string> | null {
+  const clash = items
+    .filter(
+      (item) =>
+        item.value.kind === kind &&
+        item.value.startsOn !== null &&
+        appliesTo(item, event.classId) &&
+        item.value.startsOn <= event.endsOn &&
+        item.value.endsOn! >= event.startsOn
+    )
+    .sort((a, b) => (a.value.startsOn! < b.value.startsOn! ? -1 : 1))[0]
+  if (!clash) return null
+  const date = clash.value.startsOn! < event.startsOn ? event.startsOn : clash.value.startsOn!
+  return { date: shortDate(date), name: clash.value.title }
+}
+
 export const ConflictChecker = {
   checkEvent(
     event: CheckedEvent,
@@ -45,7 +68,7 @@ export const ConflictChecker = {
       frame: CalendarFrame
       items: ResolvedItem<CalendarValue>[]
       weekdays?: Set<number>
-      /** `calendar.exam_on_national_holiday`; default `error`. */
+      /** `calendar.exam_on_national_holiday` for national holidays; default `warning`. */
       examOnHoliday?: 'error' | 'warning'
     }
   ): ConflictResult {
@@ -61,22 +84,16 @@ export const ConflictChecker = {
     }
 
     if (event.kind === 'exam' && (event.examType === 'sts' || event.examType === 'sas')) {
-      const offDays = context.items.filter(
-        (item) =>
-          (item.value.kind === 'national_holiday' || item.value.kind === 'joint_leave') &&
-          item.value.startsOn !== null &&
-          appliesTo(item, event.classId) &&
-          item.value.startsOn <= event.endsOn &&
-          item.value.endsOn! >= event.startsOn
-      )
-      const clash = offDays.sort((a, b) => (a.value.startsOn! < b.value.startsOn! ? -1 : 1))[0]
-      if (clash) {
-        const date = clash.value.startsOn! < event.startsOn ? event.startsOn : clash.value.startsOn!
-        const values = { date: shortDate(date), name: clash.value.title }
-        if (context.examOnHoliday === 'warning') {
-          warnings.push({ key: 'calendar.warnings.exam_on_holiday', values })
+      const jointLeave = firstClash(event, context.items, 'joint_leave')
+      if (jointLeave) {
+        errors.push({ key: 'calendar.errors.exam_on_joint_leave', values: jointLeave })
+      }
+      const holiday = firstClash(event, context.items, 'national_holiday')
+      if (holiday) {
+        if (context.examOnHoliday === 'error') {
+          errors.push({ key: 'calendar.errors.exam_on_holiday', values: holiday })
         } else {
-          errors.push({ key: 'calendar.errors.exam_on_holiday', values })
+          warnings.push({ key: 'calendar.warnings.exam_on_holiday', values: holiday })
         }
       }
     }

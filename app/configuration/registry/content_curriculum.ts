@@ -91,8 +91,9 @@ export const contentCurriculumEntries: SettingEntry[] = [
   {
     key: 'calendar.exam_on_national_holiday',
     type: { kind: 'enum', values: ['error', 'warning'] },
-    // D-260: an STS or SAS on a national holiday or joint leave is refused.
-    default: 'error',
+    // D-260, D-574: an STS or SAS on a national holiday warns by default;
+    // `error` refuses it. Joint leave is always refused (conflict_checker.ts).
+    default: 'warning',
     ...regional,
   },
   {

@@ -25,8 +25,10 @@ export const ABILITY_GROUPS = {
     /** The Peran matrix (D-314, D-481): every staff member sees it. */
     'access.view',
     /**
-     * Propose matrix changes (D-578): never the owner column nor a
-     * role one holds; Pemilik confirms every change.
+     * Edit the power matrix (D-578): Pemilik only by default; Pemilik
+     * may grant it to another role through the matrix. A non-Pemilik
+     * holder proposes, never for the owner column nor a role they
+     * hold, and Pemilik confirms every change.
      */
     'access.manage',
   ],

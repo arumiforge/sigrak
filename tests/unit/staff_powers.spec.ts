@@ -39,7 +39,6 @@ const EXPECTED: Record<StaffRole, string[]> = {
   owner: STAFF_ABILITIES.filter((ability) => ability !== 'payments.record'),
   admin: [
     ...EVERYONE,
-    'access.manage',
     'staff.view',
     'staff.manage',
     'staff.reset_2fa',
