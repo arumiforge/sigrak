@@ -85,6 +85,52 @@ export function imageTypeOf(head: Uint8Array): 'image/png' | 'image/jpeg' | null
   return null
 }
 
+/**
+ * The stored size in pixels, read from the file's own header: PNG `IHDR`,
+ * JPEG the first `SOFn` frame. EXIF orientation is not applied, so the
+ * numbers match what the server checks and stores (D-586). Null when the
+ * header cannot be read.
+ */
+export function storedSizeOf(bytes: Uint8Array): { width: number; height: number } | null {
+  const type = imageTypeOf(bytes)
+  const u16 = (at: number) => (bytes[at] << 8) | bytes[at + 1]
+  const u32 = (at: number) => ((u16(at) << 16) >>> 0) + u16(at + 2)
+  if (type === 'image/png') {
+    // Signature (8), chunk length (4), "IHDR" (4), width (4), height (4).
+    const ihdr =
+      bytes[12] === 0x49 && bytes[13] === 0x48 && bytes[14] === 0x44 && bytes[15] === 0x52
+    if (bytes.length < 24 || !ihdr) return null
+    const width = u32(16)
+    const height = u32(20)
+    return width > 0 && height > 0 ? { width, height } : null
+  }
+  if (type !== 'image/jpeg') return null
+  let at = 2
+  while (at + 3 < bytes.length) {
+    if (bytes[at] !== 0xff) return null
+    while (bytes[at] === 0xff && at < bytes.length) at++
+    const marker = bytes[at]
+    at++
+    // Markers without a length: TEM and RST0–RST7.
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue
+    // End of image or start of scan before any frame header.
+    if (marker === 0xd9 || marker === 0xda) return null
+    if (at + 1 >= bytes.length) return null
+    const length = u16(at)
+    const frame = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)
+    if (frame) {
+      // Length (2), precision (1), height (2), width (2).
+      if (at + 6 >= bytes.length) return null
+      const height = u16(at + 3)
+      const width = u16(at + 5)
+      return width > 0 && height > 0 ? { width, height } : null
+    }
+    if (length < 2) return null
+    at += length
+  }
+  return null
+}
+
 /** Width divided by height, or null without both. */
 export function ratioOf(width: number | null, height: number | null) {
   if (!width || !height) return null

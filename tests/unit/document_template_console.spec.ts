@@ -40,6 +40,7 @@ const draft = (await import(`../../inertia/${'components/configuration/template_
 }
 const print = (await import(`../../inertia/${'components/configuration/print_draft.ts'}`)) as {
   imageTypeOf: (head: Uint8Array) => string | null
+  storedSizeOf: (bytes: Uint8Array) => { width: number; height: number } | null
   letterheadProblemsOf: (facts: Facts, rules: Rules) => Record<string, unknown>[]
   ratioText: (ratio: number) => string
   sizeText: (bytes: number) => string
@@ -195,6 +196,31 @@ test.group('Kop dan tanda tangan | letterhead', () => {
     assert.equal(print.imageTypeOf(jpeg), 'image/jpeg')
     assert.isNull(print.imageTypeOf(gif))
     assert.isNull(print.imageTypeOf(new Uint8Array([0x89, 0x50])))
+  })
+
+  test('the stored size comes from the PNG and JPEG headers, EXIF ignored', ({ assert }) => {
+    // PNG: signature, IHDR length 13, "IHDR", width 2400, height 400.
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0,
+      0x09, 0x60, 0, 0, 0x01, 0x90,
+    ])
+    assert.deepEqual(print.storedSizeOf(png), { width: 2400, height: 400 })
+    // JPEG: SOI, an APP1 (EXIF) segment of 6 bytes, a DQT segment of 4, then SOF0
+    // with height 400 and width 2400; an orientation tag in APP1 changes nothing.
+    const jpeg = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xe1, 0, 6, 0x45, 0x78, 0x69, 0x66, 0xff, 0xdb, 0, 4, 0, 0, 0xff, 0xc0, 0,
+      17, 8, 0x01, 0x90, 0x09, 0x60, 3,
+    ])
+    assert.deepEqual(print.storedSizeOf(jpeg), { width: 2400, height: 400 })
+    // Progressive (SOF2) reads the same; DHT (C4) is not a frame header.
+    const progressive = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xc4, 0, 4, 0, 0, 0xff, 0xc2, 0, 17, 8, 0x00, 0xc8, 0x07, 0xd0, 3,
+    ])
+    assert.deepEqual(print.storedSizeOf(progressive), { width: 2000, height: 200 })
+    // A scan before any frame header, a cut-off file, and a GIF give null.
+    assert.isNull(print.storedSizeOf(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2, 0, 0])))
+    assert.isNull(print.storedSizeOf(png.slice(0, 20)))
+    assert.isNull(print.storedSizeOf(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])))
   })
 
   test('a good letterhead passes', ({ assert }) => {

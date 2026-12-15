@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import {
   LETTERHEAD_KEY,
@@ -135,13 +135,36 @@ export function SignersDiff({
   )
 }
 
+function LetterheadNote({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex h-14 items-center justify-center rounded-md border border-dashed bg-muted px-3 text-center text-xs text-muted-foreground">
+      {children}
+    </span>
+  )
+}
+
+/**
+ * One side's letterhead image. The image route serves only letterheads
+ * named by a version or an open request, so a refused or withdrawn
+ * request's image is gone: a failed load says so in words.
+ */
 function LetterheadImage({ url, alt }: { url: string | null; alt: string }) {
   const words = useWords()
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   if (!url) {
     return (
-      <span className="flex h-14 items-center justify-center rounded-md border border-dashed bg-muted px-3 text-xs text-muted-foreground">
+      <LetterheadNote>
         {words('templates.school_print.diff.no_letterhead', 'configuration.value.empty')}
-      </span>
+      </LetterheadNote>
+    )
+  }
+  if (failedUrl === url) {
+    return (
+      <LetterheadNote>
+        <span data-testid="letterhead-gone">
+          {words('templates.school_print.diff.image_gone', 'configuration.value.empty')}
+        </span>
+      </LetterheadNote>
     )
   }
   return (
@@ -149,6 +172,7 @@ function LetterheadImage({ url, alt }: { url: string | null; alt: string }) {
       src={url}
       alt={alt}
       loading="lazy"
+      onError={() => setFailedUrl(url)}
       className="h-14 w-full rounded-md border bg-card object-contain"
     />
   )

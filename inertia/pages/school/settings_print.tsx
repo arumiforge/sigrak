@@ -20,6 +20,7 @@ import {
   signersProposalOf,
   sizeText,
   splitErrors,
+  storedSizeOf,
   withSignerAdded,
   withSignerChanged,
   withSignerRemoved,
@@ -296,10 +297,16 @@ async function factsOf(file: File, rules: LetterheadRules): Promise<ImageFacts> 
   // A file far past the limit is refused by size alone; no need to decode it.
   if (type && file.size <= rules.maxBytes * 4) {
     try {
-      const bitmap = await createImageBitmap(file)
-      width = bitmap.width
-      height = bitmap.height
+      // The size comes from the file's header, so an EXIF-rotated photo is
+      // measured as stored, the way the server measures it (D-586). The
+      // decode only proves the image can be read.
+      const size = storedSizeOf(new Uint8Array(await file.arrayBuffer()))
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'none' })
       bitmap.close()
+      if (size) {
+        width = size.width
+        height = size.height
+      }
     } catch {
       // Unreadable: reported as such below.
     }
@@ -331,7 +338,7 @@ function useLetterheadWords(rules: LetterheadRules) {
         })
       case 'ratio':
         return t('templates.school_print.letterhead.problems.ratio', {
-          ratio: ratioText(problem.ratio),
+          ratio: formatNumber(Math.round(problem.ratio * 10) / 10),
           min: formatNumber(rules.minRatio),
           max: formatNumber(rules.maxRatio),
         })

@@ -109,7 +109,7 @@
     "default_hide": "Tutup templat bawaan"
   },
   "problems": {
-    "empty": "Tulis teksnya dulu. Kalau tidak perlu, hapus bagian ini.",
+    "empty": "Tulis teksnya dulu. Jika tidak perlu, hapus bagian ini.",
     "empty_required": "Bagian ini wajib diisi.",
     "too_long": "Teks terlalu panjang. Paling banyak {max} karakter, jadi hapus {count} karakter.",
     "malformed_field": "Ada kurung kurawal yang tidak lengkap. Tulis isian seperti {example}, atau pilih dari Sisipkan isian.",
@@ -186,7 +186,7 @@
       "updating": "Memperbarui",
       "loading": "Membuat halaman contoh…",
       "needs_fix": "Perbaiki isinya dulu agar halaman contoh bisa dibuat.",
-      "failed": "Halaman contoh belum bisa dibuat. Coba lagi sebentar lagi.",
+      "failed": "Halaman contoh belum bisa dibuat. Coba lagi beberapa saat lagi.",
       "retry": "Coba lagi"
     }
   },
@@ -251,7 +251,7 @@
         "unreadable": "Gambar ini tidak bisa dibaca. Simpan ulang sebagai PNG atau JPG, lalu pilih lagi.",
         "too_narrow": "Gambar terlalu kecil: lebarnya {width} piksel. Pakai gambar dengan lebar paling sedikit {min} piksel.",
         "too_wide": "Gambar terlalu lebar: lebarnya {width} piksel. Kecilkan gambar sampai lebarnya paling besar {max} piksel, lalu pilih lagi.",
-        "ratio": "Bentuk gambar belum pas: lebarnya {ratio} dari tingginya. Lebar harus {min} sampai {max} kali tingginya. Potong bagian kosong di atas atau di bawah kop."
+        "ratio": "Bentuk gambar belum pas: lebarnya {ratio} kali tingginya. Lebar harus {min} sampai {max} kali tingginya. Potong bagian kosong di atas atau di bawah kop."
       }
     },
     "signers": {
@@ -269,7 +269,7 @@
       "name_label": "Nama lengkap",
       "name_hint": "Tulis dengan gelar seperti di dokumen resmi.",
       "nip_label": "NIP",
-      "nip_hint": "18 angka. Kosongkan kalau tidak ada.",
+      "nip_hint": "18 angka. Kosongkan jika tidak ada.",
       "optional": "opsional",
       "unchanged": "Penanda tangan masih sama dengan yang dipakai sekarang.",
       "problems_count": "Ada {count} isian yang perlu diperbaiki.",
@@ -279,7 +279,7 @@
         "multiline": "Tulis dalam satu baris.",
         "too_long": "Terlalu panjang. Paling banyak {max} karakter.",
         "too_short": "Nama terlalu pendek. Tulis paling sedikit 2 huruf.",
-        "nip": "NIP harus 18 angka. Kosongkan kalau tidak ada."
+        "nip": "NIP harus 18 angka. Kosongkan jika tidak ada."
       }
     },
     "diff": {
@@ -291,7 +291,8 @@
       "signers_cleared": "Tanpa penanda tangan sekolah",
       "no_letterhead": "Tanpa kop",
       "old_alt": "Kop lama",
-      "next_alt": "Kop baru"
+      "next_alt": "Kop baru",
+      "image_gone": "Gambar tidak tersedia lagi."
     }
   }
 }
