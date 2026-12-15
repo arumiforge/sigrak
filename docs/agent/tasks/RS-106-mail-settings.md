@@ -1,12 +1,12 @@
 # RS-106 — Mail settings from the console
 
 - **Phase:** R (configuration system, D-566)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** medium (D-542; mail secret handling unchanged, so no raise to high)
 - **Owner:** rs/rs-106-mail-settings
 - **Agents and skills:** orchestrator; `backend` (code, Japa tests), `devops` (`deploy/` examples and compose, `docs/server/` guides); `qa` review; skills `sigrak-session`, `sigrak-server`, `sigrak-web`, `sigrak-review`
 - **Approver:** owner (D-541)
-- **Approving PR:** this task's PR
+- **Approving PR:** #191
 - **Depends on:** RS-73 (D-572, D-575)
 - **Can run in parallel with:** RS-77, RS-104, RS-46 part b, RS-81, RS-110, RS-66, RS-69, RS-103 (no shared files)
 - **Context budget:** small (under 100K)
@@ -40,12 +40,25 @@ Gaps:
 
 ## Done when
 
-- [ ] Mail (and public storage) settings never travel in a package; a test proves it
-- [ ] An empty `MAIL_MAILER` from compose is accepted by the env schema and the worker sends with console values; a test proves it
-- [ ] `stack.env` examples and compose leave every `MAIL_*`/`SMTP_*` empty; drills still require `MAIL_MAILER=json`
-- [ ] Guides describe mail from the console (Integrasi → Email, test mail) and how to move `sigrak-1` from `stack.env` to the console; production is not touched (D-485)
-- [ ] Tests, lint and typecheck pass; `qa` review in the PR body
+- [x] Mail (and public storage) settings never travel in a package; a test proves it
+- [x] An empty `MAIL_MAILER` from compose is accepted by the env schema and the worker sends with console values; a test proves it
+- [x] `stack.env` examples and compose leave every `MAIL_*`/`SMTP_*` empty; drills still require `MAIL_MAILER=json`
+- [x] Guides describe mail from the console (Integrasi → Email, test mail) and how to move `sigrak-1` from `stack.env` to the console; production is not touched (D-485)
+- [x] Tests, lint and typecheck pass; `qa` review in the PR body
 
 ## Result
 
-Filled in on finish.
+Done in #191 (approving PR; the owner's merge approves it).
+
+- **Packages (D-575):** new `serverSpecific` flag on `SettingEntry`; `travels()` refuses it, so the seven mail and seven public-bucket entries are never offered, exported or imported (skipped as `not_portable`). Test in `tests/functional/configuration/packages.spec.ts`.
+- **Empty env:** the mail vars sit in an exported `mailEnvSchema` (`start/env.ts`); empty values already validate as unset, so `config/mail.ts` falls back to `json` and the worker sends with the console values, the password read from the encrypted secret; `MAIL_MAILER=json` sends nothing (drills). Test in `tests/functional/integrations/integrations.spec.ts`. No other code reads `MAIL_*`/`SMTP_*`.
+- **Deploy:** `deploy/stack.env.example` and `deploy/compose.yaml` leave all seven `MAIL_*`/`SMTP_*` empty; drills keep `MAIL_MAILER=json`; `sigrak-setup.sh` no longer asks for SMTP.
+- **Guides:** `panduan-sigrak-1.md` stage 8 "Email lewat konsol" and the new "Memindahkan email ke konsol" (checks that the tag to deploy carries the new compose first, since `deploy.sh` takes `compose.yaml` from the tag); `server-setup-flow.md`; `pemulihan-darurat.md` (before and after the move).
+- **Review:** qa round 1 at `8286316a` changes needed (old tag would stop mail on `sigrak-1`; restore note; test env restore; EYD), fixed in `f7d779ef` and `fd0686ee`; round 2 at `fd0686ee` pass with notes (info only).
+
+**Owner action (production, D-485):** move `sigrak-1` to console mail with "Memindahkan email ke konsol" once a release with this PR is tagged, then update the password-manager copy of `stack.env`.
+
+**Follow-ups:**
+- `docs/drafts/staging-data.md:41` still says staging takes mail from env (`MAIL_MAILER`); fix with the next docs sync (RS-81 owns `docs/drafts/` now).
+- Owner to decide whether the Turnstile site key (bound to hostnames) and the chatbot base URL and model should also stay out of setting packages (D-575 names only mail and storage).
+- Console Integrasi page: no UI change needed.
