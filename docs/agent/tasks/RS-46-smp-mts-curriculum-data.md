@@ -51,6 +51,29 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 - [x] Profiles validate against the `sd.json`/`mi.json` shape and the app's profile loader tests still pass
 - [x] qa review in the PR body; data waits for part d before leaving `draft`
 
+## Part b plan
+
+Format per D-656: the shape of `sigrak-mi-2026-r1.json` (and `sigrak-sd-2026-r1-agama.json`), one file per subject group, one business-analyst agent per file. Validator: `validate_tp_atp.py` in the session scratchpad (checks below); the qa review re-runs the same checks.
+
+| File (`docs/data/curriculum/`) | Version | Subjects (code: JP per year VII–VIII / IX) |
+|---|---|---|
+| `sigrak-smp-2026-r1-bahasa.json` | SMP | BIN 180/160, BIG 108/96 |
+| `sigrak-smp-2026-r1-mipa.json` | SMP | MTK 144/128, IPA 144/128 |
+| `sigrak-smp-2026-r1-pp-ips-pjok.json` | SMP | PP 72/64, IPS 108/96, PJOK 72/64 |
+| `sigrak-smp-2026-r1-informatika-kka.json` | SMP | INF 72/64, KKA 72/64 (elective) |
+| `sigrak-smp-2026-r1-seni.json` | SMP | SB: Seni Musik, Seni Rupa, Seni Tari, Seni Teater, 72/64 each |
+| `sigrak-smp-2026-r1-prakarya.json` | SMP | PKY: Budi Daya, Kerajinan, Rekayasa, Pengolahan, 72/64 each |
+| `sigrak-smp-2026-r1-agama-1.json` | SMP | PAI, PAKR, PAKT 72/64 |
+| `sigrak-smp-2026-r1-agama-2.json` | SMP | PAH, PAB, PAKH 72/64 |
+| `sigrak-mts-2026-r1.json` | MTs | QH, AA, FIK, SKI 72/64, BAR 108/96 |
+
+Rules every file follows:
+- Top level: `dataset: sigrak_curriculum_topics`, `version_code`, `status: draft`, `scope`, `part`, `source` (CP file and version; allocation file and version: SMP `regulations/curriculum-structure-smp-permendikdasmen-13-2025.json` `STRUKTUR-SMP-PERMENDIKDASMEN-13-2025`, MTs `mts-allocation-kma-1503-2025.json` `ALOKASI-MTS-KMA-1503-2025`), `authoring` (method, `drafted_on: 2026-12-15`, `task: RS-46`, `review: {reviewer: null, status: pending, notes}`), `conventions`.
+- Subject: `code`, `name`, `cp_version_code`; religions add `religion`, MTs adds `key` (the CP key); `curation: {status: in_review, since: 2026-12-15, note}`; `allocations`; `topics`. KKA allocations carry `status: elective` and `basis`.
+- Allocations: one row per grade 7, 8, 9 (SB and PKY: per grade and `art_branch`, D-458): `phase: D`, `jp_per_week`, `intrakurikuler_jp_per_year`, `kokurikuler_jp_per_year` (from the structure file, recorded only), `s1_jp`, `s1_effective_weeks: 18`, `s2_jp`, `s2_effective_weeks` (18; grade 9: 14). Topics use intrakurikuler JP only.
+- Topic: `code` `<version>-<seg>-K<grade>-<nn>` (`seg` = subject code; SB and PKY use the CP element prefix: `SB-MUS`, `SB-RUPA`, `SB-TARI`, `SB-TEATER`, `PKY-BUDIDAYA`, `PKY-KERAJINAN`, `PKY-REKAYASA`, `PKY-PENGOLAHAN`), `grade`, `phase`, `semester`, `order_in_semester`, `element` (names joined by `; `), `sub_element`, `element_codes` (SMP general subjects and PAI; null otherwise), `cp_outcome_codes` (SMP general subjects only), `title`, `cp_text` (the CP outcome text copied exactly; several outcomes joined by a blank line), `atp_code` `ATP-<seg>-K<grade>-BAB-<nn>`, `jp_total`, `jp_per_week`, `week_start`, `week_end` (per semester, from 1), `weekly_distribution`, `learning_objectives` (2–5, `Murid mampu …`), `focus_items` (one per week, `estimated_jp` = weekly JP, `allocation_status: sesuai`, `objective_codes`), `references` (`cp_source`, `book` as the official Buku Siswa for the grade, `book_pages: null`, D-622); SB and PKY add `extras.art_branch`.
+- Checks: topics of a semester fill its effective weeks exactly; every TP is linked by a fokus; every content CP outcome of phase D is covered by at least one topic across grades 7–9 (process elements IPA-E2, IPS-E2, MTs Keterampilan Proses/Bahasa are worked into TP and fokus, as in MI); Indonesian text in EYD V; no book page numbers, no invented codes.
+
 ## Result
 
 **Part a (#147):** seven draft files — `smp.json`, `mts.json`; CP Fase D for 17 general SMP subjects (71 outcomes, all matched word for word by qa), six SMP religions (32 outcomes, transcribed from page images of the scanned BKPDM 020/2026), five MTs Kemenag subjects (36 outcomes); SMP JP tables (Tabel 6–7, sum checks pass) and MTs allocation (KMA 1503 Tabel 6–8, from page images). Printed source errors are kept as printed and listed in each file (`source_anomalies`, `source_quirks`, `open_points`) for part d. `policy_profile.spec.ts` now resolves SMP/MTs. qa: pass with notes at `3617f99e`; notes 1–3 and 5 fixed or documented.

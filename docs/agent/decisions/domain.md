@@ -522,3 +522,12 @@ Accepted · 2026-12-13 · RS-61 · owner's choice (interview) · refines D-364, 
 - A subject may move to `curated` while `references.book_pages` is still `null`: "references recorded" in the D-364 checklist means the book title per grade is named. Tim Validasi SIGRAK fills the page numbers when it re-checks the set with the book edition (RS-62).
 - An owner sign-off of a topic set also signs off the CP file it is built on when the pre-check (D-447) matched that CP with its decree: the CP file records `Pemilik SIGRAK` and the date until Tim Validasi re-checks it.
 Reason: the book editions are not in `docs/sources/`, and teachers need the checked sets now; production holds no real school data yet (D-547).
+
+### D-656 — SMP/MTs TP/ATP format
+Accepted · 2026-12-15 · RS-46 part b · agent's proposal on D-363, D-620 and the MI precedent; Tim Validasi SIGRAK reviews the data (D-547)
+- `SIGRAK-SMP-2026-R1` and `SIGRAK-MTS-2026-R1` use the shape of `sigrak-mi-2026-r1.json`: topics, TP, ATP and fokus drafted from the part a CP text, one fokus per week, intrakurikuler JP only (kokurikuler JP recorded in `allocations`, delivered by the Kokurikuler module).
+- SMP is split into files per subject group (`sigrak-smp-2026-r1-<group>.json`), as SD is split into `umum` and `agama`; MTs holds only its five Kemenag subjects (`sigrak-mts-2026-r1.json`) and takes the general subjects from the SMP set (D-620).
+- SMP general topics and PAI link to the official CP with `element_codes` and `cp_outcome_codes` (outcome codes of `cp-umum-smp-bskap-046-2025.json`) and copy the outcome text into `cp_text` (D-452). Seni and Prakarya keep one track per branch (D-458), with topic codes on the CP element prefix (`SB-MUS`, `PKY-BUDIDAYA`).
+- All files stay `status: draft` with `curation.status: in_review` until the D-447 pre-check (part d) and Tim Validasi review.
+Reason: one format for every level, built only from checked CP and JP data, and small files that parallel agents can write without touching each other.
+
