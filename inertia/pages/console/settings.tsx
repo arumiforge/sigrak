@@ -504,7 +504,14 @@ function PhoneGroups({
   renderCards: (fields: SettingField[]) => ReactNode
 }) {
   return (
-    <Accordion type="multiple" variant="card" value={open} onValueChange={onOpenChange}>
+    <Accordion
+      type="multiple"
+      variant="card"
+      value={open}
+      onValueChange={onOpenChange}
+      // One column no wider than the screen: a long key never widens the page.
+      className="grid-cols-[minmax(0,1fr)]"
+    >
       {groups.map((group) => (
         <AccordionItem key={group.key} value={group.key}>
           <AccordionTrigger>

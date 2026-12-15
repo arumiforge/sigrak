@@ -234,7 +234,7 @@ export const SettingCard = memo(function SettingCardView({
           })}
         </span>
         {field.extra && <span>{field.extra}</span>}
-        <code className="font-mono text-xs leading-5">{field.key}</code>
+        <code className="min-w-0 break-all font-mono text-xs leading-5">{field.key}</code>
       </div>
 
       {field.pending && <PendingNote pending={field.pending} />}
