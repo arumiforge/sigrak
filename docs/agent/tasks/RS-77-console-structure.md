@@ -3,7 +3,7 @@
 - **Phase:** R (side task, before R5, D-566)
 - **Status:** in-progress
 - **Tier:** medium (D-542): screens, navigation and read paths on the RS-73 core; no new table with row-level security and no change to who may change what. A part that adds a new write path or changes a permission check is raised to high in its row.
-- **Owner:** — (part b next)
+- **Owner:** rs/rs-77-console-structure (part b)
 - **Agents and skills:** orchestrator (main session); `frontend` (shell, panels, pages, component tests), `backend` (shared props, user settings, palette sources, controllers, Japa tests), `technical-writer` (doc sync, last part), `qa` for the review (`security` too for a part raised to high); skills `sigrak-session`, `sigrak-ui`, `sigrak-feedback`, `sigrak-web`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (UI/UX, D-541); developer for the code; owner for the defaults marked "owner to confirm"
 - **Approving PR:** one per part (table below)
@@ -29,7 +29,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 | Part | Scope | Status | PR |
 |---|---|---|---|
 | a | **Shell and navigation (§2, §3):** console groups of D-569 in this order after Ringkasan and Persetujuan: Favorit, Sekolah dan pengguna, Konten dan kurikulum, Bantuan, Bisnis (hidden while empty), Pengaturan, Tim dan akses, Sistem; `SettingsTabs` goes and the Pengaturan pages become sidebar items; Persetujuan item at the top with a count (Pemilik: every waiting usulan; others: their own); "Semua layanan" panel (desktop) and sheet (phone) with search over labels, descriptions and palette keywords, star to pin; favourites per person in `user_settings` with "Naikkan" / "Turunkan"; breadcrumbs group › service › record › tab, phone shows only the parent link; staging bar with `--env-staging` and "[Staging]" in the tab title; the palette's "Pergi ke" gains "Semua layanan" | done | #183 |
-| b | **Context picker and palette (§4, §5):** shared context resolver (`?konteks=global`, `wilayah-<id>`, `sekolah-<id>`; scope-checked; last context per person in `user_settings`; staff with a region scope start in their region); picker in the top bar with colour, icon and level word, popover or sheet with search, Nasional, the last five and grouped results; the settings, switches, texts and templates pages read it; "Sama untuk semua konteks" chip on pages without levels; unsaved-edits dialog; palette groups "Pengaturan" (registry entries by power, opens the editor with `?cari=`) and "Tindakan" (opens the same Ringkasan, never applies); data search adds Wilayah and Usulan perubahan | todo | — |
+| b | **Context picker and palette (§4, §5):** shared context resolver (`?konteks=global`, `wilayah-<id>`, `sekolah-<id>`; scope-checked; last context per person in `user_settings`; staff with a region scope start in their region); picker in the top bar with colour, icon and level word, popover or sheet with search, Nasional, the last five and grouped results; the settings, switches, texts and templates pages read it; "Sama untuk semua konteks" chip on pages without levels; unsaved-edits dialog; palette groups "Pengaturan" (registry entries by power, opens the editor with `?cari=`) and "Tindakan" (opens the same Ringkasan, never applies); data search adds Wilayah and Usulan perubahan | in-progress | — |
 | c | **Resource pages and logs (§6, §10):** shared detail header and fixed tabs (`?tab=ringkasan|pengaturan|aktivitas|riwayat-versi`); `school.tsx`, `staff_member.tsx`, `help_request.tsx` move to it; one activity-log component used by the central log and the Aktivitas tabs; central log on the data table with filters who, what, when, school, type and context and saved views; a row opens a side sheet with the diff, approver and usulan link; "Pulihkan" one value through the Ringkasan (secrets show "Diganti (rahasia tidak ditampilkan)" and no restore); Riwayat versi tab with "Bandingkan" and "Pulihkan versi ini" | todo | — |
 | d | **Persetujuan inbox (§8, §9):** tabs Menunggu, Terjadwal, Selesai, Usulan saya; item type and name for every subject kind (setting, switch, text, template, role, package, layer proposal); "Darurat" pinned with an email to Pemilik (D-569); stale banner with three values and "Setujui dengan nilai sekarang berubah"; bulk approve and reject with one reason and one code, partial failures kept selected; "Batalkan jadwal"; phone detail page with the code in a bottom sheet. May touch the approval writes: raise to high if it does | todo | — |
 | e | **Pengaturan sekolah and closing (§16–§18):** tab row Pengaturan, Kop dan tanda tangan, Persetujuan (principal), Log pengaturan with the principal's count; the §7 editor pattern there (groups, search, accordion on phone, sticky bar); log rows show staff as "Tim SIGRAK" with role; screen states of §17 checked on every page of RS-77; doc sync (`admin-panel.md`, `developer-handbook.md`, `feature-inventory.md`, handbook §4.10 and §5.9, their PDFs); task done | todo | — |
@@ -61,6 +61,41 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 - Favourites save: `PUT /akun/favorit-konsol` (route `console.favorites.update`), JSON `{ keys: string[] }` → `204`; refused `422 { errors }` only for a non-array body; unknown or not-permitted keys are dropped silently, at most 12 kept.
 - Item description key: `nav.console.descriptions.<itemKey>`.
 
+## Part b plan
+
+Tier medium: reads, screens and one per-person preference (like part a's favourites); no new write path for settings and no change to who may change what. Defaults in D-588 (owner to confirm):
+
+- A console page in a Wilayah or Sekolah context shows the **effective value and its source** for that context; settings and texts stay editable only at Nasional (their writes are unchanged), with the note "Nilai untuk konteks ini. Ubah di tingkat Nasional." Pages that already write per level keep doing so (switch detail targets, template editor `?konteks=wilayah-<id>`). Per-level edits in `/pengaturan` come with the §7 editor, follow-up RS-83 (high tier).
+- Context ids are the console's numeric ids (`wilayah-<regions.id>`, `sekolah-<schools.id>`), as the template editor already uses.
+- Colours: Nasional `--primary` (globe), Wilayah `--category-4` (map), Sekolah `--category-5` (school), with a 3 px line under the top bar.
+
+`backend` and `frontend` in parallel on the contract below; files do not overlap.
+
+1. `backend` —
+   - `app/configuration/shared/console_context.ts`: parse `global`, `wilayah-<id>`, `sekolah-<id>`; resolve the request's context: a valid `?konteks` inside the person's scope wins, else the remembered one if still in scope, else home (staff whose scope reaches every school: Nasional; staff with a region or school scope: their first region, or their school). The scope is the union of the person's role scopes (D-338, `app/staff/access.ts`); a context outside it is never used (falls back silently). Staff without an all-schools scope never get `global`.
+   - Per-person setting `display.console_contexts` (user level, ordinary, list of context params, newest first, at most 5) next to `display.console_favorites`; `PUT /akun/konteks-konsol` stores one.
+   - Shared prop `consoleContext` on `admin.` pages and the context search endpoint (contract).
+   - Pages read it: `/pengaturan` (each field's effective value and source for the context, `contextEditable`), Sakelar fitur list (each switch's effective state for the context), Teks dan istilah list (effective value and source), Templat list (source per template; a Wilayah context links to that level's editor), Sekolah list (filtered to the context's region or school).
+   - Palette (`app/palette/`): data groups `regions` (name or Kemendagri code, in scope, opens the Sekolah list in that context) and `setting_changes` (usulan by key label or proposer, only those the person may see on Persetujuan, opens Persetujuan); new group `settings` from the registry: entries the person may view (the entry's staff power or `settings.view`), matched on label, key, help text and group label, `href` the page that edits it (`/pengaturan?cari=<key>` for its fields; other pages by key prefix; else `/pengaturan/riwayat?key=<key>`), carrying the current `konteks`; subtitle the group label and the source badge text for the context.
+   - Japa tests: parse, scope fallbacks (region staff, out-of-scope param, no global for scoped staff), remember and the five-item cap, context search in scope, each page's context read, palette groups by power and scope.
+2. `frontend` —
+   - `inertia/components/shell/context_picker.tsx`: trigger in the top bar (icon, colour dot, full name; label "Konteks: Wilayah, Kabupaten Kudus"), 3 px colour line; popover (desktop) or bottom sheet (phone) with search "Cari wilayah, sekolah, atau NPSN", Nasional (only when allowed), the last five, results grouped Provinsi, Kabupaten/kota, Kecamatan, Sekolah; picking saves (`PUT`) and reloads the page with `?konteks=`; links in the console keep `konteks` (helper in `inertia/lib/console_context.ts`).
+   - "Sama untuk semua konteks" chip next to the title on console pages without levels (a list in `console_context.ts` of the pages that follow the context).
+   - Unsaved edits: a small registry hook (`useUnsavedEdits`) the settings, texts and template editor pages set while dirty; changing context then asks first (tier 4 dialog "Perubahan belum disimpan", focus on "Tetap di sini").
+   - Pages: `/pengaturan` shows `SourceBadge` per field for the context, read-only with the note outside Nasional, `?cari=<key>` scrolls to and highlights the field; Sakelar fitur, Teks dan istilah, Templat and Sekolah lists show the context's state or source.
+   - Palette: groups "Pengaturan" (server results) and "Tindakan" (client: "Matikan fitur…" opens Sakelar fitur, "Ganti konteks…" opens the picker, "Buat paket pengaturan", "Buka Persetujuan", each by ability; none applies a change); icons for `regions` and `setting_changes`.
+   - UI strings in `resources/lang/id/` (EYD V, "Nasional" per D-582); component and unit tests; screenshots at 360 and 1280 px.
+3. Review: `qa` on the diff with this file and D-565, D-506, D-338, D-582, D-588.
+
+## Part b contract (backend ↔ frontend)
+
+- Shared prop on `admin.` pages: `consoleContext: { param: string; kind: 'global' | 'region' | 'school'; id: number | null; name: string; regionLevel: 'province' | 'regency' | 'district' | null; npsn: string | null; globalAllowed: boolean; recent: ContextOption[] }` where `ContextOption = { param, kind, name, subtitle: string | null, group: 'global' | 'province' | 'regency' | 'district' | 'school' }`; `recent` excludes the current one, at most 5. Nasional's `name` is "Nasional" from lang.
+- Context search: `GET /konteks/cari?q=` (route `console.context.search`, palette throttle) → `{ results: ContextOption[] }`, at most 5 per group, only in scope; `q` under 2 characters → `{ results: [] }`.
+- Remember: `PUT /akun/konteks-konsol` (route `console.context.update`) JSON `{ konteks: string }` → `204`; `422 { errors }` for a bad format or a context outside the scope.
+- `/pengaturan` props: each existing value gains `source: SourceView` (the shape `SourceBadge` takes, extended with region and school levels if needed) and the page gains `contextEditable: boolean` and `search: string | null` (`?cari`).
+- Palette search response: `SearchResult.group` adds `regions`, `setting_changes`, `settings`; `icon` names `map`, `git-pull-request`, `settings`.
+- Pages that follow the context (frontend list): `console/settings`, `console/features`, `console/feature`, `console/texts`, `console/templates`, `console/template_edit`, `console/schools`.
+
 ## Done when
 
 - [x] Part a merged
@@ -71,7 +106,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 
 ## Next session
 
-Part b on a new branch `rs/rs-77-console-structure` from `main`. Start from *Parts* and write the part b plan and contract here first. Carry over from part a:
+Part b in progress on `rs/rs-77-console-structure`. Carry over from part a:
 
 - The `school_settings.field` labels for the console groups are shared by every object setting; today only `nav.console.sections` has fields with those names (map keys use `options`). A future object setting with such a field needs a setting-scoped field key.
 - Not yet seen on screen: the Persetujuan badge with a count (seed data has no waiting usulan) and the phone "‹ parent" link on a record page (comes with part c).
