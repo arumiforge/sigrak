@@ -325,7 +325,7 @@ export type ScannedRoutes = {
     'app.school_settings.print_preview': { paramsTuple?: []; params?: {} }
     'app.school_settings.letterhead': { paramsTuple?: []; params?: {} }
     'app.school_settings.signers': { paramsTuple?: []; params?: {} }
-    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
+    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'sha256': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -491,7 +491,7 @@ export type ScannedRoutes = {
     'app.school_settings.index': { paramsTuple?: []; params?: {} }
     'app.school_settings.summary': { paramsTuple?: []; params?: {} }
     'app.school_settings.print': { paramsTuple?: []; params?: {} }
-    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
+    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'sha256': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -645,7 +645,7 @@ export type ScannedRoutes = {
     'app.school_settings.index': { paramsTuple?: []; params?: {} }
     'app.school_settings.summary': { paramsTuple?: []; params?: {} }
     'app.school_settings.print': { paramsTuple?: []; params?: {} }
-    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'version': ParamValue} }
+    'app.school_settings.letterhead_image': { paramsTuple: [ParamValue]; params: {'sha256': ParamValue} }
     'app.early_access.sent': { paramsTuple?: []; params?: {} }
     'app.early_access.npsn': { paramsTuple: [ParamValue]; params: {'npsn': ParamValue} }
     'app.early_access.invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
