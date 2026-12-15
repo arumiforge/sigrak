@@ -1,7 +1,7 @@
 # Configuration Model: Registry, Levels, Change Safety
 
 - **Status:** draft (RS-71 part b, step 1); approver: developer (configuration architecture), owner for product points
-- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; level name D-582), with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; document templates D-586; level name D-582), with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
 - **Sibling:** `docs/drafts/admin-panel.md` (screens, navigation, states). This draft owns the rules and the data; the sibling owns how they look.
 - **Proposed defaults** fill gaps the decisions leave open; each is marked *proposed default, owner to confirm* and listed again in §19.
 
@@ -277,13 +277,13 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 | Kind | Who edits | Level | Notes |
 |---|---|---|---|
 | Message (email, WhatsApp text; Kabar later) | Tim SIGRAK (`message_templates.manage`) | National level; Wilayah only for a template sent on behalf of one school | Built in RS-76 part a; rules below |
-| Document and PDF: letterhead, signatures | School (operator; principal approves, `schoolApproval = principal`) | Sekolah | Images and names; Typst compiles on save (RS-76 part b) |
-| Document and PDF: layout parts, fixed text | Tim SIGRAK (`document_templates.manage`) | National level | Typst parts in code; the panel edits the declared editable parts only (RS-76 part b) |
+| Document and PDF: letterhead, signers | School (operator; principal approves, `schoolApproval = principal`) | Sekolah | An image and names, no signature image; Typst compiles on save. Built in RS-76 part b; §15.2 |
+| Document and PDF: print frame parts (footer line, signature captions) | Tim SIGRAK (`document_templates.manage`) | National level only | The frame is Typst in code; the panel edits only its declared text parts. Built in RS-76 part b; §15.2 |
 | AI content templates | Tim SIGRAK only (`templates.*`) | National level | D-013 prompt-instruction overrides as immutable versions; teachers write no prompts; one template per content type (D-024). RS-76 part c, after the content core P5-04 (D-585) |
 | Import and export templates | — | code | Stay in code: imports read the same headings back (D-150) |
 
 - Every save creates an immutable version (`template_versions`, §17) through an usulan; a reset ("Kembalikan ke bawaan") retires the active version. Fixed text runs the §14 checks.
-- A generated document stores the template version it was made with, as documents store `layer_stamp` (`regional-layers.md` §2.3), so it never changes silently (part b).
+- A generated document stores the template versions it was made with (`template_stamp`, §15.2), as documents store `layer_stamp` (`regional-layers.md` §2.3), so it never changes silently.
 
 ### 15.1 Message templates (D-585)
 
@@ -299,6 +299,30 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - **Packages:** national-level message templates travel in setting packages with their body, default hash and base version; Wilayah versions never travel, and a version flagged "Templat bawaan berubah" is not offered. An imported template whose default differs from the target's is skipped; the rest is checked like a change on Templat. Staff who read Templat (`settings.view` or `message_templates.manage`) may export them.
 - **Escaping:** a body is plain text from staff, values come from users; the mail views escape both and the WhatsApp link encodes them. Nothing produces markup.
 
+### 15.2 Document templates (D-586)
+
+- **What:** one shared print frame in code (`resources/typst/frame.typ`) that every SIGRAK PDF uses: paper, font, the letterhead at the top of the first page, the signature block and the footer line with page numbers. SIGRAK generates no document yet, so part b builds the frame, its parts and its settings; each document of R5 (P5-04 onwards) adds its own Typst body on top. The panel never edits Typst source: an editable part is plain text with `{nama_field}` fields, and every text and value reaches Typst only as a string in `data.json`, never spliced into source.
+- **Registry** (`app/configuration/templates/documents.ts`), four templates:
+
+  | Key | Who | Body | Fields |
+  |---|---|---|---|
+  | `print_frame.footer` | Tim SIGRAK, national level only | `{ text }`, the footer line under every page | `{nama_sekolah}`, `{tanggal_cetak}`, `{halaman}` (required), `{jumlah_halaman}` |
+  | `print_frame.signature` | Tim SIGRAK, national level only | `{ placeDate, acknowledgement }`, the place and date line and the caption above the principal ("Mengetahui,") | `{tempat}`, `{tanggal}` |
+  | `school_letterhead` | The school | `{ file: { path, sha256, mime, width, height, bytes } }` | none |
+  | `school_signers` | The school | `{ signers: [{ role, title, name, nip }] }` | none |
+
+  The frame parts are stored as `template_key` `print_frame` with their `part`; the school templates under their own key with the school's id. The frame parts' code defaults come from `configuration.templates.documents.defaults.*` through `texts.translatorFor`, and their default hash from the lang file alone, as for message templates. A school template has no code default: without a version the school prints with no letterhead and no signers.
+- **Frame part checks:** the field rules, the copy checks, at most 2,000 characters, one line per text and no web or email address in fixed text, as in §15.1.
+- **Letterhead checks (D-031):** read from the file's content, never its name or the browser's type: PNG or JPEG by the first bytes, width and height from the image header. At least 2,000 px and at most 8,000 px wide (`image_too_wide`, a bound on the memory Typst needs, not a D-031 rule), width 4 to 8 times the height, at most 2 MB. Printed across the text width and at most 4 cm high.
+- **Signer checks:** 1 to 3 signers; the first is the principal (`role = principal`) and only the first. A title is one line of at most 150 characters with the copy checks and no field or address; a name is one line of 2 to 150 characters without braces; a NIP is exactly 18 digits or empty. The principal row's default title is "Kepala Sekolah" (`print.signers.principal_position` in `print.json`). No scanned signature image: documents are signed by hand after printing.
+- **Storage:** the letterhead is stored under the storage purpose `letterhead` (no personal data, private disk), as `letterheads/s<school>/<yyyy>/<mm>/<sha256>.png|jpg`, when the school member presses "Lanjut ke ringkasan". Only the school's own members read it, through `/pengaturan-sekolah/kop/:sha256/gambar` (`private, no-store`), and only for a file a version, a change item of the school or the member's own draft names; the renderer reads it too. A weekly job (Sunday 03:30 WIB) deletes letterhead files older than 30 days that no version and no open request names: uploads never proposed and images of closed requests.
+- **Print settings:** `print.paper` (`a4`, `f4` = 215 × 330 mm, default `a4`) and `print.font` (`arial`, `times_new_roman`, default `arial`, D-125) are ordinary registry settings at the Global and school levels, in the `settings` group: the operator changes them on the Pengaturan tab without approval, and Tim SIGRAK sets the Global default with `settings.manage`. The fonts print as Liberation Sans and Liberation Serif. The margin profiles and duplex of D-283 come with the first document that uses them (P5-04).
+- **Changing:** a change item `template` (§15.1), with the part in the key. A frame part targets the national level only (`level_not_allowed` otherwise) and is proposed by Pemilik or by staff with `document_templates.manage` reaching every school; every change but Pemilik's waits for Pemilik. A school template targets its own school only: the operator or principal of that school proposes, never Tim SIGRAK (`no_power`); the operator's change waits for the principal, the principal's own applies after the Ringkasan (`schoolApproval = principal`). Row-level security lets a school write `template` items and versions only for `school_letterhead` and `school_signers` of its own school.
+- **Compile on save:** every proposal and every apply compiles the sample page (`resources/typst/sample.typ`: the frame with a heading, two paragraphs of neutral text and the signature block, no pupil data) with the drafts laid over what is in force, as a PDF. A failed compile refuses the proposal (`compile_failed`) and closes a request at apply as `failed`. The compiler is described in `developer-handbook.md` §5.5.
+- **Preview:** the same sample page as a PNG of its first page, made on the server: in the console for a frame part (with no letterhead and sample signers), and on the school page with the school's letterhead and signers or the drafts. A school without signers sees sample signers. The browser compiler (WASM) comes with the first document preview in P5-04. Check and preview share the per-account limit of the text checks.
+- **Versions in documents:** `documentTemplates.forSchool(schoolId)` (`document_resolver.ts`) gives the frame parts (the active national-level version whose default has not changed, else the code default), the school's letterhead and signers (its version, else none) and their `template_stamp`: `{ "print_frame.footer": <version id> | "default:<hash>", "print_frame.signature": …, "school_letterhead": <id> | "none", "school_signers": <id> | "none" }`. A generated document stores that stamp; with `{ stamp }` the resolver loads exactly those versions, so a reprint looks like the first print. A stamped version of another key or another school is never taken. Cached per process on the `templates` and `templates:school:<id>` stamps (§16).
+- **Packages:** document templates never travel: the export offers neither the frame parts nor the school templates, and an import refuses them (`unknown_template`).
+
 ## 16. Caching and invalidation
 
 - `config_stamps (scope_key, stamp)`: scope keys `global`, `region:<id>`, `school:<id>`, `user:<id>`, `staff:<id>`, `features`, `powers`, `texts` (national-level text overrides) and `texts:school:<id>` (a school's terms), `templates` (national-level and Wilayah template versions) and `templates:school:<id>` (a school's document templates, part b). A trigger on `setting_values` bumps the old and new scope of every changed row from one sequence (`config_stamp_seq`) in the same transaction, so a stamp never repeats, also after a truncate; the app role cannot write stamps itself. No Redis: the stamps live in the database the read already uses.
@@ -306,6 +330,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - Database error: the last value of the map, else env or the code default, with a warning in the log (the current behaviour of `signInLimit`).
 - Texts (D-581): the server merges the overrides into the Inertia `messages` prop (school terms over national-level overrides over the file), cached per process on the `texts` and `texts:school:<id>` stamps. The prop is sent on every page already, so there is no separate bundle, no second request and no browser cache. App pages get the signed-in member's school terms; other areas national-level overrides only. Other processes see a change within 30 seconds. On a read error outside a request's database transaction the last loaded overrides stay with a warning; inside one (school terms on app pages) the error ends the request.
 - Message templates (D-585): every active national-level and Wilayah version is cached per process on the `templates` stamp (30 s, then one stamps query); a change on this process clears it at once. A read error outside a database transaction keeps the last versions with a warning, else the code defaults; inside one it ends the request.
+- Document templates (D-586): the active national-level frame parts are cached per process on the `templates` stamp and each school's letterhead and signers on `templates:school:<id>` (30 s, then one stamps query; at most 500 schools, the oldest read dropped first); an apply on this process clears both. The same read-error rule applies. A reprint by `template_stamp` reads its versions directly, without the cache.
 - Powers: a staff member's resolved powers are cached per session with the `powers` stamp; a matrix change applies on the next request.
 
 ## 17. Data model (sketch, not a migration)
@@ -322,7 +347,7 @@ RLS (D-398, D-429) on every table with `school_id`: the school connection reads 
 | `config_stamps` | `scope_key`, `stamp` bigint |
 | `role_powers` | `role`, `ability`, `version`; primary key (`role`, `ability`) |
 | `text_overrides` | `id`, `lang_key`, `school_id` (null = national level), `value`, `default_hash` (detects a changed default), `version`, `change_request_id`, `updated_by_*`; as built in `data-model.md` |
-| `template_versions` | `id`, `template_kind` (`message`, `document`, `ai_content`), `template_key`, `part` (null for a whole message), `school_id`, `region_id` (at most one set; both null = national level), `version`, `body` jsonb, `status` (`active`, `retired`), `default_hash`, `created_by_*`, `change_request_id`; at most one `active` row per kind, key, part and scope; rows immutable except retiring; as built in `data-model.md` |
+| `template_versions` | `id`, `template_kind` (`message`, `document`, `ai_content`), `template_key`, `part` (null for a whole message or a school template), `school_id`, `region_id` (at most one set; both null = national level), `version`, `body` jsonb, `status` (`active`, `retired`), `default_hash`, `created_by_*`, `change_request_id`; at most one `active` row per kind, key, part and scope; rows immutable except retiring; as built in `data-model.md` |
 | `setting_packages` | `id`, `direction` (`export`, `import`), `format_version`, `source_env`, `checksum`, `items` jsonb, `summary` jsonb, `change_request_id`, `created_by_staff_id`, `created_at` |
 
 Existing tables changed: `staff_activity_logs` (subject types), later drops of `app_settings`, `integration_settings`, `ai_purpose_models`, `user_settings` (§5).
@@ -357,6 +382,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 12. Lock-out floor: the Pemilik role always holds every power and nobody edits its column; D-340 and D-339 stay code checks (§13.3).
 13. Overrides of changed or removed lang keys are flagged, not applied (§14); accepted in D-581.
 14. Message templates may vary by Wilayah (§15); default in force in D-585.
+15. Document templates: Nasional frame parts, the school's letterhead and up to three signers without signature images, print paper and font as ordinary school settings, compile on save (§15.2); default in force in D-586.
 
 ## 20. Follow-up tasks
 
