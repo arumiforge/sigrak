@@ -27,7 +27,6 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 | ID | Task | Status | Owner | Depends on | Output |
 |---|---|---|---|---|---|
 | RS-15 | Agent pre-check of draft data against official sources: CP, taxonomy and regulation registry, regulation extracts, calendars; flag doubtful items with reason and source location (D-447) | review (82 flags, 9 high; `docs/drafts/data-precheck/README.md`) | igi/dazzling-franklin-5i1w8n | — | flag list per data set |
-| RS-103 | Quota and price sheet before launch (D-570): every quota and price shipping as "no cap" or today's code value, as a review sheet (D-547) for the owner to fill | review (sheet merged; waits for the owner's answers in the Jawaban column) | rs/rs-103-quota-price-sheet | RS-74 | `docs/drafts/owner-review/RS-103-quotas-prices.md`, `tasks/RS-103-quota-price-sheet.md` |
 
 ## Next
 
@@ -39,7 +38,7 @@ Status values: `todo` · `in-progress` · `blocked` · `review` · `done`. Owner
 
 Newest first, at most five, a few lines each; details go in the task file (D-433).
 
-- 2026-12-15 (RS-103, PR #188) — Quota and price sheet `docs/drafts/owner-review/RS-103-quotas-prices.md`: 15 rows for the owner (teacher AI, chatbot, SMP/MTs and supervisor prices, uploads, timetable drafts) and 8 caps still in code, of which K1–K4 contradict D-570. Status `review` until the owner fills the Jawaban column. **Next:** a follow-up task removes or turns the code caps into settings once the owner answers.
+- 2026-12-15 (RS-103, PR #188) — Quota and price sheet `docs/drafts/owner-review/RS-103-quotas-prices.md` answered by the owner in an interview: D-667 sets SMP/MTs prices (Rp120,000 / 100,000 / 2,000,000), Pengawas Rp240,000, chatbot quotas and a Rp1,000,000 monthly cap, and keeps the running AI, upload and timetable values. **Next:** RS-112 (code caps and price defaults), RS-113 before launch.
 - 2026-12-15 (RS-81, PR #185) — Docs synced with D-654 (Buku Induk and Dapodik sync in v1), D-651 (trial lengths as settings, 30 and 7 days) and D-574 (holiday exam warns by default): final docs with Indonesian sources and PDFs, drafts, marketing pages, feature inventory, owner's handbook; D-205 and D-216 cite D-654. Code defaults still old: follow-up RS-111. **Next:** RS-111 after RS-77 and RS-104.
 - 2026-12-15 (RS-76 part b, PR #182) — Document and PDF templates: one Typst print frame with Nasional footer and signature captions, school letterhead (checked by content, rotation refused, metadata stripped) and 1–3 signers through the change flow, compile on save outside transactions with a bounded queue, server PNG preview, `template_stamp` for reprints, paper and font as school settings, CI installs Typst. D-586 (default, owner to confirm). qa and security: four rounds, all findings fixed. **Next:** RS-77 (part c waits for P5-04).
 - 2026-12-15 (RS-76 part a, PR #180) — Template core `template_versions` (RLS: no `ai_content` or creator columns for the school role), 13 message templates (every mail through a `MailWriter`, WhatsApp links with prefilled text), console Templat with checks, preview, versions and reset; only the school invitation and help reply take a Wilayah version. D-585 (default, owner to confirm). qa (changes needed) and security (pass with notes) fixed. **Next:** RS-76 part b.
