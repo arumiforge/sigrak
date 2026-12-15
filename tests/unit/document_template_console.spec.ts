@@ -15,6 +15,7 @@ type Field = { name: string; label: string; required: boolean }
 type Signer = { role: 'principal' | 'other'; title: string; name: string; nip: string | null }
 type Rules = {
   minWidth: number
+  maxWidth: number
   minRatio: number
   maxRatio: number
   maxBytes: number
@@ -82,6 +83,7 @@ const footerFields: Field[] = [
 
 const rules: Rules = {
   minWidth: 2000,
+  maxWidth: 8000,
   minRatio: 4,
   maxRatio: 8,
   maxBytes: 2097152,
@@ -222,6 +224,21 @@ test.group('Kop dan tanda tangan | letterhead', () => {
     assert.deepEqual(rulesOf({ type: 'image/png', bytes: 1000, width: null, height: null }), [
       'unreadable',
     ])
+  })
+
+  test('a letterhead wider than maxWidth is found, maxWidth itself passes', ({ assert }) => {
+    const problems = print.letterheadProblemsOf(
+      { type: 'image/png', bytes: 1000, width: 8001, height: 1500 },
+      rules
+    )
+    assert.deepEqual(problems, [{ rule: 'too_wide', width: 8001 }])
+    assert.deepEqual(
+      print.letterheadProblemsOf(
+        { type: 'image/png', bytes: 1000, width: 8000, height: 1500 },
+        rules
+      ),
+      []
+    )
   })
 
   test('ratio and size read the Indonesian way', ({ assert }) => {

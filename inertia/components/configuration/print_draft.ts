@@ -34,6 +34,7 @@ export type Signer = { role: SignerRole; title: string; name: string; nip: strin
 /** `rules` of `GET /pengaturan-sekolah/kop-dan-tanda-tangan` (D-031). */
 export type LetterheadRules = {
   minWidth: number
+  maxWidth: number
   minRatio: number
   maxRatio: number
   maxBytes: number
@@ -64,6 +65,7 @@ export type LetterheadProblem =
   | { rule: 'too_big' }
   | { rule: 'unreadable' }
   | { rule: 'too_narrow'; width: number }
+  | { rule: 'too_wide'; width: number }
   | { rule: 'ratio'; ratio: number }
 
 export type SignerProblem =
@@ -91,7 +93,7 @@ export function ratioOf(width: number | null, height: number | null) {
 
 /**
  * The D-031 rules the browser can check (D-586): PNG or JPG by content,
- * at most `maxBytes`, at least `minWidth` px wide, a ratio from
+ * at most `maxBytes`, from `minWidth` to `maxWidth` px wide, a ratio from
  * `minRatio`:1 to `maxRatio`:1. The server checks all of them again.
  */
 export function letterheadProblemsOf(facts: ImageFacts, rules: LetterheadRules) {
@@ -104,6 +106,7 @@ export function letterheadProblemsOf(facts: ImageFacts, rules: LetterheadRules) 
     return problems
   }
   if (facts.width < rules.minWidth) problems.push({ rule: 'too_narrow', width: facts.width })
+  if (facts.width > rules.maxWidth) problems.push({ rule: 'too_wide', width: facts.width })
   const ratio = ratioOf(facts.width, facts.height)
   if (ratio !== null && (ratio < rules.minRatio || ratio > rules.maxRatio)) {
     problems.push({ rule: 'ratio', ratio })

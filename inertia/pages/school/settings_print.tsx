@@ -137,11 +137,6 @@ export default function SchoolSettingsPrint({
               <AlertDescription>{t('templates.school_print.needs_principal')}</AlertDescription>
             </Alert>
           )}
-          {!can.propose && (
-            <Alert variant="info" data-testid="read-only-note">
-              <AlertDescription>{t('templates.school_print.read_only')}</AlertDescription>
-            </Alert>
-          )}
 
           <LetterheadSection
             letterhead={letterhead}
@@ -329,6 +324,11 @@ function useLetterheadWords(rules: LetterheadRules) {
           width: formatNumber(problem.width),
           min: formatNumber(rules.minWidth),
         })
+      case 'too_wide':
+        return t('templates.school_print.letterhead.problems.too_wide', {
+          width: formatNumber(problem.width),
+          max: formatNumber(rules.maxWidth),
+        })
       case 'ratio':
         return t('templates.school_print.letterhead.problems.ratio', {
           ratio: ratioText(problem.ratio),
@@ -490,6 +490,7 @@ function LetterheadSection({
                 <li>
                   {t('templates.school_print.letterhead.rules.width', {
                     min: formatNumber(rules.minWidth),
+                    max: formatNumber(rules.maxWidth),
                   })}
                 </li>
                 <li>

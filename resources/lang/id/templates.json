@@ -194,7 +194,6 @@
     "title": "Pengaturan sekolah",
     "intro": "Atur kop dan penanda tangan yang dicetak di setiap dokumen sekolah Anda.",
     "needs_principal": "Perubahan ini perlu disetujui kepala sekolah.",
-    "read_only": "Anda bisa melihat kop dan penanda tangan, tetapi tidak bisa mengubahnya.",
     "pending": "Menunggu persetujuan",
     "pending_note": "Ada usulan perubahan yang sedang menunggu persetujuan kepala sekolah. Bagian ini bisa diubah lagi setelah usulannya disetujui, ditolak, atau ditarik.",
     "pending_link": "Lihat usulan di tab Pengaturan",
@@ -233,7 +232,7 @@
       "rules_title": "Syarat gambar kop",
       "rules": {
         "type": "Berkas PNG atau JPG.",
-        "width": "Lebar paling sedikit {min} piksel.",
+        "width": "Lebar paling sedikit {min} piksel dan paling besar {max} piksel.",
         "ratio": "Lebar {min} sampai {max} kali tingginya, misalnya {example} piksel.",
         "size": "Ukuran berkas paling besar {max}."
       },
@@ -251,6 +250,7 @@
         "too_big": "Berkas terlalu besar. Paling besar {max}. Kecilkan ukuran berkasnya, lalu pilih lagi.",
         "unreadable": "Gambar ini tidak bisa dibaca. Simpan ulang sebagai PNG atau JPG, lalu pilih lagi.",
         "too_narrow": "Gambar terlalu kecil: lebarnya {width} piksel. Pakai gambar dengan lebar paling sedikit {min} piksel.",
+        "too_wide": "Gambar terlalu lebar: lebarnya {width} piksel. Kecilkan gambar sampai lebarnya paling besar {max} piksel, lalu pilih lagi.",
         "ratio": "Bentuk gambar belum pas: lebarnya {ratio} dari tingginya. Lebar harus {min} sampai {max} kali tingginya. Potong bagian kosong di atas atau di bawah kop."
       }
     },
