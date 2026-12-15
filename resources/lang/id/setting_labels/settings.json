@@ -60,5 +60,23 @@
       "label": "Perubahan tim perlu persetujuan pemilik",
       "help": "Jika aktif, perubahan pengaturan dari anggota Tim SIGRAK lain baru berlaku setelah pemilik menyetujuinya."
     }
+  },
+  "print": {
+    "paper": {
+      "label": "Ukuran kertas cetak",
+      "help": "Ukuran kertas untuk semua dokumen yang dicetak dari SIGRAK.",
+      "options": {
+        "a4": "A4",
+        "f4": "F4 (215 × 330 mm)"
+      }
+    },
+    "font": {
+      "label": "Huruf cetak",
+      "help": "Jenis huruf untuk semua dokumen yang dicetak dari SIGRAK.",
+      "options": {
+        "arial": "Arial",
+        "times_new_roman": "Times New Roman"
+      }
+    }
   }
 }

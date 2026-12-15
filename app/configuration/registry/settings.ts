@@ -185,4 +185,30 @@ export const settingsEntries: SettingEntry[] = [
     preview: 'none',
     group: 'settings',
   },
+  {
+    // D-586: the paper of every printed document (F4 is 215 × 330 mm); a school picks its own.
+    key: 'print.paper',
+    type: { kind: 'enum', values: ['a4', 'f4'] },
+    default: 'a4',
+    levels: ['global', 'school'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage', school: 'operator' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+  },
+  {
+    // D-586: the font of every printed document (Liberation Sans or Serif on the servers).
+    key: 'print.font',
+    type: { kind: 'enum', values: ['arial', 'times_new_roman'] },
+    default: 'arial',
+    levels: ['global', 'school'],
+    lockable: false,
+    changeBy: { staff: 'settings.manage', school: 'operator' },
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+  },
 ]

@@ -22,7 +22,16 @@ export const storagePurposes = {
   announcement_image: { personalData: false, folder: 'kabar', publicRead: true },
   /** Generated assets without personal data (covers, templates, previews). */
   generated_asset: { personalData: false, folder: 'assets', publicRead: false },
-} as const satisfies Record<string, { personalData: boolean; folder: string; publicRead: boolean }>
+  /**
+   * A school's letterhead image (D-031, D-586): no personal data, but only
+   * the school's own members see it, so it stays on the private disk.
+   * Named by its sha256 (`putNamedFile`).
+   */
+  letterhead: { personalData: false, folder: 'letterheads', publicRead: false, privateDisk: true },
+} as const satisfies Record<
+  string,
+  { personalData: boolean; folder: string; publicRead: boolean; privateDisk?: boolean }
+>
 
 export type StoragePurpose = keyof typeof storagePurposes
 
@@ -34,9 +43,10 @@ export function isStoragePurpose(value: unknown): value is StoragePurpose {
   return typeof value === 'string' && Object.hasOwn(storagePurposes, value)
 }
 
-/** The disk of a purpose: personal data always `private`. */
+/** The disk of a purpose: personal data always `private`, and a purpose kept private by choice. */
 export function diskOf(purpose: StoragePurpose): DiskName {
-  return storagePurposes[purpose].personalData ? 'private' : 'public'
+  const entry: { personalData: boolean; privateDisk?: boolean } = storagePurposes[purpose]
+  return entry.personalData || entry.privateDisk ? 'private' : 'public'
 }
 
 /**

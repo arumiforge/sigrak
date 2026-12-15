@@ -136,9 +136,12 @@ async function diskNamed(name: DiskName): Promise<ResolvedDisk> {
  * -------------------------------------------------------------------- */
 
 const EXTENSION = /^[a-z0-9]{1,10}$/
-const KEY = /^([a-z]+)\/(?:s(\d{1,10})\/)?\d{4}\/\d{2}\/[0-9a-f-]{36}(?:\.[a-z0-9]{1,10})?$/
+const KEY =
+  /^([a-z]+)\/(?:s(\d{1,10})\/)?\d{4}\/\d{2}\/(?:[0-9a-f-]{36}|[0-9a-f]{64})(?:\.[a-z0-9]{1,10})?$/
+/** A content name (`putNamedFile`): the file's sha256 in hex. */
+const CONTENT_NAME = /^[0-9a-f]{64}$/
 
-function newKey(purpose: StoragePurpose, options: PutOptions) {
+function newKey(purpose: StoragePurpose, options: PutOptions, name?: string) {
   const extension = options.extension?.toLowerCase().replace(/^\./, '')
   if (extension !== undefined && !EXTENSION.test(extension)) {
     throw new Error(`Invalid file extension "${options.extension}"`)
@@ -149,7 +152,7 @@ function newKey(purpose: StoragePurpose, options: PutOptions) {
     options.schoolId === undefined ? null : `s${options.schoolId}`,
     String(now.getUTCFullYear()),
     String(now.getUTCMonth() + 1).padStart(2, '0'),
-    `${uuidv7()}${extension ? `.${extension}` : ''}`,
+    `${name ?? uuidv7()}${extension ? `.${extension}` : ''}`,
   ]
   return parts.filter(Boolean).join('/')
 }
@@ -190,6 +193,50 @@ export async function putFile(
     await target.disk.putStream(target.prefix + key, contents, write)
   }
   return { purpose, key }
+}
+
+/**
+ * Stores contents under a name made from them (their sha256 in hex), so
+ * the same file stored again in the same month lands on the same key.
+ */
+export async function putNamedFile(
+  purpose: StoragePurpose,
+  name: string,
+  contents: Uint8Array,
+  options: PutOptions = {}
+): Promise<StoredFile> {
+  if (!CONTENT_NAME.test(name)) throw new Error('A content name is a sha256 in hex')
+  const key = newKey(purpose, options, name)
+  const target = await diskFor(purpose)
+  const write = options.contentType ? { contentType: options.contentType } : {}
+  await target.disk.put(target.prefix + key, contents, write)
+  return { purpose, key }
+}
+
+/** Every file of a purpose with when it was last written (the prune jobs). */
+export async function listFiles(
+  purpose: StoragePurpose
+): Promise<{ key: string; lastModified: Date }[]> {
+  const target = await diskFor(purpose)
+  const out: { key: string; lastModified: Date }[] = []
+  let paginationToken: string | undefined
+  do {
+    const page = await target.disk.listAll(target.prefix + storagePurposes[purpose].folder, {
+      recursive: true,
+      paginationToken,
+    })
+    for (const entry of page.objects) {
+      if (!entry.isFile) continue
+      const key = entry.key.startsWith(target.prefix)
+        ? entry.key.slice(target.prefix.length)
+        : entry.key
+      if (!isKeyOf(purpose, key)) continue
+      const meta = await entry.getMetaData()
+      out.push({ key, lastModified: new Date(meta.lastModified) })
+    }
+    paginationToken = page.paginationToken
+  } while (paginationToken)
+  return out
 }
 
 /** Moves a file from the local filesystem (an upload's tmp path) into storage. */

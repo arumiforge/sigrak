@@ -100,8 +100,19 @@ test.group('Configuration registry', () => {
       for (const key of expected) {
         assert.isTrue(keys.has(key), `${key} is missing in setting_labels/${file}.json`)
       }
+      // An enum may name its choices (`settings.<key>.options.<value>`, value_editor.tsx).
+      const options = new Set(
+        entries.flatMap((item) =>
+          item.type.kind === 'enum'
+            ? item.type.values.map((value) => `${item.key}.options.${value}`)
+            : []
+        )
+      )
       for (const key of keys) {
-        assert.isTrue(expected.has(key), `${key} in setting_labels/${file}.json is no entry of it`)
+        assert.isTrue(
+          expected.has(key) || options.has(key),
+          `${key} in setting_labels/${file}.json is no entry of it`
+        )
       }
     }
   })
