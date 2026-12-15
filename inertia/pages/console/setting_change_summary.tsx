@@ -45,6 +45,18 @@ function wibInput(date: Date) {
 }
 
 /**
+ * The start field's default: the time typed on Teks dan istilah (D-583),
+ * sent as the `datetime-local` value in WIB or as an ISO date; empty when
+ * none was typed.
+ */
+function startsAtInput(startsAt: string | null) {
+  if (!startsAt) return ''
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startsAt)) return startsAt
+  const date = new Date(startsAt)
+  return Number.isNaN(date.getTime()) ? '' : wibInput(date)
+}
+
+/**
  * Bounds of the start time: now to 12 months ahead (part d, §10; the
  * server refuses later ones). Set when the field gets focus, so the
  * server render and the first client render agree.
@@ -121,6 +133,8 @@ type Props = {
   returnTo: string
   /** Set when the draft comes from Paket pengaturan; it always waits for Pemilik. */
   packageImport?: PackageImport | null
+  /** Start time typed with a text on Teks dan istilah (D-583); null when none. */
+  startsAt?: string | null
 }
 
 /**
@@ -140,6 +154,7 @@ export default function SettingChangeSummary({
   twoFactorEnabled,
   returnTo,
   packageImport = null,
+  startsAt = null,
 }: Props) {
   const t = useT()
   const needsCode = route === 'owner_confirm'
@@ -267,6 +282,7 @@ export default function SettingChangeSummary({
                   hint={t('configuration.summary_schedule.help')}
                   name="starts_at"
                   type="datetime-local"
+                  defaultValue={startsAtInput(startsAt)}
                   onFocus={(event) => setScheduleBounds(event.currentTarget)}
                   className="max-w-64"
                   error={errors.starts_at}
