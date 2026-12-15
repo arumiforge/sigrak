@@ -4,9 +4,12 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useFormatWhen } from '~/components/configuration/change_list'
 import {
   TEMPLATES_PATH,
+  templatesHref,
   canReset,
   draftChanges,
+  isDocument,
   isEmailBody,
+  isSignatureBody,
   ITEM_MAX,
   localPreviewOf,
   proposalOf,
@@ -15,8 +18,10 @@ import {
   withItemRemoved,
   type EmailBody,
   type PreviewRecord,
+  type SignatureBody,
   type TemplateBody,
   type TemplateDetail,
+  type TemplateProblem,
   type TemplateTarget,
 } from '~/components/configuration/template_draft'
 import {
@@ -32,8 +37,13 @@ import {
 import {
   ChannelChip,
   MessagePreview,
+  SegmentsView,
   TemplateSourceChips,
 } from '~/components/configuration/template_parts'
+import {
+  SamplePagePreview,
+  useDocumentPartPreview,
+} from '~/components/configuration/sample_page_preview'
 import { Icon } from '~/components/icon'
 import { FormField, controlClass } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
@@ -57,8 +67,10 @@ type Props = {
 }
 
 /**
- * Konsol /templat/:key (RS-76 part a, admin-panel.md §14, D-585): one
- * message template for Nasional or a Wilayah (`?konteks=`). On a laptop
+ * Konsol /templat/:key (RS-76 parts a and b, admin-panel.md §14, D-585,
+ * D-586): one message template for Nasional or a Wilayah (`?konteks=`),
+ * or one part of the print frame (Nasional only): the footer line or the
+ * signature captions, previewed as the server's sample page. On a laptop
  * two resizable panes: left the template with "Sisipkan isian", the
  * checks on blur and save and the counter per text; right the live
  * preview, with a real record picked in "Pratinjau untuk" or the fields
@@ -80,18 +92,26 @@ export default function ConsoleTemplateEdit({
   const desktop = useIsDesktop()
   const editable = can.manage && desktop
   const name = t(template.nameKey)
+  const document = isDocument(template)
 
   return (
     <>
       <PageHeader
         title={name}
-        eyebrow={t(`templates.editor.eyebrow_${template.channel}`)}
-        eyebrowIcon={template.channel === 'email' ? 'mail' : 'phone'}
+        eyebrow={
+          document
+            ? t('templates.documents.eyebrow')
+            : t(`templates.editor.eyebrow_${template.channel}`)
+        }
+        eyebrowIcon={document ? 'printer' : template.channel === 'email' ? 'mail' : 'phone'}
         description={t(template.descriptionKey)}
-        back={{ href: TEMPLATES_PATH, label: t('templates.editor.back') }}
+        back={{
+          href: document ? templatesHref({ kind: 'document' }) : TEMPLATES_PATH,
+          label: t('templates.editor.back'),
+        }}
       >
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <ChannelChip channel={template.channel} />
+          {template.channel && <ChannelChip channel={template.channel} />}
           <TargetChip target={target} />
           <TemplateSourceChips
             source={template.source}
@@ -107,7 +127,9 @@ export default function ConsoleTemplateEdit({
       </PageHeader>
 
       <div className="mb-4 space-y-3">
-        {template.regional ? (
+        {document ? (
+          <DocumentNote />
+        ) : template.regional ? (
           <TargetNote target={target} templateKey={template.key} />
         ) : (
           <NationalOnlyNote />
@@ -181,6 +203,20 @@ function NationalOnlyNote() {
   )
 }
 
+/** A print frame part: Nasional only; letterhead and signers belong to each school (D-586). */
+function DocumentNote() {
+  const t = useT()
+  return (
+    <p
+      className="flex items-start gap-1.5 text-sm text-muted-foreground"
+      data-testid="document-note"
+    >
+      <Icon name="globe" size={16} className="mt-0.5 shrink-0" />
+      {t('templates.documents.national_note')}
+    </p>
+  )
+}
+
 /** A Wilayah template: who gets it, and the way to the Nasional one. */
 function TargetNote({ target, templateKey }: { target: TemplateTarget; templateKey: string }) {
   const t = useT()
@@ -216,6 +252,107 @@ function HistoryLink({ href }: { href: string }) {
 /* ----------------------------------------------------------------------
  * Preview pane
  * -------------------------------------------------------------------- */
+
+/**
+ * The right pane: the live message preview with "Pratinjau untuk", or
+ * the sample page of a print frame part. `onRefused` takes problems a
+ * refused preview found into the editor.
+ */
+function PreviewSide({
+  template,
+  body,
+  previewRecords,
+  blocked,
+  onRefused,
+}: {
+  template: TemplateDetail
+  body: TemplateBody
+  previewRecords: PreviewRecord[]
+  blocked: boolean
+  onRefused?: (problems: TemplateProblem[], body: string) => void
+}) {
+  if (isDocument(template)) {
+    return (
+      <DocumentPreviewPane
+        templateKey={template.key}
+        body={body}
+        blocked={blocked}
+        onRefused={onRefused}
+      />
+    )
+  }
+  return (
+    <MessagePreviewSide
+      template={template}
+      body={body}
+      previewRecords={previewRecords}
+      blocked={blocked}
+      onRefused={onRefused}
+    />
+  )
+}
+
+function MessagePreviewSide({
+  template,
+  body,
+  previewRecords,
+  blocked,
+  onRefused,
+}: {
+  template: TemplateDetail
+  body: TemplateBody
+  previewRecords: PreviewRecord[]
+  blocked: boolean
+  onRefused?: (problems: TemplateProblem[], body: string) => void
+}) {
+  const [recordId, setRecordId] = useState('')
+  const { preview, note } = useTemplatePreview({
+    templateKey: template.key,
+    body,
+    fields: template.fields,
+    recordId,
+    blocked,
+    onRefused,
+  })
+  return (
+    <PreviewPane
+      template={template}
+      body={body}
+      previewRecords={previewRecords}
+      recordId={recordId}
+      onRecord={setRecordId}
+      preview={preview}
+      note={note}
+    />
+  )
+}
+
+/** The sample page with the draft part, compiled on the server (D-586). */
+function DocumentPreviewPane({
+  templateKey,
+  body,
+  blocked,
+  onRefused,
+}: {
+  templateKey: string
+  body: TemplateBody
+  blocked: boolean
+  onRefused?: (problems: TemplateProblem[], body: string) => void
+}) {
+  const t = useT()
+  const { page, retry } = useDocumentPartPreview({ templateKey, body, blocked, onRefused })
+  return (
+    <section aria-labelledby="preview-title" className="space-y-3" data-testid="document-preview">
+      <div className="space-y-1">
+        <h2 id="preview-title" className="text-base font-bold">
+          {t('templates.documents.preview.title')}
+        </h2>
+        <p className="text-xs text-muted-foreground">{t('templates.documents.preview.hint')}</p>
+      </div>
+      <SamplePagePreview page={page} onRetry={retry} />
+    </section>
+  )
+}
 
 function PreviewPane({
   template,
@@ -270,7 +407,7 @@ function PreviewPane({
         <p className="text-sm text-muted-foreground">{t('templates.preview.no_records')}</p>
       )}
       <MessagePreview
-        channel={template.channel}
+        channel={template.channel ?? 'email'}
         preview={preview}
         hasAction={email && body.actionLabel !== null}
         paragraphs={email ? body.paragraphs.length : 0}
@@ -293,24 +430,14 @@ function TemplateReadOnly({
   previewRecords: PreviewRecord[]
   historyHref: string
 }) {
-  const [recordId, setRecordId] = useState('')
-  const { preview, note } = useTemplatePreview({
-    templateKey: template.key,
-    body: template.currentBody,
-    fields: template.fields,
-    recordId,
-    blocked: false,
-  })
   return (
     <div className="max-w-2xl space-y-5">
-      <PreviewPane
+      {isDocument(template) && <DocumentTexts template={template} body={template.currentBody} />}
+      <PreviewSide
         template={template}
         body={template.currentBody}
         previewRecords={previewRecords}
-        recordId={recordId}
-        onRecord={setRecordId}
-        preview={preview}
-        note={note}
+        blocked={false}
       />
       <StartsAtLine startsAt={template.startsAt} />
       <HistoryLink href={historyHref} />
@@ -353,15 +480,6 @@ function TemplateEditor({
     fields: template.fields,
   })
   const inserter = useFieldInserter(state)
-  const [recordId, setRecordId] = useState('')
-  const { preview, note } = useTemplatePreview({
-    templateKey: template.key,
-    body: state.draft,
-    fields: template.fields,
-    recordId,
-    blocked: state.local.length > 0,
-    onRefused: state.adopt,
-  })
   const [startsAt, setStartsAt] = useState('')
   const [sending, setSending] = useState<'save' | 'reset' | null>(null)
   const changes = draftChanges(template, target, state.draft)
@@ -390,14 +508,12 @@ function TemplateEditor({
     <EditorFields template={template} state={state} inserter={inserter} unchanged={!changes} />
   )
   const previewPane = (
-    <PreviewPane
+    <PreviewSide
       template={template}
       body={state.draft}
       previewRecords={previewRecords}
-      recordId={recordId}
-      onRecord={setRecordId}
-      preview={preview}
-      note={note}
+      blocked={state.local.length > 0}
+      onRefused={state.adopt}
     />
   )
 
@@ -570,6 +686,12 @@ function EditorFields({
 
       {isEmailBody(draft) ? (
         <EmailFields body={draft} state={state} field={field} />
+      ) : isSignatureBody(draft) ? (
+        <SignatureFields body={draft} field={field} />
+      ) : isDocument(template) ? (
+        field('text', t('templates.documents.footer_text'), draft.text, {
+          hint: t('templates.documents.footer_hint'),
+        })
       ) : (
         field('text', t('templates.editor.whatsapp_text'), draft.text, { multiline: true })
       )}
@@ -668,12 +790,55 @@ function EmailFields({
   )
 }
 
+/** The signature captions: the place and date line, and the "Mengetahui," caption. */
+function SignatureFields({ body, field }: { body: SignatureBody; field: FieldRenderer }) {
+  const t = useT()
+  return (
+    <div className="space-y-5">
+      {field('placeDate', t('templates.documents.place_date'), body.placeDate, {
+        hint: t('templates.documents.place_date_hint'),
+      })}
+      {field('acknowledgement', t('templates.documents.acknowledgement'), body.acknowledgement, {
+        hint: t('templates.documents.acknowledgement_hint'),
+      })}
+    </div>
+  )
+}
+
+/** The texts of a print frame part, fields as chips (read-only and the code default). */
+function DocumentTexts({ template, body }: { template: TemplateDetail; body: TemplateBody }) {
+  const t = useT()
+  const preview = localPreviewOf(body, template.fields)
+  const label = (path: string) =>
+    path === 'placeDate'
+      ? t('templates.documents.place_date')
+      : path === 'acknowledgement'
+        ? t('templates.documents.acknowledgement')
+        : t('templates.documents.footer_text')
+  return (
+    <dl
+      className="space-y-3 rounded-xl border bg-card p-4 text-sm shadow-xs"
+      data-testid="document-texts"
+    >
+      {Object.entries(preview).map(([path, segments]) => (
+        <div key={path} className="space-y-1">
+          <dt className="text-xs font-semibold text-muted-foreground">{label(path)}</dt>
+          <dd>
+            <SegmentsView segments={segments} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 /** The code default, folded away; opened to compare. */
 function DefaultBody({ template }: { template: TemplateDetail }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const body = template.defaultBody
   const email = isEmailBody(body)
+  const document = isDocument(template)
   return (
     <div className="space-y-3 border-t pt-4">
       <Button
@@ -691,13 +856,17 @@ function DefaultBody({ template }: { template: TemplateDetail }) {
       {open && (
         <div id="default-body" className="space-y-2" data-testid="default-body">
           <h3 className="text-sm font-semibold">{t('templates.editor.default_title')}</h3>
-          <MessagePreview
-            channel={template.channel}
-            preview={localPreviewOf(body, template.fields)}
-            hasAction={email && body.actionLabel !== null}
-            paragraphs={email ? body.paragraphs.length : 0}
-            footnotes={email ? body.footnotes.length : 0}
-          />
+          {document ? (
+            <DocumentTexts template={template} body={body} />
+          ) : (
+            <MessagePreview
+              channel={template.channel ?? 'email'}
+              preview={localPreviewOf(body, template.fields)}
+              hasAction={email && body.actionLabel !== null}
+              paragraphs={email ? body.paragraphs.length : 0}
+              footnotes={email ? body.footnotes.length : 0}
+            />
+          )}
         </div>
       )}
     </div>

@@ -7,6 +7,7 @@ import {
   cloneBody,
   insertField,
   isEmailBody,
+  isSignatureBody,
   localPreviewOf,
   localProblemsOf,
   normaliseBody,
@@ -29,7 +30,7 @@ import { press } from '~/lib/motion'
 import { cn } from '~/lib/utils'
 
 /**
- * The template editor's state and parts (RS-76 part a, D-585): the
+ * The template editor's state and parts (RS-76 parts a and b, D-585, D-586): the
  * draft body, the local rules and the server checks (on blur and save,
  * problems per text), "Sisipkan isian" at the caret of the last text
  * field, and the live preview, with a real record when one is picked.
@@ -196,7 +197,9 @@ export function useFieldInserter(state: TemplateDraftState) {
       ? draft.paragraphs.length > 0
         ? 'paragraphs.0'
         : 'heading'
-      : 'text'
+      : isSignatureBody(draft)
+        ? 'placeDate'
+        : 'text'
     const path =
       lastPath.current && textAt(draft, lastPath.current) !== null ? lastPath.current : fallback
     const text = textAt(draft, path) ?? ''

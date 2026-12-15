@@ -389,12 +389,13 @@ const consoleItems = {
     ability: ['settings.view', 'texts.manage'],
   },
   templates: {
-    // Templat (RS-76 part a, D-585): read with either power, change with `message_templates.manage`.
+    // Templat (RS-76 parts a and b, D-585, D-586): read with any of these powers; messages change
+    // with `message_templates.manage`, the print frame with `document_templates.manage`.
     key: 'templates',
     href: '/templat',
     label: 'nav.console.templates',
     icon: 'mail',
-    ability: ['settings.view', 'message_templates.manage'],
+    ability: ['settings.view', 'message_templates.manage', 'document_templates.manage'],
   },
   integrations: {
     key: 'integrations',

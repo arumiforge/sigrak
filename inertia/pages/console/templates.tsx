@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, router } from '@inertiajs/react'
 import { motion } from 'motion/react'
 import {
-  TEMPLATES_PATH,
   TEMPLATE_KINDS,
   hasFilters,
   regionMarksOf,
@@ -10,6 +9,7 @@ import {
   templatesHref,
   type TemplateChannel,
   type TemplateFilters,
+  type TemplateKind,
   type TemplateKindEntry,
   type TemplateRow,
 } from '~/components/configuration/template_draft'
@@ -28,7 +28,12 @@ import { variants } from '~/lib/motion'
 import { cn } from '~/lib/utils'
 
 /** `filters` as the controller sends them; empty values may come as null. */
-type ServerFilters = { q?: string | null; channel?: TemplateChannel | '' | null }
+type ServerFilters = {
+  q?: string | null
+  channel?: TemplateChannel | '' | null
+  /** `message` when absent (part a). */
+  kind?: TemplateKind | '' | null
+}
 
 type Props = {
   kinds: TemplateKindEntry[]
@@ -44,16 +49,16 @@ const KIND_ICON: Record<TemplateKindEntry['kind'], IconName> = {
 }
 
 function filtersOf(filters: ServerFilters): TemplateFilters {
-  return { q: filters.q ?? '', channel: filters.channel ?? '' }
+  return { q: filters.q ?? '', channel: filters.channel ?? '', kind: filters.kind || 'message' }
 }
 
 /**
- * Konsol /templat (RS-76 part a, admin-panel.md §14, D-585): the
- * templates by kind. Part a lists the message templates (every email and
- * WhatsApp text SIGRAK sends), searched by name and filtered by channel;
- * Dokumen dan PDF and Konten AI come in parts b and c and show as
- * "Segera hadir". A row opens the editor on its own page. Reading needs
- * `settings.view` or `message_templates.manage`; changing the latter.
+ * Konsol /templat (RS-76 parts a and b, admin-panel.md §14, D-585,
+ * D-586): the templates by kind. Pesan lists every email and WhatsApp
+ * text SIGRAK sends, searched by name and filtered by channel; Dokumen
+ * dan PDF lists the parts of the shared print frame (footer line and
+ * signature captions, Nasional only); Konten AI comes in part c and
+ * shows as "Segera hadir". A row opens the editor on its own page.
  */
 export default function ConsoleTemplates(props: Props) {
   const t = useT()
@@ -65,6 +70,8 @@ export default function ConsoleTemplates(props: Props) {
       : TEMPLATE_KINDS.map((kind) => ({ kind, available: kind === 'message' }))
   const [loading, setLoading] = useState(false)
   const filtered = hasFilters(filters)
+  const kind: TemplateKind = filters.kind || 'message'
+  const documents = kind === 'document'
 
   const visit = (next: Partial<TemplateFilters>) =>
     router.get(
@@ -89,7 +96,17 @@ export default function ConsoleTemplates(props: Props) {
         </Alert>
       )}
 
-      <KindTabs kinds={kinds} />
+      <KindTabs kinds={kinds} active={kind} />
+
+      {documents && (
+        <p
+          className="mb-4 flex items-start gap-1.5 text-sm text-muted-foreground"
+          data-testid="documents-note"
+        >
+          <Icon name="school" size={16} className="mt-0.5 shrink-0" />
+          {t('templates.documents.list_note')}
+        </p>
+      )}
 
       <TemplateFilterBar filters={filters} onChange={visit} />
 
@@ -105,19 +122,25 @@ export default function ConsoleTemplates(props: Props) {
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={filtered ? 'search' : 'mail'}
-          description={filtered ? t('templates.empty_filtered') : t('templates.empty')}
+          icon={filtered ? 'search' : documents ? 'printer' : 'mail'}
+          description={
+            filtered
+              ? t('templates.empty_filtered')
+              : documents
+                ? t('templates.documents.empty')
+                : t('templates.empty')
+          }
           action={
             filtered ? (
               <Button asChild variant="outline">
-                <Link href={TEMPLATES_PATH}>{t('templates.filters.reset')}</Link>
+                <Link href={templatesHref({ kind })}>{t('templates.filters.reset')}</Link>
               </Button>
             ) : undefined
           }
         />
       ) : (
         <motion.ul
-          aria-label={t('templates.list_label')}
+          aria-label={documents ? t('templates.documents.list_label') : t('templates.list_label')}
           aria-busy={loading || undefined}
           className={cn(
             'grid gap-3 transition-opacity duration-(--duration-fast) md:grid-cols-2',
@@ -142,7 +165,7 @@ export default function ConsoleTemplates(props: Props) {
  * Pesan, Dokumen dan PDF, Konten AI (admin-panel.md §14). Only the
  * kinds that are built link anywhere; the others say "Segera hadir".
  */
-function KindTabs({ kinds }: { kinds: TemplateKindEntry[] }) {
+function KindTabs({ kinds, active }: { kinds: TemplateKindEntry[]; active: TemplateKind }) {
   const t = useT()
   return (
     <nav
@@ -154,9 +177,14 @@ function KindTabs({ kinds }: { kinds: TemplateKindEntry[] }) {
           <li key={kind}>
             {available ? (
               <Link
-                href={TEMPLATES_PATH}
-                aria-current="page"
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-primary/40 bg-accent px-4 text-sm font-semibold text-primary md:min-h-9"
+                href={templatesHref({ kind })}
+                aria-current={kind === active ? 'page' : undefined}
+                className={cn(
+                  'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors duration-(--duration-fast) md:min-h-9',
+                  kind === active
+                    ? 'border-primary/40 bg-accent text-primary'
+                    : 'bg-card text-foreground hover:border-primary/40 hover:text-primary'
+                )}
                 data-testid={`kind-${kind}`}
               >
                 <Icon name={KIND_ICON[kind]} size={16} />
@@ -205,6 +233,8 @@ function TemplateFilterBar({
     }, 350)
   }
 
+  const messages = !filters.kind || filters.kind === 'message'
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
     window.clearTimeout(pending.current)
@@ -216,7 +246,12 @@ function TemplateFilterBar({
       role="search"
       aria-label={t('templates.filters.label')}
       onSubmit={submit}
-      className="mb-4 grid gap-3 rounded-xl border bg-card p-4 shadow-xs md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] md:items-start"
+      className={cn(
+        'mb-4 grid gap-3 rounded-xl border bg-card p-4 shadow-xs md:items-start',
+        messages
+          ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]'
+          : 'md:grid-cols-[minmax(0,2fr)_auto]'
+      )}
     >
       <FormField
         label={t('templates.filters.search_label')}
@@ -243,26 +278,30 @@ function TemplateFilterBar({
           </div>
         )}
       </FormField>
-      <FormField label={t('templates.filters.channel_label')}>
-        {(field) => (
-          <select
-            {...field}
-            name="channel"
-            value={filters.channel}
-            onChange={(event) => onChange({ channel: event.target.value as TemplateChannel | '' })}
-            className={controlClass}
-            data-testid="templates-channel"
-          >
-            <option value="">{t('templates.filters.all_channels')}</option>
-            <option value="email">{t('templates.channels.email')}</option>
-            <option value="whatsapp">{t('templates.channels.whatsapp')}</option>
-          </select>
-        )}
-      </FormField>
+      {messages && (
+        <FormField label={t('templates.filters.channel_label')}>
+          {(field) => (
+            <select
+              {...field}
+              name="channel"
+              value={filters.channel}
+              onChange={(event) =>
+                onChange({ channel: event.target.value as TemplateChannel | '' })
+              }
+              className={controlClass}
+              data-testid="templates-channel"
+            >
+              <option value="">{t('templates.filters.all_channels')}</option>
+              <option value="email">{t('templates.channels.email')}</option>
+              <option value="whatsapp">{t('templates.channels.whatsapp')}</option>
+            </select>
+          )}
+        </FormField>
+      )}
       {hasFilters(filters) && (
         <div className="md:pt-7">
           <Button asChild variant="ghost">
-            <Link href={TEMPLATES_PATH}>{t('templates.filters.reset')}</Link>
+            <Link href={templatesHref({ kind: filters.kind })}>{t('templates.filters.reset')}</Link>
           </Button>
         </div>
       )}
@@ -275,9 +314,10 @@ function TemplateCard({ row }: { row: TemplateRow }) {
   const when = useFormatWhen()
   const name = t(row.nameKey)
   const marks = regionMarksOf(row)
+  const document = row.kind === 'document' || row.channel === null
   return (
     <Link
-      href={templateHref(row.key)}
+      href={templateHref(row.key, undefined, row.regional ?? false)}
       aria-label={t('templates.open', { name })}
       className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-[box-shadow,transform,border-color] duration-(--duration-fast) hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:border-primary/40 motion-reduce:hover:translate-y-0"
       data-testid={`template-row-${row.key}`}
@@ -287,7 +327,10 @@ function TemplateCard({ row }: { row: TemplateRow }) {
           aria-hidden
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-primary"
         >
-          <Icon name={row.channel === 'email' ? 'mail' : 'phone'} size={20} />
+          <Icon
+            name={document ? 'printer' : row.channel === 'email' ? 'mail' : 'phone'}
+            size={20}
+          />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold break-words text-foreground group-hover:underline">
@@ -304,7 +347,7 @@ function TemplateCard({ row }: { row: TemplateRow }) {
         />
       </span>
       <span className="mt-auto flex flex-wrap items-center gap-1.5">
-        <ChannelChip channel={row.channel} />
+        {row.channel && <ChannelChip channel={row.channel} />}
         <TemplateSourceChips source={row.source} status={row.status} />
         {!row.regional && (
           <StatusChip tone="neutral" icon="globe">
