@@ -3,7 +3,7 @@
 - **Phase:** R (side task, before R5, D-566)
 - **Status:** in-progress
 - **Tier:** medium (D-542): screens, navigation and read paths on the RS-73 core; no new table with row-level security and no change to who may change what. A part that adds a new write path or changes a permission check is raised to high in its row.
-- **Owner:** rs/rs-77-console-structure (part a)
+- **Owner:** — (part b next)
 - **Agents and skills:** orchestrator (main session); `frontend` (shell, panels, pages, component tests), `backend` (shared props, user settings, palette sources, controllers, Japa tests), `technical-writer` (doc sync, last part), `qa` for the review (`security` too for a part raised to high); skills `sigrak-session`, `sigrak-ui`, `sigrak-feedback`, `sigrak-web`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (UI/UX, D-541); developer for the code; owner for the defaults marked "owner to confirm"
 - **Approving PR:** one per part (table below)
@@ -28,7 +28,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 
 | Part | Scope | Status | PR |
 |---|---|---|---|
-| a | **Shell and navigation (§2, §3):** console groups of D-569 in this order after Ringkasan and Persetujuan: Favorit, Sekolah dan pengguna, Konten dan kurikulum, Bantuan, Bisnis (hidden while empty), Pengaturan, Tim dan akses, Sistem; `SettingsTabs` goes and the Pengaturan pages become sidebar items; Persetujuan item at the top with a count (Pemilik: every waiting usulan; others: their own); "Semua layanan" panel (desktop) and sheet (phone) with search over labels, descriptions and palette keywords, star to pin; favourites per person in `user_settings` with "Naikkan" / "Turunkan"; breadcrumbs group › service › record › tab, phone shows only the parent link; staging bar with `--env-staging` and "[Staging]" in the tab title; the palette's "Pergi ke" gains "Semua layanan" | in-progress | — |
+| a | **Shell and navigation (§2, §3):** console groups of D-569 in this order after Ringkasan and Persetujuan: Favorit, Sekolah dan pengguna, Konten dan kurikulum, Bantuan, Bisnis (hidden while empty), Pengaturan, Tim dan akses, Sistem; `SettingsTabs` goes and the Pengaturan pages become sidebar items; Persetujuan item at the top with a count (Pemilik: every waiting usulan; others: their own); "Semua layanan" panel (desktop) and sheet (phone) with search over labels, descriptions and palette keywords, star to pin; favourites per person in `user_settings` with "Naikkan" / "Turunkan"; breadcrumbs group › service › record › tab, phone shows only the parent link; staging bar with `--env-staging` and "[Staging]" in the tab title; the palette's "Pergi ke" gains "Semua layanan" | done | #183 |
 | b | **Context picker and palette (§4, §5):** shared context resolver (`?konteks=global`, `wilayah-<id>`, `sekolah-<id>`; scope-checked; last context per person in `user_settings`; staff with a region scope start in their region); picker in the top bar with colour, icon and level word, popover or sheet with search, Nasional, the last five and grouped results; the settings, switches, texts and templates pages read it; "Sama untuk semua konteks" chip on pages without levels; unsaved-edits dialog; palette groups "Pengaturan" (registry entries by power, opens the editor with `?cari=`) and "Tindakan" (opens the same Ringkasan, never applies); data search adds Wilayah and Usulan perubahan | todo | — |
 | c | **Resource pages and logs (§6, §10):** shared detail header and fixed tabs (`?tab=ringkasan|pengaturan|aktivitas|riwayat-versi`); `school.tsx`, `staff_member.tsx`, `help_request.tsx` move to it; one activity-log component used by the central log and the Aktivitas tabs; central log on the data table with filters who, what, when, school, type and context and saved views; a row opens a side sheet with the diff, approver and usulan link; "Pulihkan" one value through the Ringkasan (secrets show "Diganti (rahasia tidak ditampilkan)" and no restore); Riwayat versi tab with "Bandingkan" and "Pulihkan versi ini" | todo | — |
 | d | **Persetujuan inbox (§8, §9):** tabs Menunggu, Terjadwal, Selesai, Usulan saya; item type and name for every subject kind (setting, switch, text, template, role, package, layer proposal); "Darurat" pinned with an email to Pemilik (D-569); stale banner with three values and "Setujui dengan nilai sekarang berubah"; bulk approve and reject with one reason and one code, partial failures kept selected; "Batalkan jadwal"; phone detail page with the code in a bottom sheet. May touch the approval writes: raise to high if it does | todo | — |
@@ -63,7 +63,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 
 ## Done when
 
-- [ ] Part a merged
+- [x] Part a merged
 - [ ] Part b merged
 - [ ] Part c merged
 - [ ] Part d merged
@@ -71,8 +71,14 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 
 ## Next session
 
-Part b, after part a is merged. Start from *Parts* and write the part b plan and contract here first.
+Part b on a new branch `rs/rs-77-console-structure` from `main`. Start from *Parts* and write the part b plan and contract here first. Carry over from part a:
+
+- The `school_settings.field` labels are shared by every object setting: the admin shortcuts setting's `schools` field now reads "Sekolah dan pengguna". Give object settings their own field labels if part b touches the editor.
+- Not yet seen on screen: the Persetujuan badge with a count (seed data has no waiting usulan) and the phone "‹ parent" link on a record page (comes with part c).
+- When the phone menu closes into "Semua layanan", check that the menu drawer does not pull focus back to its trigger (keyboard walk).
 
 ## Result
 
 Filled in per part.
+
+- **Part a (PR #183):** console groups of D-569 with Persetujuan on top and its count (`approvalCount`), Favorit per person (`display.console_favorites`, `PUT /akun/favorit-konsol`, at most 12, Naikkan/Turunkan), "Semua layanan" panel and phone sheet with search and star, `SettingsTabs` removed (Pengaturan pages are sidebar items), breadcrumbs group › service, staging bar and "[Staging]" title (SSR too), "Semua layanan" in Pergi ke. Old six-group menu values are replaced by the default. D-587 (default, owner to confirm). qa: pass with notes, nine findings fixed and re-reviewed.
