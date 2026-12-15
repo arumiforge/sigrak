@@ -323,12 +323,17 @@ their own terms (§16).
 `admin.` `/templat`. Opens with `settings.view` or `message_templates.manage`; only `message_templates.manage`
 proposes a change, and anyone else sees the list, the bodies and the preview read-only, with the note "Anda bisa
 melihat semua templat, tetapi belum bisa mengubahnya." Message templates are set at the national level ("Nasional")
-or for one Wilayah through the context picker (§5); schools never edit them.
+or for one Wilayah through the context picker (§5); schools never edit them. Only a template sent on behalf of one
+school (today the school invitation and the help reply) takes a Wilayah version; the others go to a person and are
+Nasional only: the row shows "Hanya Nasional", the editor shows no Wilayah context (a Wilayah link opens the Nasional
+editor) and notes "Templat ini hanya punya versi Nasional. Pesannya dikirim ke perorangan, bukan atas nama sekolah,
+jadi tidak ada versi wilayah."
 
 - **List by kind:** Pesan, Dokumen dan PDF, Konten AI. Only Pesan works in RS-76 part a; the other two show
   "Segera hadir" (part b; part c after P5-04). Import and export templates are not listed (D-150). Pesan lists every
   email and WhatsApp template with search and a filter "Saluran" (Email, WhatsApp). Each row: name, channel, a
-  source badge ("Bawaan" or "Nasional"), "Diatur sendiri di {count} wilayah", the flag "Templat bawaan berubah" and
+  source badge ("Bawaan" or "Nasional"), "Hanya Nasional" or "Diatur sendiri di {count} wilayah" (versions in
+  force), "{count} versi wilayah perlu dilihat" (Wilayah versions not used), the flag "Templat bawaan berubah" and
   the date of the last change.
 - **Editor (desktop, two panes):** left the template: for an email "Subjek email", "Judul", paragraphs ("Tambah
   paragraf"), "Label tombol" when the mail has a button and "Catatan penutup"; for WhatsApp "Teks pesan". Each text
@@ -336,8 +341,9 @@ or for one Wilayah through the context picker (§5); schools never edit them.
   a field marked "Wajib" must stay. "Berlaku untuk" names the level; "Lihat templat bawaan" shows the code default.
   Right the live preview (email or WhatsApp bubble).
 - **Checks:** the EYD V and plain-copy check of §13 runs on blur and on save, plus the field rules: unknown or
-  incomplete fields, a removed required field, an email without a paragraph. Each problem shows under its field
-  (tier 3); "Lanjut ke ringkasan" is refused until the checks pass.
+  incomplete fields, a removed required field, an email without a paragraph, a line break in "Subjek email",
+  "Judul" or "Label tombol", and a web or email address in fixed text (links come only from fields). Each problem
+  shows under its field (tier 3); "Lanjut ke ringkasan" is refused until the checks pass.
 - **Preview:** "Pratinjau untuk" picks a real record the staff member may view (at most 20); with none, or with
   "Tanpa data", fields show as chips, never invented data (D-568). The preview sends nothing.
 - **Saving:** "Lanjut ke ringkasan" opens the Ringkasan perubahan (§8), with "Jadwalkan" in WIB. Every non-Pemilik
