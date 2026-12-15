@@ -6,8 +6,14 @@ import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
 import { propose, type Proposer } from '#configuration/changes'
 import { consoleHistory } from '#configuration/history'
-import { SCHOOL_PREVIEW_SESSION_KEY, schoolPreviewOf } from '#configuration/school_terms'
-import { defaultTextOf, hashOf, texts } from '#configuration/texts'
+import {
+  SCHOOL_PREVIEW_SESSION_KEY,
+  schoolPreviewOf,
+  termKeysForLevel,
+} from '#configuration/school_terms'
+import { UnknownLevelError } from '../../../app/curriculum/policy/policy_profile_resolver.js'
+import { ClassSubjects, levelTermsOf } from '#school_year/class_subjects'
+import { defaultTextOf, hashOf, texts, withTermDrafts } from '#configuration/texts'
 import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, visit } from '#tests/helpers'
 import { powerMatrix } from '#staff/power_matrix'
@@ -105,7 +111,7 @@ async function termsOf(client: ApiClient, session: Session) {
   const page = await inertiaPage(client, session, PAGE)
   return page.inertiaProps as {
     terms: TermRowProp[]
-    can: { proposeTerms: boolean }
+    can: { proposeTerms: boolean; previewTerms: boolean }
     termsNeedPrincipal: boolean
     open: { id: number; items: { key: string; subject: string; label: string }[] }[]
   }
@@ -128,7 +134,7 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
     }
   })
 
-  test('the operator and the principal see every term with its texts and sources', async ({
+  test('the operator and the principal see the terms of their level with texts and sources', async ({
     client,
     assert,
   }) => {
@@ -137,16 +143,14 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
     await writeOverride('Wali rombel', null, 'common.terms.homeroom_teacher.smp')
     await writeOverride('Guru wali', school.id, 'common.terms.homeroom_teacher.mi')
 
+    // An SD school reads the SD term only.
     const asOperator = await termsOf(client, await signIn(client, 'app', operator.user.email))
     assert.deepEqual(
       asOperator.terms.map((row) => row.key),
-      [
-        'common.terms.homeroom_teacher.mi',
-        'common.terms.homeroom_teacher.mts',
-        'common.terms.homeroom_teacher.sd',
-        'common.terms.homeroom_teacher.smp',
-      ]
+      [TERM]
     )
+    assert.notInclude(JSON.stringify(asOperator.terms), 'Wali rombel')
+    assert.notInclude(JSON.stringify(asOperator.terms), 'Guru wali')
     // The school's own level: the Profil Jenjang term is the default; Nasional is in force.
     assert.deepEqual(rowOf(asOperator.terms), {
       key: TERM,
@@ -158,20 +162,13 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
       placeholders: [],
       pendingRequestId: null,
     })
-    assert.deepEqual(rowOf(asOperator.terms, 'common.terms.homeroom_teacher.mi').inForce, {
-      text: 'Guru wali',
-      source: 'school',
-    })
-    assert.equal(rowOf(asOperator.terms, 'common.terms.homeroom_teacher.mi').status, 'active')
-    assert.deepEqual(rowOf(asOperator.terms, 'common.terms.homeroom_teacher.mts').inForce, {
-      text: 'Wali kelas',
-      source: 'default',
-    })
     assert.isTrue(asOperator.can.proposeTerms)
+    assert.isTrue(asOperator.can.previewTerms)
     assert.isTrue(asOperator.termsNeedPrincipal)
 
     const asPrincipal = await termsOf(client, await signIn(client, 'app', principal.user.email))
     assert.isTrue(asPrincipal.can.proposeTerms)
+    assert.isFalse(asPrincipal.can.previewTerms)
     assert.isFalse(asPrincipal.termsNeedPrincipal)
 
     // Without a Nasional term, the Profil Jenjang term of the school's level is in force.
@@ -179,6 +176,48 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
     texts.clearCache()
     const again = await termsOf(client, await signIn(client, 'app', principal.user.email))
     assert.deepEqual(rowOf(again.terms).inForce, { text: TERM_DEFAULT, source: 'profile' })
+
+    // An MI school reads the MI term only, its own override in force.
+    await db.connection('owner').from('schools').where('id', school.id).update({ level: 'mi' })
+    const asMi = await termsOf(client, await signIn(client, 'app', principal.user.email))
+    assert.deepEqual(
+      asMi.terms.map((row) => row.key),
+      ['common.terms.homeroom_teacher.mi']
+    )
+    assert.deepEqual(rowOf(asMi.terms, 'common.terms.homeroom_teacher.mi').inForce, {
+      text: 'Guru wali',
+      source: 'school',
+    })
+  })
+
+  test('a school whose level has no Profil Jenjang sees every term', async ({ client, assert }) => {
+    const { operator } = await setup()
+    await writeOverride('Wali rombel', null, 'common.terms.homeroom_teacher.smp')
+    const policy = ClassSubjects.prototype.policy
+    ClassSubjects.prototype.policy = async () => {
+      throw new UnknownLevelError('No Profil Jenjang for this level')
+    }
+    try {
+      const { terms } = await termsOf(client, await signIn(client, 'app', operator.user.email))
+      assert.deepEqual(
+        terms.map((row) => row.key),
+        [
+          'common.terms.homeroom_teacher.mi',
+          'common.terms.homeroom_teacher.mts',
+          'common.terms.homeroom_teacher.sd',
+          'common.terms.homeroom_teacher.smp',
+        ]
+      )
+      // No profile term: the lang file is the default.
+      assert.deepEqual(rowOf(terms).inForce, { text: TERM_DEFAULT, source: 'default' })
+      assert.deepEqual(rowOf(terms, 'common.terms.homeroom_teacher.smp').inForce, {
+        text: 'Wali rombel',
+        source: 'national',
+      })
+    } finally {
+      ClassSubjects.prototype.policy = policy
+    }
+    assert.deepEqual(termKeysForLevel(['common.terms.x', TERM], 'mi'), ['common.terms.x'])
   })
 
   test("another school's term and pages stay out of reach; other roles are refused", async ({
@@ -295,12 +334,27 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
     assert.isNull((after.inertiaProps as any).textPreview)
   })
 
-  test('the principal’s preview opens the app home; a preview ends after 15 minutes', async ({
-    client,
-    assert,
-  }) => {
+  test('the principal, whose pages show no term, gets no preview', async ({ client, assert }) => {
     const { principal } = await setup()
     const session = await signIn(client, 'app', principal.user.email)
+    const { response, session: after } = await postJson(
+      client,
+      session,
+      `${PAGE}/istilah/pratinjau`,
+      { key: TERM, value: 'Wali kelas' }
+    )
+    assert.equal(response.status(), 403)
+    assert.deepEqual(response.body().problems, [
+      { rule: 'no_preview_page', message: t('configuration.texts.preview_no_page') },
+    ])
+    const page = await inertiaPage(client, after, PAGE)
+    assert.equal((page.inertiaProps as any).messages[TERM], TERM_DEFAULT)
+    assert.isNull((page.inertiaProps as any).textPreview)
+  })
+
+  test('a preview ends after 15 minutes', async ({ client, assert }) => {
+    const { operator } = await setup()
+    const session = await signIn(client, 'app', operator.user.email)
     const now = Date.now
     let previewed: Awaited<ReturnType<typeof postJson>>
     Date.now = () => now() - 16 * 60_000
@@ -313,10 +367,38 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
       Date.now = now
     }
     assert.equal(previewed.response.status(), 200)
-    assert.equal(previewed.response.body().previewUrl, '/')
+    assert.equal(previewed.response.body().previewUrl, '/kelas')
     const page = await inertiaPage(client, previewed.session, PAGE)
     assert.equal((page.inertiaProps as any).messages[TERM], TERM_DEFAULT)
     assert.isNull((page.inertiaProps as any).textPreview)
+  })
+
+  test('only page props opt in to a draft term; other termFor reads see approved terms', async ({
+    assert,
+  }) => {
+    const { school } = await setup()
+    await writeOverride('Wali kelas', school.id)
+    const policy = { level: 'sd', profile: { data: { homeroom_teacher_term: TERM_DEFAULT } } }
+    const drafts = async (schoolId: number) =>
+      schoolId === school.id ? { [TERM]: 'Guru pendamping' } : null
+
+    await withTermDrafts(drafts, async () => {
+      // Exports, PDFs, writes and mail: no opt-in, the approved term.
+      assert.equal(await texts.termFor(school.id, TERM, TERM_DEFAULT), 'Wali kelas')
+      assert.deepEqual(await levelTermsOf(policy as never, school.id), {
+        homeroomTeacherTerm: 'Wali kelas',
+      })
+      const translate = await texts.translatorFor(school.id)
+      assert.equal(translate(TERM), 'Wali kelas')
+      // Page props opt in and show the member's draft.
+      assert.equal(
+        await texts.termFor(school.id, TERM, TERM_DEFAULT, { preview: true }),
+        'Guru pendamping'
+      )
+      assert.deepEqual(await levelTermsOf(policy as never, school.id, { preview: true }), {
+        homeroomTeacherTerm: 'Guru pendamping',
+      })
+    })
   })
 
   test('a stored preview counts only for its user, school, area and while the right holds', async ({

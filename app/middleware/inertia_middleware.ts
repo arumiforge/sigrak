@@ -185,7 +185,9 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     /**
      * The member's draft terms (D-584) also reach the terms the server
      * puts in page props (`texts.termFor`, such as the homeroom teacher
-     * term), on this request only. Read lazily: the session and the
+     * term), on this request only, and only where a page controller opts
+     * in (`levelTermsOf(…, { preview: true })`); every other `termFor`
+     * call reads approved terms. Read lazily: the session and the
      * membership are set by later middleware.
      */
     const output = await withTermDrafts(

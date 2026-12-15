@@ -139,7 +139,7 @@
       "title": "Ubah {name}",
       "intro": "Istilah baru tampil di semua layar sekolah Anda setelah berlaku.",
       "default_label": "Istilah bawaan",
-      "national_label": "Istilah nasional",
+      "national_label": "Istilah Nasional",
       "in_force": "Yang dipakai sekarang: {source}.",
       "draft_label": "Istilah sekolah",
       "draft_hint": "Istilah dicek dengan aturan EYD V saat Anda keluar dari kolom ini dan saat menyimpan.",
@@ -147,7 +147,7 @@
       "preview_hint": "Halaman aplikasi terbuka di tab baru dengan istilah baru. Hanya Anda yang melihatnya, selama 15 menit.",
       "needs_principal": "Perubahan ini perlu disetujui kepala sekolah.",
       "reset": "Kembalikan ke bawaan",
-      "reset_hint": "Istilah sekolah dihapus, lalu istilah Nasional atau bawaan dipakai lagi. Perubahan ini juga lewat ringkasan perubahan."
+      "reset_hint": "Istilah sekolah dihapus. Sesudah itu, yang dipakai adalah istilah Nasional. Kalau istilah Nasional tidak ada, dipakai istilah Profil Jenjang, lalu istilah bawaan. Perubahan ini juga lewat ringkasan perubahan."
     }
   }
 }

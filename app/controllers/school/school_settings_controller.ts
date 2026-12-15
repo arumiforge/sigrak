@@ -18,6 +18,7 @@ import { draftLifetimeMs } from '#configuration/secrets'
 import {
   checkedTerm,
   endSchoolPreview,
+  mayPreviewTerms,
   putSchoolPreview,
   schoolPreviewPath,
   schoolTerms,
@@ -184,12 +185,17 @@ export default class SchoolSettingsController {
     const member = memberOf(ctx)
     const { settings, open } = await schoolSettings(member)
     const terms = await schoolTerms(member)
+    /**
+     * Operator and principal both propose terms; the operator's wait for
+     * the principal. `previewTerms`: a page this member may open shows
+     * the term (D-584).
+     */
+    const can = { proposeTerms: true, previewTerms: mayPreviewTerms(member) }
     return ctx.inertia.render('school/settings', {
       // `role` reaches the page as the shared prop of the same name.
       userId: member.userId,
       terms,
-      // Operator and principal both propose terms; the operator's wait for the principal (D-584).
-      can: { proposeTerms: true },
+      can,
       termsNeedPrincipal: member.role === 'operator',
       settings: settings.map((setting) => ({
         ...setting,
@@ -411,10 +417,19 @@ export default class SchoolSettingsController {
    * "Lihat di layar asli" (D-584): a draft term that passes the checks
    * joins the member's own session preview for 15 minutes and shows on
    * every app page this member opens at the school. A refused draft
-   * answers 422 `{ problems }`.
+   * answers 422 `{ problems }`; a member whose pages show no term
+   * (`can.previewTerms` false) 403 `{ problems }`.
    */
   async previewTerm(ctx: HttpContext) {
     const member = memberOf(ctx)
+    const previewUrl = schoolPreviewPath(member)
+    if (previewUrl === null) {
+      return ctx.response.forbidden({
+        problems: [
+          { rule: 'no_preview_page', message: ctx.i18n.t('configuration.texts.preview_no_page') },
+        ],
+      })
+    }
     const { key, value } = await ctx.request.validateUsing(termValidator)
     const refusal = termKeyRefusal(key)
     if (refusal) return ctx.response.unprocessableEntity({ problems: [keyProblem(ctx, refusal)] })
@@ -442,7 +457,7 @@ export default class SchoolSettingsController {
       })
     }
     return ctx.response.json({
-      previewUrl: schoolPreviewPath(member),
+      previewUrl,
       textPreview: previewProp(preview),
     })
   }

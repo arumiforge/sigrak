@@ -511,7 +511,7 @@ export type TermDraftSource = (schoolId: number) => Promise<Readonly<Record<stri
 
 const termDraftScope = new AsyncLocalStorage<TermDraftSource>()
 
-/** Runs `work` with the request's draft terms visible to `termFor`. */
+/** Runs `work` with the request's draft terms visible to `termFor({ preview: true })`. */
 export function withTermDrafts<T>(source: TermDraftSource, work: () => T): T {
   return termDraftScope.run(source, work)
 }
@@ -552,12 +552,22 @@ export const texts = {
    * are visible (see `withClient`). Plain text, like `translatorFor`.
    *
    * During the member's own preview (D-584) the checked draft of the key
-   * comes first, on that member's requests only (`withTermDrafts`).
+   * comes first, on that member's requests only (`withTermDrafts`), and
+   * only when the caller opts in with `{ preview: true }`: page props
+   * do; exports, PDFs, writes and mail never pass it, so they never see
+   * an unapproved term.
    */
-  async termFor(schoolId: number, key: string, profileTerm: string | null | undefined) {
-    const drafts = await termDraftScope.getStore()?.(schoolId)
-    const draft = drafts?.[key]
-    if (typeof draft === 'string') return draft
+  async termFor(
+    schoolId: number,
+    key: string,
+    profileTerm: string | null | undefined,
+    options: { preview?: boolean } = {}
+  ) {
+    if (options.preview === true) {
+      const drafts = await termDraftScope.getStore()?.(schoolId)
+      const draft = drafts?.[key]
+      if (typeof draft === 'string') return draft
+    }
     const overrides = await load(schoolId)
     const override = overrides.get(key)
     if (override !== undefined) return override

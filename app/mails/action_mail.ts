@@ -4,7 +4,9 @@ import { BaseMail } from '@adonisjs/mail'
  * The translate function of a mail: `texts.translatorFor(schoolId)`
  * (D-581), so a Nasional text override, and for a school's mail its own
  * term, reaches the mail. The caller awaits it and passes it in; the
- * strings are plain text and the Edge views escape them (`{{ }}`).
+ * strings are plain text: the HTML view escapes them (`{{ }}`), the
+ * plain-text view writes them as they are (`{{{ }}}`), since HTML
+ * escapes would show as `&amp;` in a text/plain part.
  */
 export type MailTranslate = (key: string, values?: Record<string, unknown>) => string
 

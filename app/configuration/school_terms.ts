@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import logger from '@adonisjs/core/services/logger'
 import { areaForHost } from '#config/hosts'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
+import { SCHOOL_LEVELS } from '../levels/school_levels.js'
 import { UnknownLevelError } from '../curriculum/policy/policy_profile_resolver.js'
 import {
   currentYear,
@@ -67,23 +68,44 @@ export interface SchoolTermRow {
 }
 
 /**
- * The Profil Jenjang terms of the school, key → text: the term of its
- * own level for the current school year (else the year that holds
- * today). Empty when the level has no profile.
+ * The school's level and its Profil Jenjang terms, key → text: the term
+ * of its own level for the current school year (else the year that
+ * holds today). `level` is null when the level has no profile.
  */
-async function profileTermsOf(schoolId: number): Promise<Record<string, string>> {
+async function levelOf(schoolId: number): Promise<{
+  level: string | null
+  profileTerms: Record<string, string>
+}> {
   const school = await schoolPolicyInput(schoolId)
   const years = await yearsOfSchool()
   const schoolYear = currentYear(years)?.name ?? yearName(suggestedDates(null).startsOn)
   try {
     const policy = await new ClassSubjects().policy(school, schoolYear)
     const term = policy.profile.data.homeroom_teacher_term
-    if (typeof term !== 'string' || term.trim() === '') return {}
-    return { [`${TERM_PREFIX}homeroom_teacher.${policy.level}`]: term }
+    const profileTerms: Record<string, string> =
+      typeof term !== 'string' || term.trim() === ''
+        ? {}
+        : { [`${TERM_PREFIX}homeroom_teacher.${policy.level}`]: term }
+    return { level: policy.level, profileTerms }
   } catch (error) {
-    if (error instanceof UnknownLevelError) return {}
+    if (error instanceof UnknownLevelError) return { level: null, profileTerms: {} }
     throw error
   }
+}
+
+/**
+ * The registry terms a school of `level` reads: a level-bound term
+ * (`common.terms.<name>.<level>`) only for its own level, a term without
+ * a level suffix always. Every key when the level is unknown (null), so
+ * the school can still see and set them.
+ */
+export function termKeysForLevel(keys: readonly string[], level: string | null): string[] {
+  if (level === null) return [...keys]
+  const suffixOf = (key: string) => key.slice(key.lastIndexOf('.') + 1)
+  return keys.filter((key) => {
+    const suffix = suffixOf(key)
+    return !(SCHOOL_LEVELS as readonly string[]).includes(suffix) || suffix === level
+  })
 }
 
 /**
@@ -91,11 +113,11 @@ async function profileTermsOf(schoolId: number): Promise<Record<string, string>>
  * RLS in the member's tenant transaction.
  */
 export async function schoolTerms(member: SchoolMember): Promise<SchoolTermRow[]> {
-  const keys = termKeys()
-  if (keys.length === 0) return []
+  if (termKeys().length === 0) return []
   return tenantTransaction(
     async (client) => {
-      const profile = await profileTermsOf(member.schoolId)
+      const { level, profileTerms: profile } = await levelOf(member.schoolId)
+      const keys = termKeysForLevel(termKeys(), level)
       const rows = (await client
         .from('text_overrides')
         .whereIn('lang_key', keys)
@@ -280,11 +302,16 @@ export function schoolPreviewOf(ctx: Partial<HttpContext>): Promise<SchoolPrevie
 }
 
 /**
- * Where "Lihat di layar asli" opens: Kelas for the operator (its class
- * list and class pages name the term), else the app home. Kelas Saya ›
- * Jadwal is for the teacher role only, which a member previewing here
- * does not hold at this moment.
+ * Whether the member may open a page that shows a term (D-584): today
+ * only Kelas, which is the operator's (its class list and class pages
+ * name the homeroom teacher term). The principal's pages (the app home
+ * opens Kalender) show none, so the principal gets no preview.
  */
+export function mayPreviewTerms(member: SchoolMember) {
+  return member.role === 'operator'
+}
+
+/** Where "Lihat di layar asli" opens; null when no page the member may open shows a term. */
 export function schoolPreviewPath(member: SchoolMember) {
-  return member.role === 'operator' ? '/kelas' : '/'
+  return mayPreviewTerms(member) ? '/kelas' : null
 }
