@@ -5,7 +5,7 @@ import { settings } from '#configuration/settings'
 import { ConflictChecker } from '#calendar/conflict_checker'
 import { checkHolidayFile, isOfficialUrl } from '#calendar/data_files'
 import { calendarDefaults } from '#calendar/defaults'
-import { frameOf } from '#calendar/frame'
+import { BUILT_IN_CALENDAR_DEFAULTS, frameOf } from '#calendar/frame'
 import type { CalendarValue } from '#calendar/types'
 import type { ResolvedItem } from '#layers/resolver/resolve_core'
 import { nextSchoolYearStart } from '#regions/effective_dates'
@@ -72,7 +72,7 @@ test.group('Configuration | content and curriculum settings', (group) => {
       yearStart: '07-15',
       evenSemesterStart: '01-05',
       schoolDaysPerWeek: 5,
-      examOnHoliday: 'error',
+      examOnHoliday: 'warning',
     })
 
     const frame = frameOf([], null, '2026/2027', own)
@@ -87,7 +87,7 @@ test.group('Configuration | content and curriculum settings', (group) => {
     assert.equal(nextSchoolYearStart('2027-07-10', own.yearStart), '2027-07-15')
   })
 
-  test('an exam on a national holiday is only a warning when the console says so', ({ assert }) => {
+  test('an exam on a national holiday warns unless the console says error', ({ assert }) => {
     const holiday = {
       itemKey: 'HOLIDAY-2026-08-17',
       value: {
@@ -106,20 +106,45 @@ test.group('Configuration | content and curriculum settings', (group) => {
       endsOn: '2026-08-17',
       classId: null,
     }
-    const refused = ConflictChecker.checkEvent(event, { frame, items: [holiday] })
-    assert.deepEqual(
-      refused.errors.map((issue) => issue.key),
-      ['calendar.errors.exam_on_holiday']
-    )
     const warned = ConflictChecker.checkEvent(event, {
       frame,
       items: [holiday],
-      examOnHoliday: 'warning',
+      examOnHoliday: BUILT_IN_CALENDAR_DEFAULTS.examOnHoliday,
     })
+    assert.equal(BUILT_IN_CALENDAR_DEFAULTS.examOnHoliday, 'warning')
     assert.lengthOf(warned.errors, 0)
     assert.include(
       warned.warnings.map((issue) => issue.key),
       'calendar.warnings.exam_on_holiday'
+    )
+    const unset = ConflictChecker.checkEvent(event, { frame, items: [holiday] })
+    assert.lengthOf(unset.errors, 0, 'no setting passed: a warning')
+    const refused = ConflictChecker.checkEvent(event, {
+      frame,
+      items: [holiday],
+      examOnHoliday: 'error',
+    })
+    assert.deepEqual(
+      refused.errors.map((issue) => issue.key),
+      ['calendar.errors.exam_on_holiday']
+    )
+    const jointLeave = {
+      itemKey: 'CB-2026-08-18',
+      value: {
+        ...holiday.value,
+        kind: 'joint_leave',
+        title: 'Cuti bersama',
+        startsOn: '2026-08-18',
+        endsOn: '2026-08-18',
+      },
+    } as unknown as ResolvedItem<CalendarValue>
+    const onLeave = ConflictChecker.checkEvent(
+      { ...event, startsOn: '2026-08-18', endsOn: '2026-08-18' },
+      { frame, items: [jointLeave], examOnHoliday: 'warning' }
+    )
+    assert.deepEqual(
+      onLeave.errors.map((issue) => issue.key),
+      ['calendar.errors.exam_on_joint_leave']
     )
   })
 

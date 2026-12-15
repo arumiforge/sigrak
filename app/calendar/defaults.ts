@@ -24,7 +24,7 @@ export async function calendarDefaults(
     yearStart: values['school_year.default_start'] as string,
     evenSemesterStart: values['school_year.even_semester_default_start'] as string,
     schoolDaysPerWeek: values['calendar.default_school_days_per_week'] === 5 ? 5 : 6,
-    examOnHoliday: values['calendar.exam_on_national_holiday'] === 'warning' ? 'warning' : 'error',
+    examOnHoliday: values['calendar.exam_on_national_holiday'] === 'error' ? 'error' : 'warning',
   }
 }
 
