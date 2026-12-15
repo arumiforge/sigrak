@@ -65,6 +65,8 @@ type Props = {
   previewRecords: PreviewRecord[]
   historyHref: string
   can: { manage: boolean }
+  /** The context is a Wilayah or Sekolah, but this editor edits Nasional's version (RS-77). */
+  nationalOnly?: boolean
 }
 
 /**
@@ -88,6 +90,7 @@ export default function ConsoleTemplateEdit({
   previewRecords,
   historyHref,
   can,
+  nationalOnly = false,
 }: Props) {
   const t = useT()
   const desktop = useIsDesktop()
@@ -125,6 +128,15 @@ export default function ConsoleTemplateEdit({
             </StatusChip>
           )}
         </div>
+        {nationalOnly && (
+          <p
+            className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground"
+            data-testid="context-national-note"
+          >
+            <Icon name="globe" size={16} className="mt-0.5 shrink-0" />
+            {t('templates.target.context_national_note')}
+          </p>
+        )}
       </PageHeader>
 
       <div className="mb-4 space-y-3">

@@ -312,3 +312,9 @@ export function sourceOf(sources: unknown, key: string): SourceView | null {
 export function canPickContext(context: ConsoleContext | null): context is ConsoleContext {
   return context !== null && !(context.kind === 'global' && !context.globalAllowed)
 }
+
+/** The valid `?konteks=` of a query string, or null. */
+export function contextParamOf(search: string): string | null {
+  const param = new URLSearchParams(search).get(CONTEXT_PARAM)
+  return param && parseContextParam(param) ? param : null
+}

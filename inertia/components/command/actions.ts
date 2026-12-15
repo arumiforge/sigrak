@@ -147,7 +147,16 @@ export const consoleActions: readonly ConsoleAction[] = [
     id: 'open_approvals',
     icon: 'done',
     href: '/persetujuan',
-    ability: ['settings.view'],
+    // Any power that sees Persetujuan: a mirror of APPROVAL_POWERS in
+    // app/palette/console_context_search.ts.
+    ability: [
+      'settings.view',
+      'features.view',
+      'access.manage',
+      'texts.manage',
+      'message_templates.manage',
+      'document_templates.manage',
+    ],
   },
 ]
 
