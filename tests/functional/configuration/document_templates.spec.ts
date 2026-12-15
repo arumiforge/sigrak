@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFile, rm } from 'node:fs/promises'
 import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
+import i18nManager from '@adonisjs/i18n/services/main'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import type { ApiClient } from '@japa/api-client'
@@ -30,6 +31,7 @@ import {
   type LetterheadBody,
   type SignersBody,
 } from '#configuration/templates/documents'
+import { draftLifetimeMs } from '#configuration/secrets'
 import { documentTemplates } from '#configuration/templates/document_resolver'
 import type { TemplateChangeInput } from '#configuration/templates/flow'
 import { templateNameKey } from '#configuration/templates/registry'
@@ -215,6 +217,18 @@ async function statusOf(requestId: number) {
   return row.status as string
 }
 
+/** The note a closed request carries. */
+async function noteOf(requestId: number) {
+  const row = await db
+    .connection('owner')
+    .from('setting_change_requests')
+    .where('id', requestId)
+    .firstOrFail()
+  return row.decision_note as string | null
+}
+
+const missingNote = () => i18nManager.locale('id').t('configuration.failed_note.letterhead_missing')
+
 /** Two slow compile checks that hold both slots until they are killed after `timeoutMs`. */
 function fillSlots(timeoutMs: number) {
   return Array.from({ length: 2 }, () =>
@@ -380,7 +394,7 @@ test.group('Document templates | Typst queue', (group) => {
     assert,
   }) => {
     const preview = (account: string, waitMs = 10_000) =>
-      compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs, preview: { account } })
+      compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs, account, preview: true })
     const running = fillSlots(1500)
     const first = preview('staff_1')
     await queued('previews', 1)
@@ -428,6 +442,24 @@ test.group('Document templates | Typst queue', (group) => {
     assert.deepEqual(order, ['check', 'preview'])
   }).timeout(30_000)
 
+  test('one compile check per account at a time; its preview and other accounts go on', async ({
+    assert,
+  }) => {
+    const compile = (account: string, preview = false) =>
+      compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs: 10_000, account, preview })
+    const running = fillSlots(1500)
+    const first = compile('school_user_1')
+    await queued('checks', 1)
+    assert.deepEqual(await compile('school_user_1'), { ok: false, refusal: 'compile_busy' })
+    const preview = compile('school_user_1', true)
+    const other = compile('school_user_2')
+    await queued('checks', 2)
+    await queued('previews', 1)
+    await Promise.all(running)
+    const results = await Promise.all([first, preview, other])
+    assert.isTrue(results.every((result) => result.ok))
+  }).timeout(30_000)
+
   test('previews wait in at most eight places; a check still finds one', async ({ assert }) => {
     const running = fillSlots(2000)
     const previews = Array.from({ length: 8 }, (_, index) =>
@@ -436,7 +468,8 @@ test.group('Document templates | Typst queue', (group) => {
         data: {},
         format: 'pdf',
         waitMs: 20_000,
-        preview: { account: `staff_${index}` },
+        account: `staff_${index}`,
+        preview: true,
       })
     )
     await queued('previews', 8)
@@ -444,7 +477,8 @@ test.group('Document templates | Typst queue', (group) => {
       main: 'Halo',
       data: {},
       format: 'pdf',
-      preview: { account: 'staff_9' },
+      account: 'staff_9',
+      preview: true,
     })
     assert.deepEqual(refused, { ok: false, refusal: 'compile_busy' })
     const check = compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs: 20_000 })
@@ -602,12 +636,12 @@ test.group('Document templates | change flow', (group) => {
       'already_open'
     )
 
-    // A letterhead whose file is gone does not compile: refused at propose.
+    // A letterhead whose file is gone is refused at propose as missing.
     const gone = await storedLetterhead(school)
     await rm(app.makePath('tmp/test-storage/private', gone.file.path), { force: true })
     assert.equal(
       await refusal(() => propose(asOperator, [save(LETTERHEAD_KEY, at(school), gone)], {})),
-      'compile_failed'
+      'letterhead_missing'
     )
     assert.lengthOf(await versions(LETTERHEAD_KEY), 0)
   }).timeout(60_000)
@@ -692,7 +726,7 @@ test.group('Document templates | change flow', (group) => {
     const applied = await documentTemplates.forSchool(school.id)
     assert.deepEqual(applied.signers, signers('Siti'))
 
-    // A letterhead whose file is gone by then does not compile: the request fails.
+    // A letterhead whose file is gone by then: the request fails as missing.
     const letterhead = await storedLetterhead(school)
     const later = await propose(asPrincipal, [save(LETTERHEAD_KEY, at(school), letterhead)], {
       startsAt,
@@ -703,7 +737,73 @@ test.group('Document templates | change flow', (group) => {
       { requestId: later.requestId!, status: 'failed' },
     ])
     assert.equal(await statusOf(later.requestId!), 'failed')
+    assert.equal(await noteOf(later.requestId!), missingNote())
     assert.lengthOf(await versions(LETTERHEAD_KEY), 0)
+  }).timeout(60_000)
+
+  test('a letterhead whose file is gone by the decision fails as missing', async ({ assert }) => {
+    const school = await createSchool('SD Uji Hilang')
+    const operator = await createMember(school, 'operator')
+    const principal = await createMember(school, 'principal')
+    const letterhead = await storedLetterhead(school)
+    const asked = await propose(
+      memberOf(school, operator.user.id, 'operator'),
+      [save(LETTERHEAD_KEY, at(school), letterhead)],
+      {}
+    )
+    assert.equal(asked.status, 'pending_principal')
+    await rm(app.makePath('tmp/test-storage/private', letterhead.file.path), { force: true })
+    const decided = await decideAsPrincipal(
+      memberOf(school, principal.user.id, 'principal'),
+      asked.requestId!,
+      { approve: true }
+    )
+    assert.equal(decided.status, 'failed')
+    assert.equal(await noteOf(asked.requestId!), missingNote())
+    assert.lengthOf(await versions(LETTERHEAD_KEY), 0)
+  }).timeout(60_000)
+
+  test('one compile check per account: a second proposal or decision meanwhile is busy', async ({
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Satu Akun')
+    const operator = await createMember(school, 'operator')
+    const principal = await createMember(school, 'principal')
+    const asPrincipal = memberOf(school, principal.user.id, 'principal')
+    const asked = await propose(
+      memberOf(school, operator.user.id, 'operator'),
+      [save(SIGNERS_KEY, at(school), signers('Siti'))],
+      {}
+    )
+    const spare = await storedLetterhead(school)
+
+    // The principal's decision waits for a slot; the same account's next check is refused.
+    const running = fillSlots(3000)
+    const first = decideAsPrincipal(asPrincipal, asked.requestId!, { approve: true })
+    await queued('checks', 1)
+    assert.equal(
+      await refusal(() => decideAsPrincipal(asPrincipal, asked.requestId!, { approve: true })),
+      'compile_busy'
+    )
+    assert.equal(
+      await refusal(() => propose(asPrincipal, [save(LETTERHEAD_KEY, at(school), spare)], {})),
+      'compile_busy'
+    )
+    // A staff member's proposal meanwhile is not held back by it, but by its own.
+    const admin = await createStaff(['admin'])
+    const footer = { text: 'Halaman {halaman}' }
+    const staffFirst = propose(staffOf(admin), [save(FOOTER_KEY, GLOBAL, footer)], {})
+    await queued('checks', 2)
+    assert.equal(
+      await refusal(() => propose(staffOf(admin), [save(FOOTER_KEY, GLOBAL, footer)], {})),
+      'compile_busy'
+    )
+    await Promise.all(running)
+    const decided = await first
+    assert.equal(decided.status, 'applied')
+    const sent = await staffFirst
+    assert.equal(sent.status, 'pending_owner')
+    assert.lengthOf(await versions(SIGNERS_KEY), 1)
   }).timeout(60_000)
 
   test('a frame part from Tim SIGRAK waits for Pemilik; Pemilik applies; history shows it', async ({
@@ -1260,6 +1360,77 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
     const done = await first
     assert.equal(done.response.status(), 200)
     await Promise.all(running)
+  }).timeout(60_000)
+
+  test('parallel confirms of one draft: one compiles, the others are busy', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Serentak')
+    const principal = await createMember(school, 'principal')
+    const signedIn = await signIn(client, 'app', principal.user.email)
+    const drafted = await postForm(
+      client,
+      signedIn,
+      '/pengaturan-sekolah/penanda-tangan',
+      { signers: JSON.stringify(signers('Siti Aminah')) },
+      PAGE
+    )
+    assert.equal(drafted.response.header('location'), SUMMARY)
+    const session = drafted.session
+
+    const running = fillSlots(3000)
+    const first = postForm(client, session, SUMMARY, {}, SUMMARY)
+    await queued('checks', 1)
+    const others = await Promise.all([
+      postForm(client, session, SUMMARY, {}, SUMMARY),
+      postForm(client, session, SUMMARY, {}, SUMMARY),
+    ])
+    // Refused at once with compile_busy: back to the Ringkasan, the draft kept.
+    assert.deepEqual(
+      others.map((other) => other.response.header('location')),
+      [SUMMARY, SUMMARY]
+    )
+    await Promise.all(running)
+    const done = await first
+    assert.equal(done.response.header('location'), '/pengaturan-sekolah')
+
+    const requests = await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where('school_id', school.id)
+      .select('status')
+    assert.deepEqual(
+      requests.map((row) => row.status),
+      ['applied']
+    )
+    assert.lengthOf(await versions(SIGNERS_KEY), 1)
+  }).timeout(60_000)
+
+  test('an expired draft letterhead is not served', async ({ client, assert }) => {
+    const school = await createSchool('SD Uji Basi')
+    const operator = await createMember(school, 'operator')
+    const session = await signIn(client, 'app', operator.user.email)
+    const now = Date.now
+    Date.now = () => now() - draftLifetimeMs() - 60_000
+    let drafted: Awaited<ReturnType<typeof postMultipart>>
+    try {
+      drafted = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
+        letterhead: pngImage(2400, 400, 0x66),
+      })
+    } finally {
+      Date.now = now
+    }
+    assert.equal(drafted.response.header('location'), SUMMARY)
+    const [key] = await storedKeys()
+    const sha256 = key.split('/').at(-1)!.split('.')[0]
+    const image = await visit(
+      client,
+      'app',
+      `/pengaturan-sekolah/kop/${sha256}/gambar`,
+      cookieOf(drafted.session)
+    )
+    assert.equal(image.status(), 404)
   }).timeout(60_000)
 
   test('a teacher is refused the page', async ({ client, assert }) => {

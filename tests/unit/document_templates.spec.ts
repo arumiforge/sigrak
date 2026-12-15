@@ -19,6 +19,7 @@ import {
   inspectImage,
   stripImageMetadata,
 } from '#services/documents/letterhead'
+import { firstDiagnostic } from '#services/documents/typst_compiler'
 import { jpegHeader, jpegSegment, pngImage, withPngChunks } from '#tests/documents'
 
 /**
@@ -324,5 +325,17 @@ test.group('Document templates | letterhead', () => {
       rules(Buffer.concat([soi, app0, frame, jpegSegment(0xe1, 'x').subarray(0, 4)])),
       ['image_unreadable']
     )
+  })
+})
+
+test.group('Document templates | Typst log', () => {
+  test('only the first diagnostic is logged, at most 300 characters', ({ assert }) => {
+    assert.equal(
+      firstDiagnostic('\n  main.typ:1:9: error: unclosed delimiter\nframe.typ:2:1: error: other\n'),
+      'main.typ:1:9: error: unclosed delimiter'
+    )
+    assert.lengthOf(firstDiagnostic(`main.typ:1:1: error: ${'x'.repeat(1000)}`)!, 300)
+    assert.isUndefined(firstDiagnostic(undefined))
+    assert.isUndefined(firstDiagnostic('\n \n'))
   })
 })
