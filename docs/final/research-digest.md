@@ -198,7 +198,7 @@ Checked 2026-11-07 (P4-04). Decisions D-210…D-221. Detail: [`administration-fe
 | Topic | Finding | Level |
 |---|---|---|
 | Buku induk siswa | No current national regulation; Dapodik is the legal data system | unverified |
-| Dapodik export | Students and current rombel come from Peserta Didik → Unduh → Daftar PD (Excel); KGB history is entered per PTK login; the 2026 column layout is not published; the official 2026 guide PDF was too large to read online | secondary ([`buku-induk-dapodik.md`](../drafts/buku-induk-dapodik.md), D-161) |
+| Dapodik export | Students and current rombel come from Peserta Didik → Unduh → Daftar PD (Excel); KGB history is entered per PTK login; the 2026 column layout is not published; the official 2026 guide PDF was too large to read online | secondary ([`buku-induk-dapodik.md`](../drafts/buku-induk-dapodik.md), D-654) |
 | Guru BK in SD | No rule requires one; in practice the guru kelas does it | secondary |
 | UKS | No 2025–2026 replacement of the 2014 SKB 4 Menteri found | unverified |
 | BOSP and MBG | A ban on using BOSP for MBG food was reported but is not in the text; a ban on ASN teachers as bendahara is unverified | unverified **(session)** |
