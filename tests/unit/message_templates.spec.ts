@@ -3,6 +3,7 @@ import { whatsAppUrl } from '#accounts/phone'
 import {
   bodyHash,
   bodyProblems,
+  hasAddress,
   parseBody,
   previewOf,
   renderEmail,
@@ -26,6 +27,7 @@ import i18nManager from '@adonisjs/i18n/services/main'
  */
 
 const RESET = 'email.password_reset'
+const HELP = 'email.help_reply'
 
 function mail(overrides: Partial<EmailBody> = {}): EmailBody {
   return {
@@ -61,6 +63,28 @@ test.group('Message templates | registry and defaults', () => {
     }
   })
 
+  test('only the templates sent on behalf of one school take a Wilayah version', ({ assert }) => {
+    assert.deepEqual(
+      templateRegistry
+        .all()
+        .filter((definition) => definition.regional)
+        .map((definition) => definition.key),
+      ['email.school_invitation', HELP]
+    )
+  })
+
+  test('no code default holds a line break in a one-line text or an address in fixed text', ({
+    assert,
+  }) => {
+    for (const definition of templateRegistry.all()) {
+      const rules = bodyProblems(fileDefaultOf(definition.key), definition).map(
+        (problem) => problem.rule
+      )
+      assert.notInclude(rules, 'line_break', definition.key)
+      assert.notInclude(rules, 'address_in_text', definition.key)
+    }
+  })
+
   test('the hash reads the body, not its key order or line endings', ({ assert }) => {
     const body = mail()
     const shuffled = {
@@ -86,16 +110,30 @@ test.group('Message templates | registry and defaults', () => {
       'level_not_allowed'
     )
     assert.equal(
-      templateStructuralRefusal({ key: RESET, target: { level: 'regency' }, clear: true })?.reason,
+      templateStructuralRefusal({ key: HELP, target: { level: 'regency' }, clear: true })?.reason,
       'invalid_value'
     )
     assert.isNull(
       templateStructuralRefusal({
-        key: RESET,
+        key: HELP,
         target: { level: 'regency', regionId: 3 },
         clear: true,
       })
     )
+    // A template sent to a person takes Nasional only, a save or a reset alike (D-585).
+    for (const level of ['province', 'regency', 'district']) {
+      for (const clear of [true, false]) {
+        assert.equal(
+          templateStructuralRefusal({
+            key: RESET,
+            target: { level, regionId: 3 },
+            body: mail(),
+            clear,
+          })?.reason,
+          'level_not_allowed'
+        )
+      }
+    }
     const shape = templateStructuralRefusal({ key: RESET, target: global, body: { text: 'Halo' } })
     assert.equal(shape?.reason, 'copy_check')
     assert.deepEqual(
@@ -153,6 +191,79 @@ test.group('Message templates | body rules', () => {
     assert.deepEqual(rulesOf({ ...declined, actionLabel: 'Buka' }, 'email.early_access_declined'), [
       ['body', 'action_unexpected'],
     ])
+  })
+
+  test('the subject, heading and button label are one line each', ({ assert }) => {
+    assert.deepEqual(rulesOf(mail({ subject: 'Buat kata sandi\nbaru' })), [
+      ['subject', 'line_break'],
+    ])
+    // A lone carriage return is also a hidden character to the copy rules.
+    assert.deepInclude(rulesOf(mail({ heading: 'Halo,\r{nama}' })), ['heading', 'line_break'])
+    assert.deepEqual(rulesOf(mail({ actionLabel: 'Buat\nkata sandi' })), [
+      ['actionLabel', 'line_break'],
+    ])
+    // Paragraphs, closing notes and the WhatsApp text may run over lines.
+    assert.deepEqual(rulesOf(mail({ paragraphs: ['Tekan tombol.\nLalu buat kata sandi.'] })), [])
+    assert.deepEqual(
+      bodyProblems(
+        { text: 'Halo, {nama}.\nSalam.' },
+        templateRegistry.get('whatsapp.contact_reply')
+      ),
+      []
+    )
+    // The parsed body keeps the break, so the rule sees it after normalising.
+    const parsed = parseBody('email', mail({ heading: 'Halo,\r\n{nama}' })) as EmailBody
+    assert.deepEqual(rulesOf(parsed), [['heading', 'line_break']])
+    const [problem] = bodyProblems(mail({ subject: 'a\nb' }), templateRegistry.get(RESET))
+    assert.equal(problem.messageKey, 'configuration.templates.problems.line_break')
+  })
+
+  test('fixed text holds no web or email address; fields may carry them', ({ assert }) => {
+    for (const text of [
+      'Buka https://contoh.test/masuk sekarang.',
+      'Buka HTTP://contoh.test.',
+      'Kunjungi www.contoh.test ya.',
+      'Kunjungi WWW.Contoh.Test ya.',
+      'Kunjungi sigrak.com untuk masuk.',
+      'Kunjungi SIGRAK.com untuk masuk.',
+      'Lihat sekolah.sch.id/berita.',
+      'Chat ke wa.me/6281234567890.',
+      'Buka bit.ly/abc.',
+      'Tulis ke tim@contoh.test bila ragu.',
+      'Tulis ke tim(at)contoh.id bila ragu.',
+      'Buka ｓｉｇｒａｋ．ｃｏｍ sekarang.',
+      'Laman {nama}.sch.id.',
+    ]) {
+      assert.isTrue(hasAddress(text), text)
+      assert.deepEqual(rulesOf(mail({ paragraphs: [text] })), [['paragraphs.0', 'address_in_text']])
+    }
+    for (const text of [
+      'Terima kasih. Kami akan membalas segera.',
+      'Berlaku sampai pukul 08.00 WIB, kelas 1 s.d. 6, biaya Rp1.000.000.',
+      'Bawa buku, pena, dll. ke sekolah; a.n. Kepala Sekolah.',
+      'Halo, {nama}. Buka SIGRAK dari tombol di bawah.',
+      'Sekolah {nama_sekolah}: undangan dari {pengundang}.',
+      'Nilai 8,5 dan 9.5 sudah masuk.',
+      'Hubungi kami lewat WhatsApp atau email.',
+      'Tanya jawab: apa itu SIGRAK? Silakan baca.',
+    ]) {
+      assert.isFalse(hasAddress(text), text)
+    }
+    const [problem] = bodyProblems(
+      mail({ footnotes: ['Berlaku sampai {batas_waktu}. Info: sigrak.com'] }),
+      templateRegistry.get(RESET)
+    )
+    assert.deepEqual(
+      [problem.path, problem.rule, problem.messageKey],
+      ['footnotes.0', 'address_in_text', 'configuration.templates.problems.address_in_text']
+    )
+    assert.deepEqual(
+      bodyProblems(
+        { text: 'Halo, {nama}. Buka sigrak.com.' },
+        templateRegistry.get('whatsapp.contact_reply')
+      ).map((entry) => [entry.path, entry.rule]),
+      [['text', 'address_in_text']]
+    )
   })
 
   test('the copy rules of D-563 run on each text', ({ assert }) => {

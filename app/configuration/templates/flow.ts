@@ -68,7 +68,8 @@ export type TemplateRefusal =
 
 /**
  * What the key, target and body allow, apart from rights: a key of the
- * registry, Nasional or a Wilayah level with a region id, and (unless
+ * registry, Nasional or (for a template sent on behalf of a school) a
+ * Wilayah level with a region id, and (unless
  * the item clears) a body of the channel's shape that passes every
  * template rule. `problems` says which rules a body fails.
  */
@@ -84,6 +85,10 @@ export function templateStructuralRefusal(input: {
     !target ||
     (target.level !== 'global' && !(REGION_LEVELS as readonly unknown[]).includes(target.level))
   ) {
+    return { reason: 'level_not_allowed' }
+  }
+  // Only a template sent on behalf of one school takes a Wilayah version (D-585).
+  if (target.level !== 'global' && !templateRegistry.get(input.key).regional) {
     return { reason: 'level_not_allowed' }
   }
   if (

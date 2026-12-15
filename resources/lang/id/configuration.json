@@ -484,7 +484,9 @@
       "no_paragraph": "Email perlu paling sedikit satu paragraf.",
       "action_missing": "Email ini punya tombol, jadi label tombolnya perlu diisi.",
       "action_unexpected": "Email ini tidak punya tombol, jadi tidak perlu label tombol.",
-      "invalid_body": "Isi templat tidak bisa dibaca. Muat ulang halaman, lalu coba lagi."
+      "invalid_body": "Isi templat tidak bisa dibaca. Muat ulang halaman, lalu coba lagi.",
+      "line_break": "Tulis teks ini dalam satu baris, tanpa baris baru.",
+      "address_in_text": "Hapus alamat web atau email dari teks ini. Tautan hanya boleh datang dari isian."
     },
     "whatsapp": {
       "contact_reply": "Halo, {name}. Terima kasih sudah menghubungi SIGRAK. Kami membalas pesan Anda lewat WhatsApp ini.",

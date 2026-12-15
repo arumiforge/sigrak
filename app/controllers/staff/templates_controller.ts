@@ -49,7 +49,8 @@ import { staffTransaction } from '#tenancy/tenant_transaction'
 
 /**
  * Konsol › Templat (RS-76 part a, D-585, admin-panel.md §14): the
- * message templates (email and WhatsApp) for Nasional or one Wilayah.
+ * message templates (email and WhatsApp) for Nasional or, for one sent
+ * on behalf of a school (`regional`), one Wilayah.
  * Reading needs `settings.view` or `message_templates.manage`; checking,
  * previewing and proposing need `message_templates.manage` (Pemilik
  * always), and a proposal reaches Nasional only over every school, a
@@ -300,7 +301,9 @@ export default class TemplatesController {
           nameKey: templateNameKey(definition.key),
           descriptionKey: templateDescriptionKey(definition.key),
           source: (national ? 'national' : 'default') as 'national' | 'default',
+          regional: definition.regional,
           regionOverrides: entry?.regions ?? 0,
+          regionFlagged: entry?.regionFlagged ?? 0,
           status: national?.status ?? null,
           updatedAt: national ? isoOf(national.createdAt) : null,
         }
@@ -332,6 +335,13 @@ export default class TemplatesController {
     const definition = templateRegistry.get(key)
     const { konteks } = await ctx.request.validateUsing(showValidator, { data: ctx.request.qs() })
     const regionId = konteks ? Number(konteks.slice('wilayah-'.length)) : null
+    // A template sent to a person takes Nasional only: no Wilayah editor (D-585).
+    if (regionId !== null && !definition.regional) {
+      return ctx.response
+        .redirect()
+        .withQs(false)
+        .toPath(editorUrl(key, { level: 'global' }))
+    }
     const codeDefault = definition.defaultBody(await texts.translatorFor(null))
     const loaded = await staffTransaction(async (trx) => {
       let target: TemplateTarget = { level: 'global' }
@@ -366,6 +376,7 @@ export default class TemplatesController {
         channel: definition.channel,
         nameKey: templateNameKey(key),
         descriptionKey: templateDescriptionKey(key),
+        regional: definition.regional,
         fields: fieldsWithLabels(definition, t),
         defaultBody: codeDefault,
         currentBody: now.body,
@@ -438,7 +449,12 @@ export default class TemplatesController {
         : given.region_id
           ? { level, regionId: given.region_id }
           : null
-    const back = target ? editorUrl(key, target) : LIST_PATH
+    // A Wilayah editor exists only for a template that takes one (`show`).
+    const back = !target
+      ? LIST_PATH
+      : templateRegistry.has(key) && !templateRegistry.get(key).regional
+        ? editorUrl(key, { level: 'global' })
+        : editorUrl(key, target)
     const fieldErrors = (errors: Record<string, string[]>) => {
       const bag: Record<string, string[]> = {}
       for (const [field, messages] of Object.entries(errors)) bag[field] = [messages.join(' ')]

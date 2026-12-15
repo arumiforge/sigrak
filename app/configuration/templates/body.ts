@@ -48,6 +48,30 @@ export const MAX_FOOTNOTES = 6
 const FIELD = /\{([a-z][a-z0-9_]*)\}/g
 const PROBLEM_PREFIX = 'configuration.templates.problems'
 
+/** The texts of a mail that are one line each (D-585). */
+const ONE_LINE: ReadonlySet<string> = new Set(['subject', 'heading', 'actionLabel'])
+
+/**
+ * A web or email address in fixed text (D-585): links come only from
+ * fields. A scheme (`https://`), `www.`, an email address, or a
+ * domain-like word: labels joined by dots ending in a lowercase top-level
+ * part of two letters or more (`sigrak.com`, `sekolah.sch.id`, `wa.me`).
+ * Normal sentences put a space after a full stop, and abbreviations
+ * (`dll.`, `s.d.`) and numbers (`1.000`, `08.00`) do not end that way.
+ */
+const ADDRESS = [
+  /\b[a-z][a-z0-9+.-]*:\/\//i,
+  /\bwww\./i,
+  /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/i,
+  /(?<![\p{L}\p{N}])[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?(?:\.[\p{L}\p{N}-]+)*\.[a-z]{2,24}(?![\p{L}\p{N}])/u,
+]
+
+/** Fixed text that names a web or email address (fullwidth look-alikes folded first). */
+export function hasAddress(text: string) {
+  const folded = text.normalize('NFKC')
+  return ADDRESS.some((pattern) => pattern.test(folded))
+}
+
 export function isEmailBody(body: TemplateBody): body is EmailBody {
   return 'subject' in body
 }
@@ -160,7 +184,9 @@ const names = (list: string[]) => list.map((name) => `{${name}}`).join(', ')
 
 /**
  * Every problem of a body against its template (D-585): no empty text,
- * at most 2,000 characters per text, only whitelisted and well-formed
+ * at most 2,000 characters per text, the subject, heading and button
+ * label on one line, no web or email address in fixed text (links come
+ * only from fields), only whitelisted and well-formed
  * fields, the required fields kept, a mail with at least one paragraph,
  * a button label exactly when the mail has a button, and the copy rules
  * (D-563) on each text. The body is the parsed one (`parseBody`).
@@ -191,6 +217,8 @@ export function bodyProblems(
       })
       continue
     }
+    if (ONE_LINE.has(path) && /[\r\n]/.test(value)) add(path, 'line_break')
+    if (hasAddress(value)) add(path, 'address_in_text')
     if (hasMalformedField(value)) add(path, 'malformed_field', { example: '{nama_field}' })
     const found = fieldsOf(value)
     for (const name of found) used.add(name)

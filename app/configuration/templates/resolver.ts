@@ -13,7 +13,7 @@ import {
   type TemplateBody,
 } from './body.js'
 import { templateRegistry } from './registry.js'
-import { MESSAGE_KIND, ROW_COLUMNS, storedOf } from './store.js'
+import { DELIVERY_COLUMNS, MESSAGE_KIND, storedOf } from './store.js'
 
 /**
  * The message template in force (RS-76 part a, D-585): a school's mail
@@ -73,7 +73,7 @@ async function loadVersions(client: QueryClientContract): Promise<Versions> {
     .where({ template_kind: MESSAGE_KIND, status: 'active' })
     .whereNull('part')
     .whereNull('school_id')
-    .select(ROW_COLUMNS)
+    .select(DELIVERY_COLUMNS)
   const out = new Map<
     string,
     { national: TemplateBody | null; regions: Map<number, TemplateBody> }
@@ -81,6 +81,8 @@ async function loadVersions(client: QueryClientContract): Promise<Versions> {
   for (const row of rows) {
     const stored = storedOf(row)
     if (!stored || stored.status !== 'active') continue
+    // A Wilayah version of a template sent to a person is never used (D-585).
+    if (stored.regionId !== null && !templateRegistry.get(stored.key).regional) continue
     const slot = out.get(stored.key) ?? { national: null, regions: new Map() }
     if (stored.regionId === null) slot.national = stored.body
     else slot.regions.set(stored.regionId, stored.body)

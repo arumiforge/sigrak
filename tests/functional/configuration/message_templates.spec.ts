@@ -29,6 +29,7 @@ import { defaultHashOf, fileDefaultOf, templateNameKey } from '#configuration/te
 import { messageTemplates } from '#configuration/templates/resolver'
 import type { TemplateTarget } from '#configuration/templates/store'
 import { texts } from '#configuration/texts'
+import StaffRoleAssignment from '#models/staff_role_assignment'
 import type StaffUser from '#models/staff_user'
 import env from '#start/env'
 import { powerMatrix } from '#staff/power_matrix'
@@ -46,6 +47,8 @@ import { pendingApplication } from '../early_access/fixtures.js'
  */
 
 const RESET = 'email.password_reset'
+/** Sent on behalf of one school, so it takes a Wilayah version (D-585). */
+const HELP = 'email.help_reply'
 const WA = 'whatsapp.early_access_reply'
 const LIST = '/templat'
 const SUMMARY = '/pengaturan/ringkasan'
@@ -60,6 +63,10 @@ function staffOf(staff: StaffUser): Proposer {
 
 function resetMail(heading: string): EmailBody {
   return { ...(fileDefaultOf(RESET) as EmailBody), heading }
+}
+
+function helpMail(heading: string): EmailBody {
+  return { ...(fileDefaultOf(HELP) as EmailBody), heading }
 }
 
 function save(key: string, target: TemplateTarget, body: TemplateBody): TemplateChangeInput {
@@ -133,6 +140,11 @@ async function packageRefusal(work: () => Promise<unknown>) {
 async function resetHeading(schoolId: number | null) {
   const writer = await messageTemplates.writerFor(schoolId)
   return writer.content(RESET, { nama: 'Bu Rina', batas_waktu: '5/12' }, 'https://x.test').heading
+}
+
+async function helpHeading(schoolId: number | null) {
+  const writer = await messageTemplates.writerFor(schoolId)
+  return writer.content(HELP, { nama: 'Bu Rina' }, 'https://x.test').heading
 }
 
 /** A JSON POST as the page sends it, with the CSRF token of a console GET in the same session. */
@@ -282,7 +294,13 @@ test.group('Message templates | change flow', (group) => {
         save(RESET, { level: 'school', schoolId: 1 } as never, resetMail('Halo')),
         'level_not_allowed',
       ],
-      [save(RESET, { level: 'regency', regionId: 999_999 }, resetMail('Halo')), 'invalid_value'],
+      [save(HELP, { level: 'regency', regionId: 999_999 }, helpMail('Halo')), 'invalid_value'],
+      // A template sent to a person takes Nasional only (D-585).
+      [
+        save(RESET, { level: 'regency', regionId: 999_999 }, resetMail('Halo')),
+        'level_not_allowed',
+      ],
+      [retire(RESET, { level: 'province', regionId: 1 }), 'level_not_allowed'],
     ]
     for (const [input, reason] of cases) {
       assert.equal(await refusal(() => summarize(staffOf(owner), [input])), reason)
@@ -300,23 +318,32 @@ test.group('Message templates | change flow', (group) => {
     const support = await createStaff(['support'])
     const here: TemplateTarget = { level: 'regency', regionId: regency.id }
     const above: TemplateTarget = { level: 'province', regionId: province.id }
-    const body = resetMail('Salam dari Wilayah, {nama}')
+    const body = helpMail('Salam dari Wilayah, {nama}')
 
     assert.equal(
-      await refusal(() => summarize(staffOf(support), [save(RESET, GLOBAL, body)])),
+      await refusal(() => summarize(staffOf(support), [save(HELP, GLOBAL, body)])),
       'no_power'
     )
     assert.equal(
-      await refusal(() => summarize(staffOf(regional), [save(RESET, GLOBAL, body)])),
+      await refusal(() => summarize(staffOf(regional), [save(HELP, GLOBAL, body)])),
       'out_of_scope'
     )
     assert.equal(
-      await refusal(() => summarize(staffOf(regional), [save(RESET, above, body)])),
+      await refusal(() => summarize(staffOf(regional), [save(HELP, above, body)])),
       'out_of_scope'
     )
-    const sent = await propose(staffOf(regional), [save(RESET, here, body)], { reason: 'Uji' })
+    // The password reset goes to a person: no Wilayah version, even within the power's area.
+    assert.equal(
+      await refusal(() =>
+        propose(staffOf(regional), [save(RESET, here, resetMail('Salam, {nama}'))], {
+          reason: 'Uji',
+        })
+      ),
+      'level_not_allowed'
+    )
+    const sent = await propose(staffOf(regional), [save(HELP, here, body)], { reason: 'Uji' })
     assert.equal(sent.status, 'pending_owner')
-    assert.lengthOf(await rows(RESET), 0)
+    assert.lengthOf(await rows(HELP), 0)
     const adminSent = await propose(staffOf(admin), [save(WA, GLOBAL, { text: 'Halo, {nama}.' })])
     assert.equal(adminSent.status, 'pending_owner')
 
@@ -328,13 +355,13 @@ test.group('Message templates | change flow', (group) => {
       decided.map((entry) => entry.status),
       ['applied', 'applied']
     )
-    const [regionRow] = await rows(RESET)
+    const [regionRow] = await rows(HELP)
     assert.equal(Number(regionRow.region_id), regency.id)
 
     // A school in the regency gets the Wilayah's mail; one without a region row Nasional's.
     const school = await createSchool('SD Templat')
-    assert.equal(await resetHeading(school.id), 'Salam dari Wilayah, Bu Rina')
-    assert.equal(await resetHeading(null), 'Halo, Bu Rina')
+    assert.equal(await helpHeading(school.id), 'Salam dari Wilayah, Bu Rina')
+    assert.equal(await helpHeading(null), 'Halo, Bu Rina')
     assert.equal(await messageTemplates.whatsAppText(WA, { nama: 'Pak Guru' }), 'Halo, Pak Guru.')
   })
 
@@ -390,6 +417,57 @@ test.group('Message templates | change flow', (group) => {
     })
     assert.equal(await resetHeading(null), 'Lama, Bu Rina')
   })
+
+  test('a Wilayah item of a template sent to a person fails at apply and is not restorable', async ({
+    assert,
+  }) => {
+    const owner = await createStaff(['owner'])
+    const { regency } = await testRegions()
+    const regional = await createStaff(['admin'], { regionIds: [regency.id] })
+    const here: TemplateTarget = { level: 'regency', regionId: regency.id }
+
+    // A request that waited from before D-585: its item names the password reset at a Wilayah.
+    const waiting = await propose(
+      staffOf(regional),
+      [save(HELP, here, helpMail('Salam, {nama}'))],
+      {
+        reason: 'Uji',
+      }
+    )
+    await db
+      .connection('owner')
+      .from('setting_change_items')
+      .where('change_request_id', waiting.requestId!)
+      .update({
+        subject_key: RESET,
+        new_value: JSON.stringify(resetMail('Salam, {nama}')),
+        default_hash: defaultHashOf(RESET),
+      })
+    const [failed] = await decideAsOwner(owner, [waiting.requestId!], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(failed.status, 'failed')
+    assert.lengthOf(await rows(RESET), 0)
+
+    // A stored Wilayah version of it in the history is shown, but never restored.
+    const applied = await propose(staffOf(owner), [save(HELP, here, helpMail('Salam, {nama}'))], {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(applied.status, 'applied')
+    await db
+      .connection('owner')
+      .from('config_versions')
+      .where({ change_request_id: applied.requestId!, subject_kind: 'template' })
+      .update({ subject_key: RESET, value: JSON.stringify(resetMail('Salam, {nama}')) })
+    const history = await consoleHistory(owner, { subject: 'template', key: RESET })
+    assert.lengthOf(history.versions, 1)
+    assert.isFalse(history.versions[0].restorable)
+    assert.equal(
+      await refusal(() => restoreInputs(staffOf(owner), { versionId: history.versions[0].id })),
+      'restore_unavailable'
+    )
+  })
 })
 
 test.group('Message templates | Templat console', (group) => {
@@ -415,24 +493,40 @@ test.group('Message templates | Templat console', (group) => {
     assert.deepEqual((list.inertiaProps as any).can, { manage: true })
     const national = await inertiaPage(client, session, `${LIST}/${RESET}`)
     assert.deepEqual((national.inertiaProps as any).can, { manage: false })
-    const own = await inertiaPage(client, session, `${LIST}/${RESET}?konteks=wilayah-${regency.id}`)
+    const own = await inertiaPage(client, session, `${LIST}/${HELP}?konteks=wilayah-${regency.id}`)
     assert.deepEqual((own.inertiaProps as any).can, { manage: true })
+    // A template sent to a person has no Wilayah editor: back to Nasional (D-585).
+    const personal = await visit(
+      client,
+      'admin',
+      `${LIST}/${RESET}?konteks=wilayah-${regency.id}`,
+      cookieOf(session)
+    )
+    assert.equal(personal.status(), 302)
+    assert.equal(personal.header('location'), `${LIST}/${RESET}`)
 
     const unknown = await visit(client, 'admin', `${LIST}/email.nothing`, cookieOf(session))
     assert.equal(unknown.status(), 404)
     const nowhere = await visit(
       client,
       'admin',
-      `${LIST}/${RESET}?konteks=wilayah-999999`,
+      `${LIST}/${HELP}?konteks=wilayah-999999`,
       cookieOf(session)
     )
     assert.equal(nowhere.status(), 404)
   })
 
   test('the list and the editor show the source, status and fields', async ({ client, assert }) => {
-    const { regency } = await testRegions()
+    const { province, regency } = await testRegions()
     await writeRaw(RESET, resetMail('Salam, {nama}'))
+    // Not delivered: a Wilayah version of a template sent to a person (from before D-585).
     await writeRaw(RESET, resetMail('Salam Wilayah, {nama}'), { regionId: regency.id })
+    await writeRaw(HELP, helpMail('Salam Wilayah, {nama}'), { regionId: regency.id })
+    // Not delivered: written for an older default ("Bawaan berubah").
+    await writeRaw(HELP, helpMail('Salam lama, {nama}'), {
+      regionId: province.id,
+      hash: 'c'.repeat(64),
+    })
     await writeRaw(WA, { text: 'Halo lama, {nama}.' }, { hash: 'b'.repeat(64) })
     const owner = await createStaff(['owner'])
     const session = await signIn(client, 'admin', owner.email)
@@ -448,8 +542,25 @@ test.group('Message templates | Templat console', (group) => {
     const byKey = new Map(props.rows.map((row: any) => [row.key, row]))
     const reset = byKey.get(RESET) as any
     assert.deepEqual(
-      [reset.channel, reset.nameKey, reset.source, reset.status, reset.regionOverrides],
-      ['email', templateNameKey(RESET), 'national', 'active', 1]
+      [
+        reset.channel,
+        reset.nameKey,
+        reset.source,
+        reset.status,
+        reset.regional,
+        reset.regionOverrides,
+        reset.regionFlagged,
+      ],
+      ['email', templateNameKey(RESET), 'national', 'active', false, 0, 1]
+    )
+    const help = byKey.get(HELP) as any
+    assert.deepEqual(
+      [help.source, help.status, help.regional, help.regionOverrides, help.regionFlagged],
+      ['default', null, true, 1, 1]
+    )
+    assert.deepEqual(
+      props.rows.filter((row: any) => row.regional).map((row: any) => row.key),
+      ['email.school_invitation', HELP]
     )
     assert.isString(reset.updatedAt)
     assert.deepEqual(
@@ -475,6 +586,7 @@ test.group('Message templates | Templat console', (group) => {
     const editor = await inertiaPage(client, session, `${LIST}/${RESET}`)
     const detail = editor.inertiaProps as any
     assert.deepEqual(detail.target, { level: 'global', regionId: null, regionName: null })
+    assert.isFalse(detail.template.regional)
     assert.deepEqual(
       [detail.template.source, detail.template.status, detail.template.version],
       ['national', 'active', 1]
@@ -495,7 +607,7 @@ test.group('Message templates | Templat console', (group) => {
     const regional = await inertiaPage(
       client,
       session,
-      `${LIST}/${RESET}?konteks=wilayah-${regency.id}`
+      `${LIST}/${HELP}?konteks=wilayah-${regency.id}`
     )
     const regionProps = regional.inertiaProps as any
     assert.deepEqual(regionProps.target, {
@@ -503,6 +615,7 @@ test.group('Message templates | Templat console', (group) => {
       regionId: regency.id,
       regionName: regency.name,
     })
+    assert.isTrue(regionProps.template.regional)
     assert.equal(regionProps.template.source, 'region')
     assert.equal(regionProps.template.currentBody.heading, 'Salam Wilayah, {nama}')
 
@@ -633,6 +746,125 @@ test.group('Message templates | Templat console', (group) => {
     assert.equal(confirmed.response.status(), 302)
     assert.equal(await resetHeading(null), 'Salam, Bu Rina')
   })
+
+  test('a Wilayah proposal of a template sent to a person is refused on the Nasional editor', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const sent = await postJson(client, session, LIST, {
+      key: RESET,
+      level: 'regency',
+      region_id: regency.id,
+      body: JSON.stringify(resetMail('Salam, {nama}')),
+    })
+    assert.equal(sent.response.status(), 302)
+    assert.equal(sent.response.header('location'), `${LIST}/${RESET}`)
+    const shown = await inertiaPage(client, sent.session, `${LIST}/${RESET}`)
+    assert.equal(
+      (shown.inertiaProps as any).errors.level,
+      t('configuration.refused.level_not_allowed')
+    )
+    const reset = await postJson(client, session, LIST, {
+      key: RESET,
+      level: 'regency',
+      region_id: regency.id,
+      reset: 1,
+    })
+    assert.equal(reset.response.header('location'), `${LIST}/${RESET}`)
+    assert.lengthOf(await rows(RESET), 0)
+  })
+
+  test('"Pratinjau untuk" offers only records the staff member may view', async ({
+    client,
+    assert,
+  }) => {
+    const { district } = await testRegions()
+    // Templat for every school (Keuangan given the power), early access only in the
+    // kecamatan (Penjualan scoped there), and no help_requests.manage.
+    await db.connection('owner').table('role_powers').insert({
+      role: 'finance',
+      ability: 'message_templates.manage',
+      granted: true,
+      version: 1,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    await powerMatrix.check()
+    const staff = await createStaff(['finance'])
+    await StaffRoleAssignment.create({
+      staffUserId: staff.id,
+      role: 'sales',
+      regionIds: [district.id],
+      schoolIds: [],
+      levels: [],
+      fields: [],
+    })
+    await staff.load('roleAssignments')
+    const outside = await pendingApplication('teacher', {
+      applicantName: 'Bu Luar',
+      districtId: null,
+    })
+    const [messageId] = (await db
+      .connection('owner')
+      .table('contact_messages')
+      .insert({
+        name: 'Pengirim Uji',
+        role: 'teacher',
+        school: null,
+        email: null,
+        whatsapp: '+6281234567890',
+        topic: 'help',
+        message: 'Pertanyaan tentang SIGRAK.',
+        status: 'new',
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      .returning('id')) as { id: number | string }[]
+
+    const session = await signIn(client, 'admin', staff.email)
+    const editorOf = async (key: string) => {
+      const page = await inertiaPage(client, session, `${LIST}/${key}`)
+      return page.inertiaProps as any
+    }
+    const preview = async (key: string, recordId: string | number) => {
+      const { response } = await postJson(client, session, `${LIST}/pratinjau`, {
+        key,
+        body: { text: 'Halo, {nama}.' },
+        recordId,
+      })
+      assert.equal(response.status(), 200)
+      return response.body()
+    }
+
+    // An application outside the kecamatan is neither offered nor filled in.
+    const early = await editorOf(WA)
+    assert.deepEqual(early.can, { manage: true })
+    assert.deepEqual(early.previewRecords, [])
+    const outsidePreview = await preview(WA, outside.publicId)
+    assert.isFalse(outsidePreview.withRecord)
+    assert.notProperty(outsidePreview.preview.text[1], 'filled')
+
+    // One inside is offered and fills the fields.
+    const inside = await pendingApplication('school', { applicantName: 'Bu Dalam' })
+    const offered = await editorOf(WA)
+    assert.deepEqual(
+      offered.previewRecords.map((record: any) => record.id),
+      [inside.publicId]
+    )
+    const insidePreview = await preview(WA, inside.publicId)
+    assert.isTrue(insidePreview.withRecord)
+
+    // Contact messages need help_requests.manage.
+    const contact = await editorOf('whatsapp.contact_reply')
+    assert.deepEqual(contact.can, { manage: true })
+    assert.deepEqual(contact.previewRecords, [])
+    const contactPreview = await preview('whatsapp.contact_reply', Number(messageId?.id))
+    assert.isFalse(contactPreview.withRecord)
+    assert.notProperty(contactPreview.preview.text[1], 'filled')
+  })
 })
 
 test.group('Message templates | Wilayah editor and packages', (group) => {
@@ -656,11 +888,7 @@ test.group('Message templates | Wilayah editor and packages', (group) => {
     const owner = await createStaff(['owner'])
     const session = await signIn(client, 'admin', owner.email)
     const editorOf = async (regionId: number) => {
-      const page = await inertiaPage(
-        client,
-        session,
-        `${LIST}/${RESET}?konteks=wilayah-${regionId}`
-      )
+      const page = await inertiaPage(client, session, `${LIST}/${HELP}?konteks=wilayah-${regionId}`)
       return page.inertiaProps as any
     }
     const shown = (props: any) => [
@@ -674,11 +902,11 @@ test.group('Message templates | Wilayah editor and packages', (group) => {
     assert.deepEqual(shown(await editorOf(district.id)), [
       'default',
       null,
-      (fileDefaultOf(RESET) as EmailBody).heading,
+      (fileDefaultOf(HELP) as EmailBody).heading,
       null,
     ])
 
-    await writeRaw(RESET, resetMail('Nasional, {nama}'))
+    await writeRaw(HELP, helpMail('Nasional, {nama}'))
     assert.deepEqual(shown(await editorOf(district.id)), [
       'national',
       null,
@@ -686,17 +914,17 @@ test.group('Message templates | Wilayah editor and packages', (group) => {
       null,
     ])
 
-    await writeRaw(RESET, resetMail('Provinsi, {nama}'), { regionId: province.id })
+    await writeRaw(HELP, helpMail('Provinsi, {nama}'), { regionId: province.id })
     assert.deepEqual(shown(await editorOf(district.id)), [
       'region',
       province.name,
       'Provinsi, {nama}',
       null,
     ])
-    assert.equal(await resetHeading(school.id), 'Provinsi, Bu Rina')
+    assert.equal(await helpHeading(school.id), 'Provinsi, Bu Rina')
 
     // A version waiting for a look above is passed over, as delivery does.
-    await writeRaw(RESET, resetMail('Kabupaten lama, {nama}'), {
+    await writeRaw(HELP, helpMail('Kabupaten lama, {nama}'), {
       regionId: regency.id,
       hash: 'c'.repeat(64),
     })
@@ -705,7 +933,7 @@ test.group('Message templates | Wilayah editor and packages', (group) => {
       province.name,
       'Provinsi, {nama}',
     ])
-    assert.equal(await resetHeading(school.id), 'Provinsi, Bu Rina')
+    assert.equal(await helpHeading(school.id), 'Provinsi, Bu Rina')
     // The Wilayah's own version shows whatever its status, without an inherited name.
     assert.deepEqual(shown(await editorOf(regency.id)), [
       'region',
@@ -716,7 +944,7 @@ test.group('Message templates | Wilayah editor and packages', (group) => {
 
     // The summary names the inherited Wilayah as the source in force.
     const inherited = await summarize(staffOf(owner), [
-      save(RESET, { level: 'district', regionId: district.id }, resetMail('Kecamatan, {nama}')),
+      save(HELP, { level: 'district', regionId: district.id }, helpMail('Kecamatan, {nama}')),
     ])
     assert.deepEqual(inherited.items[0].source, {
       kind: 'value',
@@ -724,13 +952,13 @@ test.group('Message templates | Wilayah editor and packages', (group) => {
       scopeId: province.id,
     })
 
-    await writeRaw(RESET, resetMail('Kecamatan, {nama}'), { regionId: district.id })
+    await writeRaw(HELP, helpMail('Kecamatan, {nama}'), { regionId: district.id })
     assert.deepEqual(shown(await editorOf(district.id)), ['region', null, 'Kecamatan, {nama}', 1])
-    assert.equal(await resetHeading(school.id), 'Kecamatan, Bu Rina')
+    assert.equal(await helpHeading(school.id), 'Kecamatan, Bu Rina')
 
     // A reset at the district brings back what is above it: the province here.
     const summary = await summarize(staffOf(owner), [
-      retire(RESET, { level: 'district', regionId: district.id }),
+      retire(HELP, { level: 'district', regionId: district.id }),
     ])
     assert.equal((summary.items[0].next as unknown as EmailBody).heading, 'Provinsi, {nama}')
   })
@@ -741,7 +969,7 @@ test.group('Message templates | Wilayah editor and packages', (group) => {
     const { regency } = await testRegions()
     const owner = await createStaff(['owner'])
     const nationalId = await writeRaw(RESET, resetMail('Salam, {nama}'), { version: 2 })
-    const regionalId = await writeRaw(RESET, resetMail('Salam Wilayah, {nama}'), {
+    const regionalId = await writeRaw(HELP, helpMail('Salam Wilayah, {nama}'), {
       regionId: regency.id,
     })
     const flaggedId = await writeRaw(WA, { text: 'Halo lama, {nama}.' }, { hash: 'b'.repeat(64) })

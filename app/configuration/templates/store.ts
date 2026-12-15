@@ -44,7 +44,8 @@ interface Row {
   version: number
   body: unknown
   default_hash: string
-  change_request_id: number | string | null
+  /** Absent when read under the app role, which may not see it. */
+  change_request_id?: number | string | null
   created_at: Date | string
 }
 
@@ -58,6 +59,13 @@ export const ROW_COLUMNS = [
   'change_request_id',
   'created_at',
 ]
+
+/**
+ * The columns the resolver reads: it may run under the app role (a
+ * school's mail), whose SELECT on `template_versions` leaves out
+ * `created_by_staff_id` and `change_request_id`, so the list is named.
+ */
+export const DELIVERY_COLUMNS = ROW_COLUMNS.filter((column) => column !== 'change_request_id')
 
 /** The status of a version against the code default now. */
 export function templateStatusOf(key: string, defaultHash: string): TemplateStatus {
@@ -78,7 +86,10 @@ export function storedOf(row: Row): StoredTemplate | null {
     version: Number(row.version),
     body,
     defaultHash: row.default_hash,
-    changeRequestId: row.change_request_id === null ? null : Number(row.change_request_id),
+    changeRequestId:
+      row.change_request_id === null || row.change_request_id === undefined
+        ? null
+        : Number(row.change_request_id),
     createdAt: new Date(row.created_at).toISOString(),
     status: templateStatusOf(row.template_key, row.default_hash),
   }
@@ -285,7 +296,19 @@ export async function writeTemplateVersion(
   })
 }
 
-/** Per template key: the Nasional version (any status) and how many Wilayah hold one. */
+export interface TemplateOverviewEntry {
+  /** The Nasional version, whatever its status. */
+  national: StoredTemplate | null
+  /** Wilayah versions in force: `active` and of a template that takes one. */
+  regions: number
+  /**
+   * Wilayah versions not delivered: flagged "Bawaan berubah", or held
+   * for a template sent to a person, which takes Nasional only (D-585).
+   */
+  regionFlagged: number
+}
+
+/** Per template key: the Nasional version and how many Wilayah versions are in force or not delivered. */
 export async function templateOverview(client: QueryClientContract) {
   const rows = (await client
     .from('template_versions')
@@ -293,13 +316,15 @@ export async function templateOverview(client: QueryClientContract) {
     .whereNull('part')
     .whereNull('school_id')
     .select(ROW_COLUMNS)) as Row[]
-  const out = new Map<string, { national: StoredTemplate | null; regions: number }>()
+  const out = new Map<string, TemplateOverviewEntry>()
   for (const row of rows) {
     const stored = storedOf(row)
     if (!stored) continue
-    const entry = out.get(stored.key) ?? { national: null, regions: 0 }
+    const entry = out.get(stored.key) ?? { national: null, regions: 0, regionFlagged: 0 }
     if (stored.regionId === null) entry.national = stored
-    else entry.regions += 1
+    else if (stored.status === 'active' && templateRegistry.get(stored.key).regional) {
+      entry.regions += 1
+    } else entry.regionFlagged += 1
     out.set(stored.key, entry)
   }
   return out

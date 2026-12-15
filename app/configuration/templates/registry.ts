@@ -6,7 +6,7 @@ import { bodyHash, type TemplateBody, type TemplateChannel } from './body.js'
  * The message templates the code knows (RS-76 part a, D-585): each
  * mail or WhatsApp text staff may rewrite, its channel, its fields (the
  * whitelist, with the ones a body must keep), whether the mail has a
- * button, and its code default.
+ * button, whether a Wilayah version reaches it, and its code default.
  *
  * The code default is built from the lang file through a translate
  * function, with each field written as `{nama_field}`: rendering passes
@@ -31,6 +31,12 @@ export interface MessageTemplateDef {
   fields: readonly TemplateFieldDef[]
   /** The mail has one button (its URL comes from the code). */
   hasAction: boolean
+  /**
+   * Sent on behalf of one school (`writerFor(schoolId)`), so a Wilayah
+   * version reaches it; the others go to a person and take Nasional only
+   * (D-585).
+   */
+  regional: boolean
   previewSource: PreviewSource
   defaultBody(t: MailTranslate): TemplateBody
 }
@@ -56,6 +62,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'email',
     fields: [field('nama'), field('batas_waktu', true)],
     hasAction: true,
+    regional: false,
     previewSource: null,
     defaultBody: linkMail('auth.mail.confirm'),
   },
@@ -64,6 +71,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'email',
     fields: [field('nama'), field('batas_waktu', true)],
     hasAction: true,
+    regional: false,
     previewSource: null,
     defaultBody: linkMail('auth.mail.reset'),
   },
@@ -77,6 +85,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
       field('batas_waktu', true),
     ],
     hasAction: true,
+    regional: true,
     previewSource: null,
     defaultBody: (t) => {
       const values = {
@@ -105,6 +114,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'email',
     fields: [field('nama'), field('batas_waktu', true)],
     hasAction: true,
+    regional: false,
     previewSource: 'staff_self',
     defaultBody: (t) => ({
       subject: t('staff.mail.subject'),
@@ -119,6 +129,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'email',
     fields: [field('nama'), field('untuk_siapa'), field('catatan_kuota')],
     hasAction: false,
+    regional: false,
     previewSource: 'early_access',
     defaultBody: (t) => {
       const values = { name: '{nama}', whose: '{untuk_siapa}' }
@@ -146,6 +157,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
       field('langkah_sekolah'),
     ],
     hasAction: true,
+    regional: false,
     previewSource: 'early_access',
     defaultBody: (t) => {
       const values = {
@@ -173,6 +185,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'email',
     fields: [field('nama'), field('untuk_siapa'), field('tanggal'), field('langkah_sekolah')],
     hasAction: true,
+    regional: false,
     previewSource: 'early_access',
     defaultBody: (t) => {
       const values = { name: '{nama}', whose: '{untuk_siapa}', date: '{tanggal}' }
@@ -195,6 +208,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'email',
     fields: [field('nama'), field('untuk_siapa'), field('alasan')],
     hasAction: false,
+    regional: false,
     previewSource: 'early_access',
     defaultBody: (t) => {
       const values = { name: '{nama}', whose: '{untuk_siapa}', reason: '{alasan}' }
@@ -216,6 +230,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'email',
     fields: [field('nama'), field('sumber')],
     hasAction: true,
+    regional: false,
     previewSource: 'staff_self',
     defaultBody: (t) => ({
       subject: t('integrations.mail.test_mail.subject'),
@@ -230,6 +245,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'email',
     fields: [field('nama')],
     hasAction: true,
+    regional: true,
     previewSource: null,
     defaultBody: (t) => ({
       subject: t('help.mail.subject', { name: '{nama}' }),
@@ -244,6 +260,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'whatsapp',
     fields: [field('nama')],
     hasAction: false,
+    regional: false,
     previewSource: 'contact_message',
     defaultBody: (t) => ({
       text: t('configuration.templates.whatsapp.contact_reply', { name: '{nama}' }),
@@ -254,6 +271,7 @@ const DEFINITIONS: MessageTemplateDef[] = [
     channel: 'whatsapp',
     fields: [field('nama')],
     hasAction: false,
+    regional: false,
     previewSource: 'early_access',
     defaultBody: (t) => ({
       text: t('configuration.templates.whatsapp.early_access_reply', { name: '{nama}' }),
