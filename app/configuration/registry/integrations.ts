@@ -13,8 +13,10 @@ import type { SettingEntry, SettingType, SettingValue } from '../types.js'
  * while STORAGE_PUBLIC_DRIVER is empty); only a single value that env
  * set on its own before names its `env` var (the Gemini base URL).
  * Changed with `integrations.manage`, the power the integration routes
- * check. Mail and the public bucket belong to the server
- * (`serverSpecific`): they never travel in a settings package (D-575).
+ * check. Mail, the public bucket and the Turnstile site key (bound to
+ * a domain) belong to the server (`serverSpecific`): they never travel
+ * in a settings package (D-575, D-668). The Turnstile switch and the
+ * chatbot's base URL and model travel; secrets never do.
  */
 
 const text: SettingType = { kind: 'text' }
@@ -85,7 +87,7 @@ export function isGeminiBaseUrl(value: SettingValue): boolean {
   return host === GEMINI_DOMAIN || host.endsWith(`.${GEMINI_DOMAIN}`)
 }
 
-/** Mail and the public bucket: kept on this server, never in a package (D-575). */
+/** Mail, the public bucket and the Turnstile site key: kept on this server, never in a package (D-575, D-668). */
 const serverOnly = { ownerOnly: false, serverSpecific: true } as const
 
 export const integrationEntries: SettingEntry[] = [
@@ -135,6 +137,6 @@ export const integrationEntries: SettingEntry[] = [
 
   // Cloudflare Turnstile on public forms and sign-in (D-502).
   integration('turnstile.enabled', { kind: 'boolean' }, false),
-  integration('turnstile.site_key', text, ''),
+  integration('turnstile.site_key', text, '', undefined, serverOnly),
   integration('turnstile.secret_key', secret, ''),
 ]

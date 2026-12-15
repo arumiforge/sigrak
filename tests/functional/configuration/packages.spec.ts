@@ -1119,16 +1119,23 @@ test.group('Configuration | setting packages', (group) => {
     ])
   })
 
-  test('mail and the public bucket never travel: not offered, not exported, skipped on import (D-575)', async ({
+  test('mail, the public bucket and the Turnstile site key never travel: not offered, not exported, skipped on import (D-575, D-668)', async ({
     client,
     assert,
   }) => {
-    // Every mail and public-bucket entry stays on its server.
+    // Every mail and public-bucket entry and the Turnstile site key stay on their server.
     const serverOnly = registry
       .all()
-      .filter((entry) => /^(mail\.|storage\.public\.s3\.)/.test(entry.key))
-    assert.isAbove(serverOnly.length, 10)
+      .filter((entry) => /^(mail\.|storage\.public\.s3\.|turnstile\.site_key$)/.test(entry.key))
+    assert.isAbove(serverOnly.length, 11)
+    assert.include(
+      serverOnly.map((entry) => entry.key),
+      'turnstile.site_key'
+    )
     for (const entry of serverOnly) assert.isFalse(travels(entry, 'global'), entry.key)
+    // The Turnstile switch and the chatbot's provider and model do travel (D-668).
+    const shared = ['turnstile.enabled', 'chatbot.base_url', 'chatbot.model']
+    for (const key of shared) assert.isTrue(travels(registry.get(key), 'global'), key)
 
     const owner = await createStaff(['owner'])
     const flagId = await storeValue(FLAG.key, { level: 'global' }, true)
@@ -1140,26 +1147,37 @@ test.group('Configuration | setting packages', (group) => {
       ['mail.from_name', 'SIGRAK Staging'],
       ['storage.public.s3.endpoint', 'https://bucket.server-ini.test'],
       ['storage.public.s3.bucket', 'publik-staging'],
+      ['turnstile.site_key', 'kunci-situs.server-ini.test'],
     ]
     const serverIds = []
     for (const [key, value] of serverValues) {
       serverIds.push(await storeValue(key, { level: 'global' }, value))
     }
+    const sharedValues: [string, unknown][] = [
+      ['turnstile.enabled', true],
+      ['chatbot.model', 'model-uji-bersama'],
+    ]
+    const sharedIds = []
+    for (const [key, value] of sharedValues) {
+      sharedIds.push(await storeValue(key, { level: 'global' }, value))
+    }
+    const travelling = [FLAG.key, ...sharedValues.map(([key]) => key)]
     const session = await signIn(client, 'admin', owner.email)
 
     const page = await inertiaPage(client, session, PAGE)
     const offered = (page.inertiaProps.exportable as { key: string }[]).map((item) => item.key)
-    assert.include(offered, FLAG.key)
+    for (const key of travelling) assert.include(offered, key)
     for (const [key] of serverValues) assert.notInclude(offered, key)
 
-    // Ids of their rows sent by hand are dropped: only the flag is exported.
-    const exported = await postExport(client, session, [...serverIds, flagId])
+    // Ids of their rows sent by hand are dropped: only the travelling ones are exported.
+    const exported = await postExport(client, session, [...serverIds, flagId, ...sharedIds])
     assert.equal(exported.status(), 200)
     const file = JSON.parse(exported.text()) as PackageFile
-    assert.deepEqual(
+    assert.sameMembers(
       file.items.map((item) => item.key),
-      [FLAG.key]
+      travelling
     )
+    assert.include(exported.text(), 'model-uji-bersama')
     assert.notInclude(exported.text(), 'server-ini.test')
     assert.notInclude(exported.text(), 'publik-staging')
 
@@ -1176,23 +1194,23 @@ test.group('Configuration | setting packages', (group) => {
           locked: false,
           base_version: 1,
         })),
-        {
-          key: FLAG.key,
-          level: 'global',
+        ...[[FLAG.key, true] as [string, unknown], ...sharedValues].map(([key, value]) => ({
+          key,
+          level: 'global' as const,
           scope: null,
-          value: true,
+          value: value as PackageItem['value'],
           locked: false,
           base_version: 1,
-        },
+        })),
       ],
       KEY
     )
     const imported = await postImport(client, session, JSON.stringify(forged))
     assert.equal(imported.response.header('location'), SUMMARY)
     const summary = await inertiaPage(client, imported.session, SUMMARY)
-    assert.deepEqual(
+    assert.sameMembers(
       (summary.inertiaProps.items as { key: string }[]).map((item) => item.key),
-      [FLAG.key]
+      travelling
     )
     assert.sameDeepMembers(
       summary.inertiaProps.packageImport.skipped,
@@ -1204,9 +1222,9 @@ test.group('Configuration | setting packages', (group) => {
       }))
     )
     const [stored] = await packageRows()
-    assert.deepEqual(
+    assert.sameMembers(
       (stored.items as PackageItem[]).map((item) => item.key),
-      [FLAG.key],
+      travelling,
       'the import row keeps no server-specific value'
     )
     assert.notInclude(JSON.stringify(stored), 'server-ini.test')
