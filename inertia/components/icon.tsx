@@ -151,6 +151,8 @@ import pinSvg from '~/icons/hugeicons/rounded-stroke/location-map/pin.svg?raw'
 import pinSolidSvg from '~/icons/hugeicons/rounded-solid/location-map/pin.svg?raw'
 import bookmarkSvg from '~/icons/hugeicons/rounded-stroke/bookmark-favorite/bookmark-02.svg?raw'
 import bookmarkSolidSvg from '~/icons/hugeicons/rounded-solid/bookmark-favorite/bookmark-02.svg?raw'
+import starSvg from '~/icons/hugeicons/rounded-stroke/bookmark-favorite/star.svg?raw'
+import starSolidSvg from '~/icons/hugeicons/rounded-solid/bookmark-favorite/star.svg?raw'
 import editSvg from '~/icons/hugeicons/rounded-stroke/edit-formatting/edit-02.svg?raw'
 import archiveSvg from '~/icons/hugeicons/rounded-stroke/files-folders/archive-02.svg?raw'
 import toggleSvg from '~/icons/hugeicons/rounded-stroke/settings/toggle-on.svg?raw'
@@ -264,6 +266,7 @@ const strokeIcons = {
   'edit': editSvg,
   'toggle': toggleSvg,
   'emergency-off': emergencyOffSvg,
+  'star': starSvg,
 } as const
 
 export type IconName = keyof typeof strokeIcons
@@ -311,6 +314,7 @@ const solidIcons: Partial<Record<IconName, string>> = {
   'forum': forumSolidSvg,
   'pin': pinSolidSvg,
   'bookmark': bookmarkSolidSvg,
+  'star': starSolidSvg,
 }
 
 type ParsedIcon = { viewBox: string; body: string }

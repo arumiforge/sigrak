@@ -2,6 +2,7 @@ import logger from '@adonisjs/core/services/logger'
 import { registry } from '../registry.js'
 import { settings } from '../settings.js'
 import { defaultOf } from '../types.js'
+import { CONSOLE_TOP_ITEMS } from '../registry/appearance.js'
 
 /**
  * The menus and `G` letters of the current area for the shared Inertia
@@ -14,7 +15,11 @@ import { defaultOf } from '../types.js'
 export type NavigationSettings = {
   /** app.: item keys per role (`principal`, `operator`, `teacher`, `none`). */
   appMenus: Record<string, string[]>
-  /** admin.: item keys per console group (`schools`, `content`, …), in sidebar order. */
+  /**
+   * admin.: item keys per console group (`schools`, `content`, `support`,
+   * `business`, `settings`, `team`, `system`), in sidebar order; never
+   * `approvals`, the top item.
+   */
   consoleSections: Record<string, string[]>
   /** The letter after `G` per item key, for the area's menu and pages. */
   shortcutLetters: Record<string, string>
@@ -41,11 +46,22 @@ function shape(area: string | null, values: Values): NavigationSettings {
   if (area === 'admin') {
     return {
       ...EMPTY,
-      consoleSections: values['nav.console.sections'],
+      consoleSections: withoutTopItems(values['nav.console.sections']),
       shortcutLetters: values['nav.shortcut_letters'].admin,
     }
   }
   return { ...EMPTY }
+}
+
+/** Persetujuan is the sidebar's top item (D-569), so no group lists it as well. */
+function withoutTopItems(sections: Record<string, string[]>): Record<string, string[]> {
+  const top = new Set<string>(CONSOLE_TOP_ITEMS)
+  return Object.fromEntries(
+    Object.entries(sections).map(([section, items]) => [
+      section,
+      items.filter((item) => !top.has(item)),
+    ])
+  )
 }
 
 function defaults(): Values {

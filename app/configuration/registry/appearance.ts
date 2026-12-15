@@ -1,4 +1,4 @@
-import type { SettingEntry } from '../types.js'
+import type { SettingEntry, SettingValue } from '../types.js'
 
 /**
  * Appearance (group `settings`): brand, theme and navigation
@@ -33,15 +33,24 @@ export const APP_NAV_ITEMS = [
 /** Pages outside the app. menu that still get a `G` letter (Kabar, Akun). */
 export const APP_NAV_EXTRA_TARGETS = ['news', 'account'] as const
 
-/** The console groups (R2-09), in sidebar order; Ringkasan (home) always comes first. */
+/**
+ * The console groups (D-565, D-569), in sidebar order after Ringkasan,
+ * Persetujuan and Favorit, which are not groups of this setting:
+ * Persetujuan is the top item with its count, Favorit is each person's
+ * own (`display.console_favorites`).
+ */
 export const CONSOLE_NAV_SECTIONS = [
   'schools',
   'content',
   'support',
-  'curriculum',
-  'system',
+  'business',
+  'settings',
   'team',
+  'system',
 ] as const
+
+/** Persetujuan sits at the top of the sidebar, never in a group (D-569). */
+export const CONSOLE_TOP_ITEMS = ['approvals'] as const
 
 export const CONSOLE_NAV_ITEMS = [
   'schools',
@@ -80,6 +89,11 @@ export const CONSOLE_NAV_ITEMS = [
   'access',
 ] as const
 
+/** What Favorit may hold: the grouped items, not the top ones (D-569). */
+export const CONSOLE_FAVORITE_ITEMS = CONSOLE_NAV_ITEMS.filter(
+  (item) => !(CONSOLE_TOP_ITEMS as readonly string[]).includes(item)
+)
+
 /** Targets of `G` letters on admin.: Ringkasan, the console items and Akun. */
 export const CONSOLE_NAV_TARGETS = ['home', ...CONSOLE_NAV_ITEMS, 'account'] as const
 
@@ -89,6 +103,66 @@ const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 const appItem = { kind: 'enum', values: APP_NAV_ITEMS } as const
 const consoleItem = { kind: 'enum', values: CONSOLE_NAV_ITEMS } as const
 const letter = { kind: 'enum', values: LETTERS } as const
+
+/** The items of each console group by default (admin-panel.md §3). */
+export const CONSOLE_SECTION_DEFAULTS: Record<ConsoleSection, ConsoleItem[]> = {
+  schools: [
+    'schools',
+    'users',
+    'early_access',
+    'directory',
+    'region_changes',
+    'area_proposals',
+    'calendar',
+    'ip_allowlist',
+  ],
+  content: ['announcements', 'events', 'stories', 'legal', 'curriculum', 'good_practices'],
+  support: ['help_requests', 'contact_messages', 'support_sessions', 'problems', 'forum'],
+  // Paket dan harga, Pembayaran and Mitra come with their pages; hidden while empty.
+  business: [],
+  settings: [
+    'settings',
+    'integrations',
+    'ai_models',
+    'community_links',
+    'features',
+    'texts',
+    'templates',
+    'setting_packages',
+    'setting_history',
+  ],
+  team: ['staff', 'activity_log', 'access'],
+  system: ['system_health', 'map_trial'],
+}
+
+export type ConsoleSection = (typeof CONSOLE_NAV_SECTIONS)[number]
+export type ConsoleItem = (typeof CONSOLE_NAV_ITEMS)[number]
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * Reads a stored `nav.console.sections` of an older set of groups (the
+ * six of R2-09, with `curriculum` and the settings pages under `system`):
+ * a value with any group the code no longer knows is replaced by the
+ * current default as a whole (D-587), so the D-569 groups show at once.
+ * A value with exactly the current groups is returned as is (an item
+ * left out of it stays hidden, as chosen); anything else that is not an
+ * object of lists is left to the type check, which skips it.
+ * The type check would already skip an old six-group value (its group
+ * names do not match the object's fields); this hook makes the
+ * replacement explicit. The old row stays in setting_values until the
+ * next save, so the source then reads "value at global".
+ */
+export function upgradeConsoleSections(stored: SettingValue): SettingValue {
+  if (!isRecord(stored)) return stored
+  const known = new Set<string>(CONSOLE_NAV_SECTIONS)
+  const old = Object.keys(stored).some((group) => !known.has(group))
+  if (!old) return stored
+  return Object.fromEntries(
+    CONSOLE_NAV_SECTIONS.map((section) => [section, [...CONSOLE_SECTION_DEFAULTS[section]]])
+  )
+}
 
 const navigationEntries: SettingEntry[] = [
   {
@@ -139,8 +213,10 @@ const navigationEntries: SettingEntry[] = [
     group: 'settings',
   },
   {
-    // R2-09: six groups; Bank Masalah and the forum under Bantuan (D-477),
-    // Bank Praktik Baik under Kurikulum (D-439). Each item's `ability` stays in code.
+    // D-565, D-569 (admin-panel.md §3): Bank Masalah and the forum under Bantuan
+    // (D-477), Bank Praktik Baik with the curriculum (D-439). Each item's `ability`
+    // stays in code. A value saved with the six groups of R2-09 reads as the default
+    // (`upgrade`, D-587).
     key: 'nav.console.sections',
     type: {
       kind: 'object',
@@ -148,36 +224,7 @@ const navigationEntries: SettingEntry[] = [
         CONSOLE_NAV_SECTIONS.map((section) => [section, { kind: 'list' as const, of: consoleItem }])
       ),
     },
-    default: {
-      schools: [
-        'schools',
-        'users',
-        'early_access',
-        'directory',
-        'region_changes',
-        'area_proposals',
-        'calendar',
-      ],
-      content: ['announcements', 'events', 'stories', 'legal'],
-      support: ['help_requests', 'contact_messages', 'support_sessions', 'problems', 'forum'],
-      curriculum: ['curriculum', 'good_practices'],
-      system: [
-        'settings',
-        'approvals',
-        'setting_history',
-        'setting_packages',
-        'features',
-        'texts',
-        'templates',
-        'integrations',
-        'ai_models',
-        'community_links',
-        'system_health',
-        'map_trial',
-        'ip_allowlist',
-      ],
-      team: ['staff', 'activity_log', 'access'],
-    },
+    default: { ...CONSOLE_SECTION_DEFAULTS },
     levels: ['global'],
     lockable: false,
     changeBy: { staff: 'settings.manage' },
@@ -185,6 +232,7 @@ const navigationEntries: SettingEntry[] = [
     schoolApproval: 'none',
     preview: 'none',
     group: 'settings',
+    upgrade: upgradeConsoleSections,
   },
   {
     // D-506: one fixed letter per item and area, so a page keeps its letter

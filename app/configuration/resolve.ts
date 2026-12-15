@@ -21,7 +21,8 @@ import {
  * 4. Nothing set → the code default.
  *
  * A stored value that no longer fits the type (a release changed it)
- * is skipped, as if not set.
+ * is skipped, as if not set, unless the entry's `upgrade` reads it
+ * into the current shape.
  */
 
 export const WALK: readonly RowLevel[] = [
@@ -93,11 +94,16 @@ export function resolveSetting<V extends SettingValue>(
       found.inert.push(row)
       continue
     }
-    if (!isValidValue(entry.type, row.value)) continue
+    // An older shape is read into the current one first (`upgrade`). The
+    // type check below would already skip most old shapes; the hook makes
+    // the replacement explicit. The old row stays until the next save, so
+    // the source reads "value at <level>" while it holds the upgraded value.
+    const value = entry.upgrade ? entry.upgrade(row.value) : row.value
+    if (!isValidValue(entry.type, value)) continue
     // A stored value that breaks the entry's safety rule counts as not set.
-    if (entry.allowed && !entry.allowed(row.value)) continue
+    if (entry.allowed && !entry.allowed(value)) continue
     found = {
-      value: row.value as V,
+      value: value as V,
       source: { kind: 'value', level, scopeId: row.scopeId },
       lockedAt:
         entry.lockable && row.locked && level !== 'school' && level !== 'user' ? level : null,

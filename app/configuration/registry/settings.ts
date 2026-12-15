@@ -1,4 +1,5 @@
 import type { SettingEntry } from '../types.js'
+import { CONSOLE_FAVORITE_ITEMS } from './appearance.js'
 
 /**
  * Display, feedback, lists and locale (group `settings`; D-285, D-503,
@@ -38,6 +39,21 @@ export const settingsEntries: SettingEntry[] = [
     key: 'display.sidebar_collapsed',
     type: { kind: 'boolean' },
     default: false,
+    levels: ['user'],
+    lockable: false,
+    changeBy: {},
+    ownerOnly: false,
+    schoolApproval: 'none',
+    preview: 'none',
+    group: 'settings',
+    cacheTtl: 0,
+  },
+  {
+    // D-565, D-569: the console services a staff member pinned under Favorit, in their
+    // order; at most CONSOLE_FAVORITES_LIMIT (app/configuration/shared/console_favorites.ts).
+    key: 'display.console_favorites',
+    type: { kind: 'list', of: { kind: 'enum', values: CONSOLE_FAVORITE_ITEMS } },
+    default: [],
     levels: ['user'],
     lockable: false,
     changeBy: {},
