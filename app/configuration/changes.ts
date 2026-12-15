@@ -99,7 +99,7 @@ import { messageTemplates } from './templates/resolver.js'
 import { documentTemplates } from './templates/document_resolver.js'
 import {
   documentPageAt,
-  documentPageCompiles,
+  documentPageCheck,
   type DocumentPage,
 } from '#services/documents/frame_state'
 import { registry } from './registry.js'
@@ -337,6 +337,8 @@ export const REFUSALS = [
   'unknown_template',
   /** The sample page of a document template does not compile (D-586). */
   'compile_failed',
+  /** The server had no room to compile the sample page now; nothing changed, try again (D-586). */
+  'compile_busy',
 ] as const
 export type Refusal = (typeof REFUSALS)[number]
 
@@ -1794,9 +1796,8 @@ export async function propose(
       if (!supersedes) await refuseOpenTemplateItems(client, inputs.filter(isTemplateInput))
       return documentPageAt(client, documents.schoolId, documents.changes)
     })
-    if (!(await documentPageCompiles(page))) {
-      throw new ChangeRefusedException('compile_failed', documents.changes[0].key)
-    }
+    const verdict = await documentPageCheck(page)
+    if (verdict !== 'ok') throw new ChangeRefusedException(verdict, documents.changes[0].key)
   }
   const result = await clientFor(proposer, async (client) => {
     // The approval switch is read again inside the write (§7.2).
@@ -2367,26 +2368,41 @@ async function refuseOpenTemplateItems(client: QueryClientContract, inputs: Temp
 
 /**
  * The compile check of the requests an apply writes (D-586): which were
- * compiled before the transaction that applies them, and which did not
- * compile. `all`: the proposal compiled its own items before writing.
- * Typst never runs inside the apply's transaction, which holds row locks.
+ * compiled before the transaction that applies them, which did not
+ * compile, and which the server had no room to compile (`busy`: the
+ * decision is refused with `compile_busy` and the request stays open).
+ * `all`: the proposal compiled its own items before writing. Typst never
+ * runs inside the apply's transaction, which holds row locks.
  */
-type CompileVerdicts = { checked: ReadonlySet<number> | 'all'; failed: ReadonlySet<number> }
-const NONE_CHECKED: CompileVerdicts = { checked: new Set(), failed: new Set() }
-const CHECKED_BEFORE: CompileVerdicts = { checked: 'all', failed: new Set() }
+type CompileVerdicts = {
+  checked: ReadonlySet<number> | 'all'
+  failed: ReadonlySet<number>
+  busy: ReadonlySet<number>
+}
+const NONE_CHECKED: CompileVerdicts = { checked: new Set(), failed: new Set(), busy: new Set() }
+const CHECKED_BEFORE: CompileVerdicts = { checked: 'all', failed: new Set(), busy: new Set() }
 
 /**
  * Reads the document items of the requests in a short transaction
- * (`read`), then compiles each request's page after it ends.
+ * (`read`), then compiles each request's page after it ends. Only a
+ * request in `status` (the one the decision or the job acts on) costs a
+ * compile; any other is skipped by the apply's own status check.
  */
 async function compileVerdicts(
   read: <T>(work: (client: QueryClientContract) => Promise<T>) => Promise<T>,
-  requestIds: number[]
+  requestIds: number[],
+  status: 'pending_principal' | 'pending_owner' | 'scheduled'
 ): Promise<CompileVerdicts> {
-  const pages = await read(async (client) => {
+  const { open, pages } = await read(async (client) => {
+    const requests = (await client
+      .from('setting_change_requests')
+      .whereIn('id', requestIds)
+      .where('status', status)
+      .select('id')) as { id: number | string }[]
+    const ids = requests.map((request) => Number(request.id))
     const items = (await client
       .from('setting_change_items')
-      .whereIn('change_request_id', requestIds)
+      .whereIn('change_request_id', ids)
       .where('subject_kind', 'template')
       .whereIn('subject_key', [...DOCUMENT_KEYS])
       .orderBy('id')
@@ -2409,13 +2425,20 @@ async function compileVerdicts(
       if (documents)
         found.push([id, await documentPageAt(client, documents.schoolId, documents.changes)])
     }
-    return found
+    return { open: ids, pages: found }
   })
   const failed = new Set<number>()
+  const busy = new Set<number>()
   for (const [id, page] of pages) {
-    if (!(await documentPageCompiles(page))) failed.add(id)
+    const verdict = await documentPageCheck(page)
+    if (verdict === 'compile_failed') failed.add(id)
+    if (verdict === 'compile_busy') {
+      // The decision is refused anyway; the rest need not wait for a slot.
+      busy.add(id)
+      break
+    }
   }
-  return { checked: new Set(requestIds), failed }
+  return { checked: new Set(open), failed, busy }
 }
 
 /**
@@ -2775,6 +2798,8 @@ async function applyRequest(
     if (verdicts.checked !== 'all' && !verdicts.checked.has(requestId)) {
       throw new Error('Document templates applied without a compile check')
     }
+    // No room to compile: nothing is written, the request stays open.
+    if (verdicts.busy.has(requestId)) throw new ChangeRefusedException('compile_busy')
     if (verdicts.failed.has(requestId)) {
       await closeRequest(client, requestId, 'failed', failedNote('template_compile'))
       return 'failed'
@@ -3134,7 +3159,9 @@ async function recheckScheduled(
 
 /** One due request in its own staff transaction; returns its final status. */
 async function applyScheduled(id: number, now: Date) {
-  const verdicts = await compileVerdicts((work) => staffTransaction(work), [id])
+  const verdicts = await compileVerdicts((work) => staffTransaction(work), [id], 'scheduled')
+  // No room to compile now: the request stays scheduled for the job's next run.
+  if (verdicts.busy.has(id)) return 'skipped'
   return staffTransaction(async (client) => {
     const request = (await client
       .from('setting_change_requests')
@@ -3404,8 +3431,10 @@ export async function decideAsOwner(
   if (decision.approve) await requireCode(staff, decision.code)
   const ids = [...new Set(requestIds)]
   const verdicts = decision.approve
-    ? await compileVerdicts((work) => staffTransaction(work), ids)
+    ? await compileVerdicts((work) => staffTransaction(work), ids, 'pending_owner')
     : NONE_CHECKED
+  // No room to compile one of them: none is decided, every request stays open.
+  if (verdicts.busy.size > 0) throw new ChangeRefusedException('compile_busy')
 
   const results: Decided[] = []
   for (const requestId of ids) {
@@ -3496,8 +3525,13 @@ export async function decideAsPrincipal(
   if (principal.role !== 'principal') throw new ChangeRefusedException('not_allowed')
   const scope = { schoolId: principal.schoolId, userId: principal.userId }
   const verdicts = decision.approve
-    ? await compileVerdicts((work) => tenantTransaction(work, scope), [requestId])
+    ? await compileVerdicts(
+        (work) => tenantTransaction(work, scope),
+        [requestId],
+        'pending_principal'
+      )
     : NONE_CHECKED
+  if (verdicts.busy.size > 0) throw new ChangeRefusedException('compile_busy')
   const result = await tenantTransaction(
     async (client) => {
       const request = (await client

@@ -680,8 +680,8 @@ export default class TemplatesController {
         problems: [
           {
             path: 'body',
-            rule: 'compile_failed',
-            message: ctx.i18n.t('configuration.refused.compile_failed'),
+            rule: result.refusal,
+            message: ctx.i18n.t(`configuration.refused.${result.refusal}`),
           },
         ],
       })

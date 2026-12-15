@@ -232,7 +232,9 @@ export type HistorySubject =
  * for staff with `texts.manage`; `key` is then one lang key. `subject:
  * 'template'` lists the message templates' versions (D-585), for staff
  * with `settings.view` or `message_templates.manage`; `key` is then one
- * template key and each version carries `templateName`. Settings filtered to a `site.*` key open
+ * template key and each version carries `templateName`; a school's
+ * letterhead and signers are never listed (the school's own log shows
+ * them, D-586). Settings filtered to a `site.*` key open
  * with `features.view` as well as `settings.view` (D-578).
  */
 export async function consoleHistory(
@@ -261,6 +263,8 @@ export async function consoleHistory(
       .leftJoin('regions as rg', 'rg.id', 'v.region_id')
       .where('v.subject_kind', subject)
       .whereNot('v.level', 'user')
+    // A school's letterhead and signers stay in the school's own log, never on the console (D-586).
+    if (subject === 'template') query.whereNotIn('v.subject_key', [...SCHOOL_TEMPLATE_KEYS])
     // A school's own values only within the staff member's school area; a
     // region's only for a region in it or below it (Global for everyone).
     if (!hasRole(staff, 'owner') && powers.length > 0) {

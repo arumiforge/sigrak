@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import logger from '@adonisjs/core/services/logger'
+import env from '#start/env'
 
 /**
  * Typst for SIGRAK's documents (RS-76 part b, D-586). Each compile gets
@@ -20,16 +21,18 @@ import logger from '@adonisjs/core/services/logger'
  * is refused before Typst runs, so nothing is ever downloaded.
  *
  * Every text reaches Typst through `data.json` as a string; sources
- * never splice values. A compile is killed after 15 s; at most two run
- * at once in a process (the web containers have 640 MB), at most eight
- * wait their turn, each for at most 20 s; more, or a longer wait, fail.
- * Callers never compile inside a database transaction. The folder is
- * removed afterwards. A failure returns the
- * refusal `compile_failed`; Typst's message is logged, never shown.
+ * never splice values. A compile is killed after 15 s. One compile runs
+ * at a time in a web container (640 MB; the sample page with an
+ * 8000 × 2000 RGBA letterhead peaks near 150 MB), two in the other
+ * roles; at most eight wait their turn, each for at most 20 s. More, or
+ * a longer wait, return the refusal `compile_busy` ("try again"). Callers
+ * never compile inside a database transaction. The folder is removed
+ * afterwards. Any other failure returns the refusal `compile_failed`;
+ * Typst's message is logged, never shown.
  */
 
 export const TYPST_TIMEOUT_MS = 15_000
-export const TYPST_MAX_CONCURRENT = 2
+export const TYPST_MAX_CONCURRENT = env.get('APP_ROLE') === 'web' ? 1 : 2
 /** Compiles that may wait for a slot; one more is refused at once. */
 export const TYPST_MAX_WAITING = 8
 /** How long a compile waits for a slot before it fails. */
@@ -54,8 +57,10 @@ export interface TypstInput {
   waitMs?: number
 }
 
+export type TypstRefusal = 'compile_failed' | 'compile_busy'
+
 export type TypstResult =
-  { ok: true; bytes: Buffer; warnings: string[] } | { ok: false; refusal: 'compile_failed' }
+  { ok: true; bytes: Buffer; warnings: string[] } | { ok: false; refusal: TypstRefusal }
 
 /** A file name inside the temporary folder: no folders, no dots in front. */
 const FILE_NAME = /^[a-z0-9][a-z0-9_-]*\.(typ|png|jpg|json)$/
@@ -99,12 +104,14 @@ function release() {
 
 /** The environment Typst runs with: the allow-list of the file comment. */
 function typstEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {}
+  const allowed: NodeJS.ProcessEnv = {}
   for (const [name, value] of Object.entries(process.env)) {
     if (value === undefined) continue
-    if (['PATH', 'HOME', 'TMPDIR'].includes(name) || name.startsWith('TYPST_')) env[name] = value
+    if (['PATH', 'HOME', 'TMPDIR'].includes(name) || name.startsWith('TYPST_')) {
+      allowed[name] = value
+    }
   }
-  return env
+  return allowed
 }
 
 /** The Typst binary: `TYPST_BIN` when set (tests), else `typst` on the path. */
@@ -166,7 +173,10 @@ export async function compileTypst(input: TypstInput): Promise<TypstResult> {
   ]
   if (sources.some((source) => PACKAGE.test(source))) return failed('package_import')
 
-  if (!(await slot(input.waitMs ?? TYPST_WAIT_MS))) return failed('busy')
+  if (!(await slot(input.waitMs ?? TYPST_WAIT_MS))) {
+    logger.warn('Typst compile refused: the queue is full or the wait ran out')
+    return { ok: false, refusal: 'compile_busy' }
+  }
   let folder: string | null = null
   try {
     folder = await mkdtemp(join(tmpdir(), 'sigrak-typst-'))

@@ -11,6 +11,7 @@ import {
 import { templateProblem, type TemplateProblem } from '#configuration/templates/body'
 import {
   LETTERHEAD_KEY,
+  LETTERHEAD_MAX_WIDTH,
   LETTERHEAD_RULES,
   SIGNERS_KEY,
   documentBodyProblems,
@@ -27,8 +28,8 @@ import {
   SUMMARY_PATH,
   draftOf,
   memberOf,
+  mergeIntoSchoolDraft,
   proposerOf,
-  putSchoolDraft,
 } from '#controllers/school/school_settings_controller'
 import { refusalMessage } from '#controllers/staff/setting_changes_controller'
 import {
@@ -36,8 +37,15 @@ import {
   documentPageAt,
   printOptionsOf,
 } from '#services/documents/frame_state'
-import { checkLetterhead, readLetterhead, storeLetterhead } from '#services/documents/letterhead'
-import { pngDataUrl } from '#services/documents/typst_compiler'
+import {
+  checkLetterhead,
+  dropUnusedLetterhead,
+  oversizedLetterhead,
+  readLetterhead,
+  storeLetterhead,
+  type ImageFacts,
+} from '#services/documents/letterhead'
+import { pngDataUrl, type TypstRefusal } from '#services/documents/typst_compiler'
 import { tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
@@ -81,19 +89,31 @@ function problemsOf(ctx: HttpContext, problems: TemplateProblem[]): Problem[] {
   }))
 }
 
-function compileProblem(ctx: HttpContext): Problem {
-  return {
-    path: '',
-    rule: 'compile_failed',
-    message: ctx.i18n.t('configuration.refused.compile_failed'),
-  }
+function compileProblem(ctx: HttpContext, refusal: TypstRefusal): Problem {
+  return { path: '', rule: refusal, message: ctx.i18n.t(`configuration.refused.${refusal}`) }
 }
 
-/** The uploaded `letterhead` file's bytes; null without one. */
-async function uploadedLetterhead(ctx: HttpContext) {
+/**
+ * The uploaded `letterhead` file, checked: its bytes and facts, or the
+ * problems. One over the size limit is refused by its size alone, before
+ * it is read. Null without a file.
+ */
+async function uploadedLetterhead(
+  ctx: HttpContext
+): Promise<
+  | { bytes: Buffer; facts: ImageFacts; problems: [] }
+  | { bytes: null; problems: TemplateProblem[] }
+  | null
+> {
   const upload = ctx.request.file('letterhead')
   if (!upload?.tmpPath) return null
-  return readFile(upload.tmpPath)
+  if (upload.size > LETTERHEAD_RULES.maxBytes) {
+    return { bytes: null, problems: oversizedLetterhead(upload.size) }
+  }
+  const bytes = await readFile(upload.tmpPath)
+  const checked = checkLetterhead(bytes)
+  if (checked.problems.length > 0) return { bytes: null, problems: checked.problems }
+  return { bytes, facts: checked.facts, problems: [] }
 }
 
 /**
@@ -187,6 +207,7 @@ export default class SchoolPrintController {
         minRatio: LETTERHEAD_RULES.minRatio,
         maxRatio: LETTERHEAD_RULES.maxRatio,
         maxBytes: LETTERHEAD_RULES.maxBytes,
+        maxWidth: LETTERHEAD_MAX_WIDTH,
         types: [...LETTERHEAD_RULES.types],
       },
       print: loaded.print,
@@ -211,23 +232,21 @@ export default class SchoolPrintController {
     const member = memberOf(ctx)
     const { signers: rawSigners } = await ctx.request.validateUsing(previewValidator)
     const problems: TemplateProblem[] = []
-    const bytes = await uploadedLetterhead(ctx)
+    const upload = await uploadedLetterhead(ctx)
+    const bytes = upload?.bytes ?? null
     let draftLetterhead: LetterheadBody | null = null
-    if (bytes) {
-      const checked = checkLetterhead(bytes)
-      problems.push(...checked.problems)
-      if (checked.problems.length === 0) {
-        // Not stored: the bytes go to Typst as they are.
-        draftLetterhead = {
-          file: {
-            path: '',
-            sha256: '',
-            mime: checked.facts.mime!,
-            width: checked.facts.width!,
-            height: checked.facts.height!,
-            bytes: checked.facts.bytes,
-          },
-        }
+    if (upload) problems.push(...upload.problems)
+    if (upload?.bytes) {
+      // Not stored: the bytes go to Typst as they are.
+      draftLetterhead = {
+        file: {
+          path: '',
+          sha256: '',
+          mime: upload.facts.mime!,
+          width: upload.facts.width!,
+          height: upload.facts.height!,
+          bytes: upload.facts.bytes,
+        },
       }
     }
     let draftSigners: SignersBody | null = null
@@ -255,7 +274,9 @@ export default class SchoolPrintController {
       },
       { format: 'png', letterheadBytes: draftLetterhead && bytes ? bytes : undefined }
     )
-    if (!result.ok) return ctx.response.unprocessableEntity({ problems: [compileProblem(ctx)] })
+    if (!result.ok) {
+      return ctx.response.unprocessableEntity({ problems: [compileProblem(ctx, result.refusal)] })
+    }
     return ctx.response.json({ image: pngDataUrl(result.bytes) })
   }
 
@@ -275,16 +296,29 @@ export default class SchoolPrintController {
     if (reset) {
       input = { subject: 'template', key: LETTERHEAD_KEY, target: target(member), clear: true }
     } else {
-      const bytes = await uploadedLetterhead(ctx)
-      if (!bytes) return fieldError([ctx.i18n.t('configuration.templates.problems.image_missing')])
-      const checked = checkLetterhead(bytes)
-      if (checked.problems.length > 0) {
-        return fieldError(problemsOf(ctx, checked.problems).map((problem) => problem.message))
+      const upload = await uploadedLetterhead(ctx)
+      if (!upload) return fieldError([ctx.i18n.t('configuration.templates.problems.image_missing')])
+      if (!upload.bytes) {
+        return fieldError(problemsOf(ctx, upload.problems).map((problem) => problem.message))
       }
-      const file: LetterheadFile = await storeLetterhead(member.schoolId, bytes, checked.facts)
+      const file: LetterheadFile = await storeLetterhead(
+        member.schoolId,
+        upload.bytes,
+        upload.facts
+      )
       input = { subject: 'template', key: LETTERHEAD_KEY, target: target(member), body: { file } }
     }
-    return this.#draft(ctx, member, input, fieldError)
+    const drafted = await this.#draft(ctx, member, input, fieldError)
+    // The file the draft named before (or the refused upload) goes once the member's draft no
+    // longer names it, unless a version or an open request of the school does.
+    const pathOf = (value: unknown) =>
+      ((value as TemplateChangeInput | undefined)?.body as LetterheadBody | undefined)?.file?.path
+    const named = new Set((draftOf(ctx, member)?.inputs ?? []).map(pathOf))
+    const candidates = drafted.ok ? drafted.replaced.map(pathOf) : [pathOf(input)]
+    for (const path of new Set(candidates)) {
+      if (path && !named.has(path)) await dropUnusedLetterhead(member, path)
+    }
+    return drafted.response
   }
 
   /** "Lanjut ke ringkasan" for the signers: the list as JSON, or `reset` (none). */
@@ -313,9 +347,10 @@ export default class SchoolPrintController {
       if (!sent.body) return fieldErrors(problemsOf(ctx, sent.problems))
       input = { subject: 'template', key: SIGNERS_KEY, target: target(member), body: sent.body }
     }
-    return this.#draft(ctx, member, input, (messages) =>
+    const drafted = await this.#draft(ctx, member, input, (messages) =>
       fieldErrors(messages.map((message) => ({ path: 'signers', rule: 'refused', message })))
     )
+    return drafted.response
   }
 
   /**
@@ -348,31 +383,42 @@ export default class SchoolPrintController {
     }
     const bytes = await readLetterhead((parsed as LetterheadBody).file)
     if (!bytes) return ctx.response.notFound()
+    const mime = (parsed as LetterheadBody).file.mime
     ctx.response.header('Cache-Control', 'private, no-store')
-    ctx.response.header('Content-Type', (parsed as LetterheadBody).file.mime)
+    ctx.response.header('Content-Type', mime)
+    ctx.response.header(
+      'Content-Disposition',
+      `inline; filename="kop.${mime === 'image/png' ? 'png' : 'jpg'}"`
+    )
     ctx.response.header('X-Content-Type-Options', 'nosniff')
     return ctx.response.send(bytes)
   }
 
-  /** Checks the input through the change flow and keeps it as the draft for the Ringkasan. */
+  /**
+   * Checks the input through the change flow and adds it to the member's
+   * draft for the Ringkasan, next to the settings and terms already in
+   * it (the same template's earlier input is replaced and returned).
+   */
   async #draft(
     ctx: HttpContext,
     member: SchoolMember,
     input: TemplateChangeInput,
     refused: (messages: string[]) => unknown
-  ) {
+  ): Promise<
+    { ok: true; replaced: unknown[]; response: unknown } | { ok: false; response: unknown }
+  > {
+    let replaced: unknown[]
     try {
       const summary = await summarize(proposerOf(member), [input as AnyChangeInput])
-      putSchoolDraft(ctx, member, [input], summary)
+      replaced = mergeIntoSchoolDraft(ctx, member, input, summary)
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
-      return refused(
-        error.templateProblems?.length
-          ? problemsOf(ctx, error.templateProblems).map((problem) => problem.message)
-          : [refusalMessage(ctx, error)]
-      )
+      const messages = error.templateProblems?.length
+        ? problemsOf(ctx, error.templateProblems).map((problem) => problem.message)
+        : [refusalMessage(ctx, error)]
+      return { ok: false, response: refused(messages) }
     }
-    return ctx.response.redirect().toPath(SUMMARY_PATH)
+    return { ok: true, replaced, response: ctx.response.redirect().toPath(SUMMARY_PATH) }
   }
 }
 

@@ -24,7 +24,7 @@ import {
   type PrintFont,
   type PrintPaper,
 } from './sample_page.js'
-import type { TypstFormat, TypstResult } from './typst_compiler.js'
+import type { TypstFormat, TypstRefusal, TypstResult } from './typst_compiler.js'
 
 /**
  * The frame a school prints with (RS-76 part b, D-586), built from the
@@ -207,8 +207,9 @@ export async function withDocumentChanges(
 /**
  * The compile check of the change flow (D-586): the page with the
  * changes laid over must compile as a PDF. Runs outside any transaction.
+ * `compile_busy` says only that the server had no room to try.
  */
-export async function documentPageCompiles(page: DocumentPage) {
+export async function documentPageCheck(page: DocumentPage): Promise<'ok' | TypstRefusal> {
   const result = await compileDocumentSample(page, { format: 'pdf' })
-  return result.ok
+  return result.ok ? 'ok' : result.refusal
 }

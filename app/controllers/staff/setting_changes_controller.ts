@@ -519,7 +519,8 @@ export default class SettingChangesController {
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.flash('error', refusalMessage(ctx, error))
-      // A wrong code or start time may be typed again; any other refusal ends the draft.
+      // A wrong code or start time may be typed again, a busy compile tried again; any other
+      // refusal ends the draft.
       if (
         [
           'code_wrong',
@@ -527,6 +528,7 @@ export default class SettingChangesController {
           'code_blocked',
           'not_scheduled_time',
           'schedule_too_far',
+          'compile_busy',
         ].includes(error.reason)
       ) {
         return ctx.response.redirect().toPath(SUMMARY_PATH)

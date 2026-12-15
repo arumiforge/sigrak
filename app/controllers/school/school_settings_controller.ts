@@ -195,6 +195,40 @@ export function putSchoolDraft(
   } satisfies SchoolDraft)
 }
 
+/** What an input changes: a setting (no `subject`), a term or a template. */
+const subjectOf = (input: SchoolDraft['inputs'][number]) =>
+  'subject' in input && input.subject ? input.subject : 'setting'
+
+/**
+ * Adds one checked input to the member's draft (a letterhead or signers
+ * from "Kop dan tanda tangan", D-586): an input with the same subject and
+ * key is replaced, every other input stays with the version it was built
+ * on. `summary` is the summary of `input` alone. Returns the inputs it
+ * replaced.
+ */
+export function mergeIntoSchoolDraft(
+  ctx: HttpContext,
+  member: SchoolMember,
+  input: SchoolDraft['inputs'][number],
+  summary: Summary
+): SchoolDraft['inputs'] {
+  const current = draftOf(ctx, member)
+  const live = current && Date.now() <= current.expiresAt ? current.inputs : []
+  const same = (other: SchoolDraft['inputs'][number]) =>
+    subjectOf(other) === subjectOf(input) && other.key === input.key
+  ctx.session.put(DRAFT_KEY, {
+    schoolId: member.schoolId,
+    userId: member.userId,
+    role: member.role,
+    inputs: [
+      ...live.filter((other) => !same(other)),
+      { ...input, baseVersion: summary.items[0].version },
+    ],
+    expiresAt: Date.now() + draftLifetimeMs(),
+  } satisfies SchoolDraft)
+  return live.filter(same)
+}
+
 /** The editor's problems as the page shows them. */
 function problemsOf(ctx: HttpContext, problems: CopyProblem[]) {
   return problems.map((problem) => ({
@@ -399,8 +433,9 @@ export default class SchoolSettingsController {
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.flash('error', refusalMessage(ctx, error))
-      // A start time may be picked again; any other refusal ends the draft.
-      if (['not_scheduled_time', 'schedule_too_far'].includes(error.reason)) {
+      // A start time may be picked again, a busy compile tried again; any other refusal ends
+      // the draft.
+      if (['not_scheduled_time', 'schedule_too_far', 'compile_busy'].includes(error.reason)) {
         return ctx.response.redirect().toPath(SUMMARY_PATH)
       }
       ctx.session.forget(DRAFT_KEY)

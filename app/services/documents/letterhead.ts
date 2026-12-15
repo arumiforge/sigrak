@@ -8,9 +8,9 @@ import {
   type LetterheadFile,
   type LetterheadMime,
 } from '#configuration/templates/documents'
-import type { TemplateProblem } from '#configuration/templates/body'
+import { templateProblem, type TemplateProblem } from '#configuration/templates/body'
 import { deleteFile, listFiles, putNamedFile, readFileBytes } from '#services/storage/storage'
-import { staffTransaction } from '#tenancy/tenant_transaction'
+import { staffTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 
 /**
  * A school's letterhead image (RS-76 part b, D-031, D-586): the checks
@@ -19,6 +19,10 @@ import { staffTransaction } from '#tenancy/tenant_transaction'
  * under the storage purpose `letterhead` (private disk, named by the
  * file's sha256 when the school proposes it), the read for the frame
  * and the image route, and the weekly prune of files nothing names.
+ *
+ * A stored letterhead carries no metadata (camera, place, editor,
+ * comments): the image is stripped to the chunks or segments it needs
+ * to draw before it is hashed and stored.
  */
 
 export interface ImageFacts {
@@ -85,28 +89,122 @@ export function inspectImage(contents: Uint8Array): ImageFacts {
   return facts
 }
 
+/** PNG chunks a letterhead keeps: the image and its colour, nothing else (no tEXt, eXIf, tIME). */
+const PNG_KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP'])
+
+/** The PNG with only the kept chunks, up to IEND; null when its chunks do not add up. */
+function stripPng(bytes: Buffer): Buffer | null {
+  const out: Buffer[] = [bytes.subarray(0, PNG.length)]
+  let at = PNG.length
+  while (at + 12 <= bytes.length) {
+    const end = at + 12 + bytes.readUInt32BE(at)
+    if (end > bytes.length) return null
+    const type = bytes.toString('latin1', at + 4, at + 8)
+    if (PNG_KEEP.has(type)) out.push(bytes.subarray(at, end))
+    at = end
+    if (type === 'IEND') return Buffer.concat(out)
+  }
+  return null
+}
+
+/** JPEG segments a letterhead drops: APP1–APP13 (EXIF, XMP, ICC, IPTC …), APP15 and COM. */
+const jpegDrops = (marker: number) =>
+  (marker >= 0xe1 && marker <= 0xed) || marker === 0xef || marker === 0xfe
+
+/**
+ * The JPEG without its metadata segments (APP0 and APP14 stay), up to
+ * EOI (anything after it, such as a second picture, goes); null when
+ * its segments do not add up.
+ */
+function stripJpeg(bytes: Buffer): Buffer | null {
+  const out: Buffer[] = [bytes.subarray(0, 2)]
+  let at = 2
+  let scan = false
+  while (at < bytes.length) {
+    if (scan) {
+      // Entropy-coded data runs to the next marker: 0xFF not followed by 0x00 or RST0–RST7.
+      let end = at
+      while (end + 1 < bytes.length) {
+        const next = bytes[end + 1]
+        if (bytes[end] === 0xff && next !== 0x00 && !(next >= 0xd0 && next <= 0xd7)) break
+        end += 1
+      }
+      if (end + 1 >= bytes.length) return null
+      out.push(bytes.subarray(at, end))
+      at = end
+      scan = false
+      continue
+    }
+    if (bytes[at] !== 0xff || at + 1 >= bytes.length) return null
+    const marker = bytes[at + 1]
+    if (marker === 0xff) {
+      at += 1
+      continue
+    }
+    if (marker === 0xd9) {
+      out.push(bytes.subarray(at, at + 2))
+      return Buffer.concat(out)
+    }
+    // Markers without a length: TEM and RST0–RST7.
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      out.push(bytes.subarray(at, at + 2))
+      at += 2
+      continue
+    }
+    if (at + 4 > bytes.length) return null
+    const end = at + 2 + bytes.readUInt16BE(at + 2)
+    if (end < at + 4 || end > bytes.length) return null
+    if (!jpegDrops(marker)) out.push(bytes.subarray(at, end))
+    at = end
+    // Start of scan: its data follows the header.
+    if (marker === 0xda) scan = true
+  }
+  return null
+}
+
+/** The image without its metadata (see the file comment); null when it cannot be walked. */
+export function stripImageMetadata(contents: Uint8Array, mime: LetterheadMime): Buffer | null {
+  const bytes = Buffer.from(contents.buffer, contents.byteOffset, contents.byteLength)
+  return mime === 'image/png' ? stripPng(bytes) : stripJpeg(bytes)
+}
+
 /** The D-031 problems of an uploaded image (path `letterhead`), with its facts. */
 export function checkLetterhead(contents: Uint8Array): {
   facts: ImageFacts
   problems: TemplateProblem[]
 } {
   const facts = inspectImage(contents)
-  return { facts, problems: imageProblems(facts) }
+  const problems = imageProblems(facts)
+  // An image whose chunks or segments do not add up is not one SIGRAK can store clean.
+  if (problems.length === 0 && !stripImageMetadata(contents, facts.mime!)) {
+    problems.push(templateProblem('letterhead', 'image_unreadable'))
+  }
+  return { facts, problems }
+}
+
+/** An upload over the size limit, refused before it is read (only its size is known). */
+export function oversizedLetterhead(bytes: number): TemplateProblem[] {
+  return imageProblems({ mime: 'image/png', width: null, height: null, bytes }).filter(
+    (problem) => problem.rule === 'image_too_big'
+  )
 }
 
 /** The extension a letterhead is stored with. */
 const extensionOf = (mime: LetterheadMime) => (mime === 'image/png' ? 'png' : 'jpg')
 
 /**
- * Stores a checked letterhead for a school and returns the body's file.
- * The caller checked it first (`checkLetterhead` with no problems).
+ * Stores a checked letterhead for a school, stripped of its metadata,
+ * and returns the body's file (hash and size of the stored bytes). The
+ * caller checked it first (`checkLetterhead` with no problems).
  */
 export async function storeLetterhead(
   schoolId: number,
-  contents: Uint8Array,
+  original: Uint8Array,
   facts: ImageFacts
 ): Promise<LetterheadFile> {
   if (!facts.mime || !facts.width || !facts.height) throw new Error('Unchecked letterhead')
+  const contents = stripImageMetadata(original, facts.mime)
+  if (!contents) throw new Error('Unchecked letterhead')
   const sha256 = createHash('sha256').update(contents).digest('hex')
   const stored = await putNamedFile('letterhead', sha256, contents, {
     schoolId,
@@ -149,6 +247,50 @@ async function namedPaths(client: QueryClientContract) {
   return new Set(
     [...versions, ...items].map((row) => row.path).filter((path): path is string => !!path)
   )
+}
+
+/**
+ * Removes a school's letterhead file that a member's draft named and no
+ * longer does (a new upload, a reset), unless a version or an open
+ * request of the school names it. Returns whether it went.
+ */
+export async function dropUnusedLetterhead(
+  member: { schoolId: number; userId: number },
+  path: string
+) {
+  if (!path.startsWith(`letterheads/s${member.schoolId}/`)) return false
+  const named = await tenantTransaction(
+    async (client) => {
+      const version = await client
+        .from('template_versions')
+        .where({
+          template_kind: 'document',
+          template_key: LETTERHEAD_KEY,
+          school_id: member.schoolId,
+        })
+        .whereRaw(`body #>> '{file,path}' = ?`, [path])
+        .select('id')
+        .first()
+      if (version) return true
+      const item = await client
+        .from('setting_change_items')
+        .where({
+          subject_kind: 'template',
+          subject_key: LETTERHEAD_KEY,
+          level: 'school',
+          school_id: member.schoolId,
+          is_open: true,
+        })
+        .whereRaw(`new_value #>> '{file,path}' = ?`, [path])
+        .select('id')
+        .first()
+      return !!item
+    },
+    { schoolId: member.schoolId, userId: member.userId }
+  )
+  if (named) return false
+  await deleteFile({ purpose: 'letterhead', key: path })
+  return true
 }
 
 /**

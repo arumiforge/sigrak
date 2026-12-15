@@ -185,7 +185,8 @@
     "not_term": "Di tingkat sekolah hanya istilah yang bisa diubah.",
     "unknown_text": "Teks ini tidak dikenal.",
     "unknown_template": "Templat ini tidak dikenal.",
-    "compile_failed": "Contoh halaman cetak belum bisa dibuat dengan perubahan ini. Periksa isinya, lalu coba lagi."
+    "compile_failed": "Contoh halaman cetak belum bisa dibuat dengan perubahan ini. Periksa isinya, lalu coba lagi.",
+    "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi sebentar lagi."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -538,7 +539,8 @@
         "jumlah_halaman": "Jumlah halaman",
         "tempat": "Tempat",
         "tanggal": "Tanggal tanda tangan"
-      }
+      },
+      "upload_limit": "Terlalu banyak unggahan kop dalam satu jam. Coba lagi nanti."
     }
   }
 }

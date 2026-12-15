@@ -14,7 +14,7 @@
 
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
-import { loginIpThrottle, textChecksThrottle } from '#start/limiter'
+import { letterheadUploadThrottle, loginIpThrottle, textChecksThrottle } from '#start/limiter'
 import { hosts } from '#config/hosts'
 import { TOKEN_PATTERN } from '#accounts/tokens'
 import {
@@ -171,10 +171,13 @@ router
           .post('/persetujuan/:request/setujui', [SchoolApprovalsController, 'approve'])
           .as('approve')
           .where('request', router.matchers.number())
+          // An approval may compile a document's sample page (D-586): the per-account check budget.
+          .use(textChecksThrottle)
         router
           .post('/persetujuan/:request/tolak', [SchoolApprovalsController, 'reject'])
           .as('reject')
           .where('request', router.matchers.number())
+          .use(textChecksThrottle)
       })
       .as('school_approvals')
       .use([
@@ -226,7 +229,7 @@ router
           .as('end_term_preview')
         /*
         | Kop dan tanda tangan (RS-76 part b, D-586): the sample page preview compiles with Typst
-        | and an upload is stored, so both take the per-account check budget.
+        | and takes the per-account check budget; an upload is stored, 10 an hour per account.
         */
         router
           .get('/pengaturan-sekolah/kop-dan-tanda-tangan', [SchoolPrintController, 'index'])
@@ -241,7 +244,7 @@ router
         router
           .post('/pengaturan-sekolah/kop', [SchoolPrintController, 'letterhead'])
           .as('letterhead')
-          .use(textChecksThrottle)
+          .use(letterheadUploadThrottle)
         router
           .post('/pengaturan-sekolah/penanda-tangan', [SchoolPrintController, 'signers'])
           .as('signers')
