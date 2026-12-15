@@ -98,8 +98,10 @@ export function endConsolePreview(ctx: HttpContext) {
   ctx.session.forget(PREVIEW_SESSION_KEY)
 }
 
-/** The shape of the `textPreview` prop. */
-export function previewProp(preview: SessionPreview | null) {
+/** The shape of the `textPreview` prop (console or school preview). */
+export function previewProp(
+  preview: { texts: Readonly<Record<string, string>>; expiresAt: number } | null
+) {
   if (!preview) return null
   return {
     keys: Object.keys(preview.texts).sort(),
@@ -162,7 +164,7 @@ export function sitePreviewUrl(staffId: number, key: string, text: string) {
 export async function recordedSitePreviewUrl(staff: StaffUser, key: string, text: string) {
   const path = sitePathFor(key)
   const url = sitePreviewUrl(staff.id, key, text)
-  await logStaffActivity(staff, 'text.preview_link', 'setting', key, {
+  await logStaffActivity(staff, 'text.preview_link', 'text', key, {
     keys: [key],
     path,
     expires_in_minutes: PREVIEW_MINUTES,

@@ -139,7 +139,7 @@
       "title": "Ubah {name}",
       "intro": "Istilah baru tampil di semua layar sekolah Anda setelah berlaku.",
       "default_label": "Istilah bawaan",
-      "national_label": "Istilah Nasional",
+      "national_label": "Istilah nasional",
       "in_force": "Yang dipakai sekarang: {source}.",
       "draft_label": "Istilah sekolah",
       "draft_hint": "Istilah dicek dengan aturan EYD V saat Anda keluar dari kolom ini dan saat menyimpan.",

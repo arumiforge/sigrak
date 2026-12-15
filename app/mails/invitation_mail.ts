@@ -1,7 +1,6 @@
-import i18nManager from '@adonisjs/i18n/services/main'
 import type { DateTime } from 'luxon'
 import { formatDateTime } from '#services/i18n/format'
-import { ActionMail } from '#mails/action_mail'
+import { ActionMail, type MailTranslate } from '#mails/action_mail'
 import type { MembershipRole } from '#models/school_membership'
 
 export type InvitationMailData = {
@@ -18,8 +17,7 @@ export type InvitationMailData = {
  * "Undangan bergabung": the link into a school (D-182).
  */
 export default class InvitationMail extends ActionMail {
-  constructor(data: InvitationMailData) {
-    const t = i18nManager.locale('id').t.bind(i18nManager.locale('id'))
+  constructor(data: InvitationMailData, t: MailTranslate) {
     const values = {
       school: data.schoolName,
       role: t(`accounts.roles.${data.role}`).toLowerCase(),

@@ -1,4 +1,5 @@
 import emitter from '@adonisjs/core/services/emitter'
+import { texts } from '#configuration/texts'
 import mail from '@adonisjs/mail/services/main'
 import { FakeMailer, Mailer } from '@adonisjs/mail'
 import { SMTPTransport } from '@adonisjs/mail/transports/smtp'
@@ -183,7 +184,12 @@ export async function sendTestMail(staff: StaffUser): Promise<TestMailResult> {
   let result: TestMailResult
   try {
     const mailer = await mailerFor()
-    await mailer.send(new IntegrationTestMail({ email: staff.email, name: staff.name, source }))
+    await mailer.send(
+      new IntegrationTestMail(
+        { email: staff.email, name: staff.name, source },
+        await texts.translatorFor(null)
+      )
+    )
     result = { ok: true, source }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)

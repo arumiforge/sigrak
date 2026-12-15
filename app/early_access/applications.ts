@@ -1,4 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
+import { texts } from '#configuration/texts'
 import limiter from '@adonisjs/limiter/services/main'
 import mail from '@adonisjs/mail/services/main'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -174,13 +175,16 @@ export async function apply(input: ApplicationInput): Promise<{ quotaFull: boole
     }
 
     await mail.sendLater(
-      new EarlyAccessReceivedMail({
-        email,
-        name: application.applicantName!,
-        kind: application.kind,
-        schoolName: application.schoolName,
-        quotaFull,
-      })
+      new EarlyAccessReceivedMail(
+        {
+          email,
+          name: application.applicantName!,
+          kind: application.kind,
+          schoolName: application.schoolName,
+          quotaFull,
+        },
+        await texts.translatorFor(null)
+      )
     )
   })
 
@@ -273,20 +277,23 @@ export async function approveApplication(staff: StaffUser, application: EarlyAcc
   }
 
   await mail.sendLater(
-    new EarlyAccessApprovedMail({
-      email: result.user.email,
-      name: locked.applicantName!,
-      kind: locked.kind,
-      schoolName: locked.schoolName,
-      betaEndsAt: result.betaEndsAt,
-      setup: result.setup
-        ? {
-            url: areaUrl('app', `/kata-sandi-baru/${result.setup.token}`),
-            expiresAt: result.setup.expiresAt,
-          }
-        : null,
-      signInUrl: areaUrl('app', '/masuk'),
-    })
+    new EarlyAccessApprovedMail(
+      {
+        email: result.user.email,
+        name: locked.applicantName!,
+        kind: locked.kind,
+        schoolName: locked.schoolName,
+        betaEndsAt: result.betaEndsAt,
+        setup: result.setup
+          ? {
+              url: areaUrl('app', `/kata-sandi-baru/${result.setup.token}`),
+              expiresAt: result.setup.expiresAt,
+            }
+          : null,
+        signInUrl: areaUrl('app', '/masuk'),
+      },
+      await texts.translatorFor(null)
+    )
   )
   return result
 }
@@ -335,13 +342,16 @@ export async function declineApplication(
   })
 
   await mail.sendLater(
-    new EarlyAccessDeclinedMail({
-      email: decided.email!,
-      name: decided.applicantName!,
-      kind: decided.kind,
-      schoolName: decided.schoolName,
-      reason,
-    })
+    new EarlyAccessDeclinedMail(
+      {
+        email: decided.email!,
+        name: decided.applicantName!,
+        kind: decided.kind,
+        schoolName: decided.schoolName,
+        reason,
+      },
+      await texts.translatorFor(null)
+    )
   )
   return decided
 }
