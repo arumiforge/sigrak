@@ -80,12 +80,23 @@ fi
 # One Redis: the app's cache connection uses database 3 of it while REDIS_CACHE_HOST is empty (D-480).
 pgrep -x redis-server >/dev/null || redis-server --daemonize yes >/dev/null 2>&1 || true
 
-# Typst CLI (D-399 spike), k6 (R0-08), fonts and pandoc (docs PDF build)
-if ! command -v typst >/dev/null; then
-    curl -fsSL https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz -o /tmp/typst.tar.xz \
-        && tar -xJf /tmp/typst.tar.xz -C /tmp && install /tmp/typst-x86_64-unknown-linux-musl/typst /usr/local/bin/typst \
-        && log "$(typst --version) installed" || log "could not install typst (optional)"
+# Typst CLI (D-450, D-586): the release and sha256 the Dockerfile's typst stage and CI pin. Tests run it
+# with the image's settings: TYPST_FONT_PATHS=/usr/share/fonts/truetype/liberation (fonts-liberation below),
+# TYPST_IGNORE_SYSTEM_FONTS=true, TYPST_IGNORE_EMBEDDED_FONTS=true.
+TYPST_VERSION=0.15.1
+TYPST_SHA256=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
+if ! typst --version 2>/dev/null | grep -q "^typst ${TYPST_VERSION} "; then
+    tt=/tmp/typst.tar.xz
+    if curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" -o "$tt" \
+        && echo "${TYPST_SHA256}  $tt" | sha256sum -c --quiet - \
+        && tar -xJf "$tt" -C /tmp && install -m 0755 /tmp/typst-x86_64-unknown-linux-musl/typst /usr/local/bin/typst; then
+        log "typst $TYPST_VERSION installed"
+    else
+        log "could not install typst $TYPST_VERSION (optional; the document compile tests need it)"
+    fi
+    rm -rf "$tt" /tmp/typst-x86_64-unknown-linux-musl
 fi
+# k6 (R0-08), fonts and pandoc (docs PDF build)
 if ! command -v k6 >/dev/null; then
     curl -fsSL https://dl.k6.io/key.gpg | gpg --dearmor -o /usr/share/keyrings/k6-archive-keyring.gpg 2>/dev/null \
         && echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" > /etc/apt/sources.list.d/k6.list \
