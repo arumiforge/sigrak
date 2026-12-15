@@ -3,7 +3,7 @@
 - **Status:** owner answers accepted 2026-11-28 (§12, D-466); implements D-456
 - **Task:** RS-18
 - **Last updated:** 2026-11-28
-- **Builds on:** D-456 (layer model), D-354, D-355, D-378 (versioned rule sets, policy-profile resolver), D-380 (operator approves school proposals), D-253…D-257, D-323, D-377, D-379 (calendar), D-367, D-452 (catalogs, kepanduan), D-231, D-232 (muatan lokal), D-221, D-324, D-327 (supervision variants), D-278, D-283 (Berkas Administrasi, print), D-338, D-339 (staff roles and scopes), D-169, D-170, D-319 (NPSN directory, kecamatan), D-157, D-158, D-161 (Dapodik add-on, held), D-447 (agent pre-check)
+- **Builds on:** D-456 (layer model), D-354, D-355, D-378 (versioned rule sets, policy-profile resolver), D-380 (operator approves school proposals), D-253…D-257, D-323, D-377, D-379 (calendar), D-367, D-452 (catalogs, kepanduan), D-231, D-232 (muatan lokal), D-221, D-324, D-327 (supervision variants), D-278, D-283 (Berkas Administrasi, print), D-338, D-339 (staff roles and scopes), D-169, D-170, D-319 (NPSN directory, kecamatan), D-157, D-158, D-654 (Dapodik add-on, in v1), D-447 (agent pre-check)
 - **Extends:** [`policy-innovation-layers.md`](policy-innovation-layers.md) (layers L0–L6, rule strength `force`, rule sets). Nothing here contradicts it; §2 maps the two models.
 
 ## 1. Purpose and scope
@@ -391,7 +391,7 @@ draft ──send──▶ submitted ──approve──▶ approved ──(publi
 
 ## 8. Region from NPSN and Dapodik
 
-- **Source in v1:** the NPSN directory (`school_directory_entries`, D-169, D-170; Kudus, Jepara, Pati; SD and MI) gives province, kabupaten/kota and kecamatan (`district`). Dapodik sync is held (D-161); when the Dapodik add-on comes (D-158), its import is a second source. MI also appear in the directory with an NPSN; EMIS stays their data of record (Profil Jenjang `data_of_record`).
+- **Source in v1:** the NPSN directory (`school_directory_entries`, D-169, D-170; Kudus, Jepara, Pati; SD and MI) gives province, kabupaten/kota and kecamatan (`district`). The file-based Dapodik sync is in v1 as an add-on (D-158, D-654), built in R5 right after RS-91; for a school that turns it on, its import is a second source. MI also appear in the directory with an NPSN; EMIS stays their data of record (Profil Jenjang `data_of_record`).
 - **Setting it:** when staff create a school from its NPSN, the import maps `district` and the regency to `regions` rows by `dapodik_code` or name within the parent, sets `region_id`, `district_id`, `region_source = npsn_directory`, `region_checked_at`. School users cannot edit the region; the school profile shows it read-only with "Laporkan jika salah" (opens Minta Bantuan).
 - **Changes:** each directory re-import compares regions. A difference creates a "Perubahan wilayah" item in the console for `support` or `admin`; nothing changes silently. On accept: the school's regional layers switch from the next day (or the next school year if staff choose), local agreement choices of the old area end (`end_reason = region_changed`), the school's own differences stay, stamps are bumped, and the operator sees the impact.
 - **Missing data:** no NPSN yet (`npsn` nullable until verified): staff set the regency by hand (`region_source = staff_manual`), shown as "belum diverifikasi". No kecamatan: the kecamatan layer is skipped and the operator sees "Kecamatan belum tercatat; paket kecamatan belum bisa dipilih". Pemekaran or rename: the old region is `retired` with `replaced_by_id`; packages stay on the old region until staff move them.
