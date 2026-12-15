@@ -524,10 +524,15 @@ Accepted · 2026-12-13 · RS-61 · owner's choice (interview) · refines D-364, 
 Reason: the book editions are not in `docs/sources/`, and teachers need the checked sets now; production holds no real school data yet (D-547).
 
 ### D-656 — SMP/MTs TP/ATP format
-Accepted · 2026-12-15 · RS-46 part b · agent's proposal on D-363, D-620 and the MI precedent; Tim Validasi SIGRAK reviews the data (D-547)
+Accepted · 2026-12-15 · RS-46 part b · owner's choice (interview), on D-363, D-620 and the MI precedent; Tim Validasi SIGRAK reviews the data (D-547)
 - `SIGRAK-SMP-2026-R1` and `SIGRAK-MTS-2026-R1` use the shape of `sigrak-mi-2026-r1.json`: topics, TP, ATP and fokus drafted from the part a CP text, one fokus per week, intrakurikuler JP only (kokurikuler JP recorded in `allocations`, delivered by the Kokurikuler module).
 - SMP is split into files per subject group (`sigrak-smp-2026-r1-<group>.json`), as SD is split into `umum` and `agama`; MTs holds only its five Kemenag subjects (`sigrak-mts-2026-r1.json`) and takes the general subjects from the SMP set (D-620).
 - SMP general topics link to the official CP with `element_codes` and `cp_outcome_codes` (outcome codes of `cp-umum-smp-bskap-046-2025.json`); PAI links with `element_codes` only (PAI-E1…E5), since its outcomes in the BKPDM 020 file carry no codes. Every topic copies the outcome text into `cp_text` (D-452). Seni and Prakarya keep one track per branch (D-458), with topic codes on the CP element prefix (`SB-MUS`, `PKY-BUDIDAYA`).
 - All files stay `status: draft` with `curation.status: in_review` until the D-447 pre-check (part d) and Tim Validasi review.
 Reason: one format for every level, built only from checked CP and JP data, and small files that parallel agents can write without touching each other.
 
+### D-667 — Method label of curriculum data names no AI
+Accepted · 2026-12-15 · RS-46 part b · owner's choice (interview)
+- The `method` label in the `authoring` or source block of SIGRAK curriculum data files states that the set is a draft by the SIGRAK team and how it was built from the source text, without naming AI or any tool ("Draft by the SIGRAK team from …"). It stays `status: draft` until Tim Validasi SIGRAK reviews it (D-547).
+- `cp_source` citations may keep their per-file style ("butir …", "hlm. …"); one pattern is not required as long as each points to the right item.
+Reason: the repository carries no AI attribution (`CLAUDE.md`); the draft status, not the tool, tells reviewers the data still needs checking.

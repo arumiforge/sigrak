@@ -12,7 +12,7 @@
     "allocation": "Intrakurikuler JP only, from Tabel 6 (grades 7-8, 36 weeks) and Tabel 7 (grade 9, 32 weeks): PP and PJOK 72/64 JP per year = 2 JP per week, IPS 108/96 JP per year = 3 JP per week; semester 1 = 18 weeks; semester 2 = 18 weeks, grade 9 = 14 weeks. Kokurikuler JP are recorded per grade but belong to the Kokurikuler module, not to these topics (D-656)."
   },
   "authoring": {
-    "method": "AI-assisted draft from the structured Fase D CP text: one CP element per topic (PJOK game topics two), ordered so that every element of the phase is covered across grades 7-9 and the content grows from grade to grade. IPS Keterampilan Proses is worked into the TP and fokus rather than given topics of its own, as in MI. Built by a script from a content table; not yet checked against the Buku Siswa or Buku Panduan Guru.",
+    "method": "Draft by the SIGRAK team from the structured Fase D CP text: one CP element per topic (PJOK game topics two), ordered so that every element of the phase is covered across grades 7-9 and the content grows from grade to grade. IPS Keterampilan Proses is worked into the TP and fokus rather than given topics of its own, as in MI. Built by a script from a content table; not yet checked against the Buku Siswa or Buku Panduan Guru.",
     "drafted_on": "2026-12-15",
     "task": "RS-46",
     "review": {

@@ -14,7 +14,7 @@
     "allocation": "Row pendidikan_agama (one shared allocation for all religions). Intrakurikuler JP only: grades 7-8 72 JP per year, grade 9 64 JP per year = 2 JP per week; semester 1 = 18 weeks (36 JP); semester 2 = 18 weeks (36 JP), grade 9 = 14 weeks (28 JP). Kokurikuler JP (36; grade 9: 32) are recorded per grade but belong to the Kokurikuler module, not to these topics."
   },
   "authoring": {
-    "method": "AI-assisted draft from the part a CP text: PAI one CP element per topic, Kristen one sub-element per topic, Katolik one element per topic (several topics share one element), ordered so that every phase D outcome is covered across grades 7-9 and themes progress by grade.",
+    "method": "Draft by the SIGRAK team from the part a CP text: PAI one CP element per topic, Kristen one sub-element per topic, Katolik one element per topic (several topics share one element), ordered so that every phase D outcome is covered across grades 7-9 and themes progress by grade.",
     "drafted_on": "2026-12-15",
     "task": "RS-46",
     "review": {

@@ -23,6 +23,10 @@ Draft SMP/MTs curriculum data from official sources so SMP/MTs can be built in t
 | 1 | Sources for MTs | Same as MI: SK Dirjen 9941/2025, KMA 450/2024 as amended by KMA 1503/2025; general subjects borrow SMP | D-620 |
 | 1 | Which part first | a, then b, c, d | D-620 |
 | 1 | Profil Jenjang defaults | Agent's proposal (Wali kelas, e-Rapor SMP / RDM, AN+TKA, AKMI MTs to_verify, KBC for MTs, D-522 features on) | D-621 |
+| 2 (part b) | Confirm the SMP/MTs TP/ATP format | Approved now; Tim Validasi still reviews the data | D-656 |
+| 2 (part b) | "AI-assisted draft" method label | Neutral wording, "Draft by the SIGRAK team" | D-667 |
+| 2 (part b) | One citation style for `cp_source` | Keep the per-file styles | D-667 |
+| 2 (part b) | Foreign words in Informatika titles | Capitalise before the merge (EYD V) | D-471 |
 
 ## Parts
 
@@ -111,7 +115,7 @@ Reviews: qa pass with notes, security pass, data pre-check of the diff pass with
 - Part c, d as in *Parts*. Part c also settles the SB name ("Seni dan Budaya" in `subjects.json`, used in the Seni file) against a shared code with PKY.
 - Outside part b's files: `docs/data/curriculum/README.md` needs rows, counts and SHA-256 for the nine files; `docs/data/profiles/smp.json` and `mts.json` still say the TP/ATP are not written yet (`tp_atp_defaults[].source`).
 - Importer code task: `artBranchByLabel` (`app/curriculum/types.ts`) knows only the Seni branches, so the PKY branch labels throw; `cp_outcome_codes` is not stored; SB and PKY tracks against the single `seni_budaya_prakarya` structure row; MTs key `ski` vs allocation key `sejarah_kebudayaan_islam`; entries in `defaultCurriculumFiles` only once subjects are `curated` (D-364).
-- Check whether the `authoring.method` label "AI-assisted draft" (also in the merged SD/MI sets) fits the no-attribution rule in `CLAUDE.md`. Part c adds the new subject codes `IPA`, `IPS`, `INF`, `PKY` (four Prakarya branches; open: one shared code for "Seni, Budaya, dan Prakarya"?) to `subjects.json`.
+- D-667: the nine part b files say "Draft by the SIGRAK team"; `sigrak-mi-2026-r1.json` and `sigrak-sd-2026-r1-agama.json` still say "AI-assisted draft" (low-tier follow-up, outside part b's files). Part c adds the new subject codes `IPA`, `IPS`, `INF`, `PKY` (four Prakarya branches; open: one shared code for "Seni, Budaya, dan Prakarya"?) to `subjects.json`.
 - Code task (medium): importers for the new datasets (`cp_umum_smp`-style keys, `curriculum_structure_smp`, `mts_allocation`) and their entries in `defaultCurriculumFiles`; `ProfileVersion.homeroom_jtm_default` typed `number | null`.
 - D-522 features (QR and per-lesson attendance, poin tata tertib, BK, face attendance) have no field in the profile shape; they belong in the configuration registry per level (RS-73…RS-77) and RS-47's designs.
 - Tim Validasi: SMP tables are titled "SMP/MTs" but D-620 takes MTs from KMA 1503; MTs Akidah Akhlak grade IX printed 64 (stored 96 from the printed total).
