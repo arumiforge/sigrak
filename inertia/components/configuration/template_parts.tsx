@@ -29,13 +29,19 @@ export function ChannelChip({ channel }: { channel: TemplateChannel }) {
   )
 }
 
-/** "Bawaan", "Nasional" or "Wilayah", and the flag of a version that waits for a look. */
+/**
+ * "Bawaan", "Nasional", "Wilayah" or "Dari Kabupaten Kudus" (a version
+ * inherited from a higher Wilayah), and the flag of a version that waits
+ * for a look.
+ */
 export function TemplateSourceChips({
   source,
   status,
+  sourceRegionName = null,
 }: {
   source: TemplateSource | TemplateRow['source']
   status: TemplateStatus | null
+  sourceRegionName?: string | null
 }) {
   const t = useT()
   return (
@@ -48,7 +54,9 @@ export function TemplateSourceChips({
         <StatusChip tone="neutral">{t('templates.source.default')}</StatusChip>
       ) : (
         <StatusChip tone="primary" icon={source === 'region' ? 'region' : 'globe'}>
-          {t(`templates.source.${source}`)}
+          {source === 'region' && sourceRegionName
+            ? t('templates.source.inherited', { name: sourceRegionName })
+            : t(`templates.source.${source}`)}
         </StatusChip>
       )}
     </span>
@@ -61,10 +69,10 @@ export function FieldChip({ segment }: { segment: Extract<Segment, { type: 'fiel
   return (
     <span
       className={cn(
-        'mx-0.5 inline-flex items-center rounded-md border px-1.5 py-px align-baseline text-[0.85em]',
+        'mx-0.5 inline rounded-md border px-1.5 py-px align-baseline text-[0.9em] [box-decoration-break:clone]',
         filled
           ? 'border-info/30 bg-info-soft font-semibold text-foreground'
-          : 'border-primary/30 bg-accent font-mono text-primary'
+          : 'border-primary/30 bg-accent font-medium text-primary'
       )}
       title={filled ? segment.label : `{${segment.name}}`}
       data-testid={`field-${segment.name}`}

@@ -30,7 +30,8 @@
   "source": {
     "default": "Bawaan",
     "national": "Nasional",
-    "region": "Wilayah"
+    "region": "Wilayah",
+    "inherited": "Dari {name}"
   },
   "region_overrides": "Diatur sendiri di {count} wilayah",
   "updated_at": "Diubah {when}",
@@ -55,7 +56,8 @@
     "source_line": {
       "default": "Yang dipakai sekarang: templat bawaan.",
       "national": "Yang dipakai sekarang: templat Nasional.",
-      "region": "Yang dipakai sekarang: templat wilayah ini."
+      "region": "Yang dipakai sekarang: templat wilayah ini.",
+      "inherited": "Yang dipakai sekarang: templat {name}."
     },
     "version": "Versi {version}",
     "starts_at": "Versi ini berlaku mulai {when}.",
@@ -146,6 +148,14 @@
     "added": "Belum ada"
   },
   "package": {
-    "heading": "Templat"
+    "heading": "Templat pesan"
+  },
+  "package_reasons": {
+    "unknown_key": "Templat ini tidak ada di server ini.",
+    "default_changed": "Templat bawaan di server ini berbeda dari server asal paket. Tulis ulang templat ini di server ini.",
+    "invalid_value": "Templat ini tidak lolos pemeriksaan di server ini.",
+    "no_change": "Templatnya sudah sama dengan di server ini.",
+    "no_right": "Anda tidak berhak mengubah templat. Minta pemilik mengimpor paket ini.",
+    "already_open": "Sudah ada usulan untuk templat ini yang masih menunggu."
   }
 }

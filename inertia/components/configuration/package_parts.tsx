@@ -5,6 +5,7 @@ import {
   type FeatureTarget,
   type RolePower,
 } from '~/components/configuration/change_list'
+import { templateNameOf } from '~/components/configuration/template_draft'
 import { useT } from '~/lib/i18n'
 
 /**
@@ -42,8 +43,8 @@ export function useSettingName() {
   return (key: string) => messages[`settings.${key}.label`] ?? key
 }
 
-/** What a package item is (D-575, D-577, D-578, D-583); a setting when absent. */
-export type PackageSubject = 'setting' | 'feature' | 'role_power' | 'text'
+/** What a package item is (D-575, D-577, D-578, D-583, D-585); a setting when absent. */
+export type PackageSubject = 'setting' | 'feature' | 'role_power' | 'text' | 'template'
 
 /** The order and heading of each kind of item in the package lists. */
 export const PACKAGE_SUBJECTS: { subject: PackageSubject; headingKey: string }[] = [
@@ -51,12 +52,13 @@ export const PACKAGE_SUBJECTS: { subject: PackageSubject; headingKey: string }[]
   { subject: 'feature', headingKey: 'configuration.summary.feature_items' },
   { subject: 'role_power', headingKey: 'configuration.summary.role_power_items' },
   { subject: 'text', headingKey: 'texts.package.heading' },
+  { subject: 'template', headingKey: 'templates.package.heading' },
 ]
 
 /**
  * An item's name: a setting's label, a switch's `features.<name>.label`,
- * a role power's "Peran Keuangan: Lihat data staf", a text's "Teks: <key>";
- * the raw key when this server does not know it.
+ * a role power's "Peran Keuangan: Lihat data staf", a text's "Teks: <key>",
+ * a template's "Templat: <name>"; the raw key when this server does not know it.
  */
 export function usePackageItemName() {
   const { messages } = usePage().props
@@ -65,6 +67,7 @@ export function usePackageItemName() {
   return (key: string, subject: PackageSubject = 'setting', rolePower?: RolePower | null) => {
     if (subject === 'role_power') return itemLabel(key, 'role_power', rolePower)
     if (subject === 'text') return itemLabel(key, 'text')
+    if (subject === 'template') return itemLabel(key, 'template', null, null, templateNameOf(key))
     if (subject === 'feature') return messages[`${key}.label`] ?? key
     return settingName(key)
   }
@@ -97,6 +100,8 @@ export function useSkipReasonText() {
   return (reason: string, subject: PackageSubject = 'setting') => {
     const textKey = `texts.package_reasons.${reason}`
     if (subject === 'text' && messages[textKey] !== undefined) return t(textKey)
+    const templateKey = `templates.package_reasons.${reason}`
+    if (subject === 'template' && messages[templateKey] !== undefined) return t(templateKey)
     return t(`setting_packages.reasons.${reason}`)
   }
 }

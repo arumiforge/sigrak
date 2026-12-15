@@ -120,8 +120,8 @@ type PackageImport = {
     /** A setting's level, or a switch target's kind. */
     scopeLevel: string
     reason: SkipReason
-    /** A switch (D-577), a role power (D-578) or a text (D-583); absent for a setting. */
-    subject?: 'feature' | 'role_power' | 'text'
+    /** A switch (D-577), a role power (D-578), a text (D-583) or a template (D-585); absent for a setting. */
+    subject?: 'feature' | 'role_power' | 'text' | 'template'
     rolePower?: RolePower | null
   }[]
 }

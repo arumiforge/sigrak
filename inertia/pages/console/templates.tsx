@@ -144,15 +144,18 @@ export default function ConsoleTemplates(props: Props) {
 function KindTabs({ kinds }: { kinds: TemplateKindEntry[] }) {
   const t = useT()
   return (
-    <nav aria-label={t('templates.kinds.label')} className="mb-4">
-      <ul className="flex flex-wrap gap-2">
+    <nav
+      aria-label={t('templates.kinds.label')}
+      className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+    >
+      <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
         {kinds.map(({ kind, available }) => (
           <li key={kind}>
             {available ? (
               <Link
                 href={TEMPLATES_PATH}
                 aria-current="page"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/40 bg-accent px-4 text-sm font-semibold text-primary md:min-h-9"
+                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-primary/40 bg-accent px-4 text-sm font-semibold text-primary md:min-h-9"
                 data-testid={`kind-${kind}`}
               >
                 <Icon name={KIND_ICON[kind]} size={16} />
@@ -160,7 +163,7 @@ function KindTabs({ kinds }: { kinds: TemplateKindEntry[] }) {
               </Link>
             ) : (
               <span
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-dashed px-4 text-sm text-muted-foreground md:min-h-9"
+                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-dashed px-4 text-sm text-muted-foreground md:min-h-9"
                 data-testid={`kind-${kind}`}
               >
                 <Icon name={KIND_ICON[kind]} size={16} />

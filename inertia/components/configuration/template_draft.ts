@@ -73,7 +73,12 @@ export type TemplateDetail = {
   fields: TemplateField[]
   defaultBody: TemplateBody
   currentBody: TemplateBody
+  /**
+   * `region` covers the target's own version and one inherited from a
+   * higher Wilayah; this names the higher Wilayah, null otherwise.
+   */
   source: TemplateSource
+  sourceRegionName: string | null
   status: TemplateStatus | null
   version: number | null
   startsAt: string | null
@@ -276,13 +281,19 @@ export function draftChanges(
   return !sameBody(draft, template.currentBody)
 }
 
-/** Whether this level holds its own version (Nasional for `global`, else the Wilayah). */
-export function ownsVersion(template: Pick<TemplateDetail, 'source'>, target: TemplateTarget) {
-  return target.level === 'global' ? template.source === 'national' : template.source === 'region'
+type SourceOf = Pick<TemplateDetail, 'source'> & Partial<Pick<TemplateDetail, 'sourceRegionName'>>
+
+/**
+ * Whether this level holds its own version: Nasional for `global`, else
+ * the Wilayah itself (a version inherited from a higher Wilayah is not its own).
+ */
+export function ownsVersion(template: SourceOf, target: TemplateTarget) {
+  if (target.level === 'global') return template.source === 'national'
+  return template.source === 'region' && !template.sourceRegionName
 }
 
 /** "Kembalikan ke bawaan" applies when this level holds its own version. */
-export function canReset(template: Pick<TemplateDetail, 'source'>, target: TemplateTarget) {
+export function canReset(template: SourceOf, target: TemplateTarget) {
   return ownsVersion(template, target)
 }
 
@@ -295,6 +306,11 @@ export function insertField(text: string, start: number, end: number, name: stri
   const to = Math.max(from, Math.min(end, text.length))
   const field = `{${name}}`
   return { text: text.slice(0, from) + field + text.slice(to), caret: from + field.length }
+}
+
+/** The lang key of a template's name, as the server names it (package items carry only the key). */
+export function templateNameOf(key: string) {
+  return `configuration.templates.items.${key}.name`
 }
 
 /** The list URL for these filters (as the controller reads them). */

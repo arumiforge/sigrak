@@ -23,6 +23,7 @@ type Target = {
 }
 type Detail = {
   source: 'default' | 'national' | 'region'
+  sourceRegionName?: string | null
   status: 'active' | 'default_changed' | null
   currentBody: Body
 }
@@ -40,8 +41,9 @@ const draft = (await import(`../../inertia/${'components/configuration/template_
   localProblemsOf: (body: Body, fields: Field[]) => Record<string, unknown>[]
   segmentsOf: (text: string, fields: Field[]) => Record<string, unknown>[]
   sameBody: (a: Body, b: Body) => boolean
+  templateNameOf: (key: string) => string
   draftChanges: (template: Detail, target: Target, draft: Body) => boolean
-  canReset: (template: Pick<Detail, 'source'>, target: Target) => boolean
+  canReset: (template: Pick<Detail, 'source' | 'sourceRegionName'>, target: Target) => boolean
   insertField: (
     text: string,
     start: number,
@@ -203,7 +205,23 @@ test.group('Templat | change and reset', () => {
     assert.isTrue(draft.canReset({ source: 'national' }, national))
     assert.isFalse(draft.canReset({ source: 'default' }, national))
     assert.isFalse(draft.canReset({ source: 'national' }, kudus))
-    assert.isTrue(draft.canReset({ source: 'region' }, kudus))
+    assert.isTrue(draft.canReset({ source: 'region', sourceRegionName: null }, kudus))
+    // A version inherited from the province is not the regency's own.
+    assert.isFalse(draft.canReset({ source: 'region', sourceRegionName: 'Jawa Tengah' }, kudus))
+  })
+
+  test('an inherited Wilayah version flagged default_changed is no change here', ({ assert }) => {
+    const detail: Detail = {
+      source: 'region',
+      sourceRegionName: 'Jawa Tengah',
+      status: 'default_changed',
+      currentBody: mail(),
+    }
+    assert.isFalse(draft.draftChanges(detail, kudus, mail()))
+    assert.equal(
+      draft.templateNameOf('mail.verify'),
+      'configuration.templates.items.mail.verify.name'
+    )
   })
 
   test('a proposal carries the target and the body as JSON, or the reset', ({ assert }) => {

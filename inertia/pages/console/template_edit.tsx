@@ -91,7 +91,11 @@ export default function ConsoleTemplateEdit({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <ChannelChip channel={template.channel} />
           <TargetChip target={target} />
-          <TemplateSourceChips source={template.source} status={template.status} />
+          <TemplateSourceChips
+            source={template.source}
+            status={template.status}
+            sourceRegionName={template.sourceRegionName}
+          />
           {template.version !== null && (
             <StatusChip tone="neutral">
               {t('templates.editor.version', { version: formatNumber(template.version) })}
@@ -383,7 +387,7 @@ function TemplateEditor({
         <ResizablePanelGroup
           defaultSizes={[56, 44]}
           minSizes={[38, 30]}
-          className="h-[calc(100dvh-16rem)] min-h-[34rem] rounded-xl border bg-card shadow-xs"
+          className="h-[calc(100dvh-8rem)] min-h-[36rem] rounded-xl border bg-card shadow-xs"
         >
           <ResizablePanel className="p-5" data-testid="editor-pane">
             {editorPane}
