@@ -1583,7 +1583,7 @@ Reason: the smallest rule that reuses the change flow, keeps EYD V enforced and 
 
 ### D-582 — The top configuration level is called "Nasional"
 Accepted · 2026-12-15 · RS-82 · owner's choice (chat 2026-12-15) · renames the level label of D-557…D-581 and `docs/drafts/configuration-model.md`
-The top level of settings, feature targets, texts and the context picker is called "Nasional" in everything people read: UI copy, Indonesian docs and PDFs, the console. English docs and decisions call it the "national level". It was "Global". Descriptions such as "Semua sekolah" stay where they explain the level. Code identifiers, DB values (`level = 'global'`, `target_kind = 'global'`) and lang keys keep `global`, so no migration is needed.
+The top level of settings, feature targets, texts and the context picker is called "Nasional" in everything people read: UI copy, Indonesian docs and PDFs, the console. English docs and decisions call it the "national level". It was "Global". Descriptions such as "Semua sekolah" stay where they explain the level. Code identifiers, DB values (`level = 'global'`, `target_kind = 'global'`) and lang keys keep `global`, so no migration is needed. The context picker keeps its globe icon.
 Reason: SIGRAK serves Indonesian schools on the Indonesian curriculum; "global" reads as worldwide, "nasional" says what the level covers.
 
 ### D-650 — Retention of public-site form data
