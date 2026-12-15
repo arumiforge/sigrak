@@ -16,6 +16,7 @@ import {
 } from '~/components/shell/console_nav_parts'
 import { StagingBar } from '~/components/shell/staging_bar'
 import { CONTEXT_FILL, ContextPicker, useConsoleContext } from '~/components/shell/context_picker'
+import { canPickContext } from '~/lib/console_context'
 import { ShellSidebar, useSidebarCollapse } from '~/components/shell/sidebar'
 import { SupportSessionBanner } from '~/components/help/support_session_banner'
 import { TextPreviewBanner } from '~/components/configuration/text_parts'
@@ -73,7 +74,9 @@ function ConsoleShell({ children }: { children: ReactNode }) {
   const countLabel = count ? t('nav.approvals_waiting', { count }) : null
   const badges = count && countLabel ? { approvals: { text: count, label: countLabel } } : {}
   const packagesHref = items.find((item) => item.key === 'setting_packages')?.href
-  const consoleContext = useConsoleContext()
+  const found = useConsoleContext()
+  // Staff with an empty scope have no context to pick: no picker, no line.
+  const consoleContext = canPickContext(found) ? found : null
 
   return (
     <div

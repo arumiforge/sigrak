@@ -39,7 +39,7 @@ import { Kbd, keyLabel, Shortcut } from '~/components/ui/kbd'
 import { Skeleton } from '~/components/ui/skeleton'
 import { openAllServices } from '~/lib/all_services_ui'
 import { closeCommandLayer, takeOpener, useCommandLayer } from '~/lib/command_ui'
-import { consoleContextOf } from '~/lib/console_context'
+import { canPickContext, consoleContextOf } from '~/lib/console_context'
 import { openContextPicker } from '~/lib/context_picker_ui'
 import { useFeatureFlags } from '~/lib/features'
 import { useT } from '~/lib/i18n'
@@ -334,7 +334,7 @@ function PaletteBody({
     area === 'admin'
       ? consoleActionsFor({
           abilities: props.staffAbilities ?? [],
-          hasContext: consoleContextOf(props as Record<string, unknown>) !== null,
+          hasContext: canPickContext(consoleContextOf(props as Record<string, unknown>)),
         })
           // A page the menu hides (no ability, switched off) is not offered either.
           .filter((action) => !action.href || items.some((item) => item.href === action.href))

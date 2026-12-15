@@ -45,8 +45,8 @@ export default function ConsoleSchools({ q, schools }: Props) {
           <span>
             {t(
               context.kind === 'school'
-                ? 'nav.context.schools_in_school'
-                : 'nav.context.schools_in_region',
+                ? 'nav.context.schools_in_school_note'
+                : 'nav.context.schools_in_region_note',
               { name: context.name }
             )}
           </span>

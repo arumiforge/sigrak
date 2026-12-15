@@ -10,7 +10,7 @@ import {
   GLOBAL_PARAM,
   consoleContextOf,
   contextHref,
-  settingFieldOf,
+  sourceOf,
   type SourceView,
 } from '~/lib/console_context'
 import { useT } from '~/lib/i18n'
@@ -18,40 +18,39 @@ import { motionIsReduced } from '~/lib/motion_preference'
 import { useUnsavedEdits } from '~/lib/unsaved_edits'
 import { cn } from '~/lib/utils'
 
-/**
- * A value as the page sends it: the plain value, or `{ value, source }`
- * once the page reads the console context (RS-77 part b); the source
- * may also come in `sources[<setting key>]`.
- */
-type Field<V> = V | { value: V; source?: RawSource }
-
-/** A source as sent; read by `sourceViewOf`. Kept JSON-shaped for the page props type. */
-type RawSource = { [key: string]: string | number | boolean | null }
-
-type Limit = { value: number; starting: number; source?: RawSource }
+type Limit = { value: number; starting: number }
 
 type Quota = { used: number; quota: number; full: boolean }
 
 type Props = {
   earlyAccess: {
-    enabled: Field<boolean>
+    enabled: boolean
     /** EARLY_ACCESS in the server env sets the switch; the panel shows it read-only. */
     setByServer: boolean
-    quotas: { school: Field<number>; teacher: Field<number> }
+    quotas: { school: number; teacher: number }
     usage: { school: Quota; teacher: Quota }
-    invitationsBypassQuota: Field<boolean>
+    invitationsBypassQuota: boolean
   }
-  defaultTrialDays: Field<number>
-  trialExtendMaxDays: Field<number>
+  defaultTrialDays: number
+  trialExtendMaxDays: number
   signInLimits: { signInPerIp: Limit; examSignInPerSession: Limit }
   can: { manageTrials: boolean }
-  /** Sources by setting key, when the values come plain. */
-  sources?: Record<string, RawSource>
+  /** Where each value comes from for the console context, by registry key. */
+  sources?: Record<string, SourceView>
   /** False outside Nasional: the values show for the context, the forms stay closed (D-588). */
   contextEditable?: boolean
   /** `?cari=<key>` from the palette: that field is scrolled to and highlighted. */
   search?: string | null
 }
+
+/**
+ * The registry key of a setting (app/early_access/settings.ts): its area
+ * and name joined, so the key is not read as a lang key.
+ */
+const registryKey = (area: string, name: string) => `${area}.${name}`
+
+/** The early-access switch (a feature switch key, D-577). */
+const EARLY_ACCESS_FEATURE = 'features.early_access'
 
 /** The registry keys of the fields (app/accounts/settings.ts, app/early_access/settings.ts). */
 const KEYS = {
@@ -59,9 +58,12 @@ const KEYS = {
   extendMax: 'trial.extend_max_days',
   signInPerIp: 'limits.sign_in_per_ip',
   examSignIn: 'limits.exam_sign_in_per_session',
-  earlyAccess: 'features.early_access',
-  bypass: 'early_access.invitations_bypass_quota',
-  quota: { school: 'early_access.quota.school', teacher: 'early_access.quota.teacher' },
+  earlyAccess: EARLY_ACCESS_FEATURE,
+  bypass: registryKey('early_access', 'invitations_bypass_quota'),
+  quota: {
+    school: registryKey('early_access', 'quota.school'),
+    teacher: registryKey('early_access', 'quota.teacher'),
+  },
 } as const
 
 /** How long the field found by `?cari=` stays highlighted. */
@@ -127,6 +129,11 @@ function SettingSlot({
   )
 }
 
+/** A value with its source from the page's `sources` map. */
+function fieldOf<V>(value: V, key: string, sources?: Record<string, SourceView>) {
+  return { value, source: sourceOf(sources, key) }
+}
+
 /** A value set in the server env cannot be changed from the panel. */
 function fixedByServer(source: SourceView | null) {
   return source?.kind === 'env'
@@ -166,14 +173,10 @@ export default function ConsoleSettings({
   const context = consoleContextOf(props as Record<string, unknown>)
   const editable = can.manageTrials && contextEditable
   const highlighted = useSearchHighlight(search)
-  const trial = settingFieldOf<number>(defaultTrialDays, KEYS.trialDays, sources)
-  const extend = settingFieldOf<number>(trialExtendMaxDays, KEYS.extendMax, sources)
-  const perIp = settingFieldOf<number>(signInLimits.signInPerIp, KEYS.signInPerIp, sources)
-  const examSignIn = settingFieldOf<number>(
-    signInLimits.examSignInPerSession,
-    KEYS.examSignIn,
-    sources
-  )
+  const trial = fieldOf(defaultTrialDays, KEYS.trialDays, sources)
+  const extend = fieldOf(trialExtendMaxDays, KEYS.extendMax, sources)
+  const perIp = fieldOf(signInLimits.signInPerIp.value, KEYS.signInPerIp, sources)
+  const examSignIn = fieldOf(signInLimits.examSignInPerSession.value, KEYS.examSignIn, sources)
 
   return (
     <>
@@ -383,16 +386,16 @@ function EarlyAccessSettings({
 }: {
   settings: Props['earlyAccess']
   editable: boolean
-  sources?: Record<string, RawSource>
+  sources?: Record<string, SourceView>
   highlighted: string | null
 }) {
   const t = useT()
   const readOnlyHint = useReadOnlyHint()
-  const enabled = settingFieldOf<boolean>(settings.enabled, KEYS.earlyAccess, sources)
-  const bypass = settingFieldOf<boolean>(settings.invitationsBypassQuota, KEYS.bypass, sources)
+  const enabled = fieldOf(settings.enabled, KEYS.earlyAccess, sources)
+  const bypass = fieldOf(settings.invitationsBypassQuota, KEYS.bypass, sources)
   const quotas = {
-    school: settingFieldOf<number>(settings.quotas.school, KEYS.quota.school, sources),
-    teacher: settingFieldOf<number>(settings.quotas.teacher, KEYS.quota.teacher, sources),
+    school: fieldOf(settings.quotas.school, KEYS.quota.school, sources),
+    teacher: fieldOf(settings.quotas.teacher, KEYS.quota.teacher, sources),
   }
   const bypassEditable = editable && !fixedByServer(bypass.source)
   return (

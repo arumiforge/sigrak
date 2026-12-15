@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, router } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import { motion } from 'motion/react'
 import { historyHref } from '~/components/configuration/feature_draft'
 import {
@@ -48,7 +48,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '~/components/ui/sheet'
-import { sourceViewOf } from '~/lib/console_context'
+import { consoleContextOf } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { variants } from '~/lib/motion'
@@ -79,12 +79,6 @@ type Props = {
   /** False outside Nasional: texts show for the context, the editor stays read-only (RS-77). */
   contextEditable?: boolean
 }
-
-/**
- * A row may carry the text in force for the console context and where
- * it comes from (RS-77 part b); both are optional.
- */
-type ContextRow = TextRow & { contextText?: string | null; contextSource?: unknown }
 
 function filtersOf(filters: ServerFilters): TextFilters {
   return {
@@ -442,9 +436,11 @@ function TextRowButton({
 }) {
   const t = useT()
   const current = currentText(row)
-  const contextRow = row as ContextRow
-  const contextSource = sourceViewOf(contextRow.contextSource)
-  const shown = contextRow.contextText ?? row.globalText ?? current ?? ''
+  // Outside Nasional the row shows the text in force there and its source (§5).
+  const context = consoleContextOf(usePage().props as Record<string, unknown>)
+  const local = context !== null && context.kind !== 'global'
+  const contextSource = local ? (row.contextSource ?? null) : null
+  const shown = (local ? row.contextText : null) ?? row.globalText ?? current ?? ''
   return (
     <button
       ref={buttonRef}

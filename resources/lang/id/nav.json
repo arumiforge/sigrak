@@ -215,10 +215,10 @@
     },
     "npsn": "NPSN {npsn}",
     "searching": "Mencari…",
-    "no_results": "Tidak ada wilayah atau sekolah yang cocok dengan “{query}”.",
-    "search_error": "Pencarian belum berhasil. Periksa koneksi internet, lalu coba lagi.",
-    "rate_limited": "Terlalu banyak pencarian dalam waktu singkat. Tunggu sebentar, lalu coba lagi.",
-    "refused": "Konteks ini di luar cakupan kerja Anda. Pilih konteks lain.",
+    "no_results_note": "Tidak ada wilayah atau sekolah yang cocok dengan “{query}”.",
+    "search_error_note": "Pencarian belum berhasil. Periksa koneksi internet, lalu coba lagi.",
+    "rate_limited_note": "Terlalu banyak pencarian dalam waktu singkat. Tunggu sebentar, lalu coba lagi.",
+    "refused_note": "Konteks ini di luar cakupan kerja Anda. Pilih konteks lain.",
     "unsaved": {
       "title": "Perubahan belum disimpan",
       "description": "Jika Anda pindah ke {name}, perubahan di halaman ini hilang.",
@@ -240,16 +240,15 @@
         "province": "tingkat provinsi",
         "regency": "tingkat kabupaten/kota",
         "district": "tingkat kecamatan",
-        "school": "tingkat sekolah",
-        "user": "pengaturan pribadi"
+        "school": "tingkat sekolah"
       },
       "env_note": "Nilai ini diatur di server dan tidak bisa diubah dari konsol.",
       "locked_note": "Nilai ini wajib dari {name}. Ubah di tingkat itu."
     },
     "feature_on": "Aktif di {name}",
     "feature_off": "Mati di {name}",
-    "schools_in_region": "Menampilkan sekolah di {name}.",
-    "schools_in_school": "Menampilkan {name} saja.",
+    "schools_in_region_note": "Menampilkan sekolah di {name}.",
+    "schools_in_school_note": "Menampilkan {name} saja.",
     "schools_show_all": "Lihat semua sekolah"
   }
 }

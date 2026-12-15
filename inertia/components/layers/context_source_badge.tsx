@@ -1,12 +1,6 @@
-import { usePage } from '@inertiajs/react'
 import { Icon, type IconName } from '~/components/icon'
 import { statusToneClass, type StatusTone } from '~/components/patterns/status_chip'
-import {
-  consoleContextOf,
-  sourceStateOf,
-  type SourceState,
-  type SourceView,
-} from '~/lib/console_context'
+import { sourceStateOf, type SourceState, type SourceView } from '~/lib/console_context'
 import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
 
@@ -22,13 +16,13 @@ const LOOK: Record<SourceState['state'], { icon: IconName; tone: StatusTone }> =
  * The words of a source for the open context (admin-panel.md §5, "Value
  * states"): "Diatur di sini", "Ikut Nasional", "Ikut Kabupaten Kudus",
  * "Bawaan SIGRAK", "Diatur di server", "Dikunci oleh Provinsi Jawa
- * Tengah". A label the server sends wins.
+ * Tengah". The server's label is used; the words here only stand in
+ * when it comes empty.
  */
 export function useContextSourceText() {
   const t = useT()
-  const context = consoleContextOf(usePage().props as Record<string, unknown>)
   return (source: SourceView) => {
-    const state = sourceStateOf(source, context)
+    const state = sourceStateOf(source)
     if (source.label) return { state, text: source.label }
     const name =
       state.state === 'inherited' || state.state === 'locked'

@@ -16,6 +16,7 @@ import {
 import { ChannelChip, TemplateSourceChips } from '~/components/configuration/template_parts'
 import { useFormatWhen } from '~/components/configuration/change_list'
 import { Icon, type IconName } from '~/components/icon'
+import { ContextSourceBadge } from '~/components/layers/context_source_badge'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { FormField, controlClass } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
@@ -318,15 +319,13 @@ function TemplateCard({ row }: { row: TemplateRow }) {
   const name = t(row.nameKey)
   const marks = regionMarksOf(row)
   const document = row.kind === 'document' || row.channel === null
-  // In a Wilayah context the card opens that Wilayah's version (RS-77, §5).
+  // The server names the editor for the console context: a Wilayah's own
+  // version, else Nasional (RS-77, §5).
   const context = consoleContextOf(usePage().props as Record<string, unknown>)
-  const target =
-    context?.kind === 'region' && context.id !== null && context.regionLevel
-      ? { level: context.regionLevel, regionId: context.id }
-      : undefined
+  const contextSource = context && context.kind !== 'global' ? (row.contextSource ?? null) : null
   return (
     <Link
-      href={templateHref(row.key, target, row.regional ?? false)}
+      href={row.contextHref ?? templateHref(row.key, undefined, row.regional ?? false)}
       aria-label={t('templates.open', { name })}
       className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-[box-shadow,transform,border-color] duration-(--duration-fast) hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:border-primary/40 motion-reduce:hover:translate-y-0"
       data-testid={`template-row-${row.key}`}
@@ -358,6 +357,7 @@ function TemplateCard({ row }: { row: TemplateRow }) {
       <span className="mt-auto flex flex-wrap items-center gap-1.5">
         {row.channel && <ChannelChip channel={row.channel} />}
         <TemplateSourceChips source={row.source} status={row.status} />
+        {contextSource && <ContextSourceBadge source={contextSource} />}
         {!row.regional && (
           <StatusChip tone="neutral" icon="globe">
             {t('templates.national_only')}

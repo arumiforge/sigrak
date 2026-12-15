@@ -126,7 +126,7 @@ export type ConsoleAction = {
   /** `context` opens the context picker instead of a page. */
   run?: 'context'
   /** Any one of these staff abilities shows it; none: everyone with the console context. */
-  anyAbility?: readonly string[]
+  ability?: readonly string[]
 }
 
 export const consoleActions: readonly ConsoleAction[] = [
@@ -134,20 +134,20 @@ export const consoleActions: readonly ConsoleAction[] = [
     id: 'turn_off_feature',
     icon: 'toggle',
     href: '/sakelar-fitur',
-    anyAbility: ['features.manage'],
+    ability: ['features.manage'],
   },
   { id: 'change_context', icon: 'map', run: 'context' },
   {
     id: 'create_package',
     icon: 'packages',
     href: '/pengaturan/paket',
-    anyAbility: ['config_packages.export'],
+    ability: ['config_packages.export'],
   },
   {
     id: 'open_approvals',
     icon: 'done',
     href: '/persetujuan',
-    anyAbility: ['settings.view'],
+    ability: ['settings.view'],
   },
 ]
 
@@ -162,7 +162,7 @@ export function consoleActionsFor(
 ): ConsoleAction[] {
   return actions.filter((action) => {
     if (action.run === 'context') return who.hasContext
-    if (!action.anyAbility) return true
-    return action.anyAbility.some((ability) => who.abilities?.includes(ability))
+    if (!action.ability) return true
+    return action.ability.some((ability) => who.abilities?.includes(ability))
   })
 }

@@ -354,7 +354,7 @@ function PickerBody({
     const look = CONTEXT_LOOK[option.kind]
     const subtitle =
       option.param === refused
-        ? t('nav.context.refused')
+        ? t('nav.context.refused_note')
         : current
           ? [option.subtitle, t('nav.context.current')].filter(Boolean).join(' · ')
           : option.subtitle
@@ -395,7 +395,7 @@ function PickerBody({
     search.status === 'loading'
       ? t('nav.context.searching')
       : search.status === 'done' && groups.length === 0
-        ? t('nav.context.no_results', { query: search.query })
+        ? t('nav.context.no_results_note', { query: search.query })
         : ''
 
   return (
@@ -446,8 +446,8 @@ function PickerBody({
                 <span className="block font-medium">{t('common.actions.retry')}</span>
                 <span className="block text-xs text-muted-foreground">
                   {search.rateLimited
-                    ? t('nav.context.rate_limited')
-                    : t('nav.context.search_error')}
+                    ? t('nav.context.rate_limited_note')
+                    : t('nav.context.search_error_note')}
                 </span>
               </span>
             </CommandItem>
@@ -461,7 +461,7 @@ function PickerBody({
           ))}
         {searching && search.status === 'done' && groups.length === 0 && (
           <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-            {t('nav.context.no_results', { query: search.query })}
+            {t('nav.context.no_results_note', { query: search.query })}
           </p>
         )}
       </CommandList>

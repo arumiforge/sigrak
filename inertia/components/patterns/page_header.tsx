@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react'
 import { Icon, type IconName } from '~/components/icon'
 import { Eyebrow } from '~/components/patterns/eyebrow'
 import { useRegisterPageTitle } from '~/components/shell/shell_state'
-import { consoleContextOf, showsSameEverywhere } from '~/lib/console_context'
+import { canPickContext, consoleContextOf, showsSameEverywhere } from '~/lib/console_context'
 import { useT } from '~/lib/i18n'
 import { markBackVisit } from '~/lib/page_transitions'
 import { cn } from '~/lib/utils'
@@ -54,7 +54,7 @@ export function PageHeader({
   const t = useT()
   const page = usePage()
   const sameEverywhere =
-    consoleContextOf(page.props as Record<string, unknown>) !== null &&
+    canPickContext(consoleContextOf(page.props as Record<string, unknown>)) &&
     showsSameEverywhere(page.component)
   return (
     <header className={cn('mb-6 sm:mb-8', className)}>

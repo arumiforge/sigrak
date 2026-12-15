@@ -10,6 +10,7 @@ import {
   type FeatureListItem,
 } from '~/components/configuration/feature_switches'
 import { Icon } from '~/components/icon'
+import { ContextSourceBadge } from '~/components/layers/context_source_badge'
 import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
 import { StatusChip } from '~/components/patterns/status_chip'
@@ -18,7 +19,7 @@ import { Alert, AlertActions, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { consoleContextOf, contextEnabledOf } from '~/lib/console_context'
+import { consoleContextOf } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { variants } from '~/lib/motion'
@@ -131,7 +132,7 @@ function FeatureCard({ feature }: { feature: FeatureListItem }) {
   const label = t(feature.labelKey)
   const help = t(feature.helpKey)
   const context = consoleContextOf(usePage().props as Record<string, unknown>)
-  const enabledHere = context && context.kind !== 'global' ? contextEnabledOf(feature) : null
+  const enabledHere = context && context.kind !== 'global' ? (feature.contextEnabled ?? null) : null
 
   const lastChange = feature.lastChange
     ? feature.lastChange.by
@@ -183,6 +184,9 @@ function FeatureCard({ feature }: { feature: FeatureListItem }) {
               name: context.name,
             })}
           </StatusChip>
+        )}
+        {enabledHere !== null && feature.contextSource && (
+          <ContextSourceBadge source={feature.contextSource} />
         )}
         {feature.waiting > 0 && (
           <StatusChip tone="warning" icon>

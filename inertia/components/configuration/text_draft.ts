@@ -6,6 +6,8 @@
  * unit tests load it as it is.
  */
 
+import type { SourceView } from '~/lib/console_context'
+
 /** Where a key's text shows, from its namespace. */
 export type TextArea = 'app' | 'admin' | 'site' | 'shared'
 
@@ -26,6 +28,10 @@ export type TextRow = {
   isTerm: boolean
   /** The `{placeholder}` names of the default text, in order. */
   placeholders: string[]
+  /** The text in force for the console context (RS-77). */
+  contextText?: string | null
+  /** Where that text comes from for the console context. */
+  contextSource?: SourceView | null
 }
 
 export type TextFilters = {

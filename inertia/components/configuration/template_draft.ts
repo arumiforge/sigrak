@@ -6,6 +6,8 @@
  * No React here, so the unit tests load it as it is.
  */
 
+import type { SourceView } from '~/lib/console_context'
+
 export type TemplateKind = 'message' | 'document' | 'ai_content'
 export type TemplateChannel = 'email' | 'whatsapp'
 
@@ -66,6 +68,10 @@ export type TemplateRow = {
   regionFlagged?: number
   status: TemplateStatus | null
   updatedAt: string | null
+  /** Where the body comes from for the console context (RS-77). */
+  contextSource?: SourceView | null
+  /** The editor to open for the console context: a Wilayah's own, else Nasional. */
+  contextHref?: string
 }
 
 export type TemplateKindEntry = { kind: TemplateKind; available: boolean }

@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/react'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import type { SourceView } from '~/lib/console_context'
 import type { TargetKind, TargetRow, TargetValue } from './feature_draft'
 
 /**
@@ -34,6 +35,10 @@ export type FeatureListItem = {
   waiting: number
   /** The server's env decides the switch (D-431). */
   envWins: boolean
+  /** On or off for the console context; null when the context does not say (RS-77). */
+  contextEnabled?: boolean | null
+  /** Where that state comes from for the console context. */
+  contextSource?: SourceView | null
 }
 
 /** The detail's feature: the list fields plus what it allows. */

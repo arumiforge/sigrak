@@ -227,27 +227,34 @@ export const CONTEXT_LOOK: Record<
  * Value sources for a context (admin-panel.md §5, "Value states")
  * -------------------------------------------------------------------- */
 
-export type SourceLevel = 'global' | RegionLevel | 'school' | 'user'
+export type SourceLevel = 'global' | RegionLevel | 'school'
 
 /**
- * Where a value in force comes from (`Source` of
- * app/configuration/resolve.ts), with the name of the level's region
- * or school when the server adds it. `here` and `label` are optional
- * answers from the server; without them the state is worked out here.
+ * Where a value in force comes from, as the server sends it
+ * (`SourceView` of app/configuration/shared/console_context.ts): the
+ * `Source` of app/configuration/resolve.ts with the level's name and
+ * lock, whether it is set at the context's own level (`here`), and the
+ * badge text (`label`).
  */
 export type SourceView = (
-  | { kind: 'env'; name?: string | null }
+  | { kind: 'env'; name: null }
   | { kind: 'default' }
   | {
       kind: 'value'
       level: SourceLevel
+      /** The region or school id; null for Nasional. */
       scopeId: number | null
-      /** "Kabupaten Kudus", "SDN Jati 1"; null for Nasional. */
-      scopeName?: string | null
-      /** A lockable value locked at this level (§4.3). */
-      locked?: boolean
+      /** "Kabupaten Kudus", "SDN Jati 1"; "Nasional" for Nasional. */
+      scopeName: string | null
+      /** A lock at that level stops this context from setting its own value (§4.3). */
+      locked: boolean
     }
-) & { here?: boolean; label?: string | null }
+) & {
+  /** Set at the context's own level ("Diatur di sini"). */
+  here: boolean
+  /** "Diatur di sini", "Ikut Nasional", "Bawaan SIGRAK", "Dikunci oleh …". */
+  label: string
+}
 
 const SOURCE_LEVELS: readonly SourceLevel[] = [
   'global',
@@ -255,26 +262,21 @@ const SOURCE_LEVELS: readonly SourceLevel[] = [
   'regency',
   'district',
   'school',
-  'user',
 ]
 
-/** A source from the server in any of the shapes it may come in, or null. */
+/** A source from the server, checked against its shape; null when it is missing or broken. */
 export function sourceViewOf(raw: unknown): SourceView | null {
   if (!isRecord(raw)) return null
-  const extra = {
-    ...(typeof raw.here === 'boolean' ? { here: raw.here } : {}),
-    ...(stringOrNull(raw.label) ? { label: stringOrNull(raw.label) } : {}),
-  }
-  if (raw.kind === 'env') return { kind: 'env', name: stringOrNull(raw.name), ...extra }
+  const extra = { here: raw.here === true, label: typeof raw.label === 'string' ? raw.label : '' }
+  if (raw.kind === 'env') return { kind: 'env', name: null, ...extra }
   if (raw.kind === 'default') return { kind: 'default', ...extra }
   if (raw.kind === 'value' && SOURCE_LEVELS.includes(raw.level as SourceLevel)) {
     return {
       kind: 'value',
       level: raw.level as SourceLevel,
       scopeId: typeof raw.scopeId === 'number' ? raw.scopeId : null,
-      scopeName:
-        stringOrNull(raw.scopeName) ?? stringOrNull(raw.regionName) ?? stringOrNull(raw.name),
-      locked: raw.locked === true || typeof raw.lockedAt === 'string',
+      scopeName: stringOrNull(raw.scopeName),
+      locked: raw.locked === true,
       ...extra,
     }
   }
@@ -288,54 +290,25 @@ export type SourceState =
   | { state: 'inherited'; level: SourceLevel; name: string | null }
   | { state: 'locked'; level: SourceLevel; name: string | null }
 
-function setHere(source: Extract<SourceView, { kind: 'value' }>, context: ConsoleContext | null) {
-  if (typeof source.here === 'boolean') return source.here
-  const kind = context?.kind ?? 'global'
-  if (source.level === 'global') return kind === 'global'
-  if (source.level === 'school') return kind === 'school' && source.scopeId === context?.id
-  if (source.level === 'user') return false
-  return kind === 'region' && source.scopeId === context?.id
-}
-
-/** The badge state of a value for the context (§5, "Value states every page shows"). */
-export function sourceStateOf(source: SourceView, context: ConsoleContext | null): SourceState {
+/** The badge state of a value (§5, "Value states every page shows"); the icon follows it. */
+export function sourceStateOf(source: SourceView): SourceState {
   if (source.kind === 'env') return { state: 'env' }
   if (source.kind === 'default') return { state: 'default' }
-  if (setHere(source, context)) return { state: 'here' }
-  const name = source.scopeName ?? null
+  if (source.here) return { state: 'here' }
+  const name = source.scopeName
   if (source.locked) return { state: 'locked', level: source.level, name }
   return { state: 'inherited', level: source.level, name }
 }
 
-/**
- * One setting field of a page as `{ value, source }`: the page may send
- * the plain value with the source in `sources[key]`, or the value as an
- * object `{ value, source }`. A field without a source gets null.
- */
-export function settingFieldOf<V>(
-  raw: unknown,
-  key: string,
-  sources?: unknown
-): { value: V; source: SourceView | null } {
-  const fromMap = isRecord(sources) ? sourceViewOf(sources[key]) : null
-  if (isRecord(raw) && 'value' in raw) {
-    return { value: raw.value as V, source: sourceViewOf(raw.source) ?? fromMap }
-  }
-  return { value: raw as V, source: fromMap }
+/** The source of a setting in the page's `sources` map, by registry key; null without one. */
+export function sourceOf(sources: unknown, key: string): SourceView | null {
+  return isRecord(sources) ? sourceViewOf(sources[key]) : null
 }
 
 /**
- * Whether a feature is on for the console context, from whichever field
- * the list sends (`context.enabled`, `context.on`, `contextEnabled`);
- * null when the list does not say.
+ * Whether the context picker shows: not for staff whose scope is empty
+ * (Nasional without the right to Nasional), who have no context to pick.
  */
-export function contextEnabledOf(raw: unknown): boolean | null {
-  if (!isRecord(raw)) return null
-  const context = raw.context
-  if (isRecord(context)) {
-    if (typeof context.enabled === 'boolean') return context.enabled
-    if (typeof context.on === 'boolean') return context.on
-  }
-  if (typeof raw.contextEnabled === 'boolean') return raw.contextEnabled
-  return null
+export function canPickContext(context: ConsoleContext | null): context is ConsoleContext {
+  return context !== null && !(context.kind === 'global' && !context.globalAllowed)
 }
