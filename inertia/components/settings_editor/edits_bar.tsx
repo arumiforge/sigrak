@@ -46,7 +46,7 @@ export function EditsBar({
             className="glass-strong pointer-events-auto flex w-full max-w-2xl flex-wrap items-center gap-2 rounded-2xl border border-glass-border p-2 ps-4 shadow-lg"
             data-testid="edits-bar"
           >
-            <p className="min-w-0 flex-1 text-sm font-semibold" aria-live="polite">
+            <p className="min-w-0 flex-1 basis-44 text-sm font-semibold" aria-live="polite">
               <span className="tabular-nums">
                 {t('settings_editor.bar.count', { count: formatNumber(count) })}
               </span>
@@ -56,7 +56,7 @@ export function EditsBar({
                 </span>
               )}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="ms-auto flex items-center gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={sending}>
                 {t('settings_editor.bar.cancel')}
               </Button>
