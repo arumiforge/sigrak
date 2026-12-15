@@ -37,18 +37,18 @@ List every quota, cap and price that ships as "no cap" or today's code value (D-
 
 | Round | Question | Answer | Decision |
 |---|---|---|---|
-| 1 | Prices for SMP/MTs and SIGRAK Pengawas | Guru Rp120,000; Guru with SIGRAK Sekolah Rp20,000 less; Sekolah Rp2,000,000; Pengawas Rp240,000; all editable in the console | D-667 |
-| 1 | Caps still in code (K1–K8) | Remove K1–K4; K5–K8 become settings | D-667 |
+| 1 | Prices for SMP/MTs and SIGRAK Pengawas | Guru Rp120,000; Guru with SIGRAK Sekolah Rp20,000 less; Sekolah Rp2,000,000; Pengawas Rp240,000; all editable in the console | D-669 |
+| 1 | Caps still in code (K1–K8) | Remove K1–K4; K5–K8 become settings | D-669 |
 | 1 | Running values (rows 1–5, 14, 15) | Review one by one (rounds 3–4) | — |
-| 2 | Price check | Guru with SIGRAK Sekolah is Rp100,000 | D-667 |
-| 2 | Chatbot quota per person per month | Guru 100, Sekolah 300, Pengawas 200, trial 20 | D-667 |
-| 2 | Chatbot monthly cost cap | Rp1,000,000 | D-667 |
-| 3 | Teacher key per day; concurrent generations; attempts per step; monthly AI quotas | 20 with a re-check before launch; 2; 4; no cap, settings kept | D-667 |
-| 4 | Upload request size; kept timetable drafts (explained first) | 20 MB; 10 | D-667 |
+| 2 | Price check | Guru with SIGRAK Sekolah is Rp100,000 | D-669 |
+| 2 | Chatbot quota per person per month | Guru 100, Sekolah 300, Pengawas 200, trial 20 | D-669 |
+| 2 | Chatbot monthly cost cap | Rp1,000,000 | D-669 |
+| 3 | Teacher key per day; concurrent generations; attempts per step; monthly AI quotas | 20 with a re-check before launch; 2; 4; no cap, settings kept | D-669 |
+| 4 | Upload request size; kept timetable drafts (explained first) | 20 MB; 10 | D-669 |
 
 ## Result
 
-- `docs/drafts/owner-review/RS-103-quotas-prices.md` (written by `business-analyst`): 15 numbered rows plus 8 caps still in code (K1–K8), each with key, location, today's value, what it limits, a recommendation and the owner's answer, filled in the owner interview of 2026-12-15 and recorded as D-667.
+- `docs/drafts/owner-review/RS-103-quotas-prices.md` (written by `business-analyst`): 15 numbered rows plus 8 caps still in code (K1–K8), each with key, location, today's value, what it limits, a recommendation and the owner's answer, filled in the owner interview of 2026-12-15 and recorded as D-669.
 - Approving PR: #188. Low tier: CI only.
 - Left out on purpose: the `limits.*` rate limits (D-479), engine tuning (`ai.repair.max_calls`, step budgets), `exam.cards_per_page`, the mail template caps and the 200-teacher calculator cap in `inertia/`.
-- **Follow-ups:** RS-112 (code, medium): SMP/MTs and Pengawas price defaults, remove K1–K4, K5–K8 as settings, K8 refuses with a message. RS-113 (before launch, low): re-check the Gemini free-tier limits in AI Studio and add `ai.daily_limit_per_key` rows for active fallback models. Chatbot quota and budget defaults are set when the chatbot is built (D-393, D-667).
+- **Follow-ups:** RS-112 (code, medium): SMP/MTs and Pengawas price defaults, remove K1–K4, K5–K8 as settings, K8 refuses with a message. RS-113 (before launch, low): re-check the Gemini free-tier limits in AI Studio and add `ai.daily_limit_per_key` rows for active fallback models. Chatbot quota and budget defaults are set when the chatbot is built (D-393, D-669).

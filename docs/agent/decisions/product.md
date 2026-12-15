@@ -1648,7 +1648,7 @@ Open (default in force, owner to confirm) · 2026-12-15 · RS-77 part a · fills
 - **Staging bar:** at the top of every console page, scrolls away with the page, never dismissible; the tab title starts with "[Staging]".
 Reason: D-569 and the draft leave these open; each is the smallest rule that keeps the menu predictable.
 
-### D-667 — Launch values for quotas, caps and prices
+### D-669 — Launch values for quotas, caps and prices
 Accepted · 2026-12-15 · RS-103 · owner's choice (interview) · fills D-570 *Unset values*; sheet `docs/drafts/owner-review/RS-103-quotas-prices.md`
 - **Prices per school year, SMP/MTs (D-524):** SIGRAK Guru Rp120,000; SIGRAK Guru when the school has SIGRAK Sekolah Rp100,000; SIGRAK Sekolah Rp2,000,000. **SIGRAK Pengawas (D-507):** Rp240,000. They are the code defaults of `prices.*`; Pemilik changes them in the console at any time.
 - **Chatbot (D-393):** questions per person per month: Guru 100, Sekolah 300, Pengawas 200, trial 20 (`chatbot.quota.per_plan`); monthly cost cap Rp1,000,000 (`chatbot.monthly_budget_cap`), after which the chatbot falls back to quick choices and built-in Q&A until the next month. Answer length and the Gemini thinking budget stay at the provider default until the chatbot is tested.

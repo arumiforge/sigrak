@@ -1,6 +1,6 @@
 # Lembar tinjauan RS-103: kuota, batas dan harga sebelum peluncuran
 
-Untuk: Pemilik SIGRAK (D-547, D-570). **Sudah dijawab** dalam wawancara 2026-12-15; keputusannya D-667. Semua nilai bisa diubah lagi di konsol.
+Untuk: Pemilik SIGRAK (D-547, D-570). **Sudah dijawab** dalam wawancara 2026-12-15; keputusannya D-669. Semua nilai bisa diubah lagi di konsol.
 
 ## Yang ditinjau
 
