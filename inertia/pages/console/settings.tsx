@@ -130,11 +130,14 @@ export default function ConsoleSettings(pageProps: EditorProps) {
     return first ? [first] : []
   })
 
-  const changed = useMemo(() => changedKeys(fields, edits), [fields, edits])
-  const problems = useMemo(() => problemsOf(fields, edits), [fields, edits])
+  const changed = useMemo(() => changedKeys(fields, edits, level), [fields, edits, level])
+  const problems = useMemo(() => problemsOf(fields, edits, level), [fields, edits, level])
   const problemCount = Object.keys(problems).length
-  const dirty = useMemo(() => dirtyGroups(fields, edits), [fields, edits])
-  const visible = useMemo(() => filterFields(fields, filters, edits), [fields, filters, edits])
+  const dirty = useMemo(() => dirtyGroups(fields, edits, level), [fields, edits, level])
+  const visible = useMemo(
+    () => filterFields(fields, filters, edits, level),
+    [fields, filters, edits, level]
+  )
   const grouped = useMemo(() => groupFields(groups, visible), [groups, visible])
   useUnsavedEdits(changed.length > 0)
 
@@ -143,7 +146,7 @@ export default function ConsoleSettings(pageProps: EditorProps) {
     setFilters(next)
     if (hasFilters(next)) {
       setOpenGroups(
-        groupFields(groups, filterFields(fields, next, edits)).map((group) => group.key)
+        groupFields(groups, filterFields(fields, next, edits, level)).map((group) => group.key)
       )
     }
   }
@@ -191,7 +194,7 @@ export default function ConsoleSettings(pageProps: EditorProps) {
       return
     }
     if (!context) return
-    const body = draftOf(context.param, fields, edits)
+    const body = draftOf(context.param, fields, edits, level)
     if (body.items.length === 0) return
     const sentKeys = body.items.map((item) => item.key)
     setServerErrors({ byKey: {}, general: [] })

@@ -9,6 +9,18 @@ import { test } from '@japa/runner'
  */
 type Field = Record<string, unknown> & { key: string; group: string; state: string }
 type Edit = { mode: 'set'; input: unknown; locked: boolean } | { mode: 'clear' }
+type Level = 'global' | 'region' | 'school'
+type CardView = {
+  changed: boolean
+  clearing: boolean
+  open: boolean
+  setHere: boolean
+  cancelSet: boolean
+  reset: boolean
+  discard: boolean
+  lock: boolean
+  reason: string | null
+}
 type Filters = {
   query: string
   group: string | null
@@ -34,13 +46,18 @@ const draft = (await import(`../../inertia/${'components/settings_editor/setting
     field: Record<string, unknown>,
     input: unknown
   ) => { ok: true; value: unknown } | { ok: false; problem: { code: string; values?: object } }
-  editChanges: (field: Field, edit: Edit | undefined) => boolean
-  changedKeys: (fields: Field[], edits: Record<string, Edit>) => string[]
-  problemsOf: (fields: Field[], edits: Record<string, Edit>) => Record<string, { code: string }>
+  editChanges: (field: Field, edit: Edit | undefined, level: Level) => boolean
+  changedKeys: (fields: Field[], edits: Record<string, Edit>, level: Level) => string[]
+  problemsOf: (
+    fields: Field[],
+    edits: Record<string, Edit>,
+    level: Level
+  ) => Record<string, { code: string }>
   draftOf: (
     konteks: string,
     fields: Field[],
-    edits: Record<string, Edit>
+    edits: Record<string, Edit>,
+    level: Level
   ) => { konteks: string; items: Record<string, unknown>[] }
   errorsByKey: (
     errors: Record<string, string>,
@@ -48,13 +65,19 @@ const draft = (await import(`../../inertia/${'components/settings_editor/setting
   ) => { byKey: Record<string, string>; general: string[] }
   sourceGroupOf: (field: Field) => string
   matchesQuery: (field: Record<string, unknown>, query: string) => boolean
-  filterFields: (fields: Field[], filters: Filters, edits: Record<string, Edit>) => Field[]
+  filterFields: (
+    fields: Field[],
+    filters: Filters,
+    edits: Record<string, Edit>,
+    level: Level
+  ) => Field[]
   hasFilters: (filters: Filters) => boolean
   groupFields: (
     groups: { key: string; label: string }[],
     fields: Field[]
   ) => { key: string; fields: Field[] }[]
-  dirtyGroups: (fields: Field[], edits: Record<string, Edit>) => Set<string>
+  dirtyGroups: (fields: Field[], edits: Record<string, Edit>, level: Level) => Set<string>
+  cardViewOf: (field: Field, edit: Edit | undefined, level: Level) => CardView
 }
 
 const source = (kind: string, here = false) => ({ kind, here, label: '' })
@@ -172,6 +195,7 @@ test.group('Settings editor: inputs', () => {
 
   test('list items take the control of their type', ({ assert }) => {
     assert.equal(draft.itemControlOf({ kind: 'list', of: { kind: 'enum', values: ['a'] } }), 'enum')
+    assert.equal(draft.itemControlOf({ kind: 'list', of: { kind: 'time_of_day' } }), 'time')
     assert.equal(draft.itemControlOf({ kind: 'list', of: { kind: 'time' } }), 'time')
     assert.equal(
       draft.itemControlOf({ kind: 'list', of: { kind: 'duration_seconds', step: 0.1 } }),
@@ -235,15 +259,50 @@ test.group('Settings editor: inputs', () => {
 test.group('Settings editor: edits and the draft', () => {
   test('what counts as a change', ({ assert }) => {
     const here = field()
-    assert.isFalse(draft.editChanges(here, undefined))
-    assert.isFalse(draft.editChanges(here, { mode: 'set', input: '14', locked: false }))
-    assert.isTrue(draft.editChanges(here, { mode: 'set', input: '15', locked: false }))
-    assert.isTrue(draft.editChanges(here, { mode: 'set', input: '14', locked: true }))
-    assert.isTrue(draft.editChanges(here, { mode: 'clear' }))
-    assert.isTrue(draft.editChanges(here, { mode: 'set', input: 'x', locked: false }))
+    assert.isFalse(draft.editChanges(here, undefined, 'region'))
+    assert.isFalse(draft.editChanges(here, { mode: 'set', input: '14', locked: false }, 'region'))
+    assert.isTrue(draft.editChanges(here, { mode: 'set', input: '15', locked: false }, 'region'))
+    assert.isTrue(draft.editChanges(here, { mode: 'set', input: '14', locked: true }, 'region'))
+    assert.isTrue(draft.editChanges(here, { mode: 'clear' }, 'region'))
+    assert.isTrue(draft.editChanges(here, { mode: 'set', input: 'x', locked: false }, 'region'))
     // "Atur untuk konteks ini" pins the value here even when it is the same.
-    assert.isTrue(draft.editChanges(inherited(), { mode: 'set', input: '14', locked: false }))
-    assert.isFalse(draft.editChanges(inherited(), { mode: 'clear' }))
+    assert.isTrue(
+      draft.editChanges(inherited(), { mode: 'set', input: '14', locked: false }, 'region')
+    )
+    assert.isFalse(draft.editChanges(inherited(), { mode: 'clear' }, 'region'))
+  })
+
+  test('at Nasional an unchanged Bawaan SIGRAK value is no change; below it pins the value', ({
+    assert,
+  }) => {
+    const fromDefault = field({
+      state: 'default',
+      source: source('default'),
+      value: 7,
+      parentName: 'Bawaan SIGRAK',
+    })
+    const same: Edit = { mode: 'set', input: '7', locked: false }
+    assert.isFalse(draft.editChanges(fromDefault, same, 'global'))
+    assert.isTrue(draft.editChanges(fromDefault, { ...same, input: '8' }, 'global'))
+    assert.isTrue(draft.editChanges(fromDefault, { ...same, locked: true }, 'global'))
+    assert.isTrue(draft.editChanges(fromDefault, { ...same, input: 'x' }, 'global'))
+    assert.isFalse(draft.editChanges(fromDefault, { mode: 'clear' }, 'global'))
+    // Below Nasional, "Atur untuk konteks ini" fixes the value at this level.
+    assert.isTrue(draft.editChanges(fromDefault, same, 'region'))
+    assert.isTrue(draft.editChanges(fromDefault, same, 'school'))
+    assert.isTrue(draft.editChanges(inherited(), { ...same, input: '14' }, 'school'))
+
+    const fields = [fromDefault]
+    const edits = { 'trial.default_days': same }
+    assert.deepEqual(draft.changedKeys(fields, edits, 'global'), [])
+    assert.deepEqual(draft.draftOf('global', fields, edits, 'global').items, [])
+    assert.deepEqual([...draft.dirtyGroups(fields, edits, 'global')], [])
+    assert.deepEqual(draft.changedKeys(fields, edits, 'school'), ['trial.default_days'])
+    assert.deepEqual(draft.draftOf('sekolah-1', fields, edits, 'school').items, [
+      { key: 'trial.default_days', value: 7, locked: false },
+    ])
+    assert.isFalse(draft.cardViewOf(fromDefault, same, 'global').changed)
+    assert.isTrue(draft.cardViewOf(fromDefault, same, 'region').changed)
   })
 
   test('the draft holds one item per changed editable key, in field order', ({ assert }) => {
@@ -261,8 +320,12 @@ test.group('Settings editor: edits and the draft', () => {
       'c.x': { mode: 'set', input: '14', locked: false },
       'd.x': { mode: 'set', input: '3', locked: false },
     }
-    assert.deepEqual(draft.changedKeys(fields, edits), ['trial.default_days', 'b.x', 'e.x'])
-    assert.deepEqual(draft.draftOf('wilayah-3319', fields, edits), {
+    assert.deepEqual(draft.changedKeys(fields, edits, 'region'), [
+      'trial.default_days',
+      'b.x',
+      'e.x',
+    ])
+    assert.deepEqual(draft.draftOf('wilayah-3319', fields, edits, 'region'), {
       konteks: 'wilayah-3319',
       items: [
         { key: 'trial.default_days', clear: true },
@@ -278,8 +341,8 @@ test.group('Settings editor: edits and the draft', () => {
       'trial.default_days': { mode: 'set', input: 'abc', locked: false },
       'b.x': { mode: 'set', input: '3', locked: false },
     }
-    assert.deepEqual(Object.keys(draft.problemsOf(fields, edits)), ['trial.default_days'])
-    assert.deepEqual(draft.draftOf('global', fields, edits).items, [
+    assert.deepEqual(Object.keys(draft.problemsOf(fields, edits, 'global')), ['trial.default_days'])
+    assert.deepEqual(draft.draftOf('global', fields, edits, 'global').items, [
       { key: 'b.x', value: 3, locked: false },
     ])
   })
@@ -327,21 +390,21 @@ test.group('Settings editor: filters', () => {
     ]
     const none = draft.EMPTY_FILTERS
     assert.deepEqual(
-      draft.filterFields(fields, none, {}).map((f) => f.key),
+      draft.filterFields(fields, none, {}, 'region').map((f) => f.key),
       ['trial.default_days', 'b.x']
     )
-    assert.lengthOf(draft.filterFields(fields, { ...none, showAll: true }, {}), 3)
+    assert.lengthOf(draft.filterFields(fields, { ...none, showAll: true }, {}, 'region'), 3)
     assert.deepEqual(
-      draft.filterFields(fields, { ...none, group: 'limits' }, {}).map((f) => f.key),
+      draft.filterFields(fields, { ...none, group: 'limits' }, {}, 'region').map((f) => f.key),
       ['b.x']
     )
     assert.deepEqual(
-      draft.filterFields(fields, { ...none, source: 'inherited' }, {}).map((f) => f.key),
+      draft.filterFields(fields, { ...none, source: 'inherited' }, {}, 'region').map((f) => f.key),
       ['b.x']
     )
     // "Hanya yang diubah": differs from Bawaan SIGRAK, or has an unsaved edit.
     assert.deepEqual(
-      draft.filterFields(fields, { ...none, onlyChanged: true }, {}).map((f) => f.key),
+      draft.filterFields(fields, { ...none, onlyChanged: true }, {}, 'region').map((f) => f.key),
       ['trial.default_days']
     )
     assert.deepEqual(
@@ -349,7 +412,8 @@ test.group('Settings editor: filters', () => {
         .filterFields(
           fields,
           { ...none, onlyChanged: true },
-          { 'b.x': { mode: 'set', input: '7', locked: false } }
+          { 'b.x': { mode: 'set', input: '7', locked: false } },
+          'region'
         )
         .map((f) => f.key),
       ['trial.default_days', 'b.x']
@@ -372,7 +436,126 @@ test.group('Settings editor: filters', () => {
       grouped.map((g) => g.key),
       ['trial', 'limits']
     )
-    const dirty = draft.dirtyGroups(fields, { 'b.x': { mode: 'clear' } })
+    const dirty = draft.dirtyGroups(fields, { 'b.x': { mode: 'clear' } }, 'region')
     assert.deepEqual([...dirty], ['limits'])
+  })
+})
+
+test.group('Settings editor: list of times', () => {
+  test('a list of `time_of_day` starts from and parses times', ({ assert }) => {
+    const times = field({
+      control: 'list',
+      type: { kind: 'list', of: { kind: 'time_of_day' } },
+      value: ['07:00', '12:30'],
+    })
+    assert.deepEqual(draft.initialInputOf(times), ['07:00', '12:30'])
+    assert.deepEqual(draft.parseInput(times, ['07.30', '13:05']), {
+      ok: true,
+      value: ['07:30', '13:05'],
+    })
+    assert.deepEqual(draft.parseInput(times, ['07.30', '25.00']), {
+      ok: false,
+      problem: { code: 'list_item', values: { index: 2, problem: 'time' } },
+    })
+  })
+})
+
+test.group('Settings editor: card states', () => {
+  const none = {
+    changed: false,
+    clearing: false,
+    open: false,
+    setHere: false,
+    cancelSet: false,
+    reset: false,
+    discard: false,
+    lock: false,
+    reason: null,
+  }
+
+  test('editable, set here: the control is open with reset and lock', ({ assert }) => {
+    const here = field()
+    assert.deepEqual(draft.cardViewOf(here, undefined, 'region'), {
+      ...none,
+      open: true,
+      reset: true,
+      lock: true,
+    })
+    assert.deepEqual(
+      draft.cardViewOf(here, { mode: 'set', input: '15', locked: false }, 'region'),
+      { ...none, changed: true, open: true, reset: true, discard: true, lock: true }
+    )
+    assert.deepEqual(draft.cardViewOf(here, { mode: 'clear' }, 'region'), {
+      ...none,
+      changed: true,
+      clearing: true,
+      discard: true,
+    })
+    assert.isFalse(draft.cardViewOf(field({ lockable: false }), undefined, 'school').lock)
+  })
+
+  test('editable, inherited: "Atur untuk konteks ini" opens the control, "Batal atur" closes it', ({
+    assert,
+  }) => {
+    const f = inherited()
+    assert.deepEqual(draft.cardViewOf(f, undefined, 'school'), { ...none, setHere: true })
+    assert.deepEqual(draft.cardViewOf(f, { mode: 'set', input: '14', locked: false }, 'school'), {
+      ...none,
+      changed: true,
+      open: true,
+      cancelSet: true,
+      lock: true,
+    })
+  })
+
+  test('read-only with a reason: no actions, the reason is shown', ({ assert }) => {
+    for (const reason of ['no_power', 'owner_only', 'out_of_scope', 'env', 'already_open']) {
+      const view = draft.cardViewOf(
+        field({ editable: false, reason }),
+        { mode: 'set', input: '20', locked: false },
+        'region'
+      )
+      assert.deepEqual(view, { ...none, reason }, reason)
+    }
+    const notAllowed = field({ state: 'level_not_allowed', editable: false, reason: null })
+    assert.equal(draft.cardViewOf(notAllowed, undefined, 'school').reason, 'level_not_allowed')
+  })
+
+  test('locked above: read-only, names the level that holds the lock', ({ assert }) => {
+    const f = field({
+      state: 'locked_above',
+      source: source('value'),
+      editable: false,
+      reason: 'locked_above',
+      lockedBy: { name: 'Kabupaten Kudus', href: '/pengaturan?konteks=wilayah-3319' },
+    })
+    assert.deepEqual(draft.cardViewOf(f, undefined, 'school'), { ...none, reason: 'locked_above' })
+    assert.deepEqual(f.lockedBy, {
+      name: 'Kabupaten Kudus',
+      href: '/pengaturan?konteks=wilayah-3319',
+    })
+    assert.equal(draft.sourceGroupOf(f), 'inherited')
+  })
+
+  test('pending: the proposal is kept; an open change at this level blocks edits', ({ assert }) => {
+    const pending = {
+      status: 'pending_owner',
+      display: '30 hari',
+      by: 'Dewi Lestari',
+      at: '2026-12-15T02:00:00.000Z',
+      startsAt: null,
+    }
+    const blocked = field({ editable: false, reason: 'already_open', pending })
+    assert.deepEqual(blocked.pending, pending)
+    assert.equal(blocked.reason, 'already_open')
+    assert.deepEqual(draft.cardViewOf(blocked, undefined, 'region'), {
+      ...none,
+      reason: 'already_open',
+    })
+    const scheduled = field({
+      pending: { ...pending, status: 'scheduled', startsAt: '2027-01-01T00:00:00.000Z' },
+    })
+    assert.equal((scheduled.pending as { status: string }).status, 'scheduled')
+    assert.isNull(field({ pending: { ...pending, status: 'odd' } }).pending)
   })
 })

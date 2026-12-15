@@ -13,7 +13,7 @@ import { variants } from '~/lib/motion'
 import { cn } from '~/lib/utils'
 import { SettingControlInput } from './setting_control'
 import {
-  editChanges,
+  cardViewOf,
   initialInputOf,
   type DraftInput,
   type Edit,
@@ -65,10 +65,16 @@ function PendingNote({ pending }: { pending: NonNullable<SettingField['pending']
 }
 
 /** Why a field cannot change here, with the way to where it can. */
-function ReadOnlyNote({ field, level }: { field: SettingField; level: EditorLevel }) {
+function ReadOnlyNote({
+  field,
+  reason,
+  level,
+}: {
+  field: SettingField
+  reason: NonNullable<SettingField['reason']>
+  level: EditorLevel
+}) {
   const t = useT()
-  const reason = field.reason ?? (field.state === 'level_not_allowed' ? 'level_not_allowed' : null)
-  if (!reason) return null
   const message =
     reason === 'locked_above'
       ? field.lockedBy
@@ -86,7 +92,7 @@ function ReadOnlyNote({ field, level }: { field: SettingField; level: EditorLeve
     >
       <p className="text-muted-foreground">
         <Icon
-          name={reason === 'env' ? 'device' : 'lock'}
+          name={reason === 'env' ? 'device' : reason === 'already_open' ? 'inbox' : 'lock'}
           size={16}
           className="me-1.5 inline-block align-[-3px]"
         />
@@ -134,11 +140,9 @@ export const SettingCard = memo(function SettingCardView({
   const controlId = `${id}-control`
   const helpId = `${id}-help`
   const errorId = `${id}-error`
-  const changed = editChanges(field, edit)
-  const clearing = edit?.mode === 'clear'
+  const view = cardViewOf(field, edit, level)
+  const { changed, clearing, open } = view
   const setEdit = edit?.mode === 'set' ? edit : null
-  // A value set here is always open; an inherited one after "Atur untuk konteks ini".
-  const open = field.editable && !clearing && (field.state === 'here' || setEdit !== null)
   const input: DraftInput = setEdit ? setEdit.input : initialInputOf(field)
   const locked = setEdit ? setEdit.locked : field.locked
   const error = problem ?? serverError
@@ -235,7 +239,7 @@ export const SettingCard = memo(function SettingCardView({
 
       {field.pending && <PendingNote pending={field.pending} />}
 
-      {!field.editable && <ReadOnlyNote field={field} level={level} />}
+      {view.reason && <ReadOnlyNote field={field} reason={view.reason} level={level} />}
 
       <AnimatePresence initial={false}>
         {clearing && (
@@ -254,7 +258,7 @@ export const SettingCard = memo(function SettingCardView({
 
       {(field.editable || field.link) && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-t pt-3">
-          {field.editable && field.state !== 'here' && !setEdit && (
+          {view.setHere && (
             <Button
               type="button"
               variant="outline"
@@ -267,7 +271,7 @@ export const SettingCard = memo(function SettingCardView({
               {t('settings_editor.field.set_here')}
             </Button>
           )}
-          {field.editable && field.state !== 'here' && setEdit && (
+          {view.cancelSet && (
             <Button
               type="button"
               variant="ghost"
@@ -278,7 +282,7 @@ export const SettingCard = memo(function SettingCardView({
               {t('settings_editor.field.cancel_set')}
             </Button>
           )}
-          {field.editable && field.state === 'here' && !clearing && (
+          {view.reset && (
             <Button
               type="button"
               variant="ghost"
@@ -289,7 +293,7 @@ export const SettingCard = memo(function SettingCardView({
               {t('settings_editor.field.reset_to', { name: parent })}
             </Button>
           )}
-          {field.editable && field.state === 'here' && (changed || clearing) && (
+          {view.discard && (
             <Button
               type="button"
               variant="ghost"
@@ -300,7 +304,7 @@ export const SettingCard = memo(function SettingCardView({
               {t('settings_editor.field.discard')}
             </Button>
           )}
-          {open && field.lockable && (
+          {view.lock && (
             <label className="ms-auto flex min-h-11 items-center gap-3 text-sm font-semibold">
               <Switch checked={locked} onCheckedChange={changeLock} />
               {t('settings_editor.field.lock')}

@@ -67,7 +67,7 @@
   },
   "reasons": {
     "env": "Nilai ini diatur di server dan tidak bisa diubah dari konsol.",
-    "locked_above": "Nilai ini wajib dari {name}. Ubah di tingkat itu.",
+    "locked_above": "Nilai ini dikunci oleh {name}. Ubah di tingkat itu.",
     "locked_above_unknown": "Nilai ini dikunci oleh tingkat di atas. Ubah di tingkat itu.",
     "owner_only": "Hanya Pemilik yang bisa mengubah pengaturan ini.",
     "no_power": "Anda bisa melihat pengaturan ini, tetapi tidak punya wewenang untuk mengubahnya.",
@@ -75,13 +75,14 @@
     "level_not_allowed": "Pengaturan ini tidak bisa diatur di tingkat {level}.",
     "secret": "Nilai rahasia tidak ditampilkan. Ganti nilainya di halamannya.",
     "own_page": "Pengaturan ini diubah di halamannya sendiri.",
-    "unsupported_type": "Nilai ini belum bisa diubah di sini. Lihat riwayatnya untuk perubahan sebelumnya."
+    "unsupported_type": "Nilai ini belum bisa diubah di sini. Lihat riwayatnya untuk perubahan sebelumnya.",
+    "already_open": "Sudah ada perubahan yang menunggu persetujuan. Tunggu sampai selesai atau batalkan dulu di Riwayat perubahan."
   },
   "control": {
     "choose": "Pilih salah satu",
     "colour_picker": "Pilih warna",
-    "on": "Ya",
-    "off": "Tidak",
+    "on": "Aktif",
+    "off": "Nonaktif",
     "item": "Butir {index}",
     "item_of": "Butir {index} dari {label}",
     "add_item": "Tambah butir",

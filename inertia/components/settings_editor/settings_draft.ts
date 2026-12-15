@@ -49,6 +49,7 @@ export type FieldReason =
   | 'secret'
   | 'own_page'
   | 'unsupported_type'
+  | 'already_open'
 
 export type PendingChange = {
   status: 'pending_owner' | 'pending_principal' | 'scheduled' | 'approved'
@@ -127,6 +128,7 @@ const REASONS: readonly FieldReason[] = [
   'secret',
   'own_page',
   'unsupported_type',
+  'already_open',
 ]
 const PENDING_STATUSES: readonly PendingChange['status'][] = [
   'pending_owner',
@@ -294,7 +296,8 @@ export function itemControlOf(type: SettingTypeView): SettingControl {
   if (!of) return 'text'
   if (of.kind === 'enum' || of.options || of.values) return 'enum'
   if (of.kind === 'boolean') return 'boolean'
-  if (of.kind === 'time') return 'time'
+  // The registry's kind is `time_of_day`; `time` is kept as an alias.
+  if (of.kind === 'time_of_day' || of.kind === 'time') return 'time'
   if (of.kind === 'date') return 'date'
   if (of.kind === 'colour' || of.kind === 'color') return 'colour'
   if (of.step !== undefined && !Number.isInteger(of.step)) return 'decimal'
@@ -430,36 +433,57 @@ export function sameValue(a: unknown, b: unknown) {
 }
 
 /**
- * Whether an edit would change anything. A reset always does; on a value
- * set here, a set changes when the value or the lock differ; on an
- * inherited value, opening "Atur untuk konteks ini" sets this context's
- * own value even when it equals the one in force.
+ * Whether a set at this context is compared with the value in force: a
+ * value set here, and at Nasional a value from Bawaan SIGRAK (nothing
+ * above Nasional to pin it against, so an unchanged value adds nothing).
  */
-export function editChanges(field: SettingField, edit: Edit | undefined): boolean {
+function comparesWithValueInForce(field: Pick<SettingField, 'state'>, level: EditorLevel) {
+  return field.state === 'here' || (level === 'global' && field.state === 'default')
+}
+
+/**
+ * Whether an edit would change anything. A reset does on a value set
+ * here; a set on a value set here (or on Bawaan SIGRAK at Nasional)
+ * changes when the value or the lock differ; below Nasional, opening
+ * "Atur untuk konteks ini" on an inherited or default value sets this
+ * context's own value even when it equals the one in force.
+ */
+export function editChanges(
+  field: SettingField,
+  edit: Edit | undefined,
+  level: EditorLevel
+): boolean {
   if (!edit) return false
   if (edit.mode === 'clear') return field.state === 'here'
-  if (field.state !== 'here') return true
+  if (!comparesWithValueInForce(field, level)) return true
   if (edit.locked !== field.locked) return true
   const parsed = parseInput(field, edit.input)
   return !parsed.ok || !sameValue(parsed.value, field.value)
 }
 
 /** The keys whose edits would change something, in field order. */
-export function changedKeys(fields: readonly SettingField[], edits: Edits): string[] {
+export function changedKeys(
+  fields: readonly SettingField[],
+  edits: Edits,
+  level: EditorLevel
+): string[] {
   return fields
-    .filter((field) => field.editable && editChanges(field, edits[field.key]))
+    .filter((field) => field.editable && editChanges(field, edits[field.key], level))
     .map((f) => f.key)
 }
 
 /** The type problem of each changed field, by key (shown inline, tier 3). */
 export function problemsOf(
   fields: readonly SettingField[],
-  edits: Edits
+  edits: Edits,
+  level: EditorLevel
 ): Record<string, InputProblem> {
   const problems: Record<string, InputProblem> = {}
   for (const field of fields) {
     const edit = edits[field.key]
-    if (!field.editable || !edit || edit.mode !== 'set' || !editChanges(field, edit)) continue
+    if (!field.editable || !edit || edit.mode !== 'set' || !editChanges(field, edit, level)) {
+      continue
+    }
     const parsed = parseInput(field, edit.input)
     if (!parsed.ok) problems[field.key] = parsed.problem
   }
@@ -470,11 +494,16 @@ export function problemsOf(
  * The draft body for `POST /pengaturan`: one item per changed key, in
  * field order; a lock only on entries that may be locked here.
  */
-export function draftOf(konteks: string, fields: readonly SettingField[], edits: Edits) {
+export function draftOf(
+  konteks: string,
+  fields: readonly SettingField[],
+  edits: Edits,
+  level: EditorLevel
+) {
   const items: DraftItem[] = []
   for (const field of fields) {
     const edit = edits[field.key]
-    if (!field.editable || !edit || !editChanges(field, edit)) continue
+    if (!field.editable || !edit || !editChanges(field, edit, level)) continue
     if (edit.mode === 'clear') {
       items.push({ key: field.key, clear: true })
       continue
@@ -574,18 +603,23 @@ export function matchesQuery(field: Pick<SettingField, 'label' | 'key' | 'help'>
  * "Hanya yang diubah": a field with an unsaved edit, or whose value in
  * force differs from Bawaan SIGRAK.
  */
-export function isChanged(field: SettingField, edits: Edits) {
-  return editChanges(field, edits[field.key]) || !sameValue(field.value, field.defaultValue)
+export function isChanged(field: SettingField, edits: Edits, level: EditorLevel) {
+  return editChanges(field, edits[field.key], level) || !sameValue(field.value, field.defaultValue)
 }
 
 /** The fields the toolbar lets through, in their order. */
-export function filterFields(fields: readonly SettingField[], filters: Filters, edits: Edits) {
+export function filterFields(
+  fields: readonly SettingField[],
+  filters: Filters,
+  edits: Edits,
+  level: EditorLevel
+) {
   return fields.filter(
     (field) =>
       (filters.showAll || field.state !== 'level_not_allowed') &&
       (filters.group === null || field.group === filters.group) &&
       (filters.source === 'all' || sourceGroupOf(field) === filters.source) &&
-      (!filters.onlyChanged || isChanged(field, edits)) &&
+      (!filters.onlyChanged || isChanged(field, edits, level)) &&
       matchesQuery(field, filters.query)
   )
 }
@@ -612,8 +646,64 @@ export function groupFields(
 }
 
 /** Groups that hold unsaved edits (the dot in the group list). */
-export function dirtyGroups(fields: readonly SettingField[], edits: Edits) {
+export function dirtyGroups(fields: readonly SettingField[], edits: Edits, level: EditorLevel) {
   return new Set(
-    fields.filter((field) => editChanges(field, edits[field.key])).map((field) => field.group)
+    fields
+      .filter((field) => field.editable && editChanges(field, edits[field.key], level))
+      .map((field) => field.group)
   )
+}
+
+/* ----------------------------------------------------------------------
+ * Card
+ * -------------------------------------------------------------------- */
+
+/** What one field card shows and which actions it offers (admin-panel.md §5, §7). */
+export type CardView = {
+  /** The edit would change something (the "Belum disimpan" chip, the border). */
+  changed: boolean
+  /** A reset to the level above is collected. */
+  clearing: boolean
+  /** The control is shown instead of the value in force. */
+  open: boolean
+  /** "Atur untuk konteks ini". */
+  setHere: boolean
+  /** "Batal atur": drops a set on a value not set here. */
+  cancelSet: boolean
+  /** "Kembalikan ke nilai turunan". */
+  reset: boolean
+  /** "Buang perubahan": drops an edit on a value set here. */
+  discard: boolean
+  /** The switch "Kunci untuk tingkat di bawah". */
+  lock: boolean
+  /** Why a read-only field cannot change here (the reason copy), else null. */
+  reason: FieldReason | null
+}
+
+/** The card for a field with its unsaved edit at this level, without React. */
+export function cardViewOf(
+  field: SettingField,
+  edit: Edit | undefined,
+  level: EditorLevel
+): CardView {
+  const clearing = field.editable && edit?.mode === 'clear'
+  const setting = field.editable && edit?.mode === 'set'
+  const here = field.state === 'here'
+  // A value set here is always open; any other after "Atur untuk konteks ini".
+  const open = field.editable && !clearing && (here || setting)
+  return {
+    // An edit left on a field that turned read-only (props reloaded) is not sent, so not shown.
+    changed: field.editable && editChanges(field, edit, level),
+    clearing,
+    open,
+    setHere: field.editable && !here && !setting,
+    cancelSet: field.editable && !here && setting,
+    reset: field.editable && here && !clearing,
+    discard:
+      field.editable && here && edit !== undefined && (clearing || editChanges(field, edit, level)),
+    lock: open && field.lockable,
+    reason: field.editable
+      ? null
+      : (field.reason ?? (field.state === 'level_not_allowed' ? 'level_not_allowed' : null)),
+  }
 }
