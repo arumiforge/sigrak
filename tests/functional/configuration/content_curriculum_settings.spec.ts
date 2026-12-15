@@ -119,6 +119,10 @@ test.group('Configuration | content and curriculum settings', (group) => {
     )
     const unset = ConflictChecker.checkEvent(event, { frame, items: [holiday] })
     assert.lengthOf(unset.errors, 0, 'no setting passed: a warning')
+    assert.include(
+      unset.warnings.map((issue) => issue.key),
+      'calendar.warnings.exam_on_holiday'
+    )
     const refused = ConflictChecker.checkEvent(event, {
       frame,
       items: [holiday],
