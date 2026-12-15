@@ -1,7 +1,6 @@
 import {
   useFormatValue,
   useFormatWhen,
-  useItemLabel,
   type SettingValue,
 } from '~/components/configuration/change_list'
 import { isSchoolTemplateKey } from '~/components/configuration/print_draft'
@@ -17,12 +16,12 @@ import { useT } from '~/lib/i18n'
 type Entry = {
   kind: 'applied' | 'rejected' | 'cancelled'
   key: string
-  /** The setting's name, already translated. */
+  /** The setting's, term's or template's name, already translated. */
   label: string
-  /** A school template entry (letterhead or signers, D-586); absent for a setting. */
-  subject?: string
+  /** A letterhead or signers entry is a template (D-586). */
+  subject: 'setting' | 'text' | 'template'
   /** A template entry's name as a lang key. */
-  templateName?: string | null
+  templateName?: string
   scope: 'school' | 'region' | 'global'
   actor: { kind: 'school'; name: string | null } | { kind: 'staff'; role: string | null }
   /** "Tim SIGRAK (Pemilik)" or the school user's name; never a staff name (D-568). */
@@ -52,7 +51,6 @@ export default function SchoolSettingLog({ entries }: Props) {
   const t = useT()
   const format = useFormatValue()
   const when = useFormatWhen()
-  const itemLabel = useItemLabel()
   const templateEntry = (entry: Entry) =>
     entry.subject === 'template' && isSchoolTemplateKey(entry.key)
 
@@ -63,13 +61,7 @@ export default function SchoolSettingLog({ entries }: Props) {
       id: 'setting',
       header: t('configuration.log.setting'),
       primary: true,
-      cell: (entry) => (
-        <span className="font-semibold break-words">
-          {entry.templateName
-            ? itemLabel(entry.key, 'template', null, null, entry.templateName)
-            : entry.label}
-        </span>
-      ),
+      cell: (entry) => <span className="font-semibold break-words">{entry.label}</span>,
     },
     {
       id: 'status',

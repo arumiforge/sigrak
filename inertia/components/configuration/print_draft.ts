@@ -231,37 +231,37 @@ export function isSchoolTemplateKey(key: string) {
   return key === LETTERHEAD_KEY || key === SIGNERS_KEY
 }
 
-/** The signers of an item side: `{ signers: [...] }`, a bare list, or none. */
+/**
+ * The signers of a signers item side or version, `{ signers: [...] }`
+ * (principal first); null for none (no signers set).
+ */
 export function signersOf(value: unknown): Signer[] | null {
-  const list = Array.isArray(value)
-    ? value
-    : value && typeof value === 'object' && Array.isArray((value as { signers?: unknown }).signers)
-      ? (value as { signers: unknown[] }).signers
-      : null
-  if (!list) return null
+  if (!value || typeof value !== 'object') return null
+  const list = (value as { signers?: unknown }).signers
+  if (!Array.isArray(list)) return null
   return list
     .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object')
-    .map((row, index) => ({
-      role: row.role === 'principal' || index === 0 ? 'principal' : 'other',
+    .map((row) => ({
+      role: row.role === 'principal' ? 'principal' : 'other',
       title: typeof row.title === 'string' ? row.title : '',
       name: typeof row.name === 'string' ? row.name : '',
       nip: typeof row.nip === 'string' && row.nip !== '' ? row.nip : null,
     }))
 }
 
-/**
- * The image URL of a letterhead item side: a URL string, or an object
- * with `imageUrl` (or `url`); null for none (no letterhead).
- */
-export function letterheadUrlOf(value: unknown): string | null {
-  if (typeof value === 'string')
-    return value.startsWith('/') || /^https?:/.test(value) ? value : null
+/** A letterhead item side or version as the school pages get it; null for none. */
+export type LetterheadSide = { imageUrl: string; width: number; height: number }
+
+/** The letterhead side `{ imageUrl, width, height }`; null for none (no letterhead). */
+export function letterheadSideOf(value: unknown): LetterheadSide | null {
   if (!value || typeof value !== 'object') return null
-  const record = value as Record<string, unknown>
-  for (const name of ['imageUrl', 'url']) {
-    if (typeof record[name] === 'string' && record[name] !== '') return record[name] as string
+  const { imageUrl, width, height } = value as Record<string, unknown>
+  if (typeof imageUrl !== 'string' || !imageUrl.startsWith('/')) return null
+  return {
+    imageUrl,
+    width: typeof width === 'number' ? width : 0,
+    height: typeof height === 'number' ? height : 0,
   }
-  return null
 }
 
 export type SignerChange = {

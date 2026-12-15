@@ -225,13 +225,13 @@ function PrintSettingsLine({ print }: { print: PrintSettingsView }) {
         <span className="flex items-center gap-1.5">
           <Icon name="document" size={16} className="text-muted-foreground" />
           {t('templates.school_print.print.paper', {
-            value: t(`templates.school_print.print.papers.${print.paper}`),
+            value: t(`settings.print.paper.options.${print.paper}`),
           })}
         </span>
         <span className="flex items-center gap-1.5">
           <Icon name="write" size={16} className="text-muted-foreground" />
           {t('templates.school_print.print.font', {
-            value: t(`templates.school_print.print.fonts.${print.font}`),
+            value: t(`settings.print.font.options.${print.font}`),
           })}
         </span>
       </p>

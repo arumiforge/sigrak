@@ -61,7 +61,7 @@ const print = (await import(`../../inertia/${'components/configuration/print_dra
   }
   isSchoolTemplateKey: (key: string) => boolean
   signersOf: (value: unknown) => Signer[] | null
-  letterheadUrlOf: (value: unknown) => string | null
+  letterheadSideOf: (value: unknown) => { imageUrl: string; width: number; height: number } | null
   signersDiff: (
     old: unknown,
     next: unknown
@@ -318,23 +318,23 @@ test.group('Kop dan tanda tangan | change items', () => {
     assert.isFalse(print.isSchoolTemplateKey('print_frame.footer'))
   })
 
-  test('signers are read from a body or a bare list', ({ assert }) => {
-    assert.deepEqual(print.signersOf({ signers: [principal] }), [principal])
-    assert.deepEqual(print.signersOf([clerk])?.[0].role, 'principal')
+  test('signers are read from a signers side', ({ assert }) => {
+    assert.deepEqual(print.signersOf({ signers: [principal, clerk] }), [principal, clerk])
+    assert.isNull(print.signersOf([clerk]))
     assert.isNull(print.signersOf(null))
     assert.isNull(print.signersOf('x'))
   })
 
-  test('the letterhead image URL is read from a URL or an object', ({ assert }) => {
-    assert.equal(
-      print.letterheadUrlOf('/pengaturan-sekolah/kop/3/gambar'),
-      '/pengaturan-sekolah/kop/3/gambar'
-    )
-    assert.equal(print.letterheadUrlOf({ imageUrl: '/a.png' }), '/a.png')
-    assert.equal(print.letterheadUrlOf({ url: '/b.png' }), '/b.png')
-    assert.isNull(print.letterheadUrlOf({ file: { path: 'x' } }))
-    assert.isNull(print.letterheadUrlOf(null))
-    assert.isNull(print.letterheadUrlOf('javascript:alert(1)'))
+  test('the letterhead side is its image URL and size', ({ assert }) => {
+    const imageUrl = `/pengaturan-sekolah/kop/${'a'.repeat(64)}/gambar`
+    assert.deepEqual(print.letterheadSideOf({ imageUrl, width: 2400, height: 400 }), {
+      imageUrl,
+      width: 2400,
+      height: 400,
+    })
+    assert.isNull(print.letterheadSideOf({ file: { path: 'x' } }))
+    assert.isNull(print.letterheadSideOf({ imageUrl: 'javascript:alert(1)' }))
+    assert.isNull(print.letterheadSideOf(null))
   })
 
   test('the signer diff lists changed, added and removed rows', ({ assert }) => {

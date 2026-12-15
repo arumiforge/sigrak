@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import {
   LETTERHEAD_KEY,
-  letterheadUrlOf,
+  letterheadSideOf,
   signersDiff,
   type Signer,
 } from '~/components/configuration/print_draft'
@@ -169,8 +169,8 @@ export function LetterheadDiff({
   nextLabel: string
 }) {
   const words = useWords()
-  const oldUrl = letterheadUrlOf(old)
-  const nextUrl = clears ? null : letterheadUrlOf(next)
+  const oldUrl = letterheadSideOf(old)?.imageUrl ?? null
+  const nextUrl = clears ? null : (letterheadSideOf(next)?.imageUrl ?? null)
   return (
     <div
       className="grid items-center gap-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
