@@ -64,11 +64,11 @@ Defaults in D-589 (owner to confirm). `backend` and `frontend` in parallel on th
   - `state: 'here' | 'inherited' | 'default' | 'locked_above' | 'env' | 'level_not_allowed'`
   - `editable: boolean`; `reason: null | 'env' | 'locked_above' | 'owner_only' | 'no_power' | 'out_of_scope' | 'level_not_allowed' | 'secret' | 'own_page' | 'unsupported_type'`
   - `lockable: boolean` (may set a lock here), `locked: boolean` (the value here is locked)
-  - `lockedBy: { name: string; href: string } | null` (the level whose lock applies, with the editor in that context)
+  - `lockedBy: { name: string; href: string | null } | null` (the level whose lock applies, with the editor in that context; no link when the person cannot open that context)
   - `parentName: string | null` (what applies after a reset: "Kabupaten Kudus", "Nasional" or "Bawaan SIGRAK")
-  - `pending: { status: 'pending_owner' | 'scheduled' | 'approved'; display: string; by: string | null; at: string; startsAt: string | null } | null` (ISO times)
+  - `pending: { status: 'pending_principal' | 'pending_owner' | 'scheduled' | 'approved'; display: string; by: string | null; at: string; startsAt: string | null } | null` (ISO times)
   - `link: { href: string; kind: 'own_page' | 'history' } | null`, `extra: string | null`
-- `POST /pengaturan` (`settings.update`, `settings.view`; rights per item in the change flow) JSON or form `{ konteks: string, items: { key: string; value?: unknown; clear?: boolean; locked?: boolean }[] }`, 1–50 items, one per key → redirect to the Ringkasan (`draftChange`); refused: validation errors back to the page, a bad or out-of-scope `konteks` and every change-flow refusal as a flash error on `/pengaturan?konteks=<param>`.
+- `POST /pengaturan` (`settings.update`, `settings.view`; rights per item in the change flow) JSON or form `{ konteks: string, items: { key: string; value?: unknown; clear?: boolean; locked?: boolean }[] }`, 1–50 items, one per key; a set item on a lockable field carries `locked` (true or false), and setting an inherited value unchanged fixes it at this level → redirect to the Ringkasan (`draftChange`); refused: validation errors back to the page, a bad or out-of-scope `konteks` and every change-flow refusal as a flash error on `/pengaturan?konteks=<param>`.
 - Unsaved edits use `useUnsavedEdits` from part b; links keep `konteks` (`inertia/lib/console_context.ts`).
 
 ## Done when

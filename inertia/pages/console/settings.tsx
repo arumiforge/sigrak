@@ -1,90 +1,85 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Form, Link, usePage } from '@inertiajs/react'
-import { ContextSourceBadge, ContextSourceNote } from '~/components/layers/context_source_badge'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link, router, usePage } from '@inertiajs/react'
+import type { RequestPayload } from '@inertiajs/core'
+import { toast } from 'sonner'
+import { Icon } from '~/components/icon'
+import { EmptyState } from '~/components/patterns/empty_state'
 import { PageHeader } from '~/components/patterns/page_header'
-import { Section } from '~/components/section'
-import { TextField } from '~/components/text_field'
+import { EditsBar } from '~/components/settings_editor/edits_bar'
+import { SettingCard, useProblemText } from '~/components/settings_editor/setting_card'
+import {
+  EMPTY_FILTERS,
+  MAX_ITEMS,
+  SOURCE_FILTERS,
+  changedKeys,
+  dirtyGroups,
+  draftOf,
+  editorPropsOf,
+  errorsByKey,
+  filterFields,
+  groupFields,
+  hasFilters,
+  problemsOf,
+  type Edit,
+  type EditorProps,
+  type Edits,
+  type Filters,
+  type SettingField,
+  type SourceFilter,
+} from '~/components/settings_editor/settings_draft'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '~/components/ui/accordion'
 import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
+import { Input, InputGroup } from '~/components/ui/input'
 import {
-  GLOBAL_PARAM,
-  consoleContextOf,
-  contextHref,
-  sourceOf,
-  type SourceView,
-} from '~/lib/console_context'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
+import { Switch } from '~/components/ui/switch'
+import { consoleContextOf, withContext } from '~/lib/console_context'
+import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { SIDEBAR_QUERY, useMediaQuery } from '~/lib/media'
 import { motionIsReduced } from '~/lib/motion_preference'
+import { undoMs } from '~/lib/preferences'
 import { useUnsavedEdits } from '~/lib/unsaved_edits'
 import { cn } from '~/lib/utils'
 
-type Limit = { value: number; starting: number }
-
-type Quota = { used: number; quota: number; full: boolean }
-
-type Props = {
-  earlyAccess: {
-    enabled: boolean
-    /** EARLY_ACCESS in the server env sets the switch; the panel shows it read-only. */
-    setByServer: boolean
-    quotas: { school: number; teacher: number }
-    usage: { school: Quota; teacher: Quota }
-    invitationsBypassQuota: boolean
-  }
-  defaultTrialDays: number
-  trialExtendMaxDays: number
-  signInLimits: { signInPerIp: Limit; examSignInPerSession: Limit }
-  can: { manageTrials: boolean }
-  /** Where each value comes from for the console context, by registry key. */
-  sources?: Record<string, SourceView>
-  /** False outside Nasional: the values show for the context, the forms stay closed (D-588). */
-  contextEditable?: boolean
-  /** `?cari=<key>` from the palette: that field is scrolled to and highlighted. */
-  search?: string | null
-}
-
-/**
- * The registry key of a setting (app/early_access/settings.ts): its area
- * and name joined, so the key is not read as a lang key.
- */
-const registryKey = (area: string, name: string) => `${area}.${name}`
-
-/** The early-access switch (a feature switch key, D-577). */
-const EARLY_ACCESS_FEATURE = 'features.early_access'
-
-/** The registry keys of the fields (app/accounts/settings.ts, app/early_access/settings.ts). */
-const KEYS = {
-  trialDays: 'trial.default_days',
-  extendMax: 'trial.extend_max_days',
-  signInPerIp: 'limits.sign_in_per_ip',
-  examSignIn: 'limits.exam_sign_in_per_session',
-  earlyAccess: EARLY_ACCESS_FEATURE,
-  bypass: registryKey('early_access', 'invitations_bypass_quota'),
-  quota: {
-    school: registryKey('early_access', 'quota.school'),
-    teacher: registryKey('early_access', 'quota.teacher'),
-  },
-} as const
+/** Where the editor posts its draft (task RS-83, part a contract). */
+const SETTINGS_PATH = '/pengaturan'
 
 /** How long the field found by `?cari=` stays highlighted. */
 const HIGHLIGHT_MS = 4000
+
+/** The "Grup" select's value for every group (a Radix select item needs a non-empty value). */
+const ALL_GROUPS = '__all__'
 
 /**
  * Scrolls to the field of `?cari=<key>`, moves the focus into it and
  * highlights it for a few seconds (palette "Pengaturan", admin-panel.md
  * §4). Under reduced motion the jump is instant.
  */
-function useSearchHighlight(search: string | null | undefined) {
+function useSearchHighlight(search: string | null) {
   const [highlighted, setHighlighted] = useState<string | null>(null)
   useEffect(() => {
     if (!search) return
-    const slot = document.querySelector<HTMLElement>(`[data-setting-key="${CSS.escape(search)}"]`)
-    if (!slot) return
-    slot.scrollIntoView({ block: 'center', behavior: motionIsReduced() ? 'auto' : 'smooth' })
-    slot
-      .querySelector<HTMLElement>('input:not([type=hidden]), button')
-      ?.focus({ preventScroll: true })
-    const show = window.setTimeout(() => setHighlighted(search), 0)
+    const show = window.setTimeout(() => {
+      const slot = document.querySelector<HTMLElement>(`[data-setting-key="${CSS.escape(search)}"]`)
+      if (!slot) return
+      slot.scrollIntoView({ block: 'center', behavior: motionIsReduced() ? 'auto' : 'smooth' })
+      slot
+        .querySelector<HTMLElement>('input:not([type=hidden]), button, a[href]')
+        ?.focus({ preventScroll: true })
+      setHighlighted(search)
+    }, 0)
     const hide = window.setTimeout(() => setHighlighted(null), HIGHLIGHT_MS)
     return () => {
       window.clearTimeout(show)
@@ -94,449 +89,430 @@ function useSearchHighlight(search: string | null | undefined) {
   return highlighted
 }
 
-/** A field's frame: its key for `?cari=`, the highlight, and the source badge for the context. */
-function SettingSlot({
-  settingKey,
-  source,
-  highlighted,
-  className,
-  children,
-}: {
-  settingKey: string
-  source: SourceView | null
-  highlighted: string | null
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <div
-      data-setting-key={settingKey}
-      data-highlighted={highlighted === settingKey || undefined}
-      className={cn(
-        '-mx-2 space-y-2 rounded-lg px-2 py-1 transition-[background-color,box-shadow] duration-(--duration-slow) ease-standard',
-        highlighted === settingKey && 'bg-accent ring-2 ring-primary/60',
-        className
-      )}
-    >
-      {source && (
-        <div className="flex flex-wrap items-center gap-2">
-          <ContextSourceBadge source={source} />
-        </div>
-      )}
-      {children}
-      {source && <ContextSourceNote source={source} />}
+/**
+ * Konsol /pengaturan, the settings editor (RS-83 part a, admin-panel.md
+ * §7 with the value states of §5, D-589): every registry entry the
+ * person may view, grouped and searchable, at the level of the console
+ * context (Nasional, a Wilayah or a Sekolah). Edits collect in the page
+ * and nothing saves per field: the sticky bar sends them as one draft
+ * and the Ringkasan perubahan opens. The server offers only what the
+ * change flow would accept (`editable`, `reason`).
+ */
+export default function ConsoleSettings(pageProps: EditorProps) {
+  const t = useT()
+  const problemText = useProblemText()
+  const { props } = usePage()
+  const context = consoleContextOf(props as Record<string, unknown>)
+  // Read again with fallbacks: a broken field is dropped, never drawn half.
+  const { groups, fields, search, level, canSend } = useMemo(
+    () => editorPropsOf(pageProps as unknown as Record<string, unknown>),
+    [pageProps]
+  )
+  const searchField = search ? fields.find((field) => field.key === search) : undefined
+
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...EMPTY_FILTERS,
+    // A field found from the palette shows even when this level does not allow it.
+    showAll: searchField?.state === 'level_not_allowed',
+  }))
+  const [edits, setEdits] = useState<Edits>({})
+  const [serverErrors, setServerErrors] = useState<{
+    byKey: Record<string, string>
+    general: string[]
+  }>({ byKey: {}, general: [] })
+  const [showProblems, setShowProblems] = useState(false)
+  const [sending, setSending] = useState(false)
+  const highlighted = useSearchHighlight(search)
+  const desktop = useMediaQuery(SIDEBAR_QUERY, true)
+  /** Open groups of the phone accordion: the group of `?cari=`, else the first. */
+  const [openGroups, setOpenGroups] = useState<string[]>(() => {
+    const first = searchField?.group ?? groups[0]?.key
+    return first ? [first] : []
+  })
+
+  const changed = useMemo(() => changedKeys(fields, edits), [fields, edits])
+  const problems = useMemo(() => problemsOf(fields, edits), [fields, edits])
+  const problemCount = Object.keys(problems).length
+  const dirty = useMemo(() => dirtyGroups(fields, edits), [fields, edits])
+  const visible = useMemo(() => filterFields(fields, filters, edits), [fields, filters, edits])
+  const grouped = useMemo(() => groupFields(groups, visible), [groups, visible])
+  useUnsavedEdits(changed.length > 0)
+
+  /** A new filter opens every matching group on phones, so nothing found stays folded. */
+  const changeFilters = (next: Filters) => {
+    setFilters(next)
+    if (hasFilters(next)) {
+      setOpenGroups(
+        groupFields(groups, filterFields(fields, next, edits)).map((group) => group.key)
+      )
+    }
+  }
+
+  const onEdit = useCallback((key: string, edit: Edit | undefined) => {
+    setEdits((current) => {
+      const next = { ...current }
+      if (edit) next[key] = edit
+      else delete next[key]
+      return next
+    })
+    setServerErrors((current) => {
+      if (!(key in current.byKey)) return current
+      const byKey = { ...current.byKey }
+      delete byKey[key]
+      return { ...current, byKey }
+    })
+  }, [])
+
+  const cancel = () => {
+    const saved = edits
+    setEdits({})
+    setShowProblems(false)
+    setServerErrors({ byKey: {}, general: [] })
+    toast.success(t('settings_editor.bar.discarded'), {
+      action: { label: t('settings_editor.bar.undo'), onClick: () => setEdits(saved) },
+      duration: undoMs(),
+    })
+  }
+
+  const review = () => {
+    setShowProblems(true)
+    if (problemCount > 0) {
+      const first = fields.find((field) => field.key in problems)
+      if (first) {
+        // Clear filters that would hide the field to fix, and open its group on phones.
+        if (!visible.some((field) => field.key === first.key)) setFilters(EMPTY_FILTERS)
+        setOpenGroups((open) => (open.includes(first.group) ? open : [...open, first.group]))
+        window.setTimeout(() => {
+          document
+            .querySelector<HTMLElement>(`[data-setting-key="${CSS.escape(first.key)}"]`)
+            ?.scrollIntoView({ block: 'center', behavior: motionIsReduced() ? 'auto' : 'smooth' })
+        }, 0)
+      }
+      return
+    }
+    if (!context) return
+    const body = draftOf(context.param, fields, edits)
+    if (body.items.length === 0) return
+    const sentKeys = body.items.map((item) => item.key)
+    setServerErrors({ byKey: {}, general: [] })
+    router.post(SETTINGS_PATH, body as unknown as RequestPayload, {
+      preserveScroll: true,
+      preserveState: true,
+      onStart: () => setSending(true),
+      onFinish: () => setSending(false),
+      onError: (errors) => setServerErrors(errorsByKey(errors as Record<string, string>, sentKeys)),
+    })
+  }
+
+  const tooMany = changed.length > MAX_ITEMS
+  const anyFilter = hasFilters(filters)
+
+  const cards = (list: SettingField[]) => (
+    <div className="space-y-3">
+      {list.map((field) => (
+        <SettingCard
+          key={field.key}
+          field={field}
+          edit={edits[field.key]}
+          level={level}
+          problem={showProblems && problems[field.key] ? problemText(problems[field.key]) : null}
+          serverError={serverErrors.byKey[field.key] ?? null}
+          highlighted={highlighted === field.key}
+          onEdit={onEdit}
+        />
+      ))}
     </div>
   )
-}
-
-/** A value with its source from the page's `sources` map. */
-function fieldOf<V>(value: V, key: string, sources?: Record<string, SourceView>) {
-  return { value, source: sourceOf(sources, key) }
-}
-
-/** A value set in the server env cannot be changed from the panel. */
-function fixedByServer(source: SourceView | null) {
-  return source?.kind === 'env'
-}
-
-/** Tells the context picker that this form holds unsaved changes. */
-function DirtyMark({ dirty }: { dirty: boolean }) {
-  useUnsavedEdits(dirty)
-  return null
-}
-
-/**
- * Konsol /pengaturan: the default trial length (D-459), the
- * "Tambah hari" limit for Penjualan and Koordinator wilayah (D-481) and
- * the two sign-in limits for schools behind one IP (D-479, D-482), and
- * early access with its two quotas (RS-32, D-498). Each form opens the
- * Ringkasan perubahan before anything is saved (RS-73 part b).
- *
- * RS-77 part b (admin-panel.md §5, D-588): every value shows its source
- * for the console context. Outside Nasional the values are read-only
- * with the note "Nilai untuk konteks ini. Ubah di tingkat Nasional."
- * (`contextEditable`); `?cari=<key>` scrolls to that field and
- * highlights it.
- */
-export default function ConsoleSettings({
-  earlyAccess,
-  defaultTrialDays,
-  trialExtendMaxDays,
-  signInLimits,
-  can,
-  sources,
-  contextEditable = true,
-  search = null,
-}: Props) {
-  const t = useT()
-  const { props, url } = usePage()
-  const context = consoleContextOf(props as Record<string, unknown>)
-  const editable = can.manageTrials && contextEditable
-  const highlighted = useSearchHighlight(search)
-  const trial = fieldOf(defaultTrialDays, KEYS.trialDays, sources)
-  const extend = fieldOf(trialExtendMaxDays, KEYS.extendMax, sources)
-  const perIp = fieldOf(signInLimits.signInPerIp.value, KEYS.signInPerIp, sources)
-  const examSignIn = fieldOf(signInLimits.examSignInPerSession.value, KEYS.examSignIn, sources)
 
   return (
-    <>
-      <PageHeader title={t('console.settings.title')} />
+    <div className={cn(changed.length > 0 && 'pb-28')}>
+      <PageHeader
+        title={t('settings_editor.title')}
+        description={t('settings_editor.intro', {
+          context: context?.name || t(`settings_editor.levels.${level}`),
+        })}
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link href={withContext('/pengaturan/riwayat', context?.param ?? null)}>
+              <Icon name="activity" size={16} />
+              {t('settings_editor.history')}
+            </Link>
+          </Button>
+        }
+      />
 
-      {!contextEditable && (
-        <Alert variant="info" className="mb-4 max-w-xl" data-testid="context-read-only">
+      {fields.length > 0 && !canSend && (
+        <Alert variant="info" className="mb-4 max-w-2xl" data-testid="editor-read-only">
+          <AlertDescription>{t('settings_editor.read_only_page')}</AlertDescription>
+        </Alert>
+      )}
+
+      {serverErrors.general.length > 0 && (
+        <Alert variant="destructive" className="mb-4 max-w-2xl" role="alert">
           <AlertDescription>
-            <p>{t('nav.context.read_only_note')}</p>
-            {context?.globalAllowed && (
-              <Link
-                href={contextHref(url, GLOBAL_PARAM)}
-                className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                {t('nav.context.open_global')}
-              </Link>
-            )}
+            <p>{t('settings_editor.send_error')}</p>
+            <ul className="mt-1 list-disc ps-5">
+              {serverErrors.general.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
           </AlertDescription>
         </Alert>
       )}
 
-      <div className="space-y-4">
-        <EarlyAccessSettings
-          settings={earlyAccess}
-          editable={editable}
-          sources={sources}
-          highlighted={highlighted}
-        />
-        <DaysSetting
-          title={t('console.settings.trial_title')}
-          description={t('console.settings.trial_intro')}
-          action="/pengaturan"
-          settingKey={KEYS.trialDays}
-          field={trial}
-          highlighted={highlighted}
-          editable={editable}
-        />
-        <DaysSetting
-          title={t('console.settings.extend_title')}
-          description={t('console.settings.extend_intro')}
-          action="/pengaturan/batas-tambah-hari"
-          settingKey={KEYS.extendMax}
-          field={extend}
-          highlighted={highlighted}
-          editable={editable}
-        />
-        <Section
-          title={t('console.settings.limits_title')}
-          description={t('console.settings.limits_intro')}
-          className="max-w-xl"
-        >
-          <div className="space-y-5">
-            <LimitSetting
-              name="sign_in_per_ip"
-              settingKey={KEYS.signInPerIp}
-              label={t('console.settings.sign_in_per_ip')}
-              hint={t('console.settings.sign_in_per_ip_hint', {
-                starting: signInLimits.signInPerIp.starting,
-              })}
-              field={perIp}
-              highlighted={highlighted}
-              editable={editable}
+      {fields.length === 0 ? (
+        <EmptyState icon="settings" description={t('settings_editor.empty.none')} />
+      ) : (
+        <>
+          <Toolbar
+            filters={filters}
+            onChange={changeFilters}
+            groups={groups}
+            count={visible.length}
+          />
+          {grouped.length === 0 ? (
+            <EmptyState
+              icon="search"
+              description={t('settings_editor.empty.filtered')}
+              action={
+                anyFilter && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => changeFilters(EMPTY_FILTERS)}
+                  >
+                    {t('settings_editor.empty.clear')}
+                  </Button>
+                )
+              }
             />
-            <LimitSetting
-              name="exam_sign_in_per_session"
-              settingKey={KEYS.examSignIn}
-              label={t('console.settings.exam_sign_in_per_session')}
-              hint={t('console.settings.exam_sign_in_per_session_hint', {
-                starting: signInLimits.examSignInPerSession.starting,
-              })}
-              field={examSignIn}
-              highlighted={highlighted}
-              editable={editable}
+          ) : desktop ? (
+            <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-6 xl:grid-cols-[15rem_minmax(0,1fr)]">
+              <GroupNav groups={grouped} dirty={dirty} />
+              <div className="max-w-3xl space-y-8">
+                {grouped.map((group) => (
+                  <section
+                    key={group.key}
+                    id={`grup-${group.key}`}
+                    aria-labelledby={`grup-${group.key}-title`}
+                    className="scroll-mt-28 space-y-3"
+                  >
+                    <h2 id={`grup-${group.key}-title`} className="text-lg font-semibold">
+                      {group.label}
+                    </h2>
+                    {cards(group.fields)}
+                  </section>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <PhoneGroups
+              groups={grouped}
+              dirty={dirty}
+              open={openGroups}
+              onOpenChange={setOpenGroups}
+              renderCards={cards}
             />
-          </div>
-        </Section>
-      </div>
-    </>
-  )
-}
-
-/** One logged sign-in limit with its own form (D-482). */
-function LimitSetting({
-  name,
-  settingKey,
-  label,
-  hint,
-  field,
-  highlighted,
-  editable: canEdit,
-}: {
-  name: string
-  settingKey: string
-  label: string
-  hint: string
-  field: { value: number; source: SourceView | null }
-  highlighted: string | null
-  editable: boolean
-}) {
-  const t = useT()
-  const editable = canEdit && !fixedByServer(field.source)
-  const readOnlyHint = useReadOnlyHint()
-  return (
-    <SettingSlot settingKey={settingKey} source={field.source} highlighted={highlighted}>
-      <Form action="/pengaturan/batas-masuk" method="post" className="space-y-3">
-        {({ errors, processing, isDirty }) => (
-          <>
-            <DirtyMark dirty={editable && isDirty} />
-            <input type="hidden" name="limit" value={name} />
-            <TextField
-              label={label}
-              name="value"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              defaultValue={field.value}
-              disabled={!editable}
-              required
-              error={errors.value}
-              hint={editable ? hint : `${hint} ${readOnlyHint}`}
-            />
-            {editable && (
-              <Button type="submit" disabled={processing} data-testid={`save-${name}`}>
-                {t('console.settings.review')}
-              </Button>
-            )}
-          </>
-        )}
-      </Form>
-    </SettingSlot>
-  )
-}
-
-/**
- * Why a field is read-only: outside Nasional the context note, else
- * "Hanya admin yang bisa mengubah pengaturan ini."
- */
-function useReadOnlyHint() {
-  const t = useT()
-  const { props } = usePage()
-  const contextEditable = (props as { contextEditable?: boolean }).contextEditable !== false
-  return contextEditable ? t('console.settings.read_only') : t('nav.context.read_only_note')
-}
-
-/** One logged number-of-days setting with its own form. */
-function DaysSetting({
-  title,
-  description,
-  action,
-  settingKey,
-  field,
-  highlighted,
-  editable: canEdit,
-}: {
-  title: string
-  description: string
-  action: string
-  settingKey: string
-  field: { value: number; source: SourceView | null }
-  highlighted: string | null
-  editable: boolean
-}) {
-  const t = useT()
-  const editable = canEdit && !fixedByServer(field.source)
-  const readOnlyHint = useReadOnlyHint()
-  return (
-    <Section title={title} description={description} className="max-w-xl">
-      <SettingSlot settingKey={settingKey} source={field.source} highlighted={highlighted}>
-        <Form action={action} method="post" className="space-y-3">
-          {({ errors, processing, isDirty }) => (
-            <>
-              <DirtyMark dirty={editable && isDirty} />
-              <TextField
-                label={t('console.settings.days_label')}
-                name="days"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                defaultValue={field.value}
-                disabled={!editable}
-                required
-                error={errors.days}
-                hint={editable ? undefined : readOnlyHint}
-              />
-              {editable && (
-                <Button type="submit" disabled={processing}>
-                  {t('console.settings.review')}
-                </Button>
-              )}
-            </>
           )}
-        </Form>
-      </SettingSlot>
-    </Section>
+        </>
+      )}
+
+      {tooMany && (
+        <p className="mt-4 text-sm font-medium text-destructive" role="alert">
+          {t('settings_editor.bar.too_many', { max: MAX_ITEMS })}
+        </p>
+      )}
+
+      <EditsBar
+        count={changed.length}
+        problems={showProblems ? problemCount : 0}
+        sending={sending}
+        disabled={!canSend || !context || tooMany}
+        onCancel={cancel}
+        onReview={review}
+      />
+    </div>
   )
 }
 
-/**
- * Early access on or off, whether invitations may pass the quota
- * (D-502) and the two quotas, each its own logged form (RS-32).
- */
-function EarlyAccessSettings({
-  settings,
-  editable,
-  sources,
-  highlighted,
+/** Search, "Grup", "Sumber", "Hanya yang diubah" and "Tampilkan semua" (admin-panel.md §7). */
+function Toolbar({
+  filters,
+  onChange,
+  groups,
+  count,
 }: {
-  settings: Props['earlyAccess']
-  editable: boolean
-  sources?: Record<string, SourceView>
-  highlighted: string | null
+  filters: Filters
+  onChange: (filters: Filters) => void
+  groups: { key: string; label: string }[]
+  count: number
 }) {
   const t = useT()
-  const readOnlyHint = useReadOnlyHint()
-  const enabled = fieldOf(settings.enabled, KEYS.earlyAccess, sources)
-  const bypass = fieldOf(settings.invitationsBypassQuota, KEYS.bypass, sources)
-  const quotas = {
-    school: fieldOf(settings.quotas.school, KEYS.quota.school, sources),
-    teacher: fieldOf(settings.quotas.teacher, KEYS.quota.teacher, sources),
-  }
-  const bypassEditable = editable && !fixedByServer(bypass.source)
+  const set = <K extends keyof Filters>(name: K, value: Filters[K]) =>
+    onChange({ ...filters, [name]: value })
   return (
-    <Section
-      title={t('early_access.settings.title')}
-      description={t('early_access.settings.intro')}
-      className="max-w-xl"
+    <div
+      role="search"
+      aria-label={t('settings_editor.toolbar.label')}
+      className="mb-5 space-y-3 rounded-xl border bg-card p-3 shadow-xs sm:p-4"
     >
-      <div className="space-y-5">
-        <SettingSlot
-          settingKey={KEYS.earlyAccess}
-          source={enabled.source}
-          highlighted={highlighted}
-        >
-          <Form action="/pengaturan/akses-awal" method="post" className="space-y-3">
-            {({ processing, isDirty }) => (
-              <>
-                <DirtyMark dirty={editable && isDirty} />
-                <fieldset
-                  disabled={!editable || settings.setByServer}
-                  aria-describedby={settings.setByServer ? 'early-access-server-hint' : undefined}
-                >
-                  <legend className="text-sm font-semibold">
-                    {t('early_access.settings.switch_label')}
-                  </legend>
-                  <div className="mt-1 space-y-1">
-                    {(['on', 'off'] as const).map((value) => (
-                      <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
-                        <input
-                          type="radio"
-                          name="enabled"
-                          value={value}
-                          defaultChecked={enabled.value === (value === 'on')}
-                          className="size-5"
-                        />
-                        {t(`early_access.settings.${value}`)}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                {settings.setByServer && (
-                  <p id="early-access-server-hint" className="text-sm text-muted-foreground">
-                    {t('early_access.settings.set_by_server')}
-                  </p>
-                )}
-                {editable && !settings.setByServer && (
-                  <Button type="submit" disabled={processing} data-testid="save-early-access">
-                    {t('console.settings.review')}
-                  </Button>
-                )}
-              </>
-            )}
-          </Form>
-        </SettingSlot>
-        <SettingSlot
-          settingKey={KEYS.bypass}
-          source={bypass.source}
-          highlighted={highlighted}
-          className="border-t pt-5"
-        >
-          <Form action="/pengaturan/undangan-melewati-kuota" method="post" className="space-y-3">
-            {({ processing, isDirty }) => (
-              <>
-                <DirtyMark dirty={bypassEditable && isDirty} />
-                <fieldset disabled={!bypassEditable} aria-describedby="bypass-hint">
-                  <legend className="text-sm font-semibold">
-                    {t('early_access.settings.bypass_label')}
-                  </legend>
-                  <p id="bypass-hint" className="mt-1 text-xs text-muted-foreground">
-                    {t('early_access.settings.bypass_hint')}
-                  </p>
-                  <div className="mt-1 space-y-1">
-                    {(['off', 'on'] as const).map((value) => (
-                      <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
-                        <input
-                          type="radio"
-                          name="bypass"
-                          value={value}
-                          defaultChecked={bypass.value === (value === 'on')}
-                          className="size-5"
-                        />
-                        {t(`early_access.settings.bypass_${value}`)}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                {bypassEditable && (
-                  <Button type="submit" disabled={processing} data-testid="save-invitations-bypass">
-                    {t('console.settings.review')}
-                  </Button>
-                )}
-              </>
-            )}
-          </Form>
-        </SettingSlot>
-        {(['school', 'teacher'] as const).map((kind) => {
-          const hint = t(`early_access.settings.quota_${kind}_hint`, {
-            used: settings.usage[kind].used,
-          })
-          const quotaEditable = editable && !fixedByServer(quotas[kind].source)
-          return (
-            <SettingSlot
-              key={kind}
-              settingKey={KEYS.quota[kind]}
-              source={quotas[kind].source}
-              highlighted={highlighted}
-              className="border-t pt-5"
-            >
-              <Form action="/pengaturan/kuota-akses-awal" method="post" className="space-y-3">
-                {({ errors, processing, isDirty }) => (
-                  <>
-                    <DirtyMark dirty={quotaEditable && isDirty} />
-                    <input type="hidden" name="applicant_kind" value={kind} />
-                    <TextField
-                      label={t(`early_access.settings.quota_${kind}`)}
-                      name="quota"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      defaultValue={quotas[kind].value}
-                      disabled={!quotaEditable}
-                      required
-                      error={errors.quota}
-                      hint={quotaEditable ? hint : `${hint} ${readOnlyHint}`}
-                    />
-                    {quotaEditable && (
-                      <Button
-                        type="submit"
-                        disabled={processing}
-                        data-testid={`save-quota-${kind}`}
-                      >
-                        {t('console.settings.review')}
-                      </Button>
-                    )}
-                  </>
-                )}
-              </Form>
-            </SettingSlot>
-          )
-        })}
+      <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="space-y-1.5">
+          <label htmlFor="settings-search" className="block text-sm font-semibold">
+            {t('settings_editor.toolbar.search')}
+          </label>
+          <InputGroup start={<Icon name="search" size={18} />}>
+            <Input
+              id="settings-search"
+              type="search"
+              value={filters.query}
+              onChange={(event) => set('query', event.target.value)}
+              placeholder={t('settings_editor.toolbar.search_placeholder')}
+              autoComplete="off"
+            />
+          </InputGroup>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="settings-group" className="block text-sm font-semibold">
+            {t('settings_editor.toolbar.group')}
+          </label>
+          <Select
+            value={filters.group ?? ALL_GROUPS}
+            onValueChange={(value) => set('group', value === ALL_GROUPS ? null : value)}
+          >
+            <SelectTrigger id="settings-group">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_GROUPS}>{t('settings_editor.toolbar.group_all')}</SelectItem>
+              {groups.map((group) => (
+                <SelectItem key={group.key} value={group.key}>
+                  {group.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="settings-source" className="block text-sm font-semibold">
+            {t('settings_editor.toolbar.source')}
+          </label>
+          <Select
+            value={filters.source}
+            onValueChange={(value) => set('source', value as SourceFilter)}
+          >
+            <SelectTrigger id="settings-source">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SOURCE_FILTERS.map((source) => (
+                <SelectItem key={source} value={source}>
+                  {t(`settings_editor.toolbar.sources.${source}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-    </Section>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <Switch
+            checked={filters.onlyChanged}
+            onCheckedChange={(value) => set('onlyChanged', value)}
+          />
+          {t('settings_editor.toolbar.only_changed')}
+        </label>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <Switch checked={filters.showAll} onCheckedChange={(value) => set('showAll', value)} />
+          {t('settings_editor.toolbar.show_all')}
+        </label>
+        <p className="ms-auto text-sm text-muted-foreground tabular-nums" aria-live="polite">
+          {t('settings_editor.toolbar.count', { count: formatNumber(count) })}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** A dot for groups with unsaved edits, with words for screen readers. */
+function DirtyDot({ show }: { show: boolean }) {
+  const t = useT()
+  if (!show) return null
+  return (
+    <span className="inline-flex items-center" data-testid="group-dirty">
+      <span className="size-2 rounded-full bg-primary" aria-hidden />
+      <span className="sr-only">{t('settings_editor.groups.unsaved')}</span>
+    </span>
+  )
+}
+
+/** The group list on the left (laptop): jumps to a group; a dot marks unsaved edits. */
+function GroupNav({
+  groups,
+  dirty,
+}: {
+  groups: { key: string; label: string; fields: SettingField[] }[]
+  dirty: Set<string>
+}) {
+  const t = useT()
+  return (
+    <nav aria-label={t('settings_editor.groups.label')} className="sticky top-24 self-start">
+      <ul className="space-y-0.5">
+        {groups.map((group) => (
+          <li key={group.key}>
+            <a
+              href={`#grup-${group.key}`}
+              onClick={(event) => {
+                event.preventDefault()
+                document.getElementById(`grup-${group.key}`)?.scrollIntoView({
+                  block: 'start',
+                  behavior: motionIsReduced() ? 'auto' : 'smooth',
+                })
+              }}
+              className="flex min-h-10 items-center justify-between gap-2 rounded-md px-3 text-sm font-medium text-foreground hover:bg-accent focus-visible:bg-accent"
+            >
+              <span className="min-w-0 truncate">{group.label}</span>
+              <span className="flex items-center gap-2">
+                <DirtyDot show={dirty.has(group.key)} />
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {formatNumber(group.fields.length)}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+/** Groups as an accordion on phones (admin-panel.md §7); a dot marks unsaved edits. */
+function PhoneGroups({
+  groups,
+  dirty,
+  open,
+  onOpenChange,
+  renderCards,
+}: {
+  groups: { key: string; label: string; fields: SettingField[] }[]
+  dirty: Set<string>
+  open: string[]
+  onOpenChange: (open: string[]) => void
+  renderCards: (fields: SettingField[]) => ReactNode
+}) {
+  return (
+    <Accordion type="multiple" variant="card" value={open} onValueChange={onOpenChange}>
+      {groups.map((group) => (
+        <AccordionItem key={group.key} value={group.key}>
+          <AccordionTrigger>
+            <span className="flex items-center gap-2">
+              {group.label}
+              <DirtyDot show={dirty.has(group.key)} />
+            </span>
+          </AccordionTrigger>
+          <AccordionContent>{renderCards(group.fields)}</AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
   )
 }
