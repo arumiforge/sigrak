@@ -1,0 +1,93 @@
+{
+ "note": "Checked on 2026-12-15 against docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json, assessment-standard-permendikbudristek-21-2022.json, learning-assessment-guide-bskap.json and cocurricular-guide-bskap.json. Same: the 8 dimension codes, labels and definitions; the 8 SKL SD/MI texts (letters and ayat numbers aside); P21 dates and gazette (2022-04-26, 2022-04-28, BN 2022/460); P10 dates and gazette (2025-06-10, 2025-06-13, BN 2025/410); P13 dates and gazette (2025-07-11, 2025-07-15, BN 2025/503); the 12 minimum report components SD-SMK (PPA p. 73); the 17 report format fields and fill rules (PPA p. 70-71); absence rows (Sakit, Izin, Tanpa Keterangan, in days); the 9 techniques, 4 instruments and 4 KKTP approaches; the 3 processing options and the printed Edo/Dayu/Siti/Lani rows of the weighting and percentage examples; the 4-level qualitative scale example (PPA p. 64); the 2 promotion and 3 graduation aspects; the Panduan Kokurikuler 2025 file (same SHA-256 340d1fc4...). Page numbers use the same PDF numbering. The items below are the differences.",
+ "items": [
+  {
+   "topic": "SKL for PAUD, SMP, SMA and SMK",
+   "kind": "only_in_fondasi",
+   "sigrak_file": "docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json",
+   "sigrak_path": "extraction.skipped",
+   "path": "graduate_profile.dimensions[].competencies, graduate_profile.levels",
+   "finding": "SIGRAK's extract skips Pasal 5 (PAUD), Pasal 8 (SMP/MTs, pp. 7-8) and Pasal 9-11 (SMA, SMK). This file holds all five levels. The SMP texts are the input RS-46 needs; they are not yet checked against SIGRAK's own copy of the regulation (sha256 207a66b7...)."
+  },
+  {
+   "topic": "SKL SD and dimension definitions: list letters and ayat numbers",
+   "kind": "format",
+   "sigrak_file": "docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json",
+   "sigrak_path": "sd_mi_competencies.items[].text, graduate_profile_dimensions.items[].definition",
+   "path": "graduate_profile.dimensions[].competencies.SD, graduate_profile.dimensions[].description",
+   "finding": "SIGRAK keeps the printed 'a.'...'h.' and '(2)'...'(9)' inside the text; Fondasi drops them and stores the letter in letter. Wording is otherwise identical."
+  },
+  {
+   "topic": "P10 promulgation date and gazette: evidence",
+   "kind": "evidence",
+   "sigrak_file": "docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json",
+   "sigrak_path": "source.promulgated_on, source.gazette",
+   "path": "sources.P10.note",
+   "finding": "Same values (2025-06-13, BN 2025/410). SIGRAK reads them from its JDIH salinan; Fondasi's e-signed copy has them blank and takes them from JDIH Kota Surabaya."
+  },
+  {
+   "topic": "Erratum PPA p. 66: Edo 83% against the table's 75",
+   "kind": "status",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "open_points[topic=Percentage option text vs table]",
+   "path": "errata[0]",
+   "finding": "Same finding. Fondasi marks it unresolved; SIGRAK states 75 (3 of 4) is the correct value."
+  },
+  {
+   "topic": "Errata not in SIGRAK's open points",
+   "kind": "only_in_fondasi",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "open_points",
+   "path": "errata[3], errata[4]",
+   "finding": "PPA p. 71 'ditantai' for 'ditandai'; PPA p. 77 section numbers jump from '1. Mekanisme Kenaikan Kelas' to '3. Mekanisme Kelulusan'."
+  },
+  {
+   "topic": "SIGRAK open points not in Fondasi's errata",
+   "kind": "only_in_sigrak",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "open_points",
+   "path": "errata",
+   "finding": "DPL codes printed as DPL1 four times (pp. 13, 38); Lampiran 7 'Fase/kelas : C/6 (lima)' (p. 112); interval divisor wording against the worked example (p. 52-53); Fase A Silat extracurricular with football text (pp. 142, 145); Paket A descriptions that do not fit their subjects (pp. 154-155); 'Merefleksi' box headed 'Memahami' (p. 18); guide cites the revoked Standar Proses 16/2022 (p. 11). Fondasi transcribes no sample descriptions, so the Silat and Paket A slips do not appear in its data."
+  },
+  {
+   "topic": "Report templates and examples beyond SD",
+   "kind": "only_in_fondasi",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "extraction.conventions (examples kept only for SD)",
+   "path": "guide.report.templates, guide.report.minimum_components[1], guide.smk, guide.processing.worked_examples[1]",
+   "finding": "Fondasi adds the PAUD, SMP (p. 146), SMA X and XI, SDLB and Paket A templates, the 8 PAUD minimum components, SMK assessments (PKL, UKK, ujian unit kompetensi) and the SMP per-goal example (Budi, VII/D, p. 63). The SMP template is relevant to RS-46."
+  },
+  {
+   "topic": "Madrasah assessment (KMA 1503/2025)",
+   "kind": "only_in_fondasi",
+   "sigrak_file": "docs/data/curriculum/mi-allocation-kma-1503-2025.json",
+   "sigrak_path": null,
+   "path": "madrasah",
+   "finding": "SIGRAK uses KMA 1503/2025 only for allocations; it has no extract of the madrasah assessment principles and forms. Fondasi read them from page images and follows the Ditjen Pendis circulation where it differs from the scan; madrasah report details are pending (R-22)."
+  },
+  {
+   "topic": "Signature block and place/date",
+   "kind": "format",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "reporting.sd_format.signature_block",
+   "path": "guide.report.format.place_date, guide.report.format.signatures",
+   "finding": "SIGRAK lists 'Tempat, Tanggal rapor' as the first of 4 signature items with '(TTD)'; Fondasi keeps place_date apart and lists 3 signatures without '(TTD)'."
+  },
+  {
+   "topic": "Worked examples: scores differ between the guide's own tables",
+   "kind": "source_inconsistency",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "results_processing.aggregation_options.options",
+   "path": "guide.processing.worked_examples",
+   "finding": "Both sets copy the printed rows the same way. The guide's tables give the same pupils different scores: Edo 85/83/60/84 (weighting, average) but 83/83/60/84 (percentage); Dayu 64/68/40/96 (weighting), 64/78/40/80 (percentage), 64/68/80/96 (average). Each table is consistent in itself (see recomputed). SIGRAK keeps only Edo for the average option."
+  },
+  {
+   "topic": "P21 in-force check date",
+   "kind": "evidence",
+   "sigrak_file": "docs/data/regulations/assessment-standard-permendikbudristek-21-2022.json",
+   "sigrak_path": "source.status_note",
+   "path": "in_force_note",
+   "finding": "Both find Permendikbudristek 21/2022 still in force; SIGRAK checked on 2026-11-11, Fondasi on 2026-11-29."
+  }
+ ]
+}
