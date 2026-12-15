@@ -16,6 +16,7 @@ import { navigationSettingsFor } from '#configuration/shared/navigation'
 import { consoleFavoritesOf } from '#configuration/shared/console_favorites'
 import { waitingConsoleRequestCount } from '#configuration/changes'
 import env from '#start/env'
+import logger from '@adonisjs/core/services/logger'
 import { themeStyle } from '#configuration/shared/theme'
 import { features } from '#configuration/features/service'
 import {
@@ -64,7 +65,8 @@ async function approvalCountFor(staff: StaffUser | null): Promise<number> {
   if (!staff) return 0
   try {
     return await waitingConsoleRequestCount(staff)
-  } catch {
+  } catch (err) {
+    logger.warn({ err }, 'console approval count failed; showing 0')
     return 0
   }
 }

@@ -1,3 +1,4 @@
+import logger from '@adonisjs/core/services/logger'
 import type StaffUser from '#models/staff_user'
 import { abilitiesOf, loadStaffAccess } from '#staff/access'
 import type { StaffAbility } from '#staff/abilities'
@@ -93,7 +94,8 @@ export async function consoleFavoritesOf(staff: StaffUser): Promise<ConsoleItem[
     )
     const stored = values[CONSOLE_FAVORITES_KEY]
     return cleanFavorites(Array.isArray(stored) ? stored : [], abilitiesOf(staff))
-  } catch {
+  } catch (err) {
+    logger.warn({ err }, 'console favorites read failed; showing none')
     return []
   }
 }

@@ -354,7 +354,14 @@
       "pjok_morning": "PJOK pagi",
       "core_early": "Mapel inti pagi",
       "spread_week": "Sebar mapel dalam seminggu",
-      "no_split_break": "Jangan dipotong istirahat"
+      "no_split_break": "Jangan dipotong istirahat",
+      "schools": "Sekolah dan pengguna",
+      "content": "Konten dan kurikulum",
+      "support": "Bantuan",
+      "business": "Bisnis",
+      "settings": "Pengaturan",
+      "team": "Tim dan akses",
+      "system": "Sistem"
     }
   },
   "role_power": {

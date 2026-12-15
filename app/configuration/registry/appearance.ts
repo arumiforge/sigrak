@@ -149,6 +149,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * A value with exactly the current groups is returned as is (an item
  * left out of it stays hidden, as chosen); anything else that is not an
  * object of lists is left to the type check, which skips it.
+ * The type check would already skip an old six-group value (its group
+ * names do not match the object's fields); this hook makes the
+ * replacement explicit. The old row stays in setting_values until the
+ * next save, so the source then reads "value at global".
  */
 export function upgradeConsoleSections(stored: SettingValue): SettingValue {
   if (!isRecord(stored)) return stored

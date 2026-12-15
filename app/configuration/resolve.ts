@@ -94,7 +94,10 @@ export function resolveSetting<V extends SettingValue>(
       found.inert.push(row)
       continue
     }
-    // An older shape is read into the current one first (`upgrade`).
+    // An older shape is read into the current one first (`upgrade`). The
+    // type check below would already skip most old shapes; the hook makes
+    // the replacement explicit. The old row stays until the next save, so
+    // the source reads "value at <level>" while it holds the upgraded value.
     const value = entry.upgrade ? entry.upgrade(row.value) : row.value
     if (!isValidValue(entry.type, value)) continue
     // A stored value that breaks the entry's safety rule counts as not set.
