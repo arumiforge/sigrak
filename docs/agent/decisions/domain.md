@@ -531,6 +531,37 @@ Accepted · 2026-12-15 · RS-46 part b · owner's choice (interview), on D-363, 
 - All files stay `status: draft` with `curation.status: in_review` until the D-447 pre-check (part d) and Tim Validasi review.
 Reason: one format for every level, built only from checked CP and JP data, and small files that parallel agents can write without touching each other.
 
+### D-661 — 7 KAIH monthly recap rule chosen per school
+Accepted · 2026-12-15 · RS-69 · owner's choice (interview)
+- Both recap rules from the Fondasi set are kept: the guides' 2 categories (habituated when done on at least 2/3 of the month's days) and the RCHK workbook's 3 categories (≥21 / 11–20 / ≤10 days). The school picks one in its settings; the guides' rule is the default.
+- Labels follow the guides; the form wording ("Taat Beribadah", "Aktif Bermasyarakat") stays as `label_recap`.
+Reason: schools already use either form; the choice belongs to the school.
+
+### D-662 — Archive code for the SK pembagian tugas mengajar
+Accepted · 2026-12-15 · RS-69 · owner's choice (interview)
+- Kemendagri schools: default code `400.3.5.1` (Kurikulum, bahan ajar). Madrasah: `PP.00.4` (MI), `PP.00.5` (MTs). The school may change the code in its settings, for example when a regency Perbup sets another one.
+Reason: the SK is filed with the curriculum documents of the school year.
+
+### D-663 — Signed KMA 1503/2025 scan is authoritative for madrasah assessment
+Accepted · 2026-12-15 · RS-69 · owner's choice (interview)
+- Where the Ditjen Pendis circulation copy and SIGRAK's signed KMA 1503/2025 scan differ, the data follows the scan; the circulation wording is kept as a secondary note.
+Reason: the signed decree is the legal text.
+
+### D-664 — Screen time for children aged 6 and over is the printed range
+Accepted · 2026-12-15 · RS-69 · owner's choice (interview)
+- The 7 KAIH data stores the printed "2-3 jam" per day as a range (min 2, max 3 hours); the app shows the range and flags days above 3 hours.
+Reason: keeps the guide's wording without picking a stricter or looser number.
+
+### D-665 — Printed and recomputed worked examples both kept
+Accepted · 2026-12-15 · RS-69 · owner's choice (interview)
+- Assessment worked examples keep the printed numbers and SIGRAK's `recomputed` blocks. The recomputed values are the reference for app tests (Edo 74,75; the p. 66 erratum value 75).
+Reason: the printed text stays traceable, while tests use correct arithmetic.
+
+### D-666 — School coordinates stay as SIGRAK holds them
+Accepted · 2026-12-15 · RS-69 · owner's choice (interview)
+- A refresh from Fondasi `sekolah` does not replace a SIGRAK school point that differs, is printed as 0 or lies outside its regency (`docs/data/schools/coordinate-check-2026-12.md`). The school corrects its own point in the school settings when it starts using SIGRAK.
+Reason: no difference was a clear error, and the school knows its own location best.
+
 ### D-667 — Method label of curriculum data names no AI
 Accepted · 2026-12-15 · RS-46 part b · owner's choice (interview)
 - The `method` label in the `authoring` or source block of SIGRAK curriculum data files states that the set is a draft by the SIGRAK team and how it was built from the source text, without naming AI or any tool ("Draft by the SIGRAK team from …"). It stays `status: draft` until Tim Validasi SIGRAK reviews it (D-547).
