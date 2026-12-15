@@ -33,7 +33,7 @@ import {
   type TextChangeInput,
 } from '#configuration/texts'
 import type { TemplateChangeInput } from '#configuration/templates/flow'
-import { templateSideView } from '#configuration/templates/documents'
+import { templateSideView, type LetterheadBody } from '#configuration/templates/documents'
 import { templateNameKey } from '#configuration/templates/registry'
 import { helpKey, labelKey, type SettingType, type SettingValue } from '#configuration/types'
 import { refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
@@ -72,6 +72,12 @@ interface SchoolDraft {
   role: string
   /** Settings and terms from this page; a letterhead or signers from "Kop dan tanda tangan" (D-586). */
   inputs: (ChangeInput | TextChangeInput | TemplateChangeInput)[]
+  /**
+   * Letterhead files this member's own uploads created (D-586): only
+   * these are removed when the draft stops naming them; a file that was
+   * there already is left to the weekly prune.
+   */
+  ownUploads?: string[]
   /** Epoch milliseconds. */
   expiresAt: number
 }
@@ -183,50 +189,75 @@ export function putSchoolDraft(
   inputs: SchoolDraft['inputs'],
   summary: Summary
 ) {
+  const current = liveDraftOf(ctx, member)
+  // A letterhead or signers from "Kop dan tanda tangan" stays next to the settings and terms.
+  const kept = (current?.inputs ?? []).filter((input) => subjectOf(input) === 'template')
   ctx.session.put(DRAFT_KEY, {
     schoolId: member.schoolId,
     userId: member.userId,
     role: member.role,
-    inputs: inputs.map((input, index) => ({
-      ...input,
-      baseVersion: summary.items[index].version,
-    })),
+    inputs: [
+      ...kept,
+      ...inputs.map((input, index) => ({
+        ...input,
+        baseVersion: summary.items[index].version,
+      })),
+    ],
+    ownUploads: current?.ownUploads ?? [],
     expiresAt: Date.now() + draftLifetimeMs(),
   } satisfies SchoolDraft)
+}
+
+/** The member's draft while it lasts. */
+function liveDraftOf(ctx: HttpContext, member: SchoolMember) {
+  const current = draftOf(ctx, member)
+  return current && Date.now() <= current.expiresAt ? current : null
 }
 
 /** What an input changes: a setting (no `subject`), a term or a template. */
 const subjectOf = (input: SchoolDraft['inputs'][number]) =>
   'subject' in input && input.subject ? input.subject : 'setting'
 
+/** The letterhead file an input names; undefined for any other input. */
+export const letterheadPathOf = (input: unknown) =>
+  ((input as TemplateChangeInput | undefined)?.body as LetterheadBody | undefined)?.file?.path
+
 /**
  * Adds one checked input to the member's draft (a letterhead or signers
  * from "Kop dan tanda tangan", D-586): an input with the same subject and
  * key is replaced, every other input stays with the version it was built
- * on. `summary` is the summary of `input` alone. Returns the inputs it
- * replaced.
+ * on. `summary` is the summary of `input` alone; `created` the letterhead
+ * file this member's upload created, if any. Returns the inputs it
+ * replaced and the files the member's uploads had created before.
  */
 export function mergeIntoSchoolDraft(
   ctx: HttpContext,
   member: SchoolMember,
   input: SchoolDraft['inputs'][number],
-  summary: Summary
-): SchoolDraft['inputs'] {
-  const current = draftOf(ctx, member)
-  const live = current && Date.now() <= current.expiresAt ? current.inputs : []
+  summary: Summary,
+  created?: string
+): { replaced: SchoolDraft['inputs']; ownUploads: string[] } {
+  const current = liveDraftOf(ctx, member)
+  const live = current?.inputs ?? []
+  const own = current?.ownUploads ?? []
   const same = (other: SchoolDraft['inputs'][number]) =>
     subjectOf(other) === subjectOf(input) && other.key === input.key
+  const inputs = [
+    ...live.filter((other) => !same(other)),
+    { ...input, baseVersion: summary.items[0].version },
+  ]
+  const named = new Set(inputs.map(letterheadPathOf))
   ctx.session.put(DRAFT_KEY, {
     schoolId: member.schoolId,
     userId: member.userId,
     role: member.role,
-    inputs: [
-      ...live.filter((other) => !same(other)),
-      { ...input, baseVersion: summary.items[0].version },
-    ],
+    inputs,
+    ownUploads: [...new Set([...own, ...(created ? [created] : [])])].filter((path) =>
+      named.has(path)
+    ),
     expiresAt: Date.now() + draftLifetimeMs(),
   } satisfies SchoolDraft)
-  return live.filter(same)
+  return { replaced: live.filter(same), ownUploads: own }
 }
 
 /** The editor's problems as the page shows them. */

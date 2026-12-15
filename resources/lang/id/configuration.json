@@ -186,7 +186,7 @@
     "unknown_text": "Teks ini tidak dikenal.",
     "unknown_template": "Templat ini tidak dikenal.",
     "compile_failed": "Contoh halaman cetak belum bisa dibuat dengan perubahan ini. Periksa isinya, lalu coba lagi.",
-    "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi sebentar lagi."
+    "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi."
   },
   "failed_note": {
     "proposer_disabled": "Perubahan terjadwal tidak diterapkan karena akun pengusul sudah dinonaktifkan.",
@@ -513,12 +513,13 @@
       "name_too_short": "Nama paling sedikit {min} karakter.",
       "name_braces": "Nama tidak boleh memuat kurung kurawal.",
       "nip_digits": "NIP terdiri atas 18 angka. Kosongkan jika tidak ada.",
-      "image_type": "Pilih gambar PNG atau JPEG.",
+      "image_type": "Pilih gambar PNG atau JPG.",
       "image_too_big": "Ukuran gambar paling besar {max}.",
-      "image_unreadable": "Gambar tidak bisa dibaca. Simpan ulang sebagai PNG atau JPEG, lalu coba lagi.",
+      "image_unreadable": "Gambar tidak bisa dibaca. Simpan ulang sebagai PNG atau JPG, lalu coba lagi.",
       "image_too_narrow": "Lebar gambar paling sedikit {min} piksel, kini {width} piksel.",
-      "image_too_wide": "Lebar gambar paling banyak {max} piksel, kini {width} piksel.",
+      "image_too_wide": "Lebar gambar paling besar {max} piksel, kini {width} piksel.",
       "image_ratio": "Perbandingan lebar dan tinggi gambar harus antara {min}:1 dan {max}:1, kini {ratio}:1.",
+      "image_rotated": "Gambar ini tersimpan dalam posisi diputar. Simpan ulang gambar dalam posisi tegak, lalu pilih lagi.",
       "image_missing": "Pilih gambar kop terlebih dahulu."
     },
     "whatsapp": {

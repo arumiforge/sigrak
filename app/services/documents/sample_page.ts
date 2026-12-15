@@ -52,6 +52,8 @@ export interface SampleOptions {
   t: MailTranslate
   format: TypstFormat
   now?: Date
+  /** A preview of this account (one at a time, after the checks); none: a compile check. */
+  preview?: { account: string }
 }
 
 const sources = new Map<string, string>()
@@ -143,5 +145,11 @@ export async function compileSamplePage(
   const data = sampleData(state, options)
   const files: Record<string, string | Uint8Array> = { 'frame.typ': await source('frame.typ') }
   if (state.letterhead && data.letterhead) files[data.letterhead.file] = state.letterhead.bytes
-  return compileTypst({ main: await source('sample.typ'), files, data, format: options.format })
+  return compileTypst({
+    main: await source('sample.typ'),
+    files,
+    data,
+    format: options.format,
+    ...(options.preview ? { preview: options.preview } : {}),
+  })
 }

@@ -25,7 +25,11 @@ import env from '#start/env'
  * at a time in a web container (640 MB; the sample page with an
  * 8000 × 2000 RGBA letterhead peaks near 150 MB), two in the other
  * roles; at most eight wait their turn, each for at most 20 s. More, or
- * a longer wait, return the refusal `compile_busy` ("try again"). Callers
+ * a longer wait, return the refusal `compile_busy` ("try again"). A
+ * preview names its account: one account has at most one preview
+ * running or waiting (another gets `compile_busy` at once), and the
+ * compile checks of proposals and applies go ahead of every waiting
+ * preview; previews never take the last places a check may wait in. Callers
  * never compile inside a database transaction. The folder is removed
  * afterwards. Any other failure returns the refusal `compile_failed`;
  * Typst's message is logged, never shown.
@@ -55,6 +59,8 @@ export interface TypstInput {
   timeoutMs?: number
   /** Tests only: a shorter wait for a slot. */
   waitMs?: number
+  /** A preview of this account (`school_user_<id>`, `staff_<id>`); none: a compile check. */
+  preview?: { account: string }
 }
 
 export type TypstRefusal = 'compile_failed' | 'compile_busy'
@@ -68,38 +74,57 @@ const FILE_NAME = /^[a-z0-9][a-z0-9_-]*\.(typ|png|jpg|json)$/
 /** A package import (`#import "@preview/…"`): never downloaded. */
 const PACKAGE = /["']@[a-z0-9-]+\//i
 
+type Lane = 'check' | 'preview'
+
 let running = 0
-const waiting: (() => void)[] = []
+const waiting: Record<Lane, (() => void)[]> = { check: [], preview: [] }
+/** Accounts with a preview running or waiting. */
+const previewing = new Set<string>()
+
+/** Compiles running and waiting in each lane (health checks and tests). */
+export function typstQueue() {
+  return { running, checks: waiting.check.length, previews: waiting.preview.length }
+}
 
 /**
  * Takes a compile slot: true when it got one (release it afterwards),
- * false when the queue is full or the wait ran out.
+ * false when the queue is full or the wait ran out. A check waits while
+ * fewer than eight checks wait; a preview while fewer than eight
+ * compiles wait in all.
  */
-async function slot(waitMs: number): Promise<boolean> {
+async function slot(waitMs: number, lane: Lane): Promise<boolean> {
   if (running < TYPST_MAX_CONCURRENT) {
     running++
     return true
   }
-  if (waiting.length >= TYPST_MAX_WAITING) return false
+  const queued =
+    lane === 'check' ? waiting.check.length : waiting.check.length + waiting.preview.length
+  if (queued >= TYPST_MAX_WAITING) return false
+  const queue = waiting[lane]
   return new Promise<boolean>((resolve) => {
     const turn = () => {
       clearTimeout(timer)
       resolve(true)
     }
     const timer = setTimeout(() => {
-      const at = waiting.indexOf(turn)
-      if (at !== -1) waiting.splice(at, 1)
+      const at = queue.indexOf(turn)
+      if (at !== -1) queue.splice(at, 1)
       resolve(false)
     }, waitMs)
-    waiting.push(turn)
+    queue.push(turn)
   })
 }
 
-/** Hands the slot to the next waiting compile, or frees it. */
+/** Hands the slot to the next waiting compile (checks first), or frees it. */
 function release() {
-  const next = waiting.shift()
+  const next = waiting.check.shift() ?? waiting.preview.shift()
   if (next) next()
   else running--
+}
+
+function busy(reason: string): TypstResult {
+  logger.warn({ reason }, 'Typst compile refused: busy')
+  return { ok: false, refusal: 'compile_busy' }
 }
 
 /** The environment Typst runs with: the allow-list of the file comment. */
@@ -173,10 +198,26 @@ export async function compileTypst(input: TypstInput): Promise<TypstResult> {
   ]
   if (sources.some((source) => PACKAGE.test(source))) return failed('package_import')
 
-  if (!(await slot(input.waitMs ?? TYPST_WAIT_MS))) {
-    logger.warn('Typst compile refused: the queue is full or the wait ran out')
-    return { ok: false, refusal: 'compile_busy' }
+  const account = input.preview?.account
+  if (account !== undefined) {
+    if (previewing.has(account)) return busy('account_previewing')
+    previewing.add(account)
   }
+  try {
+    if (!(await slot(input.waitMs ?? TYPST_WAIT_MS, account === undefined ? 'check' : 'preview'))) {
+      return busy('queue')
+    }
+    return await compileInSlot(input, files)
+  } finally {
+    if (account !== undefined) previewing.delete(account)
+  }
+}
+
+/** The compile itself, in a slot it releases at the end. */
+async function compileInSlot(
+  input: TypstInput,
+  files: Readonly<Record<string, string | Uint8Array>>
+): Promise<TypstResult> {
   let folder: string | null = null
   try {
     folder = await mkdtemp(join(tmpdir(), 'sigrak-typst-'))

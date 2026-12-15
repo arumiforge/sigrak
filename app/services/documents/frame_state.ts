@@ -142,7 +142,12 @@ export async function documentPageAt(
  */
 export async function compileDocumentSample(
   page: DocumentPage,
-  options: { format: TypstFormat; letterheadBytes?: Uint8Array }
+  options: {
+    format: TypstFormat
+    letterheadBytes?: Uint8Array
+    /** A preview of this account (one at a time, after the checks); none: a compile check. */
+    preview?: { account: string }
+  }
 ): Promise<TypstResult> {
   const state = await frameStateOf(page.bodies, page.schoolId, options.letterheadBytes)
   if (!state) return { ok: false, refusal: 'compile_failed' }
@@ -152,6 +157,7 @@ export async function compileDocumentSample(
     schoolName: page.schoolName,
     t,
     format: options.format,
+    ...(options.preview ? { preview: options.preview } : {}),
   })
 }
 

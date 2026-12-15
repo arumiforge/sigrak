@@ -27,6 +27,7 @@ import { texts } from '#configuration/texts'
 import {
   SUMMARY_PATH,
   draftOf,
+  letterheadPathOf,
   memberOf,
   mergeIntoSchoolDraft,
   proposerOf,
@@ -42,7 +43,8 @@ import {
   dropUnusedLetterhead,
   oversizedLetterhead,
   readLetterhead,
-  storeLetterhead,
+  storeLetterheadUpload,
+  stripImageMetadata,
   type ImageFacts,
 } from '#services/documents/letterhead'
 import { pngDataUrl, type TypstRefusal } from '#services/documents/typst_compiler'
@@ -113,7 +115,12 @@ async function uploadedLetterhead(
   const bytes = await readFile(upload.tmpPath)
   const checked = checkLetterhead(bytes)
   if (checked.problems.length > 0) return { bytes: null, problems: checked.problems }
-  return { bytes, facts: checked.facts, problems: [] }
+  // The bytes without metadata, as they are stored: a preview shows what will print.
+  return {
+    bytes: stripImageMetadata(bytes, checked.facts.mime!)!,
+    facts: checked.facts,
+    problems: [],
+  }
 }
 
 /**
@@ -272,7 +279,11 @@ export default class SchoolPrintController {
           signers: draftSigners ?? page.bodies.signers,
         },
       },
-      { format: 'png', letterheadBytes: draftLetterhead && bytes ? bytes : undefined }
+      {
+        format: 'png',
+        letterheadBytes: draftLetterhead && bytes ? bytes : undefined,
+        preview: { account: `school_user_${member.userId}` },
+      }
     )
     if (!result.ok) {
       return ctx.response.unprocessableEntity({ problems: [compileProblem(ctx, result.refusal)] })
@@ -293,6 +304,7 @@ export default class SchoolPrintController {
       return ctx.response.redirect().toPath(PAGE_PATH)
     }
     let input: TemplateChangeInput
+    let created: string | undefined
     if (reset) {
       input = { subject: 'template', key: LETTERHEAD_KEY, target: target(member), clear: true }
     } else {
@@ -301,20 +313,18 @@ export default class SchoolPrintController {
       if (!upload.bytes) {
         return fieldError(problemsOf(ctx, upload.problems).map((problem) => problem.message))
       }
-      const file: LetterheadFile = await storeLetterhead(
-        member.schoolId,
-        upload.bytes,
-        upload.facts
-      )
+      const stored = await storeLetterheadUpload(member.schoolId, upload.bytes, upload.facts)
+      const file: LetterheadFile = stored.file
+      if (stored.created) created = file.path
       input = { subject: 'template', key: LETTERHEAD_KEY, target: target(member), body: { file } }
     }
-    const drafted = await this.#draft(ctx, member, input, fieldError)
-    // The file the draft named before (or the refused upload) goes once the member's draft no
-    // longer names it, unless a version or an open request of the school does.
-    const pathOf = (value: unknown) =>
-      ((value as TemplateChangeInput | undefined)?.body as LetterheadBody | undefined)?.file?.path
-    const named = new Set((draftOf(ctx, member)?.inputs ?? []).map(pathOf))
-    const candidates = drafted.ok ? drafted.replaced.map(pathOf) : [pathOf(input)]
+    const drafted = await this.#draft(ctx, member, input, fieldError, created)
+    // A file this member's own upload created goes once the draft no longer names it, unless a
+    // version or an open request of the school does; any other file is left to the weekly prune.
+    const named = new Set((draftOf(ctx, member)?.inputs ?? []).map(letterheadPathOf))
+    const candidates = drafted.ok
+      ? drafted.replaced.map(letterheadPathOf).filter((path) => drafted.ownUploads.includes(path!))
+      : [created]
     for (const path of new Set(candidates)) {
       if (path && !named.has(path)) await dropUnusedLetterhead(member, path)
     }
@@ -354,9 +364,10 @@ export default class SchoolPrintController {
   }
 
   /**
-   * The image of a letterhead (by its sha256) that a version, an item of
-   * the school or the member's own draft names; 404 otherwise. Never
-   * cached by the browser or a proxy.
+   * The image of a letterhead (by its sha256) that a version or a
+   * waiting request of the school names, or the member's own draft (the
+   * Ringkasan shows it before it is sent); 404 otherwise, also for a
+   * closed request. Never cached by the browser or a proxy.
    */
   async image(ctx: HttpContext) {
     const member = memberOf(ctx)
@@ -403,14 +414,16 @@ export default class SchoolPrintController {
     ctx: HttpContext,
     member: SchoolMember,
     input: TemplateChangeInput,
-    refused: (messages: string[]) => unknown
+    refused: (messages: string[]) => unknown,
+    created?: string
   ): Promise<
-    { ok: true; replaced: unknown[]; response: unknown } | { ok: false; response: unknown }
+    | { ok: true; replaced: unknown[]; ownUploads: string[]; response: unknown }
+    | { ok: false; response: unknown }
   > {
-    let replaced: unknown[]
+    let merged: { replaced: unknown[]; ownUploads: string[] }
     try {
       const summary = await summarize(proposerOf(member), [input as AnyChangeInput])
-      replaced = mergeIntoSchoolDraft(ctx, member, input, summary)
+      merged = mergeIntoSchoolDraft(ctx, member, input, summary, created)
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       const messages = error.templateProblems?.length
@@ -418,13 +431,13 @@ export default class SchoolPrintController {
         : [refusalMessage(ctx, error)]
       return { ok: false, response: refused(messages) }
     }
-    return { ok: true, replaced, response: ctx.response.redirect().toPath(SUMMARY_PATH) }
+    return { ok: true, ...merged, response: ctx.response.redirect().toPath(SUMMARY_PATH) }
   }
 }
 
 /**
- * The letterhead file of the school's version or change item with this
- * sha256 (RLS keeps the reads to the school's own rows; the school is
+ * The letterhead file of the school's version or waiting change item
+ * with this sha256 (RLS keeps the reads to the school's own rows; the school is
  * named as well).
  */
 async function namedLetterhead(
@@ -446,6 +459,8 @@ async function namedLetterhead(
       subject_key: LETTERHEAD_KEY,
       level: 'school',
       school_id: schoolId,
+      // A waiting request only: a closed one's image is not served (the log falls back).
+      is_open: true,
     })
     .where((query) =>
       query

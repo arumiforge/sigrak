@@ -497,7 +497,7 @@ export default class TemplatesController {
     const body = sentBody(ctx)
     if (isFrameKey(key)) {
       assertPowerFor(staff, key)
-      return this.#previewDocument(ctx, key, body)
+      return this.#previewDocument(ctx, staff, key, body)
     }
     if (!templateRegistry.has(key)) {
       return ctx.response.unprocessableEntity({ problems: unknownTemplate(ctx) })
@@ -656,7 +656,7 @@ export default class TemplatesController {
    * letterhead, sample signers and school name. A body that fails a
    * check, or a page that does not compile, is refused (422).
    */
-  async #previewDocument(ctx: HttpContext, key: string, body: unknown) {
+  async #previewDocument(ctx: HttpContext, staff: { id: number }, key: string, body: unknown) {
     const problems = templateBodyProblems(key, body)
     if (problems.length > 0) {
       return ctx.response.unprocessableEntity({ problems: problemsOf(ctx, problems) })
@@ -673,7 +673,7 @@ export default class TemplatesController {
           signature: key === SIGNATURE_KEY ? (parsed as SignatureBody) : page.bodies.signature,
         },
       },
-      { format: 'png' }
+      { format: 'png', preview: { account: `staff_${staff.id}` } }
     )
     if (!result.ok) {
       return ctx.response.unprocessableEntity({
