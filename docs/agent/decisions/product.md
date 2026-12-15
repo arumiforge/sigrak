@@ -1601,8 +1601,8 @@ Contact-form messages are kept 12 months after the reply, Acara registrations 12
 Reason: enough for follow-up with schools and the next year's events, no longer than needed under UU PDP.
 
 ### D-651 — Trial lengths are console settings
-Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14) · refines D-159
-The Game kelas trial of D-159 becomes a console setting with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial.
+Accepted · 2026-12-14 · RS-06, RS-101, RS-81 · owner's choice (interviews 2026-12-14 and 2026-12-15) · refines D-159
+The Game kelas trial of D-159 becomes a console setting (`trial.game_kelas_teacher_days`) with a default of 7 days (still once per teacher). The default school trial at sign-up (`trial.default_days`) is 30 days. Public pages name no fixed number for the school trial; where they name the Game kelas trial length, they read it from the setting instead of fixed copy.
 Reason: both can change without a release (D-557); 30 days covers one cycle of lesson plans and assessment.
 
 ### D-654 — Buku Induk and Dapodik sync in v1

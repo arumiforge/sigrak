@@ -2,7 +2,7 @@
 
 - **Audience:** teachers deciding after the trial; principals deciding on Sigrak Sekolah and add-ons; pengawas checking Sigrak Binaan.
 - **Goal:** every price, who pays, what happens after the trial, and how to pay, on one page, in plain words.
-- **Sources:** D-157 (plans, who pays), D-459 (free trial whose length is a setting, extendable, per user or per school; replaces the fixed 1 week of D-160), D-459 (sign-up and joining a school), D-158 (add-ons), D-159 and D-651 (Game kelas trial, default 7 days, a console setting), D-654 (Buku Induk and Dapodik sync, a v1 add-on), D-211 (core vs add-on set in the console), D-025 and D-459 (no funding-source line on public pages), D-091 and D-395 (manual payment, static QRIS first), D-012 and D-023 (AI cost is never a SIGRAK cost).
+- **Sources:** D-157 (plans, who pays), D-459 (free trial whose length is a setting, extendable, per user or per school; replaces the fixed 1 week of D-160), D-459 (sign-up and joining a school), D-158 (add-ons), D-159 and D-651 (Game kelas trial, a console setting `trial.game_kelas_teacher_days`, default 7 days; the pages show the setting's value), D-654 (Buku Induk and Dapodik sync, a v1 add-on), D-211 (core vs add-on set in the console), D-025 and D-459 (no funding-source line on public pages), D-091 and D-395 (manual payment, static QRIS first), D-012 and D-023 (AI cost is never a SIGRAK cost).
 - **Keep in sync:** the add-on list is the D-158 starting configuration. The console can move features between core and add-on (D-211), so in the built page this table reads from the console's plan mapping, not from hard-coded copy. Open mapping question in the product concept: leger lock and weights (core Asesmen or Rapor add-on), sumbangan and savings (Keuangan add-on).
 - **Layout:** a plain table on desktop that becomes one block per plan on phones. No "most popular" badge, no strike-through prices, no countdowns.
 - **No FAQ block:** the conditions are written as short sections (bahasa-indonesia-plain: "jangan gunakan FAQ").
@@ -57,7 +57,7 @@ Under the table:
 - H3: "Bila uji coba berakhir"
 - Body: "Bila Anda belum berlangganan, akun Anda tidak dihapus. Anda masih bisa melihat dan mengunduh semua data Anda. Untuk membuat dan mengubah lagi, pilih Sigrak Guru."
 - H3: "Coba Game kelas"
-- Body: "Guru boleh mencoba Game kelas selama 7 hari, satu kali, walaupun sekolahnya belum menyalakan fitur ini."
+- Body: "Guru boleh mencoba Game kelas selama [lama uji coba Game kelas], satu kali, walaupun sekolahnya belum menyalakan fitur ini."
 
 ## 5. Cara membayar
 
@@ -68,7 +68,7 @@ Under the table:
     3. "Tim Sigrak memeriksa pembayaran Anda, lalu paket aktif. [Lama pemeriksaan, misalnya 1 hari kerja]."
 - Body: "Butuh kuitansi atau cara bayar lain? Hubungi kami lewat WhatsApp atau formulir kontak."
 
-Notes: static QRIS with a unique code and manual confirmation by Keuangan or the owner (D-395, D-340). Confirmation time and receipts/invoices are placeholders; mid-year purchases, refunds and tax are settled offline (D-460). No funding-source line on public pages (D-025, D-459). Trial copy names no number of days because the length is a setting (`trial.default_days`, default 30 days; D-459, D-651); the Game kelas trial has its own length, a console setting with default 7 days (D-159, D-651), so the copy shows 7 days.
+Notes: static QRIS with a unique code and manual confirmation by Keuangan or the owner (D-395, D-340). Confirmation time and receipts/invoices are placeholders; mid-year purchases, refunds and tax are settled offline (D-460). No funding-source line on public pages (D-025, D-459). Trial copy names no number of days because the length is a setting (`trial.default_days`, default 30 days; D-459, D-651); the Game kelas trial has its own length, the console setting `trial.game_kelas_teacher_days` with default 7 days (D-159, D-651), so the copy shows `[lama uji coba Game kelas]`, filled by the app from that setting, not a fixed number.
 
 ## 6. Biaya AI
 
