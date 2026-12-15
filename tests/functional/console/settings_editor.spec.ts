@@ -18,6 +18,7 @@ import { loadStaffAccess } from '#staff/access'
 import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
 import { editorForm, setGlobalSetting } from '#tests/settings'
+import { settingsDraftValidator } from '#validators/accounts'
 
 /**
  * Konsol › Pengaturan as the settings editor (RS-83 part a, D-589):
@@ -591,7 +592,7 @@ test.group('Settings editor | the draft (RS-83)', (group) => {
     )
     assert.notEqual(twice.response.header('location'), '/pengaturan/ringkasan')
     assert.isNotEmpty(await validationErrors(client, twice.session))
-    // A key with spaces around it is no registry key: never a second copy of one.
+    // The body parser trims strings, so a padded key is a duplicate here.
     const padded = await postDraft(
       client,
       twice.session,
@@ -602,8 +603,20 @@ test.group('Settings editor | the draft (RS-83)', (group) => {
       'global'
     )
     assert.notEqual(padded.response.header('location'), '/pengaturan/ringkasan')
-    assert.property(await validationErrors(client, padded.session), 'items.1.key')
+    const paddedErrors = await validationErrors(client, padded.session)
+    assert.equal(paddedErrors.items, 'items tidak boleh ada yang sama.')
     assert.isTrue(await noDraft(client, padded.session))
+    // The validator itself takes no key with spaces, so `distinct` never
+    // compares two spellings of one key, whatever trims before it.
+    await assert.rejects(() =>
+      settingsDraftValidator.validate({
+        konteks: 'global',
+        items: [
+          { key: TIME.key, value: '10:00' },
+          { key: ` ${TIME.key} `, value: '11:00' },
+        ],
+      })
+    )
   })
 
   test('the old per-field routes are gone', async ({ client, assert }) => {
