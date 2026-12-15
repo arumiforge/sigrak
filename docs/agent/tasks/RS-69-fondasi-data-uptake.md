@@ -84,10 +84,13 @@ Done 2026-12-15, approving PR #190 (tier low; CI only; owner's merge approves it
 | 2 | BK programme parts and SKKPD secondary copies | Decided when RS-47 starts, checked against the PDFs | — |
 | 2 | Next step | Record, then merge PR #190 | — |
 
-The drafts were updated to D-661 to D-665 in this PR. Tier note: importing or activating any of these sets is high
+The drafts were updated to D-661 to D-665 in this PR; an independent D-447 re-check (end of `precheck-rs-69.md`)
+found 0 high, 0 medium, 5 low (R1–R5) and the converters rebuild byte for byte. Tier note: importing or activating any of these sets is high
 tier (D-542); this task stayed low because the drafts are inert.
 
 ### Follow-ups
+
+- Low flags R1–R5 of the re-check and earlier low flags 3, 5–13 of `precheck-rs-69.md`: fixed with the importers.
 
 - Importers for the drafts once they are active (none changed here): the A6 7 KAIH tracker, letter numbers,
   RS-47 BK, the RS-61/RS-46 assessment cross-check.
