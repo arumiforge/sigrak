@@ -78,6 +78,15 @@ export const consoleFavoritesValidator = vine.create({
   keys: vine.array(vine.any()),
 })
 
+/**
+ * The console context picked in the top bar (D-565): `global`,
+ * `wilayah-<id>` or `sekolah-<id>`; the format and the scope are
+ * checked by console_context.ts, so any short text is taken here.
+ */
+export const consoleContextValidator = vine.create({
+  konteks: vine.string().trim().maxLength(40),
+})
+
 export const switchRoleValidator = vine.create({
   membership: vine.string().uuid(),
 })

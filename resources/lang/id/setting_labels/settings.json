@@ -16,6 +16,10 @@
       "label": "Layanan favorit",
       "help": "Layanan konsol yang Anda sematkan di kelompok Favorit, sesuai urutannya. Paling banyak 12 layanan."
     },
+    "console_contexts": {
+      "label": "Konteks konsol terakhir",
+      "help": "Konteks yang terakhir Anda pilih di konsol, yang terbaru di depan. Paling banyak lima konteks."
+    },
     "theme": {
       "label": "Tema",
       "help": "Ikuti perangkat, selalu terang, atau selalu gelap."

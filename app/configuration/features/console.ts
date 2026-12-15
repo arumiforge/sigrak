@@ -12,7 +12,7 @@ import {
 } from '#staff/access'
 import type { StaffAbility } from '#staff/abilities'
 import { twoFactorEnabled } from '#staff/two_factor'
-import { staffTransaction } from '#tenancy/tenant_transaction'
+import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { SITE_LINK_KEYS, SITE_SHIPPED_KEYS } from '../registry/business.js'
 import { settings } from '../settings.js'
 import type { Group } from '../types.js'
@@ -24,7 +24,13 @@ import {
   type FeatureEntry,
   type TargetKind,
 } from './entries.js'
-import { evaluateFeature, NO_SUBJECT, type Subject, type TargetRow } from './evaluate.js'
+import {
+  evaluateFeature,
+  NO_SUBJECT,
+  type Evaluation,
+  type Subject,
+  type TargetRow,
+} from './evaluate.js'
 import { featureRegistry } from './registry.js'
 import { featureEnvOf, featureStampOf, liveCountCache } from './service.js'
 import { PLAN_CODES, targetOfRow, type FeatureTargetView, type FeatureValue } from './targets.js'
@@ -949,4 +955,47 @@ export function siteView(
       routeExists: routeExists(key),
     })),
   }
+}
+
+/**
+ * Each switch's state for one subject (RS-77 part b, admin-panel.md §5):
+ * the console's context as a subject (Nasional: no subject, so a rollout
+ * is left out; a Wilayah: its region chain; a Sekolah: the school with
+ * its level and chain). Read as read-only staff, which sees the school's
+ * own targets; the evaluation is the same pure one the service runs.
+ */
+export async function featureEvaluationsAt(subject: Subject) {
+  const roleOf = await planRoles()
+  const rows = await staffReadTransaction(async (client) => {
+    const query = client
+      .from('feature_targets')
+      .select('feature_key', 'target_kind', 'target_ref', 'state', 'percent', 'locked')
+    query.where((where: any) => {
+      where.whereNot('target_kind', 'school')
+      if (subject.schoolId) {
+        where.orWhere((own: any) =>
+          own.where('target_kind', 'school').where('target_ref', String(subject.schoolId))
+        )
+      }
+    })
+    return (await query) as StoredRow[]
+  })
+  const out = new Map<string, Evaluation>()
+  for (const entry of featureRegistry.all()) {
+    const role = roleOf(entry)
+    out.set(
+      entry.key,
+      evaluateFeature(
+        {
+          key: entry.key,
+          defaultValue: featureDefault(entry),
+          ...featureEnvOf(entry),
+          addOn: role === 'core' ? null : role,
+          targets: rows.filter((row) => row.feature_key === entry.key).map(toTargetRow),
+        },
+        subject
+      )
+    )
+  }
+  return out
 }

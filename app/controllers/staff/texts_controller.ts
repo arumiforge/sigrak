@@ -11,6 +11,7 @@ import {
   MAX_KEY_LENGTH,
   normaliseText,
   textCopyProblems,
+  textOverridesOf,
 } from '#configuration/texts'
 import {
   TEXT_AREAS,
@@ -21,7 +22,10 @@ import {
   isListedKey,
   isEditableKey,
   type TextFilters,
+  type TextRow,
 } from '#configuration/text_console'
+import { consoleContextOf, sourceView } from '#configuration/shared/console_context'
+import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import {
   MAX_PREVIEW_KEYS,
   checkedDraft,
@@ -120,7 +124,14 @@ async function managingStaff(ctx: HttpContext): Promise<StaffUser> {
 }
 
 export default class TextsController {
-  /** The list: every text with its default and Global override, 50 a page. */
+  /**
+   * The list: every text with its default and Global override, 50 a
+   * page. Each row also carries the text in force for the console
+   * context (`contextText`) and its source (`contextSource`): a
+   * Sekolah's own override, else Nasional's, else the default; a
+   * Wilayah has no texts of its own (RS-77 part b). Texts change only at
+   * Nasional (`contextEditable`, D-588).
+   */
   async index(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
     const given = await ctx.request.validateUsing(filtersValidator, { data: ctx.request.qs() })
@@ -137,14 +148,34 @@ export default class TextsController {
     const lastPage = Math.max(1, Math.ceil(total / TEXTS_PER_PAGE))
     const page = Math.min(given.page ?? 1, lastPage)
     const namespaces = [...new Set(all.map((row) => row.namespace))].sort()
+    const context = await consoleContextOf(ctx)
+    const t = (key: string, data?: Record<string, unknown>) =>
+      ctx.i18n.t(key, data as Record<string, any>)
+    const schoolOverrides = context.schoolId
+      ? await staffReadTransaction((client) => textOverridesOf(client, context.schoolId))
+      : []
+    const schoolTexts = new Map(schoolOverrides.map((row) => [row.key, row.value]))
+    const atContext = (row: TextRow) => {
+      const own = schoolTexts.get(row.key)
+      if (own !== undefined) {
+        return { contextText: own, contextSource: sourceView(context, t, 'school') }
+      }
+      if (row.globalText !== null) {
+        return { contextText: row.globalText, contextSource: sourceView(context, t, 'national') }
+      }
+      return { contextText: row.defaultText, contextSource: sourceView(context, t, 'default') }
+    }
     return ctx.inertia.render('console/texts', {
-      rows: found.slice((page - 1) * TEXTS_PER_PAGE, page * TEXTS_PER_PAGE),
+      rows: found
+        .slice((page - 1) * TEXTS_PER_PAGE, page * TEXTS_PER_PAGE)
+        .map((row) => ({ ...row, ...atContext(row) })),
       page,
       lastPage,
       total,
       filters,
       areas: [...TEXT_AREAS],
       namespaces,
+      contextEditable: context.parsed.kind === 'global',
       can: { manage: mayManageTexts(staff) },
     })
   }

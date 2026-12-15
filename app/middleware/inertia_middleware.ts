@@ -14,6 +14,7 @@ import { touchLastActive } from '#accounts/last_active'
 import { interfaceSettingsFor } from '#configuration/shared/display'
 import { navigationSettingsFor } from '#configuration/shared/navigation'
 import { consoleFavoritesOf } from '#configuration/shared/console_favorites'
+import { consoleContextProp } from '#configuration/shared/console_context'
 import { waitingConsoleRequestCount } from '#configuration/changes'
 import env from '#start/env'
 import logger from '@adonisjs/core/services/logger'
@@ -190,6 +191,11 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
        * other staff their own (D-569); 0 elsewhere.
        */
       approvalCount: () => approvalCountFor(consoleStaff),
+      /**
+       * admin.: the active context of the top bar's picker (D-565, D-588),
+       * the same one the page read; null elsewhere.
+       */
+      consoleContext: () => (consoleStaff ? consoleContextProp(ctx) : null),
       /** The server environment, for the staging bar and tab title (D-567, D-569). */
       appEnvironment: ctx.inertia.always(appEnvironment()),
       /** Menu switches by full key (`features.help_requests`, `features.map_trial`), D-577. */

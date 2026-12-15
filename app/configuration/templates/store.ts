@@ -350,3 +350,42 @@ export async function nationalTemplates(client: QueryClientContract, ids?: numbe
     .map((row) => storedOf(row))
     .filter((row): row is StoredTemplate => row !== null && row.status === 'active')
 }
+
+/**
+ * Per template key, where the body in force for a console context comes
+ * from (RS-77 part b): the nearest Wilayah of `regionIds` (nearest
+ * first) with a version in force, for a template that takes one, else
+ * Nasional, else the code default (`templateInForce`'s rule, for every
+ * key in one read). A key with neither is left out: the default.
+ */
+export async function templateSourcesAt(
+  client: QueryClientContract,
+  regionIds: readonly number[]
+): Promise<Map<string, { source: TemplateSource; regionId: number | null }>> {
+  const rows = (await client
+    .from('template_versions')
+    .where({ template_kind: MESSAGE_KIND, status: 'active' })
+    .whereNull('part')
+    .whereNull('school_id')
+    .where((query) => {
+      query.whereNull('region_id')
+      if (regionIds.length > 0) query.orWhereIn('region_id', [...regionIds])
+    })
+    .select(ROW_COLUMNS)) as Row[]
+  const usable = rows
+    .map((row) => storedOf(row))
+    .filter((row): row is StoredTemplate => row !== null && row.status === 'active')
+  const out = new Map<string, { source: TemplateSource; regionId: number | null }>()
+  for (const key of new Set(usable.map((row) => row.key))) {
+    const own = usable.filter((row) => row.key === key)
+    const regional = templateRegistry.get(key).regional
+    const nearest = regional
+      ? regionIds.find((id) => own.some((row) => row.regionId === id))
+      : undefined
+    if (nearest !== undefined) out.set(key, { source: 'region', regionId: nearest })
+    else if (own.some((row) => row.regionId === null)) {
+      out.set(key, { source: 'national', regionId: null })
+    }
+  }
+  return out
+}
