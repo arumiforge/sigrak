@@ -365,8 +365,9 @@ jadi tidak ada versi wilayah."
   `{tempat}`, `{tanggal}`), the same checks with one line per text, and the summary, approval, reset and versions
   above. The preview is "Pratinjau halaman contoh": the sample page as a PNG made on the server, with text that
   holds no pupil data, sample signers and no letterhead; with loading, "Perbaiki isinya dulu agar halaman contoh
-  bisa dibuat." while a check fails, and "Coba lagi" when the page could not be made. A part whose page does not
-  compile is refused.
+  bisa dibuat." while a check fails, and "Coba lagi" when the page could not be made. One preview per staff
+  member at a time; a second, or a full queue, is refused with "Server sedang sibuk membuat contoh halaman. Coba
+  lagi beberapa saat lagi." A part whose page does not compile is refused.
 - **Schools:** letterhead and signers in Pengaturan sekolah, tab "Kop dan tanda tangan" (§16). Tim SIGRAK never edits
   them.
 - **Phone:** read-only preview and version list, note "Editor templat paling nyaman di laptop."
@@ -393,21 +394,26 @@ jadi tidak ada versi wilayah."
   - **Kop:** the letterhead in force with its size in pixels, or "Belum ada kop. Dokumen dicetak tanpa kop." The
     rules show before the upload: PNG or JPG, 2,000 to 8,000 px wide, 4 to 8 times as wide as high, at most 2 MB;
     printed on the first page of every document, at most 4 cm high. The page checks type, size, width and shape
-    before sending; the server checks again by the file's content. Each problem says what to do ("Potong bagian
-    kosong di atas atau di bawah kop."). At most 10 uploads an hour per account.
+    before sending, measuring the pixels as the file stores them; the server checks again by the file's content.
+    An image saved with a rotation tag is refused ("Gambar ini tersimpan dalam posisi diputar. Simpan ulang gambar
+    dalam posisi tegak, lalu pilih lagi."), so the preview and every print show the same image. Each problem says
+    what to do ("Potong bagian kosong di atas atau di bawah kop."). At most 10 uploads an hour per account.
   - **Penanda tangan:** 1 to 3 rows, the first always the principal ("Kepala sekolah", title by default "Kepala
     Sekolah"); each row has "Jabatan", "Nama lengkap" and an optional "NIP" (18 digits). "Tambah penanda tangan" adds
     a row up to 3. No signature image: documents are signed by hand after printing.
   - **Pratinjau:** "Lihat pratinjau" makes the sample page with the drafts (or the letterhead and signers in force):
     a heading and two paragraphs of neutral text, the letterhead, the signature block and the footer, in the
-    school's paper and font. Nothing is saved and no pupil data shows.
+    school's paper and font. Nothing is saved and no pupil data shows. One preview per account at a time; a
+    busy server refuses it with "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi."
   - **Kertas dan huruf:** shown read-only with a link "Ubah kertas dan huruf di tab Pengaturan"; they change there
     without approval.
   - **Saving:** "Lanjut ke ringkasan" per section goes to the Ringkasan of Pengaturan sekolah. The operator's change
     waits for the principal ("Perubahan ini perlu disetujui kepala sekolah."), and the section shows "Menunggu
     persetujuan" until the request is decided or withdrawn; the principal's own change applies after the summary.
     "Kembalikan ke bawaan" removes the letterhead or the school's signers from the next documents; documents already
-    made keep theirs. Ringkasan, Persetujuan and the log show the old and new image or signers.
+    made keep theirs. Ringkasan, Persetujuan and the log show the old and new image or signers; the image of a
+    refused, withdrawn or failed request is no longer shown, and the log says "Gambar tidak tersedia lagi."
+    instead. Saving the Pengaturan tab keeps a letterhead or signers already in the member's draft.
   - **Phone:** complete (D-562): upload, signers, preview and saving.
 - **Istilah (D-584):** one row per term the registry marks, with the text in force and where it comes from (Istilah
   sekolah, Nasional, Profil Jenjang, Bawaan) and a "Menunggu persetujuan" badge while a request holds it. The editor
