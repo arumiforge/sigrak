@@ -23,8 +23,9 @@ import { areaOfKey, consolePathFor, isEditableKey, sitePathFor, siteUrl } from '
  * - app keys: only in the editor (school pages run under a school
  *   context the console has no part in).
  *
- * Nothing is written to the database; no page changes for anyone who
- * has neither the session nor the link.
+ * Only the making of a site link is logged (key, page and expiry; never
+ * the text or the token); nothing else is written to the database. No
+ * page changes for anyone who has neither the session nor the link.
  */
 
 export const PREVIEW_MINUTES = 15
