@@ -1,0 +1,39 @@
+name: Push guard
+
+# Runs the push guard's tests (.claude/hooks/test_push_guard.py) whenever the hooks or this workflow change
+# (RS-110, D-624). The guard itself runs in agent sessions; this keeps its rules from breaking unnoticed.
+# Locally: python3 .claude/hooks/test_push_guard.py
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.claude/hooks/**'
+      - '.github/workflows/push-guard.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.claude/hooks/**'
+      - '.github/workflows/push-guard.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-guard-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Push guard tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Python from the runner image; the test uses the standard library only.
+      - name: Run push guard tests
+        run: python3 --version && python3 .claude/hooks/test_push_guard.py
