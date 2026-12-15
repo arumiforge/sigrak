@@ -90,10 +90,10 @@ Tier medium: reads, screens and one per-person preference (like part a's favouri
 ## Part b contract (backend ↔ frontend)
 
 - Shared prop on `admin.` pages: `consoleContext: { param: string; kind: 'global' | 'region' | 'school'; id: number | null; name: string; regionLevel: 'province' | 'regency' | 'district' | null; npsn: string | null; globalAllowed: boolean; recent: ContextOption[] }` where `ContextOption = { param, kind, name, subtitle: string | null, group: 'global' | 'province' | 'regency' | 'district' | 'school' }`; `recent` excludes the current one, at most 5. Nasional's `name` is "Nasional" from lang.
-- Context search: `GET /konteks/cari?q=` (route `console.context.search`, palette throttle) → `{ results: ContextOption[] }`, at most 5 per group, only in scope; `q` under 2 characters → `{ results: [] }`.
-- Remember: `PUT /akun/konteks-konsol` (route `console.context.update`) JSON `{ konteks: string }` → `204`; `422 { errors }` for a bad format or a context outside the scope.
-- `/pengaturan` props: each existing value gains `source: SourceView` (the shape `SourceBadge` takes, extended with region and school levels if needed) and the page gains `contextEditable: boolean` and `search: string | null` (`?cari`).
-- Palette search response: `SearchResult.group` adds `regions`, `setting_changes`, `settings`; `icon` names `map`, `git-pull-request`, `settings`.
+- Context search: `GET /konteks/cari?q=` (route `admin.console.context.search`, palette throttle) → `{ results: ContextOption[] }`, at most 5 per group, only in scope; `q` under 2 characters → `{ results: [] }`.
+- Remember: `PUT /akun/konteks-konsol` (route `admin.console.context.update`) JSON `{ konteks: string }` → `204`; `422 { errors }` for a bad format or a context outside the scope.
+- `/pengaturan` props: values stay plain; the page gains `sources: Record<settingKey, SourceView>`, `contextEditable: boolean` and `search: string | null` (`?cari`). `SourceView = ({ kind: 'env', name: null } | { kind: 'default' } | { kind: 'value', level, scopeId, scopeName, locked }) & { here: boolean, label: string }`. Rows: switches `contextEnabled`/`contextSource`, texts `contextText`/`contextSource` (page `contextEditable`), templates `contextSource`/`contextHref`; template editor `nationalOnly`.
+- Palette search sends the page's `konteks`; response: `SearchResult.group` adds `regions`, `setting_changes`, `settings`; `icon` names `map`, `git-pull-request`, `settings`.
 - Pages that follow the context (frontend list): `console/settings`, `console/features`, `console/feature`, `console/texts`, `console/templates`, `console/template_edit`, `console/schools`.
 
 ## Done when
