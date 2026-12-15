@@ -197,7 +197,7 @@ test.group('Calendar | keys, frame, effective days, conflict checker', () => {
     assert.equal(august.schoolDays, 21)
   })
 
-  test('STS or SAS on a national holiday or joint leave is refused; other exams are not', ({
+  test('STS or SAS on joint leave is refused, on a national holiday warned; other exams pass', ({
     assert,
   }) => {
     const items = [
@@ -224,7 +224,25 @@ test.group('Calendar | keys, frame, effective days, conflict checker', () => {
       },
       { frame, items }
     )
-    assert.deepEqual(sts.errors, [
+    // A national holiday warns by default (D-260, D-574).
+    assert.lengthOf(sts.errors, 0)
+    assert.deepEqual(sts.warnings, [
+      {
+        key: 'calendar.warnings.exam_on_holiday',
+        values: { date: '17/08/2026', name: 'Proklamasi Kemerdekaan' },
+      },
+    ])
+    const refused = ConflictChecker.checkEvent(
+      {
+        kind: 'exam',
+        examType: 'sts',
+        startsOn: '2026-08-15',
+        endsOn: '2026-08-19',
+        classId: null,
+      },
+      { frame, items, examOnHoliday: 'error' }
+    )
+    assert.deepEqual(refused.errors, [
       {
         key: 'calendar.errors.exam_on_holiday',
         values: { date: '17/08/2026', name: 'Proklamasi Kemerdekaan' },
@@ -238,9 +256,19 @@ test.group('Calendar | keys, frame, effective days, conflict checker', () => {
         endsOn: '2027-03-12',
         classId: null,
       },
-      { frame, items }
+      { frame, items, examOnHoliday: 'warning' }
     )
-    assert.lengthOf(sas.errors, 1)
+    // Joint leave is refused whatever the setting says.
+    assert.deepEqual(sas.errors, [
+      {
+        key: 'calendar.errors.exam_on_joint_leave',
+        values: { date: '12/03/2027', name: 'Cuti bersama' },
+      },
+    ])
+    assert.notInclude(
+      sas.warnings.map((issue) => issue.key),
+      'calendar.warnings.exam_on_holiday'
+    )
     const other = ConflictChecker.checkEvent(
       {
         kind: 'exam',
@@ -252,6 +280,7 @@ test.group('Calendar | keys, frame, effective days, conflict checker', () => {
       { frame, items }
     )
     assert.lengthOf(other.errors, 0)
+    assert.lengthOf(other.warnings, 0)
   })
 
   test('outside the school year is refused; a Sunday is only a warning', ({ assert }) => {
