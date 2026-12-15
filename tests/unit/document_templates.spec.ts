@@ -112,7 +112,7 @@ test.group('Document templates | signers', () => {
     assert.deepEqual(rulesOf(SIGNERS_KEY, { signers: [principal()] }), [])
     assert.deepEqual(
       rulesOf(SIGNERS_KEY, {
-        signers: [principal({ nip: '197001012000031001' }), other(), other({ name: 'Ani' })],
+        signers: [principal({ nip: '100000000000000001' }), other(), other({ name: 'Ani' })],
       }),
       []
     )
@@ -149,7 +149,7 @@ test.group('Document templates | signers', () => {
   })
 
   test('a NIP keeps its digits only; empty is none', ({ assert }) => {
-    assert.equal(normaliseNip('19700101 200003 1 001'), '197001012000031001')
+    assert.equal(normaliseNip('10000000 000000 0 001'), '100000000000000001')
     assert.isNull(normaliseNip(''))
     assert.isNull(normaliseNip('  '))
     assert.isNull(normaliseNip(null))

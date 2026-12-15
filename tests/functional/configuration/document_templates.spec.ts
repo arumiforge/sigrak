@@ -214,25 +214,34 @@ test.group('Document templates | Typst compiler', (group) => {
     }
     for (const paper of ['a4', 'f4'] as const) {
       for (const font of ['arial', 'times_new_roman'] as const) {
-        const result = await compileDocumentSample({
-          schoolId: school.id,
-          bodies,
-          format: 'pdf',
-          print: { paper, font },
-          schoolName: 'SD Uji Cetak',
-        })
+        const result = await compileDocumentSample(
+          { schoolId: school.id, bodies, print: { paper, font }, schoolName: 'SD Uji Cetak' },
+          { format: 'pdf' }
+        )
         assert.isTrue(result.ok, `${paper} ${font}`)
         if (!result.ok) continue
         assert.equal(result.bytes.subarray(0, 5).toString('latin1'), '%PDF-')
         assert.deepEqual(unknownFont(result.warnings), [], `${paper} ${font}`)
       }
     }
-    const png = await compileDocumentSample({
+    const page = {
       schoolId: null,
       bodies: { ...bodies, letterhead: null, signers: null },
-      format: 'png',
-      print: { paper: 'a4', font: 'arial' },
-    })
+      print: { paper: 'a4', font: 'arial' } as const,
+      schoolName: null,
+    }
+    const png = await compileDocumentSample(page, { format: 'png' })
+    // A letterhead is read from the page's own school only.
+    const borrowed = await compileDocumentSample(
+      { ...page, schoolId: school.id + 1, bodies: { ...page.bodies, letterhead } },
+      { format: 'pdf' }
+    )
+    assert.deepEqual(borrowed, { ok: false, refusal: 'compile_failed' })
+    const national = await compileDocumentSample(
+      { ...page, bodies: { ...page.bodies, letterhead } },
+      { format: 'pdf' }
+    )
+    assert.deepEqual(national, { ok: false, refusal: 'compile_failed' })
     assert.isTrue(png.ok)
     if (png.ok) {
       assert.isTrue(png.bytes.subarray(0, 4).equals(PNG_SIGNATURE))
@@ -274,6 +283,35 @@ test.group('Document templates | Typst compiler', (group) => {
     assert.isBelow(Date.now() - started, 10_000)
     const fine = await compileTypst({ main: 'Halo', data: {}, format: 'pdf' })
     assert.isTrue(fine.ok)
+  }).timeout(30_000)
+
+  test('a compile waits for a slot a limited time, and a full queue refuses at once', async ({
+    assert,
+  }) => {
+    const slow = () =>
+      compileTypst({
+        main: '#for i in range(1000000000) { }',
+        data: {},
+        format: 'pdf',
+        timeoutMs: 1500,
+      })
+    const running = [slow(), slow()]
+    const started = Date.now()
+    const tooLong = await compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs: 100 })
+    assert.isFalse(tooLong.ok)
+    assert.isBelow(Date.now() - started, 1000)
+
+    const waiting = Array.from({ length: 8 }, () =>
+      compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs: 10_000 })
+    )
+    const refusedAt = Date.now()
+    const full = await compileTypst({ main: 'Halo', data: {}, format: 'pdf' })
+    assert.isFalse(full.ok)
+    assert.isBelow(Date.now() - refusedAt, 500)
+
+    await Promise.all(running)
+    const results = await Promise.all(waiting)
+    assert.isTrue(results.every((result) => result.ok))
   }).timeout(30_000)
 })
 
@@ -396,6 +434,23 @@ test.group('Document templates | change flow', (group) => {
     assert.equal(
       await refusal(() => summarize(asOperator, [save(SIGNERS_KEY, at(school), signers('S'))])),
       'copy_check'
+    )
+
+    // A letterhead names a file of its own school only.
+    const theirs = await storedLetterhead(elsewhere, 0x44)
+    assert.equal(
+      await refusal(() => summarize(asOperator, [save(LETTERHEAD_KEY, at(school), theirs)])),
+      'invalid_value'
+    )
+
+    // A second open item on the same target is refused before anything compiles.
+    const first = await propose(asOperator, [save(SIGNERS_KEY, at(school), signers('Siti'))], {})
+    assert.equal(first.status, 'pending_principal')
+    assert.equal(
+      await refusal(() =>
+        propose(asOperator, [save(SIGNERS_KEY, at(school), signers('Siti Aminah'))], {})
+      ),
+      'already_open'
     )
 
     // A letterhead whose file is gone does not compile: refused at propose.
