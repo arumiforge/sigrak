@@ -13,7 +13,12 @@ import {
   templateSideView,
   type Signer,
 } from '#configuration/templates/documents'
-import { checkLetterhead, inspectImage, stripImageMetadata } from '#services/documents/letterhead'
+import {
+  checkLetterhead,
+  imageOrientation,
+  inspectImage,
+  stripImageMetadata,
+} from '#services/documents/letterhead'
 import { jpegHeader, jpegSegment, pngImage, withPngChunks } from '#tests/documents'
 
 /**
@@ -233,6 +238,49 @@ test.group('Document templates | letterhead', () => {
     const rules = (bytes: Uint8Array) => checkLetterhead(bytes).problems.map((p) => p.rule)
     assert.deepEqual(rules(plain.subarray(0, plain.length - 12)), ['image_unreadable'])
     assert.deepEqual(rules(plain.subarray(0, plain.length - 20)), ['image_unreadable'])
+  })
+
+  test('an image EXIF asks to rotate is refused; upright or without EXIF passes', ({ assert }) => {
+    /** EXIF data (a TIFF block, big- or little-endian) with one orientation entry. */
+    const tiff = (orientation: number, little = false) => {
+      const block = Buffer.alloc(26)
+      block.write(little ? 'II' : 'MM', 0, 'latin1')
+      const u16 = (value: number, at: number) =>
+        little ? block.writeUInt16LE(value, at) : block.writeUInt16BE(value, at)
+      const u32 = (value: number, at: number) =>
+        little ? block.writeUInt32LE(value, at) : block.writeUInt32BE(value, at)
+      u16(42, 2)
+      u32(8, 4)
+      u16(1, 8)
+      u16(0x0112, 10)
+      u16(3, 12)
+      u32(1, 14)
+      u16(orientation, 18)
+      u32(0, 22)
+      return block
+    }
+    const jpeg = (orientation: number, little = false) => {
+      const plain = jpegHeader(2400, 400)
+      const app1 = jpegSegment(
+        0xe1,
+        Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff(orientation, little)])
+      )
+      // Right after SOI and APP0 (2 + 18 bytes).
+      return Buffer.concat([plain.subarray(0, 20), app1, plain.subarray(20)])
+    }
+    const rules = (bytes: Uint8Array) => checkLetterhead(bytes).problems.map((p) => p.rule)
+    assert.equal(imageOrientation(jpeg(3), 'image/jpeg'), 3)
+    assert.deepEqual(rules(jpeg(3)), ['image_rotated'])
+    assert.deepEqual(rules(jpeg(6, true)), ['image_rotated'])
+    assert.deepEqual(rules(jpeg(1)), [])
+    assert.isNull(imageOrientation(jpegHeader(2400, 400), 'image/jpeg'))
+
+    const png = (orientation: number) =>
+      withPngChunks(pngImage(2400, 400), [['eXIf', tiff(orientation).toString('latin1')]])
+    assert.equal(imageOrientation(png(8), 'image/png'), 8)
+    assert.deepEqual(rules(png(8)), ['image_rotated'])
+    assert.deepEqual(rules(png(1)), [])
+    assert.isNull(imageOrientation(pngImage(2400, 400), 'image/png'))
   })
 
   test('a JPEG drops APP1–APP13, APP15 and comments; APP0 and APP14 stay', ({ assert }) => {

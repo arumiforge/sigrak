@@ -10,6 +10,7 @@ import type { ApiClient } from '@japa/api-client'
 import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
 import {
+  applyScheduledChanges,
   ChangeRefusedException,
   decideAsOwner,
   decideAsPrincipal,
@@ -42,7 +43,7 @@ import {
   storeLetterhead,
   stripImageMetadata,
 } from '#services/documents/letterhead'
-import { compileTypst } from '#services/documents/typst_compiler'
+import { compileTypst, typstQueue } from '#services/documents/typst_compiler'
 import { listFiles } from '#services/storage/storage'
 import { powerMatrix } from '#staff/power_matrix'
 import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
@@ -214,6 +215,22 @@ async function statusOf(requestId: number) {
   return row.status as string
 }
 
+/** Two slow compile checks that hold both slots until they are killed after `timeoutMs`. */
+function fillSlots(timeoutMs: number) {
+  return Array.from({ length: 2 }, () =>
+    compileTypst({ main: '#for i in range(1000000000) { }', data: {}, format: 'pdf', timeoutMs })
+  )
+}
+
+/** Waits until `count` compiles wait in a lane of the queue. */
+async function queued(lane: 'checks' | 'previews', count: number) {
+  const until = Date.now() + 5000
+  while (typstQueue()[lane] < count) {
+    if (Date.now() > until) throw new Error(`No ${lane} waiting`)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+}
+
 /** The stored letterhead files' keys, sorted. */
 async function storedKeys() {
   const files = await listFiles('letterhead')
@@ -352,6 +369,88 @@ test.group('Document templates | Typst compiler', (group) => {
 
     await Promise.all(running)
     const results = await Promise.all(waiting)
+    assert.isTrue(results.every((result) => result.ok))
+  }).timeout(30_000)
+})
+
+test.group('Document templates | Typst queue', (group) => {
+  setup(group)
+
+  test('one preview per account at a time; checks go ahead of waiting previews', async ({
+    assert,
+  }) => {
+    const preview = (account: string, waitMs = 10_000) =>
+      compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs, preview: { account } })
+    const running = fillSlots(1500)
+    const first = preview('staff_1')
+    await queued('previews', 1)
+    assert.deepEqual(await preview('staff_1'), { ok: false, refusal: 'compile_busy' })
+    const other = preview('staff_2')
+    await queued('previews', 2)
+    await Promise.all(running)
+    const ended = await Promise.all([first, other])
+    assert.isTrue(ended.every((result) => result.ok))
+    // Free again once the first ended.
+    const again = await preview('staff_1')
+    assert.isTrue(again.ok)
+
+    // A check queued after a preview runs before it.
+    const order: string[] = []
+    const short = compileTypst({
+      main: '#for i in range(1000000000) { }',
+      data: {},
+      format: 'pdf',
+      timeoutMs: 800,
+    })
+    const long = compileTypst({
+      main: '#for i in range(1000000000) { }',
+      data: {},
+      format: 'pdf',
+      timeoutMs: 4000,
+    })
+    const waitingPreview = preview('school_user_1').then((result) => {
+      order.push('preview')
+      return result
+    })
+    await queued('previews', 1)
+    const waitingCheck = compileTypst({
+      main: 'Halo',
+      data: {},
+      format: 'pdf',
+      waitMs: 10_000,
+    }).then((result) => {
+      order.push('check')
+      return result
+    })
+    await queued('checks', 1)
+    const results = await Promise.all([waitingCheck, waitingPreview, short, long])
+    assert.isTrue(results[0].ok && results[1].ok)
+    assert.deepEqual(order, ['check', 'preview'])
+  }).timeout(30_000)
+
+  test('previews wait in at most eight places; a check still finds one', async ({ assert }) => {
+    const running = fillSlots(2000)
+    const previews = Array.from({ length: 8 }, (_, index) =>
+      compileTypst({
+        main: 'Halo',
+        data: {},
+        format: 'pdf',
+        waitMs: 20_000,
+        preview: { account: `staff_${index}` },
+      })
+    )
+    await queued('previews', 8)
+    const refused = await compileTypst({
+      main: 'Halo',
+      data: {},
+      format: 'pdf',
+      preview: { account: 'staff_9' },
+    })
+    assert.deepEqual(refused, { ok: false, refusal: 'compile_busy' })
+    const check = compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs: 20_000 })
+    await queued('checks', 1)
+    await Promise.all(running)
+    const results = await Promise.all([check, ...previews])
     assert.isTrue(results.every((result) => result.ok))
   }).timeout(30_000)
 })
@@ -531,17 +630,11 @@ test.group('Document templates | change flow', (group) => {
     const spare = await storedLetterhead(school, 0x55)
 
     // Two slow compiles hold the slots and eight wait: the queue is full.
-    const slow = () =>
-      compileTypst({
-        main: '#for i in range(1000000000) { }',
-        data: {},
-        format: 'pdf',
-        timeoutMs: 4000,
-      })
-    const running = [slow(), slow()]
-    const queued = Array.from({ length: 8 }, () =>
+    const running = fillSlots(4000)
+    const waitingChecks = Array.from({ length: 8 }, () =>
       compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs: 20_000 })
     )
+    await queued('checks', 8)
     assert.equal(
       await refusal(() => decideAsPrincipal(asPrincipal, waiting.requestId!, { approve: true })),
       'compile_busy'
@@ -553,13 +646,64 @@ test.group('Document templates | change flow', (group) => {
     // A closed request costs no compile: skipped, not refused.
     const skipped = await decideAsPrincipal(asPrincipal, closed.requestId!, { approve: true })
     assert.equal(skipped.status, 'skipped')
-    await Promise.all([...running, ...queued])
+    await Promise.all([...running, ...waitingChecks])
 
     // Nothing changed: the request still waits and applies once there is room.
     assert.equal(await statusOf(waiting.requestId!), 'pending_principal')
     assert.lengthOf(await versions(SIGNERS_KEY), 0)
     const decided = await decideAsPrincipal(asPrincipal, waiting.requestId!, { approve: true })
     assert.equal(decided.status, 'applied')
+  }).timeout(60_000)
+
+  test('a scheduled change applies when due; a full queue leaves it scheduled; a gone file fails', async ({
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Jadwal')
+    const principal = await createMember(school, 'principal')
+    const asPrincipal = memberOf(school, principal.user.id, 'principal')
+    const startsAt = new Date(Date.now() + 60 * 60 * 1000)
+    const due = new Date(startsAt.getTime() + 1000)
+    const planned = await propose(asPrincipal, [save(SIGNERS_KEY, at(school), signers('Siti'))], {
+      startsAt,
+    })
+    assert.equal(planned.status, 'scheduled')
+    assert.deepEqual(await applyScheduledChanges(new Date()), [])
+
+    // No room to compile when it is due: skipped, still scheduled for the next run.
+    const running = fillSlots(4000)
+    const waitingChecks = Array.from({ length: 8 }, () =>
+      compileTypst({ main: 'Halo', data: {}, format: 'pdf', waitMs: 20_000 })
+    )
+    await queued('checks', 8)
+    assert.deepEqual(await applyScheduledChanges(due), [
+      { requestId: planned.requestId!, status: 'skipped' },
+    ])
+    await Promise.all([...running, ...waitingChecks])
+    assert.equal(await statusOf(planned.requestId!), 'scheduled')
+    assert.lengthOf(await versions(SIGNERS_KEY), 0)
+
+    // With room it compiles and applies.
+    assert.deepEqual(await applyScheduledChanges(due), [
+      { requestId: planned.requestId!, status: 'applied' },
+    ])
+    assert.equal(await statusOf(planned.requestId!), 'applied')
+    assert.lengthOf(await versions(SIGNERS_KEY), 1)
+    documentTemplates.clearCache()
+    const applied = await documentTemplates.forSchool(school.id)
+    assert.deepEqual(applied.signers, signers('Siti'))
+
+    // A letterhead whose file is gone by then does not compile: the request fails.
+    const letterhead = await storedLetterhead(school)
+    const later = await propose(asPrincipal, [save(LETTERHEAD_KEY, at(school), letterhead)], {
+      startsAt,
+    })
+    assert.equal(later.status, 'scheduled')
+    await rm(app.makePath('tmp/test-storage/private', letterhead.file.path), { force: true })
+    assert.deepEqual(await applyScheduledChanges(due), [
+      { requestId: later.requestId!, status: 'failed' },
+    ])
+    assert.equal(await statusOf(later.requestId!), 'failed')
+    assert.lengthOf(await versions(LETTERHEAD_KEY), 0)
   }).timeout(60_000)
 
   test('a frame part from Tim SIGRAK waits for Pemilik; Pemilik applies; history shows it', async ({
@@ -697,6 +841,30 @@ test.group('Document templates | Templat console', (group) => {
     assert.equal(school.status(), 422)
     assert.isUndefined(school.body().problems)
   }).timeout(60_000)
+
+  test('one preview per account at a time', async ({ client, assert }) => {
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const body = { key: FOOTER_KEY, body: { text: 'Halaman {halaman}' } }
+    const running = fillSlots(3000)
+    const first = postConsoleJson(client, session, '/templat/pratinjau', body)
+    await queued('previews', 1)
+    const second = await postConsoleJson(client, session, '/templat/pratinjau', body)
+    assert.equal(second.status(), 422)
+    assert.deepEqual(
+      second.body().problems.map((problem: any) => problem.rule),
+      ['compile_busy']
+    )
+    // Another account is not held back by it.
+    const admin = await createStaff(['admin'])
+    const other = await signIn(client, 'admin', admin.email)
+    const third = postConsoleJson(client, other, '/templat/pratinjau', body)
+    await queued('previews', 2)
+    const [done, alsoDone] = await Promise.all([first, third])
+    assert.equal(done.status(), 200)
+    assert.equal(alsoDone.status(), 200)
+    await Promise.all(running)
+  }).timeout(60_000)
 })
 
 test.group('Document templates | Kop dan tanda tangan', (group) => {
@@ -787,6 +955,7 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
     // The waiting item's image is still served at the school.
     const stillServed = await visit(client, 'app', item.next.imageUrl, cookieOf(session))
     assert.equal(stillServed.status(), 200)
+    assert.equal(stillServed.header('content-disposition'), 'inline; filename="kop.png"')
 
     // Another school's member never gets it.
     const stranger = await createMember(elsewhere, 'principal')
@@ -860,6 +1029,16 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
       (summary.inertiaProps as any).items.map((item: any) => item.key),
       ['print.paper', LETTERHEAD_KEY, SIGNERS_KEY]
     )
+    // "Lanjut ke ringkasan" on the Pengaturan tab keeps the letterhead and signers.
+    const again = await postPageJson(client, session, '/pengaturan-sekolah/ubah', {
+      items: [{ key: 'print.paper', value: 'f4' }],
+    })
+    session = again.session
+    const kept = await inertiaPage(client, session, SUMMARY)
+    assert.deepEqual(
+      (kept.inertiaProps as any).items.map((item: any) => item.key),
+      [LETTERHEAD_KEY, SIGNERS_KEY, 'print.paper']
+    )
 
     // A new upload replaces the letterhead in the draft and removes the old file.
     const second = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
@@ -872,7 +1051,7 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
     const merged = await inertiaPage(client, session, SUMMARY)
     assert.deepEqual(
       (merged.inertiaProps as any).items.map((item: any) => item.key),
-      ['print.paper', SIGNERS_KEY, LETTERHEAD_KEY]
+      [SIGNERS_KEY, 'print.paper', LETTERHEAD_KEY]
     )
     // A file an open request names stays when the draft moves on.
     const third = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
@@ -917,6 +1096,170 @@ test.group('Document templates | Kop dan tanda tangan', (group) => {
       letterhead: pngImage(2400, 400, 0x22),
     })
     assert.equal(limited.response.status(), 429)
+  }).timeout(60_000)
+
+  test('a rotated image is refused; a preview compiles the stripped bytes; a closed request is not served', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Putar')
+    const operator = await createMember(school, 'operator')
+    const principal = await createMember(school, 'principal')
+    let session = await signIn(client, 'app', operator.user.email)
+
+    // EXIF orientation 3 (upside down): refused, never stored.
+    const exif = Buffer.alloc(26)
+    exif.write('MM', 0, 'latin1')
+    exif.writeUInt16BE(42, 2)
+    exif.writeUInt32BE(8, 4)
+    exif.writeUInt16BE(1, 8)
+    exif.writeUInt16BE(0x0112, 10)
+    exif.writeUInt16BE(3, 12)
+    exif.writeUInt32BE(1, 14)
+    exif.writeUInt16BE(3, 18)
+    const rotated = withPngChunks(pngImage(2400, 400), [['eXIf', exif.toString('latin1')]])
+    const refused = await postMultipart(client, session, `${PAGE}/pratinjau`, {
+      letterhead: rotated,
+    })
+    assert.equal(refused.response.status(), 422)
+    assert.deepEqual(
+      refused.response.body().problems.map((problem: any) => [problem.path, problem.rule]),
+      [['letterhead', 'image_rotated']]
+    )
+    session = refused.session
+    const notStored = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
+      letterhead: rotated,
+    })
+    assert.equal(notStored.response.header('location'), PAGE)
+    session = notStored.session
+    assert.deepEqual(await storedKeys(), [])
+
+    // An unknown critical chunk makes Typst refuse the raw bytes; stripped, the page compiles.
+    const critical = withPngChunks(pngImage(2400, 400), [['ABCD', 'xyz']])
+    const raw = await compileDocumentSample(
+      {
+        schoolId: school.id,
+        bodies: {
+          footer: documentFileDefaultOf(FOOTER_KEY) as never,
+          signature: documentFileDefaultOf(SIGNATURE_KEY) as never,
+          letterhead: {
+            file: {
+              path: '',
+              sha256: '',
+              mime: 'image/png',
+              width: 2400,
+              height: 400,
+              bytes: critical.length,
+            },
+          },
+          signers: null,
+        },
+        print: { paper: 'a4', font: 'arial' },
+        schoolName: null,
+      },
+      { format: 'png', letterheadBytes: critical }
+    )
+    assert.deepEqual(raw, { ok: false, refusal: 'compile_failed' })
+    const preview = await postMultipart(client, session, `${PAGE}/pratinjau`, {
+      letterhead: critical,
+    })
+    assert.equal(preview.response.status(), 200)
+    session = preview.session
+
+    // A closed request's image is no longer served.
+    const drafted = await postMultipart(client, session, '/pengaturan-sekolah/kop', {
+      letterhead: pngImage(2400, 400, 0x88),
+    })
+    session = drafted.session
+    const summary = await inertiaPage(client, session, SUMMARY)
+    const imageUrl = (summary.inertiaProps as any).items[0].next.imageUrl as string
+    const confirmed = await postForm(client, session, SUMMARY, {}, SUMMARY)
+    session = confirmed.session
+    const served = await visit(client, 'app', imageUrl, cookieOf(session))
+    assert.equal(served.status(), 200)
+    const request = await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where('school_id', school.id)
+      .firstOrFail()
+    await decideAsPrincipal(memberOf(school, principal.user.id, 'principal'), Number(request.id), {
+      approve: false,
+    })
+    const closed = await visit(client, 'app', imageUrl, cookieOf(session))
+    assert.equal(closed.status(), 404)
+  }).timeout(60_000)
+
+  test('a draft file another member stored first is left to the prune', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Uji Bersama')
+    const operator = await createMember(school, 'operator')
+    const principal = await createMember(school, 'principal')
+    const shared = pngImage(2400, 400, 0x5a)
+
+    // The operator's upload creates the file; the principal's same image finds it there.
+    const mine = await postMultipart(
+      client,
+      await signIn(client, 'app', operator.user.email),
+      '/pengaturan-sekolah/kop',
+      { letterhead: shared }
+    )
+    assert.equal(mine.response.header('location'), SUMMARY)
+    const [sharedKey] = await storedKeys()
+    let theirs = await signIn(client, 'app', principal.user.email)
+    const same = await postMultipart(client, theirs, '/pengaturan-sekolah/kop', {
+      letterhead: shared,
+    })
+    theirs = same.session
+    assert.deepEqual(await storedKeys(), [sharedKey])
+
+    // The principal moves on: the file stays for the operator's draft.
+    const next = await postMultipart(client, theirs, '/pengaturan-sekolah/kop', {
+      letterhead: pngImage(2400, 400, 0x5b),
+    })
+    theirs = next.session
+    const keys = await storedKeys()
+    assert.lengthOf(keys, 2)
+    assert.include(keys, sharedKey)
+    const served = await visit(
+      client,
+      'app',
+      `/pengaturan-sekolah/kop/${sharedKey.split('/').at(-1)!.split('.')[0]}/gambar`,
+      cookieOf(mine.session)
+    )
+    assert.equal(served.status(), 200)
+
+    // The principal's own file goes when the principal moves on again.
+    const ownKey = keys.find((key) => key !== sharedKey)!
+    await postMultipart(client, theirs, '/pengaturan-sekolah/kop', {
+      letterhead: pngImage(2400, 400, 0x5c),
+    })
+    const after = await storedKeys()
+    assert.include(after, sharedKey)
+    assert.notInclude(after, ownKey)
+  }).timeout(60_000)
+
+  test('one preview per account at a time', async ({ client, assert }) => {
+    const school = await createSchool('SD Uji Satu')
+    const operator = await createMember(school, 'operator')
+    const session = await signIn(client, 'app', operator.user.email)
+    const running = fillSlots(3000)
+    const first = postMultipart(client, session, `${PAGE}/pratinjau`, {
+      fields: { signers: JSON.stringify(signers('Siti Aminah').signers) },
+    })
+    await queued('previews', 1)
+    const second = await postMultipart(client, session, `${PAGE}/pratinjau`, {
+      fields: { signers: JSON.stringify(signers('Siti Aminah').signers) },
+    })
+    assert.equal(second.response.status(), 422)
+    assert.deepEqual(
+      second.response.body().problems.map((problem: any) => problem.rule),
+      ['compile_busy']
+    )
+    const done = await first
+    assert.equal(done.response.status(), 200)
+    await Promise.all(running)
   }).timeout(60_000)
 
   test('a teacher is refused the page', async ({ client, assert }) => {
