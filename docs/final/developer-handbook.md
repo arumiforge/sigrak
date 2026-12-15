@@ -51,13 +51,13 @@ Only teachers and schools pay. Students and parents never pay and never see a pr
 
 | Plan | For | Price per year |
 |---|---|---|
-| Uji coba (trial) | One teacher, every feature, for a trial length set in the console (D-459, D-570) | Free |
+| Uji coba (trial) | One teacher, every feature, for a trial length set in the console, 30 days by default (`trial.default_days`; D-459, D-570, D-651) | Free |
 | Sigrak Guru | One teacher, all teacher features | Rp60.000, or Rp50.000 when the school has Sigrak Sekolah |
 | Sigrak Sekolah | Two accounts (principal, operator) with their portals | Rp100.000 |
 | Add-on | One extra feature for a school with Sigrak Sekolah | Rp50.000 each |
 | Sigrak Binaan | Supervisor portal; not sold, opens free once 5 or more supervised schools have Sigrak Sekolah | Free |
 
-After the trial, an unpaid account can only view and download its data. There is no permanent free plan and no watermark (D-157, XP-13). The starting add-ons are Simulasi TKA, Buku Induk and Dapodik sync (held as upcoming, D-161), Keuangan and Inventaris kelas, Buku Sekolah, Game kelas, and Rapor (D-158). A teacher may try Game kelas for 7 days, once, even without the school add-on (D-159). Which features are core and which are add-ons is **not fixed in code**: Tim SIGRAK sets the mapping per feature in the internal console, and the D-158 list is only the starting configuration (D-211).
+After the trial, an unpaid account can only view and download its data. There is no permanent free plan and no watermark (D-157, XP-13). The starting add-ons are Simulasi TKA, Buku Induk and Dapodik sync, Keuangan and Inventaris kelas, Buku Sekolah, Game kelas, and Rapor (D-158). The Buku Induk add-on, with file-based Dapodik sync and KGB and kepangkatan history, is in v1 and is built in R5 right after the pupil data task RS-91, on the design in [`buku-induk-dapodik.md`](../drafts/buku-induk-dapodik.md). Homeroom teachers may view their own pupils' Buku Induk pages read-only, without NIK. SIGRAK uses its own Buku Induk layout (D-654). A teacher may try Game kelas once, even without the school add-on (D-159); the trial length is a console setting, 7 days by default (D-651). Which features are core and which are add-ons is **not fixed in code**: Tim SIGRAK sets the mapping per feature in the internal console, and the D-158 list is only the starting configuration (D-211).
 
 Three business rules matter to developers:
 
@@ -367,7 +367,7 @@ The console gets a district (kecamatan) column on `schools` for targeted Kabar a
 - Tim SIGRAK builds region reference calendars. For Kudus, Pati, and Jepara this is one Jawa Tengah calendar from the provincial guide's 6-day dates (D-257, D-323). The school calendar builds on the region calendar and stores only its own differences, so region changes flow down (D-456). The operator adds school events; an approved official regional change applies to the region's schools, and the operator gets an impact notice (D-466).
 - `calendar_events.class_id` makes an event apply to one class only (D-258).
 - The calendar module's effective-days counter counts effective days and weeks per class. Acceptance check: a 6-day SD/MI in Jawa Tengah 2026/2027 has 254 effective days (134 + 120) (D-259, D-323).
-- One conflict checker gives one set of clash messages (D-260); an impact preview ("12 pertemuan RPM di 6 kelas akan bergeser") appears before a change moves RPM meetings (D-261).
+- One conflict checker gives one set of clash messages (D-260). An exam on a national holiday warns by default; the setting `calendar.exam_on_national_holiday` can make it refuse (D-574); an impact preview ("12 pertemuan RPM di 6 kelas akan bergeser") appears before a change moves RPM meetings (D-261).
 
 **Draft timetable generator (P5-03j, D-262).** At `/jadwal/susun-draf`: "Susun draf jadwal" for one class or all, from the day frame, allocations, assignments, and locked slots. Hard limits cannot be changed; soft preferences are on/off switches per school (no numeric weights). The output is always a draft with a comparison screen. It runs on the `default` queue.
 
@@ -1128,7 +1128,7 @@ Read more: [`docs/agent/WORKFLOW.md`](../agent/WORKFLOW.md), [`docs/agent/PROGRE
 
 | Task | Content | Status | Depends on |
 |---|---|---|---|
-| P4-01 | Buku Induk and Dapodik sync design | Blocked, held as upcoming (D-161) | Owner restart |
+| P4-01 | Buku Induk, Dapodik sync, KGB and kepangkatan history: design, then the R5 build | Todo, in v1 (D-654) | RS-91, RS-105 |
 | P4-05 | Final docs and glossary for the 2025–2026 rules ("murid", 12-component rapor, ekskul, JTM) + PDFs | Review (done together in P4-24) | D-210…D-221 |
 | P4-06 | Design: assessment and rapor extensions | Todo | P4-05 |
 | P4-07 | Design: class and homeroom extensions | Todo | D-214…D-219 |
@@ -1213,7 +1213,7 @@ Decisions live in the area files of [`docs/agent/decisions/`](../agent/decisions
 | D-111…D-128 | Data review and AI | AN competencies, Tim Validasi, storage, model, backup keys, approvals, KBC, daily counter |
 | D-129…D-147 | Monitoring and religion data | Healthchecks.io, thresholds, religion and MI TP/ATP versions |
 | D-148…D-156 | Repo identity and docs | Only `main`, owner author, Indonesian URLs, imports, Templat, revisions, translations |
-| D-157…D-162 | Business and order | Prices, add-ons, trials, Buku Induk on hold, v1 build order |
+| D-157…D-162 | Business and order | Prices, add-ons, trials, v1 build order (Buku Induk: D-654) |
 | D-164…D-170 | Scaffold and foundation | Hosts from env, WIB, supervisor scope, school directory |
 | D-171…D-181 | Game kelas | IFP mode, class results, Kode Tayang, Kartu Jawab, templates, content packs |
 | D-182…D-184 | Auth | Invitations, passwords, supervisor accounts later |
@@ -1345,7 +1345,7 @@ The stack docs (architecture, server setup, coding standards, export and localiz
 | [`lkpd-exploration.md`](../drafts/lkpd-exploration.md) | LKPD patterns, blocks, local context (D-329…D-337) |
 | [`internal-roles.md`](../drafts/internal-roles.md) | Staff roles, scopes, matrix (D-338…D-343) |
 | [`dokumen-resmi-sd-mi.md`](../drafts/dokumen-resmi-sd-mi.md) | What the official 2025 documents change (D-203…D-209) |
-| [`buku-induk-dapodik.md`](../drafts/buku-induk-dapodik.md) | Buku Induk and Dapodik sync, on hold (D-161) |
+| [`buku-induk-dapodik.md`](../drafts/buku-induk-dapodik.md) | Buku Induk and Dapodik sync, in v1, built in R5 (D-654) |
 | [`curriculum-source-check-2026.md`](../drafts/curriculum-source-check-2026.md) | Findings on the legacy curriculum source files (history) |
 | [`open-questions.md`](../drafts/open-questions.md) | Remaining owner questions |
 

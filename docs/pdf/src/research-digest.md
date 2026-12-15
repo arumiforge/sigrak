@@ -200,7 +200,7 @@ Dicek 2026-11-07 (P4-04). Keputusan D-210…D-221. Rincian: `docs/drafts/adminis
 | Topik | Temuan | Tingkat |
 |---|---|---|
 | Buku induk siswa | Tidak ada regulasi nasional yang berlaku; Dapodik adalah sistem data yang sah | belum terverifikasi |
-| Ekspor Dapodik | Data murid dan rombel saat ini berasal dari Peserta Didik → Unduh → Daftar PD (Excel); riwayat KGB diisi lewat login tiap PTK; tata letak kolom 2026 tidak dipublikasikan; PDF panduan resmi 2026 terlalu besar untuk dibaca daring | sekunder (`docs/drafts/buku-induk-dapodik.md`, D-161) |
+| Ekspor Dapodik | Data murid dan rombel saat ini berasal dari Peserta Didik → Unduh → Daftar PD (Excel); riwayat KGB diisi lewat login tiap PTK; tata letak kolom 2026 tidak dipublikasikan; PDF panduan resmi 2026 terlalu besar untuk dibaca daring | sekunder (`docs/drafts/buku-induk-dapodik.md`, D-654) |
 | Guru BK di SD | Tidak ada aturan yang mewajibkannya; dalam praktik dikerjakan guru kelas | sekunder |
 | UKS | Tidak ditemukan pengganti SKB 4 Menteri 2014 untuk 2025–2026 | belum terverifikasi |
 | BOSP dan MBG | Larangan memakai BOSP untuk makanan MBG diberitakan tetapi tidak ada di teks; larangan guru ASN menjadi bendahara belum terverifikasi | belum terverifikasi **(sesi)** |

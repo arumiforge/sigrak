@@ -2,7 +2,7 @@
 
 - **Status:** final (approved 2026-10-31, D-123)
 - **Task:** P1-02; later decisions applied in P4-24 (D-210…D-371)
-- **Last updated:** 2026-11-29 (RS-26: visual direction modern minimal with system blue, D-495); 2026-11-28 (RS-17: KKA and kepanduan, D-452; earlier: R0-03 old-stack details removed, D-407; guru kelas / wali kelas, menu placements, D-383, D-385, D-386)
+- **Last updated:** 2026-12-15 (RS-81: Buku Induk and Dapodik sync in v1, D-654; trial lengths as settings, D-651); 2026-11-29 (RS-26: visual direction modern minimal with system blue, D-495); 2026-11-28 (RS-17: KKA and kepanduan, D-452; earlier: R0-03 old-stack details removed, D-407; guru kelas / wali kelas, menu placements, D-383, D-385, D-386)
 - **Sources:** [`Konsep_Awal_Produk_SIGRAK.md`](../sources/Konsep_Awal_Produk_SIGRAK.md), [`Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md`](../sources/Rebranding_dan_Perombakan_Fitur_Aplikasi_Lama.md), [`Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf`](../sources/Dokumentasi-Fungsionalitas-Aplikasi-Lama.pdf)
 
 ## Purpose
@@ -233,13 +233,13 @@ Plans are paid per academic year (July–June) by **teachers and schools only**.
 
 | Plan | For | Contents | Price per year | Payer |
 |---|---|---|---|---|
-| Uji coba | One teacher | Every feature for the trial period, a setting that can be extended per user or per school (D-459). After that, the account can only view and download its data until a plan is bought | Free | — |
+| Uji coba | One teacher | Every feature for the trial period, a setting that can be extended per user or per school (D-459). The default length at sign-up is the console setting `trial.default_days`, 30 days (D-651). After that, the account can only view and download its data until a plan is bought | Free | — |
 | Sigrak Guru | One teacher | All teacher features | Rp60.000, or Rp50.000 when the teacher's school has Sigrak Sekolah | Teacher |
 | Sigrak Sekolah | One school | 2 accounts, principal and operator, with their portals: validation, school print settings, invitations, school data. Teachers buy Sigrak Guru themselves | Rp100.000 | School (non-BOS funds) |
 | Add-on feature | One school with Sigrak Sekolah | One extra feature, switched on by the school for all its accounts (D-158) | Rp50.000 each | School (non-BOS funds) |
 | Sigrak Binaan | One supervisor or KKG cluster | Supervisor portal. Not sold: it opens free once 5 or more of the supervised schools have Sigrak Sekolah | Free | — |
 
-**Add-on features (D-158):** Simulasi TKA · Buku Induk and Dapodik sync (upcoming, D-161) · Keuangan and Inventaris kelas · Buku Sekolah · Game kelas (Quiz Battle, *Tayangkan*, *Unduh game*; grows into the IFP learning mode, D-171, [`ifp-classroom.md`](ifp-classroom.md)) · Rapor (leger, description drafts, report export). More add-ons may follow. A teacher may try Game kelas for 7 days, once, even when the school has not switched it on (D-159). This list is only the starting configuration: Tim SIGRAK sets which features are core and which are add-ons per feature in the console (D-211). Features accepted from P4-04 onward, and every LKPD feature, start as core (D-211, D-336).
+**Add-on features (D-158):** Simulasi TKA · Buku Induk and Dapodik sync, with KGB and kepangkatan history (in v1, D-654) · Keuangan and Inventaris kelas · Buku Sekolah · Game kelas (Quiz Battle, *Tayangkan*, *Unduh game*; grows into the IFP learning mode, D-171, [`ifp-classroom.md`](ifp-classroom.md)) · Rapor (leger, description drafts, report export). More add-ons may follow. A teacher may try Game kelas once, even when the school has not switched it on (D-159); the trial length is a console setting with a default of 7 days (D-651). This list is only the starting configuration: Tim SIGRAK sets which features are core and which are add-ons per feature in the console (D-211). Features accepted from P4-04 onward, and every LKPD feature, start as core (D-211, D-336).
 
 ## Feature status
 
@@ -319,7 +319,7 @@ This is the old 43 legacy app features plus new ones, revised for the new concep
 | New | LKPD patterns (*Bentuk LKPD*) in waves: Wave 1 Detektif Teks, Peta Cerita, Data Kelasku, Etnomatematika, Misi Petualangan, Tiga Jalur, Tiket Keluar, Kotak Terkunci, Pikir Komputasional Tanpa Komputer; Konteks Daerah profile; school presets; QR to third-party URLs; licensed embeds; later a self-hosted H5P and 3D viewer | Later (waves after v1) | Buat > LKPD, all core | D-329…D-337 |
 | New | Buka di Canva | Add | Button on RPM, LKPD, soal previews (download + open canva.com) | |
 | New | Subscription and billing | Add | Pengaturan Sekolah > Langganan (plan and add-ons). Akun > Paket Saya | Business model (D-157) |
-| New | Buku Induk and Dapodik sync: import the Dapodik Excel export (students, rombel, ekstrakurikuler, and staff data such as gaji berkala and kepangkatan) and keep school data aligned | Later | Operator portal > Data Sekolah, as an add-on, shown as upcoming | Schools already keep this data in Dapodik (D-158). Held as upcoming; design draft P4-01 on hold (D-161) |
+| New | Buku Induk and Dapodik sync: import the Dapodik Excel export (students, rombel, ekstrakurikuler, and staff data such as gaji berkala (KGB) and kepangkatan history) and keep school data aligned. SIGRAK uses its own Buku Induk layout. Homeroom teachers view their own pupils' Buku Induk pages read-only, without NIK | Add | Operator portal > Data Sekolah, as an add-on (D-158) | In v1, built in R5 right after the pupil data task RS-91; design draft [`buku-induk-dapodik.md`](../drafts/buku-induk-dapodik.md) (P4-01, D-654) |
 | New | Invite teachers | Add | Operator portal > Guru | Replaces default passwords |
 | New | Regional local content and calendar defaults | Add | Internal console + Pengaturan Sekolah | D-018 |
 | New | Policy foundation: Profil Jenjang, versioned rule sets, Dasar Kebijakan panel, Cek Keselarasan | Add | Every document, starting with the RPM in P5-04 | D-352…D-358 (see [Policy foundation](#policy-foundation)) |
@@ -351,11 +351,11 @@ v1 contains every row above that is not *Remove* or *Later*. That is a large rel
 7. Portals: principal, operator, supervisor. Validation and comments.
 8. Business: trial, subscriptions, add-ons, billing, Mode Contoh.
 
-Before slice 2 (P5-04), the minimal rule versioning and the Profil Jenjang exist (D-355). Ekstrakurikuler and Pramuka come early in v1, not with Buku Induk (D-216). The console parts arrive with P5-04 and P5-10 (D-314…D-320).
+Before slice 2 (P5-04), the minimal rule versioning and the Profil Jenjang exist (D-355). Ekstrakurikuler and Pramuka come early in v1, not with Buku Induk (D-216). Buku Induk, Dapodik sync, and KGB and kepangkatan history are built in R5 right after RS-91 (D-654). The console parts arrive with P5-04 and P5-10 (D-314…D-320).
 
 ## Open questions
 
-- [x] Prices: trial period as a setting (D-459), Sigrak Guru Rp60.000, Sigrak Sekolah Rp100.000, add-ons Rp50.000 each (D-157, D-158).
+- [x] Prices: trial period as a setting (D-459; default 30 days, D-651), Sigrak Guru Rp60.000, Sigrak Sekolah Rp100.000, add-ons Rp50.000 each (D-157, D-158).
 - [x] Final name: handled offline by the developer (D-446); was: check "Sigrak" (and backup "Kapur") in [PDKI](https://pdki-indonesia.dgip.go.id) classes 9, 41, 42, then register the .id and .com domains together. The name risk is higher now that the market is nationwide.
 - [x] Logo: made by Codex from a brief in `ai/` (colour, single-colour, negative, minimum 16 px) (D-448).
 - [x] The kokurikuler module ships in v1 as an RPM template variant (D-014).
