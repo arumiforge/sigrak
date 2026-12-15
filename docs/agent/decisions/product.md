@@ -1661,3 +1661,12 @@ Accepted · 2026-12-15 · RS-66 · owner's choice (interview) · extends D-552, 
 - **Cost:** free for pilot schools and their teachers for the whole pilot; Tim SIGRAK extends the D-498 free period. Willingness to pay is tested separately afterwards.
 - **Observers:** Tim Kurikulum & Riset leads measuring and field notes so the method is the same at every school; Tim Lapangan supports at the sites.
 Reason: owner's answers in the RS-66 interview.
+
+### D-669 — Launch values for quotas, caps and prices
+Accepted · 2026-12-15 · RS-103 · owner's choice (interview) · fills D-570 *Unset values*; sheet `docs/drafts/owner-review/RS-103-quotas-prices.md`
+- **Prices per school year, SMP/MTs (D-524):** SIGRAK Guru Rp120,000; SIGRAK Guru when the school has SIGRAK Sekolah Rp100,000; SIGRAK Sekolah Rp2,000,000. **SIGRAK Pengawas (D-507):** Rp240,000. They are the code defaults of `prices.*`; Pemilik changes them in the console at any time.
+- **Chatbot (D-393):** questions per person per month: Guru 100, Sekolah 300, Pengawas 200, trial 20 (`chatbot.quota.per_plan`); monthly cost cap Rp1,000,000 (`chatbot.monthly_budget_cap`), after which the chatbot falls back to quick choices and built-in Q&A until the next month. Answer length and the Gemini thinking budget stay at the provider default until the chatbot is tested.
+- **Teacher AI:** `ai.daily_limit_per_key` stays 20 per key per model, re-checked in AI Studio before launch with a row for each active fallback model; `ai.max_active_generations_per_user` 2; `ai.gateway.max_attempts_per_step` 4; `ai.quota.per_teacher_month` and `ai.quota.per_school_month` are built as settings with no cap by default (D-023).
+- **Other:** `uploads.request_max_mb` 20; `timetable.kept_drafts` 10.
+- **Caps still in code:** the chatbot key cap (10), team keys per provider (10), lessons per day (12) and breaks per day (3) are removed, leaving structural checks only (D-570). Saved table views per person per table (20), evidence links (10) and credited staff (10) per problem report, and good-practice authors (10) become settings with those defaults; a good practice with more authors than the cap is refused with a message instead of being cut silently.
+Reason: D-570 left these values for the owner before launch; the owner set them in the RS-103 interview.
