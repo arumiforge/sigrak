@@ -22,6 +22,10 @@ import {
   type SettingField,
 } from './settings_draft'
 
+/** Card actions wrap their label on a phone instead of running past the card ("Kembalikan ke nilai …"). */
+const ACTION_BUTTON =
+  'h-auto min-h-11 shrink whitespace-normal py-2 text-start md:h-auto md:min-h-9'
+
 /** An ISO instant as its WIB date, "13 Desember 2026". */
 const dateOf = (iso: string) => (iso ? formatDate(toJakartaDate(iso)) : '')
 
@@ -101,7 +105,7 @@ function ReadOnlyNote({
       {reason === 'locked_above' && field.lockedBy?.href && (
         <Link
           href={field.lockedBy.href}
-          className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline-offset-4 hover:underline"
         >
           {t('settings_editor.field.open_level', { name: field.lockedBy.name })}
         </Link>
@@ -263,6 +267,7 @@ export const SettingCard = memo(function SettingCardView({
               type="button"
               variant="outline"
               size="sm"
+              className={ACTION_BUTTON}
               onClick={() =>
                 onEdit(field.key, { mode: 'set', input: initialInputOf(field), locked: false })
               }
@@ -276,6 +281,7 @@ export const SettingCard = memo(function SettingCardView({
               type="button"
               variant="ghost"
               size="sm"
+              className={ACTION_BUTTON}
               onClick={() => onEdit(field.key, undefined)}
             >
               <Icon name="undo" size={16} />
@@ -287,6 +293,7 @@ export const SettingCard = memo(function SettingCardView({
               type="button"
               variant="ghost"
               size="sm"
+              className={ACTION_BUTTON}
               onClick={() => onEdit(field.key, { mode: 'clear' })}
             >
               <Icon name="undo" size={16} />
@@ -298,6 +305,7 @@ export const SettingCard = memo(function SettingCardView({
               type="button"
               variant="ghost"
               size="sm"
+              className={ACTION_BUTTON}
               onClick={() => onEdit(field.key, undefined)}
             >
               <Icon name="close" size={16} />
@@ -313,7 +321,7 @@ export const SettingCard = memo(function SettingCardView({
           {field.link && (
             <Link
               href={field.link.href}
-              className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center rounded-md gap-1.5 font-semibold text-primary underline-offset-4 hover:underline"
             >
               {t(`settings_editor.field.link_${field.link.kind}`)}
               <Icon name="arrow-right" size={16} />
