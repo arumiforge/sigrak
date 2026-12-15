@@ -1642,7 +1642,7 @@ Reason: the smallest frame that reuses the D-585 template core and the change fl
 
 ### D-657 — School pilot: sites, start, claim thresholds and pilot rules
 Accepted · 2026-12-15 · RS-66 · owner's choice (interview) · extends D-552, D-600; plan in `docs/drafts/pilot-plan.md`
-- **Sites:** eight schools in Kudus: four SD, one MI, two SMP (SMPN 1 Dawe is one) and one MTs. Schools are coded in the repository, never named.
+- **Sites:** eight schools in Kudus: four SD, one MI, two SMP (SMPN 1 Dawe is one) and one MTs. The other schools are coded in the repository, never named; SMPN 1 Dawe is named because D-600 names it.
 - **Start:** day 1 is the first school day after every feature the pilot tests is live on production. Kehadiran harian at SMPN 1 Dawe starts as soon as its slice is live, and its results count in the pilot report.
 - **Claim thresholds:** the plan's thresholds are adopted now as console settings (D-557), changeable after the baseline: ≥6 of 8 schools remove at least one re-entry of the same data; median active time across roles down 30% with no more revisions; attendance active time of teachers, guru piket and operator down ≥20% until the recap is checked, with results matching observation; ≥80% of present pupils with individual evidence, median recording ≤5 minutes, 0 team results copied as individual; rapor compatibility claimed only for the versions that pass the test. A claim needs a comparator.
 - **Evidence pilot:** one class II at one of the SD sites.
