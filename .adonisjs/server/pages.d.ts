@@ -78,6 +78,7 @@ declare module '@adonisjs/inertia/types' {
     'console/support_sessions': ExtractProps<(typeof import('../../inertia/pages/console/support_sessions.tsx'))['default']>
     'console/support_view': ExtractProps<(typeof import('../../inertia/pages/console/support_view.tsx'))['default']>
     'console/system_health': ExtractProps<(typeof import('../../inertia/pages/console/system_health.tsx'))['default']>
+    'console/texts': ExtractProps<(typeof import('../../inertia/pages/console/texts.tsx'))['default']>
     'console/two_factor_setup': ExtractProps<(typeof import('../../inertia/pages/console/two_factor_setup.tsx'))['default']>
     'console/users': ExtractProps<(typeof import('../../inertia/pages/console/users.tsx'))['default']>
     'dev/components': ExtractProps<(typeof import('../../inertia/pages/dev/components.tsx'))['default']>

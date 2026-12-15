@@ -29,6 +29,7 @@ export const controllers = {
     SettingChanges: () => import('#controllers/staff/setting_changes_controller'),
     SettingPackages: () => import('#controllers/staff/setting_packages_controller'),
     Settings: () => import('#controllers/staff/settings_controller'),
+    Texts: () => import('#controllers/staff/texts_controller'),
     Users: () => import('#controllers/staff/users_controller'),
   },
 }
