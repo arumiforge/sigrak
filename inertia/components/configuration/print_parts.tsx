@@ -26,7 +26,7 @@ function useWords() {
     messages[key] !== undefined ? t(key, values) : t(fallback)
 }
 
-/** "NIP 1987…", or the bare number without the `templates` messages. */
+/** "NIP 0000…", or the bare number without the `templates` messages. */
 function useNipText() {
   const t = useT()
   const { messages } = usePage().props

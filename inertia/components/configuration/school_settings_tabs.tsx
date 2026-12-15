@@ -11,9 +11,10 @@ export type SchoolSettingsTab = 'settings' | 'print' | 'approvals' | 'log'
 /**
  * The tabs of Pengaturan sekolah (admin-panel.md §16, D-586):
  * Pengaturan, Kop dan tanda tangan, Persetujuan (the principal) and Log
- * pengaturan. Each tab is its own page and URL; the row scrolls sideways
- * on a phone. Without the `templates` messages (a route that does not
- * load them) it shows nothing, and the page keeps its own links.
+ * pengaturan. Each tab is its own page and URL; on a narrow phone the
+ * row wraps, so every tab stays in sight. Without the `templates`
+ * messages (a route that does not load them) it shows nothing, and the
+ * page keeps its own links.
  */
 export function useSchoolSettingsTabs() {
   const { messages } = usePage().props
@@ -67,11 +68,8 @@ export function SchoolSettingsTabs({ active }: { active: SchoolSettingsTab }) {
   ]
 
   return (
-    <nav
-      aria-label={t('templates.school_print.tabs.label')}
-      className="-mx-4 mb-6 overflow-x-auto border-b px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
-    >
-      <ul className="flex w-max gap-1 sm:w-auto">
+    <nav aria-label={t('templates.school_print.tabs.label')} className="mb-6 border-b">
+      <ul className="-ml-3 flex flex-wrap gap-x-1">
         {tabs.map((tab) => {
           const current = tab.key === active
           return (
