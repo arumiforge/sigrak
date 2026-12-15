@@ -17,7 +17,7 @@ Every mail value is a console setting (D-431, D-572) read by the mailer, with `M
 
 ## Read first
 
-- `docs/agent/decisions/operations.md`: D-431, D-575 (search by ID)
+- `docs/agent/decisions/operations.md`: D-431, D-575, D-668 (search by ID)
 - `docs/agent/decisions/product.md`: D-572
 - `app/integrations/mail.ts`, `app/integrations/store.ts`, `app/configuration/registry/integrations.ts`, `app/jobs/send_mail.ts`, `config/mail.ts`, `start/env.ts`
 
@@ -55,10 +55,17 @@ Done in #191 (approving PR; the owner's merge approves it).
 - **Deploy:** `deploy/stack.env.example` and `deploy/compose.yaml` leave all seven `MAIL_*`/`SMTP_*` empty; drills keep `MAIL_MAILER=json`; `sigrak-setup.sh` no longer asks for SMTP.
 - **Guides:** `panduan-sigrak-1.md` stage 8 "Email lewat konsol" and the new "Memindahkan email ke konsol" (checks that the tag to deploy carries the new compose first, since `deploy.sh` takes `compose.yaml` from the tag); `server-setup-flow.md`; `pemulihan-darurat.md` (before and after the move).
 - **Review:** qa round 1 at `8286316a` changes needed (old tag would stop mail on `sigrak-1`; restore note; test env restore; EYD), fixed in `f7d779ef` and `fd0686ee`; round 2 at `fd0686ee` pass with notes (info only).
+- **Interview (D-668):** the Turnstile site key is marked `serverSpecific` and stays per server; the chatbot base URL and model keep travelling.
 
 **Owner action (production, D-485):** move `sigrak-1` to console mail with "Memindahkan email ke konsol" once a release with this PR is tagged, then update the password-manager copy of `stack.env`.
 
 **Follow-ups:**
 - `docs/drafts/staging-data.md:41` still says staging takes mail from env (`MAIL_MAILER`); fix with the next docs sync (RS-81 owns `docs/drafts/` now).
-- Owner to decide whether the Turnstile site key (bound to hostnames) and the chatbot base URL and model should also stay out of setting packages (D-575 names only mail and storage).
 - Console Integrasi page: no UI change needed.
+
+## Interview answers
+
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | Does the Turnstile site key travel in setting packages? | No, per server (recommended) | D-668 |
+| 1 | Do the chatbot base URL and model travel in setting packages? | Yes (recommended) | D-668 |
