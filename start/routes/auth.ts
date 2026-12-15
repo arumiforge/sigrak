@@ -37,6 +37,7 @@ const RoleSwitchController = () => import('#controllers/school/role_switch_contr
 const TeachersController = () => import('#controllers/school/teachers_controller')
 const SchoolApprovalsController = () => import('#controllers/school/approvals_controller')
 const SchoolSettingsController = () => import('#controllers/school/school_settings_controller')
+const SchoolPrintController = () => import('#controllers/school/school_print_controller')
 const DisplaySettingsController = () => import('#accounts/controllers/display_settings_controller')
 
 const token = { match: TOKEN_PATTERN }
@@ -179,7 +180,14 @@ router
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'configuration', 'settings', 'staff', 'texts']),
+        middleware.translations([
+          'accounts',
+          'configuration',
+          'settings',
+          'staff',
+          'templates',
+          'texts',
+        ]),
       ])
 
     /*
@@ -216,12 +224,44 @@ router
             'endTermPreview',
           ])
           .as('end_term_preview')
+        /*
+        | Kop dan tanda tangan (RS-76 part b, D-586): the sample page preview compiles with Typst
+        | and an upload is stored, so both take the per-account check budget.
+        */
+        router
+          .get('/pengaturan-sekolah/kop-dan-tanda-tangan', [SchoolPrintController, 'index'])
+          .as('print')
+        router
+          .post('/pengaturan-sekolah/kop-dan-tanda-tangan/pratinjau', [
+            SchoolPrintController,
+            'preview',
+          ])
+          .as('print_preview')
+          .use(textChecksThrottle)
+        router
+          .post('/pengaturan-sekolah/kop', [SchoolPrintController, 'letterhead'])
+          .as('letterhead')
+          .use(textChecksThrottle)
+        router
+          .post('/pengaturan-sekolah/penanda-tangan', [SchoolPrintController, 'signers'])
+          .as('signers')
+        router
+          .get('/pengaturan-sekolah/kop/:sha256/gambar', [SchoolPrintController, 'image'])
+          .as('letterhead_image')
+          .where('sha256', /^[0-9a-f]{64}$/)
       })
       .as('school_settings')
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'configuration', 'settings', 'staff', 'texts']),
+        middleware.translations([
+          'accounts',
+          'configuration',
+          'settings',
+          'staff',
+          'templates',
+          'texts',
+        ]),
       ])
   })
   .domain(hosts.app)

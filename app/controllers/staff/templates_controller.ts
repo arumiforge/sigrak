@@ -12,10 +12,24 @@ import {
   type TemplateProblem,
 } from '#configuration/templates/body'
 import {
+  isDocumentKey,
+  isTemplateKey,
   normalisedBodyOf,
   templateBodyProblems,
+  templateNow,
   type TemplateChangeInput,
 } from '#configuration/templates/flow'
+import {
+  FOOTER_KEY,
+  SIGNATURE_KEY,
+  documentFieldsWithLabels,
+  documentRegistry,
+  isFrameKey,
+  type DocumentBody,
+  type FooterBody,
+  type SignatureBody,
+} from '#configuration/templates/documents'
+import { frameOverview } from '#configuration/templates/document_store'
 import {
   TEMPLATE_KEY_SHAPE,
   fieldsWithLabels,
@@ -46,6 +60,8 @@ import {
   StaffForbiddenException,
 } from '#staff/access'
 import { staffTransaction } from '#tenancy/tenant_transaction'
+import { compileDocumentSample, documentBodiesAt } from '#services/documents/frame_state'
+import { pngDataUrl } from '#services/documents/typst_compiler'
 
 /**
  * Konsol › Templat (RS-76 part a, D-585, admin-panel.md §14): the
@@ -57,10 +73,19 @@ import { staffTransaction } from '#tenancy/tenant_transaction'
  * Wilayah only within the power's area. A proposal never writes here:
  * it becomes a draft for the Ringkasan (`draftChange`), like the other
  * console changes.
+ *
+ * Dokumen dan PDF (RS-76 part b, D-586): the print frame's parts
+ * (`print_frame.footer`, `print_frame.signature`) at Nasional only, read
+ * also with `document_templates.manage` and changed with it; the preview
+ * is the sample page as a PNG, compiled by Typst.
  */
 
 const LIST_PATH = '/templat'
 const POWER = 'message_templates.manage' as const
+const DOCUMENT_POWER = 'document_templates.manage' as const
+
+/** The power a template's key needs: its kind's. */
+const powerOf = (key: string) => (isDocumentKey(key) ? DOCUMENT_POWER : POWER)
 const MAX_PREVIEW_RECORDS = 20
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -70,6 +95,7 @@ const filtersValidator = vine.compile(
   vine.object({
     q: vine.string().trim().maxLength(200).optional(),
     channel: vine.enum(['email', 'whatsapp'] as const).optional(),
+    kind: vine.enum(['message', 'document'] as const).optional(),
   })
 )
 
@@ -162,34 +188,50 @@ const translate =
   (key, values) =>
     ctx.i18n.t(key, values ?? {})
 
-/** Reading: `settings.view` or `message_templates.manage` (Pemilik always). */
+/** Reading: `settings.view`, `message_templates.manage` or `document_templates.manage` (Pemilik always). */
 async function readingStaff(ctx: HttpContext) {
   const staff = await currentStaff(ctx)
-  if (!hasRole(staff, 'owner') && !staffCan(staff, 'settings.view') && !staffCan(staff, POWER)) {
+  if (
+    !hasRole(staff, 'owner') &&
+    !staffCan(staff, 'settings.view') &&
+    !staffCan(staff, POWER) &&
+    !staffCan(staff, DOCUMENT_POWER)
+  ) {
     throw new StaffForbiddenException()
   }
   return staff
 }
 
-/** The power to change some template (its reach is checked per target). */
-function holdsPower(staff: StaffUser) {
+/** The power to change some template of a kind (its reach is checked per target). */
+function holdsPower(staff: StaffUser, power: typeof POWER | typeof DOCUMENT_POWER = POWER) {
   if (staff.disabledAt) return false
-  return hasRole(staff, 'owner') || staffCan(staff, POWER)
+  return hasRole(staff, 'owner') || staffCan(staff, power)
 }
 
-/** Checking, previewing, proposing: `message_templates.manage` (Pemilik always). */
+/** Checking, previewing, proposing: either kind's power (Pemilik always); the key's is checked after. */
 async function managingStaff(ctx: HttpContext): Promise<StaffUser> {
   const staff = await currentStaff(ctx)
-  if (!holdsPower(staff)) throw new StaffForbiddenException()
+  if (!holdsPower(staff, POWER) && !holdsPower(staff, DOCUMENT_POWER)) {
+    throw new StaffForbiddenException()
+  }
   return staff
 }
 
+/** Refuses (403) a key whose kind's power the staff member does not hold. */
+function assertPowerFor(staff: StaffUser, key: string) {
+  if (isTemplateKey(key) && !holdsPower(staff, powerOf(key))) throw new StaffForbiddenException()
+}
+
 /** Whether the staff member may change the template at this target (as `propose` checks). */
-async function mayManageAt(staff: StaffUser, target: TemplateTarget) {
-  if (!holdsPower(staff)) return false
+async function mayManageAt(
+  staff: StaffUser,
+  target: TemplateTarget,
+  power: typeof POWER | typeof DOCUMENT_POWER = POWER
+) {
+  if (!holdsPower(staff, power)) return false
   if (hasRole(staff, 'owner')) return true
-  if (target.level === 'global') return schoolScopeOf(staff, POWER).all
-  return regionWithinScope(staff, POWER, target.regionId)
+  if (target.level === 'global') return schoolScopeOf(staff, power).all
+  return regionWithinScope(staff, power, target.regionId)
 }
 
 function notFound(): never {
@@ -279,16 +321,56 @@ async function recordValuesOf(
 }
 
 export default class TemplatesController {
-  /** The list: the kinds (message only in part a) and every message template with its source. */
+  /** The list: the kinds and every template of the chosen kind with its source. */
   async index(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
     const given = await ctx.request.validateUsing(filtersValidator, { data: ctx.request.qs() })
-    const filters: { q: string; channel: TemplateChannel | '' } = {
+    const filters: { q: string; channel: TemplateChannel | ''; kind: 'message' | 'document' } = {
       q: given.q ?? '',
       channel: given.channel ?? '',
+      kind: given.kind ?? 'message',
+    }
+    const kinds = [
+      { kind: 'message' as const, available: true },
+      { kind: 'document' as const, available: true },
+      { kind: 'ai_content' as const, available: false },
+    ]
+    const q = filters.q.toLowerCase()
+    const matches = (row: { key: string; nameKey: string; descriptionKey: string }) =>
+      !q ||
+      row.key.toLowerCase().includes(q) ||
+      ctx.i18n.t(row.nameKey).toLowerCase().includes(q) ||
+      ctx.i18n.t(row.descriptionKey).toLowerCase().includes(q)
+    if (filters.kind === 'document') {
+      const frame = await staffTransaction((trx) => frameOverview(trx))
+      const rows = documentRegistry
+        .all()
+        .filter((definition) => definition.scope === 'national')
+        .map((definition) => {
+          const national = frame.get(definition.key) ?? null
+          return {
+            key: definition.key,
+            kind: 'document' as const,
+            channel: null,
+            nameKey: templateNameKey(definition.key),
+            descriptionKey: templateDescriptionKey(definition.key),
+            source: (national ? 'national' : 'default') as 'national' | 'default',
+            regional: false,
+            regionOverrides: 0,
+            regionFlagged: 0,
+            status: national?.status ?? null,
+            updatedAt: national ? isoOf(national.createdAt) : null,
+          }
+        })
+        .filter(matches)
+      return ctx.inertia.render('console/templates', {
+        kinds,
+        rows,
+        filters: { ...filters, channel: '' as const },
+        can: { manage: holdsPower(staff, DOCUMENT_POWER) },
+      })
     }
     const overview = await staffTransaction((trx) => templateOverview(trx))
-    const q = filters.q.toLowerCase()
     const rows = templateRegistry
       .all()
       .filter((definition) => !filters.channel || definition.channel === filters.channel)
@@ -297,6 +379,7 @@ export default class TemplatesController {
         const national = entry?.national ?? null
         return {
           key: definition.key,
+          kind: 'message' as const,
           channel: definition.channel,
           nameKey: templateNameKey(definition.key),
           descriptionKey: templateDescriptionKey(definition.key),
@@ -308,22 +391,12 @@ export default class TemplatesController {
           updatedAt: national ? isoOf(national.createdAt) : null,
         }
       })
-      .filter(
-        (row) =>
-          !q ||
-          row.key.toLowerCase().includes(q) ||
-          ctx.i18n.t(row.nameKey).toLowerCase().includes(q) ||
-          ctx.i18n.t(row.descriptionKey).toLowerCase().includes(q)
-      )
+      .filter(matches)
     return ctx.inertia.render('console/templates', {
-      kinds: [
-        { kind: 'message' as const, available: true },
-        { kind: 'document' as const, available: false },
-        { kind: 'ai_content' as const, available: false },
-      ],
+      kinds,
       rows,
       filters,
-      can: { manage: holdsPower(staff) },
+      can: { manage: holdsPower(staff, POWER) },
     })
   }
 
@@ -331,6 +404,7 @@ export default class TemplatesController {
   async show(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
     const key = String(ctx.params.key)
+    if (isFrameKey(key)) return this.#showDocument(ctx, staff, key)
     if (!templateRegistry.has(key)) notFound()
     const definition = templateRegistry.get(key)
     const { konteks } = await ctx.request.validateUsing(showValidator, { data: ctx.request.qs() })
@@ -373,6 +447,7 @@ export default class TemplatesController {
     return ctx.inertia.render('console/template_edit', {
       template: {
         key,
+        kind: 'message' as const,
         channel: definition.channel,
         nameKey: templateNameKey(key),
         descriptionKey: templateDescriptionKey(key),
@@ -399,10 +474,14 @@ export default class TemplatesController {
 
   /** The checks of a draft body (JSON, on blur): `{ problems: [{ path, rule, message }] }`. */
   async check(ctx: HttpContext) {
-    await managingStaff(ctx)
+    const staff = await managingStaff(ctx)
     const { key } = await ctx.request.validateUsing(checkValidator)
     const body = sentBody(ctx)
-    if (!templateRegistry.has(key)) return ctx.response.json({ problems: unknownTemplate(ctx) })
+    // A school's letterhead and signers are the school's own: never here.
+    if (!templateRegistry.has(key) && !isFrameKey(key)) {
+      return ctx.response.json({ problems: unknownTemplate(ctx) })
+    }
+    assertPowerFor(staff, key)
     return ctx.response.json({ problems: problemsOf(ctx, templateBodyProblems(key, body)) })
   }
 
@@ -416,9 +495,14 @@ export default class TemplatesController {
     const staff = await managingStaff(ctx)
     const { key, recordId } = await ctx.request.validateUsing(previewValidator)
     const body = sentBody(ctx)
+    if (isFrameKey(key)) {
+      assertPowerFor(staff, key)
+      return this.#previewDocument(ctx, key, body)
+    }
     if (!templateRegistry.has(key)) {
       return ctx.response.unprocessableEntity({ problems: unknownTemplate(ctx) })
     }
+    assertPowerFor(staff, key)
     const definition = templateRegistry.get(key)
     const problems = templateBodyProblems(key, body)
     if (problems.length > 0) {
@@ -452,7 +536,7 @@ export default class TemplatesController {
     // A Wilayah editor exists only for a template that takes one (`show`).
     const back = !target
       ? LIST_PATH
-      : templateRegistry.has(key) && !templateRegistry.get(key).regional
+      : isFrameKey(key) || (templateRegistry.has(key) && !templateRegistry.get(key).regional)
         ? editorUrl(key, { level: 'global' })
         : editorUrl(key, target)
     const fieldErrors = (errors: Record<string, string[]>) => {
@@ -461,9 +545,10 @@ export default class TemplatesController {
       ctx.session.flash('inputErrorsBag', bag)
       return ctx.response.redirect().toPath(back)
     }
-    if (!templateRegistry.has(key)) {
+    if (!templateRegistry.has(key) && !isFrameKey(key)) {
       return fieldErrors({ key: [ctx.i18n.t('configuration.refused.unknown_template')] })
     }
+    assertPowerFor(staff, key)
     if (!target) {
       return fieldErrors({ region_id: [ctx.i18n.t('configuration.refused.invalid_value')] })
     }
@@ -516,5 +601,91 @@ export default class TemplatesController {
       return fieldErrors({ [field]: [refusalMessage(ctx, error)] })
     }
     return draftChange(ctx, staff, [input], back, startsAt ? { startsAt } : {})
+  }
+
+  /** A print frame part: Nasional only, its fields, code default and body in force. */
+  async #showDocument(ctx: HttpContext, staff: StaffUser, key: string) {
+    const definition = documentRegistry.get(key)
+    const codeDefault = definition.defaultBody(await texts.translatorFor(null))
+    const loaded = await staffTransaction(async (trx) => {
+      const now = await templateNow(trx, key, { level: 'global' })
+      const requestId = now.own
+        ? ((await trx
+            .from('template_versions')
+            .where('id', (now.own as { id?: number }).id ?? 0)
+            .select('change_request_id')
+            .first()) as { change_request_id: number | null } | undefined)
+        : undefined
+      const startsAt = requestId?.change_request_id
+        ? ((await trx
+            .from('setting_change_requests')
+            .where('id', requestId.change_request_id)
+            .select('starts_at')
+            .first()) as { starts_at: Date | null } | undefined)
+        : undefined
+      return { now, startsAt: startsAt?.starts_at ?? null }
+    })
+    const t = translate(ctx)
+    const manage = await mayManageAt(staff, { level: 'global' }, DOCUMENT_POWER)
+    return ctx.inertia.render('console/template_edit', {
+      template: {
+        key,
+        kind: 'document' as const,
+        channel: null,
+        nameKey: templateNameKey(key),
+        descriptionKey: templateDescriptionKey(key),
+        regional: false,
+        fields: documentFieldsWithLabels(definition, t),
+        defaultBody: codeDefault as FooterBody | SignatureBody,
+        currentBody: loaded.now.body as FooterBody | SignatureBody,
+        source: loaded.now.source === 'national' ? ('national' as const) : ('default' as const),
+        sourceRegionName: null,
+        status: loaded.now.own?.status ?? null,
+        version: loaded.now.own?.version ?? null,
+        startsAt: isoOf(loaded.startsAt),
+      },
+      target: { level: 'global' as const, regionId: null, regionName: null },
+      previewRecords: [],
+      historyHref: `/pengaturan/riwayat?subject=template&key=${encodeURIComponent(key)}`,
+      can: { manage },
+    })
+  }
+
+  /**
+   * The sample page with a draft frame part, as a PNG data URL: no
+   * letterhead, sample signers and school name. A body that fails a
+   * check, or a page that does not compile, is refused (422).
+   */
+  async #previewDocument(ctx: HttpContext, key: string, body: unknown) {
+    const problems = templateBodyProblems(key, body)
+    if (problems.length > 0) {
+      return ctx.response.unprocessableEntity({ problems: problemsOf(ctx, problems) })
+    }
+    const parsed = normalisedBodyOf(key, body) as DocumentBody
+    const result = await staffTransaction(async (trx) => {
+      const bodies = await documentBodiesAt(trx, null)
+      return compileDocumentSample({
+        schoolId: null,
+        bodies: {
+          ...bodies,
+          footer: key === FOOTER_KEY ? (parsed as FooterBody) : bodies.footer,
+          signature: key === SIGNATURE_KEY ? (parsed as SignatureBody) : bodies.signature,
+        },
+        format: 'png',
+        client: trx,
+      })
+    })
+    if (!result.ok) {
+      return ctx.response.unprocessableEntity({
+        problems: [
+          {
+            path: 'body',
+            rule: 'compile_failed',
+            message: ctx.i18n.t('configuration.refused.compile_failed'),
+          },
+        ],
+      })
+    }
+    return ctx.response.json({ image: pngDataUrl(result.bytes), withRecord: false })
   }
 }
