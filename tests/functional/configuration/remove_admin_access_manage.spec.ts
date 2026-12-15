@@ -70,6 +70,31 @@ test.group('Configuration | remove Admin access.manage migration', (group) => {
     })
   })
 
+  test('up keeps an Admin grant applied through the change flow', async ({ assert }) => {
+    const owner = db.connection('owner')
+    await owner.rawQuery('TRUNCATE role_powers')
+    const request = await owner.rawQuery(
+      `INSERT INTO setting_change_requests (status, origin, created_at, updated_at)
+         VALUES ('approved', 'console', now(), now()) RETURNING id`
+    )
+    const requestId = Number(request.rows[0].id)
+    await owner.table('role_powers').insert({
+      role: 'admin',
+      ability: 'access.manage',
+      granted: true,
+      version: 4,
+      change_request_id: requestId,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+
+    await owner.rawQuery(adminAccessManageSql(false))
+    assert.deepInclude(find(await rows(), 'admin', 'access.manage'), {
+      granted: true,
+      version: 4,
+    })
+  })
+
   test('an emptied matrix stays empty', async ({ assert }) => {
     await db.connection('owner').rawQuery('TRUNCATE role_powers')
     await db.connection('owner').rawQuery(adminAccessManageSql(false))
