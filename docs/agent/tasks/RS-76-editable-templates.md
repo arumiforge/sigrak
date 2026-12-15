@@ -94,6 +94,15 @@ School (Pengaturan sekolah, operator and principal):
 - `GET /pengaturan-sekolah/kop/:sha256/gambar` → the image of a letterhead version or of a waiting request of the member's own school (`private, no-store`).
 - Ringkasan, Menunggu persetujuan, Aktivitas and Riwayat versi: template items carry `templateName` (lang key), and for signers the old and new rows, for the letterhead the old and new image URLs.
 
+## Interview answers (2026-12-16)
+
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 3 | Message fields from a whitelist, no web or email address in fixed text | Yes | D-585 |
+| 3 | Wilayah versions only for messages sent for one school | Yes | D-585 |
+| 3 | No stored signature images; school sets letterhead and signers (operator proposes, principal approves) | Yes | D-586 |
+| 3 | Paper and font set by the operator without approval | Yes | D-586 |
+
 ## Done when
 
 - [x] Part a: message templates editable, previewed, versioned and approved through the change flow; mails and the WhatsApp link use them; tests, lint and build green; qa and security passed
