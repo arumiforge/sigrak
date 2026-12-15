@@ -45,7 +45,7 @@ Status of each number: checked against regulation text (peraturan.go.id or the p
 
 ## 3. What SIGRAK already has
 
-So the catalogue does not repeat it: Prota/Promes (Buat › Kurikulum), RPM, Kokurikuler template, LKPD, Bank Soal (incl. kisi-kisi), daily Absensi, Jurnal from RPM, Catatan Siswa (anecdotal, BK, achievement), Rencana Penilaian, Nilai, Analisis per TP, Rapor (add-on), Simulasi TKA (add-on), Siswa with transfers and promotion, Jadwal, Piket, Keuangan and Inventaris kelas (add-on), Kaldik, Kabar, principal portal (Pantau Guru, Validasi, Supervisi, Program Sekolah, Agenda & Rapat, Buku Sekolah), supervisor portal, letterhead and print settings. Buku Induk and Dapodik sync are on hold (D-161).
+So the catalogue does not repeat it: Prota/Promes (Buat › Kurikulum), RPM, Kokurikuler template, LKPD, Bank Soal (incl. kisi-kisi), daily Absensi, Jurnal from RPM, Catatan Siswa (anecdotal, BK, achievement), Rencana Penilaian, Nilai, Analisis per TP, Rapor (add-on), Simulasi TKA (add-on), Siswa with transfers and promotion, Jadwal, Piket, Keuangan and Inventaris kelas (add-on), Kaldik, Kabar, principal portal (Pantau Guru, Validasi, Supervisi, Program Sekolah, Agenda & Rapat, Buku Sekolah), supervisor portal, letterhead and print settings. Buku Induk, file-based Dapodik sync and KGB and kepangkatan history are in v1 as a D-158 add-on, built in R5 right after RS-91 (D-654; design `buku-induk-dapodik.md`).
 
 ## 4. Catalogue of candidates
 
@@ -75,7 +75,7 @@ Columns: **Basis** (rule or guide; *customary* = expected in supervision but no 
 | H2 | **Peringatan dini kehadiran** | Flag a student whose absences pass a school threshold, or 3 days in a row; shows on Hari Ini and to the principal, with a suggested action (home visit, call). Thresholds (D-303): unexplained absence (tanpa keterangan) brings monthly attendance below 90% (sakit and izin not counted), or 3 consecutive school days without explanation; both changeable or switchable off per school. Kehadiran also gets a recap per week, month, and semester | Panduan Asesmen 2025 ("wali kelas must detect absence early") | M | Absensi, Kabar | S | ★★★ |
 | H3 | **Kenaikan kelas** | Before the dewan guru meeting: per student, unfinished TP, absences, notes; the meeting decision and a berita acara (PDF). Then the existing Kenaikan moves students | Panduan Asesmen 2025 §5.C; 21/2022 | M | Analisis, Absensi, Kenaikan | S–M | ★★ |
 | H4 | **Kelulusan kelas 6** | Grade 5–6 recap, school exam (ujian satuan pendidikan) scores, graduation decision, berita acara, Surat Keterangan Lulus, data sheet for ijazah/transkrip | Panduan Asesmen 2025; Permendikbudristek 58/2024; MI: Kepdirjen 751/2026, 3576/2026 (*secondary*) | M | Nilai, Rapor, print | M | ★★ |
-| H5 | **Ekstrakurikuler and Pramuka** | Ekskul list, members, attendance, pembina, rapor description. Pramuka must be offered again | Permendikdasmen 13/2025 Pasal 22 | M | Rapor; P4-01 tables | M | ★★ (was held with Buku Induk, D-161) |
+| H5 | **Ekstrakurikuler and Pramuka** | Ekskul list, members, attendance, pembina, rapor description. Pramuka must be offered again | Permendikdasmen 13/2025 Pasal 22 | M | Rapor; P4-01 tables | M | ★★ (uses the P4-01 tables that come with Buku Induk in R5, D-654) |
 | H6 | **Buku penghubung / pesan ke orang tua** | Ready-made messages (absence, progress, meeting invite, rapor day) sent from the teacher's own WhatsApp with one tap (`wa.me` text, no links into SIGRAK); a log of contacts per student | Panduan Asesmen 2025 (communicate all year); IA 2024 (parent interviews) | M (expected) | Siswa, Catatan Siswa | S | ★★ |
 | H7 | **Kunjungan rumah** | Home-visit record as a Catatan Siswa kind, with a printable form | Customary (BK in SD is done by guru kelas) | N | Catatan Siswa | S | ★ |
 | H8 | **Data kesehatan ringan** | Height, weight, simple UKS screening per semester, for rapor Fase A notes and UKS | Panduan Asesmen 2025 (Fase A notes); UKS (*rule status unverified*) | N | Siswa | S | ★ (sensitive data) |
@@ -99,7 +99,7 @@ Columns: **Basis** (rule or guide; *customary* = expected in supervision but no 
 
 | # | Feature | What it is | Basis | Need | Reuses | Effort | Value |
 |---|---|---|---|---|---|---|---|
-| O1 | **Buku Induk and Dapodik sync** | Already designed, on hold | D-158, D-161 | M (customary) | P4-01 | L | ★★★ |
+| O1 | **Buku Induk and Dapodik sync** | Designed (`buku-induk-dapodik.md`). In v1 as an add-on, built in R5 right after RS-91; includes KGB and kepangkatan history; homeroom teachers view their own pupils' pages read-only, without NIK; SIGRAK's own layout | D-158, D-654 | M (customary) | P4-01 | L | ★★★ |
 | O2 | **Mutasi siswa lengkap** | Surat keterangan pindah, surat penerimaan, reminder to update Dapodik within 14 working days, block in the last semester of grade 6 | Permendikdasmen 3/2025 Bab III | M | Pindah atau keluar, print | S | ★★ |
 | O3 | **Persuratan** | Incoming/outgoing letter register, automatic numbering per school pattern, ready letters with letterhead (surat keterangan aktif, undangan rapat, surat tugas, SK) | Regional tata naskah | M (every TU) | Buku Sekolah, letterhead, print | M | ★★ |
 | O4 | **Inventaris sekolah (sarpras)** | School-level assets by room, condition, KIB-style list for negeri schools, yearly stock-take. Class inventory is the room view of the same record: the wali kelas edits condition and count for their own room; Tim SIGRAK sets in the console whether the room view needs the class add-on (D-306) | Permendagri 7/2024; Permendikbudristek 22/2023 | M | Inventaris kelas | M | ★★ |
@@ -136,7 +136,7 @@ Ranked by "must do anyway × data already in SIGRAK × sales value". Each extend
 | 7 | A4 Refleksi guru, A8 Kesepakatan kelas, H3 Kenaikan, O2 Mutasi | Small, mandatory, reuse existing data | Slices 5–7 as small tasks |
 | 8 | O6 Ekspor e-Rapor/RDM | Removes double entry; strongest MI argument | After slice 6 (D-144) |
 
-Lower priority: A2, A6, H4, H5 (with D-161), H6, K5, K7, K8, O3, O4, P1, P2. Out of scope unless the owner says otherwise: O8 SPMB, O9 BOS/SPP, parent portal, K10 MBG, O5 Perpustakaan.
+Lower priority: A2, A6, H4, H5 (on the P4-01 tables, D-654), H6, K5, K7, K8, O3, O4, P1, P2. Out of scope unless the owner says otherwise: O8 SPMB, O9 BOS/SPP, parent portal, K10 MBG, O5 Perpustakaan.
 
 ## 6. Decision list (as presented)
 
@@ -156,7 +156,7 @@ The owner answers each with **Ya** (include, add to the build plan), **Nanti** (
 12. H2 Peringatan dini kehadiran [Ya]
 13. H3 Kenaikan kelas (meeting sheet + berita acara) [Ya]
 14. H4 Kelulusan kelas 6 (SKL, ijazah data) [Nanti]
-15. H5 Ekstrakurikuler and Pramuka (restart part of D-161?) [Nanti]
+15. H5 Ekstrakurikuler and Pramuka (on the P4-01 tables that come with Buku Induk, D-654) [Nanti]
 16. H6 Pesan ke orang tua via the teacher's WhatsApp [Ya]
 17. H7 Kunjungan rumah, H8 data kesehatan [Nanti]
 18. K1 Penyusun KSP + K6 evaluasi KSP [Ya, after v1]

@@ -138,7 +138,7 @@ Help categories stay in code (R5, see "Moved elsewhere"); the help switch is `fe
 | `school_year.default_start` | app/layers/school_years.ts:17,27; app/regions/effective_dates.ts:22; app/school_year/academic_years.ts:42,48; app/calendar/controllers/calendar_controller.ts:191; app/calendar/frame.ts:51 → 1 July | month_day | 07-01 | global, region | yes | `settings.manage` | Pemilik | Fallback when no academic year or FRAME item exists; end = day before next start | RS-73 |
 | `school_year.even_semester_default_start` | app/calendar/frame.ts:53; app/school_year/academic_years.ts (suggested dates) → 1 January | month_day | 01-01 | global, region | yes | `settings.manage` | Pemilik | Same fallback role | RS-73 |
 | `calendar.default_school_days_per_week` | app/calendar/frame.ts:59, 6 | enum(5, 6) | 6 | global, region | yes | `settings.manage` | Pemilik | Only without a `FRAME-school_days_per_week` layer item (D-259) | RS-73 |
-| `calendar.exam_on_national_holiday` | app/calendar/conflict_checker.ts:47-72, error | enum(error, warning) | error | global, region | yes | `settings.manage` | Pemilik | STS/SAS on a holiday or joint leave; non-school days stay a warning (:74-84) | RS-73 |
+| `calendar.exam_on_national_holiday` | app/calendar/conflict_checker.ts:47-72, error | enum(error, warning) | warning | global, region | yes | `settings.manage` | Pemilik | D-574, D-260: STS/SAS on a holiday or joint leave warns by default; set to `error` to refuse it. Non-school days stay a warning (:74-84) | RS-73 |
 | `calendar.official_source_hosts` | app/calendar/data_files.ts:119, `*.go.id` | non_empty_list(text) | [go.id] | global | yes | ownerOnly | — | D-254 evidence URL must be official; data integrity safeguard | RS-73 |
 | `school_year.copy_classes_default` | inertia/pages/school_year/academic_years.tsx:43, true | boolean | true | global, school | no | `settings.manage`; operator | Pemilik; — | "Salin kelas" ticked for a new year | RS-73 |
 
@@ -183,7 +183,7 @@ Help categories stay in code (R5, see "Moved elsewhere"); the help switch is `fe
 
 | Key | Now | Type | Default | Levels | Lock | Who | Approval | Note | Task |
 |---|---|---|---|---|---|---|---|---|---|
-| `trial.default_days` | app/accounts/settings.ts:20 `FALLBACK_TRIAL_DAYS = 7`; `app_settings` row; `schools.trial_days` | duration_days | 7 | global, school | no | `trials.manage`; `trials.manage` | Pemilik; Pemilik | D-160, D-459, R17: staff set a school value; folds `schools.trial_days`; per-person lengths stay data (app/accounts/trial.ts:56, longest wins) | RS-73 |
+| `trial.default_days` | app/accounts/settings.ts:20 `FALLBACK_TRIAL_DAYS = 7`; `app_settings` row; `schools.trial_days` | duration_days | 30 | global, school | no | `trials.manage`; `trials.manage` | Pemilik; Pemilik | D-459, D-651 (default 30 days), R17: staff set a school value; folds `schools.trial_days`; per-person lengths stay data (app/accounts/trial.ts:56, longest wins) | RS-73 |
 | `trial.extend_max_days` | app/accounts/settings.ts:29 `DEFAULT_TRIAL_EXTEND_MAX_DAYS = 14`; `app_settings` row | duration_days | 14 | global | no | `trials.manage` | Pemilik | D-481; caps one "Tambah hari" by `trials.extend` | RS-73 |
 | `trial.extend_default_days` | inertia/components/trial_form.tsx:44, 7 | duration_days | 7 | global | no | `trials.manage` | Pemilik | Form prefill | RS-73 |
 
@@ -434,7 +434,7 @@ Kehadiran harian (gate and wali kelas record, D-600…D-617): its 34 entries and
 | `prices.supervisor` | D-507, plan named, no price | money_idr | null | global | no | `prices.manage` | Pemilik | | R5 (P5-10) |
 | `plans.school.accounts_included` | D-157, 2 (principal, operator) | positive_count | 2 | global | no | `prices.manage` | Pemilik | | R5 (P5-10) |
 | `plans.feature_tier.<feature>` | D-158 list as start | enum(core, addon) | D-158 add-ons; rest core | global | no | `features.manage` | Pemilik | D-211, P4-09 | R5 (P5-10) |
-| `trial.game_kelas_teacher_days` | D-159, 7 days once per teacher | duration_days | 7 | global | no | `trials.manage` | Pemilik | | R5 (P5-10), D-159 |
+| `trial.game_kelas_teacher_days` | D-159, 7 days once per teacher | duration_days | 7 | global | no | `trials.manage` | Pemilik | D-651: console setting, still once per teacher | R5 (P5-10), D-159, D-651 |
 | `payments.qris_image` | D-395, static QRIS | file | none | global | yes | ownerOnly | — | R16; payment target | R5 (P5-10) |
 | `chatbot.quota.per_plan` | D-393 "quotas differ per plan" | object(plan → count per month) | null (no cap) | global | no | `subscriptions.manage` | Pemilik | | R5 chatbot, D-393 |
 
