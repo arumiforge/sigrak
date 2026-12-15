@@ -3,10 +3,10 @@
 - **Phase:** R (side task, before R5, D-566)
 - **Status:** in-progress
 - **Tier:** high (D-542): a new table with row-level security, who may change which template at which level (permissions), and the Pemilik and principal approval of the change flow.
-- **Owner:** rs/rs-76b-document-templates (part b)
+- **Owner:** — (part c waits for P5-04)
 - **Agents and skills:** orchestrator (main session); `database` (migration, RLS, stamp trigger), `backend` (template registry, renderer, change flow, mail and WhatsApp wiring, console controller, tests), `frontend` (console screen), `technical-writer` (doc sync), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-web`, `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** developer (code, D-541); owner for the defaults marked "owner to confirm"
-- **Approving PR:** one per part: a #180, b (this branch's PR)
+- **Approving PR:** one per part: a #180, b #182
 - **Depends on:** RS-73 (done), RS-75 (done, #179)
 - **Can run in parallel with:** RS-90…RS-100 (other session; no shared files besides the agent files)
 - **Context budget:** large; split into parts, one per template kind, one session each (D-556). The build and the reviews go to sub-agents.
@@ -30,7 +30,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 | Part | Scope | Status | PR |
 |---|---|---|---|
 | a | **Template core and message templates:** table `template_versions` with RLS and the `templates` stamp; `template` change items through the RS-73 flow; a code registry of message templates (every transactional email; WhatsApp texts) with the field whitelist per template; renderer with checks (unknown fields refused, D-563 copy checks on fixed text); mails and the WhatsApp link read the active version (Wilayah over Nasional over the code default); console "Templat" (list by kind, editor with "Sisipkan isian", preview for a real record or chips, Riwayat versi, reset) | done | #180 |
-| b | **Document and PDF templates:** Typst parts in code with declared editable parts (Tim SIGRAK, Nasional); school letterhead and signatures in Pengaturan sekolah (operator proposes, principal approves), images through storage; Typst compiles on save; a generated document stores its template version | in-progress | #182 |
+| b | **Document and PDF templates:** Typst parts in code with declared editable parts (Tim SIGRAK, Nasional); school letterhead and signatures in Pengaturan sekolah (operator proposes, principal approves), images through storage; Typst compiles on save; a generated document stores its template version | done | #182 |
 | c | **AI content templates (D-013):** prompt-instruction overrides as immutable versions, Tim SIGRAK only (`templates.*`); waits for the content core P5-04, since no content template exists yet (D-585); first decide how the planned AI-content columns of `data-model.md` (Content: `code_ref`, `first_used_at`, FK from `generations`) map onto the shared `template_versions` table | todo (after P5-04) | — |
 
 ## Part a plan (D-585)
@@ -97,13 +97,15 @@ School (Pengaturan sekolah, operator and principal):
 ## Done when
 
 - [x] Part a: message templates editable, previewed, versioned and approved through the change flow; mails and the WhatsApp link use them; tests, lint and build green; qa and security passed
-- [ ] Part b: document and PDF templates
+- [x] Part b: document and PDF templates: one Typst print frame with Nasional text parts, school letterhead and signers through the change flow, compile on save, server preview, template stamp; tests, lint and build green; qa and security passed with notes
 - [ ] Part c: AI content templates (after P5-04)
 
 ## Result
 
 - **Part a (#180):** table `template_versions` (RLS: the school role reads Nasional and Wilayah message and document rows and its own document rows, never `ai_content`, and not the creator or change-request columns); `app/configuration/templates/` (registry of 13 message templates with field whitelists, body checks including one-line titles and no addresses in fixed text, resolver Wilayah → Nasional → code default, `template` change items, packages); every mail through a `MailWriter`, the WhatsApp links with prefilled text; console Templat (list, editor, preview, Riwayat versi, reset). Only the school invitation and the help reply take a Wilayah version (D-585). qa: changes needed, all findings fixed; security: pass with notes, all fixed. Defaults for the owner: D-585.
 
+- **Part b (#182):** `app/configuration/templates/documents.ts`, `document_store.ts`, `document_resolver.ts` (frame parts `print_frame.footer` and `print_frame.signature`, Nasional only; school `school_letterhead` and `school_signers`; `template_stamp` for reprints); `app/services/documents/` (Typst compiler with an allow-listed env, 15 s kill, one compile in `web`, two lanes with checks ahead of previews, one check and one preview per account, `compile_busy` and `compile_failed`; sample page; letterhead checks by content, EXIF rotation refused, metadata stripped, private disk under the school's prefix, weekly prune); `resources/typst/`; RLS migrations `1766200000001` and `1766300000001`; school page Kop dan tanda tangan and console Dokumen dan PDF; paper and font as school settings; CI installs Typst 0.15.1. Four review rounds: qa and security findings fixed. Defaults for the owner: D-586. Follow-up for P5-04: a zoomed crop of the edited part under the preview page (the 8 pt footer is hard to read at preview size), re-encode letterheads once an image library arrives, persist stamps only from a successful national read.
+
 ## Next session
 
-Part b runs on `rs/rs-76b-document-templates`; see *Part b plan*.
+Part b is done (#182). Part c (AI content templates) waits for P5-04; start it when P5-04 is merged.
