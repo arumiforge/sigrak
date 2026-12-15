@@ -2208,7 +2208,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K7-01-TP04",
               "order": 4,
-              "text": "Murid mampu mengumpulkan informasi sejarah dari sumber primer dan sekunder sederhana."
+              "text": "Murid mampu mengajukan pertanyaan dengan panduan guru untuk mengumpulkan informasi sejarah dari sumber primer dan sekunder sederhana."
             }
           ],
           "focus_items": [
@@ -2255,7 +2255,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K7-01-FM05",
               "order": 5,
-              "title": "Wawancara anggota keluarga sebagai sumber sejarah",
+              "title": "Menyusun pertanyaan dan mewawancarai anggota keluarga",
               "estimated_jp": 3,
               "allocation_status": "sesuai",
               "objective_codes": [
@@ -2446,7 +2446,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K7-03-TP04",
               "order": 4,
-              "text": "Murid mampu mengamati interaksi sosial di lingkungan sekitar dan melaporkan hasilnya."
+              "text": "Murid mampu mengamati interaksi sosial di lingkungan sekitar, menanyakan hal yang belum jelas, dan melaporkan hasilnya."
             }
           ],
           "focus_items": [
@@ -2674,7 +2674,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K7-05-TP02",
               "order": 2,
-              "text": "Murid mampu menelusuri asal-usul nama tempat di daerahnya."
+              "text": "Murid mampu menyusun pertanyaan penelusuran dan menelusuri asal-usul nama tempat di daerahnya."
             },
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K7-05-TP03",
@@ -2712,7 +2712,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K7-05-FM03",
               "order": 3,
-              "title": "Menelusuri asal-usul nama desa atau kelurahan",
+              "title": "Bertanya dan menelusuri asal-usul nama desa atau kelurahan",
               "estimated_jp": 3,
               "allocation_status": "sesuai",
               "objective_codes": [
@@ -3161,7 +3161,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K8-03-TP04",
               "order": 4,
-              "text": "Murid mampu menyelidiki perubahan harga barang di pasar sekitar dan memprediksi penyebabnya."
+              "text": "Murid mampu mengajukan pertanyaan tentang perubahan harga barang di pasar sekitar, menyelidikinya, dan memprediksi penyebabnya."
             }
           ],
           "focus_items": [
@@ -3219,7 +3219,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K8-03-FM06",
               "order": 6,
-              "title": "Survei harga barang di pasar sekitar",
+              "title": "Menyusun pertanyaan dan menyurvei harga barang di pasar sekitar",
               "estimated_jp": 3,
               "allocation_status": "sesuai",
               "objective_codes": [
@@ -3400,7 +3400,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K8-05-TP04",
               "order": 4,
-              "text": "Murid mampu menyajikan hasil diskusi studi kasus dinamika sosial secara kolaboratif."
+              "text": "Murid mampu mengajukan pertanyaan untuk menggali dan mengklarifikasi informasi studi kasus dinamika sosial, lalu menyajikan hasil diskusinya secara kolaboratif."
             }
           ],
           "focus_items": [
@@ -3748,7 +3748,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K9-02-TP02",
               "order": 2,
-              "text": "Murid mampu menjelaskan pengaruh aktivitas manusia terhadap potensi bencana alam."
+              "text": "Murid mampu merumuskan pertanyaan untuk mencari tahu pengaruh aktivitas manusia terhadap potensi bencana alam."
             },
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K9-02-TP03",
@@ -4127,7 +4127,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K9-05-TP04",
               "order": 4,
-              "text": "Murid mampu menyelidiki perubahan sosial budaya di lingkungan sekitar dan menyusun rencana tindak lanjut."
+              "text": "Murid mampu merumuskan pertanyaan penyelidikan tentang perubahan sosial budaya di lingkungan sekitar, menyelidikinya, dan menyusun rencana tindak lanjut."
             }
           ],
           "focus_items": [
@@ -4184,7 +4184,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-IPS-K9-05-FM06",
               "order": 6,
-              "title": "Penyelidikan perubahan sosial di lingkungan sekitar",
+              "title": "Merumuskan pertanyaan dan menyelidiki perubahan sosial di lingkungan sekitar",
               "estimated_jp": 3,
               "allocation_status": "sesuai",
               "objective_codes": [
@@ -6268,7 +6268,7 @@
             {
               "code": "SIGRAK-SMP-2026-R1-PJOK-K9-05-TP01",
               "order": 1,
-              "text": "Murid mampu membuktikan strategi gerak yang paling efektif dalam situasi permainan yang berbeda."
+              "text": "Murid mampu menganalisis situasi permainan beregu, lalu membuktikan dan menyesuaikan strategi gerak yang paling efektif berdasarkan hasil uji coba."
             },
             {
               "code": "SIGRAK-SMP-2026-R1-PJOK-K9-05-TP02",
