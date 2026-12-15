@@ -83,9 +83,18 @@ export function sequenceKeys(hint: string | undefined): string[] {
 /** `pageTitle()` (lib/page_title.ts) adds this to every tab title. */
 export const TITLE_SUFFIX = ' · SIGRAK'
 
-/** The page's own title from the tab title: "Kelas 4A · SIGRAK" → "Kelas 4A"; "SIGRAK" → "". */
+/** `pageTitle()` puts this before every title on staging (D-567). */
+export const STAGING_PREFIX = '[Staging]'
+
+/**
+ * The page's own title from the tab title: "Kelas 4A · SIGRAK" → "Kelas 4A";
+ * "[Staging] Kelas 4A · SIGRAK" → "Kelas 4A"; "SIGRAK" → "".
+ */
 export function titleFromDocument(documentTitle: string): string {
-  const title = documentTitle.trim()
+  const trimmed = documentTitle.trim()
+  const title = trimmed.startsWith(STAGING_PREFIX)
+    ? trimmed.slice(STAGING_PREFIX.length).trim()
+    : trimmed
   if (title === 'SIGRAK') return ''
   return title.endsWith(TITLE_SUFFIX.trim())
     ? title.slice(0, title.length - TITLE_SUFFIX.length).trim()

@@ -9,7 +9,7 @@
     "console": {
       "sections": {
         "label": "Menu konsol per kelompok",
-        "help": "Menu yang tampil di setiap kelompok konsol, sesuai urutannya. Menu yang tidak dicantumkan tidak tampil. Staf tetap hanya melihat menu yang boleh mereka buka."
+        "help": "Menu yang tampil di setiap kelompok konsol, sesuai urutannya. Menu yang tidak dicantumkan tidak tampil. Kelompok tanpa menu tidak tampil. Persetujuan selalu tampil paling atas. Staf tetap hanya melihat menu yang boleh mereka buka."
       }
     },
     "shortcut_letters": {

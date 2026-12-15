@@ -193,6 +193,7 @@ export type ScannedRoutes = {
     'admin.account.show': { paramsTuple?: []; params?: {} }
     'admin.account.display': { paramsTuple?: []; params?: {} }
     'admin.account.display.sidebar': { paramsTuple?: []; params?: {} }
+    'admin.console.favorites.update': { paramsTuple?: []; params?: {} }
     'admin.two_factor.edit': { paramsTuple?: []; params?: {} }
     'admin.two_factor.confirm': { paramsTuple?: []; params?: {} }
     'admin.two_factor.disable': { paramsTuple?: []; params?: {} }
@@ -904,6 +905,9 @@ export type ScannedRoutes = {
     'public.contact.send': { paramsTuple?: []; params?: {} }
     'exam.login.store': { paramsTuple?: []; params?: {} }
     'exam.logout': { paramsTuple?: []; params?: {} }
+  }
+  PUT: {
+    'admin.console.favorites.update': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

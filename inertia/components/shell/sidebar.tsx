@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { Icon } from '~/components/icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
@@ -79,6 +79,7 @@ export function ShellSidebar({
   onToggle,
   tone = 'app',
   footer,
+  navExtras,
 }: {
   items: NavItem[]
   url: string
@@ -88,6 +89,8 @@ export function ShellSidebar({
   onToggle: () => void
   tone?: 'app' | 'console'
   footer?: ReactNode
+  /** The console's additions to the list: "Semua layanan", Favorit, the Persetujuan count. */
+  navExtras?: Pick<ComponentProps<typeof SidebarNav>, 'lead' | 'afterTop' | 'badges'>
 }) {
   const t = useT()
   const toggleLabel = collapsed ? t('nav.sidebar.expand') : t('nav.sidebar.collapse')
@@ -123,7 +126,13 @@ export function ShellSidebar({
             collapsed && 'px-2'
           )}
         >
-          <SidebarNav items={items} url={url} label={navLabel} collapsed={collapsed} />
+          <SidebarNav
+            items={items}
+            url={url}
+            label={navLabel}
+            collapsed={collapsed}
+            {...navExtras}
+          />
         </div>
         {footer && !collapsed && <div className="shrink-0 px-3 pb-2">{footer}</div>}
         <div

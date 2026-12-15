@@ -69,6 +69,15 @@ export const sidebarSettingValidator = vine.create({
   collapsed: vine.boolean(),
 })
 
+/**
+ * Favorit in the console (D-569): the whole ordered list of pins. Only
+ * a body without a list is refused; unknown, duplicate or not-permitted
+ * keys and any beyond 12 are dropped on save (console_favorites.ts).
+ */
+export const consoleFavoritesValidator = vine.create({
+  keys: vine.array(vine.any()),
+})
+
 export const switchRoleValidator = vine.create({
   membership: vine.string().uuid(),
 })
