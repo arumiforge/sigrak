@@ -109,7 +109,7 @@ Tier medium: reads, screens and one per-person preference (like part a's favouri
 Part c is next (resource detail tabs, central and per-resource logs). Carry over:
 
 - From part a: the `school_settings.field` labels for the console groups are shared by every object setting (a future object setting with such a field needs a setting-scoped field key); the phone "‹ parent" link on a record page and the Persetujuan badge with a count are not yet seen on screen; check that the phone menu closing into "Semua layanan" does not pull focus back to its trigger.
-- From part b: palette usulan rows open `/persetujuan` (selecting the usulan comes with part d's inbox); the feature detail page does not register unsaved edits yet; a Pemilik holding none of the APPROVAL_POWERS does not see "Buka Persetujuan"; staff whose region or school scope is set but no longer exists land on `global` with the picker hidden; screenshots of the picker at 360 and 1280 px were not taken in the cloud session (no dev database), so take them when part c is on screen.
+- From part b: palette usulan rows open `/persetujuan` (selecting the usulan comes with part d's inbox); the feature detail page does not register unsaved edits yet; a Pemilik holding none of the APPROVAL_POWERS does not see "Buka Persetujuan"; the template editor still reads its own `konteks=wilayah-<id>` instead of the resolved console context (writes are scope-checked; fix with RS-83 or part c); staff whose region or school scope is set but no longer exists land on `global` with the picker hidden; screenshots of the picker at 360 and 1280 px were not taken in the cloud session (no dev database), so take them when part c is on screen.
 
 ## Result
 
