@@ -12,19 +12,28 @@ import { cn } from '~/lib/utils'
  * "Jadikan masalah" on a help request (R2-07, D-477): a new Bank
  * Masalah problem written in staff's own words (the message is only a
  * starting point), or a link to an open problem. The sender is told
- * that the request was recorded.
+ * that the request was recorded. With `open` and `onOpenChange` the
+ * page holds the state (a header action opens it) and no own button
+ * is shown.
  */
 export function ToProblemDialog({
   requestId,
   message,
   openProblems,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   requestId: number
   message: string
   openProblems: { id: number; number: string; title: string }[]
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
   const t = useT()
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const controlled = controlledOpen !== undefined
+  const open = controlled ? controlledOpen : ownOpen
+  const setOpen = (value: boolean) => (controlled ? onOpenChange?.(value) : setOwnOpen(value))
   const form = useForm<{
     mode: 'new' | 'link'
     title: string
@@ -39,10 +48,12 @@ export function ToProblemDialog({
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)} data-testid="to-problem">
-        <Icon name="problem" />
-        {t('problems.to_problem.open')}
-      </Button>
+      {!controlled && (
+        <Button variant="outline" onClick={() => setOpen(true)} data-testid="to-problem">
+          <Icon name="problem" />
+          {t('problems.to_problem.open')}
+        </Button>
+      )}
       <ResponsiveDialog
         open={open}
         onOpenChange={setOpen}

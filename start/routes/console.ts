@@ -167,6 +167,9 @@ router
       'texts',
       // Template items show their body changes with `templates.*` (D-585).
       'templates',
+      // Resource pages and the log component (RS-77 part c).
+      'console_resource',
+      'activity',
     ]),
   ])
 

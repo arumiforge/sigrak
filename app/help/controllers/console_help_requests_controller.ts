@@ -11,6 +11,7 @@ import {
 import type { StaffAbility } from '#staff/abilities'
 import type StaffUser from '#models/staff_user'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
+import { mayViewActivity, openTab, resourceActivity, type TabKey } from '#staff/activity/tabs'
 import { HELP_CATEGORIES, HELP_STATUSES } from '../catalog.js'
 import { supportSessionHours } from '../support_sessions.js'
 import {
@@ -220,7 +221,12 @@ export default class ConsoleHelpRequestsController {
         ? await staffReaches(staff, 'problems.record', { schoolId })
         : false
 
-    return ctx.inertia.render('console/help_request', {
+    // Tabs (RS-77 part c, D-589): Ringkasan and Aktivitas (the log about this request).
+    const tabs: TabKey[] = mayViewActivity(staff) ? ['ringkasan', 'aktivitas'] : ['ringkasan']
+    const tab = openTab(ctx, tabs)
+    const header = {
+      tab,
+      tabs,
       request: {
         id: Number(request.id),
         category: request.category,
@@ -244,17 +250,6 @@ export default class ConsoleHelpRequestsController {
         assigneeName: request.assignee_name,
         assignedToMe: Number(request.assignee_staff_id) === staff.id,
       },
-      notes: notes.map((note) => ({
-        id: Number(note.id),
-        kind: note.kind as 'reply' | 'note' | 'status',
-        body: note.body,
-        status: note.status,
-        emailed: note.emailed,
-        at: iso(note.created_at)!,
-        staffName: note.name,
-      })),
-      statuses: [...HELP_STATUSES],
-      supportSessionHours: await supportSessionHours(),
       can: {
         manage: canManage,
         openSchool:
@@ -268,6 +263,27 @@ export default class ConsoleHelpRequestsController {
         toProblem: canToProblem,
         viewProblem: staffCan(staff, 'problems.view'),
       },
+    }
+    if (tab === 'aktivitas') {
+      return ctx.inertia.render('console/help_request', {
+        ...header,
+        activity: await resourceActivity(ctx, staff, { kind: 'help_request', id: requestId }),
+      })
+    }
+
+    return ctx.inertia.render('console/help_request', {
+      ...header,
+      notes: notes.map((note) => ({
+        id: Number(note.id),
+        kind: note.kind as 'reply' | 'note' | 'status',
+        body: note.body,
+        status: note.status,
+        emailed: note.emailed,
+        at: iso(note.created_at)!,
+        staffName: note.name,
+      })),
+      statuses: [...HELP_STATUSES],
+      supportSessionHours: await supportSessionHours(),
       problem: problem
         ? {
             id: Number(problem.id),

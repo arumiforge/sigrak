@@ -98,5 +98,8 @@ router
       'help',
       'regions',
       'problems',
+      // Resource pages and the log component (RS-77 part c).
+      'console_resource',
+      'activity',
     ]),
   ])

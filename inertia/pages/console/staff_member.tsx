@@ -9,7 +9,6 @@ import {
 import { historyHref } from '~/components/configuration/feature_draft'
 import { Icon } from '~/components/icon'
 import { ConfirmAction } from '~/components/patterns/confirm_dialog'
-import { PageHeader } from '~/components/patterns/page_header'
 import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
 import { StatusChip } from '~/components/patterns/status_chip'
 import { Section, SelectField } from '~/components/section'
@@ -28,6 +27,11 @@ import {
 } from '~/components/staff/scope_editor'
 import { ActionLabel } from '~/components/staff/action_label'
 import { Button } from '~/components/ui/button'
+import { ResourceHeader } from '~/components/resource/resource_header'
+import {
+  ResourceTabPanels,
+  type ResourceTabProps,
+} from '~/components/resource/resource_panels'
 import { useT } from '~/lib/i18n'
 import { formatDateTime, formatShortDate } from '~/lib/format'
 import type { SchoolLevel } from '../../../app/levels/school_levels'
@@ -48,7 +52,7 @@ type Assignment = {
   scopeVersion?: number
 }
 
-type Props = {
+type SummaryProps = {
   member: { id: number; name: string; email: string; disabled: boolean; createdAt: string }
   twoFactor: TwoFactorState
   assignments: Assignment[]
@@ -61,6 +65,11 @@ type Props = {
   /** Levels a school can choose today (D-618). */
   levelOptions: SchoolLevel[]
 }
+
+/** Ringkasan props may be left out on the other tabs; the header facts stay. */
+type Props = Pick<SummaryProps, 'member'> &
+  Partial<Omit<SummaryProps, 'member'>> &
+  ResourceTabProps
 
 const valueOf = (assignment: Assignment): ScopeValue => ({
   regions: assignment.regions ?? [],
@@ -102,7 +111,48 @@ const pendingValueOf = (scope: Partial<NamedScope> | null | undefined): ScopeVal
  * flow (D-580): "Ubah cakupan" leads to the Ringkasan, a waiting usulan
  * shows the current and proposed scope, and a locked scope says why.
  */
-export default function ConsoleStaffMember({
+export default function ConsoleStaffMember(props: Props) {
+  const { member, can } = props
+  const t = useT()
+
+  return (
+    <>
+      <ResourceHeader
+        name={member.name}
+        eyebrow={t('console_resource.eyebrows.staff_member')}
+        icon="user"
+        tone="category-2"
+        back={{ href: '/staf', label: t('staff.member.back') }}
+        description={<span className="break-all">{member.email}</span>}
+        status={
+          member.disabled ? (
+            <StatusChip tone="neutral">{t('staff.list.disabled')}</StatusChip>
+          ) : (
+            <StatusChip tone="success">{t('staff.list.active')}</StatusChip>
+          )
+        }
+      >
+        {can?.self && (
+          <p className="mt-2 text-sm text-muted-foreground">{t('staff.member.self_note')}</p>
+        )}
+        {can && !can.self && !can.edit && (
+          <p className="mt-2 text-sm text-muted-foreground">{t('staff.member.locked_note')}</p>
+        )}
+      </ResourceHeader>
+      <ResourceTabPanels
+        props={props}
+        record={member.name}
+        summary={() =>
+          props.assignments && props.can && props.roleScopes ? (
+            <StaffMemberSummary {...(props as SummaryProps)} />
+          ) : null
+        }
+      />
+    </>
+  )
+}
+
+function StaffMemberSummary({
   member,
   twoFactor,
   assignments,
@@ -112,32 +162,13 @@ export default function ConsoleStaffMember({
   fields,
   levelOptions,
   can,
-}: Props) {
+}: SummaryProps) {
   const t = useT()
   const base = `/staf/${member.id}`
   const [editing, setEditing] = useState<Assignment | null>(null)
 
   return (
     <>
-      <PageHeader
-        title={member.name}
-        back={{ href: '/staf', label: t('staff.member.back') }}
-        description={<span className="break-all">{member.email}</span>}
-        meta={
-          member.disabled ? (
-            <StatusChip tone="neutral">{t('staff.list.disabled')}</StatusChip>
-          ) : (
-            <StatusChip tone="success">{t('staff.list.active')}</StatusChip>
-          )
-        }
-      >
-        {can.self && (
-          <p className="mt-2 text-sm text-muted-foreground">{t('staff.member.self_note')}</p>
-        )}
-        {!can.self && !can.edit && (
-          <p className="mt-2 text-sm text-muted-foreground">{t('staff.member.locked_note')}</p>
-        )}
-      </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-4">

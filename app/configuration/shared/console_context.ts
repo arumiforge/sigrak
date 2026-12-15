@@ -445,6 +445,41 @@ export async function resolveConsoleContext(
   })
 }
 
+/**
+ * The Sekolah context of one school, whatever the person picked last
+ * (RS-77 part c: a school's Pengaturan tab reads its values as
+ * `/pengaturan?konteks=sekolah-<id>` would). No scope check here: the
+ * caller has checked its own power for the school. Null for a school
+ * that does not exist.
+ */
+export async function schoolContextOf(
+  schoolId: number,
+  t: Translate
+): Promise<ResolvedContext | null> {
+  return staffReadTransaction(async (client) => {
+    const school = (await schoolsById(client, [schoolId])).get(schoolId)
+    if (!school) return null
+    const option = schoolOption(t, school)
+    return {
+      prop: {
+        param: option.param,
+        kind: 'school',
+        id: school.id,
+        name: option.name,
+        regionLevel: null,
+        npsn: school.npsn,
+        globalAllowed: false,
+        recent: [],
+      },
+      parsed: { kind: 'school', id: school.id },
+      chain: school.chain,
+      schoolId: school.id,
+      schoolLevel: school.level,
+      schoolName: school.name,
+    }
+  })
+}
+
 const resolvedByRequest = new WeakMap<HttpContext, Promise<ResolvedContext>>()
 
 /**

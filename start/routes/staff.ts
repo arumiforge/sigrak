@@ -60,6 +60,10 @@ router
       .where('staff', id)
 
     router.get('/log-aktivitas', [ActivityLogController, 'index']).as('activity_log.index')
+    router
+      .get('/log-aktivitas/:id', [ActivityLogController, 'show'])
+      .as('activity_log.show')
+      .where('id', id)
     router.get('/peran', [AccessMatrixController, 'index']).as('access_matrix.index')
     router.post('/peran', [AccessMatrixController, 'update']).as('access_matrix.update')
     router.post('/peran/kembalikan', [AccessMatrixController, 'reset']).as('access_matrix.reset')
@@ -68,7 +72,17 @@ router
   .as('admin')
   .use([
     middleware.auth({ guard: 'staff' }),
-    middleware.translations(['auth', 'areas', 'console', 'staff', 'regions', 'two_factor']),
+    middleware.translations([
+      'auth',
+      'areas',
+      'console',
+      'staff',
+      'regions',
+      'two_factor',
+      // Resource pages and the log component (RS-77 part c).
+      'console_resource',
+      'activity',
+    ]),
   ])
 
 router

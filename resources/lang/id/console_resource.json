@@ -1,0 +1,125 @@
+{
+  "tabs": {
+    "label": "Bagian halaman",
+    "ringkasan": "Ringkasan",
+    "pengaturan": "Pengaturan",
+    "aktivitas": "Aktivitas",
+    "riwayat_versi": "Riwayat versi",
+    "error": "Bagian ini belum bisa dimuat. Periksa internet, lalu coba lagi."
+  },
+  "header": {
+    "more": "Lainnya",
+    "actions": "Tindakan",
+    "edit_settings": "Ubah pengaturan"
+  },
+  "eyebrows": {
+    "school": "Sekolah",
+    "staff_member": "Staf",
+    "help_request": "Permintaan bantuan"
+  },
+  "levels": {
+    "global": "Nasional",
+    "region": "Wilayah",
+    "school": "Sekolah"
+  },
+  "log": {
+    "caption_record": "Aktivitas {name}",
+    "what": "Perubahan",
+    "when": "Waktu",
+    "who": "Oleh",
+    "subject": "Data",
+    "place": "Tempat",
+    "school": "Sekolah",
+    "level": "Tingkat",
+    "system": "Sistem",
+    "count": "{count} catatan",
+    "open_detail": "Lihat rincian: {action}",
+    "empty": "Belum ada aktivitas yang tercatat.",
+    "empty_filtered": "Tidak ada aktivitas yang cocok dengan filter ini.",
+    "clear_filters": "Hapus filter",
+    "paging": "Halaman log",
+    "page": "Halaman {page} dari {last}",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya"
+  },
+  "detail": {
+    "title": "Rincian aktivitas",
+    "approver": "Disetujui oleh",
+    "no_approver": "Tidak perlu persetujuan",
+    "request": "Usulan",
+    "open_request": "Buka usulan",
+    "open_request_number": "Buka usulan #{number}",
+    "summary": "Ringkasan",
+    "items": "Yang berubah",
+    "no_items": "Tidak ada nilai yang tercatat untuk perubahan ini.",
+    "old": "Sebelumnya",
+    "new": "Sesudahnya",
+    "empty_value": "Kosong",
+    "secret": "Diganti (rahasia tidak ditampilkan)",
+    "restore": "Pulihkan",
+    "restore_label": "Pulihkan {label} untuk {target}",
+    "technical": "Data teknis"
+  },
+  "restore": {
+    "body": "Nilai ini masuk ke Ringkasan perubahan dulu. Anda bisa memeriksanya sebelum disimpan atau diusulkan.",
+    "value_title": "Pulihkan \"{value}\" untuk {target}?",
+    "empty_title": "Kosongkan lagi {label} untuk {target}?",
+    "value_confirm": "Lanjut ke Ringkasan perubahan",
+    "version_title": "Pulihkan versi {number} untuk {name}?",
+    "version_confirm": "Lanjut ke Ringkasan perubahan"
+  },
+  "versions": {
+    "none": "Belum ada versi yang tercatat.",
+    "only_one": "Baru ada satu versi.",
+    "number": "Versi {number}",
+    "not_yet": "Belum berlaku",
+    "current": "Berlaku sekarang",
+    "waiting": "Menunggu persetujuan",
+    "scheduled": "Terjadwal",
+    "approved_by": "disetujui {name}",
+    "changes": "{count} perubahan",
+    "pick": "Pilih versi {number} untuk dibandingkan",
+    "pick_hint": "Pilih dua versi untuk dibandingkan. Terpilih: {count} dari 2.",
+    "compare": "Bandingkan",
+    "compare_title": "Versi {a} dan versi {b}",
+    "compare_setting": "Pengaturan",
+    "compare_same": "Kedua versi ini sama.",
+    "compare_close": "Tutup perbandingan",
+    "restore": "Pulihkan versi ini",
+    "pending_block": "Ada usulan untuk pengaturan ini. Selesaikan dulu sebelum memulihkan versi lama.",
+    "open_approvals": "Buka Persetujuan"
+  },
+  "settings": {
+    "intro": "Nilai yang berlaku untuk sekolah ini dan asalnya.",
+    "edit": "Ubah di Pengaturan",
+    "empty": "Belum ada pengaturan untuk sekolah ini.",
+    "other": "Lainnya",
+    "secret": "Sudah diisi (rahasia tidak ditampilkan)"
+  },
+  "filters": {
+    "toggle": "Filter",
+    "toggle_count": "Filter ({count} aktif)",
+    "staff": "Staf",
+    "all_staff": "Semua staf",
+    "action": "Jenis perubahan",
+    "all_actions": "Semua perubahan",
+    "type": "Jenis data",
+    "all_types": "Semua data",
+    "context": "Tingkat",
+    "context_hint": "Nasional, Wilayah, atau Sekolah.",
+    "all_contexts": "Semua tingkat",
+    "school": "Sekolah",
+    "school_hint": "Ketik paling sedikit dua huruf nama sekolah.",
+    "school_chosen": "Hanya aktivitas sekolah ini yang ditampilkan.",
+    "school_selected": "Sekolah #{id}",
+    "school_clear": "Hapus pilihan sekolah",
+    "from": "Dari tanggal",
+    "to": "Sampai tanggal",
+    "apply": "Terapkan"
+  },
+  "views": {
+    "custom": "Filter sendiri",
+    "save_intro": "Simpan filter yang sedang dipakai agar bisa dibuka lagi dengan satu ketukan.",
+    "name_required": "Isi nama tampilan dulu."
+  }
+}
