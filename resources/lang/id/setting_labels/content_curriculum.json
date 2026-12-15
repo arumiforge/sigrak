@@ -19,8 +19,8 @@
       "help": "Dipakai jika kalender wilayah tidak menetapkan 5 atau 6 hari sekolah per minggu."
     },
     "exam_on_national_holiday": {
-      "label": "STS atau SAS pada hari libur",
-      "help": "Pilih apakah STS atau SAS pada hari libur nasional atau cuti bersama ditolak atau hanya diberi peringatan."
+      "label": "STS atau SAS pada hari libur nasional",
+      "help": "Pilih apakah STS atau SAS pada hari libur nasional ditolak atau hanya diberi peringatan. STS atau SAS pada hari cuti bersama selalu ditolak."
     },
     "official_source_hosts": {
       "label": "Situs sumber resmi",

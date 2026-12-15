@@ -248,7 +248,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 
 - Powers (`StaffAbility`) stay a code list; every console feature names the powers it needs (D-314).
 - Which role holds which power is data: `role_powers`, seeded from `POWERS`. Staff scopes stay in `staff_role_assignments` (D-338).
-- Pemilik and Admin edit the matrix and scopes (new power `access.manage`); Admin's edits are usulan for Pemilik (D-561). "Kembalikan ke matriks awal" proposes the code matrix.
+- Only Pemilik edits the matrix and staff scopes by default (new power `access.manage`, which no other role holds by default), confirming with a fresh code. Pemilik may grant `access.manage` to another role through the matrix; that role's edits are usulan that wait for Pemilik (D-578, D-580). "Kembalikan ke matriks awal" proposes the code matrix.
 
 ### 13.2 New powers (proposed)
 
@@ -256,8 +256,8 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 
 ### 13.3 Safeguards (code, not editable)
 
-- Admin never changes their own roles, powers or scopes, nor the Pemilik role or a Pemilik's assignments (D-314).
-- At least one active Pemilik with 2FA always remains; the Pemilik role always holds every power and nobody edits its column (*proposed default, owner to confirm*: a lock-out floor, as `admin-panel.md` §12).
+- Nobody but Pemilik changes a role they hold, its powers or their own scopes; only Pemilik grants or removes the Pemilik role or changes a Pemilik's assignments (D-578, D-579, D-580).
+- At least one active Pemilik with 2FA always remains; the Pemilik column is fixed in code, holds every power except recording a payment (D-340), and nobody edits it (D-578).
 - Separation of duties stays a check, not a cell: the person who records a payment does not confirm it (D-340); a validator never signs off their own work (D-339).
 - Pemilik-only items (legal floors, security safeguards) are `ownerOnly` entries, not powers, so no matrix edit can hand them out (D-557).
 
@@ -361,7 +361,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 - **Safety:** summary counts; restore creates a new version through the same route; scheduled apply at `starts_at` and on late approval; withdrawn scheduled request never applies.
 - **Secrets:** never in `staff_activity_logs`, `config_versions`, packages, Inertia props or logs (scan for a planted secret).
 - **RLS:** a school reads only its own rows and its log; cannot write another school's values or global rows (D-429 test pattern).
-- **Powers:** Admin cannot edit own assignments or the Pemilik role; the last Pemilik cannot lose 2FA; the Pemilik column holds every power and refuses any edit (also a forged request); D-340 and D-339 checks hold under any matrix.
+- **Powers:** only Pemilik holds `access.manage` by default; a non-Pemilik holder's matrix or scope change waits for Pemilik; nobody but Pemilik edits a role they hold, their own assignments, the Pemilik role or a Pemilik's assignments; the last Pemilik cannot lose 2FA; the Pemilik column is fixed and refuses any edit (also a forged request); D-340 and D-339 checks hold under any matrix.
 - **Texts:** the shared checker refuses the cases the EYD tests refuse; placeholder mismatch refused; reset restores the file text; orphaned override flagged.
 - **Packages:** round trip staging → production without secrets; unknown keys skipped and listed; import needs approval.
 - **Cache:** an apply bumps the stamp and the next read after `cacheTtl` sees the value; a database error falls back to the last value without error.

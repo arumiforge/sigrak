@@ -131,12 +131,13 @@
     "end_before_start": "Tanggal selesai tidak boleh sebelum tanggal mulai.",
     "exam_type": "Pilih jenis asesmen.",
     "outside_year": "Tanggal harus di dalam tahun ajaran ({start} sampai {end}).",
-    "exam_on_holiday": "STS atau SAS tidak bisa pada hari libur nasional atau cuti bersama: {date} ({name}).",
+    "exam_on_holiday": "STS atau SAS tidak bisa pada hari libur nasional: {date} ({name}).",
+    "exam_on_joint_leave": "STS atau SAS tidak bisa pada hari cuti bersama: {date} ({name}).",
     "class_not_found": "Kelas ini tidak ada di tahun ajaran yang dipilih."
   },
   "warnings": {
     "non_school_day": "Perhatian: {date} hari {day}, tidak ada pelajaran.",
-    "exam_on_holiday": "Perhatian: STS atau SAS jatuh pada hari libur nasional atau cuti bersama: {date} ({name})."
+    "exam_on_holiday": "Perhatian: STS atau SAS jatuh pada hari libur nasional: {date} ({name})."
   },
   "console": {
     "title": "Kalender",

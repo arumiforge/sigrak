@@ -60,7 +60,6 @@ const admin: StaffAbility[] = [
   'staff.manage',
   'staff.reset_2fa',
   'audit.view',
-  'access.manage',
   'schools.view',
   'schools.manage',
   'users.view',
