@@ -73,7 +73,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 
 Part b on a new branch `rs/rs-77-console-structure` from `main`. Start from *Parts* and write the part b plan and contract here first. Carry over from part a:
 
-- The `school_settings.field` labels are shared by every object setting: the admin shortcuts setting's `schools` field now reads "Sekolah dan pengguna". Give object settings their own field labels if part b touches the editor.
+- The `school_settings.field` labels for the console groups are shared by every object setting; today only `nav.console.sections` has fields with those names (map keys use `options`). A future object setting with such a field needs a setting-scoped field key.
 - Not yet seen on screen: the Persetujuan badge with a count (seed data has no waiting usulan) and the phone "‹ parent" link on a record page (comes with part c).
 - When the phone menu closes into "Semua layanan", check that the menu drawer does not pull focus back to its trigger (keyboard walk).
 
