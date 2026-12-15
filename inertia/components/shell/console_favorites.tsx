@@ -9,6 +9,13 @@ import {
 } from 'react'
 import { usePage } from '@inertiajs/react'
 import { consolePropsOf } from '~/lib/console_props'
+import {
+  changeStarted,
+  queueFor,
+  saveFailed,
+  saveSucceeded,
+  type FavoritesQueue,
+} from '~/lib/console_favorites_state'
 import { moveFavorite, toggleFavorite } from '~/lib/navigation'
 
 /**
@@ -26,8 +33,6 @@ type FavoritesState = {
   toggle: (key: string) => void
   move: (key: string, step: -1 | 1) => void
 }
-
-type Lists = { base: string; keys: string[]; saved: string[] }
 
 const FavoritesContext = createContext<FavoritesState | null>(null)
 
@@ -56,47 +61,39 @@ export function ConsoleFavoritesProvider({ children }: { children: ReactNode }) 
   const { favorites: stored } = consolePropsOf(usePage().props)
   const base = stored.join(',')
   /**
-   * The list on screen and the last list the server took, while they
-   * belong to the saved list `base`; a new page with another saved list
-   * replaces both. `live` holds the newest state for the handlers (two
-   * quick actions in one render must not lose one); `local` draws it.
+   * The queue (console_favorites_state.ts) while it belongs to the saved
+   * list `base`; a new page with another saved list starts afresh.
+   * `live` holds the newest state for the handlers (two quick actions in
+   * one render must not lose one); `local` draws it.
    */
-  const live = useRef<Lists | null>(null)
-  const [local, setLocal] = useState<Lists | null>(null)
-  const [failed, setFailed] = useState(false)
+  const live = useRef<FavoritesQueue | null>(null)
+  const [local, setLocal] = useState<FavoritesQueue | null>(null)
   const queue = useRef<Promise<void>>(Promise.resolve())
-  /** Number of the latest change; a save only rolls back while it is the latest. */
-  const sequence = useRef(0)
-  const keys = local && local.base === base ? local.keys : stored
+  const shown = local && local.base === base ? local : null
+  const keys = shown ? shown.keys : stored
+  const failed = shown ? shown.failed : false
 
   const commit = useCallback(
     (change: (keys: string[]) => string[]) => {
-      const current = (): Lists =>
-        live.current && live.current.base === base
-          ? live.current
-          : { base, keys: stored, saved: stored }
-      const write = (state: Lists) => {
+      const write = (state: FavoritesQueue) => {
         live.current = state
         setLocal(state)
       }
-      const id = ++sequence.current
-      const latest = () => id === sequence.current
-      const next = change(current().keys)
-      write({ ...current(), keys: next })
-      setFailed(false)
+      /** A save that ends after the page brought another saved list changes nothing. */
+      const settle = (step: (state: FavoritesQueue) => FavoritesQueue) => {
+        if (!live.current || live.current.base !== base) return
+        write(step(live.current))
+      }
+      const current = queueFor(live.current, base, stored)
+      const next = change(current.keys)
+      const { state, id } = changeStarted(current, next)
+      write(state)
       queue.current = queue.current.then(async () => {
         try {
           await saveFavorites(next)
-          // The server now holds `next`; the newest change shows it.
-          write(
-            latest() ? { ...current(), keys: next, saved: next } : { ...current(), saved: next }
-          )
-          if (latest()) setFailed(false)
+          settle((latest) => saveSucceeded(latest, id, next))
         } catch {
-          // A newer change is still queued: its save decides what stays.
-          if (!latest()) return
-          write({ ...current(), keys: current().saved })
-          setFailed(true)
+          settle((latest) => saveFailed(latest, id))
         }
       })
     },

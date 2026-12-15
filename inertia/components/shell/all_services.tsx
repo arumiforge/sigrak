@@ -168,7 +168,7 @@ function ServicesBody({
         </div>
       </div>
       {/* Always in the page, only the text changes, so screen readers announce it. */}
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+      <p role="status" className="text-sm text-muted-foreground empty:sr-only">
         {failed
           ? t('nav.favorites.save_failed_note')
           : full

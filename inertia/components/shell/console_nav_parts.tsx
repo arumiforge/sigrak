@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from '@inertiajs/react'
 import { toast } from 'sonner'
 import { motion } from 'motion/react'
@@ -13,6 +13,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import { openAllServices, useAllServicesOpen } from '~/lib/all_services_ui'
 import { useT } from '~/lib/i18n'
+import { SIDEBAR_QUERY, useMediaQuery } from '~/lib/media'
 import { spring } from '~/lib/motion'
 import { isActive, type NavItem } from '~/lib/navigation'
 import { cn } from '~/lib/utils'
@@ -96,17 +97,26 @@ export function FavoritesGroup({
   const t = useT()
   const { failed, move, toggle } = useConsoleFavorites()
   const panelOpen = useAllServicesOpen()
+  /** Below `lg` this sidebar is in the page but hidden; the phone menu speaks there. */
+  const sidebarShown = useMediaQuery(SIDEBAR_QUERY)
+  /** The current failure was already said (toast or the open panel). */
+  const failureShown = useRef(false)
   /**
    * The rail has no room for the note: a failed save shows as a toast
-   * there, unless "Semua layanan" is open and says it itself.
+   * there, unless "Semua layanan" is open and says it itself; closing
+   * the panel later does not say it again.
    */
-  const toastFailure = collapsed && !panelOpen
   useEffect(() => {
-    if (failed && toastFailure)
-      toast.error(t('nav.favorites.save_failed_note'), { id: FAILED_TOAST })
+    if (!failed) {
+      failureShown.current = false
+      return
+    }
+    if (failureShown.current || !collapsed || !sidebarShown) return
+    failureShown.current = true
+    if (!panelOpen) toast.error(t('nav.favorites.save_failed_note'), { id: FAILED_TOAST })
     // `t` reads the page's messages only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [failed, toastFailure])
+  }, [failed, collapsed, sidebarShown, panelOpen])
   if (collapsed && items.length === 0) return null
   const heading = t('nav.sections.console_favorites')
 
@@ -122,7 +132,7 @@ export function FavoritesGroup({
       )}
       {/* Always in the page, only the text changes, so screen readers announce it. */}
       {!collapsed && (
-        <p role="status" className="px-3 pb-1.5 text-xs text-sidebar-foreground empty:hidden">
+        <p role="status" className="px-3 pb-1.5 text-xs text-sidebar-foreground empty:sr-only">
           {failed ? t('nav.favorites.save_failed_note') : ''}
         </p>
       )}
