@@ -20,7 +20,7 @@ Per 2 Desember 2026, `sigrak-1` ada di tahap S9: semua aplikasi menjawab.
 | Alamat publik | `sigrak.com`, `app.sigrak.com`, `ujian.sigrak.com` terbuka; `admin.sigrak.com` di belakang Cloudflare Access |
 | Backup | pgBackRest dan restic ke disk lokal dan ke IDCloudHost (`sigrakprod`, terkunci 30 hari); backup penuh pertama dan latihan pemulihan pertama sudah jalan |
 | File aplikasi | File pribadi di IDCloudHost `sigrak-prod-files`; file umum di Cloudflare R2 `sigrak-prod-public` |
-| Email | Gmail SMTP dengan App Password; email uji dari konsol sudah masuk |
+| Email | Gmail SMTP dengan App Password; email uji dari konsol sudah masuk. Isiannya masih di `stack.env`, belum dipindah ke konsol (lihat [Memindahkan email ke konsol](#memindahkan-email-ke-konsol)) |
 | Keamanan | Lynis sudah mengaudit (indeks 60); pengetatan SSH dan modul kernel sudah dipasang (D-514) |
 
 Yang belum dikerjakan ada di bagian [Pekerjaan yang masih tersisa](#pekerjaan-yang-masih-tersisa).
@@ -38,7 +38,7 @@ Alur dari awal sampai live terdiri dari sembilan tahap. Tahap 1 sampai 9 sudah s
 | 5 | Login ke GHCR | server bisa menarik image |
 | 6 | Deploy pertama dan backup | aplikasi jalan, backup pertama ada |
 | 7 | Akun pemilik konsol dan rute tunnel | S9, situs bisa dibuka |
-| 8 | Email SMTP | email terkirim |
+| 8 | Email lewat konsol | email terkirim |
 | 9 | Lynis dan pengetatan | SSH dan modul kernel lebih ketat |
 
 ## Istilah yang sering muncul
@@ -232,11 +232,11 @@ Isian yang diisi manusia:
 | `STORAGE_PUBLIC_S3_REGION` | `auto` |
 | `STORAGE_PUBLIC_S3_BUCKET` | `sigrak-prod-public` |
 | `STORAGE_PUBLIC_S3_ACCESS_KEY_ID`, `..._SECRET_ACCESS_KEY` | token R2 `sigrak-1-public` |
-| `MAIL_FROM_ADDRESS`, `SMTP_USERNAME` | alamat Gmail khusus SIGRAK |
-| `SMTP_PASSWORD` | App Password Gmail, 16 huruf tanpa spasi |
 | `CONFIG_PACKAGE_KEY` | kunci paket pengaturan, sama dengan di staging (lihat di bawah) |
 
 Penyimpanan publik (R2) wajib diisi. Tanpa itu, `deploy.sh` berhenti dengan pesan `STORAGE_PUBLIC_S3_… is not set`.
+
+Biarkan semua baris `MAIL_*` dan `SMTP_*` kosong. Email diatur di konsol pada tahap 8 (D-431). Nilai yang diisi di `stack.env` mengalahkan isian konsol, jadi baris ini hanya diisi untuk keadaan khusus, misalnya `MAIL_MAILER=json` saat latihan pemulihan.
 
 `CONFIG_PACKAGE_KEY` menandatangani paket pengaturan yang dipindahkan dari staging ke produksi (D-575). Kunci ini tidak dibuat otomatis karena nilainya harus sama di dua server. Buat sekali saja:
 
@@ -342,17 +342,67 @@ Rute tunnel dibuat di Cloudflare: Zero Trust, Networks, Tunnels, tunnel `sigrak-
 
 Saat pertama masuk ke `admin.sigrak.com`, konsol meminta Anda memasang 2FA dengan aplikasi authenticator. Simpan kode cadangannya di password manager.
 
-## Tahap 8: email SMTP
+## Tahap 8: email lewat konsol
 
-Sudah selesai.
+Sudah selesai, tetapi isian `sigrak-1` masih di `stack.env`. Pindahkan ke konsol dengan langkah di [Memindahkan email ke konsol](#memindahkan-email-ke-konsol).
+
+Semua pengaturan email diisi di konsol, bukan di `stack.env` (D-431). Selama `MAIL_MAILER` di `stack.env` kosong, worker mengirim email dengan isian konsol.
 
 1. Di akun Gmail khusus SIGRAK, nyalakan Verifikasi 2 Langkah.
-2. Buka `https://myaccount.google.com/apppasswords`, buat App Password bernama `sigrak-1`.
-3. Isi `MAIL_FROM_ADDRESS`, `SMTP_USERNAME`, dan `SMTP_PASSWORD` di `stack.env`.
-4. Deploy ulang dengan tag yang sama, supaya kontainer membaca isian baru.
-5. Di `admin.sigrak.com`, buka Integrasi, lalu Email. Sumbernya harus "Dari env server". Kirim email uji.
+2. Buka `https://myaccount.google.com/apppasswords`, buat App Password bernama `sigrak-1`. Simpan di password manager.
+3. Di `admin.sigrak.com`, buka Integrasi, lalu Email. Isi:
 
-Di produksi, pengaturan email selalu diambil dari `stack.env`. Isian Email di konsol disimpan, tetapi tidak dipakai selama `MAIL_MAILER` terisi.
+   | Isian | Nilai |
+   |---|---|
+   | Server SMTP | `smtp.gmail.com` |
+   | Port | `587` |
+   | Pengamanan | STARTTLS |
+   | Nama pengguna | alamat Gmail khusus SIGRAK |
+   | Kata sandi aplikasi | App Password Gmail, 16 huruf tanpa spasi |
+   | Alamat pengirim | alamat Gmail yang sama |
+   | Nama pengirim | `SIGRAK` |
+
+4. Simpan. Perubahan masuk ke Ringkasan perubahan. Sebagai Pemilik, setujui dengan kode 2FA baru.
+5. Sumber di bagian Email harus "Dari konsol". Tekan **Kirim email uji**, lalu periksa kotak masuk.
+
+### Memindahkan email ke konsol
+
+Untuk `sigrak-1`, yang isian emailnya masih di `stack.env`. Kerjakan berurutan; email tetap terkirim selama perpindahan.
+
+1. Isi bagian Email di konsol seperti langkah 3 dan 4 di atas. App Password yang sekarang ada di password manager boleh dipakai lagi. Selama `MAIL_MAILER` masih terisi, sumbernya tetap "Dari env server" dan isian konsol disimpan dulu.
+2. Kosongkan baris email di `stack.env`:
+
+   ```bash
+   sudo nano /opt/apps/sigrak/production/stack.env
+   ```
+
+   Hapus nilainya, tetapi biarkan barisnya, sehingga menjadi:
+
+   ```text
+   MAIL_MAILER=
+   MAIL_FROM_ADDRESS=
+   MAIL_FROM_NAME=
+   SMTP_HOST=
+   SMTP_PORT=
+   SMTP_USERNAME=
+   SMTP_PASSWORD=
+   ```
+
+3. Lihat tag yang sedang jalan:
+
+   ```bash
+   sudo grep '^APP_TAG=' /opt/apps/sigrak/production/stack.env
+   ```
+
+4. Deploy ulang dengan tag yang sama, supaya kontainer dibuat ulang dan membaca `stack.env` yang baru:
+
+   ```bash
+   sudo /opt/apps/sigrak/src/deploy/server/deploy.sh production <tag>
+   ```
+
+5. Di Integrasi, lalu Email, sumbernya sekarang "Dari konsol". Tekan **Kirim email uji**, lalu periksa kotak masuk.
+
+Bila email uji gagal, periksa isian di konsol dulu. Jalan darurat: isi lagi baris `stack.env` dari password manager, tambahkan `MAIL_MAILER=smtp`, lalu deploy ulang dengan tag yang sama.
 
 ## Tahap 9: Lynis dan pengetatan
 
@@ -518,7 +568,7 @@ Ketiga, jalankan deploy lagi di tmux. Deploy aman diulang.
 | Uji kekuatan (`bench.sh`) dan uji beban | belum ada laporan `bench.sh` di server; angka untuk memeriksa replika dan memori | 1 jam | `uji-kekuatan-server.md` |
 | VPS staging `sigrak-staging` di `sigrak.web.id` | deploy dicoba di staging dulu sebelum produksi | setengah hari | `server-setup-flow.md`, VPS staging |
 | VPS cadangan `sigrak-2` | jalan keluar bila `sigrak-1` hilang | setengah hari | `pemulihan-darurat.md` |
-| Mengatur email lewat konsol (D-431) | sekarang hanya lewat `stack.env` | keputusan pemilik | catatan di `PROGRESS.md` |
+| Memindahkan email ke konsol (D-431) | isian email `sigrak-1` masih di `stack.env` | 15 menit | [Memindahkan email ke konsol](#memindahkan-email-ke-konsol) |
 
 ## Apa saja yang disimpan di password manager
 
