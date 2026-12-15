@@ -14,7 +14,7 @@ import { useT } from '~/lib/i18n'
 import { cn } from '~/lib/utils'
 
 /**
- * Shared parts of Teks dan istilah (RS-75 part b, D-581, D-582): the
+ * Shared parts of Teks dan istilah (RS-75 part b, D-581, D-583): the
  * row's source and flag chips, a text with its placeholders as chips,
  * and the preview banner of the console layout.
  */
@@ -50,7 +50,7 @@ export function TextStatusChips({ row }: { row: TextRow }) {
 
 /**
  * A text with each `{placeholder}` as a chip, as the editor's preview
- * of app texts shows it (D-582). Line breaks stay.
+ * of app texts shows it (D-583). Line breaks stay.
  */
 export function TextWithChips({ text, className }: { text: string; className?: string }) {
   return (
@@ -100,7 +100,7 @@ export function PlaceholderChip({
   )
 }
 
-/** The shared `textPreview` prop (D-582); null when no preview runs. */
+/** The shared `textPreview` prop (D-583); null when no preview runs. */
 export function useTextPreview(): TextPreview | null {
   const props = usePage().props as { textPreview?: TextPreview | null }
   return props.textPreview ?? null
@@ -128,7 +128,7 @@ export function postText(url: string, body: unknown, signal?: AbortSignal) {
 
 /**
  * Under the console header while this staff member previews new texts
- * (D-582): how many texts, until when, and "Akhiri pratinjau". Ending
+ * (D-583): how many texts, until when, and "Akhiri pratinjau". Ending
  * reloads the page so the real texts come back.
  */
 export function TextPreviewBanner() {

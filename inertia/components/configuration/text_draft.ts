@@ -1,6 +1,6 @@
 /**
  * Pure parts of the Teks dan istilah console (RS-75 part b, D-581,
- * D-582, admin-panel.md §13): the row and filter shapes the controller
+ * D-583, admin-panel.md §13): the row and filter shapes the controller
  * sends, the text as the server stores it, the placeholders a text must
  * keep, the list URL and the body of a proposal. No React here, so the
  * unit tests load it as it is.
@@ -39,7 +39,7 @@ export type TextFilters = {
 /** One problem of `POST /teks-istilah/periksa`, already in Indonesian. */
 export type TextProblem = { rule: string; message: string }
 
-/** The shared `textPreview` prop while a console preview runs (D-582). */
+/** The shared `textPreview` prop while a console preview runs (D-583). */
 export type TextPreview = { keys: string[]; expiresAt: string }
 
 export const TEXTS_PATH = '/teks-istilah'
@@ -134,7 +134,7 @@ export function canReset(row: TextRow) {
   return row.globalText !== null
 }
 
-/** Only console and public-site texts open on a real screen; app texts preview in the editor (D-582). */
+/** Only console and public-site texts open on a real screen; app texts preview in the editor (D-583). */
 export function previewsOnScreen(row: TextRow) {
   return row.area !== 'app' && row.defaultText !== null
 }

@@ -90,7 +90,7 @@ type SkipReason =
   | 'no_change'
   | 'locked_above'
   | 'already_open'
-  /** A text whose default on this server differs from the exporting server's (D-582). */
+  /** A text whose default on this server differs from the exporting server's (D-583). */
   | 'default_changed'
 
 /** The usulan was built from an imported setting package (RS-73 part f). */
@@ -106,7 +106,7 @@ type PackageImport = {
     /** A setting's level, or a switch target's kind. */
     scopeLevel: string
     reason: SkipReason
-    /** A switch (D-577), a role power (D-578) or a text (D-582); absent for a setting. */
+    /** A switch (D-577), a role power (D-578) or a text (D-583); absent for a setting. */
     subject?: 'feature' | 'role_power' | 'text'
     rolePower?: RolePower | null
   }[]

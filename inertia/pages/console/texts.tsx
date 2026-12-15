@@ -88,7 +88,7 @@ function filtersOf(filters: ServerFilters): TextFilters {
 
 /**
  * Konsol /teks-istilah (RS-75 part b, admin-panel.md §13, D-581,
- * D-582): every UI text with its default and Global override, searched
+ * D-583): every UI text with its default and Global override, searched
  * by text or key and filtered by area, group, "Hanya yang diganti" and
  * "Perlu ditinjau". A row opens the editor in a side sheet: default text
  * read-only, placeholders as chips, the EYD V checks on blur and save,

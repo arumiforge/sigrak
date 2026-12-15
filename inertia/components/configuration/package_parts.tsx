@@ -42,7 +42,7 @@ export function useSettingName() {
   return (key: string) => messages[`settings.${key}.label`] ?? key
 }
 
-/** What a package item is (D-575, D-577, D-578, D-582); a setting when absent. */
+/** What a package item is (D-575, D-577, D-578, D-583); a setting when absent. */
 export type PackageSubject = 'setting' | 'feature' | 'role_power' | 'text'
 
 /** The order and heading of each kind of item in the package lists. */
@@ -87,7 +87,7 @@ export function usePackageValueText() {
 }
 
 /**
- * Why an item of an imported package was skipped. A text item (D-582)
+ * Why an item of an imported package was skipped. A text item (D-583)
  * reads its own words ("Teks bawaan di server ini berbeda"); the rest
  * use the package reasons.
  */

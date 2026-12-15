@@ -381,7 +381,7 @@ const consoleItems = {
     ability: 'features.view',
   },
   texts: {
-    // Teks dan istilah (RS-75 part b, D-582): read with either power, change with `texts.manage`.
+    // Teks dan istilah (RS-75 part b, D-583): read with either power, change with `texts.manage`.
     key: 'texts',
     href: '/teks-istilah',
     label: 'nav.console.texts',
