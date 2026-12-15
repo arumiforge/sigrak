@@ -1,7 +1,7 @@
 {
   "title": "Teks dan istilah",
   "intro": "Ganti kata atau kalimat yang dibaca pengguna di aplikasi sekolah, konsol, dan situs publik. Teks baru dicek dengan aturan EYD V, lalu lewat ringkasan perubahan seperti pengaturan lain.",
-  "read_only_note": "Anda bisa melihat semua teks, tetapi belum bisa mengubahnya. Untuk mengubah teks, minta wewenang Ubah teks di aplikasi.",
+  "read_only_note": "Anda bisa melihat semua teks, tetapi belum bisa mengubahnya. Untuk mengubah teks, minta wewenang “Ubah teks di aplikasi” kepada pemilik.",
   "filters": {
     "label": "Saring teks",
     "search_label": "Cari teks atau kunci",
@@ -74,6 +74,7 @@
     "preview_app_note": "Teks aplikasi sekolah hanya bisa dilihat di sini, karena staf tidak punya akun sekolah. Tanda isian tampil sebagai kotak.",
     "preview_open": "Lihat di layar asli",
     "preview_hint": "Halamannya terbuka di tab baru dengan teks baru, hanya untuk Anda, selama 15 menit.",
+    "preview_site_hint": "Halaman situs terbuka di tab baru dengan teks baru. Siapa pun yang memegang tautan ini dapat membukanya selama 15 menit.",
     "preview_open_link": "Buka pratinjau di tab baru",
     "preview_ready": "Pratinjau siap. Tab baru diblokir peramban, jadi buka lewat tautan ini.",
     "preview_failed": "Pratinjau belum bisa dibuka. Coba lagi sebentar lagi.",

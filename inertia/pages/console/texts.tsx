@@ -785,7 +785,14 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
                   <Icon name="external" size={18} />
                   {t('texts.editor.preview_open')}
                 </Button>
-                <p className="text-xs text-muted-foreground">{t('texts.editor.preview_hint')}</p>
+                <p className="text-xs text-muted-foreground">
+                  {/* A site preview is a signed link anyone holding it can open (D-582). */}
+                  {t(
+                    row.area === 'site'
+                      ? 'texts.editor.preview_site_hint'
+                      : 'texts.editor.preview_hint'
+                  )}
+                </p>
                 {previewNote?.kind === 'ready' && previewNote.url && (
                   <p className="text-sm" role="status">
                     {t('texts.editor.preview_ready')}{' '}
