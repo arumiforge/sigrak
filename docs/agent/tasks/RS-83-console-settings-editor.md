@@ -27,7 +27,7 @@ Build `docs/drafts/admin-panel.md` §7 with the value states of §5: `/pengatura
 
 | Part | Scope | Status | PR |
 |---|---|---|---|
-| a | **Settings editor (§7, §5):** `/pengaturan` becomes the registry editor for the console context; per-field state, rights dry-run, edits collected and sent as one draft to the Ringkasan; per-level set, reset and lock; old per-field routes go | in-progress | this PR |
+| a | **Settings editor (§7, §5):** `/pengaturan` becomes the registry editor for the console context; per-field state, rights dry-run, edits collected and sent as one draft to the Ringkasan; per-level set, reset and lock; old per-field routes go | done | #195 |
 | b | **Texts per level and closing:** Teks dan istilah edits school terms in a Sekolah context (set and reset through the change flow, D-581), other texts and every Wilayah context read-only with their note; the template editor reads the resolved console context instead of its own `konteks`; the feature detail page registers unsaved edits; doc sync (`admin-panel.md` §5, §7, §13, `configuration-model.md`, `developer-handbook.md`, handbook §4.10, their PDFs); task done | todo | — |
 
 ## Part a plan
@@ -73,13 +73,13 @@ Defaults in D-589 (owner to confirm). `backend` and `frontend` in parallel on th
 
 ## Done when
 
-- [ ] Part a merged (qa and security passed)
+- [x] Part a merged (qa and security passed)
 - [ ] Part b merged, docs synced, task done
 
 ## Next session
 
-—
+Part b, in a new session on branch `rs/rs-83-texts-per-level` from `main`: read this file (Parts, row b), D-581, D-588, D-589, `docs/drafts/admin-panel.md` §5, §7, §13, then plan part b here and claim it with an early PR. Medium-to-high tier: school terms go through the change flow, so keep `qa` and `security`. Then RS-77 part c (resume PR #193 after merging `origin/main` into it).
 
 ## Result
 
-Filled in per part.
+- **Part a (#195):** `/pengaturan` is the registry editor for the console context (Nasional, Wilayah, Sekolah): every viewable non-personal entry grouped and searchable, per-field state, source and reason, edits in a sticky bar sent as one draft to the Ringkasan, "Atur untuk konteks ini", "Kembalikan ke nilai turunan" and locks at Nasional and Wilayah. New `app/configuration/settings_editor.ts` and `setting_pages.ts`; `changeRefusal` dry run with a per-request scope cache (one scope query per page); strict `konteks`, no fallback; `fixHere` (editor only) pins an inherited value at Wilayah or Sekolah; `already_open` read-only for non-Pemilik; staff sets under a lock above refused in summarize, propose and apply. Old per-field routes and validators removed. D-589 (default, owner to confirm). qa: changes needed, then pass with notes, all fixed; security: approve with notes, then approve. Full suite 1619 passed.
