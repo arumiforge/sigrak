@@ -1,0 +1,1718 @@
+{
+  "meta": {
+    "catalog": "seven_habits_monitoring",
+    "title": "Katalog pemantauan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat (7 KAIH)",
+    "version": "SIGRAK-KAT-2026-R1-DRAFT",
+    "status": "draft",
+    "review": {
+      "reviewer": null,
+      "status": "pending",
+      "notes": "Needs a D-447 data pre-check by a separate run, then owner review (D-547). Curriculum data and academic rules are high tier (D-542)."
+    },
+    "source": {
+      "fondasi_set": "kebiasaan-anak-hebat",
+      "fondasi_version": "2026-12-01",
+      "fondasi_commit": "b68fd7f",
+      "file": "data/kebiasaan-anak-hebat/kebiasaan-anak-hebat.json",
+      "sha256": "b8fb762357f45b4f96eb099e7bfb7e1ff15235905f6521d0493054fe4b4108d4",
+      "sha256_checked_against": "data/kebiasaan-anak-hebat/SHA256SUMS (match)",
+      "fondasi_status": "ready (R-21 awaits a signed final SE Sesjen 14/2025; the ministry downloads are marked DRAFT)",
+      "licence": "Public government documents",
+      "official_documents": [
+        "SEB Mendikdasmen 1/2025, Mendagri 800.2.1/225/SJ, Menag 1/2025 tentang Penguatan Pendidikan Karakter melalui Pembiasaan di Satuan Pendidikan (16 Januari 2025)",
+        "Panduan Penerapan Gerakan 7 KAIH, Kemendikdasmen, Maret 2025: PAUD, SD, SMP, SMA/SMK, SLB, Orang Tua/Wali",
+        "Folder template resmi bit.ly/template7kaih: Catatan Harian (PDF) dan Rekapitulasi Catatan Harian Kelas (RCHK) Versi 0.9"
+      ],
+      "official_documents_detail": "documents (SHA-256 and URL per PDF) and templates in this file"
+    },
+    "converted_on": "2026-12-15",
+    "decisions": {
+      "D-549": "Fondasi set kebiasaan-anak-hebat taken as a SIGRAK draft; habits are keyed to habits_7kaih in cocurricular-themes.json (no second habit list).",
+      "D-547": "Data drafts go to the owner for review; Tim Validasi SIGRAK later."
+    },
+    "conventions": [
+      "Keys are English snake_case; values are Indonesian as printed in the official documents (printing errors kept, see errata).",
+      "habits[].key and habits[].code are the key and code of habits_7kaih in docs/data/catalogs/cocurricular-themes.json; habits[].fondasi_key keeps the Fondasi key only for a later update check and is never shown.",
+      "label follows the guides and SEB; label_recap is the wording of the teacher monthly form and RCHK (Taat Beribadah, Aktif Bermasyarakat). The UI label stays the habits_7kaih label (D-207: Tidur Cepat).",
+      "Document codes seb, paud, sd, smp, sma (SMA/SMK), slb, ortu (Orang Tua/Wali) are Fondasi's document keys, kept unchanged; pages are PDF pages.",
+      "Recap categories carry English keys added by SIGRAK (habituated, fairly_habituated, not_yet_habituated); labels are as printed. No other codes are added.",
+      "Two recap rules exist and are both kept: the guides (2 categories, minimal 2/3 of the days of the month) and the RCHK workbook (3 categories, fixed day thresholds). Which one the app uses is an open owner question.",
+      "Templates are examples; schools may adapt them and move them to online forms (monitoring.templates_are_examples)."
+    ],
+    "renamed_from_fondasi": {
+      "legal_basis.delapan_karakter_utama": "legal_basis.eight_main_characters",
+      "legal_basis.catur_pusat_pendidikan": "legal_basis.four_education_centres",
+      "legal_basis.pagi_ceria": "legal_basis.morning_gathering",
+      "isi_piringku": "my_plate_guide",
+      "rchk": "class_journal_recap",
+      "rchk.jenjang_tingkat": "class_journal_recap.grades_by_level",
+      "rchk.status_siswa": "class_journal_recap.student_statuses",
+      "roles.guru / orang_tua / satuan_pendidikan": "roles.teacher / parent / school",
+      "habits[].key, forms.journal_common.time_fields keys, conflicts habit-label keys": "habits_7kaih keys",
+      "monitoring.recap.categories[].key sudah_terbiasa / belum_terbiasa": "habituated / not_yet_habituated"
+    },
+    "dropped": [
+      "read_from_images (41 units): the converter proof of which units were read on page images; kept in Fondasi.",
+      "legal_basis.reporting: the government reporting chain (Bupati/Wali Kota, Gubernur, Kemendagri, Kemenag offices); not a school task. reporting_printed is kept.",
+      "documents.*: bytes, text-layer note and kept_in_sources flag (title, numbers, date, file, URL, SHA-256 and page count kept).",
+      "templates.files[]: Google Drive IDs and byte sizes (name, SHA-256 and content kept); class_journal_recap.read_from (converter note).",
+      "roles: Fondasi's notes on what it does not store (teacher role headings kept)."
+    ],
+    "counts": {
+      "habits": 7,
+      "definition_variants": 11,
+      "parent_tips": 7,
+      "sleep_groups": 7,
+      "screen_time_limits": 3,
+      "mechanism_variants": 2,
+      "mechanism_steps": 14,
+      "journal_forms": 3,
+      "forms": 5,
+      "recap_categories_guides": 2,
+      "recap_categories_rchk": 3,
+      "rchk_student_statuses": 5,
+      "documents": 7,
+      "template_files": 6,
+      "errata": 5,
+      "conflicts": 4
+    }
+  },
+  "name": "Gerakan Tujuh Kebiasaan Anak Indonesia Hebat",
+  "abbreviation": "7 KAIH",
+  "launched": {
+    "date": "2024-12-27",
+    "printed": "Kementerian Pendidikan Dasar dan Menengah meluncurkan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat pada 27 Desember 2024",
+    "source": {
+      "doc": "sd",
+      "pages": [
+        15
+      ]
+    }
+  },
+  "legal_basis": {
+    "doc": "seb",
+    "title": "Penguatan Pendidikan Karakter melalui Pembiasaan di Satuan Pendidikan",
+    "signed": "2025-01-16",
+    "addressed_to": [
+      "Gubernur",
+      "Bupati/Wali Kota",
+      "Kepala Kantor Wilayah Kementerian Agama Provinsi",
+      "Kepala Kantor Kementerian Agama Kabupaten/Kota"
+    ],
+    "eight_main_characters": "religius, bermoral, sehat, cerdas dan kreatif, kerja keras, disiplin dan tertib, mandiri, serta bermanfaat",
+    "four_education_centres": "satuan pendidikan, keluarga, masyarakat, dan media",
+    "who_encourages": "pendidik, tenaga kependidikan, dan orang tua/wali mendorong pembiasaan kepada peserta didik",
+    "habits_printed": [
+      "bangun pagi",
+      "beribadah",
+      "berolahraga",
+      "makan sehat dan bergizi",
+      "gemar belajar",
+      "bermasyarakat",
+      "tidur cepat"
+    ],
+    "approach": "pelaksanaan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat harus dilakukan dengan pendekatan pembiasaan yang penuh kesadaran, bermakna, dan menggembirakan",
+    "morning_gathering": {
+      "rule": "satuan pendidikan melaksanakan kegiatan pertemuan Pagi Ceria sebelum memulai pembelajaran",
+      "activities": [
+        "melaksanakan senam pagi Anak Indonesia Hebat minimal dua kali dalam seminggu",
+        "menyanyikan lagu Indonesia Raya",
+        "berdoa bersama sesuai keyakinan masing-masing"
+      ]
+    },
+    "regional_monitoring": "melakukan pemantauan dan evaluasi pelaksanaan pembelajaran pendidikan karakter melalui Gerakan Tujuh Kebiasaan Anak Indonesia Hebat dan penerapan tata kelola pendidikan yang bersih dan baik yang dilaksanakan di satuan pendidikan paling sedikit 1 (satu) kali dalam setahun",
+    "regional_monitoring_by": "Gubernur dan Bupati/Wali Kota melalui Perangkat Daerah bidang Pendidikan serta Kementerian Agama melalui Kantor Wilayah Kementerian Agama Provinsi dan Kantor Kementerian Agama Kabupaten/Kota",
+    "reporting_printed": "Melaporkan pelaksanaan kegiatan Surat Edaran Bersama secara berjenjang",
+    "basis_regulations": [
+      "Peraturan Presiden Nomor 87 Tahun 2017 tentang Penguatan Pendidikan Karakter",
+      "Peraturan Menteri Pendidikan dan Kebudayaan Nomor 20 Tahun 2018 tentang Penguatan Pendidikan Karakter pada Satuan Pendidikan Formal",
+      "Peraturan Menteri Agama Nomor 2 Tahun 2020 tentang Penyelenggaraan Penguatan Pendidikan Karakter"
+    ]
+  },
+  "related_pending": [
+    {
+      "title": "Surat Edaran Sekretaris Jenderal Nomor 14 Tahun 2025 tentang Optimalisasi Pelaksanaan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat di Satuan Pendidikan",
+      "url": "https://jdih.kemendikdasmen.go.id/sjdih/siperpu/dokumen/salinan/SE_SESJEN_No_14_Tahun_2025_tentang_Optimalisasi_Pelaksanaan_Gerakan_Tujuh_Kebiasaan_Anak_Indonesia_Hebat_di_Satuan_Pendidikan.pdf",
+      "url_published": "https://s.id/se_optimalisasi7kaih",
+      "announced": "2025-09-12 (ministry press release on cerdasberkarakter.kemendikdasmen.go.id)",
+      "status": "signed final copy pending; official downloads are marked DRAFT and excluded from the rules"
+    }
+  ],
+  "habits": [
+    {
+      "no": 1,
+      "key": "wake_up_early",
+      "code": "SIGRAK-KAT-KOK-KAIH-01",
+      "fondasi_key": "bangun_pagi",
+      "label": "Bangun Pagi",
+      "label_seb": "bangun pagi",
+      "label_recap": "Bangun Pagi",
+      "summary": "Menanamkan kedisiplinan dan kesiapan menghadapi hari.",
+      "summary_source": "Mengapa Kebiasaan? (all six guides, e.g. SD p. 15)",
+      "definition": [
+        {
+          "text": "Bangun pagi adalah aktivitas seseorang untuk bangun dari tidur pada waktu pagi hari, biasanya antara pukul 04.00 hingga 06.00.",
+          "docs": [
+            "paud",
+            "sd",
+            "smp",
+            "sma",
+            "slb",
+            "ortu"
+          ],
+          "pages": {
+            "paud": 20,
+            "sd": 20,
+            "smp": 20,
+            "sma": 20,
+            "slb": 22,
+            "ortu": 20
+          }
+        }
+      ],
+      "parent_tip": {
+        "text": "Buat rutinitas pagi yang menyenangkan dan libatkan anak dalam persiapannya.",
+        "source": {
+          "doc": "ortu",
+          "pages": [
+            22
+          ]
+        }
+      },
+      "recommended_time": {
+        "from": "04:00",
+        "to": "06:00",
+        "printed": "biasanya antara pukul 04.00 hingga 06.00",
+        "source": "definition in all six guides"
+      },
+      "journal_time_field": {
+        "printed": "Silakan isi waktu anak bangun pagi. Contoh: 05:30",
+        "printed_student": "Silakan isi waktu kamu bangun pagi. Contoh: 05:30",
+        "example": "05:30"
+      }
+    },
+    {
+      "no": 2,
+      "key": "worship",
+      "code": "SIGRAK-KAT-KOK-KAIH-02",
+      "fondasi_key": "beribadah",
+      "label": "Beribadah",
+      "label_seb": "beribadah",
+      "label_recap": "Taat Beribadah",
+      "summary": "Membentuk pribadi yang memiliki nilai spiritual kuat.",
+      "summary_source": "Mengapa Kebiasaan? (all six guides, e.g. SD p. 15)",
+      "definition": [
+        {
+          "text": "Beribadah adalah bentuk pengabdian, penghormatan, dan ketaatan seseorang kepada Tuhan sesuai dengan ajaran agama atau kepercayaan yang dianutnya.",
+          "docs": [
+            "paud",
+            "sd",
+            "smp",
+            "sma",
+            "slb"
+          ],
+          "pages": {
+            "paud": 28,
+            "sd": 27,
+            "smp": 27,
+            "sma": 28,
+            "slb": 33
+          }
+        },
+        {
+          "text": "Beribadah adalah bentuk pengabdian, penghormatan, dan ketaatan seseorang kepada Tuhan sesuai dengan ajaran agama atau keyakinan yang dianutnya.",
+          "docs": [
+            "ortu"
+          ],
+          "pages": {
+            "ortu": 26
+          }
+        }
+      ],
+      "parent_tip": {
+        "text": "Beri teladan dengan beribadah secara konsisten setiap hari.",
+        "source": {
+          "doc": "ortu",
+          "pages": [
+            29
+          ]
+        }
+      }
+    },
+    {
+      "no": 3,
+      "key": "exercise",
+      "code": "SIGRAK-KAT-KOK-KAIH-03",
+      "fondasi_key": "berolahraga",
+      "label": "Berolahraga",
+      "label_seb": "berolahraga",
+      "label_recap": "Berolahraga",
+      "summary": "Mendorong kebugaran fisik dan kesehatan mental.",
+      "summary_source": "Mengapa Kebiasaan? (all six guides, e.g. SD p. 15)",
+      "definition": [
+        {
+          "text": "Berolahraga adalah aktivitas fisik yang dilakukan untuk meningkatkan kebugaran tubuh, menjaga kesehatan, dan meningkatkan kualitas hidup.",
+          "docs": [
+            "paud",
+            "sd",
+            "smp",
+            "sma",
+            "slb",
+            "ortu"
+          ],
+          "pages": {
+            "paud": 36,
+            "sd": 34,
+            "smp": 34,
+            "sma": 36,
+            "slb": 44,
+            "ortu": 33
+          }
+        }
+      ],
+      "parent_tip": {
+        "text": "Sediakan waktu khusus untuk olahraga rutin. Sepakati waktunya bersama anak usia SMP atau SMA/SMK.",
+        "source": {
+          "doc": "ortu",
+          "pages": [
+            36
+          ]
+        }
+      }
+    },
+    {
+      "no": 4,
+      "key": "healthy_eating",
+      "code": "SIGRAK-KAT-KOK-KAIH-04",
+      "fondasi_key": "makan_sehat_dan_bergizi",
+      "label": "Makan Sehat dan Bergizi",
+      "label_seb": "makan sehat dan bergizi",
+      "label_recap": "Makan Sehat dan Bergizi",
+      "summary": "Menunjang pertumbuhan dan kecerdasan.",
+      "summary_source": "Mengapa Kebiasaan? (all six guides, e.g. SD p. 15)",
+      "definition": [
+        {
+          "text": "Makan sehat dan bergizi adalah pola makan teratur dengan mengkonsumsi makanan yang mengandung nutrisi lengkap dan seimbang untuk memenuhi kebutuhan tubuh, sehingga mendukung kesehatan fisik dan mental.",
+          "docs": [
+            "paud",
+            "sd",
+            "smp",
+            "sma",
+            "slb"
+          ],
+          "pages": {
+            "paud": 43,
+            "sd": 42,
+            "smp": 41,
+            "sma": 43,
+            "slb": 55
+          }
+        },
+        {
+          "text": "Makan sehat dan bergizi adalah pola makan teratur dengan mengonsumsi makanan yang mengandung nutrisi lengkap dan seimbang untuk memenuhi kebutuhan tubuh, sehingga mendukung kesehatan fisik dan mental.",
+          "docs": [
+            "ortu"
+          ],
+          "pages": {
+            "ortu": 40
+          }
+        }
+      ],
+      "parent_tip": {
+        "text": "Ajak anak usia SMP atau SMA/SMK memilih menu sehat, berbelanja, dan ikut memasak.",
+        "source": {
+          "doc": "ortu",
+          "pages": [
+            43
+          ]
+        }
+      }
+    },
+    {
+      "no": 5,
+      "key": "love_of_learning",
+      "code": "SIGRAK-KAT-KOK-KAIH-05",
+      "fondasi_key": "gemar_belajar",
+      "label": "Gemar Belajar",
+      "label_seb": "gemar belajar",
+      "label_recap": "Gemar Belajar",
+      "summary": "Menumbuhkan rasa ingin tahu dan kreativitas.",
+      "summary_source": "Mengapa Kebiasaan? (all six guides, e.g. SD p. 15)",
+      "definition": [
+        {
+          "text": "Gemar belajar adalah kebiasaan atau sikap seseorang untuk terus menambah pengetahuan, keterampilan, atau wawasan baru dengan rasa senang, antusias, dan berkeinginan kuat.",
+          "docs": [
+            "paud",
+            "sd",
+            "smp",
+            "sma",
+            "slb",
+            "ortu"
+          ],
+          "pages": {
+            "paud": 50,
+            "sd": 50,
+            "smp": 49,
+            "sma": 51,
+            "slb": 68,
+            "ortu": 47
+          }
+        }
+      ],
+      "parent_tip": {
+        "text": "Bacakan cerita secara rutin dan pilih permainan edukatif yang menyenangkan.",
+        "source": {
+          "doc": "ortu",
+          "pages": [
+            50
+          ]
+        }
+      }
+    },
+    {
+      "no": 6,
+      "key": "community",
+      "code": "SIGRAK-KAT-KOK-KAIH-06",
+      "fondasi_key": "bermasyarakat",
+      "label": "Bermasyarakat",
+      "label_seb": "bermasyarakat",
+      "label_recap": "Aktif Bermasyarakat",
+      "summary": "Mengajarkan kepedulian dan tanggung jawab sosial.",
+      "summary_source": "Mengapa Kebiasaan? (all six guides, e.g. SD p. 15)",
+      "definition": [
+        {
+          "text": "Bermasyarakat adalah kebiasaan individu yang saling berinteraksi, bekerja sama, dan berperan sosial serta terlibat dalam kegiatan sosial, budaya, atau lingkungan untuk menciptakan kehidupan yang harmonis dan saling mendukung.",
+          "docs": [
+            "paud",
+            "smp",
+            "ortu"
+          ],
+          "pages": {
+            "paud": 58,
+            "smp": 58,
+            "ortu": 53
+          }
+        },
+        {
+          "text": "Bermasyarakat adalah hidup berdampingan dalam suatu kelompok atau komunitas, di mana individu saling berinteraksi, bekerja sama, dan berperan sosial untuk menciptakan kehidupan yang harmonis dan saling mendukung.",
+          "docs": [
+            "sd",
+            "sma",
+            "slb"
+          ],
+          "pages": {
+            "sd": 58,
+            "sma": 60,
+            "slb": 78
+          }
+        }
+      ],
+      "parent_tip": {
+        "text": "Ajari anak mengantre untuk melatih disiplin dan menghargai orang lain.",
+        "source": {
+          "doc": "ortu",
+          "pages": [
+            57
+          ]
+        }
+      }
+    },
+    {
+      "no": 7,
+      "key": "sleep_early",
+      "code": "SIGRAK-KAT-KOK-KAIH-07",
+      "fondasi_key": "tidur_cepat",
+      "label": "Tidur Cepat",
+      "label_seb": "tidur cepat",
+      "label_recap": "Tidur Cepat",
+      "summary": "Memastikan kualitas istirahat yang baik.",
+      "summary_source": "Mengapa Kebiasaan? (all six guides, e.g. SD p. 15)",
+      "definition": [
+        {
+          "text": "Tidur cepat merupakan kebiasaan tidur tepat waktu secara teratur dan tidak larut malam, yang disesuaikan dengan kebutuhan ideal waktu tidur anak, agar dapat bangun pagi.",
+          "docs": [
+            "paud",
+            "smp"
+          ],
+          "pages": {
+            "paud": 65,
+            "smp": 66
+          }
+        },
+        {
+          "text": "Tidur cepat merupakan kebiasaan tidur tepat waktu secara teratur dan tidak larut malam, yang disesuaikan dengan kebutuhan ideal waktu tidur anak agar dapat bangun pagi.",
+          "docs": [
+            "sd",
+            "sma",
+            "slb",
+            "ortu"
+          ],
+          "pages": {
+            "sd": 65,
+            "sma": 67,
+            "slb": 89,
+            "ortu": 60
+          }
+        }
+      ],
+      "parent_tip": {
+        "text": "Biasakan anak berhenti menggunakan gawai sebelum tidur, idealnya satu jam sebelumnya.",
+        "source": {
+          "doc": "ortu",
+          "pages": [
+            63
+          ]
+        }
+      },
+      "recommended_time": {
+        "printed": "disesuaikan dengan kebutuhan ideal waktu tidur anak",
+        "see": "sleep_need_by_age"
+      },
+      "journal_time_field": {
+        "printed": "Silakan isi waktu anak tidur. Contoh: 20:30",
+        "printed_student": "Silakan isi waktu kamu tidur. Contoh: 20:30",
+        "example": "20:30"
+      }
+    }
+  ],
+  "sleep_need_by_age": {
+    "title": "Kebutuhan Tidur Sesuai Usia",
+    "cited_as": "“Kebutuhan Tidur Sesuai Usia” dari Kementerian Kesehatan",
+    "source": {
+      "doc": "smp",
+      "page": 74,
+      "note": "text layer in the SMP guide only; the same table is an image in PAUD p. 73, SD p. 73, SMA p. 75, SLB p. 99 and Orang Tua/Wali (read on the images, identical)"
+    },
+    "groups": [
+      {
+        "age": "0-1 Bulan",
+        "age_from": 0,
+        "age_to": 1,
+        "unit": "bulan",
+        "hours": "18 Jam",
+        "hours_min": 18,
+        "hours_max": 18,
+        "text": "Bayi yang usianya baru mencapai 2 bulan, umumnya membutuhkan tidur 14-18 jam setiap hari."
+      },
+      {
+        "age": "1-18 Bulan",
+        "age_from": 1,
+        "age_to": 18,
+        "unit": "bulan",
+        "hours": "12-14 Jam",
+        "hours_min": 12,
+        "hours_max": 14,
+        "text": "Pada usia ini, bayi membutuhkan waktu tidur 12-14 jam setiap hari termasuk tidur siang."
+      },
+      {
+        "age": "2-6 Tahun",
+        "age_from": 2,
+        "age_to": 6,
+        "unit": "tahun",
+        "hours": "11-13 Jam",
+        "hours_min": 11,
+        "hours_max": 13,
+        "text": "11-13 jam, termasuk tidur siang."
+      },
+      {
+        "age": "6-12 Tahun",
+        "age_from": 6,
+        "age_to": 12,
+        "unit": "tahun",
+        "hours": "10 Jam",
+        "hours_min": 10,
+        "hours_max": 10,
+        "text": "Anak usia ini membutuhkan waktu tidur 10 jam."
+      },
+      {
+        "age": "12-18 Tahun",
+        "age_from": 12,
+        "age_to": 18,
+        "unit": "tahun",
+        "hours": "8-9 Jam",
+        "hours_min": 8,
+        "hours_max": 9,
+        "text": "Menjelang remaja, kebutuhan tidur yang sehat adalah 8-9 jam."
+      },
+      {
+        "age": "18 Tahun ke Atas",
+        "age_from": 18,
+        "age_to": null,
+        "unit": "tahun",
+        "hours": "7-8 Jam",
+        "hours_min": 7,
+        "hours_max": 8,
+        "text": "Orang Dewasa membutuhkan waktu tidur 7 - 8 jam setiap hari."
+      },
+      {
+        "age": "Lansia",
+        "age_from": 60,
+        "age_to": null,
+        "unit": "tahun",
+        "hours": "6-7 Jam",
+        "hours_min": 6,
+        "hours_max": 7,
+        "text": "Kebutuhan tidur terus menurun, cukup 7 jam per hari. Demikian juga jika telah mencapai lansia yaitu 60 tahun ke atas, kebutuhan tidur cukup 6 jam per hari."
+      }
+    ],
+    "note": "Age ranges are printed with shared bounds (6, 12, 18); the table gives no rule for the bound itself."
+  },
+  "screen_time": {
+    "printed": "Waktu penggunaan layar (screen time) diantaranya TV, laptop, tablet, dan ponsel untuk anak di bawah 2 tahun adalah 0 (nol) jam atau tidak diperbolehkan sama sekali, untuk anak usia 2-5 tahun adalah 1 jam per hari, di atas usia anak 6 tahun ke atas tidak melebihi 2-3 jam per hari dengan konten edukatif dan bimbingan orang tua (WHO, IDAI, Kemenkes).",
+    "limits": [
+      {
+        "age": "di bawah 2 tahun",
+        "age_to": 2,
+        "hours_per_day_max": 0
+      },
+      {
+        "age": "2-5 tahun",
+        "age_from": 2,
+        "age_to": 5,
+        "hours_per_day_max": 1
+      },
+      {
+        "age": "6 tahun ke atas",
+        "age_from": 6,
+        "hours_per_day_max": 3,
+        "hours_printed": "2-3 jam"
+      }
+    ],
+    "source": {
+      "doc": "sd",
+      "pages": [
+        70,
+        71
+      ]
+    },
+    "principle_3s": [
+      {
+        "label": "Screen Time",
+        "printed": "Mengajarkan anak untuk mengatur jadwal penggunaan gadget dengan batasan waktu tertentu."
+      },
+      {
+        "label": "Screen Break",
+        "printed": "Melakukan jeda ketika anak beraktivitas dengan gadget untuk bermain, berinteraksi, atau bersosialisasi."
+      },
+      {
+        "label": "Screen Zone",
+        "printed": "menetapkan wilayah bebas gadget di 3 (tiga) ruangan di rumah, yakni: ruang tidur, ruang makan, dan kamar mandi."
+      }
+    ]
+  },
+  "my_plate_guide": {
+    "printed": [
+      "Dalam satu piring setiap kali makan, setengah piring diisi dengan sayur dan buah, sedangkan setengah lainnya diisi dengan makanan pokok dan lauk pauk.",
+      "Selain itu, Isi Piringku juga memuat ajakan untuk mengonsumsi 8 gelas air setiap hari, melakukan aktivitas fisik 30 menit setiap hari, dan mencuci tangan dengan air dan sabun sebelum dan setelah makan."
+    ],
+    "cited_as": "https://ayosehat.kemkes.go.id/isi-piringku-pedoman-makan-kekinian-orang-indonesia",
+    "source": {
+      "doc": "sd",
+      "pages": [
+        71
+      ]
+    }
+  },
+  "monitoring": {
+    "principles": [
+      "Pertama sebagai evaluator yang mengamati dan memastikan anak telah menerapkan tujuh kebiasaan anak Indonesia hebat",
+      "Kedua sebagai pembimbing yang memberikan umpan balik dan menyusun kesepakatan bersama dengan anak untuk mendorong penerapan kebiasaan."
+    ],
+    "principle_parents": "Prinsip evaluasi yang dilakukan orang tua/ wali adalah tidak memberikan hukuman pada anak atau murid, tetapi lebih pada diskusi tentang kesepakatan dan upaya apa yang harus dilakukan untuk meningkatkan penerapan tujuh kebiasaan anak Indonesia hebat agar terinternalisasi pada diri anak atau murid.",
+    "journal": {
+      "name": "Catatan Harian",
+      "purpose": "lembar catatan harian, yang berfungsi sebagai jurnal harian atau diari yang mencatat penerapan setiap kebiasaan.",
+      "frequency": "catatan harian ini diisi setiap hari termasuk hari Sabtu dan Minggu.",
+      "sheets": "Setiap anak memiliki satu lembar catatan harian untuk setiap bulan, sehingga dalam satu tahun ajaran setiap anak memiliki 12 lembar catatan harian.",
+      "sheets_per_month": 1,
+      "sheets_per_year": 12,
+      "printing": "Sekolah wajib mencetak dan menggandakan catatan harian untuk setiap murid pada akhir bulan dan dibagikan ke murid pada awal bulan berikutnya.",
+      "carried": "Catatan harian dibawa selalu oleh anak (diletakkan di tas) baik saat anak berada di sekolah maupun di rumah.",
+      "who_fills": [
+        {
+          "levels": [
+            "PAUD"
+          ],
+          "filled_by": "orang tua/wali",
+          "printed": "Pada jenjang ini, orang tua/wali yang berperan untuk mengisi catatan harian.",
+          "source": {
+            "doc": "paud",
+            "pages": [
+              77
+            ]
+          }
+        },
+        {
+          "levels": [
+            "SD kelas 1-4"
+          ],
+          "filled_by": "orang tua/wali",
+          "printed": "Pada kelas 1 s.d 4 SD, orang tua/wali yang berperan untuk mengisi catatan harian.",
+          "source": {
+            "doc": "sd",
+            "pages": [
+              78
+            ]
+          }
+        },
+        {
+          "levels": [
+            "SD kelas 5-6"
+          ],
+          "filled_by": "murid",
+          "validated_by": "orang tua/wali",
+          "printed": "Sementara untuk murid SD kelas 5 dan 6 dapat mengisi sendiri catatan harian yang selanjutnya divalidasi oleh orang tua.",
+          "source": {
+            "doc": "sd",
+            "pages": [
+              78
+            ]
+          }
+        },
+        {
+          "levels": [
+            "SMP",
+            "SMA",
+            "SMK"
+          ],
+          "filled_by": "murid",
+          "printed": "catatan harian ini diisi oleh murid setiap hari termasuk hari sabtu dan minggu.",
+          "source": {
+            "doc": "smp",
+            "pages": [
+              78
+            ]
+          },
+          "same_in": {
+            "doc": "sma",
+            "pages": [
+              79
+            ]
+          }
+        },
+        {
+          "levels": [
+            "SLB"
+          ],
+          "filled_by": "murid dan/atau orang tua/wali",
+          "printed": "Formulir ini dapat diisi oleh murid dan atau orang tua/wali murid.",
+          "source": {
+            "doc": "slb",
+            "pages": [
+              103
+            ]
+          }
+        }
+      ],
+      "teacher_at_school": "Peran orang tua/wali ini dilakukan oleh guru ketika anak berada di sekolah.",
+      "child_takes_part": "Anak dapat diikutsertakan dalam pengisian catatan harian sehingga anak dapat melihat validasi langsung dari orang tua ketika anak telah menerapkan setiap kebiasaan.",
+      "parents_guide": [
+        "Bagi orang tua/ wali jenjang PAUD sampai dengan SD kelas 4, orang tua/ wali yang berperan untuk mengisi catatan harian.",
+        "Bagi orang tua/ wali jenjang SD kelas 5 dan 6, SMP, SMA, dan SMK, orang tua/wali berperan memberi validasi terhadap isian catatan harian oleh murid.",
+        "Murid akan memberi tanda ceklis (v) pada semua pembiasaan yang dilakukan pada tanggal catatan harian diisi, lalu orang tua/wali dapat menyetujui atau menolak validasi berdasarkan observasi yang dilakukan oleh orang tua/wali."
+      ],
+      "validation": "Orang tua/wali dan guru dapat memberikan validasi penerapan anak dengan cara memberi paraf atau penanda lain yang dianggap dapat menarik perhatian anak.",
+      "validation_stacking": "Paraf orang tua dapat ditumpuk dengan paraf guru jika kebiasaan tersebut dilakukan di sekolah dan di rumah.",
+      "gamification": "Contoh gamifikasi adalah dengan menggunakan stiker, cap, atau gambar yang menarik untuk disematkan dalam catatan harian.",
+      "observation": "Selama satu bulan, orang tua/wali dan guru mengobservasi penerapan setiap kebiasaan dan harus secara aktif mendorong penerapan hingga anak sudah dapat secara mandiri menerapkan kebiasaan."
+    },
+    "month_end": {
+      "consultation": "Setiap akhir bulan, orang tua/wali dapat berkonsultasi dengan guru jika anak belum dapat menerapkan kebiasaan secara maksimal.",
+      "consultation_rule": "Opsional jika diperlukan di akhir bulan, wajib di akhir semester",
+      "reflection": "Orang tua/wali juga mendapat tugas tambahan untuk merefleksikan pembiasaan selama satu bulan terakhir",
+      "appreciation": "Jika anak sudah konsisten menerapkan tujuh kebiasaan anak Indonesia hebat, orang tua/wali wajib mengapresiasi dalam refleksi dan menuliskannya di catatan harian.",
+      "good_practice": "Di sekolah, guru disarankan untuk memilih beberapa anak untuk membagikan pengalaman positif penerapan kebiasaan di depan kelas sebagai bentuk apresiasi"
+    },
+    "recap": {
+      "by": "guru",
+      "printed": "Guru merekapitulasi catatan harian anak di dalam format yang sudah disediakan (lihat di lampiran). Rekapitulasi memuat kesimpulan penerapan selama satu bulan untuk setiap kebiasaan.",
+      "categories": [
+        {
+          "key": "habituated",
+          "label": "sudah terbiasa"
+        },
+        {
+          "key": "not_yet_habituated",
+          "label": "belum terbiasa"
+        }
+      ],
+      "categories_printed": "Kesimpulan berupa dua kategori pembiasaan, yaitu sudah terbiasa dan belum terbiasa.",
+      "rule": {
+        "min_fraction_of_days_in_month": "2/3",
+        "printed": "Anak dapat dikategorikan sudah terbiasa (untuk setiap kebiasaan) ketika anak sudah menerapkan kebiasaan minimal 2/3 dari total hari dalam satu bulan.",
+        "example": "Contohnya, anak dianggap sudah terbiasa bangun pagi jika anak sudah bangun pagi di 21 hari di bulan April."
+      },
+      "retention": "Catatan harian yang sudah direkapitulasi guru dapat disimpan di sekolah selama setidaknya selama tahun ajaran berjalan.",
+      "reporting": [
+        "Rekapitulasi bulanan dapat diserahkan ke dinas pendidikan ketika diminta untuk rekapitulasi daerah sesuai amanah dari SEB tentang Penguatan Pendidikan Karakter melalui pembiasaan di Satuan Pendidikan.",
+        "Kemendikdasmen dapat sewaktu-waktu mengumpulkan catatan harian murid dari sekolah yang dipilih secara acak."
+      ],
+      "source": {
+        "doc": "sd",
+        "pages": [
+          79,
+          80
+        ]
+      }
+    },
+    "templates_are_examples": [
+      "Catatan harian di lampiran adalah contoh.",
+      "Sekolah dapat mengkreasikan catatan harian sesuai dengan kebutuhan jika diperlukan, misalnya dibuat ulang oleh murid dengan kreasi sendiri.",
+      "Catatan harian dapat dicetak berwarna atau hitam putih.",
+      "Sekolah dipersilakan mengembangkan catatan harian ke formulir daring."
+    ],
+    "source": {
+      "doc": "sd",
+      "pages": [
+        78,
+        79,
+        80
+      ]
+    },
+    "same_in": "PAUD p. 77-79, SMP p. 78-80, SMA p. 79-81, SLB p. 103-105 (with the level's own 'who fills' sentence); Orang Tua/Wali p. 73-75 ('Apakah Anakku Sudah Terbiasa?', without the recap rule)"
+  },
+  "mechanism": [
+    {
+      "levels": "PAUD s.d. SD Kelas IV",
+      "source": {
+        "doc": "sd",
+        "pages": [
+          76
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "phase": "Awal Bulan",
+          "actions": [
+            {
+              "actor": "Guru",
+              "action": "Mencetak catatan harian dan membagikan ke murid atau orang tua/wali."
+            },
+            {
+              "actor": "Orangtua/Wali",
+              "action": "Menerima catatan harian dari guru."
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "phase": "Setiap Hari",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Menerapkan tujuh kebiasaan."
+            },
+            {
+              "actor": "Guru",
+              "action": "Mengobservasi penerapan kebiasaan di sekolah."
+            },
+            {
+              "actor": "Orangtua/Wali",
+              "action": "Mengobservasi penerapan kebiasaan di rumah."
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "phase": "Setiap Hari",
+          "actions": [
+            {
+              "actor": "Guru, Orangtua/Wali",
+              "action": "Memberi validasi catatan harian jika pembiasaan di sekolah (guru) atau di rumah (orangtua/wali)."
+            }
+          ]
+        },
+        {
+          "step": 4,
+          "phase": "Akhir Bulan",
+          "actions": [
+            {
+              "actor": "Guru",
+              "action": "Berkonsultasi dengan orang tua/wali terkait penerapan yang belum maksimal."
+            },
+            {
+              "actor": "Orangtua/Wali",
+              "action": "Berkonsultasi dengan guru terkait penerapan yang belum maksimal."
+            }
+          ],
+          "note": "Opsional jika diperlukan di akhir bulan, wajib di akhir semester"
+        },
+        {
+          "step": 5,
+          "phase": "Akhir Bulan",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Merefleksikan pembiasaan bersama orang tua/wali lalu menarik kesimpulan dan tindak lanjut."
+            },
+            {
+              "actor": "Orangtua/Wali",
+              "action": "Merefleksikan pembiasaan bersama anak lalu menarik kesimpulan dan tindak lanjut."
+            }
+          ]
+        },
+        {
+          "step": 6,
+          "phase": "Akhir Bulan",
+          "actions": [
+            {
+              "actor": "Guru",
+              "action": "Merekapitulasi hasil pembiasaan sesuai template yang disediakan."
+            },
+            {
+              "actor": "Orangtua/Wali",
+              "action": "Mengumpulkan catatan harian ke guru."
+            }
+          ]
+        },
+        {
+          "step": 7,
+          "phase": "Awal Bulan",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Membagikan praktik baik penerapan ke kelas."
+            },
+            {
+              "actor": "Guru",
+              "action": "Mengangkat praktik baik penerapan."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "levels": "SD Kelas V dan VI, SMP, SMA, dan SMK",
+      "source": {
+        "doc": "sd",
+        "pages": [
+          77
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "phase": "Awal Bulan",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Menerima catatan harian dari guru."
+            },
+            {
+              "actor": "Guru",
+              "action": "Mencetak catatan harian dan membagikan ke murid atau orang tua/wali."
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "phase": "Setiap Hari",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Menerapkan tujuh kebiasaan."
+            },
+            {
+              "actor": "Guru",
+              "action": "Mengobservasi penerapan kebiasaan di sekolah."
+            },
+            {
+              "actor": "Orangtua/Wali",
+              "action": "Mengobservasi penerapan kebiasaan di rumah."
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "phase": "Setiap Hari",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Memberi tanda (v) pada kebiasaan yang dilakukan pada tanggal pengisian."
+            },
+            {
+              "actor": "Guru, Orangtua/Wali",
+              "action": "Memberi validasi catatan harian jika pembiasaan di sekolah (guru)/ di rumah (orangtua/ wali)."
+            }
+          ]
+        },
+        {
+          "step": 4,
+          "phase": "Akhir Bulan",
+          "actions": [
+            {
+              "actor": "Guru",
+              "action": "Berkonsultasi dengan orang tua/wali terkait penerapan yang belum maksimal."
+            },
+            {
+              "actor": "Orangtua/Wali",
+              "action": "Berkonsultasi dengan guru terkait penerapan yang belum maksimal."
+            }
+          ],
+          "note": "Opsional jika diperlukan di akhir bulan, wajib di akhir semester"
+        },
+        {
+          "step": 5,
+          "phase": "Akhir Bulan",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Merefleksikan pembiasaan bersama orang tua/wali lalu menarik kesimpulan dan tindak lanjut."
+            },
+            {
+              "actor": "Orangtua/Wali",
+              "action": "Merefleksikan pembiasaan bersama anak lalu menarik kesimpulan dan tindak lanjut."
+            }
+          ]
+        },
+        {
+          "step": 6,
+          "phase": "Akhir Bulan",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Mengumpulkan catatan harian ke guru."
+            },
+            {
+              "actor": "Guru",
+              "action": "Merekapitulasi hasil pembiasaan sesuai template yang disediakan."
+            }
+          ]
+        },
+        {
+          "step": 7,
+          "phase": "Awal Bulan",
+          "actions": [
+            {
+              "actor": "Murid",
+              "action": "Membagikan praktik baik penerapan ke kelas."
+            },
+            {
+              "actor": "Guru",
+              "action": "Mengangkat praktik baik penerapan."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "forms": {
+    "journal": [
+      {
+        "key": "A",
+        "levels": [
+          "PAUD",
+          "SD kelas 1-4"
+        ],
+        "filled_by": "orang tua/wali",
+        "title": "Contoh Formulir Penerapan Tujuh Kebiasaan bagi Murid Kelas 1 - 4 SD - Catatan Harian - Halaman Pertama",
+        "header": [
+          "Bulan",
+          "Nama",
+          "Kelas"
+        ],
+        "instruction": [
+          "Berilah tanda paraf jika anak melakukan pembiasaan atau tanda silang (x) jika anak belum melakukan pembiasaan!"
+        ],
+        "marks": {
+          "done": "paraf",
+          "not_done": "x"
+        },
+        "source": [
+          {
+            "doc": "paud",
+            "pages": [
+              81,
+              82
+            ]
+          },
+          {
+            "doc": "sd",
+            "pages": [
+              82,
+              83
+            ]
+          },
+          {
+            "doc": "ortu",
+            "pages": [
+              77,
+              78
+            ]
+          }
+        ],
+        "template": "1. PAUD - Template 7 KAIH.pdf, 2. SD (kelas 1-4) - Template 7 KAIH.pdf"
+      },
+      {
+        "key": "B",
+        "levels": [
+          "SD kelas 5-6",
+          "SMP",
+          "SMA",
+          "SMK"
+        ],
+        "filled_by": "murid",
+        "validated_by": "orang tua/wali dan/atau guru",
+        "title": "Contoh Formulir Penerapan Tujuh Kebiasaan bagi Murid Kelas 5 - 6 SD - Catatan Harian - Halaman Pertama",
+        "header": [
+          "Bulan",
+          "Nama",
+          "Kelas"
+        ],
+        "instruction": [
+          "Berilah tanda centang (v) jika kamu melakukan pembiasaan atau tanda silang (x) jika kamu belum melakukan pembiasaan!",
+          "Orang tua dan/atau guru dapat memberikan validasi untuk tanggal dengan paraf."
+        ],
+        "marks": {
+          "done": "v",
+          "not_done": "x",
+          "validation": "paraf"
+        },
+        "source": [
+          {
+            "doc": "sd",
+            "pages": [
+              84,
+              85
+            ]
+          },
+          {
+            "doc": "smp",
+            "pages": [
+              82,
+              83
+            ]
+          },
+          {
+            "doc": "sma",
+            "pages": [
+              83,
+              84
+            ]
+          },
+          {
+            "doc": "ortu",
+            "pages": [
+              79,
+              80
+            ]
+          }
+        ],
+        "template": "3. SD (kelas 5-6), 4. SMP, 5. SMA & SMK - Template 7 KAIH.pdf (one file)"
+      },
+      {
+        "key": "SLB",
+        "levels": [
+          "SLB"
+        ],
+        "filled_by": "murid dan/atau orang tua/wali",
+        "validated_by": "orang tua dan/atau guru",
+        "title": "Contoh Formulir Penerapan Tujuh Kebiasaan bagi Murid SLB - Catatan Harian - Halaman Pertama",
+        "header": [
+          "Bulan",
+          "Nama",
+          "Kelas"
+        ],
+        "instruction": [
+          "Berilah tanda centang (v) jika kamu melakukan pembiasaan atau tanda silang (x) jika kamu belum melakukan pembiasaan!",
+          "Orang tua dan/atau guru dapat memberikan validasi untuk tinggal dengan paraf.",
+          "Anak dengan kondisi tertentu pada saat mengisi formulir didampingi orang tua."
+        ],
+        "marks": {
+          "done": "v",
+          "not_done": "x",
+          "validation": "paraf"
+        },
+        "source": [
+          {
+            "doc": "slb",
+            "pages": [
+              107,
+              108
+            ]
+          }
+        ]
+      }
+    ],
+    "journal_common": {
+      "note": "Paraf guru dan orang tua bisa ditumpuk di dalam kotak.",
+      "per_habit": {
+        "days": "1-31 (one box per date)",
+        "total": "Jumlah paraf"
+      },
+      "habits": [
+        "Bangun Pagi",
+        "Beribadah",
+        "Berolahraga",
+        "Makan Sehat dan Bergizi",
+        "Gemar Belajar",
+        "Bermasyarakat",
+        "Tidur Cepat"
+      ],
+      "time_fields": {
+        "wake_up_early": "05:30 (example)",
+        "sleep_early": "20:30 (example)"
+      },
+      "footer": "Format bisa dimodifikasi sesuai dengan kebutuhan (Kebiasaan bisa dijabarkan kembali sesuai kebutuhan).",
+      "download": "https://bit.ly/template7kaih"
+    },
+    "reflection": {
+      "title": "Contoh Lembar Refleksi Orangtua/Wali - Catatan Harian - Halaman Kedua",
+      "header": [
+        "Bulan",
+        "Nama",
+        "Kelas"
+      ],
+      "per_habit": [
+        "Kesimpulan/Refleksi",
+        "Tindak Lanjut"
+      ],
+      "habits": [
+        "Bangun Pagi",
+        "Beribadah",
+        "Berolahraga",
+        "Makan Sehat dan Bergizi",
+        "Gemar Belajar",
+        "Bermasyarakat",
+        "Tidur Cepat"
+      ],
+      "filled_by": "orang tua/wali",
+      "frequency": "akhir bulan",
+      "source": [
+        {
+          "doc": "sd",
+          "pages": [
+            86,
+            87
+          ]
+        },
+        {
+          "doc": "paud",
+          "pages": [
+            83,
+            84
+          ]
+        },
+        {
+          "doc": "smp",
+          "pages": [
+            84,
+            85
+          ]
+        },
+        {
+          "doc": "sma",
+          "pages": [
+            85,
+            86
+          ]
+        },
+        {
+          "doc": "slb",
+          "pages": [
+            109,
+            110
+          ]
+        },
+        {
+          "doc": "ortu",
+          "pages": [
+            81,
+            82
+          ]
+        }
+      ]
+    },
+    "teacher_monthly": {
+      "title": "Contoh Formulir Penerapan Tujuh Kebiasaan bagi Guru (Bulanan)",
+      "heading": "Pemantauan Tujuh Kebiasaan Anak Indonesia Hebat (7 KAIH)",
+      "header": [
+        "Nama Satuan Pendidikan",
+        "NPSN",
+        "Provinsi",
+        "Kota/Kabupaten, Provinsi",
+        "Kelas",
+        "Bulan"
+      ],
+      "columns": [
+        "No",
+        "Nama",
+        "P/L",
+        "Bangun Pagi",
+        "Taat Beribadah",
+        "Berolahraga",
+        "Makan Sehat dan Bergizi",
+        "Gemar Belajar",
+        "Aktif Bermasyarakat",
+        "Tidur Cepat",
+        "Catatan"
+      ],
+      "column_group": "PEMBIASAAN",
+      "cell_rule": "Isian berupa angka dari jumlah ceklis melakukan kegiatan",
+      "rows_printed": 35,
+      "above_pl": "OL / OP",
+      "signatures": [
+        "Mengetahui, Kepala Sekolah",
+        "Guru wali kelas / Observer"
+      ],
+      "notes": [
+        "Pengisian tabel dengan memberikan kisaran 1 s.d. 31 sesuai jumlah hari dalam bulan",
+        "Dokumen ini dapat di duplikasi setiap bulan"
+      ],
+      "filled_by": "guru wali kelas / observer",
+      "frequency": "bulanan",
+      "source": [
+        {
+          "doc": "sd",
+          "pages": [
+            88
+          ]
+        },
+        {
+          "doc": "paud",
+          "pages": [
+            85
+          ]
+        },
+        {
+          "doc": "smp",
+          "pages": [
+            86
+          ]
+        },
+        {
+          "doc": "sma",
+          "pages": [
+            87
+          ]
+        },
+        {
+          "doc": "slb",
+          "pages": [
+            111
+          ]
+        },
+        {
+          "doc": "ortu",
+          "pages": [
+            83
+          ]
+        }
+      ]
+    }
+  },
+  "class_journal_recap": {
+    "name": "Rekapitulasi Catatan Harian Kelas (RCHK)",
+    "version_printed": "Versi 0.9",
+    "file": "Rekapitulasi Catatan Harian Kelas (RCHK) Rombel.rar (TANPA MAKRO_RCHK_NPSN_ROMBEL_TAHUNAJARANMULAI.xlsx, RCHK_NPSN_ROMBEL_TAHUNAJARANMULAI.xlsm, VERSI CETAK.xlsx)",
+    "filled_by": "Formulir RCHK di isi oleh wali kelas pada awal bulan.",
+    "file_name_rule": "RCHK_[NPSN]_[ROMBEL]_[TAHUN_AJARAN]",
+    "file_name_example": "RCHK_12345678_10A_2025",
+    "school_profile": [
+      "Nama Sekolah",
+      "NPSN",
+      "Jenjang",
+      "Provinsi",
+      "Kota/Kabupaten",
+      "Nama Kepala Sekolah",
+      "NIP",
+      "Tahun Ajaran"
+    ],
+    "class_profile": [
+      "Kelas / Rombel",
+      "Jumlah Siswa",
+      "Nama Guru Wali Kelas",
+      "NIP"
+    ],
+    "student_fields": [
+      "No",
+      "Nama",
+      "Jenis Kelamin (L/P)"
+    ],
+    "grades_by_level": {
+      "PAUD": [
+        "A",
+        "B"
+      ],
+      "SD": [
+        "I",
+        "II",
+        "III",
+        "IV",
+        "V",
+        "VI"
+      ],
+      "SMP": [
+        "VII",
+        "VIII",
+        "IX"
+      ],
+      "SMA": [
+        "X",
+        "XI",
+        "XII"
+      ],
+      "SMK": [
+        "X",
+        "XI",
+        "XII",
+        "XIII"
+      ],
+      "SLB": [
+        "A",
+        "B",
+        "I",
+        "II",
+        "III",
+        "IV",
+        "V",
+        "VI",
+        "VII",
+        "VIII",
+        "IX",
+        "X",
+        "XI",
+        "XII"
+      ]
+    },
+    "months": [
+      {
+        "sheet": "Juli",
+        "semester": "I"
+      },
+      {
+        "sheet": "Agustus",
+        "semester": "I"
+      },
+      {
+        "sheet": "September",
+        "semester": "I"
+      },
+      {
+        "sheet": "Oktober",
+        "semester": "I"
+      },
+      {
+        "sheet": "November",
+        "semester": "I"
+      },
+      {
+        "sheet": "Desember",
+        "semester": "I"
+      },
+      {
+        "sheet": "Januari",
+        "semester": "II"
+      },
+      {
+        "sheet": "Februari",
+        "semester": "II"
+      },
+      {
+        "sheet": "Maret",
+        "semester": "II"
+      },
+      {
+        "sheet": "April",
+        "semester": "II"
+      },
+      {
+        "sheet": "Mei",
+        "semester": "II"
+      },
+      {
+        "sheet": "Juni",
+        "semester": "II"
+      }
+    ],
+    "month_columns": [
+      "No",
+      "Nama Siswa",
+      "Jenis Kelamin",
+      "Status Siswa",
+      "Bangun Pagi",
+      "Taat Beribadah",
+      "Berolahraga",
+      "Makan Sehat dan Bergizi",
+      "Gemar Belajar",
+      "Aktif Bermasyarakat",
+      "Tidur Cepat",
+      "Catatan"
+    ],
+    "student_statuses": [
+      "Aktif",
+      "Pindah",
+      "Berhenti",
+      "Meninggal",
+      "Tidak"
+    ],
+    "cell_rule": "Isian berupa angka dari jumlah validasi melakukan kegiatan",
+    "cell_validation": {
+      "type": "whole number",
+      "min": 0,
+      "max": 31
+    },
+    "categories": [
+      {
+        "key": "habituated",
+        "label": "Sudah terbiasa",
+        "days_min": 21,
+        "rule_printed": "> 20"
+      },
+      {
+        "key": "fairly_habituated",
+        "label": "Cukup terbiasa",
+        "days_min": 11,
+        "days_max": 20,
+        "rule_printed": ">= 11"
+      },
+      {
+        "key": "not_yet_habituated",
+        "label": "Belum terbiasa",
+        "days_max": 10,
+        "rule_printed": "otherwise"
+      }
+    ],
+    "category_blank": "Belum mengisi",
+    "category_inactive": "Siswa Tidak Aktif",
+    "final_category": "Kategori Akhir per student: 'Belum mengisi' when any habit is blank; otherwise the category with the most habits, ties going to Sudah before Belum and to Cukup before Belum (formula: S>=C ? (S>=B ? Sudah : Belum) : (C>=B ? Cukup : Belum))",
+    "recap_sheets": {
+      "RkpBulan": "per month",
+      "RkpSemester": "per semester",
+      "RkpTahun": "per year",
+      "breakdown": "number of students per category by Jenis Kelamin (Perempuan, Laki-laki) and per habit"
+    },
+    "add_student": "Pada bulan sebelumnya, siswa baru pada kolom Pilih Status pilih pilihan tidak dan kosongkan jumlah hari pada implementasi 7KAIH",
+    "remove_student": "TIDAK PERLU MENGURANGI JUMLAH SISWA."
+  },
+  "roles": {
+    "teacher": [
+      "Teladan",
+      "Pembimbing",
+      "Motivator",
+      "Evaluator"
+    ],
+    "teacher_note": "the four headings of \"5. Peran Guru\" for every habit in the PAUD, SD, SMP and SMA/SMK guides; the SLB guide adds Pendamping",
+    "monitoring": "evaluator and pembimbing (monitoring.principles)"
+  },
+  "documents": {
+    "seb": {
+      "title": "Surat Edaran Bersama Menteri Pendidikan Dasar dan Menengah, Menteri Dalam Negeri, dan Menteri Agama tentang Penguatan Pendidikan Karakter melalui Pembiasaan di Satuan Pendidikan",
+      "numbers": [
+        {
+          "issuer": "Menteri Pendidikan Dasar dan Menengah",
+          "number": "1 Tahun 2025"
+        },
+        {
+          "issuer": "Menteri Dalam Negeri",
+          "number": "800.2.1/225/SJ"
+        },
+        {
+          "issuer": "Menteri Agama",
+          "number": "1 Tahun 2025"
+        }
+      ],
+      "date": "2025-01-16",
+      "date_printed": "Ditetapkan di Jakarta pada tanggal 16 Januari 2025",
+      "file": "SEB_1_Tahun_2025_Penguatan_Pendidikan_Karakter_melalui_Pembiasaan_di_Satuan_Pendidikan.pdf",
+      "url": "https://cerdasberkarakter.kemendikdasmen.go.id/wp-content/uploads/2026/08/SEB-No.-1-Tahun-2025-PPKPSP.pdf",
+      "mirrors": [
+        "https://www.kemendikdasmen.go.id/download/file/1393"
+      ],
+      "sha256": "bfa4626a6723ccf43d6296f288204a931a2978de314b54b35b053ac9c925974a",
+      "pages": 5
+    },
+    "paud": {
+      "title": "Panduan Penerapan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat untuk Guru dan Satuan Pendidikan Jenjang Pendidikan Anak Usia Dini",
+      "date": null,
+      "date_printed": "Maret 2025 (Kata Pengantar, Sekretaris Jenderal)",
+      "file": "BUKU-PANDUAN-JENJANG-PAUD-7KAIH.pdf",
+      "url": "https://cerdasberkarakter.kemendikdasmen.go.id/wp-content/uploads/2025/07/BUKU-PANDUAN-JENJANG-PAUD-7KAIH.pdf",
+      "sha256": "5e5c64cfd0adb5227019c0d3475c4f9c835091328815b4d6425f305db545118d",
+      "pages": 86
+    },
+    "sd": {
+      "title": "Panduan Penerapan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat untuk Guru dan Satuan Pendidikan pada Pendidikan Sekolah Dasar",
+      "date": null,
+      "date_printed": "Maret 2025 (Kata Pengantar, Sekretaris Jenderal)",
+      "file": "BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-JENJANG-SD.pdf",
+      "url": "https://cerdasberkarakter.kemendikdasmen.go.id/wp-content/uploads/2025/07/BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-JENJANG-SD.pdf",
+      "sha256": "35e5841eddf81c2eec9392f38b85652bacb774ee85ddc474d27f015fdda80eab",
+      "pages": 89
+    },
+    "smp": {
+      "title": "Panduan Penerapan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat untuk Guru dan Satuan Pendidikan pada Sekolah Menengah Pertama",
+      "date": null,
+      "date_printed": "Maret 2025 (Kata Pengantar, Sekretaris Jenderal)",
+      "file": "BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-JENJANG-SMP.pdf",
+      "url": "https://cerdasberkarakter.kemendikdasmen.go.id/wp-content/uploads/2025/07/BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-JENJANG-SMP.pdf",
+      "sha256": "db4f53dc2bc38d816fecf90cb6a951f82ad9bd7663c8656cc900356f31aa2340",
+      "pages": 87
+    },
+    "sma": {
+      "title": "Panduan Penerapan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat untuk Guru dan Satuan Pendidikan pada Sekolah Menengah Atas/Kejuruan",
+      "date": null,
+      "date_printed": "Maret 2025 (Kata Pengantar, Sekretaris Jenderal)",
+      "file": "BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-JENJANG-SMA.pdf",
+      "url": "https://cerdasberkarakter.kemendikdasmen.go.id/wp-content/uploads/2025/07/BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-JENJANG-SMA.pdf",
+      "sha256": "3487cc6168410ead88df6302932406abd94a251c15a0bd33385044f0554daf74",
+      "pages": 88
+    },
+    "slb": {
+      "title": "Panduan Penerapan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat untuk Guru, Orang tua, dan Satuan Pendidikan pada Sekolah Luar Biasa",
+      "date": null,
+      "date_printed": "Maret 2025 (Kata Pengantar, Sekretaris Jenderal)",
+      "file": "BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-SLB.pdf",
+      "url": "https://drive.usercontent.google.com/download?id=1BFGZ4MGKP_AhWYHt5FGpSOld_L_pRUOS&export=download&confirm=t",
+      "url_published": "https://s.id/panduan7kaih_SLB (linked from the official page; Google Drive file 1BFGZ4MGKP_AhWYHt5FGpSOld_L_pRUOS)",
+      "sha256": "2f1f6544c16054ddd3d65bd3d6dc7d2f3d13640961f4707314c0a945baf1e0fe",
+      "pages": 112
+    },
+    "ortu": {
+      "title": "Panduan Penerapan Gerakan Tujuh Kebiasaan Anak Indonesia Hebat untuk Orang Tua/Wali",
+      "date": null,
+      "date_printed": "Maret 2025 (Kata Pengantar, Sekretaris Jenderal)",
+      "file": "BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-UNTUK-ORANG-TUA.pdf",
+      "url": "https://cerdasberkarakter.kemendikdasmen.go.id/wp-content/uploads/2025/07/BUKU-PANDUAN-PENERAPAN-GERAKAN-7KAIH-UNTUK-ORANG-TUA.pdf",
+      "sha256": "d9c519ce56d2c1a484c2c36d877fd353287654b69f1a7eff199ffdd4d7acc20f",
+      "pages": 84
+    }
+  },
+  "templates": {
+    "folder": {
+      "url": "https://bit.ly/template7kaih",
+      "resolves_to": "https://drive.google.com/drive/folders/1TCxL5egwEXvzl8tzN9YRJlmA1Tu5QK-M",
+      "listed": "2026-11-29"
+    },
+    "files": [
+      {
+        "name": "1. PAUD - Template 7 KAIH.pdf",
+        "sha256": "fec3e2e2bd8500de55152c2a307c98d4a0194451020f08e3a2a11d0017222457",
+        "content": "Catatan Harian (form A) and Lembar Refleksi Orang Tua, 2 A4 landscape pages"
+      },
+      {
+        "name": "2. SD (kelas 1-4) - Template 7 KAIH.pdf",
+        "sha256": "fec3e2e2bd8500de55152c2a307c98d4a0194451020f08e3a2a11d0017222457",
+        "content": "same file as the PAUD template"
+      },
+      {
+        "name": "3. SD (kelas 5-6) - Template 7 KAIH .pdf",
+        "sha256": "3d4e655db1748513fd371eeae9aecc8f85f186105506c0b209c59db5675af6e9",
+        "content": "Catatan Harian (form B) and Lembar Refleksi Orang Tua, 2 A4 landscape pages"
+      },
+      {
+        "name": "4. SMP - Template 7 KAIH.pdf",
+        "sha256": "3d4e655db1748513fd371eeae9aecc8f85f186105506c0b209c59db5675af6e9",
+        "content": "same file as the SD (kelas 5-6) template"
+      },
+      {
+        "name": "5. SMA & SMK - Template 7 KAIH.pdf",
+        "sha256": "3d4e655db1748513fd371eeae9aecc8f85f186105506c0b209c59db5675af6e9",
+        "content": "same file as the SD (kelas 5-6) template"
+      },
+      {
+        "name": "Rekapitulasi Catatan Harian Kelas (RCHK) Rombel.rar",
+        "sha256": "07b4411d119e0b51f40c33b28423d4da7fa0e6b0a4e5989005a2b16a99181fb7",
+        "content": "RCHK workbook in three forms (with macros .xlsm, without macros .xlsx, print version .xlsx), flowchart, and 'Panduan Rekapitulasi Catatan Harian Kelas (RCHK).pdf' (Pusat Penguatan Karakter); workbook 'Versi 0.9', file dates 2025-02-21 (created) to 2025-11-13 (modified)"
+      }
+    ]
+  },
+  "errata": [
+    {
+      "doc": "slb",
+      "page": 107,
+      "printed": "validasi untuk tinggal dengan paraf",
+      "reason": "'tinggal' for 'tanggal' (form B prints 'untuk tanggal')",
+      "status": "resolved"
+    },
+    {
+      "doc": "smp",
+      "page": 79,
+      "printed": "Penguatan Pendidikan Karakter melalui di Satuan Pendidikan",
+      "reason": "'pembiasaan' missing after 'melalui' (SD p. 80 prints 'melalui pembiasaan di Satuan Pendidikan')",
+      "status": "resolved"
+    },
+    {
+      "doc": "sd",
+      "page": 80,
+      "printed": "selama setidaknya selama tahun ajaran berjalan",
+      "reason": "'selama' printed twice",
+      "status": "resolved"
+    },
+    {
+      "doc": "smp",
+      "page": 74,
+      "printed": "18 Jam",
+      "reason": "headline of 0-1 Bulan prints 18 Jam while its text says 14-18 jam for a baby of 2 months (the same in every guide)",
+      "status": "unresolved"
+    },
+    {
+      "doc": "sd",
+      "page": 80,
+      "printed": "21 hari di bulan April",
+      "reason": "2/3 of the 30 days of April is 20, so the rule 'minimal 2/3' already holds at 20 days; the example says 21 (the same in every guide)",
+      "status": "unresolved"
+    }
+  ],
+  "conflicts": [
+    {
+      "topic": "habit labels",
+      "values": [
+        {
+          "source": "SEB 1/2025 and the guides",
+          "worship": "Beribadah",
+          "community": "Bermasyarakat"
+        },
+        {
+          "source": "teacher's monthly form (Lampiran) and RCHK",
+          "worship": "Taat Beribadah",
+          "community": "Aktif Bermasyarakat"
+        }
+      ],
+      "kept": "label (guides) and label_recap (forms)"
+    },
+    {
+      "topic": "recap categories",
+      "values": [
+        {
+          "source": "guides, section I",
+          "categories": [
+            "sudah terbiasa",
+            "belum terbiasa"
+          ],
+          "rule": "sudah terbiasa at minimal 2/3 of the days of the month"
+        },
+        {
+          "source": "RCHK workbook (Versi 0.9)",
+          "categories": [
+            "Sudah terbiasa",
+            "Cukup terbiasa",
+            "Belum terbiasa"
+          ],
+          "rule": "more than 20 days / 11-20 days / fewer than 11 days, the same in every month"
+        }
+      ],
+      "kept": "both (monitoring.recap and rchk)"
+    },
+    {
+      "topic": "sleep hours 12-18 years",
+      "values": [
+        {
+          "source": "sleep table (all guides)",
+          "hours": "8-9 Jam"
+        },
+        {
+          "source": "SMA guide p. 70, Peran Guru for Tidur Cepat",
+          "printed": "Mendorong murid untuk mencoba tantangan “Tidur 7-9 Jam” selama seminggu"
+        }
+      ],
+      "kept": "the table; the SMA activity is noted only"
+    },
+    {
+      "topic": "definition wording",
+      "values": "Beribadah ('kepercayaan' / 'keyakinan'), Makan Sehat dan Bergizi ('mengkonsumsi' / 'mengonsumsi'), Bermasyarakat (two different sentences), Tidur Cepat (comma) differ between guides",
+      "kept": "every variant with the documents that print it (habits[].definition)"
+    }
+  ]
+}
