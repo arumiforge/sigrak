@@ -644,37 +644,63 @@ async function checkItem(proposer: Proposer, input: ChangeInput) {
  * run when a scheduled change applies (§10), on the stored item.
  */
 async function checkRight(proposer: Proposer, entry: SettingEntry, target: Target) {
+  const refusal = await rightRefusal(proposer, entry, target)
+  if (refusal) throw new ChangeRefusedException(refusal, entry.key)
+}
+
+/**
+ * The refusal `checkItem` would throw for one setting item, or null: the
+ * registry's rules (`structuralRefusal`) and the proposer's right, without
+ * the database rules (lock above, open request, no change). For pages
+ * that offer only what the change flow accepts (the settings editor's
+ * dry run, D-589). Staff access must be loaded (`loadStaffAccess`).
+ */
+export async function changeRefusal(
+  proposer: Proposer,
+  entry: SettingEntry,
+  target: Target,
+  item: { value?: unknown; clear?: boolean; locked?: boolean }
+): Promise<Refusal | null> {
+  return (
+    structuralRefusal(entry, target.level, item) ?? (await rightRefusal(proposer, entry, target))
+  )
+}
+
+/** The body of `checkRight`: the refusal, or null when the proposer may change it. */
+async function rightRefusal(
+  proposer: Proposer,
+  entry: SettingEntry,
+  target: Target
+): Promise<Refusal | null> {
   if (proposer.kind === 'staff') {
     const staff = proposer.staff
-    if (entry.ownerOnly && !isOwner(staff))
-      throw new ChangeRefusedException('owner_only', entry.key)
+    if (entry.ownerOnly && !isOwner(staff)) return 'owner_only'
     if (!isOwner(staff)) {
       const power = entry.changeBy.staff as StaffAbility | undefined
-      if (!power || !staffCan(staff, power)) throw new ChangeRefusedException('no_power', entry.key)
+      if (!power || !staffCan(staff, power)) return 'no_power'
       // A setting routed like a switch reaches every school (D-576).
       if (SWITCH_LIKE_SETTINGS.has(entry.key) && !schoolScopeOf(staff, power).all) {
-        throw new ChangeRefusedException('out_of_scope', entry.key)
+        return 'out_of_scope'
       }
       if (target.level === 'school' && !(await withinScope(staff, power, target.schoolId))) {
-        throw new ChangeRefusedException('out_of_scope', entry.key)
+        return 'out_of_scope'
       }
       // One region rule for settings and switches (D-578).
       if ('regionId' in target && !(await regionWithinScope(staff, power, target.regionId))) {
-        throw new ChangeRefusedException('out_of_scope', entry.key)
+        return 'out_of_scope'
       }
     }
-  } else {
-    if (entry.ownerOnly) throw new ChangeRefusedException('owner_only', entry.key)
-    // Secrets are Tim SIGRAK's (integrations); the school app never reads or writes one.
-    if (hasSecret(entry.type)) throw new ChangeRefusedException('no_power', entry.key)
-    if (target.level !== 'school' || target.schoolId !== proposer.schoolId) {
-      throw new ChangeRefusedException('out_of_scope', entry.key)
-    }
-    const allowed =
-      proposer.role === 'principal' ||
-      (proposer.role === 'operator' && entry.changeBy.school === 'operator')
-    if (!entry.changeBy.school || !allowed) throw new ChangeRefusedException('no_power', entry.key)
+    return null
   }
+  if (entry.ownerOnly) return 'owner_only'
+  // Secrets are Tim SIGRAK's (integrations); the school app never reads or writes one.
+  if (hasSecret(entry.type)) return 'no_power'
+  if (target.level !== 'school' || target.schoolId !== proposer.schoolId) return 'out_of_scope'
+  const allowed =
+    proposer.role === 'principal' ||
+    (proposer.role === 'operator' && entry.changeBy.school === 'operator')
+  if (!entry.changeBy.school || !allowed) return 'no_power'
+  return null
 }
 
 /**

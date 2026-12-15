@@ -25,6 +25,7 @@ import {
   globalSecretValue,
   globalSettingValue,
   staffChangesApplyDirectly,
+  postSetting,
 } from '#tests/settings'
 
 /**
@@ -487,7 +488,7 @@ test.group('Configuration | Riwayat versi pages', (group) => {
   test('a start time on Ringkasan schedules the change (WIB)', async ({ client, assert }) => {
     const owner = await createStaff(['owner'])
     const session = await signIn(client, 'admin', owner.email)
-    await postForm(client, session, '/pengaturan/batas-tambah-hari', { days: 30 }, '/pengaturan')
+    await postSetting(client, session, 'trial.extend_max_days', 30)
     // Tomorrow at 07:00 WIB.
     const tomorrow = new Date(Date.now() + 7 * HOUR + 24 * HOUR).toISOString().slice(0, 10)
     const done = await confirmChange(client, session, {

@@ -24,6 +24,7 @@ import {
   globalSettingValue,
   setGlobalSetting,
   staffChangesApplyDirectly,
+  postSetting,
 } from '#tests/settings'
 import { createMember } from '#tests/tenancy'
 import { createSchool } from '#tests/helpers'
@@ -507,13 +508,7 @@ test.group('Configuration | Ringkasan and Persetujuan pages', (group) => {
   }) => {
     const owner = await createStaff(['owner'])
     const session = await signIn(client, 'admin', owner.email)
-    const draft = await postForm(
-      client,
-      session,
-      '/pengaturan/batas-tambah-hari',
-      { days: 30 },
-      '/pengaturan'
-    )
+    const draft = await postSetting(client, session, 'trial.extend_max_days', 30)
     assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
 
     const page = await inertiaPage(client, session, '/pengaturan/ringkasan')
@@ -533,7 +528,7 @@ test.group('Configuration | Ringkasan and Persetujuan pages', (group) => {
 
     // Signing in used the code of this period; the next one confirms.
     const done = await confirmChange(client, session, { code: currentCode(owner, 1) })
-    assert.equal(done.response.header('location'), '/pengaturan')
+    assert.equal(done.response.header('location'), '/pengaturan?konteks=global')
     assert.equal(await globalSettingValue(KEY), 30)
     // The draft is gone once confirmed.
     const after = await confirmChange(client, session)
@@ -547,13 +542,7 @@ test.group('Configuration | Ringkasan and Persetujuan pages', (group) => {
     const owner = await createStaff(['owner'])
     const admin = await createStaff(['admin'])
     const adminSession = await signIn(client, 'admin', admin.email)
-    await postForm(
-      client,
-      adminSession,
-      '/pengaturan/batas-tambah-hari',
-      { days: 30 },
-      '/pengaturan'
-    )
+    await postSetting(client, adminSession, 'trial.extend_max_days', 30)
     const sent = await confirmChange(client, adminSession)
     assert.equal(sent.response.header('location'), '/persetujuan')
     const [request] = await requestIds()

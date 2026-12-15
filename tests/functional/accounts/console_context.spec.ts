@@ -345,32 +345,33 @@ test.group('Console context: pages read it (RS-77 part b)', (group) => {
     await setRegionSetting('early_access.quota.school', 'regency', regency.id, 7)
     const { session } = await ownerSession(client)
 
+    const fieldOf = (props: any, key: string) =>
+      props.fields.find((field: any) => field.key === key)
     const national = await inertiaPage(client, session, '/pengaturan?cari=trial.default_days')
     const props = national.inertiaProps as any
-    assert.equal(props.earlyAccess.quotas.school, 30)
-    assert.isTrue(props.contextEditable)
+    assert.equal(fieldOf(props, 'early_access.quota.school').value, 30)
+    assert.equal(props.level, 'global')
     assert.equal(props.search, 'trial.default_days')
-    assert.include(props.sources['early_access.quota.school'], {
+    assert.include(fieldOf(props, 'early_access.quota.school').source, {
       kind: 'value',
       level: 'global',
       here: true,
       label: 'Diatur di sini',
     })
-    assert.property(props.sources['trial.default_days'], 'label')
-    assert.include(Object.keys(props.sources), 'features.early_access')
+    assert.property(fieldOf(props, 'trial.default_days').source, 'label')
 
     const atRegion = await propsOf(client, session, `/pengaturan?konteks=wilayah-${regency.id}`)
-    assert.equal(atRegion.earlyAccess.quotas.school, 7)
-    assert.isFalse(atRegion.contextEditable)
-    assert.include(atRegion.sources['early_access.quota.school'], {
+    assert.equal(fieldOf(atRegion, 'early_access.quota.school').value, 7)
+    assert.equal(atRegion.level, 'region')
+    assert.include(fieldOf(atRegion, 'early_access.quota.school').source, {
       level: 'regency',
       scopeId: regency.id,
       here: true,
     })
 
     const atSchool = await propsOf(client, session, `/pengaturan?konteks=sekolah-${school.id}`)
-    assert.equal(atSchool.earlyAccess.quotas.school, 7)
-    assert.include(atSchool.sources['early_access.quota.school'], {
+    assert.equal(fieldOf(atSchool, 'early_access.quota.school').value, 7)
+    assert.include(fieldOf(atSchool, 'early_access.quota.school').source, {
       level: 'regency',
       here: false,
       label: 'Ikut Kabupaten Uji',

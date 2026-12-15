@@ -13,9 +13,16 @@ import {
   type ResolvedContext,
   type Translate,
 } from '#configuration/shared/console_context'
-import { SETTINGS_PAGE_KEYS } from '#controllers/staff/settings_controller'
-import { helpKey, labelKey, type SettingEntry } from '#configuration/types'
-import { isStaffAbility, type StaffAbility } from '#staff/abilities'
+import {
+  consoleEntry,
+  historyPathOf,
+  mayOpenHistory,
+  mayViewEntry,
+  reachableOwnPage,
+  ownPageOf,
+} from '#configuration/setting_pages'
+import { hasSecret, helpKey, labelKey, type SettingEntry } from '#configuration/types'
+import type { StaffAbility } from '#staff/abilities'
 import {
   applySchoolScope,
   contextScopeOf,
@@ -43,8 +50,6 @@ export const APPROVAL_POWERS: readonly StaffAbility[] = [
   'message_templates.manage',
   'document_templates.manage',
 ]
-
-const PAGE_KEYS: readonly string[] = Object.values(SETTINGS_PAGE_KEYS)
 
 /**
  * Wilayah by name or Kemendagri code inside the person's context scope,
@@ -157,34 +162,16 @@ export async function settingChangeResults(
     .map((one) => one.result)
 }
 
-/** The page a setting opens on, by the first page the person may open; null for none. */
+/**
+ * The page a setting opens on: its own page (integrations, AI models,
+ * Sakelar fitur) when the person may open it, else the settings editor
+ * at the entry (`/pengaturan?cari=`), else Riwayat versi; null for none.
+ */
 function settingPathFor(staff: StaffUser, entry: SettingEntry): string | null {
-  const owner = hasRole(staff, 'owner')
-  const may = (ability: StaffAbility) => owner || staffCan(staff, ability)
-  const history = `/pengaturan/riwayat?key=${encodeURIComponent(entry.key)}`
-  const candidates: [string, StaffAbility][] = []
-  if (PAGE_KEYS.includes(entry.key)) {
-    candidates.push([`/pengaturan?cari=${encodeURIComponent(entry.key)}`, 'settings.view'])
-  }
-  if (entry.changeBy.staff === 'integrations.manage') {
-    candidates.push(['/pengaturan/integrasi', 'integrations.view'])
-  }
-  if (entry.changeBy.staff === 'ai_models.manage') {
-    candidates.push(['/pengaturan/model-ai', 'ai_models.view'])
-  }
-  if (entry.key.startsWith('site.') || entry.key.startsWith('features.')) {
-    candidates.push(['/sakelar-fitur', 'features.view'])
-  }
-  candidates.push([history, 'settings.view'])
-  if (entry.key.startsWith('site.')) candidates.push([history, 'features.view'])
-  return candidates.find(([, ability]) => may(ability))?.[0] ?? null
-}
-
-/** Whether the person may see an entry: Pemilik, `settings.view`, or the entry's own staff power. */
-function mayViewEntry(staff: StaffUser, entry: SettingEntry) {
-  if (hasRole(staff, 'owner') || staffCan(staff, 'settings.view')) return true
-  const power = entry.changeBy.staff
-  return power !== undefined && isStaffAbility(power) && staffCan(staff, power)
+  const own = reachableOwnPage(staff, entry)
+  if (own) return own
+  if (!ownPageOf(entry)) return `/pengaturan?cari=${encodeURIComponent(entry.key)}`
+  return mayOpenHistory(staff, entry) ? historyPathOf(entry.key) : null
 }
 
 /**
@@ -202,7 +189,7 @@ export async function settingResults(
   await loadStaffAccess(staff)
   const found: { rank: number; entry: SettingEntry; path: string }[] = []
   for (const entry of registry.all()) {
-    if (!entry.levels.some((level) => level !== 'user')) continue
+    if (!consoleEntry(entry)) continue
     if (!mayViewEntry(staff, entry)) continue
     const label = t(labelKey(entry))
     const texts = [label, entry.key, t(helpKey(entry)), groupLabel(t, entry)]
@@ -222,7 +209,7 @@ export async function settingResults(
   if (shown.length === 0) return []
   const resolved = await staffReadTransaction((client) =>
     settings.resolveMany(
-      shown.map(({ entry }) => entry.key),
+      shown.filter(({ entry }) => !hasSecret(entry.type)).map(({ entry }) => entry.key),
       { ...settingContextOf(context), client }
     )
   )

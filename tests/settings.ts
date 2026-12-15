@@ -177,3 +177,32 @@ export async function postAndConfirm(
   const confirmed = await confirmChange(client, posted.session, confirm)
   return { ...posted, confirmed }
 }
+
+/**
+ * The settings editor's form body (RS-83, `POST /pengaturan`): one item
+ * per key at the context's own level, as a browser form sends it.
+ */
+export function editorForm(
+  items: { key: string; value?: string | number | boolean; clear?: boolean; locked?: boolean }[],
+  konteks = 'global'
+): Record<string, string | number> {
+  const data: Record<string, string | number> = { konteks }
+  items.forEach((item, index) => {
+    data[`items[${index}][key]`] = item.key
+    if (item.value !== undefined) data[`items[${index}][value]`] = String(item.value)
+    if (item.clear) data[`items[${index}][clear]`] = 'true'
+    if (item.locked) data[`items[${index}][locked]`] = 'true'
+  })
+  return data
+}
+
+/** Posts one value through the settings editor (`POST /pengaturan`) at `konteks`. */
+export async function postSetting(
+  client: ApiClient,
+  session: Session,
+  key: string,
+  value: string | number | boolean,
+  konteks = 'global'
+) {
+  return postForm(client, session, '/pengaturan', editorForm([{ key, value }], konteks), '/')
+}

@@ -15,7 +15,7 @@ import {
 } from '#accounts/trial'
 import { createSchool } from '#tests/helpers'
 import { createStaffWithRole, inertiaPage, memberUser, postForm, signIn } from '#tests/accounts'
-import { confirmChange, staffChangesApplyDirectly } from '#tests/settings'
+import { confirmChange, postSetting, staffChangesApplyDirectly } from '#tests/settings'
 
 /** A school's own trial length: the school level of `trial.default_days` (D-571). */
 async function schoolTrialDays(schoolId: number) {
@@ -269,7 +269,7 @@ test.group('Accounts | trial changes from the console', (group) => {
   test('the default length is a setting; only an admin changes it', async ({ client, assert }) => {
     const support = await createStaffWithRole('support')
     const supportSession = await signIn(client, 'admin', support.email)
-    const refused = await postForm(client, supportSession, '/pengaturan', { days: 14 })
+    const refused = await postSetting(client, supportSession, 'trial.default_days', 14)
     assert.equal(refused.response.status(), 403)
     assert.equal(await defaultTrialDays(), 7)
 
@@ -279,7 +279,7 @@ test.group('Accounts | trial changes from the console', (group) => {
     const session = await signIn(client, 'admin', admin.email)
     // With the Pemilik's approval switch off, an admin applies from Ringkasan perubahan.
     await staffChangesApplyDirectly()
-    await postForm(client, session, '/pengaturan', { days: 14 })
+    await postSetting(client, session, 'trial.default_days', 14)
     await confirmChange(client, session)
 
     assert.equal(await defaultTrialDays(), 14)
