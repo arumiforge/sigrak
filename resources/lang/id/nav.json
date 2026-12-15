@@ -29,7 +29,8 @@
   "text_preview": {
     "banner_body": "Anda sedang melihat {count} teks baru dalam pratinjau sampai pukul {time} WIB. Hanya Anda yang melihatnya.",
     "end": "Akhiri pratinjau",
-    "end_failed_note": "Pratinjau belum bisa diakhiri. Coba lagi."
+    "end_failed_note": "Pratinjau belum bisa diakhiri. Coba lagi.",
+    "site_note": "Pratinjau teks, belum berlaku. Teks di halaman ini belum disetujui."
   },
   "account": "Akun",
   "account_menu": "Menu akun",

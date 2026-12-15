@@ -786,7 +786,7 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
                   {t('texts.editor.preview_open')}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  {/* A site preview is a signed link anyone holding it can open (D-582). */}
+                  {/* A site preview is a signed link anyone holding it can open (D-583). */}
                   {t(
                     row.area === 'site'
                       ? 'texts.editor.preview_site_hint'
