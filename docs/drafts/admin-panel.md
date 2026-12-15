@@ -367,7 +367,9 @@ jadi tidak ada versi wilayah."
   holds no pupil data, sample signers and no letterhead; with loading, "Perbaiki isinya dulu agar halaman contoh
   bisa dibuat." while a check fails, and "Coba lagi" when the page could not be made. One preview per staff
   member at a time; a second, or a full queue, is refused with "Server sedang sibuk membuat contoh halaman. Coba
-  lagi beberapa saat lagi." A part whose page does not compile is refused.
+  lagi beberapa saat lagi." A part whose page does not compile is refused. "Kirim usulan" or "Terapkan" in the
+  Ringkasan and an approval compile the page too, one at a time per staff member; a second meanwhile gets the same
+  busy message and nothing is sent or decided.
 - **Schools:** letterhead and signers in Pengaturan sekolah, tab "Kop dan tanda tangan" (§16). Tim SIGRAK never edits
   them.
 - **Phone:** read-only preview and version list, note "Editor templat paling nyaman di laptop."
@@ -411,7 +413,13 @@ jadi tidak ada versi wilayah."
     waits for the principal ("Perubahan ini perlu disetujui kepala sekolah."), and the section shows "Menunggu
     persetujuan" until the request is decided or withdrawn; the principal's own change applies after the summary.
     "Kembalikan ke bawaan" removes the letterhead or the school's signers from the next documents; documents already
-    made keep theirs. Ringkasan, Persetujuan and the log show the old and new image or signers; the image of a
+    made keep theirs. Sending from the Ringkasan and the principal's approval compile the sample page, one at a time
+    per account; a second meanwhile, or a busy server, gets "Server sedang sibuk membuat contoh halaman. Coba lagi
+    beberapa saat lagi." and nothing is sent or decided. If the stored letterhead image is gone, sending is refused
+    with "Gambar kop tidak ditemukan. Unggah ulang gambar kop, lalu lanjutkan."; a waiting request whose image is
+    gone fails when it would apply, with the note "Perubahan kop tidak diterapkan karena gambar kopnya
+    tidak ditemukan. Unggah ulang gambar kop, lalu usulkan lagi." Ringkasan, Persetujuan and the log show the old
+    and new image or signers; the Ringkasan shows an unsent image only while the draft lasts, and the image of a
     refused, withdrawn or failed request is no longer shown, and the log says "Gambar tidak tersedia lagi."
     instead. Saving the Pengaturan tab keeps a letterhead or signers already in the member's draft.
   - **Phone:** complete (D-562): upload, signers, preview and saving.
