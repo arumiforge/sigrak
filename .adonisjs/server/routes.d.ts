@@ -154,6 +154,11 @@ export type ScannedRoutes = {
     'admin.approvals.approve': { paramsTuple?: []; params?: {} }
     'admin.approvals.reject': { paramsTuple?: []; params?: {} }
     'admin.approvals.withdraw': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
+    'admin.console.texts.index': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.store': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.check': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.preview': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.end_preview': { paramsTuple?: []; params?: {} }
     'admin.console.features.index': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
@@ -409,6 +414,7 @@ export type ScannedRoutes = {
     'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
     'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
     'admin.approvals.index': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.index': { paramsTuple?: []; params?: {} }
     'admin.console.features.index': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
@@ -558,6 +564,7 @@ export type ScannedRoutes = {
     'admin.setting_changes.history': { paramsTuple?: []; params?: {} }
     'admin.setting_packages.index': { paramsTuple?: []; params?: {} }
     'admin.approvals.index': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.index': { paramsTuple?: []; params?: {} }
     'admin.console.features.index': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_regions': { paramsTuple?: []; params?: {} }
     'admin.console.features.search_schools': { paramsTuple?: []; params?: {} }
@@ -757,6 +764,10 @@ export type ScannedRoutes = {
     'admin.approvals.approve': { paramsTuple?: []; params?: {} }
     'admin.approvals.reject': { paramsTuple?: []; params?: {} }
     'admin.approvals.withdraw': { paramsTuple: [ParamValue]; params: {'request': ParamValue} }
+    'admin.console.texts.store': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.check': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.preview': { paramsTuple?: []; params?: {} }
+    'admin.console.texts.end_preview': { paramsTuple?: []; params?: {} }
     'admin.console.features.update': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
     'admin.console.features.count': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
     'admin.console.features.emergency': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }

@@ -198,7 +198,8 @@
     "high_account": "Perubahan cakupan tidak diterapkan karena akun itu kini memegang peran tinggi dan pengusul tidak berhak mengubahnya.",
     "role_gone": "Perubahan cakupan tidak diterapkan karena akun itu sudah tidak memegang peran tersebut.",
     "copy_check": "Perubahan teks tidak diterapkan karena teksnya tidak lagi sesuai kaidah penulisan.",
-    "text_gone": "Perubahan teks tidak diterapkan karena teks ini sudah tidak dipakai atau tidak bisa diatur sekolah."
+    "text_gone": "Perubahan teks tidak diterapkan karena teks ini sudah tidak dipakai atau tidak bisa diatur sekolah.",
+    "default_changed": "Perubahan teks tidak diterapkan karena teks bawaannya sudah berubah."
   },
   "summary_schedule": {
     "label": "Waktu mulai berlaku (tidak wajib)",
@@ -374,7 +375,7 @@
     "ampersand": "Tulis “dan”, bukan tanda “&”.",
     "stacked_marks": "Pakai satu tanda seru atau tanda tanya saja.",
     "emoji": "Hapus emoji dari teks.",
-    "hidden_characters": "Hapus karakter tak terlihat atau karakter kendali ({code}) dari teks.",
+    "hidden_characters": "Hapus karakter yang tidak terlihat atau tidak dikenal ({code}) dari teks.",
     "double_braces": "Tulis tanda isian dengan satu pasang kurung kurawal.",
     "unbalanced_braces": "Kurung kurawal pada tanda isian belum berpasangan.",
     "placeholder_name": "Nama tanda isian hanya boleh berisi huruf, angka, dan garis bawah.",
@@ -395,5 +396,10 @@
     "placeholders": "Tanda isian harus sama dengan teks bawaan: {expected}.",
     "placeholders_none": "Teks bawaan tidak memakai tanda isian, jadi hapus tanda isian dari teks ini.",
     "too_long": "Teks terlalu panjang. Paling banyak {max} karakter."
+  },
+  "texts": {
+    "term_label": "Istilah “{term}”",
+    "preview_empty": "Tulis teksnya dulu sebelum melihat pratinjau.",
+    "preview_too_many": "Pratinjau sudah memuat {count} teks. Akhiri pratinjau dulu, lalu coba lagi."
   }
 }

@@ -357,7 +357,7 @@ function historyPowerOf(
 ): StaffAbility | null {
   const powers: StaffAbility[] =
     subject === 'text'
-      ? ['texts.manage']
+      ? ['texts.manage', 'settings.view']
       : subject === 'feature'
         ? ['features.view']
         : subject === 'staff_scope'
@@ -521,6 +521,8 @@ export interface SchoolLogEntry {
    * its start ("Batalkan jadwal", D-573).
    */
   kind: 'applied' | 'rejected' | 'cancelled'
+  /** A setting, or one of the school's own terms (a text override, D-581, D-583). */
+  subject: 'setting' | 'text'
   key: string
   /** Where the change was made: the school itself, its region or Global. */
   scope: 'school' | 'region' | 'global'
@@ -568,22 +570,46 @@ async function chainOf(client: QueryClientContract, schoolId: number) {
  */
 export async function schoolLog(schoolId: number, userId: number, limit = 100) {
   const keys = schoolKeys()
-  if (keys.length === 0) return []
+  // A setting a school may hold, or a text item (the school's own terms, D-581).
+  const loggedItem = (query: any) =>
+    query.where((outer: any) => {
+      outer.where('i.subject_kind', 'text')
+      if (keys.length > 0) {
+        outer.orWhere((inner: any) =>
+          inner.where('i.subject_kind', 'setting').whereIn('i.subject_key', keys)
+        )
+      }
+    })
   return tenantTransaction(
     async (client) => {
       const chain = await chainOf(client, schoolId)
       const versions = (await client
         .from('config_versions as v')
         .leftJoin('users as u', 'u.id', 'v.actor_user_id')
-        .where('v.subject_kind', 'setting')
-        .whereIn('v.subject_key', keys)
-        .where((query) => {
-          query
-            .where((q) => q.where('v.level', 'school').where('v.school_id', schoolId))
-            .orWhere('v.level', 'global')
-          for (const scope of chain) {
-            query.orWhere((q) => q.where('v.level', scope.level).where('v.region_id', scope.id))
-          }
+        .where((subject) => {
+          // The school's own term versions; Global and Wilayah text history stays staff-only (RLS).
+          subject.where((q) =>
+            q
+              .where('v.subject_kind', 'text')
+              .where('v.level', 'school')
+              .where('v.school_id', schoolId)
+          )
+          if (keys.length === 0) return
+          subject.orWhere((settingQuery) =>
+            settingQuery
+              .where('v.subject_kind', 'setting')
+              .whereIn('v.subject_key', keys)
+              .where((query) => {
+                query
+                  .where((q) => q.where('v.level', 'school').where('v.school_id', schoolId))
+                  .orWhere('v.level', 'global')
+                for (const scope of chain) {
+                  query.orWhere((q) =>
+                    q.where('v.level', scope.level).where('v.region_id', scope.id)
+                  )
+                }
+              })
+          )
         })
         .orderBy('v.created_at', 'desc')
         .orderBy('v.id', 'desc')
@@ -599,10 +625,11 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
         .where('r.school_id', schoolId)
         .where('r.status', 'rejected')
         .whereNotNull('r.principal_decided_by')
-        .whereIn('i.subject_key', keys)
+        .where(loggedItem)
         .orderBy('r.principal_decided_at', 'desc')
         .limit(limit)
         .select(
+          'i.subject_kind',
           'i.subject_key',
           'i.old_value',
           'i.new_value',
@@ -618,6 +645,7 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
         principal_decided_at: Date | string
         decision_note: string | null
         principal_name: string | null
+        subject_kind: string
       }[]
 
       // Scheduled school changes cancelled before their start (withdraw keeps who and when).
@@ -628,10 +656,11 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
         .where('r.school_id', schoolId)
         .where('r.status', 'withdrawn')
         .whereRaw(`r.summary #>> '{withdrawn,was}' = 'scheduled'`)
-        .whereIn('i.subject_key', keys)
+        .where(loggedItem)
         .orderBy('r.updated_at', 'desc')
         .limit(limit)
         .select(
+          'i.subject_kind',
           'i.subject_key',
           'i.old_value',
           'i.new_value',
@@ -651,11 +680,15 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
           withdrawn?: { at?: string; by?: { kind?: string; role?: string | null } }
         } | null
         user_name: string | null
+        subject_kind: string
       }[]
 
+      const subjectOf = (kind: string): SchoolLogEntry['subject'] =>
+        kind === 'text' ? 'text' : 'setting'
       const entries: SchoolLogEntry[] = [
         ...versions.map((row): SchoolLogEntry => ({
           kind: 'applied',
+          subject: subjectOf(row.subject_kind),
           key: row.subject_key,
           scope: row.level === 'school' ? 'school' : row.level === 'global' ? 'global' : 'region',
           actor: row.actor_staff_id
@@ -669,6 +702,7 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
         })),
         ...rejected.map((row): SchoolLogEntry => ({
           kind: 'rejected',
+          subject: subjectOf(row.subject_kind),
           key: row.subject_key,
           scope: 'school',
           actor: { kind: 'school', name: row.principal_name },
@@ -682,6 +716,7 @@ export async function schoolLog(schoolId: number, userId: number, limit = 100) {
           const by = row.summary?.withdrawn?.by
           return {
             kind: 'cancelled',
+            subject: subjectOf(row.subject_kind),
             key: row.subject_key,
             scope: 'school',
             actor:

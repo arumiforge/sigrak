@@ -15,6 +15,13 @@ import { interfaceSettingsFor } from '#configuration/shared/display'
 import { navigationSettingsFor } from '#configuration/shared/navigation'
 import { themeStyle } from '#configuration/shared/theme'
 import { features } from '#configuration/features/service'
+import {
+  carriesSiteToken,
+  consolePreviewOf,
+  previewProp,
+  sitePreviewOf,
+  withDrafts,
+} from '#configuration/text_preview'
 
 /** The switches that gate a menu entry, shared as the `features` prop (D-577). */
 const MENU_FEATURES = ['features.help_requests', 'features.map_trial'] as const
@@ -72,11 +79,21 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      * The page texts with the overrides merged in (D-581): the active
      * school's terms on app., the Global overrides elsewhere.
      */
-    const messages = await messagesWithTexts(
+    const savedMessages = await messagesWithTexts(
       locale,
       [...SHARED_NAMESPACES, ...(ctx.translationNamespaces ?? [])],
       areaForHost(request?.hostname()) === 'app' ? (ctx.membership?.schoolId ?? null) : null
     )
+    /**
+     * Draft texts on preview (D-583): the staff member's own console
+     * drafts on admin. (their session only), or the one draft of a
+     * signed link on its public page, seen by whoever opens that link
+     * until it expires (15 minutes).
+     */
+    const consolePreview = await consolePreviewOf(ctx)
+    const sitePreview = consolePreview ? null : await sitePreviewOf(ctx)
+    const drafts = consolePreview?.texts ?? sitePreview
+    const messages = withDrafts(savedMessages, drafts)
 
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
@@ -130,6 +147,14 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       navigation: () => navigationSettingsFor(areaForHost(request?.hostname()) ?? null),
       /** Menu switches by full key (`features.help_requests`, `features.map_trial`), D-577. */
       features: () => menuFeatures(ctx, areaForHost(request?.hostname())),
+      /** The running console text preview (`{ keys, expiresAt }`), for the banner; null otherwise. */
+      textPreview: ctx.inertia.always(previewProp(consolePreview)),
+      /**
+       * True when this public page shows a draft through a valid site
+       * preview link (D-583), for the "not yet in effect" marker; false
+       * otherwise (no link, an expired or tampered one, another page).
+       */
+      textPreviewSite: ctx.inertia.always(sitePreview !== null),
       messages,
     }
   }
@@ -152,6 +177,14 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
 
     const output = await next()
     this.dispose(ctx)
+    /**
+     * A public page opened with a text preview link (D-583) is never
+     * indexed or kept by a cache, whether the link is valid or not.
+     */
+    if (carriesSiteToken(ctx)) {
+      ctx.response.header('Cache-Control', 'no-store')
+      ctx.response.header('X-Robots-Tag', 'noindex, nofollow')
+    }
 
     return output
   }

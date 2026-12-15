@@ -5,6 +5,7 @@ import {
   useFormatWhen,
   useItemLabel,
   useTargetText,
+  useTextItemWords,
   type FeatureTarget,
   type ItemSubject,
   type RolePower,
@@ -26,6 +27,7 @@ import { Button } from '~/components/ui/button'
 import { historyHref } from '~/components/configuration/feature_draft'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
+import { cn } from '~/lib/utils'
 
 type Level = 'global' | 'province' | 'regency' | 'district' | 'school'
 
@@ -91,12 +93,15 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
   const format = useFormatValue()
   const when = useFormatWhen()
   const itemLabel = useItemLabel()
+  const textWords = useTextItemWords()
   const targetText = useTargetText()
   const staffScopeValues = useStaffScopeValues()
   // The Peran list (`subject=role_power`) reads about roles and keeps its subject in the filter.
   const powerList = subject === 'role_power'
   // A staff scope list (`subject=staff_scope`, from Staf) names the scope and leads back to the person.
   const scopeList = subject === 'staff_scope'
+  // The text list (`subject=text`, from Teks dan istilah) keeps its subject and leads back there.
+  const textList = subject === 'text'
   const staffScopeLabel = useStaffScopeLabel()
   const percent = (value: SettingValue | null) =>
     t('configuration.value.percent', { count: formatNumber(value as number) })
@@ -155,8 +160,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
     return staffScopeValues(version.key, version.oldValue, version.value, version.staffScope)
   }
 
-  /** A rollout target's value is a percent ("25%"); everything else as usual. */
+  /** A rollout target's value is a percent ("25%"); no text override reads "Teks bawaan"; everything else as usual. */
   function valueText(version: Version, value: SettingValue | null) {
+    if (version.subject === 'text' && (value === null || value === '')) return textWords.unset()
     if (version.subject === 'role_power' && typeof value === 'boolean') {
       return t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
     }
@@ -200,7 +206,12 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
         const scopeLines = scopeLinesOf(version)
         return (
           <div className="space-y-1">
-            <p className="flex flex-wrap items-center gap-2 text-sm">
+            <p
+              className={cn(
+                'flex flex-wrap items-center gap-2 text-sm',
+                version.subject === 'text' && 'whitespace-pre-line'
+              )}
+            >
               <span className="max-w-full rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
                 <span className="sr-only">{t('configuration.history.old')}: </span>
                 {scopeLines?.old ? (
@@ -213,10 +224,14 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               <span className="max-w-full rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
                 <span className="sr-only">{t('configuration.history.new')}: </span>
                 {version.cleared ? (
-                  t(
-                    version.subject === 'feature'
-                      ? 'configuration.summary.feature_cleared'
-                      : 'configuration.history.cleared'
+                  version.subject === 'text' ? (
+                    textWords.cleared()
+                  ) : (
+                    t(
+                      version.subject === 'feature'
+                        ? 'configuration.summary.feature_cleared'
+                        : 'configuration.history.cleared'
+                    )
                   )
                 ) : scopeLines?.next ? (
                   <ScopeLines lines={scopeLines.next} />
@@ -326,7 +341,9 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               : { href: '/staf', label: t('nav.console.staff') }
             : powerList
               ? { href: '/peran', label: t('nav.console.access') }
-              : { href: '/persetujuan', label: t('configuration.approvals.title') }
+              : textList
+                ? { href: '/teks-istilah', label: t('nav.console.texts') }
+                : { href: '/persetujuan', label: t('configuration.approvals.title') }
         }
       />
 
@@ -372,7 +389,7 @@ export default function SettingHistory({ versions, page, hasMore, subject, can }
               </select>
             )}
           </FormField>
-          {powerList || scopeList ? (
+          {powerList || scopeList || textList ? (
             <input type="hidden" name="subject" value={subject} />
           ) : (
             selectedKey &&

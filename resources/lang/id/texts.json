@@ -1,0 +1,108 @@
+{
+  "title": "Teks dan istilah",
+  "intro": "Ganti kata atau kalimat yang dibaca pengguna di aplikasi sekolah, konsol, dan situs publik. Teks baru dicek dengan aturan EYD V, lalu lewat ringkasan perubahan seperti pengaturan lain.",
+  "read_only_note": "Anda bisa melihat semua teks, tetapi belum bisa mengubahnya. Untuk mengubah teks, minta wewenang “Ubah teks di aplikasi” kepada pemilik.",
+  "filters": {
+    "label": "Saring teks",
+    "search_label": "Cari teks atau kunci",
+    "search_hint": "Ketik kata yang tampil di layar atau kunci teksnya.",
+    "area_label": "Bagian",
+    "all_areas": "Semua bagian",
+    "namespace_label": "Kelompok teks",
+    "all_namespaces": "Semua kelompok",
+    "overridden": "Hanya yang diganti",
+    "flagged": "Perlu ditinjau",
+    "reset": "Hapus filter"
+  },
+  "areas": {
+    "app": "Aplikasi sekolah",
+    "admin": "Konsol tim",
+    "site": "Situs publik",
+    "shared": "Dipakai bersama"
+  },
+  "count": "{count} teks",
+  "list_label": "Daftar teks",
+  "loading": "Memuat daftar teks…",
+  "columns": {
+    "key": "Kunci",
+    "current": "Teks sekarang",
+    "default": "Teks bawaan"
+  },
+  "source": {
+    "default": "Bawaan",
+    "global": "Diganti"
+  },
+  "status": {
+    "default_changed": "Teks bawaan berubah",
+    "orphaned": "Tidak dipakai lagi"
+  },
+  "status_help": {
+    "default_changed": "Teks bawaan sudah diubah sejak teks pengganti ini disimpan. Teks pengganti tidak dipakai sampai Anda menyimpannya lagi.",
+    "orphaned": "Kunci teks ini sudah tidak ada di aplikasi, jadi teks penggantinya tidak tampil di mana pun. Kembalikan ke teks bawaan untuk menghapusnya."
+  },
+  "term_badge": "Istilah sekolah",
+  "term_hint": "Sekolah boleh mengganti istilah ini sendiri di Pengaturan sekolah. Istilah sekolah dipakai lebih dulu daripada teks di sini.",
+  "empty": "Belum ada teks yang bisa diganti.",
+  "empty_filtered": "Tidak ada teks yang cocok dengan pencarian atau filter ini. Ubah kata kuncinya atau hapus filter.",
+  "open": "Ubah teks {key}",
+  "view": "Lihat teks {key}",
+  "pages": "Halaman daftar teks",
+  "page": "Halaman {page} dari {last}",
+  "previous": "Sebelumnya",
+  "next": "Berikutnya",
+  "editor": {
+    "title": "Ubah teks",
+    "view_title": "Lihat teks",
+    "default_label": "Teks bawaan",
+    "default_none": "Kunci ini sudah tidak ada, jadi tidak ada teks bawaan.",
+    "draft_label": "Teks baru",
+    "draft_hint": "Teks dicek dengan aturan EYD V saat Anda keluar dari kolom ini dan saat menyimpan.",
+    "placeholders_label": "Tanda isian yang harus tetap ada",
+    "placeholders_hint": "Tanda isian diganti dengan isi yang sesuai saat tampil, misalnya nama orang atau tanggal. Tulis persis sama, termasuk kurung kurawalnya.",
+    "placeholder_present": "Tanda isian {name} sudah ada",
+    "placeholder_missing": "Tanda isian {name} belum ada",
+    "placeholders_missing": "Tambahkan lagi tanda isian ini: {names}.",
+    "placeholders_extra": "Hapus tanda isian yang tidak ada di teks bawaan: {names}.",
+    "too_long": "Teks terlalu panjang. Paling banyak {max} karakter, jadi hapus {count} karakter.",
+    "empty": "Tulis teksnya dulu. Untuk memakai teks bawaan lagi, pilih Kembalikan ke teks bawaan.",
+    "no_change": "Teks baru masih sama dengan teks yang dipakai sekarang.",
+    "checking": "Memeriksa teks…",
+    "check_ok": "Teks lolos pemeriksaan EYD V.",
+    "check_failed": "Pemeriksaan belum bisa dijalankan. Periksa sambungan internet. Teks tetap diperiksa saat disimpan.",
+    "problems_title": "Perbaiki dulu sebelum menyimpan",
+    "preview_title": "Pratinjau",
+    "preview_app_note": "Teks aplikasi sekolah hanya bisa dilihat di sini, karena staf tidak punya akun sekolah. Tanda isian tampil sebagai kotak.",
+    "preview_open": "Lihat di layar asli",
+    "preview_hint": "Halamannya terbuka di tab baru dengan teks baru, hanya untuk Anda, selama 15 menit.",
+    "preview_site_hint": "Halaman situs terbuka di tab baru dengan teks baru. Siapa pun yang memegang tautan ini dapat membukanya selama 15 menit.",
+    "preview_open_link": "Buka pratinjau di tab baru",
+    "preview_ready": "Pratinjau siap. Tab baru diblokir peramban, jadi buka lewat tautan ini.",
+    "preview_failed": "Pratinjau belum bisa dibuka. Coba lagi sebentar lagi.",
+    "preview_needs_fix": "Perbaiki teksnya dulu, lalu buka pratinjau lagi.",
+    "schedule_label": "Jadwalkan",
+    "schedule_hint": "Waktu dalam WIB. Kosongkan agar teks berlaku begitu disetujui.",
+    "save": "Lanjut ke ringkasan",
+    "reset": "Kembalikan ke teks bawaan",
+    "reset_hint": "Teks pengganti dihapus dan teks bawaan dipakai lagi. Perubahan ini juga lewat ringkasan perubahan.",
+    "history": "Riwayat versi teks ini",
+    "read_only": "Anda hanya bisa melihat teks ini.",
+    "flagged_default_changed": "Baca teks bawaan yang baru, lalu simpan teks pengganti lagi atau kembalikan ke teks bawaan.",
+    "flagged_orphaned": "Teks ini tidak dipakai lagi. Kembalikan ke teks bawaan untuk menghapusnya."
+  },
+  "item": {
+    "label": "Teks: {key}",
+    "default": "Teks bawaan",
+    "cleared": "Kembali ke teks bawaan"
+  },
+  "package": {
+    "heading": "Teks"
+  },
+  "package_reasons": {
+    "unknown_key": "Kunci teks ini tidak ada di server ini.",
+    "default_changed": "Teks bawaan di server ini berbeda dari server asal paket. Tulis ulang teks ini di server ini.",
+    "invalid_value": "Teks ini tidak lolos pemeriksaan EYD V di server ini.",
+    "no_change": "Teksnya sudah sama dengan di server ini.",
+    "no_right": "Anda tidak berhak mengubah teks. Minta pemilik mengimpor paket ini.",
+    "already_open": "Sudah ada usulan untuk teks ini yang masih menunggu."
+  }
+}

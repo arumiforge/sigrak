@@ -1586,6 +1586,15 @@ Accepted · 2026-12-15 · RS-82 · owner's choice (chat 2026-12-15) · renames t
 The top level of settings, feature targets, texts and the context picker is called "Nasional" in everything people read: UI copy, Indonesian docs and PDFs, the console. English docs and decisions call it the "national level". It was "Global". Descriptions such as "Semua sekolah" stay where they explain the level. Code identifiers, DB values (`level = 'global'`, `target_kind = 'global'`) and lang keys keep `global`, so no migration is needed. The context picker keeps its globe icon.
 Reason: SIGRAK serves Indonesian schools on the Indonesian curriculum; "global" reads as worldwide, "nasional" says what the level covers.
 
+### D-583 — Teks dan istilah console: preview, reading rights and packages
+Open (default in force, owner to confirm) · 2026-12-15 · RS-75 part b · fills gaps in D-563, D-575, D-581, `docs/drafts/admin-panel.md` §13, `docs/drafts/configuration-model.md` §8
+- **Reading:** the screen opens with `settings.view` or `texts.manage`; only `texts.manage` proposes. No new power (D-578).
+- **Preview:** "Lihat di layar asli" keeps the draft (checks passed) for the previewing staff member only, for 15 minutes. Console texts show on every console page that staff member opens, under a banner with "Akhiri pratinjau"; public-site texts show on one public page through a signed 15-minute link, not indexed or cached; the link works for whoever holds it (the public site has no staff session) and stops once its maker loses `texts.manage`. A page opened with the link shows a "Pratinjau teks, belum berlaku" marker, and each link made is recorded in the staff activity log (staff member, keys, page; no text values). One preview holds at most 50 texts; the check and preview routes have a per-account limit (D-479). App texts preview only in the editor (placeholders as chips), since staff hold no school account; the support view is not used for this.
+- **Removed keys:** an override flagged "Tidak dipakai lagi" can still be reset (cleared) through the change flow; keys of server-only namespaces (`validation`) are never overridable.
+- **Stale defaults:** the `text` change item stores the hash of the default it was written against; if the lang-file text changes while the request waits, apply closes it as `failed` with a note, like a failing copy check.
+- **Packages:** national-level text overrides travel in setting packages (key, value, default hash); school terms never do. An imported text whose default differs from the target's is listed as skipped.
+Reason: a real-screen preview where staff can see the screen without borrowing a school account, and no text written for an older default slips through.
+
 ### D-650 — Retention of public-site form data
 Accepted · 2026-12-14 · RS-06, RS-101 · owner's choice (interview 2026-12-14)
 Contact-form messages are kept 12 months after the reply, Acara registrations 12 months after the event, and the IP data used for form rate limits 24 hours; then they are deleted (privacy policy §7).

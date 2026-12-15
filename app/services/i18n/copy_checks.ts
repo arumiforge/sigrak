@@ -60,10 +60,15 @@ const finding = (detail: string, params?: Record<string, string>): CopyFinding =
  * characters other than the newline (tabs, NUL, escapes), format
  * characters such as zero-width spaces, joiners, soft hyphens and the
  * right-to-left and isolate marks, line and paragraph separators, and
- * lone surrogates (D-581). Emoji sequences use joiners too; they are
- * refused by the emoji rule anyway.
+ * lone surrogates, private-use and unassigned code points, and the
+ * letters and marks that draw nothing: the combining grapheme joiner
+ * (U+034F), the Hangul fillers (U+115F, U+1160, U+3164, U+FFA0), the
+ * blank Braille pattern (U+2800) and the variation selectors (U+FE00 to
+ * U+FE0F, U+E0100 to U+E01EF), D-581. Emoji sequences use joiners and
+ * selectors too; they are refused by the emoji rule anyway.
  */
-export const HIDDEN_CHARACTERS = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u
+export const HIDDEN_CHARACTERS =
+  /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u034F\u115F\u1160\u3164\uFFA0\u2800\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u
 
 /** Placeholder names are code, not copy. */
 export const cleanPlaceholders = (value: string) => value.replace(/\{\w+\}/g, '{}')
@@ -709,13 +714,25 @@ export const MAX_TEXT_LENGTH = 2000
 /**
  * Every rule a text must pass to stand in for `key` (D-581): plain copy,
  * banned words and old terms, the product name, EYD V and, when the
- * default text is given, exactly the default's `{placeholders}`.
+ * default text is given, exactly the default's `{placeholders}`. A text
+ * over `maxLength` is refused on length alone, before the other rules
+ * run on it.
  */
 export function checkCopy(
   value: string,
   key: string,
   options: { defaultText?: string; maxLength?: number } = {}
 ): CopyProblem[] {
+  if (options.maxLength !== undefined && value.length > options.maxLength) {
+    return [
+      {
+        rule: 'too_long',
+        messageKey: messageKeyOf('too_long'),
+        detail: `longer than ${options.maxLength} characters`,
+        params: { max: String(options.maxLength) },
+      },
+    ]
+  }
   const problems: CopyProblem[] = [
     ...plainProblems(value),
     ...problemsOf(WORD_CHECKS, value, key),
@@ -735,14 +752,6 @@ export function checkCopy(
         ...(list ? { params: { expected: list } } : {}),
       })
     }
-  }
-  if (options.maxLength !== undefined && value.length > options.maxLength) {
-    problems.push({
-      rule: 'too_long',
-      messageKey: messageKeyOf('too_long'),
-      detail: `longer than ${options.maxLength} characters`,
-      params: { max: String(options.maxLength) },
-    })
   }
   return problems
 }

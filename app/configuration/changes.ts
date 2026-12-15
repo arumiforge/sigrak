@@ -54,6 +54,7 @@ import {
 import {
   defaultTextOf,
   deleteTextOverride,
+  hashOf,
   isTextInput,
   normaliseText,
   textColumnsOf,
@@ -1302,10 +1303,26 @@ export async function packageItemRefusals(
   const out: (Refusal | null)[] = []
   const passed: number[] = []
   for (const [index, input] of inputs.entries()) {
-    // Staff scopes never travel in a package (D-580), nor texts for now (RS-75 part b):
-    // refused as unknown.
-    if (isStaffScopeInput(input) || isTextInput(input)) {
+    // Staff scopes never travel in a package (D-580): refused as unknown.
+    if (isStaffScopeInput(input)) {
       out.push('unknown_setting')
+      continue
+    }
+    // Global texts travel (D-583); school terms never do.
+    if (isTextInput(input)) {
+      if (input.target.level !== 'global') {
+        out.push('level_not_allowed')
+        continue
+      }
+      try {
+        checkTextStructure(input)
+        await checkTextRight(proposer, input.key, input.target)
+        out.push(null)
+        passed.push(index)
+      } catch (error) {
+        if (!(error instanceof ChangeRefusedException)) throw error
+        out.push(error.reason)
+      }
       continue
     }
     if (isRolePowerInput(input)) {
@@ -1411,6 +1428,21 @@ export async function packageItemRefusals(
           continue
         }
         const summary = await featureSummaryItem(client, input)
+        if (summary.unchanged) out[index] = 'no_change'
+        continue
+      }
+      if (isTextInput(input)) {
+        const open = await client
+          .from('setting_change_items')
+          .where({ subject_kind: 'text', subject_key: input.key, is_open: true })
+          .whereNull('school_id')
+          .select('id')
+          .first()
+        if (open) {
+          out[index] = 'already_open'
+          continue
+        }
+        const summary = await textSummaryItem(client, proposer, input)
         if (summary.unchanged) out[index] = 'no_change'
         continue
       }
@@ -1705,6 +1737,7 @@ async function insertTextItem(
     throw new ChangeRefusedException('changed_meanwhile', input.key)
   }
   const now = await textInForce(client, input.key, input.target)
+  const defaultText = defaultTextOf(input.key)
   await client.table('setting_change_items').insert({
     change_request_id: requestId,
     subject_kind: 'text',
@@ -1717,6 +1750,8 @@ async function insertTextItem(
     clears: Boolean(input.clear),
     locked: false,
     is_open: true,
+    // The default this text was written against (D-583): apply refuses it once the file moved.
+    default_hash: defaultText === null ? null : hashOf(defaultText),
   })
 }
 
@@ -1941,6 +1976,8 @@ interface ItemRow extends ScopeColumns {
   new_value_encrypted?: string | null
   clears: boolean
   locked: boolean
+  /** A text item's default when proposed (sha256 hex, D-583); null otherwise. */
+  default_hash?: string | null
 }
 
 /** Every item column the app role may read (all but `new_value_encrypted`). */
@@ -1960,6 +1997,7 @@ const ITEM_COLUMNS = [
   'clears',
   'locked',
   'is_open',
+  'default_hash',
 ]
 
 export interface RequestRow {
@@ -2054,13 +2092,23 @@ async function applyRequest(
         structural === null && !item.clears
           ? textCopyProblems(item.subject_key, value as string).length > 0
           : false
-      if (structural || copy) {
+      // The lang-file text moved while the request waited (D-583): the text was written for another.
+      const defaultText = structural === null ? defaultTextOf(item.subject_key) : null
+      const defaultChanged =
+        structural === null &&
+        !copy &&
+        !item.clears &&
+        Boolean(item.default_hash) &&
+        (defaultText === null || hashOf(defaultText) !== item.default_hash)
+      if (structural || copy || defaultChanged) {
         const note =
           structural === 'unknown_text' || structural === 'not_term'
             ? failedNote('text_gone')
             : copy
               ? failedNote('copy_check')
-              : null
+              : defaultChanged
+                ? failedNote('default_changed')
+                : null
         await closeRequest(client, requestId, 'failed', note)
         return 'failed'
       }
@@ -2455,7 +2503,9 @@ type ScheduledRefusal =
   | StaffScopeGuard
 
 /** The note a request closed by the job keeps (Indonesian; shown on Persetujuan). */
-function failedNote(key: ScheduledRefusal | 'error' | 'copy_check' | 'text_gone') {
+function failedNote(
+  key: ScheduledRefusal | 'error' | 'copy_check' | 'text_gone' | 'default_changed'
+) {
   return i18nManager.locale('id').t(`configuration.failed_note.${key}`)
 }
 

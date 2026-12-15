@@ -9,7 +9,11 @@ import {
   type StaffScope,
   type Target,
 } from '~/components/configuration/change_list'
-import { usePackageItemName, usePackageScope } from '~/components/configuration/package_parts'
+import {
+  usePackageItemName,
+  usePackageScope,
+  useSkipReasonText,
+} from '~/components/configuration/package_parts'
 import { FormField } from '~/components/patterns/form_field'
 import { PageHeader } from '~/components/patterns/page_header'
 import { Section } from '~/components/section'
@@ -38,6 +42,18 @@ function sourceKey(source: Source) {
 /** `YYYY-MM-DDTHH:mm` in WIB, the value of a `datetime-local` field. */
 function wibInput(date: Date) {
   return new Date(date.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 16)
+}
+
+/**
+ * The start field's default: the time typed on Teks dan istilah (D-583),
+ * sent as the `datetime-local` value in WIB or as an ISO date; empty when
+ * none was typed.
+ */
+function startsAtInput(startsAt: string | null) {
+  if (!startsAt) return ''
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startsAt)) return startsAt
+  const date = new Date(startsAt)
+  return Number.isNaN(date.getTime()) ? '' : wibInput(date)
 }
 
 /**
@@ -86,6 +102,8 @@ type SkipReason =
   | 'no_change'
   | 'locked_above'
   | 'already_open'
+  /** A text whose default on this server differs from the exporting server's (D-583). */
+  | 'default_changed'
 
 /** The usulan was built from an imported setting package (RS-73 part f). */
 type PackageImport = {
@@ -100,8 +118,8 @@ type PackageImport = {
     /** A setting's level, or a switch target's kind. */
     scopeLevel: string
     reason: SkipReason
-    /** A switch (D-577) or a role power (D-578); absent for a setting. */
-    subject?: 'feature' | 'role_power'
+    /** A switch (D-577), a role power (D-578) or a text (D-583); absent for a setting. */
+    subject?: 'feature' | 'role_power' | 'text'
     rolePower?: RolePower | null
   }[]
 }
@@ -115,6 +133,8 @@ type Props = {
   returnTo: string
   /** Set when the draft comes from Paket pengaturan; it always waits for Pemilik. */
   packageImport?: PackageImport | null
+  /** Start time typed with a text on Teks dan istilah (D-583); null when none. */
+  startsAt?: string | null
 }
 
 /**
@@ -134,10 +154,17 @@ export default function SettingChangeSummary({
   twoFactorEnabled,
   returnTo,
   packageImport = null,
+  startsAt = null,
 }: Props) {
   const t = useT()
   const needsCode = route === 'owner_confirm'
   const blocked = needsCode && !twoFactorEnabled
+  const { messages } = usePage().props
+  // Text items (D-581) under their own heading where the `texts` messages are loaded.
+  const textItemsTitle =
+    messages['texts.package.heading'] !== undefined
+      ? t('texts.package.heading')
+      : t('configuration.summary.setting')
 
   return (
     <>
@@ -166,7 +193,9 @@ export default function SettingChangeSummary({
                 ? t('configuration.summary.role_power_items')
                 : items.length > 0 && items.every((item) => item.subject === 'staff_scope')
                   ? t('configuration.summary.staff_scope_items')
-                  : t('configuration.summary.setting')
+                  : items.length > 0 && items.every((item) => item.subject === 'text')
+                    ? textItemsTitle
+                    : t('configuration.summary.setting')
           }
         >
           <ul className="divide-y">
@@ -253,6 +282,7 @@ export default function SettingChangeSummary({
                   hint={t('configuration.summary_schedule.help')}
                   name="starts_at"
                   type="datetime-local"
+                  defaultValue={startsAtInput(startsAt)}
                   onFocus={(event) => setScheduleBounds(event.currentTarget)}
                   className="max-w-64"
                   error={errors.starts_at}
@@ -311,6 +341,7 @@ function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
   const { messages } = usePage().props
   const itemName = usePackageItemName()
   const packageScope = usePackageScope()
+  const skipReason = useSkipReasonText()
   const { skipped, createdAt, sourceEnv } = packageImport
   const source = messages[`setting_packages.summary.source_env.${sourceEnv}`] ?? sourceEnv
 
@@ -366,7 +397,7 @@ function PackageNotice({ packageImport }: { packageImport: PackageImport }) {
                       <span className="sr-only">
                         {t('setting_packages.summary.reason_label')}:{' '}
                       </span>
-                      {t(`setting_packages.reasons.${item.reason}`)}
+                      {skipReason(item.reason, subject)}
                     </span>
                   </p>
                 </li>

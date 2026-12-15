@@ -12,6 +12,7 @@ import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
 import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
+import { cn } from '~/lib/utils'
 
 /**
  * Shared parts of the change flow (RS-73 part b, configuration-model
@@ -154,10 +155,12 @@ export function useSettingLabel() {
  * `<key>.label` (the key is `features.<name>`, so `features.<name>.label`),
  * a role power's "Peran Admin: Kelola data sekolah" from `staff.roles.*`
  * and `staff.abilities.*`, a staff scope's "Cakupan Admin — Budi",
- * a text override's lang key (its own name comes with RS-75 part b).
+ * a text override's "Teks: nav.console.home" (the bare key where the
+ * `texts` messages are not loaded).
  */
 export function useItemLabel() {
   const t = useT()
+  const textWords = useTextItemWords()
   const settingLabel = useSettingLabel()
   const staffScopeLabel = useStaffScopeLabel()
   return (
@@ -167,7 +170,7 @@ export function useItemLabel() {
     staffScope?: StaffScope | null
   ) => {
     if (subject === 'feature') return t(`${key}.label`)
-    if (subject === 'text') return key
+    if (subject === 'text') return textWords.label(key)
     if (subject === 'staff_scope') return staffScopeLabel(key, staffScope)
     if (subject === 'role_power') {
       const cell = rolePowerOf(key, rolePower)
@@ -178,6 +181,26 @@ export function useItemLabel() {
       })
     }
     return settingLabel(key)
+  }
+}
+
+/**
+ * Words of a text override item (D-581, RS-75 part b): its name, the
+ * default text standing in for "no override" and the reset. Pages that
+ * do not load the `texts` messages fall back to the key and the
+ * general words.
+ */
+export function useTextItemWords() {
+  const t = useT()
+  const { messages } = usePage().props
+  const has = (key: string) => messages[key] !== undefined
+  return {
+    label: (key: string) => (has('texts.item.label') ? t('texts.item.label', { key }) : key),
+    /** The value side of "no override": the lang-file text is read. */
+    unset: () =>
+      has('texts.item.default') ? t('texts.item.default') : t('configuration.value.empty'),
+    cleared: () =>
+      has('texts.item.cleared') ? t('texts.item.cleared') : t('configuration.summary.cleared'),
   }
 }
 
@@ -260,19 +283,23 @@ export function ChangeRow({
   const rollout = featureTarget?.kind === 'rollout'
   const switchItem = subject === 'feature'
   const powerItem = subject === 'role_power'
+  const textItem = subject === 'text'
+  const textWords = useTextItemWords()
   // A switch target reads like the Sakelar fitur page: Aktif, Mati, Tidak diatur.
   const format = (value: SettingValue | null, kind?: string) =>
     powerItem && typeof value === 'boolean'
       ? t(`configuration.role_power.${value ? 'granted' : 'revoked'}`)
       : rollout && typeof value === 'number'
         ? t('configuration.value.percent', { count: formatNumber(value) })
-        : switchItem && (value === null || value === undefined)
-          ? t('configuration.value.feature_unset')
-          : switchItem && value === false
-            ? t('configuration.value.feature_off')
-            : formatValue
-              ? formatValue(value)
-              : formatByKind(value, kind)
+        : textItem && (value === null || value === undefined || value === '')
+          ? textWords.unset()
+          : switchItem && (value === null || value === undefined)
+            ? t('configuration.value.feature_unset')
+            : switchItem && value === false
+              ? t('configuration.value.feature_off')
+              : formatValue
+                ? formatValue(value)
+                : formatByKind(value, kind)
   const label = useItemLabel()
   const targetText = useTargetText()
   const staffScopeValues = useStaffScopeValues()
@@ -294,7 +321,12 @@ export function ChangeRow({
               : targetText(target, feature ? featureTarget : null)}
         </p>
       </div>
-      <p className="flex flex-wrap items-center gap-2 text-sm">
+      <p
+        className={cn(
+          'flex flex-wrap items-center gap-2 text-sm',
+          textItem && 'whitespace-pre-line'
+        )}
+      >
         <span className="rounded-md border bg-muted px-2 py-1 break-words text-muted-foreground">
           <span className="sr-only">{t('configuration.summary.current')}: </span>
           {scopeLines?.old ? <ScopeLines lines={scopeLines.old} /> : format(current, type)}
@@ -303,7 +335,11 @@ export function ChangeRow({
         <span className="rounded-md border border-primary/30 bg-accent px-2 py-1 font-semibold break-words text-primary">
           <span className="sr-only">{t('configuration.summary.next')}: </span>
           {clears ? (
-            t(feature ? 'configuration.summary.feature_cleared' : 'configuration.summary.cleared')
+            textItem ? (
+              textWords.cleared()
+            ) : (
+              t(feature ? 'configuration.summary.feature_cleared' : 'configuration.summary.cleared')
+            )
           ) : scopeLines?.next ? (
             <ScopeLines lines={scopeLines.next} />
           ) : (

@@ -97,6 +97,20 @@ test.group('Copy checks | shared checker', () => {
       ['Guru kelas\u061C', 'U+061C'],
       ['Guru\u2028kelas', 'U+2028'],
       ['Guru kelas\uD800', 'U+D800'],
+      // Blank-looking letters and marks, private use, unassigned, variation selectors (RS-75 part b).
+      ['Guru\u034Fkelas', 'U+034F'],
+      ['Guru\u115Fkelas', 'U+115F'],
+      ['Guru\u1160kelas', 'U+1160'],
+      ['Guru\u3164kelas', 'U+3164'],
+      ['Guru\uFFA0kelas', 'U+FFA0'],
+      ['Guru\u2800kelas', 'U+2800'],
+      ['Guru\uE000kelas', 'U+E000'],
+      ['Guru\u{F0000}kelas', 'U+F0000'],
+      ['Guru\u0378kelas', 'U+0378'],
+      ['Guru\uFE0Fkelas', 'U+FE0F'],
+      ['Guru\uFE00kelas', 'U+FE00'],
+      ['Guru\u{E0100}kelas', 'U+E0100'],
+      ['Guru\u{E01EF}kelas', 'U+E01EF'],
     ]
     for (const [value, code] of samples) {
       const hidden = plainProblems(value).filter((problem) => problem.rule === 'hidden_characters')
@@ -170,6 +184,15 @@ test.group('Copy checks | shared checker', () => {
     assert.deepEqual(
       problems.map((problem) => [problem.rule, problem.params]),
       [['too_long', { max: String(MAX_TEXT_LENGTH) }]]
+    )
+    // The cap comes first: an over-long text is not run through the other rules.
+    const messy = `siswa  ${'x'.repeat(MAX_TEXT_LENGTH)}...`
+    assert.deepEqual(
+      checkCopy(messy, 'common.terms.homeroom_teacher.sd', {
+        defaultText: 'Guru kelas {name}',
+        maxLength: MAX_TEXT_LENGTH,
+      }).map((problem) => problem.rule),
+      ['too_long']
     )
     assert.deepEqual(
       checkCopy('Guru kelas', 'common.terms.homeroom_teacher.sd', { maxLength: MAX_TEXT_LENGTH }),

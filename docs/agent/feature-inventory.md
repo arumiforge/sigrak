@@ -22,8 +22,8 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 |---|---|---|---|---|
 | Platform and foundation | 5 | 0 | 0 | 5 |
 | Accounts and access | 4 | 2 | 1 | 7 |
-| Internal console | 6 | 6 | 1 | 13 |
-| Configuration system | 1 | 2 | 3 | 6 |
+| Internal console | 7 | 5 | 1 | 13 |
+| Configuration system | 5 | 1 | 0 | 6 |
 | Public site, trial and billing | 2 | 2 | 2 | 6 |
 | Policy foundation | 1 | 3 | 6 | 10 |
 | School year and curriculum | 9 | 5 | 4 | 18 |
@@ -33,7 +33,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Assessment and reports | 0 | 1 | 7 | 8 |
 | TKA exam | 0 | 1 | 1 | 2 |
 | Portals | 0 | 1 | 6 | 7 |
-| Total | 30 | 25 | 48 | 103 |
+| Total | 35 | 23 | 45 | 103 |
 
 ## Platform and foundation
 
@@ -85,7 +85,7 @@ One place for each feature's real state (D-546). Every R5 slice updates its rows
 | Settings packages from staging to production | built | tests | decided | D-567, D-575 | `app/configuration/packages.ts`, `app/controllers/staff/setting_packages_controller.ts`, `inertia/pages/console/setting_packages.tsx` | handbook §5.9; RS-73 part f | not yet tried between the live servers; needs `CONFIG_PACKAGE_KEY` on both |
 | Integrations and secrets (mail, storage, Turnstile, AI keys, chatbot provider) | built | tests | decided | D-572, D-315, D-326, D-393 | `app/integrations`, `app/configuration/secrets.ts`, `start/routes/integrations.ts` | handbook §4.10, §5.9; R2-03; RS-73 part c | console test mail received on `sigrak-1` (2 Dec), before the part c rewrite, so current code not tried live; AI model per purpose is under AI content |
 | Feature switches (targets, console, change flow) | built | tests | decided | D-559, D-576, D-577 | `app/configuration/features/`, `inertia/pages/console/features.tsx`, `feature.tsx` | RS-74 | `feature_switches.spec.ts`, `feature_targets.spec.ts`, `feature_console.spec.ts` |
-| UI text overrides and editable templates | planned | none | decided | D-563, D-564 | — | BACKLOG RS-75, RS-76 | after RS-74 |
+| UI text overrides and editable templates | partial | tests | decided | D-563, D-564, D-581, D-583 | `app/configuration/texts.ts`, `app/configuration/text_console.ts`, `inertia/pages/console/texts.tsx` | `tasks/RS-75-ui-text-overrides.md`, BACKLOG RS-76 | RS-75 parts a, b built (overrides core, console Teks dan istilah); school terms in the app in part c; templates RS-76 |
 
 ## Public site, trial and billing
 
