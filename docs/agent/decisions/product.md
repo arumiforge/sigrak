@@ -1611,7 +1611,7 @@ Buku Induk, file-based Dapodik sync and KGB and kepangkatan history are in v1, a
 Reason: schools need the master record from the start, and it shares the pupil and class tables of RS-91.
 
 ### D-584 — School terms in Pengaturan sekolah, their preview and text in mail
-Open (default in force, owner to confirm) · 2026-12-15 · RS-75 part c · fills gaps in D-563, D-581, D-583, `docs/drafts/admin-panel.md` §16
+Accepted · 2026-12-15 · RS-75 part c · owner confirmed (chat 2026-12-15) · fills gaps in D-563, D-581, D-583, `docs/drafts/admin-panel.md` §16
 - **Istilah:** Pengaturan sekolah shows a group "Istilah" with the registry's terms for the school's own level (all of them only when the level is unknown): the text in force and where it comes from (school, Nasional, Profil Jenjang, default). The operator's change waits for the principal; the principal's applies after the Ringkasan perubahan. Reset is "Kembalikan ke bawaan".
 - **Preview:** "Lihat di layar asli" keeps the draft term in the member's own session for 15 minutes and shows it on every app page that member opens, under a banner with "Akhiri pratinjau"; nobody else sees it, and exports, PDFs, mail and saved data never use it. It is offered only to a member who can open a page showing the term (today the operator, through Kelas). Same checks and per-account limit as the console (D-583).
 - **Mail and PDF:** mail text comes from the same merged messages (`texts.translatorFor`) and is escaped by the mail template; numbers are formatted as the lang file formats them. PDFs built with Typst escape the text with one shared helper; no Typst PDF exists yet, so the first one uses it.
