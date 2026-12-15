@@ -43,6 +43,17 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 4. `technical-writer` — `configuration-model.md` §15, `admin-panel.md` §14, `data-model.md`, `developer-handbook.md` and their Indonesian PDFs.
 5. Review: `qa` and `security` on the diff.
 
+## Part a contract (backend ↔ frontend)
+
+Body shape: email `{ subject, heading, paragraphs: string[], actionLabel: string | null, footnotes: string[] }`; WhatsApp `{ text }`. A field is written `{nama_field}`. Segments (for chips and preview): `Array<{ type: 'text', value } | { type: 'field', name, label, filled?: string }>`.
+
+- `GET /templat` (route `console.templates.index`) → page `console/templates`: `kinds` `[{ kind: 'message' | 'document' | 'ai_content', available: boolean }]` (only `message` available in part a); `rows` `[{ key, channel: 'email' | 'whatsapp', nameKey, descriptionKey, source: 'default' | 'national', regionOverrides: number, status: 'active' | 'default_changed' | null, updatedAt }]`; `filters` `{ q, channel }`; `can.manage`.
+- `GET /templat/:key` (`?konteks=` as the console context picker; Nasional or a Wilayah) → page `console/template_edit`: `template` `{ key, channel, nameKey, descriptionKey, fields: [{ name, label, required }], defaultBody, currentBody, source: 'default' | 'national' | 'region', status, version | null, startsAt | null }`; `target` `{ level: 'global' | 'province' | 'regency' | 'district', regionId | null, regionName | null }`; `previewRecords` `[{ id, label }]` (real records the staff member may view, at most 20, empty when none); `historyHref`; `can.manage`.
+- `POST /templat/periksa` (JSON `{ key, body }`) → `{ problems: [{ path, rule, message }] }` (`path` like `subject`, `paragraphs.1`, `text`).
+- `POST /templat/pratinjau` (JSON `{ key, body, recordId? }`) → `{ preview: { [path]: Segment[] }, withRecord: boolean }`; refused 422 `{ problems }`.
+- `POST /templat` (form `{ key, level, region_id?, body` (JSON string) `| reset=1, starts_at? }`) → redirect to Ringkasan perubahan like `texts_controller`; refusals as field errors.
+- Change items: `subjectKind: 'template'`, `subjectKey` = template key; Ringkasan, Persetujuan and Riwayat versi get `templateName` (lang key) and the old and new body for a diff per path.
+
 ## Done when
 
 - [ ] Part a: message templates editable, previewed, versioned and approved through the change flow; mails and the WhatsApp link use them; tests, lint and build green; qa and security passed
