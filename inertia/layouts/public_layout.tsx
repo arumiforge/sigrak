@@ -9,6 +9,7 @@ import { useT } from '~/lib/i18n'
  * Shown on a public page opened through a signed site text preview link
  * (D-583): the page carries draft texts, so the marker cannot be closed
  * and sits above the header, where a screenshot of the page keeps it.
+ * It stays in view while the page scrolls (D-584), stuck with the header.
  */
 function SiteTextPreviewMarker() {
   const t = useT()
@@ -36,6 +37,7 @@ function SiteTextPreviewMarker() {
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {
   const t = useT()
+  const { textPreviewSite } = usePage().props as { textPreviewSite?: boolean }
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
@@ -45,8 +47,15 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       >
         {t('marketing.site.skip')}
       </a>
-      <SiteTextPreviewMarker />
-      <SiteNavbar />
+      {textPreviewSite ? (
+        // One sticky block, so the marker and the header stay in view together.
+        <div className="sticky top-0 z-40">
+          <SiteTextPreviewMarker />
+          <SiteNavbar />
+        </div>
+      ) : (
+        <SiteNavbar />
+      )}
       <main id="isi" tabIndex={-1} data-page-content className="flex-1 outline-none">
         {children}
       </main>

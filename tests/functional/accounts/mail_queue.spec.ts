@@ -4,6 +4,7 @@ import emitter from '@adonisjs/core/services/emitter'
 import { DateTime } from 'luxon'
 import type { MailEvents } from '@adonisjs/mail/types'
 import InvitationMail from '#mails/invitation_mail'
+import { texts } from '#configuration/texts'
 import { SEND_MAIL_JOB, type SendMailJobData } from '#jobs/send_mail'
 import { queue } from '#services/queue/queues'
 import { startWorker, type WorkerHandle } from '#services/queue/worker'
@@ -26,19 +27,22 @@ test.group('Accounts | mail through the queue', (group) => {
     }
   })
 
-  function invitationMail() {
-    return new InvitationMail({
-      email: 'guru@uji.test',
-      schoolName: 'SD Antrean',
-      role: 'teacher',
-      inviterName: 'Pak Operator',
-      url: 'http://app.sigrak.test/undangan/abc',
-      expiresAt: DateTime.fromISO('2026-12-05T10:00:00+07:00'),
-    })
+  async function invitationMail() {
+    return new InvitationMail(
+      {
+        email: 'guru@uji.test',
+        schoolName: 'SD Antrean',
+        role: 'teacher',
+        inviterName: 'Pak Operator',
+        url: 'http://app.sigrak.test/undangan/abc',
+        expiresAt: DateTime.fromISO('2026-12-05T10:00:00+07:00'),
+      },
+      await texts.translatorFor(null)
+    )
   }
 
   test('sendLater puts the compiled mail on the default queue', async ({ assert }) => {
-    await mail.sendLater(invitationMail())
+    await mail.sendLater(await invitationMail())
 
     const [job] = await queue('default').getJobs(['waiting'])
     assert.equal(job.name, SEND_MAIL_JOB)
@@ -58,7 +62,7 @@ test.group('Accounts | mail through the queue', (group) => {
     cleanup(() => emitter.off('mail:sent', listener))
 
     worker = await startWorker('default')
-    await mail.sendLater(invitationMail())
+    await mail.sendLater(await invitationMail())
     const [job] = await queue('default').getJobs(['waiting', 'active', 'completed'])
 
     await eventually(async () => {

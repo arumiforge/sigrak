@@ -1,4 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
+import { texts } from '#configuration/texts'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import mail from '@adonisjs/mail/services/main'
 import { DateTime } from 'luxon'
@@ -42,12 +43,15 @@ export async function sendEmailConfirmation(user: User): Promise<boolean> {
   })
 
   await mail.sendLater(
-    new EmailConfirmationMail({
-      email: user.email,
-      name: user.name,
-      url: areaUrl('app', `/konfirmasi-email/${token}`),
-      expiresAt,
-    })
+    new EmailConfirmationMail(
+      {
+        email: user.email,
+        name: user.name,
+        url: areaUrl('app', `/konfirmasi-email/${token}`),
+        expiresAt,
+      },
+      await texts.translatorFor(null)
+    )
   )
   return true
 }

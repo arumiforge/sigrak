@@ -104,5 +104,50 @@
     "no_change": "Teksnya sudah sama dengan di server ini.",
     "no_right": "Anda tidak berhak mengubah teks. Minta pemilik mengimpor paket ini.",
     "already_open": "Sudah ada usulan untuk teks ini yang masih menunggu."
+  },
+  "school_terms": {
+    "title": "Istilah",
+    "intro": "Ganti sebutan yang dibaca semua pengguna di sekolah Anda, misalnya sebutan untuk guru yang memegang satu kelas. Istilah sekolah dipakai lebih dulu daripada istilah Nasional.",
+    "empty": "Belum ada istilah yang bisa diganti sekolah.",
+    "names": {
+      "homeroom_teacher": "Sebutan wali kelas"
+    },
+    "variants": {
+      "sd": "SD",
+      "mi": "MI",
+      "smp": "SMP",
+      "mts": "MTs"
+    },
+    "name_with_variant": "{name} ({variant})",
+    "item_label": "Istilah: {name}",
+    "current": "Istilah sekarang",
+    "source_label": "Sumber",
+    "source": {
+      "school": "Istilah sekolah",
+      "national": "Nasional",
+      "profile": "Profil Jenjang",
+      "default": "Bawaan"
+    },
+    "pending": "Menunggu persetujuan",
+    "pending_note": "Ada usulan untuk istilah ini yang belum selesai. Anda bisa mengubahnya lagi setelah usulan itu disetujui, ditolak, atau ditarik.",
+    "change_label": "Ubah {name}",
+    "flagged": {
+      "default_changed": "Istilah bawaan sudah berubah sejak istilah sekolah disimpan, jadi istilah sekolah belum dipakai. Simpan lagi istilah sekolah atau kembalikan ke bawaan.",
+      "orphaned": "Istilah sekolah ini tidak dipakai lagi. Kembalikan ke bawaan untuk menghapusnya."
+    },
+    "editor": {
+      "title": "Ubah {name}",
+      "intro": "Istilah baru tampil di semua layar sekolah Anda setelah berlaku.",
+      "default_label": "Istilah bawaan",
+      "national_label": "Istilah Nasional",
+      "in_force": "Yang dipakai sekarang: {source}.",
+      "draft_label": "Istilah sekolah",
+      "draft_hint": "Istilah dicek dengan aturan EYD V saat Anda keluar dari kolom ini dan saat menyimpan.",
+      "empty": "Tulis istilahnya dulu. Untuk memakai istilah bawaan lagi, pilih Kembalikan ke bawaan.",
+      "preview_hint": "Halaman aplikasi terbuka di tab baru dengan istilah baru. Hanya Anda yang melihatnya, selama 15 menit.",
+      "needs_principal": "Perubahan ini perlu disetujui kepala sekolah.",
+      "reset": "Kembalikan ke bawaan",
+      "reset_hint": "Istilah sekolah dihapus. Sesudah itu, yang dipakai adalah istilah Nasional. Kalau istilah Nasional tidak ada, dipakai istilah Profil Jenjang, lalu istilah bawaan. Perubahan ini juga lewat ringkasan perubahan."
+    }
   }
 }

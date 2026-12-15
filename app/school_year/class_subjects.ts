@@ -82,13 +82,22 @@ export class ClassSubjects {
  * else the Profil Jenjang term, else the lang file. Only active overrides
  * apply. Called inside the school's tenant transaction (or with none
  * open), where its override rows are visible.
+ *
+ * `{ preview: true }` is for page props only: the member's own draft
+ * term of a running preview (D-584) then comes first. Exports, PDFs,
+ * writes and mail leave it out and read approved terms only.
  */
-export async function levelTermsOf(policy: PolicyProfile, schoolId: number) {
+export async function levelTermsOf(
+  policy: PolicyProfile,
+  schoolId: number,
+  options: { preview?: boolean } = {}
+) {
   return {
     homeroomTeacherTerm: await texts.termFor(
       schoolId,
       `${TERM_PREFIX}homeroom_teacher.${policy.level}`,
-      policy.profile.data.homeroom_teacher_term
+      policy.profile.data.homeroom_teacher_term,
+      { preview: options.preview === true }
     ),
   }
 }

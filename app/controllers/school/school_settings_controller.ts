@@ -8,14 +8,33 @@ import {
   schoolSettings,
   summarize,
   withdraw,
+  type AnyChangeInput,
   type ChangeInput,
   type SchoolMember,
   type Summary,
 } from '#configuration/changes'
 import { registry } from '#configuration/registry'
 import { draftLifetimeMs } from '#configuration/secrets'
+import {
+  checkedTerm,
+  endSchoolPreview,
+  mayPreviewTerms,
+  putSchoolPreview,
+  schoolPreviewPath,
+  schoolTerms,
+  termKeyRefusal,
+} from '#configuration/school_terms'
+import { MAX_PREVIEW_KEYS, previewProp } from '#configuration/text_preview'
+import {
+  MAX_KEY_LENGTH,
+  defaultTextOf,
+  normaliseText,
+  textCopyProblems,
+  type TextChangeInput,
+} from '#configuration/texts'
 import { helpKey, labelKey, type SettingType, type SettingValue } from '#configuration/types'
 import { refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
+import type { CopyProblem } from '#services/i18n/copy_checks'
 
 /**
  * Sekolah: Pengaturan sekolah (RS-73 part e, configuration-model §7.1,
@@ -32,6 +51,11 @@ import { refusalMessage, wibDate } from '#controllers/staff/setting_changes_cont
  * The target is always the member's own school: the form names keys and
  * values only. School drafts never hold a secret (secret entries are
  * Tim SIGRAK's and refused for schools).
+ *
+ * Istilah (RS-75 part c, D-581, D-584): the same flow takes the school's
+ * own terms as `text` items (`subject: 'text'`); the operator's term
+ * waits for the principal. The editor checks a draft term and previews
+ * it on the member's own app pages for 15 minutes (session only).
  */
 
 const PATH = '/pengaturan-sekolah'
@@ -43,7 +67,7 @@ interface SchoolDraft {
   schoolId: number
   userId: number
   role: string
-  inputs: ChangeInput[]
+  inputs: (ChangeInput | TextChangeInput)[]
   /** Epoch milliseconds. */
   expiresAt: number
 }
@@ -53,7 +77,8 @@ const draftValidator = vine.compile(
     items: vine
       .array(
         vine.object({
-          key: vine.string().trim().maxLength(120),
+          subject: vine.enum(['setting', 'text']).optional(),
+          key: vine.string().trim().maxLength(MAX_KEY_LENGTH),
           // Typed JSON from the page; the registry type is checked by the change flow.
           value: vine.any().optional(),
           clear: vine.boolean().optional(),
@@ -72,6 +97,14 @@ const confirmValidator = vine.compile(
       .trim()
       .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
       .optional(),
+  })
+)
+
+/** A draft term of the editor; the length cap is a copy check (2,000), so any string is taken here. */
+const termValidator = vine.compile(
+  vine.object({
+    key: vine.string().trim().maxLength(MAX_KEY_LENGTH),
+    value: vine.string().maxLength(20_000),
   })
 )
 
@@ -125,14 +158,45 @@ function labelOf(ctx: HttpContext, key: string) {
   return ctx.i18n.t(labelKey({ key }))
 }
 
+/** A term reads by its standard wording ("Istilah “Guru kelas”"), D-581. */
+function termLabelOf(ctx: HttpContext, key: string) {
+  return ctx.i18n.t('configuration.texts.term_label', { term: defaultTextOf(key) ?? key })
+}
+
+function itemLabelOf(ctx: HttpContext, item: { key: string; subject?: string }) {
+  return item.subject === 'text' ? termLabelOf(ctx, item.key) : labelOf(ctx, item.key)
+}
+
+/** The editor's problems as the page shows them. */
+function problemsOf(ctx: HttpContext, problems: CopyProblem[]) {
+  return problems.map((problem) => ({
+    rule: problem.rule,
+    message: ctx.i18n.t(problem.messageKey, problem.params ?? {}),
+  }))
+}
+
+function keyProblem(ctx: HttpContext, rule: 'unknown_text' | 'not_term') {
+  return { rule, message: ctx.i18n.t(`configuration.refused.${rule}`) }
+}
+
 export default class SchoolSettingsController {
   /** The list: every school-changeable setting with value and source, and the open requests. */
   async index(ctx: HttpContext) {
     const member = memberOf(ctx)
     const { settings, open } = await schoolSettings(member)
+    const terms = await schoolTerms(member)
+    /**
+     * Operator and principal both propose terms; the operator's wait for
+     * the principal. `previewTerms`: a page this member may open shows
+     * the term (D-584).
+     */
+    const can = { proposeTerms: true, previewTerms: mayPreviewTerms(member) }
     return ctx.inertia.render('school/settings', {
       // `role` reaches the page as the shared prop of the same name.
       userId: member.userId,
+      terms,
+      can,
+      termsNeedPrincipal: member.role === 'operator',
       settings: settings.map((setting) => ({
         ...setting,
         type: jsonType(setting.type),
@@ -141,26 +205,72 @@ export default class SchoolSettingsController {
       })),
       open: open.map((request) => ({
         ...request,
-        items: request.items.map((item) => ({ ...item, label: labelOf(ctx, item.key) })),
+        items: request.items.map((item) => ({ ...item, label: itemLabelOf(ctx, item) })),
       })),
     })
   }
 
-  /** "Simpan": checks the change, keeps it as the draft and opens the Ringkasan. */
+  /**
+   * "Simpan": checks the change, keeps it as the draft and opens the
+   * Ringkasan. A refused term comes back as a field error of its item
+   * (`items.<i>.value`, or `items.<i>.key` for a key that is no term)
+   * with the rule messages; a refused setting as a flash message.
+   */
   async draft(ctx: HttpContext) {
     const member = memberOf(ctx)
     const { items } = await ctx.request.validateUsing(draftValidator)
     const target = { level: 'school', schoolId: member.schoolId } as const
-    const inputs: ChangeInput[] = items.map((item) =>
-      item.clear
-        ? { key: item.key, target, clear: true }
-        : { key: item.key, target, value: (item.value ?? null) as SettingValue }
-    )
+    const fieldError = (field: string, messages: string[]) => {
+      ctx.session.flash('inputErrorsBag', { [field]: [messages.join(' ')] })
+      return ctx.response.redirect().toPath(PATH)
+    }
+    const inputs: (ChangeInput | TextChangeInput)[] = []
+    for (const [index, item] of items.entries()) {
+      if (item.subject !== 'text') {
+        inputs.push(
+          item.clear
+            ? { key: item.key, target, clear: true }
+            : { key: item.key, target, value: (item.value ?? null) as SettingValue }
+        )
+        continue
+      }
+      const refusal = termKeyRefusal(item.key)
+      if (refusal) {
+        return fieldError(`items.${index}.key`, [keyProblem(ctx, refusal).message])
+      }
+      if (item.clear) {
+        inputs.push({ subject: 'text', key: item.key, target, clear: true })
+        continue
+      }
+      if (typeof item.value !== 'string') {
+        return fieldError(`items.${index}.value`, [
+          ctx.i18n.t('configuration.refused.invalid_value'),
+        ])
+      }
+      const text = normaliseText(item.value) as string
+      const problems = textCopyProblems(item.key, text)
+      if (problems.length > 0) {
+        return fieldError(
+          `items.${index}.value`,
+          problemsOf(ctx, problems).map((problem) => problem.message)
+        )
+      }
+      inputs.push({ subject: 'text', key: item.key, target, value: text })
+    }
     let summary: Summary
     try {
-      summary = await summarize(proposerOf(member), inputs)
+      summary = await summarize(proposerOf(member), inputs as AnyChangeInput[])
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
+      const index = error.key ? inputs.findIndex((input) => input.key === error.key) : -1
+      const input = index >= 0 ? inputs[index] : null
+      if (input && 'subject' in input && input.subject === 'text') {
+        const messages = error.problems?.length
+          ? problemsOf(ctx, error.problems).map((problem) => problem.message)
+          : [refusalMessage(ctx, error)]
+        const field = ['unknown_text', 'not_term'].includes(error.reason) ? 'key' : 'value'
+        return fieldError(`items.${index}.${field}`, messages)
+      }
       ctx.session.flash('error', refusalMessage(ctx, error))
       return ctx.response.redirect().toPath(PATH)
     }
@@ -186,7 +296,7 @@ export default class SchoolSettingsController {
     if (Date.now() > draft.expiresAt) return this.#expired(ctx)
     let summary: Summary
     try {
-      summary = await summarize(proposerOf(member), draft.inputs)
+      summary = await summarize(proposerOf(member), draft.inputs as AnyChangeInput[])
     } catch (error) {
       if (!(error instanceof ChangeRefusedException)) throw error
       ctx.session.forget(DRAFT_KEY)
@@ -195,20 +305,37 @@ export default class SchoolSettingsController {
     }
     const now = new Date()
     return ctx.inertia.render('school/setting_change_summary', {
-      items: summary.items.map((item) => ({
-        key: item.key,
-        label: labelOf(ctx, item.key),
-        // A school changes settings only; switches are staff-only (RS-74).
-        subject: 'setting',
-        featureTarget: null,
-        type: jsonType(registry.get(item.key).type),
-        current: item.current,
-        next: item.next,
-        source: item.source,
-        clears: item.clears,
-        envWins: item.envWins,
-        unchanged: item.unchanged,
-      })),
+      items: summary.items.map((item) =>
+        // A school changes settings and its own terms; switches are staff-only (RS-74).
+        item.subject === 'text'
+          ? {
+              key: item.key,
+              label: termLabelOf(ctx, item.key),
+              subject: 'text' as const,
+              featureTarget: null,
+              text: item.text ?? null,
+              current: item.current,
+              next: item.next,
+              // The old side already reads the term in force.
+              source: null,
+              clears: item.clears,
+              envWins: false,
+              unchanged: item.unchanged,
+            }
+          : {
+              key: item.key,
+              label: labelOf(ctx, item.key),
+              subject: 'setting' as const,
+              featureTarget: null,
+              type: jsonType(registry.get(item.key).type),
+              current: item.current,
+              next: item.next,
+              source: item.source,
+              clears: item.clears,
+              envWins: item.envWins,
+              unchanged: item.unchanged,
+            }
+      ),
       route: summary.route,
       schedule: { min: wibInput(now), max: wibInput(latestStart(now)) },
     })
@@ -274,6 +401,71 @@ export default class SchoolSettingsController {
       ctx.session.flash('error', refusalMessage(ctx, error))
     }
     return ctx.response.redirect().toPath(back === 'approvals' ? APPROVALS_PATH : PATH)
+  }
+
+  /** The copy checks of a draft term (JSON, on blur): `{ problems: [{ rule, message }] }`. */
+  async checkTerm(ctx: HttpContext) {
+    memberOf(ctx)
+    const { key, value } = await ctx.request.validateUsing(termValidator)
+    const refusal = termKeyRefusal(key)
+    if (refusal) return ctx.response.json({ problems: [keyProblem(ctx, refusal)] })
+    const text = normaliseText(value) as string
+    return ctx.response.json({ problems: problemsOf(ctx, textCopyProblems(key, text)) })
+  }
+
+  /**
+   * "Lihat di layar asli" (D-584): a draft term that passes the checks
+   * joins the member's own session preview for 15 minutes and shows on
+   * every app page this member opens at the school. A refused draft
+   * answers 422 `{ problems }`; a member whose pages show no term
+   * (`can.previewTerms` false) 403 `{ problems }`.
+   */
+  async previewTerm(ctx: HttpContext) {
+    const member = memberOf(ctx)
+    const previewUrl = schoolPreviewPath(member)
+    if (previewUrl === null) {
+      return ctx.response.forbidden({
+        problems: [
+          { rule: 'no_preview_page', message: ctx.i18n.t('configuration.texts.preview_no_page') },
+        ],
+      })
+    }
+    const { key, value } = await ctx.request.validateUsing(termValidator)
+    const refusal = termKeyRefusal(key)
+    if (refusal) return ctx.response.unprocessableEntity({ problems: [keyProblem(ctx, refusal)] })
+    const text = normaliseText(value) as string
+    const problems = textCopyProblems(key, text)
+    const draft = checkedTerm(key, text)
+    if (problems.length > 0 || !draft) {
+      return ctx.response.unprocessableEntity({
+        problems: problems.length
+          ? problemsOf(ctx, problems)
+          : [{ rule: 'empty', message: ctx.i18n.t('configuration.texts.preview_empty') }],
+      })
+    }
+    const preview = putSchoolPreview(ctx, member, key, draft.text)
+    if (!preview) {
+      return ctx.response.unprocessableEntity({
+        problems: [
+          {
+            rule: 'too_many',
+            message: ctx.i18n.t('configuration.texts.preview_too_many', {
+              count: MAX_PREVIEW_KEYS,
+            }),
+          },
+        ],
+      })
+    }
+    return ctx.response.json({
+      previewUrl,
+      textPreview: previewProp(preview),
+    })
+  }
+
+  /** Ends the member's preview (the banner's "Akhiri"); open to any signed-in member. */
+  async endTermPreview(ctx: HttpContext) {
+    endSchoolPreview(ctx)
+    return ctx.response.json({ ok: true })
   }
 
   #expired(ctx: HttpContext) {

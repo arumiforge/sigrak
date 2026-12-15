@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { texts } from '#configuration/texts'
 import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
 import mail from '@adonisjs/mail/services/main'
@@ -219,12 +220,15 @@ async function issuePasswordLink(staff: StaffUser, trx: TransactionClientContrac
 
 async function mailPasswordLink(staff: StaffUser, link: { url: string; expiresAt: DateTime }) {
   await mail.sendLater(
-    new StaffInvitationMail({
-      email: staff.email,
-      name: staff.name,
-      url: link.url,
-      expiresAt: link.expiresAt,
-    })
+    new StaffInvitationMail(
+      {
+        email: staff.email,
+        name: staff.name,
+        url: link.url,
+        expiresAt: link.expiresAt,
+      },
+      await texts.translatorFor(null)
+    )
   )
 }
 

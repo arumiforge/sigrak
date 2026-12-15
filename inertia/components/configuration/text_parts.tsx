@@ -127,11 +127,12 @@ export function postText(url: string, body: unknown, signal?: AbortSignal) {
 }
 
 /**
- * Under the console header while this staff member previews new texts
- * (D-583): how many texts, until when, and "Akhiri pratinjau". Ending
- * reloads the page so the real texts come back.
+ * Under the header while this person previews new texts: the console
+ * (staff, D-583) and the school app (a member's draft terms, D-584).
+ * How many texts, until when, and "Akhiri pratinjau". Ending posts to
+ * `endPath` and reloads the page so the real texts come back.
  */
-export function TextPreviewBanner() {
+export function TextPreviewBanner({ endPath = PREVIEW_END_PATH }: { endPath?: string }) {
   const t = useT()
   const preview = useTextPreview()
   const [ending, setEnding] = useState(false)
@@ -142,7 +143,7 @@ export function TextPreviewBanner() {
     setEnding(true)
     setFailed(false)
     try {
-      const response = await postText(PREVIEW_END_PATH, {})
+      const response = await postText(endPath, {})
       if (!response.ok) throw new Error(`answered ${response.status}`)
       router.reload({ onFinish: () => setEnding(false) })
     } catch {

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
 import logger from '@adonisjs/core/services/logger'
 import i18nManager from '@adonisjs/i18n/services/main'
@@ -482,6 +483,10 @@ async function load(schoolId: number | null): Promise<Overrides> {
 
 /**
  * Fills `{name}` placeholders as the browser does (`inertia/lib/i18n.ts`).
+ * A number is written as `i18n.t` writes a plain `{count}` argument
+ * (ICU leaves it unformatted: `1500`, not `1.500`), so a mail reads the
+ * same with or without an override; callers format dates and amounts
+ * before passing them, as they do for `i18n.t`.
  *
  * The result is untrusted plain text: an override is written by staff or
  * a school and the values may come from users. Nothing here escapes it;
@@ -493,6 +498,22 @@ export function fillText(message: string, values?: Record<string, unknown>) {
   return message.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in values ? String(values[name]) : match
   )
+}
+
+/**
+ * Draft terms of a running school preview (D-584), for `termFor`: the
+ * request's source answers with the drafts of the member's own preview
+ * at that school, or null. Set per request by the Inertia middleware;
+ * empty in jobs and outside requests, so nothing but the member's own
+ * pages ever reads a draft.
+ */
+export type TermDraftSource = (schoolId: number) => Promise<Readonly<Record<string, string>> | null>
+
+const termDraftScope = new AsyncLocalStorage<TermDraftSource>()
+
+/** Runs `work` with the request's draft terms visible to `termFor({ preview: true })`. */
+export function withTermDrafts<T>(source: TermDraftSource, work: () => T): T {
+  return termDraftScope.run(source, work)
 }
 
 export const texts = {
@@ -529,8 +550,24 @@ export const texts = {
    * else the active Global one, else the term of the Profil Jenjang
    * (`profileTerm`), else the lang file. Read where the school's rows
    * are visible (see `withClient`). Plain text, like `translatorFor`.
+   *
+   * During the member's own preview (D-584) the checked draft of the key
+   * comes first, on that member's requests only (`withTermDrafts`), and
+   * only when the caller opts in with `{ preview: true }`: page props
+   * do; exports, PDFs, writes and mail never pass it, so they never see
+   * an unapproved term.
    */
-  async termFor(schoolId: number, key: string, profileTerm: string | null | undefined) {
+  async termFor(
+    schoolId: number,
+    key: string,
+    profileTerm: string | null | undefined,
+    options: { preview?: boolean } = {}
+  ) {
+    if (options.preview === true) {
+      const drafts = await termDraftScope.getStore()?.(schoolId)
+      const draft = drafts?.[key]
+      if (typeof draft === 'string') return draft
+    }
     const overrides = await load(schoolId)
     const override = overrides.get(key)
     if (override !== undefined) return override

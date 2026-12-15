@@ -400,6 +400,7 @@
   "texts": {
     "term_label": "Istilah “{term}”",
     "preview_empty": "Tulis teksnya dulu sebelum melihat pratinjau.",
-    "preview_too_many": "Pratinjau sudah memuat {count} teks. Akhiri pratinjau dulu, lalu coba lagi."
+    "preview_too_many": "Pratinjau sudah memuat {count} teks. Akhiri pratinjau dulu, lalu coba lagi.",
+    "preview_no_page": "Istilah ini belum tampil di halaman yang bisa Anda buka, jadi pratinjaunya belum tersedia."
   }
 }

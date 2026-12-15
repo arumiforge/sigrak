@@ -615,7 +615,8 @@ function abbreviations(value: string) {
 
 /**
  * Names that keep their capitals inside a label (D-472): SIGRAK feature
- * names, products, subject names and the polite "Anda". Everything else
+ * names, products, subject names, the level name "Nasional" (D-582)
+ * and the polite "Anda". Everything else
  * in a menu label, page title or button is capitalised on the first word
  * only ("Hari ini", "Pengaturan sekolah", "Simpan perubahan").
  */
@@ -652,6 +653,8 @@ const LABEL_PROPER_NAMES = [
   'Google',
   'Gemini',
   'WhatsApp',
+  // The name of the top configuration level (D-582), as in "Istilah Nasional".
+  'Nasional',
 ]
 
 /**

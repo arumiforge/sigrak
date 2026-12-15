@@ -14,7 +14,7 @@
 
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
-import { loginIpThrottle } from '#start/limiter'
+import { loginIpThrottle, textChecksThrottle } from '#start/limiter'
 import { hosts } from '#config/hosts'
 import { TOKEN_PATTERN } from '#accounts/tokens'
 import {
@@ -179,7 +179,7 @@ router
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'configuration', 'settings', 'staff']),
+        middleware.translations(['accounts', 'configuration', 'settings', 'staff', 'texts']),
       ])
 
     /*
@@ -202,12 +202,26 @@ router
           .post('/pengaturan-sekolah/usulan/:request/tarik', [SchoolSettingsController, 'withdraw'])
           .as('withdraw')
           .where('request', router.matchers.number())
+        router
+          .post('/pengaturan-sekolah/istilah/periksa', [SchoolSettingsController, 'checkTerm'])
+          .as('check_term')
+          .use(textChecksThrottle)
+        router
+          .post('/pengaturan-sekolah/istilah/pratinjau', [SchoolSettingsController, 'previewTerm'])
+          .as('preview_term')
+          .use(textChecksThrottle)
+        router
+          .post('/pengaturan-sekolah/istilah/pratinjau/akhiri', [
+            SchoolSettingsController,
+            'endTermPreview',
+          ])
+          .as('end_term_preview')
       })
       .as('school_settings')
       .use([
         middleware.auth({ guard: 'web' }),
         middleware.school(),
-        middleware.translations(['accounts', 'configuration', 'settings', 'staff']),
+        middleware.translations(['accounts', 'configuration', 'settings', 'staff', 'texts']),
       ])
   })
   .domain(hosts.app)

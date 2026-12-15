@@ -113,7 +113,8 @@ export default class AcademicYearsController {
             deps.school,
             current?.name ?? yearName(suggestion.startsOn)
           ),
-          membership.schoolId
+          membership.schoolId,
+          { preview: true }
         ),
       }
     })

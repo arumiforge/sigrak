@@ -55,7 +55,7 @@ export default class MyTimetableController {
         lessons,
         totalJp: lessons.reduce((sum, row) => sum + row.jp, 0),
         homerooms,
-        levelTerms: await levelTermsOf(policy, membership.schoolId),
+        levelTerms: await levelTermsOf(policy, membership.schoolId, { preview: true }),
         weekdays,
       }
     })

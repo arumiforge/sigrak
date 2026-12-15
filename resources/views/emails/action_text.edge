@@ -1,13 +1,13 @@
-{{ heading }}
+{{{ heading }}}
 
 @each(paragraph in paragraphs)
-{{ paragraph }}
+{{{ paragraph }}}
 
 @end
 @if(action)
-{{ action.label }}: {{ action.url }}
+{{{ action.label }}}: {{{ action.url }}}
 
 @end
 @each(note in footnotes)
-{{ note }}
+{{{ note }}}
 @end

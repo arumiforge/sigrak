@@ -7,6 +7,8 @@ import {
   useStaffScopeValues,
   type StaffScope,
 } from '~/components/configuration/staff_scope_parts'
+import { isTermKey } from '~/components/configuration/term_draft'
+import { useTermLabel } from '~/components/configuration/term_parts'
 import { Icon } from '~/components/icon'
 import { StatusChip, type StatusTone } from '~/components/patterns/status_chip'
 import { formatNumber, formatTime, toJakartaDate } from '~/lib/format'
@@ -194,8 +196,14 @@ export function useTextItemWords() {
   const t = useT()
   const { messages } = usePage().props
   const has = (key: string) => messages[key] !== undefined
+  const termLabel = useTermLabel()
   return {
-    label: (key: string) => (has('texts.item.label') ? t('texts.item.label', { key }) : key),
+    /** A school term reads "Istilah: Sebutan wali kelas (SD)" (D-584); other texts "Teks: <key>". */
+    label: (key: string) => {
+      const term = isTermKey(key) ? termLabel(key) : null
+      if (term) return t('texts.school_terms.item_label', { name: term })
+      return has('texts.item.label') ? t('texts.item.label', { key }) : key
+    },
     /** The value side of "no override": the lang-file text is read. */
     unset: () =>
       has('texts.item.default') ? t('texts.item.default') : t('configuration.value.empty'),
