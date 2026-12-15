@@ -315,3 +315,10 @@ Accepted · 2026-12-14 · R3, RS-101 · owner's choice (interview 2026-12-14) ·
 - **CSP reports:** the app's Content-Security-Policy sends violation reports to GlitchTip, added by the developer once the `sigrak-ops` stack runs on `sigrak-1`.
 The other proposals in that file stay open until the owner decides.
 Reason: both are free and catch leaked keys and broken or injected scripts early.
+
+### D-668 — Which integration settings stay per server
+Accepted · 2026-12-15 · RS-106 · owner's choice (interview) · fills a gap in D-575, D-431
+- **Per server, never in a setting package:** the mail settings (SMTP host, port, encryption, username, password, sender address and name), the public bucket settings and the Turnstile site key. Each server fills them in its own console (`serverSpecific` in the registry).
+- **Travel in packages:** the Turnstile on/off switch, and the chatbot base URL and model, so what was tried on staging reaches production in one import.
+- Secrets (the SMTP password, bucket keys, the Turnstile secret key, chatbot keys) never travel, as D-575 already says.
+Reason: the Turnstile site key is bound to a domain and staging uses another domain than production; the chatbot provider and model are the same choice on both servers, while their keys stay per server.
