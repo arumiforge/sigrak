@@ -39,7 +39,8 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
  *
  * Export (never on production): the staff member picks stored values at
  * Global, Wilayah and school level. A value travels only when its entry
- * is in the registry, holds no secret and has no env name; person-level
+ * is in the registry, holds no secret, has no env name and is not
+ * server-specific (mail, the public bucket); person-level
  * rows never travel. Scopes travel as stable codes (the Kemendagri code
  * of a region, a school's NPSN). The file:
  *
@@ -70,7 +71,7 @@ import { hasSecret, type SettingEntry, type SettingValue } from './types.js'
  * Both directions are kept in `setting_packages` (staff only) and the
  * staff log (subject `package`, keys and counts, never values). An
  * import row keeps only the items that may travel on this server
- * (`travels`); unknown, secret, env-backed and person-level items are
+ * (`travels`); unknown, secret, env-backed, server-specific and person-level items are
  * listed as skipped by key and their values are never stored.
  *
  * Switch targets (RS-74 part b, D-577) travel in the same file, format
@@ -623,10 +624,11 @@ function isFeatureItem(
 
 /**
  * Whether values of `entry` at `level` may travel (D-575): no secret,
- * no env name, and a level the entry takes (person level never).
+ * no env name, not server-specific (mail, the public bucket), and a
+ * level the entry takes (person level never).
  */
 export function travels(entry: SettingEntry, level: string) {
-  if (hasSecret(entry.type) || entry.env) return false
+  if (hasSecret(entry.type) || entry.env || entry.serverSpecific) return false
   if (!(PACKAGE_LEVELS as readonly string[]).includes(level)) return false
   return entry.levels.includes(levelOf(level as PackageLevel))
 }

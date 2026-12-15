@@ -72,11 +72,11 @@ x-app-environment: &app-environment
     QUEUE_EXPORTS_WAIT_ALERT_MS: ${QUEUE_EXPORTS_WAIT_ALERT_MS:-60000}
     AI_PROVIDER: ${AI_PROVIDER:-gemini}
     AI_GEMINI_BASE_URL: ${AI_GEMINI_BASE_URL:-}
-    MAIL_MAILER: ${MAIL_MAILER:-smtp}
+    MAIL_MAILER: ${MAIL_MAILER:-}
     MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
-    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-SIGRAK}
-    SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
-    SMTP_PORT: ${SMTP_PORT:-587}
+    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-}
     SMTP_USERNAME: ${SMTP_USERNAME:-}
     SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     # Files live in object storage, not on the VPS disk (D-484): the private disk

@@ -11,6 +11,25 @@
 
 import { Env } from '@adonisjs/core/env'
 
+/**
+ * Mail (D-110, D-431). Provider-neutral: "smtp" sends (Gmail SMTP for
+ * now); "json" only renders the message and sends nothing, for
+ * development and restore drills. Mail always goes through the default
+ * queue. On the servers every value is empty (the compose file passes
+ * `MAIL_MAILER=` and the rest empty) and the console settings apply
+ * (app/integrations/mail.ts, RS-106): an empty value counts as unset.
+ * Exported for the test that proves it.
+ */
+export const mailEnvSchema = {
+  MAIL_MAILER: Env.schema.enum.optional(['smtp', 'json'] as const),
+  MAIL_FROM_ADDRESS: Env.schema.string.optional({ format: 'email' }),
+  MAIL_FROM_NAME: Env.schema.string.optional(),
+  SMTP_HOST: Env.schema.string.optional({ format: 'host' }),
+  SMTP_PORT: Env.schema.number.optional(),
+  SMTP_USERNAME: Env.schema.string.optional(),
+  SMTP_PASSWORD: Env.schema.secret.optional(),
+}
+
 export default await Env.create(new URL('../', import.meta.url), {
   // Node
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
@@ -147,16 +166,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Rate limiter
   LIMITER_STORE: Env.schema.enum(['redis', 'memory'] as const),
 
-  // Mail (D-110, D-431). Provider-neutral: "smtp" sends (Gmail SMTP for
-  // now); "json" only renders the message and sends nothing, for
-  // development. Mail always goes through the default queue.
-  MAIL_MAILER: Env.schema.enum.optional(['smtp', 'json'] as const),
-  MAIL_FROM_ADDRESS: Env.schema.string.optional({ format: 'email' }),
-  MAIL_FROM_NAME: Env.schema.string.optional(),
-  SMTP_HOST: Env.schema.string.optional({ format: 'host' }),
-  SMTP_PORT: Env.schema.number.optional(),
-  SMTP_USERNAME: Env.schema.string.optional(),
-  SMTP_PASSWORD: Env.schema.secret.optional(),
+  // Mail (D-110, D-431): empty means unset, see `mailEnvSchema`.
+  ...mailEnvSchema,
 
   // First owner account (ace staff:create-owner, R2-01). Read once on
   // the server; never committed. Without them the command asks.
