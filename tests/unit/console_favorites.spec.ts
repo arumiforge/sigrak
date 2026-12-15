@@ -76,55 +76,31 @@ test.group('Console groups (D-565, D-569)', () => {
     assert.deepEqual(resolved.source, { kind: 'value', level: 'global', scopeId: null })
   })
 
-  test('a value of the six old groups still loads without losing an item', ({ assert }) => {
+  test('a value of the six old groups reads as the new default as a whole (D-587)', ({
+    assert,
+  }) => {
     const resolved = resolveSetting(SECTIONS, [
       { level: 'global', value: OLD_SECTIONS, locked: false, scopeId: null },
     ])
-    assert.deepEqual(resolved.source, { kind: 'value', level: 'global', scopeId: null })
-    const value = resolved.value as Record<string, string[]>
-    assert.deepEqual(Object.keys(value), [...CONSOLE_NAV_SECTIONS])
-    // Known groups keep their stored order; the default group's other items follow.
-    assert.deepEqual(value.schools.slice(0, 6), OLD_SECTIONS.schools)
-    assert.includeMembers(value.schools, ['calendar', 'ip_allowlist'])
-    // The skipped `curriculum` group's items go to their default group.
-    assert.deepEqual(value.content, [
-      'announcements',
-      'events',
-      'stories',
-      'legal',
-      'curriculum',
-      'good_practices',
-    ])
-    // `system` keeps what it listed; the rest of the settings pages land in Pengaturan.
-    assert.deepEqual(value.system, [
-      'settings',
-      'approvals',
-      'integrations',
-      'system_health',
-      'map_trial',
-    ])
-    assert.notInclude(value.settings, 'settings')
-    assert.include(value.settings, 'features')
-    for (const item of CONSOLE_FAVORITE_ITEMS) {
-      assert.isTrue(
-        Object.values(value).some((items) => items.includes(item)),
-        item
-      )
-    }
-    assert.isTrue(isValidValue(SECTIONS.type, value))
+    assert.deepEqual(resolved.value, defaultOf(SECTIONS))
+    assert.isTrue(isValidValue(SECTIONS.type, resolved.value))
+    // Even matching groups take the default, not their stored order.
+    assert.notDeepEqual((resolved.value as Record<string, string[]>).schools, OLD_SECTIONS.schools)
+    // The default is copied, never shared.
+    const upgraded = upgradeConsoleSections(OLD_SECTIONS) as Record<string, string[]>
+    upgraded.team.push('schools')
+    assert.notInclude(CONSOLE_SECTION_DEFAULTS.team, 'schools')
   })
 
-  test('unknown items and groups are skipped; a broken value is still skipped', ({ assert }) => {
+  test('any unknown group means the old shape; a broken value is still skipped', ({ assert }) => {
     const upgraded = upgradeConsoleSections({
-      schools: ['schools', 'gone_page', 7] as unknown as SettingValue[],
+      ...CONSOLE_SECTION_DEFAULTS,
+      team: ['staff'],
       reports: ['users'],
-    }) as Record<string, string[]>
-    assert.equal(upgraded.schools[0], 'schools')
-    assert.notInclude(upgraded.schools, 'gone_page')
-    assert.include(upgraded.schools, 'users')
-    assert.notProperty(upgraded, 'reports')
+    })
+    assert.deepEqual(upgraded, defaultOf(SECTIONS))
 
-    for (const broken of ['menu', ['schools'], null]) {
+    for (const broken of ['menu', ['schools'], null, { schools: ['schools', 'gone_page'] }]) {
       const resolved = resolveSetting(SECTIONS, [
         { level: 'global', value: broken as SettingValue, locked: false, scopeId: null },
       ])

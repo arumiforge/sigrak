@@ -142,37 +142,22 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
- * Reads a stored `nav.console.sections` of another set of groups (the
- * six of R2-09: `curriculum`, and the settings pages under `system`)
- * into the current groups: a known group keeps its stored items in
- * their order, an unknown group is skipped, and an item that no known
- * group lists goes to the end of its default group, so no page goes
- * missing. A value with exactly the current groups is returned as is
- * (an item left out of it stays hidden, as chosen).
+ * Reads a stored `nav.console.sections` of an older set of groups (the
+ * six of R2-09, with `curriculum` and the settings pages under `system`):
+ * a value with any group the code no longer knows is replaced by the
+ * current default as a whole (D-587), so the D-569 groups show at once.
+ * A value with exactly the current groups is returned as is (an item
+ * left out of it stays hidden, as chosen); anything else that is not an
+ * object of lists is left to the type check, which skips it.
  */
 export function upgradeConsoleSections(stored: SettingValue): SettingValue {
   if (!isRecord(stored)) return stored
-  const groups = Object.keys(stored)
-  const current =
-    groups.length === CONSOLE_NAV_SECTIONS.length &&
-    CONSOLE_NAV_SECTIONS.every((section) => groups.includes(section))
-  if (current) return stored
-  const items = new Set<string>(CONSOLE_NAV_ITEMS)
-  const listed = new Set<string>()
-  const out = {} as Record<ConsoleSection, string[]>
-  for (const section of CONSOLE_NAV_SECTIONS) {
-    const kept = stored[section]
-    out[section] = Array.isArray(kept)
-      ? kept.filter((item): item is string => typeof item === 'string' && items.has(item))
-      : []
-    for (const item of out[section]) listed.add(item)
-  }
-  for (const section of CONSOLE_NAV_SECTIONS) {
-    for (const item of CONSOLE_SECTION_DEFAULTS[section]) {
-      if (!listed.has(item)) out[section].push(item)
-    }
-  }
-  return out
+  const known = new Set<string>(CONSOLE_NAV_SECTIONS)
+  const old = Object.keys(stored).some((group) => !known.has(group))
+  if (!old) return stored
+  return Object.fromEntries(
+    CONSOLE_NAV_SECTIONS.map((section) => [section, [...CONSOLE_SECTION_DEFAULTS[section]]])
+  )
 }
 
 const navigationEntries: SettingEntry[] = [
@@ -226,7 +211,8 @@ const navigationEntries: SettingEntry[] = [
   {
     // D-565, D-569 (admin-panel.md §3): Bank Masalah and the forum under Bantuan
     // (D-477), Bank Praktik Baik with the curriculum (D-439). Each item's `ability`
-    // stays in code. A value saved with the six groups of R2-09 still loads (`upgrade`).
+    // stays in code. A value saved with the six groups of R2-09 reads as the default
+    // (`upgrade`, D-587).
     key: 'nav.console.sections',
     type: {
       kind: 'object',
