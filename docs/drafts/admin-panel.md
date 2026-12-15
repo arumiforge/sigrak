@@ -391,10 +391,10 @@ jadi tidak ada versi wilayah."
 - **Kop dan tanda tangan (D-031, D-586):** `/pengaturan-sekolah/kop-dan-tanda-tangan`, for the operator and the
   principal.
   - **Kop:** the letterhead in force with its size in pixels, or "Belum ada kop. Dokumen dicetak tanpa kop." The
-    rules show before the upload: PNG or JPG, at least 2,000 px wide, 4 to 8 times as wide as high, at most 2 MB;
-    printed on the first page of every document, at most 4 cm high. The page checks type, size and shape before
-    sending; the server checks again by the file's content and also refuses an image wider than 8,000 px. Each
-    problem says what to do ("Potong bagian kosong di atas atau di bawah kop.").
+    rules show before the upload: PNG or JPG, 2,000 to 8,000 px wide, 4 to 8 times as wide as high, at most 2 MB;
+    printed on the first page of every document, at most 4 cm high. The page checks type, size, width and shape
+    before sending; the server checks again by the file's content. Each problem says what to do ("Potong bagian
+    kosong di atas atau di bawah kop."). At most 10 uploads an hour per account.
   - **Penanda tangan:** 1 to 3 rows, the first always the principal ("Kepala sekolah", title by default "Kepala
     Sekolah"); each row has "Jabatan", "Nama lengkap" and an optional "NIP" (18 digits). "Tambah penanda tangan" adds
     a row up to 3. No signature image: documents are signed by hand after printing.
