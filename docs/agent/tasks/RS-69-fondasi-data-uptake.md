@@ -71,24 +71,21 @@ Done 2026-12-15, approving PR #190 (tier low; CI only; owner's merge approves it
   2 Pati schools Fondasi now prints as 0, 3 points Fondasi flags outside the regency (same pair in SIGRAK). No clear
   error (no lost sign or swap that fits the regency), so `docs/data/schools/` is unchanged (D-549).
 
-### Questions for the owner (review round per D-547)
+### Interview answers (2026-12-15)
 
-1. 7 KAIH recap: the guides' 2 categories (2/3 of the month's days) or the RCHK workbook's 3 (≥21 / 11–20 / ≤10)?
-   Labels "Beribadah"/"Bermasyarakat" (guides) shown, "Taat Beribadah"/"Aktif Bermasyarakat" (forms) kept as
-   `label_recap`: confirm.
-2. Assessment: keep the SIGRAK `recomputed` blocks on the worked examples (only Edo's 74,5 vs 74,75 differs, a
-   known erratum)? The p. 66 erratum: SIGRAK's extract says 75 is right, Fondasi leaves it unresolved.
-3. Archive code for the SK pembagian tugas (Kemendagri): `800.1.11.1` (Surat Tugas, administrasi pegawai) or
-   `400.3.5.1` (Kurikulum, bahan ajar); Kemenag `PP.00.4` (MI) / `PP.00.5` (MTs). A regency Perbup may set its own.
-4. BK structure: the programme-part list differs from the quoted Lampiran IV.D.3.a (RS-47 decides which); the SKKPD
-   SD aspect pairing and the typos come from secondary copies (pre-check against the PDFs when RS-47 starts).
-5. Coordinates: per school of the 7 over 1 km, keep SIGRAK's pair, take Fondasi's or ask the school; the 3 points
-   outside their regency and the 2 now printed as 0.
-6. Pre-check medium flags: the madrasah assessment wording follows the Ditjen Pendis circulation copy, not SIGRAK's
-   signed KMA 1503/2025 scan (p. 67): which is authoritative? Screen time for age 6+: the print says "2-3 jam", the
-   data stores 3: which number?
-7. Tier: D-542 puts curriculum data and academic rules in high; the task was set low because the drafts are inert
-   (no importer). Importing or activating any of them is high tier.
+| Round | Question | Answer | Decision |
+|---|---|---|---|
+| 1 | 7 KAIH recap: guides' 2 categories or RCHK's 3 | School chooses in its settings; guides' rule is the default | D-661 |
+| 1 | Archive code for the SK pembagian tugas | `400.3.5.1`, school may change; madrasah `PP.00.4` / `PP.00.5` | D-662 |
+| 1 | Coordinates differing from Fondasi `sekolah` (7 over 1 km, 2 at 0, 3 outside their regency) | Keep SIGRAK's points; the school corrects its own | D-666 |
+| 1 | Madrasah assessment wording: circulation copy or signed KMA scan | Signed KMA 1503/2025 scan | D-663 |
+| 2 | Screen time age 6+: "2-3 jam" stored as 3 | Store the range 2–3 hours, flag above 3 | D-664 |
+| 2 | Worked examples: keep the `recomputed` blocks | Keep printed and recomputed; recomputed is the test reference | D-665 |
+| 2 | BK programme parts and SKKPD secondary copies | Decided when RS-47 starts, checked against the PDFs | — |
+| 2 | Next step | Record, then merge PR #190 | — |
+
+The drafts were updated to D-661 to D-665 in this PR. Tier note: importing or activating any of these sets is high
+tier (D-542); this task stayed low because the drafts are inert.
 
 ### Follow-ups
 
