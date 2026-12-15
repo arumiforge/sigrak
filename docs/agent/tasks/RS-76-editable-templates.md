@@ -3,10 +3,10 @@
 - **Phase:** R (side task, before R5, D-566)
 - **Status:** in-progress
 - **Tier:** high (D-542): a new table with row-level security, who may change which template at which level (permissions), and the Pemilik and principal approval of the change flow.
-- **Owner:** — (part b next)
+- **Owner:** rs/rs-76b-document-templates (part b)
 - **Agents and skills:** orchestrator (main session); `database` (migration, RLS, stamp trigger), `backend` (template registry, renderer, change flow, mail and WhatsApp wiring, console controller, tests), `frontend` (console screen), `technical-writer` (doc sync), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-web`, `sigrak-ui`, `sigrak-feedback`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** developer (code, D-541); owner for the defaults marked "owner to confirm"
-- **Approving PR:** one per part: a #180
+- **Approving PR:** one per part: a #180, b (this branch's PR)
 - **Depends on:** RS-73 (done), RS-75 (done, #179)
 - **Can run in parallel with:** RS-90…RS-100 (other session; no shared files besides the agent files)
 - **Context budget:** large; split into parts, one per template kind, one session each (D-556). The build and the reviews go to sub-agents.
@@ -30,7 +30,7 @@ One part per session; each part is its own PR, reviewed by `qa` and `security` a
 | Part | Scope | Status | PR |
 |---|---|---|---|
 | a | **Template core and message templates:** table `template_versions` with RLS and the `templates` stamp; `template` change items through the RS-73 flow; a code registry of message templates (every transactional email; WhatsApp texts) with the field whitelist per template; renderer with checks (unknown fields refused, D-563 copy checks on fixed text); mails and the WhatsApp link read the active version (Wilayah over Nasional over the code default); console "Templat" (list by kind, editor with "Sisipkan isian", preview for a real record or chips, Riwayat versi, reset) | done | #180 |
-| b | **Document and PDF templates:** Typst parts in code with declared editable parts (Tim SIGRAK, Nasional); school letterhead and signatures in Pengaturan sekolah (operator proposes, principal approves), images through storage; Typst compiles on save; a generated document stores its template version | todo | — |
+| b | **Document and PDF templates:** Typst parts in code with declared editable parts (Tim SIGRAK, Nasional); school letterhead and signatures in Pengaturan sekolah (operator proposes, principal approves), images through storage; Typst compiles on save; a generated document stores its template version | in-progress | — |
 | c | **AI content templates (D-013):** prompt-instruction overrides as immutable versions, Tim SIGRAK only (`templates.*`); waits for the content core P5-04, since no content template exists yet (D-585); first decide how the planned AI-content columns of `data-model.md` (Content: `code_ref`, `first_used_at`, FK from `generations`) map onto the shared `template_versions` table | todo (after P5-04) | — |
 
 ## Part a plan (D-585)
@@ -54,6 +54,46 @@ Body shape: email `{ subject, heading, paragraphs: string[], actionLabel: string
 - `POST /templat` (form `{ key, level, region_id?, body` (JSON string) `| reset=1, starts_at? }`) → redirect to Ringkasan perubahan like `texts_controller`; refusals as field errors.
 - Change items: `subjectKind: 'template'`, `subjectKey` = template key; Ringkasan, Persetujuan and Riwayat versi get `templateName` (lang key) and the old and new body for a diff per path.
 
+## Part b plan (D-586)
+
+`database` and `devops` first, in parallel (the backend tests need the migration and a Typst CLI in CI); then `backend` and `frontend` in parallel on the contract below; files do not overlap. `technical-writer` last.
+
+1. `database` — migration: the school policies on `setting_change_items` and `config_versions` accept `subject_kind = 'template'` for the school's own rows (`level = 'school'`, `school_id = app_school_id()`, `subject_key IN ('school_letterhead', 'school_signers')`) next to `setting` and `text`; `staff_activity_logs` and the school activity log accept template rows if their CHECKs list subjects (check). `template_versions` needs no new column (school `document` rows are already written under the app role). Down migration restores the old policies. Regenerate `database/schema.ts` if it lists policies (it lists columns only; check).
+2. `devops` — `ci.yml`: install the Typst CLI 0.15.1 pinned by sha256 (as the `Dockerfile`) and `fonts-liberation` in the test job; set `TYPST_FONT_PATHS` to the Liberation folder with `TYPST_IGNORE_SYSTEM_FONTS=true` and `TYPST_IGNORE_EMBEDDED_FONTS=true` as in the image. Check the image sets the same variables for the `web` role (the compile on save runs in `web`). `.claude/cloud/setup.sh` installs the pinned version too.
+3. `backend` —
+   - `resources/typst/frame.typ` (the shared print frame: paper A4 or F4 (215 × 330 mm), font Liberation Sans or Serif, letterhead image at most 4 cm high on the first page, signature block from the signers, footer line with page numbers) and `resources/typst/sample.typ` (a sample page: heading and two paragraphs of neutral text, a two-column signature block, no pupil data). Every text and value is read from `data.json` (`json("data.json")`) and placed as a string, never spliced into source.
+   - `app/documents/typst_compiler.ts`: writes a fresh temp folder (`main.typ`, `frame.typ`, `data.json`, the letterhead image copied in), runs `typst compile --root <tmp> --format pdf|png --ppi 110` with the pinned font settings from the environment, no package downloads, a 15-second limit (kill on timeout), at most two compiles at once per process, the temp folder removed afterwards; returns the bytes or a refusal `compile_failed` (the Typst message is logged, not shown).
+   - `app/configuration/templates/documents.ts` (registry of document templates): `print_frame` with parts `footer` (`{ text }`, fields `{nama_sekolah}`, `{tanggal_cetak}`, `{halaman}`, `{jumlah_halaman}`; `{halaman}` required) and `signature` (`{ placeDate, acknowledgement }`, fields `{tempat}`, `{tanggal}`), Nasional only, defaults from lang keys through `texts.translatorFor`; school templates `school_letterhead` (`{ file: { path, sha256, mime, width, height, bytes } }`) and `school_signers` (`{ signers: [{ role: 'principal' | 'other', title, name, nip | null }] }`, 1 to 3, the first the principal; title one line with the copy checks, name per the `sigrak-web` name rules, NIP 18 digits or empty). Body checks reuse `body.ts` (fields, copy checks, 2,000 characters, one line, no addresses). Change items: `subject_kind 'template'`, `subject_key` = `print_frame.footer`, `print_frame.signature`, `school_letterhead` or `school_signers` (the part is encoded in the key); target Nasional for the frame, the school for the school templates; default hash as in part a.
+   - Resolver: `documentTemplates(schoolId, { stamp? })` → the frame parts (Nasional version or default), letterhead and signers (school version or none), with the version ids as the `template_stamp` `{ print_frame.footer: id | 'default:<hash>', … }`; with a stamp it loads exactly those versions (a reprint). Cached on the `templates` and `templates:school:<id>` stamps.
+   - Change flow: `template` items for a school in `changes.ts` and `history.ts`: the operator proposes, the principal approves, the principal's own change applies after the summary (`schoolApproval = principal`); the Nasional frame parts with `document_templates.manage` reaching every school, every non-Pemilik change waiting for Pemilik; every propose and apply compiles the sample page and refuses on failure.
+   - Letterhead upload: storage purpose `letterhead` (`personalData: false`, `publicRead: false`, private disk); the file is checked by its content (PNG or JPEG signature, dimensions read from the header), D-031 rules, stored under a name from its sha256 at propose time; an image route for the school's own members; a weekly prune removes letterhead files no version and no open request names, older than 30 days.
+   - Registry settings `print.paper` (`a4`, `f4`, default `a4`) and `print.font` (`arial`, `times_new_roman`, default `arial`) at levels `global` and `school`, ordinary (no approval), shown under a group "Cetak".
+   - Console: the Templat list's "Dokumen dan PDF" kind becomes available with the frame parts; `GET /templat/:key` accepts the part keys; `POST /templat/periksa`, `/templat/pratinjau` and `/templat` take document bodies; the preview of a document part is the sample page as PNG.
+   - School: routes and controller for "Kop dan tanda tangan" in Pengaturan sekolah (contract below); Ringkasan, Menunggu persetujuan, Aktivitas and Riwayat versi name template items.
+   - Lang strings in `resources/lang/id/configuration.json` (`configuration.templates.documents.*`) and the Typst texts in `resources/lang/id/print.json`. Japa tests: compiler (success, a broken source, timeout), body rules, upload checks (wrong type by content, too narrow, wrong ratio, too big), change flow (operator waits for principal, principal applies, a staff proposal to a school refused, Nasional frame part waits for Pemilik), RLS (a school reads and writes only its own rows and items), stamp and reprint, prune.
+4. `frontend` — console `templates.tsx` and `template_edit.tsx`: the "Dokumen dan PDF" kind with the frame parts, an editor for `{ text }` and `{ placeDate, acknowledgement }` with "Sisipkan isian", checks on blur and save, and the PNG preview of the sample page (loading and error states); school page `inertia/pages/school/settings_print.tsx` (tab "Kop dan tanda tangan" in Pengaturan sekolah): letterhead upload with the rules shown before upload, client-side checks of type, size and ratio, the current letterhead, "Kembalikan ke bawaan" (no letterhead); signers editor (1 to 3 rows, the principal first, NIP optional); "Pratinjau" with the sample page; "Lanjut ke ringkasan"; the "Menunggu persetujuan" badge and the operator note "Perubahan ini perlu disetujui kepala sekolah."; complete on phone (D-562). UI strings in `resources/lang/id/templates.json` and `resources/lang/id/school_settings.json` (check the existing file names). Component tests; screenshots at 360 and 1280 px.
+5. `technical-writer` — `configuration-model.md` §15 (a new §15.2 Document templates), `admin-panel.md` §14 and §16, `data-model.md` (`school_print_settings` and `letterheads` now as settings and `template_versions` rows, D-586), `developer-handbook.md` (Typst compile service) and their Indonesian PDFs.
+6. Review: `qa` and `security` on the diff.
+
+## Part b contract (backend ↔ frontend)
+
+Document body shapes: `print_frame.footer` `{ text }`; `print_frame.signature` `{ placeDate, acknowledgement }`; `school_signers` `{ signers: Array<{ role: 'principal' | 'other', title, name, nip: string | null }> }`; `school_letterhead` is a file, sent as multipart.
+
+Console (Tim SIGRAK):
+- `GET /templat` → `kinds` has `document` with `available: true`; `rows` with `kind: 'document'` carry `{ key: 'print_frame.footer' | 'print_frame.signature', kind, channel: null, nameKey, descriptionKey, source, regionOverrides: 0, status, updatedAt }`; `filters.kind` (`message` default, `document`).
+- `GET /templat/:key` with a document key → `template` `{ key, kind: 'document', channel: null, nameKey, descriptionKey, fields, defaultBody, currentBody, source, status, version, startsAt }`, `target` Nasional only, `previewRecords` `[]`.
+- `POST /templat/periksa` → as part a.
+- `POST /templat/pratinjau` with a document key → `{ image: 'data:image/png;base64,…', withRecord: false }`; refused 422 `{ problems }` (including `compile_failed`).
+- `POST /templat` → as part a.
+
+School (Pengaturan sekolah, operator and principal):
+- `GET /pengaturan-sekolah/kop-dan-tanda-tangan` (route `school_settings.print`) → page `school/settings_print`: `letterhead` `{ imageUrl, width, height, version, updatedAt } | null`, `signers` `{ signers, version | null }`, `pending` `{ letterhead: boolean, signers: boolean }`, `headTitle` (the school's term for the head, the default title of the principal row), `rules` `{ minWidth: 2000, minRatio: 4, maxRatio: 8, maxBytes: 2097152, types: ['image/png', 'image/jpeg'] }`, `print` `{ paper, font }` (read-only here; changed in the Pengaturan tab), `can` `{ propose, approve }`.
+- `POST /pengaturan-sekolah/kop-dan-tanda-tangan/pratinjau` (multipart: optional `letterhead` file, optional `signers` JSON string) → `{ image }` or 422 `{ problems: [{ path, rule, message }] }`.
+- `POST /pengaturan-sekolah/kop` (multipart `letterhead` file, or `reset=1`) → redirect to the Ringkasan of Pengaturan sekolah; refusals as field errors on `letterhead`.
+- `POST /pengaturan-sekolah/penanda-tangan` (form `signers` JSON string, or `reset=1`) → redirect to the Ringkasan; refusals as field errors (`signers.0.name`, …).
+- `GET /pengaturan-sekolah/kop/:version/gambar` → the image of a letterhead version or of a waiting request of the member's own school (`private, no-store`).
+- Ringkasan, Menunggu persetujuan, Aktivitas and Riwayat versi: template items carry `templateName` (lang key), and for signers the old and new rows, for the letterhead the old and new image URLs.
+
 ## Done when
 
 - [x] Part a: message templates editable, previewed, versioned and approved through the change flow; mails and the WhatsApp link use them; tests, lint and build green; qa and security passed
@@ -66,4 +106,4 @@ Body shape: email `{ subject, heading, paragraphs: string[], actionLabel: string
 
 ## Next session
 
-Part b (document and PDF templates) on a new branch `rs/rs-76b-<slug>`. Read the part b notes in *Parts* first: school policies on `setting_change_items` and `config_versions` list only setting and text, so part b needs a migration adding `template` there; change items have no `part` column, so encode the part in `subject_key`.
+Part b runs on `rs/rs-76b-document-templates`; see *Part b plan*.
