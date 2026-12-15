@@ -52,15 +52,18 @@
   "converted_on": "2026-12-15",
   "decisions": {
    "D-549": "Fondasi set 'asesmen-rapor' taken as a SIGRAK draft: cross-check input for SIGRAK's assessment extracts (RS-61) and the SMP SKL for RS-46.",
-   "D-547": "The owner reviews the draft now (reviewer recorded as Pemilik SIGRAK); Tim Validasi SIGRAK re-checks later."
+   "D-547": "The owner reviews the draft now (reviewer recorded as Pemilik SIGRAK); Tim Validasi SIGRAK re-checks later.",
+   "D-663": "Madrasah assessment wording follows SIGRAK's signed KMA 1503/2025 scan (printed p. 67); the Ditjen Pendis circulation wording is kept as madrasah.assessment.circulation_variant (RS-69 interview).",
+   "D-665": "Worked examples keep the printed numbers and the SIGRAK recomputed blocks; the recomputed value is the reference for app tests (Edo 74,75 on PPA p. 73; 75 for the PPA p. 66 erratum)."
   },
   "purpose": "Reference and cross-check data only. It does not replace docs/data/regulations/ extracts and no importer reads it yet.",
   "conventions": [
-   "Content is Fondasi asesmen-rapor 2026-12-01 unchanged except key names: Fondasi keys in Indonesian are renamed to English snake_case (key_map). Text values stay in Indonesian as printed, including printing errors (see errata).",
+   "Content is Fondasi asesmen-rapor 2026-12-01 unchanged except key names and the SIGRAK changes listed here: Fondasi keys in Indonesian are renamed to English snake_case (key_map). Text values stay in Indonesian as printed, including printing errors (see errata).",
+   "SIGRAK changes: madrasah.assessment principle a and forms text from the signed KMA 1503/2025 scan, with the circulation wording in circulation_variant (D-663); sources.KMA.sigrak_file, sigrak_sha256 and note; notes on the worked examples persentase and deskripsi_poin_penting and sigrak_resolution on errata[0] and errata[1] (D-665).",
    "Kept as codes: source ids (PPA, P21, P10, P13, KMA, PK), level codes (PAUD, SD, SMP, SMA, SMK) and the values of key fields. Dimension keys equal the codes in docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json.",
    "page is the PDF page: PPA printed page + 8, PK printed page + 6 (same as SIGRAK regulation extracts).",
    "example: true marks the guide examples; school_decides: true marks what the guide leaves to the teacher or school. school_decides[].path uses the renamed keys; fondasi_path keeps the original.",
-   "recomputed (in guide.processing.worked_examples) is a SIGRAK addition built by script from the printed scores, with matches_printed; null means the guide prints no result.",
+   "recomputed (in guide.processing.worked_examples) is a SIGRAK addition built by script from the printed scores, with matches_printed; null means the guide prints no result. Printed numbers stay as printed; the recomputed value is the reference for app tests (D-665).",
    "English only in note, notes, summary, reason, method, cross_check and meta fields."
   ],
   "key_map": {
@@ -137,7 +140,9 @@
    "kind": "decree",
    "file": "sources/mapel/ (shared with the set mapel); scanned, read on page images",
    "published_copy": "https://sulteng.kemenag.go.id/files/show/20251020162801surat-penyampaian-kma-kurikulum-2025%2Blampiran_compressed-tzR.pdf",
-   "note": "Madrasah assessment wording follows the Ditjen Pendis circulation published by Kanwil Kemenag Sulawesi Tengah (printed p. 68). See SOURCE.txt for two differences from the stored scan."
+   "note": "SIGRAK's signed scan (sigrak_file, 72 pp., no text layer, read on page images) is authoritative for the madrasah wording (D-663, RS-69 interview). Fondasi followed the Ditjen Pendis circulation copy (published_copy, printed p. 68), which differs in principle a and in \"Sementara itu\" for \"Sedangkan\"; that wording is kept in madrasah.assessment.circulation_variant.",
+   "sigrak_file": "docs/sources/KMA_No_1503_Tahun_2025_Pedoman_Implementasi_Kurikulum_Madrasah.pdf",
+   "sigrak_sha256": "3d523b12ed975efefe3c9b90fd9a9765bc58c2d1996ae7318fbc009544d25527"
   },
   "PK": {
    "title": "Panduan Kokurikuler Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
@@ -1333,7 +1338,8 @@
        }
       }
      ],
-     "printed_explanation": "Angka 83% didapat dari jumlah tujuan pembelajaran yang tercapai dibagi dengan total jumlah tujuan pembelajaran."
+     "printed_explanation": "Angka 83% didapat dari jumlah tujuan pembelajaran yang tercapai dibagi dengan total jumlah tujuan pembelajaran.",
+     "note": "The text explains Edo's result as 83% (erratum, see errata). The table's 75 (3 of 4 goals) and the recomputed 75 are the reference for app tests (D-665)."
     },
     {
      "key": "rata_rata",
@@ -1423,7 +1429,7 @@
        }
       }
      ],
-     "note": "NA Sumatif (S) as printed; see errata."
+     "note": "NA Sumatif (S) as printed (74,5; see errata). The recomputed value 74,75 is the reference for app tests; the printed number stays as printed (D-665)."
     }
    ]
   },
@@ -2162,18 +2168,24 @@
   },
   "assessment": {
    "page": 67,
-   "published_printed_page": 68,
    "ref": "Lampiran II, BAB IV Pembelajaran dan Asesmen, C. Asesmen",
    "definition": "Asesmen merupakan proses pengumpulan dan pengolahan informasi untuk mengetahui kebutuhan belajar, perkembangan, dan pencapaian hasil belajar Peserta Didik.",
    "principles": [
-    "terpadu, berarti tidak terpisah dengan proses pembelajaran, bukan hanya penilaian di akhir;",
+    "terpadu dan tidak terpisah dengan pembelajaran;",
     "berkeadilan, berarti asesmen tidak menguntungkan atau merugikan Peserta Didik tertentu berdasarkan perbedaan gender, agama, suku, budaya, adat istiadat, status sosial ekonomi, maupun Peserta Didik berkebutuhan khusus;",
     "objektif, berarti asesmen didasarkan pada prosedur dan kriteria yang jelas, tidak dipengaruhi subjektivitas penilai; dan",
     "edukatif, berarti hasil asesmen digunakan sebagai umpan balik pembelajaran, referensi untuk Guru dan orang tua dalam merancang pembelajaran dan penguatan karakter."
    ],
-   "forms": "Asesmen meliputi asesmen formatif dan asesmen sumatif. Asesmen formatif bertujuan untuk mengetahui kesiapan belajar siswa, merefleksi dan memperbaiki proses pembelajaran. Asesmen sumatif pada pendidikan anak usia dini digunakan untuk mengetahui capaian perkembangan Peserta Didik. Sementara itu, asesmen sumatif pada pendidikan dasar dan menengah bertujuan untuk mengetahui pencapaian hasil belajar Peserta Didik dan mengevaluasi efektivitas program pembelajaran.",
+   "forms": "Asesmen meliputi asesmen formatif dan asesmen sumatif. Asesmen formatif bertujuan untuk mengetahui kesiapan belajar siswa, merefleksi dan memperbaiki proses pembelajaran. Asesmen sumatif pada pendidikan anak usia dini digunakan untuk mengetahui capaian perkembangan Peserta Didik. Sedangkan asesmen sumatif pada pendidikan dasar dan menengah bertujuan untuk mengetahui pencapaian hasil belajar Peserta Didik dan mengevaluasi efektivitas program pembelajaran.",
    "techniques": "Asesmen dapat dilakukan dengan menggunakan teknik observasi, penilaian kinerja, tes tertulis, tes lisan, dan portofolio serta bentuk lain yang sesuai dengan tujuan penilaian.",
-   "further_rules": "Ketentuan lebih lanjut mengenai pembelajaran dan asesmen pada Madrasah diatur dan ditetapkan oleh Direktur Jenderal."
+   "further_rules": "Ketentuan lebih lanjut mengenai pembelajaran dan asesmen pada Madrasah diatur dan ditetapkan oleh Direktur Jenderal.",
+   "source_note": "Text as printed in SIGRAK's signed KMA 1503/2025 scan, printed p. 67 (PDF p. 67), read on page images; the scan is authoritative (D-663, RS-69 interview). Principles b-d, definition, techniques and further rules are the same in both copies.",
+   "circulation_variant": {
+    "note": "Secondary, for reference only: wording of the copy circulated by Ditjen Pendis (letter B-249/Dt.I.I.1/Dt.I.I/PP.00/10/2025, 2025-10-20, published by Kanwil Kemenag Sulawesi Tengah) where it differs from the signed scan, as Fondasi recorded it. Not used by SIGRAK (D-663).",
+    "printed_page": 68,
+    "principles_0": "terpadu, berarti tidak terpisah dengan proses pembelajaran, bukan hanya penilaian di akhir;",
+    "forms": "Asesmen meliputi asesmen formatif dan asesmen sumatif. Asesmen formatif bertujuan untuk mengetahui kesiapan belajar siswa, merefleksi dan memperbaiki proses pembelajaran. Asesmen sumatif pada pendidikan anak usia dini digunakan untuk mengetahui capaian perkembangan Peserta Didik. Sementara itu, asesmen sumatif pada pendidikan dasar dan menengah bertujuan untuk mengetahui pencapaian hasil belajar Peserta Didik dan mengevaluasi efektivitas program pembelajaran."
+   }
   },
   "pending": "Kanwil Kemenag DKI Jakarta confirms the Panduan Pembelajaran dan Asesmen for madrasah. A public official copy of the guide and separate rapor or Rapor Digital Madrasah specifications remain pending (R-22)."
  },
@@ -2251,14 +2263,16 @@
    "page": 66,
    "printed": "Angka 83% didapat dari jumlah tujuan pembelajaran yang tercapai dibagi dengan total jumlah tujuan pembelajaran.",
    "status": "unresolved",
-   "reason": "The text explains Edo's result as 83%, but its table prints 75 for Edo (3 of 4 goals = 75%)."
+   "reason": "The text explains Edo's result as 83%, but its table prints 75 for Edo (3 of 4 goals = 75%).",
+   "sigrak_resolution": "SIGRAK takes 75 (3 of 4 goals, as the table and the recomputed block give) as the correct value and the reference for app tests; status stays as Fondasi set it (D-665)."
   },
   {
    "doc": "PPA",
    "page": 73,
    "printed": "74,5",
    "status": "resolved",
-   "reason": "Edo's NA Sumatif is printed 74,5 (table and report line); the mean of 80, 76, 60 and 83 is 74,75."
+   "reason": "Edo's NA Sumatif is printed 74,5 (table and report line); the mean of 80, 76, 60 and 83 is 74,75.",
+   "sigrak_resolution": "The recomputed 74,75 is the reference for app tests; 74,5 stays as printed (D-665)."
   },
   {
    "doc": "PPA",
@@ -2313,7 +2327,7 @@
    "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
    "sigrak_path": "open_points[topic=Percentage option text vs table]",
    "path": "errata[0]",
-   "finding": "Same finding. Fondasi marks it unresolved; SIGRAK states 75 (3 of 4) is the correct value."
+   "finding": "Same finding. Fondasi marks it unresolved; SIGRAK states 75 (3 of 4) is the correct value and uses it as the reference value for app tests (D-665)."
   },
   {
    "topic": "Errata not in SIGRAK's open points",
@@ -2345,7 +2359,7 @@
    "sigrak_file": "docs/data/curriculum/mi-allocation-kma-1503-2025.json",
    "sigrak_path": null,
    "path": "madrasah",
-   "finding": "SIGRAK uses KMA 1503/2025 only for allocations; it has no extract of the madrasah assessment principles and forms. Fondasi read them from page images and follows the Ditjen Pendis circulation where it differs from the scan; madrasah report details are pending (R-22)."
+   "finding": "SIGRAK uses KMA 1503/2025 only for allocations; it has no extract of the madrasah assessment principles and forms. Fondasi read them from page images and follows the Ditjen Pendis circulation where it differs from the scan. This file uses SIGRAK's signed scan (docs/sources/KMA_No_1503_Tahun_2025_Pedoman_Implementasi_Kurikulum_Madrasah.pdf, printed p. 67) as authoritative and keeps the circulation wording in madrasah.assessment.circulation_variant (D-663, RS-69 interview). Madrasah report details are pending (R-22)."
   },
   {
    "topic": "Signature block and place/date",

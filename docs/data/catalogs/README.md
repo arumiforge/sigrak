@@ -54,7 +54,7 @@ These usulan-01 files stay in `docs/sources/` and are not converted here:
 | `extracurriculars.json` | `1fa6d8726022edd0ca3a87a5914c940de003a64389726dab546f6fe3fe65820f` |
 | `form-options.json` | `23350a5915426c526a4174193ed00bff1ef0edd0ac96003bff5837bc97313e06` |
 | `archive-classification.json` (draft) | `f79e54a4e1b5de9aa907516bcbfd94190df6deb30d595e986b8ee0fdc9c5df6e` |
-| `assessment-report-rules.json` (draft) | `751f4c3c487165438728fe9bd401cbe8cee27afe98d76309049f0a49a58bb8bd` |
+| `assessment-report-rules.json` (draft) | `3e584304c598edf3d093353f35b4b61f62683fe481ad3e8093f55e211f3bdd01` |
 | `counselling-service-structure.json` (draft) | `ae2ca81d7253dcca4985c7e86e06266209778751591c9a7250228d9f9fdfa11d` |
 | `counselling-skkpd.json` (draft) | `36490bb4fe4e72beb7dfb33b3aefde200f175c18f026f2563ee3bfc43ab8bd0c` |
 | `seven-habits-monitoring.json` (draft) | `b41ef570d693c83b7ec5a3e21fb8d48d4d6542a600c4cf731943257b9a7ac21a` |

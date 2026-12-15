@@ -77,6 +77,54 @@ for w in D['guide']['processing']['worked_examples']:
             rc['matches_printed'] = None if p is None else (p == r)
             row['recomputed'] = rc
 
+# Madrasah assessment wording from SIGRAK's signed KMA 1503/2025 scan (D-663, RS-69 interview).
+# Fondasi follows the Ditjen Pendis circulation copy where the two differ; the scan is authoritative here.
+# Run from the repository root: the scan is read to check its hash.
+KMA_SCAN = 'docs/sources/KMA_No_1503_Tahun_2025_Pedoman_Implementasi_Kurikulum_Madrasah.pdf'
+KMA_SCAN_SHA = '3d523b12ed975efefe3c9b90fd9a9765bc58c2d1996ae7318fbc009544d25527'
+assert hashlib.sha256(open(KMA_SCAN, 'rb').read()).hexdigest() == KMA_SCAN_SHA, 'KMA scan sha mismatch'
+A = D['madrasah']['assessment']
+CIRC_P0 = 'terpadu, berarti tidak terpisah dengan proses pembelajaran, bukan hanya penilaian di akhir;'
+SCAN_P0 = 'terpadu dan tidak terpisah dengan pembelajaran;'
+CIRC_FORMS = A['forms']
+assert A['principles'][0] == CIRC_P0 and CIRC_FORMS.count('Sementara itu, asesmen sumatif') == 1
+assert A['page'] == 67 and A['published_printed_page'] == 68
+A['principles'][0] = SCAN_P0
+A['forms'] = CIRC_FORMS.replace('Sementara itu, asesmen sumatif', 'Sedangkan asesmen sumatif')
+del A['published_printed_page']
+A['source_note'] = ('Text as printed in SIGRAK\'s signed KMA 1503/2025 scan, printed p. 67 (PDF p. 67), read on page images; '
+                    'the scan is authoritative (D-663, RS-69 interview). Principles b-d, definition, techniques and '
+                    'further rules are the same in both copies.')
+A['circulation_variant'] = {
+    'note': 'Secondary, for reference only: wording of the copy circulated by Ditjen Pendis (letter '
+            'B-249/Dt.I.I.1/Dt.I.I/PP.00/10/2025, 2025-10-20, published by Kanwil Kemenag Sulawesi Tengah) where it '
+            'differs from the signed scan, as Fondasi recorded it. Not used by SIGRAK (D-663).',
+    'printed_page': 68,
+    'principles_0': CIRC_P0,
+    'forms': CIRC_FORMS,
+}
+K = D['sources']['KMA']
+K['sigrak_file'] = KMA_SCAN
+K['sigrak_sha256'] = KMA_SCAN_SHA
+K['note'] = ('SIGRAK\'s signed scan (sigrak_file, 72 pp., no text layer, read on page images) is authoritative for the '
+             'madrasah wording (D-663, RS-69 interview). Fondasi followed the Ditjen Pendis circulation copy '
+             '(published_copy, printed p. 68), which differs in principle a and in "Sementara itu" for "Sedangkan"; '
+             'that wording is kept in madrasah.assessment.circulation_variant.')
+
+# Worked examples: printed numbers and recomputed blocks both kept; recomputed is the reference for app tests (D-665).
+W = {w['key']: w for w in D['guide']['processing']['worked_examples']}
+assert W['deskripsi_poin_penting']['note'] == 'NA Sumatif (S) as printed; see errata.'
+W['deskripsi_poin_penting']['note'] = ('NA Sumatif (S) as printed (74,5; see errata). The recomputed value 74,75 is the '
+                                       'reference for app tests; the printed number stays as printed (D-665).')
+assert 'note' not in W['persentase'] and W['persentase']['rows'][0]['pupil'] == 'Edo'
+W['persentase']['note'] = ('The text explains Edo\'s result as 83% (erratum, see errata). The table\'s 75 (3 of 4 goals) '
+                           'and the recomputed 75 are the reference for app tests (D-665).')
+E0, E1 = D['errata'][0], D['errata'][1]
+assert E0['page'] == 66 and E0['status'] == 'unresolved' and E1['page'] == 73
+E0['sigrak_resolution'] = ('SIGRAK takes 75 (3 of 4 goals, as the table and the recomputed block give) as the correct '
+                           'value and the reference for app tests; status stays as Fondasi set it (D-665).')
+E1['sigrak_resolution'] = 'The recomputed 74,75 is the reference for app tests; 74,5 stays as printed (D-665).'
+
 # Counts check against the manifest.
 P = D['guide']
 counts = {
@@ -118,14 +166,17 @@ meta = {
  'decisions': {
    'D-549': "Fondasi set 'asesmen-rapor' taken as a SIGRAK draft: cross-check input for SIGRAK's assessment extracts (RS-61) and the SMP SKL for RS-46.",
    'D-547': 'The owner reviews the draft now (reviewer recorded as Pemilik SIGRAK); Tim Validasi SIGRAK re-checks later.',
+   'D-663': "Madrasah assessment wording follows SIGRAK's signed KMA 1503/2025 scan (printed p. 67); the Ditjen Pendis circulation wording is kept as madrasah.assessment.circulation_variant (RS-69 interview).",
+   'D-665': 'Worked examples keep the printed numbers and the SIGRAK recomputed blocks; the recomputed value is the reference for app tests (Edo 74,75 on PPA p. 73; 75 for the PPA p. 66 erratum).',
  },
  'purpose': 'Reference and cross-check data only. It does not replace docs/data/regulations/ extracts and no importer reads it yet.',
  'conventions': [
-   'Content is Fondasi asesmen-rapor 2026-12-01 unchanged except key names: Fondasi keys in Indonesian are renamed to English snake_case (key_map). Text values stay in Indonesian as printed, including printing errors (see errata).',
+   'Content is Fondasi asesmen-rapor 2026-12-01 unchanged except key names and the SIGRAK changes listed here: Fondasi keys in Indonesian are renamed to English snake_case (key_map). Text values stay in Indonesian as printed, including printing errors (see errata).',
+   'SIGRAK changes: madrasah.assessment principle a and forms text from the signed KMA 1503/2025 scan, with the circulation wording in circulation_variant (D-663); sources.KMA.sigrak_file, sigrak_sha256 and note; notes on the worked examples persentase and deskripsi_poin_penting and sigrak_resolution on errata[0] and errata[1] (D-665).',
    'Kept as codes: source ids (PPA, P21, P10, P13, KMA, PK), level codes (PAUD, SD, SMP, SMA, SMK) and the values of key fields. Dimension keys equal the codes in docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json.',
    'page is the PDF page: PPA printed page + 8, PK printed page + 6 (same as SIGRAK regulation extracts).',
    'example: true marks the guide examples; school_decides: true marks what the guide leaves to the teacher or school. school_decides[].path uses the renamed keys; fondasi_path keeps the original.',
-   'recomputed (in guide.processing.worked_examples) is a SIGRAK addition built by script from the printed scores, with matches_printed; null means the guide prints no result.',
+   'recomputed (in guide.processing.worked_examples) is a SIGRAK addition built by script from the printed scores, with matches_printed; null means the guide prints no result. Printed numbers stay as printed; the recomputed value is the reference for app tests (D-665).',
    'English only in note, notes, summary, reason, method, cross_check and meta fields.',
  ],
  'key_map': KEYMAP,

@@ -31,7 +31,7 @@
    "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
    "sigrak_path": "open_points[topic=Percentage option text vs table]",
    "path": "errata[0]",
-   "finding": "Same finding. Fondasi marks it unresolved; SIGRAK states 75 (3 of 4) is the correct value."
+   "finding": "Same finding. Fondasi marks it unresolved; SIGRAK states 75 (3 of 4) is the correct value and uses it as the reference value for app tests (D-665)."
   },
   {
    "topic": "Errata not in SIGRAK's open points",
@@ -63,7 +63,7 @@
    "sigrak_file": "docs/data/curriculum/mi-allocation-kma-1503-2025.json",
    "sigrak_path": null,
    "path": "madrasah",
-   "finding": "SIGRAK uses KMA 1503/2025 only for allocations; it has no extract of the madrasah assessment principles and forms. Fondasi read them from page images and follows the Ditjen Pendis circulation where it differs from the scan; madrasah report details are pending (R-22)."
+   "finding": "SIGRAK uses KMA 1503/2025 only for allocations; it has no extract of the madrasah assessment principles and forms. Fondasi read them from page images and follows the Ditjen Pendis circulation where it differs from the scan. This file uses SIGRAK's signed scan (docs/sources/KMA_No_1503_Tahun_2025_Pedoman_Implementasi_Kurikulum_Madrasah.pdf, printed p. 67) as authoritative and keeps the circulation wording in madrasah.assessment.circulation_variant (D-663, RS-69 interview). Madrasah report details are pending (R-22)."
   },
   {
    "topic": "Signature block and place/date",
