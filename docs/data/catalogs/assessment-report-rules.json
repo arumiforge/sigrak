@@ -1,0 +1,2389 @@
+{
+ "meta": {
+  "catalog": "assessment_report_rules",
+  "title": "Aturan asesmen dan rapor",
+  "version": "2026-12-01",
+  "status": "draft",
+  "review": {
+   "reviewer": null,
+   "status": "pending",
+   "reviewed_on": null,
+   "notes": "Waits for the D-447 pre-check (separate run) and the owner review (D-547). Tim Validasi SIGRAK re-checks it later in the console Validator."
+  },
+  "source": {
+   "fondasi_set": "asesmen-rapor",
+   "fondasi_version": "2026-12-01",
+   "fondasi_commit": "b68fd7f",
+   "file": "data/asesmen-rapor/asesmen-rapor.json",
+   "sha256": "663fed365e2cb9b55608453207e357f8499ecf8e05e65672d73b6e052c4adc61",
+   "sha256_verified_against": "data/asesmen-rapor/SHA256SUMS",
+   "manifest_sha256": "c2aecaa47fb87a2c6d340ea31a5fa3945c105d2dc786032cca97239c883ccfaa",
+   "fondasi_status": "partial: Kemendikdasmen assessment and kokurikuler reporting covered. Madrasah report details await the Ditjen Pendis guideline (R-22).",
+   "licence": "Public government documents",
+   "official_documents": [
+    {
+     "id": "PPA",
+     "title": "Panduan Pembelajaran dan Asesmen Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah, Edisi Revisi Tahun 2025"
+    },
+    {
+     "id": "P21",
+     "title": "Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 21 Tahun 2022 tentang Standar Penilaian Pendidikan pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah"
+    },
+    {
+     "id": "P10",
+     "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 10 Tahun 2025 tentang Standar Kompetensi Lulusan pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah"
+    },
+    {
+     "id": "P13",
+     "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 13 Tahun 2025 tentang Perubahan atas Permendikbudristek Nomor 12 Tahun 2024 tentang Kurikulum"
+    },
+    {
+     "id": "KMA",
+     "title": "Keputusan Menteri Agama Nomor 1503 Tahun 2025 tentang Perubahan atas KMA Nomor 450 Tahun 2024 tentang Pedoman Implementasi Kurikulum pada RA, MI, MTs, MA, dan MAK"
+    },
+    {
+     "id": "PK",
+     "title": "Panduan Kokurikuler Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+     "url": "https://kurikulum.kemendikdasmen.go.id/file/1753779343_manage_file.pdf"
+    }
+   ],
+   "fondasi_procedure": "Transcribed by hand into tools/converters/asesmen-rapor.py; python3 -I tools/converters/asesmen-rapor.py sources/asesmen-rapor data checks the SHA-256 of every PDF, checks every Indonesian text unit against the text layer of its document (letters and digits; running heads and page numbers removed) and the guide's units against their PDF page, recomputes the guide's worked examples (weighting, percentage, average, per-goal marks, rubric conversion), checks that each erratum is printed on its page and kept in the data, then writes asesmen-rapor.json. KMA 1503/2025 is scanned: the passages were read on page images and cross-checked against the official Ditjen Pendis circulation. The assessment wording follows the circulation where it differs (SOURCE.txt). Printing errors are kept and listed (F-031). The guide is guidance, not a regulation: what it leaves to the teacher or school is marked school_decides. Kokurikuler guidance is summarized from the 2025 guide and checked by supporting phrases on the cited pages. Version = release date for the expanded data; the new guide gives only its publication year."
+  },
+  "converted_on": "2026-12-15",
+  "decisions": {
+   "D-549": "Fondasi set 'asesmen-rapor' taken as a SIGRAK draft: cross-check input for SIGRAK's assessment extracts (RS-61) and the SMP SKL for RS-46.",
+   "D-547": "The owner reviews the draft now (reviewer recorded as Pemilik SIGRAK); Tim Validasi SIGRAK re-checks later.",
+   "D-663": "Madrasah assessment wording follows SIGRAK's signed KMA 1503/2025 scan (printed p. 67); the Ditjen Pendis circulation wording is kept as madrasah.assessment.circulation_variant (RS-69 interview).",
+   "D-665": "Worked examples keep the printed numbers and the SIGRAK recomputed blocks; the recomputed value is the reference for app tests (Edo 74,75 on PPA p. 73; 75 for the PPA p. 66 erratum)."
+  },
+  "purpose": "Reference and cross-check data only. It does not replace docs/data/regulations/ extracts and no importer reads it yet.",
+  "conventions": [
+   "Content is Fondasi asesmen-rapor 2026-12-01 unchanged except key names and the SIGRAK changes listed here: Fondasi keys in Indonesian are renamed to English snake_case (key_map). Text values stay in Indonesian as printed, including printing errors (see errata).",
+   "SIGRAK changes: madrasah.assessment principle a and forms text from the signed KMA 1503/2025 scan, with the circulation wording in circulation_variant (D-663); sources.KMA.sigrak_file, sigrak_sha256 and note; notes on the worked examples persentase and deskripsi_poin_penting and sigrak_resolution on errata[0] and errata[1] (D-665).",
+   "Kept as codes: source ids (PPA, P21, P10, P13, KMA, PK), level codes (PAUD, SD, SMP, SMA, SMK) and the values of key fields. Dimension keys equal the codes in docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json.",
+   "page is the PDF page: PPA printed page + 8, PK printed page + 6 (same as SIGRAK regulation extracts).",
+   "example: true marks the guide examples; school_decides: true marks what the guide leaves to the teacher or school. school_decides[].path uses the renamed keys; fondasi_path keeps the original.",
+   "recomputed (in guide.processing.worked_examples) is a SIGRAK addition built by script from the printed scores, with matches_printed; null means the guide prints no result. Printed numbers stay as printed; the recomputed value is the reference for app tests (D-665).",
+   "English only in note, notes, summary, reason, method, cross_check and meta fields."
+  ],
+  "key_map": {
+   "profil_lulusan": "graduate_profile",
+   "huruf": "letter",
+   "skl": "competencies",
+   "skl_pairing_note": "competency_pairing_note",
+   "kokurikuler": "cocurricular",
+   "standar_penilaian": "assessment_standard",
+   "ekstrakurikuler": "extracurricular",
+   "panduan": "guide",
+   "jenis_asesmen": "assessment_types",
+   "diagnostik": "diagnostic",
+   "remedial_pengayaan": "remedial_enrichment",
+   "kriteria": "criteria",
+   "instrumen": "instruments",
+   "teknik": "techniques",
+   "teknik_rules": "technique_rules",
+   "pengolahan": "processing",
+   "rapor": "report",
+   "in_rapor": "in_report",
+   "kenaikan_kelas": "promotion",
+   "kelulusan": "graduation",
+   "tp": "scores_per_goal"
+  },
+  "counts": {
+   "dimensions": 8,
+   "competency_levels": 5,
+   "assessment_standard_rules": 25,
+   "report_format_fields": 17,
+   "report_minimum_components_sd_smk": 12,
+   "report_minimum_components_paud": 8,
+   "report_templates": 8,
+   "worked_examples": 6,
+   "school_decides": 12,
+   "errata": 5,
+   "cocurricular_guide_rules": 7
+  },
+  "cross_check_note": "Checked on 2026-12-15 against docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json, assessment-standard-permendikbudristek-21-2022.json, learning-assessment-guide-bskap.json and cocurricular-guide-bskap.json. Same: the 8 dimension codes, labels and definitions; the 8 SKL SD/MI texts (letters and ayat numbers aside); P21 dates and gazette (2022-04-26, 2022-04-28, BN 2022/460); P10 dates and gazette (2025-06-10, 2025-06-13, BN 2025/410); P13 dates and gazette (2025-07-11, 2025-07-15, BN 2025/503); the 12 minimum report components SD-SMK (PPA p. 73); the 17 report format fields and fill rules (PPA p. 70-71); absence rows (Sakit, Izin, Tanpa Keterangan, in days); the 9 techniques, 4 instruments and 4 KKTP approaches; the 3 processing options and the printed Edo/Dayu/Siti/Lani rows of the weighting and percentage examples; the 4-level qualitative scale example (PPA p. 64); the 2 promotion and 3 graduation aspects; the Panduan Kokurikuler 2025 file (same SHA-256 340d1fc4...). Page numbers use the same PDF numbering. The items below are the differences."
+ },
+ "sources": {
+  "PPA": {
+   "title": "Panduan Pembelajaran dan Asesmen Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah, Edisi Revisi Tahun 2025",
+   "edition": "Edisi Revisi Ke-3, Juli 2025",
+   "issuer": "Badan Standar, Kurikulum, dan Asesmen Pendidikan (BSKAP), Kementerian Pendidikan Dasar dan Menengah",
+   "kind": "guide",
+   "pages": "PDF page = printed page + 8"
+  },
+  "P21": {
+   "title": "Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 21 Tahun 2022 tentang Standar Penilaian Pendidikan pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+   "set": "2022-04-26",
+   "promulgated": "2022-04-28",
+   "gazette": "BN 2022/460",
+   "kind": "regulation"
+  },
+  "P10": {
+   "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 10 Tahun 2025 tentang Standar Kompetensi Lulusan pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+   "set": "2025-06-10",
+   "kind": "regulation",
+   "revokes": "Permendikbudristek 5/2022",
+   "note": "E-signed copy: the promulgation date and gazette number are blank in the PDF (filled by the e-signature); JDIH Kota Surabaya lists promulgation 2025-06-13, BN 2025/410."
+  },
+  "P13": {
+   "title": "Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 13 Tahun 2025 tentang Perubahan atas Permendikbudristek Nomor 12 Tahun 2024 tentang Kurikulum",
+   "set": "2025-07-11",
+   "promulgated": "2025-07-15",
+   "gazette": "BN 2025/503",
+   "kind": "regulation",
+   "file": "sources/mapel/ (shared with the set mapel)"
+  },
+  "KMA": {
+   "title": "Keputusan Menteri Agama Nomor 1503 Tahun 2025 tentang Perubahan atas KMA Nomor 450 Tahun 2024 tentang Pedoman Implementasi Kurikulum pada RA, MI, MTs, MA, dan MAK",
+   "set": "2025-09-22",
+   "kind": "decree",
+   "file": "sources/mapel/ (shared with the set mapel); scanned, read on page images",
+   "published_copy": "https://sulteng.kemenag.go.id/files/show/20251020162801surat-penyampaian-kma-kurikulum-2025%2Blampiran_compressed-tzR.pdf",
+   "note": "SIGRAK's signed scan (sigrak_file, 72 pp., no text layer, read on page images) is authoritative for the madrasah wording (D-663, RS-69 interview). Fondasi followed the Ditjen Pendis circulation copy (published_copy, printed p. 68), which differs in principle a and in \"Sementara itu\" for \"Sedangkan\"; that wording is kept in madrasah.assessment.circulation_variant.",
+   "sigrak_file": "docs/sources/KMA_No_1503_Tahun_2025_Pedoman_Implementasi_Kurikulum_Madrasah.pdf",
+   "sigrak_sha256": "3d523b12ed975efefe3c9b90fd9a9765bc58c2d1996ae7318fbc009544d25527"
+  },
+  "PK": {
+   "title": "Panduan Kokurikuler Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+   "year": 2025,
+   "kind": "guide",
+   "issuer": "BSKAP, Kemendikdasmen",
+   "url": "https://kurikulum.kemendikdasmen.go.id/file/1753779343_manage_file.pdf",
+   "file": "1753779343_manage_file.pdf",
+   "sha256": "340d1fc4ffb35572acc4da8b452fb295161021a2147e948f54f76ebf77f7ee46",
+   "pages": "PDF page = printed page + 6"
+  }
+ },
+ "in_force_note": "Permendikbudristek 21/2022 is still the assessment standard on 2026-11-29: no Permendikdasmen replacing it was found (the ministry's Ruang GTK lists it as current; Permendikdasmen 1/2026 replaces only the process standard). Re-check before each new school year.",
+ "graduate_profile": {
+  "source": "P10",
+  "intro": "Standar Kompetensi Lulusan mencakup 8 (delapan) dimensi profil lulusan yang harus dikuasai pada akhir setiap jenjang pendidikan, yaitu:",
+  "dimensions": [
+   {
+    "no": 1,
+    "letter": "a",
+    "key": "keimanan_ketakwaan",
+    "label": "keimanan dan ketakwaan terhadap Tuhan Yang Maha Esa",
+    "description": "Dimensi keimanan dan ketakwaan terhadap Tuhan Yang Maha Esa sebagaimana dimaksud pada ayat (1) huruf a mengacu pada individu yang memiliki keyakinan dan mengamalkan ajaran agama/kepercayaannya, berakhlak mulia, serta menjaga hubungan dengan Tuhan Yang Maha Esa, sesama manusia, dan lingkungan.",
+    "competencies": {
+     "PAUD": "mengenal ajaran agama yang dianut dan mempraktikkan ibadah sesuai agama/ kepercayaannya, menunjukkan perilaku akhlak mulia dalam kehidupan sehari-hari melalui sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab dalam berinteraksi dengan sesama dengan bimbingan orang dewasa, serta mengenal konsep hubungan dengan Tuhan Yang Maha Esa, sesama manusia, dan lingkungan sekitarnya;",
+     "SD": "membiasakan diri dalam mengamalkan ajaran agama/kepercayaan yang dianut dan melaksanakan ibadah secara mandiri sesuai agamanya, berperilaku sesuai akhlak mulia dengan menunjukkan sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab dalam kehidupan sehari-hari, serta memahami konsep hubungan dengan Tuhan Yang Maha Esa, sesama manusia, dan lingkungan sekitarnya;",
+     "SMP": "memahami dan mengamalkan ajaran agama/kepercayaan yang dianut dengan kesadaran, menunjukkan perilaku akhlak mulia dalam kehidupan sosial dengan mengembangkan sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab secara konsisten dalam kehidupan pribadi dan sosial, menjaga keseimbangan antara pengetahuan dan moralitas serta membangun hubungan dengan Tuhan Yang Maha Esa, sesama manusia, dan lingkungan sekitarnya;",
+     "SMA": "memahami, menghayati, dan mengamalkan ajaran agama/kepercayaan yang dianut dengan penuh kesadaran serta menunjukkan perilaku akhlak mulia yang mencerminkan kedewasaan moral dan spiritual, menginternalisasi nilai kasih sayang, kejujuran, keadilan, dan tanggung jawab dalam kehidupan pribadi, sosial, dan akademik, serta mampu menjaga keseimbangan antara ilmu pengetahuan dan moralitas serta berperan aktif dalam membangun hubungan dengan Tuhan Yang Maha Esa, sesama manusia, dan lingkungan sekitarnya;",
+     "SMK": "memahami, menghayati, dan mengamalkan ajaran agama/kepercayaan yang dianut dengan penuh kesadaran serta menunjukkan perilaku akhlak mulia yang mencerminkan kedewasaan moral dan spiritual, menginternalisasi nilai kasih sayang, kejujuran, keadilan, dan tanggung jawab dalam kehidupan pribadi, sosial, dan dunia kerja, serta mampu menjaga keseimbangan antara ilmu pengetahuan dan moralitas serta berperan aktif dalam membangun hubungan dengan Tuhan Yang Maha Esa, sesama manusia, dan lingkungan sekitarnya;"
+    }
+   },
+   {
+    "no": 2,
+    "letter": "b",
+    "key": "kewargaan",
+    "label": "kewargaan",
+    "description": "Dimensi kewargaan sebagaimana dimaksud pada ayat (1) huruf b mengacu pada individu yang bangga akan identitas dan budayanya, menghargai keberagaman, menjaga persatuan bangsa, menaati aturan bernegara dan bermasyarakat, serta menjaga keberlanjutan kehidupan, lingkungan, dan harmoni antarbangsa.",
+    "competencies": {
+     "PAUD": "mengenali identitas diri, mengetahui kebiasaan di keluarga, satuan pendidikan, dan masyarakat, mengetahui aturan sederhana dalam kehidupan sehari-hari, mengenali pentingnya menjaga lingkungan, mengetahui dirinya merupakan bagian dari warga Indonesia, serta mengetahui keberadaan negara lain di dunia;",
+     "SD": "mengenal dan mengekspresikan identitas diri dan budayanya, menghargai keragaman masyarakat dan budaya nasional serta mengenal budaya global, melakukan interaksi antarbudaya, dan mengklarifikasi prasangka dan stereotip, menaati aturan, serta berpartisipasi untuk menjaga Negara Kesatuan Republik Indonesia;",
+     "SMP": "mengekspresikan dan bangga terhadap identitas diri dan budayanya, menghargai keragaman masyarakat, budaya nasional dan budaya global, terbiasa melakukan interaksi antarbudaya, menolak stereotip dan diskriminasi, menaati aturan, serta berpartisipasi aktif untuk menjaga Negara Kesatuan Republik Indonesia;",
+     "SMA": "mengekspresikan dan bangga terhadap identitas diri dan budayanya, menghargai dan menempatkan keragaman masyarakat dan budaya nasional dan global secara setara dan adil, aktif melakukan interaksi antarbudaya, menolak stereotip dan diskriminasi, menaati aturan, serta berinisiatif untuk menjaga Negara Kesatuan Republik Indonesia;",
+     "SMK": "mengekspresikan dan bangga terhadap identitas diri dan budayanya, menghargai dan menempatkan keragaman masyarakat dan budaya nasional dan global secara setara dan adil, aktif melakukan interaksi antarbudaya, menolak stereotip dan diskriminasi, menaati aturan, serta berinisiatif untuk menjaga Negara Kesatuan Republik Indonesia;"
+    }
+   },
+   {
+    "no": 3,
+    "letter": "c",
+    "key": "penalaran_kritis",
+    "label": "penalaran kritis",
+    "description": "Dimensi penalaran kritis sebagaimana dimaksud pada ayat (1) huruf c mengacu pada individu yang memiliki rasa ingin tahu, mampu berpikir logis dan analitis, serta mampu menganalisis dan menyelesaikan permasalahan, berargumentasi logis, dan memanfaatkan literasi dan numerasi untuk memecahkan masalah.",
+    "competencies": {
+     "PAUD": "memiliki rasa ingin tahu, mengenali persamaan dan perbedaan berbagai objek dan situasi, mampu menyelesaikan masalah sederhana, dan menggunakan praliterasi dan pranumerasi yang terkait dengan diri sendiri dan lingkungan terdekat;",
+     "SD": "memiliki rasa ingin tahu, mampu menganalisis permasalahan dan gagasan sederhana, menyampaikan argumentasi secara logis, mampu memilah informasi yang relevan, membuat keputusan yang tepat, dan menggunakan literasi dan numerasi dalam menyelesaikan masalah dalam kehidupan;",
+     "SMP": "memiliki rasa ingin tahu, mampu menganalisis permasalahan dan gagasan, serta menyampaikan argumentasi logis yang terstruktur, mampu memprioritaskan informasi berdasarkan relevansi, membuat keputusan yang tepat dengan mempertimbangkan berbagai sudut pandang, dan menggunakan literasi dan numerasi untuk menyelesaikan permasalahan dalam kehidupan;",
+     "SMA": "memiliki rasa ingin tahu, mampu menganalisis permasalahan dan gagasan yang kompleks, serta menyampaikan argumentasi logis yang didukung oleh bukti, terampil dalam memilah informasi yang valid, membuat keputusan berbasis bukti, dan menggunakan literasi dan numerasi untuk menyelesaikan permasalahan dalam kehidupan;",
+     "SMK": "memiliki rasa ingin tahu, mampu menganalisis permasalahan dan gagasan kompleks yang relevan dengan bidang keahliannya, serta menyampaikan argumentasi logis yang didukung oleh bukti, terampil dalam memilah informasi yang valid, membuat keputusan berbasis bukti, dan menggunakan literasi dan numerasi untuk menyelesaikan permasalahan dalam kehidupan;"
+    }
+   },
+   {
+    "no": 4,
+    "letter": "d",
+    "key": "kreativitas",
+    "label": "kreativitas",
+    "description": "Dimensi kreativitas sebagaimana dimaksud pada ayat (1) huruf d mengacu pada individu yang mampu berperilaku produktif, menciptakan inovasi, dan merumuskan solusi bagi permasalahan di sekitarnya.",
+    "competencies": {
+     "PAUD": "menunjukkan daya imajinasi dan proses berpikir fleksibel melalui tindakan dan/atau karya sederhana yang dihasilkan sesuai dengan perkembangan kognitif, afektif, serta keterampilan motorik halus dan kasar;",
+     "SD": "menunjukkan kemampuan menyampaikan gagasan dan membuat tindakan dan/atau karya sederhana yang kreatif, serta menemukan alternatif solusi dalam menyelesaikan permasalahan di lingkungan sekitar;",
+     "SMP": "menunjukkan kemampuan mengembangkan gagasan inovatif, menciptakan tindakan dan/atau karya kreatif yang kompleks, serta menemukan berbagai alternatif solusi dalam menyelesaikan permasalahan di lingkungan sekitar;",
+     "SMA": "menunjukkan perilaku produktif dalam menemukan alternatif solusi dengan menghasilkan karya inovatif terhadap permasalahan di lingkungan sekitar;",
+     "SMK": "menunjukkan perilaku produktif dalam menemukan alternatif solusi dengan menghasilkan karya inovatif terhadap permasalahan di lingkungan sekitar dan sesuai dengan bidang keahliannya;"
+    }
+   },
+   {
+    "no": 5,
+    "letter": "e",
+    "key": "kolaborasi",
+    "label": "kolaborasi",
+    "description": "Dimensi kolaborasi sebagaimana dimaksud pada ayat (1) huruf e mengacu pada individu yang membiasakan diri untuk peduli dan berbagi, serta membangun kerja sama dengan berbagai kalangan di lingkungan sekitar.",
+    "competencies": {
+     "PAUD": "mengenali sikap peduli, berbagi, dan bekerja sama dengan teman sebaya melalui bimbingan dalam kegiatan bermain dan interaksi di lingkungan satuan pendidikan dan keluarga;",
+     "SD": "menunjukkan sikap peduli dan perilaku berbagi, serta bekerja sama antarsesama dengan bimbingan di lingkungan satuan pendidikan dan keluarga;",
+     "SMP": "menunjukkan kebiasaan sikap peduli dan perilaku berbagi, serta bekerja sama dalam kelompok yang beragam di lingkungan satuan pendidikan;",
+     "SMA": "menunjukkan kebiasaan sikap peduli dan perilaku berbagi secara aktif, serta bekerja sama dalam kelompok yang beragam di lingkungan satuan pendidikan dan masyarakat;",
+     "SMK": "menunjukkan kebiasaan sikap peduli dan perilaku berbagi secara aktif, serta bekerja sama dalam kelompok yang beragam di lingkungan satuan pendidikan, masyarakat, dan dunia kerja;"
+    }
+   },
+   {
+    "no": 6,
+    "letter": "f",
+    "key": "kemandirian",
+    "label": "kemandirian",
+    "description": "Dimensi kemandirian sebagaimana dimaksud pada ayat (1) huruf f mengacu pada individu yang mampu bertanggung jawab, berinisiatif, dan beradaptasi dalam pembelajaran dan pengembangan diri.",
+    "competencies": {
+     "PAUD": "menunjukkan sikap bertanggung jawab dalam kegiatan pembelajaran dan pengembangan diri serta menunjukkan usaha untuk mencapai tahapan perkembangannya secara terbimbing;",
+     "SD": "menunjukkan sikap bertanggung jawab dan kemampuan mengatur diri dalam pembelajaran dan pengembangan diri, serta menunjukkan usaha untuk meningkatkan kemampuannya;",
+     "SMP": "menunjukkan sikap bertanggung jawab, berinisiatif dalam pembelajaran dan pengembangan diri, serta melakukan refleksi untuk meningkatkan kemampuannya;",
+     "SMA": "menunjukkan sikap bertanggung jawab, berinisiatif, beradaptasi dalam berbagai situasi pembelajaran dan pengembangan diri, serta memiliki kebiasaan melakukan refleksi untuk meningkatkan kemampuannya;",
+     "SMK": "menunjukkan sikap bertanggung jawab, berinisiatif, beradaptasi dalam berbagai situasi pembelajaran dan pengembangan diri, dan memiliki etos kerja, serta kebiasaan melakukan refleksi untuk meningkatkan kemampuan dalam bidang keahliannya;"
+    }
+   },
+   {
+    "no": 7,
+    "letter": "g",
+    "key": "kesehatan",
+    "label": "kesehatan",
+    "description": "Dimensi kesehatan sebagaimana dimaksud pada ayat (1) huruf g mengacu pada individu yang menjalankan pola hidup bersih dan sehat berdasarkan pemahaman tentang kebugaran, kesehatan fisik dan mental, dan berkontribusi secara positif terhadap lingkungannya.",
+    "competencies": {
+     "PAUD": "mengenal dan memiliki kebiasaan hidup bersih dan sehat dengan menjaga kebugaran, kesehatan fisik dan mental, serta mengenal pentingnya kesehatan lingkungan; dan",
+     "SD": "berperilaku hidup bersih dan sehat secara mandiri berdasarkan prinsip kebugaran, kesehatan fisik dan mental, serta menjaga kesehatan lingkungan; dan",
+     "SMP": "membiasakan diri dan mengajak orang lain untuk hidup bersih dan sehat, memahami pentingnya kebugaran serta kesehatan fisik dan mental, serta berperan aktif dalam menjaga kesehatan lingkungan; dan",
+     "SMA": "mengembangkan kesadaran untuk hidup bersih dan sehat secara konsisten, memahami dan menerapkan prinsip kebugaran serta kesehatan fisik dan mental, serta berinisiatif dalam menjaga dan meningkatkan kesehatan lingkungan; dan",
+     "SMK": "mengembangkan kesadaran untuk hidup bersih dan sehat secara konsisten, memahami dan menerapkan prinsip kebugaran serta kesehatan fisik dan mental, berinisiatif dalam menjaga dan meningkatkan kesehatan lingkungan, serta menerapkan prinsip keselamatan dan kesehatan kerja di dunia kerja; dan"
+    }
+   },
+   {
+    "no": 8,
+    "letter": "h",
+    "key": "komunikasi",
+    "label": "komunikasi",
+    "description": "Dimensi komunikasi sebagaimana dimaksud pada ayat (1) huruf h mengacu pada individu yang memiliki kemampuan menyimak, membaca, berbicara, dan menulis dengan baik dan benar, sesuai etika dalam beragam konteks dan moda.",
+    "competencies": {
+     "PAUD": "mengenali kemampuan menyimak, berbicara, pramembaca dan pramenulis dalam konteks pengalaman pribadi dan hubungan sosial dengan menggunakan berbagai moda komunikasi verbal dan nonverbal.",
+     "SD": "memiliki kemampuan menyimak, berbicara, membaca, dan menulis dengan baik dan benar sesuai dengan etika dalam konteks pengalaman pribadi, interaksi sosial, dan tema pengetahuan, dengan menggunakan berbagai moda komunikasi verbal dan nonverbal.",
+     "SMP": "mampu menyimak, berbicara, membaca, dan menulis untuk memahami, menganalisis, dan mengkomunikasikan gagasan secara lisan maupun tulisan dengan baik dan benar sesuai dengan etika dalam konteks pengalaman pribadi, hubungan sosial, dan ilmu pengetahuan, dengan memanfaatkan berbagai moda komunikasi verbal dan nonverbal secara efektif.",
+     "SMA": "mampu menyimak, berbicara, membaca, dan menulis untuk memahami, menganalisis, mengevaluasi, dan mengomunikasikan gagasan secara lisan maupun tulisan dengan baik dan benar sesuai dengan etika dalam konteks bidang keilmuan, dengan menggunakan berbagai moda komunikasi verbal dan nonverbal secara reflektif.",
+     "SMK": "mampu menyimak, berbicara, membaca, dan menulis untuk memahami, menganalisis, mengevaluasi, dan mengomunikasikan gagasan secara lisan maupun tulisan dengan baik dan benar sesuai dengan etika dalam konteks yang relevan dengan bidang keahlian, serta mampu menggunakan berbagai moda komunikasi verbal dan nonverbal untuk kebutuhan dunia kerja."
+    }
+   }
+  ],
+  "competency_pairing_note": "Each level's competency descriptions a–h follow the order of the eight dimensions of Pasal 4 ayat (1); the regulation does not state the pairing explicitly. For PAUD the descriptions are the 'deskripsi capaian perkembangan' of Pasal 5 ayat (4).",
+  "levels": [
+   {
+    "level": "PAUD",
+    "ref": "Pasal 5 ayat (3) dan (4)",
+    "applies_to": "pendidikan anak usia dini",
+    "intro": "Aspek perkembangan anak sebagaimana dimaksud pada ayat (3) dirumuskan secara terpadu dalam bentuk deskripsi capaian perkembangan yang terdiri atas:",
+    "aspects": [
+     "nilai agama dan akhlak mulia;",
+     "nilai Pancasila;",
+     "fisik motorik;",
+     "kognitif;",
+     "bahasa; dan",
+     "sosial emosional."
+    ]
+   },
+   {
+    "level": "SD",
+    "ref": "Pasal 7",
+    "applies_to": "sekolah dasar/madrasah ibtidaiyah/sekolah dasar luar biasa/paket A/bentuk lain yang sederajat",
+    "intro": "dirumuskan secara terpadu dalam bentuk deskripsi kompetensi yang terdiri atas:"
+   },
+   {
+    "level": "SMP",
+    "ref": "Pasal 8",
+    "applies_to": "sekolah menengah pertama/madrasah tsanawiyah/sekolah menengah pertama luar biasa/paket B/bentuk lain yang sederajat",
+    "intro": "dirumuskan secara terpadu dalam bentuk deskripsi kompetensi yang terdiri atas:"
+   },
+   {
+    "level": "SMA",
+    "ref": "Pasal 10 ayat (3)",
+    "applies_to": "sekolah menengah atas/madrasah aliyah/sekolah menengah atas luar biasa/paket C/bentuk lain yang sederajat",
+    "intro": "dirumuskan secara terpadu dalam bentuk deskripsi kompetensi yang terdiri atas:"
+   },
+   {
+    "level": "SMK",
+    "ref": "Pasal 11 ayat (3)",
+    "applies_to": "sekolah menengah kejuruan/madrasah aliyah kejuruan/bentuk lain yang sederajat",
+    "intro": "dirumuskan secara terpadu dalam bentuk deskripsi kompetensi yang terdiri atas:"
+   }
+  ],
+  "focus": [
+   {
+    "levels": [
+     "SD",
+     "SMP"
+    ],
+    "ref": "Pasal 6 ayat (2)",
+    "items": [
+     "persiapan Murid menjadi anggota masyarakat yang beriman dan bertakwa kepada Tuhan Yang Maha Esa serta berakhlak mulia;",
+     "penanaman karakter yang sesuai dengan nilai-nilai Pancasila; dan",
+     "penumbuhan kompetensi literasi dan numerasi Murid untuk mengikuti pendidikan lebih lanjut."
+    ]
+   },
+   {
+    "levels": [
+     "SMA"
+    ],
+    "ref": "Pasal 10 ayat (1)",
+    "items": [
+     "persiapan Murid menjadi anggota masyarakat yang beriman dan bertakwa kepada Tuhan Yang Maha Esa serta berakhlak mulia;",
+     "penanaman karakter yang sesuai dengan nilai-nilai Pancasila; dan",
+     "pengetahuan untuk meningkatkan kompetensi Murid agar dapat hidup mandiri dan mengikuti pendidikan lebih lanjut."
+    ]
+   },
+   {
+    "levels": [
+     "SMK"
+    ],
+    "ref": "Pasal 11 ayat (1)",
+    "items": [
+     "persiapan Murid menjadi anggota masyarakat yang beriman dan bertakwa kepada Tuhan Yang Maha Esa serta berakhlak mulia;",
+     "penanaman karakter yang sesuai dengan nilai-nilai Pancasila; dan",
+     "keterampilan untuk meningkatkan kompetensi Murid agar dapat hidup mandiri dan mengikuti pendidikan lebih lanjut sesuai dengan kejuruannya."
+    ]
+   }
+  ],
+  "graduation": [
+   {
+    "ref": "Pasal 3 ayat (1)",
+    "text": "Standar Kompetensi Lulusan digunakan sebagai pedoman dalam penentuan kelulusan Murid dari satuan pendidikan."
+   },
+   {
+    "ref": "Pasal 3 ayat (2)",
+    "text": "Penggunaan Standar Kompetensi Lulusan sebagaimana dimaksud pada ayat (1) dikecualikan bagi Murid pada pendidikan anak usia dini."
+   },
+   {
+    "ref": "Pasal 3 ayat (3)",
+    "text": "Dalam hal Murid berkebutuhan khusus dengan hambatan intelektual, penggunaan Standar Kompetensi Lulusan sebagaimana dimaksud pada ayat (1) mempertimbangkan kondisi dan kebutuhan Murid."
+   },
+   {
+    "ref": "Pasal 3 ayat (4)",
+    "text": "Kondisi dan kebutuhan Murid sebagaimana dimaksud pada ayat (3) ditentukan melalui asesmen yang dilakukan oleh ahli sesuai dengan ketentuan peraturan perundang-undangan."
+   }
+  ],
+  "cocurricular": {
+   "source": "P13",
+   "rules": [
+    {
+     "topic": "kokurikuler_competencies",
+     "ref": "Pasal 17 ayat (1) (Pasal 1 angka 4 of 13/2025)",
+     "text": "Kompetensi sebagaimana dimaksud dalam Pasal 16 ayat (1) huruf a dirumuskan untuk memperkuat:",
+     "items": [
+      "keimanan dan ketakwaan terhadap Tuhan Yang Maha Esa;",
+      "kewargaan;",
+      "penalaran kritis;",
+      "kreativitas;",
+      "kolaborasi;",
+      "kemandirian;",
+      "kesehatan; dan",
+      "komunikasi."
+     ]
+    },
+    {
+     "topic": "kokurikuler_forms",
+     "ref": "Pasal 16 ayat (2)",
+     "text": "Kokurikuler sebagaimana dimaksud pada ayat (1) dilaksanakan dalam bentuk pembelajaran kolaboratif lintas disiplin ilmu, gerakan 7 (tujuh) kebiasaan anak Indonesia hebat, dan/atau cara lainnya."
+    }
+   ],
+   "guide": {
+    "source": "PK",
+    "section": "Bab III §2–3",
+    "rules": [
+     {
+      "key": "formatif",
+      "page": 61,
+      "text": "Gunakan asesmen formatif untuk memantau pemahaman murid dan memberi umpan balik selama kegiatan."
+     },
+     {
+      "key": "sumatif",
+      "page": 61,
+      "text": "Nilai hasil kegiatan secara sumatif dengan mengacu pada alur perkembangan dimensi profil lulusan."
+     },
+     {
+      "key": "lintas_disiplin",
+      "page": 61,
+      "text": "Hasil asesmen kegiatan lintas disiplin dapat masuk ke nilai intrakurikuler mata pelajaran terkait."
+     },
+     {
+      "key": "pelaporan",
+      "page": 62,
+      "text": "Isi kolom Kokurikuler dengan deskripsi kegiatan murid dan pencapaian pada dimensi profil lulusan yang dipilih."
+     },
+     {
+      "key": "pelaporan_paud",
+      "page": 62,
+      "text": "Untuk PAUD, masukkan hasil kegiatan yang terintegrasi ke deskripsi elemen CP yang paling terkait. Jika kegiatannya terpisah, rapor dapat memakai kolom Kokurikuler tersendiri."
+     },
+     {
+      "key": "cakupan_semester",
+      "page": 62,
+      "text": "Rangkum seluruh kegiatan dalam satu deskripsi per semester, termasuk bila ada lebih dari satu kegiatan."
+     },
+     {
+      "key": "deskripsi",
+      "page": 62,
+      "text": "Deskripsikan pencapaian dimensi secara ringkas dengan bahasa yang positif dan edukatif."
+     }
+    ]
+   }
+  }
+ },
+ "assessment_standard": {
+  "source": "P21",
+  "rules": [
+   {
+    "topic": "definition",
+    "ref": "Pasal 1 angka 2",
+    "text": "Penilaian adalah proses pengumpulan dan pengolahan informasi untuk mengetahui kebutuhan belajar dan capaian perkembangan atau hasil belajar peserta didik."
+   },
+   {
+    "topic": "principles",
+    "ref": "Pasal 2 ayat (1)",
+    "text": "Penilaian hasil belajar Peserta Didik dilakukan sesuai dengan tujuan Penilaian secara berkeadilan, objektif, dan edukatif."
+   },
+   {
+    "topic": "principles",
+    "ref": "Pasal 2 ayat (2)",
+    "text": "Penilaian hasil belajar secara berkeadilan sebagaimana dimaksud pada ayat (1) merupakan Penilaian yang tidak bias oleh latar belakang, identitas, atau kebutuhan khusus Peserta Didik."
+   },
+   {
+    "topic": "principles",
+    "ref": "Pasal 2 ayat (3)",
+    "text": "Penilaian hasil belajar secara objektif sebagaimana dimaksud pada ayat (1) merupakan Penilaian yang didasarkan pada informasi faktual atas pencapaian perkembangan atau hasil belajar Peserta Didik."
+   },
+   {
+    "topic": "principles",
+    "ref": "Pasal 2 ayat (4)",
+    "text": "Penilaian hasil belajar secara edukatif sebagaimana dimaksud pada ayat (1) merupakan Penilaian yang hasilnya digunakan sebagai umpan balik bagi Pendidik, Peserta Didik, dan orang tua untuk meningkatkan proses pembelajaran dan hasil belajar."
+   },
+   {
+    "topic": "procedure",
+    "ref": "Pasal 3 ayat (1)",
+    "text": "Prosedur Penilaian hasil belajar Peserta Didik meliputi:",
+    "items": [
+     "perumusan tujuan Penilaian;",
+     "pemilihan dan/atau pengembangan instrumen Penilaian;",
+     "pelaksanaan Penilaian;",
+     "pengolahan hasil Penilaian; dan",
+     "pelaporan hasil Penilaian."
+    ]
+   },
+   {
+    "topic": "timing",
+    "ref": "Pasal 6",
+    "text": "Pelaksanaan Penilaian sebagaimana dimaksud dalam Pasal 3 ayat (1) huruf c dapat dilakukan sebelum, pada saat, dan/atau setelah pembelajaran."
+   },
+   {
+    "topic": "processing",
+    "ref": "Pasal 7",
+    "text": "Pengolahan hasil Penilaian sebagaimana dimaksud dalam Pasal 3 ayat (1) huruf d dilakukan dengan menganalisis secara kuantitatif dan/atau kualitatif terhadap data hasil pelaksanaan Penilaian yang berupa angka dan/atau deskripsi."
+   },
+   {
+    "topic": "reporting",
+    "ref": "Pasal 8 ayat (1)",
+    "text": "Pelaporan hasil Penilaian sebagaimana dimaksud dalam Pasal 3 ayat (1) huruf e dituangkan dalam bentuk laporan kemajuan belajar."
+   },
+   {
+    "topic": "reporting",
+    "ref": "Pasal 8 ayat (2)",
+    "text": "Laporan kemajuan belajar sebagaimana dimaksud pada ayat (1) berupa laporan hasil belajar yang disusun berdasarkan pengolahan hasil Penilaian."
+   },
+   {
+    "topic": "reporting",
+    "ref": "Pasal 8 ayat (3)",
+    "text": "Laporan hasil belajar sebagaimana dimaksud pada ayat (2) paling sedikit memuat informasi mengenai pencapaian hasil belajar Peserta Didik."
+   },
+   {
+    "topic": "reporting",
+    "ref": "Pasal 8 ayat (4)",
+    "text": "Selain memuat informasi sebagaimana dimaksud pada ayat (3), laporan hasil belajar untuk pendidikan anak usia dini juga memuat informasi mengenai pertumbuhan dan perkembangan anak."
+   },
+   {
+    "topic": "reporting",
+    "ref": "Pasal 8 ayat (5)",
+    "text": "Laporan hasil belajar sebagaimana dimaksud pada ayat (3) dan ayat (4) tertuang dalam rapor atau bentuk laporan hasil Penilaian lainnya."
+   },
+   {
+    "topic": "forms",
+    "ref": "Pasal 9 ayat (1)",
+    "text": "Penilaian hasil belajar Peserta Didik dengan prosedur sebagaimana dimaksud dalam Pasal 3 sampai dengan Pasal 8 berbentuk:",
+    "items": [
+     "Penilaian formatif; dan",
+     "Penilaian sumatif."
+    ]
+   },
+   {
+    "topic": "forms",
+    "ref": "Pasal 9 ayat (2)",
+    "text": "Penilaian formatif sebagaimana dimaksud pada ayat (1) huruf a dilaksanakan pada pendidikan anak usia dini, jenjang pendidikan dasar, dan jenjang pendidikan menengah."
+   },
+   {
+    "topic": "forms",
+    "ref": "Pasal 9 ayat (3)",
+    "text": "Penilaian sumatif sebagaimana dimaksud pada ayat (1) huruf b dilaksanakan pada jenjang pendidikan dasar dan jenjang pendidikan menengah."
+   },
+   {
+    "topic": "forms",
+    "ref": "Pasal 9 ayat (4)",
+    "text": "Penilaian formatif sebagaimana dimaksud pada ayat (1) huruf a bertujuan untuk memantau dan memperbaiki proses pembelajaran serta mengevaluasi pencapaian tujuan pembelajaran."
+   },
+   {
+    "topic": "forms",
+    "ref": "Pasal 9 ayat (5)",
+    "text": "Penilaian formatif sebagaimana dimaksud pada ayat (4) dilakukan dengan mengumpulkan informasi mengenai:",
+    "items": [
+     "Peserta Didik yang mengalami hambatan atau kesulitan belajar; dan",
+     "perkembangan belajar Peserta Didik."
+    ]
+   },
+   {
+    "topic": "forms",
+    "ref": "Pasal 9 ayat (6)",
+    "text": "Informasi sebagaimana dimaksud pada ayat (5) digunakan sebagai umpan balik bagi:",
+    "items": [
+     "Peserta Didik untuk mengembangkan kemampuan dalam memonitor proses dan kemajuan belajar sebagai bagian dari keterampilan belajar sepanjang hayat; dan",
+     "Pendidik untuk merefleksikan dan meningkatkan efektivitas pembelajaran."
+    ]
+   },
+   {
+    "topic": "forms",
+    "ref": "Pasal 9 ayat (7)",
+    "text": "Penilaian sumatif pada jenjang pendidikan dasar dan jenjang pendidikan menengah sebagaimana dimaksud pada ayat (3) bertujuan untuk menilai pencapaian hasil belajar Peserta Didik sebagai dasar penentuan:",
+    "items": [
+     "kenaikan kelas; dan",
+     "kelulusan dari Satuan Pendidikan."
+    ]
+   },
+   {
+    "topic": "forms",
+    "ref": "Pasal 9 ayat (8)",
+    "text": "Penilaian pencapaian hasil belajar Peserta Didik sebagaimana dimaksud pada ayat (7) dilakukan dengan membandingkan pencapaian hasil belajar Peserta Didik dengan kriteria ketercapaian tujuan pembelajaran."
+   },
+   {
+    "topic": "promotion",
+    "ref": "Pasal 10 ayat (1)",
+    "text": "Penentuan kenaikan kelas sebagaimana dimaksud dalam Pasal 9 ayat (7) huruf a dilakukan dengan mempertimbangkan laporan kemajuan belajar yang mencerminkan pencapaian Peserta Didik pada semua mata pelajaran dan ekstrakurikuler serta prestasi lain selama 1 (satu) tahun ajaran."
+   },
+   {
+    "topic": "graduation",
+    "ref": "Pasal 10 ayat (2)",
+    "text": "Penentuan kelulusan dari Satuan Pendidikan sebagaimana dimaksud dalam Pasal 9 ayat (7) huruf b dilakukan dengan mempertimbangkan laporan kemajuan belajar yang mencerminkan pencapaian Peserta Didik pada semua mata pelajaran dan ekstrakurikuler serta prestasi lain pada:",
+    "items": [
+     "kelas V dan kelas VI untuk sekolah dasar atau bentuk lain yang sederajat; dan",
+     "setiap tingkatan kelas untuk sekolah menengah pertama atau bentuk lain yang sederajat dan sekolah menengah atas atau bentuk lain yang sederajat."
+    ]
+   },
+   {
+    "topic": "mechanism",
+    "ref": "Pasal 11",
+    "text": "Satuan Pendidikan menetapkan mekanisme penentuan kenaikan kelas dan kelulusan dari Satuan Pendidikan berdasarkan pedoman yang ditetapkan oleh kepala unit utama yang membidangi kurikulum dan asesmen."
+   },
+   {
+    "topic": "mechanism",
+    "ref": "Pasal 12",
+    "text": "Pedoman penyusunan prosedur dan bentuk Penilaian hasil belajar Peserta Didik ditetapkan oleh kepala unit utama yang membidangi kurikulum dan asesmen."
+   }
+  ]
+ },
+ "extracurricular": {
+  "source": "P13",
+  "rules": [
+   {
+    "topic": "ekstrakurikuler_assessment",
+    "ref": "Lampiran, Ekstrakurikuler, Penilaian atau Asesmen (PDF p. 74)",
+    "text": "Kinerja Peserta Didik dalam Ekstrakurikuler perlu mendapat Penilaian atau asesmen dan dideskripsikan dalam laporan hasil belajar. Kriteria keberhasilannya meliputi proses dan hasil capaian kompetensi Peserta Didik dalam Ekstrakurikuler yang dipilihnya. Penilaian atau asesmen dilakukan secara kualitatif."
+   }
+  ]
+ },
+ "guide": {
+  "source": "PPA",
+  "scope": {
+   "page": 10,
+   "text": "Panduan ini difokuskan untuk pembelajaran dan asesmen intrakurikuler, sedangkan panduan kokurikuler disampaikan dalam dokumen terpisah."
+  },
+  "dimensions": {
+   "page": 13,
+   "text": "Pembelajaran mendalam difokuskan pada pencapaian delapan dimensi profil lulusan, yaitu (1) keimanan dan ketakwaan terhadap Tuhan YME, (2) kewargaan, (3) penalaran kritis, (4) kreativitas, (5) kolaborasi, (6) kemandirian, (7) kesehatan, dan (8) komunikasi."
+  },
+  "principles": [
+   {
+    "no": 1,
+    "label": "Berkeadilan",
+    "page": 20,
+    "text": "Asesmen hasil belajar murid dilakukan sesuai dengan tujuan asesmen secara berkeadilan. Pendidik melakukan asesmen yang tidak bias oleh latar belakang, identitas, atau kebutuhan khusus murid."
+   },
+   {
+    "no": 2,
+    "label": "Objektif",
+    "page": 21,
+    "text": "Asesmen hasil belajar murid dilakukan sesuai dengan tujuan asesmen secara objektif. Pendidik melakukan asesmen berdasarkan pada informasi faktual atas pencapaian perkembangan atau hasil belajar murid. Asesmen dilakukan secara konsisten dan berdasarkan kriteria ketercapaian yang jelas serta disepakati, bukan berdasarkan persepsi pribadi atau faktor subjektif lainnya. Asesmen fokus pada kompetensi yang ingin dicapai, dengan prosedur dan instrumen asesmen yang sahih dan reliabel."
+   },
+   {
+    "no": 3,
+    "label": "Edukatif",
+    "page": 22,
+    "text": "Asesmen hasil belajar murid dilakukan sesuai dengan tujuan asesmen secara edukatif. Pendidik melakukan asesmen yang hasilnya digunakan sebagai umpan balik bagi pendidik, murid, dan orang tua untuk meningkatkan proses pembelajaran dan hasil belajar yang membangun, mendorong perbaikan, dan memotivasi murid untuk terus belajar. Asesmen tidak hanya menghakimi hasil, tetapi memperkuat proses belajar."
+   }
+  ],
+  "assessment_types": {
+   "forms": [
+    {
+     "key": "formatif",
+     "label": "Asesmen Formatif",
+     "definition": {
+      "page": 44,
+      "text": "Asesmen formatif, yaitu asesmen yang bertujuan untuk memberikan informasi atau umpan balik bagi pendidik dan murid untuk memperbaiki proses belajar."
+     },
+     "kinds": [
+      {
+       "label": "Asesmen di awal pembelajaran",
+       "page": 44,
+       "text": "Asesmen di awal pembelajaran yang dilakukan untuk mengetahui kesiapan murid untuk mempelajari materi ajar dan mencapai tujuan pembelajaran yang direncanakan. Asesmen ini termasuk dalam kategori asesmen formatif karena ditujukan untuk kebutuhan pendidik dalam merancang dan menyesuaikan pembelajaran, tidak untuk keperluan asesmen hasil belajar murid yang dilaporkan dalam rapor."
+      },
+      {
+       "label": "Asesmen di dalam proses pembelajaran",
+       "page": 44,
+       "text": "Asesmen di dalam proses pembelajaran yang dilakukan selama proses pembelajaran untuk mengetahui perkembangan murid dan sekaligus pemberian umpan balik yang cepat. Asesmen ini dapat dilakukan sepanjang atau di tengah kegiatan/langkah pembelajaran, dan dapat juga dilakukan di akhir langkah pembelajaran."
+      }
+     ],
+     "rules": [
+      {
+       "page": 44,
+       "text": "Tidak berisiko tinggi (high stake). Asesmen formatif dirancang untuk tujuan pembelajaran dan tidak seharusnya digunakan untuk menentukan nilai rapor, keputusan kenaikan kelas, kelulusan, atau keputusan-keputusan penting lainnya.",
+       "in_report": false
+      },
+      {
+       "page": 44,
+       "text": "Asesmen di awal tahun pembelajaran bersifat opsional, yang lebih ditekankan adalah pelaksanaan asesmen awal sebelum melaksanakan pembelajaran."
+      },
+      {
+       "page": 45,
+       "text": "Pada PAUD dan SD di Fase A, pelaksanaan asesmen formatif dapat dilakukan dengan observasi atau unjuk kerja sesuai perkembangan anak, tidak menggunakan tes tulis."
+      }
+     ]
+    },
+    {
+     "key": "sumatif",
+     "label": "Asesmen Sumatif",
+     "definition": {
+      "page": 46,
+      "text": "Asesmen sumatif pada jenjang pendidikan dasar dan menengah bertujuan untuk menilai pencapaian hasil belajar murid sebagai dasar penentuan kenaikan kelas dan/atau kelulusan dari satuan pendidikan. Penilaian pencapaian hasil belajar murid dilakukan dengan membandingkan pencapaian hasil belajar murid dengan kriteria ketercapaian tujuan pembelajaran. Berbeda dengan asesmen formatif, asesmen sumatif menjadi bagian dari perhitungan penilaian di akhir semester, akhir tahun ajaran, dan/atau akhir jenjang."
+     },
+     "rules": [
+      {
+       "page": 46,
+       "text": "Sementara itu, pada pendidikan anak usia dini, asesmen sumatif digunakan untuk mengetahui capaian perkembangan anak dan bukan sebagai hasil evaluasi untuk penentuan kenaikan kelas atau kelulusan."
+      },
+      {
+       "page": 46,
+       "text": "Asesmen sumatif dapat dilakukan setelah pembelajaran berakhir, misalnya pada akhir satu lingkup materi (dapat terdiri atas satu atau lebih tujuan pembelajaran), pada akhir semester. Khusus asesmen pada akhir semester, asesmen ini bersifat pilihan.",
+       "school_decides": true
+      },
+      {
+       "page": 54,
+       "text": "Asesmen sumatif juga tidak diartikan sebagai kewajiban yang harus dilakukan di tengah atau di akhir semester. Asesmen sumatif dilakukan sesuai dengan kebutuhan dan dapat dilakukan untuk satu atau lebih tujuan pembelajaran."
+      }
+     ]
+    }
+   ],
+   "diagnostic": {
+    "page": 45,
+    "text": "Pada pendidikan khusus, pelaksanaan asesmen diagnostik dilakukan untuk menentukan fase pada murid sehingga pembelajaran sesuai dengan kebutuhan dan karakteristik murid",
+    "note": "The guide names 'asesmen diagnostik' only for special education (to set the phase); for other schools the start-of-learning assessment is a kind of formatif assessment."
+   },
+   "functions": {
+    "page": 47,
+    "text": "Asesmen dalam pembelajaran memiliki tiga fungsi utama, yaitu assessment as learning untuk refleksi diri murid dan refleksi proses pembelajaran yang membantu murid belajar menjadi pemelajar aktif dan mandiri, assessment for learning untuk membantu pendidik memperbaiki proses pembelajaran, dan assessment of learning untuk menilai capaian pembelajaran murid pada akhir pembelajaran."
+   },
+   "remedial_enrichment": [
+    {
+     "page": 54,
+     "text": "Tujuan remedial bukan hanya untuk perbaikan nilai, tetapi untuk meningkatkan capaian belajar murid. Dengan demikian, remedial tidak dilakukan dengan memberikan soal atau tugas semata, melainkan dengan memberikan pendampingan kepada murid untuk mempelajari kembali kriteria-kriteria tujuan pembelajaran yang belum tercapai."
+    },
+    {
+     "page": 54,
+     "text": "Pengayaan dapat dilakukan dengan memberikan tantangan yang berbeda dengan tingkat kompleksitas yang lebih dari murid yang lain. Pengayaan bukan berarti murid diberi soal yang lebih sulit, tetapi untuk mempertajam dan memperluas pengetahuan murid dengan berbagai referensi."
+    }
+   ]
+  },
+  "criteria": {
+   "intro": [
+    {
+     "page": 48,
+     "text": "Untuk mengetahui apakah murid telah berhasil mencapai tujuan pembelajaran, pendidik perlu menetapkan kriteria ketercapaian tujuan pembelajaran. Kriteria ini dikembangkan saat pendidik merencanakan asesmen, yang dilakukan saat pendidik menyusun perencanaan pembelajaran, baik dalam bentuk rencana pelaksanaan pembelajaran ataupun modul ajar."
+    },
+    {
+     "page": 48,
+     "text": "Kriteria ini merupakan penjelasan tentang kompetensi apa yang perlu ditunjukkan/ didemonstrasikan murid sebagai bukti (evidence) bahwa ia telah mencapai tujuan pembelajaran."
+    },
+    {
+     "page": 64,
+     "text": "Penilaian pencapaian hasil belajar murid dilakukan dengan membandingkan pencapaian hasil belajar murid dengan kriteria ketercapaian tujuan pembelajaran. Kriteria ini bukan berupa angka, melainkan kalimat yang menjelaskan penguasaan kompetensi pada tujuan pembelajaran."
+    }
+   ],
+   "approaches_text": {
+    "page": 48,
+    "text": "Dengan demikian, kriteria yang digunakan untuk menentukan apakah murid telah mencapai tujuan pembelajaran dapat dikembangkan pendidik dengan menggunakan beberapa pendekatan, di antaranya: 1) menggunakan deskripsi kriteria; 2) menggunakan rubrik; 3) menggunakan skala atau interval nilai; dan 4) menggunakan persentase, atau pendekatan lainnya sesuai dengan kebutuhan dan kesiapan pendidik dalam mengembangkannya.",
+    "school_decides": true
+   },
+   "approaches": [
+    {
+     "no": 1,
+     "label": "Menggunakan Deskripsi Kriteria",
+     "page": 49
+    },
+    {
+     "no": 2,
+     "label": "Menggunakan Rubrik",
+     "page": 49
+    },
+    {
+     "no": 3,
+     "label": "Menggunakan interval nilai",
+     "page": 51
+    },
+    {
+     "no": 4,
+     "label": "Menggunakan pendekatan persentase",
+     "page": 53
+    }
+   ],
+   "interval_example": {
+    "page": 52,
+    "example": true,
+    "school_decides": true,
+    "intro": {
+     "page": 52,
+     "text": "Setelah mendapatkan nilai (baik dari rubrik ataupun nilai dari tes), pendidik dan/atau satuan pendidikan dapat menentukan interval nilai untuk menentukan ketercapaian dan tindak lanjut sesuai dengan intervalnya. Interval nilai yang digunakan adalah sebagai berikut:"
+    },
+    "rows": [
+     {
+      "min": 0,
+      "max": 20,
+      "text": "Belum mencapai tujuan pembelajaran. Pendidik menanyakan kepada murid tantangan apa yang mereka hadapi (perlu remedial dengan mempelajari kembali seluruh kriteria)."
+     },
+     {
+      "min": 21,
+      "max": 40,
+      "text": "Belum mencapai tujuan pembelajaran, perlu remedial dengan mempelajari kembali sebagian besar kriteria."
+     },
+     {
+      "min": 41,
+      "max": 60,
+      "text": "Hampir mencapai tujuan pembelajaran, perlu remedial dengan mempelajari kembali kriteria yang diperlukan."
+     },
+     {
+      "min": 61,
+      "max": 80,
+      "text": "Sudah mencapai tujuan pembelajaran"
+     },
+     {
+      "min": 81,
+      "max": 100,
+      "text": "Sudah mencapai tujuan pembelajaran, perlu tantangan lebih (pengayaan)."
+     }
+    ]
+   },
+   "discretion": {
+    "page": 53,
+    "text": "Pendidik adalah sosok yang paling memahami kemajuan belajar murid sehingga pendidik perlu memiliki kompetensi dan keleluasaan untuk melakukan asesmen agar sesuai dengan kebutuhan murid masing- masing. Keleluasaan tersebut mencakup perancangan asesmen, waktu pelaksanaan, penggunaan teknik dan instrumen asesmen, penentuan kriteria ketercapaian tujuan pembelajaran, dan pengolahan hasil asesmen.",
+    "school_decides": true
+   }
+  },
+  "instruments": [
+   {
+    "label": "Rubrik",
+    "description": "Pedoman yang dibuat untuk menilai dan mengevaluasi kualitas capaian kinerja murid sehingga pendidik dapat menyediakan bantuan yang diperlukan untuk meningkatkan kinerja. Rubrik juga dapat digunakan oleh pendidik untuk memusatkan perhatian pada kompetensi yang harus dikuasai. Capaian kinerja dituangkan dalam bentuk kriteria atau dimensi yang akan dinilai yang dibuat secara bertingkat dari kurang sampai terbaik.",
+    "page": 54
+   },
+   {
+    "label": "Ceklis",
+    "description": "Daftar informasi, data, ciri-ciri, karakteristik, atau elemen yang dituju.",
+    "page": 54
+   },
+   {
+    "label": "Catatan Anekdotal",
+    "description": "Catatan singkat hasil observasi yang difokuskan pada performa dan perilaku yang menonjol, disertai latar belakang kejadian dan hasil analisis atas observasi yang dilakukan.",
+    "page": 54
+   },
+   {
+    "label": "Grafik Perkembangan (Kontinum)",
+    "description": "Grafik atau infografik yang menggambarkan tahap perkembangan belajar.",
+    "page": 54
+   }
+  ],
+  "techniques": [
+   {
+    "label": "Observasi",
+    "description": "Asesmen yang dilakukan secara berkesinambungan melalui pengamatan perilaku yang diamati secara berkala. Observasi dapat difokuskan untuk semua murid atau per individu. Observasi dapat dilakukan dalam tugas atau aktivitas rutin/harian.",
+    "page": 55
+   },
+   {
+    "label": "Kinerja",
+    "description": "Asesmen yang ditujukan untuk mendemonstrasikan dan mengaplikasikan pengetahuannya ke dalam berbagai macam konteks sesuai dengan kriteria yang diinginkan. Asesmen kinerja dapat berupa praktik, menghasilkan produk, melakukan projek, atau membuat portofolio.",
+    "page": 55
+   },
+   {
+    "label": "Projek",
+    "description": "Asesmen yang meliputi kegiatan perancangan, pelaksanaan, dan pelaporan, yang harus diselesaikan dalam periode/waktu tertentu.",
+    "page": 55
+   },
+   {
+    "label": "Tes Tertulis",
+    "description": "Tes dengan soal dan jawaban disajikan secara tertulis untuk mengukur atau memperoleh informasi tentang kemampuan murid. Tes tertulis dapat berbentuk esai, pilihan ganda, uraian, atau bentuk-bentuk tes tertulis lainnya.",
+    "page": 55
+   },
+   {
+    "label": "Tes Lisan",
+    "description": "Pemberian soal/pertanyaan agar murid dapat menjawab secara lisan dan diberikan ketika pembelajaran berlangsung.",
+    "page": 55
+   },
+   {
+    "label": "Penugasan",
+    "description": "Pemberian tugas kepada murid untuk mengukur pengetahuan dan memfasilitasi murid memperoleh atau meningkatkan pengetahuan.",
+    "page": 55
+   },
+   {
+    "label": "Portofolio",
+    "description": "Kumpulan dokumen hasil penilaian, penghargaan, dan karya murid dalam bidang tertentu yang mencerminkan perkembangan (reflektif-integratif) dalam kurun waktu tertentu.",
+    "page": 55
+   },
+   {
+    "label": "Classroom Assessment Technique (CATs)",
+    "description": "Strategi asesmen formatif yang sederhana, cepat, dan efektif untuk mengukur pemahaman murid secara langsung selama proses pembelajaran berlangsung.",
+    "page": 55
+   },
+   {
+    "label": "Exit ticket",
+    "description": "Asesmen formatif sederhana yang dilakukan di akhir pembelajaran, murid menjawab satu atau beberapa pertanyaan singkat sebelum meninggalkan kelas.",
+    "page": 55
+   }
+  ],
+  "technique_rules": [
+   {
+    "page": 56,
+    "text": "Untuk satuan PAUD dan SD Fase A, teknik asesmen tidak disarankan menggunakan tes, baik tertulis maupun lisan."
+   },
+   {
+    "page": 56,
+    "text": "Ragam bentuk asesmen yang dapat dilakukan untuk fase fondasi dan SD Fase A, antara lain: catatan anekdot, ceklis, hasil karya, portofolio, dokumentasi, dll."
+   },
+   {
+    "page": 56,
+    "text": "Pada Pendidikan Kesetaraan, asesmen muatan keterampilan dapat berbentuk observasi, demonstrasi, tes lisan, tes tulis, portofolio, dan/atau uji kompetensi pada lembaga sertifikasi dan kompetensi."
+   }
+  ],
+  "smk": [
+   {
+    "label": "Asesmen Praktik Kerja Lapangan (PKL)",
+    "page": 56,
+    "items": [
+     "Asesmen/pengukuran terhadap capaian pembelajaran selama melaksanakan pembelajaran di dunia kerja, meliputi substansi kompetensi ataupun budaya kerja.",
+     "Asesmen dilakukan oleh pembimbing PKL/ instruktur dari dunia kerja dan atau bersama dengan guru pembimbing.",
+     "Hasil asesmen disampaikan pada rapor dengan mencantumkan keterangan dari dunia kerja tentang kinerja secara keseluruhan berdasarkan jurnal PKL, sertifikat, atau surat keterangan praktek kerja lapangan dari dunia kerja.",
+     "Secara lebih lengkap, asesmen PKL juga dapat mengacu pada Panduan PKL.",
+     "Mendorong murid berkinerja baik saat melakukan pembelajaran di dunia kerja serta memberikan kebanggaan pada murid."
+    ]
+   },
+   {
+    "label": "Uji Kompetensi Keahlian",
+    "page": 57,
+    "items": [
+     "Asesmen terhadap pencapaian kualifikasi jenjang 2 (dua) atau 3 (tiga) pada KKNI atau skema okupasi yang dilaksanakan di akhir masa studi oleh Lembaga Sertifikasi Profesi (LSP-P1/LSP-2/LSP-3), Panitia Teknis Uji Kompetensi (PTUK), atau satuan pendidikan yang terakreditasi bersama dengan dunia kerja.",
+     "Dapat memperhitungkan paspor keterampilan (skills passport) yang diperoleh pada tahap pembelajaran sebelumnya.",
+     "Dapat berupa observasi, demonstrasi, tes lisan, tes tulis, dan/atau portofolio sesuai dengan prosedur yang ditetapkan oleh dunia kerja, LSP, dan/atau PTUK.",
+     "Hasil dari uji kompetensi adalah predikat capaian kompetensi sebagaimana ditetapkan oleh penyelenggara, sertifikat keahlian, kredensial mikro, atau kredensial lainnya untuk menghadapi dunia kerja."
+    ]
+   },
+   {
+    "label": "Ujian Unit Kompetensi",
+    "page": 57,
+    "items": [
+     "Asesmen terhadap pencapaian satu atau beberapa unit kompetensi untuk mencapai kemampuan melaksanakan satu bidang pekerjaan spesifik.",
+     "Ujian Unit Kompetensi dapat mengujikan beberapa unit kompetensi yang membentuk 1 (satu) Skema Sertifikasi atau Skill Set.",
+     "Ujian Unit Kompetensi dapat dilaksanakan setiap tahun atau semester oleh satuan pendidikan terakreditasi.",
+     "Dapat berupa unjuk kerja (praktik demonstrasi) dan dilengkapi dengan tes tertulis, tes lisan, dan/atau portofolio.",
+     "Mendorong pendidik melaksanakan pembelajaran tuntas (mastery learning) pada materi kejuruan. Pembelajaran tuntas dalam hal ini pembelajaran yang menekankan pada pemenuhan unit atau elemen kompetensi sesuai dengan SKKNI.",
+     "Hasil dari ujian unit kompetensi adalah predikat capaian kompetensi sebagaimana ditetapkan oleh penyelenggara, sertifikat keahlian, kredensial mikro, dan/atau skill passport sebagai bekal menghadapi Uji Kompetensi Keahlian di akhir masa pembelajaran."
+    ]
+   }
+  ],
+  "processing": {
+   "rules": [
+    {
+     "page": 60,
+     "text": "Penting untuk diperhatikan bahwa pendidik tidak menggabungkan hasil asesmen formatif dan sumatif karena asesmen formatif dan sumatif memiliki fungsi yang berbeda. Asesmen formatif bertujuan untuk memberikan umpan balik pada proses sehingga asesmen formatif bukan menjadi penentu atau pembagi untuk nilai akhir."
+    },
+    {
+     "page": 60,
+     "text": "Dalam mengolah dan menentukan hasil akhir asesmen sumatif, pendidik perlu membagi asesmennya ke dalam beberapa kegiatan asesmen sumatif agar murid dapat menyelesaikan asesmen sumatifnya dalam kondisi yang optimal (tidak terburu-buru atau tidak terlalu padat). Untuk situasi ini, nilai akhir merupakan gabungan dari beberapa kegiatan asesmen tersebut."
+    },
+    {
+     "page": 60,
+     "text": "Pengolahan hasil asesmen dilakukan dengan menganalisis secara kuantitatif dan/atau kualitatif terhadap hasil asesmen. Hasil asesmen untuk setiap tujuan pembelajaran diperoleh melalui data kualitatif (hasil amatan atau rubrik) maupun data kuantitatif (berupa angka)."
+    },
+    {
+     "page": 61,
+     "text": "Asesmen sumatif dilaksanakan secara periodik setiap selesai satu atau lebih tujuan pembelajaran. Hasil asesmen perlu diolah menjadi capaian dari tujuan pembelajaran setiap murid. Hasil asesmen dapat berupa data kualitatif ataupun data kuantitatif. Pendidik diberi keleluasaan untuk mengolah data kuantitatif, baik secara rerata maupun proporsional.",
+     "school_decides": true
+    },
+    {
+     "page": 62,
+     "text": "Tujuan pembelajaran yang dicapai murid merupakan bahan yang diolah menjadi nilai akhir mata pelajaran dalam kurun waktu pelaporan (biasanya satu semester). Untuk mendapatkan nilai akhir mata pelajaran tersebut, data kuantitatif langsung diolah, sedangkan untuk deskripsi, pendidik dapat memberikan penjelasan mengenai kompetensi yang sudah dikuasai murid, dan kompetensi yang belum dikuasai, serta dapat ditambahkan tindak lanjut secara ringkas."
+    },
+    {
+     "page": 63,
+     "text": "Asumsi: satuan pendidikan menggunakan rentang nilai untuk ketercapaian tujuan pembelajaran. Rentang ini bisa sama untuk setiap mata pelajaran atau berbeda, tergantung kesepakatan para pendidik di satuan pendidikan.",
+     "school_decides": true
+    },
+    {
+     "page": 63,
+     "text": "Ketercapaian ditentukan untuk setiap tujuan pembelajaran, bukan hasil akhir pengolahan nilai sumatif per mata pelajaran. Ketidaktuntasan ditandai (*) di tujuan pembelajaran tertentu saja. Hal ini bertujuan untuk mengomunikasikan kepada orang tua dan murid tentang tujuan pembelajaran mana yang belum dituntaskan oleh murid."
+    },
+    {
+     "page": 63,
+     "text": "Jika bentuk datanya sebagai pembelajaran prasyarat serta menunjukkan progres, maka pendidik cukup mengambil angka akhir saja (pada TP 4)."
+    },
+    {
+     "page": 69,
+     "text": "Pada satuan pendidikan yang menggunakan angka dan deskripsi pada pelaporan hasil belajarnya, hasil asesmen kualitatif tersebut perlu dikuantifikasi."
+    }
+   ],
+   "options_text": {
+    "page": 64,
+    "text": "Pengolahan nilai dalam panduan ini menggunakan tiga opsi, yaitu pembobotan, persentase, dan rata rata. Opsi pembobotan dan persentase dipilih dengan ketentuan materi pembelajaran bersifat progresif, atau berkaitan langsung.",
+    "school_decides": true
+   },
+   "options": [
+    {
+     "key": "pembobotan",
+     "label": "Opsi Pembobotan",
+     "page": 65,
+     "text": "Opsi pembobotan digunakan pada materi pembelajaran yang bersifat progresif. Hal ini dikarenakan ada lingkup materi tertentu yang mempunyai tingkat kesulitan lebih sehingga perlu diberikan pembobotan yang lebih besar."
+    },
+    {
+     "key": "persentase",
+     "label": "Opsi Persentase",
+     "page": 65,
+     "text": "Pengolahan nilai dengan sistem persentase didapat dari seberapa banyak tujuan yang telah tercapai dari beberapa ujian sumatif."
+    },
+    {
+     "key": "rata_rata",
+     "label": "Opsi Rata-Rata",
+     "page": 65,
+     "text": "Opsi rata rata dipilih dengan ketentuan karakteristik materi pelajaran bersifat lepas pada tujuan pembelajarannya, dengan kata lain tujuan pembelajaran satu bukan menjadi dasar pengetahuan atau prasyarat untuk tujuan pembelajaran berikutnya."
+    }
+   ],
+   "qualitative_scale_example": {
+    "page": 64,
+    "example": true,
+    "school_decides": true,
+    "levels": [
+     {
+      "no": 1,
+      "label": "Perlu bimbingan",
+      "text": "murid masih kesulitan dan sangat bergantung pada bimbingan dalam mencapai tujuan pembelajaran dan belum siap memasuki pembelajaran lebih lanjut. Perlu direkomendasikan untuk menguatkan tujuan pembelajaran."
+     },
+     {
+      "no": 2,
+      "label": "Cukup",
+      "text": "murid masih kesulitan dalam mencapai sebagian tujuan pembelajaran dan perlu menguatkan tujuan pembelajaran yang dipelajari sebelum mengikuti pembelajaran selanjutnya dengan penekanan pada aspek-aspek yang belum dikuasai."
+     },
+     {
+      "no": 3,
+      "label": "Baik",
+      "text": "murid sudah menuntaskan sebagian besar indikator tujuan pembelajaran dan perlu siap mengikuti pembelajaran selanjutnya."
+     },
+     {
+      "no": 4,
+      "label": "Sangat baik",
+      "text": "murid mengikuti pembelajaran selanjutnya dan dilibatkan menjadi tutor sebaya atau tantangan lebih."
+     }
+    ]
+   },
+   "closing": {
+    "page": 69,
+    "text": "Beberapa contoh proses pengolahan hasil asesmen di atas adalah inspirasi bagi pendidik. Tentunya pendidik dapat menggunakan cara lain, namun tetap menjaga validitas dan akurasi penilaian, yang menggambarkan perkembangan proses belajar yang telah ditempuh murid.",
+    "school_decides": true
+   },
+   "worked_examples": [
+    {
+     "key": "interval_rubrik",
+     "page": 53,
+     "example": true,
+     "text": "Karena kriterianya ada 4 dan skalanya ada 5 sehingga jumlah pembagi adalah 20. Jadi, 14:20 x100 = 70.",
+     "scores": [
+      4,
+      4,
+      4,
+      2
+     ],
+     "scale_max": 5,
+     "printed_result": 70,
+     "recomputed": {
+      "result": 70.0,
+      "matches_printed": true,
+      "method": "sum of scores / (criteria x scale_max) x 100"
+     }
+    },
+    {
+     "key": "per_tp",
+     "page": 63,
+     "example": true,
+     "pupil": "Budi",
+     "class_phase": "VII/D",
+     "threshold": {
+      "text": "Para pendidik menyepakati bahwa rentang nilai 0-55 belum masuk kategori ketercapaian dan 56-100 sudah masuk kategori ketercapaian.",
+      "not_achieved_max": 55
+     },
+     "rows": [
+      {
+       "subject": "Ilmu Pengetahuan Alam (IPA)",
+       "scores_per_goal": [
+        "55*",
+        "75",
+        "90",
+        "83"
+       ],
+       "printed_result": "75,75",
+       "recomputed": {
+        "mean": 75.75,
+        "goals_achieved": 3,
+        "goals_total": 4,
+        "method": "mean of all goal scores; achieved = score above not_achieved_max",
+        "matches_printed": true
+       }
+      },
+      {
+       "subject": "Bahasa Indonesia",
+       "scores_per_goal": [
+        "67",
+        "85",
+        "53*",
+        "68",
+        "90",
+        "55*",
+        "88"
+       ],
+       "printed_result": null,
+       "recomputed": {
+        "mean": 72.29,
+        "goals_achieved": 5,
+        "goals_total": 7,
+        "method": "mean of all goal scores; achieved = score above not_achieved_max",
+        "matches_printed": null
+       }
+      },
+      {
+       "subject": "Agama",
+       "scores_per_goal": [
+        "80",
+        "60",
+        "60",
+        "87"
+       ],
+       "printed_result": null,
+       "recomputed": {
+        "mean": 71.75,
+        "goals_achieved": 4,
+        "goals_total": 4,
+        "method": "mean of all goal scores; achieved = score above not_achieved_max",
+        "matches_printed": null
+       }
+      }
+     ],
+     "note": "Only the IPA row prints a final result; * marks a goal below the agreed range."
+    },
+    {
+     "key": "pembobotan",
+     "page": 65,
+     "example": true,
+     "weights": [
+      20,
+      20,
+      20,
+      40
+     ],
+     "scopes": [
+      "Melakukan penjumlahan bilangan cacah",
+      "Mengukur Panjang dengan satuan baku",
+      "Menyusun dan menguraikan berbagai bangun datar",
+      "Menyajikan data dalam bentuk diagram gambar"
+     ],
+     "rows": [
+      {
+       "pupil": "Edo",
+       "scores": [
+        85,
+        83,
+        60,
+        84
+       ],
+       "weighted_printed": [
+        17,
+        17,
+        12,
+        34
+       ],
+       "printed_result": 80,
+       "recomputed": {
+        "weighted_parts": [
+         17.0,
+         16.6,
+         12.0,
+         33.6
+        ],
+        "weighted_parts_rounded": [
+         17,
+         17,
+         12,
+         34
+        ],
+        "result": 80,
+        "exact_sum": 79.2,
+        "method": "each weighted part rounded half up, then summed (as in the printed table)",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Dayu",
+       "scores": [
+        64,
+        68,
+        40,
+        96
+       ],
+       "weighted_printed": [
+        13,
+        14,
+        8,
+        38
+       ],
+       "printed_result": 73,
+       "recomputed": {
+        "weighted_parts": [
+         12.8,
+         13.6,
+         8.0,
+         38.4
+        ],
+        "weighted_parts_rounded": [
+         13,
+         14,
+         8,
+         38
+        ],
+        "result": 73,
+        "exact_sum": 72.8,
+        "method": "each weighted part rounded half up, then summed (as in the printed table)",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Siti",
+       "scores": [
+        87,
+        79,
+        80,
+        78
+       ],
+       "weighted_printed": [
+        17,
+        16,
+        16,
+        31
+       ],
+       "printed_result": 80,
+       "recomputed": {
+        "weighted_parts": [
+         17.4,
+         15.8,
+         16.0,
+         31.2
+        ],
+        "weighted_parts_rounded": [
+         17,
+         16,
+         16,
+         31
+        ],
+        "result": 80,
+        "exact_sum": 80.4,
+        "method": "each weighted part rounded half up, then summed (as in the printed table)",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Lani",
+       "scores": [
+        90,
+        90,
+        90,
+        94
+       ],
+       "weighted_printed": [
+        18,
+        18,
+        18,
+        38
+       ],
+       "printed_result": 92,
+       "recomputed": {
+        "weighted_parts": [
+         18.0,
+         18.0,
+         18.0,
+         37.6
+        ],
+        "weighted_parts_rounded": [
+         18,
+         18,
+         18,
+         38
+        ],
+        "result": 92,
+        "exact_sum": 91.6,
+        "method": "each weighted part rounded half up, then summed (as in the printed table)",
+        "matches_printed": true
+       }
+      }
+     ],
+     "note": "Each weighted part is rounded to a whole number as printed, then summed."
+    },
+    {
+     "key": "persentase",
+     "page": 65,
+     "example": true,
+     "rounding": "Pembulatan Normal",
+     "achieved_from": 75,
+     "threshold_text": "menetapkan jika murid memperoleh nilai 75 dari hasil sumatif, maka murid telah mencapai tujuan pembelajaran.",
+     "rows": [
+      {
+       "pupil": "Edo",
+       "scores": [
+        83,
+        83,
+        60,
+        84
+       ],
+       "printed_result": 75,
+       "printed_label": "3 dari 4 Tercapai",
+       "recomputed": {
+        "goals_achieved": 3,
+        "goals_total": 4,
+        "result": 75.0,
+        "method": "goals with score >= achieved_from / goals x 100",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Dayu",
+       "scores": [
+        64,
+        78,
+        40,
+        80
+       ],
+       "printed_result": 50,
+       "printed_label": "2 dari 4 Tercapai",
+       "recomputed": {
+        "goals_achieved": 2,
+        "goals_total": 4,
+        "result": 50.0,
+        "method": "goals with score >= achieved_from / goals x 100",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Siti",
+       "scores": [
+        87,
+        79,
+        80,
+        78
+       ],
+       "printed_result": 100,
+       "printed_label": "4 dari 4 Tercapai",
+       "recomputed": {
+        "goals_achieved": 4,
+        "goals_total": 4,
+        "result": 100.0,
+        "method": "goals with score >= achieved_from / goals x 100",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Lani",
+       "scores": [
+        90,
+        90,
+        90,
+        94
+       ],
+       "printed_result": 100,
+       "printed_label": "4 dari 4 Tercapai",
+       "recomputed": {
+        "goals_achieved": 4,
+        "goals_total": 4,
+        "result": 100.0,
+        "method": "goals with score >= achieved_from / goals x 100",
+        "matches_printed": true
+       }
+      }
+     ],
+     "printed_explanation": "Angka 83% didapat dari jumlah tujuan pembelajaran yang tercapai dibagi dengan total jumlah tujuan pembelajaran.",
+     "note": "The text explains Edo's result as 83% (erratum, see errata). The table's 75 (3 of 4 goals) and the recomputed 75 are the reference for app tests (D-665)."
+    },
+    {
+     "key": "rata_rata",
+     "page": 66,
+     "example": true,
+     "rows": [
+      {
+       "pupil": "Edo",
+       "scores": [
+        85,
+        83,
+        60,
+        84
+       ],
+       "printed_result": 78,
+       "recomputed": {
+        "result": 78.0,
+        "method": "mean of the scores",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Dayu",
+       "scores": [
+        64,
+        68,
+        80,
+        96
+       ],
+       "printed_result": 77,
+       "recomputed": {
+        "result": 77.0,
+        "method": "mean of the scores",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Siti",
+       "scores": [
+        87,
+        79,
+        80,
+        78
+       ],
+       "printed_result": 81,
+       "recomputed": {
+        "result": 81.0,
+        "method": "mean of the scores",
+        "matches_printed": true
+       }
+      },
+      {
+       "pupil": "Lani",
+       "scores": [
+        90,
+        90,
+        90,
+        94
+       ],
+       "printed_result": 91,
+       "recomputed": {
+        "result": 91.0,
+        "method": "mean of the scores",
+        "matches_printed": true
+       }
+      }
+     ]
+    },
+    {
+     "key": "deskripsi_poin_penting",
+     "page": 73,
+     "example": true,
+     "rows": [
+      {
+       "pupil": "Edo",
+       "scores": [
+        80,
+        76,
+        60,
+        83
+       ],
+       "printed_result": "74,5",
+       "recomputed": {
+        "result": 74.75,
+        "method": "mean of the scores",
+        "matches_printed": false
+       }
+      }
+     ],
+     "note": "NA Sumatif (S) as printed (74,5; see errata). The recomputed value 74,75 is the reference for app tests; the printed number stays as printed (D-665)."
+    }
+   ]
+  },
+  "report": {
+   "general": [
+    {
+     "page": 70,
+     "text": "Pelaporan hasil asesmen dituangkan dalam bentuk laporan hasil belajar. Laporan hasil belajar paling sedikit memberikan informasi mengenai pencapaian hasil belajar murid. Satuan pendidikan perlu melaporkan hasil belajar dalam bentuk rapor."
+    },
+    {
+     "page": 70,
+     "text": "Sebagaimana diuraikan pada prinsip asesmen di atas, laporan hasil belajar hendaknya bersifat sederhana dan informatif. Laporan hasil belajar memberikan informasi capaian kompetensi oleh murid dan strategi tindak lanjut bagi pendidik, satuan pendidikan, serta orang tua untuk mendukung capaian pembelajaran."
+    }
+   ],
+   "minimum_components": [
+    {
+     "page": 73,
+     "applies_to": [
+      "SD/MI",
+      "SMP/MTs",
+      "SMA/MA",
+      "SMK/MAK"
+     ],
+     "text": "Komponen rapor murid SD/MI, SMP/MTs, SMA/MA, dan SMK/MAK atau sederajat minimal memuat informasi mengenai:",
+     "items": [
+      "Identitas murid,",
+      "Nama satuan pendidikan,",
+      "Kelas,",
+      "Semester,",
+      "Mata pelajaran,",
+      "Nilai,",
+      "Deskripsi Capaian Kompetensi,",
+      "Deskripsi Capaian Kokurikuler,",
+      "Kegiatan ekstrakurikuler,",
+      "Ketidakhadiran,",
+      "Catatan Wali Kelas, dan",
+      "Tanggapan Orang Tua/Wali Murid."
+     ]
+    },
+    {
+     "page": 73,
+     "applies_to": [
+      "PAUD"
+     ],
+     "text": "Rapor murid PAUD minimal meliputi komponen:",
+     "items": [
+      "Identitas murid,",
+      "Nama satuan pendidikan,",
+      "Kelompok usia,",
+      "Semester/triwulan,",
+      "Perkembangan dan pertumbuhan anak,",
+      "Deskripsi perkembangan capaian pembelajaran,",
+      "Deskripsi capaian kokurikuler, dan",
+      "Refleksi orang tua."
+     ],
+     "extra": {
+      "page": 73,
+      "text": "Pada PAUD, laporan hasil belajar dapat juga ditambahkan informasi tentang tumbuh kembang anak, seperti informasi tentang tinggi, berat badan anak, gizi, imunisasi, dsb."
+     }
+    }
+   ],
+   "format": {
+    "page": 70,
+    "title": "Format Laporan Hasil Belajar (Rapor)",
+    "caption": "Contoh format rapor SD",
+    "fields": [
+     {
+      "no": 1,
+      "section": "identitas",
+      "label": "Nama Murid",
+      "fill": "Diisi nama murid"
+     },
+     {
+      "no": 2,
+      "section": "identitas",
+      "label": "NISN",
+      "fill": "Diisi Nomor Induk Siswa Nasional"
+     },
+     {
+      "no": 3,
+      "section": "identitas",
+      "label": "Sekolah",
+      "fill": "Diisi nama satuan pendidikan"
+     },
+     {
+      "no": 4,
+      "section": "identitas",
+      "label": "Alamat",
+      "fill": "Diisi alamat satuan pendidikan"
+     },
+     {
+      "no": 5,
+      "section": "identitas",
+      "label": "Kelas",
+      "fill": "Diisi kelas yang diikuti murid"
+     },
+     {
+      "no": 6,
+      "section": "identitas",
+      "label": "Fase",
+      "fill": "Diisi Fase yang diikuti murid"
+     },
+     {
+      "no": 7,
+      "section": "identitas",
+      "label": "Semester",
+      "fill": "Diisi semester"
+     },
+     {
+      "no": 8,
+      "section": "identitas",
+      "label": "Tahun Ajaran",
+      "fill": "Diisi tahun ajaran"
+     },
+     {
+      "no": 9,
+      "section": "intrakurikuler",
+      "label": "Mata Pelajaran",
+      "fill": "Diisi mata pelajaran yang diikuti murid"
+     },
+     {
+      "no": 10,
+      "section": "intrakurikuler",
+      "label": "Nilai Akhir",
+      "fill": "Diisi nilai hasil belajar murid"
+     },
+     {
+      "no": 11,
+      "section": "intrakurikuler",
+      "label": "Capaian Kompetensi",
+      "fill": "Diisi capaian kompetensi murid sesuai dengan tujuan pembelajaran yang telah dicapai. Capaian kompetensi yang ditulis adalah capaian tujuan pembelajaran yang telah dikuasai murid, jika masih ada tujuan pembelajaran yang belum tercapai dapat ditulis setelahnya."
+     },
+     {
+      "no": 12,
+      "section": "kokurikuler",
+      "label": "Kokurikuler",
+      "fill": "Diisi capaian kokurikuler. Ditulis dimensi profil lulusan yang sudah diperkuat dan dimensi profil lulusan yang masih perlu penguatan."
+     },
+     {
+      "no": 13,
+      "section": "ekstrakurikuler",
+      "label": "Ekstrakurikuler",
+      "fill": "Diisi ekstrakurikuler yang diikuti murid"
+     },
+     {
+      "no": 14,
+      "section": "ekstrakurikuler",
+      "label": "Keterangan",
+      "fill": "Diisi capaian ekstrakurikuler"
+     },
+     {
+      "no": 15,
+      "section": "ketidakhadiran",
+      "label": "Ketidakhadiran",
+      "fill": "Diisi ketidakhadiran murid"
+     },
+     {
+      "no": 16,
+      "section": "catatan_wali_kelas",
+      "label": "Catatan Wali Kelas",
+      "fill": "Diisi catatan wali kelas mengenai progres perkembangan murid"
+     },
+     {
+      "no": 17,
+      "section": "tanggapan_orang_tua",
+      "label": "Tanggapan Orang Tua/ Wali Murid",
+      "fill": "Diisi oleh orang tua/ wali murid yang berisi komentar, kesan, dan pesan untuk sekolah/guru."
+     }
+    ],
+    "absence_rows": [
+     {
+      "label": "Sakit",
+      "unit": "hari"
+     },
+     {
+      "label": "Izin",
+      "unit": "hari"
+     },
+     {
+      "label": "Tanpa Keterangan",
+      "unit": "hari"
+     }
+    ],
+    "place_date": "Tempat, Tanggal rapor",
+    "signatures": [
+     "Orang Tua Murid",
+     "Kepala Sekolah",
+     "Wali Kelas"
+    ],
+    "notes": [
+     "Format rapor di atas dapat disesuaikan berdasarkan struktur kurikulum masing-masing jenjang.",
+     "Deskripsi capaian kompetensi murid berisi informasi tentang kompetensi yang sudah dicapai dan kompetensi yang perlu ditingkatkan. Deskripsi ditulis menggunakan kalimat positif dan memotivasi. Deskripsi ini berdasarkan capaian murid terhadap tujuan pembelajaran yang ditetapkan per mata pelajaran",
+     "Deskripsi kokurikuler berisi informasi yang menggambarkan pencapaian dimensi profil lulusan murid, menggambarkan hasil belajar secara ringkas, dan menggunakan bahasa yang positif.",
+     "Jika terdapat murid yang pindah dari satuan pendidikan yang berbeda kurikulum, maka satuan pendidikan dapat mengakomodasi murid tersebut dengan menyesuaikan dengan tingkat ketercapaian tujuan pembelajaran dengan kompetensi/indikator pembelajaran pada satuan pendidikan sebelumnya.",
+     "Di bagian catatan wali kelas, dapat diisi dengan pengamatan pendidik tentang capaian anak (utamanya yang terkait kepemilikan kemampuan fondasi) yang tidak terakomodasi di dalam tujuan pembelajaran yang dibangun per mata pelajaran. Bagian ini juga dapat diisikan dengan tumbuh kembang anak dan layanan kesehatan yang perlu dipenuhi dan diperhatikan orang tua/wali murid."
+    ]
+   },
+   "description": {
+    "intro": {
+     "page": 71,
+     "text": "Terdapat 2 opsi dalam menyusun deskripsi capaian kompetensi pada rapor, ketiga opsi tersebut sebagai berikut."
+    },
+    "rule": {
+     "page": 71,
+     "text": "Dalam penyusunan deskripsi capaian kompetensi, pendidik harus mengidentifikasi capaian kompetensi tertinggi dan terendah. Untuk melihat capaian kompetensi tertinggi ditandai dengan warna hijau dan capaian kompetensi terendah ditantai dengan warna merah."
+    },
+    "options": [
+     {
+      "no": 1,
+      "label": "Penyusunan Deskripsi Capaian Kompetensi Berdasarkan Alur Tujuan Pembelajaran",
+      "page": 72
+     },
+     {
+      "no": 2,
+      "label": "Penyusunan Deskripsi Capaian Kompetensi Mengambil dari Poin-Poin Penting dari Materi yang sudah Diberikan",
+      "page": 73
+     }
+    ],
+    "phrasing_in_examples": {
+     "note": "Sentence openings used in the guide's sample reports (examples, not a rule): one sentence for what is mastered, one for what needs work.",
+     "achieved": [
+      "Menunjukkan penguasaan yang sangat baik dalam",
+      "Menunjukkan penguasaan yang baik dalam",
+      "Mencapai kompetensi dengan sangat baik dalam hal",
+      "Ananda sudah mampu"
+     ],
+     "to_improve": [
+      "Perlu penguatan dalam",
+      "Perlu bimbingan dalam",
+      "Perlu pendampingan dalam",
+      "Perlu peningkatan dalam hal",
+      "Ananda masih perlu bimbingan dalam"
+     ]
+    }
+   },
+   "rules": [
+    {
+     "page": 73,
+     "text": "Satuan pendidikan dan pendidik memiliki keleluasaan untuk menentukan deskripsi dalam menjelaskan makna nilai yang diperoleh murid. Satuan pendidikan memiliki keleluasaan untuk menentukan mekanisme dan format pelaporan hasil belajar kepada orang tua/wali.",
+     "school_decides": true
+    },
+    {
+     "page": 73,
+     "text": "Pelaporan hasil belajar disampaikan sekurang-kurangnya pada setiap akhir semester. Di samping itu, satuan pendidikan menyampaikan rapor murid secara berkala melalui e-rapor/dapodik. Untuk pendidikan khusus dapat menyesuaikan dengan jenjang yang ada."
+    },
+    {
+     "page": 74,
+     "text": "Pada satuan PAUD, deskripsi capaian kokurikuler dapat diintegrasikan dalam deskripsi kemajuan elemen CP murid di rapor apabila pelaksanaan kegiatan terintegrasi dengan intrakurikuler. Deskripsi capaian kokurikuler dimasukkan ke dalam elemen CP yang paling terkait dengan dimensi profil lulusan yang dipilih. Jika satuan PAUD membuat kegiatan kokurikuler yang terpisah dengan intrakurikuler, maka dapat dibuat kolom kokurikuler tersendiri di rapor.",
+     "levels": [
+      "PAUD"
+     ]
+    },
+    {
+     "page": 74,
+     "text": "Pada rapor fase A, komponen catatan direkomendasikan diisi oleh pendidik untuk menyampaikan juga terkait perkembangan kemampuan fondasi secara singkat, utamanya informasi yang tidak tersampaikan pada kolom capaian kompetensi mata pelajaran.",
+     "levels": [
+      "SD Fase A"
+     ]
+    },
+    {
+     "page": 74,
+     "text": "Ada dua pilihan dalam menyajikan rapor untuk Fase A dengan menggunakan nilai atau tanpa menggunakan nilai. Apabila satuan pendidikan ingin memilih opsi tanpa menggunakan nilai, maka deskripsi capaian kompetensi akan menggantikan fungsi angka sehingga deskripsi perlu spesifik dan mampu memberi gambaran tentang capaian hasil belajar murid secara jelas kepada orang tua.",
+     "levels": [
+      "SD Fase A"
+     ],
+     "school_decides": true
+    },
+    {
+     "page": 74,
+     "text": "Komunikasi dengan orang tua terkait kemajuan murid sebaiknya terus dilakukan sepanjang tahun ajaran dan jika mendesak, dapat disampaikan ke orang tua sebelum masa penyampaian rapor."
+    },
+    {
+     "page": 74,
+     "text": "Sebagai bahan pertimbangan, satuan pendidikan dapat juga menambahkan bentuk laporan lainnya, seperti portofolio, diskusi/konferensi, pameran karya, atau skill passport.",
+     "school_decides": true
+    }
+   ],
+   "other_forms": [
+    {
+     "label": "Portofolio",
+     "page": 156,
+     "text": "Portofolio bertujuan untuk melihat perkembangan belajar murid melalui dokumentasi hasil karya murid. Isi portofolio adalah hasil karya yang dipilih oleh murid berdasarkan hasil diskusi dengan pendidik. Portofolio juga perlu dilengkapi refleksi pendidik dan murid terhadap pencapaian pembelajaran selama ini."
+    },
+    {
+     "label": "Diskusi/Konferensi",
+     "page": 157,
+     "text": "Diskusi/konferensi bertujuan untuk berbagi informasi capaian hasil belajar dan informasi lainnya antara pendidik, murid, dan orang tua. Diskusi/konferensi dapat dilakukan dalam suasana formal maupun informal."
+    },
+    {
+     "label": "Pameran Karya",
+     "page": 157,
+     "text": "Pameran karya berperan sebagai wadah komunikasi terhadap proses belajar dan juga sebagai asesmen sumatif, di mana murid dapat membagikan refleksi proses belajar, portofolio, lembar kerja, hasil tulisan, produk kesenian, dll."
+    },
+    {
+     "label": "Skill Passport",
+     "page": 158,
+     "text": "Skill passport merupakan catatan kompetensi yang dikuasai selama murid belajar di SMK dan dunia kerja."
+    }
+   ],
+   "templates": [
+    {
+     "key": "paud",
+     "levels": [
+      "PAUD"
+     ],
+     "page": 136,
+     "title": "Contoh Deskripsi Capaian Kokurikuler yang terpisah dengan Intrakurikuler",
+     "identity": [
+      "Nama Sekolah",
+      "Nama Murid",
+      "NIK",
+      "Tahun Ajaran",
+      "Semester",
+      "Kelas",
+      "Fase",
+      "TInggi Badan",
+      "Berat Badan"
+     ],
+     "sections": [
+      "Nilai Agama dan Budi Pekerti",
+      "Jati DIri",
+      "Dasar-dasar Literasi, Matematika, Sains, Rekayasa, Teknologi, dan Seni",
+      "Kokurikuler",
+      "Refleksi Orangtua/Wali",
+      "Informasi Mengenai Perkembangan Anak",
+      "Kehadiran"
+     ],
+     "signatures": [
+      "Tanda Tangan Orangtua",
+      "Guru",
+      "Kepala Sekolah"
+     ],
+     "note": "Lampiran 10 also prints the variant with kokurikuler integrated into the CP elements (no separate 'Kokurikuler' heading, p. 139). Labels with capitals as printed ('TInggi', 'DIri')."
+    },
+    {
+     "key": "sd_fase_a_tanpa_angka",
+     "levels": [
+      "SD Fase A"
+     ],
+     "page": 142,
+     "title": "Contoh Format Laporan Hasil Belajar (Rapor) Jenjang SD untuk Fase A",
+     "subtitle": "(Opsi jika satuan pendidikan ingin langsung menggunakan deskripsi capaian kompetensi saja tanpa memasukkan angka)",
+     "identity": [
+      "Nama Murid",
+      "NISN",
+      "Sekolah",
+      "Alamat",
+      "Kelas",
+      "Fase",
+      "Semester",
+      "Tahun Ajaran"
+     ],
+     "columns": [
+      "No.",
+      "Mata Pelajaran",
+      "Capaian Kompetensi"
+     ],
+     "sections": [
+      "Kokurikuler",
+      "Ekstrakurikuler",
+      "Ketidakhadiran",
+      "Catatan Wali Kelas",
+      "Tanggapan Orang Tua/Wali Murid"
+     ],
+     "signatures": [
+      "Orang Tua Murid",
+      "Kepala Sekolah",
+      "Wali Kelas"
+     ]
+    },
+    {
+     "key": "sd",
+     "levels": [
+      "SD Fase A",
+      "SD Fase B",
+      "SD Fase C"
+     ],
+     "page": 144,
+     "title": "Contoh Format Laporan Hasil Belajar (Rapor) Jenjang SD untuk Fase A, B dan C",
+     "subtitle": "(Opsi untuk fase A jika satuan pendidikan memilih memunculkan angka dan capaian kompetensi di rapor)",
+     "identity": [
+      "Nama Murid",
+      "NISN",
+      "Sekolah",
+      "Alamat",
+      "Kelas",
+      "Fase",
+      "Semester",
+      "Tahun Ajaran"
+     ],
+     "columns": [
+      "No.",
+      "Mata Pelajaran",
+      "Nilai Akhir",
+      "Capaian Kompetensi"
+     ],
+     "sections": [
+      "Kokurikuler",
+      "Ekstrakurikuler",
+      "Ketidakhadiran",
+      "Catatan Wali Kelas",
+      "Tanggapan Orang Tua/Wali Murid"
+     ],
+     "signatures": [
+      "Orang Tua Murid",
+      "Kepala Sekolah",
+      "Wali Kelas"
+     ]
+    },
+    {
+     "key": "smp",
+     "levels": [
+      "SMP"
+     ],
+     "page": 146,
+     "title": "Format Laporan Hasil Belajar (Rapor) Jenjang SMP",
+     "identity": [
+      "Nama Murid",
+      "NISN",
+      "Sekolah",
+      "Alamat",
+      "Kelas",
+      "Fase",
+      "Semester",
+      "Tahun Ajaran"
+     ],
+     "columns": [
+      "No.",
+      "Mata Pelajaran",
+      "Nilai Akhir",
+      "Capaian Kompetensi"
+     ],
+     "sections": [
+      "Kokurikuler",
+      "Ekstrakurikuler",
+      "Ketidakhadiran",
+      "Catatan Wali Kelas",
+      "Tanggapan Orang Tua/Wali Murid"
+     ],
+     "signatures": [
+      "Orang Tua Murid",
+      "Kepala Sekolah",
+      "Wali Kelas"
+     ]
+    },
+    {
+     "key": "sma_x",
+     "levels": [
+      "SMA kelas X"
+     ],
+     "page": 148,
+     "title": "Format Laporan Hasil Belajar (Rapor) Jenjang SMA",
+     "identity": [
+      "Nama Murid",
+      "NISN",
+      "Sekolah",
+      "Alamat",
+      "Kelas",
+      "Fase",
+      "Semester",
+      "Tahun Ajaran"
+     ],
+     "columns": [
+      "No.",
+      "Mata Pelajaran",
+      "Nilai Akhir",
+      "Capaian Kompetensi"
+     ],
+     "sections": [
+      "Kokurikuler",
+      "Ekstrakurikuler",
+      "Ketidakhadiran",
+      "Catatan Wali Kelas",
+      "Tanggapan Orang Tua/Wali Murid"
+     ],
+     "signatures": [
+      "Orang Tua Murid",
+      "Kepala Sekolah",
+      "Wali Kelas"
+     ]
+    },
+    {
+     "key": "sma_xi",
+     "levels": [
+      "SMA kelas XI"
+     ],
+     "page": 150,
+     "title": "Contoh Laporan Hasil Belajar (Rapor) Jenjang SMA",
+     "identity": [
+      "Nama Murid",
+      "NISN",
+      "Sekolah",
+      "Alamat",
+      "Kelas",
+      "Fase",
+      "Semester",
+      "Tahun Ajaran"
+     ],
+     "columns": [
+      "No.",
+      "Mata Pelajaran",
+      "Nilai Akhir",
+      "Capaian Kompetensi"
+     ],
+     "groups": [
+      "A. Kelompok Mata Pelajaran Wajib",
+      "B. Kelompok Mata Pelajaran Pilihan"
+     ],
+     "sections": [
+      "Kokurikuler",
+      "Ekstrakurikuler",
+      "Ketidakhadiran",
+      "Catatan Wali Kelas",
+      "Tanggapan Orang Tua/Wali Murid"
+     ],
+     "signatures": [
+      "Orang Tua Murid",
+      "Kepala Sekolah",
+      "Wali Kelas"
+     ],
+     "notes": [
+      {
+       "page": 151,
+       "text": "Untuk rapor kelas XI, pada bagian B, satuan pendidikan dapat mengisi nama mapel sesuai dengan mapel pilihan murid pada setiap semesternya."
+      }
+     ]
+    },
+    {
+     "key": "sdlb",
+     "levels": [
+      "SDLB"
+     ],
+     "page": 152,
+     "title": "Contoh Format Laporan Hasil Belajar (Rapor) SDLB",
+     "identity": [
+      "Nama Murid",
+      "NISN",
+      "Sekolah",
+      "Alamat",
+      "Kelas",
+      "Fase",
+      "Semester",
+      "Tahun Ajaran"
+     ],
+     "columns": [
+      "No.",
+      "Mata Pelajaran",
+      "Nilai Akhir",
+      "Capaian Kompetensi"
+     ],
+     "parts": [
+      "A. NILAI DAN CAPAIAN KOMPETENSI",
+      "B. KOKURIKULER",
+      "C. EKSTRAKULIKULER",
+      "D. KETIDAKHADIRAN",
+      "E. CATATAN WALI KELAS",
+      "F. TANGGAPAN ORANG TUA/WALI MURID"
+     ],
+     "signatures": [
+      "Orang Tua Murid",
+      "Kepala Sekolah",
+      "Wali Kelas"
+     ],
+     "note": "'EKSTRAKULIKULER' as printed in the part heading; the table header prints 'Ekstrakurikuler'. Subjects in the sample include 'Program Kebutuhan Khusus'."
+    },
+    {
+     "key": "paket_a",
+     "levels": [
+      "Paket A"
+     ],
+     "page": 154,
+     "title": "Contoh Format Laporan Hasil Belajar (Rapor) paket A",
+     "identity": [
+      "Nama Murid",
+      "NISN",
+      "Sekolah",
+      "Alamat",
+      "Kelas",
+      "Fase",
+      "Semester",
+      "Tahun Ajaran"
+     ],
+     "columns": [
+      "No.",
+      "Mata Pelajaran/ Muatan Pemberdayaan dan Keterampilan",
+      "Nilai Akhir",
+      "Capaian Kompetensi"
+     ],
+     "parts": [
+      "A. Lembar Isi Mata Pelajaran"
+     ],
+     "groups": [
+      "Kelompok Mata Pelajaran Umum",
+      "Muatan Pemberdayaan dan Keterampilan"
+     ],
+     "sections": [
+      "Ekstrakurikuler",
+      "Ketidakhadiran",
+      "Catatan Wali Kelas",
+      "Tanggapan Orang Tua/Wali Murid"
+     ],
+     "signatures": [
+      "Wali Kelas"
+     ],
+     "note": "No Kokurikuler section in this sample; kesetaraan carries kokurikuler through pemberdayaan and keterampilan (Permendikdasmen 13/2025 Pasal 16 ayat (3))."
+    }
+   ],
+   "templates_note": "Lampiran 10 has no SMK or SMP/SMA LB template; SMK follows the general format with the PKL result in the report (see smk). Sample descriptions are not transcribed."
+  },
+  "promotion": {
+   "heading": {
+    "page": 74,
+    "text": "1. Mekanisme Kenaikan Kelas"
+   },
+   "rule": {
+    "page": 74,
+    "text": "Satuan pendidikan memiliki keleluasaan untuk menentukan kriteria dan mekanisme kenaikan kelas. Penentuan kenaikan kelas dilakukan dengan mempertimbangkan laporan kemajuan belajar yang mencerminkan pencapaian murid pada semua mata pelajaran dan ekstrakurikuler serta prestasi lain selama 1 (satu) tahun ajaran. Dalam proses penentuan murid tidak naik kelas, perlu dilakukan musyawarah para pendidik, yang mempertimbangkan keseluruhan proses belajar murid serta pendampingan oleh pendidik dari awal tahun ajaran.",
+    "school_decides": true
+   },
+   "aspects": [
+    {
+     "no": 1,
+     "label": "Pencapaian Kompetensi Murid",
+     "page": 75,
+     "text": "Penentuan kenaikan kelas dapat mempertimbangkan laporan kemajuan belajar yang mencerminkan pencapaian kompetensi murid (kesatuan pengetahuan, keterampilan, dan sikap) pada semua mata pelajaran, kokurikuler, ekstrakurikuler, serta prestasi lainnya."
+    },
+    {
+     "no": 2,
+     "label": "Kehadiran",
+     "page": 75,
+     "text": "Tingkat kehadiran menjadi indikator kedisiplinan dan partisipasi murid dalam pembelajaran. Kehadiran yang konsisten menunjukkan komitmen dan tanggung jawab murid terhadap proses belajar. Jumlah ketidakhadiran yang menjadi pertimbangan tidak naik kelas dikembalikan pada satuan pendidikan.",
+     "school_decides": true
+    }
+   ],
+   "rules": [
+    {
+     "page": 75,
+     "text": "Selain kedua aspek di atas, satuan pendidikan dapat menambahkan kriteria lain sesuai dengan kekhasan satuan pendidikan, karakteristik murid, serta konteks sosial dan kultural di lingkungan sekolah.",
+     "school_decides": true
+    },
+    {
+     "page": 75,
+     "text": "Dalam hal tertentu yang memungkinkan terjadi kasus luar biasa, jika terdapat banyak mata pelajaran yang tidak tercapai oleh murid dan/atau terkait isu sikap dan karakter murid, maka satuan pendidikan dapat menetapkan mekanisme tidak naik kelas. Namun demikian, keputusan ini sebaiknya dipertimbangkan dengan tetap memperhatikan dampaknya terhadap kondisi psikologis murid."
+    },
+    {
+     "page": 76,
+     "text": "Jika satuan pendidikan memutuskan untuk tidak menaikkan kelas, maka perlu dipikirkan bentuk intervensi untuk membantu murid agar dapat berkembang."
+    },
+    {
+     "page": 76,
+     "text": "Ketercapaian belajar sebagai pertimbangan kenaikan kelas pada murid yang memiliki hambatan intelektual tidak disamakan kriterianya dengan murid pada umumnya."
+    }
+   ],
+   "issues_example": [
+    {
+     "issue": "Murid mempunyai tujuan pembelajaran yang belum tuntas (ada tujuan-tujuan pembelajaran yang hasilnya belum memenuhi pencapaian minimum).",
+     "consideration": "Murid dapat dipertimbangkan naik di kelas berikutnya dengan pendampingan tambahan untuk menyelesaikan tujuan pembelajaran yang belum tercapai/tuntas."
+    },
+    {
+     "issue": "Murid mempunyai masalah absen/ ketidakhadiran yang banyak (banyaknya jumlah ketidakhadiran disepakati oleh satuan pendidikan)",
+     "consideration": "Dapat dipertimbangkan dengan mengetahui alasan ketidakhadiran. Jika murid tidak hadir karena kondisi keluarga (murid yang membantu orang tua bekerja karena alasan ekonomi) atau masalah kesehatan murid, maka dapat dipertimbangkan naik kelas dengan catatan khusus."
+    },
+    {
+     "issue": "Keterlambatan psikologis, perkembangan, dan/atau kognitif",
+     "consideration": "Murid bisa dipertimbangkan untuk naik kelas dengan catatan murid perlu mendapat bimbingan dalam memahami pelajaran dan/atau mendapatkan layanan konseling."
+    }
+   ]
+  },
+  "graduation": {
+   "heading": {
+    "page": 77,
+    "text": "3. Mekanisme Kelulusan"
+   },
+   "aspects": [
+    {
+     "no": 1,
+     "label": "Pencapaian Kompetensi Murid",
+     "page": 77,
+     "text": "Penentuan kelulusan dapat mempertimbangkan laporan kemajuan belajar yang mencerminkan pencapaian kompetensi murid (kesatuan pengetahuan, keterampilan, dan sikap) pada semua mata pelajaran, termasuk kemampuan literasi dan numerasi, ekstrakurikuler, dan prestasi lainnya pada:",
+     "items": [
+      "kelas V dan kelas VI untuk sekolah dasar atau bentuk lain yang sederajat; dan",
+      "setiap tingkatan kelas untuk sekolah menengah pertama atau bentuk lain yang sederajat dan sekolah menengah atas atau bentuk lain yang sederajat."
+     ]
+    },
+    {
+     "no": 2,
+     "label": "Ujian yang Diselenggarakan oleh Satuan Pendidikan",
+     "page": 77,
+     "text": "Ujian yang diselenggarakan oleh satuan pendidikan merupakan penilaian hasil belajar yang bertujuan untuk menilai pencapaian hasil belajar murid untuk semua mata pelajaran. Ujian dapat dilaksanakan pada semester ganjil dan/atau semester genap pada akhir jenjang dengan mempertimbangkan ketuntasan capaian pembelajaran di setiap mata pelajaran.",
+     "eligibility": "Murid yang mengikuti ujian yang diselenggarakan oleh satuan pendidikan harus telah berada pada tahun terakhir di masing-masing jenjang atau program paket kesetaraan dan memiliki laporan lengkap penilaian hasil belajar seluruh program pembelajaran yang telah ditempuh pada jenjang pendidikan tersebut.",
+     "forms_text": "Bentuk ujian yang diselenggarakan oleh satuan pendidikan dapat berupa:",
+     "forms": [
+      "portofolio;",
+      "penugasan;",
+      "tes tertulis; dan/atau",
+      "bentuk kegiatan lain yang ditetapkan Satuan Pendidikan sesuai dengan kompetensi yang diukur berdasarkan Standar Nasional Pendidikan."
+     ]
+    },
+    {
+     "no": 3,
+     "label": "Kehadiran",
+     "page": 77,
+     "text": "Tingkat kehadiran menjadi indikator kedisiplinan dan partisipasi murid dalam pembelajaran. Kehadiran yang konsisten menunjukkan komitmen dan tanggung jawab murid terhadap proses belajar. Jumlah ketidakhadiran yang menjadi pertimbangan kelulusan dikembalikan pada satuan pendidikan.",
+     "school_decides": true
+    }
+   ],
+   "rules": [
+    {
+     "page": 78,
+     "text": "Murid dinyatakan lulus dari satuan/program pendidikan setelah menyelesaikan seluruh program pembelajaran dan mengikuti ujian yang diselenggarakan oleh satuan pendidikan. Kelulusan murid sebagaimana dimaksud, ditetapkan oleh satuan/program pendidikan yang bersangkutan.",
+     "school_decides": true
+    },
+    {
+     "page": 78,
+     "text": "Murid yang dinyatakan lulus dari satuan pendidikan diberikan ijazah."
+    },
+    {
+     "page": 78,
+     "text": "Ijazah diberikan pada akhir semester genap pada setiap akhir jenjang oleh satuan pendidikan terakreditasi. Pengolahan dalam menentukan nilai ijazah diserahkan kepada satuan pendidikan. Ketentuan mengenai ijazah dilaksanakan sesuai dengan ketentuan peraturan perundang-undangan.",
+     "school_decides": true
+    },
+    {
+     "page": 78,
+     "text": "Tidak ada mekanisme kelulusan pada satuan PAUD."
+    }
+   ]
+  }
+ },
+ "madrasah": {
+  "source": "KMA 1503/2025",
+  "read_from_image": true,
+  "dimensions": {
+   "page": 13,
+   "ref": "Lampiran I, Kerangka Dasar Kurikulum (G. Pendekatan Pembelajaran Mendalam)",
+   "text": "Pembelajaran Mendalam difokuskan pada pencapaian delapan dimensi Profil Lulusan, yaitu (1) keimanan dan ketakwaan kepada Tuhan YME, (2) kewargaan, (3) penalaran kritis, (4) kreativitas, (5) kolaborasi, (6) kemandirian, (7) kesehatan, dan (8) komunikasi."
+  },
+  "assessment": {
+   "page": 67,
+   "ref": "Lampiran II, BAB IV Pembelajaran dan Asesmen, C. Asesmen",
+   "definition": "Asesmen merupakan proses pengumpulan dan pengolahan informasi untuk mengetahui kebutuhan belajar, perkembangan, dan pencapaian hasil belajar Peserta Didik.",
+   "principles": [
+    "terpadu dan tidak terpisah dengan pembelajaran;",
+    "berkeadilan, berarti asesmen tidak menguntungkan atau merugikan Peserta Didik tertentu berdasarkan perbedaan gender, agama, suku, budaya, adat istiadat, status sosial ekonomi, maupun Peserta Didik berkebutuhan khusus;",
+    "objektif, berarti asesmen didasarkan pada prosedur dan kriteria yang jelas, tidak dipengaruhi subjektivitas penilai; dan",
+    "edukatif, berarti hasil asesmen digunakan sebagai umpan balik pembelajaran, referensi untuk Guru dan orang tua dalam merancang pembelajaran dan penguatan karakter."
+   ],
+   "forms": "Asesmen meliputi asesmen formatif dan asesmen sumatif. Asesmen formatif bertujuan untuk mengetahui kesiapan belajar siswa, merefleksi dan memperbaiki proses pembelajaran. Asesmen sumatif pada pendidikan anak usia dini digunakan untuk mengetahui capaian perkembangan Peserta Didik. Sedangkan asesmen sumatif pada pendidikan dasar dan menengah bertujuan untuk mengetahui pencapaian hasil belajar Peserta Didik dan mengevaluasi efektivitas program pembelajaran.",
+   "techniques": "Asesmen dapat dilakukan dengan menggunakan teknik observasi, penilaian kinerja, tes tertulis, tes lisan, dan portofolio serta bentuk lain yang sesuai dengan tujuan penilaian.",
+   "further_rules": "Ketentuan lebih lanjut mengenai pembelajaran dan asesmen pada Madrasah diatur dan ditetapkan oleh Direktur Jenderal.",
+   "source_note": "Text as printed in SIGRAK's signed KMA 1503/2025 scan, printed p. 67 (PDF p. 67), read on page images; the scan is authoritative (D-663, RS-69 interview). Principles b-d, definition, techniques and further rules are the same in both copies.",
+   "circulation_variant": {
+    "note": "Secondary, for reference only: wording of the copy circulated by Ditjen Pendis (letter B-249/Dt.I.I.1/Dt.I.I/PP.00/10/2025, 2025-10-20, published by Kanwil Kemenag Sulawesi Tengah) where it differs from the signed scan, as Fondasi recorded it. Not used by SIGRAK (D-663).",
+    "printed_page": 68,
+    "principles_0": "terpadu, berarti tidak terpisah dengan proses pembelajaran, bukan hanya penilaian di akhir;",
+    "forms": "Asesmen meliputi asesmen formatif dan asesmen sumatif. Asesmen formatif bertujuan untuk mengetahui kesiapan belajar siswa, merefleksi dan memperbaiki proses pembelajaran. Asesmen sumatif pada pendidikan anak usia dini digunakan untuk mengetahui capaian perkembangan Peserta Didik. Sementara itu, asesmen sumatif pada pendidikan dasar dan menengah bertujuan untuk mengetahui pencapaian hasil belajar Peserta Didik dan mengevaluasi efektivitas program pembelajaran."
+   }
+  },
+  "pending": "Kanwil Kemenag DKI Jakarta confirms the Panduan Pembelajaran dan Asesmen for madrasah. A public official copy of the guide and separate rapor or Rapor Digital Madrasah specifications remain pending (R-22)."
+ },
+ "school_decides": [
+  {
+   "topic": "Penentuan kriteria ketercapaian tujuan pembelajaran (KKTP) dan pendekatannya",
+   "path": "guide.criteria",
+   "fondasi_path": "panduan.kriteria"
+  },
+  {
+   "topic": "Interval nilai dan tindak lanjut (contoh 0–20 … 81–100 di panduan)",
+   "path": "guide.criteria.interval_example",
+   "fondasi_path": "panduan.kriteria.interval_example"
+  },
+  {
+   "topic": "Rentang nilai ketercapaian per mata pelajaran (kesepakatan pendidik)",
+   "path": "guide.processing.rules",
+   "fondasi_path": "panduan.pengolahan.rules"
+  },
+  {
+   "topic": "Cara mengolah nilai akhir: pembobotan, persentase, rata-rata, atau cara lain",
+   "path": "guide.processing.options",
+   "fondasi_path": "panduan.pengolahan.options"
+  },
+  {
+   "topic": "Asesmen akhir semester (pilihan)",
+   "path": "guide.assessment_types",
+   "fondasi_path": "panduan.jenis_asesmen"
+  },
+  {
+   "topic": "Skala/predikat kualitatif (contoh Perlu bimbingan … Sangat baik di panduan)",
+   "path": "guide.processing.qualitative_scale_example",
+   "fondasi_path": "panduan.pengolahan.qualitative_scale_example"
+  },
+  {
+   "topic": "Deskripsi makna nilai; mekanisme dan format rapor",
+   "path": "guide.report.rules",
+   "fondasi_path": "panduan.rapor.rules"
+  },
+  {
+   "topic": "Rapor Fase A dengan atau tanpa angka",
+   "path": "guide.report.rules",
+   "fondasi_path": "panduan.rapor.rules"
+  },
+  {
+   "topic": "Bentuk laporan tambahan (portofolio, konferensi, pameran, skill passport)",
+   "path": "guide.report.other_forms",
+   "fondasi_path": "panduan.rapor.other_forms"
+  },
+  {
+   "topic": "Kriteria dan mekanisme kenaikan kelas; batas ketidakhadiran; kriteria tambahan",
+   "path": "guide.promotion",
+   "fondasi_path": "panduan.kenaikan_kelas"
+  },
+  {
+   "topic": "Kelulusan ditetapkan oleh satuan pendidikan; batas ketidakhadiran; bentuk ujian satuan pendidikan",
+   "path": "guide.graduation",
+   "fondasi_path": "panduan.kelulusan"
+  },
+  {
+   "topic": "Pengolahan nilai ijazah",
+   "path": "guide.graduation.rules",
+   "fondasi_path": "panduan.kelulusan.rules"
+  }
+ ],
+ "summary_for_apps": {
+  "final_grade": "Not set by regulation: Permendikbudristek 21/2022 Pasal 7 only says results are processed quantitatively and/or qualitatively as numbers and/or descriptions. The guide: formatif results never enter the final grade; the final grade comes from sumatif results per learning goal, by weighting, percentage or average, or another way the teacher/school chooses (school_decides).",
+  "scale_predicate": "No national predicate or letter scale. Numbers in the guide's examples are 0-100; qualitative levels (Perlu bimbingan/Cukup/Baik/Sangat baik; Baru berkembang/Layak/Cakap/Mahir) are examples. Achievement is judged per learning goal against the teacher's kriteria ketercapaian tujuan pembelajaran (school_decides).",
+  "report_sections_sd_smk": "Identitas (Nama Murid, NISN, Sekolah, Alamat, Kelas, Fase, Semester, Tahun Ajaran); per mata pelajaran Nilai Akhir + Capaian Kompetensi; Kokurikuler (dimensi profil lulusan); Ekstrakurikuler + Keterangan; Ketidakhadiran (Sakit, Izin, Tanpa Keterangan, in days); Catatan Wali Kelas; Tanggapan Orang Tua/Wali Murid; place/date; signatures Orang Tua Murid, Kepala Sekolah, Wali Kelas.",
+  "promotion_graduation": "Decided by the school (Permendikbudristek 21/2022 Pasal 11) from a year's report on all subjects, extracurriculars and other achievements (Pasal 10); graduation also needs the school's own exam; attendance limits are the school's."
+ },
+ "errata": [
+  {
+   "doc": "PPA",
+   "page": 66,
+   "printed": "Angka 83% didapat dari jumlah tujuan pembelajaran yang tercapai dibagi dengan total jumlah tujuan pembelajaran.",
+   "status": "unresolved",
+   "reason": "The text explains Edo's result as 83%, but its table prints 75 for Edo (3 of 4 goals = 75%).",
+   "sigrak_resolution": "SIGRAK takes 75 (3 of 4 goals, as the table and the recomputed block give) as the correct value and the reference for app tests; status stays as Fondasi set it (D-665)."
+  },
+  {
+   "doc": "PPA",
+   "page": 73,
+   "printed": "74,5",
+   "status": "resolved",
+   "reason": "Edo's NA Sumatif is printed 74,5 (table and report line); the mean of 80, 76, 60 and 83 is 74,75.",
+   "sigrak_resolution": "The recomputed 74,75 is the reference for app tests; 74,5 stays as printed (D-665)."
+  },
+  {
+   "doc": "PPA",
+   "page": 71,
+   "printed": "Terdapat 2 opsi dalam menyusun deskripsi capaian kompetensi pada rapor, ketiga opsi tersebut sebagai berikut.",
+   "status": "resolved",
+   "reason": "'2 opsi' then 'ketiga opsi'; two options follow (1 and 2), so 'kedua' is meant."
+  },
+  {
+   "doc": "PPA",
+   "page": 71,
+   "printed": "ditantai",
+   "status": "resolved",
+   "reason": "'ditantai' for 'ditandai'."
+  },
+  {
+   "doc": "PPA",
+   "page": 77,
+   "printed": "3. Mekanisme Kelulusan",
+   "status": "resolved",
+   "reason": "Section numbers jump from '1. Mekanisme Kenaikan Kelas' to '3. Mekanisme Kelulusan' (no 2)."
+  }
+ ],
+ "cross_check": [
+  {
+   "topic": "SKL for PAUD, SMP, SMA and SMK",
+   "kind": "only_in_fondasi",
+   "sigrak_file": "docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json",
+   "sigrak_path": "extraction.skipped",
+   "path": "graduate_profile.dimensions[].competencies, graduate_profile.levels",
+   "finding": "SIGRAK's extract skips Pasal 5 (PAUD), Pasal 8 (SMP/MTs, pp. 7-8) and Pasal 9-11 (SMA, SMK). This file holds all five levels. The SMP texts are the input RS-46 needs; they are not yet checked against SIGRAK's own copy of the regulation (sha256 207a66b7...)."
+  },
+  {
+   "topic": "SKL SD and dimension definitions: list letters and ayat numbers",
+   "kind": "format",
+   "sigrak_file": "docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json",
+   "sigrak_path": "sd_mi_competencies.items[].text, graduate_profile_dimensions.items[].definition",
+   "path": "graduate_profile.dimensions[].competencies.SD, graduate_profile.dimensions[].description",
+   "finding": "SIGRAK keeps the printed 'a.'...'h.' and '(2)'...'(9)' inside the text; Fondasi drops them and stores the letter in letter. Wording is otherwise identical."
+  },
+  {
+   "topic": "P10 promulgation date and gazette: evidence",
+   "kind": "evidence",
+   "sigrak_file": "docs/data/regulations/graduate-competency-standard-permendikdasmen-10-2025.json",
+   "sigrak_path": "source.promulgated_on, source.gazette",
+   "path": "sources.P10.note",
+   "finding": "Same values (2025-06-13, BN 2025/410). SIGRAK reads them from its JDIH salinan; Fondasi's e-signed copy has them blank and takes them from JDIH Kota Surabaya."
+  },
+  {
+   "topic": "Erratum PPA p. 66: Edo 83% against the table's 75",
+   "kind": "status",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "open_points[topic=Percentage option text vs table]",
+   "path": "errata[0]",
+   "finding": "Same finding. Fondasi marks it unresolved; SIGRAK states 75 (3 of 4) is the correct value and uses it as the reference value for app tests (D-665)."
+  },
+  {
+   "topic": "Errata not in SIGRAK's open points",
+   "kind": "only_in_fondasi",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "open_points",
+   "path": "errata[3], errata[4]",
+   "finding": "PPA p. 71 'ditantai' for 'ditandai'; PPA p. 77 section numbers jump from '1. Mekanisme Kenaikan Kelas' to '3. Mekanisme Kelulusan'."
+  },
+  {
+   "topic": "SIGRAK open points not in Fondasi's errata",
+   "kind": "only_in_sigrak",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "open_points",
+   "path": "errata",
+   "finding": "DPL codes printed as DPL1 four times (pp. 13, 38); Lampiran 7 'Fase/kelas : C/6 (lima)' (p. 112); interval divisor wording against the worked example (p. 52-53); Fase A Silat extracurricular with football text (pp. 142, 145); Paket A descriptions that do not fit their subjects (pp. 154-155); 'Merefleksi' box headed 'Memahami' (p. 18); guide cites the revoked Standar Proses 16/2022 (p. 11). Fondasi transcribes no sample descriptions, so the Silat and Paket A slips do not appear in its data."
+  },
+  {
+   "topic": "Report templates and examples beyond SD",
+   "kind": "only_in_fondasi",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "extraction.conventions (examples kept only for SD)",
+   "path": "guide.report.templates, guide.report.minimum_components[1], guide.smk, guide.processing.worked_examples[1]",
+   "finding": "Fondasi adds the PAUD, SMP (p. 146), SMA X and XI, SDLB and Paket A templates, the 8 PAUD minimum components, SMK assessments (PKL, UKK, ujian unit kompetensi) and the SMP per-goal example (Budi, VII/D, p. 63). The SMP template is relevant to RS-46."
+  },
+  {
+   "topic": "Madrasah assessment (KMA 1503/2025)",
+   "kind": "only_in_fondasi",
+   "sigrak_file": "docs/data/curriculum/mi-allocation-kma-1503-2025.json",
+   "sigrak_path": null,
+   "path": "madrasah",
+   "finding": "SIGRAK uses KMA 1503/2025 only for allocations; it has no extract of the madrasah assessment principles and forms. Fondasi read them from page images and follows the Ditjen Pendis circulation where it differs from the scan. This file uses SIGRAK's signed scan (docs/sources/KMA_No_1503_Tahun_2025_Pedoman_Implementasi_Kurikulum_Madrasah.pdf, printed p. 67) as authoritative and keeps the circulation wording in madrasah.assessment.circulation_variant (D-663, RS-69 interview). Madrasah report details are pending (R-22)."
+  },
+  {
+   "topic": "Signature block and place/date",
+   "kind": "format",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "reporting.sd_format.signature_block",
+   "path": "guide.report.format.place_date, guide.report.format.signatures",
+   "finding": "SIGRAK lists 'Tempat, Tanggal rapor' as the first of 4 signature items with '(TTD)'; Fondasi keeps place_date apart and lists 3 signatures without '(TTD)'."
+  },
+  {
+   "topic": "Worked examples: scores differ between the guide's own tables",
+   "kind": "source_inconsistency",
+   "sigrak_file": "docs/data/regulations/learning-assessment-guide-bskap.json",
+   "sigrak_path": "results_processing.aggregation_options.options",
+   "path": "guide.processing.worked_examples",
+   "finding": "Both sets copy the printed rows the same way. The guide's tables give the same pupils different scores: Edo 85/83/60/84 (weighting, average) but 83/83/60/84 (percentage); Dayu 64/68/40/96 (weighting), 64/78/40/80 (percentage), 64/68/80/96 (average). Each table is consistent in itself (see recomputed). SIGRAK keeps only Edo for the average option."
+  },
+  {
+   "topic": "P21 in-force check date",
+   "kind": "evidence",
+   "sigrak_file": "docs/data/regulations/assessment-standard-permendikbudristek-21-2022.json",
+   "sigrak_path": "source.status_note",
+   "path": "in_force_note",
+   "finding": "Both find Permendikbudristek 21/2022 still in force; SIGRAK checked on 2026-11-11, Fondasi on 2026-11-29."
+  }
+ ]
+}
