@@ -39,7 +39,7 @@ One part per session; each part is its own PR, reviewed by `qa` and merged befor
 `backend` and `frontend` in parallel on the contract below; files do not overlap.
 
 1. `backend` —
-   - Registry: `nav.console_sections` default to the D-569 groups (`schools`, `content`, `support`, `business`, `settings`, `team`, `system`) with the item keys of `admin-panel.md` §3; a stored value with the old six group keys still loads (unknown groups skipped, known items not lost: an item no stored group lists goes to its default group). Check `app/configuration/registry/appearance.ts` and its tests.
+   - Registry: `nav.console_sections` default to the D-569 groups (`schools`, `content`, `support`, `business`, `settings`, `team`, `system`) with the item keys of `admin-panel.md` §3; a stored value with any unknown group key (the old six-group shape) is replaced by the new default as a whole (D-587). Check `app/configuration/registry/appearance.ts` and its tests.
    - Per-person setting `display.console_favorites` (list of console item keys, at most 12, user level, ordinary) next to `display.sidebar_collapsed`, with `PUT /akun/favorit` (or the route family `display.sidebar_collapsed` already uses) taking the whole ordered list; unknown keys dropped on save.
    - Shared props on `admin.`: `consoleFavorites: string[]`, `approvalCount: number` (Pemilik: waiting requests he may decide; other staff: their own waiting ones; cached per request only), `appEnvironment: 'production' | 'staging' | 'development' | 'test'` from `APP_ENV`.
    - Lang: `resources/lang/id/nav.json` group labels (`nav.sections.console.*` or the existing key family) and the item descriptions for "Semua layanan" (`nav.console.descriptions.*`, one plain sentence each, EYD V).
