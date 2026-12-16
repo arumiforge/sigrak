@@ -12,9 +12,11 @@ import type { SettingEntry } from '#configuration/types'
 import type School from '#models/school'
 import { ACTIVITY_SUBJECTS } from '#models/staff_activity_log'
 import { loadStaffAccess } from '#staff/access'
+import { hosts } from '#config/hosts'
+import { sessionCookieNames } from '#config/session'
 import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
-import { freshOwnerCode } from '#tests/settings'
+import { editorForm, freshOwnerCode } from '#tests/settings'
 import { createMember } from '#tests/tenancy'
 
 /**
@@ -117,6 +119,29 @@ async function insertHelpRequest(school: School) {
     })
     .returning('id')
   return Number(row.id ?? row)
+}
+
+/** Posts the settings editor's draft as the school tab does, with a Referer. */
+async function postFromTab(
+  client: ApiClient,
+  session: Session,
+  data: Record<string, string | number>,
+  referer: string | null
+) {
+  const page = await visit(client, session.area, '/pengaturan', cookieOf(session))
+  const csrfToken = page.cookie('XSRF-TOKEN')!.value as string
+  const name = sessionCookieNames[session.area]
+  const sessionId = (page.cookie(name)?.value as string) ?? session.sessionId
+  const request = client
+    .post('/pengaturan')
+    .header('host', hosts[session.area])
+    .header('x-csrf-token', csrfToken)
+    .withCookie(name, sessionId)
+    .form(data)
+    .redirects(0)
+  if (referer) request.header('referer', referer)
+  const response = await request
+  return response.header('location') as string
 }
 
 test.group('Console | resource pages (RS-77 part c)', (group) => {
@@ -225,6 +250,40 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
     const regionalTab = await propsAt(client, asRegional, `/sekolah/${school.id}?tab=pengaturan`)
     assert.equal(regionalTab.tab, 'pengaturan')
     assert.equal(regionalTab.settings.konteks, `sekolah-${school.id}`)
+  })
+
+  test('a draft from the school tab goes back to the tab, only from that same-site page', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Kembali Uji')
+    const owner = await createStaff(['owner'])
+    const session = await signIn(client, 'admin', owner.email)
+    const konteks = `sekolah-${school.id}`
+    const tabPath = `/sekolah/${school.id}?tab=pengaturan`
+    const page = `http://${hosts.admin}/sekolah/${school.id}?tab=pengaturan`
+    const bad = editorForm([{ key: SCHOOL_COUNT.key, value: 'bukan angka' }], konteks)
+
+    // Refused by the change flow: back to the tab.
+    assert.equal(await postFromTab(client, session, bad, page), tabPath)
+    // Without a Referer, from another site or another school: the editor, as before.
+    const editor = `/pengaturan?konteks=${konteks}`
+    assert.equal(await postFromTab(client, session, bad, null), editor)
+    assert.equal(
+      await postFromTab(client, session, bad, `https://contoh.test/sekolah/${school.id}`),
+      editor
+    )
+    assert.equal(
+      await postFromTab(client, session, bad, `http://${hosts.admin}/sekolah/${school.id + 1}`),
+      editor
+    )
+    // A context outside the scope, from the tab: the tab with the error.
+    const regional = await createStaff(['admin'], { regionIds: [999999] })
+    const asRegional = await signIn(client, 'admin', regional.email)
+    assert.equal(await postFromTab(client, asRegional, bad, page), tabPath)
+    // An accepted draft opens Ringkasan as usual.
+    const good = editorForm([{ key: SCHOOL_COUNT.key, value: 5 }], konteks)
+    assert.equal(await postFromTab(client, session, good, page), '/pengaturan/ringkasan')
   })
 
   test('Aktivitas of a school lists only the rows about it', async ({ client, assert }) => {
