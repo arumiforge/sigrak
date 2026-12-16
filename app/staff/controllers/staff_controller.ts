@@ -177,7 +177,7 @@ export default class StaffController {
           : !owner && !schoolScopeOf(actor, 'access.manage').all
             ? 'area'
             : null
-    // Tabs (RS-77 part c, D-589): Ringkasan, Aktivitas, Riwayat versi (its scope versions).
+    // Tabs (RS-77 part c, D-590): Ringkasan, Aktivitas, Riwayat versi (its scope versions).
     const ref = { kind: 'staff', id: member.id } as const
     const tabs: TabKey[] = ['ringkasan']
     if (mayViewActivity(actor)) tabs.push('aktivitas')

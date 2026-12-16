@@ -23,7 +23,7 @@ type Props = {
 }
 
 /**
- * Konsol /log-aktivitas (R2-01, admin-panel.md §10, D-589): every
+ * Konsol /log-aktivitas (R2-01, admin-panel.md §10, D-590): every
  * logged change, newest first, filtered on the server by staff, kind
  * of change, WIB dates, school, data type and level (Nasional,
  * Wilayah, Sekolah), with saved views. A row opens its detail on the

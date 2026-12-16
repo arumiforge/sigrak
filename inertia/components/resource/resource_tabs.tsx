@@ -20,7 +20,7 @@ const TAB_ICONS: Record<TabKey, IconName> = {
 type Status = { state: 'idle' } | { state: 'loading'; tab: TabKey } | { state: 'error'; tab: TabKey }
 
 /**
- * The fixed tabs of a resource page (admin-panel.md §6, D-565, D-589)
+ * The fixed tabs of a resource page (admin-panel.md §6, D-565, D-590)
  * in the `motion-tabs` look: Ringkasan, Pengaturan, Aktivitas, Riwayat
  * versi, only those the server sent. Each tab has its own URL
  * (`?tab=`); the server sends only the open tab's data, so a switch is

@@ -7,7 +7,7 @@ import { authorizeStaff } from '../access.js'
 import { activityFilterValidator } from '../validators.js'
 
 /**
- * Konsol: Log aktivitas (R2-01; RS-77 part c, D-589). Every logged
+ * Konsol: Log aktivitas (R2-01; RS-77 part c, D-590). Every logged
  * staff change, newest first, filtered by staff member, action, date
  * (WIB days), school, type and context (`app/staff/activity/log.ts`).
  * Ability `audit.view`. `show` gives one row's detail as JSON for the

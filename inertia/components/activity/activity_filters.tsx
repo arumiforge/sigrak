@@ -48,7 +48,7 @@ const SCHOOL_SEARCH_URL = '/konteks/cari'
 const SCHOOL_PARAM = /^sekolah-([1-9][0-9]*)$/
 
 /**
- * The central log's filters (admin-panel.md §10, D-589): staff, kind of
+ * The central log's filters (admin-panel.md §10, D-590): staff, kind of
  * change, dates (WIB), school, data type and level (Nasional, Wilayah,
  * Sekolah). The server filters; "Terapkan" visits the page with the
  * query (`staf`, `aksi`, `dari`, `sampai`, `sekolah`, `jenis`,

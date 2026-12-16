@@ -5,7 +5,7 @@ import { staffCan } from '#staff/access'
 import { activityPage, type ActivityResource, type Lang } from './log.js'
 
 /**
- * Tabs of a console resource page (RS-77 part c, D-589): Ringkasan,
+ * Tabs of a console resource page (RS-77 part c, D-590): Ringkasan,
  * Pengaturan, Aktivitas, Riwayat versi. The page lists only the tabs
  * the person may open; `?tab=` picks one, and an unknown or hidden tab
  * opens Ringkasan. The server loads only the open tab's data.

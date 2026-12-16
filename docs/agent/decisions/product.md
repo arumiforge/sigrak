@@ -1657,14 +1657,6 @@ Accepted · 2026-12-16 · RS-77 part b · owner's choice (interview) · fills ga
 - **Palette:** a setting opens the page that edits it with `?cari=<key>` (else its history), in the current context; an action opens the page or the Ringkasan, never applies a change.
 Reason: the draft proposed these as defaults and the owner confirmed them, except that per-level editing is needed now and the coloured line is dropped.
 
-### D-589 — Console resource pages, activity log and Riwayat versi: tabs, versions and restore
-Open (default in force, owner to confirm) · 2026-12-16 · RS-77 part c · fills gaps in D-565, D-560, `docs/drafts/admin-panel.md` §6, §10
-- **Tabs:** Sekolah has Ringkasan, Pengaturan, Aktivitas and Riwayat versi; a staff member Ringkasan, Aktivitas and Riwayat versi (scope versions); a help request Ringkasan and Aktivitas. A tab the person may not open is left out; an unknown `?tab=` opens Ringkasan.
-- **Pengaturan tab:** the school's effective values and their source, read-only, with a link to `/pengaturan` in that school's context; editing there comes with the §7 editor (RS-83).
-- **A version** is one change request's rows for the resource (a row without a request is its own version), numbered oldest first; waiting and scheduled requests show as "Belum berlaku". "Pulihkan versi ini" puts that version's values back through the Ringkasan; "Pulihkan" in the log puts back one value. Secrets are never shown or restored.
-- **Central log:** stays the staff activity log, with filters for school, type and context (the level of a setting change) and saved views.
-Reason: the draft leaves these open; using the RS-73 restore routes keeps part c a read change (medium tier).
-
 ### D-657 — School pilot: sites, start, claim thresholds and pilot rules
 Accepted · 2026-12-15 · RS-66 · owner's choice (interview) · extends D-552, D-600; plan in `docs/drafts/pilot-plan.md`
 - **Sites:** eight schools in Kudus: four SD, one MI, two SMP (SMPN 1 Dawe is one) and one MTs. The other schools are coded in the repository, never named; SMPN 1 Dawe is named because D-600 names it.
@@ -1696,3 +1688,11 @@ Accepted · 2026-12-16 · RS-83 · default, owner to confirm · fills gaps in D-
 - **Edited here:** simple types, choices and lists of them. Secrets and the entries of their own pages (integrations, AI models, public-site and feature entries) show their value and a link to that page; object, map, reference and file values are read-only with a link to their history until a follow-up gives them controls (RS-85). The early-access switch is a feature and links to Sakelar fitur.
 - **Texts:** a Sekolah context edits that school's terms (D-581: Tim SIGRAK within scope, waiting for Pemilik); other texts, and every text in a Wilayah context, stay national only, with a note (texts have no region level). The template editor follows the resolved console context.
 Reason: the owner wants per-level edits now (D-588); these are the smallest rules that reuse the change flow's levels and checks without a new table.
+
+### D-590 — Console resource pages, activity log and Riwayat versi: tabs, versions and restore
+Open (default in force, owner to confirm) · 2026-12-16 · RS-77 part c · fills gaps in D-565, D-560, `docs/drafts/admin-panel.md` §6, §10
+- **Tabs:** Sekolah has Ringkasan, Pengaturan, Aktivitas and Riwayat versi; a staff member Ringkasan, Aktivitas and Riwayat versi (scope versions); a help request Ringkasan and Aktivitas. A tab the person may not open is left out; an unknown `?tab=` opens Ringkasan.
+- **Pengaturan tab:** the school's effective values and their source, read-only, with a link to `/pengaturan` in that school's context; editing there comes with the §7 editor (RS-83).
+- **A version** is one change request's rows for the resource (a row without a request is its own version), numbered oldest first; waiting and scheduled requests show as "Belum berlaku". "Pulihkan versi ini" puts that version's values back through the Ringkasan; "Pulihkan" in the log puts back one value. Secrets are never shown or restored.
+- **Central log:** stays the staff activity log, with filters for school, type and context (the level of a setting change) and saved views.
+Reason: the draft leaves these open; using the RS-73 restore routes keeps part c a read change (medium tier).

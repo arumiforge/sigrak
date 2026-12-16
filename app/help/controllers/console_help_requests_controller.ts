@@ -221,7 +221,7 @@ export default class ConsoleHelpRequestsController {
         ? await staffReaches(staff, 'problems.record', { schoolId })
         : false
 
-    // Tabs (RS-77 part c, D-589): Ringkasan and Aktivitas (the log about this request).
+    // Tabs (RS-77 part c, D-590): Ringkasan and Aktivitas (the log about this request).
     const tabs: TabKey[] = mayViewActivity(staff) ? ['ringkasan', 'aktivitas'] : ['ringkasan']
     const tab = openTab(ctx, tabs)
     const header = {
