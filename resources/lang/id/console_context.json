@@ -21,5 +21,9 @@
   "errors": {
     "format": "Konteks ini tidak dikenal.",
     "scope": "Konteks ini di luar cakupan Anda."
+  },
+  "editor": {
+    "locked_above": "Pengaturan ini dikunci di tingkat atas, jadi tidak bisa diubah di sini.",
+    "not_here": "Pengaturan ini tidak bisa diubah di halaman ini."
   }
 }

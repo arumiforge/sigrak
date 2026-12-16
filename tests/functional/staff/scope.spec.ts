@@ -12,7 +12,7 @@ import {
 } from '#accounts/settings'
 import { createSchool, createStaff, createTeacher, setStaffRoles } from '#tests/helpers'
 import { inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
-import { confirmChange, staffChangesApplyDirectly } from '#tests/settings'
+import { confirmChange, postSetting, staffChangesApplyDirectly } from '#tests/settings'
 import { visit } from '#tests/helpers'
 import { sessionCookieNames } from '#config/session'
 
@@ -285,30 +285,21 @@ test.group('Staff | area scopes (D-338)', (group) => {
     const salesSession = await signIn(client, 'admin', sales.email)
     const page = `/sekolah/${inside.id}`
 
-    const refused = await postForm(
-      client,
-      salesSession,
-      '/pengaturan/batas-tambah-hari',
-      { days: 30 },
-      page
-    )
+    const refused = await postSetting(client, salesSession, 'trial.extend_max_days', 30)
     assert.equal(refused.response.status(), 403)
     assert.equal(await trialExtendMaxDays(), TRIAL_EXTEND_MAX_DAYS)
 
     const admin = await createStaff(['admin'], {})
     const adminSession = await signIn(client, 'admin', admin.email)
     await staffChangesApplyDirectly()
-    await postForm(
-      client,
-      adminSession,
-      '/pengaturan/batas-tambah-hari',
-      { days: 30 },
-      '/pengaturan'
-    )
+    await postSetting(client, adminSession, 'trial.extend_max_days', 30)
     await confirmChange(client, adminSession)
     assert.equal(await trialExtendMaxDays(), 30)
     const settingsProps = await propsOf(client, adminSession, '/pengaturan')
-    assert.equal(settingsProps.trialExtendMaxDays, 30)
+    assert.equal(
+      settingsProps.fields.find((field: any) => field.key === 'trial.extend_max_days').value,
+      30
+    )
     const log = await db
       .connection('owner')
       .from('staff_activity_logs')

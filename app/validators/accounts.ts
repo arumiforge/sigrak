@@ -79,6 +79,31 @@ export const consoleFavoritesValidator = vine.create({
 })
 
 /**
+ * The settings editor's draft (RS-83, D-589): the context it was made
+ * in and 1 to 50 items, one per key. A value's type is checked by the
+ * change flow (`structuralRefusal`); the context by console_context.ts.
+ */
+export const settingsDraftValidator = vine.create({
+  konteks: vine.string().trim().maxLength(40),
+  items: vine
+    .array(
+      vine.object({
+        // A registry key as is, untrimmed: `distinct` compares what is kept.
+        key: vine
+          .string()
+          .maxLength(120)
+          .regex(/^[a-z0-9_.]+$/),
+        value: vine.any().optional(),
+        clear: vine.boolean().optional(),
+        locked: vine.boolean().optional(),
+      })
+    )
+    .minLength(1)
+    .maxLength(50)
+    .distinct('key'),
+})
+
+/**
  * The console context picked in the top bar (D-565): `global`,
  * `wilayah-<id>` or `sekolah-<id>`; the format and the scope are
  * checked by console_context.ts, so any short text is taken here.
@@ -112,19 +137,4 @@ const trialDays = () => vine.number().withoutDecimals().min(1).max(DAYS_TECHNICA
 export const trialChangeValidator = vine.create({
   mode: vine.enum(['extend', 'set', 'clear'] as const),
   days: trialDays().optional().requiredWhen('mode', 'in', ['extend', 'set']),
-})
-
-export const defaultTrialValidator = vine.create({
-  days: trialDays(),
-})
-
-/** The "Tambah hari" limit for `trials.extend` (D-481). */
-export const trialExtendMaxValidator = vine.create({
-  days: trialDays(),
-})
-
-/** A sign-in limit on /pengaturan (D-482); the range is checked per limit. */
-export const signInLimitValidator = vine.create({
-  limit: vine.enum(['sign_in_per_ip', 'exam_sign_in_per_session'] as const),
-  value: vine.number().withoutDecimals().min(1),
 })

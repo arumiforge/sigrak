@@ -7,7 +7,7 @@ import type { ApiClient } from '@japa/api-client'
 import env from '#start/env'
 import { hosts } from '#config/hosts'
 import { sessionCookieNames } from '#config/session'
-import { ChangeRefusedException, propose } from '#configuration/changes'
+import { ChangeRefusedException, packageItemRefusals, propose } from '#configuration/changes'
 import {
   signPackage,
   travels,
@@ -1228,5 +1228,22 @@ test.group('Configuration | setting packages', (group) => {
       'the import row keeps no server-specific value'
     )
     assert.notInclude(JSON.stringify(stored), 'server-ini.test')
+  })
+
+  test('an item equal to the inherited value, with no own value there, is no_change', async ({
+    assert,
+  }) => {
+    // Only the console settings editor fixes an inherited value at its level (RS-83).
+    const { regency } = await testRegions()
+    await storeValue(TEXT.key, { level: 'global' }, 'Nasional')
+    const owner = await createStaff(['owner'])
+    const target = { level: 'regency', regionId: regency.id } as const
+    assert.deepEqual(
+      await packageItemRefusals(owner, [
+        { key: TEXT.key, target, value: 'Nasional' },
+        { key: TEXT.key, target, value: 'Lain' },
+      ]),
+      ['no_change', null]
+    )
   })
 })

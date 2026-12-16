@@ -24,6 +24,7 @@ import {
   freshOwnerCode,
   setFeatureTarget,
   setGlobalSetting,
+  postSetting,
 } from '#tests/settings'
 
 /**
@@ -677,13 +678,7 @@ test.group('Configuration | Sakelar fitur console, review fixes', (group) => {
     // A setting draft, then the account keeps only the feature powers.
     const admin = await createStaff(['admin'])
     const session = await signIn(client, 'admin', admin.email)
-    const draft = await postForm(
-      client,
-      session,
-      '/pengaturan/batas-tambah-hari',
-      { days: 30 },
-      '/pengaturan'
-    )
+    const draft = await postSetting(client, session, 'trial.extend_max_days', 30)
     assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
     await withPowers('validator', { add: ['features.view', 'features.manage'] }, async () => {
       await setStaffRoles(admin, ['validator'])

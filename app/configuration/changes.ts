@@ -256,6 +256,13 @@ export interface ChangeInput {
    * newer one.
    */
   baseVersion?: number
+  /**
+   * The console settings editor (RS-83, D-589): a value set where the
+   * target has no own row fixes it at this level, even when it equals
+   * the inherited one. Without it (the school app, a package import) such
+   * a set changes nothing (`no_change`).
+   */
+  fixHere?: boolean
 }
 
 /** A setting, a feature switch, a role power, a staff scope, a text or a template item. */
@@ -619,15 +626,35 @@ async function isLockedAbove(
   return resolveSetting(entry, await chainRows(client, entry, target)).lockedAt !== null
 }
 
+/**
+ * A staff set under a lock held by a level above the target, at any
+ * level (RS-83): the value would stay inert, so it is refused. The
+ * target's own lock does not count (changing or lifting it is the
+ * point), and a clear stays allowed.
+ */
+async function isLockedAboveTarget(
+  client: QueryClientContract,
+  entry: SettingEntry,
+  input: ChangeInput
+) {
+  if (input.clear || input.target.level === 'global' || !entry.lockable) return false
+  const scopeId = scopeIdOf(input.target)
+  const rows = await chainRows(client, entry, input.target)
+  const above = rows.filter((row) => !(row.level === input.target.level && row.scopeId === scopeId))
+  return resolveSetting(entry, above).lockedAt !== null
+}
+
 async function refuseLockedAbove(
   client: QueryClientContract,
   proposer: Proposer,
   entry: SettingEntry,
   input: ChangeInput
 ) {
-  if (proposer.kind === 'school' && (await isLockedAbove(client, entry, input.target, input))) {
-    throw new ChangeRefusedException('locked_above', entry.key)
-  }
+  const locked =
+    proposer.kind === 'school'
+      ? await isLockedAbove(client, entry, input.target, input)
+      : await isLockedAboveTarget(client, entry, input)
+  if (locked) throw new ChangeRefusedException('locked_above', entry.key)
 }
 
 /** Type, level, lock and right of one item for this proposer (on propose and on approve). */
@@ -644,37 +671,93 @@ async function checkItem(proposer: Proposer, input: ChangeInput) {
  * run when a scheduled change applies (§10), on the stored item.
  */
 async function checkRight(proposer: Proposer, entry: SettingEntry, target: Target) {
+  const refusal = await rightRefusal(proposer, entry, target)
+  if (refusal) throw new ChangeRefusedException(refusal, entry.key)
+}
+
+/**
+ * The refusal `checkItem` would throw for one setting item, or null: the
+ * registry's rules (`structuralRefusal`) and the proposer's right, without
+ * the database rules (lock above, open request, no change). For pages
+ * that offer only what the change flow accepts (the settings editor's
+ * dry run, D-589). Staff access must be loaded (`loadStaffAccess`).
+ */
+export async function changeRefusal(
+  proposer: Proposer,
+  entry: SettingEntry,
+  target: Target,
+  item: { value?: unknown; clear?: boolean; locked?: boolean },
+  scopes?: ScopeMemo
+): Promise<Refusal | null> {
+  return (
+    structuralRefusal(entry, target.level, item) ??
+    (await rightRefusal(proposer, entry, target, scopes))
+  )
+}
+
+/**
+ * Scope answers already looked up, by power, for one proposer and one
+ * target: a page that asks for many entries at the same target (the
+ * settings editor) reads each power's scope once instead of per entry.
+ */
+export type ScopeMemo = Map<string, Promise<boolean>>
+
+function memoised(scopes: ScopeMemo | undefined, key: string, look: () => Promise<boolean>) {
+  if (!scopes) return look()
+  let answer = scopes.get(key)
+  if (!answer) {
+    answer = look()
+    scopes.set(key, answer)
+  }
+  return answer
+}
+
+/** The body of `checkRight`: the refusal, or null when the proposer may change it. */
+async function rightRefusal(
+  proposer: Proposer,
+  entry: SettingEntry,
+  target: Target,
+  scopes?: ScopeMemo
+): Promise<Refusal | null> {
   if (proposer.kind === 'staff') {
     const staff = proposer.staff
-    if (entry.ownerOnly && !isOwner(staff))
-      throw new ChangeRefusedException('owner_only', entry.key)
+    if (entry.ownerOnly && !isOwner(staff)) return 'owner_only'
     if (!isOwner(staff)) {
       const power = entry.changeBy.staff as StaffAbility | undefined
-      if (!power || !staffCan(staff, power)) throw new ChangeRefusedException('no_power', entry.key)
+      if (!power || !staffCan(staff, power)) return 'no_power'
       // A setting routed like a switch reaches every school (D-576).
       if (SWITCH_LIKE_SETTINGS.has(entry.key) && !schoolScopeOf(staff, power).all) {
-        throw new ChangeRefusedException('out_of_scope', entry.key)
+        return 'out_of_scope'
       }
-      if (target.level === 'school' && !(await withinScope(staff, power, target.schoolId))) {
-        throw new ChangeRefusedException('out_of_scope', entry.key)
+      if (
+        target.level === 'school' &&
+        !(await memoised(scopes, `school:${power}:${target.schoolId}`, () =>
+          withinScope(staff, power, target.schoolId)
+        ))
+      ) {
+        return 'out_of_scope'
       }
       // One region rule for settings and switches (D-578).
-      if ('regionId' in target && !(await regionWithinScope(staff, power, target.regionId))) {
-        throw new ChangeRefusedException('out_of_scope', entry.key)
+      if (
+        'regionId' in target &&
+        !(await memoised(scopes, `region:${power}:${target.regionId}`, () =>
+          regionWithinScope(staff, power, target.regionId)
+        ))
+      ) {
+        return 'out_of_scope'
       }
     }
-  } else {
-    if (entry.ownerOnly) throw new ChangeRefusedException('owner_only', entry.key)
-    // Secrets are Tim SIGRAK's (integrations); the school app never reads or writes one.
-    if (hasSecret(entry.type)) throw new ChangeRefusedException('no_power', entry.key)
-    if (target.level !== 'school' || target.schoolId !== proposer.schoolId) {
-      throw new ChangeRefusedException('out_of_scope', entry.key)
-    }
-    const allowed =
-      proposer.role === 'principal' ||
-      (proposer.role === 'operator' && entry.changeBy.school === 'operator')
-    if (!entry.changeBy.school || !allowed) throw new ChangeRefusedException('no_power', entry.key)
+    return null
   }
+  if (entry.ownerOnly) return 'owner_only'
+  // Secrets are Tim SIGRAK's (integrations); the school app never reads or writes one.
+  if (hasSecret(entry.type)) return 'no_power'
+  if (target.level !== 'school' || target.schoolId !== proposer.schoolId) return 'out_of_scope'
+  const allowed =
+    proposer.role === 'principal' ||
+    (proposer.role === 'operator' && entry.changeBy.school === 'operator')
+  if (!entry.changeBy.school || !allowed) return 'no_power'
+  return null
 }
 
 /**
@@ -1068,11 +1151,17 @@ async function summaryItem(
   )
   const envRaw = readEnvOf(entry)
   const mine = rows.find(own)
+  // From the settings editor (`fixHere`), a value set where none is stored
+  // fixes it at this level, even when it equals the inherited one (RS-83,
+  // D-589); at global, with no parent to inherit from, setting the default
+  // unlocked still changes nothing. Elsewhere only the result counts.
   const unchanged = input.clear
     ? !mine
     : mine
       ? sameValue(mine.value, input.value) && mine.locked === Boolean(input.locked)
-      : !input.locked && sameValue(before.value, input.value)
+      : input.fixHere && input.target.level !== 'global'
+        ? false
+        : !input.locked && sameValue(before.value, input.value)
   const secret = hasSecret(entry.type)
   return {
     key: entry.key,
@@ -2766,11 +2855,17 @@ async function applyRequest(
         clear: item.clears,
         locked: item.locked,
       }) !== null
-    // A school's change under a lock set above while it waited (§4.3).
+    // A change under a lock set above while it waited (§4.3): a school's,
+    // or a staff set below Nasional (RS-83), as summarize and propose refuse.
     const locked =
       !fault &&
-      request.origin === 'school' &&
-      (await isLockedAbove(client, entry, targetOf(item), { clear: item.clears }))
+      (request.origin === 'school'
+        ? await isLockedAbove(client, entry, targetOf(item), { clear: item.clears })
+        : await isLockedAboveTarget(client, entry, {
+            key: item.subject_key,
+            target: targetOf(item),
+            clear: item.clears,
+          }))
     if (fault || locked) {
       await closeRequest(client, requestId, 'failed', locked ? failedNote('locked_above') : null)
       return 'failed'

@@ -1,0 +1,115 @@
+{
+  "title": "Pengaturan",
+  "intro": "Nilai yang berlaku untuk {context}. Kumpulkan perubahan, lalu tinjau semuanya sekaligus sebelum disimpan.",
+  "history": "Riwayat perubahan",
+  "levels": {
+    "global": "Nasional",
+    "region": "Wilayah",
+    "school": "Sekolah"
+  },
+  "level_words": {
+    "global": "nasional",
+    "region": "wilayah",
+    "school": "sekolah"
+  },
+  "read_only_page": "Anda bisa melihat nilai di konteks ini, tetapi tidak ada pengaturan yang bisa Anda ubah di sini.",
+  "send_error": "Perubahan belum terkirim. Periksa hal berikut, lalu coba lagi.",
+  "toolbar": {
+    "label": "Saring pengaturan",
+    "search": "Cari",
+    "search_placeholder": "Cari pengaturan…",
+    "group": "Grup",
+    "group_all": "Semua grup",
+    "source": "Sumber",
+    "sources": {
+      "all": "Semua",
+      "here": "Diatur di sini",
+      "inherited": "Ikut tingkat di atas",
+      "default": "Bawaan SIGRAK",
+      "env": "Diatur di server"
+    },
+    "only_changed": "Hanya yang diubah",
+    "show_all": "Tampilkan semua",
+    "count": "{count} pengaturan"
+  },
+  "groups": {
+    "label": "Grup pengaturan",
+    "unsaved": "ada perubahan yang belum disimpan"
+  },
+  "empty": {
+    "none": "Belum ada pengaturan yang bisa Anda lihat di konteks ini. Pilih konteks lain di bagian atas.",
+    "filtered": "Tidak ada pengaturan yang cocok. Ubah kata pencarian atau saringannya.",
+    "clear": "Hapus saringan"
+  },
+  "field": {
+    "default": "Bawaan SIGRAK: {value}",
+    "empty": "Kosong",
+    "unsaved": "Belum disimpan",
+    "locked_here": "Dikunci untuk tingkat di bawah",
+    "set_here": "Atur untuk konteks ini",
+    "cancel_set": "Batal atur",
+    "reset_to": "Kembalikan ke nilai {name}",
+    "reset_pending": "Setelah disimpan, nilai {name} yang berlaku di sini.",
+    "parent_unknown": "tingkat di atas",
+    "discard": "Buang perubahan",
+    "lock": "Kunci untuk tingkat di bawah",
+    "open_level": "Buka {name}",
+    "link_own_page": "Ubah di halamannya",
+    "link_history": "Lihat riwayat"
+  },
+  "pending": {
+    "pending_owner": "Menunggu persetujuan",
+    "pending_principal": "Menunggu kepala sekolah",
+    "approved": "Sudah disetujui",
+    "scheduled": "Berlaku {date}",
+    "proposed": "Diusulkan: {value}, {date}",
+    "proposed_by": "Diusulkan: {value}, oleh {name}, {date}"
+  },
+  "reasons": {
+    "env": "Nilai ini diatur di server dan tidak bisa diubah dari konsol.",
+    "locked_above": "Nilai ini dikunci oleh {name}. Ubah di tingkat itu.",
+    "locked_above_unknown": "Nilai ini dikunci oleh tingkat di atas. Ubah di tingkat itu.",
+    "owner_only": "Hanya Pemilik yang bisa mengubah pengaturan ini.",
+    "no_power": "Anda bisa melihat pengaturan ini, tetapi tidak punya wewenang untuk mengubahnya.",
+    "out_of_scope": "Konteks ini di luar cakupan tugas Anda untuk pengaturan ini.",
+    "level_not_allowed": "Pengaturan ini tidak bisa diatur di tingkat {level}.",
+    "secret": "Nilai rahasia tidak ditampilkan. Ganti nilainya di halamannya.",
+    "own_page": "Pengaturan ini diubah di halamannya sendiri.",
+    "unsupported_type": "Nilai ini belum bisa diubah di sini. Lihat riwayatnya untuk perubahan sebelumnya.",
+    "already_open": "Sudah ada perubahan yang menunggu persetujuan. Tunggu sampai selesai, atau minta pengusulnya menariknya di Persetujuan."
+  },
+  "control": {
+    "choose": "Pilih salah satu",
+    "colour_picker": "Pilih warna",
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "item": "Butir {index}",
+    "item_of": "Butir {index} dari {label}",
+    "add_item": "Tambah butir",
+    "remove_item": "Hapus butir {index}",
+    "list_empty": "Belum ada butir. Pilih Tambah butir untuk mengisi."
+  },
+  "errors": {
+    "required": "Isi nilainya.",
+    "integer": "Isi dengan bilangan bulat, misalnya 30.",
+    "decimal": "Isi dengan angka, misalnya 1,5.",
+    "min": "Isi angka {min} atau lebih.",
+    "colour": "Isi kode warna 6 digit, misalnya #1A7F5A.",
+    "time": "Isi jam dengan format 07.30.",
+    "date": "Pilih tanggal.",
+    "enum": "Pilih salah satu pilihan.",
+    "unsupported": "Nilai ini belum bisa diubah di sini.",
+    "list_empty": "Isi paling sedikit satu butir.",
+    "list_item": "Butir {index}: {message}"
+  },
+  "bar": {
+    "label": "Perubahan belum disimpan",
+    "count": "{count} perubahan belum disimpan",
+    "problems": "{count} isian perlu diperbaiki sebelum ditinjau.",
+    "too_many": "Satu kali tinjau memuat paling banyak {max} perubahan. Buang beberapa perubahan, lalu tinjau lagi.",
+    "cancel": "Batal",
+    "review": "Tinjau perubahan",
+    "discarded": "Perubahan yang belum disimpan sudah dibuang.",
+    "undo": "Urungkan"
+  }
+}

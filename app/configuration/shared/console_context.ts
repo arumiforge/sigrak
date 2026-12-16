@@ -417,31 +417,87 @@ export async function resolveConsoleContext(
     const parsed = [asked, remembered, ...homes].find((context) =>
       usable(scope, places, context)
     ) ?? { kind: 'global' as const }
-    const option = optionOf(t, places, parsed)
-    const region = parsed.kind === 'region' ? places.regions.get(parsed.id)! : null
-    const school = parsed.kind === 'school' ? places.schools.get(parsed.id)! : null
-    const recentOptions = recentParsed
-      .filter((context) => contextParam(context) !== option.param)
-      .filter((context) => usable(scope, places, context))
-      .slice(0, CONSOLE_CONTEXTS_LIMIT)
-      .map((context) => optionOf(t, places, context))
-    return {
-      prop: {
-        param: option.param,
-        kind: parsed.kind,
-        id: parsed.kind === 'global' ? null : parsed.id,
-        name: option.name,
-        regionLevel: region?.level ?? null,
-        npsn: school?.npsn ?? null,
-        globalAllowed: scope.all,
-        recent: recentOptions,
-      },
-      parsed,
-      chain: region ? chainOfRegion(region) : (school?.chain ?? null),
-      schoolId: school?.id ?? null,
-      schoolLevel: school?.level ?? null,
-      schoolName: school?.name ?? null,
-    }
+    return resolvedOf(t, scope, places, parsed, recentParsed)
+  })
+}
+
+/** The resolved context of `parsed` (which must exist in `places`), with the recent picks. */
+function resolvedOf(
+  t: Translate,
+  scope: ContextScope,
+  places: Places,
+  parsed: ParsedContext,
+  recentParsed: ParsedContext[]
+): ResolvedContext {
+  const option = optionOf(t, places, parsed)
+  const region = parsed.kind === 'region' ? places.regions.get(parsed.id)! : null
+  const school = parsed.kind === 'school' ? places.schools.get(parsed.id)! : null
+  const recentOptions = recentParsed
+    .filter((context) => contextParam(context) !== option.param)
+    .filter((context) => usable(scope, places, context))
+    .slice(0, CONSOLE_CONTEXTS_LIMIT)
+    .map((context) => optionOf(t, places, context))
+  return {
+    prop: {
+      param: option.param,
+      kind: parsed.kind,
+      id: parsed.kind === 'global' ? null : parsed.id,
+      name: option.name,
+      regionLevel: region?.level ?? null,
+      npsn: school?.npsn ?? null,
+      globalAllowed: scope.all,
+      recent: recentOptions,
+    },
+    parsed,
+    chain: region ? chainOfRegion(region) : (school?.chain ?? null),
+    schoolId: school?.id ?? null,
+    schoolLevel: school?.level ?? null,
+    schoolName: school?.name ?? null,
+  }
+}
+
+/**
+ * Exactly the context `raw` names, for a write (the settings editor's
+ * draft, D-589): never the fallback of `resolveConsoleContext`. A
+ * malformed param is `format`; one that does not exist or lies outside
+ * the staff member's scope is `scope`.
+ */
+export async function exactConsoleContext(
+  staff: StaffUser,
+  raw: unknown,
+  t: Translate
+): Promise<{ ok: true; context: ResolvedContext } | { ok: false; reason: RememberRefusal }> {
+  const parsed = parseContext(raw)
+  if (!parsed) return { ok: false, reason: 'format' }
+  await loadStaffAccess(staff)
+  const scope = contextScopeOf(staff)
+  return staffReadTransaction(async (client) => {
+    const places = await placesOf(client, [parsed])
+    if (!usable(scope, places, parsed)) return { ok: false as const, reason: 'scope' as const }
+    return { ok: true as const, context: resolvedOf(t, scope, places, parsed, []) }
+  })
+}
+
+/**
+ * Whether the region with this id (one of the context's chain) lies in
+ * the staff member's context scope, so a link to its context opens it
+ * instead of falling back. Nasional only for an all-schools scope.
+ */
+export function chainContextReachable(
+  staff: StaffUser,
+  context: ResolvedContext,
+  target: { kind: 'global' } | { kind: 'region'; level: RegionLevel }
+) {
+  const scope = contextScopeOf(staff)
+  if (scope.all) return true
+  if (target.kind === 'global') return false
+  const chain = context.chain
+  if (!chain) return false
+  const order: RegionLevel[] = ['province', 'regency', 'district']
+  const upTo = order.slice(0, order.indexOf(target.level) + 1)
+  return upTo.some((level) => {
+    const id = chain[level]?.id
+    return id !== undefined && scope.regionIds.includes(id)
   })
 }
 

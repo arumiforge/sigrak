@@ -57,12 +57,6 @@ export async function earlyAccessEnabled(): Promise<boolean> {
   return features.enabled(ENABLED_KEY)
 }
 
-/** True when the server's EARLY_ACCESS env sets the switch: the panel cannot change it then. */
-export async function earlyAccessSetByServer(): Promise<boolean> {
-  const evaluation = await features.evaluate(ENABLED_KEY)
-  return evaluation.source.kind === 'env'
-}
-
 export async function invitationsBypassQuota(): Promise<boolean> {
   return settings.get<boolean>(BYPASS_KEY)
 }

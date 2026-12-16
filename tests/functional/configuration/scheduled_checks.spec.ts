@@ -20,13 +20,14 @@ import type { SettingEntry } from '#configuration/types'
 import School from '#models/school'
 import type StaffUser from '#models/staff_user'
 import { seedRegionList } from '#regions/region_list'
-import { inertiaPage, postForm, signIn } from '#tests/accounts'
+import { inertiaPage, signIn } from '#tests/accounts'
 import { createSchool, createStaff, currentCode, setStaffRoles, testRegions } from '#tests/helpers'
 import {
   confirmChange,
   freshOwnerCode,
   globalSettingValue,
   staffChangesApplyDirectly,
+  postSetting,
 } from '#tests/settings'
 import { createMember } from '#tests/tenancy'
 
@@ -305,7 +306,7 @@ test.group('Configuration | scheduled changes checked again (§10)', (group) => 
     assert.lengthOf(await db.connection('owner').from('setting_change_requests'), 0)
 
     const session = await signIn(client, 'admin', owner.email)
-    await postForm(client, session, '/pengaturan/batas-tambah-hari', { days: 30 }, '/pengaturan')
+    await postSetting(client, session, 'trial.extend_max_days', 30)
     const farDay = new Date(Date.now() + 7 * HOUR + 24 * 370 * HOUR).toISOString().slice(0, 10)
     const refused = await confirmChange(client, session, {
       code: await freshOwnerCode(owner),

@@ -81,21 +81,6 @@ router
 
     router.get('/pengaturan', [SettingsController, 'show']).as('settings.show')
     router.post('/pengaturan', [SettingsController, 'update']).as('settings.update')
-    router
-      .post('/pengaturan/batas-masuk', [SettingsController, 'updateSignInLimit'])
-      .as('settings.sign_in_limit')
-    router
-      .post('/pengaturan/batas-tambah-hari', [SettingsController, 'updateExtendLimit'])
-      .as('settings.extend_limit')
-    router
-      .post('/pengaturan/akses-awal', [SettingsController, 'updateEarlyAccess'])
-      .as('settings.early_access')
-    router
-      .post('/pengaturan/kuota-akses-awal', [SettingsController, 'updateEarlyAccessQuota'])
-      .as('settings.early_access_quota')
-    router
-      .post('/pengaturan/undangan-melewati-kuota', [SettingsController, 'updateInvitationsBypass'])
-      .as('settings.invitations_bypass')
 
     // Change flow (RS-73 part b): Ringkasan perubahan and Persetujuan.
     router
@@ -170,6 +155,8 @@ router
       // Resource pages and the log component (RS-77 part c).
       'console_resource',
       'activity',
+      // The settings editor on /pengaturan (RS-83, D-589).
+      'settings_editor',
     ]),
   ])
 
