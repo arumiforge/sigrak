@@ -17,6 +17,8 @@ import {
   parentNameOf,
   previewsOnScreen,
   proposalOf,
+  contextControlsOf,
+  nationalPendingNoteOf,
   opensAtContext,
   rowModeOf,
   schoolCanReset,
@@ -86,7 +88,8 @@ type Props = {
   filters: ServerFilters
   areas: TextArea[]
   namespaces: string[]
-  can: { manage: boolean }
+  /** `owner`: the person is Pemilik (a new request then replaces an open one). */
+  can: { manage: boolean; owner?: boolean }
   /** True only at Nasional (page-level Nasional editing); at a Sekolah each row decides (RS-83 part b). */
   contextEditable?: boolean
   /** The console context the page shows (RS-83 part b contract). */
@@ -294,7 +297,12 @@ export default function ConsoleTexts(props: Props) {
         >
           {openRow &&
             (national ? (
-              <TextEditor key={openRow.key} row={openRow} canManage={can.manage} />
+              <TextEditor
+                key={openRow.key}
+                row={openRow}
+                canManage={can.manage}
+                owner={props.can.owner === true}
+              />
             ) : (
               <ContextTextEditor key={openRow.key} row={openRow} context={context} />
             ))}
@@ -549,8 +557,17 @@ function TextRowButton({
  * Editor
  * -------------------------------------------------------------------- */
 
-function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
+function TextEditor({
+  row,
+  canManage,
+  owner,
+}: {
+  row: TextRow
+  canManage: boolean
+  owner: boolean
+}) {
   const t = useT()
+  const pendingNote = canManage ? nationalPendingNoteOf(row, owner) : null
   const readOnly = !canManage || row.defaultText === null
   const state = useTextDraft({
     textKey: row.key,
@@ -627,6 +644,21 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
               )}
             </AlertDescription>
           </Alert>
+        )}
+        {pendingNote && (
+          <p
+            className="flex items-start gap-2 rounded-lg border bg-muted px-3 py-2 text-sm"
+            data-testid="pending-note"
+          >
+            <Icon name="calendar" size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
+            <span>
+              {t(
+                pendingNote === 'replace'
+                  ? 'texts.editor.pending_replace'
+                  : 'texts.editor.pending_open'
+              )}
+            </span>
+          </p>
         )}
         {row.isTerm && <p className="text-sm text-muted-foreground">{t('texts.term_hint')}</p>}
         {!canManage && (
@@ -801,19 +833,19 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
  * what applies after it. Both post `konteks` and open the Ringkasan
  * perubahan. There is no "Lihat di layar asli" here (staff hold no
  * school account, D-583); the checks and placeholders still run. A
- * school term whose key is gone from the app shows the "Tidak dipakai
- * lagi" alert, the term and only the reset. Every other row shows the text in force, its source and why it is read-only.
+ * school override no longer used there (`schoolStatus: 'orphaned'`: its
+ * key is gone, or it is no longer a term of the school's level) shows the
+ * "Tidak dipakai lagi" alert, the term and only the reset. Every other
+ * row shows the text in force, its source and why it is read-only.
  */
 function ContextTextEditor({ row, context }: { row: TextRow; context: TextContext }) {
   const t = useT()
   const mode = rowModeOf(row, context.level)
-  const editable = opensAtContext(mode)
-  // The term's key is gone from the app: the only step left is the reset.
-  const resetOnly = mode.mode === 'school_reset'
   const reason = mode.mode === 'read_only' ? mode.reason : null
-  const ownTerm = schoolCanReset(row)
-  const [setting, setSetting] = useState(ownTerm)
-  const open = mode.mode === 'school' && setting
+  const [setting, setSetting] = useState(schoolCanReset(row))
+  // The school's override is no longer used there: the only step left is the reset.
+  const shows = contextControlsOf(row, mode, setting)
+  const { editable, resetOnly, ownTerm, open } = shows
   const state = useTextDraft({
     textKey: row.key,
     initial: schoolInitialDraftOf(row),
@@ -921,7 +953,7 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
           </p>
         </div>
 
-        {resetOnly && row.schoolText && (
+        {shows.schoolText && row.schoolText && (
           <div className="space-y-1.5">
             <h3 className="text-sm font-semibold">{t('texts.context.draft_label')}</h3>
             <p className="rounded-lg border px-3 py-2 text-sm" data-testid="school-text">
@@ -940,7 +972,7 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
           </div>
         )}
 
-        {row.placeholders.length > 0 && row.defaultText !== null && (
+        {shows.placeholders && (
           <div className="space-y-1.5">
             <h3 className="text-sm font-semibold">{t('texts.editor.placeholders_label')}</h3>
             <p className="flex flex-wrap gap-1" data-testid="placeholder-chips">
@@ -960,7 +992,7 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
           </div>
         )}
 
-        {mode.mode === 'school' && !open && (
+        {shows.setHere && (
           <div className="space-y-1.5">
             <Button
               type="button"
@@ -1021,13 +1053,18 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
           </p>
         )}
 
-        {editable && ownTerm && (
+        {shows.resetHint && (
           <p className="text-xs text-muted-foreground" data-testid="reset-hint">
-            {row.parentText
-              ? parentName
-                ? t('texts.context.reset_hint', { name: parentName, text: row.parentText })
-                : t('texts.context.reset_hint_unknown', { text: row.parentText })
-              : t('texts.context.reset_hint_plain')}
+            {shows.resetHint === 'orphaned'
+              ? t('texts.context.reset_hint_orphaned')
+              : shows.resetHint === 'named'
+                ? t('texts.context.reset_hint', {
+                    name: parentName ?? '',
+                    text: row.parentText ?? '',
+                  })
+                : shows.resetHint === 'unknown'
+                  ? t('texts.context.reset_hint_unknown', { text: row.parentText ?? '' })
+                  : t('texts.context.reset_hint_plain')}
           </p>
         )}
 
@@ -1042,9 +1079,9 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
         )}
       </SheetBody>
 
-      {editable && (ownTerm || open) && (
+      {(shows.reset || shows.cancelSet || shows.save) && (
         <SheetFooter>
-          {ownTerm || resetOnly ? (
+          {shows.reset && (
             <Button
               type="button"
               variant="outline"
@@ -1056,12 +1093,13 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
               <Icon name="undo" size={18} />
               {t('texts.context.reset')}
             </Button>
-          ) : (
+          )}
+          {shows.cancelSet && (
             <Button type="button" variant="ghost" onClick={cancelSet} data-testid="cancel-set">
               {t('texts.context.cancel_set')}
             </Button>
           )}
-          {!resetOnly && (
+          {shows.save && (
             <Button
               type="button"
               disabled={sending !== null || !changes || localProblems.length > 0}

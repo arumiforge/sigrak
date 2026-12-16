@@ -88,7 +88,9 @@
     "history": "Riwayat versi teks ini",
     "read_only": "Anda hanya bisa melihat teks ini.",
     "flagged_default_changed": "Baca teks bawaan yang baru, lalu simpan teks pengganti lagi atau kembalikan ke teks bawaan.",
-    "flagged_orphaned": "Teks ini tidak dipakai lagi. Kembalikan ke teks bawaan untuk menghapusnya."
+    "flagged_orphaned": "Teks ini tidak dipakai lagi. Kembalikan ke teks bawaan untuk menghapusnya.",
+    "pending_open": "Ada usulan untuk teks ini yang belum selesai. Usulan baru untuk teks ini belum bisa dikirim sampai usulan itu selesai.",
+    "pending_replace": "Ada usulan untuk teks ini yang belum selesai. Usulan baru Anda menggantikannya."
   },
   "context": {
     "school_note": "Di konteks sekolah, hanya istilah yang bisa diubah.",
@@ -106,6 +108,7 @@
     "reset_hint": "Istilah sekolah ini dihapus. Sesudah itu, sekolah ini memakai teks turunan ({name}): “{text}”. Perubahan ini juga lewat ringkasan perubahan.",
     "reset_hint_unknown": "Istilah sekolah ini dihapus. Sesudah itu, sekolah ini memakai teks dari tingkat di atas: “{text}”. Perubahan ini juga lewat ringkasan perubahan.",
     "reset_hint_plain": "Istilah sekolah ini dihapus, lalu sekolah ini memakai teks dari tingkat di atas. Perubahan ini juga lewat ringkasan perubahan.",
+    "reset_hint_orphaned": "Istilah ini tidak dipakai lagi. Menghapusnya tidak mengubah tampilan sekolah. Perubahan ini juga lewat ringkasan perubahan.",
     "pending_replace": "Ada usulan untuk istilah ini yang belum selesai. Usulan baru Anda menggantikannya.",
     "flagged": {
       "default_changed": "Teks bawaan sudah berubah sejak istilah sekolah ini disimpan, jadi istilah ini belum dipakai. Simpan lagi istilahnya atau kembalikan ke nilai turunan.",

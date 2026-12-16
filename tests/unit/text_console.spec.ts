@@ -21,6 +21,21 @@ type Row = {
   schoolText?: string | null
   schoolStatus?: 'active' | 'default_changed' | 'orphaned' | null
   parentText?: string | null
+  parentSource?: Record<string, unknown> | null
+  pendingRequestId?: number | null
+}
+
+type Controls = {
+  editable: boolean
+  resetOnly: boolean
+  open: boolean
+  schoolText: boolean
+  setHere: boolean
+  reset: boolean
+  cancelSet: boolean
+  save: boolean
+  placeholders: boolean
+  resetHint: 'orphaned' | 'named' | 'unknown' | 'plain' | null
 }
 
 const draft = (await import(`../../inertia/${'components/configuration/text_draft.ts'}`)) as {
@@ -52,6 +67,8 @@ const draft = (await import(`../../inertia/${'components/configuration/text_draf
   ) => { level: string; param: string }
   rowModeOf: (row: Row, level: 'global' | 'region' | 'school') => { mode: string }
   opensAtContext: (mode: { mode: string }) => boolean
+  contextControlsOf: (row: Row, mode: { mode: string }, setting: boolean) => Controls
+  nationalPendingNoteOf: (row: Row, owner: boolean) => 'replace' | 'open' | null
   schoolInitialDraftOf: (row: Row) => string
   schoolDraftChanges: (row: Row, draft: string) => boolean
   schoolCanReset: (row: Row) => boolean
@@ -297,6 +314,131 @@ test.group('Teks dan istilah | console context (RS-83)', () => {
     assert.equal(draft.rowModeOf(orphaned, 'region').mode, 'read_only')
     assert.isTrue(draft.opensAtContext(draft.rowModeOf(row({ contextEditable: true }), 'school')))
     assert.isFalse(draft.opensAtContext(draft.rowModeOf(row(), 'region')))
+  })
+
+  test('a school override no longer used there is reset-only, default text or not', ({
+    assert,
+  }) => {
+    // Still in the lang files, but no longer a term of this level: the default stays.
+    const stale = row({
+      key: 'terms.student',
+      defaultText: 'Peserta didik',
+      contextText: 'Peserta didik',
+      contextEditable: true,
+      schoolText: 'Santri',
+      schoolStatus: 'orphaned',
+      parentText: 'Peserta didik',
+      placeholders: [],
+    })
+    assert.deepEqual(draft.rowModeOf(stale, 'school'), { mode: 'school_reset' })
+    assert.deepEqual(draft.rowModeOf({ ...stale, placeholders: ['name'] }, 'school'), {
+      mode: 'school_reset',
+    })
+    // An active or changed-default school term still edits.
+    for (const status of ['active', 'default_changed'] as const) {
+      assert.deepEqual(draft.rowModeOf({ ...stale, schoolStatus: status }, 'school'), {
+        mode: 'school',
+      })
+    }
+    // Orphaned with nothing of its own to clear: read-only.
+    assert.equal(draft.rowModeOf({ ...stale, schoolText: null }, 'school').mode, 'read_only')
+    // Not editable per the server: read-only, at a Wilayah too.
+    assert.equal(draft.rowModeOf({ ...stale, contextEditable: false }, 'school').mode, 'read_only')
+    assert.equal(draft.rowModeOf(stale, 'region').mode, 'read_only')
+  })
+
+  test('the reset-only sheet shows the term and only the reset', ({ assert }) => {
+    const cases = [
+      row({
+        defaultText: null,
+        contextEditable: true,
+        schoolText: 'Santri lama',
+        schoolStatus: 'orphaned',
+        parentText: '',
+      }),
+      row({
+        defaultText: 'Pengguna {name}',
+        contextEditable: true,
+        schoolText: 'Santri {name}',
+        schoolStatus: 'orphaned',
+        parentText: 'Pengguna {name}',
+        parentSource: source({}),
+      }),
+    ]
+    for (const orphan of cases) {
+      const mode = draft.rowModeOf(orphan, 'school')
+      // The "Atur" state starts on for a school with its own term.
+      for (const setting of [true, false]) {
+        const shows = draft.contextControlsOf(orphan, mode, setting)
+        assert.isTrue(shows.editable)
+        assert.isTrue(shows.resetOnly)
+        assert.isFalse(shows.open)
+        assert.isTrue(shows.schoolText, 'school-text')
+        assert.isTrue(shows.reset, 'reset-text')
+        assert.isFalse(shows.save, 'save-text')
+        assert.isFalse(shows.setHere, 'set-here')
+        assert.isFalse(shows.cancelSet, 'cancel-set')
+        assert.isFalse(shows.placeholders)
+        assert.equal(shows.resetHint, 'orphaned')
+      }
+    }
+    // The reset posts a clear for the school, nothing else.
+    assert.deepEqual(draft.proposalOf('terms.student', null, '', 'sekolah-12'), {
+      key: 'terms.student',
+      value: null,
+      konteks: 'sekolah-12',
+    })
+  })
+
+  test('the Sekolah sheet: set here, own term, read-only', ({ assert }) => {
+    const inherited = row({
+      isTerm: true,
+      contextEditable: true,
+      schoolText: null,
+      parentText: 'Pengguna {name}',
+    })
+    const mode = draft.rowModeOf(inherited, 'school')
+    const closed = draft.contextControlsOf(inherited, mode, false)
+    assert.isTrue(closed.setHere)
+    assert.isFalse(closed.reset || closed.save || closed.cancelSet || closed.schoolText)
+    assert.isNull(closed.resetHint)
+    const opened = draft.contextControlsOf(inherited, mode, true)
+    assert.isTrue(opened.open && opened.save && opened.cancelSet && opened.placeholders)
+    assert.isFalse(opened.reset || opened.setHere)
+
+    const own = { ...inherited, schoolText: 'Santri {name}', schoolStatus: 'active' as const }
+    const shows = draft.contextControlsOf(own, draft.rowModeOf(own, 'school'), true)
+    assert.isTrue(shows.open && shows.reset && shows.save)
+    assert.isFalse(shows.cancelSet || shows.schoolText || shows.setHere)
+    assert.equal(shows.resetHint, 'unknown')
+    assert.equal(
+      draft.contextControlsOf(
+        { ...own, parentSource: source({}) },
+        draft.rowModeOf(own, 'school'),
+        true
+      ).resetHint,
+      'named'
+    )
+    assert.equal(
+      draft.contextControlsOf({ ...own, parentText: '' }, draft.rowModeOf(own, 'school'), true)
+        .resetHint,
+      'plain'
+    )
+
+    const locked = row({ contextReason: 'other_level' })
+    const view = draft.contextControlsOf(locked, draft.rowModeOf(locked, 'school'), true)
+    assert.isFalse(view.editable || view.open || view.reset || view.save || view.setHere)
+  })
+
+  test('an open request at Nasional: replaced by Pemilik, refused for others', ({ assert }) => {
+    assert.isNull(draft.nationalPendingNoteOf(row(), false))
+    assert.isNull(draft.nationalPendingNoteOf(row({ pendingRequestId: null }), true))
+    assert.equal(draft.nationalPendingNoteOf(row({ pendingRequestId: 7 }), false), 'open')
+    assert.equal(draft.nationalPendingNoteOf(row({ pendingRequestId: 7 }), true), 'replace')
+    // The row stays editable at Nasional either way.
+    assert.deepEqual(draft.rowModeOf(row({ pendingRequestId: 7 }), 'global'), {
+      mode: 'national',
+    })
   })
 
   test('a Sekolah term: start, change and reset', ({ assert }) => {

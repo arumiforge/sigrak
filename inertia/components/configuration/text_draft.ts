@@ -248,9 +248,11 @@ export function textContextOf(
 /**
  * How a row behaves at the context: Nasional edits as before
  * (`national`); a Sekolah edits the row's school term when the server
- * says so (`school`); a school term whose key is gone from the app
- * (no default text) can only be cleared (`school_reset`); anything else
- * is read-only with its reason.
+ * says so (`school`); a school override that is no longer used there
+ * (`schoolStatus: 'orphaned'`: its key is gone, or it is no longer a
+ * term of the school's level, so it may still have a default text) can
+ * only be cleared (`school_reset`); anything else is read-only with its
+ * reason.
  */
 export type RowMode =
   | { mode: 'national' }
@@ -261,8 +263,12 @@ export type RowMode =
 export function rowModeOf(row: TextRow, level: TextContext['level']): RowMode {
   if (level === 'global') return { mode: 'national' }
   if (level === 'school' && row.contextEditable === true) {
-    if (row.defaultText !== null) return { mode: 'school' }
-    if (schoolCanReset(row)) return { mode: 'school_reset' }
+    const orphaned = row.schoolStatus === 'orphaned' || row.defaultText === null
+    if (orphaned) {
+      if (schoolCanReset(row)) return { mode: 'school_reset' }
+    } else {
+      return { mode: 'school' }
+    }
   }
   const reason = CONTEXT_REASONS.includes(row.contextReason as ContextReason)
     ? (row.contextReason as ContextReason)
@@ -305,6 +311,58 @@ export function schoolDraftChanges(row: TextRow, draft: string) {
 /** "Kembalikan ke nilai turunan" applies: the school has a term of its own. */
 export function schoolCanReset(row: TextRow) {
   return typeof row.schoolText === 'string'
+}
+
+/** Which hint sits above "Kembalikan ke nilai turunan" (texts.context.reset_hint*). */
+export type ResetHint = 'orphaned' | 'named' | 'unknown' | 'plain'
+
+/**
+ * What the sheet at a Sekolah or Wilayah shows for a row: `open` the
+ * draft field, `schoolText` the school's own term as text (reset-only),
+ * `setHere` "Atur untuk konteks ini", the footer buttons (`reset`,
+ * `cancelSet`, `save`), the placeholder chips and the reset hint. The
+ * page draws exactly these, so the unit tests cover the sheet's
+ * controls without a renderer. `setting` is the sheet's "Atur" state.
+ */
+export function contextControlsOf(row: TextRow, mode: RowMode, setting: boolean) {
+  const editable = opensAtContext(mode)
+  const resetOnly = mode.mode === 'school_reset'
+  const ownTerm = schoolCanReset(row)
+  const open = mode.mode === 'school' && setting
+  const footer = editable && (ownTerm || open)
+  let resetHint: ResetHint | null = null
+  if (editable && ownTerm) {
+    resetHint = resetOnly
+      ? 'orphaned'
+      : row.parentText
+        ? parentNameOf(row.parentSource)
+          ? 'named'
+          : 'unknown'
+        : 'plain'
+  }
+  return {
+    editable,
+    resetOnly,
+    ownTerm,
+    open,
+    schoolText: resetOnly && typeof row.schoolText === 'string' && row.schoolText !== '',
+    setHere: mode.mode === 'school' && !open,
+    reset: footer && (ownTerm || resetOnly),
+    cancelSet: footer && !ownTerm && !resetOnly,
+    save: footer && !resetOnly,
+    placeholders: !resetOnly && row.placeholders.length > 0 && row.defaultText !== null,
+    resetHint,
+  }
+}
+
+/**
+ * At Nasional, an open request on the row's key: Pemilik's new request
+ * replaces it (`replace`), anyone else's is refused as already open
+ * (`open`). Null without one.
+ */
+export function nationalPendingNoteOf(row: TextRow, owner: boolean): 'replace' | 'open' | null {
+  if (row.pendingRequestId === null || row.pendingRequestId === undefined) return null
+  return owner ? 'replace' : 'open'
 }
 
 /**
