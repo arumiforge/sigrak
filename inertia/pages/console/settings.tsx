@@ -59,6 +59,11 @@ const SETTINGS_PATH = '/pengaturan'
 /** How long the field found by `?cari=` stays highlighted. */
 const HIGHLIGHT_MS = 4000
 
+/** The laptop layout: the group list, then the cards; the edits bar repeats it to centre on the cards. */
+const DESKTOP_COLUMNS =
+  'grid grid-cols-[13rem_minmax(0,1fr)] gap-6 xl:grid-cols-[15rem_minmax(0,1fr)]'
+const CARDS_COLUMN = 'max-w-3xl'
+
 /** The "Grup" select's value for every group (a Radix select item needs a non-empty value). */
 const ALL_GROUPS = '__all__'
 
@@ -228,7 +233,7 @@ export default function ConsoleSettings(pageProps: EditorProps) {
   )
 
   return (
-    <div className={cn(changed.length > 0 && 'pb-28')}>
+    <div>
       <PageHeader
         title={t('settings_editor.title')}
         description={t('settings_editor.intro', {
@@ -290,9 +295,9 @@ export default function ConsoleSettings(pageProps: EditorProps) {
               }
             />
           ) : desktop ? (
-            <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-6 xl:grid-cols-[15rem_minmax(0,1fr)]">
+            <div className={DESKTOP_COLUMNS}>
               <GroupNav groups={grouped} dirty={dirty} />
-              <div className="max-w-3xl space-y-8">
+              <div className={cn(CARDS_COLUMN, 'space-y-8')}>
                 {grouped.map((group) => (
                   <section
                     key={group.key}
@@ -333,6 +338,9 @@ export default function ConsoleSettings(pageProps: EditorProps) {
         disabled={!canSend || !context || tooMany}
         onCancel={cancel}
         onReview={review}
+        // On a laptop the bar centres over the cards, not the window (RS-83 part b).
+        className={desktop && fields.length > 0 ? DESKTOP_COLUMNS : undefined}
+        columnClassName={desktop && fields.length > 0 ? cn(CARDS_COLUMN, 'col-start-2') : undefined}
       />
     </div>
   )

@@ -228,6 +228,12 @@ test.group('Settings editor: inputs', () => {
     const time = field({ control: 'time', type: { kind: 'time' } })
     assert.deepEqual(draft.parseInput(time, '07.30'), { ok: true, value: '07:30' })
     assert.isFalse(draft.parseInput(time, '24:00').ok)
+    assert.deepEqual(draft.parseInput(time, '07:30'), { ok: true, value: '07:30' })
+    assert.deepEqual(draft.parseInput(time, '7.05'), { ok: true, value: '07:05' })
+    assert.deepEqual(draft.parseInput(time, '0730'), { ok: true, value: '07:30' })
+    assert.isFalse(draft.parseInput(time, '7.5').ok)
+    assert.isFalse(draft.parseInput(time, '12.60').ok)
+    assert.isFalse(draft.parseInput(time, 'pagi').ok)
     const date = field({ control: 'date', type: { kind: 'date' } })
     assert.deepEqual(draft.parseInput(date, '2026-12-16'), { ok: true, value: '2026-12-16' })
     assert.isFalse(draft.parseInput(date, '16-12-2026').ok)
@@ -448,7 +454,7 @@ test.group('Settings editor: list of times', () => {
       type: { kind: 'list', of: { kind: 'time_of_day' } },
       value: ['07:00', '12:30'],
     })
-    assert.deepEqual(draft.initialInputOf(times), ['07:00', '12:30'])
+    assert.deepEqual(draft.initialInputOf(times), ['07.00', '12.30'])
     assert.deepEqual(draft.parseInput(times, ['07.30', '13:05']), {
       ok: true,
       value: ['07:30', '13:05'],

@@ -15,6 +15,11 @@ type Row = {
   status: 'active' | 'default_changed' | 'orphaned' | null
   isTerm: boolean
   placeholders: string[]
+  contextText?: string | null
+  contextEditable?: boolean
+  contextReason?: string | null
+  schoolText?: string | null
+  schoolStatus?: 'active' | 'default_changed' | 'orphaned' | null
 }
 
 const draft = (await import(`../../inertia/${'components/configuration/text_draft.ts'}`)) as {
@@ -34,7 +39,21 @@ const draft = (await import(`../../inertia/${'components/configuration/text_draf
   previewsOnScreen: (row: Row) => boolean
   textsHref: (filters: Record<string, unknown>, page?: number) => string
   hasFilters: (filters: Record<string, unknown>) => boolean
-  proposalOf: (key: string, draft: string | null, startsAt?: string) => Record<string, unknown>
+  proposalOf: (
+    key: string,
+    draft: string | null,
+    startsAt?: string,
+    konteks?: string
+  ) => Record<string, unknown>
+  textContextOf: (
+    raw: unknown,
+    fallback: { kind: 'global' | 'region' | 'school'; param: string } | null
+  ) => { level: string; param: string }
+  rowModeOf: (row: Row, level: 'global' | 'region' | 'school') => Record<string, unknown>
+  schoolInitialDraftOf: (row: Row) => string
+  schoolDraftChanges: (row: Row, draft: string) => boolean
+  schoolCanReset: (row: Row) => boolean
+  parentNameOf: (source: Record<string, unknown> | null | undefined) => string | null
   pageOf: (props: Record<string, unknown>) => {
     rows: Row[]
     page: number
@@ -149,6 +168,8 @@ test.group('Teks dan istilah | requests', () => {
     assert.equal(draft.textsHref({ flagged: true }, 1), '/teks-istilah?flagged=1')
     assert.isFalse(draft.hasFilters({ q: '  ', area: '', namespace: '' }))
     assert.isTrue(draft.hasFilters({ flagged: true }))
+    assert.equal(draft.textsHref({ terms: true }), '/teks-istilah?terms=1')
+    assert.isTrue(draft.hasFilters({ terms: true }))
   })
 
   test('a proposal is one text item; null is the reset', ({ assert }) => {
@@ -186,6 +207,95 @@ test.group('Teks dan istilah | requests', () => {
       featureDraft.historyHref(null, 'text', 2),
       '/pengaturan/riwayat?subject=text&page=2'
     )
+  })
+})
+
+test.group('Teks dan istilah | console context (RS-83)', () => {
+  const source = (over: Record<string, unknown>) => ({
+    kind: 'value',
+    level: 'global',
+    scopeName: 'Nasional',
+    locked: false,
+    here: false,
+    label: 'Ikut Nasional',
+    ...over,
+  })
+
+  test('a proposal carries `konteks` only below Nasional', ({ assert }) => {
+    assert.deepEqual(draft.proposalOf('nav.home', 'Beranda', '', 'global'), {
+      key: 'nav.home',
+      value: 'Beranda',
+    })
+    assert.deepEqual(draft.proposalOf('terms.student', null, '', 'sekolah-7'), {
+      key: 'terms.student',
+      value: null,
+      konteks: 'sekolah-7',
+    })
+  })
+
+  test('the context comes from the prop, else the shared context, else Nasional', ({ assert }) => {
+    assert.deepEqual(draft.textContextOf({ level: 'school', param: 's-1' }, null), {
+      level: 'school',
+      param: 's-1',
+    })
+    assert.deepEqual(
+      draft.textContextOf({ level: 'town', param: 'x' }, { kind: 'region', param: 'r-2' }),
+      {
+        level: 'region',
+        param: 'r-2',
+      }
+    )
+    assert.deepEqual(draft.textContextOf(undefined, null), { level: 'global', param: 'global' })
+  })
+
+  test('a row edits at a Sekolah only when the server says so', ({ assert }) => {
+    assert.deepEqual(draft.rowModeOf(row(), 'global'), { mode: 'national' })
+    assert.deepEqual(draft.rowModeOf(row({ isTerm: true, contextEditable: true }), 'school'), {
+      mode: 'school',
+    })
+    assert.deepEqual(draft.rowModeOf(row({ contextEditable: true, defaultText: null }), 'school'), {
+      mode: 'read_only',
+      reason: null,
+    })
+    assert.deepEqual(
+      draft.rowModeOf(row({ contextEditable: false, contextReason: 'national_only' }), 'school'),
+      { mode: 'read_only', reason: 'national_only' }
+    )
+    assert.deepEqual(draft.rowModeOf(row(), 'region'), {
+      mode: 'read_only',
+      reason: 'no_region_level',
+    })
+    assert.deepEqual(draft.rowModeOf(row({ contextReason: 'nonsense' }), 'school'), {
+      mode: 'read_only',
+      reason: null,
+    })
+  })
+
+  test('a Sekolah term: start, change and reset', ({ assert }) => {
+    const inherited = row({ isTerm: true, contextText: 'Peserta didik', schoolText: null })
+    assert.equal(draft.schoolInitialDraftOf(inherited), 'Peserta didik')
+    assert.isTrue(draft.schoolDraftChanges(inherited, 'Peserta didik'))
+    assert.isFalse(draft.schoolDraftChanges(inherited, '   '))
+    assert.isFalse(draft.schoolCanReset(inherited))
+
+    const own = row({ isTerm: true, schoolText: 'Santri', schoolStatus: 'active' })
+    assert.equal(draft.schoolInitialDraftOf(own), 'Santri')
+    assert.isFalse(draft.schoolDraftChanges(own, ' Santri '))
+    assert.isTrue(draft.schoolDraftChanges(own, 'Murid'))
+    assert.isTrue(draft.schoolCanReset(own))
+    assert.isTrue(draft.schoolDraftChanges({ ...own, schoolStatus: 'default_changed' }, 'Santri'))
+  })
+
+  test('the reset names what applies after it', ({ assert }) => {
+    assert.equal(draft.parentNameOf(source({})), 'Ikut Nasional')
+    assert.equal(
+      draft.parentNameOf(
+        source({ kind: 'default', scopeName: null, label: 'Ikut Profil Jenjang' })
+      ),
+      'Ikut Profil Jenjang'
+    )
+    assert.isNull(draft.parentNameOf(source({ label: ' ' })))
+    assert.isNull(draft.parentNameOf(null))
   })
 })
 

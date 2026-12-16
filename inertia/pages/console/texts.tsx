@@ -14,10 +14,18 @@ import {
   initialDraftOf,
   isFlagged,
   pageOf,
+  parentNameOf,
   previewsOnScreen,
   proposalOf,
+  rowModeOf,
+  schoolCanReset,
+  schoolDraftChanges,
+  schoolFlagged,
+  schoolInitialDraftOf,
+  textContextOf,
   textsHref,
   type TextArea,
+  type TextContext,
   type TextFilters,
   type TextRow,
 } from '~/components/configuration/text_draft'
@@ -28,6 +36,7 @@ import {
   useTextPreviewOpener,
 } from '~/components/configuration/text_editor_parts'
 import {
+  ContextRowChips,
   PlaceholderChip,
   TextStatusChips,
   TextWithChips,
@@ -62,6 +71,7 @@ type ServerFilters = {
   namespace?: string | null
   overridden?: boolean | null
   flagged?: boolean | null
+  terms?: boolean | null
 }
 
 type Props = {
@@ -76,8 +86,10 @@ type Props = {
   areas: TextArea[]
   namespaces: string[]
   can: { manage: boolean }
-  /** False outside Nasional: texts show for the context, the editor stays read-only (RS-77). */
+  /** True only at Nasional (page-level Nasional editing); at a Sekolah each row decides (RS-83 part b). */
   contextEditable?: boolean
+  /** The console context the page shows (RS-83 part b contract). */
+  context?: TextContext | null
 }
 
 function filtersOf(filters: ServerFilters): TextFilters {
@@ -87,6 +99,7 @@ function filtersOf(filters: ServerFilters): TextFilters {
     namespace: filters.namespace ?? '',
     overridden: Boolean(filters.overridden),
     flagged: Boolean(filters.flagged),
+    terms: Boolean(filters.terms),
   }
 }
 
@@ -99,14 +112,23 @@ function filtersOf(filters: ServerFilters): TextFilters {
  * the preview on the real screen, Jadwalkan and "Kembalikan ke teks
  * bawaan". Saving opens the Ringkasan perubahan like every change.
  * Reading needs `settings.view` or `texts.manage`; changing `texts.manage`.
+ *
+ * Below Nasional (RS-83 part b, D-590): a Sekolah edits that school's
+ * terms for its own level ("Atur untuk konteks ini", "Kembalikan ke
+ * nilai turunan", posted with `konteks`, no preview on the real screen);
+ * every other text there, and every text at a Wilayah, is read-only with
+ * its reason. "Hanya istilah" narrows the list to terms.
  */
 export default function ConsoleTexts(props: Props) {
   const t = useT()
   const { rows, page, lastPage, total } = pageOf(props)
   const filters = filtersOf(props.filters)
   const { areas, namespaces } = props
-  const contextEditable = props.contextEditable !== false
-  const can = { manage: props.can.manage && contextEditable }
+  const shared = consoleContextOf(usePage().props as Record<string, unknown>)
+  const context = textContextOf(props.context, shared)
+  const national = context.level === 'global'
+  // Nasional edits the page; below it the rows decide (rowModeOf).
+  const can = { manage: props.can.manage && props.contextEditable !== false && national }
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const rowButtons = useRef(new Map<string, HTMLButtonElement>())
@@ -132,10 +154,23 @@ export default function ConsoleTexts(props: Props) {
     <>
       <PageHeader title={t('texts.title')} description={t('texts.intro')} />
 
-      {!can.manage && (
-        <Alert variant="info" className="mb-4" data-testid="texts-read-only">
+      {national ? (
+        !can.manage && (
+          <Alert variant="info" className="mb-4" data-testid="texts-read-only">
+            <AlertDescription>{t('texts.read_only_note')}</AlertDescription>
+          </Alert>
+        )
+      ) : (
+        <Alert
+          variant="info"
+          icon={context.level === 'school' ? 'school' : 'map'}
+          className="mb-4"
+          data-testid="texts-context-note"
+        >
           <AlertDescription>
-            {t(contextEditable ? 'texts.read_only_note' : 'nav.context.read_only_note')}
+            {t(
+              context.level === 'school' ? 'texts.context.school_note' : 'texts.context.region_note'
+            )}
           </AlertDescription>
         </Alert>
       )}
@@ -195,6 +230,7 @@ export default function ConsoleTexts(props: Props) {
               <motion.li key={row.key} variants={variants.listItem} custom={index}>
                 <TextRowButton
                   row={row}
+                  level={context.level}
                   canManage={can.manage}
                   buttonRef={(element) => {
                     if (element) rowButtons.current.set(row.key, element)
@@ -255,7 +291,12 @@ export default function ConsoleTexts(props: Props) {
             }
           }}
         >
-          {openRow && <TextEditor key={openRow.key} row={openRow} canManage={can.manage} />}
+          {openRow &&
+            (national ? (
+              <TextEditor key={openRow.key} row={openRow} canManage={can.manage} />
+            ) : (
+              <ContextTextEditor key={openRow.key} row={openRow} context={context} />
+            ))}
         </SheetContent>
       </Sheet>
     </>
@@ -380,6 +421,13 @@ function TextFilterBar({
           label={t('texts.filters.flagged')}
           onToggle={() => onChange({ flagged: !filters.flagged })}
         />
+        <FilterChip
+          pressed={filters.terms}
+          icon="school"
+          label={t('texts.filters.terms')}
+          onToggle={() => onChange({ terms: !filters.terms })}
+          testId="texts-filter-terms"
+        />
         {hasFilters(filters) && (
           <Button asChild variant="ghost" size="sm">
             <Link href={TEXTS_PATH}>{t('texts.filters.reset')}</Link>
@@ -395,17 +443,20 @@ function FilterChip({
   icon,
   label,
   onToggle,
+  testId,
 }: {
   pressed: boolean
-  icon: 'edit' | 'warning'
+  icon: 'edit' | 'warning' | 'school'
   label: string
   onToggle: () => void
+  testId?: string
 }) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
       onClick={onToggle}
+      data-testid={testId}
       className={cn(
         'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors md:min-h-9',
         pressed
@@ -425,11 +476,13 @@ function FilterChip({
 
 function TextRowButton({
   row,
+  level,
   canManage,
   buttonRef,
   onOpen,
 }: {
   row: TextRow
+  level: TextContext['level']
   canManage: boolean
   buttonRef: (element: HTMLButtonElement | null) => void
   onOpen: () => void
@@ -437,16 +490,17 @@ function TextRowButton({
   const t = useT()
   const current = currentText(row)
   // Outside Nasional the row shows the text in force there and its source (§5).
-  const context = consoleContextOf(usePage().props as Record<string, unknown>)
-  const local = context !== null && context.kind !== 'global'
+  const local = level !== 'global'
   const contextSource = local ? (row.contextSource ?? null) : null
   const shown = (local ? row.contextText : null) ?? row.globalText ?? current ?? ''
+  const opens = local ? rowModeOf(row, level).mode === 'school' : canManage
   return (
     <button
       ref={buttonRef}
       type="button"
       onClick={onOpen}
-      aria-label={t(canManage ? 'texts.open' : 'texts.view', { key: row.key })}
+      aria-label={t(opens ? 'texts.open' : 'texts.view', { key: row.key })}
+      data-editable={local ? opens : undefined}
       className="group grid w-full gap-2 px-4 py-3 text-left transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_minmax(0,1fr)_11rem] lg:gap-4"
       data-testid={`text-row-${row.key}`}
     >
@@ -474,7 +528,10 @@ function TextRowButton({
         </span>
       </span>
       <span className="flex items-start justify-between gap-2 lg:justify-end">
-        <TextStatusChips row={row} />
+        <span className="flex flex-wrap items-center gap-1.5">
+          <TextStatusChips row={row} nationalSource={!local} />
+          {local && <ContextRowChips row={row} editable={opens} school={level === 'school'} />}
+        </span>
         <Icon
           name="chevron-right"
           size={18}
@@ -727,6 +784,277 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
               {t('texts.editor.save')}
             </Button>
           )}
+        </SheetFooter>
+      )}
+    </>
+  )
+}
+
+/**
+ * A row at a Sekolah or Wilayah context (RS-83 part b, D-590). A term of
+ * the school's own level opens with "Atur untuk konteks ini" (the draft
+ * starts from the text in force) or, when the school has its own term,
+ * with that term and "Kembalikan ke nilai turunan", whose hint names
+ * what applies after it. Both post `konteks` and open the Ringkasan
+ * perubahan. There is no "Lihat di layar asli" here (staff hold no
+ * school account, D-583); the checks and placeholders still run. Every
+ * other row shows the text in force, its source and why it is read-only.
+ */
+function ContextTextEditor({ row, context }: { row: TextRow; context: TextContext }) {
+  const t = useT()
+  const mode = rowModeOf(row, context.level)
+  const editable = mode.mode === 'school'
+  const reason = mode.mode === 'read_only' ? mode.reason : null
+  const ownTerm = schoolCanReset(row)
+  const [setting, setSetting] = useState(ownTerm)
+  const open = editable && setting
+  const state = useTextDraft({
+    textKey: row.key,
+    initial: schoolInitialDraftOf(row),
+    placeholders: row.placeholders,
+    checkPlaceholders: true,
+    checkPath: CHECK_PATH,
+    readOnly: !open,
+    checkContext: context.param,
+  })
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
+  const [startsAt, setStartsAt] = useState('')
+  const [sending, setSending] = useState<'save' | 'reset' | null>(null)
+  const { draft, localProblems } = state
+  const changes = open && schoolDraftChanges(row, draft)
+  useUnsavedEdits(changes)
+  const parentName = parentNameOf(row.parentSource)
+  const inForce = row.contextText ?? currentText(row)
+
+  const propose = (value: string | null) => {
+    router.post(TEXTS_PATH, proposalOf(row.key, value, startsAt, context.param), {
+      preserveScroll: true,
+      preserveState: true,
+      onStart: () => setSending(value === null ? 'reset' : 'save'),
+      onFinish: () => setSending(null),
+      onError: (errors) => {
+        setServerErrors(errors as Record<string, string>)
+        state.setServerError((errors as Record<string, string>).value ?? null)
+      },
+    })
+  }
+
+  const save = async () => {
+    setServerErrors({})
+    state.setServerError(null)
+    if (localProblems.length > 0 || !changes) return
+    const found = await state.check()
+    // Without an answer the server still checks on save.
+    if (found && found.length > 0) return
+    propose(draft)
+  }
+
+  const reset = () => {
+    setServerErrors({})
+    state.setServerError(null)
+    propose(null)
+  }
+
+  const cancelSet = () => {
+    setServerErrors({})
+    state.setDraft(schoolInitialDraftOf(row))
+    setSetting(false)
+  }
+
+  return (
+    <>
+      <SheetHeader>
+        <SheetTitle>
+          {t(editable ? 'texts.context.editor_title' : 'texts.editor.view_title')}
+        </SheetTitle>
+        <SheetDescription className="font-mono text-xs break-all">{row.key}</SheetDescription>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">
+            {t(`texts.areas.${row.area}`)} · {row.namespace}
+          </span>
+          <TextStatusChips row={row} nationalSource={false} />
+          <ContextRowChips row={row} editable={editable} school={context.level === 'school'} />
+        </div>
+      </SheetHeader>
+
+      <SheetBody className="space-y-5">
+        {reason && (
+          <p
+            className="flex items-start gap-2 rounded-lg border bg-muted px-3 py-2 text-sm"
+            data-testid="context-reason"
+          >
+            <Icon
+              name={reason === 'pending' ? 'calendar' : 'lock'}
+              size={16}
+              className="mt-0.5 shrink-0 text-muted-foreground"
+            />
+            <span>{t(`texts.context.reasons.${reason}`)}</span>
+          </p>
+        )}
+        {editable && ownTerm && schoolFlagged(row) && row.schoolStatus && (
+          <Alert variant={row.schoolStatus === 'default_changed' ? 'warning' : 'info'}>
+            <AlertTitle>{t(`texts.status.${row.schoolStatus}`)}</AlertTitle>
+            <AlertDescription>{t(`texts.context.flagged.${row.schoolStatus}`)}</AlertDescription>
+          </Alert>
+        )}
+        {editable && row.pendingRequestId !== null && row.pendingRequestId !== undefined && (
+          <p className="text-sm text-muted-foreground">{t('texts.context.pending_replace')}</p>
+        )}
+
+        <div className="space-y-1.5">
+          <h3 className="text-sm font-semibold">{t('texts.editor.default_label')}</h3>
+          <p
+            className="rounded-lg border bg-muted px-3 py-2 text-sm text-muted-foreground"
+            data-testid="default-text"
+          >
+            {row.defaultText === null ? (
+              t('texts.editor.default_none')
+            ) : (
+              <TextWithChips text={row.defaultText} />
+            )}
+          </p>
+        </div>
+
+        {inForce !== null && (
+          <div className="space-y-1.5">
+            <h3 className="text-sm font-semibold">{t('texts.context.in_force_label')}</h3>
+            <p className="rounded-lg border px-3 py-2 text-sm" data-testid="context-text">
+              <TextWithChips text={inForce} />
+            </p>
+            {row.contextSource && <ContextSourceBadge source={row.contextSource} />}
+          </div>
+        )}
+
+        {row.placeholders.length > 0 && row.defaultText !== null && (
+          <div className="space-y-1.5">
+            <h3 className="text-sm font-semibold">{t('texts.editor.placeholders_label')}</h3>
+            <p className="flex flex-wrap gap-1" data-testid="placeholder-chips">
+              {row.placeholders.map((name) => (
+                <PlaceholderChip
+                  key={name}
+                  name={name}
+                  state={
+                    open ? (state.gaps.missing.includes(name) ? 'missing' : 'present') : undefined
+                  }
+                />
+              ))}
+            </p>
+            {open && (
+              <p className="text-xs text-muted-foreground">{t('texts.editor.placeholders_hint')}</p>
+            )}
+          </div>
+        )}
+
+        {editable && !open && (
+          <div className="space-y-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSetting(true)}
+              data-testid="set-here"
+            >
+              <Icon name="edit" size={16} />
+              {t('texts.context.set_here')}
+            </Button>
+            <p className="text-xs text-muted-foreground">{t('texts.context.set_here_hint')}</p>
+          </div>
+        )}
+
+        {open && (
+          <>
+            <TextDraftField
+              state={state}
+              label={t('texts.context.draft_label')}
+              hint={t('texts.editor.draft_hint')}
+              unchanged={!changes}
+              onEdit={() => setServerErrors({})}
+            />
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold">{t('texts.editor.preview_title')}</h3>
+              <p
+                className="rounded-lg border border-dashed px-3 py-2 text-sm"
+                data-testid="draft-preview"
+              >
+                <TextWithChips text={state.text} />
+              </p>
+              <p className="text-xs text-muted-foreground">{t('texts.context.preview_note')}</p>
+            </div>
+            <FormField
+              label={t('texts.editor.schedule_label')}
+              hint={t('texts.editor.schedule_hint')}
+              error={serverErrors.starts_at}
+            >
+              {(field) => (
+                <input
+                  {...field}
+                  type="datetime-local"
+                  name="starts_at"
+                  value={startsAt}
+                  onChange={(event) => setStartsAt(event.target.value)}
+                  onFocus={(event) => setScheduleBounds(event.currentTarget)}
+                  className={cn(controlClass, 'max-w-64')}
+                  data-testid="text-starts-at"
+                />
+              )}
+            </FormField>
+          </>
+        )}
+
+        {serverErrors.key && (
+          <p className="text-sm font-medium text-destructive" role="alert">
+            {serverErrors.key}
+          </p>
+        )}
+
+        {editable && ownTerm && (
+          <p className="text-xs text-muted-foreground" data-testid="reset-hint">
+            {row.parentText
+              ? parentName
+                ? t('texts.context.reset_hint', { name: parentName, text: row.parentText })
+                : t('texts.context.reset_hint_unknown', { text: row.parentText })
+              : t('texts.context.reset_hint_plain')}
+          </p>
+        )}
+
+        {(ownTerm || row.globalText !== null) && (
+          <Link
+            href={historyHref(row.key, 'text')}
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            <Icon name="activity" size={16} />
+            {t('texts.editor.history')}
+          </Link>
+        )}
+      </SheetBody>
+
+      {editable && (ownTerm || open) && (
+        <SheetFooter>
+          {ownTerm ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={sending !== null}
+              loading={sending === 'reset'}
+              onClick={reset}
+              data-testid="reset-text"
+            >
+              <Icon name="undo" size={18} />
+              {t('texts.context.reset')}
+            </Button>
+          ) : (
+            <Button type="button" variant="ghost" onClick={cancelSet} data-testid="cancel-set">
+              {t('texts.context.cancel_set')}
+            </Button>
+          )}
+          <Button
+            type="button"
+            disabled={sending !== null || !changes || localProblems.length > 0}
+            loading={sending === 'save'}
+            onClick={() => void save()}
+            data-testid="save-text"
+          >
+            {t('texts.editor.save')}
+          </Button>
         </SheetFooter>
       )}
     </>

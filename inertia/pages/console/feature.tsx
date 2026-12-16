@@ -46,6 +46,7 @@ import { consoleContextOf, type SourceView } from '~/lib/console_context'
 import { formatNumber } from '~/lib/format'
 import { useT } from '~/lib/i18n'
 import { spring } from '~/lib/motion'
+import { useUnsavedEdits } from '~/lib/unsaved_edits'
 import { cn } from '~/lib/utils'
 
 type Count = { on: number; total: number }
@@ -118,6 +119,8 @@ export default function FeatureSwitch({
     () => changesOf(feature.key, targets, draft),
     [feature.key, targets, draft]
   )
+  // The context picker asks before it drops a draft that differs from the stored targets.
+  useUnsavedEdits(changes.length > 0)
   const pendingOpen = pending.length > 0
   const editable = (kind: TargetKind) => targetEditable(kind, can, pendingOpen)
 

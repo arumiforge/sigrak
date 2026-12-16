@@ -87,7 +87,8 @@
     "item_of": "Butir {index} dari {label}",
     "add_item": "Tambah butir",
     "remove_item": "Hapus butir {index}",
-    "list_empty": "Belum ada butir. Pilih Tambah butir untuk mengisi."
+    "list_empty": "Belum ada butir. Pilih Tambah butir untuk mengisi.",
+    "time_hint": "Format 24 jam, misalnya 07.30."
   },
   "errors": {
     "required": "Isi nilainya.",
