@@ -1,9 +1,9 @@
 # RS-83 — Console settings editor with per-level edits
 
 - **Phase:** R (side task, before R5, D-566)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** high (D-542): a new write path (settings at Wilayah and Sekolah targets from the console, locks, resets) on the RS-73 change flow
-- **Owner:** rs/rs-83-texts-per-level (part b)
+- **Owner:** —
 - **Agents and skills:** orchestrator (main session); `backend` (editor read model, write endpoint, rights dry-run, Japa tests), `frontend` (the §7 editor page, controls, sticky bar, component tests), `technical-writer` (doc sync, part b), `qa` and `security` for the review; skills `sigrak-session`, `sigrak-ui`, `sigrak-feedback`, `sigrak-web`, `bahasa-indonesia-plain`, `sigrak-review`
 - **Approver:** owner (UI/UX and the defaults marked "owner to confirm", D-541); developer for the code
 - **Approving PR:** one per part (table below)
@@ -28,7 +28,7 @@ Build `docs/drafts/admin-panel.md` §7 with the value states of §5: `/pengatura
 | Part | Scope | Status | PR |
 |---|---|---|---|
 | a | **Settings editor (§7, §5):** `/pengaturan` becomes the registry editor for the console context; per-field state, rights dry-run, edits collected and sent as one draft to the Ringkasan; per-level set, reset and lock; old per-field routes go | done | #195 |
-| b | **Texts per level and closing (D-590):** Teks dan istilah edits school terms in a Sekolah context (set and reset through the change flow, D-581), other texts and every Wilayah context read-only with their note; the template editor reads the resolved console context instead of its own `konteks`; the feature detail page registers unsaved edits; doc sync (`admin-panel.md` §5, §7, §13, `configuration-model.md`, `developer-handbook.md`, handbook §4.10, their PDFs); 24-hour time control, edits bar at 1280 px and dark mode; task done | in-progress | #196 |
+| b | **Texts per level and closing (D-590):** Teks dan istilah edits school terms in a Sekolah context (set and reset through the change flow, D-581), other texts and every Wilayah context read-only with their note; the template editor reads the resolved console context instead of its own `konteks`; the feature detail page registers unsaved edits; doc sync (`admin-panel.md` §5, §7, §13, `configuration-model.md`, `developer-handbook.md`, handbook §4.10, their PDFs); 24-hour time control, edits bar at 1280 px and dark mode; task done | done | #196 |
 
 ## Part a plan
 
@@ -100,14 +100,13 @@ Defaults in D-590 (owner to confirm). `backend`, `frontend` and `technical-write
 ## Done when
 
 - [x] Part a merged (qa and security passed)
-- [ ] Part b merged, docs synced, task done
+- [x] Part b merged, docs synced, task done
 
 ## Next session
 
-(part b in progress) Part b, in a new session on branch `rs/rs-83-texts-per-level` from `main`: read this file (Parts, row b), D-581, D-588, D-589, `docs/drafts/admin-panel.md` §5, §7, §13, then plan part b here and claim it with an early PR. Medium-to-high tier: school terms go through the change flow, so keep `qa` and `security`. Then RS-77 part c (resume PR #193 after merging `origin/main` into it).
-
-Carried over from part a's screenshots (add to part b's plan): the `time` control uses the native `<input type=time>`, which shows 12-hour "09:30 AM" on some systems; replace it with a 24-hour `HH.MM` control (Indonesian format). Check the sticky edits bar at 1280 px (it centres on the window, not the content column) and dark mode. The shell breadcrumb "Pengaturan > Pengaturan" belongs to RS-77 part c.
+Task done. Next in the series: RS-77 part c (resume PR #193 on `rs/rs-77-console-structure` after merging `origin/main` into it; read `docs/agent/tasks/RS-77-console-structure.md`). The shell breadcrumb "Pengaturan > Pengaturan" belongs there.
 
 ## Result
 
 - **Part a (#195):** `/pengaturan` is the registry editor for the console context (Nasional, Wilayah, Sekolah): every viewable non-personal entry grouped and searchable, per-field state, source and reason, edits in a sticky bar sent as one draft to the Ringkasan, "Atur untuk konteks ini", "Kembalikan ke nilai turunan" and locks at Nasional and Wilayah. New `app/configuration/settings_editor.ts` and `setting_pages.ts`; `changeRefusal` dry run with a per-request scope cache (one scope query per page); strict `konteks`, no fallback; `fixHere` (editor only) pins an inherited value at Wilayah or Sekolah; `already_open` read-only for non-Pemilik; staff sets under a lock above refused in summarize, propose and apply. Old per-field routes and validators removed. D-589 (default, owner to confirm). qa: changes needed, then pass with notes, all fixed; security: approve with notes, then approve. Full suite 1619 passed.
+- **Part b (#196):** Teks dan istilah follows the console context: a Sekolah edits its own level's terms through the change flow (set, "Kembalikan ke nilai turunan", reset-only for orphaned school terms), other texts and every Wilayah read-only with their note, filter "Hanya istilah"; strict `konteks` on check, store and preview (preview Nasional only); new `app/configuration/text_context.ts`, `textRightRefusal` dry run. The template editor reads the resolved console context with a Sekolah note. Feature detail registers unsaved edits; 24-hour `HH.MM` time control; edits bar sticky on the cards column with a dark-mode border. Docs: `admin-panel.md`, `configuration-model.md`, developer handbook and its PDF, owner's handbook. D-590 (default, owner to confirm). qa: pass with notes; security: approve with notes; findings fixed, then re-reviewed. Screenshots not taken: no dev database for agents (they never source `.env`).
