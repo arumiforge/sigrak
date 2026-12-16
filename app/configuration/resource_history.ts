@@ -18,7 +18,7 @@ import {
 } from './version_view.js'
 
 /**
- * Riwayat versi of one resource (RS-77 part c, D-590;
+ * Riwayat versi of one resource (RS-77 part c, D-591;
  * docs/drafts/admin-panel.md §10): a school's own configuration
  * (settings, switches, terms and message or print templates set for
  * that school) or a staff member's scopes.

@@ -12,6 +12,7 @@
     "all_namespaces": "Semua kelompok",
     "overridden": "Hanya yang diganti",
     "flagged": "Perlu ditinjau",
+    "terms": "Hanya istilah",
     "reset": "Hapus filter"
   },
   "areas": {
@@ -87,7 +88,40 @@
     "history": "Riwayat versi teks ini",
     "read_only": "Anda hanya bisa melihat teks ini.",
     "flagged_default_changed": "Baca teks bawaan yang baru, lalu simpan teks pengganti lagi atau kembalikan ke teks bawaan.",
-    "flagged_orphaned": "Teks ini tidak dipakai lagi. Kembalikan ke teks bawaan untuk menghapusnya."
+    "flagged_orphaned": "Teks ini tidak dipakai lagi. Kembalikan ke teks bawaan untuk menghapusnya.",
+    "pending_open": "Ada usulan untuk teks ini yang belum selesai. Usulan baru untuk teks ini akan ditolak di ringkasan perubahan sampai usulan itu selesai.",
+    "pending_replace": "Ada usulan untuk teks ini yang belum selesai. Usulan baru Anda menggantikannya."
+  },
+  "context": {
+    "school_note": "Di konteks sekolah, hanya istilah yang bisa diubah.",
+    "region_note": "Teks tidak punya tingkat Wilayah. Ubah di tingkat Nasional atau di konteks sekolah.",
+    "editable_chip": "Bisa diubah di sini",
+    "pending_chip": "Menunggu persetujuan",
+    "editor_title": "Atur istilah untuk sekolah ini",
+    "in_force_label": "Teks yang berlaku di sini",
+    "set_here": "Atur untuk konteks ini",
+    "set_here_hint": "Istilah yang Anda tulis hanya dipakai di sekolah ini.",
+    "cancel_set": "Batal atur",
+    "draft_label": "Istilah untuk sekolah ini",
+    "preview_note": "Istilah sekolah hanya bisa dilihat di sini, karena staf tidak punya akun sekolah. Tanda isian tampil sebagai kotak.",
+    "reset": "Kembalikan ke nilai turunan",
+    "reset_hint": "Istilah sekolah ini dihapus. Sesudah itu, sekolah ini memakai teks turunan ({name}): “{text}”. Perubahan ini juga lewat ringkasan perubahan.",
+    "reset_hint_unknown": "Istilah sekolah ini dihapus. Sesudah itu, sekolah ini memakai teks dari tingkat di atas: “{text}”. Perubahan ini juga lewat ringkasan perubahan.",
+    "reset_hint_plain": "Istilah sekolah ini dihapus, lalu sekolah ini memakai teks dari tingkat di atas. Perubahan ini juga lewat ringkasan perubahan.",
+    "reset_hint_orphaned": "Istilah ini tidak dipakai lagi di jenjang sekolah ini. Setelah dihapus, sekolah memakai teks dari tingkat di atas bila ada. Perubahan ini juga lewat ringkasan perubahan.",
+    "pending_replace": "Ada usulan untuk istilah ini yang belum selesai. Usulan baru Anda menggantikannya.",
+    "flagged": {
+      "default_changed": "Teks bawaan sudah berubah sejak istilah sekolah ini disimpan, jadi istilah ini belum dipakai. Simpan lagi istilahnya atau kembalikan ke nilai turunan.",
+      "orphaned": "Istilah sekolah ini tidak dipakai lagi. Kembalikan ke nilai turunan untuk menghapusnya."
+    },
+    "reasons": {
+      "national_only": "Teks ini hanya diatur di tingkat Nasional.",
+      "no_region_level": "Teks tidak punya tingkat Wilayah. Ubah di tingkat Nasional atau di konteks sekolah.",
+      "other_level": "Istilah ini untuk jenjang lain. Di sekolah ini, hanya istilah untuk jenjangnya sendiri yang bisa diubah.",
+      "pending": "Ada usulan untuk istilah ini yang belum selesai. Anda bisa mengubahnya lagi setelah usulan itu disetujui, ditolak, atau ditarik.",
+      "no_power": "Anda bisa melihat teks ini, tetapi tidak punya wewenang untuk mengubahnya.",
+      "out_of_scope": "Sekolah ini di luar cakupan tugas Anda untuk teks, jadi teks di sini hanya bisa dilihat."
+    }
   },
   "item": {
     "label": "Teks: {key}",

@@ -2,7 +2,7 @@
 
 - **Task:** RS-71 part b, plan step 2. Sibling draft: [configuration-model.md](configuration-model.md) (registry,
   levels, resolution, approval and package data). This draft covers what people see and do.
-- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; document templates D-586; level name D-582), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; document templates D-586; level name D-582; context picker D-588; settings editor and per-level edits D-589, D-590), with D-010, D-314, D-338, D-339, D-341, D-343, D-388, D-501, D-505, D-506, D-510, D-550.
 - **Skills:** `sigrak-ui`, `sigrak-feedback` (tiers of `docs/fondasi/feedback.md`), `bahasa-indonesia-plain` (EYD V,
   D-471). UI copy below is the proposed Indonesian text; it goes into `resources/lang/id` with English keys.
 - **Status:** draft for the owner (UI/UX) and `qa`. Items marked *proposed default, owner to confirm* fill gaps the
@@ -16,7 +16,7 @@ The concept names match the sibling draft. The translation tests reject `&` in U
 | Concept (shared name) | On-screen label | Route (D-149) |
 |---|---|---|
 | registry entry | "pengaturan" (one row in the editor) | — |
-| levels Global / Wilayah / Sekolah / Pengguna | "Global", "Wilayah", "Sekolah", "Pengguna" | — |
+| levels Nasional (national level) / Wilayah / Sekolah / Pengguna | "Nasional", "Wilayah", "Sekolah", "Pengguna" (D-582) | — |
 | usulan perubahan (change request) | "Usulan perubahan" | — |
 | Persetujuan | "Persetujuan" | `/persetujuan` |
 | Ringkasan perubahan | "Ringkasan perubahan" | sheet, no route |
@@ -40,7 +40,7 @@ favourites, Persetujuan count.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ ▨▨ Staging. Perubahan di sini tidak sampai ke sekolah.    [Paket pengaturan] │ ← staging only
 ├────────────┬─────────────────────────────────────────────────────────────────┤
-│ sigrak     │ [● Global ▾]   [Cari atau ketik perintah…  Ctrl K]  [✓ 3] [Akun]│ ← top bar (glass)
+│ sigrak     │ [● Nasional ▾] [Cari atau ketik perintah…  Ctrl K]  [✓ 3] [Akun]│ ← top bar (glass)
 │ Konsol tim │─────────────────────────────────────────────────────────────────│ ← 3 px line in context colour
 │ [▦ Semua   │ Pengaturan › Sakelar fitur › Tanya asisten › Pengaturan          │ ← breadcrumbs
 │  layanan]  │                                                                 │
@@ -108,26 +108,33 @@ person's powers and scope; a result they cannot open is never shown.
 | Bantuan | exists | — |
 
 - An action never applies a change from the palette: it opens the same Ringkasan perubahan as the page.
-- The result row of a setting shows its group and current source badge ("Ikut Global").
+- The result row of a setting shows its group and current source badge ("Ikut Nasional").
 
-## 5. Context picker: Global / Wilayah / Sekolah (D-565)
+## 5. Context picker: Nasional / Wilayah / Sekolah (D-565, D-588)
 
 ```
-[● Global ▾]           [◆ Kabupaten Kudus ▾]          [■ SDN Jati 1 · NPSN … ▾]
+[● Nasional ▾]         [◆ Kabupaten Kudus ▾]          [■ SDN Jati 1 · NPSN … ▾]
  primary, globe icon    category-4, map icon            category-5, school icon
 ```
 
-- **Trigger:** icon, colour dot and full name; the colour only reinforces the icon and the level word in the popover
-  and the screen-reader label ("Konteks: Wilayah, Kabupaten Kudus"). *Proposed default, owner to confirm:* Global uses
-  `--primary`, Wilayah `--category-4`, Sekolah `--category-5`; a 3 px line under the top bar repeats the colour.
-- **Popover (desktop) / bottom sheet (phone):** search field ("Cari wilayah, sekolah, atau NPSN"), "Global", the
+- **Trigger:** icon, colour dot, the level word and the full name; the colour only reinforces the icon and the level
+  word in the popover and the screen-reader label ("Konteks: Wilayah, Kabupaten Kudus"). Nasional uses `--primary`,
+  Wilayah `--category-4`, Sekolah `--category-5`, on the picker button only; there is no coloured line under the top
+  bar (D-588).
+- **Popover (desktop) / bottom sheet (phone):** search field ("Cari wilayah, sekolah, atau NPSN"), "Nasional", the
   last 5 contexts, then results grouped as Provinsi, Kabupaten/kota, Kecamatan, Sekolah. Staff see only contexts in
-  their scope (D-338); staff with a region scope have no "Global" entry and start in their region.
-- **Persistence:** *proposed default:* the context is part of the URL (`?konteks=wilayah-3319`, `?konteks=sekolah-…`)
-  so links and the back button keep it, and the last one is remembered per person for the next visit.
+  their scope (D-338), whatever their powers: a context is a place, not a power. Staff without an all-schools scope
+  have no "Nasional" entry and start in their region or school.
+- **Persistence:** the context is part of the URL (`?konteks=global`, `?konteks=wilayah-3319`, `?konteks=sekolah-…`)
+  so links and the back button keep it; the last five per person are kept, and a page opened without `?konteks` uses
+  the last one. A context outside the person's scope is never used: the page falls back to the last valid one, then
+  home (D-588). A form that writes at the context checks the posted context exactly and refuses it when it is
+  malformed or out of scope, never falling back (D-589).
 - **Every page follows it:** lists filter to the context (Sekolah in Kabupaten Kudus); settings, switches, texts and
-  templates show the effective value for that context. Pages without levels (Staf, Kesehatan sistem, Log aktivitas
-  unless filtered) show the chip "Sama untuk semua konteks" next to the title instead of ignoring the picker silently.
+  templates show the effective value for that context and edit at that level where the level exists: Pengaturan at
+  every level (§7), Teks dan istilah a school's terms at a Sekolah (§13), Templat a Wilayah version (§14). Pages
+  without levels (Staf, Kesehatan sistem, Log aktivitas unless filtered) show the chip "Sama untuk semua konteks" next
+  to the title instead of ignoring the picker silently.
 - Changing context on a page with unsaved edits asks first (tier 4: "Perubahan belum disimpan", focus on "Tetap di
   sini").
 
@@ -137,15 +144,16 @@ Built on the existing `SourceBadge` (`components/layers/source_badge.tsx`), exte
 
 | State | Badge and control | Copy |
 |---|---|---|
-| Set at this level | Badge "Diatur di sini"; field editable; "Kembalikan ke nilai turunan" | "Kembalikan ke nilai Kabupaten Kudus" |
-| Inherited | Badge with the source ("Ikut Global", "Ikut Kabupaten Kudus", "Bawaan SIGRAK" for the code default); value shown at full contrast; button "Atur untuk konteks ini" | — |
-| Locked from above | Lock icon + badge "Dikunci oleh Provinsi Jawa Tengah"; read-only; link to that level | "Nilai ini wajib dari Provinsi Jawa Tengah. Ubah di tingkat itu." |
+| Set at this level | Badge "Diatur di sini"; field editable; "Kembalikan ke nilai turunan" (named after what applies next) | "Kembalikan ke nilai Kabupaten Kudus" |
+| Inherited | Badge with the source ("Ikut Nasional", "Ikut Kabupaten Kudus", "Bawaan SIGRAK" for the code default); value shown at full contrast; button "Atur untuk konteks ini" | — |
+| Locked from above | Lock icon + badge "Dikunci oleh Provinsi Jawa Tengah"; read-only; link to that level in the editor when the person may open it | "Nilai ini dikunci oleh Provinsi Jawa Tengah. Ubah di tingkat itu." |
 | Set by env | Server icon + badge "Diatur di server"; read-only; never editable (D-431) | "Nilai ini diatur di server dan tidak bisa diubah dari konsol." |
 | Pemilik only (legal floors, security safeguards, D-557) | Lock icon + badge "Hanya Pemilik"; read-only for others | "Hanya Pemilik yang bisa mengubah pengaturan ini." |
 | Level not allowed | Hidden by default; the filter "Tampilkan semua" shows it read-only | "Pengaturan ini tidak bisa diatur di tingkat sekolah." |
-| Pending | Chip "Menunggu persetujuan" with the proposed value | "Diusulkan: 30 hari, oleh …, 13 Desember 2026" |
+| Pending | Chip "Menunggu persetujuan" with the proposed value; read-only until the request ends, except for Pemilik, whose change replaces it (D-589) | "Diusulkan: 30 hari, oleh …, 13 Desember 2026" |
 | Scheduled | Chip "Berlaku 13 Juli 2027" with the coming value | — |
-| Secret | Masked "••••", "Ganti" only; never in logs, history or packages | — |
+| Secret | Masked "••••"; changed on its own page (link), never in logs, history or packages | "Nilai rahasia tidak ditampilkan. Ganti nilainya di halamannya." |
+| No power or out of scope | Read-only for this person at this context | "Anda bisa melihat pengaturan ini, tetapi tidak punya wewenang untuk mengubahnya." / "Konteks ini di luar cakupan tugas Anda untuk pengaturan ini." |
 
 ## 6. Resource list → detail page (D-565, D-510)
 
@@ -172,28 +180,61 @@ Sekolah › SDN Jati 1                                   [Ubah pengaturan] [Lain
 - Existing detail pages (`school.tsx`, `staff_member.tsx`, `help_request.tsx`, curriculum `version.tsx`) move to this
   shape in RS-77; curriculum keeps its own compare and publish (D-317).
 
-## 7. Settings editor pattern
+## 7. Settings editor pattern (D-589, D-590)
 
-Used by `/pengaturan` (all registry entries), every Pengaturan tab and "Pengaturan sekolah".
+Used by `/pengaturan` (all registry entries, RS-83), every Pengaturan tab and "Pengaturan sekolah".
 
 ```
-Pengaturan                                         ● Global ▾
-[Cari pengaturan…          ] [Grup ▾] [Sumber ▾] [Hanya yang diubah ☐]
-┌ Grup: Akses awal ──────────────┐ ┌ Masa uji coba (hari)        Ikut Global ┐
+Pengaturan                                       ● Nasional ▾
+[Cari pengaturan…   ] [Grup ▾] [Sumber ▾] [Hanya yang diubah ○] [Tampilkan semua ○]
+┌ Grup: Akses awal ──────────────┐ ┌ Masa uji coba (hari)      Ikut Nasional ┐
 │ Uji coba                    ●  │ │ [ 14 ]   Bawaan SIGRAK: 7                │
 │ Batas masuk                    │ │ Lama uji coba untuk sekolah baru.        │
-│ Kuota                          │ │ ↺ Kembalikan ke nilai turunan            │
+│ Kuota                          │ │ ↺ Kembalikan ke nilai Nasional           │
 └────────────────────────────────┘ └──────────────────────────────────────────┘
                          Sticky bar:  2 perubahan belum disimpan  [Batal] [Tinjau perubahan]
 ```
 
+- **What it lists:** every registry entry except personal ones that the person may view: Pemilik, `settings.view`,
+  or the entry's own staff power. Entries not allowed at the context's level are hidden; the switch "Tampilkan semua"
+  shows them read-only. Staff who see an entry only through its own power see the page read-only (sending needs
+  `settings.view`) and reach it from the palette or a link; the console menu shows Pengaturan only with
+  `settings.view`.
+- **Where it writes:** exactly at the console context (§5): Nasional writes the national-level value, a Wilayah the
+  value of that region's own layer (provinsi, kabupaten/kota or kecamatan), a Sekolah that school's value. The posted
+  context is checked against the person's scope; a malformed or out-of-scope context refuses the whole draft with a
+  message, never replaced by a fallback.
 - **Grouped:** groups from the registry in a left list (desktop) or an accordion (phone); a dot marks groups with
   unsaved edits.
-- **Searchable:** label, key, help text and synonyms; the palette opens the same page with `?cari=`.
+- **Toolbar:** search "Cari pengaturan…" over label, key and help text; "Grup"; "Sumber" (Semua, Diatur di sini, Ikut
+  tingkat di atas, Bawaan SIGRAK, Diatur di server); the switches "Hanya yang diubah" and "Tampilkan semua". The
+  palette opens the same page with `?cari=<key>`, which scrolls to the field and highlights it; links keep `konteks`.
 - **Per field:** label, help text (one sentence), the control for the type, the source badge (§5), the code default
-  ("Bawaan SIGRAK: 30") and a reset. No min–max beyond type validity (D-557); a type error is tier 3 inline.
-- **Edits collect, nothing saves per field:** a sticky glass bar counts unsaved edits; "Tinjau perubahan" opens the
-  Ringkasan perubahan. Leaving with unsaved edits asks first (tier 4).
+  ("Bawaan SIGRAK: 30"), a pending or scheduled chip with the proposed value, and the actions of its state:
+  - inherited → "Atur untuk konteks ini" opens the control with the value in force; setting it unchanged fixes that
+    value at a Wilayah or Sekolah (at Nasional an unchanged default is no change);
+  - set here → "Kembalikan ke nilai {name}", named after what applies next ("Kabupaten Kudus", "Nasional" or "Bawaan
+    SIGRAK"); after the edit: "Setelah disimpan, nilai {name} yang berlaku di sini.";
+  - lockable entries at Nasional and Wilayah (never at Sekolah) → switch "Kunci untuk tingkat di bawah";
+  - read-only states show the reason copy of §5 and, where there is one, a link: "Ubah di halamannya" for secrets and
+    entries with their own page (integrations, AI models, public site, features; the early-access switch links to
+    Sakelar fitur), "Lihat riwayat" for object, map, reference and file values until RS-85 gives them controls.
+- **Controls:** switch, whole number, decimal, text, choice, list ("Tambah butir"), colour, date and time of day. Time
+  of day is a 24-hour text field showing `HH.MM` that also takes `07:30`, with the hint "Format 24 jam, misalnya
+  07.30." and the inline error "Isi jam dengan format 07.30." (D-590); not the browser's time input, which shows AM/PM
+  on some systems. No min–max beyond type validity (D-557); a type error is tier 3 inline and blocks "Tinjau
+  perubahan".
+- **Offers only what would pass:** the page runs the change flow's rights check as a dry run per field (rights, the
+  scope of the entry's power, level, lock, Pemilik only), so it never offers an edit that sending would refuse. A field
+  with an open request at this context is read-only until it ends ("Sudah ada perubahan yang menunggu persetujuan…"),
+  except for Pemilik, whose change replaces the open one.
+- **Edits collect, nothing saves per field:** a sticky glass bar "{count} perubahan belum disimpan" with "Batal" and
+  "Tinjau perubahan", centred on the content column (also at 1280 px) and readable in dark mode. "Tinjau perubahan"
+  sends 1 to 50 items as one draft and opens the Ringkasan perubahan (§8); more than 50 asks to discard some first.
+  Leaving or changing context with unsaved edits asks first (tier 4). Every console editor that collects edits does the
+  same, Sakelar fitur's feature page included.
+- **Empty:** "Belum ada pengaturan yang bisa Anda lihat di konteks ini. Pilih konteks lain di bagian atas."; with
+  filters: "Tidak ada pengaturan yang cocok. Ubah kata pencarian atau saringannya." with "Hapus saringan".
 - **Preview** where the registry says so (text, templates, appearance): "Pratinjau" opens the real screen in a side
   sheet or a new tab, for this staff member only.
 
@@ -292,16 +333,34 @@ Extends `pages/console/access_matrix.tsx` (read-only matrix today).
   and field (D-338). Admins see their own detail page read-only.
 - **Phone:** read-only, one accordion per role, with the note "Ubah wewenang lebih mudah di laptop."
 
-## 13. Teks dan istilah (D-563, D-581, D-583)
+## 13. Teks dan istilah (D-563, D-581, D-583, D-590)
 
 `admin.` `/teks-istilah`. Opens with `settings.view` or `texts.manage`; only `texts.manage` proposes a change, and
-anyone else sees the list and the texts read-only (D-583). Texts are set at the national level only; schools set
-their own terms (§16).
+anyone else sees the list and the texts read-only (D-583). Texts have two levels: Nasional for every text, and a
+school for its terms. The page follows the console context (§5):
+
+- **Nasional:** every text is edited as below.
+- **Sekolah:** the school's terms for its own level are edited for that school (the same keys as the group Istilah in
+  Pengaturan sekolah; every term when the school's level is unknown). A note says "Di konteks sekolah, hanya istilah
+  yang bisa diubah." Every other text shows the text in force and its source, read-only, with "Teks ini hanya diatur
+  di tingkat Nasional."; a term of another level is read-only too.
+- **Wilayah:** every text is read-only with "Teks tidak punya tingkat Wilayah. Ubah di tingkat Nasional atau di
+  konteks sekolah."
+- **Who edits a school's term from the console:** Tim SIGRAK with `texts.manage` reaching that school, waiting for
+  Pemilik; Pemilik applies with a fresh code (D-581). A term with an open request at the school is read-only until it
+  ends, except for Pemilik; this hold applies only at a Sekolah. At Nasional the row stays editable, and a second
+  request on the same key by anyone but Pemilik is refused at the Ringkasan as already open. The posted context is
+  checked as in §7: malformed, out of scope or a Wilayah refuses the item, nothing is drafted. Schools still set their
+  own terms in Pengaturan sekolah (§16).
+- **A school's unused override:** at a Sekolah, the school's own override marked "Tidak dipakai lagi" (the key is gone
+  from the lang files, is no longer a term, or is a term of another school level) is listed at that Sekolah. It can
+  only be reset there with "Kembalikan ke nilai turunan"; a new value is refused (D-583, D-590).
 
 - **List:** search by the text people see or by key; filters for area (Aplikasi sekolah, Konsol tim, Situs publik,
   Dipakai bersama), text group, "Hanya yang diganti" and "Perlu ditinjau". Each row: key, current text, default text,
   a source badge ("Bawaan" or "Diganti"), "Istilah sekolah" for a term, and the flags "Teks bawaan berubah" or
-  "Tidak dipakai lagi". Validation messages are never listed (server only).
+  "Tidak dipakai lagi". At a Sekolah each row also shows the text in force at the school and its source, and the
+  filter "Hanya istilah" narrows the list to terms. Validation messages are never listed (server only).
 - **Editor (side sheet):** default text read-only, new text field with a counter to 2,000 characters, placeholders
   shown as chips that must stay ("{nama}"); the EYD V and plain-copy check runs on blur and on save and lists each
   problem under the field (tier 3) with the rule: "Tulis Rp tanpa spasi: Rp75.000." Save is refused until the checks
@@ -310,15 +369,19 @@ their own terms (§16).
   show on every console page they open, under a banner with "Akhiri pratinjau"; public-site texts open one public page
   through a signed link with the marker "Pratinjau teks, belum berlaku" (sticky while scrolling), not indexed or
   cached, and each link made is logged; app texts preview only in the editor, with placeholders as chips, since staff
-  hold no school account (D-583, D-584).
+  hold no school account (D-583, D-584). A school's term edited at a Sekolah has no "Lihat di layar asli"; the
+  editor's checks and placeholders still run, and "Jadwalkan" works as at Nasional (D-590).
 - **Reset:** "Kembalikan ke teks bawaan" goes through the summary like any change; it also clears a "Tidak dipakai
-  lagi" override.
+  lagi" override. At a Sekolah, "Atur untuk konteks ini" sets the school's term and "Kembalikan ke nilai turunan"
+  clears it; the copy names what applies after it: the Nasional text, the Profil Jenjang term or Bawaan SIGRAK. A
+  school's own "Tidak dipakai lagi" override is reset only at that Sekolah, and only reset: a new value is refused.
 - **Flags:** "Teks bawaan berubah" (the default changed since the override was saved) and "Tidak dipakai lagi" (the
   key is gone); a flagged override is not shown to anyone until it is saved again or reset (D-581).
-- **Schools:** only terms the registry marks; in "Pengaturan sekolah", group "Istilah" (§16).
+- **Schools:** only terms the registry marks; in "Pengaturan sekolah", group "Istilah" (§16), or from the console in
+  a Sekolah context (above).
 - **Phone:** search and edit work; preview opens a new tab.
 
-## 14. Templat (D-564, D-585, D-586)
+## 14. Templat (D-564, D-585, D-586, D-590)
 
 `admin.` `/templat`. Opens with `settings.view` or `message_templates.manage`; only `message_templates.manage`
 proposes a change, and anyone else sees the list, the bodies and the preview read-only, with the note "Anda bisa
@@ -329,6 +392,13 @@ Nasional only: the row shows "Hanya Nasional", the editor shows no Wilayah conte
 editor) and notes "Templat ini hanya punya versi Nasional. Pesannya dikirim ke perorangan, bukan atas nama sekolah,
 jadi tidak ada versi wilayah."
 
+- **Context:** the editor follows the resolved console context (§5), scope-checked with the usual fallback; it never
+  reads a region from the link on its own. A Wilayah opens that region's editor for a template that takes a Wilayah
+  version, and the Nasional editor for the others. A Sekolah opens the editor of the level whose version applies to
+  that school (its nearest Wilayah holding one, else Nasional) with the note "Templat tidak punya tingkat Sekolah.
+  Yang berlaku untuk sekolah ini diatur di {level}."; editing there follows that level's rights. Nasional-only
+  templates and the print frame always open at Nasional. Links from the list keep the context, and a save still
+  names its exact target and goes through the change flow (D-590).
 - **List by kind:** Pesan, Dokumen dan PDF, Konten AI. Pesan (RS-76 part a) and Dokumen dan PDF (part b) work;
   Konten AI shows "Segera hadir" (part c, after P5-04). Import and export templates are not listed (D-150). Pesan lists every
   email and WhatsApp template with search and a filter "Saluran" (Email, WhatsApp). Each row: name, channel, a
@@ -491,3 +561,5 @@ the way back is "Pulihkan" in Riwayat versi or the log (*proposed default*).
 | RS-75 text and term overrides | §13, school terms in §16 |
 | RS-76 editable templates | §14, school letterhead in §16 |
 | RS-77 console structure and school settings | §2–§10, §15 UI, §16, §17, §18 |
+| RS-83 console settings editor with per-level edits | §5 states, §7 at every level, §13 school terms, §14 context |
+| RS-85 controls for object, map, reference and file values | §7 read-only fields |

@@ -53,7 +53,7 @@ export const MAX_HEADER_ACTIONS = 2
 
 /**
  * The header of a resource detail page (admin-panel.md §6, D-565,
- * D-590): back link, icon box, eyebrow (the resource type), the name,
+ * D-591): back link, icon box, eyebrow (the resource type), the name,
  * the status chip and source badge, a short line of facts, and the main
  * actions top right: at most two buttons plus a "Lainnya" menu. On
  * phones the header stacks and every action sits in one "Tindakan"

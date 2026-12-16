@@ -75,7 +75,9 @@
     "keys_added": "Kunci ditambahkan: {keys}.",
     "keys_removed": "Kunci dihapus: {keys}.",
     "key_last4": "berakhiran {last4}",
-    "percent": "{count}%"
+    "percent": "{count}%",
+    "time_hint": "Format 24 jam, misalnya 07.30.",
+    "time_invalid": "Isi jam dengan format 07.30."
   },
   "approvals": {
     "title": "Persetujuan",
@@ -184,6 +186,10 @@
     "copy_check": "Teks ini belum sesuai kaidah penulisan. Perbaiki sesuai catatan, lalu coba lagi.",
     "not_term": "Di tingkat sekolah hanya istilah yang bisa diubah.",
     "unknown_text": "Teks ini tidak dikenal.",
+    "text_other_level": "Istilah ini untuk jenjang lain, jadi tidak dipakai di sekolah ini.",
+    "text_no_region_level": "Teks tidak punya tingkat Wilayah. Ubah di tingkat Nasional atau di konteks sekolah.",
+    "text_already_open": "Sudah ada usulan lain untuk istilah ini di sekolah ini yang masih menunggu.",
+    "no_preview": "Istilah sekolah tidak bisa dilihat di layar asli dari konsol. Pemeriksaan teks tetap berjalan.",
     "unknown_template": "Templat ini tidak dikenal.",
     "compile_failed": "Contoh halaman cetak belum bisa dibuat dengan perubahan ini. Periksa isinya, lalu coba lagi.",
     "compile_busy": "Server sedang sibuk membuat contoh halaman. Coba lagi beberapa saat lagi.",

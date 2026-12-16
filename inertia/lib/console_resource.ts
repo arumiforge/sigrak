@@ -1,6 +1,6 @@
 /**
  * Resource detail pages and logs of RS-77 part c (admin-panel.md §6,
- * §10, D-565, D-590): the fixed tabs carried in `?tab=`, the activity
+ * §10, D-565, D-591): the fixed tabs carried in `?tab=`, the activity
  * page and its detail, the Riwayat versi list and its compare, and the
  * central log's filters as a query and as a saved view. The server
  * sends the props (task RS-77, "Part c contract"); this file reads them
@@ -44,7 +44,7 @@ export function tabsOf(raw: unknown): TabKey[] {
   return TAB_KEYS.filter((key) => key === FIRST_TAB || given.includes(key))
 }
 
-/** The open tab; an unknown or hidden one falls back to Ringkasan (D-590). */
+/** The open tab; an unknown or hidden one falls back to Ringkasan (D-591). */
 export function tabOf(raw: unknown, tabs: readonly TabKey[]): TabKey {
   return isTabKey(raw) && tabs.includes(raw) ? raw : FIRST_TAB
 }
@@ -180,7 +180,7 @@ const localHref = (value: unknown) =>
 
 /**
  * `GET /log-aktivitas/:id` read safely. A secret never shows a value or
- * a restore, whatever the server sent (D-590).
+ * a restore, whatever the server sent (D-591).
  */
 export function activityDetailOf(raw: unknown): ActivityDetail | null {
   if (!isRecord(raw)) return null

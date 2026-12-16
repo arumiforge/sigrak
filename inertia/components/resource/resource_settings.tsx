@@ -8,7 +8,7 @@ import { resourceSettingsOf } from '~/lib/console_resource'
 import { useT } from '~/lib/i18n'
 
 /**
- * The Pengaturan tab of a school (admin-panel.md §17, D-590): the
+ * The Pengaturan tab of a school (admin-panel.md §17, D-591): the
  * values that hold for this school, read only, grouped as on the
  * Pengaturan page, each with where it comes from (Nasional, Wilayah,
  * this school). A secret shows only that it is set. Changes happen

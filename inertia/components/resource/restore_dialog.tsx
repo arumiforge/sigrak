@@ -6,7 +6,7 @@ import { Button } from '~/components/ui/button'
 import { useT } from '~/lib/i18n'
 
 /**
- * The tier 4 dialog before "Pulihkan" (admin-panel.md §10, §18, D-590):
+ * The tier 4 dialog before "Pulihkan" (admin-panel.md §10, §18, D-591):
  * it names the value or version and the target, says that the values go
  * to the Ringkasan perubahan first, and keeps the focus on "Batal", so
  * Enter or a quick tap never restores by accident. Confirming posts the

@@ -21,7 +21,7 @@ import { subjectNames, type Translate } from './subjects.js'
 
 /**
  * The staff activity log as the console reads it (R2-01; RS-77 part c,
- * D-590, docs/drafts/admin-panel.md §10): one query for the central
+ * D-591, docs/drafts/admin-panel.md §10): one query for the central
  * Log aktivitas and the Aktivitas tab of a school, a staff member or a
  * help request, and the detail of one row.
  *

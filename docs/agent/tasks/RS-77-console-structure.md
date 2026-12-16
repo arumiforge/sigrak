@@ -98,7 +98,7 @@ Tier medium: reads, screens and one per-person preference (like part a's favouri
 
 ## Part c plan
 
-Tier medium: screens and read paths. Restore uses the RS-73 routes `POST /pengaturan/riwayat/:version/pulihkan` and `…/perubahan/:request/pulihkan` (Ringkasan, TOTP or usulan) unchanged, so no new write path and no change to who may change what. Defaults in D-590 (owner to confirm):
+Tier medium: screens and read paths. Restore uses the RS-73 routes `POST /pengaturan/riwayat/:version/pulihkan` and `…/perubahan/:request/pulihkan` (Ringkasan, TOTP or usulan) unchanged, so no new write path and no change to who may change what. Defaults in D-591 (owner to confirm):
 
 - **Tabs per resource:** Sekolah: Ringkasan, Pengaturan, Aktivitas, Riwayat versi. Staf: Ringkasan, Aktivitas, Riwayat versi (its scope versions). Permintaan bantuan: Ringkasan, Aktivitas (no configuration). A tab the person may not open is left out (Aktivitas needs `audit.view`; Riwayat versi and Pengaturan the powers `history()` already asks). An unknown or hidden `?tab=` falls back to Ringkasan.
 - **Data per tab:** the server loads only the open tab's data (`tab` prop plus that tab's payload); switching tabs is an Inertia visit with `?tab=` that keeps scroll and replaces history.
@@ -121,7 +121,7 @@ Tier medium: screens and read paths. Restore uses the RS-73 routes `POST /pengat
    - `inertia/components/resource/version_history.tsx`: list, "Bandingkan" (pick two; side by side on desktop, stacked on phone), "Pulihkan versi ini" with the tier 4 dialog; "Baru ada satu versi." and "Belum berlaku".
    - Pages: `console/activity_log.tsx`, `console/school.tsx`, `console/staff_member.tsx`, `console/help_request.tsx` on these components (today's content becomes their Ringkasan).
    - UI strings in `resources/lang/id/` (frontend keys in its own files: `console_resource.json`); component tests; screenshots at 360 and 1280 px of a detail page, the log sheet and the context picker (part b carry-over) against a scratch database, never `.env`'s.
-3. Review: `qa` on the diff with this file and D-565, D-560, D-510, D-582, D-588, D-589, D-590.
+3. Review: `qa` on the diff with this file and D-565, D-560, D-510, D-582, D-588, D-589, D-591.
 
 ## Part c contract (backend ↔ frontend)
 
@@ -159,7 +159,7 @@ Follow-ups: RS-83 (high tier, next), RS-84 (medium tier: drag and drop for favou
 Part c is paused (owner, 2026-12-16): RS-83 runs first; part c resumes on its open PR #193 after RS-83 merges. Part c is next (resource detail tabs, central and per-resource logs). State of PR #193:
 
 - The plan and contract above are written; the `backend` and `frontend` agents were stopped mid-build. Their unfinished, untested work is in the commit `wip(console): RS-77 part c …` (new `app/staff/activity/`, `app/configuration/resource_history.ts`, `resource_settings.ts`, `version_view.ts`, `inertia/components/activity/`, `inertia/components/resource/`, `inertia/lib/console_resource.ts`, lang files `activity.json`, `console_resource.json`; changes to the three detail controllers and pages and the activity log). CI may be red on it; the PR is a draft.
-- On resume: merge `main` (with RS-83), then check the plan against RS-83: the Sekolah Pengaturan tab should reuse the RS-83 §7 editor in the `sekolah-<id>` context instead of a read-only list (update the contract and D-590). Then give each agent its WIP files to finish, run the tests, review with `qa`.
+- On resume: merge `main` (with RS-83), then check the plan against RS-83: the Sekolah Pengaturan tab should reuse the RS-83 §7 editor in the `sekolah-<id>` context instead of a read-only list (update the contract and D-591). Then give each agent its WIP files to finish, run the tests, review with `qa`.
 
 Carry over:
 

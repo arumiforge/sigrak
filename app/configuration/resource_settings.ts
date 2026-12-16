@@ -12,7 +12,7 @@ import { hasSecret, labelKey } from './types.js'
 import { valueText, type Translate } from './version_view.js'
 
 /**
- * A school's Pengaturan tab on the console (RS-77 part c, D-590): every
+ * A school's Pengaturan tab on the console (RS-77 part c, D-591): every
  * entry a school can hold, with the value in force for that school and
  * where it comes from, as `/pengaturan?konteks=sekolah-<id>` reads them
  * (D-588). Read-only; "Ubah di Pengaturan" opens `editHref`. A secret's

@@ -69,7 +69,7 @@ const INVITE_ROLES = ['operator', 'principal', 'teacher'] as const
 type InviteRole = (typeof INVITE_ROLES)[number]
 
 /**
- * Konsol /sekolah/{id} (admin-panel.md §17, D-590): the school's header
+ * Konsol /sekolah/{id} (admin-panel.md §17, D-591): the school's header
  * and its tabs. Ringkasan holds members, invitations (invite any role,
  * send again, cancel), the beta period and the trial length (D-182,
  * D-459); Pengaturan, Aktivitas and Riwayat versi are shared parts.

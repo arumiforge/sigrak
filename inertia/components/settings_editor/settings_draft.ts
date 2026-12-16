@@ -1,4 +1,5 @@
 import type { SourceView } from '~/lib/console_context'
+import { parseTimeOfDay, timeOfDayText } from '../../lib/time_of_day.js'
 
 /**
  * The console settings editor (RS-83 part a, admin-panel.md §5 and §7,
@@ -308,10 +309,11 @@ export function itemControlOf(type: SettingTypeView): SettingControl {
   return 'text'
 }
 
-/** A value as the text an input shows: "1,5" for decimals, "07:30" stays as the time input wants it. */
+/** A value as the text an input shows: "1,5" for decimals, "07.30" for a time (24-hour, D-590). */
 function inputTextOf(value: unknown, control: SettingControl): string {
   if (value === null || value === undefined) return ''
   if (control === 'decimal' && typeof value === 'number') return String(value).replace('.', ',')
+  if (control === 'time' && typeof value === 'string') return timeOfDayText(value)
   return String(value)
 }
 
@@ -336,7 +338,6 @@ type Parsed = { ok: true; value: unknown } | { ok: false; problem: InputProblem 
 const INTEGER = /^-?\d+$/
 const DECIMAL = /^-?\d+(?:[.,]\d+)?$/
 const COLOUR = /^#[0-9a-fA-F]{6}$/
-const TIME = /^([01]\d|2[0-3])[:.]([0-5]\d)$/
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 
 /** One plain value from its input, checked against its type only (D-557: no business range). */
@@ -373,9 +374,10 @@ function parseScalar(input: string, control: SettingControl, type: SettingTypeVi
       if (!COLOUR.test(raw)) return { ok: false, problem: { code: 'colour' } }
       return { ok: true, value: raw.toUpperCase() }
     case 'time': {
-      const match = TIME.exec(raw)
-      if (!match) return { ok: false, problem: { code: 'time' } }
-      return { ok: true, value: `${match[1]}:${match[2]}` }
+      // Typed as 07.30 (also 07:30 or 0730), sent as the registry's HH:MM.
+      const value = parseTimeOfDay(raw)
+      if (value === null) return { ok: false, problem: { code: 'time' } }
+      return { ok: true, value }
     }
     case 'date':
       if (!DATE.test(raw)) return { ok: false, problem: { code: 'date' } }

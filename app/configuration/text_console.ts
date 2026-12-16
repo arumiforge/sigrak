@@ -8,6 +8,7 @@ import {
   isTermKey,
   isTextKeyShape,
   isServerOnlyKey,
+  placeholdersInOrder,
   textDefaults,
   textOverridesOf,
   type TextStatus,
@@ -139,15 +140,8 @@ export interface TextFilters {
   namespace: string
   overridden: boolean
   flagged: boolean
-}
-
-/** The `{name}` placeholders of a text, once each, in order of first use. */
-export function placeholdersInOrder(text: string) {
-  const names: string[] = []
-  for (const match of text.matchAll(/\{(\w+)\}/g)) {
-    if (!names.includes(match[1])) names.push(match[1])
-  }
-  return names
+  /** "Hanya istilah": term keys only (D-590). */
+  terms: boolean
 }
 
 /**
@@ -180,14 +174,26 @@ export async function allTextRows(): Promise<TextRow[]> {
   })
 }
 
-export function filterRows(rows: TextRow[], filters: TextFilters) {
+/**
+ * The rows the filters keep. `orphanTerms` are a Sekolah's own overrides
+ * that no longer apply there (D-583): they count as terms and as flagged there.
+ */
+export function filterRows(
+  rows: TextRow[],
+  filters: TextFilters,
+  orphanTerms: ReadonlySet<string> = new Set()
+) {
   const q = filters.q.trim().toLocaleLowerCase('id')
   return rows.filter(
     (row) =>
       (!filters.area || row.area === filters.area) &&
       (!filters.namespace || row.namespace === filters.namespace) &&
       (!filters.overridden || row.globalText !== null) &&
-      (!filters.flagged || row.status === 'default_changed' || row.status === 'orphaned') &&
+      (!filters.terms || row.isTerm || orphanTerms.has(row.key)) &&
+      (!filters.flagged ||
+        row.status === 'default_changed' ||
+        row.status === 'orphaned' ||
+        orphanTerms.has(row.key)) &&
       (!q ||
         row.key.toLocaleLowerCase('id').includes(q) ||
         (row.defaultText ?? '').toLocaleLowerCase('id').includes(q) ||

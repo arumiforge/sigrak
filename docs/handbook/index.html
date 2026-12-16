@@ -262,7 +262,7 @@ label.step{cursor:pointer}
 <body>
 <header class="hero">
   <div class="in">
-    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 14 Des 2026 · versi 7</div>
+    <div class="kicker"><span class="dot"></span>Handbook pribadi pemilik · diperbarui 16 Des 2026 · versi 11</div>
     <h1>Handbook SIGRAK: stack dan server</h1>
     <p class="lede">Ringkasan semua keputusan perombakan total: stack baru, server, akses, backup, AI, dan rencana kerja. Untuk dibaca dan diputuskan pemilik. Isi pendidikan SIGRAK (kurikulum, fitur guru) menyusul di bagian lain nanti.</p>
     <div class="specs">
@@ -530,14 +530,25 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
       <li><strong>Cakupan staf</strong> (wilayah, sekolah, jenjang, bidang) kini lewat Ringkasan perubahan dan persetujuan Anda, lengkap dengan riwayat dan pemulihan. Memberi dan mencabut peran tetap langsung dan dicatat.</li>
       <li><strong>Jenjang untuk cakupan</strong> adalah pengaturan, bawaan SD dan MI. SMP dan MTs Anda tambahkan saat peluncurannya.</li>
       <li><strong>Status:</strong> sudah berlaku sebagai bawaan, menunggu konfirmasi Anda.</li></ul></div>
-    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Teks dan istilah (D-581, D-583, D-584)</h3><ul class="clean small">
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Pengaturan per tingkat (D-588, D-589)</h3><ul class="clean small">
+      <li><strong>Konteks:</strong> pemilih di bilah atas konsol menentukan tingkat yang Anda lihat dan ubah: Nasional, satu Wilayah, atau satu Sekolah. Staf hanya bisa memilih tempat di dalam cakupan tugasnya.</li>
+      <li><strong>Halaman:</strong> "Pengaturan" di konsol memuat semua pengaturan yang boleh dilihat orang itu, dikelompokkan dan bisa dicari. Setiap pengaturan menunjukkan nilai yang berlaku di konteks itu dan asalnya, misalnya "Ikut Nasional" atau "Diatur di sini".</li>
+      <li><strong>Mengubah:</strong> "Atur untuk konteks ini" memberi nilai sendiri untuk tingkat itu. "Kembalikan ke nilai turunan" menghapusnya, lalu nilai tingkat di atasnya berlaku lagi. Di Nasional dan Wilayah, "Kunci untuk tingkat di bawah" membuat nilai itu wajib bagi semua tingkat di bawahnya.</li>
+      <li><strong>Simpan sekaligus:</strong> perubahan dikumpulkan dulu, lalu "Tinjau perubahan" membuka satu Ringkasan perubahan. Halaman hanya menawarkan perubahan yang memang boleh dilakukan orang itu.</li>
+      <li><strong>Persetujuan:</strong> perubahan staf lain menunggu Anda; perubahan Anda berlaku dengan kode 2FA baru. Selama sebuah perubahan menunggu, pengaturan itu terkunci untuk staf lain di konteks yang sama.</li>
+      <li><strong>Belum di halaman ini:</strong> kata sandi dan kunci rahasia, integrasi, model AI, dan sakelar fitur diubah di halamannya sendiri. Pengaturan dengan isi yang lebih rumit, misalnya berkas, untuk sementara hanya bisa dilihat beserta riwayatnya (RS-85).</li>
+      <li><strong>Jam:</strong> jam selalu ditulis dalam format 24 jam, misalnya 07.30 (D-590).</li>
+      <li><strong>Status:</strong> D-588 Anda setujui. D-589 sudah berlaku sebagai bawaan, menunggu konfirmasi Anda.</li></ul></div>
+    <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Teks dan istilah (D-581, D-583, D-584, D-590)</h3><ul class="clean small">
       <li><strong>Halaman:</strong> "Teks dan istilah" di konsol. Tim SIGRAK boleh mengganti teks layar mana pun untuk tingkat Nasional; teks bawaan tetap di berkas bahasa.</li>
       <li><strong>Pemeriksaan:</strong> teks baru diperiksa dengan aturan EYD V dan bahasa polos yang sama dengan uji terjemahan. Teks yang gagal ditolak beserta alasannya.</li>
       <li><strong>Persetujuan:</strong> perubahan staf lain selalu menunggu Anda; perubahan Anda berlaku dengan kode 2FA baru. Setiap teks punya riwayat versi, pemulihan, dan "Kembalikan ke bawaan".</li>
       <li><strong>Pratinjau:</strong> "Lihat di layar asli" menampilkan teks baru hanya untuk orang yang mencobanya, selama 15 menit. Untuk situs publik ada tautan pratinjau 15 menit yang boleh dibagikan.</li>
       <li><strong>Istilah sekolah:</strong> di "Pengaturan sekolah", sekolah boleh mengganti istilah tertentu, misalnya sebutan "Wali kelas". Usulan operator menunggu kepala sekolah; perubahan kepala sekolah langsung berlaku. Semuanya tercatat di log sekolah.</li>
+      <li><strong>Istilah sekolah dari konsol:</strong> di konteks Sekolah, Tim SIGRAK boleh mengatur istilah sekolah itu untuk jenjangnya, di dalam cakupan tugasnya; perubahannya menunggu Anda. Teks lain hanya diatur di tingkat Nasional. Di konteks Wilayah semua teks hanya bisa dibaca, karena teks tidak punya tingkat Wilayah. Istilah sekolah tidak punya "Lihat di layar asli".</li>
+      <li><strong>Templat di konteks Sekolah:</strong> editor templat membuka tingkat yang berlaku untuk sekolah itu, yaitu Wilayah terdekat yang punya versi sendiri, atau Nasional.</li>
       <li><strong>Email:</strong> memakai teks yang sama dengan layar, termasuk teks pengganti.</li>
-      <li><strong>Status:</strong> D-581, D-583, dan D-584 Anda setujui.</li></ul></div>
+      <li><strong>Status:</strong> D-581, D-583, dan D-584 Anda setujui. D-590 (istilah sekolah dari konsol) sudah berlaku sebagai bawaan, menunggu konfirmasi Anda.</li></ul></div>
     <div class="panel pad"><h3 style="font-size:16px;margin-bottom:6px">Templat pesan (D-585)</h3><ul class="clean small">
       <li><strong>Halaman:</strong> "Templat" di konsol. Tim SIGRAK boleh mengubah isi setiap email yang dikirim SIGRAK dan teks WhatsApp yang sudah terisi, misalnya balasan "Hubungi lewat WhatsApp". Tata letak email tetap di kode.</li>
       <li><strong>Isian:</strong> nama, tautan, atau batas waktu disisipkan lewat "Sisipkan isian" dan diisi sendiri saat pesan dikirim. Isian yang tidak dikenal ditolak, dan isian wajib tidak bisa dihapus. Setiap teks diperiksa dengan aturan EYD V, paling banyak 2.000 karakter. Subjek, judul, dan label tombol harus satu baris, dan teks tetap tidak boleh berisi alamat web atau email: tautan hanya datang dari isian.</li>
@@ -570,6 +581,7 @@ BullMQ     → worker-ai · worker-exports · worker-default · scheduler (1)</p
 <section class="sec" id="riwayat"><div class="in">
   <div class="sec-head"><div><div class="eb">16</div><h2>Riwayat handbook</h2></div></div>
   <ul class="clean small">
+    <li><strong>v11 · 16 Des 2026:</strong> pengaturan per tingkat di konsol (D-588, D-589) dan istilah sekolah dari konsol (D-590) ditambahkan ke bagian 14.</li>
     <li><strong>v10 · 15 Des 2026:</strong> Buku Induk dan sinkronisasi Dapodik masuk v1 (D-654), lama uji coba menjadi pengaturan konsol (D-651), dan aturan ujian di hari libur nasional (D-574) ditambahkan ke bagian 11 dan 14.</li>
     <li><strong>v9 · 15 Des 2026:</strong> templat pesan (D-585) ditambahkan ke bagian 14.</li>
     <li><strong>v8 · 15 Des 2026:</strong> teks dan istilah (D-581, D-583, D-584) ditambahkan ke bagian 14.</li>

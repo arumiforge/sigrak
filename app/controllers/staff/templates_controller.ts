@@ -49,6 +49,7 @@ import {
 import { draftChange, refusalMessage, wibDate } from '#controllers/staff/setting_changes_controller'
 import {
   consoleContextOf,
+  regionFullName,
   sourceView,
   withContext,
   type ResolvedContext,
@@ -103,21 +104,6 @@ const filtersValidator = vine.compile(
     q: vine.string().trim().maxLength(200).optional(),
     channel: vine.enum(['email', 'whatsapp'] as const).optional(),
     kind: vine.enum(['message', 'document'] as const).optional(),
-  })
-)
-
-/**
- * Any console context is taken (RS-77 part b): `wilayah-<id>` opens that
- * Wilayah's editor, Nasional and a Sekolah open Nasional's (templates
- * have no school level).
- */
-const showValidator = vine.compile(
-  vine.object({
-    konteks: vine
-      .string()
-      .trim()
-      .regex(/^(global|wilayah-\d{1,12}|sekolah-\d{1,12})$/)
-      .optional(),
   })
 )
 
@@ -465,36 +451,49 @@ export default class TemplatesController {
     })
   }
 
-  /** One template for Nasional or a Wilayah (`?konteks=wilayah-<id>`). */
+  /**
+   * One template for the console context, resolved and scope-checked
+   * (`consoleContextOf`, never a raw `konteks`; D-590): Nasional's
+   * editor, a Wilayah's own for a template that takes one, and at a
+   * Sekolah the editor of the level whose version applies to that school
+   * (its nearest Wilayah holding one, else Nasional) with `schoolNote`.
+   * A template sent to a person takes Nasional only (D-585): outside
+   * Nasional it opens Nasional's editor marked `nationalOnly`.
+   */
   async show(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
     const key = String(ctx.params.key)
     if (isFrameKey(key)) return this.#showDocument(ctx, staff, key)
     if (!templateRegistry.has(key)) notFound()
     const definition = templateRegistry.get(key)
-    const { konteks } = await ctx.request.validateUsing(showValidator, { data: ctx.request.qs() })
-    // A template sent to a person takes Nasional only (D-585), and no
-    // template has a Sekolah version: outside Nasional those open
-    // Nasional's editor on the same URL, marked `nationalOnly` (RS-77).
-    const regionId =
-      konteks?.startsWith('wilayah-') && definition.regional
-        ? Number(konteks.slice('wilayah-'.length))
-        : null
-    const nationalOnly = konteks !== undefined && konteks !== 'global' && regionId === null
+    const context = await consoleContextOf(ctx)
+    const name = (key_: string, data?: Record<string, unknown>) =>
+      ctx.i18n.t(key_, data as Record<string, any>)
+    const nationalOnly = context.parsed.kind !== 'global' && !definition.regional
+    let target: TemplateTarget = { level: 'global' }
+    let regionName: string | null = null
+    let schoolNote: { levelName: string } | null = null
+    if (definition.regional && context.parsed.kind === 'region' && context.prop.regionLevel) {
+      const level = context.prop.regionLevel
+      target = { level, regionId: context.parsed.id }
+      regionName = context.chain?.[level]?.name ?? context.prop.name
+    } else if (definition.regional && context.parsed.kind === 'school') {
+      const sources = await staffReadTransaction((client) =>
+        templateSourcesAt(client, nearestFirst(context))
+      )
+      const found = sources.get(key)
+      const level = found?.source === 'region' ? layerOfRegion(context, found.regionId) : null
+      const link = level ? (context.chain?.[level] ?? null) : null
+      if (level && link) {
+        target = { level, regionId: link.id }
+        regionName = link.name
+      }
+      schoolNote = {
+        levelName: link ? regionFullName(name, link) : name('console_context.global'),
+      }
+    }
     const codeDefault = definition.defaultBody(await texts.translatorFor(null))
     const loaded = await staffTransaction(async (trx) => {
-      let target: TemplateTarget = { level: 'global' }
-      let regionName: string | null = null
-      if (regionId !== null) {
-        const region = (await trx
-          .from('regions')
-          .where('id', regionId)
-          .select('level', 'name')
-          .first()) as { level: string; name: string } | undefined
-        if (!region || !(REGION_LEVELS as readonly string[]).includes(region.level)) return null
-        target = { level: region.level as 'province', regionId }
-        regionName = region.name
-      }
       const now = await templateInForce(trx, key, target, codeDefault)
       const startsAt = now.own?.changeRequestId
         ? ((await trx
@@ -503,10 +502,9 @@ export default class TemplatesController {
             .select('starts_at')
             .first()) as { starts_at: Date | null } | undefined)
         : undefined
-      return { target, regionName, now, startsAt: startsAt?.starts_at ?? null }
+      return { now, startsAt: startsAt?.starts_at ?? null }
     })
-    if (!loaded) notFound()
-    const { target, regionName, now } = loaded
+    const { now } = loaded
     const t = translate(ctx)
     const manage = await mayManageAt(staff, target)
     return ctx.inertia.render('console/template_edit', {
@@ -533,6 +531,7 @@ export default class TemplatesController {
       },
       previewRecords: manage ? await previewRecordsOf(staff, definition) : [],
       nationalOnly,
+      schoolNote,
       historyHref: `/pengaturan/riwayat?subject=template&key=${encodeURIComponent(key)}`,
       can: { manage },
     })
@@ -672,9 +671,9 @@ export default class TemplatesController {
   /** A print frame part: Nasional only, its fields, code default and body in force. */
   async #showDocument(ctx: HttpContext, staff: StaffUser, key: string) {
     const definition = documentRegistry.get(key)
-    // The print frame is Nasional only: outside Nasional, Nasional's editor (RS-77).
-    const { konteks } = await ctx.request.validateUsing(showValidator, { data: ctx.request.qs() })
-    const nationalOnly = konteks !== undefined && konteks !== 'global'
+    // The print frame is Nasional only: outside Nasional, Nasional's editor (RS-77, D-590).
+    const context = await consoleContextOf(ctx)
+    const nationalOnly = context.parsed.kind !== 'global'
     const codeDefault = definition.defaultBody(await texts.translatorFor(null))
     const loaded = await staffTransaction(async (trx) => {
       const now = await templateNow(trx, key, { level: 'global' })
@@ -716,6 +715,7 @@ export default class TemplatesController {
       target: { level: 'global' as const, regionId: null, regionName: null },
       previewRecords: [],
       nationalOnly,
+      schoolNote: null,
       historyHref: `/pengaturan/riwayat?subject=template&key=${encodeURIComponent(key)}`,
       can: { manage },
     })

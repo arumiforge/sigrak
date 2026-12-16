@@ -1,7 +1,7 @@
 # Configuration Model: Registry, Levels, Change Safety
 
 - **Status:** draft (RS-71 part b, step 1); approver: developer (configuration architecture), owner for product points
-- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; document templates D-586; level name D-582), with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
+- **Decisions:** D-557…D-567 (texts and terms also D-581, D-583, D-584; message templates D-585; document templates D-586; level name D-582; console context and per-level edits D-588…D-590), with D-314, D-318, D-338, D-341, D-343, D-431, D-456, D-466, D-482, D-013, D-024, D-150, D-211, D-520, D-085
 - **Sibling:** `docs/drafts/admin-panel.md` (screens, navigation, states). This draft owns the rules and the data; the sibling owns how they look.
 - **Proposed defaults** fill gaps the decisions leave open; each is marked *proposed default, owner to confirm* and listed again in §19.
 
@@ -10,7 +10,7 @@
 | Name (UI, Indonesian) | Meaning (code, English) |
 |---|---|
 | Registry entry | One code-defined setting (`SettingDefinition`), §3 |
-| Global / Wilayah / Sekolah / Pengguna | The four levels, `global`, `region` (province, regency, district), `school`, `user`, §4 |
+| Nasional / Wilayah / Sekolah / Pengguna | The four levels (Nasional is the national level, D-582), `global`, `region` (province, regency, district), `school`, `user`, §4 |
 | Usulan perubahan | Change request, table `setting_change_requests`, §7 |
 | Persetujuan | Approval inbox (Pemilik; principal for a school), §7 |
 | Ringkasan perubahan | Summary shown before save, §8 |
@@ -88,7 +88,7 @@ Every value is validated against `type` on propose, on approve and on apply (a c
 
 | Level (UI) | Code level | Scope column | Rides on |
 |---|---|---|---|
-| Global | `global` | — | layer `national`; labelled "Bawaan SIGRAK" when it is the code default (D-466) |
+| Nasional | `global` | — | layer `national`; labelled "Bawaan SIGRAK" when it is the code default (D-466) |
 | Wilayah | `region` | `region_id` + `region_layer` (`province`, `regency`, `district`) | layers `province`, `regency`, `district` (D-456) |
 | Sekolah | `school` | `school_id` | layer `school` |
 | Pengguna | `user` | `user_id` or `staff_user_id` | — (below the layer model) |
@@ -119,6 +119,16 @@ The result carries its source (`env`, `default`, level, area name, scope id), li
 - Env wins (D-431).
 - The Pemilik role always requires 2FA, because D-561's fresh code depends on it; `security.two_factor_roles` covers the other roles. *Proposed default, owner to confirm* (conflict: D-557 makes the 2FA requirement a Pemilik-only setting, D-561 needs Pemilik's 2FA).
 - Type validity, secret handling, RLS, the §13.3 safeguards.
+
+### 4.5 Editing per level from the console (D-588, D-589, D-590)
+
+The console context (`?konteks=global`, `wilayah-<id>`, `sekolah-<id>`, `admin-panel.md` §5) is also the level a console editor writes at.
+
+- **Target:** Nasional → `{ level: 'global' }`; a Wilayah → the region's own layer (`province`, `regency` or `district`) with its id; a Sekolah → `{ level: 'school', schoolId }`. A page reads a context with the usual fallback (last valid context, then home); a write checks the posted context exactly (`exactConsoleContext`) and refuses a malformed or out-of-scope one with nothing drafted, never replacing it by a fallback.
+- **Settings (`/pengaturan`, `app/configuration/settings_editor.ts`):** lists every non-personal entry the person may view (Pemilik, `settings.view`, or the entry's own staff power), with its value and source at the context, the code default, the row at this exact target (set here, locked), a lock above, env, and an open request on the same key and target. Each field says whether this person may change it here, from a dry run of the change flow's rights check (`changeRefusal` in `changes.ts`, which `checkRight` also calls), so the page never offers what propose would refuse. Edited here: simple types except `file` and `secret`, `enum`, and lists of those; secrets and entries with their own page link to it; `object`, `map`, `ref` and `file` are read-only with a link to their history (RS-85).
+- **Write:** `POST /pengaturan` takes 1 to 50 items, one per key (`value` with `locked` for a lockable entry, or `clear`), turns them into change items at the target and opens the Ringkasan as one draft. Every item still runs the §7 flow. Setting an inherited value unchanged fixes it at a Wilayah or Sekolah (`fixHere`, console editor only); at Nasional an unchanged default is no change, and the school app and package imports keep treating an inherited value as no change. A lock is set only at Nasional or a Wilayah, never at a school. A field with an open request at this target is read-only for anyone but Pemilik, whose change closes the open one as `superseded` (§7.4). Staff values below a lock held above are refused when drafted, proposed and applied, so a lock set while a change waits fails it; clearing one is allowed.
+- **Texts (`/teks-istilah`, `text_console.ts`):** texts have no region level. A Sekolah context edits that school's terms for its own level (`termKeysForLevel(termKeys(), schoolLevel)` in `school_terms.ts`, every term when the level is unknown) as items `text` at `{ level: 'school', schoolId }`; other texts and every text in a Wilayah context are read-only (§14).
+- **Templates (`/templat`):** the editor reads the resolved console context; a Sekolah opens the level whose version applies to that school (§15.1).
 
 ## 5. Folding the existing tables in
 
@@ -173,7 +183,7 @@ Every change in the console and in "Pengaturan sekolah" is an usulan perubahan w
 | Who | What | Route |
 |---|---|---|
 | Pemilik | Anything staff can change | Ringkasan perubahan → fresh 2FA code → applies at once or at the scheduled start |
-| Other staff with the power | Global, Wilayah or a school's values, switches, texts, templates, powers and scopes, integrations, AI models | → `pending_owner` → Pemilik approves or rejects in Persetujuan |
+| Other staff with the power | National-level, Wilayah or a school's values, switches, texts, templates, powers and scopes, integrations, AI models | → `pending_owner` → Pemilik approves or rejects in Persetujuan |
 | Anyone but Pemilik | `ownerOnly` entries | Refused: only Pemilik may change them |
 | Area staff (Koordinator Wilayah, Validator) | Layer proposals (`layer_proposals`, D-456, D-466) | Area approval as today → `pending_owner` → Pemilik's final approval applies |
 | School operator | School value with `schoolApproval = principal` | → `pending_principal` → principal approves in the school's Persetujuan → applies |
@@ -265,6 +275,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 
 - `resources/lang/id` stays the default. Overrides sit on top: a term resolves as **school term override → national-level override → Profil Jenjang term → lang file**; any other text as **national-level override → lang file** (D-581). A school's term therefore also replaces the profile's word on every page.
 - Tim SIGRAK with `texts.manage` reaching every school may override any key at the national level, except the server-only `validation` keys; everyone but Pemilik waits for Pemilik, also with `approvals.staff_changes_need_owner` off. Schools may override only keys the registry marks `term` (to start `common.terms.homeroom_teacher.*`; term keys live under `common.terms.`, which row-level security also requires for school rows). The operator's term waits for the principal, the principal's applies after the Ringkasan; Tim SIGRAK may set a school's term within their scope, waiting for Pemilik. Terms are passed as parameters already (`app/services/i18n/level_terms.ts`), so a school term changes every sentence that uses it.
+- **School terms from the console (D-590):** in a Sekolah context Teks dan istilah edits the school's terms for its own level, the same keys as the group Istilah in Pengaturan sekolah (all terms when the level is unknown). Rights and approval are those above (`texts.manage` within scope, waiting for Pemilik), checked through the same dry run as the propose path. The posted context is checked exactly (§4.5): malformed, out of scope or a Wilayah refuses the item; a key that is no term (`not_term`) or a term of another level is refused; a term with an open request at the school is refused for anyone but Pemilik. Clearing the school's term is "Kembalikan ke nilai turunan", and the copy names what applies next (national-level override, Profil Jenjang term or lang file). Such a term has no "Lihat di layar asli" (staff hold no school account); the preview route refuses a non-national context (`no_preview`). Other texts at a Sekolah and every text at a Wilayah are read-only.
 - **Item:** a change item `text` with the lang key as key, at the national level or a school; the value is the new text and clearing it is the reset ("Kembalikan ke bawaan"). Versions, audit, Riwayat versi, Pulihkan and Jadwalkan work as for settings. The item stores the hash of the default it was written against; if the lang file changed while the request waited, apply closes it as `failed` with a note (D-583).
 - **Checks on save:** one module (`app/services/i18n/copy_checks.ts`) holds the EYD V and plain-copy rules that `tests/unit/eyd.spec.ts` and `translations.spec.ts` run over the lang files; the change flow runs it on propose, approve and apply and refuses a failing text with the rule's message. The `{placeholders}` must match the default's set exactly. Texts are trimmed, with uniform line endings, at most 2,000 characters, and without control, invisible or right-to-left characters. A text that fails at Pemilik's approval closes the request as `failed`; a principal's approval in that case is refused.
 - **Preview on the real screen (§8):** a checked draft is kept for 15 minutes, at most 50 texts, for the person who made it only. Console texts show on every console page that staff member opens, under a banner; public-site texts on one public page through a signed link, not indexed or cached and logged per link; app texts in the console editor only. A school's draft term sits in the member's own session and shows on every app page that member opens (D-583, D-584).
@@ -292,6 +303,7 @@ Preview (`preview` field): `screen` renders the real page with the draft value f
 - **Fields:** written `{nama_field}`, from a whitelist per template shown with Indonesian labels. An unknown or malformed field is refused; a field marked required (an expiry, the school invited to) must stay. Every fixed text runs the copy checks of `copy_checks.ts` and holds at most 2,000 characters. The subject, heading and button label are one line each, and fixed text holds no web or email address: links come only from fields, so an edited template cannot point people elsewhere.
 - **Code default:** built from the lang keys through `texts.translatorFor`, so a national-level text override still shows until a template version exists. Its hash (from the lang file alone) is stored with each version.
 - **Levels:** only a template sent on behalf of one school takes a Wilayah version (the registry marks it `regional`; today the school invitation and the help reply). The others go to a person, not a school, and take the national level only: the editor offers no Wilayah context for them, and a Wilayah target is refused (`level_not_allowed`) on propose, apply, restore and package import.
+- **Editor context (D-590):** the editor reads the resolved console context (scope-checked, with the usual fallback) and never parses a region id from the link itself. A Wilayah opens that region's editor for a `regional` template; a Sekolah opens the level whose version applies to that school (nearest Wilayah holding one, else the national level) with a note that templates have no school level; Nasional-only templates and the print frame open at the national level. A save still names its exact target.
 - **Resolution:** a mail to a school uses the version of its nearest Wilayah (kecamatan, then kabupaten/kota, then provinsi), else the national-level version, else the code default. Every other template uses the national level, else the default; a Wilayah row of such a template is never used.
 - **Changing:** a change item `template` (key the template key, target the national level or one Wilayah, value the body, `clears` for the reset) through the §7 flow, with Ringkasan, Persetujuan, Riwayat versi, Pulihkan and Jadwalkan. Tim SIGRAK only: `message_templates.manage` reaching every school for the national level, the Wilayah for a Wilayah (school-sent templates only); every non-Pemilik change waits for Pemilik. The template rules run on propose and apply.
 - **Changed defaults:** a version whose stored hash no longer matches the code default is "Templat bawaan berubah" and is not used (the next level on the chain applies) until it is saved again or reset. An item whose default changed while the request waited fails at apply, as for texts (D-583).
@@ -383,6 +395,7 @@ Existing tables changed: `staff_activity_logs` (subject types), later drops of `
 13. Overrides of changed or removed lang keys are flagged, not applied (§14); accepted in D-581.
 14. Message templates may vary by Wilayah (§15); default in force in D-585.
 15. Document templates: Nasional frame parts, the school's letterhead and up to three signers without signature images, print paper and font as ordinary school settings, compile on save (§15.2); default in force in D-586.
+16. Console edits per level: the editor writes exactly at the console context, fixes an unchanged inherited value at a Wilayah or Sekolah, edits simple types only, and a Sekolah context edits that school's terms of its own level; the template editor follows the resolved context (§4.5, §14, §15.1); defaults in force in D-589 and D-590.
 
 ## 20. Follow-up tasks
 

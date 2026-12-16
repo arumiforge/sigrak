@@ -13,7 +13,7 @@ import { hasSecret, labelKey, type RowLevel, type SettingValue } from './types.j
 /**
  * One configuration row (a `config_versions` or `setting_change_items`
  * row) as people read it on the console's resource pages and in the log
- * (RS-77 part c, D-590): its name, where it applies and its values as
+ * (RS-77 part c, D-591): its name, where it applies and its values as
  * plain text. A secret is never shown: its marker reads "Diganti" or
  * "Dihapus" (`shownWith`), and `secret` says so.
  */

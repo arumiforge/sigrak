@@ -39,7 +39,7 @@ import { useIsDesktop } from '~/lib/media'
 const LEVEL_ICON = { global: 'globe', region: 'map', school: 'school' } as const
 
 /**
- * The one activity log component (admin-panel.md §10, D-565, D-590):
+ * The one activity log component (admin-panel.md §10, D-565, D-591):
  * the central /log-aktivitas and every Aktivitas tab show the same
  * rows on the shared data table (cards on phones): what changed, when,
  * who, on what and where, with the change's level. A row opens a side

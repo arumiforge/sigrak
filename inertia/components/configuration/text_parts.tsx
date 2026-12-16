@@ -19,12 +19,22 @@ import { cn } from '~/lib/utils'
  * and the preview banner of the console layout.
  */
 
-/** "Diganti" or "Bawaan", and the flag of an override that waits for a look. */
-export function TextStatusChips({ row }: { row: TextRow }) {
+/**
+ * "Diganti" or "Bawaan", and the flag of an override that waits for a
+ * look. Below Nasional the source badge says where the text comes from,
+ * so `nationalSource` false leaves only the term chip.
+ */
+export function TextStatusChips({
+  row,
+  nationalSource = true,
+}: {
+  row: TextRow
+  nationalSource?: boolean
+}) {
   const t = useT()
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      {row.status === 'default_changed' ? (
+      {!nationalSource ? null : row.status === 'default_changed' ? (
         <StatusChip tone="warning" icon>
           {t('texts.status.default_changed')}
         </StatusChip>
@@ -45,6 +55,46 @@ export function TextStatusChips({ row }: { row: TextRow }) {
         </StatusChip>
       )}
     </span>
+  )
+}
+
+/**
+ * The chips of a row at a Sekolah or Wilayah context (RS-83 part b):
+ * a request that holds the term, the school's own term waiting for a
+ * look, and "Bisa diubah di sini" on the few rows a Sekolah may change
+ * (most texts there are read-only, which the page says once).
+ */
+export function ContextRowChips({
+  row,
+  editable,
+  school,
+}: {
+  row: TextRow
+  editable: boolean
+  /** Only a Sekolah edits rows; a Wilayah edits none. */
+  school: boolean
+}) {
+  const t = useT()
+  const pending = row.pendingRequestId !== null && row.pendingRequestId !== undefined
+  const flagged = row.schoolStatus === 'default_changed' || row.schoolStatus === 'orphaned'
+  return (
+    <>
+      {pending && (
+        <StatusChip tone="info" icon="calendar">
+          {t('texts.context.pending_chip')}
+        </StatusChip>
+      )}
+      {flagged && row.schoolStatus && (
+        <StatusChip tone={row.schoolStatus === 'default_changed' ? 'warning' : 'neutral'} icon>
+          {t(`texts.status.${row.schoolStatus}`)}
+        </StatusChip>
+      )}
+      {school && editable && (
+        <StatusChip tone="primary" icon="edit">
+          {t('texts.context.editable_chip')}
+        </StatusChip>
+      )}
+    </>
   )
 }
 

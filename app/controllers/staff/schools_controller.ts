@@ -121,7 +121,7 @@ export default class SchoolsController {
   }
 
   /**
-   * The school's page (RS-77 part c, D-590): Ringkasan (profile,
+   * The school's page (RS-77 part c, D-591): Ringkasan (profile,
    * members, invitations, trial), Pengaturan (its effective values,
    * read-only), Aktivitas (the log about it) and Riwayat versi (its
    * own configuration's versions). A tab the person may not open is

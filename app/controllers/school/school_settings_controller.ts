@@ -19,15 +19,20 @@ import {
   checkedTerm,
   endSchoolPreview,
   mayPreviewTerms,
+  memberLevelTerms,
   putSchoolPreview,
   schoolPreviewPath,
   schoolTerms,
   termKeyRefusal,
+  type SchoolLevelTerms,
 } from '#configuration/school_terms'
+import { isSchoolOrphanIn, schoolKeyRefusal } from '#configuration/text_context'
+import { tenantTransaction } from '#tenancy/tenant_transaction'
 import { MAX_PREVIEW_KEYS, previewProp } from '#configuration/text_preview'
 import {
   MAX_KEY_LENGTH,
   defaultTextOf,
+  isTextKeyShape,
   normaliseText,
   textCopyProblems,
   type TextChangeInput,
@@ -249,7 +254,7 @@ function problemsOf(ctx: HttpContext, problems: CopyProblem[]) {
   }))
 }
 
-function keyProblem(ctx: HttpContext, rule: 'unknown_text' | 'not_term') {
+function keyProblem(ctx: HttpContext, rule: 'unknown_text' | 'not_term' | 'text_other_level') {
   return { rule, message: ctx.i18n.t(`configuration.refused.${rule}`) }
 }
 
@@ -299,6 +304,7 @@ export default class SchoolSettingsController {
       return ctx.response.redirect().toPath(PATH)
     }
     const inputs: (ChangeInput | TextChangeInput)[] = []
+    let levelTerms: SchoolLevelTerms | undefined
     for (const [index, item] of items.entries()) {
       if (item.subject !== 'text') {
         inputs.push(
@@ -308,13 +314,27 @@ export default class SchoolSettingsController {
         )
         continue
       }
+      if (item.clear) {
+        // The same keys as a reset at this Sekolah in the console (D-583, D-590): a term of the
+        // school's level, or the school's own override that no longer applies here ("Tidak
+        // dipakai lagi": key gone, no longer a term, or a term of another level).
+        const key = item.key
+        let refusal: ReturnType<typeof schoolKeyRefusal> = 'unknown_text'
+        if (isTextKeyShape(key)) {
+          const terms = (levelTerms ??= await memberLevelTerms(member))
+          const orphaned = await tenantTransaction(
+            (client) => isSchoolOrphanIn(client, member.schoolId, key, terms),
+            { schoolId: member.schoolId, userId: member.userId }
+          )
+          refusal = schoolKeyRefusal(key, terms, true, orphaned)
+        }
+        if (refusal) return fieldError(`items.${index}.key`, [keyProblem(ctx, refusal).message])
+        inputs.push({ subject: 'text', key: item.key, target, clear: true })
+        continue
+      }
       const refusal = termKeyRefusal(item.key)
       if (refusal) {
         return fieldError(`items.${index}.key`, [keyProblem(ctx, refusal).message])
-      }
-      if (item.clear) {
-        inputs.push({ subject: 'text', key: item.key, target, clear: true })
-        continue
       }
       if (typeof item.value !== 'string') {
         return fieldError(`items.${index}.value`, [

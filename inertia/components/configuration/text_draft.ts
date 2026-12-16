@@ -32,7 +32,38 @@ export type TextRow = {
   contextText?: string | null
   /** Where that text comes from for the console context. */
   contextSource?: SourceView | null
+  /**
+   * The row may change at the console context (a Sekolah: a term of the
+   * school's own level, the text right and no open request; RS-83 part b).
+   */
+  contextEditable?: boolean
+  /** Why it may not change there; null when it may (or at Nasional). */
+  contextReason?: ContextReason | null
+  /** The school's own override at a Sekolah context, any status; null without one. */
+  schoolText?: string | null
+  schoolStatus?: TextStatus | null
+  /** What applies at the school after "Kembalikan ke nilai turunan". */
+  parentText?: string | null
+  parentSource?: SourceView | null
+  /** An open request on this key at the context's school. */
+  pendingRequestId?: number | null
 }
+
+/** Why a text cannot change at the console context (part b contract). */
+export type ContextReason =
+  'national_only' | 'no_region_level' | 'other_level' | 'pending' | 'no_power' | 'out_of_scope'
+
+export const CONTEXT_REASONS: readonly ContextReason[] = [
+  'national_only',
+  'no_region_level',
+  'other_level',
+  'pending',
+  'no_power',
+  'out_of_scope',
+]
+
+/** The `context` prop: the level the page shows and its `?konteks=` value. */
+export type TextContext = { level: 'global' | 'region' | 'school'; param: string }
 
 export type TextFilters = {
   q: string
@@ -40,6 +71,8 @@ export type TextFilters = {
   namespace: string
   overridden: boolean
   flagged: boolean
+  /** "Hanya istilah": only the keys the registry marks `term`. */
+  terms: boolean
 }
 
 /** One problem of `POST /teks-istilah/periksa`, already in Indonesian. */
@@ -154,6 +187,7 @@ export function textsHref(filters: Partial<TextFilters>, page = 1) {
   if (filters.namespace) params.set('namespace', filters.namespace)
   if (filters.overridden) params.set('overridden', '1')
   if (filters.flagged) params.set('flagged', '1')
+  if (filters.terms) params.set('terms', '1')
   if (page > 1) params.set('page', String(page))
   const query = params.toString()
   return query ? `${TEXTS_PATH}?${query}` : TEXTS_PATH
@@ -162,20 +196,183 @@ export function textsHref(filters: Partial<TextFilters>, page = 1) {
 /** Whether any filter is set (for "Hapus filter" and the empty state). */
 export function hasFilters(filters: Partial<TextFilters>) {
   return Boolean(
-    filters.q?.trim() || filters.area || filters.namespace || filters.overridden || filters.flagged
+    filters.q?.trim() ||
+    filters.area ||
+    filters.namespace ||
+    filters.overridden ||
+    filters.flagged ||
+    filters.terms
   )
 }
 
 /**
  * The body of `POST /teks-istilah`: one `text` item, null as the
- * value for a reset, the start time (WIB `datetime-local`) when set.
+ * value for a reset, the start time (WIB `datetime-local`) when set,
+ * and the console context it is meant for (`konteks`) when not Nasional.
  */
-export function proposalOf(key: string, draft: string | null, startsAt = '') {
+export function proposalOf(key: string, draft: string | null, startsAt = '', konteks = '') {
   return {
     key,
     value: draft === null ? null : normaliseText(draft),
     ...(startsAt ? { starts_at: startsAt } : {}),
+    ...(konteks && konteks !== 'global' ? { konteks } : {}),
   }
+}
+
+/* ----------------------------------------------------------------------
+ * Texts at a console context (RS-83 part b, D-590)
+ * -------------------------------------------------------------------- */
+
+const LEVELS: readonly TextContext['level'][] = ['global', 'region', 'school']
+
+/**
+ * The `context` prop, else the level of the shared console context,
+ * else Nasional: a page sent without it still draws (read-only below
+ * Nasional, since rows then carry no `contextEditable`).
+ */
+export function textContextOf(
+  raw: unknown,
+  fallback: { kind: TextContext['level']; param: string } | null
+): TextContext {
+  if (typeof raw === 'object' && raw !== null) {
+    const { level, param } = raw as Record<string, unknown>
+    if (LEVELS.includes(level as TextContext['level']) && typeof param === 'string' && param) {
+      return { level: level as TextContext['level'], param }
+    }
+  }
+  return fallback
+    ? { level: fallback.kind, param: fallback.param }
+    : { level: 'global', param: 'global' }
+}
+
+/**
+ * How a row behaves at the context: Nasional edits as before
+ * (`national`); a Sekolah edits the row's school term when the server
+ * says so (`school`); a school override that is no longer used there
+ * (`schoolStatus: 'orphaned'`: its key is gone, or it is no longer a
+ * term of the school's level, so it may still have a default text) can
+ * only be cleared (`school_reset`); anything else is read-only with its
+ * reason.
+ */
+export type RowMode =
+  | { mode: 'national' }
+  | { mode: 'school' }
+  | { mode: 'school_reset' }
+  | { mode: 'read_only'; reason: ContextReason | null }
+
+export function rowModeOf(row: TextRow, level: TextContext['level']): RowMode {
+  if (level === 'global') return { mode: 'national' }
+  if (level === 'school' && row.contextEditable === true) {
+    const orphaned = row.schoolStatus === 'orphaned' || row.defaultText === null
+    if (orphaned) {
+      if (schoolCanReset(row)) return { mode: 'school_reset' }
+    } else {
+      return { mode: 'school' }
+    }
+  }
+  const reason = CONTEXT_REASONS.includes(row.contextReason as ContextReason)
+    ? (row.contextReason as ContextReason)
+    : level === 'region'
+      ? 'no_region_level'
+      : null
+  return { mode: 'read_only', reason }
+}
+
+/** The school's own term waits for a look: its default changed, or its key is gone. */
+export function schoolFlagged(row: TextRow) {
+  return row.schoolStatus === 'default_changed' || row.schoolStatus === 'orphaned'
+}
+
+/** The text a Sekolah's editor starts from: its own term, else the one in force there. */
+export function schoolInitialDraftOf(row: TextRow) {
+  return row.schoolText ?? row.contextText ?? currentText(row) ?? ''
+}
+
+/** Whether the row opens an editor at the context (a school term to set, change or clear). */
+export function opensAtContext(mode: RowMode) {
+  return mode.mode === 'school' || mode.mode === 'school_reset'
+}
+
+/**
+ * Whether saving at a Sekolah changes anything. With no term of its
+ * own, "Atur untuk konteks ini" sets one even when it equals the text in
+ * force (it then stays when the level above changes, as in the settings
+ * editor, D-589). A flagged term saved unchanged is written again
+ * against the new default (D-568).
+ */
+export function schoolDraftChanges(row: TextRow, draft: string) {
+  const text = normaliseText(draft)
+  if (text === '') return false
+  if (row.schoolText === null || row.schoolText === undefined) return true
+  if (schoolFlagged(row)) return true
+  return text !== row.schoolText
+}
+
+/** "Kembalikan ke nilai turunan" applies: the school has a term of its own. */
+export function schoolCanReset(row: TextRow) {
+  return typeof row.schoolText === 'string'
+}
+
+/** Which hint sits above "Kembalikan ke nilai turunan" (texts.context.reset_hint*). */
+export type ResetHint = 'orphaned' | 'named' | 'unknown' | 'plain'
+
+/**
+ * What the sheet at a Sekolah or Wilayah shows for a row: `open` the
+ * draft field, `schoolText` the school's own term as text (reset-only),
+ * `setHere` "Atur untuk konteks ini", the footer buttons (`reset`,
+ * `cancelSet`, `save`), the placeholder chips and the reset hint. The
+ * page draws exactly these, so the unit tests cover the sheet's
+ * controls without a renderer. `setting` is the sheet's "Atur" state.
+ */
+export function contextControlsOf(row: TextRow, mode: RowMode, setting: boolean) {
+  const editable = opensAtContext(mode)
+  const resetOnly = mode.mode === 'school_reset'
+  const ownTerm = schoolCanReset(row)
+  const open = mode.mode === 'school' && setting
+  const footer = editable && (ownTerm || open)
+  let resetHint: ResetHint | null = null
+  if (editable && ownTerm) {
+    resetHint = resetOnly
+      ? 'orphaned'
+      : row.parentText
+        ? parentNameOf(row.parentSource)
+          ? 'named'
+          : 'unknown'
+        : 'plain'
+  }
+  return {
+    editable,
+    resetOnly,
+    ownTerm,
+    open,
+    schoolText: resetOnly && typeof row.schoolText === 'string' && row.schoolText !== '',
+    setHere: mode.mode === 'school' && !open,
+    reset: footer && (ownTerm || resetOnly),
+    cancelSet: footer && !ownTerm && !resetOnly,
+    save: footer && !resetOnly,
+    placeholders: !resetOnly && row.placeholders.length > 0 && row.defaultText !== null,
+    resetHint,
+  }
+}
+
+/**
+ * At Nasional, an open request on the row's key: Pemilik's new request
+ * replaces it (`replace`), anyone else's is refused as already open
+ * (`open`). Null without one.
+ */
+export function nationalPendingNoteOf(row: TextRow, owner: boolean): 'replace' | 'open' | null {
+  if (row.pendingRequestId === null || row.pendingRequestId === undefined) return null
+  return owner ? 'replace' : 'open'
+}
+
+/**
+ * What applies after a reset, from `parentSource`: the server's label
+ * as the source badge shows it ("Ikut Nasional", "Ikut Profil
+ * Jenjang", "Bawaan SIGRAK"); null when it does not say.
+ */
+export function parentNameOf(source: SourceView | null | undefined): string | null {
+  const label = source?.label?.trim()
+  return label ? label : null
 }
 
 /** The list page as the controller sends it: `rows` with `page`, `lastPage`, `total`, or a Lucid paginator. */

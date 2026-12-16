@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import logger from '@adonisjs/core/services/logger'
 import { areaForHost } from '#config/hosts'
-import { tenantTransaction } from '#tenancy/tenant_transaction'
+import { staffReadTransaction, tenantTransaction } from '#tenancy/tenant_transaction'
 import { SCHOOL_LEVELS } from '../levels/school_levels.js'
 import { UnknownLevelError } from '../curriculum/policy/policy_profile_resolver.js'
 import {
@@ -9,16 +9,18 @@ import {
   suggestedDates,
   yearName,
   yearsOfSchool,
+  type YearDates,
 } from '../school_year/academic_years.js'
+import AcademicYear from '../school_year/models/academic_year.js'
 import { ClassSubjects, schoolPolicyInput } from '../school_year/class_subjects.js'
 import type { SchoolMember } from './changes.js'
-import { placeholdersInOrder } from './text_console.js'
 import { MAX_PREVIEW_KEYS, PREVIEW_MINUTES } from './text_preview.js'
 import {
   TERM_PREFIX,
   defaultTextOf,
   isTermKey,
   normaliseText,
+  placeholdersInOrder,
   termKeys,
   textCopyProblems,
   textStatusOf,
@@ -69,16 +71,15 @@ export interface SchoolTermRow {
 
 /**
  * The school's level and its Profil Jenjang terms, key → text: the term
- * of its own level for the current school year (else the year that
- * holds today). `level` is null when the level has no profile.
+ * of its own level for the current school year among `years` (else the
+ * year that holds today). `level` is null when the level has no profile.
  */
-async function levelOf(schoolId: number): Promise<{
-  level: string | null
-  profileTerms: Record<string, string>
-}> {
+async function levelOf(
+  schoolId: number,
+  years: readonly (YearDates & { name: string })[]
+): Promise<SchoolLevelTerms> {
   const school = await schoolPolicyInput(schoolId)
-  const years = await yearsOfSchool()
-  const schoolYear = currentYear(years)?.name ?? yearName(suggestedDates(null).startsOn)
+  const schoolYear = currentYear([...years])?.name ?? yearName(suggestedDates(null).startsOn)
   try {
     const policy = await new ClassSubjects().policy(school, schoolYear)
     const term = policy.profile.data.homeroom_teacher_term
@@ -91,6 +92,36 @@ async function levelOf(schoolId: number): Promise<{
     if (error instanceof UnknownLevelError) return { level: null, profileTerms: {} }
     throw error
   }
+}
+
+export interface SchoolLevelTerms {
+  /** The level whose Profil Jenjang applies; null when the level has none. */
+  level: string | null
+  /** The Profil Jenjang terms, key → text. */
+  profileTerms: Record<string, string>
+}
+
+/**
+ * `levelOf` for the console (D-590): the school's years read as
+ * read-only staff, so a Sekolah context sees the same level and profile
+ * terms as the school's own Istilah group.
+ */
+export async function schoolLevelTermsForStaff(schoolId: number): Promise<SchoolLevelTerms> {
+  const years = await staffReadTransaction((client) =>
+    AcademicYear.query({ client }).where('school_id', schoolId).orderBy('starts_on', 'asc')
+  )
+  return levelOf(schoolId, years)
+}
+
+/**
+ * `levelOf` for the member's own school, read under RLS in the member's
+ * tenant transaction (the same level `schoolTerms` lists the terms of).
+ */
+export function memberLevelTerms(member: SchoolMember): Promise<SchoolLevelTerms> {
+  return tenantTransaction(async () => levelOf(member.schoolId, await yearsOfSchool()), {
+    schoolId: member.schoolId,
+    userId: member.userId,
+  })
 }
 
 /**
@@ -116,7 +147,7 @@ export async function schoolTerms(member: SchoolMember): Promise<SchoolTermRow[]
   if (termKeys().length === 0) return []
   return tenantTransaction(
     async (client) => {
-      const { level, profileTerms: profile } = await levelOf(member.schoolId)
+      const { level, profileTerms: profile } = await levelOf(member.schoolId, await yearsOfSchool())
       const keys = termKeysForLevel(termKeys(), level)
       const rows = (await client
         .from('text_overrides')

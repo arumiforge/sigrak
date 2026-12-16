@@ -22,7 +22,7 @@ import { useT } from '~/lib/i18n'
 const APPROVALS_PATH = '/persetujuan'
 
 /**
- * The Riwayat versi tab (admin-panel.md §17, D-590): the versions of
+ * The Riwayat versi tab (admin-panel.md §17, D-591): the versions of
  * a record's settings, "Belum berlaku" ones (waiting for approval or
  * scheduled) on top. Two picks open "Bandingkan" side by side
  * (stacked on phones); "Pulihkan versi ini" opens the Ringkasan

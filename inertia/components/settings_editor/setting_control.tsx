@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { Icon } from '~/components/icon'
+import { TimeOfDayInput } from '~/components/patterns/time_of_day_input'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { DatePicker } from '~/components/ui/date_picker'
@@ -83,14 +84,20 @@ function ScalarControl({
     )
   }
   if (control === 'time') {
+    // 24-hour text field (D-590): the browser's time input shows AM/PM on some systems.
+    const hintId = `${aria.id}-time-hint`
     return (
-      <Input
-        {...aria}
-        type="time"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="sm:max-w-40"
-      />
+      <div className="space-y-1">
+        <TimeOfDayInput
+          {...aria}
+          aria-describedby={[hintId, aria['aria-describedby']].filter(Boolean).join(' ')}
+          value={value}
+          onChange={onChange}
+        />
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {t('settings_editor.control.time_hint')}
+        </p>
+      </div>
     )
   }
   if (control === 'colour') {
