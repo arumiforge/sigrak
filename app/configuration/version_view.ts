@@ -8,7 +8,7 @@ import { parseRolePowerKey } from './role_powers.js'
 import { parseStaffScopeKey, staffScopeNamer, type NamedScope } from './staff_scopes.js'
 import { templateNameKey } from './templates/registry.js'
 import { templateSideView } from './templates/documents.js'
-import { hasSecret, labelKey, type RowLevel, type SettingValue } from './types.js'
+import { hasSecret, isSecretMarker, labelKey, type RowLevel } from './types.js'
 
 /**
  * One configuration row (a `config_versions` or `setting_change_items`
@@ -179,7 +179,15 @@ export function valueText(
   if (options.cleared) return t('activity.values.cleared')
   if (value === null || value === undefined) return null
   if (isSecretRow(row)) {
-    const marker = shownWith(t, value as SettingValue)
+    // A new or replaced secret reads "Diganti (rahasia tidak ditampilkan)"; a key
+    // list's marker names the keys added and removed (never a key itself).
+    if (
+      !isSecretMarker(value) ||
+      (value.secret !== 'cleared' && !value.added?.length && !value.removed?.length)
+    ) {
+      return t('activity.values.secret')
+    }
+    const marker = shownWith(t, value)
     return typeof marker === 'string' ? marker : t('activity.values.secret')
   }
   if (row.subject_kind === 'staff_scope' && options.scope) return scopeText(t, options.scope)

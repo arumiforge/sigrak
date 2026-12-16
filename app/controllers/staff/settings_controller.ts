@@ -7,6 +7,7 @@ import {
   contextParam,
   exactConsoleContext,
   parseContext,
+  type ParsedContext,
 } from '#configuration/shared/console_context'
 import { registry } from '#configuration/registry'
 import type { SettingType, SettingValue } from '#configuration/types'
@@ -61,16 +62,18 @@ export default class SettingsController {
     const staff = await authorizeStaff(ctx, 'settings.view')
     const { konteks, items } = await ctx.request.validateUsing(settingsDraftValidator)
     const lang = langOf(ctx)
+    const parsed = parseContext(konteks)
+    // A draft sent from a school's Pengaturan tab goes back there (RS-77 part c).
+    const tab = schoolTabOf(ctx, parsed)
     const exact = await exactConsoleContext(staff, konteks, lang.t)
     if (!exact.ok) {
       ctx.session.flash('error', ctx.i18n.t(`console_context.errors.${exact.reason}`))
-      const parsed = parseContext(konteks)
       return ctx.response
         .redirect()
-        .toPath(parsed ? `${EDITOR}?konteks=${contextParam(parsed)}` : EDITOR)
+        .toPath(tab ?? (parsed ? `${EDITOR}?konteks=${contextParam(parsed)}` : EDITOR))
     }
     const context = exact.context
-    const back = `${EDITOR}?konteks=${context.prop.param}`
+    const back = tab ?? `${EDITOR}?konteks=${context.prop.param}`
     const editor = await settingsEditor(staff, context, lang, {
       keys: items.map((item) => item.key),
     })
@@ -109,6 +112,27 @@ export default class SettingsController {
 }
 
 const EDITOR = '/pengaturan'
+
+/**
+ * The school page's Pengaturan tab when the draft came from it: the
+ * context is a Sekolah and the same-site Referer is that school's page.
+ * The path is built here, never taken from the header, so it cannot
+ * point anywhere else. Null otherwise (the editor's own page).
+ */
+function schoolTabOf(ctx: HttpContext, parsed: ParsedContext | null): string | null {
+  if (parsed?.kind !== 'school') return null
+  const referer = ctx.request.header('referer')
+  if (!referer) return null
+  let url: URL
+  try {
+    url = new URL(referer)
+  } catch {
+    return null
+  }
+  if (url.hostname !== ctx.request.hostname()) return null
+  if (url.pathname !== `/sekolah/${parsed.id}`) return null
+  return `/sekolah/${parsed.id}?tab=pengaturan`
+}
 
 function langOf(ctx: HttpContext): EditorLang {
   return {

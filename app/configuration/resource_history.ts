@@ -103,6 +103,12 @@ export async function historyKindsFor(staff: StaffUser, ref: ResourceRef): Promi
   return kinds
 }
 
+/** Whether the person may open the resource's Riwayat versi tab. */
+export async function mayViewHistory(staff: StaffUser, ref: ResourceRef) {
+  const kinds = await historyKindsFor(staff, ref)
+  return kinds.length > 0
+}
+
 interface VersionRow extends NamedRow {
   id: number
   version: number
@@ -348,8 +354,10 @@ async function compareOf(
 
 /** `?banding=<a>,<b>` as two version numbers; null for anything else. */
 export function parseCompare(raw: unknown): [number, number] | null {
-  if (typeof raw !== 'string') return null
-  const match = /^([1-9]\d{0,5}),([1-9]\d{0,5})$/.exec(raw.trim())
+  // The query string parser may already split `1,2` into a list.
+  const text = Array.isArray(raw) ? raw.join(',') : raw
+  if (typeof text !== 'string') return null
+  const match = /^([1-9]\d{0,5}),([1-9]\d{0,5})$/.exec(text.trim())
   if (!match) return null
   return [Number(match[1]), Number(match[2])]
 }

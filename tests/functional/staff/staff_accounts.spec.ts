@@ -658,23 +658,35 @@ test.group('Staff | Log aktivitas and Peran', (group) => {
         created_at: new Date('2026-01-15T03:00:00Z'),
       })
 
-    const all = await propsOf(client, session, '/log-aktivitas')
+    const { activity: all } = await propsOf(client, session, '/log-aktivitas')
     assert.equal(all.total, 3)
     assert.deepEqual(
       all.entries.map((entry: { action: string }) => entry.action),
       ['staff.disable', 'staff.role_grant', 'setting.updated']
     )
     assert.equal(all.entries[0].subjectName, member.name)
-    assert.equal(all.entries[1].role, 'support')
+    assert.equal(all.entries[1].summary, 'Peran: Support')
 
-    const byStaff = await propsOf(client, session, `/log-aktivitas?staf=${engineer.id}`)
+    const { activity: byStaff } = await propsOf(
+      client,
+      session,
+      `/log-aktivitas?staf=${engineer.id}`
+    )
     assert.deepEqual(
       byStaff.entries.map((entry: { action: string }) => entry.action),
       ['setting.updated']
     )
-    const byAction = await propsOf(client, session, '/log-aktivitas?aksi=staff.disable')
+    const { activity: byAction } = await propsOf(
+      client,
+      session,
+      '/log-aktivitas?aksi=staff.disable'
+    )
     assert.equal(byAction.total, 1)
-    const byDay = await propsOf(client, session, '/log-aktivitas?dari=2026-01-15&sampai=2026-01-15')
+    const { activity: byDay } = await propsOf(
+      client,
+      session,
+      '/log-aktivitas?dari=2026-01-15&sampai=2026-01-15'
+    )
     assert.deepEqual(
       byDay.entries.map((entry: { action: string }) => entry.action),
       ['setting.updated']

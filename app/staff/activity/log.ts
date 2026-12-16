@@ -178,12 +178,10 @@ function whereSchool(client: QueryClientContract, query: any, id: number) {
           )
       )
       .orWhere((row: any) =>
-        row
-          .where('l.subject_type', 'setting_change')
-          .whereIn(
-            'l.subject_id',
-            changeIds(client, (items) => items.where('level', 'school').where('school_id', id))
-          )
+        row.where('l.subject_type', 'setting_change').whereIn(
+          'l.subject_id',
+          changeIds(client, (items) => items.where('level', 'school').where('school_id', id))
+        )
       )
   })
 }
@@ -200,16 +198,14 @@ function whereResource(client: QueryClientContract, query: any, resource: Activi
             row.where('l.subject_type', 'staff').where('l.subject_id', String(resource.id))
           )
           .orWhere((row: any) =>
-            row
-              .where('l.subject_type', 'setting_change')
-              .whereIn(
-                'l.subject_id',
-                changeIds(client, (items) =>
-                  items
-                    .where('subject_kind', 'staff_scope')
-                    .whereRaw('subject_key LIKE ?', [`${resource.id}:%`])
-                )
+            row.where('l.subject_type', 'setting_change').whereIn(
+              'l.subject_id',
+              changeIds(client, (items) =>
+                items
+                  .where('subject_kind', 'staff_scope')
+                  .whereRaw('subject_key LIKE ?', [`${resource.id}:%`])
               )
+            )
           )
       })
     case 'help_request':
@@ -234,12 +230,10 @@ function filtered(
   if (filters.school) whereSchool(client, query, filters.school)
   if (filters.context) {
     const levels = LEVELS_OF[filters.context]
-    query
-      .where('l.subject_type', 'setting_change')
-      .whereIn(
-        'l.subject_id',
-        changeIds(client, (items) => items.whereIn('level', levels))
-      )
+    query.where('l.subject_type', 'setting_change').whereIn(
+      'l.subject_id',
+      changeIds(client, (items) => items.whereIn('level', levels))
+    )
   }
   const from = filters.from ? DateTime.fromISO(filters.from, { zone: ZONE }) : null
   const to = filters.to ? DateTime.fromISO(filters.to, { zone: ZONE }) : null
@@ -444,9 +438,7 @@ function itemValue(
 ) {
   const view = row.subject_kind === 'staff_scope' ? scopes.scopeOf(row) : null
   const scope = view ? (side === 'new' ? view.scope : (view.previous ?? null)) : null
-  return (
-    valueText(t, row, value, { cleared, scope }) ?? t('activity.values.default')
-  )
+  return valueText(t, row, value, { cleared, scope }) ?? t('activity.values.default')
 }
 
 interface VersionRow extends ItemRow {
@@ -478,7 +470,7 @@ export async function activityDetail(
     if (!row) return null
     const [entry] = await entriesOf(client, lang, [row])
 
-    const requestId = row.subject_type === 'setting_change' ? Number(row.subject_id) : NaN
+    const requestId = row.subject_type === 'setting_change' ? Number(row.subject_id) : Number.NaN
     if (!Number.isSafeInteger(requestId)) {
       return {
         entry,
@@ -525,8 +517,9 @@ export async function activityDetail(
       'v'
     )) as VersionRow[]
 
+    const openItems = versions.length > 0 ? null : await itemsOf(client, [requestId])
     const rows: (ItemRow & { id?: number; locked?: boolean })[] =
-      versions.length > 0 ? versions : ((await itemsOf(client, [requestId])).get(requestId) ?? [])
+      openItems === null ? versions : (openItems.get(requestId) ?? [])
     const scopes = await scopeNamesOf(client, rows)
 
     const items = rows.map((item) => {
@@ -554,7 +547,8 @@ export async function activityDetail(
     const open = request !== null && OPEN_STATUSES.includes(request.status)
     return {
       entry,
-      approver: versions.find((version) => version.approver_name)?.approver_name ??
+      approver:
+        versions.find((version) => version.approver_name)?.approver_name ??
         request?.approver_name ??
         null,
       requestId,

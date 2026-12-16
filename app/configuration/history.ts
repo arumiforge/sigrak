@@ -448,7 +448,9 @@ export interface RestoreSubject {
 }
 
 /** What a version row changes, as the restore's power check reads it (the switch key without its target). */
-export function restoreSubjectOf(row: Pick<VersionRow, 'subject_kind' | 'subject_key'>): RestoreSubject {
+export function restoreSubjectOf(
+  row: Pick<VersionRow, 'subject_kind' | 'subject_key'>
+): RestoreSubject {
   switch (row.subject_kind) {
     case 'feature':
       return { subject: 'feature', key: row.subject_key.split(':')[0] }

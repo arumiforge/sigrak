@@ -148,6 +148,10 @@ export default class ConsoleHelpRequestsController {
     const requestId = Number(ctx.params.request)
     const staff = await this.#authorize(ctx, 'help_requests.view', requestId)
 
+    // Tabs (RS-77 part c, D-591): Ringkasan and Aktivitas (the log about this request).
+    const tabs: TabKey[] = mayViewActivity(staff) ? ['ringkasan', 'aktivitas'] : ['ringkasan']
+    const tab = openTab(ctx, tabs)
+
     const data = await staffReadTransaction(async (trx) => {
       const request = (await trx
         .from('help_requests as h')
@@ -177,29 +181,33 @@ export default class ConsoleHelpRequestsController {
         )
         .first()) as Record<string, any> | undefined
       if (!request) throw new HelpRequestNotFoundException()
-      const notes = (await trx
-        .from('help_request_notes as n')
-        .leftJoin('staff_users as st', 'st.id', 'n.staff_user_id')
-        .where('n.help_request_id', requestId)
-        .orderBy('n.created_at', 'asc')
-        .orderBy('n.id', 'asc')
-        .select(
-          'n.id',
-          'n.kind',
-          'n.body',
-          'n.status',
-          'n.emailed',
-          'n.created_at',
-          'st.name'
-        )) as {
-        id: number
-        kind: string
-        body: string | null
-        status: string | null
-        emailed: boolean
-        created_at: Date
-        name: string | null
-      }[]
+      // Only Ringkasan shows the notes.
+      const notes =
+        tab !== 'ringkasan'
+          ? []
+          : ((await trx
+              .from('help_request_notes as n')
+              .leftJoin('staff_users as st', 'st.id', 'n.staff_user_id')
+              .where('n.help_request_id', requestId)
+              .orderBy('n.created_at', 'asc')
+              .orderBy('n.id', 'asc')
+              .select(
+                'n.id',
+                'n.kind',
+                'n.body',
+                'n.status',
+                'n.emailed',
+                'n.created_at',
+                'st.name'
+              )) as {
+              id: number
+              kind: string
+              body: string | null
+              status: string | null
+              emailed: boolean
+              created_at: Date
+              name: string | null
+            }[])
       // The Bank Masalah problem this request is linked to (R2-07).
       const problem = (await trx
         .from('problem_reports as pr')
@@ -221,9 +229,6 @@ export default class ConsoleHelpRequestsController {
         ? await staffReaches(staff, 'problems.record', { schoolId })
         : false
 
-    // Tabs (RS-77 part c, D-591): Ringkasan and Aktivitas (the log about this request).
-    const tabs: TabKey[] = mayViewActivity(staff) ? ['ringkasan', 'aktivitas'] : ['ringkasan']
-    const tab = openTab(ctx, tabs)
     const header = {
       tab,
       tabs,

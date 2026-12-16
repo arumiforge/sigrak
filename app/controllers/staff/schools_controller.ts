@@ -22,16 +22,11 @@ import {
 } from '#accounts/errors'
 import { backWithFieldError } from '#accounts/http'
 import { defaultTrialDays, extendDefaultDays, trialExtendMaxDays } from '#accounts/settings'
+import { applySchoolScope, authorizeStaff, schoolScopeOf, withinScope } from '#staff/access'
+import { mayViewHistory, parseCompare, resourceHistory } from '#configuration/resource_history'
+import { schoolSettingsContext, schoolSettingsTab } from '#configuration/resource_settings'
 import {
-  applySchoolScope,
-  authorizeStaff,
-  hasRole,
-  schoolScopeOf,
-  withinScope,
-} from '#staff/access'
-import { historyKindsFor, parseCompare, resourceHistory } from '#configuration/resource_history'
-import { schoolSettingsTab } from '#configuration/resource_settings'
-import {
+  activityLang,
   mayViewActivity,
   openTab,
   resourceActivity,
@@ -122,8 +117,9 @@ export default class SchoolsController {
 
   /**
    * The school's page (RS-77 part c, D-591): Ringkasan (profile,
-   * members, invitations, trial), Pengaturan (its effective values,
-   * read-only), Aktivitas (the log about it) and Riwayat versi (its
+   * members, invitations, trial), Pengaturan (the RS-83 settings
+   * editor in the school's exact Sekolah context, gated as
+   * `/pengaturan`), Aktivitas (the log about it) and Riwayat versi (its
    * own configuration's versions). A tab the person may not open is
    * left out; only the open tab's data is loaded.
    */
@@ -132,12 +128,12 @@ export default class SchoolsController {
     const staff = await authorizeStaff(ctx, 'schools.view', schoolId)
     const ref = { kind: 'school', id: schoolId } as const
 
+    const lang = activityLang(ctx)
+    const settingsContext = await schoolSettingsContext(staff, schoolId, lang)
     const tabs: TabKey[] = ['ringkasan']
-    if (hasRole(staff, 'owner') || (await withinScope(staff, 'settings.view', schoolId))) {
-      tabs.push('pengaturan')
-    }
+    if (settingsContext) tabs.push('pengaturan')
     if (mayViewActivity(staff)) tabs.push('aktivitas')
-    if ((await historyKindsFor(staff, ref)).length > 0) tabs.push('riwayat-versi')
+    if (await mayViewHistory(staff, ref)) tabs.push('riwayat-versi')
     const tab = openTab(ctx, tabs)
 
     const data = await staffReadTransaction(async (trx) => {
@@ -177,15 +173,10 @@ export default class SchoolsController {
         openSchool: await withinScope(staff, 'support_sessions.start', schoolId),
       },
     }
-    const t = (key: string, values?: Record<string, any>) => ctx.i18n.t(key, values)
-
-    if (tab === 'pengaturan') {
+    if (tab === 'pengaturan' && settingsContext) {
       return ctx.inertia.render('console/school', {
         ...header,
-        settings: (await schoolSettingsTab(schoolId, t)) ?? {
-          items: [],
-          editHref: `/pengaturan?konteks=sekolah-${schoolId}`,
-        },
+        settings: await schoolSettingsTab(staff, settingsContext, lang),
       })
     }
     if (tab === 'aktivitas') {
@@ -197,7 +188,7 @@ export default class SchoolsController {
     if (tab === 'riwayat-versi') {
       return ctx.inertia.render('console/school', {
         ...header,
-        versions: await resourceHistory(staff, ref, t, parseCompare(ctx.request.qs().banding)),
+        versions: await resourceHistory(staff, ref, lang.t, parseCompare(ctx.request.qs().banding)),
       })
     }
 

@@ -11,7 +11,7 @@ import {
   staffScopeVersionsOf,
 } from '#configuration/staff_scopes'
 import { escapeLike } from '#configuration/history'
-import { historyKindsFor, parseCompare, resourceHistory } from '#configuration/resource_history'
+import { mayViewHistory, parseCompare, resourceHistory } from '#configuration/resource_history'
 import { mayViewActivity, openTab, resourceActivity, type TabKey } from '#staff/activity/tabs'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import {
@@ -181,7 +181,7 @@ export default class StaffController {
     const ref = { kind: 'staff', id: member.id } as const
     const tabs: TabKey[] = ['ringkasan']
     if (mayViewActivity(actor)) tabs.push('aktivitas')
-    if ((await historyKindsFor(actor, ref)).length > 0) tabs.push('riwayat-versi')
+    if (await mayViewHistory(actor, ref)) tabs.push('riwayat-versi')
     const tab = openTab(ctx, tabs)
     const header = {
       tab,

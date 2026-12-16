@@ -177,7 +177,10 @@ test.group('Console pass | Staf and Log aktivitas', (group) => {
     )
 
     const page = await inertiaPage(client, session, '/log-aktivitas')
-    const names = (page.inertiaProps.entries as { subjectType: string; subjectName: string }[])
+    const activity = page.inertiaProps.activity as {
+      entries: { subjectType: string; subjectName: string }[]
+    }
+    const names = activity.entries
       .filter((entry) => entry.subjectType !== 'staff')
       .map((entry) => entry.subjectName)
     assert.include(
