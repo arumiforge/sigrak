@@ -28,7 +28,7 @@ Build `docs/drafts/admin-panel.md` §7 with the value states of §5: `/pengatura
 | Part | Scope | Status | PR |
 |---|---|---|---|
 | a | **Settings editor (§7, §5):** `/pengaturan` becomes the registry editor for the console context; per-field state, rights dry-run, edits collected and sent as one draft to the Ringkasan; per-level set, reset and lock; old per-field routes go | done | #195 |
-| b | **Texts per level and closing (D-590):** Teks dan istilah edits school terms in a Sekolah context (set and reset through the change flow, D-581), other texts and every Wilayah context read-only with their note; the template editor reads the resolved console context instead of its own `konteks`; the feature detail page registers unsaved edits; doc sync (`admin-panel.md` §5, §7, §13, `configuration-model.md`, `developer-handbook.md`, handbook §4.10, their PDFs); 24-hour time control, edits bar at 1280 px and dark mode; task done | in-progress | #PR |
+| b | **Texts per level and closing (D-590):** Teks dan istilah edits school terms in a Sekolah context (set and reset through the change flow, D-581), other texts and every Wilayah context read-only with their note; the template editor reads the resolved console context instead of its own `konteks`; the feature detail page registers unsaved edits; doc sync (`admin-panel.md` §5, §7, §13, `configuration-model.md`, `developer-handbook.md`, handbook §4.10, their PDFs); 24-hour time control, edits bar at 1280 px and dark mode; task done | in-progress | #196 |
 
 ## Part a plan
 
