@@ -131,6 +131,15 @@ export function isTextKeyShape(key: unknown): key is string {
   return typeof key === 'string' && key.length <= MAX_KEY_LENGTH && KEY_SHAPE.test(key)
 }
 
+/** The `{name}` placeholders of a text, once each, in order of first use. */
+export function placeholdersInOrder(text: string) {
+  const names: string[] = []
+  for (const match of text.matchAll(/\{(\w+)\}/g)) {
+    if (!names.includes(match[1])) names.push(match[1])
+  }
+  return names
+}
+
 /** A key the registry marks `term` that exists in the lang files. */
 export function isTermKey(key: string) {
   return (

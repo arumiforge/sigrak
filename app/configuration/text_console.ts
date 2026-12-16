@@ -8,6 +8,7 @@ import {
   isTermKey,
   isTextKeyShape,
   isServerOnlyKey,
+  placeholdersInOrder,
   textDefaults,
   textOverridesOf,
   type TextStatus,
@@ -139,15 +140,8 @@ export interface TextFilters {
   namespace: string
   overridden: boolean
   flagged: boolean
-}
-
-/** The `{name}` placeholders of a text, once each, in order of first use. */
-export function placeholdersInOrder(text: string) {
-  const names: string[] = []
-  for (const match of text.matchAll(/\{(\w+)\}/g)) {
-    if (!names.includes(match[1])) names.push(match[1])
-  }
-  return names
+  /** "Hanya istilah": term keys only (D-590). */
+  terms: boolean
 }
 
 /**
@@ -187,6 +181,7 @@ export function filterRows(rows: TextRow[], filters: TextFilters) {
       (!filters.area || row.area === filters.area) &&
       (!filters.namespace || row.namespace === filters.namespace) &&
       (!filters.overridden || row.globalText !== null) &&
+      (!filters.terms || row.isTerm) &&
       (!filters.flagged || row.status === 'default_changed' || row.status === 'orphaned') &&
       (!q ||
         row.key.toLocaleLowerCase('id').includes(q) ||

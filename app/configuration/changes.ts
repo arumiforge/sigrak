@@ -912,26 +912,44 @@ function checkTextStructure(input: {
  * the principal). Whether a school key is a term is the structure's.
  */
 async function checkTextRight(proposer: Proposer, key: string, target: TextTarget) {
+  const refusal = await textRightRefusal(proposer, target)
+  if (refusal) throw new ChangeRefusedException(refusal, key)
+}
+
+/** The body of `checkTextRight`: the refusal, or null when the proposer may change it. */
+async function textRightRefusal(
+  proposer: Proposer,
+  target: TextTarget
+): Promise<'no_power' | 'out_of_scope' | null> {
   if (proposer.kind === 'staff') {
     const staff = proposer.staff
-    if (isOwner(staff)) return
+    if (isOwner(staff)) return null
     const power: StaffAbility = 'texts.manage'
-    if (!staffCan(staff, power)) throw new ChangeRefusedException('no_power', key)
-    if (target.level === 'global') {
-      if (!schoolScopeOf(staff, power).all) throw new ChangeRefusedException('out_of_scope', key)
-      return
-    }
-    if (!(await withinScope(staff, power, target.schoolId))) {
-      throw new ChangeRefusedException('out_of_scope', key)
-    }
-    return
+    if (!staffCan(staff, power)) return 'no_power'
+    if (target.level === 'global') return schoolScopeOf(staff, power).all ? null : 'out_of_scope'
+    return (await withinScope(staff, power, target.schoolId)) ? null : 'out_of_scope'
   }
-  if (target.level !== 'school' || target.schoolId !== proposer.schoolId) {
-    throw new ChangeRefusedException('out_of_scope', key)
-  }
-  if (proposer.role !== 'principal' && proposer.role !== 'operator') {
-    throw new ChangeRefusedException('no_power', key)
-  }
+  if (target.level !== 'school' || target.schoolId !== proposer.schoolId) return 'out_of_scope'
+  if (proposer.role !== 'principal' && proposer.role !== 'operator') return 'no_power'
+  return null
+}
+
+/**
+ * The refusal `summarize` would throw for a text item of `key` at
+ * `target`, apart from the value and its copy rules: the key and target
+ * (`textStructuralRefusal`) and the proposer's right. For pages that
+ * offer only what the change flow accepts (Teks dan istilah at a
+ * Sekolah, D-590). Staff access must be loaded (`loadStaffAccess`).
+ */
+export async function textChangeRefusal(
+  proposer: Proposer,
+  key: string,
+  target: TextTarget
+): Promise<Refusal | null> {
+  return (
+    textStructuralRefusal({ key, target, clear: true }) ??
+    (await textRightRefusal(proposer, target))
+  )
 }
 
 /** The target of a stored text item. */

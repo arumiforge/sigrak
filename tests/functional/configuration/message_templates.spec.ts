@@ -29,7 +29,9 @@ import { defaultHashOf, fileDefaultOf, templateNameKey } from '#configuration/te
 import { messageTemplates } from '#configuration/templates/resolver'
 import type { TemplateTarget } from '#configuration/templates/store'
 import { texts } from '#configuration/texts'
+import Region from '#models/region'
 import StaffRoleAssignment from '#models/staff_role_assignment'
+import { seedRegionList } from '#regions/region_list'
 import type StaffUser from '#models/staff_user'
 import env from '#start/env'
 import { powerMatrix } from '#staff/power_matrix'
@@ -496,7 +498,10 @@ test.group('Message templates | Templat console', (group) => {
     const own = await inertiaPage(client, session, `${LIST}/${HELP}?konteks=wilayah-${regency.id}`)
     assert.deepEqual((own.inertiaProps as any).can, { manage: true })
     assert.isFalse((own.inertiaProps as any).nationalOnly)
-    assert.isFalse((national.inertiaProps as any).nationalOnly)
+    // Without `konteks` the editor reads the resolved context (D-590): this
+    // Admin's home is the regency, where a template sent to a person is Nasional only.
+    assert.isTrue((national.inertiaProps as any).nationalOnly)
+    assert.equal((national.inertiaProps as any).target.level, 'global')
     // A template sent to a person has no Wilayah editor (D-585): Nasional's
     // editor opens on the same URL, marked `nationalOnly` (RS-77).
     const personalPath = `${LIST}/${RESET}?konteks=wilayah-${regency.id}`
@@ -511,13 +516,64 @@ test.group('Message templates | Templat console', (group) => {
 
     const unknown = await visit(client, 'admin', `${LIST}/email.nothing`, cookieOf(session))
     assert.equal(unknown.status(), 404)
-    const nowhere = await visit(
-      client,
-      'admin',
-      `${LIST}/${HELP}?konteks=wilayah-999999`,
-      cookieOf(session)
-    )
-    assert.equal(nowhere.status(), 404)
+    // A Wilayah outside the scope (or gone) is never opened: the context falls back (D-590).
+    const nowhere = await inertiaPage(client, session, `${LIST}/${HELP}?konteks=wilayah-999999`)
+    assert.equal(nowhere.status(), 200)
+    assert.deepInclude((nowhere.inertiaProps as any).target, { regionId: regency.id })
+  })
+
+  test('the editor follows the resolved console context; a Sekolah opens the level that applies', async ({
+    client,
+    assert,
+  }) => {
+    const { regency } = await testRegions()
+    const school = await createSchool('SD Templat')
+    await seedRegionList(db.connection('owner'), {
+      kemendagriCode: '34',
+      dapodikCode: '040000',
+      name: 'Provinsi Lain',
+      children: [{ kemendagriCode: '34.98', name: 'Seberang', regencyKind: 'kota', children: [] }],
+    })
+    const foreign = await Region.findByOrFail('kemendagriCode', '34.98')
+    const regional = await createStaff(['admin'], { regionIds: [regency.id] })
+    const session = await signIn(client, 'admin', regional.email)
+    const propsOf = async (path: string) => {
+      const page = await inertiaPage(client, session, path)
+      return page.inertiaProps as any
+    }
+
+    // Another province's Wilayah is never opened: the Admin's own regency instead.
+    const outside = await propsOf(`${LIST}/${HELP}?konteks=wilayah-${foreign.id}`)
+    assert.deepEqual(outside.target, {
+      level: 'regency',
+      regionId: regency.id,
+      regionName: regency.name,
+    })
+    assert.isNull(outside.schoolNote)
+
+    // A Sekolah without a Wilayah version: Nasional's editor, with the note.
+    const atSchool = `${LIST}/${HELP}?konteks=sekolah-${school.id}`
+    const national = await propsOf(atSchool)
+    assert.equal(national.target.level, 'global')
+    assert.isFalse(national.nationalOnly)
+    assert.deepEqual(national.schoolNote, { levelName: 'Nasional' })
+    assert.deepEqual(national.can, { manage: false })
+
+    // With the regency's version, the regency's editor, which this Admin may change.
+    await writeRaw(HELP, helpMail('Salam Wilayah, {nama}'), { regionId: regency.id })
+    const own = await propsOf(atSchool)
+    assert.deepEqual(own.target, {
+      level: 'regency',
+      regionId: regency.id,
+      regionName: regency.name,
+    })
+    assert.deepEqual(own.schoolNote, { levelName: 'Kabupaten Uji' })
+    assert.deepEqual(own.can, { manage: true })
+
+    // A template sent to a person stays Nasional only, without the note.
+    const personal = await propsOf(`${LIST}/${RESET}?konteks=sekolah-${school.id}`)
+    assert.isTrue(personal.nationalOnly)
+    assert.isNull(personal.schoolNote)
   })
 
   test('the list and the editor show the source, status and fields', async ({ client, assert }) => {

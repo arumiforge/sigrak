@@ -483,14 +483,17 @@ test.group('Console context: pages read it (RS-77 part b)', (group) => {
     const bare = await propsOf(client, session, '/templat/email.school_invitation')
     assert.isFalse(bare.nationalOnly)
 
-    // A Sekolah never edits Nasional silently: the editor says so.
+    // A Sekolah opens the level whose version applies, with a note (D-590):
+    // no Wilayah version here, so Nasional's.
     const school = await createSchool('SD Templat')
     const atSchoolPath = `/templat/email.school_invitation?konteks=sekolah-${school.id}`
     const editor = await visit(client, 'admin', atSchoolPath, cookieOf(session))
     assert.equal(editor.status(), 200)
     const atSchool = await propsOf(client, session, atSchoolPath)
-    assert.isTrue(atSchool.nationalOnly)
+    assert.isFalse(atSchool.nationalOnly)
     assert.equal(atSchool.target.level, 'global')
+    assert.deepEqual(atSchool.schoolNote, { levelName: 'Nasional' })
+    assert.isNull(own.schoolNote)
   })
 
   test('Sekolah lists only the context’s schools', async ({ client, assert }) => {

@@ -11,7 +11,7 @@ import {
   MAX_KEY_LENGTH,
   normaliseText,
   textCopyProblems,
-  textOverridesOf,
+  type TextTarget,
 } from '#configuration/texts'
 import {
   TEXT_AREAS,
@@ -22,10 +22,20 @@ import {
   isListedKey,
   isEditableKey,
   type TextFilters,
-  type TextRow,
 } from '#configuration/text_console'
-import { consoleContextOf, sourceView } from '#configuration/shared/console_context'
-import { staffReadTransaction } from '#tenancy/tenant_transaction'
+import {
+  levelTermsOf,
+  schoolKeyRefusal,
+  textContextFields,
+  textHeldAtSchool,
+} from '#configuration/text_context'
+import {
+  consoleContextOf,
+  contextParam,
+  exactConsoleContext,
+  parseContext,
+  type ResolvedContext,
+} from '#configuration/shared/console_context'
 import {
   MAX_PREVIEW_KEYS,
   checkedDraft,
@@ -52,6 +62,9 @@ import type StaffUser from '#models/staff_user'
 
 const LIST_PATH = '/teks-istilah'
 
+/** The posted console context, as the settings editor takes it (D-589, D-590). */
+const konteksSchema = vine.string().trim().maxLength(40).optional()
+
 const keySchema = vine
   .string()
   .trim()
@@ -70,6 +83,7 @@ const filtersValidator = vine.compile(
       .optional(),
     overridden: vine.boolean().optional(),
     flagged: vine.boolean().optional(),
+    terms: vine.boolean().optional(),
     page: vine.number().withoutDecimals().min(1).max(10000).optional(),
   })
 )
@@ -79,6 +93,7 @@ const draftValidator = vine.compile(
   vine.object({
     key: keySchema,
     value: vine.string().maxLength(20_000),
+    konteks: konteksSchema,
   })
 )
 
@@ -92,6 +107,8 @@ const storeValidator = vine.compile(
       .trim()
       .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
       .optional(),
+    /** Absent or `global`: Nasional; `sekolah-<id>`: that school's term (D-590). */
+    konteks: konteksSchema,
   })
 )
 
@@ -116,21 +133,76 @@ async function readingStaff(ctx: HttpContext) {
   return staff
 }
 
-/** Checking, previewing, proposing: `texts.manage` over every school (Pemilik always). */
+/** Checking, previewing, proposing at Nasional: `texts.manage` over every school (Pemilik always). */
 async function managingStaff(ctx: HttpContext): Promise<StaffUser> {
   const staff = await currentStaff(ctx)
   if (!mayManageTexts(staff)) throw new StaffForbiddenException()
   return staff
 }
 
+/**
+ * Checking, previewing, proposing in a context other than Nasional:
+ * `texts.manage` in any scope (Pemilik always); the change flow checks
+ * that the scope reaches the school.
+ */
+async function textStaff(ctx: HttpContext): Promise<StaffUser> {
+  const staff = await currentStaff(ctx)
+  if (staff.disabledAt || (!hasRole(staff, 'owner') && !staffCan(staff, 'texts.manage'))) {
+    throw new StaffForbiddenException()
+  }
+  return staff
+}
+
+/** A `konteks` other than Nasional (absent or `global` is Nasional). */
+const outsideNational = (konteks: string | undefined) =>
+  konteks !== undefined && konteks !== '' && konteks !== 'global'
+
+type SchoolTarget = Extract<TextTarget, { level: 'school' }>
+
+/**
+ * The school a write in `konteks` targets, taken exactly (never the
+ * page's fallback, D-589): a refusal message key and where to go back
+ * to, or the target with the resolved context.
+ */
+async function schoolTargetOf(
+  ctx: HttpContext,
+  staff: StaffUser,
+  konteks: string,
+  key: string
+): Promise<
+  | { ok: false; back: string; refusal: string }
+  | { ok: true; back: string; context: ResolvedContext; target: SchoolTarget }
+> {
+  const parsed = parseContext(konteks)
+  const exact = await exactConsoleContext(staff, konteks, (name, data) =>
+    ctx.i18n.t(name, data as Record<string, any>)
+  )
+  if (!exact.ok) {
+    return {
+      ok: false,
+      back: parsed ? `${LIST_PATH}?konteks=${contextParam(parsed)}` : LIST_PATH,
+      refusal: `console_context.errors.${exact.reason}`,
+    }
+  }
+  const context = exact.context
+  const back = `${LIST_PATH}?konteks=${context.prop.param}`
+  if (context.parsed.kind !== 'school' || context.schoolId === null) {
+    return { ok: false, back, refusal: 'configuration.refused.text_no_region_level' }
+  }
+  const refusal = schoolKeyRefusal(key, await levelTermsOf(context))
+  if (refusal) return { ok: false, back, refusal: `configuration.refused.${refusal}` }
+  return { ok: true, back, context, target: { level: 'school', schoolId: context.schoolId } }
+}
+
 export default class TextsController {
   /**
    * The list: every text with its default and Global override, 50 a
-   * page. Each row also carries the text in force for the console
-   * context (`contextText`) and its source (`contextSource`): a
-   * Sekolah's own override, else Nasional's, else the default; a
-   * Wilayah has no texts of its own (RS-77 part b). Texts change only at
-   * Nasional (`contextEditable`, D-588).
+   * page. Each row also carries its state in the console context
+   * (`textContextFields`, D-590): the text in force there and its
+   * source, whether it may be changed there and why not, the school's
+   * own override, what applies after a reset and the open request.
+   * Nasional edits at the page level (`contextEditable`); a Sekolah per
+   * row (its terms); a Wilayah never (texts have no region level).
    */
   async index(ctx: HttpContext) {
     const staff = await readingStaff(ctx)
@@ -141,6 +213,7 @@ export default class TextsController {
       namespace: given.namespace ?? '',
       overridden: given.overridden ?? false,
       flagged: given.flagged ?? false,
+      terms: given.terms ?? false,
     }
     const all = await allTextRows()
     const found = filterRows(all, filters)
@@ -151,39 +224,35 @@ export default class TextsController {
     const context = await consoleContextOf(ctx)
     const t = (key: string, data?: Record<string, unknown>) =>
       ctx.i18n.t(key, data as Record<string, any>)
-    const schoolOverrides = context.schoolId
-      ? await staffReadTransaction((client) => textOverridesOf(client, context.schoolId))
-      : []
-    const schoolTexts = new Map(schoolOverrides.map((row) => [row.key, row.value]))
-    const atContext = (row: TextRow) => {
-      const own = schoolTexts.get(row.key)
-      if (own !== undefined) {
-        return { contextText: own, contextSource: sourceView(context, t, 'school') }
-      }
-      if (row.globalText !== null) {
-        return { contextText: row.globalText, contextSource: sourceView(context, t, 'national') }
-      }
-      return { contextText: row.defaultText, contextSource: sourceView(context, t, 'default') }
-    }
+    const manage = mayManageTexts(staff)
+    const shown = found.slice((page - 1) * TEXTS_PER_PAGE, page * TEXTS_PER_PAGE)
+    const fields = await textContextFields(staff, context, t, shown, manage)
     return ctx.inertia.render('console/texts', {
-      rows: found
-        .slice((page - 1) * TEXTS_PER_PAGE, page * TEXTS_PER_PAGE)
-        .map((row) => ({ ...row, ...atContext(row) })),
+      rows: shown.map((row) => ({ ...row, ...fields.get(row.key)! })),
       page,
       lastPage,
       total,
       filters,
       areas: [...TEXT_AREAS],
       namespaces,
+      context: { level: context.parsed.kind, param: context.prop.param },
       contextEditable: context.parsed.kind === 'global',
-      can: { manage: mayManageTexts(staff) },
+      can: { manage },
     })
   }
 
-  /** The copy checks of a draft text (JSON, on blur): `{ problems: [{ rule, message }] }`. */
+  /**
+   * The copy checks of a draft text (JSON, on blur): `{ problems: [{ rule, message }] }`.
+   * With a `konteks` other than Nasional the key must also be one of
+   * that school's terms (D-590); a context refusal is a problem too.
+   */
   async check(ctx: HttpContext) {
-    await managingStaff(ctx)
-    const { key, value } = await ctx.request.validateUsing(draftValidator)
+    const konteks = ctx.request.input('konteks')
+    const staff = outsideNational(typeof konteks === 'string' ? konteks : undefined)
+      ? await textStaff(ctx)
+      : await managingStaff(ctx)
+    const given = await ctx.request.validateUsing(draftValidator)
+    const { key, value } = given
     if (!isEditableKey(key)) {
       return ctx.response.json({
         problems: [
@@ -191,27 +260,55 @@ export default class TextsController {
         ],
       })
     }
+    if (outsideNational(given.konteks)) {
+      const at = await schoolTargetOf(ctx, staff, given.konteks!, key)
+      if (!at.ok) {
+        return ctx.response.json({
+          problems: [{ rule: at.refusal.split('.').at(-1), message: ctx.i18n.t(at.refusal) }],
+        })
+      }
+    }
     const text = normaliseText(value) as string
     return ctx.response.json({ problems: problemsOf(ctx, textCopyProblems(key, text)) })
   }
 
   /**
-   * One Global text item (a new text, or null to reset it) as a draft
-   * for the Ringkasan. A refusal comes back as a field error with the
-   * rule messages.
+   * One text item (a new text, or null to reset it) as a draft for the
+   * Ringkasan: Nasional without `konteks` (or `global`), else exactly
+   * the school `konteks` names, for one of its level's terms (D-590).
+   * A malformed or out-of-scope context, a Wilayah, a key that is not
+   * the school's term or one held by an open request (Pemilik excepted)
+   * is refused; nothing is drafted. A refusal comes back as a field
+   * error with the rule messages.
    */
   async store(ctx: HttpContext) {
-    const staff = await managingStaff(ctx)
-    const { key, value, starts_at: startsAt } = await ctx.request.validateUsing(storeValidator)
+    const konteks = ctx.request.input('konteks')
+    const atSchool = outsideNational(typeof konteks === 'string' ? konteks : undefined)
+    const staff = atSchool ? await textStaff(ctx) : await managingStaff(ctx)
+    const given = await ctx.request.validateUsing(storeValidator)
+    const { key, value, starts_at: startsAt } = given
+    let back = given.konteks === 'global' ? `${LIST_PATH}?konteks=global` : LIST_PATH
     // Every rule the text fails, as one field error the editor shows under the text.
     const fieldError = (field: 'key' | 'value' | 'starts_at', messages: string[]) => {
       ctx.session.flash('inputErrorsBag', { [field]: [messages.join(' ')] })
-      return ctx.response.redirect().toPath(LIST_PATH)
+      return ctx.response.redirect().toPath(back)
     }
-    // A key gone from the lang files may still be reset (its orphaned override cleared).
-    const resetsOrphan = value === null && isTextKeyShape(key) && isListedKey(key)
-    if (!isEditableKey(key) && !resetsOrphan) {
-      return fieldError('key', [ctx.i18n.t('configuration.refused.unknown_text')])
+    let target: TextTarget = { level: 'global' }
+    if (outsideNational(given.konteks)) {
+      const at = await schoolTargetOf(ctx, staff, given.konteks!, key)
+      back = at.back
+      if (!at.ok) return fieldError('key', [ctx.i18n.t(at.refusal)])
+      target = at.target
+      // An open request holds the term at the school until it ends (Pemilik replaces it).
+      if (await textHeldAtSchool(staff, key, at.target.schoolId)) {
+        return fieldError('key', [ctx.i18n.t('configuration.refused.text_already_open')])
+      }
+    } else {
+      // A key gone from the lang files may still be reset (its orphaned override cleared).
+      const resetsOrphan = value === null && isTextKeyShape(key) && isListedKey(key)
+      if (!isEditableKey(key) && !resetsOrphan) {
+        return fieldError('key', [ctx.i18n.t('configuration.refused.unknown_text')])
+      }
     }
     if (startsAt) {
       const start = wibDate(startsAt)
@@ -224,8 +321,8 @@ export default class TextsController {
     }
     const input: TextChangeInput =
       value === null
-        ? { subject: 'text', key, target: { level: 'global' }, clear: true }
-        : { subject: 'text', key, target: { level: 'global' }, value }
+        ? { subject: 'text', key, target, clear: true }
+        : { subject: 'text', key, target, value }
     try {
       await summarize({ kind: 'staff', staff }, [input])
     } catch (error) {
@@ -236,11 +333,14 @@ export default class TextsController {
           problemsOf(ctx, error.problems).map((problem) => problem.message)
         )
       }
-      return fieldError(error.reason === 'unknown_text' ? 'key' : 'value', [
-        refusalMessage(ctx, error),
-      ])
+      // A context refusal (the key, or the school out of reach) is shown on the key.
+      const onKey =
+        error.reason === 'unknown_text' ||
+        (target.level === 'school' &&
+          ['not_term', 'out_of_scope', 'no_power'].includes(error.reason))
+      return fieldError(onKey ? 'key' : 'value', [refusalMessage(ctx, error)])
     }
-    return draftChange(ctx, staff, [input], LIST_PATH, startsAt ? { startsAt } : {})
+    return draftChange(ctx, staff, [input], back, startsAt ? { startsAt } : {})
   }
 
   /**
@@ -250,6 +350,14 @@ export default class TextsController {
    * an app key previews only in the editor (`previewUrl` null).
    */
   async preview(ctx: HttpContext) {
+    // A school term edited in the console has no preview (staff hold no school account, D-590).
+    const konteks = ctx.request.input('konteks')
+    if (outsideNational(typeof konteks === 'string' ? konteks : undefined)) {
+      await textStaff(ctx)
+      return ctx.response.unprocessableEntity({
+        problems: [{ rule: 'no_preview', message: ctx.i18n.t('configuration.refused.no_preview') }],
+      })
+    }
     const staff = await managingStaff(ctx)
     const { key, value } = await ctx.request.validateUsing(draftValidator)
     if (!isEditableKey(key)) {
