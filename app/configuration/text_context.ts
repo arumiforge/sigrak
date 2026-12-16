@@ -48,9 +48,11 @@ import {
  * (D-581); `parent*` is what applies after "Kembalikan ke nilai
  * turunan" at the school.
  *
- * A school term whose key is gone from the lang files (flagged "Tidak
- * dipakai lagi", D-583) is listed at that Sekolah (`schoolOrphanRows`)
- * and only takes a reset there, with the same right and hold as a term.
+ * A school override that no longer applies at that school ("Tidak
+ * dipakai lagi", D-583: its key is gone, no longer a term, or a term of
+ * another level after the school's level changed) is listed at that
+ * Sekolah with `schoolStatus: 'orphaned'` (`schoolOrphans`) and only
+ * takes a reset there, with the same right and hold as a term.
  * Only a Sekolah holds the hold of an open request (D-590): at Nasional
  * the page-level right decides alone.
  */
@@ -108,21 +110,35 @@ export function schoolTermKeys(levelTerms: SchoolLevelTerms) {
 }
 
 /**
+ * Whether a school's own override no longer applies at that school
+ * ("Tidak dipakai lagi", D-583): `textStatusOf` flags it (key gone, or
+ * no longer a term), or it is a term of another level than the
+ * school's (`ownTerms`, after the school's level changed).
+ */
+export function isSchoolOrphan(key: string, status: TextStatus, ownTerms: ReadonlySet<string>) {
+  return status === 'orphaned' || !ownTerms.has(key)
+}
+
+/**
  * Why a key may not be set (or reset, `clear`) at this school, apart
  * from rights and the open request: `unknown_text`, `not_term`, or
  * `text_other_level` for a term of another level; null for one of the
  * school's terms. A key gone from the lang files takes a reset only
  * (its orphaned school term cleared, D-583); whether the school has one
- * is the summary's `no_change`.
+ * is the summary's `no_change`. A key that exists takes a reset outside
+ * the school's terms only when the school's own override of it is
+ * orphaned (`orphaned`, `isSchoolOrphan`); a set keeps the refusal.
  */
 export function schoolKeyRefusal(
   key: string,
   levelTerms: SchoolLevelTerms,
-  clear = false
+  clear = false,
+  orphaned = false
 ): 'unknown_text' | 'not_term' | 'text_other_level' | null {
   if (defaultTextOf(key) === null) {
     return clear && isTextKeyShape(key) && isListedKey(key) ? null : 'unknown_text'
   }
+  if (clear && orphaned) return null
   if (!isTermKey(key)) return 'not_term'
   return schoolTermKeys(levelTerms).has(key) ? null : 'text_other_level'
 }
@@ -134,27 +150,51 @@ export function levelTermsOf(context: ResolvedContext) {
 }
 
 /**
- * The school's own terms whose key is gone from the lang files (flagged
- * "Tidak dipakai lagi", D-583), as rows of the list at that Sekolah, so
- * they can be reset there. A key with an orphaned Nasional override is
- * listed already (`allTextRows`); the caller keeps the first row.
+ * The school's own overrides that no longer apply there
+ * (`isSchoolOrphan`, D-583): their keys, and as rows of the list at that
+ * Sekolah those whose key is gone from the lang files, so they can be
+ * reset there (a key that exists, or one with an orphaned Nasional
+ * override, is listed already by `allTextRows`; the caller keeps the
+ * first row).
  */
-export async function schoolOrphanRows(schoolId: number): Promise<TextRow[]> {
+export async function schoolOrphans(
+  schoolId: number,
+  levelTerms: SchoolLevelTerms
+): Promise<{ keys: Set<string>; rows: TextRow[] }> {
+  const ownTerms = schoolTermKeys(levelTerms)
   const overrides = await staffReadTransaction((client) => textOverridesOf(client, schoolId))
-  return overrides
-    .filter(
-      (row) => defaultTextOf(row.key) === null && isTextKeyShape(row.key) && isListedKey(row.key)
-    )
-    .map((row) => ({
-      key: row.key,
-      area: areaOfKey(row.key),
-      namespace: namespaceOf(row.key),
-      defaultText: null,
-      globalText: null,
-      status: null,
-      isTerm: false,
-      placeholders: placeholdersInOrder(row.value),
-    }))
+  const orphans = overrides.filter(
+    (row) =>
+      isTextKeyShape(row.key) &&
+      isListedKey(row.key) &&
+      isSchoolOrphan(row.key, row.status, ownTerms)
+  )
+  return {
+    keys: new Set(orphans.map((row) => row.key)),
+    rows: orphans
+      .filter((row) => defaultTextOf(row.key) === null)
+      .map((row) => ({
+        key: row.key,
+        area: areaOfKey(row.key),
+        namespace: namespaceOf(row.key),
+        defaultText: null,
+        globalText: null,
+        status: null,
+        isTerm: false,
+        placeholders: placeholdersInOrder(row.value),
+      })),
+  }
+}
+
+/** Whether the school's own override of `key` no longer applies there (`isSchoolOrphan`). */
+export async function isSchoolOrphanAt(
+  schoolId: number,
+  key: string,
+  levelTerms: SchoolLevelTerms
+) {
+  const overrides = await staffReadTransaction((client) => textOverridesOf(client, schoolId))
+  const own = overrides.find((row) => row.key === key)
+  return own !== undefined && isSchoolOrphan(key, own.status, schoolTermKeys(levelTerms))
 }
 
 /** Whether an open request at the school holds `key` (Pemilik is never held back). */
@@ -174,7 +214,8 @@ export async function textContextFields(
   context: ResolvedContext,
   t: Translate,
   rows: readonly TextRow[],
-  mayManageNational: boolean
+  mayManageNational: boolean,
+  schoolLevelTerms?: SchoolLevelTerms
 ): Promise<Map<string, TextContextFields>> {
   const out = new Map<string, TextContextFields>()
   const owner = hasRole(staff, 'owner')
@@ -231,7 +272,7 @@ export async function textContextFields(
   }
 
   const schoolId = context.schoolId
-  const levelTerms = await levelTermsOf(context)
+  const levelTerms = schoolLevelTerms ?? (await levelTermsOf(context))
   const ownTerms = schoolTermKeys(levelTerms)
   const { overrides, open } = await staffReadTransaction(async (client) => ({
     overrides: await textOverridesOf(client, schoolId),
@@ -263,8 +304,8 @@ export async function textContextFields(
           ? { text: profileText, source: profileView, level: 'profile' as const }
           : { text: row.defaultText ?? '', source: defaultView, level: 'default' as const }
     const pending = open.get(row.key) ?? null
-    // The school's own term of a key gone from the lang files: a reset only (D-583).
-    const orphan = own !== null && row.defaultText === null
+    // The school's own override that no longer applies here: a reset only (D-583).
+    const orphan = own !== null && isSchoolOrphan(row.key, own.status, ownTerms)
     let reason: TextContextReason | null
     if (!orphan && (!row.isTerm || row.defaultText === null)) reason = 'national_only'
     else if (!orphan && !ownTerms.has(row.key)) reason = 'other_level'
@@ -281,14 +322,15 @@ export async function textContextFields(
                 ? 'pending'
                 : null
     }
-    const active = own !== null && own.status === 'active'
+    // An orphaned override is not counted: the parent applies (nothing when the key is gone).
+    const active = own !== null && own.status === 'active' && !orphan
     out.set(row.key, {
-      contextText: active ? own.value : orphan ? null : parent.text,
+      contextText: active ? own.value : orphan && row.defaultText === null ? null : parent.text,
       contextSource: active ? schoolView : parent.source,
       contextEditable: reason === null,
       contextReason: reason,
       schoolText: own?.value ?? null,
-      schoolStatus: own?.status ?? null,
+      schoolStatus: orphan ? 'orphaned' : (own?.status ?? null),
       parentText: parent.text,
       parentSource: parent.source,
       parentLevel: parent.level,

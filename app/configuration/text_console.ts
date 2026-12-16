@@ -175,8 +175,8 @@ export async function allTextRows(): Promise<TextRow[]> {
 }
 
 /**
- * The rows the filters keep. `orphanTerms` are a Sekolah's own terms
- * whose key is gone (D-583): they count as terms and as flagged there.
+ * The rows the filters keep. `orphanTerms` are a Sekolah's own overrides
+ * that no longer apply there (D-583): they count as terms and as flagged there.
  */
 export function filterRows(
   rows: TextRow[],

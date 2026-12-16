@@ -1609,6 +1609,184 @@ test.group('Configuration | Teks dan istilah per console context (RS-83 part b)'
     assert.equal((againPage.inertiaProps as any).errors.value, t('configuration.refused.no_change'))
   })
 
+  test('a school override that is no term, or another level’s term, is orphaned there: reset only', async ({
+    client,
+    assert,
+  }) => {
+    const { school, session } = await regionalAdmin(client)
+    const konteks = `sekolah-${school.id}`
+    const back = `${LIST}?konteks=${konteks}`
+    // A key that exists but is no term (the registry dropped it), and a term of another level
+    // (the school's level changed): both no longer apply at this SD school.
+    await writeOverride(TEXT, 'Masuk sekolah', school.id, defaultTextOf(TEXT)!)
+    await writeOverride(OTHER_TERM, 'Wali kelas lama', school.id, defaultTextOf(OTHER_TERM)!)
+    await writeOverride(TERM, 'Wali kelas sekolah', school.id, defaultTextOf(TERM)!)
+    texts.clearCache()
+
+    for (const [key, query] of [
+      [TEXT, `&q=${TEXT}`],
+      [TEXT, '&terms=1'],
+      [TEXT, '&flagged=1'],
+      [OTHER_TERM, '&terms=1'],
+      [OTHER_TERM, '&flagged=1'],
+    ] as const) {
+      const props = await listAt(client, session, konteks, query)
+      const row = rowOf(props, key)
+      assert.include(
+        row,
+        {
+          defaultText: defaultTextOf(key),
+          schoolText: key === TEXT ? 'Masuk sekolah' : 'Wali kelas lama',
+          schoolStatus: 'orphaned',
+          contextText: defaultTextOf(key),
+          contextEditable: true,
+          contextReason: null,
+          parentText: defaultTextOf(key),
+          parentLevel: 'default',
+          pendingRequestId: null,
+        },
+        `${key} ${query}`
+      )
+      assert.include(row.contextSource, { kind: 'default' }, key)
+      assert.lengthOf(
+        props.rows.filter((other: any) => other.key === key),
+        1,
+        `${key} listed once`
+      )
+    }
+    const own = await listAt(client, session, konteks, '&terms=1')
+    assert.include(rowOf(own, TERM), {
+      schoolStatus: 'active',
+      contextEditable: true,
+      contextReason: null,
+    })
+
+    // Without the power: still orphaned, read-only.
+    await setPowers('sales', { 'settings.view': true })
+    const { regency } = await testRegions()
+    const sales = await createStaff(['sales'], { regionIds: [regency.id] })
+    const salesSession = await signIn(client, 'admin', sales.email)
+    const read = await listAt(client, salesSession, konteks, '&terms=1')
+    assert.include(rowOf(read, OTHER_TERM), {
+      schoolStatus: 'orphaned',
+      contextEditable: false,
+      contextReason: 'no_power',
+    })
+
+    // A set value keeps today's refusals; nothing is drafted.
+    let current = session
+    for (const [key, refusal] of [
+      [TEXT, 'configuration.refused.not_term'],
+      [OTHER_TERM, 'configuration.refused.text_other_level'],
+    ] as const) {
+      const refused = await postJson(client, current, LIST, { key, value: 'Teks baru', konteks })
+      assert.equal(refused.response.header('location'), back, key)
+      assert.equal(await keyError(client, refused.session, back), t(refusal), key)
+      assert.isTrue(await noDraft(client, refused.session), key)
+      const checked = await postJson(client, refused.session, `${LIST}/periksa`, {
+        key,
+        value: 'Teks baru',
+        konteks,
+      })
+      assert.equal(checked.response.body().problems[0].rule, refusal.split('.').at(-1), key)
+      current = checked.session
+    }
+
+    // A reset drafts a clearing item at the school, for each.
+    for (const key of [TEXT, OTHER_TERM]) {
+      const reset = await postJson(client, current, LIST, { key, value: null, konteks })
+      assert.equal(reset.response.header('location'), SUMMARY, key)
+      const summary = await propsAt(client, reset.session, SUMMARY)
+      assert.lengthOf(summary.items, 1, key)
+      assert.include(summary.items[0], { subject: 'text', key, clears: true })
+      assert.deepEqual(summary.items[0].target, { level: 'school', schoolId: school.id })
+      assert.equal(summary.returnTo, back)
+      current = reset.session
+    }
+    // Pemilik's approval of the reset (apply re-runs the structure) clears the school's row.
+    const confirmed = await postJson(client, current, SUMMARY, {})
+    assert.equal(confirmed.response.status(), 302)
+    const [request] = await db.connection('owner').from('setting_change_requests')
+    assert.equal(request.status, 'pending_owner')
+    const owner = await createStaff(['owner'])
+    const [decided] = await decideAsOwner(owner, [Number(request.id)], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'applied')
+    assert.lengthOf(
+      await db
+        .connection('owner')
+        .from('text_overrides')
+        .where({ lang_key: OTHER_TERM, school_id: school.id }),
+      0
+    )
+    assert.lengthOf(
+      await db
+        .connection('owner')
+        .from('text_overrides')
+        .where({ lang_key: TEXT, school_id: school.id }),
+      1
+    )
+    // A reset of a key the school holds no orphaned override of keeps the refusal.
+    const none = await postJson(client, confirmed.session, LIST, {
+      key: OTHER_TERM,
+      value: null,
+      konteks,
+    })
+    assert.equal(
+      await keyError(client, none.session, back),
+      t('configuration.refused.text_other_level')
+    )
+  })
+
+  test('at Nasional another staff member’s open request refuses a second one; Pemilik supersedes it', async ({
+    client,
+    assert,
+  }) => {
+    const first = await createStaff(['admin'])
+    const sent = await propose({ kind: 'staff', staff: first }, [
+      { subject: 'text', key: TEXT, target: { level: 'global' }, value: 'Masuk ke SIGRAK' },
+    ])
+    assert.equal(sent.status, 'pending_owner')
+
+    const second = await createStaff(['admin'])
+    const session = await signIn(client, 'admin', second.email)
+    const drafted = await postJson(client, session, LIST, { key: TEXT, value: 'Masuk ke akun' })
+    assert.equal(drafted.response.header('location'), SUMMARY)
+    const refused = await postJson(client, drafted.session, SUMMARY, {})
+    assert.equal(refused.response.status(), 302)
+    const after = await inertiaPage(client, refused.session, `${LIST}?konteks=global`)
+    assert.equal(after.body().flash?.error, t('configuration.refused.already_open'))
+    const requests = await db.connection('owner').from('setting_change_requests').orderBy('id')
+    assert.deepEqual(
+      requests.map((request) => [Number(request.id), request.status]),
+      [[sent.requestId, 'pending_owner']]
+    )
+
+    const owner = await createStaff(['owner'])
+    const ownerSession = await signIn(client, 'admin', owner.email)
+    const ownerDraft = await postJson(client, ownerSession, LIST, {
+      key: TEXT,
+      value: 'Masuk ke akun',
+    })
+    assert.equal(ownerDraft.response.header('location'), SUMMARY)
+    const applied = await postJson(client, ownerDraft.session, SUMMARY, {
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(applied.response.status(), 302)
+    const closed = await db.connection('owner').from('setting_change_requests').orderBy('id')
+    assert.deepEqual(
+      closed.map((request) => request.status),
+      ['superseded', 'applied']
+    )
+    const stored = await db.connection('owner').from('text_overrides').where({ lang_key: TEXT })
+    assert.deepEqual(
+      stored.map((row) => row.value),
+      ['Masuk ke akun']
+    )
+  })
+
   test('at Nasional an open request holds nothing: the page-level right decides (D-590)', async ({
     client,
     assert,

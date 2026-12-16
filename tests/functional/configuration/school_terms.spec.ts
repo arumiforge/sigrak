@@ -552,6 +552,70 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
     assert.deepEqual(rowOf(after.terms).inForce, { text: 'Wali kelas', source: 'national' })
   })
 
+  test('the principal clears the school’s own orphaned term; another school cannot clear it', async ({
+    client,
+    assert,
+  }) => {
+    const { school, other, principal, otherOperator } = await setup()
+    const GONE = 'common.terms.homeroom_teacher.gone_level'
+    assert.isNull(defaultTextOf(GONE))
+    const insert = async (schoolId: number) => {
+      await db
+        .connection('owner')
+        .table('text_overrides')
+        .insert({
+          lang_key: GONE,
+          school_id: schoolId,
+          value: 'Wali kelas lama',
+          default_hash: hashOf('Apa saja'),
+          created_at: new Date(),
+          updated_at: new Date(),
+        })
+      texts.clearCache()
+    }
+    const rowsOf = (schoolId: number) =>
+      db.connection('owner').from('text_overrides').where({ lang_key: GONE, school_id: schoolId })
+    await insert(school.id)
+
+    // Another school's operator: a reset targets its own school, which holds none.
+    const otherSession = await signIn(client, 'app', otherOperator.user.email)
+    const foreign = await postJson(client, otherSession, `${PAGE}/ubah`, {
+      items: [{ subject: 'text', key: GONE, clear: true }],
+    })
+    assert.equal(foreign.response.header('location'), PAGE)
+    const foreignPage = await inertiaPage(client, foreign.session, PAGE)
+    assert.equal(foreignPage.body().flash?.error, t('configuration.refused.no_change'))
+    assert.lengthOf(await rowsOf(school.id), 1)
+    assert.lengthOf(await db.connection('owner').from('setting_change_requests'), 0)
+
+    // The principal: a new text on the gone key stays refused; a reset goes through the change flow.
+    await insert(other.id)
+    let session = await signIn(client, 'app', principal.user.email)
+    const refused = await postJson(client, session, `${PAGE}/ubah`, {
+      items: [{ subject: 'text', key: GONE, value: 'Wali kelas baru' }],
+    })
+    const refusedPage = await inertiaPage(client, refused.session, PAGE)
+    assert.deepEqual((refusedPage.inertiaProps as any).errors, {
+      'items.0.key': t('configuration.refused.unknown_text'),
+    })
+    const drafted = await postJson(client, refused.session, `${PAGE}/ubah`, {
+      items: [{ subject: 'text', key: GONE, clear: true }],
+    })
+    assert.equal(drafted.response.header('location'), `${PAGE}/ringkasan`)
+    session = drafted.session
+    const summary = await inertiaPage(client, session, `${PAGE}/ringkasan`)
+    assert.equal((summary.inertiaProps as any).route, 'apply')
+    assert.deepInclude((summary.inertiaProps as any).items[0], {
+      subject: 'text',
+      key: GONE,
+      clears: true,
+    })
+    const confirmed = await postForm(client, session, `${PAGE}/ringkasan`, {}, `${PAGE}/ringkasan`)
+    assert.equal(confirmed.response.header('location'), PAGE)
+    assert.lengthOf(await rowsOf(school.id), 0)
+    assert.lengthOf(await rowsOf(other.id), 1)
+  })
+
   test('a refused term comes back as a field error with the rule messages', async ({
     client,
     assert,

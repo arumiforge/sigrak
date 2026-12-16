@@ -187,7 +187,8 @@ export type TextRefusal = 'unknown_text' | 'level_not_allowed' | 'not_term' | 'i
  * or school target, a term key at school level, and a string value
  * unless the item clears. A key no longer in the lang files (an
  * orphaned override, D-583) only takes a clear, at Global or at a
- * school (a school term whose key is gone); whether there is an
+ * school (a school term whose key is gone); so does a school's key that
+ * is no longer a term ("Tidak dipakai lagi"). Whether there is an
  * override to clear is the summary's `no_change`.
  */
 export function textStructuralRefusal(input: {
@@ -210,7 +211,8 @@ export function textStructuralRefusal(input: {
     if (!Number.isSafeInteger(target.schoolId) || (target.schoolId as number) <= 0) {
       return 'invalid_value'
     }
-    if (!gone && !isTermKey(input.key)) return 'not_term'
+    // A clear removes the school's override of a key that is no longer a term (D-583).
+    if (!gone && !input.clear && !isTermKey(input.key)) return 'not_term'
   }
   if (!input.clear && typeof input.value !== 'string') return 'invalid_value'
   return null

@@ -24,9 +24,10 @@ import {
   type TextFilters,
 } from '#configuration/text_console'
 import {
+  isSchoolOrphanAt,
   levelTermsOf,
   schoolKeyRefusal,
-  schoolOrphanRows,
+  schoolOrphans,
   textContextFields,
   textHeldAtSchool,
 } from '#configuration/text_context'
@@ -207,7 +208,10 @@ async function schoolTargetOf(
   if (context.parsed.kind !== 'school' || context.schoolId === null) {
     return { ok: false, back, refusal: 'configuration.refused.text_no_region_level' }
   }
-  const refusal = schoolKeyRefusal(key, await levelTermsOf(context), clear)
+  const levelTerms = await levelTermsOf(context)
+  // A reset also takes the school's own override that no longer applies there (D-583).
+  const orphaned = clear && (await isSchoolOrphanAt(context.schoolId, key, levelTerms))
+  const refusal = schoolKeyRefusal(key, levelTerms, clear, orphaned)
   if (refusal) return { ok: false, back, refusal: `configuration.refused.${refusal}` }
   return { ok: true, back, context, target: { level: 'school', schoolId: context.schoolId } }
 }
@@ -235,18 +239,22 @@ export default class TextsController {
     }
     const context = await consoleContextOf(ctx)
     const listed = await allTextRows()
-    // At a Sekolah, its own terms whose key is gone are listed too, to be reset there (D-583).
-    const orphans =
+    // At a Sekolah, its own overrides that no longer apply there are listed too, to be reset (D-583).
+    const levelTerms =
       context.parsed.kind === 'school' && context.schoolId !== null
-        ? await schoolOrphanRows(context.schoolId)
-        : []
+        ? await levelTermsOf(context)
+        : undefined
+    const orphans =
+      levelTerms && context.schoolId !== null
+        ? await schoolOrphans(context.schoolId, levelTerms)
+        : { keys: new Set<string>(), rows: [] }
     const listedKeys = new Set(listed.map((row) => row.key))
-    const extra = orphans.filter((row) => !listedKeys.has(row.key))
+    const extra = orphans.rows.filter((row) => !listedKeys.has(row.key))
     const all =
       extra.length > 0
         ? [...listed, ...extra].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
         : listed
-    const found = filterRows(all, filters, new Set(orphans.map((row) => row.key)))
+    const found = filterRows(all, filters, orphans.keys)
     const total = found.length
     const lastPage = Math.max(1, Math.ceil(total / TEXTS_PER_PAGE))
     const page = Math.min(given.page ?? 1, lastPage)
@@ -255,7 +263,7 @@ export default class TextsController {
       ctx.i18n.t(key, data as Record<string, any>)
     const manage = mayManageTexts(staff)
     const shown = found.slice((page - 1) * TEXTS_PER_PAGE, page * TEXTS_PER_PAGE)
-    const fields = await textContextFields(staff, context, t, shown, manage)
+    const fields = await textContextFields(staff, context, t, shown, manage, levelTerms)
     return ctx.inertia.render('console/texts', {
       rows: shown.map((row) => ({ ...row, ...fields.get(row.key)! })),
       page,

@@ -28,6 +28,7 @@ import { MAX_PREVIEW_KEYS, previewProp } from '#configuration/text_preview'
 import {
   MAX_KEY_LENGTH,
   defaultTextOf,
+  isTextKeyShape,
   normaliseText,
   textCopyProblems,
   type TextChangeInput,
@@ -308,13 +309,18 @@ export default class SchoolSettingsController {
         )
         continue
       }
+      if (item.clear) {
+        // A reset also takes the school's own term that is no longer used ("Tidak dipakai lagi",
+        // D-583: key gone or no longer a term); the change flow checks the key and that one is held.
+        if (!isTextKeyShape(item.key)) {
+          return fieldError(`items.${index}.key`, [keyProblem(ctx, 'unknown_text').message])
+        }
+        inputs.push({ subject: 'text', key: item.key, target, clear: true })
+        continue
+      }
       const refusal = termKeyRefusal(item.key)
       if (refusal) {
         return fieldError(`items.${index}.key`, [keyProblem(ctx, refusal).message])
-      }
-      if (item.clear) {
-        inputs.push({ subject: 'text', key: item.key, target, clear: true })
-        continue
       }
       if (typeof item.value !== 'string') {
         return fieldError(`items.${index}.value`, [
