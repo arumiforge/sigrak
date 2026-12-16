@@ -131,6 +131,15 @@ export function isTextKeyShape(key: unknown): key is string {
   return typeof key === 'string' && key.length <= MAX_KEY_LENGTH && KEY_SHAPE.test(key)
 }
 
+/** The `{name}` placeholders of a text, once each, in order of first use. */
+export function placeholdersInOrder(text: string) {
+  const names: string[] = []
+  for (const match of text.matchAll(/\{(\w+)\}/g)) {
+    if (!names.includes(match[1])) names.push(match[1])
+  }
+  return names
+}
+
 /** A key the registry marks `term` that exists in the lang files. */
 export function isTermKey(key: string) {
   return (
@@ -177,7 +186,9 @@ export type TextRefusal = 'unknown_text' | 'level_not_allowed' | 'not_term' | 'i
  * copy rules: a known key outside the server-only namespaces, a Global
  * or school target, a term key at school level, and a string value
  * unless the item clears. A key no longer in the lang files (an
- * orphaned override) only takes a Global clear; whether there is an
+ * orphaned override, D-583) only takes a clear, at Global or at a
+ * school (a school term whose key is gone); so does a school's key that
+ * is no longer a term ("Tidak dipakai lagi"). Whether there is an
  * override to clear is the summary's `no_change`.
  */
 export function textStructuralRefusal(input: {
@@ -188,8 +199,9 @@ export function textStructuralRefusal(input: {
 }): TextRefusal | null {
   if (!isTextKeyShape(input.key) || isServerOnlyKey(input.key)) return 'unknown_text'
   const target = input.target as { level?: unknown; schoolId?: unknown } | null
-  // A key gone from the lang files only takes a Global clear of the override left behind.
-  if (defaultTextOf(input.key) === null && !(input.clear && target?.level === 'global')) {
+  // A key gone from the lang files only takes a clear of the override left behind.
+  const gone = defaultTextOf(input.key) === null
+  if (gone && !(input.clear && (target?.level === 'global' || target?.level === 'school'))) {
     return 'unknown_text'
   }
   if (!target || (target.level !== 'global' && target.level !== 'school')) {
@@ -199,7 +211,8 @@ export function textStructuralRefusal(input: {
     if (!Number.isSafeInteger(target.schoolId) || (target.schoolId as number) <= 0) {
       return 'invalid_value'
     }
-    if (!isTermKey(input.key)) return 'not_term'
+    // A clear removes the school's override of a key that is no longer a term (D-583).
+    if (!gone && !input.clear && !isTermKey(input.key)) return 'not_term'
   }
   if (!input.clear && typeof input.value !== 'string') return 'invalid_value'
   return null
@@ -353,6 +366,21 @@ export async function deleteTextOverride(
 ) {
   await whereScope(client.from('text_overrides').where('lang_key', key), schoolId).delete()
 }
+
+/** The status of one scope's override of `key`; null without one. */
+export async function textOverrideStatusOf(
+  client: QueryClientContract,
+  key: string,
+  schoolId: number | null
+): Promise<TextStatus | null> {
+  const row = (await whereScope(client.from('text_overrides').where('lang_key', key), schoolId)
+    .select('lang_key', 'school_id', 'default_hash')
+    .first()) as Pick<StoredOverride, 'lang_key' | 'school_id' | 'default_hash'> | null
+  return row ? textStatusOf(row) : null
+}
+
+/** One override of a scope with its status, as `textOverridesOf` lists it. */
+export type TextOverride = Awaited<ReturnType<typeof textOverridesOf>>[number]
 
 /** The overrides of one scope with their status (Global, or one school's own), by key. */
 export async function textOverridesOf(client: QueryClientContract, schoolId: number | null) {

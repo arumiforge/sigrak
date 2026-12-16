@@ -51,7 +51,8 @@
     "national_link": "Buka templat Nasional",
     "region_note": "Templat ini hanya dipakai untuk sekolah di wilayah ini. Sekolah lain memakai templat Nasional.",
     "national_only_note": "Templat ini hanya punya versi Nasional. Pesannya dikirim ke perorangan, bukan atas nama sekolah, jadi tidak ada versi wilayah.",
-    "context_national_note": "Templat ini diatur di tingkat Nasional. Perubahan berlaku untuk semua wilayah dan sekolah."
+    "context_national_note": "Templat ini diatur di tingkat Nasional. Perubahan berlaku untuk semua wilayah dan sekolah.",
+    "context_school_note": "Templat tidak punya tingkat Sekolah. Yang berlaku untuk sekolah ini diatur di {level}."
   },
   "editor": {
     "back": "Templat",

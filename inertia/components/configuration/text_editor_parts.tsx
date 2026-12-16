@@ -39,6 +39,7 @@ export function useTextDraft({
   checkPath,
   readOnly,
   emptyMessage,
+  checkContext,
 }: {
   textKey: string
   initial: string
@@ -51,6 +52,8 @@ export function useTextDraft({
   readOnly: boolean
   /** The empty draft's message, naming this screen's reset; `texts.editor.empty` by default. */
   emptyMessage?: string
+  /** The console context the check is for (`konteks`), when not Nasional (D-590). */
+  checkContext?: string
 }) {
   const t = useT()
   const [draft, setDraftValue] = useState(initial)
@@ -96,10 +99,13 @@ export function useTextDraft({
     checkAbort.current = controller
     setCheckState('checking')
     try {
-      const response = await postText(checkPath, { key: textKey, value: text }, controller.signal)
+      const body = checkContext
+        ? { key: textKey, value: text, konteks: checkContext }
+        : { key: textKey, value: text }
+      const response = await postText(checkPath, body, controller.signal)
       if (!response.ok) throw new Error(`answered ${response.status}`)
-      const body = (await response.json()) as { problems?: TextProblem[] }
-      const found = body.problems ?? []
+      const answer = (await response.json()) as { problems?: TextProblem[] }
+      const found = answer.problems ?? []
       setProblems(found)
       setChecked(text)
       setCheckState(found.length === 0 ? 'ok' : 'idle')

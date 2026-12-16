@@ -1,14 +1,16 @@
-import { createContext, useContext, useId, type ReactNode } from 'react'
+import { createContext, useContext, useId, useState, type ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import type { SettingValue } from '~/components/configuration/change_list'
 import { Icon } from '~/components/icon'
 import { FormField, controlClass } from '~/components/patterns/form_field'
+import { TimeOfDayInput } from '~/components/patterns/time_of_day_input'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Switch } from '~/components/ui/switch'
 import { formatCurrency, formatNumber } from '~/lib/format'
 import { formatDate } from '~/lib/dates'
 import { useT } from '~/lib/i18n'
+import { parseTimeOfDay, timeOfDayText } from '~/lib/time_of_day'
 import { cn } from '~/lib/utils'
 
 /**
@@ -92,7 +94,7 @@ const isObject = (value: SettingValue | undefined): value is { [field: string]: 
 
 /** "HH:MM" as "07.30". */
 function timeText(value: string) {
-  return value.replace(':', '.')
+  return timeOfDayText(value)
 }
 
 /** The setting whose choices are being named (`settings.<key>.options.<value>`). */
@@ -228,6 +230,7 @@ export function ValueEditor(props: EditorProps) {
   if (type.kind === 'object' && 'fields' in type) return <ObjectEditor {...props} />
   if (type.kind === 'map') return <MapEditor {...props} />
   if (type.kind === 'month_day') return <MonthDayEditor {...props} />
+  if (type.kind === 'time_of_day') return <TimeOfDayEditor {...props} />
   return <SimpleEditor {...props} />
 }
 
@@ -316,14 +319,7 @@ function SimpleEditor({ type, value, onChange, label, hint, srOnlyLabel }: Edito
             </div>
           )
         }
-        const inputType =
-          kind === 'time_of_day'
-            ? 'time'
-            : kind === 'date'
-              ? 'date'
-              : kind === 'colour'
-                ? 'color'
-                : 'text'
+        const inputType = kind === 'date' ? 'date' : kind === 'colour' ? 'color' : 'text'
         return (
           <input
             {...field}
@@ -339,12 +335,54 @@ function SimpleEditor({ type, value, onChange, label, hint, srOnlyLabel }: Edito
             className={cn(
               controlClass,
               'h-11',
-              kind === 'time_of_day' || kind === 'date' ? 'max-w-48' : null,
+              kind === 'date' ? 'max-w-48' : null,
               kind === 'colour' ? 'max-w-24 p-1' : null
             )}
           />
         )
       }}
+    </FormField>
+  )
+}
+
+/**
+ * A time of day typed as `07.30` (24-hour, D-590), stored as `HH:MM`.
+ * The typed text stays in the field while it is not a time yet; the
+ * value then carries that text, so the change flow refuses it if it is
+ * sent anyway, and the field says what to fix.
+ */
+function TimeOfDayEditor({ value, onChange, label, hint, srOnlyLabel }: EditorProps) {
+  const t = useT()
+  const stored = typeof value === 'string' ? value : ''
+  const [text, setText] = useState(() => timeOfDayText(stored))
+  const [base, setBase] = useState(stored)
+  // A value changed from outside (reset, reload) replaces the typed text.
+  if (base !== stored) {
+    setBase(stored)
+    if (parseTimeOfDay(text) !== stored) setText(timeOfDayText(stored))
+  }
+  const invalid = text.trim() !== '' && parseTimeOfDay(text) === null
+  const hintText = [hint, t('configuration.value.time_hint')].filter(Boolean).join(' ')
+  return (
+    <FormField
+      label={label}
+      hint={hintText}
+      error={invalid ? t('configuration.value.time_invalid') : undefined}
+      srOnlyLabel={srOnlyLabel}
+    >
+      {(field) => (
+        <TimeOfDayInput
+          {...field}
+          value={text}
+          onChange={(next) => {
+            setText(next)
+            const parsed = parseTimeOfDay(next)
+            const nextValue = parsed ?? next
+            setBase(nextValue)
+            onChange(nextValue)
+          }}
+        />
+      )}
     </FormField>
   )
 }

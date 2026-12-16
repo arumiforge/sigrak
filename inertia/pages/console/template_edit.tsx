@@ -67,6 +67,11 @@ type Props = {
   can: { manage: boolean }
   /** The context is a Wilayah or Sekolah, but this editor edits Nasional's version (RS-77). */
   nationalOnly?: boolean
+  /**
+   * The context is a Sekolah: templates have no school level, so this
+   * editor edits the level whose version applies there (RS-83 part b, D-590).
+   */
+  schoolNote?: { levelName: string } | null
 }
 
 /**
@@ -91,6 +96,7 @@ export default function ConsoleTemplateEdit({
   historyHref,
   can,
   nationalOnly = false,
+  schoolNote = null,
 }: Props) {
   const t = useT()
   const desktop = useIsDesktop()
@@ -128,14 +134,24 @@ export default function ConsoleTemplateEdit({
             </StatusChip>
           )}
         </div>
-        {nationalOnly && (
+        {schoolNote?.levelName ? (
           <p
             className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground"
-            data-testid="context-national-note"
+            data-testid="context-school-note"
           >
-            <Icon name="globe" size={16} className="mt-0.5 shrink-0" />
-            {t('templates.target.context_national_note')}
+            <Icon name="school" size={16} className="mt-0.5 shrink-0" />
+            {t('templates.target.context_school_note', { level: schoolNote.levelName })}
           </p>
+        ) : (
+          nationalOnly && (
+            <p
+              className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground"
+              data-testid="context-national-note"
+            >
+              <Icon name="globe" size={16} className="mt-0.5 shrink-0" />
+              {t('templates.target.context_national_note')}
+            </p>
+          )
         )}
       </PageHeader>
 
