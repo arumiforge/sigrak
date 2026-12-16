@@ -28,6 +28,7 @@ import {
   levelTermsOf,
   schoolKeyRefusal,
   schoolOrphans,
+  schoolOverridesOf,
   textContextFields,
   textHeldAtSchool,
 } from '#configuration/text_context'
@@ -244,9 +245,13 @@ export default class TextsController {
       context.parsed.kind === 'school' && context.schoolId !== null
         ? await levelTermsOf(context)
         : undefined
-    const orphans =
+    const schoolOverrides =
       levelTerms && context.schoolId !== null
-        ? await schoolOrphans(context.schoolId, levelTerms)
+        ? await schoolOverridesOf(context.schoolId)
+        : undefined
+    const orphans =
+      levelTerms && schoolOverrides
+        ? schoolOrphans(schoolOverrides, levelTerms)
         : { keys: new Set<string>(), rows: [] }
     const listedKeys = new Set(listed.map((row) => row.key))
     const extra = orphans.rows.filter((row) => !listedKeys.has(row.key))
@@ -263,7 +268,15 @@ export default class TextsController {
       ctx.i18n.t(key, data as Record<string, any>)
     const manage = mayManageTexts(staff)
     const shown = found.slice((page - 1) * TEXTS_PER_PAGE, page * TEXTS_PER_PAGE)
-    const fields = await textContextFields(staff, context, t, shown, manage, levelTerms)
+    const fields = await textContextFields(
+      staff,
+      context,
+      t,
+      shown,
+      manage,
+      levelTerms,
+      schoolOverrides
+    )
     return ctx.inertia.render('console/texts', {
       rows: shown.map((row) => ({ ...row, ...fields.get(row.key)! })),
       page,

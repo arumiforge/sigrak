@@ -21,8 +21,10 @@ import {
   isTextKeyShape,
   placeholdersInOrder,
   termKeys,
+  textOverrideStatusOf,
   textOverridesOf,
   textStructuralRefusal,
+  type TextOverride,
   type TextStatus,
   type TextTarget,
 } from './texts.js'
@@ -149,20 +151,24 @@ export function levelTermsOf(context: ResolvedContext) {
   return schoolLevelTermsForStaff(context.schoolId)
 }
 
+/** A school's own overrides with their status, read as read-only staff. */
+export function schoolOverridesOf(schoolId: number): Promise<TextOverride[]> {
+  return staffReadTransaction((client) => textOverridesOf(client, schoolId))
+}
+
 /**
- * The school's own overrides that no longer apply there
- * (`isSchoolOrphan`, D-583): their keys, and as rows of the list at that
- * Sekolah those whose key is gone from the lang files, so they can be
- * reset there (a key that exists, or one with an orphaned Nasional
- * override, is listed already by `allTextRows`; the caller keeps the
- * first row).
+ * The school's own overrides (`overrides`, `schoolOverridesOf`) that no
+ * longer apply there (`isSchoolOrphan`, D-583): their keys, and as rows
+ * of the list at that Sekolah those whose key is gone from the lang
+ * files, so they can be reset there (a key that exists, or one with an
+ * orphaned Nasional override, is listed already by `allTextRows`; the
+ * caller keeps the first row).
  */
-export async function schoolOrphans(
-  schoolId: number,
+export function schoolOrphans(
+  overrides: readonly TextOverride[],
   levelTerms: SchoolLevelTerms
-): Promise<{ keys: Set<string>; rows: TextRow[] }> {
+): { keys: Set<string>; rows: TextRow[] } {
   const ownTerms = schoolTermKeys(levelTerms)
-  const overrides = await staffReadTransaction((client) => textOverridesOf(client, schoolId))
   const orphans = overrides.filter(
     (row) =>
       isTextKeyShape(row.key) &&
@@ -186,15 +192,24 @@ export async function schoolOrphans(
   }
 }
 
-/** Whether the school's own override of `key` no longer applies there (`isSchoolOrphan`). */
-export async function isSchoolOrphanAt(
+/**
+ * Whether the school's own override of `key` no longer applies there
+ * (`isSchoolOrphan`), read in `client` (read-only staff, or the
+ * member's tenant transaction).
+ */
+export async function isSchoolOrphanIn(
+  client: QueryClientContract,
   schoolId: number,
   key: string,
   levelTerms: SchoolLevelTerms
 ) {
-  const overrides = await staffReadTransaction((client) => textOverridesOf(client, schoolId))
-  const own = overrides.find((row) => row.key === key)
-  return own !== undefined && isSchoolOrphan(key, own.status, schoolTermKeys(levelTerms))
+  const status = await textOverrideStatusOf(client, key, schoolId)
+  return status !== null && isSchoolOrphan(key, status, schoolTermKeys(levelTerms))
+}
+
+/** `isSchoolOrphanIn` for the console, read as read-only staff. */
+export function isSchoolOrphanAt(schoolId: number, key: string, levelTerms: SchoolLevelTerms) {
+  return staffReadTransaction((client) => isSchoolOrphanIn(client, schoolId, key, levelTerms))
 }
 
 /** Whether an open request at the school holds `key` (Pemilik is never held back). */
@@ -207,7 +222,8 @@ export async function textHeldAtSchool(staff: StaffUser, key: string, schoolId: 
 /**
  * The per-context fields of the listed rows (`rows` is the page shown,
  * at most 50). Staff access is loaded here; `mayManageNational` is the
- * page-level Nasional right (`mayManageTexts`).
+ * page-level Nasional right (`mayManageTexts`). At a Sekolah the caller
+ * may pass the school's level terms and own overrides it read already.
  */
 export async function textContextFields(
   staff: StaffUser,
@@ -215,7 +231,8 @@ export async function textContextFields(
   t: Translate,
   rows: readonly TextRow[],
   mayManageNational: boolean,
-  schoolLevelTerms?: SchoolLevelTerms
+  schoolLevelTerms?: SchoolLevelTerms,
+  schoolOverrides?: readonly TextOverride[]
 ): Promise<Map<string, TextContextFields>> {
   const out = new Map<string, TextContextFields>()
   const owner = hasRole(staff, 'owner')
@@ -275,7 +292,7 @@ export async function textContextFields(
   const levelTerms = schoolLevelTerms ?? (await levelTermsOf(context))
   const ownTerms = schoolTermKeys(levelTerms)
   const { overrides, open } = await staffReadTransaction(async (client) => ({
-    overrides: await textOverridesOf(client, schoolId),
+    overrides: schoolOverrides ?? (await textOverridesOf(client, schoolId)),
     open: await openTextRequests(client, keys, schoolId),
   }))
   const schoolRows = new Map(overrides.map((row) => [row.key, row]))

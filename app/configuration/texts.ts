@@ -367,6 +367,21 @@ export async function deleteTextOverride(
   await whereScope(client.from('text_overrides').where('lang_key', key), schoolId).delete()
 }
 
+/** The status of one scope's override of `key`; null without one. */
+export async function textOverrideStatusOf(
+  client: QueryClientContract,
+  key: string,
+  schoolId: number | null
+): Promise<TextStatus | null> {
+  const row = (await whereScope(client.from('text_overrides').where('lang_key', key), schoolId)
+    .select('lang_key', 'school_id', 'default_hash')
+    .first()) as Pick<StoredOverride, 'lang_key' | 'school_id' | 'default_hash'> | null
+  return row ? textStatusOf(row) : null
+}
+
+/** One override of a scope with its status, as `textOverridesOf` lists it. */
+export type TextOverride = Awaited<ReturnType<typeof textOverridesOf>>[number]
+
 /** The overrides of one scope with their status (Global, or one school's own), by key. */
 export async function textOverridesOf(client: QueryClientContract, schoolId: number | null) {
   const rows = (await whereScope(client.from('text_overrides'), schoolId)

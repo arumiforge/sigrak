@@ -1728,8 +1728,34 @@ test.group('Configuration | Teks dan istilah per console context (RS-83 part b)'
         .where({ lang_key: TEXT, school_id: school.id }),
       1
     )
+    // The no-term key's reset in a request of its own: applying it clears that row too.
+    const textReset = await postJson(client, confirmed.session, LIST, {
+      key: TEXT,
+      value: null,
+      konteks,
+    })
+    assert.equal(textReset.response.header('location'), SUMMARY)
+    const textConfirmed = await postJson(client, textReset.session, SUMMARY, {})
+    assert.equal(textConfirmed.response.status(), 302)
+    const textRequest = await db
+      .connection('owner')
+      .from('setting_change_requests')
+      .where('status', 'pending_owner')
+      .first()
+    const [textDecided] = await decideAsOwner(owner, [Number(textRequest.id)], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(textDecided.status, 'applied')
+    assert.lengthOf(
+      await db
+        .connection('owner')
+        .from('text_overrides')
+        .where({ lang_key: TEXT, school_id: school.id }),
+      0
+    )
     // A reset of a key the school holds no orphaned override of keeps the refusal.
-    const none = await postJson(client, confirmed.session, LIST, {
+    const none = await postJson(client, textConfirmed.session, LIST, {
       key: OTHER_TERM,
       value: null,
       konteks,

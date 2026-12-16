@@ -616,6 +616,43 @@ test.group('Configuration | school terms (RS-75 part c)', (group) => {
     assert.lengthOf(await rowsOf(other.id), 1)
   })
 
+  test('a reset takes the keys the console takes: an active term of another level is refused', async ({
+    client,
+    assert,
+  }) => {
+    const { school, other, principal } = await setup()
+    const SMP = 'common.terms.homeroom_teacher.smp'
+    // Active elsewhere (Nasional, another school), but this SD school holds none of it.
+    await writeOverride('Wali rombel', null, SMP)
+    await writeOverride('Wali rombel', other.id, SMP)
+    const session = await signIn(client, 'app', principal.user.email)
+
+    const otherLevel = await postJson(client, session, `${PAGE}/ubah`, {
+      items: [{ subject: 'text', key: SMP, clear: true }],
+    })
+    assert.equal(otherLevel.response.header('location'), PAGE)
+    const page = await inertiaPage(client, otherLevel.session, PAGE)
+    assert.deepEqual((page.inertiaProps as any).errors, {
+      'items.0.key': t('configuration.refused.text_other_level'),
+    })
+
+    const notTerm = await postJson(client, otherLevel.session, `${PAGE}/ubah`, {
+      items: [{ subject: 'text', key: 'auth.titles.login', clear: true }],
+    })
+    const again = await inertiaPage(client, notTerm.session, PAGE)
+    assert.deepEqual((again.inertiaProps as any).errors, {
+      'items.0.key': t('configuration.refused.not_term'),
+    })
+    assert.lengthOf(await db.connection('owner').from('setting_change_requests'), 0)
+
+    // The school's own override of that term no longer applies here: a reset goes through.
+    await writeOverride('Wali rombel lama', school.id, SMP)
+    const orphan = await postJson(client, notTerm.session, `${PAGE}/ubah`, {
+      items: [{ subject: 'text', key: SMP, clear: true }],
+    })
+    assert.equal(orphan.response.header('location'), `${PAGE}/ringkasan`)
+  })
+
   test('a refused term comes back as a field error with the rule messages', async ({
     client,
     assert,

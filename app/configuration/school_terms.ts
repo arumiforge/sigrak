@@ -114,6 +114,17 @@ export async function schoolLevelTermsForStaff(schoolId: number): Promise<School
 }
 
 /**
+ * `levelOf` for the member's own school, read under RLS in the member's
+ * tenant transaction (the same level `schoolTerms` lists the terms of).
+ */
+export function memberLevelTerms(member: SchoolMember): Promise<SchoolLevelTerms> {
+  return tenantTransaction(async () => levelOf(member.schoolId, await yearsOfSchool()), {
+    schoolId: member.schoolId,
+    userId: member.userId,
+  })
+}
+
+/**
  * The registry terms a school of `level` reads: a level-bound term
  * (`common.terms.<name>.<level>`) only for its own level, a term without
  * a level suffix always. Every key when the level is unknown (null), so
