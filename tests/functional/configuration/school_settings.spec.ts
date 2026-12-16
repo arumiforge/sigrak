@@ -532,6 +532,36 @@ test.group('Configuration | Pengaturan sekolah (part e)', (group) => {
     const rows = await db.connection('owner').from('setting_change_requests')
     assert.lengthOf(rows, 0)
   })
+
+  test('HTTP: Simpan with the inherited value and no school value changes nothing', async ({
+    client,
+    assert,
+  }) => {
+    // Only the console settings editor fixes an inherited value here (RS-83).
+    const { operator } = await setup()
+    await db
+      .connection('owner')
+      .table('setting_values')
+      .insert({
+        key: PLAIN.key,
+        level: 'global',
+        value: JSON.stringify(true),
+        locked: false,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+    settings.clearCache()
+    const session = await signIn(client, 'app', operator.user.email)
+    const drafted = await postJson(client, session, '/pengaturan-sekolah/ubah', {
+      items: [{ key: PLAIN.key, value: true }],
+    })
+    assert.equal(drafted.response.header('location'), '/pengaturan-sekolah')
+    const page = await inertiaPage(client, drafted.session, '/pengaturan-sekolah')
+    assert.equal(
+      (page.body().flash as { error?: string } | undefined)?.error,
+      'Tidak ada yang berubah.'
+    )
+  })
 })
 
 /** A locked Global value (the owner connection, as Pemilik's applied lock leaves it). */

@@ -621,9 +621,9 @@ test.group('Configuration | feature switches, review fixes', (group) => {
     const draft = await postForm(
       client,
       session,
-      '/pengaturan/akses-awal',
-      { enabled: 'on' },
-      '/pengaturan'
+      '/sakelar-fitur/early-access',
+      { 'changes[0][target][kind]': 'global', 'changes[0][state]': 'true' },
+      '/sakelar-fitur'
     )
     assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
     const summary = await inertiaPage(client, draft.session, '/pengaturan/ringkasan')

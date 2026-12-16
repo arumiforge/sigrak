@@ -18,8 +18,8 @@ import {
   overrideConfig,
   visit,
 } from '#tests/helpers'
-import { inertiaPage, postForm, signIn as staffSignIn } from '#tests/accounts'
-import { confirmChange, staffChangesApplyDirectly } from '#tests/settings'
+import { inertiaPage, signIn as staffSignIn } from '#tests/accounts'
+import { confirmChange, postSetting, staffChangesApplyDirectly } from '#tests/settings'
 
 /**
  * Schools behind one public IP (D-479): the app reads the client IP
@@ -232,39 +232,21 @@ test.group('Shared IP | the limits are logged admin settings (D-482)', (group) =
     const admin = await createStaff(['admin'])
     const session = await staffSignIn(client, 'admin', admin.email)
     const page = await inertiaPage(client, session, '/pengaturan')
-    assert.deepEqual(page.inertiaProps.signInLimits, {
-      signInPerIp: { value: 600, starting: 600 },
-      examSignInPerSession: { value: 900, starting: 900 },
-    })
+    const fields = (page.inertiaProps as any).fields as { key: string; value: unknown }[]
+    const valueOf = (key: string) => fields.find((field) => field.key === key)?.value
+    assert.equal(valueOf('limits.sign_in_per_ip'), 600)
+    assert.equal(valueOf('limits.exam_sign_in_per_session'), 900)
     // Staff changes go through Ringkasan; with the approvals switch off they apply at once.
     await staffChangesApplyDirectly()
-    const draft = await postForm(
-      client,
-      session,
-      '/pengaturan/batas-masuk',
-      { limit: 'exam_sign_in_per_session', value: 60 },
-      '/pengaturan'
-    )
+    const draft = await postSetting(client, session, 'limits.exam_sign_in_per_session', 60)
     assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
     // Nothing changes before the summary is confirmed.
     assert.equal(await signInLimit('exam_sign_in_per_session'), 900)
     await confirmChange(client, session)
-    await postForm(
-      client,
-      session,
-      '/pengaturan/batas-masuk',
-      { limit: 'sign_in_per_ip', value: 1200 },
-      '/pengaturan'
-    )
+    await postSetting(client, session, 'limits.sign_in_per_ip', 1200)
     await confirmChange(client, session)
     // Below the technical floor: refused before Ringkasan.
-    const refused = await postForm(
-      client,
-      session,
-      '/pengaturan/batas-masuk',
-      { limit: 'sign_in_per_ip', value: 0 },
-      '/pengaturan'
-    )
+    const refused = await postSetting(client, session, 'limits.sign_in_per_ip', 0)
     assert.notEqual(refused.response.header('location'), '/pengaturan/ringkasan')
     assert.equal(await signInLimit('exam_sign_in_per_session'), 60)
     assert.equal(await signInLimit('sign_in_per_ip'), 1200)
@@ -282,13 +264,7 @@ test.group('Shared IP | the limits are logged admin settings (D-482)', (group) =
     // Roles without settings.manage cannot change them.
     const engineer = await createStaff(['engineer'])
     const engineerSession = await staffSignIn(client, 'admin', engineer.email)
-    const { response } = await postForm(
-      client,
-      engineerSession,
-      '/pengaturan/batas-masuk',
-      { limit: 'sign_in_per_ip', value: 60 },
-      '/'
-    )
+    const { response } = await postSetting(client, engineerSession, 'limits.sign_in_per_ip', 60)
     assert.equal(response.status(), 403)
 
     // The exam limiter now stops the 61st sign-in of one session within the minute.

@@ -13,7 +13,12 @@ import { trialOf } from '#accounts/trial'
 import { withinScopeForUser } from '#staff/access'
 import { pruneApplications } from '#early_access/retention'
 import { createSchool, testRegions, visit } from '#tests/helpers'
-import { confirmChange, setGlobalSetting, staffChangesApplyDirectly } from '#tests/settings'
+import {
+  confirmChange,
+  postSetting,
+  setGlobalSetting,
+  staffChangesApplyDirectly,
+} from '#tests/settings'
 import {
   cookieOf,
   createStaffWithRole,
@@ -359,15 +364,12 @@ test.group('Early access | invitations and the quota (D-502)', (group) => {
   }) => {
     const { admin, session } = await adminSession(client)
     const settings = await inertiaPage(client, session, '/pengaturan')
-    assert.isFalse(settings.inertiaProps.earlyAccess.invitationsBypassQuota)
+    const bypass = (
+      (settings.inertiaProps as any).fields as { key: string; value: unknown }[]
+    ).find((field) => field.key === 'early_access.invitations_bypass_quota')
+    assert.isFalse(bypass?.value)
     await staffChangesApplyDirectly()
-    await postForm(
-      client,
-      session,
-      '/pengaturan/undangan-melewati-kuota',
-      { bypass: 'on' },
-      '/pengaturan'
-    )
+    await postSetting(client, session, 'early_access.invitations_bypass_quota', true)
     await confirmChange(client, session)
     assert.isTrue(await settingValue('early_access.invitations_bypass_quota'))
     const [log] = await StaffActivityLog.query().where('action', 'setting_change.applied')
@@ -379,12 +381,11 @@ test.group('Early access | invitations and the quota (D-502)', (group) => {
     const { regency } = await testRegions()
     const sales = await createStaffWithRole('sales', { regionIds: [regency.id] })
     const salesSession = await signIn(client, 'admin', sales.email)
-    const { response } = await postForm(
+    const { response } = await postSetting(
       client,
       salesSession,
-      '/pengaturan/undangan-melewati-kuota',
-      { bypass: 'off' },
-      '/akses-awal'
+      'early_access.invitations_bypass_quota',
+      false
     )
     assert.equal(response.status(), 403)
     assert.isTrue(await settingValue('early_access.invitations_bypass_quota'))

@@ -13,9 +13,11 @@ import {
   confirmChange,
   featureTargetRow,
   freshOwnerCode,
+  postSetting,
   setGlobalSetting,
   staffChangesApplyDirectly,
 } from '#tests/settings'
+import { earlyAccessEnabled } from '#early_access/settings'
 import { earlyAccessGroup, otherRegency, settingValue } from './fixtures.js'
 
 /**
@@ -25,6 +27,10 @@ import { earlyAccessGroup, otherRegency, settingValue } from './fixtures.js'
  */
 /** A valid instant (Luxon types a parsed date as possibly invalid). */
 const at = (iso: string) => DateTime.fromISO(iso) as DateTime<true>
+
+/** The early-access switch on Sakelar fitur: its Global target on. */
+const SWITCH = '/sakelar-fitur/early-access'
+const SWITCH_ON = { 'changes[0][target][kind]': 'global', 'changes[0][state]': 'true' }
 
 test.group('Early access | beta month and trial', (group) => {
   earlyAccessGroup(group)
@@ -261,19 +267,17 @@ test.group('Early access | settings', (group) => {
     const admin = await createStaffWithRole('admin')
     const session = await signIn(client, 'admin', admin.email)
     const page = await inertiaPage(client, session, '/pengaturan')
-    assert.isFalse(page.inertiaProps.earlyAccess.enabled)
-    assert.deepEqual(page.inertiaProps.earlyAccess.quotas, { school: 20, teacher: 100 })
+    const fields = (page.inertiaProps as any).fields as { key: string; value: unknown }[]
+    const valueOf = (key: string) => fields.find((field) => field.key === key)?.value
+    assert.equal(valueOf('early_access.quota.school'), 20)
+    assert.equal(valueOf('early_access.quota.teacher'), 100)
+    assert.isFalse(await earlyAccessEnabled())
 
     await staffChangesApplyDirectly()
-    await postForm(client, session, '/pengaturan/akses-awal', { enabled: 'on' }, '/pengaturan')
+    // The switch is a feature (Sakelar fitur, D-576); the quotas are settings.
+    await postForm(client, session, SWITCH, SWITCH_ON, '/')
     await confirmChange(client, session)
-    await postForm(
-      client,
-      session,
-      '/pengaturan/kuota-akses-awal',
-      { applicant_kind: 'school', quota: 25 },
-      '/pengaturan'
-    )
+    await postSetting(client, session, 'early_access.quota.school', 25)
     await confirmChange(client, session)
     // A switch always waits for Pemilik (D-576); the quota applies at once.
     assert.isUndefined(await featureTargetRow('features.early_access', 'global'))
@@ -293,8 +297,7 @@ test.group('Early access | settings', (group) => {
     assert.equal(decided.status, 'applied')
     const stored = await featureTargetRow('features.early_access', 'global')
     assert.equal(stored?.state, 'on')
-    const after = await inertiaPage(client, session, '/pengaturan')
-    assert.isTrue(after.inertiaProps.earlyAccess.enabled)
+    assert.isTrue(await earlyAccessEnabled())
 
     const logs = await StaffActivityLog.query()
       .where('action', 'setting_change.applied')
@@ -311,14 +314,10 @@ test.group('Early access | settings', (group) => {
   test('staff without settings.manage cannot change them', async ({ client, assert }) => {
     const sales = await createStaffWithRole('sales', { regionIds: [1] })
     const session = await signIn(client, 'admin', sales.email)
-    const { response } = await postForm(
-      client,
-      session,
-      '/pengaturan/akses-awal',
-      { enabled: 'on' },
-      '/'
-    )
+    const { response } = await postForm(client, session, SWITCH, SWITCH_ON, '/')
     assert.equal(response.status(), 403)
+    const quota = await postSetting(client, session, 'early_access.quota.school', 25)
+    assert.equal(quota.response.status(), 403)
     assert.isUndefined(await featureTargetRow('features.early_access', 'global'))
   })
 })
