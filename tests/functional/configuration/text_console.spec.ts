@@ -187,7 +187,7 @@ test.group('Configuration | Teks dan istilah console', (group) => {
     const salesSession = await signIn(client, 'admin', sales.email)
     const read = await inertiaPage(client, salesSession, LIST)
     assert.equal(read.status(), 200)
-    assert.deepEqual((read.inertiaProps as any).can, { manage: false })
+    assert.deepEqual((read.inertiaProps as any).can, { manage: false, owner: false })
     for (const path of [LIST, `${LIST}/periksa`, `${LIST}/pratinjau`]) {
       const { response } = await postJson(client, salesSession, path, { key: TEXT, value: 'Masuk' })
       assert.equal(response.status(), 403, path)
@@ -196,12 +196,12 @@ test.group('Configuration | Teks dan istilah console', (group) => {
     // Admin manages; an Admin limited to one regency only reads (Global needs every school).
     const admin = await createStaff(['admin'])
     const adminPage = await inertiaPage(client, await signIn(client, 'admin', admin.email), LIST)
-    assert.deepEqual((adminPage.inertiaProps as any).can, { manage: true })
+    assert.deepEqual((adminPage.inertiaProps as any).can, { manage: true, owner: false })
     const { regency } = await testRegions()
     const regional = await createStaff(['admin'], { regionIds: [regency.id] })
     const regionalSession = await signIn(client, 'admin', regional.email)
     const regionalPage = await inertiaPage(client, regionalSession, LIST)
-    assert.deepEqual((regionalPage.inertiaProps as any).can, { manage: false })
+    assert.deepEqual((regionalPage.inertiaProps as any).can, { manage: false, owner: false })
     const { response } = await postJson(client, regionalSession, `${LIST}/periksa`, {
       key: TEXT,
       value: 'Masuk',
@@ -239,7 +239,7 @@ test.group('Configuration | Teks dan istilah console', (group) => {
       flagged: false,
       terms: false,
     })
-    assert.deepEqual(props.can, { manage: true })
+    assert.deepEqual(props.can, { manage: true, owner: true })
     // The page gets the console words and the configuration words.
     assert.isString(props.messages['texts.title'])
     assert.isString(props.messages['configuration.refused.copy_check'])

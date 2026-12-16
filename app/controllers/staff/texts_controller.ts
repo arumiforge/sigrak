@@ -274,7 +274,7 @@ export default class TextsController {
       namespaces,
       context: { level: context.parsed.kind, param: context.prop.param },
       contextEditable: context.parsed.kind === 'global',
-      can: { manage },
+      can: { manage, owner: hasRole(staff, 'owner') },
     })
   }
 
