@@ -348,8 +348,13 @@ school for its terms. The page follows the console context (§5):
   konteks sekolah."
 - **Who edits a school's term from the console:** Tim SIGRAK with `texts.manage` reaching that school, waiting for
   Pemilik; Pemilik applies with a fresh code (D-581). A term with an open request at the school is read-only until it
-  ends, except for Pemilik. The posted context is checked as in §7: malformed, out of scope or a Wilayah refuses the
-  item, nothing is drafted. Schools still set their own terms in Pengaturan sekolah (§16).
+  ends, except for Pemilik; this hold applies only at a Sekolah. At Nasional the row stays editable, and a second
+  request on the same key by anyone but Pemilik is refused at the Ringkasan as already open. The posted context is
+  checked as in §7: malformed, out of scope or a Wilayah refuses the item, nothing is drafted. Schools still set their
+  own terms in Pengaturan sekolah (§16).
+- **A school's unused override:** at a Sekolah, the school's own override marked "Tidak dipakai lagi" (the key is gone
+  from the lang files, is no longer a term, or is a term of another school level) is listed at that Sekolah. It can
+  only be reset there with "Kembalikan ke nilai turunan"; a new value is refused (D-583, D-590).
 
 - **List:** search by the text people see or by key; filters for area (Aplikasi sekolah, Konsol tim, Situs publik,
   Dipakai bersama), text group, "Hanya yang diganti" and "Perlu ditinjau". Each row: key, current text, default text,
@@ -368,7 +373,8 @@ school for its terms. The page follows the console context (§5):
   editor's checks and placeholders still run, and "Jadwalkan" works as at Nasional (D-590).
 - **Reset:** "Kembalikan ke teks bawaan" goes through the summary like any change; it also clears a "Tidak dipakai
   lagi" override. At a Sekolah, "Atur untuk konteks ini" sets the school's term and "Kembalikan ke nilai turunan"
-  clears it; the copy names what applies after it: the Nasional text, the Profil Jenjang term or Bawaan SIGRAK.
+  clears it; the copy names what applies after it: the Nasional text, the Profil Jenjang term or Bawaan SIGRAK. A
+  school's own "Tidak dipakai lagi" override is reset only at that Sekolah, and only reset: a new value is refused.
 - **Flags:** "Teks bawaan berubah" (the default changed since the override was saved) and "Tidak dipakai lagi" (the
   key is gone); a flagged override is not shown to anyone until it is saved again or reset (D-581).
 - **Schools:** only terms the registry marks; in "Pengaturan sekolah", group "Istilah" (§16), or from the console in
