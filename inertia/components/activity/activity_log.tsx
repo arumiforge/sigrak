@@ -226,9 +226,7 @@ export function LevelChip({ level }: { level: ChangeLevel }) {
 }
 
 type DetailState =
-  | { status: 'loading' }
-  | { status: 'done'; detail: ActivityDetail }
-  | { status: 'error' }
+  { status: 'loading' } | { status: 'done'; detail: ActivityDetail } | { status: 'error' }
 
 /** `GET /log-aktivitas/:id`, again on "Coba lagi". */
 function useActivityDetail(entry: ActivityEntry | null, attempt: number) {
@@ -282,7 +280,11 @@ function ActivityDetailPanel({
 
   const body = entry ? (
     <div className="space-y-5" data-testid="activity-detail">
-      <Facts entry={entry} subject={subject} detail={state?.status === 'done' ? state.detail : null} />
+      <Facts
+        entry={entry}
+        subject={subject}
+        detail={state?.status === 'done' ? state.detail : null}
+      />
       {state?.status === 'loading' && <SkeletonText lines={4} />}
       {state?.status === 'error' && (
         <TabError
@@ -336,8 +338,10 @@ function Facts({
   const t = useT()
   const rows: { label: string; value: ReactNode }[] = []
   if (subject) rows.push({ label: t('console_resource.log.subject'), value: subject })
-  if (entry.schoolName) rows.push({ label: t('console_resource.log.school'), value: entry.schoolName })
-  if (entry.level) rows.push({ label: t('console_resource.log.level'), value: <LevelChip level={entry.level} /> })
+  if (entry.schoolName)
+    rows.push({ label: t('console_resource.log.school'), value: entry.schoolName })
+  if (entry.level)
+    rows.push({ label: t('console_resource.log.level'), value: <LevelChip level={entry.level} /> })
   if (detail) {
     rows.push({
       label: t('console_resource.detail.approver'),
@@ -363,7 +367,8 @@ function Facts({
       })
     }
   }
-  if (entry.summary) rows.push({ label: t('console_resource.detail.summary'), value: entry.summary })
+  if (entry.summary)
+    rows.push({ label: t('console_resource.detail.summary'), value: entry.summary })
   if (rows.length === 0) return null
   return (
     <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
@@ -469,16 +474,28 @@ function DetailItems({ detail }: { detail: ActivityDetail }) {
 function ValueChange({ old, next }: { old: string | null; next: string | null }) {
   const t = useT()
   const shown = (value: string | null) =>
-    value ?? <span className="text-muted-foreground italic">{t('console_resource.detail.empty_value')}</span>
+    value ?? (
+      <span className="text-muted-foreground italic">
+        {t('console_resource.detail.empty_value')}
+      </span>
+    )
   return (
     <div className="grid gap-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-start">
       <div className="min-w-0 rounded-md bg-muted/60 px-2.5 py-1.5">
-        <p className="text-xs font-semibold text-muted-foreground">{t('console_resource.detail.old')}</p>
+        <p className="text-xs font-semibold text-muted-foreground">
+          {t('console_resource.detail.old')}
+        </p>
         <p className="break-words whitespace-pre-line">{shown(old)}</p>
       </div>
-      <Icon name="arrow-right" size={16} className="hidden self-center text-muted-foreground sm:block" />
+      <Icon
+        name="arrow-right"
+        size={16}
+        className="hidden self-center text-muted-foreground sm:block"
+      />
       <div className="min-w-0 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5">
-        <p className="text-xs font-semibold text-muted-foreground">{t('console_resource.detail.new')}</p>
+        <p className="text-xs font-semibold text-muted-foreground">
+          {t('console_resource.detail.new')}
+        </p>
         <p className="break-words whitespace-pre-line">{shown(next)}</p>
       </div>
     </div>

@@ -90,11 +90,9 @@
     "open_approvals": "Buka Persetujuan"
   },
   "settings": {
-    "intro": "Nilai yang berlaku untuk sekolah ini dan asalnya.",
-    "edit": "Ubah di Pengaturan",
-    "empty": "Belum ada pengaturan untuk sekolah ini.",
-    "other": "Lainnya",
-    "secret": "Sudah diisi (rahasia tidak ditampilkan)"
+    "intro": "Nilai yang berlaku untuk sekolah ini. Kumpulkan perubahan, lalu tinjau semuanya sekaligus sebelum disimpan.",
+    "edit": "Buka di Pengaturan",
+    "empty": "Belum ada pengaturan sekolah ini yang bisa Anda lihat."
   },
   "filters": {
     "toggle": "Filter",

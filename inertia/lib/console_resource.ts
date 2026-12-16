@@ -8,6 +8,8 @@
  * plain code, so the unit tests load this file in Node.
  */
 
+import type { EditorLevel, SettingField } from '../components/settings_editor/settings_draft.js'
+
 /* ----------------------------------------------------------------------
  * Tabs
  * -------------------------------------------------------------------- */
@@ -469,44 +471,35 @@ export function togglePick(picks: readonly number[], number: number): number[] {
  * Pengaturan tab (Sekolah)
  * -------------------------------------------------------------------- */
 
-export type ResourceSettingItem<Source> = {
-  key: string
-  label: string
-  group: string
-  value: string | null
-  secret: boolean
-  source: Source | null
+/**
+ * The `settings` prop of a school's Pengaturan tab (part c contract):
+ * `groups` and `fields` exactly as /pengaturan gets them, limited to
+ * entries a school can hold, plus the exact context the draft is sent
+ * for and the full Pengaturan page in that context.
+ */
+export type ResourceSettingsPayload = {
+  groups: { key: string; label: string }[]
+  fields: SettingField[]
+  level: EditorLevel
+  canSend: boolean
+  konteks: string
+  editHref: string
 }
 
+const SCHOOL_CONTEXT = /^sekolah-[1-9][0-9]*$/
+
 /**
- * The `settings` prop of the Pengaturan tab grouped in the order the
- * groups first appear; a secret never carries its value. `sourceOf`
- * reads each item's source (lib/console_context `sourceViewOf`).
+ * Where the tab sends its draft and links to: `konteks` only when it
+ * names one school (`sekolah-<id>`), `editHref` only on this site.
  */
-export function resourceSettingsOf<Source>(
-  raw: unknown,
-  sourceOf: (raw: unknown) => Source | null
-): {
-  groups: { group: string; items: ResourceSettingItem<Source>[] }[]
+export function resourceSettingsTargetOf(raw: unknown): {
+  konteks: string | null
   editHref: string | null
 } {
-  if (!isRecord(raw)) return { groups: [], editHref: null }
-  const groups: { group: string; items: ResourceSettingItem<Source>[] }[] = []
-  for (const item of Array.isArray(raw.items) ? raw.items.filter(isRecord) : []) {
-    if (typeof item.key !== 'string' || item.key === '') continue
-    const secret = item.secret === true
-    const group = typeof item.group === 'string' ? item.group : ''
-    const entry: ResourceSettingItem<Source> = {
-      key: item.key,
-      label: stringOrNull(item.label) ?? item.key,
-      group,
-      value: secret ? null : stringOrNull(item.value),
-      secret,
-      source: sourceOf(item.source),
-    }
-    const existing = groups.find((candidate) => candidate.group === group)
-    if (existing) existing.items.push(entry)
-    else groups.push({ group, items: [entry] })
+  if (!isRecord(raw)) return { konteks: null, editHref: null }
+  return {
+    konteks:
+      typeof raw.konteks === 'string' && SCHOOL_CONTEXT.test(raw.konteks) ? raw.konteks : null,
+    editHref: localHref(raw.editHref),
   }
-  return { groups, editHref: localHref(raw.editHref) }
 }

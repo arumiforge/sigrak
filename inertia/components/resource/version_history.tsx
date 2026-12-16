@@ -184,9 +184,7 @@ function VersionRow({
       <div className="flex flex-wrap gap-2 sm:justify-end">
         {version.requestId !== null && version.state !== 'applied' && (
           <Button asChild size="sm" variant="ghost">
-            <Link href={APPROVALS_PATH}>
-              {t('console_resource.versions.open_approvals')}
-            </Link>
+            <Link href={APPROVALS_PATH}>{t('console_resource.versions.open_approvals')}</Link>
           </Button>
         )}
         {version.restoreHref && !current && (

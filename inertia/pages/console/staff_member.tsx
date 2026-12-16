@@ -28,10 +28,7 @@ import {
 import { ActionLabel } from '~/components/staff/action_label'
 import { Button } from '~/components/ui/button'
 import { ResourceHeader } from '~/components/resource/resource_header'
-import {
-  ResourceTabPanels,
-  type ResourceTabProps,
-} from '~/components/resource/resource_panels'
+import { ResourceTabPanels, type ResourceTabProps } from '~/components/resource/resource_panels'
 import { useT } from '~/lib/i18n'
 import { formatDateTime, formatShortDate } from '~/lib/format'
 import type { SchoolLevel } from '../../../app/levels/school_levels'
@@ -67,9 +64,7 @@ type SummaryProps = {
 }
 
 /** Ringkasan props may be left out on the other tabs; the header facts stay. */
-type Props = Pick<SummaryProps, 'member'> &
-  Partial<Omit<SummaryProps, 'member'>> &
-  ResourceTabProps
+type Props = Pick<SummaryProps, 'member'> & Partial<Omit<SummaryProps, 'member'>> & ResourceTabProps
 
 const valueOf = (assignment: Assignment): ScopeValue => ({
   regions: assignment.regions ?? [],
@@ -169,7 +164,6 @@ function StaffMemberSummary({
 
   return (
     <>
-
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-4">
           <Section

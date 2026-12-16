@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { Icon, type IconName } from '~/components/icon'
+import { ResponsiveDialog } from '~/components/patterns/responsive_dialog'
 import { SkeletonList } from '~/components/patterns/skeletons'
 import { useRegisterPageRecord } from '~/components/shell/shell_state'
 import { Button } from '~/components/ui/button'
@@ -8,6 +9,7 @@ import { Tabs as TabsPrimitive } from 'radix-ui'
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { FIRST_TAB, tabHref, tabLabelKey, type TabKey } from '~/lib/console_resource'
 import { useT } from '~/lib/i18n'
+import { hasUnsavedEdits } from '~/lib/unsaved_edits'
 import { cn } from '~/lib/utils'
 
 const TAB_ICONS: Record<TabKey, IconName> = {
@@ -17,7 +19,8 @@ const TAB_ICONS: Record<TabKey, IconName> = {
   'riwayat-versi': 'archive',
 }
 
-type Status = { state: 'idle' } | { state: 'loading'; tab: TabKey } | { state: 'error'; tab: TabKey }
+type Status =
+  { state: 'idle' } | { state: 'loading'; tab: TabKey } | { state: 'error'; tab: TabKey }
 
 /**
  * The fixed tabs of a resource page (admin-panel.md §6, D-565, D-591)
@@ -45,10 +48,11 @@ export function ResourceTabs({
   const t = useT()
   const { url } = usePage()
   const [status, setStatus] = useState<Status>({ state: 'idle' })
+  /** A tab asked for while the Pengaturan tab holds unsaved edits. */
+  const [leaving, setLeaving] = useState<TabKey | null>(null)
   useRegisterPageRecord({ label: record }, active === FIRST_TAB ? null : t(tabLabelKey(active)))
 
-  const open = (tab: TabKey) => {
-    if (tab === active && status.state === 'idle') return
+  const visit = (tab: TabKey) => {
     let failed = false
     router.get(
       tabHref(url, tab),
@@ -68,6 +72,16 @@ export function ResourceTabs({
         onFinish: () => setStatus(failed ? { state: 'error', tab } : { state: 'idle' }),
       }
     )
+  }
+
+  /** Another tab is a visit; unsaved edits ask first, as the context picker does (§5). */
+  const open = (tab: TabKey) => {
+    if (tab === active && status.state === 'idle') return
+    if (hasUnsavedEdits()) {
+      setLeaving(tab)
+      return
+    }
+    visit(tab)
   }
 
   const shown = status.state === 'idle' ? active : status.tab
@@ -97,11 +111,39 @@ export function ResourceTabs({
         {status.state === 'loading' ? (
           <SkeletonList rows={5} />
         ) : status.state === 'error' ? (
-          <TabError onRetry={() => open(status.tab)} />
+          <TabError onRetry={() => visit(status.tab)} />
         ) : (
           children
         )}
       </TabsPrimitive.Content>
+      <ResponsiveDialog
+        open={leaving !== null}
+        onOpenChange={(next) => !next && setLeaving(null)}
+        role="alertdialog"
+        title={t('nav.context.unsaved.title')}
+        description={t('nav.context.unsaved.description', {
+          name: leaving ? t(tabLabelKey(leaving)) : '',
+        })}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              data-testid="tab-leave"
+              onClick={() => {
+                const tab = leaving
+                setLeaving(null)
+                if (tab) visit(tab)
+              }}
+            >
+              {t('nav.context.unsaved.leave')}
+            </Button>
+            {/* Enter or a quick tap keeps the edits: the safe choice has the focus. */}
+            <Button autoFocus data-testid="tab-stay" onClick={() => setLeaving(null)}>
+              {t('nav.context.unsaved.stay')}
+            </Button>
+          </>
+        }
+      />
     </Tabs>
   )
 }

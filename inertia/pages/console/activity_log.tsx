@@ -1,4 +1,8 @@
-import { ActivityFilters, ActivityViews, type FilterOption } from '~/components/activity/activity_filters'
+import {
+  ActivityFilters,
+  ActivityViews,
+  type FilterOption,
+} from '~/components/activity/activity_filters'
 import { ActivityLog } from '~/components/activity/activity_log'
 import { PageHeader } from '~/components/patterns/page_header'
 import { actionText } from '~/components/staff/action_label'
@@ -8,14 +12,23 @@ import {
   LOG_PATH,
   logFiltersOf,
   logHref,
+  type ActivityPage,
 } from '~/lib/console_resource'
 import { useT } from '~/lib/i18n'
 
 type Props = {
-  filters: unknown
-  /** The chosen school's name for the school filter (null when none is chosen). */
-  schoolName?: string | null
-  activity: unknown
+  /** The filters in force (part c contract), with the chosen school's name for its field. */
+  filters: {
+    staff: number | null
+    action: string
+    from: string
+    to: string
+    school: number | null
+    schoolName?: string | null
+    type: string
+    context: string
+  }
+  activity: ActivityPage
   staffOptions: { id: number; name: string }[]
   /** Kinds of change: keys (worded by `staff.audit.actions`) or value and label pairs. */
   actions: (string | FilterOption)[]
@@ -34,7 +47,6 @@ type Props = {
  */
 export default function ConsoleActivityLog({
   filters: rawFilters,
-  schoolName = null,
   activity: rawActivity,
   staffOptions,
   actions,
@@ -42,6 +54,10 @@ export default function ConsoleActivityLog({
 }: Props) {
   const t = useT()
   const filters = logFiltersOf(rawFilters)
+  const schoolName =
+    filters.school !== null && typeof rawFilters?.schoolName === 'string'
+      ? rawFilters.schoolName
+      : null
   const activity = activityPageOf(rawActivity)
   const actionOptions = actions.map((action) =>
     typeof action === 'string' ? { value: action, label: actionText(t, action) } : action

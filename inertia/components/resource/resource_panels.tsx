@@ -10,17 +10,24 @@ import {
   tabOf,
   tabsOf,
   versionHistoryOf,
+  type ActivityPage,
+  type ResourceSettingsPayload,
   type TabKey,
+  type VersionHistory as VersionHistoryPayload,
 } from '~/lib/console_resource'
 import { useT } from '~/lib/i18n'
 
-/** The tab props every resource detail page shares (RS-77 part c contract). */
+/**
+ * The tab props every resource detail page shares (RS-77 part c
+ * contract): the open tab, the tabs this person may open, and only the
+ * open tab's payload. Read again with fallbacks before drawing.
+ */
 export type ResourceTabProps = {
-  tab?: unknown
-  tabs?: unknown
-  activity?: unknown
-  versions?: unknown
-  settings?: unknown
+  tab?: TabKey
+  tabs?: TabKey[]
+  activity?: ActivityPage
+  versions?: VersionHistoryPayload
+  settings?: ResourceSettingsPayload
 }
 
 /** The open tab and the tabs this person sees, read from the page props. */

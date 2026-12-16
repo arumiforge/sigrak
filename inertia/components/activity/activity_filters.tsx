@@ -297,7 +297,8 @@ function useSchoolSearch(query: string): FilterOption[] {
   return answer && answer.query === typed && typed.length >= MIN_CONTEXT_QUERY ? answer.options : []
 }
 
-type ViewsState = { status: 'loading' } | { status: 'ready'; views: SavedView[] } | { status: 'error' }
+type ViewsState =
+  { status: 'loading' } | { status: 'ready'; views: SavedView[] } | { status: 'error' }
 
 /**
  * Saved views of the central log ("Tampilan", table key
@@ -324,7 +325,11 @@ export function ActivityViews({ filters }: { filters: LogFilters }) {
   const views = state.status === 'ready' ? state.views : []
   const active = views.find((view) => sameLogFilters(logFiltersOfView(view.state), filters))
   const allActive = sameLogFilters(filters, EMPTY_LOG_FILTERS)
-  const label = active ? active.name : allActive ? t('table.saved_views.all') : t('console_resource.views.custom')
+  const label = active
+    ? active.name
+    : allActive
+      ? t('table.saved_views.all')
+      : t('console_resource.views.custom')
 
   const remove = async (view: SavedView) => {
     try {
