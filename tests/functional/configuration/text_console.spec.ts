@@ -1093,7 +1093,7 @@ test.group('Configuration | Teks dan istilah follow-ups', (group) => {
       0
     )
 
-    // A school's clear of a gone key is refused (terms exist in the files).
+    // A school's clear of a gone key with no term of its own changes nothing (D-583).
     const school = await createSchool('SD Kunci Hilang')
     await assert.rejects(() =>
       propose(staffOf(owner), [
@@ -1473,5 +1473,158 @@ test.group('Configuration | Teks dan istilah per console context (RS-83 part b)'
       value: 'Wali kelas',
     })
     assert.equal(national.response.status(), 403)
+  })
+
+  test('a padded konteks is the value the gate and the target read: " global" is Nasional', async ({
+    client,
+    assert,
+  }) => {
+    const { school, session } = await regionalAdmin(client)
+    let current = session
+    for (const path of [LIST, `${LIST}/periksa`, `${LIST}/pratinjau`]) {
+      const sent = await postJson(client, current, path, {
+        key: TERM,
+        value: 'Wali kelas',
+        konteks: ' global',
+      })
+      // Refused by the Nasional gate (texts.manage over every school), as without konteks.
+      assert.equal(sent.response.status(), 403, path)
+      current = sent.session
+    }
+    assert.lengthOf(await db.connection('owner').from('setting_change_requests'), 0)
+    assert.isTrue(await noDraft(client, current))
+
+    // A padded Sekolah context is still that school.
+    const padded = await postJson(client, current, LIST, {
+      key: TERM,
+      value: 'Wali kelas',
+      konteks: ` sekolah-${school.id} `,
+    })
+    assert.equal(padded.response.header('location'), SUMMARY)
+    const summary = await propsAt(client, padded.session, SUMMARY)
+    assert.deepEqual(summary.items[0].target, { level: 'school', schoolId: school.id })
+    assert.equal(summary.returnTo, `${LIST}?konteks=sekolah-${school.id}`)
+  })
+
+  test('a school term whose key is gone is listed at its Sekolah and only takes a reset', async ({
+    client,
+    assert,
+  }) => {
+    const GONE = 'common.terms.homeroom_teacher.gone_level'
+    assert.isNull(defaultTextOf(GONE))
+    const { school, session } = await regionalAdmin(client)
+    const konteks = `sekolah-${school.id}`
+    const back = `${LIST}?konteks=${konteks}`
+    await writeOverride(GONE, 'Wali kelas lama', school.id, 'Apa saja')
+    await writeOverride(TERM, 'Wali kelas sekolah', school.id, defaultTextOf(TERM)!)
+    texts.clearCache()
+
+    // Listed at the Sekolah (also under "Hanya istilah" and the flagged filter), never at Nasional.
+    for (const query of ['&terms=1', '&flagged=1', `&q=${GONE}`]) {
+      const props = await listAt(client, session, konteks, query)
+      assert.include(
+        rowOf(props, GONE),
+        {
+          defaultText: null,
+          schoolText: 'Wali kelas lama',
+          schoolStatus: 'orphaned',
+          contextText: null,
+          contextEditable: true,
+          contextReason: null,
+          parentLevel: 'default',
+          pendingRequestId: null,
+        },
+        query
+      )
+    }
+    // The right is read once, each key's own rule per row: the term next to it keeps its state.
+    const both = await listAt(client, session, konteks, '&terms=1')
+    assert.include(rowOf(both, TERM), { contextEditable: true, contextReason: null })
+    const owner = await createStaff(['owner'])
+    const ownerSession = await signIn(client, 'admin', owner.email)
+    const national = await listAt(client, ownerSession, 'global', `&q=${GONE}`)
+    assert.isUndefined(rowOf(national, GONE))
+
+    // Without the power: listed, read-only.
+    await setPowers('sales', { 'settings.view': true })
+    const { regency } = await testRegions()
+    const sales = await createStaff(['sales'], { regionIds: [regency.id] })
+    const salesSession = await signIn(client, 'admin', sales.email)
+    const read = await listAt(client, salesSession, konteks, `&q=${GONE}`)
+    assert.include(rowOf(read, GONE), { contextEditable: false, contextReason: 'no_power' })
+
+    // A new text is refused on the key; a reset becomes a clearing item at the school.
+    const refused = await postJson(client, session, LIST, {
+      key: GONE,
+      value: 'Wali kelas baru',
+      konteks,
+    })
+    assert.equal(refused.response.header('location'), back)
+    assert.equal(
+      await keyError(client, refused.session, back),
+      t('configuration.refused.unknown_text')
+    )
+    assert.isTrue(await noDraft(client, refused.session))
+    const reset = await postJson(client, refused.session, LIST, {
+      key: GONE,
+      value: null,
+      konteks,
+    })
+    assert.equal(reset.response.header('location'), SUMMARY)
+    const summary = await propsAt(client, reset.session, SUMMARY)
+    assert.lengthOf(summary.items, 1)
+    assert.include(summary.items[0], { subject: 'text', key: GONE, clears: true })
+    assert.deepEqual(summary.items[0].target, { level: 'school', schoolId: school.id })
+    const confirmed = await postJson(client, reset.session, SUMMARY, {})
+    assert.equal(confirmed.response.status(), 302)
+    const [request] = await db.connection('owner').from('setting_change_requests')
+    assert.equal(request.status, 'pending_owner')
+
+    // Held for staff while it waits; Pemilik's approval clears the school's term.
+    const held = await listAt(client, confirmed.session, konteks, `&q=${GONE}`)
+    assert.include(rowOf(held, GONE), {
+      contextEditable: false,
+      contextReason: 'pending',
+      pendingRequestId: Number(request.id),
+    })
+    const [decided] = await decideAsOwner(owner, [Number(request.id)], {
+      approve: true,
+      code: await freshOwnerCode(owner),
+    })
+    assert.equal(decided.status, 'applied')
+    assert.lengthOf(
+      await db
+        .connection('owner')
+        .from('text_overrides')
+        .where({ lang_key: GONE, school_id: school.id }),
+      0
+    )
+    texts.clearCache()
+    const after = await listAt(client, ownerSession, konteks, `&q=${GONE}`)
+    assert.isUndefined(rowOf(after, GONE))
+
+    // Once gone, a second reset changes nothing.
+    const again = await postJson(client, ownerSession, LIST, { key: GONE, value: null, konteks })
+    const againPage = await inertiaPage(client, again.session, LIST)
+    assert.equal((againPage.inertiaProps as any).errors.value, t('configuration.refused.no_change'))
+  })
+
+  test('at Nasional an open request holds nothing: the page-level right decides (D-590)', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createStaff(['admin'])
+    const sent = await propose({ kind: 'staff', staff: admin }, [
+      { subject: 'text', key: TEXT, target: { level: 'global' }, value: 'Masuk ke SIGRAK' },
+    ])
+    assert.equal(sent.status, 'pending_owner')
+    const session = await signIn(client, 'admin', admin.email)
+    const props = await listAt(client, session, 'global', `&q=${TEXT}`)
+    assert.isTrue(props.contextEditable)
+    assert.include(rowOf(props, TEXT), {
+      contextEditable: true,
+      contextReason: null,
+      pendingRequestId: sent.requestId,
+    })
   })
 })

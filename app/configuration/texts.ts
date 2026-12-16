@@ -186,7 +186,8 @@ export type TextRefusal = 'unknown_text' | 'level_not_allowed' | 'not_term' | 'i
  * copy rules: a known key outside the server-only namespaces, a Global
  * or school target, a term key at school level, and a string value
  * unless the item clears. A key no longer in the lang files (an
- * orphaned override) only takes a Global clear; whether there is an
+ * orphaned override, D-583) only takes a clear, at Global or at a
+ * school (a school term whose key is gone); whether there is an
  * override to clear is the summary's `no_change`.
  */
 export function textStructuralRefusal(input: {
@@ -197,8 +198,9 @@ export function textStructuralRefusal(input: {
 }): TextRefusal | null {
   if (!isTextKeyShape(input.key) || isServerOnlyKey(input.key)) return 'unknown_text'
   const target = input.target as { level?: unknown; schoolId?: unknown } | null
-  // A key gone from the lang files only takes a Global clear of the override left behind.
-  if (defaultTextOf(input.key) === null && !(input.clear && target?.level === 'global')) {
+  // A key gone from the lang files only takes a clear of the override left behind.
+  const gone = defaultTextOf(input.key) === null
+  if (gone && !(input.clear && (target?.level === 'global' || target?.level === 'school'))) {
     return 'unknown_text'
   }
   if (!target || (target.level !== 'global' && target.level !== 'school')) {
@@ -208,7 +210,7 @@ export function textStructuralRefusal(input: {
     if (!Number.isSafeInteger(target.schoolId) || (target.schoolId as number) <= 0) {
       return 'invalid_value'
     }
-    if (!isTermKey(input.key)) return 'not_term'
+    if (!gone && !isTermKey(input.key)) return 'not_term'
   }
   if (!input.clear && typeof input.value !== 'string') return 'invalid_value'
   return null

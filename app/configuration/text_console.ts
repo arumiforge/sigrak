@@ -174,15 +174,26 @@ export async function allTextRows(): Promise<TextRow[]> {
   })
 }
 
-export function filterRows(rows: TextRow[], filters: TextFilters) {
+/**
+ * The rows the filters keep. `orphanTerms` are a Sekolah's own terms
+ * whose key is gone (D-583): they count as terms and as flagged there.
+ */
+export function filterRows(
+  rows: TextRow[],
+  filters: TextFilters,
+  orphanTerms: ReadonlySet<string> = new Set()
+) {
   const q = filters.q.trim().toLocaleLowerCase('id')
   return rows.filter(
     (row) =>
       (!filters.area || row.area === filters.area) &&
       (!filters.namespace || row.namespace === filters.namespace) &&
       (!filters.overridden || row.globalText !== null) &&
-      (!filters.terms || row.isTerm) &&
-      (!filters.flagged || row.status === 'default_changed' || row.status === 'orphaned') &&
+      (!filters.terms || row.isTerm || orphanTerms.has(row.key)) &&
+      (!filters.flagged ||
+        row.status === 'default_changed' ||
+        row.status === 'orphaned' ||
+        orphanTerms.has(row.key)) &&
       (!q ||
         row.key.toLocaleLowerCase('id').includes(q) ||
         (row.defaultText ?? '').toLocaleLowerCase('id').includes(q) ||

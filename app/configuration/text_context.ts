@@ -2,7 +2,7 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import type StaffUser from '#models/staff_user'
 import { loadStaffAccess, hasRole } from '#staff/access'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
-import { textChangeRefusal } from './changes.js'
+import { textRightRefusal } from './changes.js'
 import {
   schoolLevelTermsForStaff,
   termKeysForLevel,
@@ -14,12 +14,15 @@ import {
   type SourceView,
   type Translate,
 } from './shared/console_context.js'
-import type { TextRow } from './text_console.js'
+import { areaOfKey, isListedKey, namespaceOf, type TextRow } from './text_console.js'
 import {
   defaultTextOf,
   isTermKey,
+  isTextKeyShape,
+  placeholdersInOrder,
   termKeys,
   textOverridesOf,
+  textStructuralRefusal,
   type TextStatus,
   type TextTarget,
 } from './texts.js'
@@ -44,6 +47,12 @@ import {
  * active Nasional override → the Profil Jenjang term → the lang file
  * (D-581); `parent*` is what applies after "Kembalikan ke nilai
  * turunan" at the school.
+ *
+ * A school term whose key is gone from the lang files (flagged "Tidak
+ * dipakai lagi", D-583) is listed at that Sekolah (`schoolOrphanRows`)
+ * and only takes a reset there, with the same right and hold as a term.
+ * Only a Sekolah holds the hold of an open request (D-590): at Nasional
+ * the page-level right decides alone.
  */
 
 export type TextContextReason =
@@ -99,15 +108,21 @@ export function schoolTermKeys(levelTerms: SchoolLevelTerms) {
 }
 
 /**
- * Why a key may not be set at this school, apart from rights and the
- * open request: `unknown_text`, `not_term`, or `text_other_level` for a
- * term of another level; null for one of the school's terms.
+ * Why a key may not be set (or reset, `clear`) at this school, apart
+ * from rights and the open request: `unknown_text`, `not_term`, or
+ * `text_other_level` for a term of another level; null for one of the
+ * school's terms. A key gone from the lang files takes a reset only
+ * (its orphaned school term cleared, D-583); whether the school has one
+ * is the summary's `no_change`.
  */
 export function schoolKeyRefusal(
   key: string,
-  levelTerms: SchoolLevelTerms
+  levelTerms: SchoolLevelTerms,
+  clear = false
 ): 'unknown_text' | 'not_term' | 'text_other_level' | null {
-  if (defaultTextOf(key) === null) return 'unknown_text'
+  if (defaultTextOf(key) === null) {
+    return clear && isTextKeyShape(key) && isListedKey(key) ? null : 'unknown_text'
+  }
   if (!isTermKey(key)) return 'not_term'
   return schoolTermKeys(levelTerms).has(key) ? null : 'text_other_level'
 }
@@ -116,6 +131,30 @@ export function schoolKeyRefusal(
 export function levelTermsOf(context: ResolvedContext) {
   if (context.schoolId === null) throw new Error('Not a Sekolah context')
   return schoolLevelTermsForStaff(context.schoolId)
+}
+
+/**
+ * The school's own terms whose key is gone from the lang files (flagged
+ * "Tidak dipakai lagi", D-583), as rows of the list at that Sekolah, so
+ * they can be reset there. A key with an orphaned Nasional override is
+ * listed already (`allTextRows`); the caller keeps the first row.
+ */
+export async function schoolOrphanRows(schoolId: number): Promise<TextRow[]> {
+  const overrides = await staffReadTransaction((client) => textOverridesOf(client, schoolId))
+  return overrides
+    .filter(
+      (row) => defaultTextOf(row.key) === null && isTextKeyShape(row.key) && isListedKey(row.key)
+    )
+    .map((row) => ({
+      key: row.key,
+      area: areaOfKey(row.key),
+      namespace: namespaceOf(row.key),
+      defaultText: null,
+      globalText: null,
+      status: null,
+      isTerm: false,
+      placeholders: placeholdersInOrder(row.value),
+    }))
 }
 
 /** Whether an open request at the school holds `key` (Pemilik is never held back). */
@@ -153,11 +192,8 @@ export async function textContextFields(
     const open = await staffReadTransaction((client) => openTextRequests(client, keys, null))
     for (const row of rows) {
       const pending = open.get(row.key) ?? null
-      const reason: TextContextReason | null = !mayManageNational
-        ? 'no_power'
-        : pending !== null && !owner
-          ? 'pending'
-          : null
+      // No hold at Nasional (D-590 holds a term at a Sekolah only): the page-level right decides.
+      const reason: TextContextReason | null = mayManageNational ? null : 'no_power'
       const inForce = national(row)
       out.set(row.key, {
         contextText: inForce ?? row.defaultText,
@@ -203,15 +239,18 @@ export async function textContextFields(
   }))
   const schoolRows = new Map(overrides.map((row) => [row.key, row]))
   const target: TextTarget = { level: 'school', schoolId }
-  // The right does not depend on the key (texts.manage within the school's scope).
-  let right: Awaited<ReturnType<typeof textChangeRefusal>> | undefined
-  const rightAt = async (key: string) => {
+  // The right does not depend on the key (texts.manage within the school's scope): read once.
+  // The key's own structure is checked per row, as the change flow does.
+  let right: Awaited<ReturnType<typeof textRightRefusal>> | undefined
+  const rightAt = async () => {
     if (right === undefined) {
       await loadStaffAccess(staff)
-      right = await textChangeRefusal({ kind: 'staff', staff }, key, target)
+      right = await textRightRefusal({ kind: 'staff', staff }, target)
     }
     return right
   }
+  const refusalAt = async (key: string) =>
+    textStructuralRefusal({ key, target, clear: true }) ?? (await rightAt())
   const schoolView = sourceView(context, t, 'school')
   for (const row of rows) {
     const own = schoolRows.get(row.key) ?? null
@@ -224,23 +263,27 @@ export async function textContextFields(
           ? { text: profileText, source: profileView, level: 'profile' as const }
           : { text: row.defaultText ?? '', source: defaultView, level: 'default' as const }
     const pending = open.get(row.key) ?? null
+    // The school's own term of a key gone from the lang files: a reset only (D-583).
+    const orphan = own !== null && row.defaultText === null
     let reason: TextContextReason | null
-    if (!row.isTerm || row.defaultText === null) reason = 'national_only'
-    else if (!ownTerms.has(row.key)) reason = 'other_level'
+    if (!orphan && (!row.isTerm || row.defaultText === null)) reason = 'national_only'
+    else if (!orphan && !ownTerms.has(row.key)) reason = 'other_level'
     else {
-      const refusal = await rightAt(row.key)
+      const refusal = await refusalAt(row.key)
       reason =
         refusal === 'out_of_scope'
           ? 'out_of_scope'
-          : refusal !== null
+          : refusal === 'no_power'
             ? 'no_power'
-            : pending !== null && !owner
-              ? 'pending'
-              : null
+            : refusal !== null
+              ? 'national_only'
+              : pending !== null && !owner
+                ? 'pending'
+                : null
     }
     const active = own !== null && own.status === 'active'
     out.set(row.key, {
-      contextText: active ? own.value : parent.text,
+      contextText: active ? own.value : orphan ? null : parent.text,
       contextSource: active ? schoolView : parent.source,
       contextEditable: reason === null,
       contextReason: reason,

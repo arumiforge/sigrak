@@ -916,8 +916,15 @@ async function checkTextRight(proposer: Proposer, key: string, target: TextTarge
   if (refusal) throw new ChangeRefusedException(refusal, key)
 }
 
-/** The body of `checkTextRight`: the refusal, or null when the proposer may change it. */
-async function textRightRefusal(
+/**
+ * The body of `checkTextRight`: the refusal, or null when the proposer
+ * may change a text at `target`. It does not depend on the key, so a
+ * page that offers only what the change flow accepts (Teks dan istilah
+ * at a Sekolah, D-590) runs it once and checks each key's structure
+ * (`textStructuralRefusal`) on its own. Staff access must be loaded
+ * (`loadStaffAccess`).
+ */
+export async function textRightRefusal(
   proposer: Proposer,
   target: TextTarget
 ): Promise<'no_power' | 'out_of_scope' | null> {
@@ -932,24 +939,6 @@ async function textRightRefusal(
   if (target.level !== 'school' || target.schoolId !== proposer.schoolId) return 'out_of_scope'
   if (proposer.role !== 'principal' && proposer.role !== 'operator') return 'no_power'
   return null
-}
-
-/**
- * The refusal `summarize` would throw for a text item of `key` at
- * `target`, apart from the value and its copy rules: the key and target
- * (`textStructuralRefusal`) and the proposer's right. For pages that
- * offer only what the change flow accepts (Teks dan istilah at a
- * Sekolah, D-590). Staff access must be loaded (`loadStaffAccess`).
- */
-export async function textChangeRefusal(
-  proposer: Proposer,
-  key: string,
-  target: TextTarget
-): Promise<Refusal | null> {
-  return (
-    textStructuralRefusal({ key, target, clear: true }) ??
-    (await textRightRefusal(proposer, target))
-  )
 }
 
 /** The target of a stored text item. */
