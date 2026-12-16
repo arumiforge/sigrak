@@ -248,15 +248,21 @@ export function textContextOf(
 /**
  * How a row behaves at the context: Nasional edits as before
  * (`national`); a Sekolah edits the row's school term when the server
- * says so (`school`); anything else is read-only with its reason.
+ * says so (`school`); a school term whose key is gone from the app
+ * (no default text) can only be cleared (`school_reset`); anything else
+ * is read-only with its reason.
  */
 export type RowMode =
-  { mode: 'national' } | { mode: 'school' } | { mode: 'read_only'; reason: ContextReason | null }
+  | { mode: 'national' }
+  | { mode: 'school' }
+  | { mode: 'school_reset' }
+  | { mode: 'read_only'; reason: ContextReason | null }
 
 export function rowModeOf(row: TextRow, level: TextContext['level']): RowMode {
   if (level === 'global') return { mode: 'national' }
-  if (level === 'school' && row.contextEditable === true && row.defaultText !== null) {
-    return { mode: 'school' }
+  if (level === 'school' && row.contextEditable === true) {
+    if (row.defaultText !== null) return { mode: 'school' }
+    if (schoolCanReset(row)) return { mode: 'school_reset' }
   }
   const reason = CONTEXT_REASONS.includes(row.contextReason as ContextReason)
     ? (row.contextReason as ContextReason)
@@ -274,6 +280,11 @@ export function schoolFlagged(row: TextRow) {
 /** The text a Sekolah's editor starts from: its own term, else the one in force there. */
 export function schoolInitialDraftOf(row: TextRow) {
   return row.schoolText ?? row.contextText ?? currentText(row) ?? ''
+}
+
+/** Whether the row opens an editor at the context (a school term to set, change or clear). */
+export function opensAtContext(mode: RowMode) {
+  return mode.mode === 'school' || mode.mode === 'school_reset'
 }
 
 /**

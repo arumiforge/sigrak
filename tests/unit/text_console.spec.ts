@@ -20,6 +20,7 @@ type Row = {
   contextReason?: string | null
   schoolText?: string | null
   schoolStatus?: 'active' | 'default_changed' | 'orphaned' | null
+  parentText?: string | null
 }
 
 const draft = (await import(`../../inertia/${'components/configuration/text_draft.ts'}`)) as {
@@ -49,7 +50,8 @@ const draft = (await import(`../../inertia/${'components/configuration/text_draf
     raw: unknown,
     fallback: { kind: 'global' | 'region' | 'school'; param: string } | null
   ) => { level: string; param: string }
-  rowModeOf: (row: Row, level: 'global' | 'region' | 'school') => Record<string, unknown>
+  rowModeOf: (row: Row, level: 'global' | 'region' | 'school') => { mode: string }
+  opensAtContext: (mode: { mode: string }) => boolean
   schoolInitialDraftOf: (row: Row) => string
   schoolDraftChanges: (row: Row, draft: string) => boolean
   schoolCanReset: (row: Row) => boolean
@@ -269,6 +271,32 @@ test.group('Teks dan istilah | console context (RS-83)', () => {
       mode: 'read_only',
       reason: null,
     })
+  })
+
+  test('an orphaned school term can only be reset', ({ assert }) => {
+    const orphaned = row({
+      isTerm: true,
+      defaultText: null,
+      contextText: null,
+      contextEditable: true,
+      schoolText: 'Santri lama',
+      schoolStatus: 'orphaned',
+      parentText: '',
+    })
+    const mode = draft.rowModeOf(orphaned, 'school')
+    assert.deepEqual(mode, { mode: 'school_reset' })
+    assert.isTrue(draft.opensAtContext(mode))
+    assert.isTrue(draft.schoolCanReset(orphaned))
+    assert.equal(draft.schoolInitialDraftOf(orphaned), 'Santri lama')
+    // Without a term of its own there is nothing to clear: read-only.
+    assert.deepEqual(draft.rowModeOf({ ...orphaned, schoolText: null }, 'school'), {
+      mode: 'read_only',
+      reason: null,
+    })
+    // At a Wilayah the same row stays read-only.
+    assert.equal(draft.rowModeOf(orphaned, 'region').mode, 'read_only')
+    assert.isTrue(draft.opensAtContext(draft.rowModeOf(row({ contextEditable: true }), 'school')))
+    assert.isFalse(draft.opensAtContext(draft.rowModeOf(row(), 'region')))
   })
 
   test('a Sekolah term: start, change and reset', ({ assert }) => {

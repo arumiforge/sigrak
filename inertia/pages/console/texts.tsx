@@ -17,6 +17,7 @@ import {
   parentNameOf,
   previewsOnScreen,
   proposalOf,
+  opensAtContext,
   rowModeOf,
   schoolCanReset,
   schoolDraftChanges,
@@ -492,8 +493,10 @@ function TextRowButton({
   // Outside Nasional the row shows the text in force there and its source (§5).
   const local = level !== 'global'
   const contextSource = local ? (row.contextSource ?? null) : null
-  const shown = (local ? row.contextText : null) ?? row.globalText ?? current ?? ''
-  const opens = local ? rowModeOf(row, level).mode === 'school' : canManage
+  // An orphaned school term has no text in force; the row shows the term itself.
+  const shown =
+    (local ? (row.contextText ?? row.schoolText) : null) ?? row.globalText ?? current ?? ''
+  const opens = local ? opensAtContext(rowModeOf(row, level)) : canManage
   return (
     <button
       ref={buttonRef}
@@ -797,22 +800,25 @@ function TextEditor({ row, canManage }: { row: TextRow; canManage: boolean }) {
  * with that term and "Kembalikan ke nilai turunan", whose hint names
  * what applies after it. Both post `konteks` and open the Ringkasan
  * perubahan. There is no "Lihat di layar asli" here (staff hold no
- * school account, D-583); the checks and placeholders still run. Every
- * other row shows the text in force, its source and why it is read-only.
+ * school account, D-583); the checks and placeholders still run. A
+ * school term whose key is gone from the app shows the "Tidak dipakai
+ * lagi" alert, the term and only the reset. Every other row shows the text in force, its source and why it is read-only.
  */
 function ContextTextEditor({ row, context }: { row: TextRow; context: TextContext }) {
   const t = useT()
   const mode = rowModeOf(row, context.level)
-  const editable = mode.mode === 'school'
+  const editable = opensAtContext(mode)
+  // The term's key is gone from the app: the only step left is the reset.
+  const resetOnly = mode.mode === 'school_reset'
   const reason = mode.mode === 'read_only' ? mode.reason : null
   const ownTerm = schoolCanReset(row)
   const [setting, setSetting] = useState(ownTerm)
-  const open = editable && setting
+  const open = mode.mode === 'school' && setting
   const state = useTextDraft({
     textKey: row.key,
     initial: schoolInitialDraftOf(row),
     placeholders: row.placeholders,
-    checkPlaceholders: true,
+    checkPlaceholders: !resetOnly,
     checkPath: CHECK_PATH,
     readOnly: !open,
     checkContext: context.param,
@@ -915,6 +921,15 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
           </p>
         </div>
 
+        {resetOnly && row.schoolText && (
+          <div className="space-y-1.5">
+            <h3 className="text-sm font-semibold">{t('texts.context.draft_label')}</h3>
+            <p className="rounded-lg border px-3 py-2 text-sm" data-testid="school-text">
+              <TextWithChips text={row.schoolText} />
+            </p>
+          </div>
+        )}
+
         {inForce !== null && (
           <div className="space-y-1.5">
             <h3 className="text-sm font-semibold">{t('texts.context.in_force_label')}</h3>
@@ -945,7 +960,7 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
           </div>
         )}
 
-        {editable && !open && (
+        {mode.mode === 'school' && !open && (
           <div className="space-y-1.5">
             <Button
               type="button"
@@ -1029,7 +1044,7 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
 
       {editable && (ownTerm || open) && (
         <SheetFooter>
-          {ownTerm ? (
+          {ownTerm || resetOnly ? (
             <Button
               type="button"
               variant="outline"
@@ -1046,15 +1061,17 @@ function ContextTextEditor({ row, context }: { row: TextRow; context: TextContex
               {t('texts.context.cancel_set')}
             </Button>
           )}
-          <Button
-            type="button"
-            disabled={sending !== null || !changes || localProblems.length > 0}
-            loading={sending === 'save'}
-            onClick={() => void save()}
-            data-testid="save-text"
-          >
-            {t('texts.editor.save')}
-          </Button>
+          {!resetOnly && (
+            <Button
+              type="button"
+              disabled={sending !== null || !changes || localProblems.length > 0}
+              loading={sending === 'save'}
+              onClick={() => void save()}
+              data-testid="save-text"
+            >
+              {t('texts.editor.save')}
+            </Button>
+          )}
         </SheetFooter>
       )}
     </>
