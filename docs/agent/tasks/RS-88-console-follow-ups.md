@@ -1,7 +1,7 @@
 # RS-88 — Console follow-ups from RS-77 (write paths and access checks)
 
 - **Phase:** R (admin panel follow-ups, D-566)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** high (D-542): the Darurat mail, a cancel path for schools' scheduled changes, and what a Pemilik or staff member may see and open
 - **Owner:** igi/gifted-lovelace-4vs58d
 - **Agents and skills:** architect (survey), backend, frontend, technical-writer; reviewers qa and security; skills `sigrak-session`, `sigrak-review`, `sigrak-ui`, `sigrak-feedback`, `sigrak-web`, `bahasa-indonesia-plain`
@@ -45,7 +45,7 @@ Defaults in D-594 (owner to confirm). No migration. Three streams in parallel, o
   6. Shared prop `mayOpenApprovals` (Pemilik or any look power, the same rule as the server's Persetujuan check); the palette search uses the same rule; a guard test that Pemilik's column holds every approval power.
   7. `scope: 'ok' | 'empty' | 'gone'` on the resolved context and on `consoleContext`; the context pages send no values when it is not `ok`.
 - **Stream C, frontend (`inertia/`, `resources/lang/id/`):** item 4 on `approvals.tsx` (Sumber filter, Sekolah chip, "Batalkan jadwal", never in the bulk bar), item 6 (nav, header, palette action and inline links read `mayOpenApprovals`), item 7 (notice in place of the picker, empty state on the context pages), the `urgent_busy` message; screens at 360 and 1280 px.
-- **Then:** technical-writer syncs `admin-panel.md` §4, §11, §19, the feature inventory and the owner's handbook; `qa` and `security` review the diff.
+- **Then:** technical-writer syncs `admin-panel.md` §3, §4, §5, §9, §17–§19, the feature inventory and the owner's handbook; `qa` and `security` review the diff.
 
 ## Contract
 
@@ -65,11 +65,20 @@ Defaults in D-594 (owner to confirm). No migration. Three streams in parallel, o
 ## Done when
 
 - [x] D-594 recorded before the code
-- [ ] Items 1–7 built with tests; `pnpm lint`, `pnpm typecheck`, `pnpm test` pass
-- [ ] Screens at 360 and 1280 px with every state
-- [ ] `qa` and `security` reports in the PR body, findings fixed
-- [ ] Docs, feature inventory and handbook synced; task done, row removed from PROGRESS
+- [x] Items 1–7 built with tests; `pnpm lint`, `pnpm typecheck`, `pnpm test` pass
+- [x] Screens at 360 and 1280 px with every state
+- [x] `qa` and `security` reports in the PR body, findings fixed
+- [x] Docs, feature inventory and handbook synced; task done, row removed from PROGRESS
 
 ## Result
 
-Filled in on finish.
+Done in #204 (approving PR, D-544). Defaults in D-594, owner to confirm.
+
+- **Items 1–2:** the insert returns `urgent`; the Darurat mail goes only when the stored flag is set. `lockUrgentMail` waits at most `URGENT_MAIL_LOCK_TIMEOUT` (5 s, transaction-local); a busy lock refuses the usulan with `urgent_busy`, and a mail that cannot get it is logged, not sent.
+- **Item 3:** `itemsNow` reads settings, texts, role powers and staff scopes in one query per table. Switch versions and template bodies are still read per item (`featureVersionOf`, `templateVersionAt`): a possible later optimisation, not a correctness gap. Fingerprint parity with the approve path is tested per kind.
+- **Item 4:** schools' scheduled rows (Pemilik only, at most 100) on Terjadwal with `origin` and `school`, the Sumber filter, the Sekolah chip (name read to screen readers), Batalkan jadwal through the withdraw route; never in the bulk bar; the palette search names the school. The query selects explicit columns, so no school user id is read.
+- **Item 5:** `summary.direct` on the `owner_confirm` and `apply` routes. Older rows: Pemilik's caught by `owner_decided_at = created_at`; a staff member's older direct changes may still show (D-594, no migration).
+- **Item 6:** `mayOpenApprovals` (`app/configuration/shared/approvals_gate.ts`) for the server check, shared prop, menu, header, palette and inline links; a guard test keeps `APPROVAL_POWERS` equal to the look powers.
+- **Item 7:** `consoleContext.scope` `ok | empty | gone`; the context pages and palette setting rows send no values unless `ok`; `ScopeNotice` replaces the picker. Feature and template detail pages redirect to their lists.
+- **Withdraw:** after the job applied, `withdraw` answers `not_pending`, for principals too.
+- **Reviews:** qa and security passed with notes at `f4e2e73d`; findings fixed in the PR (details in the PR body). Screens at 360 and 1280 px in the session's scratch run, not committed.

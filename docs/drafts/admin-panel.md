@@ -377,7 +377,7 @@ The tab is in the URL: `?tab=menunggu|terjadwal|selesai|usulan-saya`.
   the flag stored with the usulan, not from the request. An urgent usulan on the same subject from the same proposer
   within 15 minutes, or a fourth one from that proposer in 15 minutes, sends no email; it is still pinned and the hold
   is logged. The brake's lock per proposer waits at most 5 seconds: a proposal that cannot get it in time is refused
-  (`urgent_busy`: "Usulan mendesak Anda yang lain sedang diproses. Coba kirim lagi beberapa saat lagi.") and nothing is
+  (`urgent_busy`: "Usulan darurat Anda yang lain sedang diproses. Coba kirim lagi beberapa saat lagi.") and nothing is
   stored; a mail that cannot get it is logged and not sent, and the usulan stays pinned. Console notifications wait
   for R5 (D-505).
 - **Notice to Pemilik:** the count in the top bar and sidebar (§2).
@@ -690,7 +690,7 @@ Values read from env, locked from above, or Pemilik-only are never an error stat
 | Pemilik schedules | 1: toast; chip at the field | "Perubahan disimpan dan akan berlaku pada waktu yang Anda pilih." |
 | Staff sends usulan | 0 chip + 1 toast | "Perubahan dikirim ke Pemilik." |
 | Operator sends to the principal | 0 chip + 1 toast | "Perubahan dikirim ke kepala sekolah." |
-| Urgent usulan refused while the Darurat lock is busy | the refusal banner of §17, edits kept | "Usulan mendesak Anda yang lain sedang diproses. Coba kirim lagi beberapa saat lagi." |
+| Urgent usulan refused while the Darurat lock is busy | the refusal banner of §17, edits kept | "Usulan darurat Anda yang lain sedang diproses. Coba kirim lagi beberapa saat lagi." |
 | Wrong TOTP code | 3: inline at the code field | "Kode tidak cocok atau sudah dipakai. Tunggu kode berikutnya, lalu coba lagi." |
 | Approve / reject one or many | 1: one toast; failed rows keep the reason (tier 0) | "5 perubahan disetujui dan berlaku." |
 | Restore, emergency switch-off, cancel a schedule | 4: dialog, the safe button focused, then summary (cancel: none) | "Pulihkan “14 hari” untuk Kabupaten Kudus?" |
