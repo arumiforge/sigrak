@@ -1,14 +1,15 @@
 {
   "dataset": "subjects",
   "status": "draft",
-  "note": "Subject catalogue for curriculum:import (D-227). Every other curriculum file names its subjects by code, name, or one of the aliases; matching ignores case, punctuation, and spaces. Codes follow the topic codes of the SIGRAK curriculum files (P5-03g, D-363); Seni dan Budaya keeps one subject for the five codes its topic IDs use (MUS, SM, SMU, SR, SRP). Seni Suara Daerah (SSD) came new with the legacy data and waits for the owner's decision (C5 in docs/drafts/curriculum-source-check-2026.md); until then it is school-optional muatan lokal, like Tata Boga.",
+  "note": "Subject catalogue for curriculum:import (D-227). Every other curriculum file names its subjects by code, name, or one of the aliases; matching ignores case, punctuation, and spaces. Codes follow the topic codes of the SIGRAK curriculum files (P5-03g, D-363); Seni dan Budaya keeps one subject for the five codes its topic IDs use (MUS, SM, SMU, SR, SRP). Seni Suara Daerah (SSD) came new with the legacy data and waits for the owner's decision (C5 in docs/drafts/curriculum-source-check-2026.md); until then it is school-optional muatan lokal, like Tata Boga. SMP and MTs (RS-46 part c, D-618, D-620): the general subjects of Permendikdasmen 13/2025 Tabel 6-7 and the MTs subjects of KMA 1503/2025 Tabel 6-8 gain the levels smp and mts; IPA, IPS, Informatika and Prakarya are new. The structure row \"Seni, Budaya, dan Prakarya\" stays two subjects sharing its allocation, SB and PKY, and a pupil takes one of the eight branches (D-670); its key seni_budaya_prakarya is not an alias, since it would match both.",
   "conventions": [
     "kind: compulsory (intrakurikuler subject of the national or Kemenag structure), elective (mata pelajaran pilihan a school may offer; Koding dan KA in grades 5-6, D-452), local_content (muatan lokal), cocurricular (delivered through kokurikuler only; no subject uses it since D-452 superseded D-208).",
-    "default_teacher follows D-032: Pendidikan Agama (SD six religions, and the MI Kemenag subjects that replace it), PJOK, Bahasa Inggris, and muatan lokal go to a guru mapel; the rest to the guru kelas. D-228 adds the MI subjects and Tata Boga.",
-    "religion is set only for the six SD religion subjects, which students take according to their religion (D-034, D-036). The MI Kemenag subjects are taken by every MI student, so religion stays null.",
-    "levels: the school levels the subject belongs to (sd, mi; D-618). A subject of SD and MI lists both.",
+    "default_teacher follows D-032: Pendidikan Agama (SD six religions, and the MI Kemenag subjects that replace it), PJOK, Bahasa Inggris, and muatan lokal go to a guru mapel; the rest to the guru kelas. D-228 adds the MI subjects and Tata Boga. The value is the SD/MI default; in SMP and MTs every subject is taught by a guru mapel, and the Profil Jenjang's homeroom rules apply (D-621). The subjects that exist only in SMP/MTs (IPA, IPS, INF, PKY) say subject_teacher.",
+    "religion is set only for the six religion subjects (SD and SMP), which students take according to their religion (D-034, D-036). The MI and MTs Kemenag subjects are taken by every madrasah student, so religion stays null.",
+    "levels: the school levels the subject belongs to (sd, mi, smp, mts; D-618), each once. SMP follows Permendikdasmen 13/2025 Tabel 6-7; MTs follows KMA 1503/2025 Tabel 6-8 and takes the general subjects from SMP (D-620). The six religions are SD and SMP only; the five Kemenag subjects are MI and MTs only.",
+    "level_names (optional): the name shown in the listed levels instead of name. SB is \"Seni dan Budaya\" in SD and MI and \"Seni, Budaya, dan Prakarya\" in SMP and MTs (D-670). The importer does not read it yet; a code task stores and shows it.",
     "transition (optional): a subject's status by school year where a regulation phases it in. Each period has until_school_year or from_school_year and a status (elective or compulsory); levels and grades say where it applies. Grades it does not list follow the structure tables and D-204.",
-    "grades (optional): the only grades a subject is offered in. delivery (optional, electives): options a school chooses from, subject (a regular subject with its own allocation) or cocurricular (through kokurikuler); chosen_by school (D-452)."
+    "grades (optional): the only grades a subject is offered in (KKA: 5-9). delivery (optional, electives): options a school chooses from, subject (a regular subject with its own allocation) or cocurricular (through kokurikuler); chosen_by school (D-452)."
   ],
   "subjects": [
     {
@@ -17,7 +18,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "islam",
-      "levels": ["sd"],
+      "levels": ["sd", "smp"],
       "aliases": [
         "PAI dan Budi Pekerti",
         "Pendidikan Agama Islam"
@@ -29,7 +30,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "kristen",
-      "levels": ["sd"],
+      "levels": ["sd", "smp"],
       "aliases": [
         "Pendidikan Agama Kristen"
       ]
@@ -40,7 +41,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "katolik",
-      "levels": ["sd"],
+      "levels": ["sd", "smp"],
       "aliases": [
         "Pendidikan Agama Katolik"
       ]
@@ -51,7 +52,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "hindu",
-      "levels": ["sd"],
+      "levels": ["sd", "smp"],
       "aliases": [
         "Pendidikan Agama Hindu"
       ]
@@ -62,7 +63,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "buddha",
-      "levels": ["sd"],
+      "levels": ["sd", "smp"],
       "aliases": [
         "Pendidikan Agama Buddha"
       ]
@@ -73,7 +74,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": "khonghucu",
-      "levels": ["sd"],
+      "levels": ["sd", "smp"],
       "aliases": [
         "Pendidikan Agama Khonghucu"
       ]
@@ -84,7 +85,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "levels": ["mi"],
+      "levels": ["mi", "mts"],
       "aliases": [
         "alquran_hadis",
         "Al Quran Hadis"
@@ -96,7 +97,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "levels": ["mi"],
+      "levels": ["mi", "mts"],
       "aliases": [
         "akidah_akhlak",
         "Aqidah Akhlak"
@@ -108,7 +109,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "levels": ["mi"],
+      "levels": ["mi", "mts"],
       "aliases": [
         "fikih",
         "Fiqih"
@@ -120,9 +121,10 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "levels": ["mi"],
+      "levels": ["mi", "mts"],
       "aliases": [
-        "ski"
+        "ski",
+        "sejarah_kebudayaan_islam"
       ]
     },
     {
@@ -131,7 +133,7 @@
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "levels": ["mi"],
+      "levels": ["mi", "mts"],
       "aliases": [
         "bahasa_arab"
       ]
@@ -142,7 +144,7 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "levels": ["sd", "mi"],
+      "levels": ["sd", "mi", "smp", "mts"],
       "aliases": [
         "pendidikan_pancasila"
       ]
@@ -153,7 +155,7 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "levels": ["sd", "mi"],
+      "levels": ["sd", "mi", "smp", "mts"],
       "aliases": [
         "bahasa_indonesia"
       ]
@@ -164,7 +166,7 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "levels": ["sd", "mi"],
+      "levels": ["sd", "mi", "smp", "mts"],
       "aliases": [
         "matematika"
       ]
@@ -181,12 +183,34 @@
       ]
     },
     {
+      "code": "IPA",
+      "name": "Ilmu Pengetahuan Alam",
+      "kind": "compulsory",
+      "default_teacher": "subject_teacher",
+      "religion": null,
+      "levels": ["smp", "mts"],
+      "aliases": [
+        "ipa"
+      ]
+    },
+    {
+      "code": "IPS",
+      "name": "Ilmu Pengetahuan Sosial",
+      "kind": "compulsory",
+      "default_teacher": "subject_teacher",
+      "religion": null,
+      "levels": ["smp", "mts"],
+      "aliases": [
+        "ips"
+      ]
+    },
+    {
       "code": "PJOK",
       "name": "Pendidikan Jasmani, Olahraga, dan Kesehatan",
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "levels": ["sd", "mi"],
+      "levels": ["sd", "mi", "smp", "mts"],
       "aliases": [
         "pjok",
         "Pendidikan Jasmani Olahraga dan Kesehatan"
@@ -198,7 +222,11 @@
       "kind": "compulsory",
       "default_teacher": "class_teacher",
       "religion": null,
-      "levels": ["sd", "mi"],
+      "levels": ["sd", "mi", "smp", "mts"],
+      "level_names": {
+        "smp": "Seni, Budaya, dan Prakarya",
+        "mts": "Seni, Budaya, dan Prakarya"
+      },
       "aliases": [
         "seni_budaya",
         "Seni Budaya",
@@ -210,12 +238,23 @@
       ]
     },
     {
+      "code": "PKY",
+      "name": "Prakarya",
+      "kind": "compulsory",
+      "default_teacher": "subject_teacher",
+      "religion": null,
+      "levels": ["smp", "mts"],
+      "aliases": [
+        "prakarya"
+      ]
+    },
+    {
       "code": "BIG",
       "name": "Bahasa Inggris",
       "kind": "compulsory",
       "default_teacher": "subject_teacher",
       "religion": null,
-      "levels": ["sd", "mi"],
+      "levels": ["sd", "mi", "smp", "mts"],
       "aliases": [
         "bahasa_inggris"
       ],
@@ -246,12 +285,23 @@
       }
     },
     {
+      "code": "INF",
+      "name": "Informatika",
+      "kind": "compulsory",
+      "default_teacher": "subject_teacher",
+      "religion": null,
+      "levels": ["smp", "mts"],
+      "aliases": [
+        "informatika"
+      ]
+    },
+    {
       "code": "KKA",
       "name": "Koding dan Kecerdasan Artifisial",
       "kind": "elective",
       "default_teacher": "class_teacher",
       "religion": null,
-      "levels": ["sd", "mi"],
+      "levels": ["sd", "mi", "smp", "mts"],
       "aliases": [
         "koding_ka",
         "koding_kecerdasan_artifisial",
@@ -259,7 +309,10 @@
       ],
       "grades": [
         5,
-        6
+        6,
+        7,
+        8,
+        9
       ],
       "delivery": {
         "options": [
@@ -267,7 +320,7 @@
           "cocurricular"
         ],
         "chosen_by": "school",
-        "source": "Permendikdasmen 13/2025 Pasal 32A and Lampiran Tabel 4-5 (72 JP in grade 5, 64 JP in grade 6, 2 JP a week, mata pelajaran pilihan); Kepmendikdasmen 127/P/2025, implementation strategies p. 6 (intrakurikuler pilihan, kokurikuler); D-452 supersedes D-208."
+        "source": "Permendikdasmen 13/2025 Pasal 32A and Lampiran Tabel 4-5 (72 JP in grade 5, 64 JP in grade 6, 2 JP a week, mata pelajaran pilihan); Kepmendikdasmen 127/P/2025, implementation strategies p. 6 (intrakurikuler pilihan, kokurikuler); D-452 supersedes D-208. SMP: Permendikdasmen 13/2025 Lampiran II C, Tabel 6-7 note c (72 JP in grades 7-8, 64 JP in grade 9, 2 JP a week, mata pelajaran pilihan). MTs: KMA 1503/2025 Lampiran II BAB III C, Tabel 6-7 note b (at most 72 JP in grades 7-8) and Tabel 8 note b (64 JP in grade 9), pp. 32-35."
       }
     },
     {
