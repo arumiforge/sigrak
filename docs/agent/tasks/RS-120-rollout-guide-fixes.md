@@ -1,7 +1,7 @@
 # RS-120 — Rollout guide fixes found on `sigrak-1`
 
 - **Phase:** R (side task)
-- **Status:** in-progress
+- **Status:** done
 - **Tier:** low (D-542)
 - **Owner:** claude/rs-120-guide-fixes-1797529218561
 - **Agents and skills:** `technical-writer`
@@ -25,9 +25,11 @@ Fix what the owner hit while applying RS-114 on `sigrak-1`.
 
 ## Done when
 
-- [ ] The fixes above are in the guides; commands checked against `deploy/server/deploy.sh` and `deploy/ops/compose.yaml`
-- [ ] CI green
+- [x] The fixes above are in the guides; commands checked against `deploy/server/deploy.sh` and `deploy/ops/compose.yaml`
+- [x] CI green
 
 ## Result
 
-—
+- `aplikasi-lain.md`: step 1 pulls with `sudo … pull --ff-only`; step 4 says the tag must be a `main` commit with RS-114 (redeploying the running tag reuses the old release folder), shows how to read the 12-character tag, and deploys to staging first, then production outside school hours; the CPU checks pick a running `web` and `worker-exports` container by name; the `ops` alias goes in `~/.zshrc`.
+- `pemantauan.md`: the `ops` alias goes in `~/.zshrc` (§1); the update line in §9 pulls with `sudo` too.
+- Approving PR: arumiforge/sigrak#205 (owner merges, D-541).
