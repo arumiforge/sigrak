@@ -52,13 +52,13 @@ sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yam
 
 Semua layanan harus `healthy`, kecuali `glitchtip-migrate` yang selesai dengan `Exited (0)`. Backrest baru dinyalakan setelah konfigurasi backup ada ([backup-dan-pemulihan.md](backup-dan-pemulihan.md)), dengan tambahan `--profile backup`.
 
-Supaya perintah tidak panjang, buat alias sekali di `~/.bashrc`:
+Supaya perintah tidak panjang, buat alias sekali di `~/.zshrc`. Shell akun admin adalah zsh ([terminal-zsh-neovim.md](terminal-zsh-neovim.md)):
 
 ```bash
 alias ops='sudo docker compose -p sigrak-ops -f /opt/apps/sigrak/src/deploy/ops/compose.yaml --env-file /opt/apps/sigrak/ops/stack.env'
 ```
 
-Lalu cukup `ops ps`, `ops logs --tail=100 glitchtip-web`, `ops restart netdata`. Alias ini sudah membawa `sudo`, jadi `sudo` tidak perlu ditulis lagi di depannya.
+Muat ulang pengaturan shell dengan `source ~/.zshrc`, atau buka terminal baru. Setelah itu cukup `ops ps`, `ops logs --tail=100 glitchtip-web`, `ops restart netdata`. Alias ini sudah membawa `sudo`, jadi `sudo` tidak perlu ditulis lagi di depannya.
 
 Bila `/opt/apps/sigrak/ops/compose.apps.yaml` ada (aplikasi lain mengirim error ke GlitchTip), `sigrak-ops` selalu dijalankan dengan kedua berkas: tambahkan `-f /opt/apps/sigrak/ops/compose.apps.yaml` setelah `compose.yaml`, di perintah di atas dan di alias `ops`. Aplikasi lain di server ini, termasuk GlitchTip, Uptime Kuma, dan Netdata untuknya: [aplikasi-lain.md](aplikasi-lain.md).
 
@@ -176,7 +176,7 @@ ops --profile backup up -d --wait backrest
 ## 9. Perawatan
 
 - **Setiap hari**: baca peringatan di Slack dan Telegram, lihat error baru di GlitchTip ([jadwal-perawatan.md](jadwal-perawatan.md)).
-- **Pembaruan**: image di `deploy/ops/compose.yaml` dipatok ke versi dan digest tertentu; Renovate membuka PR saat ada versi baru. Setelah PR digabung: `git -C /opt/apps/sigrak/src pull`, lalu `ops pull && ops up -d --wait --remove-orphans`. `--remove-orphans` menghentikan kontainer layanan yang sudah dihapus dari `compose.yaml` (misalnya `glitchtip-worker`, yang sejak GlitchTip 7 digabung ke `glitchtip-web`). Portainer selalu ikut versi stabil terbaru (D-425).
+- **Pembaruan**: image di `deploy/ops/compose.yaml` dipatok ke versi dan digest tertentu; Renovate membuka PR saat ada versi baru. Setelah PR digabung: `sudo git -C /opt/apps/sigrak/src pull --ff-only`, lalu `ops pull && ops up -d --wait --remove-orphans`. `--remove-orphans` menghentikan kontainer layanan yang sudah dihapus dari `compose.yaml` (misalnya `glitchtip-worker`, yang sejak GlitchTip 7 digabung ke `glitchtip-web`). Portainer selalu ikut versi stabil terbaru (D-425).
 - **Tiga bulan sekali**: kirim notifikasi uji dari setiap alat (Uptime Kuma **Test**, perintah uji Netdata di atas, aturan uji di GlitchTip) dan pastikan sampai.
 - **Data GlitchTip** ada di volume `sigrak-ops_glitchtip-postgres`. Data ini bisa dibuat ulang dari nol (error baru akan masuk lagi), jadi tidak ikut backup harian; DSN berubah bila GlitchTip dipasang ulang.
 
