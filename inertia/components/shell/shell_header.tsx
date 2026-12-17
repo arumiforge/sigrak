@@ -52,7 +52,15 @@ export function ShellHeader({
         {leading && <div className="flex min-w-0 items-center gap-1 lg:hidden">{leading}</div>}
         <div className="hidden min-w-0 flex-1 lg:block">
           {crumbs.length > 0 && (
-            <Breadcrumbs items={crumbs} className="min-w-0 [&_ol]:flex-nowrap [&_li]:min-w-0" />
+            <Breadcrumbs
+              items={crumbs}
+              className={cn(
+                'min-w-0 [&_ol]:flex-nowrap [&_li]:min-w-0',
+                // Beside the picker and the search there is room for two places below 1536 px:
+                // earlier ones (also marked in the sidebar and the back link) step aside.
+                crumbs.length > 2 && 'max-2xl:[&_li:nth-last-child(n+4)]:hidden'
+              )}
+            />
           )}
         </div>
         <div className="flex-1 lg:hidden" />

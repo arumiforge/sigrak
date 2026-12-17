@@ -194,6 +194,7 @@
   "context": {
     "global": "Nasional",
     "trigger_label": "Konteks: {level}, {name}. Ganti konteks",
+    "trigger_label_global": "Konteks: Nasional. Ganti konteks",
     "levels": {
       "global": "Nasional",
       "region": "Wilayah",

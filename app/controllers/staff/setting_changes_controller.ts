@@ -138,11 +138,13 @@ function openDraft(staff: StaffUser, draft: Draft): AnyChangeInput[] | null {
   return inputs
 }
 
+type Translate = (key: string, data?: Record<string, any>) => string
+
 /** A key of a key list as page text: label, provider and last four characters. */
-function keyText(ctx: HttpContext, entry: KeyListEntry) {
+function keyText(t: Translate, entry: KeyListEntry) {
   const details = [
-    entry.provider ? ctx.i18n.t(`integrations.team_key.providers.${entry.provider}`) : null,
-    entry.last4 ? ctx.i18n.t('configuration.value.key_last4', { last4: entry.last4 }) : null,
+    entry.provider ? t(`integrations.team_key.providers.${entry.provider}`) : null,
+    entry.last4 ? t('configuration.value.key_last4', { last4: entry.last4 }) : null,
   ].filter((part): part is string => part !== null)
   return details.length > 0 ? `${entry.label} (${details.join(', ')})` : entry.label
 }
@@ -151,19 +153,23 @@ function keyText(ctx: HttpContext, entry: KeyListEntry) {
  * A secret's marker as page text (a key list's with the keys added and
  * removed, never the key itself); any other value as it is.
  */
-function shown(ctx: HttpContext, value: SettingValue | null): SettingValue | null {
+export function shownWith(t: Translate, value: SettingValue | null): SettingValue | null {
   if (!isSecretMarker(value)) return value
-  const parts = [ctx.i18n.t(`configuration.value.secret_${value.secret}`)]
+  const parts = [t(`configuration.value.secret_${value.secret}`)]
   for (const side of ['added', 'removed'] as const) {
     const entries = value[side] ?? []
     if (entries.length === 0) continue
     parts.push(
-      ctx.i18n.t(`configuration.value.keys_${side}`, {
-        keys: entries.map((entry) => keyText(ctx, entry)).join('; '),
+      t(`configuration.value.keys_${side}`, {
+        keys: entries.map((entry) => keyText(t, entry)).join('; '),
       })
     )
   }
   return parts.length === 1 ? parts[0] : `${parts[0]}. ${parts.slice(1).join(' ')}`
+}
+
+function shown(ctx: HttpContext, value: SettingValue | null): SettingValue | null {
+  return shownWith((key, data) => ctx.i18n.t(key, data), value)
 }
 
 const confirmValidator = vine.compile(

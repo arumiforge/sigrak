@@ -11,6 +11,7 @@ import {
 import type { StaffAbility } from '#staff/abilities'
 import type StaffUser from '#models/staff_user'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
+import { mayViewActivity, openTab, resourceActivity, type TabKey } from '#staff/activity/tabs'
 import { HELP_CATEGORIES, HELP_STATUSES } from '../catalog.js'
 import { supportSessionHours } from '../support_sessions.js'
 import {
@@ -147,6 +148,10 @@ export default class ConsoleHelpRequestsController {
     const requestId = Number(ctx.params.request)
     const staff = await this.#authorize(ctx, 'help_requests.view', requestId)
 
+    // Tabs (RS-77 part c, D-591): Ringkasan and Aktivitas (the log about this request).
+    const tabs: TabKey[] = mayViewActivity(staff) ? ['ringkasan', 'aktivitas'] : ['ringkasan']
+    const tab = openTab(ctx, tabs)
+
     const data = await staffReadTransaction(async (trx) => {
       const request = (await trx
         .from('help_requests as h')
@@ -176,29 +181,33 @@ export default class ConsoleHelpRequestsController {
         )
         .first()) as Record<string, any> | undefined
       if (!request) throw new HelpRequestNotFoundException()
-      const notes = (await trx
-        .from('help_request_notes as n')
-        .leftJoin('staff_users as st', 'st.id', 'n.staff_user_id')
-        .where('n.help_request_id', requestId)
-        .orderBy('n.created_at', 'asc')
-        .orderBy('n.id', 'asc')
-        .select(
-          'n.id',
-          'n.kind',
-          'n.body',
-          'n.status',
-          'n.emailed',
-          'n.created_at',
-          'st.name'
-        )) as {
-        id: number
-        kind: string
-        body: string | null
-        status: string | null
-        emailed: boolean
-        created_at: Date
-        name: string | null
-      }[]
+      // Only Ringkasan shows the notes.
+      const notes =
+        tab !== 'ringkasan'
+          ? []
+          : ((await trx
+              .from('help_request_notes as n')
+              .leftJoin('staff_users as st', 'st.id', 'n.staff_user_id')
+              .where('n.help_request_id', requestId)
+              .orderBy('n.created_at', 'asc')
+              .orderBy('n.id', 'asc')
+              .select(
+                'n.id',
+                'n.kind',
+                'n.body',
+                'n.status',
+                'n.emailed',
+                'n.created_at',
+                'st.name'
+              )) as {
+              id: number
+              kind: string
+              body: string | null
+              status: string | null
+              emailed: boolean
+              created_at: Date
+              name: string | null
+            }[])
       // The Bank Masalah problem this request is linked to (R2-07).
       const problem = (await trx
         .from('problem_reports as pr')
@@ -220,7 +229,9 @@ export default class ConsoleHelpRequestsController {
         ? await staffReaches(staff, 'problems.record', { schoolId })
         : false
 
-    return ctx.inertia.render('console/help_request', {
+    const header = {
+      tab,
+      tabs,
       request: {
         id: Number(request.id),
         category: request.category,
@@ -244,17 +255,6 @@ export default class ConsoleHelpRequestsController {
         assigneeName: request.assignee_name,
         assignedToMe: Number(request.assignee_staff_id) === staff.id,
       },
-      notes: notes.map((note) => ({
-        id: Number(note.id),
-        kind: note.kind as 'reply' | 'note' | 'status',
-        body: note.body,
-        status: note.status,
-        emailed: note.emailed,
-        at: iso(note.created_at)!,
-        staffName: note.name,
-      })),
-      statuses: [...HELP_STATUSES],
-      supportSessionHours: await supportSessionHours(),
       can: {
         manage: canManage,
         openSchool:
@@ -268,6 +268,27 @@ export default class ConsoleHelpRequestsController {
         toProblem: canToProblem,
         viewProblem: staffCan(staff, 'problems.view'),
       },
+    }
+    if (tab === 'aktivitas') {
+      return ctx.inertia.render('console/help_request', {
+        ...header,
+        activity: await resourceActivity(ctx, staff, { kind: 'help_request', id: requestId }),
+      })
+    }
+
+    return ctx.inertia.render('console/help_request', {
+      ...header,
+      notes: notes.map((note) => ({
+        id: Number(note.id),
+        kind: note.kind as 'reply' | 'note' | 'status',
+        body: note.body,
+        status: note.status,
+        emailed: note.emailed,
+        at: iso(note.created_at)!,
+        staffName: note.name,
+      })),
+      statuses: [...HELP_STATUSES],
+      supportSessionHours: await supportSessionHours(),
       problem: problem
         ? {
             id: Number(problem.id),

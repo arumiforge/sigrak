@@ -2,6 +2,7 @@ import vine from '@vinejs/vine'
 import { SCOPE_FIELDS, STAFF_ROLES } from './roles.js'
 import { SCHOOL_LEVELS } from '#levels/school_levels'
 import { newPasswordField } from '#validators/password_policy'
+import { ACTIVITY_SUBJECTS } from '#models/staff_activity_log'
 
 const ids = () => vine.array(vine.number().withoutDecimals().positive()).maxLength(500).optional()
 
@@ -46,15 +47,19 @@ export const scopeSearchValidator = vine.create({
 })
 
 export const activityFilterValidator = vine.create({
-  staf: vine.number().withoutDecimals().positive().optional(),
-  aksi: vine.string().trim().maxLength(40).optional(),
-  dari: vine
+  'staf': vine.number().withoutDecimals().positive().optional(),
+  'aksi': vine.string().trim().maxLength(40).optional(),
+  'dari': vine
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
-  sampai: vine
+  'sampai': vine
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
-  halaman: vine.number().withoutDecimals().min(1).max(10000).optional(),
+  'halaman': vine.number().withoutDecimals().min(1).max(10000).optional(),
+  // RS-77 part c (D-591): school, type (`subject_type`) and context (the level of a setting change).
+  'sekolah': vine.number().withoutDecimals().positive().optional(),
+  'jenis': vine.enum(ACTIVITY_SUBJECTS).optional(),
+  'konteks-log': vine.enum(['global', 'region', 'school'] as const).optional(),
 })

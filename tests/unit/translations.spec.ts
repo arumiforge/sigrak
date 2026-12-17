@@ -131,8 +131,9 @@ type KeyUse = { key: string; prefix: boolean; at: string }
 /**
  * A staff ability key on a console menu item (`ability: 'staff.view'`,
  * R2-01), or a feature switch key (`feature: 'features.map_trial'`,
- * `const HELP_REQUESTS_FEATURE = 'features.help_requests'`, D-577)
- * looks like a lang key but names a power or a switch, not a message.
+ * `const HELP_REQUESTS_FEATURE = 'features.help_requests'`, D-577) or a
+ * saved-view table key (`const LOG_TABLE_KEY = 'console.activity_log'`)
+ * looks like a lang key but names a power, a switch or a table, not a message.
  */
 function isAbilityName(node: ts.Node): boolean {
   const parent = node.parent
@@ -150,7 +151,7 @@ function isAbilityName(node: ts.Node): boolean {
     ts.isVariableDeclaration(parent) &&
     parent.initializer === node &&
     ts.isIdentifier(parent.name) &&
-    parent.name.text.endsWith('_FEATURE')
+    (parent.name.text.endsWith('_FEATURE') || parent.name.text.endsWith('_TABLE_KEY'))
   )
 }
 

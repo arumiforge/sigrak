@@ -14,8 +14,42 @@ import { cn } from '~/lib/utils'
  * outside to close. Right and left: a full-height panel up to 24rem
  * wide. Top: a sheet from the top edge.
  */
-function Drawer(props: React.ComponentProps<typeof DrawerPrimitive.Root>) {
-  return <DrawerPrimitive.Root data-slot="drawer" {...props} />
+/** The control that had the focus when the sheet opened; it gets the focus back on close. */
+const DrawerReturnFocusRef = React.createContext<React.RefObject<HTMLElement | null> | null>(null)
+
+function Drawer({
+  autoFocus = true,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof DrawerPrimitive.Root>) {
+  const [openState, setOpenState] = React.useState(defaultOpen)
+  const open = openProp ?? openState
+  const returnTo = React.useRef<HTMLElement | null>(null)
+  // Recorded as soon as `open` turns true, before the content mounts: a field with `autoFocus`
+  // inside the sheet takes the focus on mount, and Radix then skips `onOpenAutoFocus`.
+  React.useLayoutEffect(() => {
+    if (!open) return
+    const active = document.activeElement
+    returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null
+  }, [open])
+  const changeOpen = (next: boolean) => {
+    if (openProp === undefined) setOpenState(next)
+    onOpenChange?.(next)
+  }
+  // Vaul leaves the focus on the page by default, so Tab walks the page behind the sheet.
+  return (
+    <DrawerReturnFocusRef.Provider value={returnTo}>
+      <DrawerPrimitive.Root
+        data-slot="drawer"
+        autoFocus={autoFocus}
+        open={open}
+        onOpenChange={changeOpen}
+        {...props}
+      />
+    </DrawerReturnFocusRef.Provider>
+  )
 }
 
 function DrawerTrigger(props: React.ComponentProps<typeof DrawerPrimitive.Trigger>) {
@@ -46,8 +80,38 @@ function DrawerOverlay({
 function DrawerContent({
   className,
   children,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+  // Focus goes into the sheet on open, onto the sheet itself rather than its first field, so
+  // the phone keyboard does not pop up; Tab then stays inside. On close it goes back to the
+  // control that had it when the sheet opened, unless another layer holds it by then (the phone
+  // menu opening "Semua layanan"). A sheet's own handlers run first; `preventDefault()` in
+  // them skips these defaults.
+  const returnToRef = React.useContext(DrawerReturnFocusRef)
+  const focusSheet = (event: Event) => {
+    onOpenAutoFocus?.(event)
+    if (event.defaultPrevented) return
+    event.preventDefault()
+    ;(event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+  }
+  const focusBack = (event: Event) => {
+    onCloseAutoFocus?.(event)
+    const target = returnToRef?.current ?? null
+    if (returnToRef) returnToRef.current = null
+    if (event.defaultPrevented) return
+    const content = event.currentTarget instanceof Node ? event.currentTarget : null
+    const active = document.activeElement
+    if (active && active !== document.body && !content?.contains(active)) {
+      event.preventDefault()
+      return
+    }
+    // Gone from the page: Radix falls back to the sheet's trigger.
+    if (!target?.isConnected) return
+    event.preventDefault()
+    target.focus({ preventScroll: true })
+  }
   return (
     <DrawerPortal>
       <DrawerOverlay />
@@ -64,6 +128,8 @@ function DrawerContent({
           'data-[vaul-drawer-direction=left]:inset-y-0 data-[vaul-drawer-direction=left]:left-0 data-[vaul-drawer-direction=left]:w-[min(24rem,calc(100%-3rem))] data-[vaul-drawer-direction=left]:border-r',
           className
         )}
+        onOpenAutoFocus={focusSheet}
+        onCloseAutoFocus={focusBack}
         {...props}
       >
         <div
@@ -83,6 +149,27 @@ function DrawerContent({
       </DrawerPrimitive.Content>
     </DrawerPortal>
   )
+}
+
+/**
+ * For a sheet of links (the phone menu, "Lainnya"): once a link starts a visit, the focus
+ * goes to the page content (`#isi`) on close instead of back to the button that opened it.
+ * Call `leave()` from the link's handler and pass `onCloseAutoFocus` to `DrawerContent`.
+ */
+function useSheetVisitFocus() {
+  const visiting = React.useRef(false)
+  const leave = React.useCallback(() => {
+    visiting.current = true
+  }, [])
+  const onCloseAutoFocus = React.useCallback((event: Event) => {
+    if (!visiting.current) return
+    visiting.current = false
+    const content = document.getElementById('isi')
+    if (!content) return
+    event.preventDefault()
+    content.focus({ preventScroll: true })
+  }, [])
+  return { leave, onCloseAutoFocus }
 }
 
 function DrawerHeader({ className, ...props }: React.ComponentProps<'div'>) {
@@ -133,4 +220,5 @@ export {
   DrawerPortal,
   DrawerTitle,
   DrawerTrigger,
+  useSheetVisitFocus,
 }

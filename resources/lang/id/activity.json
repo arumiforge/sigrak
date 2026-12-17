@@ -1,0 +1,28 @@
+{
+  "not_found": "Catatan aktivitas ini tidak ditemukan.",
+  "labels": {
+    "role_power": "{role}: {ability}",
+    "staff_scope": "Cakupan {role}"
+  },
+  "targets": {
+    "school_gone": "Sekolah yang sudah dihapus",
+    "region_gone": "Wilayah yang sudah dihapus",
+    "rollout": "Peluncuran bertahap",
+    "plan": "Paket {ref}",
+    "level": "Jenjang {ref}"
+  },
+  "values": {
+    "cleared": "Ikut tingkat di atasnya",
+    "default": "Bawaan",
+    "secret": "Diganti (rahasia tidak ditampilkan)",
+    "scope_all": "Semua sekolah"
+  },
+  "subject": {
+    "more": "{label} dan {count} lainnya"
+  },
+  "summary": {
+    "role": "Peran: {role}",
+    "change": "{old} → {new}",
+    "count": "{count} perubahan"
+  }
+}

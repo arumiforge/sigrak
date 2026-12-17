@@ -23,6 +23,15 @@ import {
 import { backWithFieldError } from '#accounts/http'
 import { defaultTrialDays, extendDefaultDays, trialExtendMaxDays } from '#accounts/settings'
 import { applySchoolScope, authorizeStaff, schoolScopeOf, withinScope } from '#staff/access'
+import { mayViewHistory, parseCompare, resourceHistory } from '#configuration/resource_history'
+import { schoolSettingsContext, schoolSettingsTab } from '#configuration/resource_settings'
+import {
+  activityLang,
+  mayViewActivity,
+  openTab,
+  resourceActivity,
+  type TabKey,
+} from '#staff/activity/tabs'
 import { staffReadTransaction, staffTransaction } from '#tenancy/tenant_transaction'
 import { supportSessionHours } from '#help/support_sessions'
 import { staffInviteValidator, trialChangeValidator } from '#validators/accounts'
@@ -106,12 +115,30 @@ export default class SchoolsController {
     })
   }
 
+  /**
+   * The school's page (RS-77 part c, D-591): Ringkasan (profile,
+   * members, invitations, trial), Pengaturan (read only: the RS-83
+   * editor's fields in the school's exact Sekolah context, gated as
+   * `/pengaturan`, changed only there), Aktivitas (the log about it) and Riwayat versi (its
+   * own configuration's versions). A tab the person may not open is
+   * left out; only the open tab's data is loaded.
+   */
   async show(ctx: HttpContext) {
     const schoolId = Number(ctx.params.school)
     const staff = await authorizeStaff(ctx, 'schools.view', schoolId)
+    const ref = { kind: 'school', id: schoolId } as const
+
+    const lang = activityLang(ctx)
+    const settingsContext = await schoolSettingsContext(staff, schoolId, lang)
+    const tabs: TabKey[] = ['ringkasan']
+    if (settingsContext) tabs.push('pengaturan')
+    if (mayViewActivity(staff)) tabs.push('aktivitas')
+    if (await mayViewHistory(staff, ref)) tabs.push('riwayat-versi')
+    const tab = openTab(ctx, tabs)
 
     const data = await staffReadTransaction(async (trx) => {
       const school = await School.findOrFail(schoolId, { client: trx })
+      if (tab !== 'ringkasan') return { school, members: [], invitations: [] }
       const members = await SchoolMembership.query({ client: trx })
         .where('school_id', school.id)
         .preload('user')
@@ -125,7 +152,9 @@ export default class SchoolsController {
       return { school, members, invitations }
     })
 
-    return ctx.inertia.render('console/school', {
+    const header = {
+      tab,
+      tabs,
       school: {
         id: data.school.id,
         name: data.school.name,
@@ -136,6 +165,35 @@ export default class SchoolsController {
         // The free beta month (RS-32, D-498).
         betaEndsAt: data.school.betaEndsAt?.toISO() ?? null,
       },
+      can: {
+        manageInvitations: await withinScope(staff, 'invitations.manage', schoolId),
+        manageTrials: await withinScope(staff, 'trials.manage', schoolId),
+        extendTrials: await withinScope(staff, 'trials.extend', schoolId),
+        // "Lihat sekolah ini": a read-only support session (R2-06, D-341).
+        openSchool: await withinScope(staff, 'support_sessions.start', schoolId),
+      },
+    }
+    if (tab === 'pengaturan' && settingsContext) {
+      return ctx.inertia.render('console/school', {
+        ...header,
+        settings: await schoolSettingsTab(staff, settingsContext, lang),
+      })
+    }
+    if (tab === 'aktivitas') {
+      return ctx.inertia.render('console/school', {
+        ...header,
+        activity: await resourceActivity(ctx, staff, ref),
+      })
+    }
+    if (tab === 'riwayat-versi') {
+      return ctx.inertia.render('console/school', {
+        ...header,
+        versions: await resourceHistory(staff, ref, lang.t, parseCompare(ctx.request.qs().banding)),
+      })
+    }
+
+    return ctx.inertia.render('console/school', {
+      ...header,
       defaultTrialDays: await defaultTrialDays(),
       trialExtendMaxDays: await trialExtendMaxDays(),
       extendDefaultDays: await extendDefaultDays(),
@@ -160,13 +218,6 @@ export default class SchoolsController {
         sentAt: invitation.sentAt.toISO()!,
         expiresAt: invitation.expiresAt.toISO()!,
       })),
-      can: {
-        manageInvitations: await withinScope(staff, 'invitations.manage', schoolId),
-        manageTrials: await withinScope(staff, 'trials.manage', schoolId),
-        extendTrials: await withinScope(staff, 'trials.extend', schoolId),
-        // "Lihat sekolah ini": a read-only support session (R2-06, D-341).
-        openSchool: await withinScope(staff, 'support_sessions.start', schoolId),
-      },
     })
   }
 

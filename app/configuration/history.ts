@@ -135,7 +135,7 @@ export function escapeLike(text: string) {
 }
 
 /** Whether a version can be brought back as it is (rights are checked by the usulan). */
-function restorable(
+export function restorable(
   row: Pick<
     VersionRow,
     | 'subject_kind'
@@ -447,6 +447,23 @@ export interface RestoreSubject {
   key: string
 }
 
+/** What a version row changes, as the restore's power check reads it (the switch key without its target). */
+export function restoreSubjectOf(
+  row: Pick<VersionRow, 'subject_kind' | 'subject_key'>
+): RestoreSubject {
+  switch (row.subject_kind) {
+    case 'feature':
+      return { subject: 'feature', key: row.subject_key.split(':')[0] }
+    case 'role_power':
+    case 'staff_scope':
+    case 'text':
+    case 'template':
+      return { subject: row.subject_kind, key: row.subject_key }
+    default:
+      return { key: row.subject_key }
+  }
+}
+
 /**
  * The change inputs that bring back one version (`versionId`) or every
  * version one change request wrote (`requestId`, "pulihkan seluruh
@@ -493,21 +510,7 @@ export async function restoreInputs(
     })
     return { rows: found, held: await rolesHeldBy(client, staffIds) }
   })
-  checkSubjects?.(
-    rows.map((row) =>
-      row.subject_kind === 'feature'
-        ? { subject: 'feature' as const, key: row.subject_key.split(':')[0] }
-        : row.subject_kind === 'role_power'
-          ? { subject: 'role_power' as const, key: row.subject_key }
-          : row.subject_kind === 'staff_scope'
-            ? { subject: 'staff_scope' as const, key: row.subject_key }
-            : row.subject_kind === 'text'
-              ? { subject: 'text' as const, key: row.subject_key }
-              : row.subject_kind === 'template'
-                ? { subject: 'template' as const, key: row.subject_key }
-                : { key: row.subject_key }
-    )
-  )
+  checkSubjects?.(rows.map(restoreSubjectOf))
   if (rows.length === 0) throw new ChangeRefusedException('restore_unavailable')
   const inputs: AnyChangeInput[] = []
   for (const row of rows) {

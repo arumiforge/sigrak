@@ -11,6 +11,8 @@ import {
   staffScopeVersionsOf,
 } from '#configuration/staff_scopes'
 import { escapeLike } from '#configuration/history'
+import { mayViewHistory, parseCompare, resourceHistory } from '#configuration/resource_history'
+import { mayViewActivity, openTab, resourceActivity, type TabKey } from '#staff/activity/tabs'
 import { staffReadTransaction } from '#tenancy/tenant_transaction'
 import {
   authorizeStaff,
@@ -175,6 +177,42 @@ export default class StaffController {
           : !owner && !schoolScopeOf(actor, 'access.manage').all
             ? 'area'
             : null
+    // Tabs (RS-77 part c, D-591): Ringkasan, Aktivitas, Riwayat versi (its scope versions).
+    const ref = { kind: 'staff', id: member.id } as const
+    const tabs: TabKey[] = ['ringkasan']
+    if (mayViewActivity(actor)) tabs.push('aktivitas')
+    if (await mayViewHistory(actor, ref)) tabs.push('riwayat-versi')
+    const tab = openTab(ctx, tabs)
+    const header = {
+      tab,
+      tabs,
+      member: {
+        id: member.id,
+        name: member.name,
+        email: member.email,
+        disabled: member.disabledAt !== null,
+        createdAt: member.createdAt.toISO()!,
+      },
+      can: { edit: editable, self, scope: mayProposeScopes },
+    }
+    if (tab === 'aktivitas') {
+      return ctx.inertia.render('console/staff_member', {
+        ...header,
+        activity: await resourceActivity(ctx, actor, { kind: 'staff', id: member.id }),
+      })
+    }
+    if (tab === 'riwayat-versi') {
+      return ctx.inertia.render('console/staff_member', {
+        ...header,
+        versions: await resourceHistory(
+          actor,
+          ref,
+          (key, values) => ctx.i18n.t(key, values),
+          parseCompare(ctx.request.qs().banding)
+        ),
+      })
+    }
+
     const scopeState = await this.#scopeState(member.id, assignments)
 
     const recent = await db
@@ -188,13 +226,7 @@ export default class StaffController {
       .select('l.id', 'l.action', 'l.changes', 'l.created_at', 's.name as staff_name')
 
     return ctx.inertia.render('console/staff_member', {
-      member: {
-        id: member.id,
-        name: member.name,
-        email: member.email,
-        disabled: member.disabledAt !== null,
-        createdAt: member.createdAt.toISO()!,
-      },
+      ...header,
       // 2FA (R2-02): its state and whether the viewer may reset it.
       twoFactor: {
         enabled: twoFactorEnabled(member),
@@ -239,7 +271,6 @@ export default class StaffController {
       fields: await scopeFieldOptions(),
       // An empty level list means every level (D-619).
       levelOptions: await scopeLevelOptions(),
-      can: { edit: editable, self, scope: mayProposeScopes },
     })
   }
 
