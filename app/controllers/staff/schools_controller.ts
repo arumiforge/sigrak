@@ -117,9 +117,9 @@ export default class SchoolsController {
 
   /**
    * The school's page (RS-77 part c, D-591): Ringkasan (profile,
-   * members, invitations, trial), Pengaturan (the RS-83 settings
-   * editor in the school's exact Sekolah context, gated as
-   * `/pengaturan`), Aktivitas (the log about it) and Riwayat versi (its
+   * members, invitations, trial), Pengaturan (read only: the RS-83
+   * editor's fields in the school's exact Sekolah context, gated as
+   * `/pengaturan`, changed only there), Aktivitas (the log about it) and Riwayat versi (its
    * own configuration's versions). A tab the person may not open is
    * left out; only the open tab's data is loaded.
    */

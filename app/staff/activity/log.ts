@@ -599,7 +599,11 @@ async function previousVersionsOf(
   )
   for (const row of result.rows as (PreviousVersion & { for_id: number })[]) {
     const { for_id: forId, ...version } = row
-    found.set(Number(forId), { ...version, id: Number(version.id), locked: Boolean(version.locked) })
+    found.set(Number(forId), {
+      ...version,
+      id: Number(version.id),
+      locked: Boolean(version.locked),
+    })
   }
   return found
 }

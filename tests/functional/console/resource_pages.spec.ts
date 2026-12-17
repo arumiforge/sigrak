@@ -6,17 +6,17 @@ import type { ApiClient } from '@japa/api-client'
 import { logStaffActivity } from '#accounts/activity_log'
 import { applyFromServer, propose, type ChangeInput } from '#configuration/changes'
 import { registerTestEntry, registry } from '#configuration/registry'
+import { parseCompare } from '#configuration/resource_history'
 import { settings } from '#configuration/settings'
 import { staffScopeInput } from '#configuration/staff_scopes'
 import type { SettingEntry } from '#configuration/types'
 import type School from '#models/school'
+import StaffRoleAssignment from '#models/staff_role_assignment'
 import { ACTIVITY_SUBJECTS } from '#models/staff_activity_log'
 import { loadStaffAccess } from '#staff/access'
-import { hosts } from '#config/hosts'
-import { sessionCookieNames } from '#config/session'
-import { cookieOf, inertiaPage, signIn, type Session } from '#tests/accounts'
+import { cookieOf, inertiaPage, postForm, signIn, type Session } from '#tests/accounts'
 import { createSchool, createStaff, testRegions, visit } from '#tests/helpers'
-import { editorForm, freshOwnerCode } from '#tests/settings'
+import { freshOwnerCode } from '#tests/settings'
 import { createMember } from '#tests/tenancy'
 
 /**
@@ -103,6 +103,17 @@ async function changeLogId(requestId: number) {
   return Number(row.id)
 }
 
+/** The `config_versions` ids of a request, oldest first. */
+async function versionIdsOf(requestId: number) {
+  const rows = (await db
+    .connection('owner')
+    .from('config_versions')
+    .where('change_request_id', requestId)
+    .orderBy('id', 'asc')
+    .select('id')) as { id: number }[]
+  return rows.map((row) => Number(row.id))
+}
+
 async function insertHelpRequest(school: School) {
   const [row] = await db
     .connection('owner')
@@ -119,29 +130,6 @@ async function insertHelpRequest(school: School) {
     })
     .returning('id')
   return Number(row.id ?? row)
-}
-
-/** Posts the settings editor's draft as the school tab does, with a Referer. */
-async function postFromTab(
-  client: ApiClient,
-  session: Session,
-  data: Record<string, string | number>,
-  referer: string | null
-) {
-  const page = await visit(client, session.area, '/pengaturan', cookieOf(session))
-  const csrfToken = page.cookie('XSRF-TOKEN')!.value as string
-  const name = sessionCookieNames[session.area]
-  const sessionId = (page.cookie(name)?.value as string) ?? session.sessionId
-  const request = client
-    .post('/pengaturan')
-    .header('host', hosts[session.area])
-    .header('x-csrf-token', csrfToken)
-    .withCookie(name, sessionId)
-    .form(data)
-    .redirects(0)
-  if (referer) request.header('referer', referer)
-  const response = await request
-  return response.header('location') as string
 }
 
 test.group('Console | resource pages (RS-77 part c)', (group) => {
@@ -189,11 +177,10 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
     const financeTab = await propsAt(client, asFinance, `/sekolah/${school.id}?tab=pengaturan`)
     assert.deepEqual(financeTab.tabs, ['ringkasan', 'pengaturan'])
     assert.equal(financeTab.tab, 'pengaturan')
-    assert.isFalse(financeTab.settings.canSend)
     assert.notProperty(financeTab, 'members')
   })
 
-  test('the Pengaturan tab is the settings editor in the school exact context', async ({
+  test('the Pengaturan tab shows the settings editor fields of the school, read only', async ({
     client,
     assert,
   }) => {
@@ -210,12 +197,9 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
     )
     assert.equal(props.tab, 'pengaturan')
     const tab = props.settings
-    assert.include(tab, {
-      level: 'school',
-      canSend: true,
-      konteks: `sekolah-${school.id}`,
-      editHref: `/pengaturan?konteks=sekolah-${school.id}`,
-    })
+    // Read only: the fields and the link to change them on /pengaturan, nothing to send.
+    assert.sameMembers(Object.keys(tab), ['groups', 'fields', 'editHref'])
+    assert.equal(tab.editHref, `/pengaturan?konteks=sekolah-${school.id}`)
     const keys = tab.fields.map((field: { key: string }) => field.key)
     assert.include(keys, SCHOOL_COUNT.key)
     assert.notInclude(keys, GLOBAL_ONLY.key)
@@ -249,41 +233,7 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
     const asRegional = await signIn(client, 'admin', regional.email)
     const regionalTab = await propsAt(client, asRegional, `/sekolah/${school.id}?tab=pengaturan`)
     assert.equal(regionalTab.tab, 'pengaturan')
-    assert.equal(regionalTab.settings.konteks, `sekolah-${school.id}`)
-  })
-
-  test('a draft from the school tab goes back to the tab, only from that same-site page', async ({
-    client,
-    assert,
-  }) => {
-    const school = await createSchool('SD Kembali Uji')
-    const owner = await createStaff(['owner'])
-    const session = await signIn(client, 'admin', owner.email)
-    const konteks = `sekolah-${school.id}`
-    const tabPath = `/sekolah/${school.id}?tab=pengaturan`
-    const page = `http://${hosts.admin}/sekolah/${school.id}?tab=pengaturan`
-    const bad = editorForm([{ key: SCHOOL_COUNT.key, value: 'bukan angka' }], konteks)
-
-    // Refused by the change flow: back to the tab.
-    assert.equal(await postFromTab(client, session, bad, page), tabPath)
-    // Without a Referer, from another site or another school: the editor, as before.
-    const editor = `/pengaturan?konteks=${konteks}`
-    assert.equal(await postFromTab(client, session, bad, null), editor)
-    assert.equal(
-      await postFromTab(client, session, bad, `https://contoh.test/sekolah/${school.id}`),
-      editor
-    )
-    assert.equal(
-      await postFromTab(client, session, bad, `http://${hosts.admin}/sekolah/${school.id + 1}`),
-      editor
-    )
-    // A context outside the scope, from the tab: the tab with the error.
-    const regional = await createStaff(['admin'], { regionIds: [999999] })
-    const asRegional = await signIn(client, 'admin', regional.email)
-    assert.equal(await postFromTab(client, asRegional, bad, page), tabPath)
-    // An accepted draft opens Ringkasan as usual.
-    const good = editorForm([{ key: SCHOOL_COUNT.key, value: 5 }], konteks)
-    assert.equal(await postFromTab(client, session, good, page), '/pengaturan/ringkasan')
+    assert.equal(regionalTab.settings.editHref, `/pengaturan?konteks=sekolah-${school.id}`)
   })
 
   test('Aktivitas of a school lists only the rows about it', async ({ client, assert }) => {
@@ -382,10 +332,21 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
   }) => {
     const school = await createSchool('SD Detail Uji')
     const owner = await createStaff(['owner'])
-    await applyFromServer(owner, [count(school, 4)])
+    const atGlobal = (value: number): ChangeInput => ({
+      key: SCHOOL_COUNT.key,
+      target: { level: 'global' },
+      value,
+    })
+    // Versions of the same key elsewhere never count as this target's previous one.
+    await applyFromServer(owner, [atGlobal(7)])
+    const first = await applyFromServer(owner, [count(school, 4)])
+    await applyFromServer(owner, [atGlobal(8)])
     const second = await applyFromServer(owner, [count(school, 9)])
     const hidden = await applyFromServer(owner, [
       { key: SECRET.key, target: { level: 'global' }, value: 'fake-secret-0000' },
+    ])
+    const hiddenAgain = await applyFromServer(owner, [
+      { key: SECRET.key, target: { level: 'global' }, value: 'fake-secret-1111' },
     ])
     await logStaffActivity(owner, 'school.update', 'school', school.id, { name: 'Baru' })
 
@@ -405,29 +366,61 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
       secret: false,
       restorable: true,
     })
-    assert.isNumber(item.versionId)
-    assert.equal(item.restoreHref, `/pengaturan/riwayat/${item.versionId}/pulihkan`)
+    // "Pulihkan" undoes this change: it restores the previous version at the same school.
+    assert.deepEqual([item.versionId], await versionIdsOf(second))
+    const [previous] = await versionIdsOf(first)
+    assert.equal(item.restoreHref, `/pengaturan/riwayat/${previous}/pulihkan`)
 
-    const secret = await jsonAt(client, session, `/log-aktivitas/${await changeLogId(hidden)}`)
-    const [secretItem] = secret.body.items
-    assert.include(secretItem, {
-      secret: true,
-      new: 'Diganti (rahasia tidak ditampilkan)',
-      restoreHref: null,
+    // Following the link drafts the value the dialog promises (`old`).
+    const draft = await postForm(client, session, item.restoreHref, {}, '/pengaturan')
+    assert.equal(draft.response.header('location'), '/pengaturan/ringkasan')
+    const summary = await inertiaPage(client, draft.session, '/pengaturan/ringkasan')
+    assert.isTrue(summary.inertiaProps.restore)
+    const drafted = summary.inertiaProps.items as { key: string; current: unknown; next: unknown }[]
+    assert.deepEqual(
+      drafted.map((one) => [one.key, String(one.current), String(one.next)]),
+      [[SCHOOL_COUNT.key, item.new, item.old]]
+    )
+
+    // The first change at the school replaced an inherited value: nothing to restore.
+    const firstDetail = await jsonAt(
+      client,
+      draft.session,
+      `/log-aktivitas/${await changeLogId(first)}`
+    )
+    assert.include(firstDetail.body.items[0], {
       restorable: false,
+      restoreHref: null,
     })
-    assert.notInclude(JSON.stringify(secret.body), 'fake-secret-0000')
+    assert.isNumber(firstDetail.body.items[0].versionId)
+
+    for (const requestId of [hidden, hiddenAgain]) {
+      const secret = await jsonAt(
+        client,
+        draft.session,
+        `/log-aktivitas/${await changeLogId(requestId)}`
+      )
+      const [secretItem] = secret.body.items
+      assert.include(secretItem, {
+        secret: true,
+        new: 'Diganti (rahasia tidak ditampilkan)',
+        restoreHref: null,
+        restorable: false,
+      })
+      assert.notInclude(JSON.stringify(secret.body), 'fake-secret-0000')
+      assert.notInclude(JSON.stringify(secret.body), 'fake-secret-1111')
+    }
 
     const plain = (await db
       .connection('owner')
       .from('staff_activity_logs')
       .where('action', 'school.update')
       .firstOrFail()) as { id: number }
-    const other = await jsonAt(client, session, `/log-aktivitas/${plain.id}`)
+    const other = await jsonAt(client, draft.session, `/log-aktivitas/${plain.id}`)
     assert.deepEqual(other.body.items, [])
     assert.include(other.body.details, '"name": "Baru"')
 
-    const missing = await jsonAt(client, session, '/log-aktivitas/999999')
+    const missing = await jsonAt(client, draft.session, '/log-aktivitas/999999')
     assert.equal(missing.status, 404)
 
     // Teknis reads the log but may not restore a setting.
@@ -493,12 +486,74 @@ test.group('Console | resource pages (RS-77 part c)', (group) => {
     const flagRow = [...byLabel.values()].find((row: any) => row.a === null) as Props
     assert.include(flagRow, { b: 'Aktif' })
 
+    // The pair is ordered, so `2,1` compares as `1,2`.
+    const reversed = await propsAt(
+      client,
+      session,
+      `/sekolah/${school.id}?tab=riwayat-versi&banding=2,1`
+    )
+    assert.deepEqual(reversed.versions.compare, rows)
+    assert.deepEqual(parseCompare('3,1'), [1, 3])
+    assert.deepEqual(parseCompare(['3', '1']), [1, 3])
+    assert.deepEqual(parseCompare('1,3'), [1, 3])
+    assert.isNull(parseCompare('1'))
+
     const bad = await propsAt(
       client,
       session,
       `/sekolah/${school.id}?tab=riwayat-versi&banding=1,9`
     )
     assert.isNull(bad.versions.compare)
+  })
+
+  test('Riwayat versi never restores or shows a secret version', async ({ client, assert }) => {
+    const school = await createSchool('SD Rahasia Versi')
+    const owner = await createStaff(['owner'])
+    await applyFromServer(owner, [count(school, 4)])
+    await applyFromServer(owner, [
+      { key: SECRET.key, target: atSchool(school), value: 'fake-secret-2222' },
+    ])
+
+    const session = await signIn(client, 'admin', owner.email)
+    const props = await propsAt(
+      client,
+      session,
+      `/sekolah/${school.id}?tab=riwayat-versi&banding=1,2`
+    )
+    const { versions, compare } = props.versions
+    assert.deepEqual(
+      versions.map((version: Props) => version.number),
+      [2, 1]
+    )
+    assert.isNumber(versions[0].versionId)
+    assert.isNull(versions[0].restoreHref)
+    assert.isString(versions[1].restoreHref)
+    const secretRow = compare.rows.find((row: Props) => row.secret)
+    assert.deepEqual(secretRow, { label: secretRow.label, a: null, b: null, secret: true })
+    assert.notInclude(JSON.stringify(props.versions), 'fake-secret-2222')
+  })
+
+  test('settings.view scoped to another area opens no Riwayat versi of the school', async ({
+    client,
+    assert,
+  }) => {
+    const school = await createSchool('SD Luar Wilayah')
+    const owner = await createStaff(['owner'])
+    await applyFromServer(owner, [count(school, 4)])
+    // Support reads every school; Admin (settings.view) only in another region.
+    const staff = await createStaff(['support', 'admin'])
+    const admin = await StaffRoleAssignment.query()
+      .where({ staff_user_id: staff.id, role: 'admin' })
+      .firstOrFail()
+    admin.regionIds = [999999]
+    await admin.save()
+
+    const session = await signIn(client, 'admin', staff.email)
+    const props = await propsAt(client, session, `/sekolah/${school.id}?tab=riwayat-versi`)
+    assert.notInclude(props.tabs, 'riwayat-versi')
+    assert.equal(props.tab, 'ringkasan')
+    assert.notProperty(props, 'versions')
+    assert.isArray(props.members)
   })
 
   test('a staff member page: Aktivitas about the account and its scope versions', async ({
